@@ -26,20 +26,25 @@ public sealed class Phase08CommonUserTwoLegLifecycleTests
     public void Phase08LifecycleIntegrationWritesEvidenceLeafAndRejectsNegativePaths()
     {
         var repoRoot = FindRepoRoot();
+        var testRoot = Path.Combine(
+            Path.GetTempPath(),
+            $"xiigen-phase08-lifecycle-{Guid.NewGuid():N}");
         var evidenceDir = Path.Combine(
-            repoRoot,
+            testRoot,
             "artifacts",
             "extension-runtime-token-quality-learnability",
             "phase-08-common-user-two-leg-lifecycle");
         var workDir = Path.Combine(evidenceDir, "test-work");
-        ResetDirectory(workDir);
+        Directory.CreateDirectory(testRoot);
 
-        var commonStateRoot = Path.Combine(workDir, "common-leg-root");
-        var userA = Path.Combine(workDir, "user-profile-a");
-        var userB = Path.Combine(workDir, "user-profile-b");
-        Directory.CreateDirectory(commonStateRoot);
-        Directory.CreateDirectory(userA);
-        Directory.CreateDirectory(userB);
+        try
+        {
+            var commonStateRoot = Path.Combine(workDir, "common-leg-root");
+            var userA = Path.Combine(workDir, "user-profile-a");
+            var userB = Path.Combine(workDir, "user-profile-b");
+            Directory.CreateDirectory(commonStateRoot);
+            Directory.CreateDirectory(userA);
+            Directory.CreateDirectory(userB);
 
         var rows = Service.BuildTwoLegLifecycleRows(commonStateRoot, userA);
         Assert.True(rows.IsSuccess, rows.ErrorMessage);
@@ -209,8 +214,13 @@ public sealed class Phase08CommonUserTwoLegLifecycleTests
         Assert.Equal(
             "covered_by_executable_probe",
             matrix.Value.Rows.Single(row => row.SphereName == "skill-selection").Portability.ImplementationStatus);
+        Assert.Equal(
+            "missing_required_lifecycle_contract",
+            matrix.Value.Rows.Single(row => row.SphereName == "orchestration-reasoning").Portability.ImplementationStatus);
         Assert.All(
-            matrix.Value.Rows.Where(row => row.SphereName != "skill-selection"),
+            matrix.Value.Rows.Where(row =>
+                row.SphereName != "skill-selection"
+                && row.SphereName != "orchestration-reasoning"),
             row => Assert.Equal("declared_required_but_not_yet_executed", row.Portability.ImplementationStatus));
 
         var report = BuildReport(
@@ -233,60 +243,132 @@ public sealed class Phase08CommonUserTwoLegLifecycleTests
         Assert.False(reportDocument.RootElement.GetProperty("twoLegMatrix").GetProperty("passed").GetBoolean());
         Assert.Contains("declared-not-yet-executed", reportDocument.RootElement.GetProperty("whatItSolvesRu").GetString(), StringComparison.Ordinal);
         Assert.Equal(7, File.ReadLines(evidenceLeaf.Value.JsonlPath, Encoding.UTF8).Count(line => !string.IsNullOrWhiteSpace(line)));
-        AssertPortableArtifactTree(evidenceDir, repoRoot, workDir, commonStateRoot, userA, userB);
-        AssertNoMojibakeOrEscapedCyrillic(evidenceDir);
+            AssertPortableArtifactTree(evidenceDir, repoRoot, workDir, commonStateRoot, userA, userB);
+            AssertNoMojibakeOrEscapedCyrillic(evidenceDir);
+        }
+        finally
+        {
+            if (Directory.Exists(testRoot))
+                Directory.Delete(testRoot, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void Phase08CommonLegRejectsManifestOnlyRegistryEntry()
+    {
+        var testRoot = Path.Combine(
+            Path.GetTempPath(),
+            $"xiigen-phase08-registry-negative-{Guid.NewGuid():N}");
+        var commonRepo = Path.Combine(testRoot, "common");
+        var userRoot = Path.Combine(testRoot, "user");
+
+        try
+        {
+            Directory.CreateDirectory(commonRepo);
+            Directory.CreateDirectory(userRoot);
+            var manifestRef = "models/orchestration-reasoning/orchestration-reasoning-v1/manifest.json";
+            WriteText(
+                Path.Combine(commonRepo, manifestRef.Replace('/', Path.DirectorySeparatorChar)),
+                """{"schemaVersion":1,"modelId":"orchestration-reasoning-v1"}""");
+            WriteText(
+                Path.Combine(commonRepo, "models", "index.json"),
+                $$"""
+                {
+                  "models": [
+                    {
+                      "model_id": "orchestration-reasoning-v1",
+                      "domain": "OrchestrationReasoningDomain",
+                      "manifest_path": "{{manifestRef}}",
+                      "version": "1.0.0"
+                    }
+                  ]
+                }
+                """);
+
+            var rows = Service.BuildTwoLegLifecycleRows(commonRepo, userRoot);
+
+            Assert.True(rows.IsSuccess, rows.ErrorMessage);
+            var orchestration = rows.Value!.Single(row => row.SphereId == "orchestration-reasoning");
+            Assert.False(orchestration.CommonLegRepoOwned);
+        }
+        finally
+        {
+            if (Directory.Exists(testRoot))
+                Directory.Delete(testRoot, recursive: true);
+        }
     }
 
     [Fact]
     public void Phase08UserLocalManifestRejectsPersonalRootInsideCommonRepo()
     {
-        var repoRoot = FindRepoRoot();
         var workDir = Path.Combine(
-            repoRoot,
-            "artifacts",
-            "extension-runtime-token-quality-learnability",
-            "phase-08-common-user-two-leg-lifecycle",
-            "test-work-negative");
-        ResetDirectory(workDir);
+            Path.GetTempPath(),
+            $"xiigen-phase08-negative-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(workDir);
 
-        var commonRepo = Path.Combine(workDir, "common-leg-root");
-        var userInsideCommon = Path.Combine(commonRepo, "user-profile");
-        Directory.CreateDirectory(userInsideCommon);
+        try
+        {
+            var commonRepo = Path.Combine(workDir, "common-leg-root");
+            var userInsideCommon = Path.Combine(commonRepo, "user-profile");
+            Directory.CreateDirectory(userInsideCommon);
 
-        var rows = Service.BuildTwoLegLifecycleRows(commonRepo, userInsideCommon);
-        Assert.True(rows.IsSuccess, rows.ErrorMessage);
+            var rows = Service.BuildTwoLegLifecycleRows(commonRepo, userInsideCommon);
+            Assert.True(rows.IsSuccess, rows.ErrorMessage);
 
-        var manifest = Service.WriteUserLocalStoreManifest(
-            commonRepo,
-            userInsideCommon,
-            "bad-user",
-            rows.Value!,
-            Path.Combine(commonRepo, "manifest.json"));
+            var manifest = Service.WriteUserLocalStoreManifest(
+                commonRepo,
+                userInsideCommon,
+                "bad-user",
+                rows.Value!,
+                Path.Combine(commonRepo, "manifest.json"));
 
-        Assert.False(manifest.IsSuccess);
-        Assert.Equal("PHASE08_USER_ROOT_INSIDE_COMMON_REPO", manifest.ErrorCode);
+            Assert.False(manifest.IsSuccess);
+            Assert.Equal("PHASE08_USER_ROOT_INSIDE_COMMON_REPO", manifest.ErrorCode);
+        }
+        finally
+        {
+            if (Directory.Exists(workDir))
+                Directory.Delete(workDir, recursive: true);
+        }
     }
 
     [Fact]
     public void Phase08CoverageMatrixSeparatesExecutableProofFromDeclaredRequiredRows()
     {
-        var repoRoot = FindRepoRoot();
-        var userRoot = Path.Combine(Path.GetTempPath(), "xiigen-phase08-user", Guid.NewGuid().ToString("N"));
-        var rows = Service.BuildTwoLegLifecycleRows(repoRoot, userRoot);
-        Assert.True(rows.IsSuccess, rows.ErrorMessage);
+        var testRoot = Path.Combine(
+            Path.GetTempPath(),
+            $"xiigen-phase08-matrix-{Guid.NewGuid():N}");
+        var commonRoot = Path.Combine(testRoot, "common");
+        var userRoot = Path.Combine(testRoot, "user");
+        Directory.CreateDirectory(commonRoot);
+        Directory.CreateDirectory(userRoot);
 
-        var declaredOnlyMatrix = Service.BuildCoverageMatrix(rows.Value!);
-
-        Assert.True(declaredOnlyMatrix.IsSuccess, declaredOnlyMatrix.ErrorMessage);
-        Assert.False(declaredOnlyMatrix.Value!.Passed);
-        Assert.All(declaredOnlyMatrix.Value.Rows, row =>
+        try
         {
-            Assert.Equal("present", row.CommonGlobalLeg.ImplementationStatus);
-            Assert.Equal("present", row.PersonalAdaptiveLeg.ImplementationStatus);
-            Assert.Equal("declared_required_but_not_yet_executed", row.Portability.ImplementationStatus);
-            Assert.False(row.DeterministicShortcutSubstituted);
-            Assert.Equal("executable lifecycle probe not yet run for this exact sphere", row.Gap);
-        });
+            var rows = Service.BuildTwoLegLifecycleRows(commonRoot, userRoot);
+            Assert.True(rows.IsSuccess, rows.ErrorMessage);
+
+            var declaredOnlyMatrix = Service.BuildCoverageMatrix(rows.Value!);
+
+            Assert.True(declaredOnlyMatrix.IsSuccess, declaredOnlyMatrix.ErrorMessage);
+            Assert.False(declaredOnlyMatrix.Value!.Passed);
+            Assert.All(declaredOnlyMatrix.Value.Rows, row =>
+            {
+                Assert.Equal("present", row.PersonalAdaptiveLeg.ImplementationStatus);
+                Assert.False(row.DeterministicShortcutSubstituted);
+                if (row.SphereName == "orchestration-reasoning")
+                {
+                    Assert.Equal("missing", row.CommonGlobalLeg.ImplementationStatus);
+                    Assert.Equal("missing_required_lifecycle_contract", row.Portability.ImplementationStatus);
+                    Assert.Equal("required lifecycle declaration missing", row.Gap);
+                }
+                else
+                {
+                    Assert.Equal("present", row.CommonGlobalLeg.ImplementationStatus);
+                    Assert.Equal("declared_required_but_not_yet_executed", row.Portability.ImplementationStatus);
+                    Assert.Equal("executable lifecycle probe not yet run for this exact sphere", row.Gap);
+                }
+            });
 
         var skillSelectionOnlyMatrix = Service.BuildCoverageMatrix(
             rows.Value!,
@@ -296,20 +378,34 @@ public sealed class Phase08CommonUserTwoLegLifecycleTests
         Assert.Equal(
             "covered_by_executable_probe",
             skillSelectionOnlyMatrix.Value.Rows.Single(row => row.SphereName == "skill-selection").Portability.ImplementationStatus);
+        Assert.Equal(
+            "missing_required_lifecycle_contract",
+            skillSelectionOnlyMatrix.Value.Rows.Single(row => row.SphereName == "orchestration-reasoning").Portability.ImplementationStatus);
         Assert.All(
-            skillSelectionOnlyMatrix.Value.Rows.Where(row => row.SphereName != "skill-selection"),
+            skillSelectionOnlyMatrix.Value.Rows.Where(row =>
+                row.SphereName != "skill-selection"
+                && row.SphereName != "orchestration-reasoning"),
             row => Assert.Equal("declared_required_but_not_yet_executed", row.Portability.ImplementationStatus));
 
         var allSphereMatrix = Service.BuildCoverageMatrix(
             rows.Value!,
             rows.Value!.Select(row => row.SphereId).ToHashSet(StringComparer.Ordinal));
         Assert.True(allSphereMatrix.IsSuccess, allSphereMatrix.ErrorMessage);
-        Assert.True(allSphereMatrix.Value!.Passed);
+        Assert.False(allSphereMatrix.Value!.Passed);
+        Assert.Equal(
+            "missing",
+            allSphereMatrix.Value.Rows.Single(row => row.SphereName == "orchestration-reasoning").CommonGlobalLeg.ImplementationStatus);
         Assert.All(allSphereMatrix.Value.Rows, row =>
         {
             Assert.Equal("covered_by_executable_probe", row.Portability.ImplementationStatus);
             Assert.Equal("none", row.Gap);
         });
+        }
+        finally
+        {
+            if (Directory.Exists(testRoot))
+                Directory.Delete(testRoot, recursive: true);
+        }
     }
 
     private static Phase08LifecycleEvidenceReport BuildReport(
@@ -330,8 +426,12 @@ public sealed class Phase08CommonUserTwoLegLifecycleTests
                 Passed: !matrix.Passed
                     && matrix.Rows.Count == 4
                     && matrix.Rows.Single(row => row.SphereName == "skill-selection").Portability.ImplementationStatus == "covered_by_executable_probe"
-                    && matrix.Rows.Where(row => row.SphereName != "skill-selection").All(row => row.Portability.ImplementationStatus == "declared_required_but_not_yet_executed"),
-                HumanEvidence: "The matrix contains PromptToTask, OrchestrationReasoning, SkillSelection and ResultGap/correction, but the executable lifecycle proof was performed only for SkillSelection; the remaining rows are explicitly left declared-required-but-not-yet-executed.",
+                    && matrix.Rows.Single(row => row.SphereName == "orchestration-reasoning").Portability.ImplementationStatus == "missing_required_lifecycle_contract"
+                    && matrix.Rows.Where(row =>
+                            row.SphereName != "skill-selection"
+                            && row.SphereName != "orchestration-reasoning")
+                        .All(row => row.Portability.ImplementationStatus == "declared_required_but_not_yet_executed"),
+                HumanEvidence: "Матрица содержит PromptToTask, OrchestrationReasoning, SkillSelection и ResultGap/correction, но executable lifecycle proof выполнен только для SkillSelection; остальные строки явно оставлены declared-required-but-not-yet-executed.",
                 PositiveExample: "SkillSelection row has covered_by_executable_probe after user-local manifest, portable export/import, approved share, continue-training and rollback/hash isolation.",
                 NegativeExample: "A matrix that marks PromptToTask, OrchestrationReasoning or ResultGap/correction as fully portable without an executable probe would fail this check."),
             new Phase08LifecycleCheckEvidence(
@@ -396,7 +496,7 @@ public sealed class Phase08CommonUserTwoLegLifecycleTests
 
         return new Phase08LifecycleEvidenceReport(
             PhaseName: "Common/user two-leg learning lifecycle",
-            WhatItSolvesRu: "The phase proves the executable common/user lifecycle only for SkillSelection. PromptToTask, OrchestrationReasoning and ResultGap/correction remain declared-not-yet-executed: their common/user legs are required and described, but a full lifecycle probe for them is not claimed.",
+            WhatItSolvesRu: "Фаза доказывает executable common/user lifecycle только для SkillSelection. PromptToTask, OrchestrationReasoning и ResultGap/correction остаются declared-not-yet-executed: их common/user legs требуются и описаны, но full lifecycle probe для них не заявлен.",
             CoveredSubsteps: ["08.02", "08.03", "08.04", "08.05", "08.06", "08.07", "08.08"],
             TwoLegMatrix: matrix,
             UserLocalStoreManifest: storeManifest,
@@ -417,24 +517,14 @@ public sealed class Phase08CommonUserTwoLegLifecycleTests
             ],
             ExplicitNonClaims:
             [
-                "Full semantic quality is not claimed.",
-                "Full extension readiness for Claude, Cursor or Codex is not claimed.",
-                "Token savings are not claimed.",
-                "Final project readiness is not claimed.",
-                "An executable lifecycle proof for PromptToTask, OrchestrationReasoning and ResultGap/correction is not claimed.",
-                "No host live proof was run and phase 09 was not started."
+                "Не заявлена full semantic quality.",
+                "Не заявлена full extension readiness для Claude, Cursor или Codex.",
+                "Не заявлены token savings.",
+                "Не заявлена финальная готовность проекта.",
+                "Не заявлен executable lifecycle proof для PromptToTask, OrchestrationReasoning и ResultGap/correction.",
+                "Не запускался host live proof и не начиналась фаза 09."
             ],
-            DashboardApiQaBoundary: "In Phase 08 the dashboard/API project was not changed, because the allowed write scope does not include 43.SmartSkillsDomain.Dashboard. The proof remains domain-service + xUnit + evidence leaf; a separate dashboard scenario must later show the same lifecycle rows through the UI/API without claiming host runtime proof.");
-    }
-
-    private static void ResetDirectory(string path)
-    {
-        if (Directory.Exists(path))
-        {
-            Directory.Delete(path, recursive: true);
-        }
-
-        Directory.CreateDirectory(path);
+            DashboardApiQaBoundary: "В Phase 08 не менялся dashboard/API проект, потому что allowed write scope не включает 43.SmartSkillsDomain.Dashboard. Доказательство остается domain-service + xUnit + evidence leaf; отдельный dashboard scenario должен позже показать эти же lifecycle rows через UI/API без объявления host runtime proof.");
     }
 
     private static void WriteText(string path, string text)

@@ -22,7 +22,7 @@ public static class InputAdapters
     public static OperationResult<IReadOnlyList<int>> ForE03(DatasetContents d)
     {
         if (string.IsNullOrWhiteSpace(d.CombinedText))
-            return OperationResult<IReadOnlyList<int>>.Fail("Empty text for E03");
+            return OperationResult<IReadOnlyList<int>>.Fail("Пустой текст для E03");
 
         // Char-level ASCII tokenization (vocab=128).
         // BPE requires vocabSize≥256; at 512 the trigram table (512³=134M) is unreachable
@@ -33,7 +33,7 @@ public static class InputAdapters
             .ToList();
 
         return tokens.Count < 10
-            ? OperationResult<IReadOnlyList<int>>.Fail("Too few tokens for E03")
+            ? OperationResult<IReadOnlyList<int>>.Fail("Слишком мало токенов для E03")
             : OperationResult<IReadOnlyList<int>>.Ok(tokens.AsReadOnly());
     }
 
@@ -45,8 +45,8 @@ public static class InputAdapters
         if (d.FileCount < 20)
             return OperationResult<(IReadOnlyList<(string, string)>,
                                     IReadOnlyList<(string, string)>)>
-                .Fail($"E04 requires Tier 2+ (>= 20 files). Currently Tier {d.Tier} = {d.FileCount} files. " +
-                      $"Run again with tier: 2.");
+                .Fail($"E04 требует Tier 2+ (>= 20 файлов). Сейчас Tier {d.Tier} = {d.FileCount} файлов. " +
+                      $"Запустите снова с tier: 2.");
 
         var documents = d.Files
             .Select(f => (Path.GetFileNameWithoutExtension(f.Path), f.Text))
@@ -57,7 +57,7 @@ public static class InputAdapters
         if (queries.Count == 0)
             return OperationResult<(IReadOnlyList<(string, string)>,
                                     IReadOnlyList<(string, string)>)>
-                .Fail("No cross-file calls found. E04 needs dependencies between files.");
+                .Fail("Не найдено кросс-файловых вызовов. E04 нужны зависимости между файлами.");
 
         return OperationResult<(IReadOnlyList<(string, string)>,
                                 IReadOnlyList<(string, string)>)>
@@ -90,7 +90,7 @@ public static class InputAdapters
         }
 
         return pairs.Count == 0
-            ? OperationResult<IReadOnlyList<(string, string)>>.Fail("Call graph is empty")
+            ? OperationResult<IReadOnlyList<(string, string)>>.Fail("Граф вызовов пуст")
             : OperationResult<IReadOnlyList<(string, string)>>.Ok(pairs.AsReadOnly());
     }
 

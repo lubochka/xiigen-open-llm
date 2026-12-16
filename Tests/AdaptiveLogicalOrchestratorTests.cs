@@ -686,6 +686,29 @@ public sealed class AdaptiveLogicalOrchestratorTests
     }
 
     [Fact]
+    public async Task AdaptiveLogicalOrchestrator_CapabilityTrainerFailurePropagatesExactError()
+    {
+        var recorder = new List<string>();
+        var trainer = new FailingCapabilityTrainer(
+            "Admission was revoked for this exact batch.",
+            "LEGAL_TRAINING_ADMISSION_REVOKED");
+        var orchestrator = BuildBranchOrchestrator(
+            addTransition: false,
+            registerImplementationFlow: false,
+            recorder,
+            delayMs: 1,
+            capabilityTrainer: trainer);
+
+        var result = await orchestrator.RunWithCapabilityGenerationAsync(
+            BuildMultiBranchRequest("adaptive-capability-admission-failure"));
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal("LEGAL_TRAINING_ADMISSION_REVOKED", result.ErrorCode);
+        Assert.Equal("Admission was revoked for this exact batch.", result.ErrorMessage);
+        Assert.Equal(1, trainer.InvocationCount);
+    }
+
+    [Fact]
     public async Task AdaptiveLogicalOrchestrator_UsesRegisteredPromptCompilerUnitBeforeFallback()
     {
         // Build topology with one route that only the registered compiler can select.
@@ -1593,6 +1616,25 @@ public sealed class AdaptiveLogicalOrchestratorTests
                 "Registered generated implementation flow from missing sub-phase knowledge edge.");
 
             return Task.FromResult(AgentInfrastructure.OperationResult<LogicalCapabilityTrainingResult>.Ok(result));
+        }
+    }
+
+    private sealed class FailingCapabilityTrainer(
+        string errorMessage,
+        string errorCode) : ILogicalCapabilityTrainer
+    {
+        public int InvocationCount { get; private set; }
+
+        public Task<AgentInfrastructure.OperationResult<LogicalCapabilityTrainingResult>>
+            TrainAndRegisterAsync(
+                LogicalCapabilityTrainingRequest request,
+                CancellationToken cancellationToken = default)
+        {
+            InvocationCount++;
+            return Task.FromResult(
+                AgentInfrastructure.OperationResult<LogicalCapabilityTrainingResult>.Fail(
+                    errorMessage,
+                    errorCode));
         }
     }
 }

@@ -12,6 +12,15 @@ using System.Text.Json;
 using AgentInfrastructure;
 using DesignConversionDomain;
 
+// The public selector deliberately contains only safe references and hashes:
+// the caller selects an already published local record but does not supply
+// filesystem paths, Publication/Candidate, or other private payload.
+public sealed record DesignConversionModelServerLocalPromotionActivationSelector(
+    string PromotionUploadRef,
+    string PromotedModelId,
+    string Version,
+    string CheckpointSha256);
+
 public sealed record DesignConversionModelServerModelActivationRequest(
     string Action,
     string? TenantId = null,
@@ -21,7 +30,8 @@ public sealed record DesignConversionModelServerModelActivationRequest(
     long? ExpectedGeneration = null,
     DesignConversionPromotedModelActivationRecord? Candidate = null,
     string? ExpectedModelVersion = null,
-    DateTimeOffset? RequestedAtUtc = null);
+    DateTimeOffset? RequestedAtUtc = null,
+    DesignConversionModelServerLocalPromotionActivationSelector? LocalPromotionSelector = null);
 
 public sealed record DesignConversionModelServerModelActivationVersionRef(
     string ActivationRef,
@@ -34,6 +44,7 @@ public sealed record DesignConversionModelServerModelActivationVersionRef(
     string DomainTag,
     string CheckpointPathRef,
     string CheckpointSha256,
+    string LocalCheckpointWeightsSource,
     bool CheckpointFreshLoadVerified,
     bool CheckpointContainsRealTrainedWeights,
     bool LocalOnly,
@@ -69,6 +80,7 @@ public sealed class DesignConversionModelServerModelActivationHandler
         "local_model_activation_route_internal_token_required_refs_only_no_public_anonymous_control";
 
     public const string ActionActivate = "activate";
+    public const string ActionActivateLocalPromotion = "activate-local-promotion";
     public const string ActionRollback = "rollback";
     public const string ActionReadActive = "read-active";
 
@@ -166,6 +178,23 @@ public sealed class DesignConversionModelServerModelActivationHandler
                     cancellationToken);
                 break;
 
+            case ActionActivateLocalPromotion:
+                var localPromotionAuthorization = BuildAuthorization(routeRequest, token);
+                if (!localPromotionAuthorization.IsSuccess)
+                    return Error(method, path, 400, localPromotionAuthorization.ErrorCode!, localPromotionAuthorization.ErrorMessage!);
+                if (routeRequest.Candidate is not null)
+                    return Error(method, path, 400, "MODEL_ACTIVATION_LOCAL_PROMOTION_CANDIDATE_FORBIDDEN", "DesignConversion local-promotion activation accepts only refs-only selector, not caller-supplied candidate records.");
+                if (routeRequest.LocalPromotionSelector is null)
+                    return Error(method, path, 400, "MODEL_ACTIVATION_LOCAL_PROMOTION_SELECTOR_REQUIRED", "DesignConversion local-promotion activation requires a refs-only local promotion selector.");
+
+                result = await _api.ActivateLocalPromotionAsync(
+                    localPromotionAuthorization.Value!,
+                    routeRequest.LocalPromotionSelector,
+                    routeRequest.ExpectedModelVersion,
+                    routeRequest.RequestedAtUtc,
+                    cancellationToken);
+                break;
+
             case ActionRollback:
                 var rollbackAuthorization = BuildAuthorization(routeRequest, token);
                 if (!rollbackAuthorization.IsSuccess)
@@ -197,7 +226,7 @@ public sealed class DesignConversionModelServerModelActivationHandler
             return Error(
                 method,
                 path,
-                StatusCodeForApiError(result.ErrorCode),
+                StatusCodeForApiError(action, result.ErrorCode),
                 result.ErrorCode ?? "MODEL_ACTIVATION_DOMAIN_API_FAILED",
                 SafeDomainFailureMessage(action),
                 new Dictionary<string, string>(StringComparer.Ordinal)
@@ -338,6 +367,7 @@ public sealed class DesignConversionModelServerModelActivationHandler
             DomainTag: SafeScalar(version.DomainTag, "domain-tag"),
             CheckpointPathRef: SafeScalar(version.CheckpointPathRef, "checkpoint-path-ref"),
             CheckpointSha256: SafeScalar(version.CheckpointSha256, "checkpoint-sha256"),
+            LocalCheckpointWeightsSource: SafeScalar(version.LocalCheckpointWeightsSource, "local-checkpoint-weights-source"),
             CheckpointFreshLoadVerified: version.CheckpointFreshLoadVerified,
             CheckpointContainsRealTrainedWeights: version.CheckpointContainsRealTrainedWeights,
             LocalOnly: version.LocalOnly,
@@ -477,6 +507,24 @@ public sealed class DesignConversionModelServerModelActivationHandler
         return null;
     }
 
+    private static int StatusCodeForApiError(string action, string? errorCode)
+    {
+        if (string.Equals(action, ActionActivateLocalPromotion, StringComparison.Ordinal))
+        {
+            return errorCode switch
+            {
+                "DESIGN_CONVERSION_MODEL_ACTIVATION_PROMOTION_RECORD_NOT_FOUND" => 404,
+                "DESIGN_CONVERSION_MODEL_ACTIVATION_LOCAL_PROMOTION_SELECTOR_AMBIGUOUS" => 409,
+                "DESIGN_CONVERSION_MODEL_ACTIVATION_PROMOTION_AUTHORITY_STATE_INVALID" => 409,
+                "DESIGN_CONVERSION_MODEL_ACTIVATION_PROMOTION_NOT_CURRENT_ACTIVE" => 409,
+                "DESIGN_CONVERSION_MODEL_ACTIVATION_VERSION_SCOPE_MISMATCH" => 409,
+                _ => StatusCodeForApiError(errorCode)
+            };
+        }
+
+        return StatusCodeForApiError(errorCode);
+    }
+
     private static int StatusCodeForApiError(string? errorCode)
         => errorCode switch
         {
@@ -495,6 +543,7 @@ public sealed class DesignConversionModelServerModelActivationHandler
         => action switch
         {
             ActionActivate => "DesignConversion model activation failed; see errorCode and refs-only boundary metadata.",
+            ActionActivateLocalPromotion => "DesignConversion refs-only local promotion activation failed; see errorCode and refs-only boundary metadata.",
             ActionRollback => "DesignConversion model rollback failed; see errorCode and refs-only boundary metadata.",
             ActionReadActive => "DesignConversion active model read failed; see errorCode and refs-only boundary metadata.",
             _ => "DesignConversion model activation action failed; see errorCode and refs-only boundary metadata."

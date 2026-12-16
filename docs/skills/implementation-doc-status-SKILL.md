@@ -2,7 +2,7 @@
 
 ## Luba Why / Loophole Repair-First Rule
 
-When Luba asks "why" (in any language), challenges an answer, or says a failure came
+When Luba asks "why", "почему", challenges an answer, or says a failure came
 from a loophole in plans, guides, skills, agent files, prompts, or governance
 rules, this is an answer-first repair trigger, not a normal status question and
 not permission to continue product work first.
@@ -40,6 +40,9 @@ comparison, plan choice, status, executor work order, or implementation.
 
 ## Purpose
 
+The documentation labels and examples below are translated into English. Render
+the actual report in the operator's requested language.
+
 Every implementation document must end with a status table showing the current implementation state of every component. This is the single source of truth for "what works, what doesn't" before any plan starts.
 
 ## Required table format
@@ -51,13 +54,15 @@ Every implementation document must end with a status table showing the current i
 - **Component** — class name with backtick formatting
 - **File** — relative path from project root, no absolute paths
 - **Status** — one of the four status symbols below
-- **What actually works now** — concrete description, not "see above"
+- **What actually works now** — human description of the verified behavior
+  first, then method/class names or return values as references after the
+  behavior is named; not "see above"
 
 ## Status symbols
 
-| Symbol | Meaning | When to use |
+| Symbol | Meaning | When to use it |
 |---|---|---|
-| ✅ Full | All public methods implemented, tested, checkpoint works | Use when nothing returns stub/NOT_READY |
+| ✅ Complete | All public methods implemented, tested, checkpoint works | Use when nothing returns stub/NOT_READY |
 | ⚠️ Partial | Core path works, some ILearningMachine methods are stubs | Use when ExportAsync/ImportAsync return FAIL, or TrainBatchAsync is scaffold |
 | 🔶 Skeleton | Contract-only — data types exist, all inference returns constant stub values | Use when Translate/Plan always returns "not_ready_no_..." status |
 | ✅ Bootstrap | Deterministic wrapper — always Confidence=1.0, wraps static logic | Use for Bootstrap units that will be replaced by trained models |
@@ -65,12 +70,19 @@ Every implementation document must end with a status table showing the current i
 
 ## What the "What actually works now" column must contain
 
-- For ✅ Full: list the key working paths (e.g., "All 3 modes, checkpoint save/load, evaluate")
-- For ⚠️ Partial: explicitly name working methods AND stub methods:
-  - ✅ "`TrainMachineBatchAsync`, `DecideFromTrainedState`, checkpoint; `ExportAsync`/`ImportAsync` → FAIL"
+- For ✅ Complete: list the verified user/product behavior first, then the key
+  method/class links (e.g., "The user receives three plan modes; saving and
+  reopening the checkpoint have been verified; methods: `Evaluate...`, `Save...`")
+- For ⚠️ Partial: explain what behavior works and what remains a stub, with
+  method names after the human meaning:
+  - ✅ "A learned decision can be made from saved state; export and
+    import still return failure. References: `TrainMachineBatchAsync`,
+    `DecideFromTrainedState`, `ExportAsync`, `ImportAsync`."
   - ❌ "Partially implemented" (no detail)
-- For 🔶 Skeleton: state what is SAVED (preserved contract fields) and what ALWAYS returns stub:
-  - ✅ "`Translate()` preserves SHA256/language/constraints; `TaskType` is always `not-ready`"
+- For 🔶 Skeleton: state what is saved and what always returns a stub, again with
+  behavior before method names:
+  - ✅ "The hash, language, and constraints are saved; the task type still always returns
+    not-ready. Reference: `Translate()`."
   - ❌ "Not implemented"
 
 ## Validation gate
@@ -78,7 +90,9 @@ Every implementation document must end with a status table showing the current i
 Before submitting §4:
 - [ ] Every component mentioned in §1-§3 has a row
 - [ ] No row uses a status symbol not in the allowed list
-- [ ] "What actually works now" column contains specific method names or return values, not prose
+- [ ] "What actually works now" column starts with human behavior and
+  verified evidence links; method names, class names, or return values appear
+  after the behavior, not as a replacement for prose
 - [ ] Partial and skeleton components explicitly list which methods work and which don't
 
 ## Integration

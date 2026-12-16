@@ -18,7 +18,7 @@ public sealed class SpacyPosTagger : IDisposable
     public SpacyPosTagger(string scriptPath)
     {
         if (!File.Exists(scriptPath))
-            throw new FileNotFoundException($"Script not found: {scriptPath}");
+            throw new FileNotFoundException($"Скрипт не найден: {scriptPath}");
 
         _process = new Process
         {
@@ -47,17 +47,17 @@ public sealed class SpacyPosTagger : IDisposable
 
             string? line = _process.StandardOutput.ReadLine();
             if (line == null)
-                return OperationResult<IReadOnlyList<string>>.Fail("SpaCy did not respond");
+                return OperationResult<IReadOnlyList<string>>.Fail("SpaCy не ответил");
 
             var tags = JsonSerializer.Deserialize<List<string>>(line);
             if (tags == null || tags.Count == 0)
-                return OperationResult<IReadOnlyList<string>>.Fail("Empty SpaCy response");
+                return OperationResult<IReadOnlyList<string>>.Fail("Пустой ответ SpaCy");
 
             return OperationResult<IReadOnlyList<string>>.Ok(tags.AsReadOnly());
         }
         catch (Exception ex)
         {
-            return OperationResult<IReadOnlyList<string>>.Fail($"SpaCy error: {ex.Message}");
+            return OperationResult<IReadOnlyList<string>>.Fail($"SpaCy ошибка: {ex.Message}");
         }
     }
 

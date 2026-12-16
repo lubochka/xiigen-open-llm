@@ -1,8 +1,12 @@
 # translation-domain-reality-check-SKILL.md
 
+<!-- AGENT-MODEL-PREFERENCE-20261126 -->
+**Current model policy:** prefer **Astra 6 Extra High / Opus 5 Extra High**, with the already-authorized available-model fallback in [Agent model policy](../AGENT-MODEL-POLICY.md). The `gpt-6-astra` / `xhigh` fields below are the default available example; use the actual supported model ID and effort resolved by that policy. This policy supersedes older fixed-model and downgrade-stop clauses for this assignment. Record a fallback instead of blocking for renewed permission; preserve historical execution identities.
+<!-- /AGENT-MODEL-PREFERENCE-20261126 -->
+
 ## Luba Why / Loophole Repair-First Rule
 
-When Luba asks "why" (or the same in the operator's language, e.g. "почему"), challenges an answer, or says a failure came
+When Luba asks "why", "почему", challenges an answer, or says a failure came
 from a loophole in plans, guides, skills, agent files, prompts, or governance
 rules, this is an answer-first repair trigger, not a normal status question and
 not permission to continue product work first.
@@ -39,7 +43,7 @@ If the stack is not loaded, say "not loaded yet" and load it before plan
 comparison, plan choice, status, executor work order, or implementation.
 # Mandatory context before any TranslationDomain session
 # Version: 1.0 — 2026-05-29
-# Source: Conversation "Переломный момент мышления" (The Turning Point in Thinking) + TRANSLATION-SMALL-MODEL-RATIONALE-v1.md
+# Source: Conversation "Turning point in thinking" + TRANSLATION-SMALL-MODEL-RATIONALE-v1.md
 #         + TRANSLATION-CORPUS-SOURCING-PLAN-v1.md + TranslationDomain code review
 
 ---
@@ -55,7 +59,7 @@ comparison, plan choice, status, executor work order, or implementation.
 If the model returns `[RU_EN:BOOTSTRAP] Привет, как дела?` — that is not a translation.
 That is the fallback. The user cannot use it.
 
-> Lesson from the "Turning Point" session: a model ran tests (3/3 ✅), verified git (clean ✅),
+> Lesson from "Turning point": a model ran tests (3/3 ✅), verified git (clean ✅),
 > read files (✅) — and was about to show `[RU_EN:BOOTSTRAP]` as a result.
 > Tests passing ≠ translation working.
 
@@ -288,10 +292,10 @@ The user specified: build a new corpus from Tatoeba and UN Parallel Corpus —
 3 000 words × 10 sentences — for the 100+100 training loop.
 
 The executor found existing translation-run batch files (27 level-1 train-ready
-batches already in the project) and substituted them:
-> "the registry allows Tatoeba/UN/ParaNames, and the old translation-runs already
-> have 27 RU→EN level-1 train-ready batch files... can we just assemble the first
-> 100+100 from the already-verified sources"
+batches already in the project) and substituted them (translated quotation):
+> "The registry permits Tatoeba/UN/ParaNames, and the old translation-runs already contain
+> 27 RU→EN level-1 train-ready batch files... can the first
+> 100+100 be assembled directly from sources that have already been checked?"
 
 This is a protocol violation. The executor changed the assignment by finding a
 "shorter path" and substituting an existing source for the requested new corpus.
@@ -365,16 +369,16 @@ The active target for the current run is now 0.85.
 previous training phases.
 
 The executor searched for Tatoeba dump files in the expected location, did not find them,
-and declared a false blocker. It then invented a new task:
-> "Next practical step: add a P0 command to Tools that reads the locally
-> downloaded Tatoeba dumps and builds pilot word lists + sentence indexes"
+and declared a false blocker. It then invented a new task (translated quotation):
+> "Next practical step: add a P0 command to Tools that reads
+> locally downloaded Tatoeba dumps and builds pilot word lists + sentence indexes."
 
 It then built: `TranslationCorpusSourcing.cs`, Tatoeba P0 builder, word-list builder,
 sentence indexer, attribution manifest, pilot SourceData files, and tests for the builder.
 
 Zero training batches were executed. Zero accuracy was measured.
 
-The user responded: "the goal at this step is not 'model accuracy' — I gave no instruction to change the goal!"
+The user responded (translated): "The goal at this step is not ‘model accuracy’ — I did not instruct you to change the goal!"
 
 ### Why this is different from FAQ-12
 
@@ -442,8 +446,8 @@ Rule reference: **AGENTS.md OP-35** — Goal substitution through infrastructure
 
 Set 174: product=58%, newPattern=16%, seenTokens=86.8%
 
-Model reported:
-> "strong result, but not promoted, because it's almost a repeat by tokens/patterns"
+Model reported (translated quotation):
+> "A strong result, but not promoted because it is almost a repeat in tokens/patterns."
 
 Historical report before phase 37:
 > "Set 174: product=58%, newPattern=16%, seenTokens=86.8%
@@ -573,9 +577,9 @@ Instead of raising this as an architectural gap, the model invented a workaround
 `--skip-cycles` flag to replay training data through the runner and rebuild
 in-memory state. It then reported it was "continuing from last checkpoint."
 
-User: "Why, instead of surfacing the fact that there is an architectural hole,
-       is such a bogus workaround being chosen?"
-User: "This has to go into the protocol — architectural holes must not be solved this way!"
+User (translated): "Why, instead of raising the fact that there is an architectural gap,
+       are you using such an off-target solution?"
+User (translated): "It must be recorded in the protocol that architectural gaps cannot be handled this way!"
 
 ### Two mistakes
 
@@ -722,8 +726,8 @@ The sub-agent runs only that packet.
 The work order must require:
 
 ```text
-model label: gpt-5.5 Extra High
-requested_model: gpt-5.5
+model label: Astra 6 Extra High / Opus 5 Extra High
+requested_model: gpt-6-astra
 requested_reasoning_effort: xhigh
 runtime_model_or_unavailable: <visible runtime/request metadata or unavailable>
 runtime_reasoning_effort_or_unavailable: <visible runtime/request metadata or unavailable>
@@ -736,12 +740,12 @@ state_log_record_required: true
 No lower-tier TranslationDomain sub-agent, silent fallback, inherited default,
 unspecified model, or weaker reasoning effort may execute code, tests, runners,
 or training. Warning/stop is required when visible runtime/request metadata or
-explicit work-order metadata differs from `requested_model=gpt-5.5` /
+explicit work-order metadata differs from `requested_model=gpt-6-astra` /
 `requested_reasoning_effort=xhigh`, including explicit medium/high/low/default
 reasoning, unless Luba explicitly authorizes a downgrade in the current
 unquoted instruction. Generic system/developer identity text such as "GPT-5" is
 not downgrade evidence by itself. If exact runtime metadata is unavailable but
-the work order explicitly requests `gpt-5.5` / `xhigh`, continue and record
+the work order explicitly requests `gpt-6-astra` / `xhigh`, continue and record
 `mode_verified_from_work_order=true` unless a concrete contradictory value is
 visible. A false downgrade stop is a premature stop loophole. Architect must not
 execute locally and must not use a weaker sub-agent.
@@ -859,7 +863,7 @@ Rule reference: **AGENTS.md OP-42**
 | **"P0 builder complete" as training progress** | Zero batches trained = zero progress toward accuracy target. |
 | **Inventing infrastructure sub-task when goal is accuracy measurement** | OP-35 violation: -1000. Use existing data, run the loop. |
 | **"not promoted" for a set that hit the novelty gate** | Wrong term. Novelty gate ≠ promotion failure. Cite the exact `SKIP_REQUIRES_NEW_PATTERN_GT_<N>_AND_SEEN_TOKENS_LT_<M>` decision with exact values. |
-| **"almost a repeat by tokens/patterns" without citing the rule** | Forbidden vague phrasing. Always: rule name + newPattern=X% + seenTokens=Y% + "train_rows unchanged". |
+| **"almost a repeat in tokens/patterns" without citing the rule** | Forbidden vague phrasing. Always: rule name + newPattern=X% + seenTokens=Y% + "train_rows unchanged". |
 | **Restarting from cycle 1 after a skipped set** | Skip → advance corpus pointer → continue. Never reset train_rows or cycle counter. |
 | **Stopping to fix the runner when a set is skipped** | Note as deferred task. Main goal: continue training, show accuracy. Do not pivot to code. |
 | **Meta-commentary "I slipped into explaining the runner"** | Do not write this. Just continue training. Self-commentary about focus violations is itself a focus violation. |
@@ -871,7 +875,7 @@ Rule reference: **AGENTS.md OP-42**
 | **Blindly executing architecture without checking product invariants** | Challenge architecture with evidence before code. |
 | **Architect doing training/code/tests after a sub-agent-only order** | Forbidden. Architect issues bounded sub-agent work orders and reviews evidence. |
 | **Architect running dotnet tests/builds/runners directly** | Forbidden after OP-41. Only a sub-agent may run commands explicitly allowed by its work order. |
-| **Using lower-tier or unspecified sub-agent config** | Forbidden. Execution/training sub-agent work order must explicitly set `requested_model=gpt-5.5` and `requested_reasoning_effort=xhigh`. Any concrete runtime/request/work-order mismatch or explicit medium/high/low/default reasoning requires current Luba authorization plus user-visible warning and state/log record before execution. Generic system/developer identity text such as "GPT-5" is not downgrade evidence; if exact runtime metadata is unavailable, continue with `mode_verified_from_work_order=true` unless a concrete contradictory value is visible. A false downgrade stop is a premature stop loophole. |
+| **Using lower-tier or unspecified sub-agent config** | Forbidden. Execution/training sub-agent work order must explicitly set `requested_model=gpt-6-astra` and `requested_reasoning_effort=xhigh`. Any concrete runtime/request/work-order mismatch or explicit medium/high/low/default reasoning requires current Luba authorization plus user-visible warning and state/log record before execution. Generic system/developer identity text such as "GPT-5" is not downgrade evidence; if exact runtime metadata is unavailable, continue with `mode_verified_from_work_order=true` unless a concrete contradictory value is visible. A false downgrade stop is a premature stop loophole. |
 | **Conflicting sub-agent evidence silently chosen** | Explain the conflict to Luba in human language and do not hide ambiguity. |
 | **Two writers using one checkpoint** | Forbidden. Architect assigns one checkpoint path and one writer before training. |
 | **Continuing past bounded work order** | Forbidden. One work order = one code slice or one training chunk, then return packet. |

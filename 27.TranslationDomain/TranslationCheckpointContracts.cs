@@ -57,14 +57,40 @@ public sealed record TranslationKnnStoreCheckpoint(
     // Entries is the deterministically sorted flat list of all stored signature/source/target triples.
     IReadOnlyList<TranslationKnnStoreEntryCheckpoint> Entries);
 
-// TranslationKnnStoreEntryCheckpoint is one (signature, source, target) triple stored in the KNN store.
+// TranslationKnnStoreEntryCheckpoint is one stored record of the KNN store.
+//
+// LessonId and EntryVersion are deliberately appended as the LAST fields, following the pattern
+// already used in this file to read semantic parser training notes: saved state in the old format
+// is read as version 0 without lesson identity and remains exactly what it was.
 public sealed record TranslationKnnStoreEntryCheckpoint(
     // Signature is the structural KNN lookup key (e.g. "IMPERATIVE_V|ADD_OP|VALIDATE_CHECK").
     string Signature,
     // Source is the source-language text for this training pair.
     string Source,
     // Target is the trained target-language translation for this pair.
-    string Target);
+    string Target,
+    // LessonId is the IDENTITY OF THE LESSON that owns this entry. The training example supplies it;
+    // it is not derived from the source text, signature, or target, because two different lessons
+    // with the same source would otherwise share a name and remain indistinguishable.
+    //
+    // Empty is a legal value: an old-format entry that never had this field is read this way.
+    // An empty identity is NOT a loading error and is NOT replaced with an invented identity.
+    string? LessonId = null,
+    // EntryVersion names THIS entry's format: 0 is the old entry, with no lesson identity and no
+    // source from which to recover it; 1 is an entry carrying its own lesson identity. Version 0
+    // does not acquire an identity automatically.
+    int EntryVersion = TranslationKnnStoreEntryVersions.Legacy);
+
+// TranslationKnnStoreEntryVersions names nearest-neighbor memory entry formats so version
+// numbers are not bare literals in code, as with the training-note formats.
+public static class TranslationKnnStoreEntryVersions
+{
+    // Legacy is the old entry: signature, source, and target, without lesson identity.
+    public const int Legacy = 0;
+
+    // WithLessonIdentity is an entry carrying its own lesson identity.
+    public const int WithLessonIdentity = 1;
+}
 
 // ── SemanticTokenizerUnit ─────────────────────────────────────────────────────
 
@@ -83,13 +109,22 @@ public sealed record SemanticTokenizerPatternCorrectionCheckpoint(
     [property: JsonConverter(typeof(JsonStringEnumConverter))] SentencePattern Pattern);
 
 // SemanticTokenizerSignatureCorrectionCheckpoint is one trained exact-input override entry.
+//
+// RuleTags and AnnotationVersion are deliberately the last fields: saved state in the previous
+// shape is read as version 0 without a tag set and remains exactly what it was.
 public sealed record SemanticTokenizerSignatureCorrectionCheckpoint(
     // NormalizedRawText is the normalized input text used as the dictionary key.
     string NormalizedRawText,
     // Pattern is the trained sentence pattern for this input.
     [property: JsonConverter(typeof(JsonStringEnumConverter))] SentencePattern Pattern,
     // TokenizerSignature is the full structural signature from the trained TokenizerOutput.
-    string TokenizerSignature);
+    string TokenizerSignature,
+    // RuleTags is the consistent set of training tags for this entry. Without it, a fresh load cannot
+    // restore either the correct tags or agreement between the prefix and structural keys.
+    IReadOnlyList<string>? RuleTags = null,
+    // AnnotationVersion identifies the annotation record shape: 0 is the previous record without a tag set,
+    // 1 is a record with its own consistent set.
+    int AnnotationVersion = 0);
 
 // ── ExecutorUnit ──────────────────────────────────────────────────────────────
 
@@ -103,8 +138,26 @@ public sealed record ExecutorUnitCheckpoint(
     IReadOnlyList<ExecutorStringMapEntryCheckpoint> SurfaceWordMap,
     // PhraseMap holds trained multi-word phrase mappings (source phrase → target phrase).
     IReadOnlyList<ExecutorStringMapEntryCheckpoint> PhraseMap,
-    // ExactSourceMap holds trained exact-source → exact-target sentence mappings.
-    IReadOnlyList<ExecutorStringMapEntryCheckpoint> ExactSourceMap);
+    // ExactSourceMap is the legacy source-only exact memory kept for reading old saved files.
+    // Version 2 content writes this list empty: the authoritative set is TopicSourceMap below.
+    IReadOnlyList<ExecutorStringMapEntryCheckpoint> ExactSourceMap,
+    // ExactSourceKeyVersion says how the exact memory of this executor is addressed.
+    // 1 = legacy source-only address, the default for saved files written before the topic key.
+    // 2 = address is the pair (topic domain, source text); then TopicSourceMap is authoritative.
+    int ExactSourceKeyVersion = TranslationExactSourceKey.LegacySourceOnlyVersion,
+    // TopicSourceMap holds the exact memory addressed by topic plus source, sorted for a stable file.
+    // It is null in legacy saved files and may be an empty list for an executor that never trained.
+    IReadOnlyList<ExecutorTopicSourceMapEntryCheckpoint>? TopicSourceMap = null);
+
+// ExecutorTopicSourceMapEntryCheckpoint is one cell of the exact memory addressed by topic plus source.
+// Two lessons about one word in different topics are two separate entries here, never one overwritten cell.
+public sealed record ExecutorTopicSourceMapEntryCheckpoint(
+    // TopicDomain is the canonical topic half of the address, for example "finance" or "general".
+    string TopicDomain,
+    // Source is the canonical source-text half of the address, normalized by the product normalizer.
+    string Source,
+    // Target is the trained translation stored verbatim, including its original letter case.
+    string Target);
 
 // ExecutorWordMapEntryCheckpoint is one entry from the contextual word map.
 public sealed record ExecutorWordMapEntryCheckpoint(

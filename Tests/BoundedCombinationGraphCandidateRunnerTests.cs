@@ -260,13 +260,13 @@ public sealed class BoundedCombinationGraphCandidateRunnerTests
     {
         var plans = new[]
         {
-            CreatePlan(0, new LogicalExecutionFlags { UseConfidenceFloor = false, UseContextCarryForward = false }),
-            CreatePlan(1, new LogicalExecutionFlags { UseConfidenceFloor = false, UseContextCarryForward = true }),
-            CreatePlan(2, new LogicalExecutionFlags { UseConfidenceFloor = true, UseContextCarryForward = false })
+            CreatePlan(0, new LogicalExecutionFlags { UseLowConfidenceLessonSignal = false, UseContextCarryForward = false }),
+            CreatePlan(1, new LogicalExecutionFlags { UseLowConfidenceLessonSignal = false, UseContextCarryForward = true }),
+            CreatePlan(2, new LogicalExecutionFlags { UseLowConfidenceLessonSignal = true, UseContextCarryForward = false })
         };
         var node = new TestNode((request, _) =>
         {
-            if (request.Flags.UseConfidenceFloor)
+            if (request.Flags.UseLowConfidenceLessonSignal)
                 return Task.FromResult(FailedNode("NODE_FAILED"));
             if (request.Flags.UseContextCarryForward)
                 return Task.FromResult(Success([]));
@@ -760,7 +760,7 @@ public sealed class BoundedCombinationGraphCandidateRunnerTests
                 new LogicalExecutionFlags
                 {
                     UseDeterministicFixtureBaseline = true,
-                    UseConfidenceFloor = (index & 1) != 0,
+                    UseLowConfidenceLessonSignal = (index & 1) != 0,
                     UseContextCarryForward = (index & 2) != 0,
                     UseE35DependencyDetection = (index & 4) != 0
                 }))

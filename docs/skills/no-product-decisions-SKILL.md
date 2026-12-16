@@ -1,8 +1,12 @@
 # no-product-decisions-SKILL.md — When to stop vs self-resolve
 
+<!-- AGENT-MODEL-PREFERENCE-20261126 -->
+**Current model policy:** prefer **Astra 6 Extra High / Opus 5 Extra High**, with the already-authorized available-model fallback in [Agent model policy](../AGENT-MODEL-POLICY.md). The `gpt-6-astra` / `xhigh` fields below are the default available example; use the actual supported model ID and effort resolved by that policy. This policy supersedes older fixed-model and downgrade-stop clauses for this assignment. Record a fallback instead of blocking for renewed permission; preserve historical execution identities.
+<!-- /AGENT-MODEL-PREFERENCE-20261126 -->
+
 ## Luba Why / Loophole Repair-First Rule
 
-When Luba asks "why" (in any language), challenges an answer, or says a failure came
+When Luba asks "why", "почему", challenges an answer, or says a failure came
 from a loophole in plans, guides, skills, agent files, prompts, or governance
 rules, this is an answer-first repair trigger, not a normal status question and
 not permission to continue product work first.
@@ -66,7 +70,7 @@ Good sub-agent prompt: names exact skills, exact attachments, exact active files
 
 PLAN_READY means zero unresolved design/dependency blockers and complete coverage of the original task. The plan must be mentally simulated as if implemented and must cover every original-task requirement. Future Gate B may contain execution actions such as tests/builds/screenshots/mergeability checks. Future Gate B may NOT hide unchosen legal provider, missing input/output contracts, missing dual-path design, unresolved repo ownership, missing external API seam design, missing provenance policy, missing thresholds, missing model/checkpoint lifecycle, or missing source-to-plan mapping. If a future gate hides a design/dependency decision, verdict is PLAN_NOT_READY.
 
-30 sequential simulation/review passes are required for this readiness class: one pass at a time, no parallelism. Each pass records `requested_model: gpt-5.5`, `requested_reasoning_effort: xhigh`, skill focus, original-task requirement checked, plan section checked, mental simulation step, coverage verdict, finding, repair/no-fix reason, and recheck result. A single worker doing 30 internal passes must call them sequential simulation/review passes, not 30 sub-agents or 30 independent sub-agent passes.
+30 sequential simulation/review passes are required for this readiness class: one pass at a time, no parallelism. Each pass records `requested_model: gpt-6-astra`, `requested_reasoning_effort: xhigh`, skill focus, original-task requirement checked, plan section checked, mental simulation step, coverage verdict, finding, repair/no-fix reason, and recheck result. A single worker doing 30 internal passes must call them sequential simulation/review passes, not 30 sub-agents or 30 independent sub-agent passes.
 
 Future gates are execution-continuation checkpoints, not stop permissions. After Luba approves a truly ready plan, gates are executed through bounded sub-agents until the product is complete. If a gate fails, the next bounded sub-agent fixes/mitigates or records a true external blocker. Do not stop/finalize while safe bounded work remains.
 
@@ -93,28 +97,71 @@ comparison, plan choice, status, executor work order, or implementation.
 Load for ARCHITECT sessions. Load when a plan contains two design alternatives.
 
 ## The rule
-If a plan requires choosing between two approaches that affect:
-- user-facing behaviour
-- public API (Application Programming Interface) shape
-- architectural direction
-- locked decision (D-01..D-12)
 
-→ STOP. Present both options. Wait for Luba's decision.
-→ Do not self-select. Do not pick the "obviously better" one.
+`ARCHITECT_LABEL_IS_ARCHITECT_WORK_GATE`: classify the substance, not the label.
+A decision labelled architectural, architect, or `архитекторское` is architect
+work unless its substance is proven to require a genuine product, business,
+legal, budget, or risk-preference choice from Luba. `OPEN`, unratified, or
+previously undecided status alone is neither that proof nor a blocker.
+
+When repository, plan, and invariant evidence is sufficient, use the adjudicator
+selected by the current live instruction. If Luba explicitly requests an
+architect sub-agent decision session, use that bounded session. Otherwise the
+root architect adjudicates locally, using read-only repository, plan, and
+invariant inspection as applicable. Either route records the alternatives,
+governing invariants, selected and rejected routes, consequences, and
+falsification conditions. The parent must not externalize the choice to Luba
+merely to avoid deciding.
+
+Only a genuinely irreducible owner choice goes to Luba. The escalation must cite
+exact evidence that architecture, a safe default, a reversible route, and
+mitigation cannot resolve it. Do not invent a product preference, legal consent,
+budget, or risk appetite for Luba.
 
 ## What counts as a product decision
 
-- Choosing between two architectural approaches
-- Deciding to add or remove a feature
-- Choosing a default value for a user-configurable parameter
-- Deciding which subproject to work on next
-- Any choice that would require updating DECISIONS-LOCKED.md
+- Deciding user-visible product intent where multiple valid outcomes remain
+  after repository and invariant evidence is exhausted
+- Adding or removing a feature as a product-scope choice rather than as a
+  necessary implementation consequence of an already accepted requirement
+- Choosing a user preference when neither a safe default nor a reversible route
+  preserves the accepted behavior
+- Granting legal consent, accepting a budget, or selecting a risk appetite
+- Making an irreversible business-priority choice that architecture and
+  mitigation cannot resolve
 
-## Exception: purely implementation details
-Minor implementation choices (variable names, internal helper structure,
-test helper naming) may be self-resolved without stopping.
-The test is: "would changing this require updating DECISIONS-LOCKED.md?"
-If yes → stop. If no → proceed.
+Architectural direction is not automatically a product decision. A missing
+ratification entry or a required update to `DECISIONS-LOCKED.md` is a recording
+obligation, not proof that Luba must choose. Minor implementation choices may be
+self-resolved directly; material architecture choices use the evidence-based
+architect adjudication route above.
+
+## Explicit architect sub-agent role exception
+
+Under the First Law, when Luba explicitly requests an architect sub-agent
+decision session, the categorical root-sole-architect clause is suspended only
+for that bounded adjudication. The sub-agent may render the architecture
+decision; the parent remains orchestrator/integrator. This does not delegate
+implementation acceptance, root personal verification, product ownership,
+legal consent, budget/risk preference, execution, publication, or Git authority.
+
+Required decision record:
+
+```text
+decision_label:
+decision_substance:
+sufficient_architectural_evidence:
+prior_ratification_absent_only:
+architect_subagent_adjudication_required:
+genuine_luba_choice_proof:
+false_externalization_check:
+alternatives:
+invariants:
+selected_route:
+rejected_routes:
+consequences:
+falsification_conditions:
+```
 
 ## F0 Decision Scope Boundary
 
@@ -144,10 +191,13 @@ explicitly require that exact tool family, explicit Luba approval is required
 before use.
 
 ## What to do when a product decision is encountered
-1. Stop at that point in the plan
-2. Present the two (or more) options with pros/cons
-3. Wait for Luba's decision
-4. Proceed after explicit approval
+1. Complete the decision record and test whether the issue is architect work.
+2. If evidence is sufficient, use the bounded architect adjudication and
+   continue from its selected route after parent integration.
+3. If the choice is genuinely irreducible, present the options, consequences,
+   and `genuine_luba_choice_proof` to Luba and block only dependent work.
+4. Proceed after the required architectural adjudication or explicit owner
+   choice, while independent safe work continues.
 
 ## Three anti-patterns (from behavioral corrections)
 1. Declaring a visual regression "correct behaviour" without asking Luba

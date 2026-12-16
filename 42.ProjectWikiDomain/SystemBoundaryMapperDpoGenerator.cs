@@ -94,12 +94,12 @@ public sealed class SystemBoundaryMapperDpoGenerator
                 var procedure = $"sp:{suffix}_save_{round}";
                 var projects = new List<SystemBoundaryProjectEvidence>
                 {
-                    new($"angular-{suffix}-{round}", $"C:/sandbox/{suffix}-client", "angular_client", "Angular", round % 2 == 0 ? "15" : "16", [marker, api], [$"{suffix}Dto"], [$"ev-{suffix}-{round}-client"]),
-                    new($"dotnet-{suffix}-{round}", $"C:/sandbox/{suffix}-server", ".net_server", ".NET", round % 2 == 0 ? "Framework 4.8" : "net8.0", [marker, api, procedure], [$"{suffix}Entity"], [$"ev-{suffix}-{round}-server"]),
-                    new($"sql-{suffix}-{round}", $"C:/sandbox/{suffix}-database", "sql_database", "SQL Server", "2019", [marker, procedure], [$"{suffix}Table"], [$"ev-{suffix}-{round}-sql"])
+                    new($"angular-{suffix}-{round}", $"C:/Projects/{suffix}-client", "angular_client", "Angular", round % 2 == 0 ? "15" : "16", [marker, api], [$"{suffix}Dto"], [$"ev-{suffix}-{round}-client"]),
+                    new($"dotnet-{suffix}-{round}", $"C:/Projects/{suffix}-server", ".net_server", ".NET", round % 2 == 0 ? "Framework 4.8" : "net8.0", [marker, api, procedure], [$"{suffix}Entity"], [$"ev-{suffix}-{round}-server"]),
+                    new($"sql-{suffix}-{round}", $"C:/Projects/{suffix}-database", "sql_database", "SQL Server", "2019", [marker, procedure], [$"{suffix}Table"], [$"ev-{suffix}-{round}-sql"])
                 };
                 if (round == 4)
-                    projects.Add(new($"unknown-{suffix}-{round}", $"C:/sandbox/{suffix}-worker", "background_worker", ".NET", "unknown", [], [], [$"ev-{suffix}-{round}-unknown"]));
+                    projects.Add(new($"unknown-{suffix}-{round}", $"C:/Projects/{suffix}-worker", "background_worker", ".NET", "unknown", [], [], [$"ev-{suffix}-{round}-unknown"]));
                 var rejected = round switch
                 {
                     0 => "single_repo_only",

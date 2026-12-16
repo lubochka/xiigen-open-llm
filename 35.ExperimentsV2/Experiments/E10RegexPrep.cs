@@ -19,7 +19,7 @@ public sealed class E10RegexPrep
         int tier = 1)
     {
         if (files.Count == 0)
-            return OperationResult<ExperimentV2Result>.Fail("No files for E10");
+            return OperationResult<ExperimentV2Result>.Fail("Нет файлов для E10");
 
         // Step 1: verify that normalization does not break syntax
         int syntaxErrors = 0;
@@ -34,7 +34,7 @@ public sealed class E10RegexPrep
 
         if (syntaxErrors > 0)
             return OperationResult<ExperimentV2Result>.Fail(
-                $"Normalization broke syntax in {syntaxErrors} files — check RegexPreprocessor");
+                $"Нормализация сломала синтаксис в {syntaxErrors} файлах — проверь RegexPreprocessor");
 
         // Step 2: measure baseline — Roslyn on raw files
         var t0 = Stopwatch();
@@ -74,7 +74,7 @@ public sealed class E10RegexPrep
             PrimaryMetricName = "parse_time_ms",
             LowerIsBetter     = true,
             ScalingSignal     = charReductionPct,
-            ScalingSignalNote = "char_reduction_pct (what % of characters the regex removed)",
+            ScalingSignalNote = "char_reduction_pct (сколько % символов убрал регекс)",
             BaselineTimeMs    = baselineMs,
             EnhancedTimeMs    = enhancedMs,
             Notes             = $"files={files.Count}, " +

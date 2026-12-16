@@ -23,6 +23,7 @@ public sealed class CrossStackBusinessFlowGraphManifestPublisher
 
     private readonly IModelRepository _repository;
     private readonly IRemoteUnitLocator _locator;
+    private readonly CrossStackFlowPairBatchValidator _validator = new();
 
     public CrossStackBusinessFlowGraphManifestPublisher(
         IModelRepository? repository = null,
@@ -32,19 +33,63 @@ public sealed class CrossStackBusinessFlowGraphManifestPublisher
         _locator = locator ?? new InMemoryRemoteUnitLocator();
     }
 
-    public async Task<OperationResult<CrossStackBusinessFlowGraphPublicationResult>> PublishAsync(
+    public Task<OperationResult<CrossStackBusinessFlowGraphPublicationResult>> PublishAsync(
         CrossStackBusinessFlowGraphTrainingRunResult trainingResult,
         ProjectWikiDpoMetricRunResult dpoMetrics,
+        CrossStackBusinessFlowGraphDpoBatch trainingBatch,
+        CrossStackBusinessFlowGraphDpoBatch heldOutBatch,
+        string artifactRoot,
+        string serverBaseUrl = "https://models.local",
+        CancellationToken ct = default)
+    {
+        if (ct.IsCancellationRequested)
+        {
+            return Task.FromResult(OperationResult<CrossStackBusinessFlowGraphPublicationResult>.Fail(
+                "Publication cancelled.",
+                "PUBLISH_CANCELLED"));
+        }
+
+        // The public path can only describe a candidate; the opaque authority
+        // is born inside the validator-owned pipeline, not from a caller-provided bool.
+        return Task.FromResult(OperationResult<CrossStackBusinessFlowGraphPublicationResult>.Fail(
+            "Opaque CrossStack publication authority is required.",
+            "CROSS_STACK_GRAPH_PUBLICATION_AUTHORITY_REQUIRED"));
+    }
+
+    internal async Task<OperationResult<CrossStackBusinessFlowGraphPublicationResult>> PublishWithAuthorityAsync(
+        CrossStackBusinessFlowGraphTrainingRunResult trainingResult,
+        ProjectWikiDpoMetricRunResult dpoMetrics,
+        CrossStackBusinessFlowGraphDpoBatch trainingBatch,
+        CrossStackBusinessFlowGraphDpoBatch heldOutBatch,
+        CrossStackBusinessFlowGraphPublicationAuthority publicationAuthority,
         string artifactRoot,
         string serverBaseUrl = "https://models.local",
         CancellationToken ct = default)
     {
         if (ct.IsCancellationRequested)
             return OperationResult<CrossStackBusinessFlowGraphPublicationResult>.Fail("Publication cancelled.", "PUBLISH_CANCELLED");
+        // Protection at the last door: the publisher once more compares the exact rows,
+        // provenance, split role, matrix and identities before the first file/upload/register.
+        var authority = _validator.ValidatePublicationCandidate(
+            trainingBatch,
+            heldOutBatch,
+            trainingResult,
+            dpoMetrics,
+            publicationAuthority,
+            requireSemanticSource: true);
+        if (!authority.IsSuccess)
+            return authority.MapError<CrossStackBusinessFlowGraphPublicationResult>();
         if (!string.Equals(trainingResult.Verdict, "CROSS_STACK_BUSINESS_FLOW_GRAPH_GATE_PASSED", StringComparison.Ordinal))
             return OperationResult<CrossStackBusinessFlowGraphPublicationResult>.Fail("Cross-stack graph gate must pass before publishing.", "CROSS_STACK_GRAPH_GATE_NOT_PASSED");
-        if (dpoMetrics.FinalAccuracy < 0.75 || dpoMetrics.HeldOutAccuracy < 0.75 || dpoMetrics.FinalRewardMargin <= 0)
-            return OperationResult<CrossStackBusinessFlowGraphPublicationResult>.Fail("DPO metrics must pass before publishing.", "DPO_GATE_NOT_PASSED");
+        // The publication door by the FINAL preference training metrics. The thresholds
+        // have not changed, but the rule is now written once and identically for
+        // the publisher and the pipeline. The former expression here refused by
+        // the condition "less than the threshold" and therefore silently let an unmeasured
+        // value through: a comparison with not-a-number is always false, and then came writing
+        // the weights and the manifest, the upload and the registration.
+        var dpoGate = ProjectWikiDpoPublicationMetricGate.Evaluate(dpoMetrics);
+        if (!dpoGate.IsSuccess)
+            return dpoGate.MapError<CrossStackBusinessFlowGraphPublicationResult>();
         if (string.IsNullOrWhiteSpace(artifactRoot))
             return OperationResult<CrossStackBusinessFlowGraphPublicationResult>.Fail("Artifact root is required.", "ARTIFACT_ROOT_REQUIRED");
 
@@ -104,7 +149,7 @@ public sealed class CrossStackBusinessFlowGraphManifestPublisher
             OriginalPrompt: "Train CrossStackBusinessFlowGraphUnit to connect Angular client, .NET server, and SQL stored procedures as one business system.",
             TrainingBranch: "project-wiki/cross-stack-business-flow-graph",
             TrainingRunId: trainingRunId,
-            SourceDatasetSha256: ComputeDatasetSha256(trainingResult));
+            SourceDatasetSha256: ComputeDatasetSha256(trainingBatch, heldOutBatch));
 
         await File.WriteAllTextAsync(manifestPath, JsonSerializer.Serialize(manifest, JsonOptions), ct);
         var uploaded = await _repository.UploadAsync(manifest, serverBaseUrl, ct);
@@ -127,10 +172,17 @@ public sealed class CrossStackBusinessFlowGraphManifestPublisher
             []));
     }
 
-    private static string ComputeDatasetSha256(CrossStackBusinessFlowGraphTrainingRunResult result)
+    private static string ComputeDatasetSha256(
+        CrossStackBusinessFlowGraphDpoBatch trainingBatch,
+        CrossStackBusinessFlowGraphDpoBatch heldOutBatch)
     {
-        var text = JsonSerializer.Serialize(result.Cases, JsonOptions);
+        var text = string.Join(
+            "|",
+            CrossStackBusinessFlowGraphBatchIntegrity.RowFingerprintVersion,
+            CrossStackBusinessFlowGraphBatchIntegrity.ComputeRowsSha256(trainingBatch),
+            CrossStackBusinessFlowGraphBatchIntegrity.ComputeRowsSha256(heldOutBatch));
         var hash = SHA256.HashData(Encoding.UTF8.GetBytes(text));
         return Convert.ToHexString(hash);
     }
+
 }

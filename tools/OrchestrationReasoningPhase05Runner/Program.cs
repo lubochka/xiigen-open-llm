@@ -20,32 +20,58 @@ var outputDirectory = GetArg(args, "--output")
         "phase-05-orchestration-reasoning-trained-planner",
         timestamp);
 var focusedTestCommand = GetArg(args, "--focused-test-command")
-    ?? "dotnet test Tests/LlmFromScratch.Tests.csproj --filter OrchestrationReasoning --nologo";
+    // The command in the report includes hang protection, so that a manual repeat does not leave the run without a result.
+    ?? "dotnet test Tests/LlmFromScratch.Tests.csproj --filter OrchestrationReasoning --nologo --blame-hang --blame-hang-timeout 10m --blame-hang-dump-type none -- RunConfiguration.TestSessionTimeout=600000";
 var focusedTestResult = GetArg(args, "--focused-test-result") ?? "UNKNOWN";
-Directory.CreateDirectory(outputDirectory);
 
 var trainingRoot = Path.Combine(repoRoot, "training-data", "orchestration-reasoning");
-var basePayloadPath = Path.Combine(trainingRoot, "orchestration-reasoning-dpo-trainer-payloads.jsonl");
-var baseManifestPath = Path.Combine(trainingRoot, "orchestration-reasoning-dpo-trainer-payloads-manifest.json");
-var deltaPayloadPath = Path.Combine(trainingRoot, "orchestration-reasoning-dpo-continue-delta-payloads.jsonl");
-var deltaManifestPath = Path.Combine(trainingRoot, "orchestration-reasoning-dpo-continue-delta-payloads-manifest.json");
-var heldoutPath = Path.Combine(trainingRoot, "orchestration-reasoning-held-out-guide-pattern-fixtures.jsonl");
-var heldoutManifestPath = Path.Combine(trainingRoot, "orchestration-reasoning-held-out-guide-pattern-fixtures-manifest.json");
+var basePayloadPath = GetArg(args, "--base-payload")
+    ?? Path.Combine(trainingRoot, "orchestration-reasoning-dpo-trainer-payloads.jsonl");
+var baseManifestPath = GetArg(args, "--base-manifest")
+    ?? Path.Combine(trainingRoot, "orchestration-reasoning-dpo-trainer-payloads-manifest.json");
+var deltaPayloadPath = GetArg(args, "--delta-payload")
+    ?? Path.Combine(trainingRoot, "orchestration-reasoning-dpo-continue-delta-payloads.jsonl");
+var deltaManifestPath = GetArg(args, "--delta-manifest")
+    ?? Path.Combine(trainingRoot, "orchestration-reasoning-dpo-continue-delta-payloads-manifest.json");
+var baseLedgerPath = GetArg(args, "--base-source-admission-ledger");
+var baseEvidencePath = GetArg(args, "--base-source-admission-evidence");
+var deltaLedgerPath = GetArg(args, "--delta-source-admission-ledger");
+var deltaEvidencePath = GetArg(args, "--delta-source-admission-evidence");
+var heldoutPath = GetArg(args, "--heldout")
+    ?? Path.Combine(trainingRoot, "orchestration-reasoning-held-out-guide-pattern-fixtures.jsonl");
+var heldoutManifestPath = GetArg(args, "--heldout-manifest")
+    ?? Path.Combine(trainingRoot, "orchestration-reasoning-held-out-guide-pattern-fixtures-manifest.json");
 
+var trainer = new OrchestrationReasoningTrainer();
+var baseMaterialized = await trainer.MaterializeAsync(
+    basePayloadPath,
+    baseManifestPath,
+    baseLedgerPath,
+    baseEvidencePath);
+if (!baseMaterialized.IsSuccess)
+{
+    Console.Error.WriteLine(baseMaterialized.ErrorMessage);
+    return 2;
+}
+
+var deltaMaterialized = await trainer.MaterializeAsync(
+    deltaPayloadPath,
+    deltaManifestPath,
+    deltaLedgerPath,
+    deltaEvidencePath);
+if (!deltaMaterialized.IsSuccess)
+{
+    Console.Error.WriteLine(deltaMaterialized.ErrorMessage);
+    return 7;
+}
+
+Directory.CreateDirectory(outputDirectory);
 var baseRows = ReadJsonlElements(basePayloadPath);
 var deltaRows = ReadJsonlElements(deltaPayloadPath);
 var heldoutRows = ReadJsonlElements(heldoutPath);
 var baseManifest = ReadJsonElement(baseManifestPath);
 var deltaManifest = ReadJsonElement(deltaManifestPath);
 var heldoutManifest = ReadJsonElement(heldoutManifestPath);
-
-var trainer = new OrchestrationReasoningTrainer();
-var baseMaterialized = await trainer.MaterializeAsync(basePayloadPath, baseManifestPath);
-if (!baseMaterialized.IsSuccess)
-{
-    Console.Error.WriteLine(baseMaterialized.ErrorMessage);
-    return 2;
-}
 
 var checkpointPath = Path.Combine(outputDirectory, "orchestration-reasoning-checkpoint.json");
 var checkpointManifestPath = Path.Combine(outputDirectory, "checkpoint-manifest.json");
@@ -57,13 +83,15 @@ var adapter = new OrchestrationReasoningLearningMachineAdapter(
 var trainBatch = new LearningBatch<OrchestrationReasoningDomain>(
     BatchId: "phase05-orchestration-reasoning-trained-planner-base",
     DomainTag: OrchestrationReasoningMachine.DomainTag,
-    TrainingItems: baseMaterialized.Value.LearnedState.LearnedPatterns!
-        .Select((pattern, index) => new LearningTrainingItem(
-            ItemId: baseMaterialized.Value.AcceptedPairIds[index],
-            Prompt: "ref-only-universal-orchestration-reasoning-pattern",
-            ChosenResponse: JsonSerializer.Serialize(pattern, JsonOptions),
-            RejectedResponse: "metadata-only-rejected-near-miss"))
-        .ToArray(),
+    TrainingItems:
+    [
+        new LearningTrainingItem(
+            ItemId: baseMaterialized.Value.AcceptedPairIds[0],
+            Prompt: "ref-only-source-admitted-universal-orchestration-reasoning-state",
+            ChosenResponse: OrchestrationReasoningSourceAdmission.CreateRuntimeReference(
+                baseMaterialized.Value.AdmittedState),
+            RejectedResponse: "metadata-only-rejected-near-miss")
+    ],
     SourceIds: baseMaterialized.Value.AcceptedPairIds);
 var trainResult = await adapter.TrainBatchAsync(trainBatch);
 if (!trainResult.IsSuccess)
@@ -105,30 +133,22 @@ if (!freshLoad.IsSuccess)
 }
 
 var freshLoadPlan = freshLoad.Value!.Machine.Plan(firstHeldoutRequest);
-var deltaMaterialized = await trainer.MaterializeAsync(deltaPayloadPath, deltaManifestPath);
-if (!deltaMaterialized.IsSuccess)
-{
-    Console.Error.WriteLine(deltaMaterialized.ErrorMessage);
-    return 7;
-}
-
 var continuedMachine = freshLoad.Value.Machine;
 var continueResult = continuedMachine.ContinueTrainingFromLearnedState(
-    deltaMaterialized.Value!.LearnedState,
+    deltaMaterialized.Value!.AdmittedState,
     deltaMaterialized.Value.AcceptedPairIds);
 if (!continueResult.IsSuccess)
 {
     Console.Error.WriteLine(continueResult.ErrorMessage);
     return 8;
 }
+var continuedTraining = continueResult.Value!;
 
 var continuedCheckpointPath = Path.Combine(outputDirectory, "orchestration-reasoning-continued-checkpoint.json");
 var continuedManifestPath = Path.Combine(outputDirectory, "orchestration-reasoning-continued-manifest.json");
 var continuedExport = await continuedMachine.SaveCheckpointAsync(
     continuedCheckpointPath,
-    continuedManifestPath,
-    ToRepoRelative(deltaManifestPath),
-    continueResult.Value!.MergedAcceptedRefIds);
+    continuedManifestPath);
 if (!continuedExport.IsSuccess)
 {
     Console.Error.WriteLine(continuedExport.ErrorMessage);
@@ -148,7 +168,7 @@ var lifecycleEvidence = BuildLifecycleEvidence(
     continuedExport.Value!,
     freshLoad.IsSuccess,
     freshLoadPlan.IsSuccess,
-    continueResult.Value,
+    continuedTraining,
     ToRepoRelative(checkpointPath),
     ToRepoRelative(continuedCheckpointPath));
 var dashboardQa = new
@@ -156,7 +176,7 @@ var dashboardQa = new
     schemaVersion = 1,
     apiOrDashboardBehaviorChanged = false,
     addedScenario = false,
-    justificationRu = "API and dashboard behavior did not change in this slice; the slice is limited to core/evidence for the OrchestrationReasoning planner.",
+    justificationRu = "API и dashboard поведение в этом срезе не менялись; срез ограничен core/evidence для OrchestrationReasoning planner.",
     applicable = false,
     externalAiUsed = false
 };
@@ -177,6 +197,7 @@ WriteJsonl(Path.Combine(outputDirectory, "guide-state-provenance.jsonl"), BuildG
     deltaPayloadPath,
     deltaManifestPath,
     heldoutPath,
+    heldoutManifestPath,
     baseManifest,
     deltaManifest,
     heldoutManifest));
@@ -211,17 +232,17 @@ WriteJson(Path.Combine(outputDirectory, "continue-training-report.json"), new
     startedFromExistingCheckpoint = freshLoad.IsSuccess,
     deltaRowCount = deltaMaterialized.Value.RowCount,
     existingPatternCount = baseMaterialized.Value.LearnedPatternCount,
-    addedPatternIds = continueResult.Value.AddedPatternIds,
-    mergedPatternCount = continueResult.Value.MergedLearnedState.LearnedPatterns?.Count ?? 0,
+    addedPatternIds = continuedTraining.AddedPatternIds,
+    mergedPatternCount = continuedTraining.MergedLearnedState.LearnedPatterns?.Count ?? 0,
     newCheckpointWritten = continuedExport.IsSuccess && File.Exists(continuedCheckpointPath),
-    methodCheckpointRewrittenClaim = continueResult.Value.CheckpointRewritten,
-    continueTrainingRunClaimed = continueResult.Value.ContinueTrainingRunClaimed,
-    semanticQualityClaimed = continueResult.Value.SemanticQualityClaimed,
+    methodCheckpointRewrittenClaim = continuedTraining.CheckpointRewritten,
+    continueTrainingRunClaimed = continuedTraining.ContinueTrainingRunClaimed,
+    semanticQualityClaimed = continuedTraining.SemanticQualityClaimed,
     continuedCheckpointRef = ToRepoRelative(continuedCheckpointPath),
     continuedManifestRef = ToRepoRelative(continuedManifestPath),
     passed = continueResult.IsSuccess
         && continuedExport.IsSuccess
-        && continueResult.Value.AddedPatternIds.Count == deltaMaterialized.Value.LearnedPatternCount
+        && continuedTraining.AddedPatternIds.Count == deltaMaterialized.Value.LearnedPatternCount
 });
 WriteJsonl(Path.Combine(outputDirectory, "heldout-eval-results.jsonl"), heldoutEvalRows);
 WriteJson(Path.Combine(outputDirectory, "heldout-eval-summary.json"), new
@@ -255,10 +276,10 @@ WriteJson(Path.Combine(outputDirectory, "state-entry.json"), new
     phase = "05/14",
     step = "05.07/05.09",
     status = allPassed ? "READY_FOR_REVIEW" : "NEEDS_FIX",
-    currentHumanStatusLineBefore = "Phase 05/14, step 05.01/05.09, status REMAINING.",
+    currentHumanStatusLineBefore = "Фаза 05/14, шаг 05.01/05.09, статус REMAINING.",
     currentHumanStatusLineAfter = allPassed
-        ? "Phase 05/14, step 05.07/05.09, status READY_FOR_REVIEW"
-        : "Phase 05/14, step 05.07/05.09, status NEEDS_FIX",
+        ? "Фаза 05/14, шаг 05.07/05.09, статус READY_FOR_REVIEW"
+        : "Фаза 05/14, шаг 05.07/05.09, статус NEEDS_FIX",
     ownedSubsteps = "05.02-05.07",
     parentOwns = "05.08 review and 05.09 commit/status boundary",
     evidenceLeafPath = ToRepoRelative(outputDirectory),
@@ -299,7 +320,7 @@ static IReadOnlyList<HeldoutEvalRow> BuildHeldoutEvalRows(
             Passed: planned.IsSuccess
                 && string.Equals(selectedPattern, expectedPattern, StringComparison.Ordinal)
                 && string.Equals(actualScenario, expectedScenario, StringComparison.Ordinal),
-            NotesRu: "Positive held-out example: source/pair ids are not used as authority; the plan is selected by universal task signals."));
+            NotesRu: "Положительный held-out пример: source/pair ids не используются как authority; план выбирается по универсальным сигналам задачи."));
     }
 
     var noStateRow = heldoutRows[0];
@@ -319,7 +340,7 @@ static IReadOnlyList<HeldoutEvalRow> BuildHeldoutEvalRows(
         Passed: noStatePlan.IsSuccess
             && noStatePlan.Value!.ScenarioPlan.SelectedLearnedPatterns.Count == 0
             && string.Equals(noStatePlan.Value.ScenarioPlan.ScenarioId, OrchestrationReasoningMachine.NoInferenceScenarioId, StringComparison.Ordinal),
-        NotesRu: "Negative example: an empty state does not create a semantic plan."));
+        NotesRu: "Отрицательный пример: пустое состояние не создает semantic plan."));
 
     var sourceOnlyRow = heldoutRows[1];
     var sourceOnlyPlan = machine.Plan(CreateSourceOnlyRequest(sourceOnlyRow, "phase05-heldout-negative-source-only"));
@@ -338,7 +359,7 @@ static IReadOnlyList<HeldoutEvalRow> BuildHeldoutEvalRows(
         Passed: sourceOnlyPlan.IsSuccess
             && sourceOnlyPlan.Value!.ScenarioPlan.SelectedLearnedPatterns.Count == 0
             && string.Equals(sourceOnlyPlan.Value.ScenarioPlan.ScenarioId, OrchestrationReasoningMachine.NoInferenceScenarioId, StringComparison.Ordinal),
-        NotesRu: "Negative example: source_ref/source_sha256 without universal signals do not select a learned pattern."));
+        NotesRu: "Отрицательный пример: source_ref/source_sha256 без универсальных сигналов не выбирают learned pattern."));
 
     return results;
 }
@@ -401,10 +422,10 @@ static LeakageAblationReport BuildLeakageAblationReport(
         DeterministicMatcherLabel: "baseline/internal learned guide-state signal overlap; not semantic quality",
         NotesRu:
         [
-            "Ablation changes source_row_id/source_ref/source_sha256/raw_prompt_sha256 without changing universal signals; the selected pattern remains the same.",
-            "The source-only control does not select a learned pattern.",
-            "Held-out source refs are absent from the base learned state.",
-            "The nearest/overlap mechanism is explicitly labeled baseline/internal and is not a semantic-quality claim."
+            "Ablation меняет source_row_id/source_ref/source_sha256/raw_prompt_sha256 без изменения универсальных сигналов; выбранный pattern остается тем же.",
+            "Source-only control не выбирает learned pattern.",
+            "Held-out source refs отсутствуют в base learned state.",
+            "Nearest/overlap mechanism явно маркирован как baseline/internal и не является semantic-quality claim."
         ]);
 }
 
@@ -455,7 +476,7 @@ static object BuildLifecycleEvidence(
         userAdaptiveLeg = new
         {
             userAdaptiveTrainingIncluded = false,
-            reasonRu = "Slice 05 preserves the common checkpoint/manifest; user adaptive training was not required and was not run."
+            reasonRu = "Срез 05 сохраняет common checkpoint/manifest; пользовательская адаптивная тренировка не требовалась и не запускалась."
         },
         externalAiUsed = false,
         claimsClosed = new[]
@@ -501,6 +522,7 @@ static IEnumerable<object> BuildGuideStateProvenanceRows(
     string deltaPayloadPath,
     string deltaManifestPath,
     string heldoutPath,
+    string heldoutManifestPath,
     JsonElement baseManifest,
     JsonElement deltaManifest,
     JsonElement heldoutManifest)
@@ -542,7 +564,7 @@ static IEnumerable<object> BuildGuideStateProvenanceRows(
         rowId = "phase05-provenance-heldout",
         splitRole = "heldout",
         sourcePath = ToRepoRelative(heldoutPath),
-        manifestPath = ToRepoRelative(Path.Combine(Path.GetDirectoryName(heldoutPath)!, "orchestration-reasoning-held-out-guide-pattern-fixtures-manifest.json")),
+        manifestPath = ToRepoRelative(heldoutManifestPath),
         rowCount = IntProp(heldoutManifest, "row_count"),
         sourceDisjoint = BoolProp(heldoutManifest, "source_disjoint_from_accepted_refs"),
         universalOnly = true,
@@ -787,8 +809,8 @@ static void WriteSelectedNextWorkOrder(string outputDirectory, bool allPassed)
         recommendedStep = "05.08",
         decision = allPassed ? "PHASE_05_SLICE_READY_FOR_REVIEW" : "NEEDS_FIX",
         workOrderRu = allPassed
-            ? "Parent review: check the core/test/tool changes and the evidence leaf, then accept or return targeted fixes. The commit/status boundary stays with the parent at 05.09."
-            : "Fix the failing evidence/test gate before parent review.",
+            ? "Parent review: проверить изменения core/test/tool и evidence leaf, затем принять или вернуть точечные фиксы. Commit/status boundary остается за parent на 05.09."
+            : "Исправить failing evidence/test gate перед parent review.",
         gitAuthority = "parent_only",
         subagentGitUsed = false
     };
@@ -847,25 +869,25 @@ static void WriteCompletionReports(
     WriteText(
         Path.Combine(outputDirectory, "completion-report-ru.md"),
         $"""
-        # Phase 05 report
+        # Отчет по фазе 05
 
-        Decision: {(allPassed ? "PHASE_05_SLICE_READY_FOR_REVIEW" : "NEEDS_FIX")}
+        Решение: {(allPassed ? "PHASE_05_SLICE_READY_FOR_REVIEW" : "NEEDS_FIX")}
 
-        Status line: {(allPassed ? "Phase 05/14, step 05.07/05.09, status READY_FOR_REVIEW" : "Phase 05/14, step 05.07/05.09, status NEEDS_FIX")}
+        Статусная строка: {(allPassed ? "Фаза 05/14, шаг 05.07/05.09, статус READY_FOR_REVIEW" : "Фаза 05/14, шаг 05.07/05.09, статус NEEDS_FIX")}
 
-        Substeps 05.02-05.07: total 6, done {done}, remaining 0, failed {failed}.
+        Подшаги 05.02-05.07: всего 6, выполнено {done}, осталось 0, failed {failed}.
 
         05.02 guide-state data/provenance: train rows 3, continue-delta rows 1, held-out rows 2.
-        05.03 trained planner path: task -> plan goes through the ILearningMachine adapter and the OrchestrationReasoningMachine learned guide state.
-        05.04 checkpoint/manifest: common checkpoint and checkpoint-manifest created.
-        05.05 fresh-load: checkpoint loads without retrain and plans a held-out positive row.
-        05.06 continue-training: delta starts from the existing checkpoint and writes a continued checkpoint.
-        05.07 held-out eval: total {heldoutEvalRows.Count}, positive {heldoutEvalRows.Count(row => row.Polarity == "positive")}, negative {heldoutEvalRows.Count(row => row.Polarity == "negative")}, passed {heldoutEvalRows.Count(row => row.Passed)}, failed {heldoutEvalRows.Count(row => !row.Passed)}.
+        05.03 trained planner path: task -> plan проходит через ILearningMachine adapter и OrchestrationReasoningMachine learned guide state.
+        05.04 checkpoint/manifest: создан common checkpoint и checkpoint-manifest.
+        05.05 fresh-load: checkpoint загружается без retrain и планирует held-out positive row.
+        05.06 continue-training: delta стартует от existing checkpoint и пишет continued checkpoint.
+        05.07 held-out eval: всего {heldoutEvalRows.Count}, positive {heldoutEvalRows.Count(row => row.Polarity == "positive")}, negative {heldoutEvalRows.Count(row => row.Polarity == "negative")}, passed {heldoutEvalRows.Count(row => row.Passed)}, failed {heldoutEvalRows.Count(row => !row.Passed)}.
 
-        Hidden deterministic shortcut audit: {(leakageReport.Passed ? "PASS" : "FAIL")}; source IDs, pair IDs, file paths and expected scenario IDs are not the final authority.
+        Hidden deterministic shortcut audit: {(leakageReport.Passed ? "PASS" : "FAIL")}; source IDs, pair IDs, file paths и expected scenario IDs не являются final authority.
         Source-disjoint audit: {(sourceDisjoint.Passed ? "PASS" : "FAIL")}; overlap count {sourceDisjoint.Overlap.Count}.
 
-        Semantic quality, token savings, host runtime/UI readiness and production target promotion were not claimed.
+        Semantic quality, token savings, host runtime/UI readiness и production target promotion не заявлялись.
         Git used: false.
         External AI used: false.
         """);

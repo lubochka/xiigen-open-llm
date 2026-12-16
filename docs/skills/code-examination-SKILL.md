@@ -2,7 +2,7 @@
 
 ## Luba Why / Loophole Repair-First Rule
 
-When Luba asks "why" (in any language), challenges an answer, or says a failure came
+When Luba asks "why", "почему", challenges an answer, or says a failure came
 from a loophole in plans, guides, skills, agent files, prompts, or governance
 rules, this is an answer-first repair trigger, not a normal status question and
 not permission to continue product work first.
@@ -306,7 +306,7 @@ For each hit, trace whether the method is:
 Report every finding in this form:
 
 ```text
-Human explanation in the operator's language (plain language; Russian for the original author):
+Human explanation in Russian:
 Code quote with exact file:line:
 now:
 why bad/ok:
@@ -346,13 +346,13 @@ and blocks position features; it must not remain the selector.
 For architecture/trainable/code audit reports, also apply the Human-Readable
 Architecture Artifact Gate and Concrete Repair Blueprint Gate. A schema-only,
 table-only, English-only, or prompt/spec finding is not an examination result.
-It is not a decision until it names concrete files/classes/records/methods,
+It is not a solution until it names concrete files/classes/records/methods,
 data rows, tests/e2e/qa, affected sets/checkpoints/manifests, and lifecycle
 paths. When Luba asks for iterative readability improvement, require minimum 6
 cycles, preferably 10, with a cycle ledger.
 
 If an examination report claims "Architecture audit sufficient/complete",
-"enough", "done", or "closed", it must also pass the Audit Sufficiency
+"sufficient", "ready", or "closed", it must also pass the Audit Sufficiency
 Boundary Gate: bounded scope, green breadth challenge over adjacent
 trainable/runtime authority zones, the parent question "What would a broader
 audit likely find that this artifact missed?", and Delta-Severity Feedback Gate

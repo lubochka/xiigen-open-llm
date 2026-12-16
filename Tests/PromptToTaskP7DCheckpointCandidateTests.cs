@@ -27,6 +27,13 @@ public sealed class PromptToTaskP7DCheckpointCandidateTests
         var loaded = await PromptToTaskMachine.LoadCheckpointAsync(checkpointPath, manifestPath);
 
         Assert.True(loaded.IsSuccess, loaded.ErrorMessage);
+        Assert.Equal(
+            "artifacts/smart-skills-semantic-quality-completion/p7d-prompt-to-task-checkpoint-candidate/prompt-to-task-p7d-source-manifest.json",
+            loaded.Value!.Checkpoint.LearnedState.ManifestId);
+        Assert.Equal(
+            "artifacts/smart-skills-semantic-quality-completion/p7d-prompt-to-task-checkpoint-candidate/prompt-to-task-p7d-source-manifest.json",
+            loaded.Value.Checkpoint.SourceManifestRef);
+        Assert.Equal(Sha256File(checkpointPath), loaded.Value.Manifest.CheckpointSha256);
         Assert.False(loaded.Value!.Checkpoint.SemanticQualityClaimed);
         Assert.False(loaded.Value.Manifest.SemanticQualityClaimed);
         Assert.Equal(5, loaded.Value.Checkpoint.LearnedState.LearnedPatterns!.Count);
@@ -55,6 +62,13 @@ public sealed class PromptToTaskP7DCheckpointCandidateTests
                     signal.Contains(marker, StringComparison.OrdinalIgnoreCase));
             }
         }
+
+        AssertNoPrivateAbsolutePaths(
+            checkpointPath,
+            manifestPath,
+            Path.Combine(artifactDir, "prompt-to-task-p7d-lifecycle-export.json"),
+            Path.Combine(artifactDir, "prompt-to-task-p7d-dataset-merge-report.json"),
+            Path.Combine(artifactDir, "prompt-to-task-p7d-dataset-merge-report.md"));
 
         var request = new PromptToTaskRequest(
             PromptId: "p7d-focused-load-check",
@@ -102,5 +116,23 @@ public sealed class PromptToTaskP7DCheckpointCandidateTests
     {
         var bytes = SHA256.HashData(Encoding.UTF8.GetBytes(value));
         return Convert.ToHexString(bytes).ToLowerInvariant();
+    }
+
+    private static string Sha256File(string path)
+    {
+        using var stream = File.OpenRead(path);
+        return Convert.ToHexString(SHA256.HashData(stream)).ToLowerInvariant();
+    }
+
+    private static void AssertNoPrivateAbsolutePaths(params string[] paths)
+    {
+        foreach (var path in paths)
+        {
+            var text = File.ReadAllText(path, Encoding.UTF8);
+            Assert.DoesNotContain("C:\\Projects", text, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("C:/Projects", text, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("llm_mvp_core-DpoImplementation", text, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("llm_mvp_core\\", text, StringComparison.OrdinalIgnoreCase);
+        }
     }
 }

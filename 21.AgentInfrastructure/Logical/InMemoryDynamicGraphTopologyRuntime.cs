@@ -3,6 +3,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // See LICENSE file. Original project: <https://github.com/lubochka/xiigen-open-llm>
 
+using System.Runtime.CompilerServices;
+
+[assembly: InternalsVisibleTo("OrchestratorModel")]
+[assembly: InternalsVisibleTo("LlmFromScratch.Tests")]
+
 namespace AgentInfrastructure.Logical;
 
 using AgentInfrastructure;
@@ -28,6 +33,12 @@ public sealed class InMemoryDynamicGraphTopologyRuntime : IDynamicGraphTopologyR
     private const string TopologyRequiredCode = "DYNAMIC_GRAPH_TOPOLOGY_RUNTIME_TOPOLOGY_REQUIRED";
     private const string ExceptionCode = "DYNAMIC_GRAPH_TOPOLOGY_RUNTIME_EXCEPTION";
     private const string BudgetExceededCode = "DYNAMIC_GRAPH_TOPOLOGY_BUILD_BUDGET_EXCEEDED";
+    private const string RestoreStateRequiredCode =
+        "DYNAMIC_GRAPH_TOPOLOGY_RUNTIME_RESTORE_STATE_REQUIRED";
+    private const string RestoreStateInvalidCode =
+        "DYNAMIC_GRAPH_TOPOLOGY_RUNTIME_RESTORE_STATE_INVALID";
+    private const string RestoreAlreadyConsumedCode =
+        "DYNAMIC_GRAPH_TOPOLOGY_RUNTIME_RESTORE_ALREADY_CONSUMED";
     private const int MaximumParallelBranches = 8;
 
     private static readonly string[] BudgetDimensions =
@@ -37,6 +48,7 @@ public sealed class InMemoryDynamicGraphTopologyRuntime : IDynamicGraphTopologyR
     private readonly IDynamicGraphTopologyBuilder? _builder;
     private readonly List<DynamicGraphTopologyRuntimeSnapshot> _history = [];
     private DynamicGraphTopologyRuntimeSnapshot? _current;
+    private bool _restoreConsumed;
 
     public InMemoryDynamicGraphTopologyRuntime(IDynamicGraphTopologyBuilder builder)
         => _builder = builder;
@@ -273,6 +285,162 @@ public sealed class InMemoryDynamicGraphTopologyRuntime : IDynamicGraphTopologyR
         {
             return UnexpectedFailure<DynamicGraphTopologyApplyResult>();
         }
+    }
+
+    // Restores one authenticated retained revision without widening the public runtime-owner contract.
+    // The operation is one-shot and failure-atomic: every validation and allocation completes before
+    // the current/history references and the one-shot marker are published.
+    internal OperationResult<DynamicGraphTopologyRuntimeSnapshot> RestoreCheckpoint(
+        InMemoryDynamicGraphTopologyRestoreState state)
+    {
+        if (_builder is null)
+            return DependencyFailure<DynamicGraphTopologyRuntimeSnapshot>();
+        if (state is null || state.Current is null)
+        {
+            return Failure<DynamicGraphTopologyRuntimeSnapshot>(
+                "Dynamic graph topology restore state is required.",
+                RestoreStateRequiredCode);
+        }
+
+        try
+        {
+            lock (_sync)
+            {
+                if (_restoreConsumed)
+                {
+                    return Failure<DynamicGraphTopologyRuntimeSnapshot>(
+                        "Dynamic graph topology restore authority was already consumed.",
+                        RestoreAlreadyConsumedCode);
+                }
+
+                if (_current is null
+                    || _history.Count != 1
+                    || _current.Revision != 1
+                    || !SnapshotEquals(_current, _history[0])
+                    || !state.InitialRevisionAdvanced
+                    || !IsRestoreSnapshotValid(state.Current, _current))
+                {
+                    return Failure<DynamicGraphTopologyRuntimeSnapshot>(
+                        "Dynamic graph topology restore state is invalid.",
+                        RestoreStateInvalidCode);
+                }
+
+                var nextCurrent = CopySnapshot(state.Current);
+                var nextHistory = CopySnapshot(state.Current);
+                var readback = CopySnapshot(state.Current);
+                var operation =
+                    OperationResult<DynamicGraphTopologyRuntimeSnapshot>.Ok(readback);
+
+                // Clear retains the already-allocated single-entry capacity, so publication below is
+                // non-throwing after all independently owned copies have been allocated.
+                _history.Clear();
+                _history.Add(nextHistory);
+                _current = nextCurrent;
+                _restoreConsumed = true;
+                return operation;
+            }
+        }
+        catch (Exception exception) when (IsNonFatalRuntimeException(exception))
+        {
+            return UnexpectedFailure<DynamicGraphTopologyRuntimeSnapshot>();
+        }
+    }
+
+    private static bool IsRestoreSnapshotValid(
+        DynamicGraphTopologyRuntimeSnapshot restored,
+        DynamicGraphTopologyRuntimeSnapshot bootstrap)
+    {
+        if (restored.Revision is < 1 or long.MaxValue
+            || restored.Topology is null
+            || restored.BudgetProof is null
+            || restored.MutationEvidence is null
+            || restored.SourceKind != DynamicGraphBuildSourceKind.LogicalRegistryProjection
+            || restored.MutationEvidence.SourceKind
+                != DynamicGraphBuildSourceKind.LogicalRegistryProjection
+            || !IsCanonicalSingleLineValue(restored.SignalId)
+            || !IsCanonicalSingleLineValue(restored.SourceRef)
+            || !IsCanonicalSingleLineValue(restored.TraceRef)
+            || !StringComparer.Ordinal.Equals(
+                restored.SignalId,
+                restored.MutationEvidence.SignalId)
+            || !StringComparer.Ordinal.Equals(
+                restored.SourceRef,
+                restored.MutationEvidence.SourceRef)
+            || !StringComparer.Ordinal.Equals(
+                restored.TraceRef,
+                restored.MutationEvidence.TraceRef)
+            || !HasMatchingScope(bootstrap.Topology, restored.Topology)
+            || !TopologyEquals(bootstrap.Topology, restored.Topology)
+            || !HasRequiredEvidenceLists(restored.MutationEvidence)
+            || !HasCanonicalEvidenceLists(restored.MutationEvidence))
+        {
+            return false;
+        }
+
+        var budget = new TopologyBuildBudget(
+            restored.BudgetProof.MaxNodes,
+            restored.BudgetProof.MaxEdges,
+            restored.BudgetProof.MaxDepth,
+            restored.BudgetProof.MaxParallelBranches);
+        if (!IsBuildBudgetValid(budget)
+            || !IsBudgetProofCoherent(restored.BudgetProof, budget, restored.Topology)
+            || !restored.BudgetProof.WithinBudget
+            || restored.BudgetProof.ExceededDimensions.Count != 0)
+        {
+            return false;
+        }
+
+        return restored.Revision == 1
+            ? restored.MutationEvidence.MutationApplied
+              && EvidenceDiffMatches(
+                  restored.MutationEvidence,
+                  previous: null,
+                  restored.Topology)
+            : IsExplicitRestoreMutationEvidenceValid(
+                restored.MutationEvidence,
+                restored.Topology);
+    }
+
+    private static bool IsExplicitRestoreMutationEvidenceValid(
+        TopologyMutationEvidence evidence,
+        DynamicGraphTopology topology)
+    {
+        var nodeIds = topology.Nodes
+            .Select(node => node.NodeId)
+            .ToHashSet(StringComparer.Ordinal);
+        var edgeIds = topology.Edges
+            .Select(edge => edge.EdgeId)
+            .ToHashSet(StringComparer.Ordinal);
+
+        var addedNodes = evidence.ProposedAddedNodeIds.ToHashSet(StringComparer.Ordinal);
+        var removedNodes = evidence.ProposedRemovedNodeIds.ToHashSet(StringComparer.Ordinal);
+        var updatedNodes = evidence.ProposedUpdatedNodeIds.ToHashSet(StringComparer.Ordinal);
+        var reorderedNodes = evidence.ProposedReorderedNodeIds.ToHashSet(StringComparer.Ordinal);
+        var addedEdges = evidence.ProposedAddedEdgeIds.ToHashSet(StringComparer.Ordinal);
+        var removedEdges = evidence.ProposedRemovedEdgeIds.ToHashSet(StringComparer.Ordinal);
+        var updatedEdges = evidence.ProposedUpdatedEdgeIds.ToHashSet(StringComparer.Ordinal);
+
+        if (!addedNodes.IsSubsetOf(nodeIds)
+            || !updatedNodes.IsSubsetOf(nodeIds)
+            || !reorderedNodes.IsSubsetOf(nodeIds)
+            || removedNodes.Overlaps(nodeIds)
+            || addedNodes.Overlaps(removedNodes)
+            || addedNodes.Overlaps(updatedNodes)
+            || addedNodes.Overlaps(reorderedNodes)
+            || removedNodes.Overlaps(updatedNodes)
+            || removedNodes.Overlaps(reorderedNodes)
+            || !addedEdges.IsSubsetOf(edgeIds)
+            || !updatedEdges.IsSubsetOf(edgeIds)
+            || removedEdges.Overlaps(edgeIds)
+            || addedEdges.Overlaps(removedEdges)
+            || addedEdges.Overlaps(updatedEdges)
+            || removedEdges.Overlaps(updatedEdges))
+        {
+            return false;
+        }
+
+        var hasMutation = HasMutationEvidence(evidence);
+        return hasMutation && evidence.MutationApplied == hasMutation;
     }
 
     private static DynamicGraphBuildSignal? NormalizeSignal(
@@ -742,6 +910,63 @@ public sealed class InMemoryDynamicGraphTopologyRuntime : IDynamicGraphTopologyR
         DynamicGraphTopologyRuntimeSnapshot? snapshot)
         => snapshot is null ? null : CopySnapshot(snapshot);
 
+    private static bool SnapshotEquals(
+        DynamicGraphTopologyRuntimeSnapshot left,
+        DynamicGraphTopologyRuntimeSnapshot right)
+        => left.Revision == right.Revision
+           && TopologyEquals(left.Topology, right.Topology)
+           && StringComparer.Ordinal.Equals(left.SignalId, right.SignalId)
+           && left.SourceKind == right.SourceKind
+           && StringComparer.Ordinal.Equals(left.SourceRef, right.SourceRef)
+           && StringComparer.Ordinal.Equals(left.TraceRef, right.TraceRef)
+           && left.BudgetProof.MaxNodes == right.BudgetProof.MaxNodes
+           && left.BudgetProof.ActualNodes == right.BudgetProof.ActualNodes
+           && left.BudgetProof.MaxEdges == right.BudgetProof.MaxEdges
+           && left.BudgetProof.ActualEdges == right.BudgetProof.ActualEdges
+           && left.BudgetProof.MaxDepth == right.BudgetProof.MaxDepth
+           && left.BudgetProof.ActualDepth == right.BudgetProof.ActualDepth
+           && left.BudgetProof.MaxParallelBranches
+               == right.BudgetProof.MaxParallelBranches
+           && left.BudgetProof.ActualParallelBranches
+               == right.BudgetProof.ActualParallelBranches
+           && left.BudgetProof.WithinBudget == right.BudgetProof.WithinBudget
+           && left.BudgetProof.ExceededDimensions.SequenceEqual(
+               right.BudgetProof.ExceededDimensions,
+               StringComparer.Ordinal)
+           && StringComparer.Ordinal.Equals(
+               left.MutationEvidence.SignalId,
+               right.MutationEvidence.SignalId)
+           && left.MutationEvidence.SourceKind == right.MutationEvidence.SourceKind
+           && StringComparer.Ordinal.Equals(
+               left.MutationEvidence.SourceRef,
+               right.MutationEvidence.SourceRef)
+           && StringComparer.Ordinal.Equals(
+               left.MutationEvidence.TraceRef,
+               right.MutationEvidence.TraceRef)
+           && left.MutationEvidence.MutationApplied
+               == right.MutationEvidence.MutationApplied
+           && left.MutationEvidence.ProposedAddedNodeIds.SequenceEqual(
+               right.MutationEvidence.ProposedAddedNodeIds,
+               StringComparer.Ordinal)
+           && left.MutationEvidence.ProposedRemovedNodeIds.SequenceEqual(
+               right.MutationEvidence.ProposedRemovedNodeIds,
+               StringComparer.Ordinal)
+           && left.MutationEvidence.ProposedUpdatedNodeIds.SequenceEqual(
+               right.MutationEvidence.ProposedUpdatedNodeIds,
+               StringComparer.Ordinal)
+           && left.MutationEvidence.ProposedAddedEdgeIds.SequenceEqual(
+               right.MutationEvidence.ProposedAddedEdgeIds,
+               StringComparer.Ordinal)
+           && left.MutationEvidence.ProposedRemovedEdgeIds.SequenceEqual(
+               right.MutationEvidence.ProposedRemovedEdgeIds,
+               StringComparer.Ordinal)
+           && left.MutationEvidence.ProposedUpdatedEdgeIds.SequenceEqual(
+               right.MutationEvidence.ProposedUpdatedEdgeIds,
+               StringComparer.Ordinal)
+           && left.MutationEvidence.ProposedReorderedNodeIds.SequenceEqual(
+               right.MutationEvidence.ProposedReorderedNodeIds,
+               StringComparer.Ordinal);
+
     private static OperationResult<BuildDynamicTopologyResult> InvalidBuilderResult()
         => Failure<BuildDynamicTopologyResult>(
             "Dynamic graph topology builder returned an invalid result.",
@@ -865,3 +1090,8 @@ public sealed class InMemoryDynamicGraphTopologyRuntime : IDynamicGraphTopologyR
         public int GetHashCode(DynamicGraphNodeOrder value) => 0;
     }
 }
+
+// Internal complete restore carrier shared only with the orchestrator facade and tests.
+internal sealed record InMemoryDynamicGraphTopologyRestoreState(
+    DynamicGraphTopologyRuntimeSnapshot Current,
+    bool InitialRevisionAdvanced);

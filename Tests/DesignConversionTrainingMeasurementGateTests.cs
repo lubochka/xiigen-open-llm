@@ -7,6 +7,209 @@ using DesignConversionDomain;
 
 public sealed class DesignConversionTrainingMeasurementGateTests
 {
+    [Theory]
+    [InlineData("synthetic_negative")]
+    [InlineData("scaffold_negative")]
+    [InlineData("high_quality_negative_pair_not_proven")]
+    public void GetRecordBlockReasons_ApprovedRuntimeCandidateCannotWaiveIrreversiblePoison(
+        string marker)
+    {
+        var record = WithApprovedRuntimeCandidateBoundary(
+            BuildTrainingRecord(
+                $"approved-runtime-{marker}",
+                DesignConversionDpoUnits.CriticUnit,
+                $"approved-runtime-source-{marker}"),
+            marker,
+            bool.TrueString);
+
+        var reasons = DesignConversionTrainingMeasurementGatePolicy
+            .GetRecordBlockReasons(record);
+
+        Assert.Contains(marker, reasons);
+        Assert.DoesNotContain("not_training_grade", reasons);
+    }
+
+    [Theory]
+    [InlineData("provenance", "legal_verdict", "EVAL_ONLY", "eval_only_legal_verdict")]
+    [InlineData("provenance", "LegalVerdict", "eval-only", "eval_only_legal_verdict")]
+    [InlineData("license", "legal-verdict", "eval_only", "eval_only_legal_verdict")]
+    [InlineData("license", "legal verdict", "EvalOnly", "eval_only_legal_verdict")]
+    [InlineData("provenance", "EvalOnly", "True", "eval_only_legal_verdict")]
+    [InlineData("license", "eval_only", "True", "eval_only_legal_verdict")]
+    [InlineData("provenance", "legalVerdict", "QUARANTINE", "non_trainable_legal_verdict")]
+    [InlineData("license", "legal_verdict", "BLOCK", "non_trainable_legal_verdict")]
+    [InlineData("provenance", "legal-verdict", "DATASET_REBUILD_REQUIRED", "non_trainable_legal_verdict")]
+    [InlineData("license", "LegalVerdict", "BLOCK_FOR_COMMON", "non_trainable_legal_verdict")]
+    [InlineData("provenance", "legal verdict", "BLOCK_FOR_HOSTED", "non_trainable_legal_verdict")]
+    public void GetRecordBlockReasons_ApprovedRuntimeCandidateCannotWaiveEvalOnlyLegalVerdict(
+        string surface,
+        string key,
+        string value,
+        string expectedReason)
+    {
+        var record = WithLegalVerdictMetadata(
+            WithApprovedRuntimeCandidateBoundary(
+                BuildTrainingRecord(
+                    $"approved-runtime-legal-verdict-{surface}-{key}-{value}",
+                    DesignConversionDpoUnits.CriticUnit,
+                    $"approved-runtime-legal-verdict-source-{surface}-{key}-{value}"),
+                "approved_for_training",
+                bool.TrueString),
+            surface,
+            key,
+            value);
+
+        var reasons = DesignConversionTrainingMeasurementGatePolicy
+            .GetRecordBlockReasons(record);
+
+        Assert.Contains(expectedReason, reasons);
+        Assert.DoesNotContain("not_training_grade", reasons);
+        AssertAllowedLegalVerdictControls();
+    }
+
+    [Theory]
+    [InlineData("synthetic_negative")]
+    [InlineData("scaffold_negative")]
+    [InlineData("high_quality_negative_pair_not_proven")]
+    public void GetRecordBlockReasons_ApprovedRuntimeCandidateAllowsFalsePoisonMarker(
+        string marker)
+    {
+        var record = WithApprovedRuntimeCandidateBoundary(
+            BuildTrainingRecord(
+                $"approved-runtime-false-{marker}",
+                DesignConversionDpoUnits.CriticUnit,
+                $"approved-runtime-false-source-{marker}"),
+            marker,
+            bool.FalseString);
+
+        var reasons = DesignConversionTrainingMeasurementGatePolicy
+            .GetRecordBlockReasons(record);
+
+        Assert.Empty(reasons);
+    }
+
+    [Theory]
+    [InlineData("forbidden_self_label")]
+    [InlineData("runtime_teacher_selected_preference")]
+    public void GetRecordBlockReasons_ApprovedRuntimeCandidateCannotWaiveSelfLabelAuthority(
+        string marker)
+    {
+        var record = WithApprovedRuntimeCandidateBoundary(
+            BuildTrainingRecord(
+                $"approved-runtime-self-label-{marker}",
+                DesignConversionDpoUnits.CriticUnit,
+                $"approved-runtime-self-label-source-{marker}"),
+            marker,
+            bool.TrueString);
+
+        var reasons = DesignConversionTrainingMeasurementGatePolicy
+            .GetRecordBlockReasons(record);
+
+        Assert.Contains("forbidden_self_label", reasons);
+        Assert.DoesNotContain("not_training_grade", reasons);
+    }
+
+    [Theory]
+    [InlineData("forbidden_self_label")]
+    [InlineData("runtime_teacher_selected_preference")]
+    public void GetRecordBlockReasons_ApprovedRuntimeCandidateAllowsFalseSelfLabelMarker(
+        string marker)
+    {
+        var record = WithApprovedRuntimeCandidateBoundary(
+            BuildTrainingRecord(
+                $"approved-runtime-false-self-label-{marker}",
+                DesignConversionDpoUnits.CriticUnit,
+                $"approved-runtime-false-self-label-source-{marker}"),
+            marker,
+            bool.FalseString);
+
+        var reasons = DesignConversionTrainingMeasurementGatePolicy
+            .GetRecordBlockReasons(record);
+
+        Assert.Empty(reasons);
+    }
+
+    [Fact]
+    public void SelfLabelledApprovedRecordCannotEnterDatasetOrTrainingBatch()
+    {
+        var record = WithApprovedRuntimeCandidateBoundary(
+            BuildTrainingRecord(
+                "approved-runtime-self-label-consumer",
+                DesignConversionDpoUnits.ImproverUnit,
+                "approved-runtime-self-label-consumer-source"),
+            "runtime_teacher_selected_preference",
+            bool.TrueString);
+        var options = LocalOptions("self-label-consumer-guard");
+
+        var dataset = new DesignConversionDpoDatasetBuilder().BuildDataset(
+            [record],
+            options.DatasetOptions);
+        var batches = new DesignConversionTrainingPipeline().BuildBatches(
+            [record],
+            options);
+
+        Assert.True(dataset.IsSuccess, dataset.ErrorMessage);
+        Assert.Empty(dataset.Value!.TrainRows);
+        Assert.Empty(dataset.Value.HeldOutRows);
+        Assert.Equal(0, dataset.Value.Manifest.AcceptedRecordCount);
+        Assert.Equal(1, dataset.Value.Manifest.ExcludedRecordCount);
+        Assert.True(batches.IsSuccess, batches.ErrorMessage);
+        Assert.Empty(batches.Value!);
+    }
+
+    [Fact]
+    public void EvalOnlyApprovedRecordCannotEnterDatasetOrTrainingBatch()
+    {
+        var accepted = WithLegalVerdictMetadata(
+            WithApprovedRuntimeCandidateBoundary(
+                BuildTrainingRecord(
+                    "approved-runtime-eval-only-control",
+                    DesignConversionDpoUnits.CriticUnit,
+                    "approved-runtime-eval-only-control-source"),
+                "approved_for_training",
+                bool.TrueString),
+            "provenance",
+            "legal_verdict",
+            "ACCEPT");
+        var evalOnly = WithLegalVerdictMetadata(
+            WithApprovedRuntimeCandidateBoundary(
+                BuildTrainingRecord(
+                    "approved-runtime-eval-only-blocked",
+                    DesignConversionDpoUnits.ImproverUnit,
+                    "approved-runtime-eval-only-blocked-source"),
+                "approved_for_training",
+                bool.TrueString),
+            "license",
+            "legalVerdict",
+            "EvalOnly");
+        var options = LocalOptions("eval-only-consumer-guard");
+
+        var dataset = new DesignConversionDpoDatasetBuilder().BuildDataset(
+            [accepted, evalOnly],
+            options.DatasetOptions);
+        var batches = new DesignConversionTrainingPipeline().BuildBatches(
+            [accepted, evalOnly],
+            options);
+        var evalOnlyIdentityHash =
+            DesignConversionTrainingMeasurementGatePolicy.ToRecordIdentityHash(evalOnly);
+
+        Assert.True(dataset.IsSuccess, dataset.ErrorMessage);
+        Assert.Equal(1, dataset.Value!.Manifest.AcceptedRecordCount);
+        Assert.Equal(1, dataset.Value.Manifest.ExcludedRecordCount);
+        Assert.DoesNotContain(dataset.Value.Rows, row => row.RecordIdentityHash == evalOnlyIdentityHash);
+        Assert.Contains(dataset.Value.Manifest.ExcludedRecords, excluded =>
+            excluded.RecordIdentityHash == evalOnlyIdentityHash &&
+            excluded.Reason == "not_trainable_for_dataset");
+        Assert.Contains("eval_only_legal_verdict",
+            DesignConversionTrainingMeasurementGatePolicy.GetRecordBlockReasons(evalOnly));
+        Assert.True(batches.IsSuccess, batches.ErrorMessage);
+        Assert.Equal([accepted.RecordId],
+            batches.Value!
+                .SelectMany(batch => batch.Records)
+                .Select(record => record.RecordId)
+                .ToArray());
+    }
+
     [Fact]
     public void EvaluateRecords_ReportsExplicitTrainingMeasurementGateBlockReasons()
     {
@@ -126,11 +329,12 @@ public sealed class DesignConversionTrainingMeasurementGateTests
         var db = new JsonlDesignConversionLocalArtifactDb(root);
         var trainCandidate = BuildTrainingRecord("fixture-train", DesignConversionDpoUnits.CriticUnit, "fixture-source-a");
         var heldOutCandidate = BuildTrainingRecord("fixture-heldout", DesignConversionDpoUnits.CriticUnit, "fixture-source-b");
-        var append = await db.AppendRecordAsync(BuildArtifactRecord(
-            "fixture-storage-record",
-            [trainCandidate, heldOutCandidate]));
-
-        Assert.True(append.IsSuccess, append.ErrorMessage);
+        await DesignConversionPostEvaluationEligibilityTestFixture
+            .AppendEligibleRecordAsync(
+                db,
+                BuildArtifactRecord(
+                    "fixture-storage-record",
+                    [trainCandidate, heldOutCandidate]));
 
         var result = await new DesignConversionTrainingMeasurementGate().EvaluateLocalArtifactDbAsync(
             db,
@@ -259,13 +463,15 @@ public sealed class DesignConversionTrainingMeasurementGateTests
                 RuntimeMs: 320,
                 CostUsd: 0.25m,
                 PeakRamMb: 256,
-                EvidenceRefs: ["focused-heldout-quality-measurement"]),
+                EvidenceRefs:
+                ["artifact://caller-measurement/focused/heldout.json"]),
             IntegrityProof: new DesignConversionMeasurementIntegrityProof(
                 SourceDisjoint: true,
                 LeakageDetected: false,
                 HiddenDeterminismDetected: false,
                 AblationPassed: true,
-                EvidenceRefs: ["focused-source-disjoint-ablation-pass"]),
+                EvidenceRefs:
+                ["artifact://caller-measurement/focused/integrity.json"]),
             Thresholds: new DesignConversionMeasurementGateThresholds(
                 RequiredHeldOutQualityScore: 0.90,
                 MaxRuntimeMs: 800,
@@ -304,6 +510,115 @@ public sealed class DesignConversionTrainingMeasurementGateTests
         Assert.True(build.IsSuccess, build.ErrorMessage);
         Assert.Empty(build.Value!.QuarantinedRecords);
         return Assert.Single(build.Value.AcceptedRecords);
+    }
+
+    private static DesignConversionDpoTrainingRecord
+        WithApprovedRuntimeCandidateBoundary(
+            DesignConversionDpoTrainingRecord record,
+            string marker,
+            string markerValue)
+    {
+        var metadata = new Dictionary<string, string>(
+            record.Provenance.Metadata,
+            StringComparer.Ordinal)
+        {
+            ["runtime_created_dpo_candidate"] = bool.TrueString,
+            ["approval_status"] = "approved",
+            ["approved_for_training"] = bool.TrueString,
+            ["training_candidate_only"] = bool.TrueString,
+            ["not_training_grade"] = bool.TrueString,
+            ["training_grade"] = bool.FalseString,
+            ["product_not_ready"] = bool.TrueString,
+            ["model_readiness_claimed"] = bool.FalseString,
+            ["trained_model_ready"] = bool.FalseString,
+            ["production_dpo"] = bool.FalseString,
+            [marker] = markerValue
+        };
+
+        return record with
+        {
+            Provenance = record.Provenance with { Metadata = metadata }
+        };
+    }
+
+    private static DesignConversionDpoTrainingRecord WithLegalVerdictMetadata(
+        DesignConversionDpoTrainingRecord record,
+        string surface,
+        string key,
+        string value)
+    {
+        if (string.Equals(surface, "provenance", StringComparison.Ordinal))
+        {
+            var metadata = new Dictionary<string, string>(
+                record.Provenance.Metadata,
+                StringComparer.Ordinal)
+            {
+                [key] = value
+            };
+
+            return record with
+            {
+                Provenance = record.Provenance with { Metadata = metadata }
+            };
+        }
+
+        if (string.Equals(surface, "license", StringComparison.Ordinal))
+        {
+            var metadata = new Dictionary<string, string>(
+                record.License.Metadata,
+                StringComparer.Ordinal)
+            {
+                [key] = value
+            };
+
+            return record with
+            {
+                License = record.License with { Metadata = metadata }
+            };
+        }
+
+        throw new ArgumentOutOfRangeException(nameof(surface), surface, "Unknown metadata surface.");
+    }
+
+    private static void AssertAllowedLegalVerdictControls()
+    {
+        var accept = WithLegalVerdictMetadata(
+            BuildTrainingRecord(
+                "legal-verdict-accept-control",
+                DesignConversionDpoUnits.CriticUnit,
+                "legal-verdict-accept-control-source"),
+            "provenance",
+            "legal_verdict",
+            "ACCEPT");
+        var evalOnlyFalse = WithLegalVerdictMetadata(
+            BuildTrainingRecord(
+                "legal-verdict-eval-only-false-control",
+                DesignConversionDpoUnits.CriticUnit,
+                "legal-verdict-eval-only-false-control-source"),
+            "license",
+            "eval_only",
+            bool.FalseString);
+        var unrelatedEvalKey = WithLegalVerdictMetadata(
+            BuildTrainingRecord(
+                "legal-verdict-unrelated-eval-control",
+                DesignConversionDpoUnits.CriticUnit,
+                "legal-verdict-unrelated-eval-control-source"),
+            "provenance",
+            "evaluation_scope",
+            "EVAL_ONLY");
+        var dpoTrainReadyFalse = WithLegalVerdictMetadata(
+            BuildTrainingRecord(
+                "legal-verdict-dpo-train-ready-false-control",
+                DesignConversionDpoUnits.CriticUnit,
+                "legal-verdict-dpo-train-ready-false-control-source"),
+            "license",
+            "dpoTrainReady",
+            bool.FalseString);
+
+        Assert.Empty(DesignConversionTrainingMeasurementGatePolicy.GetRecordBlockReasons(accept));
+        Assert.Empty(DesignConversionTrainingMeasurementGatePolicy.GetRecordBlockReasons(evalOnlyFalse));
+        Assert.Empty(DesignConversionTrainingMeasurementGatePolicy.GetRecordBlockReasons(unrelatedEvalKey));
+        Assert.Empty(DesignConversionTrainingMeasurementGatePolicy.GetRecordBlockReasons(dpoTrainReadyFalse));
     }
 
     private static DesignConversionStoredDpoExample BuildExample(

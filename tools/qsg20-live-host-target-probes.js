@@ -1,7 +1,6 @@
 "use strict";
 
 const fs = require("fs");
-const os = require("os");
 const path = require("path");
 const { spawnSync } = require("child_process");
 
@@ -14,10 +13,9 @@ const qsg19ReportPath = path.join(artifactRoot, "quality-semantic-gates-19-repor
 const qsg19HostRowsPath = path.join(artifactRoot, "quality-semantic-gates-19-host-target-locator-plumbing-rows.jsonl");
 const activeLocatorPath = path.join(artifactRoot, "quality-semantic-gates-17-test-only-active-locator.json");
 
-const siblingRoot = path.dirname(coreRoot);
-const claudeRepo = path.join(siblingRoot, "claude-xiigen-smart-skills");
-const cursorRepo = path.join(siblingRoot, "cursor-xiigen-smart-skills");
-const codexRepo = path.join(siblingRoot, "codex-xiigen-smart-skills");
+const claudeRepo = "C:\\Projects\\claude-xiigen-smart-skills";
+const cursorRepo = "C:\\Projects\\cursor-xiigen-smart-skills";
+const codexRepo = "C:\\Projects\\codex-xiigen-smart-skills";
 
 const phaseId = "QUALITY-SEMANTIC-GATES-20";
 const sentinel = "QSG20_TARGET_LOCATOR_SENTINEL_REDACTED_VISIBLE_TRACE";
@@ -419,7 +417,7 @@ function runHostCliCases(host, activeLocator) {
 
 function cursorExecutable() {
   const candidates = [
-    path.join(process.env.LOCALAPPDATA ?? path.join(os.homedir(), "AppData", "Local"), "Programs", "cursor", "resources", "app", "bin", "cursor.cmd"),
+    require("os").homedir() + "\\AppData\\Local\\Programs\\cursor\\resources\\app\\bin\\cursor.cmd",
     "cursor.cmd",
     "cursor"
   ];
@@ -557,15 +555,15 @@ function markdownReport(report, validation) {
   const lines = [];
   lines.push("# QSG-20 live host target-bound probes");
   lines.push("");
-  lines.push("## Human-readable summary");
+  lines.push("## Итог по-человечески");
   lines.push("");
-  lines.push("QSG-20 collected target-bound evidence through the QSG-19 TargetLocator, but did not open final product/runtime claims.");
-  lines.push("Claude and Codex are represented by handler CLI evidence, Cursor is represented by Extension Host command evidence.");
-  lines.push("This is a useful runtime/adapter check, but it is not a full live UI/chat PASS for all three hosts.");
+  lines.push("QSG-20 собрал target-bound evidence через QSG-19 TargetLocator, но не открыл финальные product/runtime claims.");
+  lines.push("Claude и Codex представлены handler CLI evidence, Cursor представлен Extension Host command evidence.");
+  lines.push("Это полезная runtime/adapter проверка, но это не полный live UI/chat PASS для всех трех hosts.");
   lines.push("");
-  lines.push("## Sources");
+  lines.push("## Источники");
   lines.push("");
-  lines.push(`- Plan: \`${report.sources.plan_ref}\``);
+  lines.push(`- План: \`${report.sources.plan_ref}\``);
   lines.push(`- State: \`${report.sources.state_ref}\``);
   lines.push(`- QSG-19 report: \`${report.sources.qsg19_report_ref}\``);
   lines.push(`- QSG-19 host rows: \`${report.sources.qsg19_host_rows_ref}\``);

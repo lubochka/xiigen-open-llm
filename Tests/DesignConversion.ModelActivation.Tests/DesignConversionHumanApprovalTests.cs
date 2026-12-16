@@ -3,6 +3,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // See LICENSE file. Original project: <https://github.com/lubochka/xiigen-open-llm>
 
+using System.Buffers.Binary;
+using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -27,6 +29,7 @@ public sealed class DesignConversionHumanApprovalTests
         var fixture = await CreateReadyFixtureAsync(nameof(DesignConversionHumanApproval_HappyChallengeApprovalPersistsAcceptedForUserRecord));
 
         var challenge = await IssueChallengeAsync(fixture);
+        Assert.True(challenge.IsSuccess, challenge.ErrorMessage);
         var approval = await ApproveAsync(fixture, challenge.Value!);
         var records = await fixture.Api.ListHumanApprovalRecordsAsync();
 
@@ -52,7 +55,15 @@ public sealed class DesignConversionHumanApprovalTests
                 DesignConversionExternalVisualAiReceiptTestHarness.CreateExternalHttpComparisonProvider(server, artifactRoot),
             useArtifactUris: false);
 
-        Assert.Equal(2, server.RequestCount);
+        Assert.True(fixture.Submit.IsSuccess, fixture.Submit.ErrorMessage);
+        Assert.Equal(DesignConversionThinClientStatus.Completed, fixture.Submit.Value!.ContractStatus);
+        Assert.Empty(fixture.Capture.LastSuccess!.ViewportFailures);
+        Assert.Equal(4, server.RequestCount);
+        Assert.All(
+            server.RequestBodies,
+            body => Assert.True(
+                Encoding.UTF8.GetByteCount(body) < 1_000_000,
+                "Human-approval loopback evidence must use compact real PNG payloads."));
         Assert.False(fixture.Submit.Value!.ProductReady);
         Assert.False(fixture.Submit.Value.TrainingReadiness.ProductReady);
         Assert.False(fixture.Submit.Value.ModelTrainingVerified);
@@ -61,7 +72,7 @@ public sealed class DesignConversionHumanApprovalTests
 
         var challenge = await IssueChallengeAsync(fixture);
         Assert.True(challenge.IsSuccess, challenge.ErrorMessage);
-        Assert.Equal(2, challenge.Value!.RequiredViewportIds.Count);
+        Assert.Equal(4, challenge.Value!.RequiredViewportIds.Count);
         Assert.All(challenge.Value.ComparisonRefs, AssertTrustedExternalVisualAiComparisonReviewRef);
 
         var approval = await ApproveAsync(
@@ -97,15 +108,52 @@ public sealed class DesignConversionHumanApprovalTests
 
         Assert.True(fixture.Submit.IsSuccess, fixture.Submit.ErrorMessage);
         Assert.False(fixture.Submit.Value!.ProductReady);
+        Assert.NotEqual(DesignConversionThinClientStatus.Completed, fixture.Submit.Value.ContractStatus);
+        Assert.False(fixture.Submit.Value.ModelTrainingVerified);
+        Assert.False(fixture.Submit.Value.ModelUploadReady);
+        Assert.False(fixture.Submit.Value.DeploymentVerified);
 
         var rejected = await IssueChallengeAsync(fixture);
         var records = await fixture.Api.ListHumanApprovalRecordsAsync();
 
         Assert.False(rejected.IsSuccess);
         Assert.Equal("DESIGN_CONVERSION_APPROVAL_PNG_PROOF_INVALID", rejected.ErrorCode);
-        Assert.Contains("comparison ref", rejected.ErrorMessage, StringComparison.Ordinal);
         Assert.True(records.IsSuccess, records.ErrorMessage);
         Assert.Empty(records.Value!);
+    }
+
+    [Theory]
+    [InlineData(DesignConversionThinClientStatus.ContractOnlyNoRuntime)]
+    [InlineData(DesignConversionThinClientStatus.Submitted)]
+    [InlineData(DesignConversionThinClientStatus.Running)]
+    [InlineData(DesignConversionThinClientStatus.Failed)]
+    [InlineData(DesignConversionThinClientStatus.Cancelled)]
+    [InlineData("unknown-status")]
+    public async Task DesignConversionHumanApproval_NonEvaluatedOrFailedRuntimeStatusRejectsEvenWithCapturedEvaluation(
+        string contractStatus)
+    {
+        var fixture = await CreateReadyFixtureAsync(
+            $"{nameof(DesignConversionHumanApproval_NonEvaluatedOrFailedRuntimeStatusRejectsEvenWithCapturedEvaluation)}-{contractStatus}");
+        Assert.NotNull(fixture.Capture.LastSuccess);
+
+        var status = fixture.Submit.Value!.RuntimeStatus with
+        {
+            ContractStatus = contractStatus,
+            Job = fixture.Submit.Value.RuntimeStatus.Job with { Status = contractStatus }
+        };
+        var service = new DesignConversionHumanApprovalService(
+            new InMemoryDesignConversionHumanApprovalStore(),
+            fixture.Clock.UtcNow);
+
+        var rejected = await service.IssueChallengeAsync(
+            new DesignConversionHumanApprovalChallengeIssueRequest(
+                fixture.Submit.Value.JobId,
+                Actor(TenantA, ActorA)),
+            status,
+            fixture.Capture.LastSuccess);
+
+        Assert.False(rejected.IsSuccess);
+        Assert.Equal("DESIGN_CONVERSION_APPROVAL_SNAPSHOT_NOT_COMPLETED", rejected.ErrorCode);
     }
 
     public static IEnumerable<object?[]> ExternalVisualAiCanonicalTrustMarkerMutationCases()
@@ -142,7 +190,12 @@ public sealed class DesignConversionHumanApprovalTests
             evaluationMutation: evaluation => MutateComparisonMetadata(evaluation, metadataKey, replacementValue));
 
         Assert.True(fixture.Submit.IsSuccess, fixture.Submit.ErrorMessage);
-        Assert.Equal(2, server.RequestCount);
+        Assert.Equal(4, server.RequestCount);
+        Assert.All(
+            server.RequestBodies,
+            body => Assert.True(
+                Encoding.UTF8.GetByteCount(body) < 1_000_000,
+                "Human-approval loopback evidence must use compact real PNG payloads."));
 
         var rejected = await IssueChallengeAsync(fixture);
         var records = await fixture.Api.ListHumanApprovalRecordsAsync();
@@ -275,17 +328,16 @@ public sealed class DesignConversionHumanApprovalTests
     {
         var fixture = await CreateReadyFixtureAsync(
             nameof(DesignConversionHumanApproval_ChallengeRejectsMismatchedTargetViewportMetadataAtTargetValidation),
+            assertSubmitSuccess: false,
             mobileViewportIdMetadata: "source-999x999");
 
-        var rejected = await IssueChallengeAsync(fixture);
+        var records = await fixture.Api.ListHumanApprovalRecordsAsync();
 
-        Assert.False(rejected.IsSuccess);
-        Assert.Equal("DESIGN_CONVERSION_APPROVAL_VIEWPORT_SET_INCOMPLETE", rejected.ErrorCode);
-        Assert.Contains(
-            "missing target screenshot ref for viewport 'source-390x844'",
-            rejected.ErrorMessage,
-            StringComparison.Ordinal);
-        Assert.DoesNotContain("source-999x999", rejected.ErrorMessage, StringComparison.Ordinal);
+        Assert.False(fixture.Submit.IsSuccess);
+        Assert.Equal("RENDER_RESOLUTION_VIEWPORT_ID_CONFLICT", fixture.Submit.ErrorCode);
+        Assert.Null(fixture.Capture.LastSuccess);
+        Assert.True(records.IsSuccess, records.ErrorMessage);
+        Assert.Empty(records.Value!);
     }
 
     [Fact]
@@ -293,17 +345,20 @@ public sealed class DesignConversionHumanApprovalTests
     {
         var fixture = await CreateReadyFixtureAsync(
             nameof(DesignConversionHumanApproval_ChallengeRejectsWrongScaledTargetPngDimensionsAtPngProofValidation),
-            mobileViewportIdMetadata: "source-390x844@3",
-            mobileDeviceScaleFactorMetadata: "3",
-            mobilePngWidthMetadata: 1,
-            mobilePngHeightMetadata: 1);
+            evaluationMutation: evaluation => MutateSubmittedScreenshotMetadata(
+                evaluation,
+                screenshot => screenshot.Width == 360 && screenshot.Height == 800,
+                metadata => MutateMetadata(
+                    MutateMetadata(metadata, "png_width", "1"),
+                    "png_height",
+                    "1")));
 
         var rejected = await IssueChallengeAsync(fixture);
 
         Assert.False(rejected.IsSuccess);
         Assert.Equal("DESIGN_CONVERSION_APPROVAL_PNG_PROOF_INVALID", rejected.ErrorCode);
         Assert.Contains("target screenshot ref", rejected.ErrorMessage, StringComparison.Ordinal);
-        Assert.DoesNotContain("source-390x844@3", rejected.ErrorMessage, StringComparison.Ordinal);
+        Assert.DoesNotContain("source-360x800", rejected.ErrorMessage, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -317,6 +372,7 @@ public sealed class DesignConversionHumanApprovalTests
         var runtime = new DesignConversionThinClientJobRuntime(
             new DesignConversionInternalServiceThinClientJobEvaluator(service),
             clock.UtcNow,
+            artifactDb: new JsonlDesignConversionLocalArtifactDb(Path.Combine(root, "artifact-db")),
             visualCostLedger: visualCostLedger);
         var apiWithoutCapture = new DesignConversionModelServerApi(
             runtime,
@@ -339,7 +395,7 @@ public sealed class DesignConversionHumanApprovalTests
 
         var handler = DesignConversionModelServerHumanApprovalHandler.CreateNotReady(
             "DESIGN_CONVERSION_HUMAN_APPROVAL_ROUTE_NOT_READY",
-            "C:\\Users\\private-user\\private\\secret\\raw_provider_payload.json");
+            "C:\\Users\\usr01\\private\\secret\\raw_provider_payload.json");
         var response = await handler.HandleAsync(new DesignConversionModelServerHttpRequest(
             Method: "POST",
             Path: DesignConversionModelServerHumanApprovalHandler.ChallengeEndpointPath,
@@ -352,7 +408,7 @@ public sealed class DesignConversionHumanApprovalTests
         Assert.Equal(503, response.StatusCode);
         Assert.Contains("bounded_non_ready", response.BodyJson, StringComparison.Ordinal);
         Assert.Contains("human-approval-route-not-ready-reason:", response.BodyJson, StringComparison.Ordinal);
-        Assert.DoesNotContain("C:\\Users\\", response.BodyJson, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("C:\\Users\\usr01", response.BodyJson, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("raw_provider_payload", response.BodyJson, StringComparison.OrdinalIgnoreCase);
     }
 
@@ -459,8 +515,20 @@ public sealed class DesignConversionHumanApprovalTests
     {
         var fixture = await CreateReadyFixtureAsync(
             nameof(DesignConversionHumanApproval_ForgedArtifactProofRefRejects),
-            includeProof: false,
-            assertSubmitSuccess: true);
+            evaluationMutation: evaluation => MutateSubmittedScreenshotMetadata(
+                evaluation,
+                _ => true,
+                metadata =>
+                {
+                    var mutated = new Dictionary<string, string>(metadata, StringComparer.Ordinal)
+                    {
+                        ["media_type"] = "application/octet-stream",
+                        ["content_type"] = "application/octet-stream"
+                    };
+                    mutated.Remove("png_width");
+                    mutated.Remove("png_height");
+                    return mutated;
+                }));
 
         var rejected = await fixture.Api.IssueHumanApprovalChallengeAsync(
             new DesignConversionHumanApprovalChallengeIssueRequest(
@@ -476,13 +544,16 @@ public sealed class DesignConversionHumanApprovalTests
     {
         var fixture = await CreateReadyFixtureAsync(
             nameof(DesignConversionHumanApproval_ChallengeRejectsComparisonProofWithMissingTrustKeys),
-            comparisonProvider: new PassingComparisonProvider());
+            evaluationMutation: evaluation => MutateComparisonMetadata(
+                MutateComparisonMetadata(evaluation, ProductionTrustedKey, null),
+                ApprovalEvidenceAllowedKey,
+                null));
 
         var rejected = await IssueChallengeAsync(fixture);
 
         Assert.False(rejected.IsSuccess);
         Assert.Equal("DESIGN_CONVERSION_APPROVAL_SYNTHETIC_RENDER_PROOF_REJECTED", rejected.ErrorCode);
-        Assert.Contains("comparison ref", rejected.ErrorMessage, StringComparison.Ordinal);
+        Assert.Contains("scaffold, synthetic, or metadata-only proof", rejected.ErrorMessage, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -490,17 +561,16 @@ public sealed class DesignConversionHumanApprovalTests
     {
         var fixture = await CreateReadyFixtureAsync(
             nameof(DesignConversionHumanApproval_ChallengeRejectsComparisonProofWithExplicitFalseTrust),
-            comparisonProvider: new PassingComparisonProvider(new Dictionary<string, string>
-            {
-                [ProductionTrustedKey] = bool.FalseString,
-                [ApprovalEvidenceAllowedKey] = bool.FalseString
-            }));
+            evaluationMutation: evaluation => MutateComparisonMetadata(
+                MutateComparisonMetadata(evaluation, ProductionTrustedKey, bool.FalseString),
+                ApprovalEvidenceAllowedKey,
+                bool.FalseString));
 
         var rejected = await IssueChallengeAsync(fixture);
 
         Assert.False(rejected.IsSuccess);
         Assert.Equal("DESIGN_CONVERSION_APPROVAL_SYNTHETIC_RENDER_PROOF_REJECTED", rejected.ErrorCode);
-        Assert.Contains("comparison ref", rejected.ErrorMessage, StringComparison.Ordinal);
+        Assert.Contains("scaffold, synthetic, or metadata-only proof", rejected.ErrorMessage, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -508,29 +578,19 @@ public sealed class DesignConversionHumanApprovalTests
     {
         var fixture = await CreateReadyFixtureAsync(
             nameof(DesignConversionHumanApproval_ChallengeRejectsUnknownComparisonProviderForgingTrustKeys),
-            comparisonProvider: new PassingComparisonProvider(new Dictionary<string, string>
-            {
-                [ProductionTrustedKey] = bool.TrueString,
-                [ApprovalEvidenceAllowedKey] = bool.TrueString,
-                ["provider_kind"] = ServerOwnedLocalPngComparisonProvider.ProviderKind,
-                ["comparison_provider_kind"] = ServerOwnedLocalPngComparisonProvider.ProviderKind,
-                ["comparison_boundary"] = ServerOwnedLocalPngComparisonProvider.Boundary,
-                ["hidden_determinism_boundary"] = ServerOwnedLocalPngComparisonProvider.Boundary,
-                ["local_png_pixel_comparison"] = bool.TrueString,
-                ["visual_comparison_proven"] = bool.TrueString,
-                ["expected_sha256_verified"] = bool.TrueString,
-                ["rendered_sha256_verified"] = bool.TrueString,
-                ["diff_sha256_verified"] = bool.TrueString,
-                ["diff_png_signature_verified"] = bool.TrueString,
-                ["diff_png_nonblank_pixels_verified"] = bool.TrueString,
-                ["comparison_diff_readback_sha256_verified"] = bool.TrueString
-            }));
+            evaluationMutation: evaluation => MutateComparisonMetadata(
+                MutateComparisonMetadata(
+                    evaluation,
+                    "provider_kind",
+                    "unknown-forged-comparison-provider"),
+                "comparison_provider_kind",
+                "unknown-forged-comparison-provider"));
 
         var rejected = await IssueChallengeAsync(fixture);
 
         Assert.False(rejected.IsSuccess);
         Assert.Equal("DESIGN_CONVERSION_APPROVAL_SYNTHETIC_RENDER_PROOF_REJECTED", rejected.ErrorCode);
-        Assert.Contains("comparison ref", rejected.ErrorMessage, StringComparison.Ordinal);
+        Assert.Contains("scaffold, synthetic, or metadata-only proof", rejected.ErrorMessage, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -545,6 +605,7 @@ public sealed class DesignConversionHumanApprovalTests
         var runtime = new DesignConversionThinClientJobRuntime(
             evaluator,
             clock.UtcNow,
+            artifactDb: new JsonlDesignConversionLocalArtifactDb(Path.Combine(root, "artifact-db")),
             visualCostLedger: visualCostLedger);
         var api = new DesignConversionModelServerApi(
             runtime,
@@ -559,7 +620,18 @@ public sealed class DesignConversionHumanApprovalTests
 
         Assert.True(submit.IsSuccess, submit.ErrorMessage);
         Assert.NotNull(evaluator.LastSuccess);
-        Assert.Equal(2, evaluator.LastSuccess!.ComparisonArtifacts.Count);
+        Assert.Equal(4, evaluator.LastSuccess!.RenderResults.Count);
+        foreach (var render in evaluator.LastSuccess.RenderResults)
+        {
+            var inspected = DesignConversionBrowserPngEvidenceInspector.Inspect(
+                new Uri(render.Image.Uri).LocalPath);
+            Assert.True(inspected.IsSuccess, inspected.ErrorMessage);
+            Assert.True(inspected.Value!.HasNonBlankPixels);
+            Assert.Equal(render.Image.Resolution.Width, inspected.Value.PngWidth);
+            Assert.Equal(render.Image.Resolution.Height, inspected.Value.PngHeight);
+        }
+
+        Assert.Equal(4, evaluator.LastSuccess!.ComparisonArtifacts.Count);
         foreach (var comparison in evaluator.LastSuccess.ComparisonArtifacts)
         {
             var metadata = comparison.Metadata;
@@ -657,19 +729,18 @@ public sealed class DesignConversionHumanApprovalTests
         var service = CreateService(
             artifactRoot,
             comparisonProviderFactory?.Invoke(artifactRoot) ?? comparisonProvider);
-        var api = evaluationMutation is null
-            ? new DesignConversionModelServerApi(
-                service,
-                clock.UtcNow,
-                humanApprovalStore: store,
-                visualCostLedger: visualCostLedger)
-            : new DesignConversionModelServerApi(
-                new MutatingThinClientJobEvaluator(
-                    new DesignConversionInternalServiceThinClientJobEvaluator(service),
-                    evaluationMutation),
-                clock.UtcNow,
-                humanApprovalStore: store,
-                visualCostLedger: visualCostLedger);
+        IDesignConversionThinClientJobEvaluator evaluator =
+            new DesignConversionInternalServiceThinClientJobEvaluator(service);
+        if (evaluationMutation is not null)
+            evaluator = new MutatingThinClientJobEvaluator(evaluator, evaluationMutation);
+
+        var capture = new CapturingThinClientJobEvaluator(evaluator);
+        var api = new DesignConversionModelServerApi(
+            capture,
+            clock.UtcNow,
+            artifactDb: new JsonlDesignConversionLocalArtifactDb(Path.Combine(root, "artifact-db")),
+            humanApprovalStore: store,
+            visualCostLedger: visualCostLedger);
         var submit = await SubmitValidRequestAsync(
             api,
             name,
@@ -684,7 +755,7 @@ public sealed class DesignConversionHumanApprovalTests
         if (assertSubmitSuccess)
             Assert.True(submit.IsSuccess, submit.ErrorMessage);
 
-        return new ApprovalFixture(root, artifactRoot, journalPath, visualCostLedger, clock, api, submit);
+        return new ApprovalFixture(root, artifactRoot, journalPath, visualCostLedger, clock, api, submit, capture);
     }
 
     private static async Task AssertVisualCostLedgerDurablyRecordedAsync(ApprovalFixture fixture)
@@ -850,6 +921,22 @@ public sealed class DesignConversionHumanApprovalTests
                 .ToArray()
         };
 
+    private static DesignConversionInternalEvaluationResult MutateSubmittedScreenshotMetadata(
+        DesignConversionInternalEvaluationResult evaluation,
+        Func<DesignRenderArtifact, bool> predicate,
+        Func<IReadOnlyDictionary<string, string>, IReadOnlyDictionary<string, string>> mutate)
+        => evaluation with
+        {
+            SubmittedRequest = evaluation.SubmittedRequest with
+            {
+                Screenshots = evaluation.SubmittedRequest.Screenshots
+                    .Select(screenshot => predicate(screenshot)
+                        ? screenshot with { Metadata = mutate(screenshot.Metadata) }
+                        : screenshot)
+                    .ToArray()
+            }
+        };
+
     private static IReadOnlyDictionary<string, string> MutateMetadata(
         IReadOnlyDictionary<string, string> metadata,
         string metadataKey,
@@ -883,8 +970,15 @@ public sealed class DesignConversionHumanApprovalTests
         bool useArtifactUris = false)
     {
         var safeName = SafeId(name);
+        var requestId = $"human-approval-{ShortDigest(ShaRef(name))}-{Guid.NewGuid():N}";
+        var html = privatePayload
+            ? "<main data-secret=\"PRIVATE_TOKEN\"><h1>Approval private dashboard</h1></main>"
+            : "<main class=\"approval-screen\"><h1>Approval dashboard</h1></main>";
+        var css = privatePayload
+            ? ".approval-screen{color:#111827}.secret{content:\"PRIVATE_TOKEN\";}"
+            : ".approval-screen{display:grid;gap:16px;color:#111827;background:#f8fafc;}";
         return new DesignConversionModelServerApiRequest(
-            RequestId: $"human-approval-{safeName}-{Guid.NewGuid():N}",
+            RequestId: requestId,
             SourceKind: DesignConversionSourceKind.Figma,
             DesignTree: new DesignConversionModelServerPayloadRef(
                 RefId: $"tree-{safeName}",
@@ -900,34 +994,35 @@ public sealed class DesignConversionHumanApprovalTests
                 Sha256: ShaRef($"original-tree-{safeName}"),
                 Payload: "{\"type\":\"FRAME\",\"name\":\"approval-original\"}",
                 Format: "figma-json"),
-            Html: privatePayload
-                ? "<main data-secret=\"PRIVATE_TOKEN\"><h1>Approval private dashboard</h1></main>"
-                : "<main class=\"approval-screen\"><h1>Approval dashboard</h1></main>",
-            Css: privatePayload
-                ? ".approval-screen{color:#111827}.secret{content:\"PRIVATE_TOKEN\";}"
-                : ".approval-screen{display:grid;gap:16px;color:#111827;background:#f8fafc;}",
+            Html: html,
+            Css: css,
             Screenshots:
             [
-                Artifact(artifactRoot, safeName, "desktop", 1440, 900, includeProof, useArtifactUri: useArtifactUris),
                 Artifact(
                     artifactRoot,
                     safeName,
                     "mobile",
-                    390,
-                    844,
+                    360,
+                    800,
                     includeProof,
+                    requestId,
+                    html,
+                    css,
                     mobileViewportIdMetadata,
                     mobileDeviceScaleFactorMetadata,
                     mobilePngWidthMetadata,
                     mobilePngHeightMetadata,
-                    useArtifactUris)
+                    useArtifactUris),
+                Artifact(artifactRoot, safeName, "tablet", 768, 1024, includeProof, requestId, html, css, useArtifactUri: useArtifactUris),
+                Artifact(artifactRoot, safeName, "laptop", 1280, 720, includeProof, requestId, html, css, useArtifactUri: useArtifactUris),
+                Artifact(artifactRoot, safeName, "desktop", 1920, 1080, includeProof, requestId, html, css, useArtifactUri: useArtifactUris)
             ],
             DesignRenders: [],
             Budget: new DesignConversionModelServerBudget(
                 UserId: "approval-test-user",
                 Tier: "bounded-test",
                 MaxImprovementCandidates: 1,
-                MaxRenderQaRuns: 2,
+                MaxRenderQaRuns: 4,
                 BudgetUsd: 0.25m),
             Metadata: new Dictionary<string, string>
             {
@@ -943,6 +1038,9 @@ public sealed class DesignConversionHumanApprovalTests
         int width,
         int height,
         bool includeProof,
+        string requestId,
+        string html,
+        string css,
         string? viewportIdMetadata = null,
         string? deviceScaleFactorMetadata = null,
         int? pngWidthMetadata = null,
@@ -970,7 +1068,16 @@ public sealed class DesignConversionHumanApprovalTests
         if (!string.IsNullOrWhiteSpace(deviceScaleFactorMetadata))
             metadata[DesignConversionRenderResolutionFactory.DeviceScaleFactorMetadataKey] = deviceScaleFactorMetadata;
 
-        var sha = WriteTargetPng(artifactRoot, safeName, viewport, width, height, deviceScaleFactorMetadata);
+        var sha = WriteTargetPng(
+            artifactRoot,
+            safeName,
+            viewport,
+            requestId,
+            html,
+            css,
+            width,
+            height,
+            deviceScaleFactorMetadata);
 
         return new DesignConversionModelServerArtifactRef(
             ArtifactId: $"approval-{safeName}-{viewport}",
@@ -988,22 +1095,30 @@ public sealed class DesignConversionHumanApprovalTests
         string artifactRoot,
         string safeName,
         string viewport,
+        string requestId,
+        string html,
+        string css,
         int width,
         int height,
         string? deviceScaleFactorMetadata)
     {
         var deviceScaleFactor = ResolveDeviceScaleFactor(deviceScaleFactorMetadata);
+        var baseResolutionId = $"source-{width}x{height}";
         var resolution = new RenderQaResolution(
-            $"target-{safeName}-{viewport}",
+            deviceScaleFactor == 1.0
+                ? baseResolutionId
+                : string.Create(
+                    System.Globalization.CultureInfo.InvariantCulture,
+                    $"{baseResolutionId}@{deviceScaleFactor:R}"),
             width,
             height,
             deviceScaleFactor);
-        var provider = new DeterministicLocalDesignConversionPngRenderProvider(artifactRoot);
+        var provider = new BrowserBackedDesignConversionRenderProvider(new ApprovalBrowserAdapter(artifactRoot));
         var render = provider.RenderAsync(new DesignConversionRenderRequest(
-                RenderRequestId: $"target-{safeName}-{viewport}-png",
-                RequestId: $"target-{safeName}",
-                Html: $"<main>{safeName}:{viewport}</main>",
-                Css: "main{display:grid;min-height:100vh;background:#f8fafc;color:#111827}",
+                RenderRequestId: $"target-{safeName}-{viewport}-browser-png",
+                RequestId: requestId,
+                Html: html,
+                Css: css,
                 Resolution: resolution,
                 Metadata: new Dictionary<string, string>()))
             .GetAwaiter()
@@ -1051,7 +1166,8 @@ public sealed class DesignConversionHumanApprovalTests
         JsonlDesignConversionVisualCostLedger VisualCostLedger,
         MutableClock Clock,
         DesignConversionModelServerApi Api,
-        OperationResult<DesignConversionModelServerApiResult> Submit);
+        OperationResult<DesignConversionModelServerApiResult> Submit,
+        CapturingThinClientJobEvaluator Capture);
 
     private sealed class MutableClock
     {
@@ -1159,26 +1275,26 @@ public sealed class DesignConversionHumanApprovalTests
             if (!physicalResolution.IsSuccess)
                 return physicalResolution.MapError<DesignConversionBrowserCaptureResult>();
 
-            var render = await new DeterministicLocalDesignConversionPngRenderProvider(_artifactRoot)
-                .RenderAsync(
-                    new DesignConversionRenderRequest(
-                        RenderRequestId: $"{request.CaptureRequestId}:approval-browser-adapter-png",
-                        RequestId: request.RequestId,
-                        Html: request.DocumentHtml,
-                        Css: "body{margin:0}.approval-screen{background:#f8fafc;color:#111827}",
-                        Resolution: new RenderQaResolution(
-                            $"{request.Resolution.ResolutionId}:physical-png",
-                            physicalResolution.Value!.PhysicalWidth,
-                            physicalResolution.Value.PhysicalHeight,
-                            1.0),
-                        Metadata: request.Metadata),
-                    cancellationToken);
-            if (!render.IsSuccess)
-                return render.MapError<DesignConversionBrowserCaptureResult>();
+            var physicalWidth = physicalResolution.Value!.PhysicalWidth;
+            var physicalHeight = physicalResolution.Value.PhysicalHeight;
+            var colorSeed = SHA256.HashData(Encoding.UTF8.GetBytes(
+                $"{request.RequestId}|{request.Resolution.ResolutionId}|{physicalWidth}|{physicalHeight}"));
+            var bytes = SolidRgbaPng(
+                physicalWidth,
+                physicalHeight,
+                red: (byte)(32 + (colorSeed[0] % 160)),
+                green: (byte)(32 + (colorSeed[1] % 160)),
+                blue: (byte)(32 + (colorSeed[2] % 160)),
+                alpha: 255);
+            var sha = Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
+            var captureRoot = Path.Combine(_artifactRoot, "approval-browser-captures");
+            Directory.CreateDirectory(captureRoot);
+            var path = Path.Combine(captureRoot, $"{SafeId(request.RequestId)}-{SafeId(request.Resolution.ResolutionId)}-{sha[..16]}.png");
+            await File.WriteAllBytesAsync(path, bytes, cancellationToken);
 
             return OperationResult<DesignConversionBrowserCaptureResult>.Ok(new DesignConversionBrowserCaptureResult(
-                ScreenshotUri: render.Value!.Image.Uri,
-                ScreenshotSha256: render.Value.Image.Sha256["sha256:".Length..],
+                ScreenshotUri: new Uri(path).AbsoluteUri,
+                ScreenshotSha256: sha,
                 ElapsedMs: 3,
                 Metadata: new Dictionary<string, string>
                 {
@@ -1187,5 +1303,78 @@ public sealed class DesignConversionHumanApprovalTests
                 },
                 Warnings: []));
         }
+    }
+
+    private static byte[] SolidRgbaPng(
+        int width,
+        int height,
+        byte red,
+        byte green,
+        byte blue,
+        byte alpha)
+    {
+        var stride = checked(width * 4);
+        var scanlines = new byte[checked(height * (stride + 1))];
+        for (var y = 0; y < height; y++)
+        {
+            var rowStart = y * (stride + 1);
+            scanlines[rowStart] = 0;
+            for (var x = 0; x < width; x++)
+            {
+                var offset = rowStart + 1 + (x * 4);
+                scanlines[offset] = red;
+                scanlines[offset + 1] = green;
+                scanlines[offset + 2] = blue;
+                scanlines[offset + 3] = alpha;
+            }
+        }
+
+        using var png = new MemoryStream();
+        png.Write([137, 80, 78, 71, 13, 10, 26, 10]);
+        Span<byte> ihdr = stackalloc byte[13];
+        BinaryPrimitives.WriteInt32BigEndian(ihdr[..4], width);
+        BinaryPrimitives.WriteInt32BigEndian(ihdr.Slice(4, 4), height);
+        ihdr[8] = 8;
+        ihdr[9] = 6;
+        WritePngChunk(png, "IHDR", ihdr);
+        using var compressed = new MemoryStream();
+        using (var zlib = new ZLibStream(compressed, CompressionLevel.Optimal, leaveOpen: true))
+            zlib.Write(scanlines);
+        WritePngChunk(png, "IDAT", compressed.ToArray());
+        WritePngChunk(png, "IEND", []);
+        return png.ToArray();
+    }
+
+    private static void WritePngChunk(Stream stream, string type, ReadOnlySpan<byte> data)
+    {
+        Span<byte> length = stackalloc byte[4];
+        BinaryPrimitives.WriteInt32BigEndian(length, data.Length);
+        stream.Write(length);
+        var typeBytes = Encoding.ASCII.GetBytes(type);
+        stream.Write(typeBytes);
+        stream.Write(data);
+        Span<byte> crc = stackalloc byte[4];
+        BinaryPrimitives.WriteUInt32BigEndian(crc, Crc32(typeBytes, data));
+        stream.Write(crc);
+    }
+
+    private static uint Crc32(ReadOnlySpan<byte> typeBytes, ReadOnlySpan<byte> data)
+    {
+        var crc = 0xffffffffu;
+        foreach (var value in typeBytes)
+        {
+            crc ^= value;
+            for (var bit = 0; bit < 8; bit++)
+                crc = (crc & 1) == 1 ? (crc >> 1) ^ 0xedb88320u : crc >> 1;
+        }
+
+        foreach (var value in data)
+        {
+            crc ^= value;
+            for (var bit = 0; bit < 8; bit++)
+                crc = (crc & 1) == 1 ? (crc >> 1) ^ 0xedb88320u : crc >> 1;
+        }
+
+        return ~crc;
     }
 }

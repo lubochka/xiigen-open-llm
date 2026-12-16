@@ -348,16 +348,15 @@ public sealed class ExtensionQualitySemanticGates11RubricTests
             FinalReadinessClaimed = false,
             TrainingStarted = false,
             CheckpointMutationStarted = false,
-            OutputFiles = new[]
-            {
-                Path.GetFullPath(rubricPairRowsPath),
-                Path.GetFullPath(graduationRowsPath),
-                Path.GetFullPath(componentGatesPath),
-                Path.GetFullPath(reportPath),
-                Path.GetFullPath(reportMdPath),
-                Path.GetFullPath(validationPath),
-                Path.GetFullPath(statePatchPath)
-            }
+            OutputFiles = ExtensionRuntimeTokenQualityArtifactPaths.ToCanonicalWindowsRepoRefs(
+                "QUALITY-SEMANTIC-GATES-11 output artifact",
+                rubricPairRowsPath,
+                graduationRowsPath,
+                componentGatesPath,
+                reportPath,
+                reportMdPath,
+                validationPath,
+                statePatchPath)
         };
 
         WriteJsonl(rubricPairRowsPath, rubricPairRows);

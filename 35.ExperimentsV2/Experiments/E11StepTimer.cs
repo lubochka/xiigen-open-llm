@@ -22,14 +22,14 @@ public sealed class E11StepTimer
         int tier = 1)
     {
         if (string.IsNullOrWhiteSpace(combinedSource))
-            return OperationResult<ExperimentV2Result>.Fail("No text for E11");
+            return OperationResult<ExperimentV2Result>.Fail("Нет текста для E11");
 
         var bpeTokens  = TokenizeBpe(combinedSource, vocabSize: 512);
         var astTokens  = TokenizeAst(combinedSource);
         var charTokens = combinedSource.Select(c => c < 128 ? (int)c : 127).ToList();
 
         if (bpeTokens.Count < 20 || astTokens.Count < 20 || charTokens.Count < 20)
-            return OperationResult<ExperimentV2Result>.Fail("Too few tokens");
+            return OperationResult<ExperimentV2Result>.Fail("Слишком мало токенов");
 
         var bpeMetrics  = MeasureTraining(bpeTokens,  vocabSize: 512, label: "BPE");
         var astMetrics  = MeasureTraining(astTokens,  vocabSize: 200, label: "AST");
@@ -47,7 +47,7 @@ public sealed class E11StepTimer
             PrimaryMetricName = "ms_per_step",
             LowerIsBetter     = true,
             ScalingSignal     = speedupAst,
-            ScalingSignalNote = "speedup_ast_vs_bpe (how many times faster AST is than BPE per step)",
+            ScalingSignalNote = "speedup_ast_vs_bpe (во сколько раз AST быстрее BPE на шаг)",
             BaselineTimeMs    = bpeMetrics.TotalTrainMs,
             EnhancedTimeMs    = astMetrics.TotalTrainMs,
             Notes             = $"BPE: {bpeMetrics.MsPerStep:F2}ms/step, " +

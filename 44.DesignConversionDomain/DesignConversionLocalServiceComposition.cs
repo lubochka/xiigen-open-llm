@@ -6,6 +6,8 @@
 namespace DesignConversionDomain;
 
 using System.Globalization;
+using System.Reflection;
+using System.Runtime.CompilerServices;
 using AgentInfrastructure;
 
 public sealed record DesignConversionLocalServiceCompositionDescriptor(
@@ -34,7 +36,10 @@ public sealed class DesignConversionLocalServiceComposition
     public const string DeterministicLocalPngCompositionMarker = "deterministic_local_png_render_provider_explicitly_wired";
     public const string BrowserBackedLocalDefaultScope = "local_default_browser_runtime_not_production";
     public const string LocalVisualJudgeMarker = "local_visual_judge_default_or_injected_non_network";
+    public const string ConfiguredVisualJudgeExplicitlyInjectedMarker = "configured_visual_judge_explicitly_injected";
     public const string ProductNotReadyMarker = "local_composition_product_ready_false";
+    public const string ServerOwnedLocalLiveHostAuthorityMarker =
+        "server_owned_local_live_host_authority_minted_by_safe_factory";
 
     public DesignConversionInternalService Service { get; }
     public IDesignConversionRenderProvider RenderProvider { get; }
@@ -47,6 +52,21 @@ public sealed class DesignConversionLocalServiceComposition
         IDesignConversionVisualJudge visualJudge);
 
     private readonly RequestScopedServiceFactory _requestScopedServiceFactory;
+    private readonly ServerOwnedLocalLiveHostAuthority? _serverOwnedLocalLiveHostAuthority;
+
+    private sealed class ServerOwnedLocalLiveHostAuthority
+    {
+        internal static readonly ServerOwnedLocalLiveHostAuthority Instance = new();
+
+        private ServerOwnedLocalLiveHostAuthority()
+        {
+        }
+    }
+
+    internal bool HasServerOwnedLocalLiveHostAuthority =>
+        ReferenceEquals(
+            _serverOwnedLocalLiveHostAuthority,
+            ServerOwnedLocalLiveHostAuthority.Instance);
 
     private DesignConversionLocalServiceComposition(
         DesignConversionInternalService service,
@@ -54,7 +74,8 @@ public sealed class DesignConversionLocalServiceComposition
         IDesignConversionComparisonProvider comparisonProvider,
         IDesignConversionVisualJudge visualJudge,
         RequestScopedServiceFactory requestScopedServiceFactory,
-        DesignConversionLocalServiceCompositionDescriptor descriptor)
+        DesignConversionLocalServiceCompositionDescriptor descriptor,
+        ServerOwnedLocalLiveHostAuthority? serverOwnedLocalLiveHostAuthority = null)
     {
         Service = service ?? throw new ArgumentNullException(nameof(service));
         RenderProvider = renderProvider ?? throw new ArgumentNullException(nameof(renderProvider));
@@ -62,6 +83,7 @@ public sealed class DesignConversionLocalServiceComposition
         VisualJudge = visualJudge ?? throw new ArgumentNullException(nameof(visualJudge));
         _requestScopedServiceFactory = requestScopedServiceFactory ?? throw new ArgumentNullException(nameof(requestScopedServiceFactory));
         Descriptor = descriptor ?? throw new ArgumentNullException(nameof(descriptor));
+        _serverOwnedLocalLiveHostAuthority = serverOwnedLocalLiveHostAuthority;
     }
 
     public DesignConversionInternalService CreateRequestScopedService(
@@ -94,7 +116,8 @@ public sealed class DesignConversionLocalServiceComposition
             renderProvider,
             comparisonProvider,
             localVisualJudge,
-            resolvedRoutingFlow);
+            resolvedRoutingFlow,
+            includeTrustedExternalComparisonCosts: false);
 
         return new DesignConversionLocalServiceComposition(
             service,
@@ -105,7 +128,8 @@ public sealed class DesignConversionLocalServiceComposition
                 renderProvider,
                 requestComparisonProvider,
                 requestVisualJudge,
-                resolvedRoutingFlow),
+                resolvedRoutingFlow,
+                includeTrustedExternalComparisonCosts: true),
             BuildDescriptor(
                 BrowserBackedLocalCompositionKind,
                 browserRendererDefaultWired: true,
@@ -126,33 +150,36 @@ public sealed class DesignConversionLocalServiceComposition
 
     public static DesignConversionLocalServiceComposition CreateBrowserBackedLocalDefault(
         IDesignConversionBrowserProcessAdapter browserAdapter,
-        IDesignConversionComparisonProvider? comparisonProvider = null,
+        IDesignConversionComparisonProvider comparisonProvider,
         IDesignConversionVisualJudge? visualJudge = null,
         DesignConversionRoutingFlow? routingFlow = null)
     {
         if (browserAdapter is null)
             throw new ArgumentNullException(nameof(browserAdapter));
+        if (comparisonProvider is null)
+            throw new ArgumentNullException(nameof(comparisonProvider));
 
         var localVisualJudge = visualJudge ?? new DefaultLocalDesignConversionVisualJudge();
         var renderProvider = new BrowserBackedDesignConversionRenderProvider(browserAdapter);
-        var resolvedComparisonProvider = comparisonProvider ?? new DeterministicDesignConversionComparisonProvider();
         var resolvedRoutingFlow = routingFlow ?? new DesignConversionRoutingFlow();
         var service = new DesignConversionInternalService(
             renderProvider,
-            resolvedComparisonProvider,
+            comparisonProvider,
             localVisualJudge,
-            resolvedRoutingFlow);
+            resolvedRoutingFlow,
+            includeTrustedExternalComparisonCosts: false);
 
         return new DesignConversionLocalServiceComposition(
             service,
             renderProvider,
-            resolvedComparisonProvider,
+            comparisonProvider,
             localVisualJudge,
             (requestComparisonProvider, requestVisualJudge) => new DesignConversionInternalService(
                 renderProvider,
                 requestComparisonProvider,
                 requestVisualJudge,
-                resolvedRoutingFlow),
+                resolvedRoutingFlow,
+                includeTrustedExternalComparisonCosts: true),
             BuildDescriptor(
                 BrowserBackedLocalDefaultCompositionKind,
                 browserRendererDefaultWired: true,
@@ -172,43 +199,86 @@ public sealed class DesignConversionLocalServiceComposition
                 ]));
     }
 
+    // The fifth argument is the single geometric memory of the critic; it is optional and stands
+    // LAST, so every former call with four arguments compiles as before.
+    //
+    // Why the memory is installed HERE and not after the composition is returned. The service takes the orchestrator
+    // once in its constructor, and the orchestrator builds the flow snapshot once. Therefore the order
+    // "first install the memory on the machine, only then create the service" is mandatory, and this
+    // order is set by the very structure of this factory and not by an agreement with the caller.
     public static DesignConversionLocalServiceComposition CreateBrowserBackedMachineLocalDefault(
         IDesignConversionBrowserProcessAdapter browserAdapter,
         DesignConversionMachine machine,
-        IDesignConversionComparisonProvider? comparisonProvider = null,
-        IDesignConversionVisualJudge? visualJudge = null)
+        IDesignConversionComparisonProvider comparisonProvider,
+        IDesignConversionVisualJudge? visualJudge = null,
+        DesignConversionGeometryCriticMemory? geometryCriticMemory = null)
     {
         if (browserAdapter is null)
             throw new ArgumentNullException(nameof(browserAdapter));
         if (machine is null)
             throw new ArgumentNullException(nameof(machine));
+        if (comparisonProvider is null)
+            throw new ArgumentNullException(nameof(comparisonProvider));
 
-        var localVisualJudge = visualJudge ?? new DefaultLocalDesignConversionVisualJudge();
+        // The memory is installed on the machine BEFORE the service is created; an installation refusal is not hushed up.
+        if (geometryCriticMemory is not null)
+        {
+            var installed = machine.UseGeometryCriticMemory(geometryCriticMemory);
+            if (!installed.IsSuccess)
+                throw new InvalidOperationException(
+                    $"DesignConversion geometry critic memory was not installed: {installed.ErrorCode}: {installed.ErrorMessage}");
+        }
+
+        var resolvedVisualJudge = visualJudge ?? new NoConfiguredVisualJudge();
+        var visualJudgeBoundary = visualJudge switch
+        {
+            null => NoConfiguredVisualJudge.ReasonCode,
+            DefaultLocalDesignConversionVisualJudge => LocalVisualJudgeMarker,
+            _ => ConfiguredVisualJudgeExplicitlyInjectedMarker
+        };
+        IReadOnlyList<string> visualJudgeEvidenceRefs = visualJudge switch
+        {
+            null =>
+            [
+                NoConfiguredVisualJudge.EvidenceMarker,
+                NoConfiguredVisualJudge.ReasonCode,
+                NoConfiguredVisualJudge.Status
+            ],
+            DefaultLocalDesignConversionVisualJudge =>
+            [
+                LocalVisualJudgeMarker
+            ],
+            _ =>
+            [
+                ConfiguredVisualJudgeExplicitlyInjectedMarker
+            ]
+        };
         var renderProvider = new BrowserBackedDesignConversionRenderProvider(browserAdapter);
-        var resolvedComparisonProvider = comparisonProvider ?? new DeterministicDesignConversionComparisonProvider();
         var service = new DesignConversionInternalService(
             renderProvider,
-            resolvedComparisonProvider,
-            localVisualJudge,
-            machine);
+            comparisonProvider,
+            resolvedVisualJudge,
+            machine,
+            includeTrustedExternalComparisonCosts: false);
 
         return new DesignConversionLocalServiceComposition(
             service,
             renderProvider,
-            resolvedComparisonProvider,
-            localVisualJudge,
+            comparisonProvider,
+            resolvedVisualJudge,
             (requestComparisonProvider, requestVisualJudge) => new DesignConversionInternalService(
                 renderProvider,
                 requestComparisonProvider,
                 requestVisualJudge,
-                machine),
+                machine,
+                includeTrustedExternalComparisonCosts: true),
             BuildDescriptor(
                 BrowserBackedLocalDefaultCompositionKind,
                 browserRendererDefaultWired: true,
                 browserRendererExplicitLocalInjectionProven: true,
                 browserRendererDefaultScope: BrowserBackedLocalDefaultScope,
                 renderProviderKind: BrowserBackedDesignConversionRenderProvider.ProviderKind,
-                localVisualJudgeDefaultWired: visualJudge is null,
+                localVisualJudgeDefaultWired: false,
                 evidenceRefs:
                 [
                     ExplicitLocalCompositionMarker,
@@ -216,9 +286,10 @@ public sealed class DesignConversionLocalServiceComposition
                     BrowserBackedLocalDefaultCompositionMarker,
                     BrowserBackedDesignConversionRenderProvider.BrowserUsedMarker,
                     BrowserBackedDesignConversionRenderProvider.ExternalAiUsedMarker,
-                    LocalVisualJudgeMarker,
+                    .. visualJudgeEvidenceRefs,
                     ProductNotReadyMarker
-                ]));
+                ],
+                visualJudgeBoundary: visualJudgeBoundary));
     }
 
     public static DesignConversionLocalServiceComposition CreateDeterministicLocal(
@@ -234,7 +305,8 @@ public sealed class DesignConversionLocalServiceComposition
             renderProvider,
             resolvedComparisonProvider,
             localVisualJudge,
-            resolvedRoutingFlow);
+            resolvedRoutingFlow,
+            includeTrustedExternalComparisonCosts: false);
 
         return new DesignConversionLocalServiceComposition(
             service,
@@ -245,7 +317,8 @@ public sealed class DesignConversionLocalServiceComposition
                 renderProvider,
                 requestComparisonProvider,
                 requestVisualJudge,
-                resolvedRoutingFlow),
+                resolvedRoutingFlow,
+                includeTrustedExternalComparisonCosts: true),
             BuildDescriptor(
                 DeterministicLocalCompositionKind,
                 browserRendererDefaultWired: false,
@@ -278,7 +351,8 @@ public sealed class DesignConversionLocalServiceComposition
             renderProvider,
             resolvedComparisonProvider,
             localVisualJudge,
-            resolvedRoutingFlow);
+            resolvedRoutingFlow,
+            includeTrustedExternalComparisonCosts: false);
 
         return new DesignConversionLocalServiceComposition(
             service,
@@ -289,7 +363,8 @@ public sealed class DesignConversionLocalServiceComposition
                 renderProvider,
                 requestComparisonProvider,
                 requestVisualJudge,
-                resolvedRoutingFlow),
+                resolvedRoutingFlow,
+                includeTrustedExternalComparisonCosts: true),
             BuildDescriptor(
                 DeterministicLocalPngCompositionKind,
                 browserRendererDefaultWired: false,
@@ -308,6 +383,130 @@ public sealed class DesignConversionLocalServiceComposition
                     LocalVisualJudgeMarker,
                     ProductNotReadyMarker
                 ]));
+    }
+
+    public static DesignConversionLocalServiceComposition CreateServerOwnedBrowserBackedLocalDefault(
+        IDesignConversionBrowserProcessAdapter browserAdapter,
+        string artifactRoot,
+        DesignConversionRoutingFlow? routingFlow = null)
+        => CreateBrowserBackedLocalDefault(
+                browserAdapter,
+                new ServerOwnedLocalPngComparisonProvider(artifactRoot),
+                new DefaultLocalDesignConversionVisualJudge(),
+                routingFlow)
+            .WithServerOwnedLocalLiveHostAuthority();
+
+    public static DesignConversionLocalServiceComposition CreateServerOwnedBrowserBackedMachineLocalWithDefaultJudge(
+        IDesignConversionBrowserProcessAdapter browserAdapter,
+        DesignConversionMachine machine,
+        string artifactRoot)
+        => CreateBrowserBackedMachineLocalDefault(
+                browserAdapter,
+                machine,
+                new ServerOwnedLocalPngComparisonProvider(artifactRoot),
+                new DefaultLocalDesignConversionVisualJudge())
+            .WithServerOwnedLocalLiveHostAuthority();
+
+    public static DesignConversionLocalServiceComposition CreateServerOwnedBrowserBackedMachineLocalWithoutConfiguredJudge(
+        IDesignConversionBrowserProcessAdapter browserAdapter,
+        DesignConversionMachine machine,
+        string artifactRoot)
+        => CreateBrowserBackedMachineLocalDefault(
+                browserAdapter,
+                machine,
+                new ServerOwnedLocalPngComparisonProvider(artifactRoot),
+                visualJudge: null)
+            .WithServerOwnedLocalLiveHostAuthority();
+
+    public static DesignConversionLocalServiceComposition CreateServerOwnedDeterministicLocalPng(
+        string artifactRoot,
+        DesignConversionRoutingFlow? routingFlow = null)
+        => CreateDeterministicLocalPng(
+                artifactRoot,
+                new ServerOwnedLocalPngComparisonProvider(artifactRoot),
+                new DefaultLocalDesignConversionVisualJudge(),
+                routingFlow)
+            .WithServerOwnedLocalLiveHostAuthority();
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    internal static DesignConversionLocalServiceComposition CreateBrowserBackedLocalForLiveHostTesting(
+        IDesignConversionBrowserProcessAdapter browserAdapter,
+        IDesignConversionComparisonProvider comparisonProvider,
+        IDesignConversionVisualJudge? visualJudge = null,
+        DesignConversionRoutingFlow? routingFlow = null)
+    {
+        ThrowUnlessLiveHostTestAssembly(Assembly.GetCallingAssembly());
+        return CreateBrowserBackedLocal(
+                browserAdapter,
+                comparisonProvider,
+                visualJudge,
+                routingFlow)
+            .WithServerOwnedLocalLiveHostAuthority();
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    internal static DesignConversionLocalServiceComposition CreateDeterministicLocalForLiveHostTesting(
+        IDesignConversionComparisonProvider? comparisonProvider = null,
+        IDesignConversionVisualJudge? visualJudge = null,
+        DesignConversionRoutingFlow? routingFlow = null)
+    {
+        ThrowUnlessLiveHostTestAssembly(Assembly.GetCallingAssembly());
+        return CreateDeterministicLocal(comparisonProvider, visualJudge, routingFlow)
+            .WithServerOwnedLocalLiveHostAuthority();
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    internal static DesignConversionLocalServiceComposition CreateDeterministicLocalPngForLiveHostTesting(
+        string artifactRoot,
+        IDesignConversionComparisonProvider? comparisonProvider = null,
+        IDesignConversionVisualJudge? visualJudge = null,
+        DesignConversionRoutingFlow? routingFlow = null)
+    {
+        ThrowUnlessLiveHostTestAssembly(Assembly.GetCallingAssembly());
+        return CreateDeterministicLocalPng(
+                artifactRoot,
+                comparisonProvider,
+                visualJudge,
+                routingFlow)
+            .WithServerOwnedLocalLiveHostAuthority();
+    }
+
+    private DesignConversionLocalServiceComposition WithServerOwnedLocalLiveHostAuthority()
+    {
+        var boundaryMetadata = Descriptor.BoundaryMetadata
+            .ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
+        boundaryMetadata["server_owned_local_live_host_authority"] = bool.TrueString;
+        var descriptor = Descriptor with
+        {
+            BoundaryMetadata = boundaryMetadata,
+            EvidenceRefs = Descriptor.EvidenceRefs
+                .Append(ServerOwnedLocalLiveHostAuthorityMarker)
+                .Distinct(StringComparer.Ordinal)
+                .OrderBy(reference => reference, StringComparer.Ordinal)
+                .ToArray()
+        };
+
+        return new DesignConversionLocalServiceComposition(
+            Service,
+            RenderProvider,
+            ComparisonProvider,
+            VisualJudge,
+            _requestScopedServiceFactory,
+            descriptor,
+            ServerOwnedLocalLiveHostAuthority.Instance);
+    }
+
+    private static void ThrowUnlessLiveHostTestAssembly(Assembly callingAssembly)
+    {
+        var callerName = callingAssembly.GetName().Name;
+        if (string.Equals(callerName, "LlmFromScratch.Tests", StringComparison.Ordinal) ||
+            string.Equals(callerName, "DesignConversion.ModelActivation.Tests", StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        throw new InvalidOperationException(
+            "DesignConversion live-host test authority can only be issued to the bounded test assemblies.");
     }
 
     public async Task<OperationResult<DesignConversionLocalServiceEvaluationResult>> EvaluateAsync(
@@ -343,7 +542,8 @@ public sealed class DesignConversionLocalServiceComposition
         string browserRendererDefaultScope,
         string renderProviderKind,
         bool localVisualJudgeDefaultWired,
-        IReadOnlyList<string> evidenceRefs)
+        IReadOnlyList<string> evidenceRefs,
+        string? visualJudgeBoundary = null)
     {
         var metadata = new Dictionary<string, string>(StringComparer.Ordinal)
         {
@@ -355,8 +555,9 @@ public sealed class DesignConversionLocalServiceComposition
             ["browser_renderer_default_scope"] = browserRendererDefaultScope,
             ["render_provider_kind"] = renderProviderKind,
             ["comparison_provider_injected"] = bool.TrueString,
+            ["server_owned_local_live_host_authority"] = bool.FalseString,
             ["local_visual_judge_default_wired"] = localVisualJudgeDefaultWired.ToString(),
-            ["visual_judge_boundary"] = LocalVisualJudgeMarker,
+            ["visual_judge_boundary"] = visualJudgeBoundary ?? LocalVisualJudgeMarker,
             ["external_ai_visual_judge_executed"] = bool.FalseString,
             ["real_external_provider_executed"] = bool.FalseString,
             ["network_call_executed"] = bool.FalseString,

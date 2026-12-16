@@ -11,8 +11,10 @@ using System.Text.Json;
 using DesignConversionDomain;
 using ModelServer.DesignConversion;
 
-public sealed class DesignConversionModelServerLocalCallerAdapterTests
+public sealed class DesignConversionModelServerLocalCallerAdapterTests : IDisposable
 {
+    private readonly List<string> _artifactDbRoots = [];
+
     [Theory]
     [InlineData(nameof(DesignConversionSourceKind.Figma), "PRIVATE_PASS126_FIGMA_LOCAL_ADAPTER_SECRET")]
     [InlineData(nameof(DesignConversionSourceKind.Canva), "PRIVATE_PASS126_CANVA_LOCAL_ADAPTER_SECRET")]
@@ -129,12 +131,35 @@ public sealed class DesignConversionModelServerLocalCallerAdapterTests
         Assert.Equal(bool.TrueString, metadata["ready_json_base_url_loopback"]);
         Assert.Equal(expectedRequestUri.ToString(), metadata["ready_json_submit_request_uri"]);
         Assert.Equal(DesignConversionModelServerReadyJsonSubmitClient.ConfiguredSubmitStatus, metadata["default_submit_base_url_status"]);
-        Assert.Equal(bool.TrueString, metadata["flow47_verified"]);
-        Assert.Equal("ready_json_loopback_submit_client", metadata["flow47_verification_authority"]);
+        Assert.Equal(bool.FalseString, metadata["flow47_verified"]);
+        Assert.Equal(bool.TrueString, metadata["ready_json_submit_http_request_sent"]);
+        Assert.Equal(HttpMethod.Post.Method, metadata["ready_json_submit_http_method"]);
+        Assert.Equal(DesignConversionModelServerReadyJsonSubmitClient.ConfiguredSubmitStatus, metadata["ready_json_submit_status"]);
         Assert.Equal(
-            DesignConversionModelServerReadyJsonSubmitClient.Flow47VerificationStateVerifiedByReadyJson,
+            DesignConversionModelServerCallerContract.Flow47VerificationAuthority,
+            metadata["flow47_verification_authority"]);
+        Assert.Equal(
+            DesignConversionModelServerReadyJsonSubmitClient.Flow47VerificationStateNotEvaluatedInReadyJson,
             metadata["flow47_verification_state"]);
-        Assert.Equal(DesignConversionModelServerReadyJsonSubmitClient.ConfiguredFlow47SubmitStatus, metadata["flow47_submit_status"]);
+        Assert.Equal(
+            "public_flow47_post_conversion_submit_not_evaluated_at_ready_json_loopback_boundary",
+            metadata["flow47_submit_status"]);
+        Assert.Equal(string.Empty, metadata["flow47_missing_setting_names"]);
+        Assert.Equal("xiigen_platform_post_conversion_submit_live_proof", metadata["flow47_missing_proof_name"]);
+        Assert.Equal(
+            "verify_xiigen_platform_post_conversion_submit_delegates_to_flow47_and_returns_202_job_status",
+            metadata["flow47_next_action"]);
+        Assert.Equal(string.Empty, metadata["flow47_base_url_source"]);
+        Assert.Equal(string.Empty, metadata["flow47_endpoint_path"]);
+        Assert.Equal(string.Empty, metadata["flow47_submit_request_uri"]);
+        Assert.Equal(bool.FalseString, metadata["flow47_live_local_loopback_verified"]);
+        Assert.False(handler.CapturedHeaders.ContainsKey("x-design-conversion-flow47-submit-status"));
+        Assert.True(
+            handler.CapturedHeaders.TryGetValue("x-design-conversion-ready-json-submit-status", out var readyJsonSubmitStatus),
+            "Expected ready-json-specific submit status header.");
+        Assert.Contains(
+            DesignConversionModelServerReadyJsonSubmitClient.ConfiguredSubmitStatus,
+            readyJsonSubmitStatus);
         Assert.Equal(bool.FalseString, metadata["product_ready"]);
     }
 
@@ -189,7 +214,7 @@ public sealed class DesignConversionModelServerLocalCallerAdapterTests
     }
 
     [Fact]
-    public async Task TrySubmitAsync_ReadyJsonSendNonCallerTaskCanceledFailure_ReturnsStableSafeFailureWithoutPrivateTransportDetails()
+    public async Task TrySubmitAsync_ReadyJsonSendNonCallerTaskCanceledFailure_ReturnsStableSafeTimeoutWithoutPrivateTransportDetails()
     {
         const string requestId = "ready-json-send-task-canceled-failure-request";
         const string readyJson = "{ \"baseUrl\": \"http://127.0.0.1:54321\" }";
@@ -206,8 +231,8 @@ public sealed class DesignConversionModelServerLocalCallerAdapterTests
         var result = await client.TrySubmitAsync(readyJson, package);
 
         Assert.False(result.IsSuccess);
-        Assert.Equal(DesignConversionModelServerReadyJsonSubmitClient.SubmitHttpFailedErrorCode, result.ErrorCode);
-        Assert.Equal(DesignConversionModelServerReadyJsonSubmitClient.SubmitHttpFailedMessage, result.ErrorMessage);
+        Assert.Equal(DesignConversionModelServerReadyJsonSubmitClient.SubmitTimeoutErrorCode, result.ErrorCode);
+        Assert.Equal(DesignConversionModelServerReadyJsonSubmitClient.SubmitTimeoutMessage, result.ErrorMessage);
         Assert.DoesNotContain(privateMarker, result.ErrorMessage, StringComparison.Ordinal);
         Assert.DoesNotContain("tenant", result.ErrorMessage, StringComparison.OrdinalIgnoreCase);
         AssertReadyJsonSubmitRequestCaptured(handler.SendCount, handler.CapturedMethod, handler.CapturedRequestUri, handler.CapturedBodyJson, requestId);
@@ -935,6 +960,93 @@ public sealed class DesignConversionModelServerLocalCallerAdapterTests
     }
 
     [Fact]
+    public void CallerContract_ImprovementLoopDescriptorDocumentsTypedIterationOverride()
+    {
+        var descriptor = DesignConversionModelServerCallerContract.DescribeImprovementLoopRoute();
+
+        var maxAttempts = Assert.Single(descriptor.RequestFields, field => field.JsonName == "maxAttempts");
+        Assert.False(maxAttempts.Required);
+        Assert.DoesNotContain("maxAttempts", RequiredRequestFieldNames(descriptor.RequestFields));
+        Assert.Contains("legacy", maxAttempts.Requirement, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("total evaluation-attempt cap", maxAttempts.Requirement, StringComparison.Ordinal);
+        Assert.Contains(
+            $"1..{DesignConversionImprovementLoopCoordinator.MaxAllowedAttempts}",
+            maxAttempts.Requirement,
+            StringComparison.Ordinal);
+        Assert.Contains(
+            "initialPackage.budget.maxImprovementIterations is absent",
+            maxAttempts.Requirement,
+            StringComparison.Ordinal);
+        Assert.Contains("post-initial improvement cycles", maxAttempts.Requirement, StringComparison.Ordinal);
+        Assert.Contains("overrides this legacy value", maxAttempts.Requirement, StringComparison.OrdinalIgnoreCase);
+
+        var requiredFailure = Assert.Single(
+            descriptor.ValidationFailures,
+            failure => failure.ErrorCode == "IMPROVEMENT_LOOP_MAX_ATTEMPTS_REQUIRED");
+        Assert.Contains(
+            "legacy maxAttempts",
+            requiredFailure.Trigger,
+            StringComparison.Ordinal);
+        Assert.Contains(
+            "initialPackage.budget.maxImprovementIterations is absent",
+            requiredFailure.Trigger,
+            StringComparison.Ordinal);
+
+        var exceededFailure = Assert.Single(
+            descriptor.ValidationFailures,
+            failure => failure.ErrorCode == DesignConversionModelServerImprovementLoopHandler.MaxAttemptsExceededErrorCode);
+        Assert.Contains(
+            "Legacy maxAttempts",
+            exceededFailure.Trigger,
+            StringComparison.Ordinal);
+        Assert.Contains(
+            "initialPackage.budget.maxImprovementIterations is absent",
+            exceededFailure.Trigger,
+            StringComparison.Ordinal);
+
+        var typedInvalidFailure = Assert.Single(
+            descriptor.ValidationFailures,
+            failure => failure.ErrorCode == DesignConversionVisualQaBoundaryPolicy.MaxImprovementIterationsInvalidErrorCode);
+        Assert.Contains(
+            "initialPackage.budget.maxImprovementIterations",
+            typedInvalidFailure.Trigger,
+            StringComparison.Ordinal);
+        Assert.Contains("post-initial improvement cycles", typedInvalidFailure.Trigger, StringComparison.Ordinal);
+        Assert.Contains("overrides legacy maxAttempts", typedInvalidFailure.Trigger, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task TryRunImprovementLoopAsync_InvalidMaxImprovementIterationsFailsBeforeRegistryOrRuntime()
+    {
+        var (adapter, renderProvider, comparisonProvider) = CreateAdapter(registerImprovementLoopRoute: true);
+        var initialPackage = CreatePackage(
+            nameof(DesignConversionSourceKind.Figma),
+            "PRIVATE_PASS126_INVALID_TYPED_ITERATIONS_SECRET");
+        var package = new DesignConversionModelServerImprovementLoopLocalCallerPackage(
+            LoopId: "pass126-invalid-typed-iterations-loop",
+            InitialPackage: initialPackage with
+            {
+                Budget = initialPackage.Budget! with
+                {
+                    MaxImprovementIterations = -1
+                }
+            },
+            MaxAttempts: 2);
+
+        var envelope = await adapter.TryRunImprovementLoopAsync(package);
+
+        AssertStableErrorEnvelope(
+            envelope,
+            statusCode: 400,
+            registryInvokeSucceeded: false,
+            runtimeInvoked: false,
+            DesignConversionVisualQaBoundaryPolicy.MaxImprovementIterationsInvalidErrorCode);
+        Assert.Equal("local_improvement_loop_package_validation", envelope.BoundaryMetadata["adapter_error_source"]);
+        Assert.Empty(renderProvider.Requests);
+        Assert.Empty(comparisonProvider.Requests);
+    }
+
+    [Fact]
     public void CreateEnvelopeFromHttpResponse_UnparseableBody_ReturnsStableParseFailureEnvelope()
     {
         var response = new DesignConversionModelServerHttpResponse(
@@ -1261,7 +1373,12 @@ public sealed class DesignConversionModelServerLocalCallerAdapterTests
         Assert.True(envelope.RuntimeInvoked);
         Assert.True(envelope.ParsedResponseJsonSucceeded);
         Assert.Null(envelope.ResponseJsonParseError);
-        Assert.Equal(DesignConversionThinClientStatus.Completed, envelope.ParsedContractStatus);
+        Assert.True(
+            string.Equals(
+                DesignConversionThinClientStatus.Completed,
+                envelope.ParsedContractStatus,
+                StringComparison.Ordinal),
+            envelope.ResponseBodyJson);
         Assert.Equal(package.RequestId, envelope.ParsedRequestId);
         Assert.Null(envelope.ParsedErrorCode);
         Assert.Equal(RequiredRequestFieldNames(descriptor.RequestFields), envelope.RequiredRequestFields);
@@ -1351,7 +1468,14 @@ public sealed class DesignConversionModelServerLocalCallerAdapterTests
                     Width: 1440,
                     Height: 900,
                     Uri: $"artifact://pass126/{normalized}/source-screenshot.png",
-                    Sha256: $"sha256:pass126:{normalized}:source-screenshot")
+                    Sha256: $"sha256:pass126:{normalized}:source-screenshot"),
+                new DesignConversionModelServerArtifactRef(
+                    ArtifactId: $"pass126:{normalized}:source-screenshot-mobile",
+                    Kind: "screenshot",
+                    Width: 390,
+                    Height: 844,
+                    Uri: $"artifact://pass126/{normalized}/source-screenshot-mobile.png",
+                    Sha256: $"sha256:pass126:{normalized}:source-screenshot-mobile")
             ],
             DesignRenders:
             [
@@ -1361,7 +1485,14 @@ public sealed class DesignConversionModelServerLocalCallerAdapterTests
                     Width: 1440,
                     Height: 900,
                     Uri: $"artifact://pass126/{normalized}/design-render.png",
-                    Sha256: $"sha256:pass126:{normalized}:design-render")
+                    Sha256: $"sha256:pass126:{normalized}:design-render"),
+                new DesignConversionModelServerArtifactRef(
+                    ArtifactId: $"pass126:{normalized}:design-render-mobile",
+                    Kind: "design-render",
+                    Width: 390,
+                    Height: 844,
+                    Uri: $"artifact://pass126/{normalized}/design-render-mobile.png",
+                    Sha256: $"sha256:pass126:{normalized}:design-render-mobile")
             ],
             Budget: new DesignConversionModelServerBudget(
                 UserId: $"local-adapter-{privateMarker}",
@@ -1391,26 +1522,86 @@ public sealed class DesignConversionModelServerLocalCallerAdapterTests
         return $"pass126-{normalizedSourceKind}-local-caller-envelope-{opaqueSuffix}";
     }
 
-    private static (
+    private (
         DesignConversionModelServerLocalCallerAdapter Adapter,
         RecordingRenderProvider RenderProvider,
         RecordingComparisonProvider ComparisonProvider) CreateAdapter(bool registerImprovementLoopRoute = false)
     {
         var renderProvider = new RecordingRenderProvider();
         var comparisonProvider = new RecordingComparisonProvider(CreateVerdict("pass126-local-adapter-verdict", 0.95, passed: true));
-        var service = new DesignConversionInternalService(renderProvider, comparisonProvider, routingFlow: null);
-        var api = new DesignConversionModelServerApi(service, () => DateTimeOffset.Parse("2026-07-03T12:30:00Z"));
+        var service = new DesignConversionInternalService(
+            renderProvider,
+            comparisonProvider,
+            new RecordingVisualJudge(CreateVerdict("pass126-local-adapter-visual-verdict", 0.95, passed: true)));
+        var api = new DesignConversionModelServerApi(
+            new DesignConversionInternalServiceThinClientJobEvaluator(service),
+            () => DateTimeOffset.Parse("2026-07-03T12:30:00Z"),
+            artifactDb: CreateArtifactDb());
         var registry = new DesignConversionModelServerEndpointRegistry();
         var registered = registry.RegisterDesignConversionEvaluate(new DesignConversionModelServerHttpHandler(api));
         Assert.True(registered.IsSuccess, registered.ErrorMessage);
         if (registerImprovementLoopRoute)
         {
-            var improvementLoopRegistered = registry.RegisterDesignConversionImprovementLoop(
+            var improvementLoopRegistered = registry.RegisterDesignConversionImprovementLoopForLiveHostTesting(
                 new DesignConversionModelServerImprovementLoopHandler(coordinator: null));
             Assert.True(improvementLoopRegistered.IsSuccess, improvementLoopRegistered.ErrorMessage);
         }
 
         return (new DesignConversionModelServerLocalCallerAdapter(registry), renderProvider, comparisonProvider);
+    }
+
+    private JsonlDesignConversionLocalArtifactDb CreateArtifactDb()
+    {
+        var root = Path.Combine(
+            ArtifactDbClassRoot(),
+            Guid.NewGuid().ToString("N"));
+        _artifactDbRoots.Add(root);
+        return new JsonlDesignConversionLocalArtifactDb(root);
+    }
+
+    public void Dispose()
+    {
+        foreach (var root in _artifactDbRoots)
+        {
+            try
+            {
+                if (Directory.Exists(root))
+                    Directory.Delete(root, recursive: true);
+            }
+            catch (IOException)
+            {
+                // Best-effort cleanup must not hide the caller assertion result.
+            }
+            catch (UnauthorizedAccessException)
+            {
+                // Best-effort cleanup must not hide the caller assertion result.
+            }
+        }
+
+        DeleteDirectoryIfEmpty(ArtifactDbClassRoot());
+    }
+
+    private static string ArtifactDbClassRoot()
+        => Path.Combine(
+            Path.GetTempPath(),
+            "llm_mvp_core-tests",
+            nameof(DesignConversionModelServerLocalCallerAdapterTests));
+
+    private static void DeleteDirectoryIfEmpty(string path)
+    {
+        try
+        {
+            if (Directory.Exists(path) && !Directory.EnumerateFileSystemEntries(path).Any())
+                Directory.Delete(path);
+        }
+        catch (IOException)
+        {
+            // Best-effort cleanup must not hide the caller assertion result.
+        }
+        catch (UnauthorizedAccessException)
+        {
+            // Best-effort cleanup must not hide the caller assertion result.
+        }
     }
 
     private static VisualVerdict CreateVerdict(string verdictId, double score, bool passed)
@@ -1481,6 +1672,37 @@ public sealed class DesignConversionModelServerLocalCallerAdapterTests
                 Metrics: new Dictionary<string, double> { ["visual_distance"] = 1.0 - verdict.Score },
                 EvidenceRefs: ["pass126-comparison-provider"])));
         }
+    }
+
+    private sealed class RecordingVisualJudge(VisualVerdict verdict) : IDesignConversionVisualJudge
+    {
+        public Task<AgentInfrastructure.OperationResult<DesignConversionVisualJudgeResult>> JudgeAsync(
+            DesignConversionVisualJudgeRequest request,
+            CancellationToken cancellationToken = default)
+            => Task.FromResult(AgentInfrastructure.OperationResult<DesignConversionVisualJudgeResult>.Ok(
+                new DesignConversionVisualJudgeResult(
+                    JudgeResultId: $"{request.JudgeRequestId}:test-result",
+                    JudgeRequestId: request.JudgeRequestId,
+                    Status: "TEST_VISUAL_JUDGE_VERDICT_RECEIVED",
+                    IsBlocked: false,
+                    Verdict: verdict,
+                    Provider: new DesignConversionVisualJudgeProviderMetadata(
+                        ProviderName: "local-caller-test-visual-judge",
+                        EndpointHost: "none",
+                        ModelId: "test-double",
+                        ExternalCallExecuted: false,
+                        Metadata: new Dictionary<string, string>
+                        {
+                            ["test_double"] = bool.TrueString
+                        }),
+                    EstimatedCostUsd: 0m,
+                    TokenMetadata: new Dictionary<string, double>(),
+                    EvidenceRefs: ["local-caller:test-visual-judge", .. verdict.EvidenceRefs],
+                    Metadata: new Dictionary<string, string>
+                    {
+                        ["external_ai_visual_judge_executed"] = bool.FalseString,
+                        ["test_double"] = bool.TrueString
+                    })));
     }
 
     private sealed class ThrowingSubmitHandler(
@@ -1600,6 +1822,7 @@ public sealed class DesignConversionModelServerLocalCallerAdapterTests
         public string? CapturedMethod { get; private set; }
         public Uri? CapturedRequestUri { get; private set; }
         public string? CapturedBodyJson { get; private set; }
+        public Dictionary<string, string[]> CapturedHeaders { get; } = new(StringComparer.OrdinalIgnoreCase);
 
         protected override async Task<HttpResponseMessage> SendAsync(
             HttpRequestMessage request,
@@ -1608,6 +1831,10 @@ public sealed class DesignConversionModelServerLocalCallerAdapterTests
             SendCount++;
             CapturedMethod = request.Method.Method;
             CapturedRequestUri = request.RequestUri;
+            CapturedHeaders.Clear();
+            foreach (var header in request.Headers)
+                CapturedHeaders[header.Key] = header.Value.ToArray();
+
             CapturedBodyJson = request.Content is null
                 ? null
                 : await request.Content.ReadAsStringAsync(cancellationToken);

@@ -3,10 +3,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // See LICENSE file. Original project: <https://github.com/lubochka/xiigen-open-llm>
 
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("DesignConversion.ModelActivation.Tests")]
+
 namespace ModelServer.DesignConversion;
 
-using System.Net.Http;
 using AgentInfrastructure;
+using AgentInfrastructure.Logical;
+using ContinuousLearning;
 using DesignConversionDomain;
 
 public sealed record DesignConversionModelServerEndpointRegistration(
@@ -22,7 +25,20 @@ public sealed record DesignConversionModelServerEndpointRegistration(
     IReadOnlyDictionary<string, string> BoundaryMetadata,
     DesignConversionModelServerRouteAdmission? RouteAdmission = null);
 
-public sealed class DesignConversionModelServerEndpointRegistry
+public sealed class DesignConversionModelServerCompositionAuthorityException : InvalidOperationException
+{
+    public DesignConversionModelServerCompositionAuthorityException(
+        string message,
+        string errorCode)
+        : base(message)
+    {
+        ErrorCode = errorCode;
+    }
+
+    public string ErrorCode { get; }
+}
+
+public sealed class DesignConversionModelServerEndpointRegistry : IDisposable
 {
     public const string EndpointMethod = "POST";
     public const string EndpointPath = DesignConversionModelServerHttpHandler.EndpointPath;
@@ -63,10 +79,140 @@ public sealed class DesignConversionModelServerEndpointRegistry
         "local_endpoint_registry_contract_no_asp_net_host_no_socket_no_public_deployment";
     public const string LocalCompositionImprovementLoopRegistrationBoundary =
         "local_improvement_loop_route_registered_from_explicit_service_composition";
-    public const string ExternalVisualProviderSharedHttpClientRequiredErrorCode =
-        "DESIGN_CONVERSION_EXTERNAL_VISUAL_PROVIDER_SHARED_HTTP_CLIENT_REQUIRED";
+    public const string LocalIndependentPreferenceEvaluatorArtifactDbRequiredErrorCode =
+        "DESIGN_CONVERSION_LOCAL_INDEPENDENT_PREFERENCE_EVALUATOR_ARTIFACT_DB_REQUIRED";
+    public const string LocalIndependentPreferenceEvaluatorDisposedErrorCode =
+        "DESIGN_CONVERSION_LOCAL_INDEPENDENT_PREFERENCE_EVALUATOR_OWNER_DISPOSED";
+    public const string ServerOwnedLocalCompositionAuthorityRequiredErrorCode =
+        "DESIGN_CONVERSION_SERVER_OWNED_LOCAL_COMPOSITION_AUTHORITY_REQUIRED";
+    public const string ServerOwnedLocalCompositionAuthorityRequiredErrorMessage =
+        "DesignConversion live routes require a composition minted by an approved server-owned local factory.";
 
     private readonly Dictionary<string, DesignConversionModelServerEndpointRegistration> _routes = new(StringComparer.Ordinal);
+    private readonly object _localIndependentPreferenceEvaluatorLifetimeGate = new();
+    private sealed class ServerOwnedLocalImprovementLoopRegistrationAuthority
+    {
+        internal static readonly ServerOwnedLocalImprovementLoopRegistrationAuthority Instance = new();
+
+        private ServerOwnedLocalImprovementLoopRegistrationAuthority()
+        {
+        }
+    }
+
+    private ServerOwnedLocalImprovementLoopRegistrationAuthority?
+        _serverOwnedLocalImprovementLoopRegistrationAuthority;
+    private DesignConversionLocalIndependentPreferenceEvaluatorRuntime?
+        _localIndependentPreferenceEvaluatorRuntime;
+    private int _disposed;
+
+    public DesignConversionThinClientJobRuntime? AccountingReconciliationRuntime { get; private set; }
+    public bool LocalIndependentPreferenceEvaluatorRequested { get; private set; }
+    public bool LocalIndependentPreferenceEvaluatorConfigured { get; private set; }
+    public string LocalIndependentPreferenceEvaluatorStatus { get; private set; } =
+        "disabled";
+    public string LocalIndependentPreferenceEvaluatorErrorCode { get; private set; } =
+        "none";
+    public bool IsDisposed => Volatile.Read(ref _disposed) == 1;
+    public int RegisteredRouteCount => _routes.Count;
+    internal bool HasServerOwnedLocalImprovementLoopRegistrationAuthority =>
+        ReferenceEquals(
+            _serverOwnedLocalImprovementLoopRegistrationAuthority,
+            ServerOwnedLocalImprovementLoopRegistrationAuthority.Instance);
+
+    internal static void ThrowIfServerOwnedLocalCompositionAuthorityMissing(
+        DesignConversionLocalServiceComposition composition)
+    {
+        if (composition is null)
+            throw new ArgumentNullException(nameof(composition));
+        if (composition.HasServerOwnedLocalLiveHostAuthority)
+            return;
+
+        throw new DesignConversionModelServerCompositionAuthorityException(
+            ServerOwnedLocalCompositionAuthorityRequiredErrorMessage,
+            ServerOwnedLocalCompositionAuthorityRequiredErrorCode);
+    }
+
+    internal static void ThrowIfServerOwnedLocalImprovementLoopRegistrationAuthorityMissing(
+        DesignConversionModelServerEndpointRegistry registry)
+    {
+        ArgumentNullException.ThrowIfNull(registry);
+        if (registry.HasServerOwnedLocalImprovementLoopRegistrationAuthority)
+            return;
+
+        throw new DesignConversionModelServerCompositionAuthorityException(
+            ServerOwnedLocalCompositionAuthorityRequiredErrorMessage,
+            ServerOwnedLocalCompositionAuthorityRequiredErrorCode);
+    }
+
+    internal void ConfigureLocalIndependentPreferenceEvaluator(
+        IDesignConversionLocalArtifactDb? artifactDb,
+        ContinuousLearningTp1DpoConfiguration? configuration)
+    {
+        if (configuration is null)
+            return;
+
+        LocalIndependentPreferenceEvaluatorRequested = true;
+        if (artifactDb is null)
+        {
+            MarkLocalIndependentPreferenceEvaluatorUnavailable(
+                LocalIndependentPreferenceEvaluatorArtifactDbRequiredErrorCode);
+            return;
+        }
+
+        var created =
+            DesignConversionLocalIndependentPreferenceEvaluatorRuntime.Create(
+                artifactDb,
+                configuration);
+        if (!created.IsSuccess || created.Value is null)
+        {
+            MarkLocalIndependentPreferenceEvaluatorUnavailable(
+                created.ErrorCode ??
+                DesignConversionLocalIndependentPreferenceEvaluator
+                    .EvaluationUnavailableErrorCode);
+            return;
+        }
+
+        lock (_localIndependentPreferenceEvaluatorLifetimeGate)
+        {
+            if (IsDisposed)
+            {
+                created.Value.Dispose();
+                MarkLocalIndependentPreferenceEvaluatorUnavailable(
+                    LocalIndependentPreferenceEvaluatorDisposedErrorCode);
+                return;
+            }
+
+            _localIndependentPreferenceEvaluatorRuntime = created.Value;
+            LocalIndependentPreferenceEvaluatorConfigured = true;
+            LocalIndependentPreferenceEvaluatorStatus = "configured";
+            LocalIndependentPreferenceEvaluatorErrorCode = "none";
+        }
+    }
+
+    public void Dispose()
+    {
+        DesignConversionLocalIndependentPreferenceEvaluatorRuntime? runtime;
+        lock (_localIndependentPreferenceEvaluatorLifetimeGate)
+        {
+            if (Interlocked.Exchange(ref _disposed, 1) == 1)
+                return;
+            runtime = _localIndependentPreferenceEvaluatorRuntime;
+            _localIndependentPreferenceEvaluatorRuntime = null;
+            LocalIndependentPreferenceEvaluatorConfigured = false;
+            if (LocalIndependentPreferenceEvaluatorRequested)
+                LocalIndependentPreferenceEvaluatorStatus = "disposed";
+        }
+
+        runtime?.Dispose();
+    }
+
+    private void MarkLocalIndependentPreferenceEvaluatorUnavailable(
+        string errorCode)
+    {
+        LocalIndependentPreferenceEvaluatorConfigured = false;
+        LocalIndependentPreferenceEvaluatorStatus = "unavailable";
+        LocalIndependentPreferenceEvaluatorErrorCode = errorCode;
+    }
 
     public OperationResult<DesignConversionModelServerEndpointRegistration> RegisterDesignConversionEvaluate(
         DesignConversionModelServerHttpHandler handler)
@@ -89,6 +235,7 @@ public sealed class DesignConversionModelServerEndpointRegistry
 
         _routes[RouteKey(EndpointMethod, EndpointPath)] = registration;
         _routes[RouteKey(EndpointMethod, InternalEndpointPath)] = internalRegistration;
+        AccountingReconciliationRuntime = handler.AccountingReconciliationRuntime;
         return OperationResult<DesignConversionModelServerEndpointRegistration>.Ok(registration);
     }
 
@@ -114,9 +261,25 @@ public sealed class DesignConversionModelServerEndpointRegistry
                 "application/json"),
             RouteAdmission: handler.RouteAdmission);
 
-    public OperationResult<DesignConversionModelServerEndpointRegistration> RegisterDesignConversionImprovementLoop(
-        DesignConversionModelServerImprovementLoopHandler handler)
-        => RegisterDesignConversionImprovementLoop(handler, routeBoundaryMetadata: null);
+    public OperationResult<DesignConversionModelServerEndpointRegistration>
+        RegisterDesignConversionImprovementLoop(
+            DesignConversionModelServerImprovementLoopHandler handler)
+    {
+        _ = handler;
+        return CreateServerOwnedLocalCompositionAuthorityRequiredResult();
+    }
+
+    [System.Runtime.CompilerServices.MethodImpl(
+        System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    internal OperationResult<DesignConversionModelServerEndpointRegistration>
+        RegisterDesignConversionImprovementLoopForLiveHostTesting(
+            DesignConversionModelServerImprovementLoopHandler handler)
+    {
+        ThrowUnlessLiveHostTestAssembly(System.Reflection.Assembly.GetCallingAssembly());
+        return RegisterAuthorizedDesignConversionImprovementLoop(
+            handler,
+            routeBoundaryMetadata: null);
+    }
 
     public OperationResult<DesignConversionModelServerEndpointRegistration> RegisterDesignConversionImprovementLoopFromComposition(
         DesignConversionLocalServiceComposition composition,
@@ -129,6 +292,9 @@ public sealed class DesignConversionModelServerEndpointRegistry
                 "DesignConversion local service composition is required.",
                 "DESIGN_CONVERSION_LOCAL_SERVICE_COMPOSITION_REQUIRED");
         }
+
+        if (!composition.HasServerOwnedLocalLiveHostAuthority)
+            return CreateServerOwnedLocalCompositionAuthorityRequiredResult();
 
         if (candidateStrategy is null)
         {
@@ -146,8 +312,7 @@ public sealed class DesignConversionModelServerEndpointRegistry
             artifactDb: null,
             utcNow: null,
             routeAdmission,
-            routeBoundaryMetadata,
-            externalVisualProviderCoordinatorResolver: null);
+            routeBoundaryMetadata);
     }
 
     public OperationResult<DesignConversionModelServerEndpointRegistration> RegisterDesignConversionImprovementLoopFromComposition(
@@ -156,6 +321,25 @@ public sealed class DesignConversionModelServerEndpointRegistry
         IDesignConversionLocalArtifactDb artifactDb,
         Func<DateTimeOffset>? utcNow = null,
         DesignConversionModelServerRouteAdmission? routeAdmission = null)
+        => RegisterDesignConversionImprovementLoopFromComposition(
+            composition,
+            candidateStrategy,
+            artifactDb,
+            DesignConversionTrainingIntakePreflightCoordinatorOptions.Disabled,
+            utcNow,
+            routeAdmission);
+
+    public OperationResult<DesignConversionModelServerEndpointRegistration> RegisterDesignConversionImprovementLoopFromComposition(
+        DesignConversionLocalServiceComposition composition,
+        IDesignConversionImprovementCandidateStrategy candidateStrategy,
+        IDesignConversionLocalArtifactDb artifactDb,
+        DesignConversionTrainingIntakePreflightCoordinatorOptions trainingIntakePreflightOptions,
+        Func<DateTimeOffset>? utcNow = null,
+        DesignConversionModelServerRouteAdmission? routeAdmission = null,
+        DesignConversionModelServerRepositoryOwnedTrainingOptions?
+            repositoryOwnedTrainingOptions = null,
+        ContinuousLearningTp1DpoConfiguration?
+            repositoryOwnedDpoTeacherConfiguration = null)
     {
         if (composition is null)
         {
@@ -163,6 +347,9 @@ public sealed class DesignConversionModelServerEndpointRegistry
                 "DesignConversion local service composition is required.",
                 "DESIGN_CONVERSION_LOCAL_SERVICE_COMPOSITION_REQUIRED");
         }
+
+        if (!composition.HasServerOwnedLocalLiveHostAuthority)
+            return CreateServerOwnedLocalCompositionAuthorityRequiredResult();
 
         if (candidateStrategy is null)
         {
@@ -188,110 +375,9 @@ public sealed class DesignConversionModelServerEndpointRegistry
             utcNow,
             routeAdmission,
             routeBoundaryMetadata,
-            externalVisualProviderCoordinatorResolver: null);
-    }
-
-    public OperationResult<DesignConversionModelServerEndpointRegistration> RegisterDesignConversionImprovementLoopFromCompositionWithRequestScopedExternalVisualProvider(
-        DesignConversionLocalServiceComposition composition,
-        IDesignConversionImprovementCandidateStrategy candidateStrategy,
-        HttpClient sharedHttpClient,
-        DesignConversionModelServerRouteAdmission? routeAdmission = null)
-    {
-        if (composition is null)
-        {
-            return OperationResult<DesignConversionModelServerEndpointRegistration>.Fail(
-                "DesignConversion local service composition is required.",
-                "DESIGN_CONVERSION_LOCAL_SERVICE_COMPOSITION_REQUIRED");
-        }
-
-        if (candidateStrategy is null)
-        {
-            return OperationResult<DesignConversionModelServerEndpointRegistration>.Fail(
-                "DesignConversion improvement-loop candidate strategy is required.",
-                "DESIGN_CONVERSION_IMPROVEMENT_LOOP_STRATEGY_REQUIRED");
-        }
-
-        if (sharedHttpClient is null)
-        {
-            return OperationResult<DesignConversionModelServerEndpointRegistration>.Fail(
-                "DesignConversion external visual provider shared HTTP client is required for request-scoped route registration.",
-                ExternalVisualProviderSharedHttpClientRequiredErrorCode);
-        }
-
-        var routeBoundaryMetadata = MergeBoundaryMetadata(
-            BuildCompositionRouteBoundaryMetadata(composition),
-            MergeBoundaryMetadata(
-                BuildNoLocalArtifactDbBoundaryMetadata(),
-                BuildRequestScopedExternalVisualProviderBoundaryMetadata()));
-        return RegisterDesignConversionImprovementLoopFromCompositionCore(
-            composition,
-            candidateStrategy,
-            artifactDb: null,
-            utcNow: null,
-            routeAdmission,
-            routeBoundaryMetadata,
-            CreateRequestScopedExternalVisualProviderCoordinatorResolver(
-                composition,
-                candidateStrategy,
-                sharedHttpClient,
-                artifactDb: null,
-                utcNow: null));
-    }
-
-    public OperationResult<DesignConversionModelServerEndpointRegistration> RegisterDesignConversionImprovementLoopFromCompositionWithRequestScopedExternalVisualProvider(
-        DesignConversionLocalServiceComposition composition,
-        IDesignConversionImprovementCandidateStrategy candidateStrategy,
-        IDesignConversionLocalArtifactDb artifactDb,
-        HttpClient sharedHttpClient,
-        Func<DateTimeOffset>? utcNow = null,
-        DesignConversionModelServerRouteAdmission? routeAdmission = null)
-    {
-        if (composition is null)
-        {
-            return OperationResult<DesignConversionModelServerEndpointRegistration>.Fail(
-                "DesignConversion local service composition is required.",
-                "DESIGN_CONVERSION_LOCAL_SERVICE_COMPOSITION_REQUIRED");
-        }
-
-        if (candidateStrategy is null)
-        {
-            return OperationResult<DesignConversionModelServerEndpointRegistration>.Fail(
-                "DesignConversion improvement-loop candidate strategy is required.",
-                "DESIGN_CONVERSION_IMPROVEMENT_LOOP_STRATEGY_REQUIRED");
-        }
-
-        if (artifactDb is null)
-        {
-            return OperationResult<DesignConversionModelServerEndpointRegistration>.Fail(
-                "DesignConversion local artifact DB is required for the full local route registry.",
-                "DESIGN_CONVERSION_LOCAL_ARTIFACT_DB_REQUIRED");
-        }
-
-        if (sharedHttpClient is null)
-        {
-            return OperationResult<DesignConversionModelServerEndpointRegistration>.Fail(
-                "DesignConversion external visual provider shared HTTP client is required for request-scoped route registration.",
-                ExternalVisualProviderSharedHttpClientRequiredErrorCode);
-        }
-
-        var routeBoundaryMetadata = MergeBoundaryMetadata(
-            BuildCompositionRouteBoundaryMetadata(composition),
-            MergeBoundaryMetadata(
-                BuildFullLocalArtifactDbBoundaryMetadata(),
-                BuildRequestScopedExternalVisualProviderBoundaryMetadata()));
-        return RegisterDesignConversionImprovementLoopFromCompositionCore(
-            composition,
-            candidateStrategy,
-            artifactDb,
-            utcNow,
-            routeAdmission,
-            routeBoundaryMetadata,
-            CreateRequestScopedExternalVisualProviderCoordinatorResolver(
-                composition,
-                candidateStrategy,
-                sharedHttpClient,
-                artifactDb,
-                utcNow));
+            trainingIntakePreflightOptions,
+            repositoryOwnedTrainingOptions,
+            repositoryOwnedDpoTeacherConfiguration);
     }
 
     private OperationResult<DesignConversionModelServerEndpointRegistration> RegisterDesignConversionImprovementLoopFromCompositionCore(
@@ -301,51 +387,51 @@ public sealed class DesignConversionModelServerEndpointRegistry
         Func<DateTimeOffset>? utcNow,
         DesignConversionModelServerRouteAdmission? routeAdmission,
         IReadOnlyDictionary<string, string> routeBoundaryMetadata,
-        DesignConversionExternalVisualProviderCoordinatorResolver? externalVisualProviderCoordinatorResolver)
+        DesignConversionTrainingIntakePreflightCoordinatorOptions?
+            trainingIntakePreflightOptions = null,
+        DesignConversionModelServerRepositoryOwnedTrainingOptions?
+            repositoryOwnedTrainingOptions = null,
+        ContinuousLearningTp1DpoConfiguration?
+            repositoryOwnedDpoTeacherConfiguration = null)
     {
+        if (!composition.HasServerOwnedLocalLiveHostAuthority)
+            return CreateServerOwnedLocalCompositionAuthorityRequiredResult();
+
         var coordinator = new DesignConversionImprovementLoopCoordinator(
             composition.Service,
             candidateStrategy,
             artifactDb,
-            utcNow);
-        var coordinatorResolver = externalVisualProviderCoordinatorResolver ??
-            (_ => OperationResult<DesignConversionImprovementLoopCoordinator>.Ok(coordinator));
-        return RegisterDesignConversionImprovementLoop(
+            utcNow,
+            trainingIntakePreflightOptions:
+                ResolveTrainingIntakePreflightOptions(
+                    artifactDb,
+                    trainingIntakePreflightOptions));
+        return RegisterAuthorizedDesignConversionImprovementLoop(
             new DesignConversionModelServerImprovementLoopHandler(
                 coordinator,
                 routeBoundaryMetadata,
                 routeAdmission,
-                coordinatorResolver),
+                repositoryOwnedTrainingOptions,
+                repositoryOwnedDpoTeacherConfiguration),
             routeBoundaryMetadata);
     }
 
-    private static DesignConversionExternalVisualProviderCoordinatorResolver CreateRequestScopedExternalVisualProviderCoordinatorResolver(
-        DesignConversionLocalServiceComposition composition,
-        IDesignConversionImprovementCandidateStrategy candidateStrategy,
-        HttpClient sharedHttpClient,
-        IDesignConversionLocalArtifactDb? artifactDb,
-        Func<DateTimeOffset>? utcNow)
-        => config =>
-        {
-            var visualJudge = DesignConversionExternalVisualProviderConfigIntake.TryCreateVisualJudge(
-                config,
-                sharedHttpClient);
-            if (!visualJudge.IsSuccess)
-                return visualJudge.MapError<DesignConversionImprovementLoopCoordinator>();
+    private static OperationResult<DesignConversionModelServerEndpointRegistration>
+        CreateServerOwnedLocalCompositionAuthorityRequiredResult()
+        => OperationResult<DesignConversionModelServerEndpointRegistration>.Fail(
+            ServerOwnedLocalCompositionAuthorityRequiredErrorMessage,
+            ServerOwnedLocalCompositionAuthorityRequiredErrorCode);
 
-            var comparisonProvider = new DesignConversionExternalVisualAiComparisonProvider(visualJudge.Value!);
-            var requestScopedService = composition.CreateRequestScopedService(
-                comparisonProvider,
-                visualJudge.Value!);
-            return OperationResult<DesignConversionImprovementLoopCoordinator>.Ok(
-                new DesignConversionImprovementLoopCoordinator(
-                    requestScopedService,
-                    candidateStrategy,
-                    artifactDb,
-                    utcNow));
-        };
+    private static DesignConversionTrainingIntakePreflightCoordinatorOptions?
+        ResolveTrainingIntakePreflightOptions(
+            IDesignConversionLocalArtifactDb? artifactDb,
+            DesignConversionTrainingIntakePreflightCoordinatorOptions?
+                options)
+        => artifactDb is null
+            ? null
+            : options;
 
-    private OperationResult<DesignConversionModelServerEndpointRegistration> RegisterDesignConversionImprovementLoop(
+    private OperationResult<DesignConversionModelServerEndpointRegistration> RegisterAuthorizedDesignConversionImprovementLoop(
         DesignConversionModelServerImprovementLoopHandler handler,
         IReadOnlyDictionary<string, string>? routeBoundaryMetadata)
     {
@@ -377,7 +463,22 @@ public sealed class DesignConversionModelServerEndpointRegistry
             RouteAdmission: handler.RouteAdmission);
 
         _routes[RouteKey(EndpointMethod, ImprovementLoopEndpointPath)] = registration;
+        _serverOwnedLocalImprovementLoopRegistrationAuthority =
+            ServerOwnedLocalImprovementLoopRegistrationAuthority.Instance;
         return OperationResult<DesignConversionModelServerEndpointRegistration>.Ok(registration);
+    }
+
+    private static void ThrowUnlessLiveHostTestAssembly(System.Reflection.Assembly callingAssembly)
+    {
+        var callerName = callingAssembly.GetName().Name;
+        if (string.Equals(callerName, "LlmFromScratch.Tests", StringComparison.Ordinal) ||
+            string.Equals(callerName, "DesignConversion.ModelActivation.Tests", StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        throw new InvalidOperationException(
+            "Direct improvement-loop handler registration is reserved for bounded live-host tests.");
     }
 
     public OperationResult<DesignConversionModelServerEndpointRegistration> RegisterDesignConversionStatusReadback(
@@ -464,7 +565,10 @@ public sealed class DesignConversionModelServerEndpointRegistry
             PublicHttpEndpointVerified: false,
             CrossRepoCallerVerified: false,
             Handler: handler.HandleAsync,
-            BoundaryMetadata: BuildDpoUsefulnessBoundaryMetadata());
+            BoundaryMetadata: MergeBoundaryMetadata(
+                BuildDpoUsefulnessBoundaryMetadata(),
+                BuildDpoUsefulnessRouteAdmissionRegistrationMetadata(handler.RouteAdmission)),
+            RouteAdmission: handler.RouteAdmission);
 
         _routes[RouteKey(DpoUsefulnessEndpointMethod, DpoUsefulnessEndpointPath)] = registration;
         return OperationResult<DesignConversionModelServerEndpointRegistration>.Ok(registration);
@@ -694,7 +798,8 @@ public sealed class DesignConversionModelServerEndpointRegistry
                 EndpointCancelledErrorMessage,
                 EndpointCancelledErrorCode);
         }
-        catch (Exception)
+        catch (Exception exception)
+            when (SnapshotExceptionGraphClassifier.IsNonFatal(exception))
         {
             return OperationResult<DesignConversionModelServerHttpResponse>.Fail(
                 EndpointUnhandledErrorMessage,
@@ -789,22 +894,6 @@ public sealed class DesignConversionModelServerEndpointRegistry
             ["local_training_store_shared_with_dpo_and_training_intake"] = bool.TrueString
         };
 
-    private static IReadOnlyDictionary<string, string> BuildRequestScopedExternalVisualProviderBoundaryMetadata()
-        => new Dictionary<string, string>(StringComparer.Ordinal)
-        {
-            ["external_visual_provider_request_config_supported"] = bool.TrueString,
-            ["external_visual_provider_request_scoped_resolver_configured"] = bool.TrueString,
-            ["external_visual_provider_shared_http_client_injected"] = bool.TrueString,
-            ["external_visual_provider_http_client_owned_by_caller"] = bool.TrueString,
-            ["external_visual_provider_http_client_disposed_by_registry"] = bool.FalseString,
-            ["raw_external_visual_provider_config_in_route_metadata"] = bool.FalseString,
-            ["provider_payload_included"] = bool.FalseString,
-            ["response_contains_raw_private_data"] = bool.FalseString,
-            ["raw_html_included"] = bool.FalseString,
-            ["raw_css_included"] = bool.FalseString,
-            ["raw_design_tree_included"] = bool.FalseString
-        };
-
     private static IReadOnlyDictionary<string, string> BuildDpoUsefulnessBoundaryMetadata()
     {
         var metadata = new Dictionary<string, string>(StringComparer.Ordinal)
@@ -836,6 +925,20 @@ public sealed class DesignConversionModelServerEndpointRegistry
 
         return metadata;
     }
+
+    private static IReadOnlyDictionary<string, string> BuildDpoUsefulnessRouteAdmissionRegistrationMetadata(
+        DesignConversionModelServerRouteAdmission routeAdmission)
+        => new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["dpo_usefulness_route_admission_registration_attached"] = bool.TrueString,
+            ["dpo_usefulness_route_admission_policy"] = "admit_status_before_domain_api_when_route_matches",
+            ["route_admission_enabled"] = routeAdmission.Enabled.ToString(),
+            ["route_admission_configuration_status"] = routeAdmission.ConfigurationStatus,
+            ["route_admission_tenant_bound"] = routeAdmission.TenantBound.ToString(),
+            ["route_admission_raw_tenant_id_exposed"] = bool.FalseString,
+            ["dpo_usefulness_route_admission_raw_token_exposed"] = bool.FalseString,
+            ["dpo_usefulness_route_admission_raw_tenant_exposed"] = bool.FalseString
+        };
 
     private static IReadOnlyDictionary<string, string> BuildHumanApprovalBoundaryMetadata(
         string endpointRoute,

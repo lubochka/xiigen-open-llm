@@ -2,7 +2,7 @@
 
 ## Luba Why / Loophole Repair-First Rule
 
-When Luba asks "why" (or the same in the operator's language, e.g. "почему"), challenges an answer, or says a failure came
+When Luba asks "why", "почему", challenges an answer, or says a failure came
 from a loophole in plans, guides, skills, agent files, prompts, or governance
 rules, this is an answer-first repair trigger, not a normal status question and
 not permission to continue product work first.
@@ -86,7 +86,7 @@ Complete each phase before proceeding to the next.
 
 2. **Reproduce consistently**
    ```bash
-   dotnet test --filter "FullyQualifiedName~FailingTestName" --no-build
+   dotnet test Tests/LlmFromScratch.Tests.csproj -c Release --filter "FullyQualifiedName~FailingTestName"
    # Can you trigger it reliably? Does it fail every time?
    ```
 
@@ -143,7 +143,7 @@ Complete each phase before proceeding to the next.
 
 **Fix the root cause, not the symptom:**
 
-1. **Create failing test case FIRST** (bug-to-tests-SKILL.md — 3 failing tests before fix)
+1. **Preserve or create a discriminating case before the fix**, plus necessary lawful/negative controls (bug-to-tests-SKILL.md). No quota of three red tests: valid controls may already pass. Compile/setup failure is not behavioral red.
 2. **Implement single fix** — address the root cause identified; ONE change at a time;
    no "while I'm here" improvements; no bundled refactoring
 3. **Verify fix** — test passes? No other tests broken? Issue resolved?
@@ -193,5 +193,5 @@ If you catch yourself thinking any of these, return to Phase 1:
 
 - root-cause-tracing-SKILL.md — trace backward through call chain (Phase 1 step 5)
 - defense-in-depth-SKILL.md — add validation at multiple layers after finding root cause
-- bug-to-tests-SKILL.md — write 3 failing tests before fix (Phase 4 step 1)
+- bug-to-tests-SKILL.md — discriminating coverage and independent-contract test adaptation (Phase4)
 - verification-before-completion-SKILL.md — verify fix worked before claiming success

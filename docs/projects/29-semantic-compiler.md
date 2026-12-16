@@ -1,10 +1,10 @@
 # 29.SemanticCompiler - implementation documentation
 
-## Quick map for Luba
+## A short map for Luba
 
-`29.SemanticCompiler` is a deterministic set of helpers that turns the text of a development request or a code fragment into more compact features: task domain, language/stack, logical predicates, segments, and execution order. It is useful as infrastructure for orchestration, routing, and prompt/evidence preparation, but by itself is not a trained `ILearningMachine`, does not store a trained model's checkpoint/manifest, and does not prove the quality of a user-facing answer.
+`29.SemanticCompiler` is a deterministic set of helpers that turns the text of a development request or a piece of code into more compact features: the domain of the task, the language/stack, logical predicates, segments and the order of execution. It is useful as infrastructure for orchestration, routing and the preparation of prompt/evidence but by itself is not a trained `ILearningMachine`, does not store a checkpoint/manifest of a trained model and does not prove the quality of the answer to the user.
 
-The main honesty boundary: there are rules, dictionaries, heuristics, templates, and one in-memory trainable KNN path in `RouteClassifier.Train(...)`, but there is no export/import lifecycle of a trained asset, no fresh-load check, and no runtime product proof. JSON, a static report, smoke, or the mere presence of classes must not be taken as proof of a trained semantic compiler.
+The main honesty boundary: there are rules, dictionaries, heuristics, templates and one in-memory trainable KNN path in `RouteClassifier.Train(...)` here, but there is no export/import life cycle of a trained asset, no fresh-load check and no runtime proof of the product. A JSON, a static report, a smoke or the very fact that classes exist must not be considered a proof of a trained semantic compiler.
 
 ## 0. UML for draw.io
 
@@ -13,33 +13,33 @@ classDiagram
     class PipelineInput
     note for PipelineInput "FULLY IMPLEMENTED\nContains the source text and an optional file path"
     class PipelineOutput
-    note for PipelineOutput "FULLY IMPLEMENTED\nReturns the domain, predicates, stack, and compression ratio"
+    note for PipelineOutput "FULLY IMPLEMENTED\nReturns the domain, predicates, stack and compression ratio"
     class SemanticCompilerPipeline
-    note for SemanticCompilerPipeline "FULLY IMPLEMENTED\nRuns a fixed order of stages: tokenize -> stack -> route -> normalize -> collapse -> predicates"
+    note for SemanticCompilerPipeline "FULLY IMPLEMENTED\nLaunches a fixed order of stages: tokenize -> stack -> route -> normalize -> collapse -> predicates"
     class AstTokenizer
-    note for AstTokenizer "FULLY IMPLEMENTED\nSplits code into tokens and preserves case for StackDetector"
+    note for AstTokenizer "FULLY IMPLEMENTED\nSplits code into tokens and keeps the case for StackDetector"
     class StackDetector
-    note for StackDetector "FULLY IMPLEMENTED\nDetects csharp/typescript/python by raw markers"
+    note for StackDetector "FULLY IMPLEMENTED\nDetermines csharp/typescript/python by raw markers"
     class RouteClassifier
     note for RouteClassifier "PARTIAL\nThere is a deterministic keyword/predicate route and an in-memory KNN after Train; no persisted model lifecycle"
     class SemanticNormalizer
     note for SemanticNormalizer "FULLY IMPLEMENTED\nLowercase, stop words, a simple suffix stemmer"
     class FamilyCollapser
-    note for FamilyCollapser "FULLY IMPLEMENTED\nCollapses word families to *_OP"
+    note for FamilyCollapser "FULLY IMPLEMENTED\nReduces word families to *_OP"
     class LogicExtractor
     note for LogicExtractor "FULLY IMPLEMENTED\nExtracts 22 types of logical predicates"
     class DevelopmentPromptCompiler
-    note for DevelopmentPromptCompiler "FULLY IMPLEMENTED\nCompiles a dev prompt into domain, predicates, development predicates, and segments"
+    note for DevelopmentPromptCompiler "FULLY IMPLEMENTED\nCompiles a dev prompt into a domain, predicates, development predicates and segments"
     class Decomposer
-    note for Decomposer "FULLY IMPLEMENTED\nSplits the prompt into tasks and guards against false conjunctions"
+    note for Decomposer "FULLY IMPLEMENTED\nSplits a prompt into tasks and protects against false-conjunction"
     class DependencyGraph
-    note for DependencyGraph "FULLY IMPLEMENTED\nSorts domains by dependencies via Kahn BFS"
+    note for DependencyGraph "FULLY IMPLEMENTED\nSorts domains by dependencies with Kahn BFS"
     class StopSignalDetector
     note for StopSignalDetector "FULLY IMPLEMENTED\nStops further splitting by explicit markers"
     class ContextualDictionary
-    note for ContextualDictionary "FULLY IMPLEMENTED\nSelects a word's meaning by a short context window"
+    note for ContextualDictionary "FULLY IMPLEMENTED\nChooses the meaning of a word by a short context window"
     class PatternClassifier
-    note for PatternClassifier "FULLY IMPLEMENTED\nClassifies word order SVO/SOV/VSO/IMPERATIVE"
+    note for PatternClassifier "FULLY IMPLEMENTED\nClassifies the word order SVO/SOV/VSO/IMPERATIVE"
     class PatternReorderer
     note for PatternReorderer "FULLY IMPLEMENTED\nReorders SOV/VSO into SVO"
     class TemplateBeautifier
@@ -65,57 +65,57 @@ classDiagram
 
 | Class | What it does | Status |
 |---|---|---|
-| `SemanticCompilerPipeline` | The main deterministic pipeline `PipelineInput` -> `PipelineOutput`. | ✅ Complete |
-| `AstTokenizer`, `StackDetector`, `SemanticNormalizer`, `FamilyCollapser`, `LogicExtractor` | Compression/feature-extraction stages. | ✅ Complete |
-| `RouteClassifier` | Predicate/keyword routing and an in-memory KNN after an explicit `Train`. | ⚠️ Partial: no saving of the trained state |
-| `DevelopmentPromptCompiler` | An add-on for a developer prompt: segments and development predicates. | ✅ Complete |
-| `Decomposer`, `DependencyGraph`, `StopSignalDetector` | Planning and control of splitting depth. | ✅ Complete |
-| `ContextualDictionary`, `PatternClassifier`, `PatternReorderer`, `TemplateBeautifier` | Translation/beautification helpers. | ✅ Complete |
+| `SemanticCompilerPipeline` | The main deterministic pipeline `PipelineInput` -> `PipelineOutput`. | ✅ Full |
+| `AstTokenizer`, `StackDetector`, `SemanticNormalizer`, `FamilyCollapser`, `LogicExtractor` | The stages of compressing/extracting features. | ✅ Full |
+| `RouteClassifier` | Predicate/keyword routing and an in-memory KNN after an explicit `Train`. | ⚠️ Partial: the trained state is not saved |
+| `DevelopmentPromptCompiler` | A layer on top for a developer prompt: segments and development predicates. | ✅ Full |
+| `Decomposer`, `DependencyGraph`, `StopSignalDetector` | Planning and control of the splitting depth. | ✅ Full |
+| `ContextualDictionary`, `PatternClassifier`, `PatternReorderer`, `TemplateBeautifier` | Translation/beautification helpers. | ✅ Full |
 
-### Connection simulations
+### Simulations of the connections
 
-| Connection | Example input | What happens | Expected result | What must not be asserted |
+| Connection | Example input | What happens | Expected result | What must not be claimed |
 |---|---|---|---|---|
-| `SemanticCompilerPipeline -> AstTokenizer` | `Text="if (user == null) return ..."` | The text is split by spaces, brackets, and operators. | An array of tokens where operators are not lost. | This is not a Roslyn AST and not program understanding. |
-| `SemanticCompilerPipeline -> StackDetector` | `Promise<string>` | Raw markers are checked before lowercasing. | `StackLanguage="typescript"`. | This is not runtime TypeScript host proof. |
-| `SemanticCompilerPipeline -> RouteClassifier` | `["VALIDATE_OP","NULL_CHECK"]` | Predicate votes or a keyword fallback select the domain. | For example `CODE_Q`/`BUG` by the current rules. | This is not a trained semantic authority. |
-| `SemanticCompilerPipeline -> SemanticNormalizer -> FamilyCollapser -> LogicExtractor` | `"validate the request"` | Stop words removed, stem, collapse, then trigger map. | Predicates like `VALIDATE_OP`. | This is not proof of answer quality. |
-| `DevelopmentPromptCompiler -> Decomposer` | `"Fix null error and then write regression tests"` | Split by task boundary and fallback markers. | Two segments. | The presence of segments does not mean the tests were run. |
-| `DevelopmentPromptCompiler -> SemanticCompilerPipeline` | `"Create CI pipeline..."` | Each segment is compiled into domain/stack/predicates. | A `DevelopmentPromptCompilation` with `AUTOMATION`, `TEST`, etc. | This is not capability training. |
-| `DependencyGraph -> Domain` | `[PLAN, ARCH, CODE_Q]` | Kahn BFS accounts for default edges. | Levels: `PLAN`, then `ARCH`, then `CODE_Q`. | This is not an execution orchestrator by itself. |
-| `PatternClassifier -> PatternReorderer` | `["user","record","update"], "SOV"` | The verb is moved after the subject. | An order like `["user","update","record"]`. | This is not a natural language translator. |
-| `TemplateBeautifier -> LogicExtractor` | `["VALIDATE_OP(X) -> SUCCESS"]` | The template is searched exact/prefix/substring. | `"return Validate({X});"`. | This is not an applied code change. |
+| `SemanticCompilerPipeline -> AstTokenizer` | `Text="if (user == null) return ..."` | The text is cut by spaces, brackets and operators. | An array of tokens where the operators are not lost. | This is not a Roslyn AST and not an understanding of the program. |
+| `SemanticCompilerPipeline -> StackDetector` | `Promise<string>` | The raw markers are checked before lowercase. | `StackLanguage="typescript"`. | This is not runtime TypeScript host proof. |
+| `SemanticCompilerPipeline -> RouteClassifier` | `["VALIDATE_OP","NULL_CHECK"]` | The votes of predicates or a keyword fallback choose the domain. | For example `CODE_Q`/`BUG` by the current rules. | This is not a trained semantic authority. |
+| `SemanticCompilerPipeline -> SemanticNormalizer -> FamilyCollapser -> LogicExtractor` | `"validate the request"` | Stop words are removed, stem, collapse, then the trigger map. | Predicates such as `VALIDATE_OP`. | This is not a proof of the quality of the answer. |
+| `DevelopmentPromptCompiler -> Decomposer` | `"Fix null error and then write regression tests"` | Splitting by the task boundary and fallback markers. | Two segments. | The presence of segments does not mean performed tests. |
+| `DevelopmentPromptCompiler -> SemanticCompilerPipeline` | `"Create CI pipeline..."` | Every segment is compiled into a domain/stack/predicates. | `DevelopmentPromptCompilation` with `AUTOMATION`, `TEST` etc. | This is not a training of a capability. |
+| `DependencyGraph -> Domain` | `[PLAN, ARCH, CODE_Q]` | Kahn BFS takes the default edges into account. | Levels: `PLAN`, then `ARCH`, then `CODE_Q`. | This is not an orchestrator of the execution by itself. |
+| `PatternClassifier -> PatternReorderer` | `["user","record","update"], "SOV"` | The verb is moved after the subject. | A `["user","update","record"]`-like order. | This is not a translator of natural language. |
+| `TemplateBeautifier -> LogicExtractor` | `["VALIDATE_OP(X) -> SUCCESS"]` | The template is looked for exact/prefix/substring. | `"return Validate({X});"`. | This is not an applied change of code. |
 
-## 1. Human flow
+## 1. The human flow
 
 ```mermaid
 flowchart TD
     A["A prompt or code comes in"] --> B{"Is the text empty?"}
-    B -->|"YES"| E["An EMPTY_INPUT/EMPTY_PROMPT error is returned"]
+    B -->|"YES"| E["The error EMPTY_INPUT/EMPTY_PROMPT is returned"]
     B -->|"NO"| C["First tokens and raw stack detection"]
     C --> D["Domain: predicate vote or keyword fallback"]
     D --> F["Normalize -> family collapse -> logical predicates"]
     F --> G["PipelineOutput: Domain, Predicates, StackLanguage, CompressionRatio"]
     G --> H{"Is this the developer prompt compiler?"}
     H -->|"YES"| I["Decomposer + development predicate lexicon + segments"]
-    H -->|"NO"| J["A regular output is ready for neighboring systems"]
+    H -->|"NO"| J["The ordinary output is ready for neighbouring systems"]
 ```
 
 | Branch | Simulation | Expected result |
 |---|---|---|
-| Empty text | `PipelineInput("", null)` | `Fail("EMPTY_INPUT")`; no inference is run. |
-| TypeScript marker | `"export async function fetch(): Promise<string>"` | The stack is detected before normalization as `typescript`. |
-| Developer prompt | `"Fix null error and then write regression tests"` | Compilation of root + segments; predicates include `IMPLEMENT`/`TEST`. |
+| Empty text | `PipelineInput("", null)` | `Fail("EMPTY_INPUT")`; no inference is launched. |
+| TypeScript marker | `"export async function fetch(): Promise<string>"` | The stack is determined before the normalization as `typescript`. |
+| Developer prompt | `"Fix null error and then write regression tests"` | Compilation of the root + segments; the predicates include `IMPLEMENT`/`TEST`. |
 
-## 2. No-code algorithms
+## 2. Algorithms without code
 
 ### Algorithm A: the main pipeline
 
-Imagine a sorting line: first it neatly slices the phrase, then it looks at the packaging before it was repainted, then it sticks labels of the domain and short operations.
+Imagine a sorting line: first it carefully cuts the phrase, then looks at the packaging before it is repainted, then sticks labels of the domain and of short operations.
 
 **Where the logic lives:** `29.SemanticCompiler/Pipeline/SemanticCompilerPipeline.cs`.
 
-**Signatures and data types:**
+**The signatures and the data types:**
 
 ```csharp
 OperationResult<PipelineOutput> Compile(PipelineInput input)
@@ -125,55 +125,78 @@ PipelineOutput(Domain: Domain.CODE_Q, Predicates: ["NULL_CHECK", "RETURN_OP"], S
 
 The current algorithm:
 1. If `input.Text` is empty, returns `EMPTY_INPUT`.
-2. `AstTokenizer.Tokenize(string code)` slices the text and preserves case.
+2. `AstTokenizer.Tokenize(string code)` cuts the text and keeps the case.
 3. `StackDetector.Detect(string rawText)` works on the raw text, before lowercase.
-4. `RouteClassifier.Classify(string[] tokens)` selects the `Domain`.
+4. `RouteClassifier.Classify(string[] tokens)` chooses `Domain`.
 5. `SemanticNormalizer.Normalize(string text)` removes noise.
-6. `FamilyCollapser.Collapse(string[] tokens)` collapses words to `*_OP`.
-7. `LogicExtractor.Extract(string[] tokens)` returns predicates and a fallback.
+6. `FamilyCollapser.Collapse(string[] tokens)` reduces words to `*_OP`.
+7. `LogicExtractor.Extract(string[] tokens)` gives the predicates and the fallback.
 8. Computes `CompressionRatio`.
 
-What it does NOT do: it does not build a Roslyn AST, does not run a model, does not save a trained checkpoint, and does not prove routing quality on new data.
+What it does NOT do: it does not build a Roslyn AST, does not launch a model, does not save a trained checkpoint and does not prove the quality of routing on new data.
 
 ### Algorithm B: tokenization and stack detection
 
-`AstTokenizer.Tokenize(string code)` accepts a string, returns `OperationResult<string[]>`; empty input yields `EMPTY_INPUT`. `StackDetector.Detect(string rawText)` accepts raw text and returns the string `"csharp"`, `"typescript"`, `"python"`, or `"unknown"`.
+`AstTokenizer.Tokenize(string code)` accepts a string, returns `OperationResult<string[]>`; an empty input gives `EMPTY_INPUT`. `StackDetector.Detect(string rawText)` accepts the raw text and returns the string `"csharp"`, `"typescript"`, `"python"` or `"unknown"`.
 
-An important branch: TypeScript is checked before normalization, because `Promise<` and `Injectable` are case-sensitive. For C#, at least two markers are needed; lean EF classes are covered by structural markers like `{ get; set; }`.
+An important branch: TypeScript is checked before the normalization, because `Promise<` and `Injectable` are case-sensitive. C# needs a minimum of two markers; lean EF classes are covered by structural markers such as `{ get; set; }`.
 
-What it does NOT do: it does not compile the project and does not verify that the file is actually valid in the language.
+What it does NOT do: it does not compile the project and does not check that the file is really valid in the language.
 
 ### Algorithm C: normalization, family collapse, predicate extraction
 
-`SemanticNormalizer.Normalize(string text)` returns `string[]`: lowercase, split by non-letters, stop words, suffix stemmer. `FamilyCollapser.Collapse(string[] tokens)` returns `string[]`, replacing known stems with `GET_OP`, `VALIDATE_OP`, `CREATE_OP`, etc. `LogicExtractor.Extract(string[] tokens)` returns `string[]` from 22 predicate families and a fallback `ASSIGN_OP`/`CALL_OP`.
+`SemanticNormalizer.Normalize(string text)` returns `string[]`: lowercase, split by non-letters, stop words, suffix stemmer. `FamilyCollapser.Collapse(string[] tokens)` returns `string[]`, replacing known stems by `GET_OP`, `VALIDATE_OP`, `CREATE_OP` etc. `LogicExtractor.Extract(string[] tokens)` returns `string[]` of 22 predicate families and the fallback `ASSIGN_OP`/`CALL_OP`.
 
-What it does NOT do: these stages are not trained on a corpus inside this project; they are dictionaries and substring/prefix heuristics.
+What it does NOT do: these stages do not learn on a corpus inside this project; these are dictionaries and substring/prefix heuristics.
 
 ### Algorithm D: route classifier
 
-`RouteClassifier.Classify(string[] tokens)` accepts token/predicate strings and returns a `Domain`. It first votes by `PredicateDomainMap`, then falls into `ClassifyByKeywords(string text)`. A separate overload `Classify(int[] predicates)` works only after `Train(IReadOnlyList<(int[] Predicates, Domain Domain)> examples)`; without training it returns `NOT_TRAINED`.
+`RouteClassifier.Classify(string[] tokens)` accepts token/predicate strings and returns `Domain`. First it votes by `PredicateDomainMap`, then falls to `ClassifyByKeywords(string text)`. A separate overload `Classify(int[] predicates)` works only after `Train(IReadOnlyList<(int[] Predicates, Domain Domain)> examples)`; without training it returns `NOT_TRAINED`.
 
-What it does NOT do: the KNN profile is not saved to disk, not exported, and has no fresh-load evidence, so this is not a finished trainable asset.
+A request without features now receives a named refusal and not a foreign topic (the edit of 1 November 2026, the first small edit of the fifth row of the queue of targeted repairs). What was: the trained overload had exactly one check, of being trained, and a request without features went straight into the search of neighbours. The dissimilarity measure `JaccardDist` gives an empty request **exactly one** to every lesson: there are zero common features, the union equals the size of the lesson. All distances came out equal, the sorting is stable, therefore the selection took the first laid rows of memory and the vote returned the topic of the **first laid lesson**, and returned it as a **success**, without a sign that the decision was based on nothing. On the actual seven lessons with which the product seeds the classifier (`21.AgentInfrastructure/Logical/PromptDomainClassifier.cs:79-87`) this is measured: the answer was the topic `BUG` simply because the lesson about an error is laid first. An absent array, instead, threw an exception from building the set, which violates the first rule of the project. What it became: the refusal `NO_EVIDENCE_FOR_DECISION` is issued **before** the search of neighbours, an absent array receives the same refusal instead of an exception, and two sets without features are no longer declared to be at distance zero: they have not a single common feature, therefore the distance is one. The order of the two checks is kept: being trained is checked first, therefore an untrained classifier still answers `NOT_TRAINED` even to an empty request.
+
+The boundaries of this edit, named directly. This is a repair of the recognition at the boundary of a unit and **not** an improvement of the working product: in the whole repository the trained overload is called by exactly one side, the compatibility wrapper `12.SemanticCompiler/Routing/RouteClassifier.cs:35`, and before it the chain goes through the topic classification unit `23.SemanticCompilerAdapter/DomainClassifierUnit.cs:162`, which has its own guard `request.Predicates is { Length: > 0 }` on line 160. So an empty and an absent input did not reach the canon in the product anyway, and the edit changes not a single product answer. The wiring of the trained overload to the public entrance `Compile` is the second half of the same fifth row of the queue and also stays open.
+
+The refusal at zero similarity is the second half of the same edit, and it **does change** the product answer (1 November 2026). A request that has features but none of which occurs in any learned lesson **passes** the guard of a non-empty profile, and the dissimilarity measure gives it one to every lesson. Before, it received the topic of the first laid lesson as a confident success. Now the refusal `NO_EVIDENCE_FOR_DECISION` is issued when the **best**, that is, the smallest distance equals one. One here is not a fitted threshold but a definition: the measure equals one exactly when the intersection of features is empty, and it is never above one; a common threshold of closeness stays a separate unmeasured work. Exactly the smallest distance is compared: with a comparison of the first one the refusal would fire wrongly on a request whose first lesson simply does not intersect; it is measured that there are such requests among the seven product lessons.
+
+The order of the three checks is load-bearing: not being trained, then an empty and an absent input, then zero similarity. Zero similarity stands last also because only it requires computing the distances, that is, the price. The distances are computed once and are used both for the check and for the choice of neighbours; the order of rows is kept, therefore the sorting stays stable and the choice of neighbours does not change by a single lesson.
+
+**The price of the second half is measured and not assumed** (the checked program `Tests/ExperimentFixes/oracle-route-classifier-zero-similarity.ps1`, panel 3, with a verbatim transfer of the deterministic chain of the consumer). On requests without common features the consumer falls through to the declared chain at a refusal, and by cases this looks like this:
+
+| A request without common features | Before | Now | The branch of the consumer that fired |
+|---|---|---|---|
+| a feature outside the lessons, a neutral text | `BUG`, confidence 0.90 | `BUG`, confidence **0.20** | closeness of predicates |
+| the same feature, a text with a direct question | `BUG`, confidence 0.90 | **`CODE_Q`**, confidence 0.90 | a direct question |
+| the same feature, a text about a failure | `BUG`, confidence 0.90 | `BUG`, confidence 0.90 | a sign of a failure |
+| unknown features, a neutral text | `BUG`, confidence 0.90 | **`CODE_Q`**, confidence **0.20** | keywords |
+
+That is, the topic changes in two cases of four, while the confidence falls from 0.90 to 0.20 also in two of four, and the argument `trained_predicate_knn` is replaced by `predicate_affinity` or disappears. This is a real price, and it is named by a number.
+
+**A control, also by a number:** on nine requests where there is at least one common feature not a single answer changed, neither of the classifier (9 of 9) nor of the consumer (9 of 9). But this control does **not** prove that those answers are meaningful: the same panel measured that with five neighbours and seven lessons the vote is not weighted by distance, therefore seven requests of nine receive one and the same topic `BUG`, including requests verbatim equal to the lessons of the topics `PLAN`, `CODE_Q` and `REFACTOR`. This is a separate family of defects, not touched by the edit and not claimed by it.
+
+The ownership of memory and the integrity of accepting a batch: `RouteClassifier.Train` (`29.SemanticCompiler/Routing/RouteClassifier.cs:77-115`) first checks and carries the whole new batch into a private table, putting there its own copy of the feature array of every lesson, and only after a full success replaces the accepted memory by one operation. Two properties follow from this. The first: after training a change of the passed feature arrays on the side of the caller does not change the already accepted memory. The second: an unfit new batch (an absent reference, an empty batch, a lesson without a feature array, a break in reading the batch) is rejected by an exception, while the former accepted memory stays whole and goes on answering as before, instead of the former behaviour when any such refusal left the router untrained. The form of the refusal is the former one (an exception), the signature of the method did not change; training still REPLACES the whole set of lessons and does not append to it. The compatibility wrapper `12.SemanticCompiler/Routing/RouteClassifier.cs:26-33` passes the batch to the canon as it is and intentionally does not quench the refusal.
+
+What it does NOT do: the KNN profile is not saved to disk, is not exported and has no fresh-load evidence, therefore this is not a finished trainable asset. The ownership of arrays and the integrity of accepting a batch are the preservation of the state of the mechanism and not a proof of its generalization and not a gain of accuracy in recognizing the domain.
 
 ### Algorithm E: development prompt compiler
 
-`DevelopmentPromptCompiler.Compile(string prompt)` accepts a developer prompt and returns `OperationResult<DevelopmentPromptCompilation>`. It calls the pipeline for the root prompt, splits the prompt via `Decomposer.Decompose`, uses a fallback on `"and then"` if needed, compiles the segments, and adds development predicates from the lexicon and pipeline predicates.
+`DevelopmentPromptCompiler.Compile(string prompt)` accepts a developer prompt and returns `OperationResult<DevelopmentPromptCompilation>`. It calls the pipeline for the root prompt, splits the prompt through `Decomposer.Decompose`, uses a fallback by `"and then"` if needed, compiles the segments and adds development predicates from the lexicon and the pipeline predicates.
 
-What it does NOT do: it does not execute a work order, does not train LoRA/DPO, does not write files, and does not confirm the quality of future orchestration.
+What it does NOT do: it does not execute a work order, does not train LoRA/DPO, does not write files and does not confirm the quality of a future orchestration.
 
 ### Algorithm F: decomposition, dependency graph, stop signal
 
-`Decomposer.Decompose(string prompt)` returns `OperationResult<string[]>`: single task, hard split, or a split on `and` if both sides look like standalone tasks. `DependencyGraph.Sort(Domain[] domains)` returns `OperationResult<Domain[][]>` of levels for parallel/sequential order. `StopSignalDetector.ShouldStop(string[] subTaskPredicates, int currentDepth)` returns a `bool` to avoid splitting an already-atomic task.
+`Decomposer.Decompose(string prompt)` returns `OperationResult<string[]>`: a single task, a hard split or a split by `and` if both sides resemble independent tasks. `DependencyGraph.Sort(Domain[] domains)` returns the `OperationResult<Domain[][]>` of levels for a parallel/sequential order. `StopSignalDetector.ShouldStop(string[] subTaskPredicates, int currentDepth)` returns a `bool`, so as not to split an already atomic task.
 
-What it does NOT do: it does not launch sub-agents and does not guarantee a correct product sequence without an external orchestration layer.
+What it does NOT do: it does not launch sub-agents and does not guarantee the right product sequence without an external orchestration layer.
 
 ### Algorithm G: translation/beautification helpers
 
-`ContextualDictionary.Lookup(string word, string[] context)` selects a meaning by a small context window. `PatternClassifier.Classify(string[] tokens)` returns `"SVO"`, `"SOV"`, `"VSO"`, `"IMPERATIVE"`, or `"UNKNOWN"`. `PatternReorderer.Reorder(string[] tokens, string fromPattern)` reorders SOV/VSO. `TemplateBeautifier.Beautify(string[] predicates)` searches for a code template exact/prefix/substring.
+`ContextualDictionary.Lookup(string word, string[] context)` chooses a meaning by a small context window. `PatternClassifier.Classify(string[] tokens)` returns `"SVO"`, `"SOV"`, `"VSO"`, `"IMPERATIVE"` or `"UNKNOWN"`. `PatternReorderer.Reorder(string[] tokens, string fromPattern)` reorders SOV/VSO. `TemplateBeautifier.Beautify(string[] predicates)` looks for a code template exact/prefix/substring.
 
-What it does NOT do: it does not translate an arbitrary language, does not apply code changes, and does not replace review.
+What it does NOT do: it does not translate an arbitrary language, does not apply code changes and does not replace a review.
 
-## 3. Short quotations from the code
+## 3. Short quotes from the code
 
 `29.SemanticCompiler/Pipeline/SemanticCompilerPipeline.cs:50-82`
 
@@ -213,7 +236,7 @@ What it does NOT do: it does not translate an arbitrary language, does not apply
             new PipelineOutput(domain, predicates, stack, compression));
 ```
 
-> Why it matters: this block proves the real order of the stages. It is especially important that `StackDetector` is called before the normalizer. This proves the pipeline wiring, but does not prove trained routing quality.
+> Why it matters: this block proves the real order of stages. It is especially important that `StackDetector` is called before the normalizer. This proves the pipeline wiring but does not prove a trained quality of routing.
 
 `29.SemanticCompiler/Compression/AstTokenizer.cs:15-31`
 
@@ -237,7 +260,7 @@ What it does NOT do: it does not translate an arbitrary language, does not apply
         return OperationResult<string[]>.Ok(tokens);
 ```
 
-> Why it matters: it shows that this is a lightweight token splitter, not a Roslyn AST. The input `a.b(c)` will yield several tokens, but not a semantic parse tree.
+> Why it matters: it shows that this is a lightweight token splitter and not a Roslyn AST. The input `a.b(c)` will give several tokens but not a semantic parse of a tree.
 
 `29.SemanticCompiler/Routing/StackDetector.cs:55-76`
 
@@ -266,27 +289,35 @@ What it does NOT do: it does not translate an arbitrary language, does not apply
         return "unknown";
 ```
 
-> Why it matters: the branches honestly show heuristic scoring and `unknown`. This is not host/runtime proof; it is only a static raw-text classifier.
+> Why it matters: the branches honestly show heuristic scoring and `unknown`. This is not a host/runtime proof; this is only a static raw-text classifier.
 
-`29.SemanticCompiler/Routing/RouteClassifier.cs:72-84`
+`29.SemanticCompiler/Routing/RouteClassifier.cs:145-197` is the whole method; the explanation of the edit stands above it on lines 115-144. Three checks of the decision are quoted below: the first two on lines 147-158, the computation of distances on 160-167 and the check of zero similarity on 169-185. The choice of neighbours and the vote on lines 187-196 repeat the former code word for word, only the source of the already computed distance changed.
 
 ```csharp
     public OperationResult<Domain> Classify(int[] predicates)
     {
+        // Without memory there is nothing to decide by; the former refusal code is kept verbatim.
         if (_train.Count == 0)
             return OperationResult<Domain>.Fail("Classifier not trained", "NOT_TRAINED");
 
-        var best = _train
-            .OrderBy(t => JaccardDist(predicates, t.Predicates))
-            .Take(_k)
-            .GroupBy(t => t.Domain)
-            .OrderByDescending(g => g.Count())
-            .First();
+        // A request without features (an absent array or an array of zero length)
+        // carries no evidence about the topic, therefore the refusal is issued BEFORE the search
+        // of neighbours: before the only place where equal distances turned into the
+        // label of the first lesson.
+        if (predicates is null || predicates.Length == 0)
+            return OperationResult<Domain>.Fail(
+                "Профиль признаков пуст: свидетельства для решения о теме нет.",
+                "NO_EVIDENCE_FOR_DECISION");
 
-        return OperationResult<Domain>.Ok(best.Key);
+        // ... the distances to all lessons are computed once in `scored` (165-167) ...
+
+        if (scored.Min(row => row.Distance) >= 1.0)
+            return OperationResult<Domain>.Fail(
+                "Ни один выученный урок не разделяет с запросом ни одного признака: свидетельства для решения о теме нет.",
+                "NO_EVIDENCE_FOR_DECISION");
 ```
 
-> Why it matters: this is the only explicitly trainable-adjacent path, but it is in-memory. Without `Train` it returns `NOT_TRAINED`, and after `Train` there is no export/import/checkpoint.
+> Why it matters: this is the only explicitly trainable-adjacent path, but it is in-memory. Without `Train` `NOT_TRAINED` is returned, and after `Train` there is no export/import/checkpoint. The three checks before the search of neighbours are read in the shown order, and the order is load-bearing: being trained is first, otherwise an untrained classifier would begin to answer by the new code instead of the former one; zero similarity is last, because only it requires computing the distances. The table `_train` read here belongs to the router: `Train` (`29.SemanticCompiler/Routing/RouteClassifier.cs:77-113`) puts its own copies of the feature arrays into it and publishes a new table by one operation after a full check of the batch, therefore neither an external edit of the passed arrays nor a refusal on an unfit batch change or erase the already accepted memory any more. What this quote does not prove: none of the three refusals adds accuracy in recognizing the domain. The refusal on an empty and an absent input is not reached from the ordinary product path: the topic classification unit of project 23 has a guard of a non-empty profile on line 160; while the refusal at zero similarity is reached and **changes** the product answer, and its measured price is described in the section about the algorithm of the route classifier above.
 
 `29.SemanticCompiler/Development/DevelopmentPromptCompiler.cs:41-69`
 
@@ -322,7 +353,7 @@ What it does NOT do: it does not translate an arbitrary language, does not apply
         return OperationResult<DevelopmentPromptCompilation>.Ok(root.Value! with { Segments = segments });
 ```
 
-> Why it matters: the root prompt and the segments are compiled separately. Erroneous segments are filtered out via `Where(compiled => compiled.IsSuccess)`, so the presence of output does not mean that all possible parts of the prompt were successfully understood.
+> Why it matters: the root prompt and the segments are compiled separately. Wrong segments are filtered through `Where(compiled => compiled.IsSuccess)`, therefore the presence of an output does not mean that all possible parts of the prompt were successfully understood.
 
 `29.SemanticCompiler/Development/DevelopmentPromptCompiler.cs:112-186`
 
@@ -404,7 +435,7 @@ What it does NOT do: it does not translate an arbitrary language, does not apply
     }
 ```
 
-> Why it matters: it shows that development predicates are a lexicon + rules from pipeline predicates. The security-only branch deliberately removes extra implementation/test. This is a strong heuristic, but not a trained classifier.
+> Why it matters: it shows that development predicates are the lexicon + rules from pipeline predicates. The security-only branch specially removes the extra implementation/test. This is a strong heuristic but not a trained classifier.
 
 `29.SemanticCompiler/Planning/DependencyGraph.cs:42-84`
 
@@ -454,7 +485,7 @@ What it does NOT do: it does not translate an arbitrary language, does not apply
         return OperationResult<Domain[][]>.Ok(levels.ToArray());
 ```
 
-> Why it matters: this is a regular topological sort with a cycle error. It proves the order of the domains, but does not execute the phases themselves.
+> Why it matters: this is an ordinary topological sorting with a cycle error. It proves the order of domains but does not execute the phases themselves.
 
 `29.SemanticCompiler/Beautification/TemplateBeautifier.cs:46-69`
 
@@ -485,7 +516,7 @@ What it does NOT do: it does not translate an arbitrary language, does not apply
     }
 ```
 
-> Why it matters: this is a template lookup with clear failure branches, not a generator and not a code applier.
+> Why it matters: this is a template lookup with clear failure branches, not a generator and not an applier of code.
 
 `29.SemanticCompiler/Fabric/Interfaces.cs:6-18`
 
@@ -505,50 +536,53 @@ public interface IStackDetector29
     string Detect(string rawText);
 ```
 
-> Why it matters: a contract layer exists, but the interface contract is not runtime proof of quality or an asset lifecycle.
+> Why it matters: there is a contract layer, but an interface contract is not a runtime proof of quality or of an asset lifecycle.
 
 ## 4. QA/test mapping
 
-The tests were read/cross-referenced but not run in this documentation subphase.
+In this documentation subphase the tests were read/compared but not launched.
 
 | Test file | What it covers | What it does not prove |
 |---|---|---|
-| `Tests/SemanticCompiler29Tests.cs` | The main SC29 branches: tokenization, role assigner, normalizer, family collapse, vocab size, stack detector, route keyword fallback, decomposer, dependency graph, beautifier, full pipeline. | Does not prove runtime host integration, quality on a held-out corpus, or a persisted trained model. |
-| `Tests/PromptRoutingInputCompilerUnitTests.cs` | The use of `DevelopmentPromptCompiler` by a neighboring logical routing path; multi-phase predicates and segments for real legacy prompts. | Does not prove that D29 itself is an `ILogicalUnit` or a trained system. |
+| `Tests/SemanticCompiler29Tests.cs` | The main SC29 branches: tokenization, role assigner, normalizer, family collapse, vocab size, stack detector, route keyword fallback, decomposer, dependency graph, beautifier, full pipeline. | Does not prove runtime host integration, the quality on a held-out corpus or a persisted trained model. |
+| `Tests/PromptRoutingInputCompilerUnitTests.cs` | The use of `DevelopmentPromptCompiler` by a neighbouring logical routing path; multi-phase predicates and segments for real legacy prompts. | Does not prove that D29 itself is `ILogicalUnit` or a trained system. |
 | `Tests/DependencyGraphWiringTests.cs` | `SemanticCompiler29.DependencyGraph.BuildDefault` and the use of E35 evidence in adaptive ordering. | Does not prove the execution of phases or the quality of the whole orchestration. |
-| `Tests/ContinuousLearningTests.cs` / `Tests/AutonomousLearningTests.cs` | Neighboring projects expect `ISemanticCompiler29` injection/call. | Does not prove that D29 trains models. |
+| `Tests/ContinuousLearningTests.cs` / `Tests/AutonomousLearningTests.cs` | Neighbouring projects expect `ISemanticCompiler29` injection/call. | Does not prove that D29 trains models. |
+| `Tests/ExperimentFixes/RouteClassifierMemoryOwnershipAndAtomicityTests.cs` (launched 2026-10-30) | The ownership of memory and the integrity of accepting a batch by `RouteClassifier.Train`: an external edit of the passed feature array does not change the answer; a refusal on an absent, empty, arrayless and broken batch keeps the former answer instead of `NOT_TRAINED`; a valid batch replaces the whole set of lessons; the same invariants through the wrapper `12.SemanticCompiler` and the consumer `23.SemanticCompilerAdapter/DomainClassifierUnit`. | Does not prove the quality of trained routing, generalization to unseen predicates, a persisted/export/import lifecycle or a gain of accuracy of the domain. |
+| `Tests/ExperimentFixes/RouteClassifierNoEvidenceRefusalTests.cs` (written 2026-11-01, **not launched**: the build and the run of the platform tests are closed by the rights of the session) | The named refusal `NO_EVIDENCE_FOR_DECISION` on an empty and on an absent feature profile and on a profile **without a single common feature** (three unknown features as separate cases); the former code `NOT_TRAINED` kept on an untrained classifier with the same unfit inputs, that is, the unchanged order of the three checks; the unchanged answer on a profile with an intersection; an answer and not a refusal on a profile that intersects only with a late lesson (this guards the choice of the smallest distance instead of the first); the transfer of the new refusal code through the compatibility wrapper of project 12. | Proves neither a compilation as part of the product, nor a platform run (not launched), nor a gain of accuracy in recognizing the domain. Does not cover the case "two sets without features": after an early refusal it is unreachable from this overload and is proven only by the checked program `oracle-route-classifier-no-evidence.ps1`. Does not measure the price of the second half: what a refusal turns into at the consumer is measured in `oracle-route-classifier-zero-similarity.ps1`, panel 3. The control of the unchanged answer on an intersection does NOT prove the meaningfulness of this answer: the same panel measured that seven of the nine control requests receive one and the same topic `BUG` because of an unweighted vote. |
+| `Tests/ExperimentFixes/oracle-route-classifier-zero-similarity.ps1` plus its readings `-output.txt` (run 2026-11-01, 15 comparisons, 0 failed, exit code zero) | A verbatim transfer of three variants of the classifier logic and of the **whole deterministic chain of the consumer** (`23.SemanticCompilerAdapter/DomainClassifierUnit.cs:158-267`): the distances on requests without common features; the answer of the classifier before and after; the measured price at the consumer with the name of the branch that fired, the topic, the confidence and the arguments; a control of invariance on nine requests with an intersection; a control of the order of the three checks; the sensitivity to a replacement of "the smallest distance" by "the first". | Does not compile the product project and does not launch platform tests. The context packages of the consumer (the former topics and the map of former confidence) are not modelled: not a single row of the panels passes them. The quality of routing on a live corpus, time and memory are not measured. |
 
-## 5. Hierarchy and trainable boundary
+## 5. Hierarchy and the trainable boundary
 
-In the sources of `29.SemanticCompiler` there is no implementation of `ILearningMachine`, `ILogicalOrchestrator`, `ILogicalFlow`, or `ILogicalUnit`. The project provides regular classes and fabric interfaces (`ISemanticCompiler29`, `IStackDetector29`, `IRouteClassifier29`, `ISemanticNormalizer29`, `IFamilyCollapser29`, `ILogicExtractor29`) that can be used by neighboring projects.
+In the sources of `29.SemanticCompiler` there is no implementation of `ILearningMachine`, `ILogicalOrchestrator`, `ILogicalFlow` or `ILogicalUnit`. The project provides ordinary classes and fabric interfaces (`ISemanticCompiler29`, `IStackDetector29`, `IRouteClassifier29`, `ISemanticNormalizer29`, `IFamilyCollapser29`, `ILogicExtractor29`) that can be used by neighbouring projects.
 
-`RouteClassifier.Train(...)` is a trainable-adjacent in-memory method, but not a Level 5 trainable asset: there is no checkpoint, manifest, export/import, locator, fresh-load, or continue-training evidence. Therefore in the document's status it is marked as partial.
+`RouteClassifier.Train(...)` is a trainable-adjacent in-memory method but not a Level 5 trainable asset: there is no checkpoint, manifest, export/import, locator, fresh-load or continue-training evidence. Therefore it is marked as partial in the status of the document.
 
 ## 6. Anti-false-done
 
-- `SemanticCompiler.csproj`, static docs, JSON/state, or smoke must not be taken as proof of a trained semantic compiler.
-- The keyword/predicate/lexicon heuristic must not be hidden under the guise of trained semantic reasoning.
-- `TemplateBeautifier` returns a string template, but does not apply a change to a file and does not prove correctness.
-- `DevelopmentPromptCompilation` and `PipelineOutput` are evidence for routing; they are not the result of executing a work order.
-- The tests were not run in this subphase, so the QA mapping is a map of existing coverage, not a new runtime result.
+- `SemanticCompiler.csproj`, static docs, JSON/state or a smoke must not be accepted as a proof of a trained semantic compiler.
+- A keyword/predicate/lexicon heuristic must not be hidden under the guise of trained semantic reasoning.
+- `TemplateBeautifier` returns a string template but does not apply the change to a file and does not prove correctness.
+- `DevelopmentPromptCompilation` and `PipelineOutput` are evidence for routing; they are not a result of executing a work order.
+- The tests were not launched in this subphase, therefore the QA mapping is a map of the existing coverage and not a new runtime result.
 
-## 7. Implementation status
+## 7. The status of the implementation
 
-| Component | File | Status | What actually works now |
+| Component | File | Status | What really works now |
 |---|---|---|---|
-| `OperationResult<T>`, `PipelineInput`, `PipelineOutput`, `Domain` | `29.SemanticCompiler/Core/Core.cs` | ✅ Complete | DTO/result envelope and five production domains + `UNKNOWN`. |
-| `SemanticCompilerPipeline` | `29.SemanticCompiler/Pipeline/SemanticCompilerPipeline.cs` | ✅ Complete | `Compile` runs the fixed order of stages and returns a `PipelineOutput`. |
-| `AstTokenizer` | `29.SemanticCompiler/Compression/AstTokenizer.cs` | ✅ Complete | `Tokenize` splits by delimiters/operators, preserves case, empty input -> `EMPTY_INPUT`. |
-| `RoleAssigner` | `29.SemanticCompiler/Compression/RoleAssigner.cs` | ✅ Complete | `AssignRoles` labels `SQL`/`JSON`/`NL`/`CODE` heuristically. |
-| `SemanticNormalizer` | `29.SemanticCompiler/Compression/SemanticNormalizer.cs` | ✅ Complete | `Normalize` does lowercase, regex split, stopwords, suffix stem. |
-| `FamilyCollapser` | `29.SemanticCompiler/Compression/FamilyCollapser.cs` | ✅ Complete | `Collapse` replaces known stems with canonical ops. |
-| `LogicExtractor` | `29.SemanticCompiler/Compression/LogicExtractor.cs` | ✅ Complete | `Extract` looks up trigger substrings and returns at least one predicate. |
-| `StackDetector` | `29.SemanticCompiler/Routing/StackDetector.cs` | ✅ Complete | `Detect` counts TS/Python/C# markers and returns a stack label/`unknown`. |
-| `RouteClassifier` | `29.SemanticCompiler/Routing/RouteClassifier.cs` | ⚠️ Partial | `Classify(string[])` deterministic; `Classify(int[])` works only after an in-memory `Train`, without a persisted lifecycle. |
-| `DevelopmentPromptCompiler` | `29.SemanticCompiler/Development/DevelopmentPromptCompiler.cs` | ✅ Complete | `Compile` builds the root compilation, segments, and development predicate ids. |
-| `ContextualDictionary` | `29.SemanticCompiler/Translation/ContextualDictionary.cs` | ✅ Complete | `Lookup` selects a meaning by a context window or default. |
-| `PatternClassifier` | `29.SemanticCompiler/Translation/PatternClassifier.cs` | ✅ Complete | `Classify` determines SVO/SOV/VSO/IMPERATIVE by a POS heuristic. |
-| `PatternReorderer` | `29.SemanticCompiler/Translation/PatternReorderer.cs` | ✅ Complete | `Reorder` changes SOV/VSO into SVO, leaves unknown/SVO as is. |
-| `TemplateBeautifier` | `29.SemanticCompiler/Beautification/TemplateBeautifier.cs` | ✅ Complete | `Beautify` searches for an exact/prefix/substring template or `TEMPLATE_NOT_FOUND`. |
-| `DependencyGraph`, `Decomposer`, `StopSignalDetector` | `29.SemanticCompiler/Planning/*.cs` | ✅ Complete | Domain sorting, prompt splitting, and stop rules implemented as deterministic helpers. |
-| Fabric interfaces/project wiring | `29.SemanticCompiler/Fabric/Interfaces.cs`, `29.SemanticCompiler/SemanticCompiler.csproj` | ✅ Complete | Contracts and assembly/root namespace `SemanticCompiler29`; this is wiring, not runtime quality. |
+| `OperationResult<T>`, `PipelineInput`, `PipelineOutput`, `Domain` | `29.SemanticCompiler/Core/Core.cs` | ✅ Full | DTO/result envelope and five production domains + `UNKNOWN`. |
+| `SemanticCompilerPipeline` | `29.SemanticCompiler/Pipeline/SemanticCompilerPipeline.cs` | ✅ Full | `Compile` performs a fixed order of stages and returns `PipelineOutput`. |
+| `AstTokenizer` | `29.SemanticCompiler/Compression/AstTokenizer.cs` | ✅ Full | `Tokenize` splits by delimiters/operators, keeps the case, an empty input -> `EMPTY_INPUT`. |
+| `RoleAssigner` | `29.SemanticCompiler/Compression/RoleAssigner.cs` | ✅ Full | `AssignRoles` marks `SQL`/`JSON`/`NL`/`CODE` heuristically. |
+| `SemanticNormalizer` | `29.SemanticCompiler/Compression/SemanticNormalizer.cs` | ✅ Full | `Normalize` does lowercase, regex split, stopwords, suffix stem. |
+| `FamilyCollapser` | `29.SemanticCompiler/Compression/FamilyCollapser.cs` | ✅ Full | `Collapse` replaces known stems by canonical ops. |
+| `LogicExtractor` | `29.SemanticCompiler/Compression/LogicExtractor.cs` | ✅ Full | `Extract` looks for trigger substrings and returns a minimum of one predicate. |
+| `StackDetector` | `29.SemanticCompiler/Routing/StackDetector.cs` | ✅ Full | `Detect` counts TS/Python/C# markers and returns a stack label/`unknown`. |
+| `RouteClassifier` | `29.SemanticCompiler/Routing/RouteClassifier.cs` | ⚠️ Partial | `Classify(string[])` deterministic; `Classify(int[])` works only after an in-memory `Train`, without a persisted lifecycle. Since 1 November 2026 an unfit input receives the named refusal `NO_EVIDENCE_FOR_DECISION` instead of the topic of the first laid lesson: an empty profile and an absent array before the search of neighbours, and a profile without a single common feature by the smallest distance equal to one. The second half **changes** the product answer, its price is measured over the branches of the consumer's chain. |
+| `DevelopmentPromptCompiler` | `29.SemanticCompiler/Development/DevelopmentPromptCompiler.cs` | ✅ Full | `Compile` builds the root compilation, segments and development predicate ids. |
+| `ContextualDictionary` | `29.SemanticCompiler/Translation/ContextualDictionary.cs` | ✅ Full | `Lookup` chooses the value by the context window or the default. |
+| `PatternClassifier` | `29.SemanticCompiler/Translation/PatternClassifier.cs` | ✅ Full | `Classify` determines SVO/SOV/VSO/IMPERATIVE by a POS heuristic. |
+| `PatternReorderer` | `29.SemanticCompiler/Translation/PatternReorderer.cs` | ✅ Full | `Reorder` changes SOV/VSO into SVO, unknown/SVO leaves as it is. |
+| `TemplateBeautifier` | `29.SemanticCompiler/Beautification/TemplateBeautifier.cs` | ✅ Full | `Beautify` looks for a exact/prefix/substring template or `TEMPLATE_NOT_FOUND`. |
+| `DependencyGraph`, `Decomposer`, `StopSignalDetector` | `29.SemanticCompiler/Planning/*.cs` | ✅ Full | The sorting of domains, the splitting of a prompt and the stop rules are implemented as deterministic helpers. |
+| Fabric interfaces/project wiring | `29.SemanticCompiler/Fabric/Interfaces.cs`, `29.SemanticCompiler/SemanticCompiler.csproj` | ✅ Full | The contracts and the assembly/root namespace `SemanticCompiler29`; this is wiring, not runtime quality. |

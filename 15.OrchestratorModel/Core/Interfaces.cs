@@ -49,8 +49,8 @@ public interface IResultMerger
         IReadOnlyList<(AgentAlgorithms.SubTask Task, string Result)> results);
 }
 
-// Stores and recalls episode history.
-// InMemoryEpisodeMemory is a stub until 14.ContinuousLearning.
+// Stores and recalls episode history through either volatile or durable implementations.
+// Implementations own their persistence and concurrency guarantees.
 public interface IEpisodeMemory
 {
     OperationResult<bool> Store(

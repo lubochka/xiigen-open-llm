@@ -28,7 +28,7 @@ public static class LogicalMetadataSnapshot
                 depth: 0,
                 new HashSet<object>(ReferenceEqualityComparer.Instance));
         }
-        catch (Exception exception) when (!IsFatal(exception))
+        catch (Exception exception) when (SnapshotExceptionGraphClassifier.IsNonFatal(exception))
         {
             snapshot = null!;
             return false;
@@ -44,7 +44,7 @@ public static class LogicalMetadataSnapshot
         {
             return TryCreateLogicalFlowResult(source, out snapshot);
         }
-        catch (Exception exception) when (!IsFatal(exception))
+        catch (Exception exception) when (SnapshotExceptionGraphClassifier.IsNonFatal(exception))
         {
             snapshot = null!;
             return false;
@@ -137,7 +137,9 @@ public static class LogicalMetadataSnapshot
             source.Warnings.ToArray())
         {
             TransitionSignals = signals,
-            EdgeTargetHandoff = handoff
+            EdgeTargetHandoff = handoff,
+            TrainingContentProvenance =
+                source.TrainingContentProvenance?.Snapshot()
         };
         return true;
     }
@@ -504,14 +506,4 @@ public static class LogicalMetadataSnapshot
         return true;
     }
 
-    private static bool IsFatal(Exception exception)
-        => exception is OutOfMemoryException
-            or StackOverflowException
-            or AccessViolationException
-            or AppDomainUnloadedException
-            or BadImageFormatException
-            || string.Equals(
-                exception.GetType().FullName,
-                "System.Threading.ThreadAbortException",
-                StringComparison.Ordinal);
 }

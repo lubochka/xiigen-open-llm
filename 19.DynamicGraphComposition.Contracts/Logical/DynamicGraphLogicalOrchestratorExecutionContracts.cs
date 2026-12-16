@@ -37,6 +37,13 @@ public sealed record DynamicGraphLogicalOrchestratorRunResult(
     IReadOnlyDictionary<string, string> Metrics,
     string[] EvidenceIds);
 
+// Returns one completed run together with evidence from the exact topology snapshot used by it.
+public sealed record DynamicGraphLogicalOrchestratorTopologyRunResult(
+    long TopologyRevision,
+    string TopologySignalId,
+    DynamicGraphBuildSourceKind TopologySourceKind,
+    DynamicGraphLogicalOrchestratorRunResult Run);
+
 // Provides the only host-neutral read boundary retained after successful composition.
 public interface IDynamicGraphLogicalOrchestratorCompositionSession
 {
@@ -45,10 +52,27 @@ public interface IDynamicGraphLogicalOrchestratorCompositionSession
     OperationResult<DynamicGraphLogicalOrchestratorSessionResult> ReadCurrent();
 }
 
+// Applies an explicit registry projection without widening the read-only composition session.
+public interface IDynamicGraphLogicalOrchestratorTopologyMutationSession
+{
+    OperationResult<DynamicGraphTopologyApplyResult> ApplyRegistryProjection(
+        long expectedRevision,
+        DynamicGraphRegistryProjectionRequest request,
+        TopologyBuildBudget budget);
+}
+
 // Executes an already-composed assistant without adding execution authority to the read-only session contract.
 public interface IDynamicGraphLogicalOrchestratorRunSession
 {
     Task<OperationResult<DynamicGraphLogicalOrchestratorRunResult>> RunAsync(
+        DynamicGraphLogicalOrchestratorRunRequest request,
+        CancellationToken cancellationToken = default);
+}
+
+// Executes against one retained current-topology snapshot without widening read or mutation authority.
+public interface IDynamicGraphLogicalOrchestratorTopologyRunSession
+{
+    Task<OperationResult<DynamicGraphLogicalOrchestratorTopologyRunResult>> RunOnCurrentTopologyAsync(
         DynamicGraphLogicalOrchestratorRunRequest request,
         CancellationToken cancellationToken = default);
 }

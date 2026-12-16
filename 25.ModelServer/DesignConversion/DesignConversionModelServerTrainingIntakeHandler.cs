@@ -24,7 +24,54 @@ public sealed record DesignConversionModelServerTrainingIntakeRequest(
     string? PromotionOutputDirectory = null,
     DesignConversionTrainingPipelineOptions? Options = null,
     IReadOnlyDictionary<string, string>? Metadata = null,
-    string? PromotedLocalModelRef = null);
+    string? PromotedLocalModelRef = null,
+    string? LocalArtifactRecordId = null,
+    string? CandidateOrTrainingRecordId = null,
+    DesignConversionLocalArtifactDbQuery? Query = null);
+
+public sealed record DesignConversionModelServerRepositoryOwnedTrainingOptions(
+    DesignConversionRepositoryOwnedTrainingRunContextSpec? RunContextSpec,
+    string? ConfigurationErrorCode = null,
+    string? ConfigurationErrorMessage = null)
+{
+    public const string ServerConfigurationRequiredErrorCode =
+        "TRAINING_INTAKE_REPOSITORY_OWNED_CONTEXT_SERVER_CONFIGURATION_REQUIRED";
+    public const string ServerConfigurationInvalidErrorCode =
+        "TRAINING_INTAKE_REPOSITORY_OWNED_CONTEXT_SERVER_CONFIGURATION_INVALID";
+    public const string ServerConfigurationDisabledIsNotBypassErrorCode =
+        "TRAINING_INTAKE_REPOSITORY_OWNED_CONTEXT_DISABLED_IS_NOT_BYPASS";
+
+    public static DesignConversionModelServerRepositoryOwnedTrainingOptions
+        MissingServerConfiguration()
+        => new(
+            RunContextSpec: null,
+            ConfigurationErrorCode: ServerConfigurationRequiredErrorCode,
+            ConfigurationErrorMessage:
+            "DesignConversion repository-owned training requires server-side repository training configuration.");
+
+    public static DesignConversionModelServerRepositoryOwnedTrainingOptions
+        InvalidServerConfiguration()
+        => new(
+            RunContextSpec: null,
+            ConfigurationErrorCode: ServerConfigurationInvalidErrorCode,
+            ConfigurationErrorMessage:
+            "DesignConversion repository-owned training server configuration is invalid.");
+
+    public static DesignConversionModelServerRepositoryOwnedTrainingOptions
+        DisabledIsNotBypass()
+        => new(
+            RunContextSpec: null,
+            ConfigurationErrorCode: ServerConfigurationDisabledIsNotBypassErrorCode,
+            ConfigurationErrorMessage:
+            "DesignConversion repository-owned training is disabled; legacy training fallback is not permitted for production training.");
+
+    public override string ToString()
+        => $"{nameof(DesignConversionModelServerRepositoryOwnedTrainingOptions)} {{ " +
+           $"{nameof(RunContextSpec)}Configured = {(RunContextSpec is not null).ToString()}, " +
+           $"{nameof(RunContextSpec)} = [REDACTED], " +
+           $"{nameof(ConfigurationErrorCode)}Configured = {(!string.IsNullOrWhiteSpace(ConfigurationErrorCode)).ToString()}, " +
+           $"{nameof(ConfigurationErrorMessage)} = [REDACTED] }}";
+}
 
 public sealed record DesignConversionModelServerTrainingIntakeRecordRef(
     string IntakeId,
@@ -60,6 +107,36 @@ public sealed record DesignConversionModelServerTrainingIntakePreflightRef(
     bool ModelUploadReady,
     IReadOnlyList<string> Warnings,
     IReadOnlyList<string> BlockReasons,
+    IReadOnlyDictionary<string, string> BoundaryMetadata);
+
+public sealed record DesignConversionModelServerApprovedRuntimeDpoPreflightRef(
+    string LocalArtifactRecordId,
+    string CandidateId,
+    string TrainingRecordId,
+    string UnitId,
+    string SourceHandoffArtifactRef,
+    string IntakeId,
+    string IntakeRef,
+    string StableIntakeIdRef,
+    string IdempotencyKeyRef,
+    bool IdempotencyReplayHit,
+    bool IdempotencyCreatedNewSideEffect,
+    string PreflightId,
+    string PreflightStatus,
+    bool MayStartTraining,
+    int AcceptedCandidateCount,
+    int DpoStepCount,
+    string MeasurementGateId,
+    string MeasurementGateUnitId,
+    string MeasurementGateContractRef,
+    DateTimeOffset PersistedRequestedAtUtc,
+    bool TrainingRunnerInvoked,
+    bool TrainingStarted,
+    bool CheckpointMutated,
+    bool WeightsProduced,
+    bool ModelUploadReady,
+    IReadOnlyList<string> EvidenceRefs,
+    IReadOnlyList<string> Warnings,
     IReadOnlyDictionary<string, string> BoundaryMetadata);
 
 public sealed record DesignConversionModelServerTrainingIntakeRunnerEvidenceRef(
@@ -193,6 +270,21 @@ public sealed record DesignConversionModelServerTrainingIntakeLocalPromotionRoll
     IReadOnlyList<string> BlockReasons,
     IReadOnlyDictionary<string, string> BoundaryMetadata);
 
+public sealed record DesignConversionModelServerDpoCandidateApprovalRef(
+    string LocalArtifactRecordId,
+    string CandidateId,
+    string TrainingRecordId,
+    string UnitId,
+    double UsefulnessScore,
+    string ApprovalStatus,
+    string ReviewStatus,
+    bool ApprovedForTraining,
+    string ApprovedByRef,
+    string ApprovalReasonRef,
+    DateTimeOffset ApprovedAtUtc,
+    IReadOnlyList<string> EvidenceRefs,
+    IReadOnlyDictionary<string, string> BoundaryMetadata);
+
 public sealed record DesignConversionModelServerTrainingIntakeResponse(
     string Endpoint,
     string Method,
@@ -207,10 +299,13 @@ public sealed record DesignConversionModelServerTrainingIntakeResponse(
     IReadOnlyList<DesignConversionModelServerTrainingIntakeRecordRef> Intakes,
     DesignConversionModelServerTrainingIntakeRecordRef? Intake,
     DesignConversionModelServerTrainingIntakePreflightRef? Preflight,
+    DesignConversionModelServerApprovedRuntimeDpoPreflightRef? ApprovedRuntimeDpoPreflight,
     DesignConversionModelServerTrainingIntakeRunRef? TrainingRun,
     DesignConversionModelServerTrainingIntakeLocalPromotionRef? LocalPromotion,
     DesignConversionModelServerTrainingIntakeLocalPromotionRollbackRef? LocalPromotionRollback,
     DesignConversionModelServerTrainingIntakeLifecycleStatusRef? LifecycleStatus,
+    DesignConversionModelServerDpoCandidateApprovalRef? CandidateApproval,
+    DesignConversionApprovedDpoHandoffArtifact? ApprovedHandoff,
     bool ProductReady,
     bool DeploymentVerified,
     bool PublicHttpEndpointVerified,
@@ -232,13 +327,29 @@ public sealed class DesignConversionModelServerTrainingIntakeHandler
     public const string ActionPromoteLocal = "promote-local";
     public const string ActionContinueTrainingUploadStatus = "continue-training-upload-status";
     public const string ActionRollbackLocalPromotion = "rollback-local-promotion";
+    public const string ActionApproveRuntimeCandidate = "approve-runtime-candidate";
+    public const string ActionExportApprovedRuntimeCandidates = "export-approved-runtime-candidates";
+    public const string ActionPostApprovalPreflight = "post-approval-preflight";
     public const string TrainingIntakeAuthTokenHeaderName = "X-Xiigen-Training-Intake-Token";
+    private const string MeasurementGateThresholdsInvalidCode =
+        "TRAINING_INTAKE_MEASUREMENT_GATE_THRESHOLDS_INVALID";
+    private const string RepositoryOwnedContextRequiresServerConfigurationCode =
+        "TRAINING_INTAKE_REPOSITORY_OWNED_CONTEXT_REQUIRES_SERVER_CONFIGURATION";
+    private const string RepositoryOwnedContextOptionsRequiredCode =
+        "TRAINING_INTAKE_REPOSITORY_OWNED_CONTEXT_OPTIONS_REQUIRED";
 
     private readonly DesignConversionDpoUsefulnessApi _api;
     private readonly string? _expectedTrainingIntakeAuthToken;
+    private readonly DesignConversionModelServerModelLifecycleTokenKeyRing?
+        _trainingIntakeAuthTokenAuthority;
     private readonly string? _expectedTrainingIntakeTenantId;
     private readonly string? _expectedTrainingIntakeTenantIdRef;
     private readonly bool _remotePromotionConfigured;
+    private readonly bool _enforceServerOwnedMeasurementGateThresholds;
+    private readonly DesignConversionModelServerMeasurementGateThresholdConfiguration?
+        _measurementGateThresholdConfiguration;
+    private readonly DesignConversionModelServerRepositoryOwnedTrainingOptions?
+        _repositoryOwnedTrainingOptions;
 
     public DesignConversionModelServerTrainingIntakeHandler(
         DesignConversionDpoUsefulnessApi api,
@@ -246,31 +357,71 @@ public sealed class DesignConversionModelServerTrainingIntakeHandler
         : this(
             api,
             expectedTrainingIntakeAuthToken,
+            trainingIntakeAuthTokenAuthority: null,
             null,
-            false)
+            false,
+            enforceServerOwnedMeasurementGateThresholds: false,
+            measurementGateThresholdConfiguration: null,
+            repositoryOwnedTrainingOptions: null)
     {
     }
+
+    internal static DesignConversionModelServerTrainingIntakeHandler CreateForProductionHost(
+        DesignConversionDpoUsefulnessApi api,
+        DesignConversionModelServerMeasurementGateThresholdConfiguration?
+            measurementGateThresholdConfiguration,
+        DesignConversionModelServerModelLifecycleTokenKeyRing?
+            trainingIntakeAuthTokenAuthority = null,
+        DesignConversionModelServerRepositoryOwnedTrainingOptions?
+            repositoryOwnedTrainingOptions = null)
+        => new(
+            api,
+            null,
+            trainingIntakeAuthTokenAuthority,
+            null,
+            remotePromotionConfigured: false,
+            enforceServerOwnedMeasurementGateThresholds: true,
+            measurementGateThresholdConfiguration,
+            repositoryOwnedTrainingOptions);
 
     internal static DesignConversionModelServerTrainingIntakeHandler CreateForValidatedPromotionHost(
         DesignConversionDpoUsefulnessApi api,
         string? expectedTrainingIntakeTenantId,
-        bool remotePromotionConfigured)
+        bool remotePromotionConfigured,
+        DesignConversionModelServerMeasurementGateThresholdConfiguration?
+            measurementGateThresholdConfiguration,
+        DesignConversionModelServerModelLifecycleTokenKeyRing?
+            trainingIntakeAuthTokenAuthority = null,
+        DesignConversionModelServerRepositoryOwnedTrainingOptions?
+            repositoryOwnedTrainingOptions = null)
         => new(
             api,
             null,
+            trainingIntakeAuthTokenAuthority,
             expectedTrainingIntakeTenantId,
-            remotePromotionConfigured);
+            remotePromotionConfigured,
+            enforceServerOwnedMeasurementGateThresholds: true,
+            measurementGateThresholdConfiguration,
+            repositoryOwnedTrainingOptions);
 
     private DesignConversionModelServerTrainingIntakeHandler(
         DesignConversionDpoUsefulnessApi api,
         string? expectedTrainingIntakeAuthToken,
+        DesignConversionModelServerModelLifecycleTokenKeyRing?
+            trainingIntakeAuthTokenAuthority,
         string? expectedTrainingIntakeTenantId,
-        bool remotePromotionConfigured)
+        bool remotePromotionConfigured,
+        bool enforceServerOwnedMeasurementGateThresholds,
+        DesignConversionModelServerMeasurementGateThresholdConfiguration?
+            measurementGateThresholdConfiguration,
+        DesignConversionModelServerRepositoryOwnedTrainingOptions?
+            repositoryOwnedTrainingOptions)
     {
         _api = api ?? throw new ArgumentNullException(nameof(api));
         _expectedTrainingIntakeAuthToken = string.IsNullOrWhiteSpace(expectedTrainingIntakeAuthToken)
             ? null
             : expectedTrainingIntakeAuthToken.Trim();
+        _trainingIntakeAuthTokenAuthority = trainingIntakeAuthTokenAuthority;
         if (!string.IsNullOrWhiteSpace(expectedTrainingIntakeTenantId))
         {
             var tenant = DesignConversionModelActivationRegistry.TryBuildTenantIdentity(expectedTrainingIntakeTenantId);
@@ -282,6 +433,13 @@ public sealed class DesignConversionModelServerTrainingIntakeHandler
         }
 
         _remotePromotionConfigured = remotePromotionConfigured;
+        _enforceServerOwnedMeasurementGateThresholds =
+            enforceServerOwnedMeasurementGateThresholds;
+        _measurementGateThresholdConfiguration =
+            measurementGateThresholdConfiguration;
+        _repositoryOwnedTrainingOptions =
+            SnapshotRepositoryOwnedTrainingOptions(
+                repositoryOwnedTrainingOptions);
     }
 
     public async Task<DesignConversionModelServerHttpResponse> HandleAsync(
@@ -323,6 +481,7 @@ public sealed class DesignConversionModelServerTrainingIntakeHandler
             action,
             request.Headers,
             _expectedTrainingIntakeAuthToken,
+            _trainingIntakeAuthTokenAuthority,
             _expectedTrainingIntakeTenantId,
             _expectedTrainingIntakeTenantIdRef,
             _remotePromotionConfigured);
@@ -333,6 +492,9 @@ public sealed class DesignConversionModelServerTrainingIntakeHandler
         {
             ActionList => await HandleListAsync(method, path, action, admission.BoundaryMetadata, cancellationToken),
             ActionCreate => await HandleCreateAsync(method, path, routeRequest, admission.BoundaryMetadata, cancellationToken),
+            ActionApproveRuntimeCandidate => await HandleApproveRuntimeCandidateAsync(method, path, routeRequest, admission.BoundaryMetadata, cancellationToken),
+            ActionExportApprovedRuntimeCandidates => await HandleExportApprovedRuntimeCandidatesAsync(method, path, routeRequest, admission.BoundaryMetadata, cancellationToken),
+            ActionPostApprovalPreflight => await HandlePostApprovalPreflightAsync(method, path, routeRequest, admission.BoundaryMetadata, cancellationToken),
             ActionPreflight => await HandlePreflightAsync(method, path, routeRequest, admission.BoundaryMetadata, cancellationToken),
             ActionRun => await HandleRunAsync(method, path, routeRequest, admission.BoundaryMetadata, cancellationToken),
             ActionPromoteLocal => await HandlePromoteLocalAsync(method, path, routeRequest, admission.BoundaryMetadata, cancellationToken),
@@ -415,6 +577,166 @@ public sealed class DesignConversionModelServerTrainingIntakeHandler
             domainMetadata: created.Value!.BoundaryMetadata);
     }
 
+    private async Task<DesignConversionModelServerHttpResponse> HandleApproveRuntimeCandidateAsync(
+        string method,
+        string path,
+        DesignConversionModelServerTrainingIntakeRequest request,
+        IReadOnlyDictionary<string, string> admissionMetadata,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(request.LocalArtifactRecordId))
+            return Error(method, path, 400, "TRAINING_INTAKE_LOCAL_ARTIFACT_RECORD_ID_REQUIRED", "DesignConversion runtime DPO candidate approval requires localArtifactRecordId.", admissionMetadata);
+        if (string.IsNullOrWhiteSpace(request.CandidateOrTrainingRecordId))
+            return Error(method, path, 400, "TRAINING_INTAKE_DPO_CANDIDATE_ID_REQUIRED", "DesignConversion runtime DPO candidate approval requires candidateOrTrainingRecordId.", admissionMetadata);
+        if (string.IsNullOrWhiteSpace(request.RequestedByRef))
+            return Error(method, path, 400, "TRAINING_INTAKE_APPROVAL_REVIEWER_REQUIRED", "DesignConversion runtime DPO candidate approval requires requestedByRef reviewer.", admissionMetadata);
+        if (string.IsNullOrWhiteSpace(request.Reason))
+            return Error(method, path, 400, "TRAINING_INTAKE_APPROVAL_REASON_REQUIRED", "DesignConversion runtime DPO candidate approval requires reason.", admissionMetadata);
+
+        var approved = await _api.ApproveRuntimeCreatedDpoCandidateAsync(
+            request.LocalArtifactRecordId.Trim(),
+            request.CandidateOrTrainingRecordId.Trim(),
+            request.RequestedByRef.Trim(),
+            request.Reason.Trim(),
+            request.RequestedAtUtc,
+            cancellationToken);
+        if (!approved.IsSuccess)
+            return DomainError(method, path, ActionApproveRuntimeCandidate, approved.ErrorCode, approved.ErrorMessage, admissionMetadata);
+
+        var candidateApproval = ToCandidateApprovalRef(approved.Value!);
+        var responseAdmissionMetadata = MergeMetadata(admissionMetadata, candidateApproval.BoundaryMetadata);
+        return Success(
+            method,
+            path,
+            ActionApproveRuntimeCandidate,
+            intakeId: null,
+            [],
+            intake: null,
+            preflight: null,
+            trainingRun: null,
+            localPromotion: null,
+            localPromotionRollback: null,
+            lifecycleStatus: null,
+            responseAdmissionMetadata,
+            domainMetadata: candidateApproval.BoundaryMetadata,
+            candidateApproval: candidateApproval,
+            approvedHandoff: null);
+    }
+
+    private async Task<DesignConversionModelServerHttpResponse> HandleExportApprovedRuntimeCandidatesAsync(
+        string method,
+        string path,
+        DesignConversionModelServerTrainingIntakeRequest request,
+        IReadOnlyDictionary<string, string> admissionMetadata,
+        CancellationToken cancellationToken)
+    {
+        var exported = await _api.ExportApprovedRuntimeDpoCandidatesAsync(
+            request.Query,
+            request.RequestedAtUtc,
+            cancellationToken);
+        if (!exported.IsSuccess)
+            return DomainError(method, path, ActionExportApprovedRuntimeCandidates, exported.ErrorCode, exported.ErrorMessage, admissionMetadata);
+
+        var approvedHandoff = ToPublicApprovedHandoff(exported.Value!);
+        var responseAdmissionMetadata = MergeMetadata(admissionMetadata, approvedHandoff.BoundaryMetadata);
+        return Success(
+            method,
+            path,
+            ActionExportApprovedRuntimeCandidates,
+            intakeId: null,
+            [],
+            intake: null,
+            preflight: null,
+            trainingRun: null,
+            localPromotion: null,
+            localPromotionRollback: null,
+            lifecycleStatus: null,
+            responseAdmissionMetadata,
+            domainMetadata: approvedHandoff.BoundaryMetadata,
+            candidateApproval: null,
+            approvedHandoff: approvedHandoff);
+    }
+
+    private async Task<DesignConversionModelServerHttpResponse> HandlePostApprovalPreflightAsync(
+        string method,
+        string path,
+        DesignConversionModelServerTrainingIntakeRequest request,
+        IReadOnlyDictionary<string, string> admissionMetadata,
+        CancellationToken cancellationToken)
+    {
+        var tenantId = NormalizeRequiredExactScalar(
+            request.TenantId,
+            "TRAINING_INTAKE_TENANT_ID_REQUIRED",
+            "DesignConversion approved runtime DPO preflight requires canonical tenantId.");
+        if (!tenantId.IsSuccess)
+            return Error(method, path, 400, tenantId.ErrorCode!, tenantId.ErrorMessage!, admissionMetadata);
+
+        var idempotencyKey = NormalizeRequiredExactScalar(
+            request.IdempotencyKey,
+            "TRAINING_INTAKE_IDEMPOTENCY_KEY_REQUIRED",
+            "DesignConversion approved runtime DPO preflight requires canonical idempotencyKey.");
+        if (!idempotencyKey.IsSuccess)
+            return Error(method, path, 400, idempotencyKey.ErrorCode!, idempotencyKey.ErrorMessage!, admissionMetadata);
+
+        var localArtifactRecordId = NormalizeRequiredExactScalar(
+            request.LocalArtifactRecordId,
+            "TRAINING_INTAKE_LOCAL_ARTIFACT_RECORD_ID_REQUIRED",
+            "DesignConversion approved runtime DPO preflight requires canonical localArtifactRecordId.");
+        if (!localArtifactRecordId.IsSuccess)
+            return Error(method, path, 400, localArtifactRecordId.ErrorCode!, localArtifactRecordId.ErrorMessage!, admissionMetadata);
+
+        var candidateOrTrainingRecordId = NormalizeRequiredExactScalar(
+            request.CandidateOrTrainingRecordId,
+            "TRAINING_INTAKE_DPO_CANDIDATE_ID_REQUIRED",
+            "DesignConversion approved runtime DPO preflight requires canonical candidateOrTrainingRecordId.");
+        if (!candidateOrTrainingRecordId.IsSuccess)
+            return Error(method, path, 400, candidateOrTrainingRecordId.ErrorCode!, candidateOrTrainingRecordId.ErrorMessage!, admissionMetadata);
+
+        var requestedByRef = NormalizeRequiredExactScalar(
+            request.RequestedByRef,
+            "TRAINING_INTAKE_APPROVED_RUNTIME_DPO_PREFLIGHT_REQUESTER_REQUIRED",
+            "DesignConversion approved runtime DPO preflight requires canonical requestedByRef.");
+        if (!requestedByRef.IsSuccess)
+            return Error(method, path, 400, requestedByRef.ErrorCode!, requestedByRef.ErrorMessage!, admissionMetadata);
+
+        var reason = NormalizeRequiredExactScalar(
+            request.Reason,
+            "TRAINING_INTAKE_APPROVED_RUNTIME_DPO_PREFLIGHT_REASON_REQUIRED",
+            "DesignConversion approved runtime DPO preflight requires canonical reason.");
+        if (!reason.IsSuccess)
+            return Error(method, path, 400, reason.ErrorCode!, reason.ErrorMessage!, admissionMetadata);
+
+        var preflight = await _api.RunApprovedRuntimeDpoCandidateTrainingIntakePreflightAsync(
+            localArtifactRecordId.Value!,
+            candidateOrTrainingRecordId.Value!,
+            requestedByRef.Value!,
+            reason.Value!,
+            request.RequestedAtUtc,
+            cancellationToken);
+        if (!preflight.IsSuccess)
+            return DomainError(method, path, ActionPostApprovalPreflight, preflight.ErrorCode, preflight.ErrorMessage, admissionMetadata);
+
+        var preflightRef = ToApprovedRuntimeDpoPreflightRef(preflight.Value!);
+        var responseAdmissionMetadata = MergeMetadata(admissionMetadata, preflightRef.BoundaryMetadata);
+        return Success(
+            method,
+            path,
+            ActionPostApprovalPreflight,
+            preflightRef.IntakeId,
+            [],
+            intake: null,
+            preflight: null,
+            trainingRun: null,
+            localPromotion: null,
+            localPromotionRollback: null,
+            lifecycleStatus: null,
+            responseAdmissionMetadata,
+            domainMetadata: preflightRef.BoundaryMetadata,
+            candidateApproval: null,
+            approvedHandoff: null,
+            approvedRuntimeDpoPreflight: preflightRef);
+    }
+
     private async Task<DesignConversionModelServerHttpResponse> HandlePreflightAsync(
         string method,
         string path,
@@ -457,10 +779,17 @@ public sealed class DesignConversionModelServerTrainingIntakeHandler
         var intakeId = NormalizeRequiredIntakeId(request.IntakeId);
         if (!intakeId.IsSuccess)
             return Error(method, path, 400, intakeId.ErrorCode ?? "TRAINING_INTAKE_ID_REQUIRED", intakeId.ErrorMessage ?? "DesignConversion training intake id is required.");
+        var trainingOptionsGate = ApplyProductionTrainingOptionPolicies(
+            method,
+            path,
+            request.Options,
+            out var effectiveOptions);
+        if (trainingOptionsGate is not null)
+            return trainingOptionsGate;
 
         var run = await _api.RunTrainingIntakeAsync(
             intakeId.Value!,
-            request.Options,
+            effectiveOptions,
             cancellationToken,
             admissionMetadata);
         if (!run.IsSuccess)
@@ -497,13 +826,20 @@ public sealed class DesignConversionModelServerTrainingIntakeHandler
             return Error(method, path, 400, intakeId.ErrorCode ?? "TRAINING_INTAKE_ID_REQUIRED", intakeId.ErrorMessage ?? "DesignConversion training intake id is required.");
         if (string.IsNullOrWhiteSpace(request.PromotionOutputDirectory))
             return Error(method, path, 400, "TRAINING_INTAKE_PROMOTION_OUTPUT_DIRECTORY_REQUIRED", "DesignConversion training intake local promotion requires promotionOutputDirectory.");
+        var trainingOptionsGate = ApplyProductionTrainingOptionPolicies(
+            method,
+            path,
+            request.Options,
+            out var effectiveOptions);
+        if (trainingOptionsGate is not null)
+            return trainingOptionsGate;
 
         var promoted = await DesignConversionTrainingIntakeRouteAdmissionContext.RunAsync(
             admissionMetadata,
             () => _api.RunTrainingIntakeAndPromoteLocalAsync(
                 intakeId.Value!,
                 request.PromotionOutputDirectory,
-                request.Options,
+                effectiveOptions,
                 cancellationToken));
         if (!promoted.IsSuccess)
             return DomainError(method, path, ActionPromoteLocal, promoted.ErrorCode, promoted.ErrorMessage, admissionMetadata);
@@ -542,13 +878,20 @@ public sealed class DesignConversionModelServerTrainingIntakeHandler
             return Error(method, path, 400, "TRAINING_INTAKE_LIFECYCLE_REASON_REQUIRED", "DesignConversion lifecycle command requires reason.");
         if (string.IsNullOrWhiteSpace(request.PromotionOutputDirectory))
             return Error(method, path, 400, "TRAINING_INTAKE_PROMOTION_OUTPUT_DIRECTORY_REQUIRED", "DesignConversion lifecycle command requires promotionOutputDirectory for local promotion status.");
+        var trainingOptionsGate = ApplyProductionTrainingOptionPolicies(
+            method,
+            path,
+            request.Options,
+            out var effectiveOptions);
+        if (trainingOptionsGate is not null)
+            return trainingOptionsGate;
 
         var promoted = await DesignConversionTrainingIntakeRouteAdmissionContext.RunAsync(
             admissionMetadata,
             () => _api.RunTrainingIntakeAndPromoteLocalAsync(
                 intakeId.Value!,
                 request.PromotionOutputDirectory,
-                request.Options,
+                effectiveOptions,
                 cancellationToken));
         if (!promoted.IsSuccess)
             return DomainError(method, path, ActionContinueTrainingUploadStatus, promoted.ErrorCode, promoted.ErrorMessage, admissionMetadata);
@@ -616,6 +959,238 @@ public sealed class DesignConversionModelServerTrainingIntakeHandler
             domainMetadata: rollback.Value!.BoundaryMetadata);
     }
 
+    private DesignConversionModelServerHttpResponse? ApplyProductionTrainingOptionPolicies(
+        string method,
+        string path,
+        DesignConversionTrainingPipelineOptions? options,
+        out DesignConversionTrainingPipelineOptions? effectiveOptions)
+    {
+        var repositoryOwnedGate = ApplyServerOwnedRepositoryTrainingContexts(
+            method,
+            path,
+            options,
+            out var repositoryOwnedOptions);
+        if (repositoryOwnedGate is not null)
+        {
+            effectiveOptions = repositoryOwnedOptions;
+            return repositoryOwnedGate;
+        }
+
+        var thresholdGate = ApplyProductionMeasurementGateThresholds(
+            method,
+            path,
+            repositoryOwnedOptions,
+            out var thresholdedOptions);
+        if (thresholdGate is not null)
+        {
+            effectiveOptions = thresholdedOptions;
+            return thresholdGate;
+        }
+
+        effectiveOptions = thresholdedOptions;
+        return null;
+    }
+
+    private DesignConversionModelServerHttpResponse? ApplyProductionMeasurementGateThresholds(
+        string method,
+        string path,
+        DesignConversionTrainingPipelineOptions? options,
+        out DesignConversionTrainingPipelineOptions? effectiveOptions)
+    {
+        effectiveOptions = options;
+        if (!_enforceServerOwnedMeasurementGateThresholds)
+            return null;
+
+        if (_measurementGateThresholdConfiguration is null)
+        {
+            return Error(
+                method,
+                path,
+                503,
+                "TRAINING_INTAKE_MEASUREMENT_GATE_THRESHOLDS_NOT_CONFIGURED",
+                "DesignConversion training intake measurement gate thresholds are not configured.");
+        }
+
+        var validatedConfiguration =
+            _measurementGateThresholdConfiguration.ValidateForDomainBounds();
+        if (!validatedConfiguration.IsSuccess)
+        {
+            return Error(
+                method,
+                path,
+                503,
+                MeasurementGateThresholdsInvalidCode,
+                "DesignConversion training intake measurement gate thresholds are invalid.");
+        }
+
+        if (options?.MeasurementGateRequest is null)
+        {
+            return Error(
+                method,
+                path,
+                400,
+                "TRAINING_INTAKE_MEASUREMENT_GATE_REQUEST_REQUIRED",
+                "DesignConversion training intake requires a caller-supplied measurement gate request.");
+        }
+
+        effectiveOptions = ApplyServerOwnedMeasurementGateThresholds(
+            options,
+            validatedConfiguration.Value!);
+        return null;
+    }
+
+    private DesignConversionModelServerHttpResponse? ApplyServerOwnedRepositoryTrainingContexts(
+        string method,
+        string path,
+        DesignConversionTrainingPipelineOptions? options,
+        out DesignConversionTrainingPipelineOptions? effectiveOptions)
+    {
+        effectiveOptions = options;
+        if (_repositoryOwnedTrainingOptions is null)
+        {
+            if (!HasCallerSuppliedRepositoryOwnedTrainingContext(options))
+                return null;
+
+            return Error(
+                method,
+                path,
+                400,
+                RepositoryOwnedContextRequiresServerConfigurationCode,
+                "DesignConversion training intake repository-owned contexts must come from server configuration, not from the caller request.");
+        }
+
+        if (_repositoryOwnedTrainingOptions.RunContextSpec is null)
+        {
+            return Error(
+                method,
+                path,
+                503,
+                _repositoryOwnedTrainingOptions.ConfigurationErrorCode ??
+                    DesignConversionModelServerRepositoryOwnedTrainingOptions
+                        .ServerConfigurationInvalidErrorCode,
+                _repositoryOwnedTrainingOptions.ConfigurationErrorMessage ??
+                    "DesignConversion repository-owned training server configuration is invalid.");
+        }
+
+        if (options is null)
+        {
+            return Error(
+                method,
+                path,
+                400,
+                RepositoryOwnedContextOptionsRequiredCode,
+                "DesignConversion training intake options are required when server-owned repository training context is configured.");
+        }
+
+        var applied = ApplyServerOwnedRepositoryTrainingContexts(
+            options,
+            _repositoryOwnedTrainingOptions);
+        if (!applied.IsSuccess || applied.Value is null)
+        {
+            return Error(
+                method,
+                path,
+                409,
+                applied.ErrorCode ??
+                    DesignConversionRepositoryOwnedTrainingRunContextFactory
+                        .UnavailableErrorCode,
+                applied.ErrorMessage ??
+                    "DesignConversion repository-owned training context could not be created.");
+        }
+
+        effectiveOptions = applied.Value;
+        return null;
+    }
+
+    internal static DesignConversionTrainingPipelineOptions ApplyServerOwnedMeasurementGateThresholds(
+        DesignConversionTrainingPipelineOptions options,
+        DesignConversionModelServerMeasurementGateThresholdConfiguration configuration)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        ArgumentNullException.ThrowIfNull(configuration);
+        ArgumentNullException.ThrowIfNull(options.MeasurementGateRequest);
+        var validatedConfiguration = configuration.ValidateForDomainBounds();
+        if (!validatedConfiguration.IsSuccess)
+            throw new ArgumentException(
+                "DesignConversion training intake measurement gate thresholds are invalid.",
+                nameof(configuration));
+
+        return options with
+        {
+            MeasurementGateRequest = options.MeasurementGateRequest with
+            {
+                Thresholds = validatedConfiguration.Value!.ToDomainThresholds()
+            }
+        };
+    }
+
+    internal static OperationResult<DesignConversionTrainingPipelineOptions>
+        ApplyServerOwnedRepositoryTrainingContexts(
+            DesignConversionTrainingPipelineOptions options,
+            DesignConversionModelServerRepositoryOwnedTrainingOptions
+                repositoryOwnedTrainingOptions)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        ArgumentNullException.ThrowIfNull(repositoryOwnedTrainingOptions);
+
+        if (repositoryOwnedTrainingOptions.RunContextSpec is null)
+        {
+            return OperationResult<DesignConversionTrainingPipelineOptions>.Fail(
+                repositoryOwnedTrainingOptions.ConfigurationErrorMessage ??
+                "DesignConversion repository-owned training server configuration is invalid.",
+                repositoryOwnedTrainingOptions.ConfigurationErrorCode ??
+                DesignConversionModelServerRepositoryOwnedTrainingOptions
+                    .ServerConfigurationInvalidErrorCode);
+        }
+
+        var contexts = DesignConversionRepositoryOwnedTrainingRunContextFactory
+            .Create(repositoryOwnedTrainingOptions.RunContextSpec);
+        if (!contexts.IsSuccess || contexts.Value is null)
+            return contexts.MapError<DesignConversionTrainingPipelineOptions>();
+
+        // The request may carry stale or hostile repository contexts because the
+        // public JSON shape includes training options. Production wiring ignores
+        // those caller-owned values and replaces both halves with the server's
+        // freshly opened sealed-DPO/model-checkpoint contexts.
+        return OperationResult<DesignConversionTrainingPipelineOptions>.Ok(
+            options with
+            {
+                RepositoryOwnedDpoTransactionContext =
+                    contexts.Value.DpoTransactionContext,
+                RepositoryOwnedModelCheckpointContext =
+                    contexts.Value.ModelCheckpointContext
+            });
+    }
+
+    internal static bool HasCallerSuppliedRepositoryOwnedTrainingContext(
+        DesignConversionTrainingPipelineOptions? options)
+        => options?.RepositoryOwnedDpoTransactionContext is not null ||
+           options?.RepositoryOwnedModelCheckpointContext is not null;
+
+    private static DesignConversionModelServerRepositoryOwnedTrainingOptions?
+        SnapshotRepositoryOwnedTrainingOptions(
+            DesignConversionModelServerRepositoryOwnedTrainingOptions?
+                options)
+    {
+        if (options is null)
+            return null;
+
+        if (options.RunContextSpec is null)
+            return new DesignConversionModelServerRepositoryOwnedTrainingOptions(
+                RunContextSpec: null,
+                ConfigurationErrorCode: options.ConfigurationErrorCode,
+                ConfigurationErrorMessage: options.ConfigurationErrorMessage);
+
+        return new DesignConversionModelServerRepositoryOwnedTrainingOptions(
+            options.RunContextSpec with
+            {
+                ProvenanceRefs =
+                    options.RunContextSpec.ProvenanceRefs?.ToArray() ?? null!
+            },
+            options.ConfigurationErrorCode,
+            options.ConfigurationErrorMessage);
+    }
+
     private DesignConversionModelServerHttpResponse Success(
         string method,
         string path,
@@ -629,7 +1204,10 @@ public sealed class DesignConversionModelServerTrainingIntakeHandler
         DesignConversionModelServerTrainingIntakeLocalPromotionRollbackRef? localPromotionRollback,
         DesignConversionModelServerTrainingIntakeLifecycleStatusRef? lifecycleStatus,
         IReadOnlyDictionary<string, string> admissionMetadata,
-        IReadOnlyDictionary<string, string>? domainMetadata)
+        IReadOnlyDictionary<string, string>? domainMetadata,
+        DesignConversionModelServerDpoCandidateApprovalRef? candidateApproval = null,
+        DesignConversionApprovedDpoHandoffArtifact? approvedHandoff = null,
+        DesignConversionModelServerApprovedRuntimeDpoPreflightRef? approvedRuntimeDpoPreflight = null)
     {
         var metadata = BuildBoundaryMetadata(
             method,
@@ -637,10 +1215,12 @@ public sealed class DesignConversionModelServerTrainingIntakeHandler
             200,
             runtimeInvoked: true,
             action,
+            _remotePromotionConfigured,
             MergeMetadata(domainMetadata, admissionMetadata));
         var warnings = BuildWarnings(action, _remotePromotionConfigured)
             .Concat(intake?.Warnings ?? [])
             .Concat(preflight?.Warnings ?? [])
+            .Concat(approvedRuntimeDpoPreflight?.Warnings ?? [])
             .Concat(trainingRun?.Warnings ?? [])
             .Concat(localPromotion?.Warnings ?? [])
             .Concat(localPromotionRollback?.Warnings ?? [])
@@ -666,6 +1246,9 @@ public sealed class DesignConversionModelServerTrainingIntakeHandler
             LocalPromotion: localPromotion,
             LocalPromotionRollback: localPromotionRollback,
             LifecycleStatus: lifecycleStatus,
+            ApprovedRuntimeDpoPreflight: approvedRuntimeDpoPreflight,
+            CandidateApproval: candidateApproval,
+            ApprovedHandoff: approvedHandoff,
             ProductReady: false,
             DeploymentVerified: false,
             PublicHttpEndpointVerified: false,
@@ -699,6 +1282,16 @@ public sealed class DesignConversionModelServerTrainingIntakeHandler
                 $"DesignConversion training intake request JSON is invalid: {ex.GetType().Name}",
                 "REQUEST_JSON_INVALID");
         }
+        catch (NotSupportedException ex)
+        {
+            // WHY: repository-owned contexts are server-owned route policy, not
+            // client DTOs. A caller that serializes internal address objects must
+            // receive a controlled fail-closed response instead of an unhandled
+            // JSON-shape exception before training-intake admission can answer.
+            return OperationResult<DesignConversionModelServerTrainingIntakeRequest>.Fail(
+                $"DesignConversion training intake request JSON shape is not supported: {ex.GetType().Name}",
+                "TRAINING_INTAKE_REQUEST_UNSUPPORTED_JSON_SHAPE");
+        }
     }
 
     private static OperationResult<string> NormalizeRequiredIntakeId(string? intakeId)
@@ -709,6 +1302,20 @@ public sealed class DesignConversionModelServerTrainingIntakeHandler
                 "TRAINING_INTAKE_ID_REQUIRED");
 
         return OperationResult<string>.Ok(intakeId.Trim());
+    }
+
+    private static OperationResult<string> NormalizeRequiredExactScalar(
+        string? value,
+        string errorCode,
+        string errorMessage)
+    {
+        if (string.IsNullOrWhiteSpace(value) ||
+            !string.Equals(value, value.Trim(), StringComparison.Ordinal))
+        {
+            return OperationResult<string>.Fail(errorMessage, errorCode);
+        }
+
+        return OperationResult<string>.Ok(value);
     }
 
     private static string NormalizeAction(string? action)
@@ -728,6 +1335,13 @@ public sealed class DesignConversionModelServerTrainingIntakeHandler
                 "continue-training-and-upload-status" => ActionContinueTrainingUploadStatus,
             "rollback" or "rollback-local-promotion" or "rollback-training-intake-local-promotion" or
                 "rollback-promoted-local-model" => ActionRollbackLocalPromotion,
+            "approve-runtime-candidate" or "approve-runtime-dpo-candidate" or
+                "approve-runtime-created-dpo-candidate" => ActionApproveRuntimeCandidate,
+            "export-approved-runtime-candidates" or "export-approved-runtime-dpo-candidates" or
+                "export-approved-runtime-created-dpo-candidates" => ActionExportApprovedRuntimeCandidates,
+            "post-approval-preflight" or "approved-runtime-dpo-preflight" or
+                "run-approved-runtime-dpo-candidate-training-intake-preflight" =>
+                ActionPostApprovalPreflight,
             var normalized => normalized
         };
     }
@@ -771,13 +1385,18 @@ public sealed class DesignConversionModelServerTrainingIntakeHandler
         string action,
         IReadOnlyDictionary<string, string>? headers,
         string? expectedTrainingIntakeAuthToken,
+        DesignConversionModelServerModelLifecycleTokenKeyRing?
+            trainingIntakeAuthTokenAuthority,
         string? expectedTrainingIntakeTenantId,
         string? expectedTrainingIntakeTenantIdRef,
         bool remotePromotionConfigured)
     {
         var mutating = IsMutatingAdmissionAction(action);
-        var authConfigured = !string.IsNullOrWhiteSpace(expectedTrainingIntakeAuthToken);
-        var authRequired = mutating && authConfigured;
+        var configuredAuthRequired = RequiresConfiguredLocalAuthToken(action);
+        var legacyAuthConfigured = !string.IsNullOrWhiteSpace(expectedTrainingIntakeAuthToken);
+        var lifecycleAuthConfigured = trainingIntakeAuthTokenAuthority is not null;
+        var authConfigured = legacyAuthConfigured || lifecycleAuthConfigured;
+        var authRequired = mutating && (legacyAuthConfigured || configuredAuthRequired);
         var hostTenantConfigured = !string.IsNullOrWhiteSpace(expectedTrainingIntakeTenantId);
         var metadata = new Dictionary<string, string>(StringComparer.Ordinal)
         {
@@ -788,13 +1407,23 @@ public sealed class DesignConversionModelServerTrainingIntakeHandler
             ["training_intake_idempotency_key_required"] = mutating.ToString(),
             ["training_intake_admission_boundary_satisfied"] = (!mutating).ToString(),
             ["training_intake_auth_token_configured"] = authConfigured.ToString(),
+            ["training_intake_auth_token_configuration_required"] = configuredAuthRequired.ToString(),
             ["training_intake_auth_token_required"] = authRequired.ToString(),
             ["training_intake_auth_token_enforced"] = authRequired.ToString(),
             ["training_intake_auth_token_header_name"] = TrainingIntakeAuthTokenHeaderName,
             ["training_intake_auth_token_verified"] = bool.FalseString,
-            ["training_intake_auth_admission_scope"] = authConfigured
-                ? "local_configured_header_token_required_for_mutating_training_intake_actions"
-                : "auth_token_not_configured_local_behavior_preserved",
+            ["training_intake_auth_authority"] = lifecycleAuthConfigured
+                ? "model_lifecycle_token_key_ring"
+                : legacyAuthConfigured
+                    ? "legacy_training_intake_token"
+                    : "not_configured",
+            ["training_intake_auth_admission_scope"] = lifecycleAuthConfigured
+                ? "model_lifecycle_token_key_ring_required_for_runtime_candidate_approval_export"
+                : legacyAuthConfigured
+                    ? "legacy_local_header_token_required_for_mutating_training_intake_actions"
+                    : configuredAuthRequired
+                        ? "local_configured_header_token_required_for_runtime_candidate_approval_export"
+                        : "auth_token_not_configured_local_behavior_preserved",
             ["training_intake_remote_promotion_configured"] = remotePromotionConfigured.ToString(),
             ["training_intake_route_local_only"] = (!remotePromotionConfigured).ToString(),
             ["training_intake_host_tenant_configured"] = hostTenantConfigured.ToString(),
@@ -806,6 +1435,15 @@ public sealed class DesignConversionModelServerTrainingIntakeHandler
 
         if (!mutating)
             return AdmissionBoundaryValidation.Success(metadata);
+
+        if (configuredAuthRequired && !authConfigured)
+        {
+            return AdmissionBoundaryValidation.Fail(
+                "TRAINING_INTAKE_AUTH_TOKEN_NOT_CONFIGURED",
+                $"DesignConversion training intake {action} action requires configured local auth token before runtime DPO candidate mutation.",
+                metadata,
+                statusCode: 503);
+        }
 
         if (authRequired)
         {
@@ -819,7 +1457,10 @@ public sealed class DesignConversionModelServerTrainingIntakeHandler
                     statusCode: 401);
             }
 
-            if (!ConstantTimeEquals(suppliedToken.Trim(), expectedTrainingIntakeAuthToken!))
+            var tokenAccepted = lifecycleAuthConfigured
+                ? trainingIntakeAuthTokenAuthority!.IsAccepted(suppliedToken)
+                : ConstantTimeEquals(suppliedToken.Trim(), expectedTrainingIntakeAuthToken!);
+            if (!tokenAccepted)
             {
                 return AdmissionBoundaryValidation.Fail(
                     "TRAINING_INTAKE_AUTH_TOKEN_INVALID",
@@ -912,7 +1553,15 @@ public sealed class DesignConversionModelServerTrainingIntakeHandler
            string.Equals(action, ActionRun, StringComparison.Ordinal) ||
            string.Equals(action, ActionPromoteLocal, StringComparison.Ordinal) ||
            string.Equals(action, ActionContinueTrainingUploadStatus, StringComparison.Ordinal) ||
-           string.Equals(action, ActionRollbackLocalPromotion, StringComparison.Ordinal);
+           string.Equals(action, ActionRollbackLocalPromotion, StringComparison.Ordinal) ||
+           string.Equals(action, ActionApproveRuntimeCandidate, StringComparison.Ordinal) ||
+           string.Equals(action, ActionExportApprovedRuntimeCandidates, StringComparison.Ordinal) ||
+           string.Equals(action, ActionPostApprovalPreflight, StringComparison.Ordinal);
+
+    private static bool RequiresConfiguredLocalAuthToken(string action)
+        => string.Equals(action, ActionApproveRuntimeCandidate, StringComparison.Ordinal) ||
+           string.Equals(action, ActionExportApprovedRuntimeCandidates, StringComparison.Ordinal) ||
+           string.Equals(action, ActionPostApprovalPreflight, StringComparison.Ordinal);
 
     private sealed record AdmissionBoundaryValidation(
         string? ErrorCode,
@@ -956,6 +1605,115 @@ public sealed class DesignConversionModelServerTrainingIntakeHandler
             Warnings: SafeList(record.Warnings, "training-intake-warning"),
             BoundaryMetadata: SafeMetadata(record.BoundaryMetadata));
 
+    private static DesignConversionModelServerDpoCandidateApprovalRef ToCandidateApprovalRef(
+        DesignConversionDpoCandidateApprovalResult approval)
+    {
+        var approvedByRef = ToHashRef(approval.ApprovedByRef, "dpo-candidate-approval-reviewer");
+        var approvalReasonRef = ToHashRef(approval.ApprovalReason, "dpo-candidate-approval-reason");
+        var metadata = new Dictionary<string, string>(SafeMetadata(approval.BoundaryMetadata), StringComparer.Ordinal)
+        {
+            ["approved_by_ref"] = approvedByRef,
+            ["approval_reason"] = approvalReasonRef
+        };
+
+        return new(
+            LocalArtifactRecordId: SafeScalar(approval.LocalArtifactRecordId, "local-artifact-record-id"),
+            CandidateId: SafeScalar(approval.CandidateId, "dpo-candidate-id"),
+            TrainingRecordId: SafeScalar(approval.TrainingRecordId, "dpo-training-record-id"),
+            UnitId: SafeScalar(approval.UnitId, "dpo-unit-id"),
+            UsefulnessScore: approval.UsefulnessScore,
+            ApprovalStatus: SafeScalar(approval.ApprovalStatus, "dpo-approval-status"),
+            ReviewStatus: SafeScalar(approval.ReviewStatus, "dpo-review-status"),
+            ApprovedForTraining: approval.ApprovedForTraining,
+            ApprovedByRef: approvedByRef,
+            ApprovalReasonRef: approvalReasonRef,
+            ApprovedAtUtc: approval.ApprovedAtUtc,
+            EvidenceRefs: SafeList(approval.EvidenceRefs, "dpo-approval-evidence-ref"),
+            BoundaryMetadata: metadata);
+    }
+
+    private static DesignConversionApprovedDpoHandoffArtifact ToPublicApprovedHandoff(
+        DesignConversionApprovedDpoHandoffArtifact handoff)
+        => new(
+            ArtifactId: SafeScalar(handoff.ArtifactId, "approved-dpo-handoff-artifact-id"),
+            ArtifactRef: SafeScalar(handoff.ArtifactRef, "approved-dpo-handoff-artifact-ref"),
+            SchemaVersion: SafeScalar(handoff.SchemaVersion, "approved-dpo-handoff-schema-version"),
+            ExportedAtUtc: handoff.ExportedAtUtc,
+            ApprovedCandidateCount: handoff.ApprovedCandidateCount,
+            Rows: (handoff.Rows ?? []).Select(ToPublicApprovedHandoffRow).ToArray(),
+            Warnings: SafeList(handoff.Warnings, "approved-dpo-handoff-warning"),
+            BoundaryMetadata: SafePublicHandoffMetadata(handoff.BoundaryMetadata));
+
+    private static DesignConversionApprovedDpoHandoffRow ToPublicApprovedHandoffRow(
+        DesignConversionApprovedDpoHandoffRow row)
+    {
+        var approvedByRef = ToHashRef(row.ApprovedByRef, "approved-dpo-handoff-reviewer");
+        var approvalReasonRef = ToHashRef(row.ApprovalReason, "approved-dpo-handoff-reason");
+        var metadata = new Dictionary<string, string>(SafePublicHandoffMetadata(row.BoundaryMetadata), StringComparer.Ordinal)
+        {
+            ["approved_by_ref"] = approvedByRef,
+            ["approval_reason"] = approvalReasonRef
+        };
+
+        return new DesignConversionApprovedDpoHandoffRow(
+            LocalArtifactRecordId: SafeScalar(row.LocalArtifactRecordId, "approved-dpo-handoff-local-artifact-record-id"),
+            CandidateId: SafeScalar(row.CandidateId, "approved-dpo-handoff-candidate-id"),
+            TrainingRecordId: SafeScalar(row.TrainingRecordId, "approved-dpo-handoff-training-record-id"),
+            UnitId: SafeScalar(row.UnitId, "approved-dpo-handoff-unit-id"),
+            UsefulnessScore: row.UsefulnessScore,
+            ApprovalStatus: SafeScalar(row.ApprovalStatus, "approved-dpo-handoff-approval-status"),
+            ReviewStatus: SafeScalar(row.ReviewStatus, "approved-dpo-handoff-review-status"),
+            ApprovedForTraining: row.ApprovedForTraining,
+            TrainingHandoffOnly: row.TrainingHandoffOnly,
+            ApprovedByRef: approvedByRef,
+            ApprovalReason: approvalReasonRef,
+            ApprovedAtUtc: SafeScalar(row.ApprovedAtUtc, "approved-dpo-handoff-approved-at-utc"),
+            SourceManifestRef: SafeScalar(row.SourceManifestRef, "approved-dpo-handoff-source-manifest-ref"),
+            RecordHash: SafeScalar(row.RecordHash, "approved-dpo-handoff-record-hash"),
+            InternalUnitStateHash: SafeScalar(row.InternalUnitStateHash, "approved-dpo-handoff-internal-unit-state-hash"),
+            SourceStructureHash: SafeScalar(row.SourceStructureHash, "approved-dpo-handoff-source-structure-hash"),
+            ChosenPayloadHash: SafeScalar(row.ChosenPayloadHash, "approved-dpo-handoff-chosen-payload-hash"),
+            RejectedPayloadHash: SafeScalar(row.RejectedPayloadHash, "approved-dpo-handoff-rejected-payload-hash"),
+            TieBreakerHash: SafeScalar(row.TieBreakerHash, "approved-dpo-handoff-tie-breaker-hash"),
+            ChosenHtmlRef: SafeScalar(row.ChosenHtmlRef, "approved-dpo-handoff-chosen-html-ref"),
+            ChosenCssRef: SafeScalar(row.ChosenCssRef, "approved-dpo-handoff-chosen-css-ref"),
+            RejectedHtmlRef: SafeScalar(row.RejectedHtmlRef, "approved-dpo-handoff-rejected-html-ref"),
+            RejectedCssRef: SafeScalar(row.RejectedCssRef, "approved-dpo-handoff-rejected-css-ref"),
+            DesignTreeRef: SafeScalar(row.DesignTreeRef, "approved-dpo-handoff-design-tree-ref"),
+            OriginalTreeRef: SafeScalar(row.OriginalTreeRef, "approved-dpo-handoff-original-tree-ref"),
+            SourceArtifactRefs: SafeList(row.SourceArtifactRefs, "approved-dpo-handoff-source-artifact-ref"),
+            RenderArtifactRefs: SafeList(row.RenderArtifactRefs, "approved-dpo-handoff-render-artifact-ref"),
+            ComparisonArtifactRefs: SafeList(row.ComparisonArtifactRefs, "approved-dpo-handoff-comparison-artifact-ref"),
+            EvidenceRefs: SafeList(row.EvidenceRefs, "approved-dpo-handoff-evidence-ref"),
+            BoundaryMetadata: metadata);
+    }
+
+    private static IReadOnlyDictionary<string, string> SafePublicHandoffMetadata(
+        IReadOnlyDictionary<string, string>? metadata)
+    {
+        if (metadata is null || metadata.Count == 0)
+            return new Dictionary<string, string>(StringComparer.Ordinal);
+
+        var safe = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var pair in metadata)
+        {
+            var trimmedKey = pair.Key?.Trim() ?? string.Empty;
+            var key = IsPublicHandoffMetadataKey(trimmedKey)
+                ? trimmedKey
+                : SafeScalar(trimmedKey, "approved-dpo-handoff-metadata-key");
+            safe[key] = SafeScalar(pair.Value, key);
+        }
+
+        return safe;
+    }
+
+    private static bool IsPublicHandoffMetadataKey(string value)
+        => value.Length is > 0 and <= 128
+           && value.All(character =>
+               character is >= 'a' and <= 'z'
+               || character is >= '0' and <= '9'
+               || character == '_');
+
     private static DesignConversionModelServerTrainingIntakePreflightRef ToPreflightRef(
         DesignConversionTrainingIntakePreflightResult preflight)
         => new(
@@ -972,6 +1730,137 @@ public sealed class DesignConversionModelServerTrainingIntakeHandler
             Warnings: SafeList(preflight.Warnings, "training-intake-preflight-warning"),
             BlockReasons: SafeList(preflight.BlockReasons, "training-intake-preflight-block"),
             BoundaryMetadata: SafeMetadata(preflight.BoundaryMetadata));
+
+    private static DesignConversionModelServerApprovedRuntimeDpoPreflightRef ToApprovedRuntimeDpoPreflightRef(
+        DesignConversionApprovedRuntimeDpoCandidateTrainingIntakePreflightResult preflight)
+    {
+        var metadata = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["approved_runtime_dpo_preflight_route_supported"] = bool.TrueString,
+            ["approved_runtime_dpo_preflight_only"] = bool.TrueString,
+            ["approved_runtime_dpo_preflight_local_artifact_record_id"] =
+                SafeScalar(preflight.LocalArtifactRecordId, "approved-runtime-dpo-preflight-local-artifact-record-id"),
+            ["approved_runtime_dpo_preflight_candidate_id"] =
+                SafeScalar(preflight.CandidateId, "approved-runtime-dpo-preflight-candidate-id"),
+            ["approved_runtime_dpo_preflight_training_record_id"] =
+                SafeScalar(preflight.TrainingRecordId, "approved-runtime-dpo-preflight-training-record-id"),
+            ["approved_runtime_dpo_preflight_unit_id"] =
+                SafeScalar(preflight.UnitId, "approved-runtime-dpo-preflight-unit-id"),
+            ["approved_runtime_dpo_preflight_source_handoff_artifact_ref"] =
+                SafeScalar(preflight.SourceHandoffArtifactRef, "approved-runtime-dpo-preflight-handoff-ref"),
+            ["approved_runtime_dpo_preflight_intake_ref"] =
+                SafeScalar(preflight.IntakeRef, "approved-runtime-dpo-preflight-intake-ref"),
+            ["approved_runtime_dpo_preflight_stable_intake_id_ref"] =
+                SafeScalar(preflight.StableIntakeIdRef, "approved-runtime-dpo-preflight-stable-intake-ref"),
+            ["approved_runtime_dpo_preflight_idempotency_key_ref"] =
+                SafeScalar(preflight.IdempotencyKeyRef, "approved-runtime-dpo-preflight-idempotency-ref"),
+            ["training_intake_replay_cache_checked"] = bool.TrueString,
+            ["training_intake_idempotency_replay_hit"] = preflight.IdempotencyReplayHit.ToString(),
+            ["training_intake_idempotency_created_new_side_effect"] =
+                preflight.IdempotencyCreatedNewSideEffect.ToString(),
+            ["training_intake_idempotent_replay_result"] = preflight.IdempotencyReplayHit.ToString(),
+            ["preflight_id"] = SafeScalar(preflight.PreflightId, "approved-runtime-dpo-preflight-id"),
+            ["preflight_status"] = SafeScalar(preflight.PreflightStatus, "approved-runtime-dpo-preflight-status"),
+            ["may_start_training"] = preflight.MayStartTraining.ToString(),
+            ["accepted_candidate_count"] = preflight.AcceptedCandidateCount.ToString(CultureInfo.InvariantCulture),
+            ["coordinator_dpo_step_count"] = preflight.DpoStepCount.ToString(CultureInfo.InvariantCulture),
+            ["coordinator_measurement_gate_id"] =
+                SafeScalar(preflight.MeasurementGateId, "approved-runtime-dpo-measurement-gate-id"),
+            ["coordinator_measurement_gate_unit_id"] =
+                SafeScalar(preflight.MeasurementGateUnitId, "approved-runtime-dpo-measurement-gate-unit-id"),
+            ["coordinator_measurement_gate_contract_ref"] =
+                SafeScalar(preflight.MeasurementGateContractRef, "approved-runtime-dpo-measurement-gate-contract-ref"),
+            ["training_runner_invoked"] = bool.FalseString,
+            ["training_started"] = bool.FalseString,
+            ["checkpoint_mutated"] = bool.FalseString,
+            ["weights_produced"] = bool.FalseString,
+            ["model_upload_ready"] = bool.FalseString,
+            ["product_ready"] = bool.FalseString
+        };
+
+        var evidenceRefs = BuildApprovedRuntimeDpoPreflightEvidenceRefs(preflight);
+        var warnings = BuildApprovedRuntimeDpoPreflightWarnings();
+
+        return new(
+            LocalArtifactRecordId: SafeScalar(preflight.LocalArtifactRecordId, "approved-runtime-dpo-preflight-local-artifact-record-id"),
+            CandidateId: SafeScalar(preflight.CandidateId, "approved-runtime-dpo-preflight-candidate-id"),
+            TrainingRecordId: SafeScalar(preflight.TrainingRecordId, "approved-runtime-dpo-preflight-training-record-id"),
+            UnitId: SafeScalar(preflight.UnitId, "approved-runtime-dpo-preflight-unit-id"),
+            SourceHandoffArtifactRef: SafeScalar(preflight.SourceHandoffArtifactRef, "approved-runtime-dpo-preflight-handoff-ref"),
+            IntakeId: SafeScalar(preflight.IntakeId, "training-intake-id"),
+            IntakeRef: SafeScalar(preflight.IntakeRef, "approved-runtime-dpo-preflight-intake-ref"),
+            StableIntakeIdRef: SafeScalar(preflight.StableIntakeIdRef, "approved-runtime-dpo-preflight-stable-intake-ref"),
+            IdempotencyKeyRef: SafeScalar(preflight.IdempotencyKeyRef, "approved-runtime-dpo-preflight-idempotency-ref"),
+            IdempotencyReplayHit: preflight.IdempotencyReplayHit,
+            IdempotencyCreatedNewSideEffect: preflight.IdempotencyCreatedNewSideEffect,
+            PreflightId: SafeScalar(preflight.PreflightId, "approved-runtime-dpo-preflight-id"),
+            PreflightStatus: SafeScalar(preflight.PreflightStatus, "approved-runtime-dpo-preflight-status"),
+            MayStartTraining: preflight.MayStartTraining,
+            AcceptedCandidateCount: preflight.AcceptedCandidateCount,
+            DpoStepCount: preflight.DpoStepCount,
+            MeasurementGateId: SafeScalar(preflight.MeasurementGateId, "approved-runtime-dpo-measurement-gate-id"),
+            MeasurementGateUnitId: SafeScalar(preflight.MeasurementGateUnitId, "approved-runtime-dpo-measurement-gate-unit-id"),
+            MeasurementGateContractRef: SafeScalar(preflight.MeasurementGateContractRef, "approved-runtime-dpo-measurement-gate-contract-ref"),
+            PersistedRequestedAtUtc: preflight.PersistedRequestedAtUtc,
+            TrainingRunnerInvoked: false,
+            TrainingStarted: false,
+            CheckpointMutated: false,
+            WeightsProduced: false,
+            ModelUploadReady: false,
+            EvidenceRefs: evidenceRefs,
+            Warnings: warnings,
+            BoundaryMetadata: metadata);
+    }
+
+    private static IReadOnlyList<string> BuildApprovedRuntimeDpoPreflightEvidenceRefs(
+        DesignConversionApprovedRuntimeDpoCandidateTrainingIntakePreflightResult preflight)
+    {
+        var evidenceRefs = new SortedSet<string>(StringComparer.Ordinal)
+        {
+            "approved_runtime_dpo_preflight_route_refs_only",
+            "approved_runtime_dpo_preflight_domain_delegation_completed",
+            "approved_runtime_dpo_preflight_only",
+            "approved_runtime_dpo_preflight_raw_domain_evidence_refs_not_forwarded",
+            "training_runner_invoked=false",
+            "training_started=false",
+            "checkpoint_mutated=false",
+            "weights_produced=false",
+            "model_upload_ready=false"
+        };
+
+        if (preflight.IdempotencyReplayHit)
+            evidenceRefs.Add("training_intake_idempotency_replay_hit=true");
+        else if (preflight.IdempotencyCreatedNewSideEffect)
+            evidenceRefs.Add("training_intake_idempotency_created_new_side_effect=true");
+
+        if (!string.IsNullOrWhiteSpace(preflight.SourceHandoffArtifactRef))
+            evidenceRefs.Add(SafeScalar(preflight.SourceHandoffArtifactRef, "approved-runtime-dpo-preflight-handoff-ref"));
+        if (!string.IsNullOrWhiteSpace(preflight.IntakeRef))
+            evidenceRefs.Add(SafeScalar(preflight.IntakeRef, "approved-runtime-dpo-preflight-intake-ref"));
+        if (!string.IsNullOrWhiteSpace(preflight.StableIntakeIdRef))
+            evidenceRefs.Add(SafeScalar(preflight.StableIntakeIdRef, "approved-runtime-dpo-preflight-stable-intake-ref"));
+        if (!string.IsNullOrWhiteSpace(preflight.IdempotencyKeyRef))
+            evidenceRefs.Add(SafeScalar(preflight.IdempotencyKeyRef, "approved-runtime-dpo-preflight-idempotency-ref"));
+        if (!string.IsNullOrWhiteSpace(preflight.PreflightId))
+            evidenceRefs.Add(SafeScalar(preflight.PreflightId, "approved-runtime-dpo-preflight-id"));
+        if (!string.IsNullOrWhiteSpace(preflight.MeasurementGateContractRef))
+            evidenceRefs.Add(SafeScalar(preflight.MeasurementGateContractRef, "approved-runtime-dpo-measurement-gate-contract-ref"));
+
+        return evidenceRefs.ToArray();
+    }
+
+    private static IReadOnlyList<string> BuildApprovedRuntimeDpoPreflightWarnings()
+        =>
+        [
+            "post_approval_preflight_only",
+            "training_runner_invoked=false",
+            "training_started=false",
+            "checkpoint_mutated=false",
+            "weights_produced=false",
+            "model_upload_ready=false",
+            "domain_evidence_refs_and_warnings_not_forwarded",
+            "product_ready=false"
+        ];
 
     private static DesignConversionModelServerTrainingIntakeRunRef ToRunRef(
         DesignConversionTrainingIntakeRunResult run)
@@ -1092,10 +1981,49 @@ public sealed class DesignConversionModelServerTrainingIntakeHandler
         var promotedCheckpointId = string.IsNullOrWhiteSpace(model?.CheckpointSha256)
             ? string.Empty
             : $"checkpoint-sha256:{model.CheckpointSha256[..16]}";
-        var uploadStatus = promotion.LocalPromotionReady
-            ? "blocked_local_only_no_external_upload_after_local_promotion"
-            : $"blocked_local_only:{SafeScalar(promotion.TrainingRun.UploadReadinessStatus, "upload-readiness-status")}";
-        const string cloudUploadStatus = "not_uploaded";
+        var publication = promotion.Publication;
+        var receipt = publication?.UploadReceipt;
+        var modelServerUploadAttempted = publication?.Manifest.ModelServerUploadAttempted == true;
+        var modelServerPromotionClaimed = publication?.Manifest.ModelServerPromotionClaimed == true;
+        var remoteUploadVerified = publication?.PublicationKind == DesignConversionPromotionPublicationKind.VerifiedModelServerUpload
+                                   && string.Equals(
+                                       publication.PublicationStatus,
+                                       DesignConversionPromotionPublicationStatus.UploadedVerified,
+                                       StringComparison.Ordinal)
+                                   && modelServerUploadAttempted
+                                   && modelServerPromotionClaimed
+                                   && receipt?.UploadAttempted == true
+                                   && receipt.UploadSucceeded
+                                   && receipt.VerificationSucceeded
+                                   && string.Equals(
+                                       receipt.PublicationStatus,
+                                       DesignConversionPromotionPublicationStatus.UploadedVerified,
+                                       StringComparison.Ordinal);
+        var externalCloudUploadAttempted = promotion.ExternalCloudUploadAttempted
+                                           || receipt?.ExternalCloudUploadAttempted == true;
+        var uploadAttempted = remoteUploadVerified;
+        var uploadStatus = remoteUploadVerified
+            ? SafeScalar(
+                publication?.Manifest.PromotionReceiptKind ?? "model_server_upload_verified",
+                "promotion-upload-status")
+            : promotion.LocalPromotionReady
+                ? "blocked_local_only_no_external_upload_after_local_promotion"
+                : $"blocked_local_only:{SafeScalar(promotion.TrainingRun.UploadReadinessStatus, "upload-readiness-status")}";
+        var cloudUploadStatus = remoteUploadVerified
+            ? externalCloudUploadAttempted
+                ? SafeScalar(
+                    publication?.PublicationStatus ?? receipt?.PublicationStatus ?? DesignConversionPromotionPublicationStatus.UploadedVerified,
+                    "cloud-upload-status")
+                : "not_external_cloud_repository_upload_verified"
+            : DesignConversionPromotionPublicationStatus.NotUploaded;
+        var deploymentStatus = remoteUploadVerified
+            ? "blocked_no_deployment_proof_after_verified_upload"
+            : "blocked_local_only_no_deploy";
+        var localOnlyLifecycleStatus = !remoteUploadVerified;
+        var remoteUploadEvidencePresent = remoteUploadVerified
+                                          && (receipt?.EvidenceRefs?.Count > 0
+                                              || promotionRef.EvidenceRefs.Any(reference =>
+                                                  reference.StartsWith("UPLOAD_RECEIPT_EVIDENCE_SHA256:", StringComparison.Ordinal)));
         var localPublishPackageRef = SafeOptionalScalar(
             ReadMetadata(promotion.BoundaryMetadata, "promotion_upload_ref") ?? promotionRef.PromotionUploadRef,
             "local-publish-package-ref") ?? string.Empty;
@@ -1138,18 +2066,28 @@ public sealed class DesignConversionModelServerTrainingIntakeHandler
             ["local_publish_backup_ref"] = localPublishBackupRef,
             ["local_publish_rollback_boundary_ref"] = rollbackBoundaryRef,
             ["continued_from_checkpoint_ref"] = continuedFromCheckpointRef,
-            ["upload_attempted"] = bool.FalseString,
+            ["upload_attempted"] = uploadAttempted.ToString(),
+            ["model_server_upload_attempted"] = modelServerUploadAttempted.ToString(),
+            ["model_server_upload_verified"] = remoteUploadVerified.ToString(),
+            ["model_server_promotion_claimed"] = modelServerPromotionClaimed.ToString(),
+            ["promotion_publication_status"] = SafeScalar(
+                publication?.PublicationStatus ?? DesignConversionPromotionPublicationStatus.NotUploaded,
+                "promotion-publication-status"),
+            ["promotion_receipt_kind"] = SafeScalar(
+                publication?.Manifest.PromotionReceiptKind ?? "none",
+                "promotion-receipt-kind"),
+            ["remote_upload_evidence_present"] = remoteUploadEvidencePresent.ToString(),
             ["deploy_requested"] = bool.TrueString,
-            ["deployment_status"] = "blocked_local_only_no_deploy",
+            ["deployment_status"] = deploymentStatus,
             ["deployment_attempted"] = bool.FalseString,
             ["deployment_verified"] = bool.FalseString,
             ["product_ready"] = bool.FalseString,
             ["promoted_checkpoint_id"] = promotedCheckpointId,
             ["promoted_checkpoint_path_ref"] = promotionRef.PromotedCheckpointRef,
             ["promoted_runtime_model_id"] = promotionRef.PromotedLocalModelId ?? string.Empty,
-            ["external_cloud_upload_attempted"] = bool.FalseString,
+            ["external_cloud_upload_attempted"] = externalCloudUploadAttempted.ToString(),
             ["external_deploy_attempted"] = bool.FalseString,
-            ["local_only_lifecycle_status"] = bool.TrueString
+            ["local_only_lifecycle_status"] = localOnlyLifecycleStatus.ToString()
         };
 
         return new DesignConversionModelServerTrainingIntakeLifecycleStatusRef(
@@ -1168,9 +2106,9 @@ public sealed class DesignConversionModelServerTrainingIntakeHandler
             LocalPublishBackupRef: localPublishBackupRef,
             RollbackBoundaryRef: rollbackBoundaryRef,
             ContinuedFromCheckpointRef: continuedFromCheckpointRef,
-            UploadAttempted: false,
+            UploadAttempted: uploadAttempted,
             DeployRequested: true,
-            DeploymentStatus: "blocked_local_only_no_deploy",
+            DeploymentStatus: deploymentStatus,
             DeploymentAttempted: false,
             DeploymentVerified: false,
             ProductReady: false,
@@ -1186,20 +2124,28 @@ public sealed class DesignConversionModelServerTrainingIntakeHandler
             LocalPromotionReady: promotionRef.LocalPromotionReady,
             LocalOnly: promotionRef.LocalOnly == true,
             EvidenceRefs: promotionRef.EvidenceRefs
-                .Append("DESIGN_CONVERSION_MODEL_LIFECYCLE_COMMAND_SURFACE_LOCAL_ONLY")
+                .Append(remoteUploadVerified
+                    ? "DESIGN_CONVERSION_MODEL_LIFECYCLE_COMMAND_SURFACE_REMOTE_UPLOAD_VERIFIED"
+                    : "DESIGN_CONVERSION_MODEL_LIFECYCLE_COMMAND_SURFACE_LOCAL_ONLY")
                 .Append("DESIGN_CONVERSION_CONTINUE_TRAINING_UPLOAD_STATUS_PRODUCT_READY_FALSE")
                 .Distinct(StringComparer.Ordinal)
                 .Order(StringComparer.Ordinal)
                 .ToArray(),
             Warnings: promotionRef.Warnings
-                .Append("continue_training_upload_status_local_only")
-                .Append("upload_deploy_blocked_local_only")
+                .Append(remoteUploadVerified
+                    ? "continue_training_upload_status_remote_upload_verified_non_deployed"
+                    : "continue_training_upload_status_local_only")
+                .Concat(remoteUploadVerified
+                    ? Array.Empty<string>()
+                    : new[] { "upload_deploy_blocked_local_only" })
                 .Append("product_ready=false")
                 .Distinct(StringComparer.Ordinal)
                 .Order(StringComparer.Ordinal)
                 .ToArray(),
             BlockReasons: promotionRef.BlockReasons
-                .Append("external_upload_deploy_not_proven")
+                .Append(remoteUploadVerified
+                    ? "external_deployment_not_proven"
+                    : "external_upload_deploy_not_proven")
                 .Distinct(StringComparer.Ordinal)
                 .Order(StringComparer.Ordinal)
                 .ToArray(),
@@ -1228,7 +2174,7 @@ public sealed class DesignConversionModelServerTrainingIntakeHandler
         ];
     }
 
-    private static DesignConversionModelServerHttpResponse DomainError(
+    private DesignConversionModelServerHttpResponse DomainError(
         string method,
         string path,
         string action,
@@ -1245,7 +2191,7 @@ public sealed class DesignConversionModelServerTrainingIntakeHandler
                 : errorMessage,
             boundaryMetadata);
 
-    private static DesignConversionModelServerHttpResponse Error(
+    private DesignConversionModelServerHttpResponse Error(
         string method,
         string path,
         int statusCode,
@@ -1266,6 +2212,7 @@ public sealed class DesignConversionModelServerTrainingIntakeHandler
                 statusCode,
                 runtimeInvoked: false,
                 action: "error",
+                _remotePromotionConfigured,
                 domainMetadata: boundaryMetadata));
 
         return Json(statusCode, method, path, body);
@@ -1286,7 +2233,7 @@ public sealed class DesignConversionModelServerTrainingIntakeHandler
             ["x-design-conversion-cross-repo-caller-verified"] = bool.FalseString,
             ["x-design-conversion-runtime-surface"] = RuntimeSurface,
             ["x-design-conversion-method"] = string.IsNullOrWhiteSpace(method) ? "UNKNOWN" : method,
-            ["x-design-conversion-path"] = NormalizePath(path),
+            ["x-design-conversion-path"] = SafeHttpPath(path),
             ["x-design-conversion-status-code"] = statusCode.ToString(CultureInfo.InvariantCulture)
         };
 
@@ -1303,13 +2250,14 @@ public sealed class DesignConversionModelServerTrainingIntakeHandler
         int statusCode,
         bool runtimeInvoked,
         string action,
+        bool remotePromotionConfigured,
         IReadOnlyDictionary<string, string>? domainMetadata)
     {
         var metadata = new Dictionary<string, string>(StringComparer.Ordinal)
         {
             ["http_endpoint_shape"] = "POST /api/design-conversion/training-intake",
             ["http_method"] = string.IsNullOrWhiteSpace(method) ? "UNKNOWN" : method,
-            ["http_path"] = NormalizePath(path),
+            ["http_path"] = SafeHttpPath(path),
             ["http_status_code"] = statusCode.ToString(CultureInfo.InvariantCulture),
             ["http_content_type"] = "application/json; charset=utf-8",
             ["local_http_host_seam"] = DesignConversionModelServerHttpHandler.LocalHttpSeam,
@@ -1321,9 +2269,13 @@ public sealed class DesignConversionModelServerTrainingIntakeHandler
             ["training_intake_action"] = action,
             ["delegates_to_domain_api"] = nameof(DesignConversionDpoUsefulnessApi),
             ["training_intake_domain_api_methods"] =
-                "CreateTrainingIntakeAsync,ListTrainingIntakeRequestsAsync,RunTrainingIntakePreflightAsync,RunTrainingIntakeAsync,RunTrainingIntakeAndPromoteLocalAsync,RollbackTrainingIntakeLocalPromotionAsync",
+                "CreateTrainingIntakeAsync,ListTrainingIntakeRequestsAsync,RunTrainingIntakePreflightAsync,RunTrainingIntakeAsync,RunTrainingIntakeAndPromoteLocalAsync,RollbackTrainingIntakeLocalPromotionAsync,ApproveRuntimeCreatedDpoCandidateAsync,ExportApprovedRuntimeDpoCandidatesAsync,RunApprovedRuntimeDpoCandidateTrainingIntakePreflightAsync",
             ["training_intake_continue_training_upload_status_supported"] = bool.TrueString,
             ["training_intake_local_promotion_rollback_supported"] = bool.TrueString,
+            ["training_intake_runtime_candidate_approval_supported"] = bool.TrueString,
+            ["training_intake_approved_runtime_export_supported"] = bool.TrueString,
+            ["training_intake_approved_runtime_dpo_preflight_supported"] = bool.TrueString,
+            ["training_intake_approved_runtime_dpo_preflight_requires_local_auth_token"] = bool.TrueString,
             ["refs_or_hashes_only"] = bool.TrueString,
             ["refs_only_public_response"] = bool.TrueString,
             ["private_file_paths_included"] = bool.FalseString,
@@ -1362,14 +2314,25 @@ public sealed class DesignConversionModelServerTrainingIntakeHandler
                 ActionRun,
                 ActionPromoteLocal,
                 ActionContinueTrainingUploadStatus,
-                ActionRollbackLocalPromotion
+                ActionRollbackLocalPromotion,
+                ActionApproveRuntimeCandidate,
+                ActionExportApprovedRuntimeCandidates,
+                ActionPostApprovalPreflight
             ]);
         metadata["training_intake_domain_api_methods"] =
-            "CreateTrainingIntakeAsync,ListTrainingIntakeRequestsAsync,RunTrainingIntakePreflightAsync,RunTrainingIntakeAsync,RunTrainingIntakeAndPromoteLocalAsync,RollbackTrainingIntakeLocalPromotionAsync";
+            "CreateTrainingIntakeAsync,ListTrainingIntakeRequestsAsync,RunTrainingIntakePreflightAsync,RunTrainingIntakeAsync,RunTrainingIntakeAndPromoteLocalAsync,RollbackTrainingIntakeLocalPromotionAsync,ApproveRuntimeCreatedDpoCandidateAsync,ExportApprovedRuntimeDpoCandidatesAsync,RunApprovedRuntimeDpoCandidateTrainingIntakePreflightAsync";
         metadata["training_intake_local_promotion_rollback_supported"] = bool.TrueString;
+        metadata["training_intake_runtime_candidate_approval_supported"] = bool.TrueString;
+        metadata["training_intake_approved_runtime_export_supported"] = bool.TrueString;
+        metadata["training_intake_approved_runtime_dpo_preflight_supported"] = bool.TrueString;
+        metadata["training_intake_approved_runtime_dpo_preflight_requires_local_auth_token"] = bool.TrueString;
 
         foreach (var pair in SafeMetadata(domainMetadata))
             metadata[pair.Key] = pair.Value;
+
+        metadata["training_intake_remote_promotion_configured"] = remotePromotionConfigured.ToString();
+        metadata["training_intake_route_local_only"] = (!remotePromotionConfigured).ToString();
+        metadata["training_intake_continue_training_upload_status_local_only"] = (!remotePromotionConfigured).ToString();
 
         metadata["runtime_invoked"] = runtimeInvoked.ToString();
         metadata["training_intake_action"] = string.Equals(action, "error", StringComparison.Ordinal) && metadata.TryGetValue("training_intake_action", out var metadataAction) && !string.IsNullOrWhiteSpace(metadataAction) ? SafeScalar(metadataAction, "training-intake-action") : SafeScalar(action, "training-intake-action");
@@ -1401,7 +2364,10 @@ public sealed class DesignConversionModelServerTrainingIntakeHandler
 
         var safe = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var pair in metadata)
-            safe[SafeScalar(pair.Key, "metadata-key")] = SafeScalar(pair.Value, pair.Key);
+        {
+            var safeKey = SafeScalar(pair.Key, "metadata-key");
+            safe[safeKey] = SafeScalar(pair.Value, safeKey);
+        }
 
         return safe;
     }
@@ -1437,12 +2403,20 @@ public sealed class DesignConversionModelServerTrainingIntakeHandler
     private static string? SafeOptionalScalar(string? value, string kind)
         => string.IsNullOrWhiteSpace(value) ? null : SafeScalar(value, kind);
 
+    private static string SafeHttpPath(string? value)
+    {
+        var normalized = NormalizePath(value);
+        return LooksSensitive(normalized) ? ToHashRef(normalized, "http-path") : normalized;
+    }
+
     private static string SafeScalar(string? value, string kind)
     {
         if (string.IsNullOrWhiteSpace(value))
             return string.Empty;
 
         var trimmed = value.Trim();
+        // Public training-intake shows semantic labels and hash-refs, but not
+        // home/tmp/root paths, usernames, or JSON-escaped forms of those paths.
         return LooksSensitive(trimmed) ? ToHashRef(trimmed, kind) : trimmed;
     }
 
@@ -1452,14 +2426,38 @@ public sealed class DesignConversionModelServerTrainingIntakeHandler
             return string.Empty;
 
         var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(value))).ToLowerInvariant();
-        return $"{kind}:sha256:{hash[..16]}";
+        return $"{SafeHashRefKind(kind)}:sha256:{hash[..16]}";
+    }
+
+    private static string SafeHashRefKind(string? kind)
+    {
+        if (string.IsNullOrWhiteSpace(kind) || LooksSensitive(kind))
+            return "sensitive-metadata";
+
+        var safe = new string(kind
+            .Trim()
+            .Select(character =>
+                char.IsLetterOrDigit(character) ||
+                character is '-' or '_' or '.'
+                    ? char.ToLowerInvariant(character)
+                    : '-')
+            .Take(96)
+            .ToArray())
+            .Trim('-', '_', '.');
+        return string.IsNullOrWhiteSpace(safe) ? "sensitive-metadata" : safe;
     }
 
     private static bool LooksSensitive(string value)
+    {
+        var normalized = NormalizeEscapedPathMarkers(value);
+        return LooksSensitiveWithoutEscapes(value) ||
+               (!string.Equals(normalized, value, StringComparison.Ordinal) &&
+                LooksSensitiveWithoutEscapes(normalized));
+    }
+
+    private static bool LooksSensitiveWithoutEscapes(string value)
         => value.Contains("<", StringComparison.Ordinal) ||
            value.Contains("{", StringComparison.Ordinal) ||
-           value.Contains("C:/", StringComparison.OrdinalIgnoreCase) ||
-           value.Contains("C:\\", StringComparison.OrdinalIgnoreCase) ||
            value.Contains("file://", StringComparison.OrdinalIgnoreCase) ||
            value.Contains("private", StringComparison.OrdinalIgnoreCase) ||
            value.Contains("secret", StringComparison.OrdinalIgnoreCase) ||
@@ -1467,7 +2465,84 @@ public sealed class DesignConversionModelServerTrainingIntakeHandler
            value.Contains("exact_prompt", StringComparison.OrdinalIgnoreCase) ||
            value.Contains("raw_provider_payload", StringComparison.OrdinalIgnoreCase) ||
            value.Contains("provider_payload", StringComparison.OrdinalIgnoreCase) ||
-           value.Contains("user-luba", StringComparison.OrdinalIgnoreCase);
+           value.Contains("user-luba", StringComparison.OrdinalIgnoreCase) ||
+           LooksLikeLocalPath(value);
+
+    private static string NormalizeEscapedPathMarkers(string value)
+        => value
+            .Replace(@"\/", "/", StringComparison.Ordinal)
+            .Replace(@"\u002f", "/", StringComparison.OrdinalIgnoreCase)
+            .Replace(@"\u005c", @"\", StringComparison.OrdinalIgnoreCase);
+
+    private static bool LooksLikeLocalPath(string value)
+    {
+        if (value.StartsWith("file:", StringComparison.OrdinalIgnoreCase) ||
+            value.StartsWith(@"\\", StringComparison.Ordinal) ||
+            ContainsWindowsDriveRoot(value) ||
+            ContainsLocalPosixPath(value))
+        {
+            return true;
+        }
+
+        var profile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        return !string.IsNullOrWhiteSpace(profile) &&
+               value.Contains(profile, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static bool ContainsLocalPosixPath(string value)
+    {
+        var normalized = value.Replace('\\', '/');
+        for (var index = 0; index < normalized.Length - 1; index++)
+        {
+            if (normalized[index] != '/' || !IsPathBoundaryBefore(normalized, index))
+                continue;
+
+            if (StartsWithPosixLocalRoot(normalized, index))
+                return true;
+        }
+
+        return false;
+    }
+
+    private static bool StartsWithPosixLocalRoot(string value, int slashIndex)
+        => StartsWithPathSegment(value, slashIndex, "/tmp") ||
+           StartsWithPathSegment(value, slashIndex, "/var/tmp") ||
+           StartsWithPathSegment(value, slashIndex, "/root") ||
+           StartsWithPathPrefix(value, slashIndex, "/home/") ||
+           StartsWithPathPrefix(value, slashIndex, "/users/") ||
+           StartsWithPathPrefix(value, slashIndex, "/mnt/") ||
+           StartsWithPathPrefix(value, slashIndex, "/workspaces/") ||
+           StartsWithPathPrefix(value, slashIndex, "/workspace/");
+
+    private static bool StartsWithPathSegment(string value, int index, string segment)
+        => value.Length >= index + segment.Length &&
+           string.Compare(value, index, segment, 0, segment.Length, StringComparison.OrdinalIgnoreCase) == 0 &&
+           (value.Length == index + segment.Length ||
+            value[index + segment.Length] is '/' or '\\' or '"' or '\'' or '?' or '#' or ':' or ';' or ',' or ')' or ']' or '}');
+
+    private static bool StartsWithPathPrefix(string value, int index, string prefix)
+        => value.Length >= index + prefix.Length &&
+           string.Compare(value, index, prefix, 0, prefix.Length, StringComparison.OrdinalIgnoreCase) == 0;
+
+    private static bool IsPathBoundaryBefore(string value, int slashIndex)
+        => slashIndex == 0 ||
+           value[slashIndex - 1] is ' ' or '\t' or '\r' or '\n' or '"' or '\'' or '(' or '[' or '{' or '=' or ':' or ';' or ',';
+
+    private static bool ContainsWindowsDriveRoot(string value)
+    {
+        for (var index = 0; index < value.Length - 2; index++)
+        {
+            if (((value[index] is >= 'a' and <= 'z') || (value[index] is >= 'A' and <= 'Z')) &&
+                (index == 0 || !char.IsLetterOrDigit(value[index - 1])) &&
+                value[index + 1] == ':' &&
+                value[index + 2] is '\\' or '/')
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
 
     private static bool IsJsonContentType(string? contentType)
     {

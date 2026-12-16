@@ -3,16 +3,24 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // See LICENSE file. Original project: <https://github.com/lubochka/xiigen-open-llm>
 
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("ModelServer")]
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("DesignConversionLiveLocalServer")]
+
 namespace DesignConversionDomain;
 
 using System.Collections.Concurrent;
+using System.Buffers.Binary;
 using System.Globalization;
+using System.Runtime.ExceptionServices;
 using System.Security;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Threading;
 using AgentInfrastructure;
+using AgentInfrastructure.Logical;
+using ContinuousLearning;
 
 public sealed record DesignConversionLocalArtifactDbQuery(
     string? JobId = null,
@@ -20,7 +28,9 @@ public sealed record DesignConversionLocalArtifactDbQuery(
     string? SourceKind = null,
     string? UnitId = null,
     double? MinimumUsefulnessScore = null,
-    bool ApprovedTrainingOnly = false);
+    bool ApprovedTrainingOnly = false,
+    string? LocalArtifactRecordId = null,
+    string? CandidateOrTrainingRecordId = null);
 
 public sealed record DesignConversionConversionResultArtifact(
     string ResultId,
@@ -49,6 +59,43 @@ public sealed record DesignConversionVisualJudgeArtifactDbStatus(
     string TierDecision,
     IReadOnlyList<string> EvidenceRefs,
     IReadOnlyDictionary<string, string> Metadata);
+
+public sealed record DesignConversionLocalArtifactDbStatusSnapshot(
+    string Schema,
+    int Version,
+    DesignConversionThinClientStatusQualityMetrics QualityMetrics,
+    IReadOnlyList<DesignConversionThinClientStatusDefect> Defects);
+
+public sealed record DesignConversionImprovementLoopAttemptHistorySnapshot(
+    string Schema,
+    int Version,
+    string LoopRef,
+    int AttemptCount,
+    IReadOnlyList<string> RedactionCodes,
+    string HistorySha256,
+    IReadOnlyList<DesignConversionImprovementLoopAttemptHistoryItem> Attempts);
+
+public sealed record DesignConversionImprovementLoopAttemptHistoryItem(
+    int AttemptNumber,
+    string CandidateRef,
+    string JobRef,
+    string RequestRef,
+    string StopReason,
+    bool ShouldContinue,
+    double BestScore,
+    double RequiredScore,
+    decimal EstimatedCostUsd,
+    decimal BudgetUsd,
+    int PolicyAttemptCount,
+    int MaxImprovementCandidates,
+    IReadOnlyList<string> RenderResultRefs,
+    IReadOnlyList<string> ComparisonArtifactRefs,
+    IReadOnlyList<string> VisualJudgeResultRefs,
+    IReadOnlyList<string> EvidenceRefs,
+    IReadOnlyDictionary<string, string> PublicMetadata,
+    bool VisualCostMeasurementComplete,
+    int VisualCostMissingMeasurementCount,
+    string VisualCostSource);
 
 public sealed record DesignConversionLocalArtifactDbDpoCandidate(
     string CandidateId,
@@ -106,10 +153,155 @@ public sealed record DesignConversionLocalArtifactDbRecord(
     IReadOnlyList<string> EvidenceRefs,
     IReadOnlyDictionary<string, string> Metadata)
 {
+    public const string CompletedStatusSnapshotMetadataKey =
+        "server_owned_completed_status_snapshot_v1";
+
+    public const string ImprovementLoopAttemptHistoryMetadataKey =
+        "server_owned_improvement_loop_attempt_history_v1";
+
+    public const string ImprovementLoopRefMetadataKey = "loop_ref";
+
+    public const string ImprovementLoopAttemptHistoryRecordedStatus =
+        "durable_recorded";
+
+    public const string ImprovementLoopAttemptHistoryNotRecordedStatus =
+        "not_recorded";
+
+    private const string CompletedStatusSnapshotSchema =
+        "design-conversion-local-artifact-db-completed-status-snapshot";
+
+    private const int CompletedStatusSnapshotVersion = 1;
+    private const int MaxCompletedStatusSnapshotDefects = 1000;
+    private const int MaxCompletedStatusSnapshotSerializedCharacters = 512 * 1024;
+    private const int MaxCompletedStatusSnapshotSerializedUtf8Bytes = 512 * 1024;
+    private const int CompletedStatusSnapshotCanonicalHashRefLength = 71;
+    // JSON quotes make each canonical ASCII hash ref consume at least 73 UTF-8 bytes.
+    private const int CompletedStatusSnapshotSerializedHashRefMinimumUtf8Bytes =
+        CompletedStatusSnapshotCanonicalHashRefLength + 2;
+    private const int MaxCompletedStatusSnapshotAggregateEvidenceRefs =
+        MaxCompletedStatusSnapshotSerializedUtf8Bytes /
+        CompletedStatusSnapshotSerializedHashRefMinimumUtf8Bytes;
+    private const string CompletedStatusSnapshotQualitySource = "final_visual_verdict";
+    private const string CompletedStatusSnapshotThresholdSource = "VisualQaBoundaryTrace.VisualDecision.RequiredThreshold";
     private const string ServerOwnedAccountingReceiptVerifiedKey = "server_owned_accounting_receipt_verified";
     private const string ServerOwnedAccountingReceiptStatusKey = "server_owned_accounting_receipt_status";
     private const string ServerOwnedAccountingReceiptStatusVerifiedPersisted = "verified_persisted";
     private const string ServerOwnedAccountingReceiptStatusNotVerified = "not_verified";
+
+    private const string ImprovementLoopAttemptHistorySchema =
+        "design-conversion-improvement-loop-attempt-history";
+
+    private const int ImprovementLoopAttemptHistoryVersion = 1;
+    private const int MaxImprovementLoopAttemptHistoryAttempts = 50;
+    private const int MaxImprovementLoopAttemptHistorySerializedCharacters = 256 * 1024;
+    private const int MaxImprovementLoopAttemptHistorySerializedUtf8Bytes = 256 * 1024;
+    private const int MaxImprovementLoopAttemptHistoryRawCharacters = 256 * 1024;
+    private const int MaxImprovementLoopAttemptHistoryRawUtf8Bytes = 256 * 1024;
+    private const int MaxImprovementLoopAttemptHistoryRawReferenceCharacters = 256;
+    private const int MaxImprovementLoopAttemptHistoryRawReferenceUtf8Bytes = 256;
+    private const int MaxImprovementLoopAttemptHistoryRenderRefs = 64;
+    private const int MaxImprovementLoopAttemptHistoryComparisonRefs = 64;
+    private const int MaxImprovementLoopAttemptHistoryVisualJudgeRefs = 64;
+    private const int MaxImprovementLoopAttemptHistoryEvidenceRefs = 256;
+    private const int MaxImprovementLoopAttemptHistoryMetadataEntries = 128;
+    private const int MaxImprovementLoopAttemptHistoryMetadataKeyCharacters = 128;
+    private const int MaxImprovementLoopAttemptHistoryMetadataKeyUtf8Bytes = 128;
+    private const int MaxImprovementLoopAttemptHistoryMetadataValueCharacters = 512;
+    private const int MaxImprovementLoopAttemptHistoryMetadataValueUtf8Bytes = 512;
+    private const int MaxImprovementLoopAttemptHistoryRedactionCodes = 16;
+    private const string ImprovementLoopAttemptHistoryRedactedMetadataKeyPrefix =
+        "redacted_metadata_";
+    private const string ImprovementLoopAttemptHistoryCandidateRefRedactionCode =
+        "attempt_history:candidate_ref_sha256";
+    private const string ImprovementLoopAttemptHistoryJobRefRedactionCode =
+        "attempt_history:job_ref_sha256";
+    private const string ImprovementLoopAttemptHistoryRequestRefRedactionCode =
+        "attempt_history:request_ref_sha256";
+    private const string ImprovementLoopAttemptHistoryRenderRefRedactionCode =
+        "attempt_history:render_result_ref_sha256";
+    private const string ImprovementLoopAttemptHistoryComparisonRefRedactionCode =
+        "attempt_history:comparison_artifact_ref_sha256";
+    private const string ImprovementLoopAttemptHistoryVisualJudgeRefRedactionCode =
+        "attempt_history:visual_judge_result_ref_sha256";
+    private const string ImprovementLoopAttemptHistoryEvidenceRefRedactionCode =
+        "attempt_history:evidence_ref_sha256";
+    private const string ImprovementLoopAttemptHistoryMetadataKeyRedactionCode =
+        "attempt_history:public_metadata_key_sha256";
+    private const string ImprovementLoopAttemptHistoryMetadataValueRedactionCode =
+        "attempt_history:public_metadata_value_sha256";
+
+    private static readonly JsonSerializerOptions CompletedStatusSnapshotJsonOptions =
+        new(DesignConversionCheckpointJsonOptions.Standard)
+        {
+            WriteIndented = false
+        };
+
+    private static readonly JsonSerializerOptions ImprovementLoopAttemptHistoryJsonOptions =
+        new(DesignConversionCheckpointJsonOptions.Standard)
+        {
+            WriteIndented = false
+        };
+
+    private static readonly IReadOnlySet<string> CompletedStatusSnapshotRootProperties =
+        new HashSet<string>(StringComparer.Ordinal)
+        {
+            "schema",
+            "version",
+            "qualityMetrics",
+            "defects"
+        };
+
+    private static readonly IReadOnlySet<string> CompletedStatusSnapshotMetricsProperties =
+        new HashSet<string>(StringComparer.Ordinal)
+        {
+            "available",
+            "score",
+            "requiredThreshold",
+            "passed",
+            "thresholdMet",
+            "defectCount",
+            "source",
+            "thresholdSource",
+            "unavailableReason"
+        };
+
+    private static readonly IReadOnlySet<string> CompletedStatusSnapshotDefectProperties =
+        new HashSet<string>(StringComparer.Ordinal)
+        {
+            "defectRef",
+            "category",
+            "severity",
+            "message",
+            "ordinal",
+            "evidenceRefs"
+        };
+
+    private static readonly IReadOnlySet<string> CompletedStatusSnapshotCategories =
+        new HashSet<string>(StringComparer.Ordinal)
+        {
+            "alignment",
+            "artifact",
+            "color",
+            "content",
+            "layout",
+            "quality_threshold_not_met",
+            "responsive",
+            "size",
+            "spacing",
+            "typography",
+            "other"
+        };
+
+    private static readonly IReadOnlySet<string> CompletedStatusSnapshotSeverities =
+        new HashSet<string>(StringComparer.Ordinal)
+        {
+            "blocker",
+            "critical",
+            "major",
+            "minor",
+            "info",
+            "other"
+        };
 
     private static readonly IReadOnlyList<string> ServerOwnedAccountingReceiptKeys =
     [
@@ -120,11 +312,1383 @@ public sealed record DesignConversionLocalArtifactDbRecord(
         ExternalHttpDesignConversionVisualJudge.ServerOwnedCostAccountingKey
     ];
 
+    private static readonly IReadOnlySet<string> ImprovementLoopAttemptHistoryRootProperties =
+        new HashSet<string>(StringComparer.Ordinal)
+        {
+            "schema",
+            "version",
+            "loopRef",
+            "attemptCount",
+            "redactionCodes",
+            "historySha256",
+            "attempts"
+        };
+
+    private static readonly IReadOnlySet<string> ImprovementLoopAttemptHistoryItemProperties =
+        new HashSet<string>(StringComparer.Ordinal)
+        {
+            "attemptNumber",
+            "candidateRef",
+            "jobRef",
+            "requestRef",
+            "stopReason",
+            "shouldContinue",
+            "bestScore",
+            "requiredScore",
+            "estimatedCostUsd",
+            "budgetUsd",
+            "policyAttemptCount",
+            "maxImprovementCandidates",
+            "renderResultRefs",
+            "comparisonArtifactRefs",
+            "visualJudgeResultRefs",
+            "evidenceRefs",
+            "publicMetadata",
+            "visualCostMeasurementComplete",
+            "visualCostMissingMeasurementCount",
+            "visualCostSource"
+        };
+
+    private sealed record ImprovementLoopAttemptHistoryHashPayload(
+        string Schema,
+        int Version,
+        string LoopRef,
+        int AttemptCount,
+        IReadOnlyList<string> RedactionCodes,
+        IReadOnlyList<DesignConversionImprovementLoopAttemptHistoryItem> Attempts);
+
+    private static readonly IReadOnlySet<string> ImprovementLoopAttemptHistoryStopReasons =
+        new HashSet<string>(StringComparer.Ordinal)
+        {
+            DesignConversionVisualQaBoundaryPolicy.ContinueImprovement,
+            DesignConversionVisualQaBoundaryPolicy.QualityReached,
+            DesignConversionVisualQaBoundaryPolicy.BudgetCapReached,
+            DesignConversionVisualQaBoundaryPolicy.ProviderRequired,
+            DesignConversionVisualQaBoundaryPolicy.RenderManifestIncomplete,
+            DesignConversionImprovementLoopCoordinator.MaxAttemptsReached,
+            DesignConversionImprovementLoopCoordinator.MaxTeacherCallsReached,
+            DesignConversionImprovementLoopCoordinator.CandidateStrategyFailed,
+            DesignConversionImprovementLoopCoordinator.EvaluationFailed,
+            DesignConversionImprovementLoopCoordinator.NoProgressStop,
+            DesignConversionImprovementLoopCoordinator.Cancelled,
+            DesignConversionImprovementLoopCoordinator.DeadlineExceeded
+        };
+
+    private static readonly IReadOnlySet<string> ImprovementLoopAttemptHistoryVisualCostSources =
+        new HashSet<string>(StringComparer.Ordinal)
+        {
+            DesignConversionVisualCostAccounting.UnknownCostSource,
+            DesignConversionVisualCostAccounting.MixedCostSource,
+            DesignConversionExternalVisualProviderConfigIntake.ServerOwnedCostSourceFixedPerRequest,
+            DesignConversionExternalVisualProviderConfigIntake.ServerOwnedCostSourceUnknownUnpriced,
+            "not_applicable_no_external_call",
+            "observed",
+            "server_owned_receipt"
+        };
+
+    private static readonly IReadOnlySet<string> ImprovementLoopAttemptHistoryRequiredMetadataKeys =
+        new HashSet<string>(StringComparer.Ordinal)
+        {
+            "attempt_number",
+            "loop_candidate_ref",
+            "job_ref",
+            "request_ref",
+            "stop_reason",
+            "should_continue",
+            "refs_or_hashes_only",
+            "raw_html_included",
+            "raw_css_included",
+            "raw_design_tree_included",
+            "screenshot_bytes_included"
+        };
+
+    private static readonly IReadOnlySet<string> ImprovementLoopAttemptHistoryAdditionalMetadataKeys =
+        new HashSet<string>(StringComparer.Ordinal)
+        {
+            "tier",
+            "score_direction",
+            "retry_mode",
+            "coverage_retry",
+            "coverage_retry_count",
+            "coverage_retry_stop_source",
+            "coverage_retry_same_candidate",
+            "coverage_retry_css_mutated",
+            "best_score",
+            "measured_quality_score",
+            "incumbent_score_before",
+            "measured_improvement",
+            "improvement_epsilon",
+            "candidate_acceptance_decision",
+            "candidate_accepted_as_incumbent",
+            "candidate_rejection_reason",
+            "quality_non_regression",
+            "quality_non_regression_evidence_mode",
+            "viewport_non_regression",
+            "required_viewport_coverage_complete",
+            "consecutive_no_improvement",
+            "max_consecutive_no_improvement",
+            "loop_spent_budget_usd",
+            "best_incumbent_candidate_ref",
+            "cost_savings_accept_lower_quality",
+            "evaluation_error_code",
+            "required_score",
+            "quality_threshold_source",
+            "estimated_cost_usd",
+            "budget_usd",
+            "remaining_budget_usd",
+            "policy_attempt_count",
+            "max_improvement_candidates",
+            "submitted_budget_usd",
+            "submitted_max_improvement_candidates",
+            "effective_budget_usd",
+            "effective_max_improvement_candidates",
+            "tier_budget_cap_usd",
+            "tier_max_improvement_candidates",
+            "tier_policy_budget_cap_applied",
+            "tier_policy_iteration_cap_applied",
+            "tier_policy_budget_entitlement_default_applied",
+            "tier_policy_iteration_entitlement_default_applied",
+            "budget_stop_source",
+            "visual_decision",
+            "visual_decision_can_retry",
+            "visual_decision_quality_threshold_met",
+            "visual_decision_cost_budget_met",
+            "visual_decision_remaining_budget_usd",
+            "visual_decision_correction_count",
+            "visual_decision_correction_categories",
+            "render_result_count",
+            "browser_render_executed",
+            "browser_render_not_executed",
+            "browser_render_result_count",
+            "comparison_artifact_count",
+            "visual_judge_result_count",
+            "visual_judge_provider_boundary",
+            "external_ai_visual_judge_executed",
+            "product_ready",
+            "trained_feature_claimed",
+            "visual_provider_output_observed",
+            "external_visual_ai_configured",
+            "external_visual_ai_executed",
+            "external_provider_called",
+            "visual_ai_provider_contract_executed",
+            "real_external_provider_executed",
+            "network_call_executed",
+            "provider_response_identity_verified",
+            "provider_response_schema_verified",
+            "fake_client",
+            "external_visual_ai_blocked",
+            "blocked_reason",
+            "provider_kind",
+            "provider_name",
+            "provider_model",
+            "provider_endpoint_host",
+            "image_payload_mode",
+            "visual_provider_estimated_cost_usd",
+            "visual_provider_selection_policy",
+            "visual_provider_candidates",
+            "visual_provider_requested",
+            "visual_provider_requested_name",
+            "visual_provider_selected",
+            "visual_provider_selected_name",
+            "visual_provider_selected_status",
+            "visual_provider_mode",
+            "visual_provider_fallback_status",
+            "visual_provider_fallback_reason",
+            "visual_provider_unavailable_count",
+            "visual_provider_unavailable",
+            "visual_ai_provider_selection_policy",
+            "visual_ai_candidate_providers",
+            "visual_ai_requested_provider",
+            "visual_ai_requested_provider_name",
+            "visual_ai_selected_provider",
+            "visual_ai_selected_provider_name",
+            "visual_ai_selected_provider_status",
+            "visual_ai_provider_mode",
+            "visual_ai_provider_fallback_status",
+            "visual_ai_provider_fallback_reason",
+            "visual_ai_unavailable_provider_count",
+            "visual_ai_unavailable_providers",
+            "visual_ai_real_cloud_provider_claimed",
+            "real_cloud_provider_claimed",
+            "provider_payload_included"
+        };
+
+    public bool TryGetCompletedStatusSnapshot(
+        out DesignConversionLocalArtifactDbStatusSnapshot? snapshot)
+        => TryReadCompletedStatusSnapshot(VisualJudgeStatus, out snapshot);
+
+    public bool TryGetImprovementLoopAttemptHistory(
+        out DesignConversionImprovementLoopAttemptHistorySnapshot? snapshot)
+    {
+        snapshot = null;
+        return Metadata is not null &&
+               Metadata.TryGetValue(
+                   ImprovementLoopRefMetadataKey,
+                   out var outerLoopRef) &&
+               Metadata.TryGetValue(
+                   ImprovementLoopAttemptHistoryMetadataKey,
+                   out var serializedSnapshot) &&
+               TryReadImprovementLoopAttemptHistory(
+                   serializedSnapshot,
+                   out snapshot) &&
+               snapshot is not null &&
+               string.Equals(
+                   snapshot.LoopRef,
+                   outerLoopRef,
+                   StringComparison.Ordinal);
+    }
+
+    public static bool TryBuildImprovementLoopAttemptHistory(
+        string? loopRef,
+        IReadOnlyList<DesignConversionImprovementLoopAttemptTelemetry>? attempts,
+        out DesignConversionImprovementLoopAttemptHistorySnapshot? snapshot,
+        out string? canonicalSnapshotJson)
+    {
+        snapshot = null;
+        canonicalSnapshotJson = null;
+        if (attempts is null ||
+            attempts.Count == 0 ||
+            attempts.Count > MaxImprovementLoopAttemptHistoryAttempts)
+        {
+            return false;
+        }
+
+        var items = attempts
+            .Select(attempt => new DesignConversionImprovementLoopAttemptHistoryItem(
+                AttemptNumber: attempt.AttemptNumber,
+                CandidateRef: attempt.CandidateRef,
+                JobRef: attempt.JobRef,
+                RequestRef: attempt.RequestRef,
+                StopReason: attempt.StopReason,
+                ShouldContinue: attempt.ShouldContinue,
+                BestScore: attempt.BestScore,
+                RequiredScore: attempt.RequiredScore,
+                EstimatedCostUsd: attempt.EstimatedCostUsd,
+                BudgetUsd: attempt.BudgetUsd,
+                PolicyAttemptCount: attempt.PolicyAttemptCount,
+                MaxImprovementCandidates: attempt.MaxImprovementCandidates,
+                RenderResultRefs: attempt.RenderResultRefs,
+                ComparisonArtifactRefs: attempt.ComparisonArtifactRefs,
+                VisualJudgeResultRefs: attempt.VisualJudgeResultRefs,
+                EvidenceRefs: attempt.EvidenceRefs,
+                PublicMetadata: attempt.PublicMetadata,
+                VisualCostMeasurementComplete:
+                    attempt.VisualCostMeasurementComplete,
+                VisualCostMissingMeasurementCount:
+                    attempt.VisualCostMissingMeasurementCount,
+                VisualCostSource: attempt.VisualCostSource))
+            .ToArray();
+        return TryCreateCanonicalImprovementLoopAttemptHistory(
+            loopRef,
+            items,
+            out snapshot,
+            out canonicalSnapshotJson);
+    }
+
+    public static bool TryReadImprovementLoopAttemptHistory(
+        string? serializedSnapshot,
+        out DesignConversionImprovementLoopAttemptHistorySnapshot? snapshot)
+    {
+        snapshot = null;
+        if (!IsWithinImprovementLoopAttemptHistoryEnvelope(serializedSnapshot) ||
+            string.IsNullOrWhiteSpace(serializedSnapshot))
+        {
+            return false;
+        }
+
+        try
+        {
+            using var document = JsonDocument.Parse(serializedSnapshot);
+            var root = document.RootElement;
+            if (!HasExactJsonProperties(
+                    root,
+                    ImprovementLoopAttemptHistoryRootProperties) ||
+                !root.TryGetProperty("attempts", out var attemptsElement) ||
+                attemptsElement.ValueKind != JsonValueKind.Array)
+            {
+                return false;
+            }
+
+            foreach (var item in attemptsElement.EnumerateArray())
+            {
+                if (!HasExactJsonProperties(
+                        item,
+                        ImprovementLoopAttemptHistoryItemProperties) ||
+                    !item.TryGetProperty("publicMetadata", out var metadata) ||
+                    metadata.ValueKind != JsonValueKind.Object ||
+                    HasDuplicateJsonProperty(metadata))
+                {
+                    return false;
+                }
+            }
+
+            var parsed = root.Deserialize<
+                DesignConversionImprovementLoopAttemptHistorySnapshot>(
+                ImprovementLoopAttemptHistoryJsonOptions);
+            if (parsed is null ||
+                !string.Equals(
+                    parsed.Schema,
+                    ImprovementLoopAttemptHistorySchema,
+                    StringComparison.Ordinal) ||
+                parsed.Version != ImprovementLoopAttemptHistoryVersion ||
+                !IsCanonicalImprovementLoopRef(parsed.LoopRef) ||
+                parsed.AttemptCount <= 0 ||
+                parsed.AttemptCount > MaxImprovementLoopAttemptHistoryAttempts ||
+                parsed.RedactionCodes is null ||
+                parsed.RedactionCodes.Count >
+                    MaxImprovementLoopAttemptHistoryRedactionCodes ||
+                parsed.Attempts is null ||
+                parsed.AttemptCount != parsed.Attempts.Count ||
+                !IsSha256RefValue(parsed.HistorySha256))
+            {
+                return false;
+            }
+
+            if (!TryCreateCanonicalImprovementLoopAttemptHistory(
+                    parsed.LoopRef,
+                    parsed.Attempts,
+                    out var canonical,
+                    out var canonicalJson) ||
+                canonical is null ||
+                canonicalJson is null ||
+                !string.Equals(
+                    parsed.HistorySha256,
+                    canonical.HistorySha256,
+                    StringComparison.Ordinal) ||
+                !string.Equals(
+                    serializedSnapshot,
+                    canonicalJson,
+                    StringComparison.Ordinal))
+            {
+                return false;
+            }
+
+            snapshot = canonical;
+            return true;
+        }
+        catch (JsonException)
+        {
+            return false;
+        }
+        catch (NotSupportedException)
+        {
+            return false;
+        }
+    }
+
+    internal static bool TryCanonicalizeImprovementLoopAttemptHistoryMetadata(
+        string? serializedSnapshot,
+        string? expectedLoopRef,
+        out string? canonicalSnapshotJson,
+        out DesignConversionImprovementLoopAttemptHistorySnapshot? snapshot)
+    {
+        canonicalSnapshotJson = null;
+        if (!TryReadImprovementLoopAttemptHistory(
+                serializedSnapshot,
+                out snapshot) ||
+            snapshot is null)
+        {
+            return false;
+        }
+
+        if (!string.Equals(
+                snapshot.LoopRef,
+                expectedLoopRef,
+                StringComparison.Ordinal))
+        {
+            snapshot = null;
+            return false;
+        }
+
+        canonicalSnapshotJson = JsonSerializer.Serialize(
+            snapshot,
+            ImprovementLoopAttemptHistoryJsonOptions);
+        return string.Equals(
+            serializedSnapshot,
+            canonicalSnapshotJson,
+            StringComparison.Ordinal);
+    }
+
+    internal static bool HasValidImprovementLoopAttemptHistoryMetadata(
+        DesignConversionLocalArtifactDbRecord? record)
+    {
+        if (record?.Metadata is null ||
+            !record.Metadata.TryGetValue(
+                ImprovementLoopAttemptHistoryMetadataKey,
+                out var serializedSnapshot))
+        {
+            // Legacy rows remain explicitly not recorded.  Never synthesize
+            // attempt history from final-only record fields.
+            return true;
+        }
+
+        return record.Metadata.TryGetValue(
+                   ImprovementLoopRefMetadataKey,
+                   out var outerLoopRef) &&
+               TryCanonicalizeImprovementLoopAttemptHistoryMetadata(
+                   serializedSnapshot,
+                   outerLoopRef,
+                   out _,
+                   out _);
+    }
+
+    private static bool TryPreflightImprovementLoopAttemptHistoryRawInput(
+        IReadOnlyList<DesignConversionImprovementLoopAttemptHistoryItem> attempts)
+    {
+        var aggregateCharacters = 0;
+        var aggregateUtf8Bytes = 0;
+        foreach (var attempt in attempts)
+        {
+            if (attempt is null ||
+                !TryAccumulateImprovementLoopAttemptHistoryRawValue(
+                    attempt.CandidateRef,
+                    MaxImprovementLoopAttemptHistoryRawReferenceCharacters,
+                    MaxImprovementLoopAttemptHistoryRawReferenceUtf8Bytes,
+                    MaxImprovementLoopAttemptHistoryRawCharacters,
+                    MaxImprovementLoopAttemptHistoryRawUtf8Bytes,
+                    ref aggregateCharacters,
+                    ref aggregateUtf8Bytes) ||
+                !TryAccumulateImprovementLoopAttemptHistoryRawValue(
+                    attempt.JobRef,
+                    MaxImprovementLoopAttemptHistoryRawReferenceCharacters,
+                    MaxImprovementLoopAttemptHistoryRawReferenceUtf8Bytes,
+                    MaxImprovementLoopAttemptHistoryRawCharacters,
+                    MaxImprovementLoopAttemptHistoryRawUtf8Bytes,
+                    ref aggregateCharacters,
+                    ref aggregateUtf8Bytes) ||
+                !TryAccumulateImprovementLoopAttemptHistoryRawValue(
+                    attempt.RequestRef,
+                    MaxImprovementLoopAttemptHistoryRawReferenceCharacters,
+                    MaxImprovementLoopAttemptHistoryRawReferenceUtf8Bytes,
+                    MaxImprovementLoopAttemptHistoryRawCharacters,
+                    MaxImprovementLoopAttemptHistoryRawUtf8Bytes,
+                    ref aggregateCharacters,
+                    ref aggregateUtf8Bytes) ||
+                !TryAccumulateImprovementLoopAttemptHistoryRawValue(
+                    attempt.StopReason,
+                    MaxImprovementLoopAttemptHistoryRawReferenceCharacters,
+                    MaxImprovementLoopAttemptHistoryRawReferenceUtf8Bytes,
+                    MaxImprovementLoopAttemptHistoryRawCharacters,
+                    MaxImprovementLoopAttemptHistoryRawUtf8Bytes,
+                    ref aggregateCharacters,
+                    ref aggregateUtf8Bytes) ||
+                !TryAccumulateImprovementLoopAttemptHistoryRawValue(
+                    attempt.VisualCostSource,
+                    MaxImprovementLoopAttemptHistoryRawReferenceCharacters,
+                    MaxImprovementLoopAttemptHistoryRawReferenceUtf8Bytes,
+                    MaxImprovementLoopAttemptHistoryRawCharacters,
+                    MaxImprovementLoopAttemptHistoryRawUtf8Bytes,
+                    ref aggregateCharacters,
+                    ref aggregateUtf8Bytes) ||
+                !TryPreflightImprovementLoopAttemptHistoryRawReferences(
+                    attempt.RenderResultRefs,
+                    MaxImprovementLoopAttemptHistoryRenderRefs,
+                    ref aggregateCharacters,
+                    ref aggregateUtf8Bytes) ||
+                !TryPreflightImprovementLoopAttemptHistoryRawReferences(
+                    attempt.ComparisonArtifactRefs,
+                    MaxImprovementLoopAttemptHistoryComparisonRefs,
+                    ref aggregateCharacters,
+                    ref aggregateUtf8Bytes) ||
+                !TryPreflightImprovementLoopAttemptHistoryRawReferences(
+                    attempt.VisualJudgeResultRefs,
+                    MaxImprovementLoopAttemptHistoryVisualJudgeRefs,
+                    ref aggregateCharacters,
+                    ref aggregateUtf8Bytes) ||
+                !TryPreflightImprovementLoopAttemptHistoryRawReferences(
+                    attempt.EvidenceRefs,
+                    MaxImprovementLoopAttemptHistoryEvidenceRefs,
+                    ref aggregateCharacters,
+                    ref aggregateUtf8Bytes) ||
+                !TryPreflightImprovementLoopAttemptHistoryRawMetadata(
+                    attempt.PublicMetadata,
+                    ref aggregateCharacters,
+                    ref aggregateUtf8Bytes))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private static bool TryPreflightImprovementLoopAttemptHistoryRawReferences(
+        IReadOnlyList<string>? references,
+        int maximumCount,
+        ref int aggregateCharacters,
+        ref int aggregateUtf8Bytes)
+    {
+        if (references is null || references.Count > maximumCount)
+            return false;
+
+        foreach (var reference in references)
+        {
+            if (!TryAccumulateImprovementLoopAttemptHistoryRawValue(
+                    reference,
+                    MaxImprovementLoopAttemptHistoryRawReferenceCharacters,
+                    MaxImprovementLoopAttemptHistoryRawReferenceUtf8Bytes,
+                    MaxImprovementLoopAttemptHistoryRawCharacters,
+                    MaxImprovementLoopAttemptHistoryRawUtf8Bytes,
+                    ref aggregateCharacters,
+                    ref aggregateUtf8Bytes))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private static bool TryPreflightImprovementLoopAttemptHistoryRawMetadata(
+        IReadOnlyDictionary<string, string>? metadata,
+        ref int aggregateCharacters,
+        ref int aggregateUtf8Bytes)
+    {
+        if (metadata is null ||
+            metadata.Count > MaxImprovementLoopAttemptHistoryMetadataEntries)
+        {
+            return false;
+        }
+
+        foreach (var pair in metadata)
+        {
+            if (!TryAccumulateImprovementLoopAttemptHistoryRawValue(
+                    pair.Key,
+                    MaxImprovementLoopAttemptHistoryMetadataKeyCharacters,
+                    MaxImprovementLoopAttemptHistoryMetadataKeyUtf8Bytes,
+                    MaxImprovementLoopAttemptHistoryRawCharacters,
+                    MaxImprovementLoopAttemptHistoryRawUtf8Bytes,
+                    ref aggregateCharacters,
+                    ref aggregateUtf8Bytes) ||
+                !TryAccumulateImprovementLoopAttemptHistoryRawValue(
+                    pair.Value,
+                    MaxImprovementLoopAttemptHistoryMetadataValueCharacters,
+                    MaxImprovementLoopAttemptHistoryMetadataValueUtf8Bytes,
+                    MaxImprovementLoopAttemptHistoryRawCharacters,
+                    MaxImprovementLoopAttemptHistoryRawUtf8Bytes,
+                    ref aggregateCharacters,
+                    ref aggregateUtf8Bytes))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private static bool TryAccumulateImprovementLoopAttemptHistoryRawValue(
+        string? value,
+        int maximumCharacters,
+        int maximumUtf8Bytes,
+        int maximumAggregateCharacters,
+        int maximumAggregateUtf8Bytes,
+        ref int aggregateCharacters,
+        ref int aggregateUtf8Bytes)
+    {
+        if (value is null)
+            return false;
+
+        var characterCount = value.Length;
+        if (characterCount > maximumCharacters)
+            return false;
+
+        var utf8ByteCount = Encoding.UTF8.GetByteCount(value);
+        if (utf8ByteCount > maximumUtf8Bytes)
+            return false;
+
+        try
+        {
+            var nextAggregateCharacters = checked(
+                aggregateCharacters + characterCount);
+            var nextAggregateUtf8Bytes = checked(
+                aggregateUtf8Bytes + utf8ByteCount);
+            if (nextAggregateCharacters > maximumAggregateCharacters ||
+                nextAggregateUtf8Bytes > maximumAggregateUtf8Bytes)
+            {
+                return false;
+            }
+
+            aggregateCharacters = nextAggregateCharacters;
+            aggregateUtf8Bytes = nextAggregateUtf8Bytes;
+            return true;
+        }
+        catch (OverflowException)
+        {
+            return false;
+        }
+    }
+
+    private static bool TryCreateCanonicalImprovementLoopAttemptHistory(
+        string? loopRef,
+        IReadOnlyList<DesignConversionImprovementLoopAttemptHistoryItem>? attempts,
+        out DesignConversionImprovementLoopAttemptHistorySnapshot? snapshot,
+        out string? canonicalSnapshotJson)
+    {
+        snapshot = null;
+        canonicalSnapshotJson = null;
+        if (!IsCanonicalImprovementLoopRef(loopRef) ||
+            attempts is null ||
+            attempts.Count == 0 ||
+            attempts.Count > MaxImprovementLoopAttemptHistoryAttempts ||
+            !TryPreflightImprovementLoopAttemptHistoryRawInput(attempts))
+        {
+            return false;
+        }
+
+        var canonicalAttempts = new List<
+            DesignConversionImprovementLoopAttemptHistoryItem>(attempts.Count);
+        var redactionCodes = new SortedSet<string>(StringComparer.Ordinal);
+        for (var index = 0; index < attempts.Count; index++)
+        {
+            var attempt = attempts[index];
+            if (!TryCanonicalizeImprovementLoopAttemptHistoryItem(
+                    attempt,
+                    index + 1,
+                    redactionCodes,
+                    out var canonicalAttempt) ||
+                canonicalAttempt is null)
+            {
+                return false;
+            }
+
+            canonicalAttempts.Add(canonicalAttempt);
+        }
+
+        var frozenAttempts = canonicalAttempts.ToArray();
+        var frozenRedactionCodes = redactionCodes.ToArray();
+        var hashPayload = new ImprovementLoopAttemptHistoryHashPayload(
+            Schema: ImprovementLoopAttemptHistorySchema,
+            Version: ImprovementLoopAttemptHistoryVersion,
+            LoopRef: loopRef!,
+            AttemptCount: frozenAttempts.Length,
+            RedactionCodes: frozenRedactionCodes,
+            Attempts: frozenAttempts);
+        var hashPayloadJson = JsonSerializer.Serialize(
+            hashPayload,
+            ImprovementLoopAttemptHistoryJsonOptions);
+        var historySha256 = "sha256:" + Convert.ToHexString(
+                SHA256.HashData(Encoding.UTF8.GetBytes(hashPayloadJson)))
+            .ToLowerInvariant();
+        var candidate = new DesignConversionImprovementLoopAttemptHistorySnapshot(
+            Schema: ImprovementLoopAttemptHistorySchema,
+            Version: ImprovementLoopAttemptHistoryVersion,
+            LoopRef: loopRef!,
+            AttemptCount: frozenAttempts.Length,
+            RedactionCodes: frozenRedactionCodes,
+            HistorySha256: historySha256,
+            Attempts: frozenAttempts);
+        var serialized = JsonSerializer.Serialize(
+            candidate,
+            ImprovementLoopAttemptHistoryJsonOptions);
+        if (!IsWithinImprovementLoopAttemptHistoryEnvelope(serialized))
+            return false;
+
+        snapshot = candidate;
+        canonicalSnapshotJson = serialized;
+        return true;
+    }
+
+    private static bool TryCanonicalizeImprovementLoopAttemptHistoryItem(
+        DesignConversionImprovementLoopAttemptHistoryItem? attempt,
+        int expectedAttemptNumber,
+        SortedSet<string> redactionCodes,
+        out DesignConversionImprovementLoopAttemptHistoryItem? canonical)
+    {
+        canonical = null;
+        if (attempt is null ||
+            attempt.AttemptNumber != expectedAttemptNumber ||
+            !double.IsFinite(attempt.BestScore) ||
+            !double.IsFinite(attempt.RequiredScore) ||
+            attempt.EstimatedCostUsd < 0m ||
+            attempt.BudgetUsd < 0m ||
+            attempt.PolicyAttemptCount < 0 ||
+            attempt.MaxImprovementCandidates < 0 ||
+            attempt.VisualCostMissingMeasurementCount < 0 ||
+            !ImprovementLoopAttemptHistoryStopReasons.Contains(attempt.StopReason) ||
+            !ImprovementLoopAttemptHistoryVisualCostSources.Contains(
+                attempt.VisualCostSource) ||
+            !TryCanonicalizeImprovementLoopAttemptHistoryReference(
+                attempt.CandidateRef,
+                "dcm-loop-candidate-",
+                ImprovementLoopAttemptHistoryCandidateRefRedactionCode,
+                redactionCodes,
+                out var candidateRef) ||
+            !TryCanonicalizeImprovementLoopAttemptHistoryReference(
+                attempt.JobRef,
+                "dcm-loop-job-",
+                ImprovementLoopAttemptHistoryJobRefRedactionCode,
+                redactionCodes,
+                out var jobRef) ||
+            !TryCanonicalizeImprovementLoopAttemptHistoryReference(
+                attempt.RequestRef,
+                "dcm-loop-request-",
+                ImprovementLoopAttemptHistoryRequestRefRedactionCode,
+                redactionCodes,
+                out var requestRef) ||
+            !TryCanonicalizeImprovementLoopAttemptHistoryRefs(
+                attempt.RenderResultRefs,
+                MaxImprovementLoopAttemptHistoryRenderRefs,
+                "dcm-loop-render-",
+                ImprovementLoopAttemptHistoryRenderRefRedactionCode,
+                redactionCodes,
+                out var renderResultRefs) ||
+            !TryCanonicalizeImprovementLoopAttemptHistoryRefs(
+                attempt.ComparisonArtifactRefs,
+                MaxImprovementLoopAttemptHistoryComparisonRefs,
+                "dcm-loop-comparison-",
+                ImprovementLoopAttemptHistoryComparisonRefRedactionCode,
+                redactionCodes,
+                out var comparisonArtifactRefs) ||
+            !TryCanonicalizeImprovementLoopAttemptHistoryRefs(
+                attempt.VisualJudgeResultRefs,
+                MaxImprovementLoopAttemptHistoryVisualJudgeRefs,
+                "dcm-loop-visual-judge-",
+                ImprovementLoopAttemptHistoryVisualJudgeRefRedactionCode,
+                redactionCodes,
+                out var visualJudgeResultRefs) ||
+            !TryCanonicalizeImprovementLoopAttemptHistoryRefs(
+                attempt.EvidenceRefs,
+                MaxImprovementLoopAttemptHistoryEvidenceRefs,
+                "dcm-loop-evidence-",
+                ImprovementLoopAttemptHistoryEvidenceRefRedactionCode,
+                redactionCodes,
+                out var evidenceRefs) ||
+            !TryCanonicalizeImprovementLoopAttemptHistoryMetadata(
+                attempt,
+                candidateRef,
+                jobRef,
+                requestRef,
+                redactionCodes,
+                out var publicMetadata))
+        {
+            return false;
+        }
+
+        canonical = attempt with
+        {
+            CandidateRef = candidateRef,
+            JobRef = jobRef,
+            RequestRef = requestRef,
+            RenderResultRefs = renderResultRefs,
+            ComparisonArtifactRefs = comparisonArtifactRefs,
+            VisualJudgeResultRefs = visualJudgeResultRefs,
+            EvidenceRefs = evidenceRefs,
+            PublicMetadata = publicMetadata
+        };
+        return true;
+    }
+
+    private static bool TryCanonicalizeImprovementLoopAttemptHistoryRefs(
+        IReadOnlyList<string>? refs,
+        int maximumCount,
+        string requiredDcmPrefix,
+        string redactionCode,
+        SortedSet<string> redactionCodes,
+        out IReadOnlyList<string> canonical)
+    {
+        canonical = [];
+        if (refs is null ||
+            refs.Count > maximumCount)
+        {
+            return false;
+        }
+
+        var canonicalRefs = new List<string>(refs.Count);
+        foreach (var reference in refs)
+        {
+            if (!TryCanonicalizeImprovementLoopAttemptHistoryReference(
+                    reference,
+                    requiredDcmPrefix,
+                    redactionCode,
+                    redactionCodes,
+                    out var canonicalReference))
+            {
+                return false;
+            }
+
+            canonicalRefs.Add(canonicalReference);
+        }
+
+        canonical = canonicalRefs.ToArray();
+        return true;
+    }
+
+    private static bool TryCanonicalizeImprovementLoopAttemptHistoryMetadata(
+        DesignConversionImprovementLoopAttemptHistoryItem attempt,
+        string candidateRef,
+        string jobRef,
+        string requestRef,
+        SortedSet<string> redactionCodes,
+        out IReadOnlyDictionary<string, string> canonical)
+    {
+        canonical = new SortedDictionary<string, string>(StringComparer.Ordinal);
+        var metadata = attempt.PublicMetadata;
+        if (metadata is null ||
+            metadata.Count > MaxImprovementLoopAttemptHistoryMetadataEntries)
+        {
+            return false;
+        }
+
+        var supplied = new SortedDictionary<string, string>(StringComparer.Ordinal);
+        foreach (var pair in metadata)
+        {
+            if (string.IsNullOrWhiteSpace(pair.Key) ||
+                pair.Key.Length > MaxImprovementLoopAttemptHistoryMetadataKeyCharacters ||
+                pair.Key.Any(char.IsControl) ||
+                pair.Value is null ||
+                !supplied.TryAdd(pair.Key, pair.Value))
+            {
+                return false;
+            }
+        }
+
+        if (!HasExactAttemptMetadataValue(
+                supplied,
+                "attempt_number",
+                attempt.AttemptNumber.ToString(CultureInfo.InvariantCulture)) ||
+            !HasExactAttemptMetadataValue(
+                supplied,
+                "loop_candidate_ref",
+                attempt.CandidateRef) ||
+            !HasExactAttemptMetadataValue(supplied, "job_ref", attempt.JobRef) ||
+            !HasExactAttemptMetadataValue(supplied, "request_ref", attempt.RequestRef) ||
+            !HasExactAttemptMetadataValue(supplied, "stop_reason", attempt.StopReason) ||
+            !HasExactAttemptMetadataValue(
+                supplied,
+                "should_continue",
+                attempt.ShouldContinue.ToString()) ||
+            !HasExactAttemptMetadataValue(
+                supplied,
+                "refs_or_hashes_only",
+                bool.TrueString) ||
+            !HasExactAttemptMetadataValue(
+                supplied,
+                "raw_html_included",
+                bool.FalseString) ||
+            !HasExactAttemptMetadataValue(
+                supplied,
+                "raw_css_included",
+                bool.FalseString) ||
+            !HasExactAttemptMetadataValue(
+                supplied,
+                "raw_design_tree_included",
+                bool.FalseString) ||
+            !HasExactAttemptMetadataValue(
+                supplied,
+                "screenshot_bytes_included",
+                bool.FalseString))
+        {
+            return false;
+        }
+
+        var sorted = new SortedDictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["attempt_number"] = attempt.AttemptNumber.ToString(CultureInfo.InvariantCulture),
+            ["loop_candidate_ref"] = candidateRef,
+            ["job_ref"] = jobRef,
+            ["request_ref"] = requestRef,
+            ["stop_reason"] = attempt.StopReason,
+            ["should_continue"] = attempt.ShouldContinue.ToString(),
+            ["refs_or_hashes_only"] = bool.TrueString,
+            ["raw_html_included"] = bool.FalseString,
+            ["raw_css_included"] = bool.FalseString,
+            ["raw_design_tree_included"] = bool.FalseString,
+            ["screenshot_bytes_included"] = bool.FalseString
+        };
+        foreach (var pair in supplied)
+        {
+            if (ImprovementLoopAttemptHistoryRequiredMetadataKeys.Contains(pair.Key))
+                continue;
+
+            string canonicalKey;
+            if (ImprovementLoopAttemptHistoryAdditionalMetadataKeys.Contains(pair.Key))
+            {
+                canonicalKey = pair.Key;
+            }
+            else if (IsCanonicalImprovementLoopAttemptHistoryRedactedMetadataKey(
+                         pair.Key))
+            {
+                canonicalKey = pair.Key;
+                redactionCodes.Add(
+                    ImprovementLoopAttemptHistoryMetadataKeyRedactionCode);
+            }
+            else
+            {
+                canonicalKey = ImprovementLoopAttemptHistoryRedactedMetadataKeyPrefix +
+                               HashImprovementLoopAttemptHistoryValueHex(pair.Key);
+                redactionCodes.Add(
+                    ImprovementLoopAttemptHistoryMetadataKeyRedactionCode);
+            }
+
+            var canonicalValue = IsSha256RefValue(pair.Value)
+                ? pair.Value
+                : HashImprovementLoopAttemptHistoryValue(pair.Value);
+            redactionCodes.Add(
+                ImprovementLoopAttemptHistoryMetadataValueRedactionCode);
+            if (!sorted.TryAdd(canonicalKey, canonicalValue))
+                return false;
+        }
+
+        canonical = sorted;
+        return true;
+    }
+
+    private static bool HasExactAttemptMetadataValue(
+        IReadOnlyDictionary<string, string> metadata,
+        string key,
+        string expected)
+        => metadata.TryGetValue(key, out var actual) &&
+           string.Equals(actual, expected, StringComparison.Ordinal);
+
+    internal static bool TryCanonicalizeImprovementLoopAttemptsForPublicProjection(
+        string? loopRef,
+        IReadOnlyList<DesignConversionImprovementLoopAttemptTelemetry>? attempts,
+        out IReadOnlyList<DesignConversionImprovementLoopAttemptHistoryItem> canonicalAttempts)
+    {
+        canonicalAttempts = [];
+        if (!TryBuildImprovementLoopAttemptHistory(
+                loopRef,
+                attempts,
+                out var snapshot,
+                out _) ||
+            snapshot is null)
+        {
+            return false;
+        }
+
+        canonicalAttempts = snapshot.Attempts;
+        return true;
+    }
+
+    private static bool TryCanonicalizeImprovementLoopAttemptHistoryReference(
+        string? value,
+        string requiredDcmPrefix,
+        string redactionCode,
+        SortedSet<string> redactionCodes,
+        out string canonical)
+    {
+        canonical = string.Empty;
+        if (string.IsNullOrWhiteSpace(value))
+            return false;
+
+        if (IsCanonicalDcmHashRef(value, requiredDcmPrefix))
+        {
+            canonical = value;
+            return true;
+        }
+
+        canonical = IsSha256RefValue(value)
+            ? value
+            : HashImprovementLoopAttemptHistoryValue(value);
+        redactionCodes.Add(redactionCode);
+        return true;
+    }
+
+    private static bool IsCanonicalImprovementLoopRef(string? value)
+        => IsCanonicalDcmHashRef(value, "dcm-loop-");
+
+    private static bool IsCanonicalDcmHashRef(
+        string? value,
+        string requiredPrefix)
+        => value is not null &&
+           value.Length == requiredPrefix.Length + 16 &&
+           value.StartsWith(requiredPrefix, StringComparison.Ordinal) &&
+           value.Skip(requiredPrefix.Length).All(character =>
+               character is (>= '0' and <= '9') or (>= 'a' and <= 'f'));
+
+    private static bool IsCanonicalImprovementLoopAttemptHistoryRedactedMetadataKey(
+        string key)
+        => key.Length ==
+               ImprovementLoopAttemptHistoryRedactedMetadataKeyPrefix.Length + 64 &&
+           key.StartsWith(
+               ImprovementLoopAttemptHistoryRedactedMetadataKeyPrefix,
+               StringComparison.Ordinal) &&
+           key.Skip(ImprovementLoopAttemptHistoryRedactedMetadataKeyPrefix.Length)
+               .All(character =>
+                   character is (>= '0' and <= '9') or (>= 'a' and <= 'f'));
+
+    private static string HashImprovementLoopAttemptHistoryValue(string value)
+        => "sha256:" + HashImprovementLoopAttemptHistoryValueHex(value);
+
+    private static string HashImprovementLoopAttemptHistoryValueHex(string value)
+        => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(value)))
+            .ToLowerInvariant();
+
+    private static bool IsWithinImprovementLoopAttemptHistoryEnvelope(string? value)
+        => !string.IsNullOrEmpty(value) &&
+           value.Length <= MaxImprovementLoopAttemptHistorySerializedCharacters &&
+           Encoding.UTF8.GetByteCount(value) <=
+           MaxImprovementLoopAttemptHistorySerializedUtf8Bytes;
+
+    private static bool HasDuplicateJsonProperty(JsonElement element)
+    {
+        var names = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var property in element.EnumerateObject())
+        {
+            if (!names.Add(property.Name))
+                return true;
+        }
+
+        return false;
+    }
+
+    private static bool IsSha256RefValue(string? value)
+        => value is not null &&
+           value.Length == "sha256:".Length + 64 &&
+           value.StartsWith("sha256:", StringComparison.Ordinal) &&
+           value.Skip("sha256:".Length).All(character =>
+               character is (>= '0' and <= '9') or (>= 'a' and <= 'f'));
+
+    public static bool TryReadCompletedStatusSnapshot(
+        DesignConversionVisualJudgeArtifactDbStatus? visualJudgeStatus,
+        out DesignConversionLocalArtifactDbStatusSnapshot? snapshot)
+    {
+        snapshot = null;
+        if (visualJudgeStatus?.Metadata is null ||
+            !visualJudgeStatus.Metadata.TryGetValue(CompletedStatusSnapshotMetadataKey, out var serializedSnapshot))
+        {
+            return false;
+        }
+
+        return TryParseCompletedStatusSnapshot(serializedSnapshot, out snapshot);
+    }
+
+    internal static bool TryCanonicalizeCompletedStatusSnapshotMetadata(
+        string? serializedSnapshot,
+        out string? canonicalSnapshotJson)
+    {
+        canonicalSnapshotJson = null;
+        if (!TryParseCompletedStatusSnapshot(serializedSnapshot, out var snapshot) || snapshot is null)
+            return false;
+
+        return TrySerializeCompletedStatusSnapshot(snapshot, out canonicalSnapshotJson);
+    }
+
+    private static bool TryBuildCompletedStatusSnapshotJson(
+        DesignConversionThinClientStatusQualityMetrics? qualityMetrics,
+        IReadOnlyList<DesignConversionThinClientStatusDefect>? defects,
+        out string? snapshotJson)
+    {
+        snapshotJson = null;
+        if (!TryBuildCompletedStatusSnapshot(qualityMetrics, defects, out var snapshot) || snapshot is null)
+            return false;
+
+        return TrySerializeCompletedStatusSnapshot(snapshot, out snapshotJson);
+    }
+
+    private static bool TrySerializeCompletedStatusSnapshot(
+        DesignConversionLocalArtifactDbStatusSnapshot snapshot,
+        out string? snapshotJson)
+    {
+        snapshotJson = JsonSerializer.Serialize(snapshot, CompletedStatusSnapshotJsonOptions);
+        if (IsWithinCompletedStatusSnapshotEnvelope(snapshotJson))
+            return true;
+
+        snapshotJson = null;
+        return false;
+    }
+
+    private static bool TryParseCompletedStatusSnapshot(
+        string? serializedSnapshot,
+        out DesignConversionLocalArtifactDbStatusSnapshot? snapshot)
+    {
+        snapshot = null;
+        if (!IsWithinCompletedStatusSnapshotEnvelope(serializedSnapshot) ||
+            string.IsNullOrWhiteSpace(serializedSnapshot) ||
+            HasForbiddenCompletedStatusSnapshotText(serializedSnapshot))
+        {
+            return false;
+        }
+
+        try
+        {
+            using var document = JsonDocument.Parse(serializedSnapshot);
+            var root = document.RootElement;
+            if (!HasExactJsonProperties(root, CompletedStatusSnapshotRootProperties) ||
+                !root.TryGetProperty("qualityMetrics", out var metricsElement) ||
+                !HasExactJsonProperties(metricsElement, CompletedStatusSnapshotMetricsProperties) ||
+                !root.TryGetProperty("defects", out var defectsElement) ||
+                defectsElement.ValueKind != JsonValueKind.Array ||
+                defectsElement.GetArrayLength() > MaxCompletedStatusSnapshotDefects)
+            {
+                return false;
+            }
+
+            var aggregateEvidenceRefCount = 0;
+            foreach (var defectElement in defectsElement.EnumerateArray())
+            {
+                if (!HasExactJsonProperties(defectElement, CompletedStatusSnapshotDefectProperties) ||
+                    !defectElement.TryGetProperty("evidenceRefs", out var evidenceRefsElement) ||
+                    evidenceRefsElement.ValueKind != JsonValueKind.Array)
+                {
+                    return false;
+                }
+
+                var evidenceRefCount = evidenceRefsElement.GetArrayLength();
+                if (evidenceRefCount == 0 ||
+                    evidenceRefCount >
+                    MaxCompletedStatusSnapshotAggregateEvidenceRefs - aggregateEvidenceRefCount)
+                {
+                    return false;
+                }
+
+                aggregateEvidenceRefCount += evidenceRefCount;
+            }
+
+            var parsed = root.Deserialize<DesignConversionLocalArtifactDbStatusSnapshot>(
+                CompletedStatusSnapshotJsonOptions);
+            if (parsed is null ||
+                !string.Equals(parsed.Schema, CompletedStatusSnapshotSchema, StringComparison.Ordinal) ||
+                parsed.Version != CompletedStatusSnapshotVersion ||
+                !TryBuildCompletedStatusSnapshot(parsed.QualityMetrics, parsed.Defects, out var canonical) ||
+                canonical is null)
+            {
+                return false;
+            }
+
+            snapshot = canonical;
+            return true;
+        }
+        catch (JsonException)
+        {
+            return false;
+        }
+    }
+
+    private static bool TryBuildCompletedStatusSnapshot(
+        DesignConversionThinClientStatusQualityMetrics? qualityMetrics,
+        IReadOnlyList<DesignConversionThinClientStatusDefect>? defects,
+        out DesignConversionLocalArtifactDbStatusSnapshot? snapshot)
+    {
+        snapshot = null;
+        var sourceDefects = defects ?? [];
+        if (qualityMetrics is null ||
+            !qualityMetrics.Available ||
+            qualityMetrics.Score is not { } score ||
+            qualityMetrics.RequiredThreshold is not { } threshold ||
+            qualityMetrics.Passed is not { } passed ||
+            qualityMetrics.ThresholdMet is not { } thresholdMet ||
+            !IsFiniteUnitInterval(score) ||
+            !IsFiniteUnitInterval(threshold) ||
+            !string.Equals(qualityMetrics.Source, CompletedStatusSnapshotQualitySource, StringComparison.Ordinal) ||
+            !string.Equals(qualityMetrics.ThresholdSource, CompletedStatusSnapshotThresholdSource, StringComparison.Ordinal) ||
+            qualityMetrics.UnavailableReason is not null ||
+            qualityMetrics.DefectCount != sourceDefects.Count ||
+            sourceDefects.Count > MaxCompletedStatusSnapshotDefects)
+        {
+            return false;
+        }
+
+        if (!HasValidCompletedStatusSnapshotAggregateEvidenceRefCount(sourceDefects))
+            return false;
+
+        var canonicalDefects = new List<DesignConversionThinClientStatusDefect>(sourceDefects.Count);
+        for (var index = 0; index < sourceDefects.Count; index++)
+        {
+            var defect = sourceDefects[index];
+            if (defect is null ||
+                defect.Ordinal != index + 1 ||
+                !TryValidateCompletedStatusSnapshotLabel(
+                    defect.Category,
+                    CompletedStatusSnapshotCategories,
+                    out var category) ||
+                !TryValidateCompletedStatusSnapshotLabel(
+                    defect.Severity,
+                    CompletedStatusSnapshotSeverities,
+                    out var severity) ||
+                !string.Equals(
+                    defect.Message,
+                    BuildCompletedStatusSnapshotDefectMessage(severity, category),
+                    StringComparison.Ordinal) ||
+                !TryValidateCompletedStatusSnapshotHashRef(defect.DefectRef, out var defectRef))
+            {
+                return false;
+            }
+
+            var sourceEvidenceRefs = defect.EvidenceRefs;
+            if (sourceEvidenceRefs is null ||
+                sourceEvidenceRefs.Count == 0)
+            {
+                return false;
+            }
+
+            var evidenceRefs = new List<string>(sourceEvidenceRefs.Count);
+            var uniqueEvidenceRefs = new HashSet<string>(StringComparer.Ordinal);
+            for (var evidenceIndex = 0; evidenceIndex < sourceEvidenceRefs.Count; evidenceIndex++)
+            {
+                if (!TryValidateCompletedStatusSnapshotHashRef(
+                        sourceEvidenceRefs[evidenceIndex],
+                        out var evidenceRef) ||
+                    !uniqueEvidenceRefs.Add(evidenceRef))
+                {
+                    return false;
+                }
+
+                evidenceRefs.Add(evidenceRef);
+            }
+
+            canonicalDefects.Add(new DesignConversionThinClientStatusDefect(
+                DefectRef: defectRef,
+                Category: category,
+                Severity: severity,
+                Message: BuildCompletedStatusSnapshotDefectMessage(severity, category),
+                Ordinal: index + 1,
+                EvidenceRefs: evidenceRefs.ToArray()));
+        }
+
+        snapshot = new DesignConversionLocalArtifactDbStatusSnapshot(
+            Schema: CompletedStatusSnapshotSchema,
+            Version: CompletedStatusSnapshotVersion,
+            QualityMetrics: new DesignConversionThinClientStatusQualityMetrics(
+                Available: true,
+                Score: score,
+                RequiredThreshold: threshold,
+                Passed: passed,
+                ThresholdMet: thresholdMet,
+                DefectCount: canonicalDefects.Count,
+                Source: CompletedStatusSnapshotQualitySource,
+                ThresholdSource: CompletedStatusSnapshotThresholdSource,
+                UnavailableReason: null),
+            Defects: canonicalDefects.ToArray());
+        return true;
+    }
+
+    private static bool HasValidCompletedStatusSnapshotAggregateEvidenceRefCount(
+        IReadOnlyList<DesignConversionThinClientStatusDefect> defects)
+    {
+        var aggregateEvidenceRefCount = 0;
+        for (var index = 0; index < defects.Count; index++)
+        {
+            var evidenceRefs = defects[index]?.EvidenceRefs;
+            if (evidenceRefs is null ||
+                evidenceRefs.Count == 0 ||
+                evidenceRefs.Count >
+                MaxCompletedStatusSnapshotAggregateEvidenceRefs - aggregateEvidenceRefCount)
+            {
+                return false;
+            }
+
+            aggregateEvidenceRefCount += evidenceRefs.Count;
+        }
+
+        return true;
+    }
+
+    private static bool IsWithinCompletedStatusSnapshotEnvelope(string? value)
+    {
+        if (string.IsNullOrEmpty(value) ||
+            value.Length > MaxCompletedStatusSnapshotSerializedCharacters)
+        {
+            return false;
+        }
+
+        return Encoding.UTF8.GetByteCount(value) <= MaxCompletedStatusSnapshotSerializedUtf8Bytes;
+    }
+
+    private static bool HasExactJsonProperties(
+        JsonElement element,
+        IReadOnlySet<string> expectedProperties)
+    {
+        if (element.ValueKind != JsonValueKind.Object)
+            return false;
+
+        var actualProperties = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var property in element.EnumerateObject())
+        {
+            if (!actualProperties.Add(property.Name))
+                return false;
+        }
+
+        return actualProperties.SetEquals(expectedProperties);
+    }
+
+    private static bool TryValidateCompletedStatusSnapshotLabel(
+        string? value,
+        IReadOnlySet<string> allowedValues,
+        out string normalized)
+    {
+        normalized = string.Empty;
+        if (string.IsNullOrWhiteSpace(value) || HasForbiddenCompletedStatusSnapshotText(value))
+            return false;
+
+        normalized = value.Trim();
+        return string.Equals(value, normalized, StringComparison.Ordinal) &&
+               allowedValues.Contains(normalized);
+    }
+
+    private static bool TryValidateCompletedStatusSnapshotHashRef(
+        string? value,
+        out string normalized)
+    {
+        normalized = string.Empty;
+        if (string.IsNullOrWhiteSpace(value) || HasForbiddenCompletedStatusSnapshotText(value))
+            return false;
+
+        normalized = value.Trim();
+        if (!string.Equals(value, normalized, StringComparison.Ordinal) ||
+            normalized.Length != CompletedStatusSnapshotCanonicalHashRefLength ||
+            !normalized.StartsWith("sha256:", StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        for (var index = "sha256:".Length; index < normalized.Length; index++)
+        {
+            var c = normalized[index];
+            if (!((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f')))
+                return false;
+        }
+
+        return true;
+    }
+
+    private static bool HasForbiddenCompletedStatusSnapshotText(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            return false;
+
+        return LooksLikeCompletedStatusSnapshotLocalPath(value) ||
+               value.Contains("private", StringComparison.OrdinalIgnoreCase) ||
+               value.Contains("secret", StringComparison.OrdinalIgnoreCase) ||
+               value.Contains("raw_html", StringComparison.OrdinalIgnoreCase) ||
+               value.Contains("raw_css", StringComparison.OrdinalIgnoreCase) ||
+               value.Contains("raw_design_tree", StringComparison.OrdinalIgnoreCase) ||
+               value.Contains("raw_original_tree", StringComparison.OrdinalIgnoreCase) ||
+               value.Contains("design_tree", StringComparison.OrdinalIgnoreCase) ||
+               value.Contains("original_tree", StringComparison.OrdinalIgnoreCase) ||
+               value.Contains("provider_payload", StringComparison.OrdinalIgnoreCase) ||
+               value.Contains("payload", StringComparison.OrdinalIgnoreCase) ||
+               value.Contains("<html", StringComparison.OrdinalIgnoreCase) ||
+               value.Contains("</", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static bool LooksLikeCompletedStatusSnapshotLocalPath(string value)
+        => value.Contains("file://", StringComparison.OrdinalIgnoreCase) ||
+           value.Contains(@":\", StringComparison.Ordinal) ||
+           value.StartsWith(@"\\", StringComparison.Ordinal) ||
+           value.Contains("/Users/", StringComparison.OrdinalIgnoreCase) ||
+           value.Contains("/home/", StringComparison.OrdinalIgnoreCase);
+
+    private static string BuildCompletedStatusSnapshotDefectMessage(
+        string severity,
+        string category)
+        => $"{ToCompletedStatusSnapshotDisplayLabel(severity)} {category.Replace('_', ' ')} issue reported by visual QA.";
+
+    private static string ToCompletedStatusSnapshotDisplayLabel(string value)
+        => string.IsNullOrEmpty(value)
+            ? "Other"
+            : char.ToUpperInvariant(value[0]) + value[1..];
+
+    private static bool IsFiniteUnitInterval(double value)
+        => double.IsFinite(value) && value >= 0.0 && value <= 1.0;
+
     public static DesignConversionLocalArtifactDbRecord FromEvaluation(
         DesignConversionInternalEvaluationResult evaluation,
         IReadOnlyList<DesignConversionDpoTrainingRecord> dpoCandidates,
         DateTimeOffset? createdAtUtc = null,
-        IReadOnlyDictionary<string, string>? metadata = null)
+        IReadOnlyDictionary<string, string>? metadata = null,
+        DesignConversionThinClientStatusQualityMetrics? completedStatusQualityMetrics = null,
+        IReadOnlyList<DesignConversionThinClientStatusDefect>? completedStatusDefects = null)
     {
         if (evaluation is null)
             throw new ArgumentNullException(nameof(evaluation));
@@ -151,6 +1715,17 @@ public sealed record DesignConversionLocalArtifactDbRecord(
                 && IsTruthy(testProviderOnly)
                     ? DesignConversionVisualQaBoundaryPolicy.TestProviderOnlyMarker
                     : visualJudge.Status;
+        var visualJudgeMetadata = new Dictionary<string, string>(
+            BuildVisualJudgeDbMetadata(evaluation, visualJudge, status),
+            StringComparer.Ordinal);
+        if (TryBuildCompletedStatusSnapshotJson(
+            completedStatusQualityMetrics,
+            completedStatusDefects,
+            out var completedStatusSnapshotJson) &&
+            completedStatusSnapshotJson is not null)
+        {
+            visualJudgeMetadata[CompletedStatusSnapshotMetadataKey] = completedStatusSnapshotJson;
+        }
 
         return new DesignConversionLocalArtifactDbRecord(
             RecordId: $"{evaluation.JobId}:storage_training_artifact_db",
@@ -181,7 +1756,7 @@ public sealed record DesignConversionLocalArtifactDbRecord(
                     .Concat(visualJudge?.EvidenceRefs ?? [])
                     .Distinct(StringComparer.Ordinal)
                     .ToArray(),
-                Metadata: BuildVisualJudgeDbMetadata(evaluation, visualJudge, status)),
+                Metadata: visualJudgeMetadata),
             DpoCandidates: dpoCandidates.Select(record =>
                 DesignConversionLocalArtifactDbDpoCandidate.FromTrainingRecord(record)).ToArray(),
             CreatedAtUtc: createdAtUtc ?? DateTimeOffset.UtcNow,
@@ -192,7 +1767,9 @@ public sealed record DesignConversionLocalArtifactDbRecord(
                 .Append("render_artifact_refs")
                 .Append("visual_judge_status")
                 .Append("dpo_candidate")
-                .Append("training_candidate_only")
+                .Append(dpoCandidates.Count > 0
+                    ? "training_candidate_only=true"
+                    : "training_candidate_only=false")
                 .Append("training_grade=false")
                 .Append("not_training_grade=true")
                 .Append("product_not_ready")
@@ -328,6 +1905,26 @@ public sealed record DesignConversionDpoCandidateApprovalResult(
     string ApprovalReason,
     DateTimeOffset ApprovedAtUtc,
     IReadOnlyList<string> EvidenceRefs,
+    IReadOnlyDictionary<string, string> BoundaryMetadata);
+
+/// <summary>
+/// One reviewer request to approve a training candidate created during a Design-to-Code run.
+/// The batch passes immutable requests so that the journal first checks the whole list and only then
+/// rewrites the authority file.
+/// </summary>
+public sealed record DesignConversionDpoCandidateApprovalRequest(
+    string LocalArtifactRecordId,
+    string CandidateOrTrainingRecordId,
+    string ReviewerRef,
+    string Reason,
+    DateTimeOffset? ApprovedAtUtc = null);
+
+/// <summary>
+/// The durable result of an atomic batch of approvals. The approvals are returned in the same order
+/// in which the requests came, so the calling side does not need to guess the correspondence.
+/// </summary>
+public sealed record DesignConversionDpoCandidateApprovalBatchResult(
+    IReadOnlyList<DesignConversionDpoCandidateApprovalResult> Approvals,
     IReadOnlyDictionary<string, string> BoundaryMetadata);
 
 public sealed record DesignConversionApprovedDpoHandoffRow(
@@ -508,7 +2105,15 @@ public sealed record DesignConversionTrainingIntakeLocalPromotionResult(
     IReadOnlyList<string> EvidenceRefs,
     IReadOnlyList<string> Warnings,
     IReadOnlyList<string> BlockReasons,
-    IReadOnlyDictionary<string, string> BoundaryMetadata);
+    IReadOnlyDictionary<string, string> BoundaryMetadata)
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DesignConversionDpoHeldOutCycleAccuracyLineage? CycleAccuracyLineage
+    {
+        get;
+        init;
+    }
+}
 
 public sealed record DesignConversionTrainingIntakeLocalPromotionRollbackResult(
     string RollbackId,
@@ -524,6 +2129,56 @@ public sealed record DesignConversionTrainingIntakeLocalPromotionRollbackResult(
     IReadOnlyList<string> BlockReasons,
     IReadOnlyDictionary<string, string> BoundaryMetadata);
 
+internal sealed record DesignConversionDpoResolvedPartition(
+    string DatasetId,
+    IReadOnlyList<DesignConversionDpoTrainingRecord> TrainRecords,
+    IReadOnlyList<DesignConversionDpoTrainingRecord> HeldOutRecords,
+    string TrainRecordSetSha256,
+    string HeldOutRecordSetSha256,
+    string TrainSourceSetSha256,
+    string HeldOutSourceSetSha256,
+    string PartitionSnapshotSha256);
+
+internal enum DesignConversionLocalPromotionActiveStateKind
+{
+    None,
+    Active,
+    Invalid
+}
+
+internal sealed record DesignConversionLocalPromotionActive(
+    string ActiveLocalModelRef,
+    string ActiveModelId,
+    string ActiveCheckpointSha256,
+    string RunId,
+    string PromotionOutputDirectory,
+    string PromotedCheckpointPath,
+    string ModelCheckpointPath,
+    string ManifestCheckpointPath,
+    string ManifestTokenizerArtifactPath,
+    string ManifestSourceEncoderContractPath,
+    string ManifestPolicyCheckpointContractPath,
+    string PriorActiveLocalModelRef,
+    string PriorActiveModelId,
+    string PriorActiveCheckpointSha256,
+    DesignConversionDpoPromotionArtifactAnchors? Anchors);
+
+internal sealed record DesignConversionLocalPromotionActiveStateResolution(
+    DesignConversionLocalPromotionActiveStateKind Kind,
+    DesignConversionLocalPromotionActive? Active)
+{
+    internal static DesignConversionLocalPromotionActiveStateResolution None { get; } =
+        new(DesignConversionLocalPromotionActiveStateKind.None, null);
+
+    internal static DesignConversionLocalPromotionActiveStateResolution Invalid { get; } =
+        new(DesignConversionLocalPromotionActiveStateKind.Invalid, null);
+}
+
+public sealed record DesignConversionPostEvaluationTrainingSnapshot(
+    IReadOnlyList<DesignConversionLocalArtifactDbRecord> Records,
+    IReadOnlyList<DesignConversionPostEvaluationTrainingEligibility>
+        Eligibility);
+
 public interface IDesignConversionLocalArtifactDb
 {
     Task<OperationResult<DesignConversionLocalArtifactDbRecord>> AppendRecordAsync(
@@ -533,6 +2188,93 @@ public interface IDesignConversionLocalArtifactDb
     Task<OperationResult<IReadOnlyList<DesignConversionLocalArtifactDbRecord>>> ListRecordsAsync(
         DesignConversionLocalArtifactDbQuery? query = null,
         CancellationToken ct = default);
+
+    Task<DesignConversionPostEvaluationTrainingEligibility> EvaluatePostEvaluationTrainingEligibilityAsync(
+        DesignConversionLocalArtifactDbRecord record,
+        CancellationToken ct = default)
+        => Task.FromResult(
+            DesignConversionPostEvaluationTrainingEligibility.Denied(
+                DesignConversionPostEvaluationTrainingEligibilityPolicy.EvaluatorUnavailableReason,
+                DesignConversionPostEvaluationTrainingEligibilityPolicy.EvaluatorUnavailableErrorCode));
+
+    Task<IReadOnlyList<DesignConversionPostEvaluationTrainingEligibility>>
+        EvaluatePostEvaluationTrainingEligibilityManyAsync(
+            IReadOnlyList<DesignConversionLocalArtifactDbRecord?> records,
+            CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(records);
+        IReadOnlyList<DesignConversionPostEvaluationTrainingEligibility> denied =
+            records
+                .Select(_ =>
+                    DesignConversionPostEvaluationTrainingEligibility.Denied(
+                        DesignConversionPostEvaluationTrainingEligibilityPolicy
+                            .EvaluatorUnavailableReason,
+                        DesignConversionPostEvaluationTrainingEligibilityPolicy
+                            .EvaluatorUnavailableErrorCode))
+                .ToArray();
+        return Task.FromResult(denied);
+    }
+
+    async Task<OperationResult<
+        DesignConversionPostEvaluationTrainingSnapshot>>
+        ListRecordsWithPostEvaluationTrainingEligibilityAsync(
+            DesignConversionLocalArtifactDbQuery? query = null,
+            CancellationToken ct = default)
+    {
+        var records = await ListRecordsAsync(query, ct).ConfigureAwait(false);
+        if (!records.IsSuccess)
+        {
+            return records.MapError<
+                DesignConversionPostEvaluationTrainingSnapshot>();
+        }
+
+        IReadOnlyList<DesignConversionPostEvaluationTrainingEligibility>
+            eligibility;
+        try
+        {
+            eligibility =
+                await EvaluatePostEvaluationTrainingEligibilityManyAsync(
+                        records.Value!,
+                        ct)
+                    .ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            return OperationResult<
+                DesignConversionPostEvaluationTrainingSnapshot>.Fail(
+                "Post-evaluation training snapshot was cancelled.",
+                "CANCELLED");
+        }
+        catch (Exception ex) when (
+            ex is IOException or UnauthorizedAccessException or
+                System.Security.SecurityException or
+                System.Text.Json.JsonException or
+                ArgumentException or InvalidOperationException)
+        {
+            return OperationResult<
+                DesignConversionPostEvaluationTrainingSnapshot>.Fail(
+                "Post-evaluation training snapshot could not be evaluated.",
+                DesignConversionPostEvaluationTrainingEligibilityPolicy
+                    .StateReadFailedErrorCode);
+        }
+
+        var exactEligibility = records.Value!
+            .Select((_, index) =>
+                index < eligibility.Count
+                    ? eligibility[index]
+                    : DesignConversionPostEvaluationTrainingEligibility
+                        .Denied(
+                            DesignConversionPostEvaluationTrainingEligibilityPolicy
+                                .EvaluatorUnavailableReason,
+                            DesignConversionPostEvaluationTrainingEligibilityPolicy
+                                .EvaluatorUnavailableErrorCode))
+            .ToArray();
+        return OperationResult<
+            DesignConversionPostEvaluationTrainingSnapshot>.Ok(
+            new DesignConversionPostEvaluationTrainingSnapshot(
+                records.Value!,
+                exactEligibility));
+    }
 
     Task<OperationResult<IReadOnlyList<DesignConversionDpoTrainingRecord>>> QueryApprovedTrainingCandidatesAsync(
         DesignConversionLocalArtifactDbQuery? query = null,
@@ -585,6 +2327,22 @@ public interface IDesignConversionLocalArtifactDb
         DateTimeOffset? approvedAtUtc = null,
         CancellationToken ct = default);
 
+    /// <summary>
+    /// Approves several training candidates in one atomic operation: all requests pass the check
+    /// before the first mutation, and the authority journal is rewritten once for the whole accepted batch.
+    /// </summary>
+    Task<OperationResult<DesignConversionDpoCandidateApprovalBatchResult>>
+        ApproveRuntimeCreatedDpoCandidatesAsync(
+            IReadOnlyList<DesignConversionDpoCandidateApprovalRequest> requests,
+            CancellationToken ct = default)
+        // The interface does not imitate a batch by a loop of single calls: such a fallback
+        // could approve half of the list. A real store must override the
+        // method with one atomic transaction or honestly refuse without a mutation.
+        => Task.FromResult(
+            OperationResult<DesignConversionDpoCandidateApprovalBatchResult>.Fail(
+                "Atomic DesignConversion DPO candidate batch approval is unavailable for this storage implementation.",
+                "DESIGN_CONVERSION_DPO_APPROVAL_BATCH_ATOMIC_UNAVAILABLE"));
+
     Task<OperationResult<DesignConversionDpoDisplayResult>> QueryDisplayRowsAsync(
         DesignConversionDpoDisplayQuery? query = null,
         CancellationToken ct = default);
@@ -624,9 +2382,20 @@ public interface IDesignConversionLocalPromotionActivationAuthority
         CancellationToken ct = default);
 }
 
+/// <summary>
+/// Names only the training journal that is ready to publish an already
+/// synchronised temporary file. The value does not reveal the path or the contents.
+/// </summary>
+internal enum DesignConversionTrainingJournalPublicationKind
+{
+    TrainingIntakeRequests,
+    TrainingIntakeRuns
+}
+
 public sealed class JsonlDesignConversionLocalArtifactDb :
     IDesignConversionLocalArtifactDb,
-    IDesignConversionLocalPromotionActivationAuthority
+    IDesignConversionLocalPromotionActivationAuthority,
+    IDesignConversionPostEvaluationStateRootProvider
 {
     public const string StorageTrainingArtifactDbMarker = "storage_training_artifact_db";
     public const string LocalArtifactDbKind = "local_artifact_db";
@@ -641,10 +2410,20 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
     public const string RuntimeCandidateReviewPendingStatus = "runtime-candidate-review-pending";
     public const string RuntimeCandidateReviewApprovedStatus = "runtime-candidate-review-approved";
     public const string ApprovedDpoHandoffSchemaVersion = "design-conversion-approved-dpo-handoff-v1";
+    public const string ApprovedDpoHandoffCustodySchemaVersion = "design-conversion-approved-dpo-handoff-v2";
     public const string TrainingIntakeSchemaVersion = "design-conversion-training-intake-v1";
+    public const string TrainingIntakeCustodySchemaVersion = "design-conversion-training-intake-v2";
     public const string TrainingIntakePreflightSchemaVersion = "design-conversion-training-intake-preflight-v1";
+    private const string TrainingIntakeSemanticFingerprintPolicyVersion =
+        "design-conversion-training-intake-semantic-fingerprint-v1";
     public const string TrainingIntakeRunSchemaVersion = "design-conversion-training-intake-run-v1";
     public const string TrainingIntakeLocalPromotionSchemaVersion = "design-conversion-training-intake-local-promotion-v1";
+    public const string TrainingIntakeLocalPromotionCycleAccuracyLineageContract =
+        "design-conversion-local-promotion-cycle-accuracy-lineage-v1";
+    public const string TrainingIntakeLocalPromotionOperationSchemaVersion =
+        "design-conversion-training-intake-local-promotion-operation-v1";
+    private const string TrainingIntakeLocalPromotionOutputReservationSchemaVersion =
+        "design-conversion-training-intake-local-promotion-output-reservation-v1";
     public const string TrainingIntakeLocalPromotionRollbackSchemaVersion = "design-conversion-training-intake-local-promotion-rollback-v1";
     public const string InvalidUtf8ErrorCode = "DESIGN_CONVERSION_LOCAL_ARTIFACT_DB_INVALID_UTF8";
     public const string LocalArtifactDbWriteFailedErrorCode = "DESIGN_CONVERSION_LOCAL_ARTIFACT_DB_WRITE_FAILED";
@@ -663,8 +2442,32 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
         "DesignConversion training intake local promotion journal quota is exhausted.";
     public const string LocalArtifactDbAuthorityQuotaExceededErrorCode = "DESIGN_CONVERSION_LOCAL_ARTIFACT_DB_AUTHORITY_QUOTA_EXCEEDED";
     public const string LocalArtifactDbAuthorityQuotaExceededSafeMessage = "DesignConversion local artifact DB authority storage quota is exhausted.";
+    /// <summary>
+    /// The maximum number of requests that the local journal accepts in one atomic batch.
+    /// </summary>
+    public const int MaxRuntimeDpoCandidateApprovalBatchSize = 256;
+
+    /// <summary>
+    /// The maximum total size of the serialized fields of a batch in exact UTF-8 bytes.
+    /// </summary>
+    public const int MaxRuntimeDpoCandidateApprovalBatchMetadataUtf8Bytes =
+        256 * 1024;
     public const string LocalArtifactDbRecordIdConflictErrorCode = "DESIGN_CONVERSION_LOCAL_ARTIFACT_DB_RECORD_ID_CONFLICT";
     public const string LocalArtifactDbRecordIdConflictSafeMessage = "DesignConversion local artifact DB record id conflicts with an existing immutable record.";
+    internal const string DpoPolicyBridgeTrainPartitionInvalidErrorCode =
+        "DESIGN_CONVERSION_DPO_POLICY_BRIDGE_TRAIN_PARTITION_INVALID";
+    internal const string DpoPolicyBridgeTrainPartitionInvalidSafeMessage =
+        "The DesignConversion DPO train partition is invalid.";
+    internal const string EvaluatedDpoPromotionThresholdPolicyVersionMetadataKey =
+        "training_intake_promote_local_evaluated_dpo_threshold_policy_version";
+    internal const string EvaluatedDpoPromotionThresholdPolicyVersion =
+        "canonical_g3_baseline_win_rate_floor_v1";
+    internal const string TrainingIntakePromoteLocalThresholdPolicyReplayConflictErrorCode =
+        "DESIGN_CONVERSION_TRAINING_INTAKE_PROMOTE_LOCAL_THRESHOLD_POLICY_REPLAY_CONFLICT";
+    private const string EvaluatedDpoRequiredAccuracyAuthority =
+        "canonical_g3_baseline_win_rate_floor";
+    private const string EvaluatedDpoPromotionThresholdEvidence =
+        "DESIGN_CONVERSION_EVALUATED_DPO_PROMOTION_THRESHOLD_FROM_CANONICAL_G3_BASELINE_WIN_RATE";
     public const string ImmutableAppendFingerprintMetadataKey = "local_artifact_db_immutable_append_fingerprint_sha256";
     public const string AuthorityRecordCommittedMarker = "local_artifact_db:authority_record_committed";
     public const string DerivedIndexUpdateDeferredMarker = "local_artifact_db:derived_index_update_deferred";
@@ -690,6 +2493,8 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
     private const int MaxIndexedRecordLineByteLength = 1024 * 1024;
     public const int MaxTrainingIntakeRunJournalRowByteLength = 1024 * 1024;
     public const int MaxTrainingIntakeLocalPromotionJournalRowByteLength = 1024 * 1024;
+    public const int MaxTrainingIntakeLocalPromotionOperationJournalRowByteLength =
+        2 * 1024 * 1024;
     public const long DefaultRecordsAuthorityMaxBytes = 1L * 1024 * 1024 * 1024;
     public const long DefaultTrainingIntakeRequestsMaxBytes = 64L * 1024 * 1024;
     // The run journal reserves one established 1 MiB framed JSONL row before work starts;
@@ -698,13 +2503,21 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
     // The local-promotion journal mirrors the run journal reservation envelope for idempotent appends.
     public const long DefaultTrainingIntakeLocalPromotionsMaxBytes =
         64L * MaxTrainingIntakeLocalPromotionJournalRowByteLength;
+    public const long DefaultTrainingIntakeLocalPromotionOperationsMaxBytes =
+        64L * 4L * MaxTrainingIntakeLocalPromotionOperationJournalRowByteLength;
     private const string TrainingIntakeFileName = "training-intake-requests.jsonl";
     private const string TrainingIntakeMutationLockFileName = TrainingIntakeFileName + ".mutation.lock";
+    internal const string TrainingIntakeDpoPairStoreDirectoryName = "training-intake-dpo-pairs";
     private const int TrainingIntakeMutationLockRetryDelayMs = 25;
     private const string TrainingIntakeRunFileName = "training-intake-runs.jsonl";
     private const string TrainingIntakeRunMutationLockFileName = TrainingIntakeRunFileName + ".mutation.lock";
     private const int TrainingIntakeRunMutationLockRetryDelayMs = 25;
     public const string TrainingIntakeLocalPromotionFileName = "training-intake-local-promotions.jsonl";
+    public const string TrainingIntakeLocalPromotionOperationFileName =
+        "training-intake-local-promotion-operations.jsonl";
+    private const string TrainingIntakeLocalPromotionOutputReservationDirectoryName =
+        ".training-intake-local-promotion-output-reservations";
+    private const int MaxLocalPromotionOutputNamespaceParentEntryCount = 32 * 1024;
     private const string TrainingIntakeLocalPromotionMutationLockFileName = TrainingIntakeLocalPromotionFileName + ".mutation.lock";
     private const int TrainingIntakeLocalPromotionMutationLockRetryDelayMs = 25;
 
@@ -888,6 +2701,143 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
         bool IsReplay,
         DesignConversionLocalArtifactDbRecord? Record);
 
+    internal enum LocalPromotionOperationPhase
+    {
+        Prepare,
+        Intent,
+        Prepared,
+        Committed
+    }
+
+    internal sealed record LocalPromotionOperationArtifactDescriptor(
+        string CanonicalPath,
+        long ByteLength,
+        string Sha256);
+
+    internal sealed record LocalPromotionOperationJournalRecord(
+        string SchemaVersion,
+        int Version,
+        string OperationId,
+        LocalPromotionOperationPhase Phase,
+        string TenantIdRef,
+        string IdempotencyKeyRef,
+        string PayloadSha256,
+        string CanonicalPromotionOutputDirectory,
+        string RunId,
+        DateTimeOffset RecordedAtUtc,
+        int PairStoreInputCount,
+        IReadOnlyList<string> PairStoreInputSha256s,
+        string PairStoreInputsSha256,
+        string PairStoreReservationId,
+        string PairStoreReservationSha256,
+        string OutputNamespaceReservationRef,
+        string OutputNamespaceReservationSha256,
+        string UploaderEnvelopeReservationSha256,
+        string UploaderAuthorityMode,
+        string UploaderConfigurationFingerprintSha256,
+        IReadOnlyList<LocalPromotionOperationArtifactDescriptor> ArtifactDescriptors,
+        DesignConversionTrainingIntakeLocalPromotionResult? FinalResult,
+        string FinalResultSha256,
+        string PreviousRecordSha256,
+        string RecordSha256)
+    {
+        [System.Text.Json.Serialization.JsonIgnore]
+        internal int JournalGeneration { get; init; }
+
+        [System.Text.Json.Serialization.JsonIgnore]
+        internal long JournalOrdinal { get; init; }
+
+        [System.Text.Json.Serialization.JsonIgnore]
+        internal bool JournalIsActive { get; init; }
+
+        [System.Text.Json.Serialization.JsonIgnore(
+            Condition = System.Text.Json.Serialization.JsonIgnoreCondition
+                .WhenWritingDefault)]
+        public long ProjectionLogicalPrefixCount { get; init; }
+
+        [System.Text.Json.Serialization.JsonIgnore(
+            Condition = System.Text.Json.Serialization.JsonIgnoreCondition
+                .WhenWritingDefault)]
+        public string? ProjectionLogicalPrefixSha256 { get; init; }
+    }
+
+    private sealed record LocalPromotionOperationState(
+        LocalPromotionOperationJournalRecord? Prepare,
+        LocalPromotionOperationJournalRecord? Intent,
+        LocalPromotionOperationJournalRecord? Prepared,
+        LocalPromotionOperationJournalRecord? Committed)
+    {
+        public LocalPromotionOperationPhase? Phase =>
+            Committed?.Phase ?? Prepared?.Phase ?? Intent?.Phase ?? Prepare?.Phase;
+    }
+
+    private sealed record LocalPromotionProjectionJournalEntry(
+        DesignConversionTrainingIntakeLocalPromotionResult Record,
+        int Generation,
+        long Ordinal,
+        bool IsActive);
+
+    private sealed record LocalPromotionProjectionLogicalPrefix(
+        long Count,
+        string Sha256);
+
+    private sealed record LocalPromotionOperationContext(
+        string OperationId,
+        string TenantIdRef,
+        string IdempotencyKeyRef,
+        string PayloadSha256,
+        string CanonicalPromotionOutputDirectory,
+        string RunId,
+        IReadOnlyList<string> PairStoreInputSha256s,
+        string PairStoreInputsSha256,
+        string PairStoreReservationId,
+        string PairStoreReservationSha256,
+        string OutputNamespaceReservationRef,
+        string OutputNamespaceReservationSha256,
+        string UploaderEnvelopeReservationSha256,
+        string UploaderAuthorityMode,
+        string UploaderConfigurationFingerprintSha256,
+        LocalPromotionOperationState ExistingState);
+
+    private sealed record LocalPromotionUploaderAuthorityPreflight(
+        string UploaderAuthorityMode,
+        string UploaderConfigurationFingerprintSha256,
+        bool BudgetTierPolicyPassed,
+        string BudgetTier,
+        DesignConversionPromotionUploadAuthorityMode PublicationUploadAuthorityMode,
+        int MaximumSerializedReceiptUtf8Bytes,
+        IReadOnlyList<string> EvidenceRefs);
+
+    private sealed record LocalPromotionOutputNamespaceReservation(
+        string SchemaVersion,
+        int Version,
+        string OperationId,
+        string CanonicalOutputDirectory,
+        string PairStoreReservationId,
+        string PairStoreReservationSha256,
+        string UploaderEnvelopeReservationSha256,
+        string UploaderAuthorityMode,
+        string UploaderConfigurationFingerprintSha256,
+        string ReservationSha256);
+
+    private sealed record CandidatePayloadCustodyAppendPlan(
+        DesignConversionLocalArtifactDbRecord AuthorityRecord,
+        DesignConversionCandidatePayloadCustodyDraft? Draft,
+        DesignConversionCandidatePayloadCustodyCommitment? Commitment);
+
+    private sealed record CandidatePayloadCustodyRewritePlan(
+        int RecordIndex,
+        DesignConversionLocalArtifactDbRecord AuthorityRecord,
+        DesignConversionCandidatePayloadCustodyDraft? Draft,
+        DesignConversionCandidatePayloadCustodyCommitment? Commitment);
+
+    private sealed record DpoCandidateApprovalApplicationPlan(
+        int RequestIndex,
+        int RecordIndex,
+        int CandidateIndex,
+        DesignConversionLocalArtifactDbDpoCandidate ApprovedCandidate,
+        DesignConversionDpoCandidateApprovalResult Result);
+
     private readonly record struct RecordsFileFingerprint(
         bool Exists,
         long Length,
@@ -901,36 +2851,170 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
     private readonly string _trainingIntakeMutationLockPath;
     private readonly string _trainingIntakeRunPath;
     private readonly string _trainingIntakeRunMutationLockPath;
-    private readonly string _trainingIntakeLocalPromotionPath;
     private readonly string _trainingIntakeLocalPromotionMutationLockPath;
+    private readonly DesignConversionLocalPromotionJournalSet
+        _localPromotionJournalSet;
     private readonly RecordsMutationContext _recordsMutationContext;
     private readonly IDesignConversionPromotionUploader? _promotionUploader;
+    private readonly DesignConversionLocalReceiptOnlyPromotionUploadAuthority?
+        _localReceiptOnlyPromotionAuthority;
+    private readonly
+        DesignConversionServerOwnedConfiguredRemotePromotionUploadAuthority?
+        _serverOwnedConfiguredRemotePromotionAuthority;
+    private readonly IDesignConversionDpoPolicyBaseProvider? _dpoPolicyBaseProvider;
+    private readonly ServerOwnedLegalTrainingTeacherAdmissionAuthority?
+        _legalTeacherAdmissionAuthority;
+    private readonly IDpoPairStore _trainingIntakeDpoPairStore;
+    private readonly DesignConversionTrainingIntakeDpoPairStoreRootResolution
+        _trainingIntakeDpoPairStoreRootResolution;
+    private readonly DesignConversionCandidatePayloadCustodyStore
+        _candidatePayloadCustodyStore;
     private readonly Action<bool>? _createTrainingIntakeJournalWaitTaskObserverForTesting;
     private readonly Func<CancellationToken, Task>? _createTrainingIntakeJournalGateAcquiredCallbackForTesting;
     private readonly Action<bool>? _runTrainingIntakeGateWaitTaskObserverForTesting;
     private readonly Func<CancellationToken, Task>? _runTrainingIntakeGateAcquiredCallbackForTesting;
     private readonly Action? _runTrainingIntakeRunnerBeforeInvokeObserverForTesting;
+    private readonly Func<
+        IReadOnlyList<DesignConversionDpoTrainingRecord>,
+        IReadOnlyList<DesignConversionDpoTrainingRecord>>?
+        _runTrainingIntakeResolvedRecordsTransformerForTesting;
+    private readonly Action? _runTrainingIntakeRunnerInvokedObserverForTesting;
     private readonly Action? _runTrainingIntakeLocalPromotionRunnerBeforeInvokeObserverForTesting;
+    private readonly Action?
+        _runTrainingIntakeLocalPromotionAfterCommittedExternalIdentityValidationObserverForTesting;
+    private readonly Action?
+        _runTrainingIntakeLocalPromotionBeforePublicationObserverForTesting;
+    private readonly Action?
+        _runTrainingIntakeLocalPromotionBeforePolicyBridgePathResolveObserverForTesting;
+    private readonly Func<CancellationToken, Task>?
+        _runTrainingIntakeLocalPromotionBeforeIdempotencyAppendCallbackForTesting;
+    private readonly Func<DesignConversionTrainingRunResult, DesignConversionTrainingRunResult?>?
+        _runTrainingIntakeLocalPromotionCompletedRunnerResultTransformerForTesting;
+    private readonly Func<DesignConversionDpoResolvedPartition, DesignConversionDpoResolvedPartition?>?
+        _runTrainingIntakeLocalPromotionPostBridgePartitionTransformerForTesting;
+    private readonly Action<DesignConversionPromotionPublicationKind>?
+        _promotionBeforeTerminalReturnObserverForTesting;
+    private readonly Action?
+        _runTrainingIntakeLocalPromotionBeforeActivationObserverForTesting;
+    private readonly Action?
+        _runTrainingIntakeLocalPromotionActivationInvokedObserverForTesting;
     private readonly Action<bool>? _runTrainingIntakeLocalPromotionGateWaitTaskObserverForTesting;
     private readonly Func<CancellationToken, Task>? _runTrainingIntakeLocalPromotionGateAcquiredCallbackForTesting;
+    private readonly Action<LocalPromotionOperationPhase>?
+        _runTrainingIntakeLocalPromotionOperationPhaseObserverForTesting;
+    private readonly Action?
+        _runTrainingIntakeLocalPromotionBeforePreparedAppendObserverForTesting;
+    private readonly Action?
+        _runTrainingIntakeLocalPromotionAfterPairReservationObserverForTesting;
+    private readonly Action?
+        _runTrainingIntakeLocalPromotionAfterOutputReservationObserverForTesting;
     private readonly Func<CancellationToken, Task>? _authorityAppendBeforeOpenCallbackForTesting;
+    private readonly Action? _derivedIndexWriteObserverForTesting;
+    private readonly Action? _derivedIndexBeforeAtomicPublishCallbackForTesting;
+    private readonly Action<DesignConversionTrainingJournalPublicationKind>?
+        _trainingJournalBeforeAtomicPublishCallbackForTesting;
+    private readonly Action? _recordsAuthorityRewriteObserverForTesting;
+    private readonly Action? _recordsAuthorityReplacedObserverForTesting;
     private readonly long _recordsAuthorityMaxBytes;
     private readonly long _trainingIntakeRequestsMaxBytes;
     private readonly long _trainingIntakeRunsMaxBytes;
     private readonly long _trainingIntakeLocalPromotionsMaxBytes;
+    private readonly long _trainingIntakeLocalPromotionOperationsMaxBytes;
+    private readonly DesignConversionPostEvaluationTrainingEligibilityPolicy
+        _postEvaluationTrainingEligibilityPolicy;
 
     internal bool LastSelectiveListRecordsUsedDurableIndex { get; private set; }
     public long RecordsAuthorityMaxBytes => _recordsAuthorityMaxBytes;
     public long TrainingIntakeRequestsMaxBytes => _trainingIntakeRequestsMaxBytes;
     public long TrainingIntakeRunsMaxBytes => _trainingIntakeRunsMaxBytes;
     public long TrainingIntakeLocalPromotionsMaxBytes => _trainingIntakeLocalPromotionsMaxBytes;
+    public long TrainingIntakeLocalPromotionOperationsMaxBytes =>
+        _trainingIntakeLocalPromotionOperationsMaxBytes;
     public string AllowedArtifactRootDirectory => _rootDirectory;
+    internal IDesignConversionDpoPolicyBaseProvider? DpoPolicyBaseProvider =>
+        _dpoPolicyBaseProvider;
+    internal ServerOwnedLegalTrainingTeacherAdmissionAuthority?
+        LegalTeacherAdmissionAuthority => _legalTeacherAdmissionAuthority;
+    internal DesignConversionTrainingIntakeDpoPairStoreRootResolution
+        TrainingIntakeDpoPairStoreRootResolutionForTesting =>
+            _trainingIntakeDpoPairStoreRootResolution;
+
+    internal OperationResult<DesignConversionDpoCorpusAdmission>
+        IssueDpoCorpusAdmission(
+            IReadOnlyList<DesignConversionDpoTrainingRecord> orderedRecords,
+            DesignConversionCandidatePayloadCustodyStore.TrainingCapability custodyCapability,
+            DesignConversionTeacherAuthoredEvaluationPair pair,
+            DesignConversionIndependentPreferenceEvidence receipt,
+            DesignConversionDpoDataset canonicalSourceProof,
+            DateTimeOffset observedAtUtc,
+            string requestBindingSha256 = "")
+        => DesignConversionDpoCorpusAdmissionAuthority
+            .ForArtifactDb(this)
+            .Issue(
+                orderedRecords,
+                custodyCapability,
+                pair,
+                receipt,
+                canonicalSourceProof,
+                observedAtUtc,
+                requestBindingSha256);
+
+    internal OperationResult<DesignConversionDpoCorpusAdmission>
+        RecoverReservedDpoCorpusAdmission(
+            IReadOnlyList<DesignConversionDpoTrainingRecord> orderedRecords,
+            DesignConversionCandidatePayloadCustodyStore.TrainingCapability custodyCapability,
+            DesignConversionTeacherAuthoredEvaluationPair pair,
+            DesignConversionIndependentPreferenceEvidence receipt,
+            DesignConversionDpoDataset canonicalSourceProof,
+            DateTimeOffset observedAtUtc,
+            string requestBindingSha256 = "")
+        => DesignConversionDpoCorpusAdmissionAuthority
+            .ForArtifactDb(this)
+            .RecoverReserved(
+                orderedRecords,
+                custodyCapability,
+                pair,
+                receipt,
+                canonicalSourceProof,
+                observedAtUtc,
+                requestBindingSha256);
+
+    public string PostEvaluationStateRootDirectory =>
+        Path.Combine(
+            _rootDirectory,
+            JsonDesignConversionPostEvaluationStateStore.DirectoryName);
+
+    // The priority stands on the former signature: without explicit settings of the training
+    // pair store the compiler chooses the old entry, and with such settings
+    // the current entry; both paths lead to the single common initialisation.
+    [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+    public JsonlDesignConversionLocalArtifactDb(
+        string rootDirectory,
+        IDesignConversionPromotionUploader? promotionUploader = null,
+        long recordsAuthorityMaxBytes = DefaultRecordsAuthorityMaxBytes,
+        long trainingIntakeRequestsMaxBytes = DefaultTrainingIntakeRequestsMaxBytes,
+        IDesignConversionDpoPolicyBaseProvider? dpoPolicyBaseProvider = null)
+        : this(
+            rootDirectory,
+            promotionUploader,
+            recordsAuthorityMaxBytes,
+            trainingIntakeRequestsMaxBytes,
+            dpoPolicyBaseProvider,
+            trainingIntakeDpoPairStoreOptions: null)
+    {
+        // The former reflected signature again has the tail provider=null:
+        // old binary calls find it, while the execution stays in the common
+        // initialisation.
+    }
 
     public JsonlDesignConversionLocalArtifactDb(
         string rootDirectory,
         IDesignConversionPromotionUploader? promotionUploader = null,
         long recordsAuthorityMaxBytes = DefaultRecordsAuthorityMaxBytes,
-        long trainingIntakeRequestsMaxBytes = DefaultTrainingIntakeRequestsMaxBytes)
+        long trainingIntakeRequestsMaxBytes = DefaultTrainingIntakeRequestsMaxBytes,
+        IDesignConversionDpoPolicyBaseProvider? dpoPolicyBaseProvider = null,
+        DesignConversionTrainingIntakeDpoPairStoreOptions?
+            trainingIntakeDpoPairStoreOptions = null)
         : this(
             rootDirectory,
             createTrainingIntakeJournalWaitTaskObserverForTesting: null,
@@ -946,16 +3030,49 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
             trainingIntakeRunsMaxBytes: DefaultTrainingIntakeRunsMaxBytes,
             runTrainingIntakeRunnerBeforeInvokeObserverForTesting: null,
             trainingIntakeLocalPromotionsMaxBytes: DefaultTrainingIntakeLocalPromotionsMaxBytes,
-            runTrainingIntakeLocalPromotionRunnerBeforeInvokeObserverForTesting: null)
+            runTrainingIntakeLocalPromotionRunnerBeforeInvokeObserverForTesting: null,
+            dpoPolicyBaseProvider: dpoPolicyBaseProvider,
+            trainingIntakeDpoPairStoreOptions:
+                trainingIntakeDpoPairStoreOptions)
+    {
+        // The current signature with the training pair store settings is kept:
+        // the named argument is passed to the same common initialisation.
+    }
+
+    internal JsonlDesignConversionLocalArtifactDb(
+        string rootDirectory,
+        ServerOwnedLegalTrainingTeacherAdmissionAuthority?
+            legalTeacherAdmissionAuthority,
+        IDesignConversionDpoPolicyBaseProvider? dpoPolicyBaseProvider = null,
+        IDesignConversionPromotionUploader? promotionUploader = null,
+        DesignConversionLocalReceiptOnlyPromotionUploadAuthority?
+            localReceiptOnlyPromotionAuthority = null,
+        DesignConversionTrainingIntakeDpoPairStoreOptions?
+            trainingIntakeDpoPairStoreOptions = null)
+        : this(
+            rootDirectory,
+            legalTeacherAdmissionAuthority,
+            dpoPolicyBaseProvider,
+            promotionUploader,
+            localReceiptOnlyPromotionAuthority,
+            serverOwnedConfiguredRemotePromotionAuthority: null,
+            trainingIntakeDpoPairStoreOptions:
+                trainingIntakeDpoPairStoreOptions)
     {
     }
 
-    public JsonlDesignConversionLocalArtifactDb(
+    internal JsonlDesignConversionLocalArtifactDb(
         string rootDirectory,
+        ServerOwnedLegalTrainingTeacherAdmissionAuthority?
+            legalTeacherAdmissionAuthority,
+        IDesignConversionDpoPolicyBaseProvider? dpoPolicyBaseProvider,
         IDesignConversionPromotionUploader? promotionUploader,
-        long recordsAuthorityMaxBytes,
-        long trainingIntakeRequestsMaxBytes,
-        long trainingIntakeRunsMaxBytes)
+        DesignConversionLocalReceiptOnlyPromotionUploadAuthority?
+            localReceiptOnlyPromotionAuthority,
+        DesignConversionServerOwnedConfiguredRemotePromotionUploadAuthority?
+            serverOwnedConfiguredRemotePromotionAuthority,
+        DesignConversionTrainingIntakeDpoPairStoreOptions?
+            trainingIntakeDpoPairStoreOptions = null)
         : this(
             rootDirectory,
             createTrainingIntakeJournalWaitTaskObserverForTesting: null,
@@ -966,13 +3083,48 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
             runTrainingIntakeLocalPromotionGateWaitTaskObserverForTesting: null,
             runTrainingIntakeLocalPromotionGateAcquiredCallbackForTesting: null,
             authorityAppendBeforeOpenCallbackForTesting: null,
-            recordsAuthorityMaxBytes: recordsAuthorityMaxBytes,
-            trainingIntakeRequestsMaxBytes: trainingIntakeRequestsMaxBytes,
-            trainingIntakeRunsMaxBytes: trainingIntakeRunsMaxBytes,
+            recordsAuthorityMaxBytes: DefaultRecordsAuthorityMaxBytes,
+            trainingIntakeRequestsMaxBytes: DefaultTrainingIntakeRequestsMaxBytes,
+            trainingIntakeRunsMaxBytes: DefaultTrainingIntakeRunsMaxBytes,
             runTrainingIntakeRunnerBeforeInvokeObserverForTesting: null,
-            trainingIntakeLocalPromotionsMaxBytes: DefaultTrainingIntakeLocalPromotionsMaxBytes,
-            runTrainingIntakeLocalPromotionRunnerBeforeInvokeObserverForTesting: null)
+            trainingIntakeLocalPromotionsMaxBytes:
+                DefaultTrainingIntakeLocalPromotionsMaxBytes,
+            runTrainingIntakeLocalPromotionRunnerBeforeInvokeObserverForTesting:
+                null,
+            dpoPolicyBaseProvider: dpoPolicyBaseProvider,
+            legalTeacherAdmissionAuthority: legalTeacherAdmissionAuthority,
+            localReceiptOnlyPromotionAuthority:
+                localReceiptOnlyPromotionAuthority,
+            serverOwnedConfiguredRemotePromotionAuthority:
+                serverOwnedConfiguredRemotePromotionAuthority,
+            trainingIntakeDpoPairStoreOptions:
+                trainingIntakeDpoPairStoreOptions)
     {
+    }
+
+    // The priority here keeps the former entry with the run limit for calls
+    // without training pair store settings; explicit settings choose the current
+    // signature and then the same common initialisation.
+    [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+    public JsonlDesignConversionLocalArtifactDb(
+        string rootDirectory,
+        IDesignConversionPromotionUploader? promotionUploader,
+        long recordsAuthorityMaxBytes,
+        long trainingIntakeRequestsMaxBytes,
+        long trainingIntakeRunsMaxBytes,
+        IDesignConversionDpoPolicyBaseProvider? dpoPolicyBaseProvider = null)
+        : this(
+            rootDirectory,
+            promotionUploader,
+            recordsAuthorityMaxBytes,
+            trainingIntakeRequestsMaxBytes,
+            trainingIntakeRunsMaxBytes,
+            dpoPolicyBaseProvider,
+            trainingIntakeDpoPairStoreOptions: null)
+    {
+        // The second former signature again ends with provider=null and at once
+        // passes the old limits to the current signature without training pair
+        // store settings.
     }
 
     public JsonlDesignConversionLocalArtifactDb(
@@ -981,7 +3133,9 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
         long recordsAuthorityMaxBytes,
         long trainingIntakeRequestsMaxBytes,
         long trainingIntakeRunsMaxBytes,
-        long trainingIntakeLocalPromotionsMaxBytes)
+        IDesignConversionDpoPolicyBaseProvider? dpoPolicyBaseProvider = null,
+        DesignConversionTrainingIntakeDpoPairStoreOptions?
+            trainingIntakeDpoPairStoreOptions = null)
         : this(
             rootDirectory,
             createTrainingIntakeJournalWaitTaskObserverForTesting: null,
@@ -996,9 +3150,79 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
             trainingIntakeRequestsMaxBytes: trainingIntakeRequestsMaxBytes,
             trainingIntakeRunsMaxBytes: trainingIntakeRunsMaxBytes,
             runTrainingIntakeRunnerBeforeInvokeObserverForTesting: null,
-            trainingIntakeLocalPromotionsMaxBytes: trainingIntakeLocalPromotionsMaxBytes,
-            runTrainingIntakeLocalPromotionRunnerBeforeInvokeObserverForTesting: null)
+            trainingIntakeLocalPromotionsMaxBytes:
+                DefaultTrainingIntakeLocalPromotionsMaxBytes,
+            runTrainingIntakeLocalPromotionRunnerBeforeInvokeObserverForTesting:
+                null,
+            dpoPolicyBaseProvider: dpoPolicyBaseProvider,
+            trainingIntakeDpoPairStoreOptions:
+                trainingIntakeDpoPairStoreOptions)
     {
+        // The current signature with the run limit keeps the scalar argument
+        // of the training pair store settings and gives it to the common initialisation.
+    }
+
+    // The priority here keeps the former entry with the full set of limits for
+    // calls without training pair store settings; explicit settings choose
+    // the current signature and the same common initialisation.
+    [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+    public JsonlDesignConversionLocalArtifactDb(
+        string rootDirectory,
+        IDesignConversionPromotionUploader? promotionUploader,
+        long recordsAuthorityMaxBytes,
+        long trainingIntakeRequestsMaxBytes,
+        long trainingIntakeRunsMaxBytes,
+        long trainingIntakeLocalPromotionsMaxBytes,
+        IDesignConversionDpoPolicyBaseProvider? dpoPolicyBaseProvider = null)
+        : this(
+            rootDirectory,
+            promotionUploader,
+            recordsAuthorityMaxBytes,
+            trainingIntakeRequestsMaxBytes,
+            trainingIntakeRunsMaxBytes,
+            trainingIntakeLocalPromotionsMaxBytes,
+            dpoPolicyBaseProvider,
+            trainingIntakeDpoPairStoreOptions: null)
+    {
+        // The third former signature keeps the full set of old limits; if
+        // training pair store settings are needed, they are accepted by the next
+        // current signature and then by the same common initialisation.
+    }
+
+    public JsonlDesignConversionLocalArtifactDb(
+        string rootDirectory,
+        IDesignConversionPromotionUploader? promotionUploader,
+        long recordsAuthorityMaxBytes,
+        long trainingIntakeRequestsMaxBytes,
+        long trainingIntakeRunsMaxBytes,
+        long trainingIntakeLocalPromotionsMaxBytes,
+        IDesignConversionDpoPolicyBaseProvider? dpoPolicyBaseProvider = null,
+        DesignConversionTrainingIntakeDpoPairStoreOptions?
+            trainingIntakeDpoPairStoreOptions = null)
+        : this(
+            rootDirectory,
+            createTrainingIntakeJournalWaitTaskObserverForTesting: null,
+            createTrainingIntakeJournalGateAcquiredCallbackForTesting: null,
+            runTrainingIntakeGateWaitTaskObserverForTesting: null,
+            runTrainingIntakeGateAcquiredCallbackForTesting: null,
+            promotionUploader: promotionUploader,
+            runTrainingIntakeLocalPromotionGateWaitTaskObserverForTesting: null,
+            runTrainingIntakeLocalPromotionGateAcquiredCallbackForTesting: null,
+            authorityAppendBeforeOpenCallbackForTesting: null,
+            recordsAuthorityMaxBytes: recordsAuthorityMaxBytes,
+            trainingIntakeRequestsMaxBytes: trainingIntakeRequestsMaxBytes,
+            trainingIntakeRunsMaxBytes: trainingIntakeRunsMaxBytes,
+            runTrainingIntakeRunnerBeforeInvokeObserverForTesting: null,
+            trainingIntakeLocalPromotionsMaxBytes:
+                trainingIntakeLocalPromotionsMaxBytes,
+            runTrainingIntakeLocalPromotionRunnerBeforeInvokeObserverForTesting:
+                null,
+            dpoPolicyBaseProvider: dpoPolicyBaseProvider,
+            trainingIntakeDpoPairStoreOptions:
+                trainingIntakeDpoPairStoreOptions)
+    {
+        // The current signature with the full set of limits keeps the scalar
+        // training pair store settings and passes them to the common initialisation.
     }
 
     internal JsonlDesignConversionLocalArtifactDb(
@@ -1016,7 +3240,66 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
         long trainingIntakeRunsMaxBytes = DefaultTrainingIntakeRunsMaxBytes,
         Action? runTrainingIntakeRunnerBeforeInvokeObserverForTesting = null,
         long trainingIntakeLocalPromotionsMaxBytes = DefaultTrainingIntakeLocalPromotionsMaxBytes,
-        Action? runTrainingIntakeLocalPromotionRunnerBeforeInvokeObserverForTesting = null)
+        Action? runTrainingIntakeLocalPromotionRunnerBeforeInvokeObserverForTesting = null,
+        Action? runTrainingIntakeRunnerInvokedObserverForTesting = null,
+        Action?
+            runTrainingIntakeLocalPromotionAfterCommittedExternalIdentityValidationObserverForTesting = null,
+        Action? runTrainingIntakeLocalPromotionBeforePublicationObserverForTesting = null,
+        Action? runTrainingIntakeLocalPromotionBeforeActivationObserverForTesting = null,
+        Action? runTrainingIntakeLocalPromotionActivationInvokedObserverForTesting = null,
+        Action? derivedIndexWriteObserverForTesting = null,
+        Action? recordsAuthorityRewriteObserverForTesting = null,
+        IDesignConversionPostEvaluationStateStore?
+            postEvaluationStateStoreForTesting = null,
+        IDesignConversionDpoPolicyBaseProvider? dpoPolicyBaseProvider = null,
+        Action?
+            runTrainingIntakeLocalPromotionBeforePolicyBridgePathResolveObserverForTesting = null,
+        Func<CancellationToken, Task>?
+            runTrainingIntakeLocalPromotionBeforeIdempotencyAppendCallbackForTesting = null,
+        Func<DesignConversionTrainingRunResult, DesignConversionTrainingRunResult?>?
+            runTrainingIntakeLocalPromotionCompletedRunnerResultTransformerForTesting = null,
+        Func<DesignConversionDpoResolvedPartition, DesignConversionDpoResolvedPartition?>?
+            runTrainingIntakeLocalPromotionPostBridgePartitionTransformerForTesting = null,
+        Action<DesignConversionPromotionPublicationKind>?
+            promotionBeforeTerminalReturnObserverForTesting = null,
+        ServerOwnedLegalTrainingTeacherAdmissionAuthority?
+            legalTeacherAdmissionAuthority = null,
+        IDpoPairStore? trainingIntakeDpoPairStoreForTesting = null,
+        DesignConversionCandidatePayloadCustodyStore?
+            candidatePayloadCustodyStoreForTesting = null,
+        Action<string>? candidatePayloadCustodyFaultInjectionForTesting = null,
+        long trainingIntakeLocalPromotionOperationsMaxBytes =
+            DefaultTrainingIntakeLocalPromotionOperationsMaxBytes,
+        Action<LocalPromotionOperationPhase>?
+            runTrainingIntakeLocalPromotionOperationPhaseObserverForTesting = null,
+        Action?
+            runTrainingIntakeLocalPromotionBeforePreparedAppendObserverForTesting = null,
+        Action?
+            runTrainingIntakeLocalPromotionAfterPairReservationObserverForTesting = null,
+        Action?
+            runTrainingIntakeLocalPromotionAfterOutputReservationObserverForTesting = null,
+        int localPromotionMaximumSealedSegmentCount =
+            DesignConversionLocalPromotionJournalSet
+                .DefaultMaximumSealedSegmentCount,
+        long? localPromotionMaximumAggregateSealedBytes = null,
+        Action<DesignConversionLocalPromotionJournalRotationStage>?
+            localPromotionJournalRotationObserverForTesting = null,
+        DesignConversionLocalReceiptOnlyPromotionUploadAuthority?
+            localReceiptOnlyPromotionAuthority = null,
+        DesignConversionServerOwnedConfiguredRemotePromotionUploadAuthority?
+            serverOwnedConfiguredRemotePromotionAuthority = null,
+        Func<
+            IReadOnlyList<DesignConversionDpoTrainingRecord>,
+            IReadOnlyList<DesignConversionDpoTrainingRecord>>?
+            runTrainingIntakeResolvedRecordsTransformerForTesting = null,
+        Action? recordsAuthorityReplacedObserverForTesting = null,
+        DesignConversionTrainingIntakeDpoPairStoreOptions?
+            trainingIntakeDpoPairStoreOptions = null,
+        Action? derivedIndexBeforeAtomicPublishCallbackForTesting = null,
+        Action<DesignConversionTrainingJournalPublicationKind>?
+            trainingJournalBeforeAtomicPublishCallbackForTesting = null,
+        Action?
+            localPromotionJournalAppendPendingPublicationStartedObserverForTesting = null)
     {
         if (string.IsNullOrWhiteSpace(rootDirectory))
             throw new ArgumentException("A local artifact DB root is required.", nameof(rootDirectory));
@@ -1040,6 +3323,11 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
                 nameof(trainingIntakeLocalPromotionsMaxBytes),
                 trainingIntakeLocalPromotionsMaxBytes,
                 "The training intake local promotion journal byte limit must be positive.");
+        if (trainingIntakeLocalPromotionOperationsMaxBytes <= 0)
+            throw new ArgumentOutOfRangeException(
+                nameof(trainingIntakeLocalPromotionOperationsMaxBytes),
+                trainingIntakeLocalPromotionOperationsMaxBytes,
+                "The training intake local promotion operation journal byte limit must be positive.");
 
         _rootDirectory = Path.GetFullPath(rootDirectory);
         _recordsPath = Path.Combine(_rootDirectory, RecordsFileName);
@@ -1049,31 +3337,1718 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
         _trainingIntakeMutationLockPath = Path.Combine(_rootDirectory, TrainingIntakeMutationLockFileName);
         _trainingIntakeRunPath = Path.Combine(_rootDirectory, TrainingIntakeRunFileName);
         _trainingIntakeRunMutationLockPath = Path.Combine(_rootDirectory, TrainingIntakeRunMutationLockFileName);
-        _trainingIntakeLocalPromotionPath = Path.Combine(_rootDirectory, TrainingIntakeLocalPromotionFileName);
         _trainingIntakeLocalPromotionMutationLockPath = Path.Combine(
             _rootDirectory,
             TrainingIntakeLocalPromotionMutationLockFileName);
+        _localPromotionJournalSet = new DesignConversionLocalPromotionJournalSet(
+            _rootDirectory,
+            TrainingIntakeLocalPromotionOperationFileName,
+            TrainingIntakeLocalPromotionFileName,
+            TrainingIntakeLocalPromotionMutationLockFileName,
+            trainingIntakeLocalPromotionOperationsMaxBytes,
+            trainingIntakeLocalPromotionsMaxBytes,
+            localPromotionMaximumSealedSegmentCount,
+            localPromotionMaximumAggregateSealedBytes,
+            localPromotionJournalRotationObserverForTesting,
+            appendPendingPublicationStartedObserver:
+                localPromotionJournalAppendPendingPublicationStartedObserverForTesting);
+        var legacyPairStoreRoot = Path.Combine(
+            _rootDirectory,
+            TrainingIntakeDpoPairStoreDirectoryName);
+        if (trainingIntakeDpoPairStoreForTesting is null)
+        {
+            // The production path does not write training-intake DPO pairs directly under
+            // the artifact root on WSL `/mnt/c`: the resolver either chooses a native root
+            // or fails closed at the migration/manifest boundary.
+            var trainingIntakeDpoPairStoreRootResolution =
+                DesignConversionTrainingIntakeDpoPairStoreRootResolver.Resolve(
+                    _rootDirectory,
+                    TrainingIntakeDpoPairStoreDirectoryName,
+                    trainingIntakeDpoPairStoreOptions);
+            if (!trainingIntakeDpoPairStoreRootResolution.IsSuccess ||
+                trainingIntakeDpoPairStoreRootResolution.Value is null)
+            {
+                throw new InvalidOperationException(string.Concat(
+                    trainingIntakeDpoPairStoreRootResolution.ErrorCode,
+                    ": ",
+                    trainingIntakeDpoPairStoreRootResolution.ErrorMessage));
+            }
+
+            _trainingIntakeDpoPairStoreRootResolution =
+                trainingIntakeDpoPairStoreRootResolution.Value;
+        }
+        else
+        {
+            // A test-only injected store already owns its own safety; the root
+            // resolution stays legacy-shaped so as not to substitute the fixture intent.
+            _trainingIntakeDpoPairStoreRootResolution =
+                new DesignConversionTrainingIntakeDpoPairStoreRootResolution(
+                    legacyPairStoreRoot,
+                    legacyPairStoreRoot,
+                    string.Empty,
+                    _rootDirectory,
+                    string.Empty,
+                    string.Empty,
+                    string.Empty,
+                    legacyPairStoreRoot,
+                    string.Empty,
+                    UsesNativeWslStateRoot: false);
+        }
+        _trainingIntakeDpoPairStore =
+            trainingIntakeDpoPairStoreForTesting
+            ?? ContinuousLearningDpoPairStores.CreateFileStore(
+                _trainingIntakeDpoPairStoreRootResolution
+                    .PairStoreRootDirectory);
+        _candidatePayloadCustodyStore =
+            candidatePayloadCustodyStoreForTesting
+            ?? new DesignConversionCandidatePayloadCustodyStore(
+                _rootDirectory,
+                candidatePayloadCustodyFaultInjectionForTesting);
+        _postEvaluationTrainingEligibilityPolicy =
+            new DesignConversionPostEvaluationTrainingEligibilityPolicy(
+                postEvaluationStateStoreForTesting ??
+                new JsonDesignConversionPostEvaluationStateStore(
+                    Path.Combine(
+                        _rootDirectory,
+                        JsonDesignConversionPostEvaluationStateStore.DirectoryName)));
         _promotionUploader = promotionUploader;
+        _localReceiptOnlyPromotionAuthority =
+            localReceiptOnlyPromotionAuthority;
+        _serverOwnedConfiguredRemotePromotionAuthority =
+            serverOwnedConfiguredRemotePromotionAuthority;
+        _dpoPolicyBaseProvider = dpoPolicyBaseProvider;
+        _legalTeacherAdmissionAuthority = legalTeacherAdmissionAuthority;
         _createTrainingIntakeJournalWaitTaskObserverForTesting = createTrainingIntakeJournalWaitTaskObserverForTesting;
         _createTrainingIntakeJournalGateAcquiredCallbackForTesting = createTrainingIntakeJournalGateAcquiredCallbackForTesting;
         _runTrainingIntakeGateWaitTaskObserverForTesting = runTrainingIntakeGateWaitTaskObserverForTesting;
         _runTrainingIntakeGateAcquiredCallbackForTesting = runTrainingIntakeGateAcquiredCallbackForTesting;
         _runTrainingIntakeRunnerBeforeInvokeObserverForTesting = runTrainingIntakeRunnerBeforeInvokeObserverForTesting;
+        _runTrainingIntakeResolvedRecordsTransformerForTesting =
+            runTrainingIntakeResolvedRecordsTransformerForTesting;
+        _runTrainingIntakeRunnerInvokedObserverForTesting =
+            runTrainingIntakeRunnerInvokedObserverForTesting;
         _runTrainingIntakeLocalPromotionRunnerBeforeInvokeObserverForTesting =
             runTrainingIntakeLocalPromotionRunnerBeforeInvokeObserverForTesting;
+        _runTrainingIntakeLocalPromotionAfterCommittedExternalIdentityValidationObserverForTesting =
+            runTrainingIntakeLocalPromotionAfterCommittedExternalIdentityValidationObserverForTesting;
+        _runTrainingIntakeLocalPromotionBeforePublicationObserverForTesting =
+            runTrainingIntakeLocalPromotionBeforePublicationObserverForTesting;
+        _runTrainingIntakeLocalPromotionBeforePolicyBridgePathResolveObserverForTesting =
+            runTrainingIntakeLocalPromotionBeforePolicyBridgePathResolveObserverForTesting;
+        _runTrainingIntakeLocalPromotionBeforeIdempotencyAppendCallbackForTesting =
+            runTrainingIntakeLocalPromotionBeforeIdempotencyAppendCallbackForTesting;
+        _runTrainingIntakeLocalPromotionCompletedRunnerResultTransformerForTesting =
+            runTrainingIntakeLocalPromotionCompletedRunnerResultTransformerForTesting;
+        _runTrainingIntakeLocalPromotionPostBridgePartitionTransformerForTesting =
+            runTrainingIntakeLocalPromotionPostBridgePartitionTransformerForTesting;
+        _promotionBeforeTerminalReturnObserverForTesting =
+            promotionBeforeTerminalReturnObserverForTesting;
+        _runTrainingIntakeLocalPromotionBeforeActivationObserverForTesting =
+            runTrainingIntakeLocalPromotionBeforeActivationObserverForTesting;
+        _runTrainingIntakeLocalPromotionActivationInvokedObserverForTesting =
+            runTrainingIntakeLocalPromotionActivationInvokedObserverForTesting;
         _runTrainingIntakeLocalPromotionGateWaitTaskObserverForTesting =
             runTrainingIntakeLocalPromotionGateWaitTaskObserverForTesting;
         _runTrainingIntakeLocalPromotionGateAcquiredCallbackForTesting =
             runTrainingIntakeLocalPromotionGateAcquiredCallbackForTesting;
+        _runTrainingIntakeLocalPromotionOperationPhaseObserverForTesting =
+            runTrainingIntakeLocalPromotionOperationPhaseObserverForTesting;
+        _runTrainingIntakeLocalPromotionBeforePreparedAppendObserverForTesting =
+            runTrainingIntakeLocalPromotionBeforePreparedAppendObserverForTesting;
+        _runTrainingIntakeLocalPromotionAfterPairReservationObserverForTesting =
+            runTrainingIntakeLocalPromotionAfterPairReservationObserverForTesting;
+        _runTrainingIntakeLocalPromotionAfterOutputReservationObserverForTesting =
+            runTrainingIntakeLocalPromotionAfterOutputReservationObserverForTesting;
         _authorityAppendBeforeOpenCallbackForTesting = authorityAppendBeforeOpenCallbackForTesting;
+        _derivedIndexWriteObserverForTesting =
+            derivedIndexWriteObserverForTesting;
+        _derivedIndexBeforeAtomicPublishCallbackForTesting =
+            derivedIndexBeforeAtomicPublishCallbackForTesting;
+        _trainingJournalBeforeAtomicPublishCallbackForTesting =
+            trainingJournalBeforeAtomicPublishCallbackForTesting;
+        _recordsAuthorityRewriteObserverForTesting =
+            recordsAuthorityRewriteObserverForTesting;
+        _recordsAuthorityReplacedObserverForTesting =
+            recordsAuthorityReplacedObserverForTesting;
         _recordsAuthorityMaxBytes = recordsAuthorityMaxBytes;
         _trainingIntakeRequestsMaxBytes = trainingIntakeRequestsMaxBytes;
         _trainingIntakeRunsMaxBytes = trainingIntakeRunsMaxBytes;
         _trainingIntakeLocalPromotionsMaxBytes = trainingIntakeLocalPromotionsMaxBytes;
+        _trainingIntakeLocalPromotionOperationsMaxBytes =
+            trainingIntakeLocalPromotionOperationsMaxBytes;
         _recordsMutationContext = RecordsMutationContexts.GetOrAdd(
             NormalizeRecordMutationGateKey(_recordsPath),
             _ => new RecordsMutationContext());
     }
+
+    internal static OperationResult<DesignConversionDpoResolvedPartition>
+        ResolveCompletedRunnerDpoTrainPartition(
+            DesignConversionTrainingRunResult? completedRunnerResult,
+            IReadOnlyList<DesignConversionDpoTrainingRecord>? finalResolvedRecords,
+            CancellationToken ct)
+    {
+        if (ct.IsCancellationRequested)
+            return Cancelled<DesignConversionDpoResolvedPartition>();
+
+        if (completedRunnerResult is null || finalResolvedRecords is null)
+            return DpoPolicyBridgeTrainPartitionInvalid<DesignConversionDpoResolvedPartition>();
+
+        var pipeline = completedRunnerResult.PipelineResult;
+        var topManifest = completedRunnerResult.DatasetManifest;
+        if (pipeline is null || topManifest is null || pipeline.DatasetManifest is null)
+            return DpoPolicyBridgeTrainPartitionInvalid<DesignConversionDpoResolvedPartition>();
+
+        var pipelineManifest = pipeline.DatasetManifest;
+        if (!IsSafeEvaluatedDatasetId(topManifest.DatasetId) ||
+            string.IsNullOrWhiteSpace(topManifest.DomainTag) ||
+            !string.Equals(
+                topManifest.DatasetId,
+                pipelineManifest.DatasetId,
+                StringComparison.Ordinal) ||
+            !string.Equals(
+                topManifest.DomainTag,
+                pipelineManifest.DomainTag,
+                StringComparison.Ordinal) ||
+            !string.Equals(
+                topManifest.DomainTag,
+                DesignConversionMachine.DomainTag,
+                StringComparison.Ordinal) ||
+            topManifest.CreatedAtUtc != pipelineManifest.CreatedAtUtc ||
+            topManifest.AcceptedRecordCount != pipelineManifest.AcceptedRecordCount ||
+            topManifest.QuarantinedRecordCount != pipelineManifest.QuarantinedRecordCount ||
+            topManifest.ExcludedRecordCount != pipelineManifest.ExcludedRecordCount ||
+            pipeline.AcceptedRecordCount != topManifest.AcceptedRecordCount ||
+            pipeline.QuarantinedRecordCount != topManifest.QuarantinedRecordCount)
+        {
+            return DpoPolicyBridgeTrainPartitionInvalid<DesignConversionDpoResolvedPartition>();
+        }
+
+        var gates = new DesignConversionDpoDatasetCountGate?[]
+        {
+            completedRunnerResult.DatasetCountGate,
+            topManifest.CountGate,
+            pipeline.DatasetCountGate,
+            pipelineManifest.CountGate
+        };
+        if (gates.Any(gate => gate is null))
+            return DpoPolicyBridgeTrainPartitionInvalid<DesignConversionDpoResolvedPartition>();
+
+        var authoritativeGate = gates[0]!;
+        if (authoritativeGate.RequiredTrainRecords <= 0 ||
+            authoritativeGate.RequiredHeldOutRecords <= 0 ||
+            authoritativeGate.ActualTrainRecords < authoritativeGate.RequiredTrainRecords ||
+            authoritativeGate.ActualHeldOutRecords < authoritativeGate.RequiredHeldOutRecords ||
+            authoritativeGate.ActualHeldOutRecords <= 0 ||
+            !authoritativeGate.Passed ||
+            !authoritativeGate.SourceDisjoint ||
+            gates.Skip(1).Any(gate =>
+                !DpoDatasetCountGateScalarsAgree(authoritativeGate, gate!)))
+        {
+            return DpoPolicyBridgeTrainPartitionInvalid<DesignConversionDpoResolvedPartition>();
+        }
+
+        if (!TryResolveManifestIdentitySets(
+                topManifest,
+                out var trainIdentityHashes,
+                out var heldOutIdentityHashes,
+                out var trainSourceIdentityHashes,
+                out var heldOutSourceIdentityHashes) ||
+            !TryResolveManifestIdentitySets(
+                pipelineManifest,
+                out var pipelineTrainIdentityHashes,
+                out var pipelineHeldOutIdentityHashes,
+                out var pipelineTrainSourceIdentityHashes,
+                out var pipelineHeldOutSourceIdentityHashes) ||
+            !trainIdentityHashes.SetEquals(pipelineTrainIdentityHashes) ||
+            !heldOutIdentityHashes.SetEquals(pipelineHeldOutIdentityHashes) ||
+            !trainSourceIdentityHashes.SetEquals(pipelineTrainSourceIdentityHashes) ||
+            !heldOutSourceIdentityHashes.SetEquals(pipelineHeldOutSourceIdentityHashes) ||
+            trainIdentityHashes.Count != authoritativeGate.ActualTrainRecords ||
+            heldOutIdentityHashes.Count != authoritativeGate.ActualHeldOutRecords ||
+            trainIdentityHashes.Overlaps(heldOutIdentityHashes) ||
+            trainSourceIdentityHashes.Overlaps(heldOutSourceIdentityHashes) ||
+            topManifest.AcceptedRecordCount !=
+                trainIdentityHashes.Count + heldOutIdentityHashes.Count)
+        {
+            return DpoPolicyBridgeTrainPartitionInvalid<DesignConversionDpoResolvedPartition>();
+        }
+
+        var batches = pipeline.Batches;
+        if (batches is null || batches.Count == 0)
+            return DpoPolicyBridgeTrainPartitionInvalid<DesignConversionDpoResolvedPartition>();
+
+        var batchIds = new HashSet<string>(StringComparer.Ordinal);
+        var batchCompositeKeys = new HashSet<string>(StringComparer.Ordinal);
+        var batchIdentityHashes = new HashSet<string>(StringComparer.Ordinal);
+        var authoritativeTrainOrder = new List<string>(trainIdentityHashes.Count);
+        foreach (var batch in batches)
+        {
+            if (batch is null ||
+                string.IsNullOrWhiteSpace(batch.BatchId) ||
+                string.IsNullOrWhiteSpace(batch.UnitId) ||
+                !batchIds.Add(batch.BatchId) ||
+                batch.Records is null ||
+                batch.Records.Count == 0)
+            {
+                return DpoPolicyBridgeTrainPartitionInvalid<DesignConversionDpoResolvedPartition>();
+            }
+
+            foreach (var record in batch.Records)
+            {
+                if (!IsDpoPartitionRecordIdentityValid(record) ||
+                    !string.Equals(batch.UnitId, record.UnitId, StringComparison.Ordinal))
+                {
+                    return DpoPolicyBridgeTrainPartitionInvalid<DesignConversionDpoResolvedPartition>();
+                }
+
+                var compositeKey = BuildDpoPartitionCompositeKey(record);
+                var identityHash = ToDpoPartitionRecordIdentityHash(record);
+                if (!batchCompositeKeys.Add(compositeKey) ||
+                    !batchIdentityHashes.Add(identityHash) ||
+                    !trainIdentityHashes.Contains(identityHash))
+                {
+                    return DpoPolicyBridgeTrainPartitionInvalid<DesignConversionDpoResolvedPartition>();
+                }
+
+                authoritativeTrainOrder.Add(identityHash);
+            }
+        }
+
+        if (batchIdentityHashes.Count != authoritativeGate.ActualTrainRecords ||
+            !batchIdentityHashes.SetEquals(trainIdentityHashes) ||
+            !DpoTrainingItemsMatchBatches(pipeline, batches))
+        {
+            return DpoPolicyBridgeTrainPartitionInvalid<DesignConversionDpoResolvedPartition>();
+        }
+
+        var expectedFinalIdentityHashes = new HashSet<string>(
+            trainIdentityHashes,
+            StringComparer.Ordinal);
+        expectedFinalIdentityHashes.UnionWith(heldOutIdentityHashes);
+
+        var finalCompositeKeys = new HashSet<string>(StringComparer.Ordinal);
+        var finalRecordsByIdentityHash = new Dictionary<
+            string,
+            DesignConversionDpoTrainingRecord>(StringComparer.Ordinal);
+        foreach (var record in finalResolvedRecords)
+        {
+            if (!IsDpoPartitionRecordIdentityValid(record) ||
+                !finalCompositeKeys.Add(BuildDpoPartitionCompositeKey(record)) ||
+                !finalRecordsByIdentityHash.TryAdd(
+                    ToDpoPartitionRecordIdentityHash(record),
+                    record))
+            {
+                return DpoPolicyBridgeTrainPartitionInvalid<DesignConversionDpoResolvedPartition>();
+            }
+        }
+
+        if (finalRecordsByIdentityHash.Count != expectedFinalIdentityHashes.Count ||
+            !expectedFinalIdentityHashes.SetEquals(finalRecordsByIdentityHash.Keys))
+        {
+            return DpoPolicyBridgeTrainPartitionInvalid<DesignConversionDpoResolvedPartition>();
+        }
+
+        var selected = new DesignConversionDpoTrainingRecord[authoritativeTrainOrder.Count];
+        for (var index = 0; index < authoritativeTrainOrder.Count; index++)
+        {
+            if (!finalRecordsByIdentityHash.TryGetValue(
+                    authoritativeTrainOrder[index],
+                    out var record))
+            {
+                return DpoPolicyBridgeTrainPartitionInvalid<DesignConversionDpoResolvedPartition>();
+            }
+
+            selected[index] = record;
+        }
+
+        var heldOut = heldOutIdentityHashes
+            .Order(StringComparer.Ordinal)
+            .Select(identityHash => finalRecordsByIdentityHash[identityHash])
+            .ToArray();
+        var trainRecordSetSha256 =
+            DesignConversionDpoConsumedPartitionProjectionContract.ComputeSetHash(
+            "design-conversion-dpo-train-record-set-v1",
+            trainIdentityHashes);
+        var heldOutRecordSetSha256 =
+            DesignConversionDpoConsumedPartitionProjectionContract.ComputeSetHash(
+            "design-conversion-dpo-heldout-record-set-v1",
+            heldOutIdentityHashes);
+        var trainSourceSetSha256 =
+            DesignConversionDpoConsumedPartitionProjectionContract.ComputeSetHash(
+            "design-conversion-dpo-train-source-set-v1",
+            trainSourceIdentityHashes);
+        var heldOutSourceSetSha256 =
+            DesignConversionDpoConsumedPartitionProjectionContract.ComputeSetHash(
+            "design-conversion-dpo-heldout-source-set-v1",
+            heldOutSourceIdentityHashes);
+        var provisionalPartition = new DesignConversionDpoResolvedPartition(
+            topManifest.DatasetId,
+            selected,
+            heldOut,
+            trainRecordSetSha256,
+            heldOutRecordSetSha256,
+            trainSourceSetSha256,
+            heldOutSourceSetSha256,
+            PartitionSnapshotSha256: string.Empty);
+        if (!DesignConversionDpoConsumedPartitionProjectionContract.TryCreate(
+                provisionalPartition,
+                selected.Length,
+                out var fullProjection) ||
+            fullProjection is null ||
+            !string.Equals(
+                trainRecordSetSha256,
+                fullProjection.TrainRecordSetSha256,
+                StringComparison.Ordinal) ||
+            !string.Equals(
+                heldOutRecordSetSha256,
+                fullProjection.HeldOutRecordSetSha256,
+                StringComparison.Ordinal) ||
+            !string.Equals(
+                trainSourceSetSha256,
+                fullProjection.TrainSourceSetSha256,
+                StringComparison.Ordinal) ||
+            !string.Equals(
+                heldOutSourceSetSha256,
+                fullProjection.HeldOutSourceSetSha256,
+                StringComparison.Ordinal))
+        {
+            return DpoPolicyBridgeTrainPartitionInvalid<
+                DesignConversionDpoResolvedPartition>();
+        }
+
+        return OperationResult<DesignConversionDpoResolvedPartition>.Ok(
+            provisionalPartition with
+            {
+                PartitionSnapshotSha256 = fullProjection.PartitionSnapshotSha256
+            });
+    }
+
+    internal static OperationResult<DesignConversionDpoResolvedPartition>
+        ResolvePreparedDpoTrainPartition(
+            DesignConversionTrainingPipeline.PreparedPipelineExecution?
+                prepared,
+            IReadOnlyList<DesignConversionDpoTrainingRecord>?
+                finalResolvedRecords,
+            CancellationToken ct)
+    {
+        if (ct.IsCancellationRequested)
+            return Cancelled<DesignConversionDpoResolvedPartition>();
+        if (prepared is null || finalResolvedRecords is null)
+            return DpoPolicyBridgeTrainPartitionInvalid<
+                DesignConversionDpoResolvedPartition>();
+
+        var dataset = prepared.Dataset;
+        var gate = dataset.Manifest.CountGate;
+        if (!IsSafeEvaluatedDatasetId(dataset.DatasetId) ||
+            !gate.Passed || !gate.SourceDisjoint ||
+            gate.ActualTrainRecords <= 0 || gate.ActualHeldOutRecords <= 0 ||
+            prepared.Batches.Count == 0)
+        {
+            return DpoPolicyBridgeTrainPartitionInvalid<
+                DesignConversionDpoResolvedPartition>();
+        }
+
+        var trainHashes = dataset.TrainRows
+            .Select(static row => row.RecordIdentityHash)
+            .ToHashSet(StringComparer.Ordinal);
+        var heldOutHashes = dataset.HeldOutRows
+            .Select(static row => row.RecordIdentityHash)
+            .ToHashSet(StringComparer.Ordinal);
+        var trainSourceHashes = dataset.TrainRows
+            .Select(static row => row.SourceIdentityHash)
+            .ToHashSet(StringComparer.Ordinal);
+        var heldOutSourceHashes = dataset.HeldOutRows
+            .Select(static row => row.SourceIdentityHash)
+            .ToHashSet(StringComparer.Ordinal);
+        if (trainHashes.Count != gate.ActualTrainRecords ||
+            heldOutHashes.Count != gate.ActualHeldOutRecords ||
+            trainHashes.Overlaps(heldOutHashes) ||
+            trainSourceHashes.Overlaps(heldOutSourceHashes))
+        {
+            return DpoPolicyBridgeTrainPartitionInvalid<
+                DesignConversionDpoResolvedPartition>();
+        }
+
+        var recordsByHash = new Dictionary<string,
+            DesignConversionDpoTrainingRecord>(StringComparer.Ordinal);
+        foreach (var record in finalResolvedRecords)
+        {
+            if (!IsDpoPartitionRecordIdentityValid(record) ||
+                !recordsByHash.TryAdd(
+                    ToDpoPartitionRecordIdentityHash(record),
+                    record))
+            {
+                return DpoPolicyBridgeTrainPartitionInvalid<
+                    DesignConversionDpoResolvedPartition>();
+            }
+        }
+        if (recordsByHash.Count != trainHashes.Count + heldOutHashes.Count ||
+            !recordsByHash.Keys.All(hash =>
+                trainHashes.Contains(hash) || heldOutHashes.Contains(hash)))
+        {
+            return DpoPolicyBridgeTrainPartitionInvalid<
+                DesignConversionDpoResolvedPartition>();
+        }
+
+        var preparedTrain = prepared.Batches
+            .SelectMany(static batch => batch.Records)
+            .ToArray();
+        var preparedTrainHashes = preparedTrain
+            .Select(ToDpoPartitionRecordIdentityHash)
+            .ToHashSet(StringComparer.Ordinal);
+        if (preparedTrain.Length != trainHashes.Count ||
+            !preparedTrainHashes.SetEquals(trainHashes))
+        {
+            return DpoPolicyBridgeTrainPartitionInvalid<
+                DesignConversionDpoResolvedPartition>();
+        }
+        var train = new DesignConversionDpoTrainingRecord[
+            preparedTrain.Length];
+        for (var index = 0; index < preparedTrain.Length; index++)
+        {
+            var preparedHash =
+                ToDpoPartitionRecordIdentityHash(preparedTrain[index]);
+            if (!recordsByHash.TryGetValue(preparedHash, out var resolvedTrain))
+            {
+                return DpoPolicyBridgeTrainPartitionInvalid<
+                    DesignConversionDpoResolvedPartition>();
+            }
+
+            // We take the train order from the prepared batches, and the content only
+            // through the verified custody materialisation, so that the bridge does not get
+            // the public PayloadRef of a side instead of the real html/css.
+            var materializedTrain =
+                MaterializeResolvedDpoPartitionRecordForBridge(resolvedTrain);
+            if (!materializedTrain.IsSuccess ||
+                materializedTrain.Value is null)
+            {
+                return materializedTrain.MapError<
+                    DesignConversionDpoResolvedPartition>();
+            }
+
+            train[index] = materializedTrain.Value;
+        }
+        var orderedHeldOutHashes = heldOutHashes
+            .Order(StringComparer.Ordinal)
+            .ToArray();
+        var heldOut = new DesignConversionDpoTrainingRecord[
+            orderedHeldOutHashes.Length];
+        for (var index = 0; index < orderedHeldOutHashes.Length; index++)
+        {
+            var resolvedHeldOut = recordsByHash[orderedHeldOutHashes[index]];
+            var materializedHeldOut =
+                MaterializeResolvedDpoPartitionRecordForBridge(resolvedHeldOut);
+            if (!materializedHeldOut.IsSuccess ||
+                materializedHeldOut.Value is null)
+            {
+                return materializedHeldOut.MapError<
+                    DesignConversionDpoResolvedPartition>();
+            }
+
+            heldOut[index] = materializedHeldOut.Value;
+        }
+
+        var trainRecordSetSha256 =
+            DesignConversionDpoConsumedPartitionProjectionContract.ComputeSetHash(
+                "design-conversion-dpo-train-record-set-v1",
+                trainHashes);
+        var heldOutRecordSetSha256 =
+            DesignConversionDpoConsumedPartitionProjectionContract.ComputeSetHash(
+                "design-conversion-dpo-heldout-record-set-v1",
+                heldOutHashes);
+        var trainSourceSetSha256 =
+            DesignConversionDpoConsumedPartitionProjectionContract.ComputeSetHash(
+                "design-conversion-dpo-train-source-set-v1",
+                trainSourceHashes);
+        var heldOutSourceSetSha256 =
+            DesignConversionDpoConsumedPartitionProjectionContract.ComputeSetHash(
+                "design-conversion-dpo-heldout-source-set-v1",
+                heldOutSourceHashes);
+        var provisional = new DesignConversionDpoResolvedPartition(
+            dataset.DatasetId,
+            train,
+            heldOut,
+            trainRecordSetSha256,
+            heldOutRecordSetSha256,
+            trainSourceSetSha256,
+            heldOutSourceSetSha256,
+            PartitionSnapshotSha256: string.Empty);
+        if (!DesignConversionDpoConsumedPartitionProjectionContract.TryCreate(
+                provisional,
+                train.Length,
+                out var fullProjection) ||
+            fullProjection is null)
+        {
+            return DpoPolicyBridgeTrainPartitionInvalid<
+                DesignConversionDpoResolvedPartition>();
+        }
+        return OperationResult<DesignConversionDpoResolvedPartition>.Ok(
+            provisional with
+            {
+                PartitionSnapshotSha256 =
+                    fullProjection.PartitionSnapshotSha256
+            });
+
+        static OperationResult<DesignConversionDpoTrainingRecord>
+            MaterializeResolvedDpoPartitionRecordForBridge(
+                DesignConversionDpoTrainingRecord record)
+        {
+            if (!RequiresPayloadCustody(record))
+            {
+                return record.PayloadCustodySecret is null
+                    ? OperationResult<DesignConversionDpoTrainingRecord>.Ok(
+                        record)
+                    : PayloadCustodyFailed<
+                        DesignConversionDpoTrainingRecord>();
+            }
+
+            return ValidateAndMaterializePayloadCustody(record);
+        }
+    }
+
+    private sealed record CommittedDualTargetTeacherPromotionMaterialization(
+        DesignConversionDpoResolvedPartition Partition,
+        IReadOnlyList<DesignConversionDpoTrainingRecord> TransferTrainRecords,
+        DesignConversionFinalOptimizerBatch<LearningTrainingItem> FinalOptimizer,
+        DpoPair[] Pairs);
+
+    private sealed record AdmittedCorpusLocalPromotionContinuation(
+        DesignConversionDpoAdmittedCorpus Corpus,
+        DesignConversionPreparedTrainingRecordExecution PreparedRunner,
+        ProjectedDualTargetTeacherExternalConsumption ExternalProjection,
+        DesignConversionExternalConsumptionCommitEvidence
+            ExternalConsumption);
+
+    private static OperationResult<
+        CommittedDualTargetTeacherPromotionMaterialization>
+        MaterializeCommittedDualTargetTeacherExternalPromotionInputs(
+            DesignConversionDpoResolvedPartition? partition,
+            DesignConversionDpoTrainingContentAuthority
+                .DualTargetTeacherAggregateCommitment? aggregateCommitment,
+            DpoPairAtomicGroupEnvelope? group,
+            DesignConversionExternalConsumptionCommitEvidence?
+                committedExternalConsumption)
+    {
+        if (partition is null ||
+            aggregateCommitment is null ||
+            group is null ||
+            committedExternalConsumption is null ||
+            partition.TrainRecords.Count != 2 ||
+            group.Children.Count != 2 ||
+            committedExternalConsumption.OrderedPairIds.Count != 2 ||
+            committedExternalConsumption.OrderedContentSha256s.Count != 2 ||
+            !aggregateCommitment.MatchesExactChildren(
+                aggregateCommitment.FinalOptimizer) ||
+            !string.Equals(
+                group.RequestId,
+                committedExternalConsumption.RequestId,
+                StringComparison.Ordinal) ||
+            !string.Equals(
+                group.GroupCommitmentSha256,
+                committedExternalConsumption.GroupCommitmentSha256,
+                StringComparison.Ordinal) ||
+            !string.Equals(
+                committedExternalConsumption.RequestId,
+                aggregateCommitment.ParentProvenance.RequestId,
+                StringComparison.Ordinal) ||
+            !string.Equals(
+                committedExternalConsumption.ParentBatchSha256,
+                aggregateCommitment.ParentContent.Sha256,
+                StringComparison.Ordinal) ||
+            !string.Equals(
+                committedExternalConsumption.ParentContentSha256,
+                aggregateCommitment.ParentContent.Rows[0].Sha256,
+                StringComparison.Ordinal) ||
+            !committedExternalConsumption.OrderedPairIds.SequenceEqual(
+                group.Children.Select(static child => child.PairId),
+                StringComparer.Ordinal) ||
+            !committedExternalConsumption.OrderedContentSha256s.SequenceEqual(
+                group.Children.Select(static child => child.ContentSha256),
+                StringComparer.Ordinal))
+        {
+            return DpoPolicyBridgeTrainPartitionInvalid<
+                CommittedDualTargetTeacherPromotionMaterialization>();
+        }
+
+        if (partition.TrainRecords.Any(static row =>
+                row.TeacherProvenance is null) ||
+            partition.HeldOutRecords.Any(row => string.Equals(
+                row.TeacherProvenance?.RequestId,
+                committedExternalConsumption.RequestId,
+                StringComparison.Ordinal)))
+        {
+            return DpoPolicyBridgeTrainPartitionInvalid<
+                CommittedDualTargetTeacherPromotionMaterialization>();
+        }
+
+        var transferTrain = new DesignConversionDpoTrainingRecord[
+            partition.TrainRecords.Count];
+        var transferItems = new LearningTrainingItem[partition.TrainRecords.Count];
+        var transferProvenance =
+            new TrainingTeacherProvenance?[partition.TrainRecords.Count];
+        var transferPairs = new DpoPair[partition.TrainRecords.Count];
+        for (var index = 0; index < transferTrain.Length; index++)
+        {
+            var materialized =
+                MaterializeCommittedDualTargetTeacherExternalChildForBridge(
+                    partition.TrainRecords[index],
+                    group.Children[index],
+                    committedExternalConsumption,
+                    index);
+            if (!materialized.IsSuccess || materialized.Value is null)
+            {
+                return materialized.MapError<
+                    CommittedDualTargetTeacherPromotionMaterialization>();
+            }
+
+            transferTrain[index] = materialized.Value.Record;
+            transferItems[index] = materialized.Value.Item;
+            transferProvenance[index] =
+                materialized.Value.Record.TeacherProvenance;
+            transferPairs[index] = materialized.Value.Pair;
+        }
+
+        var transferOptimizer = DesignConversionDpoTrainingContentAuthority
+            .ProjectFinalOptimizerInputs(
+                transferItems,
+                transferProvenance,
+                static item => item.Prompt,
+                static item => item.ChosenResponse,
+                static item => item.RejectedResponse,
+                static _ => null,
+                static _ => null,
+                static item => string.Concat(
+                    "design-conversion-learning-machine-final-v1|item=",
+                    item.ItemId));
+        if (!transferOptimizer.IsSuccess || transferOptimizer.Value is null)
+        {
+            return transferOptimizer.MapError<
+                CommittedDualTargetTeacherPromotionMaterialization>();
+        }
+
+        var transfer = partition with
+        {
+            TrainRecords = transferTrain,
+            PartitionSnapshotSha256 = string.Empty
+        };
+        if (!DesignConversionDpoConsumedPartitionProjectionContract.TryCreate(
+                transfer,
+                transferTrain.Length,
+                out var projection) ||
+            projection is null ||
+            !transferPairs.Select(pair => pair.TeacherProvenance?.RequestId)
+                .SequenceEqual(
+                    transferOptimizer.Value.Provenance
+                        .Select(static provenance => provenance?.RequestId),
+                    StringComparer.Ordinal))
+        {
+            return DpoPolicyBridgeTrainPartitionInvalid<
+                CommittedDualTargetTeacherPromotionMaterialization>();
+        }
+
+        return OperationResult<
+            CommittedDualTargetTeacherPromotionMaterialization>.Ok(
+            new CommittedDualTargetTeacherPromotionMaterialization(
+                transfer with
+                {
+                    TrainRecordSetSha256 = projection.TrainRecordSetSha256,
+                    HeldOutRecordSetSha256 = projection.HeldOutRecordSetSha256,
+                    TrainSourceSetSha256 = projection.TrainSourceSetSha256,
+                    HeldOutSourceSetSha256 = projection.HeldOutSourceSetSha256,
+                    PartitionSnapshotSha256 =
+                        projection.PartitionSnapshotSha256
+                },
+                transferTrain,
+                transferOptimizer.Value,
+                transferPairs));
+    }
+
+    private static OperationResult<IReadOnlyList<DesignConversionDpoTrainingRecord>>
+        ResolveAdmittedCorpusLocalPromotionRecords(
+            DesignConversionDpoAdmittedCorpus? corpus,
+            IReadOnlyList<DesignConversionDpoTrainingRecord>? currentRecords)
+    {
+        if (corpus is null ||
+            currentRecords is null ||
+            corpus.Records is null ||
+            corpus.Records.Count != 2 ||
+            corpus.Admission?.SourceProof?.TrainRows is null ||
+            corpus.Admission.SourceProof.HeldOutRows is null ||
+            corpus.Admission.SourceProof.HeldOutRows.Count == 0)
+        {
+            return DpoPolicyBridgeTrainPartitionInvalid<
+                IReadOnlyList<DesignConversionDpoTrainingRecord>>();
+        }
+
+        var currentByIdentity = new Dictionary<string,
+            DesignConversionDpoTrainingRecord>(StringComparer.Ordinal);
+        foreach (var record in currentRecords)
+        {
+            if (!IsDpoPartitionRecordIdentityValid(record) ||
+                !currentByIdentity.TryAdd(
+                    ToDpoPartitionRecordIdentityHash(record),
+                    record))
+            {
+                return DpoPolicyBridgeTrainPartitionInvalid<
+                    IReadOnlyList<DesignConversionDpoTrainingRecord>>();
+            }
+        }
+
+        var derivativeByKey = new Dictionary<string,
+            DesignConversionDpoTrainingRecord>(StringComparer.Ordinal);
+        foreach (var record in corpus.Records)
+        {
+            if (!IsDpoPartitionRecordIdentityValid(record) ||
+                !derivativeByKey.TryAdd(BuildDpoPartitionCompositeKey(record), record))
+            {
+                return DpoPolicyBridgeTrainPartitionInvalid<
+                    IReadOnlyList<DesignConversionDpoTrainingRecord>>();
+            }
+        }
+
+        foreach (var row in corpus.Admission.SourceProof.TrainRows)
+        {
+            if (string.IsNullOrWhiteSpace(row.RecordIdentityHash) ||
+                !currentByIdentity.TryGetValue(
+                    row.RecordIdentityHash,
+                    out var currentOriginal) ||
+                !derivativeByKey.ContainsKey(
+                    BuildDpoPartitionCompositeKey(currentOriginal)))
+            {
+                return DpoPolicyBridgeTrainPartitionInvalid<
+                    IReadOnlyList<DesignConversionDpoTrainingRecord>>();
+            }
+        }
+
+        var records = new List<DesignConversionDpoTrainingRecord>(
+            corpus.Records);
+        foreach (var row in corpus.Admission.SourceProof.HeldOutRows)
+        {
+            if (string.IsNullOrWhiteSpace(row.RecordIdentityHash) ||
+                !currentByIdentity.TryGetValue(
+                    row.RecordIdentityHash,
+                    out var heldOut))
+            {
+                return DpoPolicyBridgeTrainPartitionInvalid<
+                    IReadOnlyList<DesignConversionDpoTrainingRecord>>();
+            }
+
+            var materializedHeldOut =
+                MaterializeAdmittedCorpusHeldOutRecordForBridge(
+                    heldOut,
+                    row);
+            if (!materializedHeldOut.IsSuccess ||
+                materializedHeldOut.Value is null)
+            {
+                return materializedHeldOut.MapError<
+                    IReadOnlyList<DesignConversionDpoTrainingRecord>>();
+            }
+
+            records.Add(materializedHeldOut.Value);
+        }
+
+        if (records.Select(BuildDpoPartitionCompositeKey)
+                .Distinct(StringComparer.Ordinal)
+                .Count() != records.Count)
+        {
+            return DpoPolicyBridgeTrainPartitionInvalid<
+                IReadOnlyList<DesignConversionDpoTrainingRecord>>();
+        }
+
+        return OperationResult<IReadOnlyList<DesignConversionDpoTrainingRecord>>
+            .Ok(records);
+    }
+
+    private static OperationResult<DesignConversionDpoTrainingRecord>
+        MaterializeAdmittedCorpusHeldOutRecordForBridge(
+            DesignConversionDpoTrainingRecord currentHeldOut,
+            DesignConversionDpoDatasetRow sourceProofRow)
+    {
+        if (currentHeldOut is null ||
+            sourceProofRow is null ||
+            string.IsNullOrWhiteSpace(sourceProofRow.RecordIdentityHash) ||
+            !string.Equals(
+                sourceProofRow.RecordIdentityHash,
+                ToDpoPartitionRecordIdentityHash(currentHeldOut),
+                StringComparison.Ordinal) ||
+            !TryReadOptimizerResponsePayload(
+                sourceProofRow.Chosen,
+                out var chosenHtml,
+                out var chosenCss) ||
+            !TryReadOptimizerResponsePayload(
+                sourceProofRow.Rejected,
+                out var rejectedHtml,
+                out var rejectedCss))
+        {
+            return DpoPolicyBridgeTrainPartitionInvalid<
+                DesignConversionDpoTrainingRecord>();
+        }
+
+        var sourceProofSideContract =
+            DesignConversionDpoOptimizerSideContract.ValidatePair(
+                sourceProofRow.Chosen,
+                sourceProofRow.Rejected);
+        if (!sourceProofSideContract.IsSuccess)
+        {
+            return sourceProofSideContract.MapError<
+                DesignConversionDpoTrainingRecord>();
+        }
+
+        // The proof of source was created from this same held-out row before
+        // the closed content was replaced by public hash references. For a local
+        // verifiable publication the already admitted canonical payload may be taken
+        // as the evidence of the exam, but the live identity of the record is to be kept.
+        var materialized = currentHeldOut with
+        {
+            Chosen = currentHeldOut.Chosen with
+            {
+                Html = chosenHtml,
+                Css = chosenCss
+            },
+            Rejected = currentHeldOut.Rejected with
+            {
+                Html = rejectedHtml,
+                Css = rejectedCss
+            }
+        };
+
+        if (!string.Equals(
+                DesignConversionDpoDatasetBuilder
+                    .BuildOptimizerResponsePayload(materialized.Chosen),
+                sourceProofRow.Chosen,
+                StringComparison.Ordinal) ||
+            !string.Equals(
+                DesignConversionDpoDatasetBuilder
+                    .BuildOptimizerResponsePayload(materialized.Rejected),
+                sourceProofRow.Rejected,
+                StringComparison.Ordinal))
+        {
+            return DpoPolicyBridgeTrainPartitionInvalid<
+                DesignConversionDpoTrainingRecord>();
+        }
+
+        var bridgeSideContract =
+            DesignConversionDpoOptimizerSideContract.ValidatePair(
+                DesignConversionDpoPolicyCheckpointBridge
+                    .SerializePolicySideText(
+                        materialized.Chosen.Html,
+                        materialized.Chosen.Css),
+                DesignConversionDpoPolicyCheckpointBridge
+                    .SerializePolicySideText(
+                        materialized.Rejected.Html,
+                        materialized.Rejected.Css));
+        if (!bridgeSideContract.IsSuccess)
+        {
+            return bridgeSideContract.MapError<
+                DesignConversionDpoTrainingRecord>();
+        }
+
+        return OperationResult<DesignConversionDpoTrainingRecord>.Ok(
+            materialized);
+    }
+
+    private static bool TryReadOptimizerResponsePayload(
+        string? payload,
+        out string html,
+        out string css)
+    {
+        html = string.Empty;
+        css = string.Empty;
+        if (payload is null)
+            return false;
+
+        try
+        {
+            using var document = JsonDocument.Parse(
+                payload,
+                new JsonDocumentOptions
+                {
+                    AllowTrailingCommas = false,
+                    CommentHandling = JsonCommentHandling.Disallow,
+                    MaxDepth = 16
+                });
+            var root = document.RootElement;
+            if (root.ValueKind != JsonValueKind.Object)
+                return false;
+
+            var htmlCount = 0;
+            var cssCount = 0;
+            var propertyCount = 0;
+            foreach (var property in root.EnumerateObject())
+            {
+                propertyCount++;
+                if (property.Value.ValueKind != JsonValueKind.String)
+                    return false;
+
+                switch (property.Name)
+                {
+                    case "html":
+                        htmlCount++;
+                        html = property.Value.GetString() ?? string.Empty;
+                        break;
+                    case "css":
+                        cssCount++;
+                        css = property.Value.GetString() ?? string.Empty;
+                        break;
+                    default:
+                        return false;
+                }
+            }
+
+            return propertyCount == 2 &&
+                   htmlCount == 1 &&
+                   cssCount == 1;
+        }
+        catch (JsonException)
+        {
+            return false;
+        }
+    }
+
+    private static OperationResult<DesignConversionPreparedTrainingRecordExecution>
+        PrepareAdmittedCorpusLocalPromotionContinuationRunner(
+            DesignConversionDpoAdmittedCorpus? corpus,
+            IReadOnlyList<DesignConversionDpoTrainingRecord>? localPromotionRecords,
+            DesignConversionPreparedTrainingRecordExecution?
+                admittedPreparedRunner)
+    {
+        if (corpus is null ||
+            localPromotionRecords is null ||
+            localPromotionRecords.Count <= corpus.Records.Count ||
+            admittedPreparedRunner is null ||
+            admittedPreparedRunner.Pipeline is null ||
+            admittedPreparedRunner.Pipeline.FinalOptimizer is null ||
+            !corpus.Admission.Authorizes(
+                corpus,
+                corpus.Records,
+                admittedPreparedRunner.Pipeline.Dataset))
+        {
+            return DpoPolicyBridgeTrainPartitionInvalid<
+                DesignConversionPreparedTrainingRecordExecution>();
+        }
+
+        var datasetIdentityHashes = corpus.Dataset.TrainRows
+            .Concat(corpus.Dataset.HeldOutRows)
+            .Select(static row => row.RecordIdentityHash)
+            .ToHashSet(StringComparer.Ordinal);
+        var localIdentityHashes = localPromotionRecords
+            .Select(ToDpoPartitionRecordIdentityHash)
+            .ToHashSet(StringComparer.Ordinal);
+        if (datasetIdentityHashes.Count != localIdentityHashes.Count ||
+            !datasetIdentityHashes.SetEquals(localIdentityHashes))
+        {
+            return DpoPolicyBridgeTrainPartitionInvalid<
+                DesignConversionPreparedTrainingRecordExecution>();
+        }
+
+        var build = new DesignConversionDpoBuildResult(
+            AcceptedRecords: localPromotionRecords,
+            QuarantinedRecords: [],
+            Warnings:
+            [
+                "DESIGN_CONVERSION_SERVER_OWNED_CORPUS_ADMISSION",
+                "SOURCE_RECORDS_REMAIN_REVIEW_ONLY_NOT_TRAINING_GRADE",
+                "dual_target_teacher_external_local_continuation_after_corpus_admission"
+            ]);
+        var preparedTrainKeys = admittedPreparedRunner.Pipeline.Batches
+            .SelectMany(static batch => batch.Records)
+            .Select(BuildDpoPartitionCompositeKey)
+            .ToArray();
+        var admittedTrainKeys = corpus.Records
+            .Select(BuildDpoPartitionCompositeKey)
+            .ToArray();
+        if (!preparedTrainKeys.SequenceEqual(
+                admittedTrainKeys,
+                StringComparer.Ordinal))
+        {
+            return DpoPolicyBridgeTrainPartitionInvalid<
+                DesignConversionPreparedTrainingRecordExecution>();
+        }
+
+        return OperationResult<DesignConversionPreparedTrainingRecordExecution>
+            .Ok(new DesignConversionPreparedTrainingRecordExecution(
+                build,
+                corpus.Options,
+                null,
+                admittedPreparedRunner.Pipeline));
+    }
+
+    private static OperationResult<DesignConversionPreparedTrainingRecordExecution>
+        PrepareCommittedDualTargetTeacherLocalContinuationRunner(
+            DesignConversionPreparedTrainingRecordExecution? prepared,
+            CommittedDualTargetTeacherPromotionMaterialization?
+                committedPromotion,
+            string effectiveRunId)
+    {
+        if (prepared is null ||
+            committedPromotion is null ||
+            prepared.Pipeline is null ||
+            prepared.Pipeline.Dataset is null ||
+            committedPromotion.FinalOptimizer is null ||
+            committedPromotion.TransferTrainRecords is null ||
+            committedPromotion.TransferTrainRecords.Count == 0 ||
+            committedPromotion.TransferTrainRecords.Count !=
+            committedPromotion.FinalOptimizer.Inputs.Count ||
+            string.IsNullOrWhiteSpace(effectiveRunId))
+        {
+            return DpoPolicyBridgeTrainPartitionInvalid<
+                DesignConversionPreparedTrainingRecordExecution>();
+        }
+
+        var transferTrainRecords =
+            committedPromotion.TransferTrainRecords.ToArray();
+        var transferItems = committedPromotion.FinalOptimizer.Inputs.ToArray();
+        var transferByCompositeKey = new Dictionary<string,
+            DesignConversionDpoTrainingRecord>(StringComparer.Ordinal);
+        foreach (var transferRecord in transferTrainRecords)
+        {
+            if (!IsDpoPartitionRecordIdentityValid(transferRecord) ||
+                !transferByCompositeKey.TryAdd(
+                    BuildDpoPartitionCompositeKey(transferRecord),
+                    transferRecord))
+            {
+                return DpoPolicyBridgeTrainPartitionInvalid<
+                    DesignConversionPreparedTrainingRecordExecution>();
+            }
+        }
+
+        var replacedTransferRecordCount = 0;
+        var localAcceptedRecords = new List<DesignConversionDpoTrainingRecord>(
+            prepared.Build.AcceptedRecords.Count);
+        foreach (var acceptedRecord in prepared.Build.AcceptedRecords ?? [])
+        {
+            if (!IsDpoPartitionRecordIdentityValid(acceptedRecord))
+            {
+                return DpoPolicyBridgeTrainPartitionInvalid<
+                    DesignConversionPreparedTrainingRecordExecution>();
+            }
+
+            var key = BuildDpoPartitionCompositeKey(acceptedRecord);
+            if (transferByCompositeKey.TryGetValue(key, out var transferRecord))
+            {
+                localAcceptedRecords.Add(transferRecord);
+                replacedTransferRecordCount++;
+            }
+            else
+            {
+                localAcceptedRecords.Add(acceptedRecord);
+            }
+        }
+
+        if (replacedTransferRecordCount != transferTrainRecords.Length)
+        {
+            return DpoPolicyBridgeTrainPartitionInvalid<
+                DesignConversionPreparedTrainingRecordExecution>();
+        }
+
+        var localOptions = prepared.Options with
+        {
+            // The durable publication journal has already frozen the output path by this run id.
+            // The local continuation must use the same id, otherwise the protection
+            // will rightly consider the replay indeterminate after the intent has been written.
+            RunId = effectiveRunId
+        };
+        var localBuild = new DesignConversionDpoBuildResult(
+            localAcceptedRecords.ToArray(),
+            prepared.Build.QuarantinedRecords,
+            (prepared.Build.Warnings ?? [])
+                .Append(
+                    "dual_target_teacher_external_local_continuation_after_commit")
+                .Distinct(StringComparer.Ordinal)
+                .Order(StringComparer.Ordinal)
+                .ToArray());
+        var localPreparedPipeline = new DesignConversionTrainingPipeline()
+            .PrepareExecutionWithExistingDataset(
+                localBuild.AllRecords,
+                localOptions,
+                prepared.Pipeline.Dataset);
+        if (!localPreparedPipeline.IsSuccess ||
+            localPreparedPipeline.Value is null ||
+            localPreparedPipeline.Value.FinalOptimizer is null ||
+            !PreparedCommittedDualTargetTeacherLocalContinuationMatchesTransfer(
+                localPreparedPipeline.Value,
+                transferTrainRecords,
+                transferItems))
+        {
+            return localPreparedPipeline.IsSuccess
+                ? DpoPolicyBridgeTrainPartitionInvalid<
+                    DesignConversionPreparedTrainingRecordExecution>()
+                : localPreparedPipeline.MapError<
+                DesignConversionPreparedTrainingRecordExecution>();
+        }
+
+        return OperationResult<DesignConversionPreparedTrainingRecordExecution>
+            .Ok(new DesignConversionPreparedTrainingRecordExecution(
+                localBuild,
+                localOptions,
+                prepared.CustodyCapability,
+                localPreparedPipeline.Value));
+    }
+
+    private static bool
+        PreparedCommittedDualTargetTeacherLocalContinuationMatchesTransfer(
+            DesignConversionTrainingPipeline.PreparedPipelineExecution prepared,
+            IReadOnlyList<DesignConversionDpoTrainingRecord> transferTrainRecords,
+            IReadOnlyList<LearningTrainingItem> transferItems)
+    {
+        if (prepared is null ||
+            prepared.FinalOptimizer is null ||
+            transferTrainRecords is null ||
+            transferItems is null ||
+            transferTrainRecords.Count == 0 ||
+            transferTrainRecords.Count != transferItems.Count ||
+            prepared.FinalOptimizer.Inputs.Count != transferItems.Count)
+        {
+            return false;
+        }
+
+        var preparedTrainRecords = prepared.Batches
+            .SelectMany(static batch => batch.Records)
+            .ToArray();
+        if (preparedTrainRecords.Length != transferTrainRecords.Count)
+        {
+            return false;
+        }
+
+        var transferByKey = new Dictionary<string, (
+            DesignConversionDpoTrainingRecord Record,
+            LearningTrainingItem Item)>(StringComparer.Ordinal);
+        for (var index = 0; index < transferTrainRecords.Count; index++)
+        {
+            if (!transferByKey.TryAdd(
+                    BuildDpoPartitionCompositeKey(transferTrainRecords[index]),
+                    (transferTrainRecords[index], transferItems[index])))
+            {
+                return false;
+            }
+        }
+
+        if (transferByKey.Count != transferTrainRecords.Count)
+        {
+            return false;
+        }
+
+        for (var index = 0; index < preparedTrainRecords.Length; index++)
+        {
+            var preparedRecord = preparedTrainRecords[index];
+            if (!transferByKey.TryGetValue(
+                    BuildDpoPartitionCompositeKey(preparedRecord),
+                    out var transfer) ||
+                !ReferenceEquals(preparedRecord, transfer.Record))
+            {
+                return false;
+            }
+
+            var preparedItem = prepared.FinalOptimizer.Inputs[index];
+            var transferItem = transfer.Item;
+            if (!string.Equals(preparedItem.Prompt, transferItem.Prompt, StringComparison.Ordinal) ||
+                !string.Equals(preparedItem.ChosenResponse, transferItem.ChosenResponse, StringComparison.Ordinal) ||
+                !string.Equals(preparedItem.RejectedResponse, transferItem.RejectedResponse, StringComparison.Ordinal))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private static OperationResult<bool>
+        ValidateCommittedExternalTransferOptimizerSidesForBridge(
+            IReadOnlyList<DesignConversionDpoTrainingRecord>? records)
+    {
+        if (records is null || records.Count == 0)
+        {
+            return DpoPolicyBridgeTrainPartitionInvalid<bool>();
+        }
+
+        foreach (var record in records)
+        {
+            if (record is null)
+            {
+                return DpoPolicyBridgeTrainPartitionInvalid<bool>();
+            }
+
+            var sideContract =
+                DesignConversionDpoOptimizerSideContract.ValidatePair(
+                    DesignConversionDpoPolicyCheckpointBridge
+                        .SerializePolicySideText(
+                            record.Chosen.Html,
+                            record.Chosen.Css),
+                    DesignConversionDpoPolicyCheckpointBridge
+                        .SerializePolicySideText(
+                            record.Rejected.Html,
+                            record.Rejected.Css));
+            if (!sideContract.IsSuccess)
+            {
+                return sideContract;
+            }
+        }
+
+        return OperationResult<bool>.Ok(true);
+    }
+
+    private static IReadOnlyList<DesignConversionDpoTrainingRecord>?
+        MergeCommittedDualTargetTeacherTransferTrainRecords(
+            IReadOnlyList<DesignConversionDpoTrainingRecord>? sourceRecords,
+            IReadOnlyList<DesignConversionDpoTrainingRecord>? transferTrainRecords)
+    {
+        if (sourceRecords is null ||
+            transferTrainRecords is null ||
+            transferTrainRecords.Count == 0)
+        {
+            return null;
+        }
+
+        var transferByKey = new Dictionary<string,
+            DesignConversionDpoTrainingRecord>(StringComparer.Ordinal);
+        foreach (var transferRecord in transferTrainRecords)
+        {
+            if (!IsDpoPartitionRecordIdentityValid(transferRecord) ||
+                !transferByKey.TryAdd(
+                    BuildDpoPartitionCompositeKey(transferRecord),
+                    transferRecord))
+            {
+                return null;
+            }
+        }
+
+        var replaced = 0;
+        var merged = new DesignConversionDpoTrainingRecord[sourceRecords.Count];
+        for (var index = 0; index < sourceRecords.Count; index++)
+        {
+            var sourceRecord = sourceRecords[index];
+            if (!IsDpoPartitionRecordIdentityValid(sourceRecord))
+            {
+                return null;
+            }
+
+            if (transferByKey.TryGetValue(
+                    BuildDpoPartitionCompositeKey(sourceRecord),
+                    out var transferRecord))
+            {
+                // The verification partition snapshots must see the same train
+                // that really mutated the local checkpoint. We do not touch the held-out
+                // rows: the exam stays original and independent.
+                merged[index] = transferRecord;
+                replaced++;
+            }
+            else
+            {
+                merged[index] = sourceRecord;
+            }
+        }
+
+        return replaced == transferByKey.Count
+            ? merged
+            : null;
+    }
+
+    private static OperationResult<IReadOnlyList<DesignConversionDpoTrainingRecord>>
+        ResolveRunnerRecordsForCommittedDualTargetTeacherContinuation(
+            IReadOnlyList<DesignConversionDpoTrainingRecord>? sourceRecords,
+            CommittedDualTargetTeacherPromotionMaterialization?
+                committedExternalPromotion)
+    {
+        if (sourceRecords is null)
+        {
+            return DpoPolicyBridgeTrainPartitionInvalid<
+                IReadOnlyList<DesignConversionDpoTrainingRecord>>();
+        }
+
+        if (committedExternalPromotion is null)
+            return OperationResult<IReadOnlyList<DesignConversionDpoTrainingRecord>>
+                .Ok(sourceRecords);
+
+        var merged = MergeCommittedDualTargetTeacherTransferTrainRecords(
+            sourceRecords,
+            committedExternalPromotion.TransferTrainRecords);
+        if (merged is null)
+        {
+            return DpoPolicyBridgeTrainPartitionInvalid<
+                IReadOnlyList<DesignConversionDpoTrainingRecord>>();
+        }
+
+        // Fresh partition checks must see fresh held-out rows, but
+        // the train rows of the external reference are replaced only by those child rows
+        // that have already been derived from the committed custody and really taught the checkpoint.
+        return OperationResult<IReadOnlyList<DesignConversionDpoTrainingRecord>>
+            .Ok(merged);
+    }
+
+    private sealed record CommittedDualTargetTeacherPromotionChild(
+        DesignConversionDpoTrainingRecord Record,
+        LearningTrainingItem Item,
+        DpoPair Pair);
+
+    private static OperationResult<CommittedDualTargetTeacherPromotionChild>
+        MaterializeCommittedDualTargetTeacherExternalChildForBridge(
+            DesignConversionDpoTrainingRecord? row,
+            DpoPairAtomicGroupChild? child,
+            DesignConversionExternalConsumptionCommitEvidence
+                committedExternalConsumption,
+            int ordinal)
+    {
+        if (child is null)
+        {
+            return DpoPolicyBridgeTrainPartitionInvalid<
+                CommittedDualTargetTeacherPromotionChild>();
+        }
+
+        var expectedUnit = child.Role switch
+        {
+            DpoPairAtomicGroupRole.CriticUnit =>
+                DesignConversionDpoUnits.CriticUnit,
+            DpoPairAtomicGroupRole.ImproverUnit =>
+                DesignConversionDpoUnits.ImproverUnit,
+            _ => string.Empty
+        };
+        if (row is null ||
+            child.Ordinal != ordinal ||
+            string.IsNullOrWhiteSpace(expectedUnit) ||
+            !string.Equals(row.UnitId, expectedUnit, StringComparison.Ordinal) ||
+            row.TeacherProvenance is not { } teacher ||
+            !string.Equals(
+                teacher.RequestId,
+                committedExternalConsumption.RequestId,
+                StringComparison.Ordinal) ||
+            !string.Equals(
+                child.PairId,
+                committedExternalConsumption.OrderedPairIds[ordinal],
+                StringComparison.Ordinal) ||
+            !string.Equals(
+                child.ContentSha256,
+                committedExternalConsumption.OrderedContentSha256s[ordinal],
+                StringComparison.Ordinal) ||
+            row.ChosenAuthorKind is not { } chosenAuthor ||
+            row.RejectedAuthorKind is not { } rejectedAuthor ||
+            !TryResolveTeacherPairSourceSides(
+                chosenAuthor,
+                rejectedAuthor,
+                out var chosenSide,
+                out var rejectedSide))
+        {
+            return DpoPolicyBridgeTrainPartitionInvalid<
+                CommittedDualTargetTeacherPromotionChild>();
+        }
+
+        var materialized = ValidateAndMaterializePayloadCustody(row);
+        if (!materialized.IsSuccess || materialized.Value is null)
+        {
+            return materialized.MapError<
+                CommittedDualTargetTeacherPromotionChild>();
+        }
+
+        var originalPair = DesignConversionTrainingIntakeDpoPairAuthority
+            .Project(materialized.Value);
+        if (!originalPair.IsSuccess || originalPair.Value is null ||
+            !PairPayloadMatches(originalPair.Value, child.Pair) ||
+            !string.Equals(
+                originalPair.Value.TeacherProvenance?.TrainingContentSha256,
+                child.ContentSha256,
+                StringComparison.Ordinal))
+        {
+            return DpoPolicyBridgeTrainPartitionInvalid<
+                CommittedDualTargetTeacherPromotionChild>();
+        }
+
+        var metadata = new Dictionary<string, string>(
+            materialized.Value.Provenance.Metadata,
+            StringComparer.Ordinal)
+        {
+            // The narrow bridge transfer does not trust caller metadata: the real
+            // sides are taken from custody, and the new request id is derived only from
+            // committed store transaction/group/child identities.
+            ["independent_preference_proven"] = bool.TrueString,
+            ["chosen_rejected_pair_proven"] = bool.TrueString,
+            ["independent_preference_receipt_sha256"] =
+                committedExternalConsumption.ResultSha256,
+            ["independent_preference_attempt_number"] = "1",
+            ["raw_independent_scorer_request_persisted"] = bool.FalseString,
+            ["raw_independent_scorer_output_persisted"] = bool.FalseString,
+            ["dual_target_teacher_external_bridge_authority_source"] =
+                "committed_store_minted_exact_child_transfer",
+            ["dual_target_teacher_external_bridge_child_ordinal"] =
+                ordinal.ToString(CultureInfo.InvariantCulture),
+            ["dual_target_teacher_external_bridge_child_pair_id"] =
+                child.PairId,
+            ["dual_target_teacher_external_bridge_child_content_sha256"] =
+                child.ContentSha256,
+            ["dual_target_teacher_external_bridge_group_commitment_sha256"] =
+                committedExternalConsumption.GroupCommitmentSha256,
+            ["dual_target_teacher_external_bridge_parent_content_sha256"] =
+                committedExternalConsumption.ParentContentSha256,
+            [DesignConversionDpoPolicyCheckpointBridge
+                .PairChosenSourceSideMetadataKey] = chosenSide,
+            [DesignConversionDpoPolicyCheckpointBridge
+                .PairRejectedSourceSideMetadataKey] = rejectedSide,
+            [DesignConversionDpoPolicyCheckpointBridge
+                .PairAuthorshipSourceMetadataKey] =
+                "committed_dual_target_teacher_external_child_transfer"
+        };
+        metadata.Remove("chosen_rejected_pair_not_proven");
+        metadata.Remove("independent_preference_not_proven");
+        metadata.Remove("teacher_candidate_only_boundary");
+        metadata.Remove(DesignConversionDpoGenerator.PayloadCustodyRequiredMetadataKey);
+        metadata.Remove(DesignConversionDpoGenerator.PayloadCustodyVersionMetadataKey);
+        metadata.Remove(DesignConversionDpoGenerator.PayloadCustodyPromptSha256MetadataKey);
+        metadata.Remove(DesignConversionDpoGenerator.PayloadCustodyChosenSha256MetadataKey);
+        metadata.Remove(DesignConversionDpoGenerator.PayloadCustodyRejectedSha256MetadataKey);
+        metadata.Remove(DesignConversionDpoGenerator.PayloadCustodyGovernanceSha256MetadataKey);
+        metadata.Remove(DesignConversionDpoGenerator.PayloadCustodyBindingSha256MetadataKey);
+
+        var childProvenance = teacher with
+        {
+            RequestId = BuildCommittedDualTargetTeacherBridgeChildRequestId(
+                committedExternalConsumption,
+                child,
+                ordinal),
+            TrainingContentSha256 = child.ContentSha256
+        };
+        var transferRecord = materialized.Value with
+        {
+            Provenance = materialized.Value.Provenance with
+            {
+                Metadata = metadata
+            },
+            TeacherProvenance = childProvenance,
+            // The old custody secret was honestly used above to disclose
+            // the payload of the source row, but it is cryptographically bound to
+            // the former request id and the former metadata. The transfer record already carries
+            // a new store-committed authority, so the old secret must not
+            // be dragged along further as if it authorised the new identity.
+            PayloadCustodySecret = null
+        };
+        var transferPair = DesignConversionTrainingIntakeDpoPairAuthority
+            .Project(transferRecord);
+        if (!transferPair.IsSuccess || transferPair.Value is null ||
+            !PairPayloadMatches(transferPair.Value, child.Pair))
+        {
+            return transferPair.MapError<
+                CommittedDualTargetTeacherPromotionChild>();
+        }
+
+        return OperationResult<CommittedDualTargetTeacherPromotionChild>.Ok(
+            new CommittedDualTargetTeacherPromotionChild(
+                transferRecord,
+                DesignConversionTrainingPipeline.ToCanonicalTrainingItem(
+                    transferRecord),
+                transferPair.Value));
+    }
+
+    private static string BuildCommittedDualTargetTeacherBridgeChildRequestId(
+        DesignConversionExternalConsumptionCommitEvidence committed,
+        DpoPairAtomicGroupChild child,
+        int ordinal)
+        => string.Concat(
+            "committed-dual-target-teacher-child:",
+            DesignConversionDpoGenerator.Sha256Ref(string.Join(
+                "\n",
+                [
+                    committed.TransactionId,
+                    committed.GroupCommitmentSha256,
+                    child.PairId,
+                    child.ContentSha256,
+                    ordinal.ToString(CultureInfo.InvariantCulture)
+                ])));
+
+    private static bool PairPayloadMatches(DpoPair left, DpoPair right)
+        => string.Equals(left.Prompt, right.Prompt, StringComparison.Ordinal) &&
+           string.Equals(left.Chosen, right.Chosen, StringComparison.Ordinal) &&
+           string.Equals(
+               left.Rejected,
+               right.Rejected,
+               StringComparison.Ordinal) &&
+           string.Equals(left.Domain, right.Domain, StringComparison.Ordinal);
+
+    private static bool TryResolveTeacherPairSourceSides(
+        DPO.Models.DpoPairSideAuthorKind chosenAuthor,
+        DPO.Models.DpoPairSideAuthorKind rejectedAuthor,
+        out string chosenSide,
+        out string rejectedSide)
+    {
+        chosenSide = string.Empty;
+        rejectedSide = string.Empty;
+        if (chosenAuthor is DPO.Models.DpoPairSideAuthorKind.OpenTeacher &&
+            rejectedAuthor is DPO.Models.DpoPairSideAuthorKind.LocalModel)
+        {
+            chosenSide =
+                DesignConversionDpoPolicyCheckpointBridge.PairSourceSideGenerated;
+            rejectedSide =
+                DesignConversionDpoPolicyCheckpointBridge.PairSourceSideIncumbent;
+            return true;
+        }
+
+        if (chosenAuthor is DPO.Models.DpoPairSideAuthorKind.LocalModel &&
+            rejectedAuthor is DPO.Models.DpoPairSideAuthorKind.OpenTeacher)
+        {
+            chosenSide =
+                DesignConversionDpoPolicyCheckpointBridge.PairSourceSideIncumbent;
+            rejectedSide =
+                DesignConversionDpoPolicyCheckpointBridge.PairSourceSideGenerated;
+            return true;
+        }
+
+        return false;
+    }
+
+    private static bool DpoDatasetCountGateScalarsAgree(
+        DesignConversionDpoDatasetCountGate left,
+        DesignConversionDpoDatasetCountGate right)
+        => left.RequiredTrainRecords == right.RequiredTrainRecords &&
+           left.RequiredHeldOutRecords == right.RequiredHeldOutRecords &&
+           left.ActualTrainRecords == right.ActualTrainRecords &&
+           left.ActualHeldOutRecords == right.ActualHeldOutRecords &&
+           left.SourceDisjoint == right.SourceDisjoint &&
+           left.Passed == right.Passed;
+
+    private static bool TryResolveManifestIdentitySets(
+        DesignConversionDpoDatasetManifest manifest,
+        out HashSet<string> trainIdentityHashes,
+        out HashSet<string> heldOutIdentityHashes,
+        out HashSet<string> trainSourceIdentityHashes,
+        out HashSet<string> heldOutSourceIdentityHashes)
+    {
+        trainIdentityHashes = new HashSet<string>(StringComparer.Ordinal);
+        heldOutIdentityHashes = new HashSet<string>(StringComparer.Ordinal);
+        trainSourceIdentityHashes = new HashSet<string>(StringComparer.Ordinal);
+        heldOutSourceIdentityHashes = new HashSet<string>(StringComparer.Ordinal);
+        return TryCollectManifestPartitionIdentityHashes(
+                manifest.TrainSources,
+                trainIdentityHashes,
+                trainSourceIdentityHashes) &&
+            TryCollectManifestPartitionIdentityHashes(
+                manifest.HeldOutSources,
+                heldOutIdentityHashes,
+                heldOutSourceIdentityHashes) &&
+            trainIdentityHashes.Count > 0 &&
+            heldOutIdentityHashes.Count > 0 &&
+            !trainIdentityHashes.Overlaps(heldOutIdentityHashes) &&
+            !trainSourceIdentityHashes.Overlaps(heldOutSourceIdentityHashes);
+    }
+
+    private static bool TryCollectManifestPartitionIdentityHashes(
+        IReadOnlyList<DesignConversionDpoDatasetSourceGroup>? sourceGroups,
+        HashSet<string> identityHashes,
+        HashSet<string> sourceIdentityHashes)
+    {
+        if (sourceGroups is null || sourceGroups.Count == 0)
+            return false;
+
+        var sourceGroupIds = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var sourceGroup in sourceGroups)
+        {
+            if (sourceGroup is null ||
+                string.IsNullOrWhiteSpace(sourceGroup.SourceGroupId) ||
+                !sourceGroupIds.Add(sourceGroup.SourceGroupId) ||
+                !IsCanonicalLowerSha256(sourceGroup.SourceIdentityHash) ||
+                !sourceIdentityHashes.Add(sourceGroup.SourceIdentityHash) ||
+                sourceGroup.RecordIdentityHashes is null ||
+                sourceGroup.RecordIdentityHashes.Count == 0 ||
+                sourceGroup.RecordCount != sourceGroup.RecordIdentityHashes.Count)
+            {
+                return false;
+            }
+
+            foreach (var identityHash in sourceGroup.RecordIdentityHashes)
+            {
+                if (!IsCanonicalLowerSha256(identityHash) ||
+                    !identityHashes.Add(identityHash))
+                {
+                    return false;
+                }
+            }
+        }
+
+        return true;
+    }
+
+    private static bool DpoTrainingItemsMatchBatches(
+        DesignConversionTrainingPipelineResult pipeline,
+        IReadOnlyList<DesignConversionTrainingBatch> batches)
+    {
+        if (pipeline.TrainingItems is null || pipeline.TrainingItems.Count == 0)
+            return false;
+
+        var flattenedItems = new List<LearningTrainingItem>();
+        foreach (var batch in batches)
+        {
+            if (batch.TrainingItems is null ||
+                batch.TrainingItems.Count == 0 ||
+                batch.TrainingItems.Count != batch.Records.Count)
+            {
+                return false;
+            }
+
+            for (var index = 0; index < batch.Records.Count; index++)
+            {
+                var item = batch.TrainingItems[index];
+                if (item is null ||
+                    !string.Equals(
+                        item.ItemId,
+                        batch.Records[index].RecordId,
+                        StringComparison.Ordinal))
+                {
+                    return false;
+                }
+
+                flattenedItems.Add(item);
+            }
+        }
+
+        return pipeline.TrainingItems.Count == flattenedItems.Count &&
+            pipeline.TrainingItems
+                .Zip(flattenedItems)
+                .All(pair => pair.First == pair.Second);
+    }
+
+    private static bool IsDpoPartitionRecordIdentityValid(
+        DesignConversionDpoTrainingRecord? record)
+        => record is not null &&
+           !string.IsNullOrWhiteSpace(record.RecordId) &&
+           !string.IsNullOrWhiteSpace(record.UnitId);
+
+    private static string BuildDpoPartitionCompositeKey(
+        DesignConversionDpoTrainingRecord record)
+        => string.Concat(record.RecordId, "\u001f", record.UnitId);
+
+    private static string ToDpoPartitionRecordIdentityHash(
+        DesignConversionDpoTrainingRecord record)
+        => DesignConversionDpoDatasetBuilder.ComputeRecordIdentityHash(record);
+
+    private static bool IsCanonicalLowerSha256(string? value)
+    {
+        if (value is null || value.Length != 64)
+            return false;
+
+        foreach (var character in value)
+        {
+            if ((character < '0' || character > '9') &&
+                (character < 'a' || character > 'f'))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private static bool IsSafeEvaluatedDatasetId(string? value)
+        => !string.IsNullOrWhiteSpace(value) &&
+           value.Length <= 256 &&
+           string.Equals(value, value.Trim(), StringComparison.Ordinal) &&
+           value.All(character => char.IsAsciiLetterOrDigit(character) ||
+               character is '-' or '_' or '.') &&
+           !DesignConversionDpoLeakageGuard.ContainsForbiddenLeakage(value);
+
+    private static OperationResult<T> DpoPolicyBridgeTrainPartitionInvalid<T>()
+        => OperationResult<T>.Fail(
+            DpoPolicyBridgeTrainPartitionInvalidSafeMessage,
+            DpoPolicyBridgeTrainPartitionInvalidErrorCode);
+
+    private static OperationResult<T> DpoCorpusAdmissionRequired<T>()
+        => OperationResult<T>.Fail(
+            "Independently-ranked teacher candidates require a live corpus admission.",
+            DesignConversionDpoCorpusAdmissionAuthority.RequiredErrorCode);
 
     private static StringComparer GetPathKeyComparer()
         => OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
@@ -1131,8 +5106,63 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
                 "DesignConversion local artifact DB record is required.",
                 "DESIGN_CONVERSION_LOCAL_ARTIFACT_DB_RECORD_REQUIRED");
 
-        var sanitized = NormalizeRecord(record);
+        var originalPayloadsValid = ValidateCandidatePayloadsBeforeNormalization(record);
+        if (!originalPayloadsValid.IsSuccess)
+            return originalPayloadsValid.MapError<DesignConversionLocalArtifactDbRecord>();
+
+        string? canonicalImprovementLoopAttemptHistory = null;
+        if (record.Metadata is not null &&
+            record.Metadata.TryGetValue(
+                DesignConversionLocalArtifactDbRecord
+                    .ImprovementLoopAttemptHistoryMetadataKey,
+                out var serializedImprovementLoopAttemptHistory) &&
+            (!record.Metadata.TryGetValue(
+                 DesignConversionLocalArtifactDbRecord
+                     .ImprovementLoopRefMetadataKey,
+                 out var outerLoopRef) ||
+             !DesignConversionLocalArtifactDbRecord
+                 .TryCanonicalizeImprovementLoopAttemptHistoryMetadata(
+                     serializedImprovementLoopAttemptHistory,
+                     outerLoopRef,
+                     out canonicalImprovementLoopAttemptHistory,
+                     out _)))
+        {
+            return OperationResult<DesignConversionLocalArtifactDbRecord>.Fail(
+                "DesignConversion improvement-loop attempt history is invalid.",
+                "DESIGN_CONVERSION_IMPROVEMENT_LOOP_ATTEMPT_HISTORY_INVALID");
+        }
+
+        var normalized = NormalizeRecord(
+            record,
+            canonicalImprovementLoopAttemptHistory);
+        if (!DesignConversionLocalArtifactDbRecord
+                .HasValidImprovementLoopAttemptHistoryMetadata(normalized))
+        {
+            return OperationResult<DesignConversionLocalArtifactDbRecord>.Fail(
+                "DesignConversion improvement-loop attempt history is invalid.",
+                "DESIGN_CONVERSION_IMPROVEMENT_LOOP_ATTEMPT_HISTORY_INVALID");
+        }
+
+        var rebound = RebindNormalizedCandidatePayloadCustody(normalized);
+        if (!rebound.IsSuccess)
+            return rebound.MapError<DesignConversionLocalArtifactDbRecord>();
+        normalized = rebound.Value!;
+        var custodyPlan = BuildCandidatePayloadCustodyAppendPlan(normalized);
+        if (!custodyPlan.IsSuccess)
+            return custodyPlan.MapError<DesignConversionLocalArtifactDbRecord>();
+
+        var sanitized = custodyPlan.Value!.AuthorityRecord;
         var line = JsonSerializer.Serialize(sanitized, JsonOptions);
+        var projectedLineByteLength =
+            Encoding.UTF8.GetByteCount(line) +
+            Encoding.UTF8.GetByteCount(Environment.NewLine) +
+            Encoding.UTF8.GetPreamble().Length;
+        if (projectedLineByteLength > MaxIndexedRecordLineByteLength)
+        {
+            return OperationResult<DesignConversionLocalArtifactDbRecord>.Fail(
+                "DesignConversion local artifact DB record exceeds the bounded authority-line envelope.",
+                "DESIGN_CONVERSION_LOCAL_ARTIFACT_DB_RECORD_LINE_TOO_LARGE");
+        }
 
         try
         {
@@ -1146,7 +5176,66 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
         try
         {
             await using var mutationLease = await AcquireRecordsAuthorityMutationLeaseAsync(ct);
-            return await AppendRecordCoreAsync(sanitized, line, ct);
+            var hasCustodyPlan = custodyPlan.Value.Draft is not null &&
+                                 custodyPlan.Value.Commitment is not null;
+            if (hasCustodyPlan)
+            {
+                var reconciliation = await ReconcileCandidatePayloadCustodyUnderAuthorityLeaseAsync(
+                    CancellationToken.None);
+                if (!reconciliation.IsSuccess)
+                    return reconciliation.MapError<DesignConversionLocalArtifactDbRecord>();
+            }
+
+            // Cancellation is honored up to the publication boundary.  Once a
+            // custody stage is visible, the stage + authority append + final
+            // rename is one non-cancellable critical transaction.
+            if (ct.IsCancellationRequested)
+                return Cancelled<DesignConversionLocalArtifactDbRecord>();
+
+            if (!hasCustodyPlan)
+                return await AppendRecordCoreAsync(sanitized, line, ct);
+
+            DesignConversionCandidatePayloadCustodyStageReceipt? receipt = null;
+            var authorityCommitted = false;
+            try
+            {
+                var prepared = _candidatePayloadCustodyStore.Prepare(
+                    custodyPlan.Value.Draft!,
+                    custodyPlan.Value.Commitment!);
+                if (!prepared.IsSuccess)
+                    return prepared.MapError<DesignConversionLocalArtifactDbRecord>();
+                receipt = prepared.Value!;
+
+                var appended = await AppendRecordCoreAsync(
+                    sanitized,
+                    line,
+                    CancellationToken.None);
+                if (!appended.IsSuccess)
+                {
+                    var cleanup = await CleanupPreparedCandidatePayloadCustodyUnderAuthorityLeaseAsync(
+                        receipt);
+                    if (!cleanup.IsSuccess)
+                        return cleanup.MapError<DesignConversionLocalArtifactDbRecord>();
+                    return appended;
+                }
+                authorityCommitted = true;
+
+                var committed = _candidatePayloadCustodyStore.Commit(receipt);
+                if (!committed.IsSuccess)
+                    return committed.MapError<DesignConversionLocalArtifactDbRecord>();
+                return appended;
+            }
+            catch
+            {
+                if (!authorityCommitted && receipt is not null)
+                {
+                    var cleanup = await CleanupPreparedCandidatePayloadCustodyUnderAuthorityLeaseAsync(
+                        receipt);
+                    if (!cleanup.IsSuccess)
+                        return cleanup.MapError<DesignConversionLocalArtifactDbRecord>();
+                }
+                throw;
+            }
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
@@ -1166,29 +5255,14 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
         }
     }
 
-    private async Task<FileStream> AcquireRecordsAuthorityMutationLeaseAsync(CancellationToken ct)
+    private Task<DesignConversionDeterministicMutationLease> AcquireRecordsAuthorityMutationLeaseAsync(CancellationToken ct)
     {
         Directory.CreateDirectory(_rootDirectory);
 
-        while (true)
-        {
-            ct.ThrowIfCancellationRequested();
-
-            try
-            {
-                return new FileStream(
-                    _recordsMutationLockPath,
-                    FileMode.OpenOrCreate,
-                    FileAccess.ReadWrite,
-                    FileShare.None,
-                    bufferSize: 1,
-                    FileOptions.Asynchronous);
-            }
-            catch (IOException ex) when (IsFileSharingOrLockViolation(ex))
-            {
-                await Task.Delay(RecordsMutationLockRetryDelayMs, ct);
-            }
-        }
+        return DesignConversionDeterministicMutationLock.WaitUntilAcquiredAsync(
+            _recordsMutationLockPath,
+            TimeSpan.FromMilliseconds(RecordsMutationLockRetryDelayMs),
+            ct);
     }
 
     private async Task<OperationResult<DesignConversionLocalArtifactDbRecord>> AppendRecordCoreAsync(
@@ -1538,6 +5612,7 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
         DesignConversionLocalArtifactDbIndex index,
         CancellationToken ct)
     {
+        _derivedIndexWriteObserverForTesting?.Invoke();
         var tempPath = Path.Combine(_rootDirectory, $"{IndexFileName}.{Guid.NewGuid():N}.write.tmp");
         try
         {
@@ -1560,6 +5635,9 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
             }
 
             ct.ThrowIfCancellationRequested();
+            // Holding a file through FileShare does not forbid replacement equally on Windows and Linux.
+            // Therefore the test failure is injected at the exact boundary of the atomic publication, and production by default does not interfere here.
+            _derivedIndexBeforeAtomicPublishCallbackForTesting?.Invoke();
             File.Move(tempPath, _indexPath, overwrite: true);
             return true;
         }
@@ -1666,7 +5744,9 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
         PublishCachedAuthorityState(state, fingerprint);
     }
 
-    private AuthorityState BuildAuthorityState(AuthorityRecordScan scan)
+    private AuthorityState BuildAuthorityState(
+        AuthorityRecordScan scan,
+        IReadOnlySet<string>? eligibleRecordIds = null)
     {
         var recordsById = new Dictionary<string, AuthorityRecordIdState>(StringComparer.Ordinal);
         foreach (var recordLine in scan.Lines)
@@ -1688,7 +5768,7 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
         }
 
         return new AuthorityState(
-            BuildIndex(scan),
+            BuildIndex(scan, eligibleRecordIds),
             scan.CommittedLength,
             scan.NextAppendLineNumber,
             scan.Fingerprint,
@@ -1717,7 +5797,11 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
             authorityLineBytes.Length,
             state.NextLineNumber,
             authorityLineSha256);
-        var approvedCandidateCount = record.DpoCandidates.Count(IsApprovedTrainingCandidate);
+        // The post-evaluation state store is external to the append journal.
+        // Never derive a positive training count synchronously while holding
+        // the authority mutation gate. List/read paths refresh this cache from
+        // one asynchronous state inventory.
+        const int approvedCandidateCount = 0;
         var updatedAtUtc = DateTimeOffset.UtcNow;
         var committedLength = fingerprint.Exists ? fingerprint.Length : byteOffset + authorityLineBytes.Length;
         var rootDirectoryBindingHash = BuildRootDirectoryBindingHash(_rootDirectory);
@@ -1735,8 +5819,21 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
     }
 
     private static DesignConversionLocalArtifactDbRecord MaterializeDetachedAuthorityRecord(string authorityRecordJson)
-        => JsonSerializer.Deserialize<DesignConversionLocalArtifactDbRecord>(authorityRecordJson, JsonOptions)
-           ?? throw new JsonException("Cached DesignConversion authority record snapshot is invalid.");
+    {
+        var record = JsonSerializer.Deserialize<DesignConversionLocalArtifactDbRecord>(
+                         authorityRecordJson,
+                         JsonOptions)
+                     ?? throw new JsonException(
+                         "Cached DesignConversion authority record snapshot is invalid.");
+        if (!DesignConversionLocalArtifactDbRecord
+                .HasValidImprovementLoopAttemptHistoryMetadata(record))
+        {
+            throw new JsonException(
+                "Cached DesignConversion improvement-loop attempt history is invalid.");
+        }
+
+        return record;
+    }
 
     private static DesignConversionLocalArtifactDbRecord WithDeferredIndexEvidence(
         DesignConversionLocalArtifactDbRecord record)
@@ -1810,18 +5907,44 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
             if (indexed.UsedDurableIndex)
             {
                 LastSelectiveListRecordsUsedDurableIndex = true;
-                return indexed.Result;
-            }
+                if (!indexed.Result.IsSuccess)
+                    return indexed.Result;
 
-            forceDurableIndexHeal = indexed.RequiresDurableIndexHeal;
+                // The index has already proved where the needed rows lie; next we apply
+                // the same human-understandable filter as after a full read,
+                // so that the fast path does not change the meaning of the query.
+                return await FilterListedRecordsAsync(indexed.Result.Value!, effectiveQuery, ct);
+            }
+            else
+            {
+                forceDurableIndexHeal = indexed.RequiresDurableIndexHeal;
+            }
         }
 
         var records = await ReadRecordsAndHealDerivedIndexAsync(ct, forceDurableIndexHeal);
         if (!records.IsSuccess)
             return records.MapError<IReadOnlyList<DesignConversionLocalArtifactDbRecord>>();
 
-        var filtered = records.Value!
-            .Where(record => MatchesRecord(record, effectiveQuery))
+        return await FilterListedRecordsAsync(records.Value!, effectiveQuery, ct);
+    }
+
+    private async Task<OperationResult<IReadOnlyList<DesignConversionLocalArtifactDbRecord>>>
+        FilterListedRecordsAsync(
+            IReadOnlyList<DesignConversionLocalArtifactDbRecord> records,
+            DesignConversionLocalArtifactDbQuery effectiveQuery,
+            CancellationToken ct)
+    {
+        var eligibility = effectiveQuery.ApprovedTrainingOnly
+            ? await _postEvaluationTrainingEligibilityPolicy.EvaluateManyAsync(
+                records,
+                ct)
+            : null;
+        var filtered = records
+            .Where((record, index) =>
+                MatchesRecord(
+                    record,
+                    effectiveQuery,
+                    eligibility?[index].IsEligible ?? false))
             .OrderBy(record => record.CreatedAtUtc)
             .ThenBy(record => record.RecordId, StringComparer.Ordinal)
             .ToArray();
@@ -1866,7 +5989,7 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
             return DurableIndexFallback();
 
         var filtered = read.Records
-            .Where(record => MatchesRecord(record, query))
+            .Where(record => MatchesRecordIdentity(record, query))
             .OrderBy(record => record.CreatedAtUtc)
             .ThenBy(record => record.RecordId, StringComparer.Ordinal)
             .ToArray();
@@ -2174,7 +6297,9 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
                     return new IndexedCandidateReadResult(false, []);
                 }
 
-                if (!IsIndexedRecordLocatorMatch(record, locator))
+                if (!DesignConversionLocalArtifactDbRecord
+                        .HasValidImprovementLoopAttemptHistoryMetadata(record) ||
+                    !IsIndexedRecordLocatorMatch(record, locator))
                     return new IndexedCandidateReadResult(false, []);
 
                 records.Add(record!);
@@ -2224,7 +6349,10 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
             return records.MapError<IReadOnlyList<DesignConversionDpoTrainingRecord>>();
 
         var effectiveQuery = query ?? new DesignConversionLocalArtifactDbQuery();
-        var candidates = records.Value!
+        var eligibleRecords = await FilterPostEvaluationTrainingEligibleAsync(
+            records.Value!,
+            ct);
+        var candidates = eligibleRecords
             .SelectMany(record => record.DpoCandidates)
             .Where(candidate => IsApprovedTrainingCandidate(candidate))
             .Where(candidate => MatchesCandidate(candidate, effectiveQuery))
@@ -2249,24 +6377,36 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
             return records.MapError<DesignConversionApprovedDpoHandoffArtifact>();
 
         var effectiveQuery = query ?? new DesignConversionLocalArtifactDbQuery();
-        var rows = records.Value!
+        var eligibleRecords = await FilterPostEvaluationTrainingEligibleAsync(
+            records.Value!,
+            ct);
+        var selectedCandidates = eligibleRecords
             .SelectMany(record => record.DpoCandidates.Select(candidate => new { record, candidate }))
             .Where(item => IsApprovedRuntimeHandoffCandidate(item.record, item.candidate))
             .Where(item => MatchesCandidate(item.candidate, effectiveQuery))
             .OrderByDescending(item => item.candidate.UsefulnessScore)
             .ThenBy(item => item.candidate.RecordId, StringComparer.Ordinal)
-            .Select(item => BuildHandoffRow(item.record, item.candidate))
             .ToArray();
-        var artifactId = BuildHandoffArtifactId(rows);
+        var handoffSchemaVersion = selectedCandidates.Any(item =>
+            RequiresPayloadCustody(item.candidate.TrainingRecord))
+                ? ApprovedDpoHandoffCustodySchemaVersion
+                : ApprovedDpoHandoffSchemaVersion;
+        var rows = selectedCandidates
+            .Select(item => BuildHandoffRow(
+                item.record,
+                item.candidate,
+                handoffSchemaVersion))
+            .ToArray();
+        var artifactId = BuildHandoffArtifactId(rows, handoffSchemaVersion);
         var result = new DesignConversionApprovedDpoHandoffArtifact(
             ArtifactId: artifactId,
             ArtifactRef: $"memory://design-conversion/dpo-handoff/{artifactId}",
-            SchemaVersion: ApprovedDpoHandoffSchemaVersion,
+            SchemaVersion: handoffSchemaVersion,
             ExportedAtUtc: (exportedAtUtc ?? DateTimeOffset.UtcNow).ToUniversalTime(),
             ApprovedCandidateCount: rows.Length,
             Rows: rows,
             Warnings: BuildHandoffWarnings(rows.Length),
-            BoundaryMetadata: BuildHandoffBoundaryMetadata(rows.Length));
+            BoundaryMetadata: BuildHandoffBoundaryMetadata(rows, handoffSchemaVersion));
 
         return OperationResult<DesignConversionApprovedDpoHandoffArtifact>.Ok(result);
     }
@@ -2321,6 +6461,16 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
                 await _createTrainingIntakeJournalGateAcquiredCallbackForTesting(ct);
 
             await using var mutationLease = await AcquireTrainingIntakeMutationLeaseAsync(ct);
+            var eligibility = await ResolveTrainingIntakeRecordsAsync(intake, ct);
+            if (!eligibility.IsSuccess)
+                return eligibility.MapError<DesignConversionTrainingIntakeRecord>();
+            if (eligibility.Value!.BlockReasons.Count > 0)
+            {
+                return OperationResult<DesignConversionTrainingIntakeRecord>.Fail(
+                    $"DesignConversion training intake is blocked by current durable candidate eligibility: {string.Join(",", eligibility.Value.BlockReasons)}.",
+                    "DESIGN_CONVERSION_TRAINING_INTAKE_POST_EVALUATION_INELIGIBLE");
+            }
+
             return await StoreCreateTrainingIntakeWithIdempotencyReplayAsync(intake, ct);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
@@ -2342,29 +6492,14 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
         }
     }
 
-    private async Task<FileStream> AcquireTrainingIntakeMutationLeaseAsync(CancellationToken ct)
+    private Task<DesignConversionDeterministicMutationLease> AcquireTrainingIntakeMutationLeaseAsync(CancellationToken ct)
     {
         Directory.CreateDirectory(_rootDirectory);
 
-        while (true)
-        {
-            ct.ThrowIfCancellationRequested();
-
-            try
-            {
-                return new FileStream(
-                    _trainingIntakeMutationLockPath,
-                    FileMode.OpenOrCreate,
-                    FileAccess.ReadWrite,
-                    FileShare.None,
-                    bufferSize: 1,
-                    FileOptions.Asynchronous);
-            }
-            catch (IOException ex) when (IsFileSharingOrLockViolation(ex))
-            {
-                await Task.Delay(TrainingIntakeMutationLockRetryDelayMs, ct);
-            }
-        }
+        return DesignConversionDeterministicMutationLock.WaitUntilAcquiredAsync(
+            _trainingIntakeMutationLockPath,
+            TimeSpan.FromMilliseconds(TrainingIntakeMutationLockRetryDelayMs),
+            ct);
     }
 
     private async Task<OperationResult<DesignConversionTrainingIntakeRecord>> StoreCreateTrainingIntakeWithIdempotencyReplayAsync(
@@ -2390,7 +6525,12 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
             return TrainingIntakeRequestsQuotaExceeded<DesignConversionTrainingIntakeRecord>();
         }
 
-        await DurableCopyOnWriteAppendJsonLineAsync(_trainingIntakePath, line, ct);
+        await DurableCopyOnWriteAppendJsonLineAsync(
+            _trainingIntakePath,
+            line,
+            DesignConversionTrainingJournalPublicationKind.TrainingIntakeRequests,
+            _trainingJournalBeforeAtomicPublishCallbackForTesting,
+            ct);
 
         return OperationResult<DesignConversionTrainingIntakeRecord>.Ok(intake);
     }
@@ -2413,6 +6553,9 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
     private static async Task DurableCopyOnWriteAppendJsonLineAsync(
         string destinationPath,
         string line,
+        DesignConversionTrainingJournalPublicationKind publicationKind,
+        Action<DesignConversionTrainingJournalPublicationKind>?
+            beforeAtomicPublishCallbackForTesting,
         CancellationToken ct)
     {
         var directory = Path.GetDirectoryName(destinationPath);
@@ -2469,6 +6612,10 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
             }
 
             ct.ThrowIfCancellationRequested();
+            // The test seam stands after the forced write of the temporary file to disk
+            // but before the single change of the main journal. It gets only the kind of journal,
+            // so that a failure test cannot see the path, the JSON or the idempotency key.
+            beforeAtomicPublishCallbackForTesting?.Invoke(publicationKind);
 
             if (destinationExists)
                 File.Replace(tempPath, destinationPath, null);
@@ -2592,6 +6739,17 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
                     "DESIGN_CONVERSION_TRAINING_INTAKE_LINE_INVALID");
             }
 
+            var recordSchemaVersion = ReadMetadata(
+                record.BoundaryMetadata,
+                "schema_version");
+            if (!string.Equals(recordSchemaVersion, TrainingIntakeSchemaVersion, StringComparison.Ordinal) &&
+                !string.Equals(recordSchemaVersion, TrainingIntakeCustodySchemaVersion, StringComparison.Ordinal))
+            {
+                return OperationResult<IReadOnlyList<DesignConversionTrainingIntakeRecord>>.Fail(
+                    $"DesignConversion training intake line {(i + 1).ToString(CultureInfo.InvariantCulture)} has an unsupported schema.",
+                    "DESIGN_CONVERSION_TRAINING_INTAKE_SCHEMA_INVALID");
+            }
+
             records.Add(record);
         }
 
@@ -2608,33 +6766,28 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
     {
         if (ct.IsCancellationRequested)
             return Cancelled<DesignConversionTrainingIntakePreflightResult>();
-        if (string.IsNullOrWhiteSpace(intakeId))
-            return OperationResult<DesignConversionTrainingIntakePreflightResult>.Fail(
-                "DesignConversion training intake preflight requires an intake id.",
-                "DESIGN_CONVERSION_TRAINING_INTAKE_PREFLIGHT_ID_REQUIRED");
-        if (ContainsForbiddenTrainingIntakePayload(intakeId))
-            return OperationResult<DesignConversionTrainingIntakePreflightResult>.Fail(
-                "DesignConversion training intake preflight id contains raw or private payload markers.",
-                "DESIGN_CONVERSION_TRAINING_INTAKE_PREFLIGHT_ID_UNSANITIZED");
+        var intakeIdValidation = ValidateTrainingIntakePreflightId(intakeId);
+        if (!intakeIdValidation.IsSuccess)
+            return intakeIdValidation.MapError<DesignConversionTrainingIntakePreflightResult>();
 
         var intakes = await ListTrainingIntakeRequestsAsync(ct);
         if (!intakes.IsSuccess)
             return intakes.MapError<DesignConversionTrainingIntakePreflightResult>();
 
-        var matches = intakes.Value!
-            .Where(record => string.Equals(record.IntakeId, intakeId, StringComparison.Ordinal))
-            .ToArray();
-        if (matches.Length == 0)
-            return OperationResult<DesignConversionTrainingIntakePreflightResult>.Fail(
-                "DesignConversion training intake preflight could not find the queued intake record.",
-                "DESIGN_CONVERSION_TRAINING_INTAKE_PREFLIGHT_NOT_FOUND");
-        if (matches.Length > 1)
-            return OperationResult<DesignConversionTrainingIntakePreflightResult>.Fail(
-                "DesignConversion training intake preflight found duplicate intake ids.",
-                "DESIGN_CONVERSION_TRAINING_INTAKE_PREFLIGHT_AMBIGUOUS");
+        var resolution = ResolveTrainingIntakeIdAuthority(
+            intakes.Value!,
+            intakeId,
+            "DesignConversion training intake preflight could not find the queued intake record.",
+            "DESIGN_CONVERSION_TRAINING_INTAKE_PREFLIGHT_NOT_FOUND",
+            "DesignConversion training intake preflight found duplicate intake ids.",
+            "DESIGN_CONVERSION_TRAINING_INTAKE_PREFLIGHT_AMBIGUOUS");
+        if (!resolution.IsSuccess)
+            return resolution.MapError<DesignConversionTrainingIntakePreflightResult>();
 
         return OperationResult<DesignConversionTrainingIntakePreflightResult>.Ok(
-            BuildTrainingIntakePreflightResult(matches[0]));
+            BuildTrainingIntakePreflightResult(
+                resolution.Value!.Record,
+                resolution.Value));
     }
 
     public async Task<OperationResult<DesignConversionTrainingIntakeRunResult>> RunTrainingIntakeAsync(
@@ -2645,6 +6798,83 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
     {
         if (ct.IsCancellationRequested)
             return Cancelled<DesignConversionTrainingIntakeRunResult>();
+
+        DesignConversionTrainingPipelineOptions? providedOptionsSnapshot = null;
+        if (options is not null)
+        {
+            var capturedOptions = DesignConversionTrainingPipeline.SnapshotOptions(options);
+            if (!capturedOptions.IsSuccess || capturedOptions.Value is null)
+                return capturedOptions.MapError<DesignConversionTrainingIntakeRunResult>();
+            providedOptionsSnapshot = capturedOptions.Value;
+        }
+
+        var preflight = await RunTrainingIntakePreflightAsync(intakeId, ct);
+        if (!preflight.IsSuccess)
+            return preflight.MapError<DesignConversionTrainingIntakeRunResult>();
+
+        var intake = await FindQueuedTrainingIntakeAsync(intakeId, ct);
+        if (!intake.IsSuccess)
+            return intake.MapError<DesignConversionTrainingIntakeRunResult>();
+
+        var runOptions = providedOptionsSnapshot ??
+            BuildDefaultTrainingIntakeRunOptions(intake.Value!);
+        var gateAcquired = false;
+        try
+        {
+            await WaitForObservedGateAsync(
+                _recordsMutationContext.RunTrainingIntakeGate,
+                _runTrainingIntakeGateWaitTaskObserverForTesting,
+                () => gateAcquired = true,
+                ct);
+
+            if (_runTrainingIntakeGateAcquiredCallbackForTesting is not null)
+                await _runTrainingIntakeGateAcquiredCallbackForTesting(ct);
+
+            await using var mutationLease = await AcquireTrainingIntakeRunMutationLeaseAsync(ct);
+            return await RunTrainingIntakeCoreAsync(
+                intake.Value!,
+                preflight.Value!,
+                runOptions,
+                optionsProvided: options is not null,
+                admissionBoundaryMetadata,
+                corpusAdmissionRequest: null,
+                ct);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            return Cancelled<DesignConversionTrainingIntakeRunResult>();
+        }
+        catch (IOException)
+        {
+            return LocalArtifactDbWriteFailed<DesignConversionTrainingIntakeRunResult>();
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return LocalArtifactDbWriteFailed<DesignConversionTrainingIntakeRunResult>();
+        }
+        finally
+        {
+            if (gateAcquired)
+                _recordsMutationContext.RunTrainingIntakeGate.Release();
+        }
+    }
+
+    internal async Task<OperationResult<DesignConversionTrainingIntakeRunResult>>
+        RunTrainingIntakeWithCorpusAdmissionAsync(
+            string intakeId,
+            DesignConversionDpoCorpusAdmissionRequest corpusAdmissionRequest,
+            DesignConversionTrainingPipelineOptions? options = null,
+            CancellationToken ct = default,
+            IReadOnlyDictionary<string, string>? admissionBoundaryMetadata = null)
+    {
+        if (ct.IsCancellationRequested)
+            return Cancelled<DesignConversionTrainingIntakeRunResult>();
+        if (corpusAdmissionRequest is null)
+        {
+            return OperationResult<DesignConversionTrainingIntakeRunResult>.Fail(
+                "A live corpus admission request is required.",
+                DesignConversionDpoCorpusAdmissionAuthority.InvalidErrorCode);
+        }
 
         var preflight = await RunTrainingIntakePreflightAsync(intakeId, ct);
         if (!preflight.IsSuccess)
@@ -2674,6 +6904,7 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
                 runOptions,
                 optionsProvided: options is not null,
                 admissionBoundaryMetadata,
+                corpusAdmissionRequest,
                 ct);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
@@ -2695,35 +6926,14 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
         }
     }
 
-    private async Task<FileStream> AcquireTrainingIntakeRunMutationLeaseAsync(CancellationToken ct)
+    private Task<DesignConversionDeterministicMutationLease> AcquireTrainingIntakeRunMutationLeaseAsync(CancellationToken ct)
     {
         Directory.CreateDirectory(_rootDirectory);
 
-        while (true)
-        {
-            ct.ThrowIfCancellationRequested();
-
-            try
-            {
-                return new FileStream(
-                    _trainingIntakeRunMutationLockPath,
-                    FileMode.OpenOrCreate,
-                    FileAccess.ReadWrite,
-                    FileShare.None,
-                    bufferSize: 1,
-                    FileOptions.Asynchronous);
-            }
-            catch (IOException ex) when (IsFileSharingOrLockViolation(ex))
-            {
-                await Task.Delay(TrainingIntakeRunMutationLockRetryDelayMs, ct);
-            }
-        }
-    }
-
-    private static bool IsFileSharingOrLockViolation(IOException ex)
-    {
-        var nativeErrorCode = ex.HResult & 0xFFFF;
-        return nativeErrorCode is 32 or 33;
+        return DesignConversionDeterministicMutationLock.WaitUntilAcquiredAsync(
+            _trainingIntakeRunMutationLockPath,
+            TimeSpan.FromMilliseconds(TrainingIntakeRunMutationLockRetryDelayMs),
+            ct);
     }
 
     private async Task<OperationResult<DesignConversionTrainingIntakeRunResult>> RunTrainingIntakeCoreAsync(
@@ -2732,6 +6942,7 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
         DesignConversionTrainingPipelineOptions runOptions,
         bool optionsProvided,
         IReadOnlyDictionary<string, string>? admissionBoundaryMetadata,
+        DesignConversionDpoCorpusAdmissionRequest? corpusAdmissionRequest,
         CancellationToken ct)
     {
         if (ct.IsCancellationRequested)
@@ -2745,80 +6956,1124 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
         if (!replay.IsSuccess)
             return replay.MapError<DesignConversionTrainingIntakeRunResult>();
         if (replay.Value!.HasReplay)
-            return OperationResult<DesignConversionTrainingIntakeRunResult>.Ok(replay.Value.Result!);
-        if (!CanReserveMaximumTrainingIntakeRunJournalRow())
-            return TrainingIntakeRunsQuotaExceeded<DesignConversionTrainingIntakeRunResult>();
+        {
+            var replayValidation =
+                await ValidateRunTrainingIntakeReplayCurrentSnapshotAsync(
+                    intake,
+                    preflight,
+                    runOptions,
+                    admissionBoundaryMetadata,
+                    corpusAdmissionRequest,
+                    replay.Value.Result!,
+                    ct);
+            if (!replayValidation.IsSuccess || replayValidation.Value is null)
+            {
+                return replayValidation.MapError<
+                    DesignConversionTrainingIntakeRunResult>();
+            }
+
+            return OperationResult<DesignConversionTrainingIntakeRunResult>.Ok(
+                MarkRunTrainingIntakeIdempotencyBoundary(
+                    replay.Value.Result!,
+                    intake,
+                    replayValidation.Value.SnapshotOptions,
+                    replayValidation.Value.BoundaryMetadata,
+                    replayHit: true,
+                    createdNewSideEffect: false,
+                    replayValidation.Value.SnapshotRecords));
+        }
+
+        DesignConversionTrainingIntakeRecordResolution? resolved = null;
+        if (IsCustodyTrainingIntake(intake) || preflight.MayStartTraining)
+        {
+            var initialResolved = await ResolveTrainingIntakeRecordsAsync(intake, ct);
+            if (!initialResolved.IsSuccess)
+                return initialResolved.MapError<DesignConversionTrainingIntakeRunResult>();
+            resolved = TransformRunTrainingIntakeResolvedRecordsForTesting(
+                initialResolved.Value!);
+        }
 
         if (!preflight.MayStartTraining)
         {
-            return await StoreRunTrainingIntakeIdempotencyResultAsync(
-                BuildTrainingIntakeRunResult(
-                    intake,
-                    preflight,
-                    runOptions,
-                    optionsProvided: optionsProvided,
-                    resolvedTrainingRecordCount: 0,
-                    runnerResult: null,
-                    blockReasons: preflight.BlockReasons,
-                    trainingExecutionBoundary: "blocked_before_runner_by_training_intake_preflight"),
-                intake,
-                runOptions,
-                admissionBoundaryMetadata,
-                ct);
-        }
-
-        var resolved = await ResolveTrainingIntakeRecordsAsync(intake, ct);
-        if (!resolved.IsSuccess)
-            return resolved.MapError<DesignConversionTrainingIntakeRunResult>();
-
-        if (resolved.Value!.BlockReasons.Count > 0)
-        {
-            return await StoreRunTrainingIntakeIdempotencyResultAsync(
-                BuildTrainingIntakeRunResult(
-                    intake,
-                    preflight,
-                    runOptions,
-                    optionsProvided: optionsProvided,
-                    resolvedTrainingRecordCount: resolved.Value.Records.Count,
-                    runnerResult: null,
-                    blockReasons: resolved.Value.BlockReasons,
-                    trainingExecutionBoundary: "blocked_before_runner_by_training_intake_resolution"),
-                intake,
-                runOptions,
-                admissionBoundaryMetadata,
-                ct);
-        }
-
-        _runTrainingIntakeRunnerBeforeInvokeObserverForTesting?.Invoke();
-        var runner = await new DesignConversionTrainingRunner().RunTrainingRecordsAsync(
-            new DesignConversionMachine(),
-            resolved.Value.Records,
-            runOptions,
-            ct);
-        if (!runner.IsSuccess)
-            return runner.MapError<DesignConversionTrainingIntakeRunResult>();
-
-        return await StoreRunTrainingIntakeIdempotencyResultAsync(
-            BuildTrainingIntakeRunResult(
+            var blockReasons = resolved is null
+                ? preflight.BlockReasons
+                : preflight.BlockReasons
+                    .Concat(resolved.BlockReasons)
+                    .Distinct(StringComparer.Ordinal)
+                    .Order(StringComparer.Ordinal)
+                    .ToArray();
+            var blockedRun = BuildTrainingIntakeRunResult(
                 intake,
                 preflight,
                 runOptions,
                 optionsProvided: optionsProvided,
-                resolvedTrainingRecordCount: resolved.Value.Records.Count,
-                runnerResult: runner.Value,
-                blockReasons: [],
-                trainingExecutionBoundary: BuildTrainingExecutionBoundary(runner.Value!)),
-            intake,
-            runOptions,
-            admissionBoundaryMetadata,
+                resolvedTrainingRecordCount: resolved?.Records.Count ?? 0,
+                runnerResult: null,
+                blockReasons: blockReasons,
+                trainingExecutionBoundary: resolved?.BlockReasons.Count > 0
+                    ? "blocked_before_runner_by_training_intake_resolution"
+                    : "blocked_before_runner_by_training_intake_preflight");
+            var preflightMeasurement = RequireCallerAdmissionMeasurement(runOptions);
+            if (!preflightMeasurement.IsSuccess)
+            {
+                return resolved?.BlockReasons.Count > 0
+                    ? OperationResult<DesignConversionTrainingIntakeRunResult>.Ok(
+                        blockedRun)
+                    : preflightMeasurement.MapError<
+                        DesignConversionTrainingIntakeRunResult>();
+            }
+
+            if (!CanReserveMaximumTrainingIntakeRunJournalRow())
+                return TrainingIntakeRunsQuotaExceeded<DesignConversionTrainingIntakeRunResult>();
+
+            return await StoreRunTrainingIntakeIdempotencyResultAsync(
+                blockedRun,
+                intake,
+                runOptions,
+                admissionBoundaryMetadata,
+                ct);
+        }
+
+        if (resolved is null)
+        {
+            var initialResolved = await ResolveTrainingIntakeRecordsAsync(intake, ct);
+            if (!initialResolved.IsSuccess)
+                return initialResolved.MapError<DesignConversionTrainingIntakeRunResult>();
+            resolved = TransformRunTrainingIntakeResolvedRecordsForTesting(
+                initialResolved.Value!);
+        }
+
+        if (resolved.BlockReasons.Count > 0)
+        {
+            var blockedRun = BuildTrainingIntakeRunResult(
+                intake,
+                preflight,
+                runOptions,
+                optionsProvided: optionsProvided,
+                resolvedTrainingRecordCount: resolved.Records.Count,
+                runnerResult: null,
+                blockReasons: resolved.BlockReasons,
+                trainingExecutionBoundary: "blocked_before_runner_by_training_intake_resolution");
+            var resolutionMeasurement = RequireCallerAdmissionMeasurement(runOptions);
+            if (!resolutionMeasurement.IsSuccess)
+            {
+                return OperationResult<DesignConversionTrainingIntakeRunResult>.Ok(
+                    blockedRun);
+            }
+
+            if (!CanReserveMaximumTrainingIntakeRunJournalRow())
+                return TrainingIntakeRunsQuotaExceeded<DesignConversionTrainingIntakeRunResult>();
+
+            return await StoreRunTrainingIntakeIdempotencyResultAsync(
+                blockedRun,
+                intake,
+                runOptions,
+                admissionBoundaryMetadata,
+                ct);
+        }
+
+        if (corpusAdmissionRequest is null &&
+            RequiresDpoCorpusAdmissionBeforeOrdinaryDuplicateAuthority(
+                resolved.Records))
+        {
+            return DpoCorpusAdmissionRequired<DesignConversionTrainingIntakeRunResult>();
+        }
+
+        if (corpusAdmissionRequest is null &&
+            !IsPotentialOrdinaryDualTargetTeacherAggregateBeforeDeepAuthority(
+                resolved.Records))
+        {
+            var teacherRequestIds =
+                RequireUniqueTeacherRequestIdsBeforeLocalMutation(resolved.Records);
+            if (!teacherRequestIds.IsSuccess)
+                return teacherRequestIds.MapError<DesignConversionTrainingIntakeRunResult>();
+        }
+
+        var measurementAdmission = RequireCallerAdmissionMeasurement(runOptions);
+        if (!measurementAdmission.IsSuccess)
+            return measurementAdmission.MapError<DesignConversionTrainingIntakeRunResult>();
+
+        if (!CanReserveMaximumTrainingIntakeRunJournalRow())
+            return TrainingIntakeRunsQuotaExceeded<DesignConversionTrainingIntakeRunResult>();
+
+        _runTrainingIntakeRunnerBeforeInvokeObserverForTesting?.Invoke();
+        var refreshedResolved = await ResolveTrainingIntakeRecordsAsync(intake, ct);
+        if (!refreshedResolved.IsSuccess)
+            return refreshedResolved.MapError<DesignConversionTrainingIntakeRunResult>();
+        resolved = TransformRunTrainingIntakeResolvedRecordsForTesting(
+            refreshedResolved.Value!);
+        if (resolved.BlockReasons.Count > 0)
+        {
+            return await StoreRunTrainingIntakeIdempotencyResultAsync(
+                BuildTrainingIntakeRunResult(
+                    intake,
+                    preflight,
+                    runOptions,
+                    optionsProvided: optionsProvided,
+                    resolvedTrainingRecordCount: resolved.Records.Count,
+                    runnerResult: null,
+                    blockReasons: resolved.BlockReasons,
+                    trainingExecutionBoundary:
+                    "blocked_immediately_before_runner_by_post_evaluation_revalidation"),
+                intake,
+                runOptions,
+                admissionBoundaryMetadata,
+                ct);
+        }
+
+        if (corpusAdmissionRequest is null &&
+            RequiresDpoCorpusAdmissionBeforeOrdinaryDuplicateAuthority(
+                resolved.Records))
+        {
+            return DpoCorpusAdmissionRequired<DesignConversionTrainingIntakeRunResult>();
+        }
+
+        if (corpusAdmissionRequest is null &&
+            !IsPotentialOrdinaryDualTargetTeacherAggregateBeforeDeepAuthority(
+                resolved.Records))
+        {
+            var teacherRequestIds =
+                RequireUniqueTeacherRequestIdsBeforeLocalMutation(resolved.Records);
+            if (!teacherRequestIds.IsSuccess)
+                return teacherRequestIds.MapError<DesignConversionTrainingIntakeRunResult>();
+        }
+
+        var recordsSnapshot = DesignConversionTrainingPipeline.SnapshotTrainingRecords(
+            resolved.Records);
+        if (!recordsSnapshot.IsSuccess)
+            return recordsSnapshot.MapError<DesignConversionTrainingIntakeRunResult>();
+        var optionsSnapshot = DesignConversionTrainingPipeline.SnapshotOptions(runOptions);
+        if (!optionsSnapshot.IsSuccess)
+            return optionsSnapshot.MapError<DesignConversionTrainingIntakeRunResult>();
+        var snapshotRecords = recordsSnapshot.Value!;
+        var snapshotOptions = optionsSnapshot.Value!;
+        var metadataSnapshot = SnapshotAdmissionBoundaryMetadata(admissionBoundaryMetadata);
+        var custodyEvidenceSnapshot = resolved.CustodyEvidence.ToArray();
+        if (_legalTeacherAdmissionAuthority is null)
+            return LegalTeacherConfigurationRequired<DesignConversionTrainingIntakeRunResult>();
+
+        if (corpusAdmissionRequest is null &&
+            DesignConversionDpoCorpusAdmissionRequirementPolicy.RequiresAdmission(
+                snapshotRecords))
+        {
+            return DpoCorpusAdmissionRequired<DesignConversionTrainingIntakeRunResult>();
+        }
+
+        if (corpusAdmissionRequest is not null)
+        {
+            return await RunAdmittedCorpusTrainingIntakeAsync(
+                intake,
+                preflight,
+                snapshotRecords,
+                snapshotOptions,
+                optionsProvided,
+                metadataSnapshot ?? new Dictionary<string, string>(StringComparer.Ordinal),
+                custodyEvidenceSnapshot,
+                corpusAdmissionRequest,
+                ct);
+        }
+
+        var trainingRunner = new DesignConversionTrainingRunner();
+        var preparedRunner = trainingRunner.PrepareTrainingRecords(
+            snapshotRecords,
+            snapshotOptions,
+            custodyEvidenceSnapshot);
+        if (!preparedRunner.IsSuccess || preparedRunner.Value is null)
+        {
+            return preparedRunner.MapError<
+                DesignConversionTrainingIntakeRunResult>();
+        }
+        var preparedPairs = PrepareFinalTrainingIntakeDpoPairs(
+            preparedRunner.Value.Pipeline);
+        if (!preparedPairs.IsSuccess || preparedPairs.Value is null)
+            return preparedPairs.MapError<DesignConversionTrainingIntakeRunResult>();
+        var pipelineFinalOptimizer =
+            preparedRunner.Value.Pipeline.FinalOptimizer;
+
+        var externalPreparation =
+            PrepareDualTargetTeacherExternalConsumptionBeforeRunner(
+                preparedRunner.Value,
+                ct);
+        if (!externalPreparation.IsSuccess)
+        {
+            return externalPreparation.MapError<
+                DesignConversionTrainingIntakeRunResult>();
+        }
+        if (externalPreparation.Value is { } preparedExternal)
+        {
+            _runTrainingIntakeRunnerInvokedObserverForTesting?.Invoke();
+            var externalRunner = await trainingRunner
+                .RunPreparedDualTargetTeacherExternalConsumptionAsync(
+                    _legalTeacherAdmissionAuthority,
+                    new DesignConversionMachine(),
+                    preparedRunner.Value,
+                    preparedExternal.Transaction,
+                    ct);
+            if (!externalRunner.IsSuccess || externalRunner.Value is null)
+            {
+                return externalRunner.MapError<
+                    DesignConversionTrainingIntakeRunResult>();
+            }
+            var committedIdentity =
+                ValidateCommittedDualTargetTeacherExternalConsumption(
+                    preparedExternal,
+                    externalRunner.Value.ExternalConsumption);
+            if (!committedIdentity.IsSuccess ||
+                committedIdentity.Value is not true)
+            {
+                return committedIdentity.IsSuccess
+                    ? OperationResult<
+                        DesignConversionTrainingIntakeRunResult>.Fail(
+                            "The committed external DesignConversion DPO group identity is invalid.",
+                            LegalTrainingTeacherAdmissionAuthority
+                                .TrainingContentInvalidErrorCode)
+                    : committedIdentity.MapError<
+                        DesignConversionTrainingIntakeRunResult>();
+            }
+
+            // Complete is the external transaction's irreversible boundary. A
+            // caller cancellation observed after it must not erase the only
+            // local terminal record for an already-committed Machine mutation.
+            return await StoreRunTrainingIntakeIdempotencyResultAsync(
+                BuildTrainingIntakeRunResult(
+                    intake,
+                    preflight,
+                    snapshotOptions,
+                    optionsProvided: optionsProvided,
+                    resolvedTrainingRecordCount: snapshotRecords.Length,
+                    runnerResult: externalRunner.Value.Run,
+                    blockReasons: [],
+                    trainingExecutionBoundary: BuildTrainingExecutionBoundary(
+                        externalRunner.Value.Run)),
+                intake,
+                snapshotOptions,
+                metadataSnapshot,
+                CancellationToken.None,
+                snapshotRecords);
+        }
+
+        DesignConversionDpoTrainingContentAuthority
+            .CompositeOptimizerCommitment? compositeCommitment = null;
+        OperationResult<ServerOwnedLegalTrainingTeacherAdmissionLease>
+            leaseResult;
+        if (pipelineFinalOptimizer is not null)
+        {
+            var compositeOptimizer =
+                DesignConversionDpoTrainingContentAuthority
+                    .ProjectCompositeOptimizerInputs(
+                        pipelineFinalOptimizer,
+                        preparedPairs.Value,
+                        bridgeFinalOptimizer: null);
+            if (!compositeOptimizer.IsSuccess ||
+                compositeOptimizer.Value is null)
+            {
+                return compositeOptimizer.MapError<
+                    DesignConversionTrainingIntakeRunResult>();
+            }
+            compositeCommitment = compositeOptimizer.Value;
+            leaseResult = _legalTeacherAdmissionAuthority.AcquireTrainingLease(
+                compositeCommitment.FinalOptimizer.Content,
+                compositeCommitment.FinalOptimizer.Provenance);
+        }
+        else
+        {
+            var trainingContent =
+                DesignConversionDpoTrainingContentAuthority.Project(
+                    snapshotRecords);
+            if (!trainingContent.IsSuccess || trainingContent.Value is null)
+            {
+                return trainingContent.MapError<
+                    DesignConversionTrainingIntakeRunResult>();
+            }
+            leaseResult = _legalTeacherAdmissionAuthority.AcquireTrainingLease(
+                trainingContent.Value,
+                snapshotRecords
+                    .Select((record, index) => record.TeacherProvenance! with
+                    {
+                        TrainingContentSha256 =
+                            trainingContent.Value.Rows[index].Sha256
+                    })
+                    .ToArray());
+        }
+        if (!leaseResult.IsSuccess)
+            return leaseResult.MapError<DesignConversionTrainingIntakeRunResult>();
+
+        using var trainingLease = leaseResult.Value!;
+        DesignConversionTrainingPipeline.NotifyTrainingLease(trainingLease);
+        var admissionSnapshot = DesignConversionTrainingPipeline.SnapshotAdmission(
+            trainingLease.Admission);
+
+        DesignConversionPipelineTrainingBinding? trainingBinding = null;
+        if (compositeCommitment is not null)
+        {
+            var bindingResult = DesignConversionPipelineTrainingBinding
+                .MintComposite(
+                    compositeCommitment,
+                    pipelineFinalOptimizer,
+                    bridgeFinalOptimizer: null,
+                    trainingLease);
+            if (!bindingResult.IsSuccess || bindingResult.Value is null)
+            {
+                return bindingResult.MapError<
+                    DesignConversionTrainingIntakeRunResult>();
+            }
+            trainingBinding = bindingResult.Value;
+        }
+
+        var pairPermit = trainingBinding is null
+            ? DesignConversionTrainingPipeline.AcquireMutationPermit(
+                trainingLease,
+                "run_pair_store")
+            : DesignConversionTrainingPipeline.AcquireMutationPermit(
+                trainingBinding,
+                "run_pair_store");
+        if (!pairPermit.IsSuccess)
+            return pairPermit.MapError<DesignConversionTrainingIntakeRunResult>();
+        OperationResult<bool> persistedPairs;
+        using (pairPermit.Value!)
+        {
+            persistedPairs = PersistFinalTrainingIntakeDpoPairsBeforeRunner(
+                preparedPairs.Value,
+                ct);
+        }
+
+        var pairResultPermit = trainingBinding is null
+            ? DesignConversionTrainingPipeline.AcquireMutationPermit(
+                trainingLease,
+                "run_pair_store_result")
+            : DesignConversionTrainingPipeline.AcquireMutationPermit(
+                trainingBinding,
+                "run_pair_store_result");
+        if (!pairResultPermit.IsSuccess)
+            return pairResultPermit.MapError<DesignConversionTrainingIntakeRunResult>();
+        using (pairResultPermit.Value!)
+        {
+            if (ct.IsCancellationRequested)
+                return Cancelled<DesignConversionTrainingIntakeRunResult>();
+            if (!persistedPairs.IsSuccess)
+                return persistedPairs.MapError<DesignConversionTrainingIntakeRunResult>();
+        }
+
+        _runTrainingIntakeRunnerInvokedObserverForTesting?.Invoke();
+        var runner = await trainingRunner.RunPreparedTrainingRecordsAsync(
+            new DesignConversionMachine(),
+            trainingBinding,
+            preparedRunner.Value,
             ct);
+        if (!runner.IsSuccess)
+            return runner.MapError<DesignConversionTrainingIntakeRunResult>();
+
+        var finalJournalPermit = trainingBinding is null
+            ? DesignConversionTrainingPipeline.AcquireMutationPermit(
+                trainingLease,
+                "run_final_journal")
+            : DesignConversionTrainingPipeline.AcquireMutationPermit(
+                trainingBinding,
+                "run_final_journal");
+        if (!finalJournalPermit.IsSuccess)
+            return finalJournalPermit.MapError<DesignConversionTrainingIntakeRunResult>();
+        using (finalJournalPermit.Value!)
+        {
+            var stored = await StoreRunTrainingIntakeIdempotencyResultAsync(
+                BuildTrainingIntakeRunResult(
+                    intake,
+                    preflight,
+                    snapshotOptions,
+                    optionsProvided: optionsProvided,
+                    resolvedTrainingRecordCount: snapshotRecords.Length,
+                    runnerResult: runner.Value,
+                    blockReasons: [],
+                    trainingExecutionBoundary: BuildTrainingExecutionBoundary(runner.Value!)),
+                intake,
+                snapshotOptions,
+                metadataSnapshot,
+                ct,
+                snapshotRecords);
+            GC.KeepAlive(admissionSnapshot);
+            return stored;
+        }
     }
 
-    public async Task<OperationResult<DesignConversionTrainingIntakeLocalPromotionResult>> RunTrainingIntakeAndPromoteLocalAsync(
+    private async Task<OperationResult<DesignConversionTrainingIntakeRunResult>>
+        RunAdmittedCorpusTrainingIntakeAsync(
+            DesignConversionTrainingIntakeRecord intake,
+            DesignConversionTrainingIntakePreflightResult preflight,
+            IReadOnlyList<DesignConversionDpoTrainingRecord> snapshotRecords,
+            DesignConversionTrainingPipelineOptions snapshotOptions,
+            bool optionsProvided,
+            IReadOnlyDictionary<string, string> metadataSnapshot,
+            IReadOnlyList<DesignConversionCandidatePayloadCustodyStore.CommittedEvidence>
+                custodyEvidenceSnapshot,
+            DesignConversionDpoCorpusAdmissionRequest request,
+            CancellationToken ct)
+    {
+        var snapshotByIdentity = snapshotRecords
+            .GroupBy(
+                DesignConversionDpoDatasetBuilder.ComputeRecordIdentityHash,
+                StringComparer.Ordinal)
+            .ToDictionary(
+                static group => group.Key,
+                static group => group.ToArray(),
+                StringComparer.Ordinal);
+        var proofRows = request.CanonicalSourceProof.TrainRows
+            .Concat(request.CanonicalSourceProof.HeldOutRows)
+            .ToArray();
+        var proofHashes = proofRows
+            .Select(static row => row.RecordIdentityHash)
+            .ToHashSet(StringComparer.Ordinal);
+        var snapshotHashes = snapshotRecords
+            .Select(DesignConversionDpoDatasetBuilder.ComputeRecordIdentityHash)
+            .ToHashSet(StringComparer.Ordinal);
+        if (request.CanonicalSourceProof.TrainRows.Count != 2 ||
+            request.CanonicalSourceProof.HeldOutRows.Count == 0 ||
+            proofRows.Length != snapshotRecords.Count ||
+            !proofHashes.SetEquals(snapshotHashes) ||
+            snapshotByIdentity.Any(static item => item.Value.Length != 1))
+        {
+            return OperationResult<DesignConversionTrainingIntakeRunResult>.Fail(
+                "The live intake records do not match the canonical corpus split.",
+                DesignConversionDpoCorpusAdmissionAuthority.InvalidErrorCode);
+        }
+
+        var orderedPair = request.CanonicalSourceProof.TrainRows
+            .Select(row => snapshotByIdentity[row.RecordIdentityHash][0])
+            .OrderBy(static record => string.Equals(
+                    record.UnitId,
+                    DesignConversionDpoUnits.CriticUnit,
+                    StringComparison.Ordinal)
+                ? 0
+                : 1)
+            .ToArray();
+        var custodyCapability = DesignConversionCandidatePayloadCustodyStore
+            .MintTrainingCapability(custodyEvidenceSnapshot);
+        if (!custodyCapability.IsSuccess || custodyCapability.Value is null)
+            return custodyCapability.MapError<DesignConversionTrainingIntakeRunResult>();
+
+        var requestBinding = await BuildCorpusAdmissionRequestBindingAsync(
+            intake,
+            preflight,
+            snapshotOptions,
+            metadataSnapshot,
+            snapshotRecords,
+            custodyEvidenceSnapshot,
+            ct);
+        if (!requestBinding.IsSuccess || requestBinding.Value is null)
+            return requestBinding.MapError<DesignConversionTrainingIntakeRunResult>();
+
+        var issued = IssueDpoCorpusAdmission(
+            orderedPair,
+            custodyCapability.Value,
+            request.Pair,
+            request.Receipt,
+            request.CanonicalSourceProof,
+            request.ObservedAtUtc,
+            requestBinding.Value);
+        if (!issued.IsSuccess || issued.Value is null)
+            return issued.MapError<DesignConversionTrainingIntakeRunResult>();
+
+        var corpus = new DesignConversionDpoDatasetBuilder()
+            .BuildAdmittedCorpus(
+                issued.Value,
+                snapshotOptions);
+        if (!corpus.IsSuccess || corpus.Value is null)
+            return corpus.MapError<DesignConversionTrainingIntakeRunResult>();
+
+        var trainingRunner = new DesignConversionTrainingRunner();
+        var preparedRunner = trainingRunner.PrepareAdmittedCorpus(corpus.Value);
+        if (!preparedRunner.IsSuccess || preparedRunner.Value is null)
+        {
+            return preparedRunner.MapError<
+                DesignConversionTrainingIntakeRunResult>();
+        }
+
+        var externalPreparation =
+            PrepareDualTargetTeacherExternalConsumptionBeforeRunner(
+                preparedRunner.Value,
+                ct);
+        if (!externalPreparation.IsSuccess)
+        {
+            return externalPreparation.MapError<
+                DesignConversionTrainingIntakeRunResult>();
+        }
+        if (externalPreparation.Value is not { } preparedExternal)
+        {
+            return OperationResult<DesignConversionTrainingIntakeRunResult>.Fail(
+                "An admitted DesignConversion teacher corpus requires an atomic external transaction.",
+                DesignConversionDpoCorpusAdmissionAuthority.InvalidErrorCode);
+        }
+
+        _runTrainingIntakeRunnerInvokedObserverForTesting?.Invoke();
+        var externalRunner = await trainingRunner
+            .RunPreparedAdmittedCorpusExternalConsumptionAsync(
+                _legalTeacherAdmissionAuthority!,
+                new DesignConversionMachine(),
+                corpus.Value,
+                preparedRunner.Value,
+                preparedExternal.Transaction,
+                ct);
+        if (!externalRunner.IsSuccess || externalRunner.Value is null)
+        {
+            return externalRunner.MapError<
+                DesignConversionTrainingIntakeRunResult>();
+        }
+
+        var committedIdentity =
+            ValidateCommittedDualTargetTeacherExternalConsumption(
+                preparedExternal,
+                externalRunner.Value.ExternalConsumption);
+        if (!committedIdentity.IsSuccess || committedIdentity.Value is not true)
+        {
+            return committedIdentity.IsSuccess
+                ? OperationResult<DesignConversionTrainingIntakeRunResult>.Fail(
+                    "The committed external DesignConversion DPO group identity is invalid.",
+                    LegalTrainingTeacherAdmissionAuthority
+                        .TrainingContentInvalidErrorCode)
+                : committedIdentity.MapError<
+                    DesignConversionTrainingIntakeRunResult>();
+        }
+
+        var corpusMetadata = new Dictionary<string, string>(
+            metadataSnapshot,
+            StringComparer.Ordinal)
+        {
+            ["corpus_admission_request_binding_sha256"] = requestBinding.Value,
+            ["corpus_admission_receipt_sha256"] = request.Receipt.ReceiptSha256,
+            ["corpus_admission_source_proof_sha256"] = issued.Value.SourceProofSha256,
+            ["corpus_admission_reservation"] = "durable_fail_closed_before_mutation"
+        };
+        return await StoreRunTrainingIntakeIdempotencyResultAsync(
+            BuildTrainingIntakeRunResult(
+                intake,
+                preflight,
+                snapshotOptions,
+                optionsProvided,
+                snapshotRecords.Count,
+                externalRunner.Value.Run,
+                blockReasons: [],
+                trainingExecutionBoundary: BuildTrainingExecutionBoundary(
+                    externalRunner.Value.Run)),
+            intake,
+            snapshotOptions,
+            corpusMetadata,
+            CancellationToken.None,
+            snapshotRecords);
+    }
+
+    private async Task<OperationResult<DesignConversionTrainingIntakeLocalPromotionResult>>
+        RunAdmittedCorpusTrainingIntakeAndPromoteLocalAsync(
+            DesignConversionTrainingIntakeRecord intake,
+            DesignConversionTrainingIntakePreflightResult preflight,
+            IReadOnlyList<DesignConversionDpoTrainingRecord> snapshotRecords,
+            DesignConversionTrainingPipelineOptions snapshotOptions,
+            bool optionsProvided,
+            string promotionOutputDirectory,
+            IReadOnlyDictionary<string, string> metadataSnapshot,
+            IReadOnlyList<DesignConversionCandidatePayloadCustodyStore.CommittedEvidence>
+                custodyEvidenceSnapshot,
+            DesignConversionDpoCorpusAdmissionRequest request,
+            LocalPromotionOperationContext operationContext,
+            CancellationToken ct)
+    {
+        var validation = await BuildLocalPromotionCorpusAdmissionValidationAsync(
+            intake,
+            preflight,
+            snapshotRecords,
+            snapshotOptions,
+            metadataSnapshot,
+            custodyEvidenceSnapshot,
+            request,
+            cachedResult: null,
+            ct);
+        if (!validation.IsSuccess || validation.Value is null)
+        {
+            return validation.MapError<
+                DesignConversionTrainingIntakeLocalPromotionResult>();
+        }
+
+        // We reject wrong settings for saving the trained model before
+        // the one-time admission is spent and before the weights are changed. We use the same
+        // check as the ordinary path so that the rules do not diverge.
+        var bridgeOptions = DesignConversionDpoPolicyCheckpointBridge
+            .ValidateOptions(snapshotOptions.DpoPolicyBridgeOptions);
+        if (!bridgeOptions.IsSuccess)
+        {
+            return bridgeOptions.MapError<
+                DesignConversionTrainingIntakeLocalPromotionResult>();
+        }
+
+        var custodyCapability = DesignConversionCandidatePayloadCustodyStore
+            .MintTrainingCapability(custodyEvidenceSnapshot);
+        if (!custodyCapability.IsSuccess || custodyCapability.Value is null)
+        {
+            return custodyCapability.MapError<
+                DesignConversionTrainingIntakeLocalPromotionResult>();
+        }
+
+        var recoveredAdmittedCorpusReplay = false;
+        var issued = IssueDpoCorpusAdmission(
+            validation.Value.OrderedPair,
+            custodyCapability.Value,
+            request.Pair,
+            request.Receipt,
+            request.CanonicalSourceProof,
+            request.ObservedAtUtc,
+            validation.Value.RequestBindingSha256);
+        if (!issued.IsSuccess || issued.Value is null)
+        {
+            if (!string.Equals(
+                    issued.ErrorCode,
+                    DesignConversionDpoCorpusAdmissionAuthority.ReplayErrorCode,
+                    StringComparison.Ordinal))
+            {
+                return issued.MapError<
+                    DesignConversionTrainingIntakeLocalPromotionResult>();
+            }
+
+            var recovered = RecoverReservedDpoCorpusAdmission(
+                validation.Value.OrderedPair,
+                custodyCapability.Value,
+                request.Pair,
+                request.Receipt,
+                request.CanonicalSourceProof,
+                request.ObservedAtUtc,
+                validation.Value.RequestBindingSha256);
+            if (!recovered.IsSuccess || recovered.Value is null)
+            {
+                return recovered.MapError<
+                    DesignConversionTrainingIntakeLocalPromotionResult>();
+            }
+
+            issued = recovered;
+            recoveredAdmittedCorpusReplay = true;
+        }
+
+        var corpus = new DesignConversionDpoDatasetBuilder()
+            .BuildAdmittedCorpus(
+                issued.Value,
+                snapshotOptions);
+        if (!corpus.IsSuccess || corpus.Value is null)
+        {
+            return corpus.MapError<
+                DesignConversionTrainingIntakeLocalPromotionResult>();
+        }
+
+        var trainingRunner = new DesignConversionTrainingRunner();
+        var preparedRunner = trainingRunner.PrepareAdmittedCorpus(corpus.Value);
+        if (!preparedRunner.IsSuccess || preparedRunner.Value is null)
+        {
+            return preparedRunner.MapError<
+                DesignConversionTrainingIntakeLocalPromotionResult>();
+        }
+
+        ProjectedDualTargetTeacherExternalConsumption externalProjection;
+        DesignConversionExternalConsumptionCommitEvidence
+            committedExternalConsumption;
+        if (recoveredAdmittedCorpusReplay)
+        {
+            var projectedExternal =
+                ProjectDualTargetTeacherExternalConsumption(
+                    preparedRunner.Value,
+                    ct);
+            if (!projectedExternal.IsSuccess)
+            {
+                return projectedExternal.MapError<
+                    DesignConversionTrainingIntakeLocalPromotionResult>();
+            }
+            if (projectedExternal.Value is not { } recoveredProjection)
+            {
+                return OperationResult<DesignConversionTrainingIntakeLocalPromotionResult>
+                    .Fail(
+                        "An admitted DesignConversion teacher corpus requires an atomic external transaction.",
+                        DesignConversionDpoCorpusAdmissionAuthority.InvalidErrorCode);
+            }
+            if (_trainingIntakeDpoPairStore is not FileDpoPairStore fileStore)
+            {
+                return OperationResult<DesignConversionTrainingIntakeLocalPromotionResult>
+                    .Fail(
+                        "External atomic DPO pair-group consumption is unavailable.",
+                        "DPO_PAIR_EXTERNAL_CONSUMPTION_UNAVAILABLE");
+            }
+
+            var recoveredSnapshot =
+                fileStore.ResolveCommittedExternalConsumptionSnapshot(
+                    recoveredProjection.Receipt,
+                    DesignConversionMachine.DomainTag,
+                    recoveredProjection.Commitment.ParentContent,
+                    recoveredProjection.Commitment.ParentProvenance,
+                    DpoExternalConsumerKind
+                        .DesignConversionDualTargetTeacherAggregate);
+            if (!recoveredSnapshot.IsSuccess ||
+                recoveredSnapshot.Value is null)
+            {
+                return recoveredSnapshot.MapError<
+                    DesignConversionTrainingIntakeLocalPromotionResult>();
+            }
+
+            var recoveredEvidence =
+                MaterializeCommittedExternalConsumptionEvidence(
+                    recoveredSnapshot.Value);
+            if (!recoveredEvidence.IsSuccess ||
+                recoveredEvidence.Value is null)
+            {
+                return recoveredEvidence.MapError<
+                    DesignConversionTrainingIntakeLocalPromotionResult>();
+            }
+
+            var committedIdentity =
+                ValidateCommittedDualTargetTeacherExternalConsumption(
+                    recoveredProjection,
+                    recoveredSnapshot.Value,
+                    recoveredEvidence.Value);
+            if (!committedIdentity.IsSuccess ||
+                committedIdentity.Value is not true)
+            {
+                return committedIdentity.IsSuccess
+                    ? OperationResult<DesignConversionTrainingIntakeLocalPromotionResult>
+                        .Fail(
+                            "The committed external DesignConversion DPO group identity is invalid.",
+                            LegalTrainingTeacherAdmissionAuthority
+                                .TrainingContentInvalidErrorCode)
+                    : committedIdentity.MapError<
+                        DesignConversionTrainingIntakeLocalPromotionResult>();
+            }
+
+            externalProjection = recoveredProjection;
+            committedExternalConsumption = recoveredEvidence.Value;
+        }
+        else
+        {
+            var externalPreparation =
+                PrepareDualTargetTeacherExternalConsumptionBeforeRunner(
+                    preparedRunner.Value,
+                    ct);
+            if (!externalPreparation.IsSuccess)
+            {
+                return externalPreparation.MapError<
+                    DesignConversionTrainingIntakeLocalPromotionResult>();
+            }
+            if (externalPreparation.Value is not { } preparedExternal)
+            {
+                return OperationResult<DesignConversionTrainingIntakeLocalPromotionResult>
+                    .Fail(
+                        "An admitted DesignConversion teacher corpus requires an atomic external transaction.",
+                        DesignConversionDpoCorpusAdmissionAuthority.InvalidErrorCode);
+            }
+
+            _runTrainingIntakeLocalPromotionRunnerBeforeInvokeObserverForTesting?.Invoke();
+            _runTrainingIntakeRunnerInvokedObserverForTesting?.Invoke();
+            var externalRunner = await trainingRunner
+                .RunPreparedAdmittedCorpusExternalConsumptionAsync(
+                    _legalTeacherAdmissionAuthority!,
+                    new DesignConversionMachine(),
+                    corpus.Value,
+                    preparedRunner.Value,
+                    preparedExternal.Transaction,
+                    ct);
+            if (!externalRunner.IsSuccess || externalRunner.Value is null)
+            {
+                return externalRunner.MapError<
+                    DesignConversionTrainingIntakeLocalPromotionResult>();
+            }
+
+            var committedIdentity =
+                ValidateCommittedDualTargetTeacherExternalConsumption(
+                    preparedExternal,
+                    externalRunner.Value.ExternalConsumption);
+            if (!committedIdentity.IsSuccess ||
+                committedIdentity.Value is not true)
+            {
+                return committedIdentity.IsSuccess
+                    ? OperationResult<DesignConversionTrainingIntakeLocalPromotionResult>
+                        .Fail(
+                            "The committed external DesignConversion DPO group identity is invalid.",
+                            LegalTrainingTeacherAdmissionAuthority
+                                .TrainingContentInvalidErrorCode)
+                    : committedIdentity.MapError<
+                        DesignConversionTrainingIntakeLocalPromotionResult>();
+            }
+
+            externalProjection = preparedExternal.Projection;
+            committedExternalConsumption =
+                externalRunner.Value.ExternalConsumption;
+        }
+
+        _runTrainingIntakeLocalPromotionAfterCommittedExternalIdentityValidationObserverForTesting
+            ?.Invoke();
+        if (ct.IsCancellationRequested)
+            return DesignConversionDpoPromotedParentContinuation
+                .Cancelled<DesignConversionTrainingIntakeLocalPromotionResult>();
+
+        var localPromotionRecords =
+            ResolveAdmittedCorpusLocalPromotionRecords(
+                corpus.Value,
+                snapshotRecords);
+        if (!localPromotionRecords.IsSuccess ||
+            localPromotionRecords.Value is null)
+        {
+            return localPromotionRecords.MapError<
+                DesignConversionTrainingIntakeLocalPromotionResult>();
+        }
+
+        var localContinuationRunner =
+            PrepareAdmittedCorpusLocalPromotionContinuationRunner(
+                corpus.Value,
+                localPromotionRecords.Value,
+                preparedRunner.Value);
+        if (!localContinuationRunner.IsSuccess ||
+            localContinuationRunner.Value is null)
+        {
+            return localContinuationRunner.MapError<
+                DesignConversionTrainingIntakeLocalPromotionResult>();
+        }
+
+        // The admitted corpus path owns exactly one consumption of the receipt and
+        // exactly one server transaction of the external teacher. After it is committed
+        // the local tail continues on the child rows issued by the store
+        // from the durable group and does not start the corpus admission again.
+        return await RunTrainingIntakeAndPromoteLocalCoreAsync(
+            intake,
+            preflight,
+            snapshotOptions,
+            optionsProvided,
+            promotionOutputDirectory,
+            validation.Value.BoundaryMetadata,
+            request,
+            ct,
+            new AdmittedCorpusLocalPromotionContinuation(
+                corpus.Value,
+                localContinuationRunner.Value,
+                externalProjection,
+                committedExternalConsumption));
+    }
+
+    private static OperationResult<DesignConversionDpoCorpusAdmissionSnapshotBinding>
+        ValidateCorpusAdmissionRequestMatchesSnapshot(
+            IReadOnlyList<DesignConversionDpoTrainingRecord> snapshotRecords,
+            DesignConversionDpoCorpusAdmissionRequest request)
+    {
+        var canonicalSourceProof = request?.CanonicalSourceProof;
+        var trainRows = canonicalSourceProof?.TrainRows;
+        var heldOutRows = canonicalSourceProof?.HeldOutRows;
+        if (request?.Pair is null ||
+            request.Receipt is null ||
+            canonicalSourceProof is null ||
+            trainRows is null ||
+            heldOutRows is null ||
+            trainRows.Any(static row => row is null) ||
+            heldOutRows.Any(static row => row is null) ||
+            trainRows.Any(static row => string.IsNullOrWhiteSpace(
+                row.RecordIdentityHash)) ||
+            heldOutRows.Any(static row => string.IsNullOrWhiteSpace(
+                row.RecordIdentityHash)))
+        {
+            return OperationResult<DesignConversionDpoCorpusAdmissionSnapshotBinding>
+                .Fail(
+                    "A complete corpus admission request with a canonical source proof is required.",
+                    DesignConversionDpoCorpusAdmissionAuthority.InvalidErrorCode);
+        }
+
+        var snapshotByIdentity = snapshotRecords
+            .GroupBy(
+                DesignConversionDpoDatasetBuilder.ComputeRecordIdentityHash,
+                StringComparer.Ordinal)
+            .ToDictionary(
+                static group => group.Key,
+                static group => group.ToArray(),
+                StringComparer.Ordinal);
+        var proofRows = trainRows
+            .Concat(heldOutRows)
+            .ToArray();
+        var proofHashes = proofRows
+            .Select(static row => row.RecordIdentityHash)
+            .ToHashSet(StringComparer.Ordinal);
+        var snapshotHashes = snapshotRecords
+            .Select(DesignConversionDpoDatasetBuilder.ComputeRecordIdentityHash)
+            .ToHashSet(StringComparer.Ordinal);
+        if (trainRows.Count != 2 ||
+            heldOutRows.Count == 0 ||
+            proofRows.Length != snapshotRecords.Count ||
+            !proofHashes.SetEquals(snapshotHashes) ||
+            snapshotByIdentity.Any(static item => item.Value.Length != 1))
+        {
+            return OperationResult<DesignConversionDpoCorpusAdmissionSnapshotBinding>
+                .Fail(
+                    "The live intake records do not match the canonical corpus split.",
+                    DesignConversionDpoCorpusAdmissionAuthority.InvalidErrorCode);
+        }
+
+        var orderedPair = trainRows
+            .Select(row => snapshotByIdentity[row.RecordIdentityHash][0])
+            .OrderBy(static record => string.Equals(
+                    record.UnitId,
+                    DesignConversionDpoUnits.CriticUnit,
+                    StringComparison.Ordinal)
+                ? 0
+                : 1)
+            .ToArray();
+        if (!DesignConversionDpoDatasetBuilder.TryAuthorizeCanonicalSourceProof(
+                canonicalSourceProof,
+                orderedPair,
+                out var sourceProofSha256))
+        {
+            return OperationResult<DesignConversionDpoCorpusAdmissionSnapshotBinding>
+                .Fail(
+                    "The exact independently-ranked aggregate and canonical source proof are required.",
+                    DesignConversionDpoCorpusAdmissionAuthority.InvalidErrorCode);
+        }
+
+        return OperationResult<DesignConversionDpoCorpusAdmissionSnapshotBinding>
+            .Ok(new DesignConversionDpoCorpusAdmissionSnapshotBinding(
+                orderedPair,
+                sourceProofSha256));
+    }
+
+    private async Task<OperationResult<string>>
+        BuildCorpusAdmissionRequestBindingAsync(
+            DesignConversionTrainingIntakeRecord intake,
+            DesignConversionTrainingIntakePreflightResult preflight,
+            DesignConversionTrainingPipelineOptions options,
+            IReadOnlyDictionary<string, string> admissionBoundaryMetadata,
+            IReadOnlyList<DesignConversionDpoTrainingRecord> records,
+            IReadOnlyList<DesignConversionCandidatePayloadCustodyStore.CommittedEvidence>
+                custodyEvidence,
+            CancellationToken ct)
+    {
+        var durableRecords = await ReadRecordsCoreAsync(ct);
+        if (!durableRecords.IsSuccess || durableRecords.Value is null)
+            return durableRecords.MapError<string>();
+
+        var stateStore = new JsonDesignConversionPostEvaluationStateStore(
+            PostEvaluationStateRootDirectory);
+        var durableBindings = new List<string>();
+        foreach (var candidateRef in intake.CandidateRefs)
+        {
+            var matches = durableRecords.Value
+                .Where(record => string.Equals(
+                    record.RecordId,
+                    candidateRef.LocalArtifactRecordId,
+                    StringComparison.Ordinal))
+                .ToArray();
+            if (matches.Length != 1)
+            {
+                return OperationResult<string>.Fail(
+                    "The live corpus intake artifact record is missing or ambiguous.",
+                    DesignConversionDpoCorpusAdmissionAuthority.InvalidErrorCode);
+            }
+
+            var stateRef = ReadMetadata(
+                matches[0].Metadata,
+                JsonDesignConversionPostEvaluationStateStore.StateRefMetadataKey);
+            var state = await stateStore.ReadAsync(stateRef, ct);
+            if (!state.IsSuccess || state.Value is null ||
+                !string.Equals(
+                    state.Value.PersistenceStatus,
+                    JsonDesignConversionPostEvaluationStateStore.PersistenceCommitted,
+                    StringComparison.Ordinal) ||
+                !string.Equals(
+                    state.Value.ArtifactRecordId,
+                    matches[0].RecordId,
+                    StringComparison.Ordinal) ||
+                state.Value.TrainingEligibilityDenied)
+            {
+                return OperationResult<string>.Fail(
+                    "The live corpus intake eligibility state is not exactly committed.",
+                    DesignConversionDpoCorpusAdmissionAuthority.InvalidErrorCode);
+            }
+
+            durableBindings.Add(DesignConversionDpoGenerator.Sha256Ref(
+                JsonSerializer.Serialize(matches[0])));
+            durableBindings.Add(state.Value.StateRef);
+            durableBindings.Add(state.Value.Version.ToString(CultureInfo.InvariantCulture));
+            durableBindings.Add(state.Value.TrainingEligibilityDenied.ToString());
+            durableBindings.Add(DesignConversionDpoGenerator.Sha256Ref(
+                JsonSerializer.Serialize(candidateRef)));
+        }
+
+        var custodyBindings = custodyEvidence
+            .SelectMany(static evidence => new[]
+            {
+                evidence.Commitment.TransactionId,
+                evidence.Commitment.ManifestSha256,
+                evidence.Commitment.BindingSetSha256,
+                evidence.Commitment.AuthorityRecordId,
+                evidence.Commitment.AuthorityFingerprintSha256,
+                string.Join(",", evidence.Commitment.Bindings.Order(StringComparer.Ordinal))
+            });
+        return OperationResult<string>.Ok(
+            DesignConversionDpoGenerator.Sha256Ref(string.Join(
+                "|",
+                new[]
+                {
+                    "design-conversion-dpo-corpus-real-intake-request-v1",
+                    DesignConversionIndependentPreferenceEvidenceAssociation
+                        .BuildArtifactRootBinding(this),
+                    intake.IntakeId,
+                    intake.IntakeRef,
+                    intake.SourceHandoffArtifactId,
+                    intake.SourceHandoffArtifactRef,
+                    preflight.PreflightId,
+                    preflight.SourceManifestStatus,
+                    preflight.SourceDisjointStatus,
+                    options.RunId,
+                    DesignConversionDpoGenerator.Sha256Ref(
+                        JsonSerializer.Serialize(options)),
+                    DesignConversionDpoGenerator.Sha256Ref(JsonSerializer.Serialize(
+                        admissionBoundaryMetadata.OrderBy(static item => item.Key,
+                            StringComparer.Ordinal))),
+                    DesignConversionDpoGenerator.Sha256Ref(string.Join(",",
+                        records.Select(DesignConversionDpoDatasetBuilder
+                                .ComputeRecordIdentityHash)
+                            .Order(StringComparer.Ordinal)))
+                }.Concat(durableBindings).Concat(custodyBindings))));
+    }
+
+    public Task<OperationResult<DesignConversionTrainingIntakeLocalPromotionResult>> RunTrainingIntakeAndPromoteLocalAsync(
         string intakeId,
         string promotionOutputDirectory,
         DesignConversionTrainingPipelineOptions? options = null,
         CancellationToken ct = default)
+        => RunTrainingIntakeAndPromoteLocalCoreEntryAsync(
+            intakeId,
+            promotionOutputDirectory,
+            options,
+            corpusAdmissionRequest: null,
+            ct);
+
+    internal Task<OperationResult<DesignConversionTrainingIntakeLocalPromotionResult>>
+        RunTrainingIntakeAndPromoteLocalWithCorpusAdmissionAsync(
+            string intakeId,
+            string promotionOutputDirectory,
+            DesignConversionDpoCorpusAdmissionRequest corpusAdmissionRequest,
+            DesignConversionTrainingPipelineOptions? options = null,
+            CancellationToken ct = default)
+    {
+        if (corpusAdmissionRequest is null)
+        {
+            return Task.FromResult(
+                OperationResult<DesignConversionTrainingIntakeLocalPromotionResult>
+                    .Fail(
+                        "A live corpus admission request is required.",
+                        DesignConversionDpoCorpusAdmissionAuthority.InvalidErrorCode));
+        }
+
+        // This entry stays internal: it carries the request with the confirmation
+        // of admission from the evaluation process into the local publication and does not extend
+        // the external JSON/API contract.
+        return RunTrainingIntakeAndPromoteLocalCoreEntryAsync(
+            intakeId,
+            promotionOutputDirectory,
+            options,
+            corpusAdmissionRequest,
+            ct);
+    }
+
+    private async Task<OperationResult<DesignConversionTrainingIntakeLocalPromotionResult>>
+        RunTrainingIntakeAndPromoteLocalCoreEntryAsync(
+            string intakeId,
+            string promotionOutputDirectory,
+            DesignConversionTrainingPipelineOptions? options,
+            DesignConversionDpoCorpusAdmissionRequest? corpusAdmissionRequest,
+            CancellationToken ct)
     {
         if (ct.IsCancellationRequested)
             return Cancelled<DesignConversionTrainingIntakeLocalPromotionResult>();
@@ -2826,7 +8081,32 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
             return OperationResult<DesignConversionTrainingIntakeLocalPromotionResult>.Fail(
                 "DesignConversion local promotion requires an output directory.",
                 "DESIGN_CONVERSION_LOCAL_PROMOTION_OUTPUT_DIRECTORY_REQUIRED");
-
+        var intakeIdValidation = ValidateTrainingIntakePreflightId(intakeId);
+        if (!intakeIdValidation.IsSuccess)
+            return intakeIdValidation.MapError<DesignConversionTrainingIntakeLocalPromotionResult>();
+        DesignConversionTrainingPipelineOptions? providedOptionsSnapshot = null;
+        if (options is not null)
+        {
+            var capturedOptions = DesignConversionTrainingPipeline.SnapshotOptions(options);
+            if (!capturedOptions.IsSuccess || capturedOptions.Value is null)
+            {
+                return capturedOptions.MapError<
+                    DesignConversionTrainingIntakeLocalPromotionResult>();
+            }
+            providedOptionsSnapshot = capturedOptions.Value;
+        }
+        if (_legalTeacherAdmissionAuthority is null &&
+            !Directory.Exists(_rootDirectory))
+            return LegalTeacherConfigurationRequired<
+                DesignConversionTrainingIntakeLocalPromotionResult>();
+        var admissionBoundaryMetadata =
+            DesignConversionTrainingIntakeRouteAdmissionContext.Current;
+        if (!HasPromoteLocalIdempotencyBoundary(admissionBoundaryMetadata))
+        {
+            return OperationResult<DesignConversionTrainingIntakeLocalPromotionResult>.Fail(
+                "DesignConversion local promotion requires stable tenant and idempotency identity before mutation.",
+                "DESIGN_CONVERSION_TRAINING_INTAKE_PROMOTE_LOCAL_STABLE_IDENTITY_REQUIRED");
+        }
         var preflight = await RunTrainingIntakePreflightAsync(intakeId, ct);
         if (!preflight.IsSuccess)
             return preflight.MapError<DesignConversionTrainingIntakeLocalPromotionResult>();
@@ -2835,9 +8115,41 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
         if (!intake.IsSuccess)
             return intake.MapError<DesignConversionTrainingIntakeLocalPromotionResult>();
 
-        var runOptions = options ?? BuildDefaultTrainingIntakeRunOptions(intake.Value!);
-        var admissionBoundaryMetadata = DesignConversionTrainingIntakeRouteAdmissionContext.Current;
+        var runOptions = providedOptionsSnapshot ??
+            BuildDefaultTrainingIntakeRunOptions(intake.Value!);
+        var corpusRequirement = await ValidatePromoteLocalReplayCorpusRequirementAsync(
+            intake.Value!,
+            preflight.Value!,
+            runOptions,
+            preflight.Value!.MayStartTraining,
+            admissionBoundaryMetadata,
+            corpusAdmissionRequest,
+            cachedResult: null,
+            ct);
+        if (!corpusRequirement.IsSuccess)
+        {
+            return corpusRequirement.MapError<
+                DesignConversionTrainingIntakeLocalPromotionResult>();
+        }
+
+        var callerAdmissionMeasurementValidatedBeforeMutation = false;
+        if (!File.Exists(Path.Combine(
+                _rootDirectory,
+                TrainingIntakeLocalPromotionFileName)))
+        {
+            var preMutationMeasurementAdmission =
+                RequireCallerAdmissionMeasurement(runOptions);
+            if (!preMutationMeasurementAdmission.IsSuccess)
+            {
+                return preMutationMeasurementAdmission.MapError<
+                    DesignConversionTrainingIntakeLocalPromotionResult>();
+            }
+            callerAdmissionMeasurementValidatedBeforeMutation = true;
+        }
+
+        var operationId = BuildPromoteLocalOperationId(admissionBoundaryMetadata!);
         var gateAcquired = false;
+        DesignConversionDeterministicMutationLease? mutationLease = null;
         try
         {
             await WaitForObservedGateAsync(
@@ -2849,33 +8161,1023 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
             if (_runTrainingIntakeLocalPromotionGateAcquiredCallbackForTesting is not null)
                 await _runTrainingIntakeLocalPromotionGateAcquiredCallbackForTesting(ct);
 
-            await using var mutationLease = await AcquireTrainingIntakeLocalPromotionMutationLeaseAsync(ct);
-            return await RunTrainingIntakeAndPromoteLocalCoreAsync(
-                intake.Value!,
-                preflight.Value!,
-                runOptions,
-                optionsProvided: options is not null,
-                promotionOutputDirectory,
-                admissionBoundaryMetadata,
-                ct);
+            mutationLease =
+                await AcquireTrainingIntakeLocalPromotionMutationLeaseAsync(ct);
+            using var journalMutationLeaseBinding =
+                _localPromotionJournalSet.BindMutationLease(mutationLease);
+            try
+            {
+                var recoveredJournals =
+                    await _localPromotionJournalSet.RecoverAsync(ct);
+                if (!recoveredJournals.IsSuccess)
+                {
+                    return recoveredJournals.MapError<
+                        DesignConversionTrainingIntakeLocalPromotionResult>();
+                }
+                var readOnlyReplay = await ResolvePromoteLocalReadOnlyReplayAsync(
+                    intake.Value!,
+                    preflight.Value!,
+                    runOptions,
+                    promotionOutputDirectory,
+                    admissionBoundaryMetadata,
+                    ct);
+                if (!readOnlyReplay.IsSuccess)
+                {
+                    return readOnlyReplay.MapError<
+                        DesignConversionTrainingIntakeLocalPromotionResult>();
+                }
+                if (readOnlyReplay.Value!.HasReplay)
+                {
+                    var replayCorpusRequirement =
+                        await ValidatePromoteLocalReplayCorpusRequirementAsync(
+                            intake.Value!,
+                            preflight.Value!,
+                            runOptions,
+                            preflight.Value!.MayStartTraining,
+                            admissionBoundaryMetadata,
+                            corpusAdmissionRequest,
+                            readOnlyReplay.Value.Result!,
+                            ct);
+                    if (!replayCorpusRequirement.IsSuccess)
+                    {
+                        return replayCorpusRequirement.MapError<
+                            DesignConversionTrainingIntakeLocalPromotionResult>();
+                    }
+                    return OperationResult<
+                        DesignConversionTrainingIntakeLocalPromotionResult>
+                        .Ok(readOnlyReplay.Value.Result!);
+                }
+
+                if (!callerAdmissionMeasurementValidatedBeforeMutation)
+                {
+                    var measurementAdmission =
+                        RequireCallerAdmissionMeasurement(runOptions);
+                    if (!measurementAdmission.IsSuccess)
+                    {
+                        return measurementAdmission.MapError<
+                            DesignConversionTrainingIntakeLocalPromotionResult>();
+                    }
+                }
+
+                if (preflight.Value!.MayStartTraining)
+                {
+                    var freshOperationCapacity =
+                        await RequireFreshPromoteLocalOperationCapacityBeforeEffectsAsync(
+                            operationId,
+                            ct);
+                    if (!freshOperationCapacity.IsSuccess)
+                    {
+                        return freshOperationCapacity.MapError<
+                            DesignConversionTrainingIntakeLocalPromotionResult>();
+                    }
+                }
+
+                var result = await RunTrainingIntakeAndPromoteLocalCoreAsync(
+                    intake.Value!,
+                    preflight.Value!,
+                    runOptions,
+                    optionsProvided: options is not null,
+                    promotionOutputDirectory,
+                    admissionBoundaryMetadata,
+                    corpusAdmissionRequest,
+                    ct);
+                if (result.IsSuccess ||
+                    IsServerOwnedConfiguredRemotePromotionUploaderFailure(
+                        result.ErrorCode) ||
+                    string.Equals(
+                        result.ErrorCode,
+                        "DESIGN_CONVERSION_TRAINING_INTAKE_PROMOTE_LOCAL_IDEMPOTENCY_REPLAY_CONFLICT",
+                        StringComparison.Ordinal))
+                {
+                    return result;
+                }
+                return await RecoverLocalPromotionAfterExceptionalExitAsync(
+                    operationId,
+                    result);
+            }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested)
+            {
+                return await RecoverLocalPromotionAfterExceptionalExitAsync(
+                    operationId,
+                    Cancelled<DesignConversionTrainingIntakeLocalPromotionResult>());
+            }
+            catch (Exception exception) when (exception is
+                IOException or UnauthorizedAccessException or SecurityException)
+            {
+                return await RecoverLocalPromotionAfterExceptionalExitAsync(
+                    operationId,
+                    LocalArtifactDbWriteFailed<
+                        DesignConversionTrainingIntakeLocalPromotionResult>());
+            }
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
             return Cancelled<DesignConversionTrainingIntakeLocalPromotionResult>();
         }
-        catch (IOException)
+        catch (Exception exception) when (exception is
+            IOException or UnauthorizedAccessException or SecurityException)
         {
-            return LocalArtifactDbWriteFailed<DesignConversionTrainingIntakeLocalPromotionResult>();
-        }
-        catch (UnauthorizedAccessException)
-        {
-            return LocalArtifactDbWriteFailed<DesignConversionTrainingIntakeLocalPromotionResult>();
+            return LocalArtifactDbWriteFailed<
+                DesignConversionTrainingIntakeLocalPromotionResult>();
         }
         finally
         {
+            if (mutationLease is not null)
+                await mutationLease.DisposeAsync();
             if (gateAcquired)
                 _recordsMutationContext.RunTrainingIntakeLocalPromotionGate.Release();
         }
+    }
+
+    internal async Task<OperationResult<DesignConversionTrainingIntakeLocalPromotionResult>>
+        PersistServerOwnedLocalPromotionAuthorityForTestingAsync(
+            DesignConversionTrainingIntakeLocalPromotionResult result,
+            string idempotencyKeyRef,
+            CancellationToken ct = default)
+    {
+        if (ct.IsCancellationRequested)
+            return Cancelled<DesignConversionTrainingIntakeLocalPromotionResult>();
+        if (result is null ||
+            !result.LocalPromotionReady ||
+            result.Publication is null ||
+            result.PromotedLocalModel is null ||
+            result.TrainingRun is null ||
+            string.IsNullOrWhiteSpace(result.TrainingRun.RunId) ||
+            string.IsNullOrWhiteSpace(result.PromotionOutputDirectory) ||
+            string.IsNullOrWhiteSpace(idempotencyKeyRef))
+        {
+            return LocalPromotionOperationStateInvalid<
+                DesignConversionTrainingIntakeLocalPromotionResult>();
+        }
+
+        var tenantIdRef = ReadMetadata(
+            result.BoundaryMetadata,
+            "training_intake_tenant_id_ref");
+        if (string.IsNullOrWhiteSpace(tenantIdRef))
+        {
+            return LocalPromotionOperationStateInvalid<
+                DesignConversionTrainingIntakeLocalPromotionResult>();
+        }
+
+        var admissionBoundaryMetadata =
+            new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                ["training_intake_tenant_id_ref"] = tenantIdRef,
+                ["training_intake_idempotency_key_ref"] = idempotencyKeyRef
+            };
+        var operationId = BuildPromoteLocalOperationId(admissionBoundaryMetadata);
+        var uploaderAuthority = ResolvePromotionUploaderAuthorityPreflight(
+            promotionMayStart: true);
+        if (!uploaderAuthority.IsSuccess)
+        {
+            return uploaderAuthority.MapError<
+                DesignConversionTrainingIntakeLocalPromotionResult>();
+        }
+
+        var payloadSha256 = $"sha256:{HashText(string.Join("|",
+        [
+            "design-conversion-model-activation-test-promotion-authority-v1",
+            tenantIdRef,
+            idempotencyKeyRef,
+            result.TrainingRun.RunId,
+            result.Publication.Manifest.PromotionUploadRef ?? string.Empty,
+            result.PromotedLocalModel.ModelId,
+            result.PromotedLocalModel.CheckpointSha256
+        ]))}";
+        var pairStoreInputSha256s = Array.Empty<string>();
+        var pairStoreInputsSha256 =
+            BuildPairStoreInputsSha256(pairStoreInputSha256s);
+        var pairStoreReservationId = $"{operationId}:dpo-pair-batch-v1";
+        var pairStoreReservationSha256 = pairStoreInputsSha256;
+        var canonicalPromotionOutputDirectory =
+            Path.GetFullPath(result.PromotionOutputDirectory);
+        var uploaderEnvelopeReservationSha256 = $"sha256:{HashText(string.Join("|",
+        [
+            "design-conversion-promotion-uploader-envelope-v1",
+            uploaderAuthority.Value!.UploaderAuthorityMode,
+            _promotionUploader?.GetType().FullName ?? "local-only",
+            uploaderAuthority.Value.UploaderConfigurationFingerprintSha256,
+            uploaderAuthority.Value.MaximumSerializedReceiptUtf8Bytes.ToString(
+                CultureInfo.InvariantCulture),
+            MaxTrainingIntakeLocalPromotionOperationJournalRowByteLength
+                .ToString(CultureInfo.InvariantCulture)
+        ]))}";
+        var outputNamespaceReservationRef =
+            BuildLocalPromotionOutputReservationRef(operationId);
+        var outputNamespaceReservationSha256 = $"sha256:{HashText(string.Join("|",
+        [
+            "design-conversion-local-promotion-output-namespace-reservation-v1",
+            operationId,
+            canonicalPromotionOutputDirectory,
+            pairStoreReservationId,
+            pairStoreReservationSha256,
+            uploaderEnvelopeReservationSha256,
+            uploaderAuthority.Value.UploaderAuthorityMode,
+            uploaderAuthority.Value.UploaderConfigurationFingerprintSha256
+        ]))}";
+
+        var gateAcquired = false;
+        DesignConversionDeterministicMutationLease? mutationLease = null;
+        try
+        {
+            await _recordsMutationContext.RunTrainingIntakeLocalPromotionGate
+                .WaitAsync(ct);
+            gateAcquired = true;
+            mutationLease =
+                await AcquireTrainingIntakeLocalPromotionMutationLeaseAsync(ct);
+            using var journalMutationLeaseBinding =
+                _localPromotionJournalSet.BindMutationLease(mutationLease);
+            var recoveredJournals =
+                await _localPromotionJournalSet.RecoverAsync(ct);
+            if (!recoveredJournals.IsSuccess)
+                return recoveredJournals.MapError<
+                    DesignConversionTrainingIntakeLocalPromotionResult>();
+
+            var capacity =
+                await RequireFreshPromoteLocalOperationCapacityBeforeEffectsAsync(
+                    operationId,
+                    ct);
+            if (!capacity.IsSuccess)
+                return capacity.MapError<
+                    DesignConversionTrainingIntakeLocalPromotionResult>();
+
+            var operationJournal = await ReadLocalPromotionOperationJournalAsync(ct);
+            if (!operationJournal.IsSuccess)
+                return operationJournal.MapError<
+                    DesignConversionTrainingIntakeLocalPromotionResult>();
+
+            var operationState = ResolveLocalPromotionOperationState(
+                operationJournal.Value!,
+                operationId);
+            if (operationState.Phase is not null)
+            {
+                return LocalPromotionOperationStateInvalid<
+                    DesignConversionTrainingIntakeLocalPromotionResult>();
+            }
+
+            var context = new LocalPromotionOperationContext(
+                operationId,
+                tenantIdRef,
+                idempotencyKeyRef,
+                payloadSha256,
+                canonicalPromotionOutputDirectory,
+                result.TrainingRun.RunId,
+                pairStoreInputSha256s,
+                pairStoreInputsSha256,
+                pairStoreReservationId,
+                pairStoreReservationSha256,
+                outputNamespaceReservationRef,
+                outputNamespaceReservationSha256,
+                uploaderEnvelopeReservationSha256,
+                uploaderAuthority.Value.UploaderAuthorityMode,
+                uploaderAuthority.Value.UploaderConfigurationFingerprintSha256,
+                operationState);
+            var reservation =
+                await PersistLocalPromotionOutputReservationForTestingAsync(
+                    context,
+                    ct);
+            if (!reservation.IsSuccess)
+                return reservation.MapError<
+                    DesignConversionTrainingIntakeLocalPromotionResult>();
+
+            var activeState = await MarkLocalPromotionActiveStateAsync(
+                result,
+                ct);
+            if (!activeState.IsSuccess)
+                return activeState;
+
+            var storedMetadata = new Dictionary<string, string>(
+                activeState.Value!.BoundaryMetadata,
+                StringComparer.Ordinal)
+            {
+                ["training_intake_idempotency_key_ref"] = idempotencyKeyRef,
+                ["training_intake_promote_local_idempotency_payload_hash"] =
+                    payloadSha256,
+                ["training_intake_promote_local_operation_authority"] =
+                    TrainingIntakeLocalPromotionOperationFileName,
+                ["training_intake_promote_local_recorded_at_utc"] =
+                    DateTimeOffset.UtcNow.ToString(
+                        "O",
+                        CultureInfo.InvariantCulture),
+                ["training_intake_idempotency_replay_hit"] = bool.FalseString,
+                ["training_intake_idempotency_created_new_side_effect"] =
+                    bool.TrueString,
+                ["training_intake_idempotent_replay_result"] =
+                    bool.FalseString,
+                ["training_intake_idempotency_side_effect_boundary"] =
+                    "promote_local_fenced_operation_journal_then_legacy_projection",
+                ["local_promotion_operation_id"] = operationId,
+                ["local_promotion_pair_reservation_id"] =
+                    pairStoreReservationId,
+                ["local_promotion_pair_reservation_sha256"] =
+                    pairStoreReservationSha256,
+                ["local_promotion_output_namespace_reservation_ref"] =
+                    outputNamespaceReservationRef,
+                ["local_promotion_output_namespace_reservation_sha256"] =
+                    outputNamespaceReservationSha256,
+                ["local_promotion_uploader_envelope_reservation_sha256"] =
+                    uploaderEnvelopeReservationSha256,
+                ["local_promotion_uploader_authority_mode"] =
+                    uploaderAuthority.Value.UploaderAuthorityMode,
+                ["local_promotion_uploader_configuration_fingerprint_sha256"] =
+                    uploaderAuthority.Value.UploaderConfigurationFingerprintSha256
+            };
+            var stored = activeState.Value with
+            {
+                BoundaryMetadata = storedMetadata
+            };
+            var snapshotSha256 = BuildLocalPromotionFinalResultSha256(stored);
+            storedMetadata["local_promotion_committed_snapshot_sha256"] =
+                snapshotSha256;
+            stored = stored with { BoundaryMetadata = storedMetadata };
+
+            if (!ValidateCycleAccuracyLineageContract(stored))
+                return CycleAccuracyLineageInvalid<
+                    DesignConversionTrainingIntakeLocalPromotionResult>();
+
+            var artifacts = await CaptureLocalPromotionOperationArtifactsAsync(
+                stored,
+                context.CanonicalPromotionOutputDirectory,
+                context.RunId,
+                ct);
+            if (!artifacts.IsSuccess)
+                return artifacts.MapError<
+                    DesignConversionTrainingIntakeLocalPromotionResult>();
+
+            var prepare = await AppendLocalPromotionOperationRecordAsync(
+                BuildLocalPromotionOperationRecord(
+                    context,
+                    LocalPromotionOperationPhase.Prepare,
+                    DateTimeOffset.UtcNow),
+                ct);
+            if (!prepare.IsSuccess)
+                return prepare.MapError<
+                    DesignConversionTrainingIntakeLocalPromotionResult>();
+
+            var intent = await AppendLocalPromotionOperationRecordAsync(
+                BuildLocalPromotionOperationRecord(
+                    context,
+                    LocalPromotionOperationPhase.Intent,
+                    DateTimeOffset.UtcNow),
+                ct);
+            if (!intent.IsSuccess)
+                return intent.MapError<
+                    DesignConversionTrainingIntakeLocalPromotionResult>();
+
+            var prepared = await AppendLocalPromotionOperationRecordAsync(
+                BuildLocalPromotionOperationRecord(
+                    context,
+                    LocalPromotionOperationPhase.Prepared,
+                    DateTimeOffset.UtcNow,
+                    artifacts.Value,
+                    stored,
+                    snapshotSha256),
+                ct);
+            if (!prepared.IsSuccess)
+                return prepared.MapError<
+                    DesignConversionTrainingIntakeLocalPromotionResult>();
+
+            var validated = await ValidatePreparedLocalPromotionOperationAsync(
+                prepared.Value!,
+                ct);
+            if (!validated.IsSuccess)
+                return validated.MapError<
+                    DesignConversionTrainingIntakeLocalPromotionResult>();
+
+            var projectionPrefix =
+                await ReadLocalPromotionProjectionLogicalPrefixAsync(ct);
+            if (!projectionPrefix.IsSuccess)
+            {
+                return projectionPrefix.MapError<
+                    DesignConversionTrainingIntakeLocalPromotionResult>();
+            }
+
+            var committedRecord = BuildLocalPromotionOperationRecord(
+                context,
+                LocalPromotionOperationPhase.Committed,
+                DateTimeOffset.UtcNow,
+                finalResultSha256: snapshotSha256) with
+            {
+                ProjectionLogicalPrefixCount = projectionPrefix.Value!.Count,
+                ProjectionLogicalPrefixSha256 = projectionPrefix.Value.Sha256
+            };
+            var committed = await AppendLocalPromotionOperationRecordAsync(
+                committedRecord,
+                ct);
+            if (!committed.IsSuccess)
+                return committed.MapError<DesignConversionTrainingIntakeLocalPromotionResult>();
+
+            var projection = await RepairCommittedLocalPromotionProjectionAsync(
+                prepared.Value!,
+                ct);
+            return projection.IsSuccess
+                ? OperationResult<DesignConversionTrainingIntakeLocalPromotionResult>
+                    .Ok(stored)
+                : projection.MapError<
+                    DesignConversionTrainingIntakeLocalPromotionResult>();
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            return Cancelled<DesignConversionTrainingIntakeLocalPromotionResult>();
+        }
+        catch (Exception exception) when (exception is
+            IOException or UnauthorizedAccessException or SecurityException)
+        {
+            return LocalPromotionOperationStateInvalid<
+                DesignConversionTrainingIntakeLocalPromotionResult>();
+        }
+        finally
+        {
+            if (mutationLease is not null)
+                await mutationLease.DisposeAsync();
+            if (gateAcquired)
+                _recordsMutationContext.RunTrainingIntakeLocalPromotionGate
+                    .Release();
+        }
+    }
+
+    private async Task<OperationResult<bool>>
+        PersistLocalPromotionOutputReservationForTestingAsync(
+            LocalPromotionOperationContext context,
+            CancellationToken ct)
+    {
+        try
+        {
+            var reservation = new LocalPromotionOutputNamespaceReservation(
+                TrainingIntakeLocalPromotionOutputReservationSchemaVersion,
+                1,
+                context.OperationId,
+                context.CanonicalPromotionOutputDirectory,
+                context.PairStoreReservationId,
+                context.PairStoreReservationSha256,
+                context.UploaderEnvelopeReservationSha256,
+                context.UploaderAuthorityMode,
+                context.UploaderConfigurationFingerprintSha256,
+                context.OutputNamespaceReservationSha256);
+            var bytes = JsonSerializer.SerializeToUtf8Bytes(
+                reservation,
+                JsonOptions);
+            if (bytes.Length > 64 * 1024)
+                return LocalPromotionOperationStateInvalid<bool>();
+
+            var parent = Path.GetDirectoryName(
+                context.OutputNamespaceReservationRef);
+            var leaf = Path.GetFileName(context.OutputNamespaceReservationRef);
+            if (string.IsNullOrWhiteSpace(parent) ||
+                string.IsNullOrWhiteSpace(leaf))
+            {
+                return LocalPromotionOperationStateInvalid<bool>();
+            }
+
+            using var directory =
+                DesignConversionHandleBoundDirectory.AcquireOrCreate(
+                    parent,
+                    beforeIo: null);
+            await using var existing = directory.TryOpenExistingReadOnly(leaf);
+            if (existing is not null)
+            {
+                if (existing.Length != bytes.Length)
+                    return LocalPromotionOperationStateInvalid<bool>();
+
+                var retained = new byte[bytes.Length];
+                await existing.ReadExactlyAsync(retained, ct);
+                return retained.AsSpan().SequenceEqual(bytes)
+                    ? OperationResult<bool>.Ok(true)
+                    : LocalPromotionOperationStateInvalid<bool>();
+            }
+
+            await using (var created = directory.CreateNew(
+                             leaf,
+                             FileShare.Read,
+                             writeThrough: true))
+            {
+                await created.WriteAsync(bytes, ct);
+                await created.FlushAsync(ct);
+                created.Flush(flushToDisk: true);
+            }
+
+            await using var readback = directory.TryOpenExistingReadOnly(leaf);
+            if (readback is null || readback.Length != bytes.Length)
+                return LocalPromotionOperationStateInvalid<bool>();
+
+            var retainedReadback = new byte[bytes.Length];
+            await readback.ReadExactlyAsync(retainedReadback, ct);
+            return retainedReadback.AsSpan().SequenceEqual(bytes)
+                ? OperationResult<bool>.Ok(true)
+                : LocalPromotionOperationStateInvalid<bool>();
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception exception) when (exception is
+            IOException or UnauthorizedAccessException or SecurityException or
+            PlatformNotSupportedException or JsonException or NotSupportedException)
+        {
+            return LocalPromotionOperationStateInvalid<bool>();
+        }
+    }
+
+    private async Task<OperationResult<
+        DesignConversionTrainingIntakeLocalPromotionReplayResolution>>
+        ResolvePromoteLocalReadOnlyReplayAsync(
+            DesignConversionTrainingIntakeRecord intake,
+            DesignConversionTrainingIntakePreflightResult preflight,
+            DesignConversionTrainingPipelineOptions runOptions,
+            string promotionOutputDirectory,
+        IReadOnlyDictionary<string, string>? admissionBoundaryMetadata,
+        CancellationToken ct)
+    {
+        var operationId = BuildPromoteLocalOperationId(admissionBoundaryMetadata!);
+        var operationJournal = await ReadLocalPromotionOperationJournalAsync(ct);
+        if (!operationJournal.IsSuccess)
+        {
+            return operationJournal.MapError<
+                DesignConversionTrainingIntakeLocalPromotionReplayResolution>();
+        }
+        var operationState = ResolveLocalPromotionOperationState(
+            operationJournal.Value!,
+            operationId);
+
+        if (!preflight.MayStartTraining &&
+            operationState.Phase is null)
+        {
+            var operationlessLegacyReplay =
+                await ResolveOperationlessPreflightBlockedLegacyPromoteLocalReplayAsync(
+                    intake,
+                    runOptions,
+                    promotionOutputDirectory,
+                    admissionBoundaryMetadata,
+                    ct);
+            if (!operationlessLegacyReplay.IsSuccess ||
+                operationlessLegacyReplay.Value!.HasReplay)
+            {
+                return operationlessLegacyReplay;
+            }
+        }
+
+        var uploaderAuthorityPreflight =
+            ResolvePromotionUploaderAuthorityPreflight(preflight.MayStartTraining);
+        if (!uploaderAuthorityPreflight.IsSuccess)
+        {
+            return uploaderAuthorityPreflight.MapError<
+                DesignConversionTrainingIntakeLocalPromotionReplayResolution>();
+        }
+        var payloadSha256 = BuildPromoteLocalIdempotencyPayloadHash(
+            intake,
+            runOptions,
+            promotionOutputDirectory,
+            uploaderAuthorityPreflight.Value!);
+        var effectiveRunId = string.IsNullOrWhiteSpace(runOptions.RunId)
+            ? BuildTrainingIntakeRunId(intake)
+            : runOptions.RunId;
+        var firstOperationRecord = operationState.Prepare ??
+                                   operationState.Intent ??
+                                   operationState.Prepared ??
+                                   operationState.Committed;
+        if (firstOperationRecord is not null &&
+            !LocalPromotionUploaderAuthorityMatches(
+                firstOperationRecord.UploaderAuthorityMode,
+                firstOperationRecord.UploaderConfigurationFingerprintSha256,
+                uploaderAuthorityPreflight.Value!))
+        {
+            return LocalPromotionOperationStateInvalid<
+                DesignConversionTrainingIntakeLocalPromotionReplayResolution>();
+        }
+        if (firstOperationRecord is not null &&
+            (!string.Equals(
+                 firstOperationRecord.TenantIdRef,
+                 ReadMetadata(
+                     admissionBoundaryMetadata,
+                     "training_intake_tenant_id_ref"),
+                 StringComparison.Ordinal) ||
+             !string.Equals(
+                 firstOperationRecord.IdempotencyKeyRef,
+                 ReadMetadata(
+                     admissionBoundaryMetadata,
+                     "training_intake_idempotency_key_ref"),
+                 StringComparison.Ordinal) ||
+             !string.Equals(
+                 firstOperationRecord.PayloadSha256,
+                 payloadSha256,
+                 StringComparison.Ordinal) ||
+             !string.Equals(
+                 firstOperationRecord.RunId,
+                 effectiveRunId,
+                 StringComparison.Ordinal)))
+        {
+            return OperationResult<
+                DesignConversionTrainingIntakeLocalPromotionReplayResolution>
+                .Fail(
+                    "DesignConversion training intake promote-local idempotency key was replayed with a different intake, options, or promotion payload.",
+                    "DESIGN_CONVERSION_TRAINING_INTAKE_PROMOTE_LOCAL_IDEMPOTENCY_REPLAY_CONFLICT");
+        }
+
+        if (operationState.Phase == LocalPromotionOperationPhase.Prepare &&
+            !preflight.MayStartTraining)
+        {
+            return LocalPromotionOperationStateInvalid<
+                DesignConversionTrainingIntakeLocalPromotionReplayResolution>();
+        }
+        if (operationState.Phase == LocalPromotionOperationPhase.Intent)
+        {
+            return LocalPromotionOperationIndeterminate<
+                DesignConversionTrainingIntakeLocalPromotionReplayResolution>();
+        }
+        if (operationState.Phase == LocalPromotionOperationPhase.Committed)
+        {
+            var legacy = await ReadTrainingIntakeLocalPromotionRecordsAsync(ct);
+            if (!legacy.IsSuccess)
+            {
+                return legacy.MapError<
+                    DesignConversionTrainingIntakeLocalPromotionReplayResolution>();
+            }
+            if (operationState.Prepared?.FinalResult is not null &&
+                HasValidCommittedLocalPromotionProjection(
+                    operationState.Prepared,
+                    legacy.Value!
+                        .Select(entry => entry.Record)
+                        .ToArray()))
+            {
+                var projectedAuthority =
+                    await ValidateCommittedProjectedLocalPromotionOperationAsync(
+                        operationState.Prepared,
+                        ct);
+                if (!projectedAuthority.IsSuccess)
+                {
+                    return projectedAuthority.MapError<
+                        DesignConversionTrainingIntakeLocalPromotionReplayResolution>();
+                }
+                var projectedReplay = ResolvePromoteLocalIdempotencyReplay(
+                    [operationState.Prepared.FinalResult],
+                    intake,
+                    runOptions,
+                    promotionOutputDirectory,
+                    admissionBoundaryMetadata,
+                    uploaderAuthorityPreflight.Value!,
+                    payloadSha256);
+                if (!projectedReplay.IsSuccess || projectedReplay.Value!.HasReplay)
+                    return projectedReplay;
+            }
+
+            var validated = await ValidatePreparedLocalPromotionOperationAsync(
+                operationState.Prepared!,
+                ct);
+            if (!validated.IsSuccess)
+            {
+                return validated.MapError<
+                    DesignConversionTrainingIntakeLocalPromotionReplayResolution>();
+            }
+            var repaired = await RepairCommittedLocalPromotionProjectionAsync(
+                operationState.Prepared!,
+                ct);
+            if (!repaired.IsSuccess)
+            {
+                return repaired.MapError<
+                    DesignConversionTrainingIntakeLocalPromotionReplayResolution>();
+            }
+            return ResolvePromoteLocalIdempotencyReplay(
+                [validated.Value!],
+                intake,
+                runOptions,
+                promotionOutputDirectory,
+                admissionBoundaryMetadata,
+                uploaderAuthorityPreflight.Value!,
+                payloadSha256);
+        }
+
+        var journal = await ReadMergedTrainingIntakeLocalPromotionRecordsAsync(
+            operationJournal.Value!,
+            ct);
+        if (!journal.IsSuccess)
+        {
+            if (operationState.Phase is null &&
+                string.Equals(
+                    journal.ErrorCode,
+                    "DESIGN_CONVERSION_TRAINING_INTAKE_PROMOTE_LOCAL_OPERATION_STATE_INVALID",
+                    StringComparison.Ordinal))
+            {
+                return DesignConversionDpoPromotedParentContinuation
+                    .StateInvalid<
+                        DesignConversionTrainingIntakeLocalPromotionReplayResolution>();
+            }
+            return journal.MapError<
+                DesignConversionTrainingIntakeLocalPromotionReplayResolution>();
+        }
+        return ResolvePromoteLocalIdempotencyReplay(
+            journal.Value!,
+            intake,
+            runOptions,
+            promotionOutputDirectory,
+            admissionBoundaryMetadata,
+            uploaderAuthorityPreflight.Value!,
+            payloadSha256);
+    }
+
+    private async Task<OperationResult<
+        DesignConversionTrainingIntakeLocalPromotionResult>>
+        RecoverLocalPromotionAfterExceptionalExitAsync(
+            string operationId,
+            OperationResult<DesignConversionTrainingIntakeLocalPromotionResult>
+                originalFailure)
+    {
+        var journal = await ReadLocalPromotionOperationJournalAsync(
+            CancellationToken.None);
+        if (!journal.IsSuccess)
+        {
+            return journal.MapError<
+                DesignConversionTrainingIntakeLocalPromotionResult>();
+        }
+        var state = ResolveLocalPromotionOperationState(
+            journal.Value!,
+            operationId);
+        var firstRecord = state.Prepare ?? state.Intent ?? state.Prepared ??
+                          state.Committed;
+        if (firstRecord is not null)
+        {
+            var authorityPreflight =
+                ResolvePromotionUploaderAuthorityPreflight(
+                    promotionMayStart: true);
+            if (!authorityPreflight.IsSuccess)
+            {
+                return authorityPreflight.MapError<
+                    DesignConversionTrainingIntakeLocalPromotionResult>();
+            }
+            if (!LocalPromotionUploaderAuthorityMatches(
+                    firstRecord.UploaderAuthorityMode,
+                    firstRecord.UploaderConfigurationFingerprintSha256,
+                    authorityPreflight.Value!))
+            {
+                return LocalPromotionOperationStateInvalid<
+                    DesignConversionTrainingIntakeLocalPromotionResult>();
+            }
+        }
+        if (state.Phase is null or LocalPromotionOperationPhase.Prepare)
+            return originalFailure;
+        if (state.Phase == LocalPromotionOperationPhase.Intent)
+        {
+            return LocalPromotionOperationIndeterminate<
+                DesignConversionTrainingIntakeLocalPromotionResult>();
+        }
+        if (state.Phase == LocalPromotionOperationPhase.Prepared)
+        {
+            var committed = await CommitPreparedLocalPromotionOperationAsync(
+                state.Prepared!,
+                CancellationToken.None);
+            return committed.IsSuccess
+                ? OperationResult<DesignConversionTrainingIntakeLocalPromotionResult>
+                    .Ok(MarkPromoteLocalOperationReplay(committed.Value!))
+                : committed;
+        }
+
+        var validated = await ValidatePreparedLocalPromotionOperationAsync(
+            state.Prepared!,
+            CancellationToken.None);
+        if (!validated.IsSuccess)
+            return validated;
+        if (string.Equals(
+                originalFailure.ErrorCode,
+                LocalArtifactDbWriteFailedErrorCode,
+                StringComparison.Ordinal))
+        {
+            return originalFailure;
+        }
+        var repaired = await RepairCommittedLocalPromotionProjectionAsync(
+            state.Prepared!,
+            CancellationToken.None);
+        return repaired.IsSuccess
+            ? OperationResult<DesignConversionTrainingIntakeLocalPromotionResult>
+                .Ok(MarkPromoteLocalOperationReplay(validated.Value!))
+            : repaired.MapError<
+                DesignConversionTrainingIntakeLocalPromotionResult>();
+    }
+
+    private async Task<OperationResult<bool>>
+        ValidatePromoteLocalReplayCorpusRequirementAsync(
+            DesignConversionTrainingIntakeRecord intake,
+            DesignConversionTrainingIntakePreflightResult preflight,
+            DesignConversionTrainingPipelineOptions runOptions,
+            bool mayStartTraining,
+            IReadOnlyDictionary<string, string>? admissionBoundaryMetadata,
+            DesignConversionDpoCorpusAdmissionRequest? corpusAdmissionRequest,
+            DesignConversionTrainingIntakeLocalPromotionResult? cachedResult,
+            CancellationToken ct)
+    {
+        var resolved = await ResolveTrainingIntakeRecordsAsync(intake, ct);
+        if (!resolved.IsSuccess)
+            return resolved.MapError<bool>();
+
+        var recordsSnapshot = DesignConversionTrainingPipeline.SnapshotTrainingRecords(
+            resolved.Value!.Records);
+        if (!recordsSnapshot.IsSuccess)
+            return recordsSnapshot.MapError<bool>();
+
+        var optionsSnapshot = DesignConversionTrainingPipeline.SnapshotOptions(runOptions);
+        if (!optionsSnapshot.IsSuccess)
+            return optionsSnapshot.MapError<bool>();
+
+        var snapshotRecords = recordsSnapshot.Value!;
+        var snapshotOptions = optionsSnapshot.Value!;
+        var requiresCorpusAdmission = mayStartTraining &&
+            DesignConversionDpoCorpusAdmissionRequirementPolicy.RequiresAdmission(
+                snapshotRecords);
+        if (requiresCorpusAdmission)
+        {
+            if (corpusAdmissionRequest is null)
+                return DpoCorpusAdmissionRequired<bool>();
+
+            // A repeated request may be returned only after the check of the current
+            // records, of the proof of origin and of the confirmation
+            // of the independent comparison. One matching SHA in a substituted
+            // internal request does not count as an authority.
+            var validation = await BuildLocalPromotionCorpusAdmissionValidationAsync(
+                intake,
+                preflight,
+                snapshotRecords,
+                snapshotOptions,
+                admissionBoundaryMetadata,
+                resolved.Value!.CustodyEvidence.ToArray(),
+                corpusAdmissionRequest,
+                cachedResult,
+                ct);
+            if (!validation.IsSuccess)
+                return validation.MapError<bool>();
+        }
+        else if (mayStartTraining && corpusAdmissionRequest is not null)
+        {
+            return OperationResult<bool>.Fail(
+                "A corpus admission request can be used only with an intake that currently requires corpus admission.",
+                DesignConversionDpoCorpusAdmissionAuthority.InvalidErrorCode);
+        }
+
+        if (mayStartTraining && _legalTeacherAdmissionAuthority is null)
+            return LegalTeacherConfigurationRequired<bool>();
+
+        return OperationResult<bool>.Ok(true);
+    }
+
+    private async Task<OperationResult<DesignConversionLocalPromotionCorpusAdmissionValidation>>
+        BuildLocalPromotionCorpusAdmissionValidationAsync(
+            DesignConversionTrainingIntakeRecord intake,
+            DesignConversionTrainingIntakePreflightResult preflight,
+            IReadOnlyList<DesignConversionDpoTrainingRecord> snapshotRecords,
+            DesignConversionTrainingPipelineOptions snapshotOptions,
+            IReadOnlyDictionary<string, string>? admissionBoundaryMetadata,
+            IReadOnlyList<DesignConversionCandidatePayloadCustodyStore.CommittedEvidence>
+                custodyEvidenceSnapshot,
+            DesignConversionDpoCorpusAdmissionRequest request,
+            DesignConversionTrainingIntakeLocalPromotionResult? cachedResult,
+            CancellationToken ct)
+    {
+        var boundaryMetadata = admissionBoundaryMetadata is null
+            ? new Dictionary<string, string>(StringComparer.Ordinal)
+            : new Dictionary<string, string>(
+                admissionBoundaryMetadata,
+                StringComparer.Ordinal);
+        AddCurrentPromoteLocalReplaySnapshotMetadata(
+            boundaryMetadata,
+            snapshotRecords,
+            snapshotOptions);
+
+        var requestSnapshot = ValidateCorpusAdmissionRequestMatchesSnapshot(
+            snapshotRecords,
+            request);
+        if (!requestSnapshot.IsSuccess || requestSnapshot.Value is null)
+        {
+            return requestSnapshot.MapError<
+                DesignConversionLocalPromotionCorpusAdmissionValidation>();
+        }
+
+        var runtimeEvidence = ValidateCorpusAdmissionRequestRuntimeEvidence(
+            requestSnapshot.Value,
+            request);
+        if (!runtimeEvidence.IsSuccess)
+        {
+            return runtimeEvidence.MapError<
+                DesignConversionLocalPromotionCorpusAdmissionValidation>();
+        }
+
+        var requestBinding = await BuildCorpusAdmissionRequestBindingAsync(
+            intake,
+            preflight,
+            snapshotOptions,
+            boundaryMetadata,
+            snapshotRecords,
+            custodyEvidenceSnapshot,
+            ct);
+        if (!requestBinding.IsSuccess || requestBinding.Value is null)
+        {
+            return requestBinding.MapError<
+                DesignConversionLocalPromotionCorpusAdmissionValidation>();
+        }
+
+        boundaryMetadata["corpus_admission_request_binding_sha256"] =
+            requestBinding.Value;
+        boundaryMetadata["corpus_admission_receipt_sha256"] =
+            request.Receipt.ReceiptSha256;
+        boundaryMetadata["corpus_admission_source_proof_sha256"] =
+            requestSnapshot.Value.SourceProofSha256;
+        boundaryMetadata["corpus_admission_reservation"] =
+            "durable_fail_closed_before_mutation";
+
+        if (cachedResult is not null &&
+            (!CachedRunReplayMetadataExactlyMatches(
+                    cachedResult.BoundaryMetadata,
+                    "training_intake_promote_local_current_records_snapshot_sha256",
+                    boundaryMetadata[
+                        "training_intake_promote_local_current_records_snapshot_sha256"]) ||
+             !CachedRunReplayMetadataExactlyMatches(
+                    cachedResult.BoundaryMetadata,
+                    "training_intake_promote_local_current_options_snapshot_sha256",
+                    boundaryMetadata[
+                        "training_intake_promote_local_current_options_snapshot_sha256"]) ||
+             !CachedRunReplayMetadataExactlyMatches(
+                    cachedResult.BoundaryMetadata,
+                    "corpus_admission_request_binding_sha256",
+                    requestBinding.Value) ||
+             !CachedRunReplayMetadataExactlyMatches(
+                    cachedResult.BoundaryMetadata,
+                    "corpus_admission_receipt_sha256",
+                    request.Receipt.ReceiptSha256) ||
+             !CachedRunReplayMetadataExactlyMatches(
+                    cachedResult.BoundaryMetadata,
+                    "corpus_admission_source_proof_sha256",
+                    requestSnapshot.Value.SourceProofSha256)))
+        {
+            return OperationResult<DesignConversionLocalPromotionCorpusAdmissionValidation>
+                .Fail(
+                    "DesignConversion local promotion replay does not match the current corpus admission authority.",
+                    DesignConversionDpoCorpusAdmissionAuthority.InvalidErrorCode);
+        }
+
+        return OperationResult<DesignConversionLocalPromotionCorpusAdmissionValidation>
+            .Ok(new DesignConversionLocalPromotionCorpusAdmissionValidation(
+                requestSnapshot.Value.OrderedPair,
+                requestBinding.Value,
+                requestSnapshot.Value.SourceProofSha256,
+                boundaryMetadata));
+    }
+
+    private OperationResult<bool> ValidateCorpusAdmissionRequestRuntimeEvidence(
+        DesignConversionDpoCorpusAdmissionSnapshotBinding snapshot,
+        DesignConversionDpoCorpusAdmissionRequest request)
+    {
+        var artifactRootBinding = DesignConversionIndependentPreferenceEvidenceAssociation
+            .BuildArtifactRootBinding(this);
+        if (!DesignConversionDpoGenerator
+                .TryValidateIndependentPreferenceEvidenceForRuntime(
+                    request.Pair,
+                    request.Receipt,
+                    artifactRootBinding,
+                    request.ObservedAtUtc,
+                    out _) ||
+            !HasExactCorpusAdmissionPairBinding(
+                snapshot.OrderedPair[0],
+                snapshot.OrderedPair[1],
+                request.Pair,
+                request.Receipt))
+        {
+            return OperationResult<bool>.Fail(
+                "The exact independently-ranked aggregate and preference receipt are required.",
+                DesignConversionDpoCorpusAdmissionAuthority.InvalidErrorCode);
+        }
+
+        return OperationResult<bool>.Ok(true);
+    }
+
+    private static bool HasExactCorpusAdmissionPairBinding(
+        DesignConversionDpoTrainingRecord critic,
+        DesignConversionDpoTrainingRecord improver,
+        DesignConversionTeacherAuthoredEvaluationPair pair,
+        DesignConversionIndependentPreferenceEvidence receipt)
+    {
+        var criticItem = DesignConversionTrainingPipeline.ToCanonicalTrainingItem(critic);
+        var improverItem = DesignConversionTrainingPipeline.ToCanonicalTrainingItem(improver);
+        if (!string.Equals(criticItem.ChosenResponse, improverItem.ChosenResponse, StringComparison.Ordinal) ||
+            !string.Equals(criticItem.RejectedResponse, improverItem.RejectedResponse, StringComparison.Ordinal))
+            return false;
+
+        foreach (var record in new[] { critic, improver })
+        {
+            var metadata = record.Provenance.Metadata;
+            if (!string.Equals(ReadMetadata(metadata, "teacher_authoring_output_hash"),
+                    pair.AuthoringEvidence.OutputHash, StringComparison.Ordinal) ||
+                !string.Equals(ReadMetadata(metadata, "teacher_authoring_incumbent_ref"),
+                    pair.AuthoringEvidence.IncumbentRef, StringComparison.Ordinal) ||
+                !string.Equals(ReadMetadata(metadata, "teacher_authoring_generated_ref"),
+                    pair.AuthoringEvidence.GeneratedRef, StringComparison.Ordinal) ||
+                !string.Equals(ReadMetadata(metadata, "independent_preference_generated_evaluation_identity"),
+                    receipt.GeneratedEvaluationIdentity, StringComparison.Ordinal) ||
+                !string.Equals(ReadMetadata(metadata, "independent_preference_incumbent_evaluation_identity"),
+                    receipt.IncumbentEvaluationIdentity, StringComparison.Ordinal) ||
+                !string.Equals(ReadMetadata(metadata, "independent_preference_artifact_root_binding"),
+                    receipt.ArtifactRootBinding, StringComparison.Ordinal))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private async Task<OperationResult<DesignConversionTrainingIntakeLocalPromotionResult>> RunTrainingIntakeAndPromoteLocalCoreAsync(
@@ -2885,23 +9187,230 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
         bool optionsProvided,
         string promotionOutputDirectory,
         IReadOnlyDictionary<string, string>? admissionBoundaryMetadata,
-        CancellationToken ct)
+        DesignConversionDpoCorpusAdmissionRequest? corpusAdmissionRequest,
+        CancellationToken ct,
+        AdmittedCorpusLocalPromotionContinuation?
+            admittedCorpusContinuation = null)
     {
-        var replay = await ResolvePromoteLocalIdempotencyReplayAsync(
+        var stableAdmissionMetadata = admissionBoundaryMetadata!;
+        var operationId = BuildPromoteLocalOperationId(stableAdmissionMetadata);
+        var canonicalRequestedOutputDirectory =
+            NormalizePromotionOutputDirectoryForIdempotency(
+                promotionOutputDirectory);
+        var effectiveRunId = string.IsNullOrWhiteSpace(runOptions.RunId)
+            ? BuildTrainingIntakeRunId(intake)
+            : runOptions.RunId;
+        var operationJournal = await ReadLocalPromotionOperationJournalAsync(ct);
+        if (!operationJournal.IsSuccess)
+            return operationJournal.MapError<
+                DesignConversionTrainingIntakeLocalPromotionResult>();
+        var operationState = ResolveLocalPromotionOperationState(
+            operationJournal.Value!,
+            operationId);
+        var firstOperationRecord = operationState.Prepare ?? operationState.Intent ??
+                                   operationState.Prepared ?? operationState.Committed;
+        var uploaderAuthorityPreflight =
+            ResolvePromotionUploaderAuthorityPreflight(preflight.MayStartTraining);
+        if (!uploaderAuthorityPreflight.IsSuccess)
+        {
+            return uploaderAuthorityPreflight.MapError<
+                DesignConversionTrainingIntakeLocalPromotionResult>();
+        }
+        var payloadSha256 = BuildPromoteLocalIdempotencyPayloadHash(
+            intake,
+            runOptions,
+            promotionOutputDirectory,
+            uploaderAuthorityPreflight.Value!);
+        if (firstOperationRecord is not null &&
+            !LocalPromotionUploaderAuthorityMatches(
+                firstOperationRecord.UploaderAuthorityMode,
+                firstOperationRecord.UploaderConfigurationFingerprintSha256,
+                uploaderAuthorityPreflight.Value!))
+        {
+            return LocalPromotionOperationStateInvalid<
+                DesignConversionTrainingIntakeLocalPromotionResult>();
+        }
+        if (firstOperationRecord is not null &&
+            (!string.Equals(
+                 firstOperationRecord.TenantIdRef,
+                 ReadMetadata(stableAdmissionMetadata, "training_intake_tenant_id_ref"),
+                 StringComparison.Ordinal) ||
+             !string.Equals(
+                 firstOperationRecord.IdempotencyKeyRef,
+                 ReadMetadata(stableAdmissionMetadata, "training_intake_idempotency_key_ref"),
+                 StringComparison.Ordinal) ||
+             !string.Equals(
+                 firstOperationRecord.PayloadSha256,
+                 payloadSha256,
+                 StringComparison.Ordinal) ||
+             !string.Equals(firstOperationRecord.RunId, effectiveRunId, StringComparison.Ordinal)))
+        {
+            return OperationResult<DesignConversionTrainingIntakeLocalPromotionResult>.Fail(
+                "DesignConversion training intake promote-local idempotency key was replayed with a different intake, options, or promotion payload.",
+                "DESIGN_CONVERSION_TRAINING_INTAKE_PROMOTE_LOCAL_IDEMPOTENCY_REPLAY_CONFLICT");
+        }
+        if (operationState.Phase == LocalPromotionOperationPhase.Intent)
+        {
+            return LocalPromotionOperationIndeterminate<
+                DesignConversionTrainingIntakeLocalPromotionResult>();
+        }
+        if (operationState.Phase == LocalPromotionOperationPhase.Prepared)
+        {
+            var committed = await CommitPreparedLocalPromotionOperationAsync(
+                operationState.Prepared!,
+                ct);
+            if (!committed.IsSuccess)
+                return committed;
+            var replayCorpusRequirement =
+                await ValidatePromoteLocalReplayCorpusRequirementAsync(
+                    intake,
+                    preflight,
+                    runOptions,
+                    preflight.MayStartTraining,
+                    admissionBoundaryMetadata,
+                    corpusAdmissionRequest,
+                    committed.Value!,
+                    ct);
+            if (!replayCorpusRequirement.IsSuccess)
+            {
+                return replayCorpusRequirement.MapError<
+                    DesignConversionTrainingIntakeLocalPromotionResult>();
+            }
+            return OperationResult<DesignConversionTrainingIntakeLocalPromotionResult>
+                .Ok(MarkPromoteLocalOperationReplay(committed.Value!));
+        }
+        if (operationState.Phase == LocalPromotionOperationPhase.Committed)
+        {
+            var validated = await ValidatePreparedLocalPromotionOperationAsync(
+                operationState.Prepared!,
+                ct);
+            if (!validated.IsSuccess)
+                return validated;
+            var repaired = await RepairCommittedLocalPromotionProjectionAsync(
+                operationState.Prepared!,
+                ct);
+            if (!repaired.IsSuccess)
+            {
+                return repaired.MapError<
+                    DesignConversionTrainingIntakeLocalPromotionResult>();
+            }
+            var replayCorpusRequirement =
+                await ValidatePromoteLocalReplayCorpusRequirementAsync(
+                    intake,
+                    preflight,
+                    runOptions,
+                    preflight.MayStartTraining,
+                    admissionBoundaryMetadata,
+                    corpusAdmissionRequest,
+                    validated.Value!,
+                    ct);
+            if (!replayCorpusRequirement.IsSuccess)
+            {
+                return replayCorpusRequirement.MapError<
+                    DesignConversionTrainingIntakeLocalPromotionResult>();
+            }
+            return OperationResult<DesignConversionTrainingIntakeLocalPromotionResult>
+                .Ok(MarkPromoteLocalOperationReplay(validated.Value!));
+        }
+
+        var journal = await ReadMergedTrainingIntakeLocalPromotionRecordsAsync(
+            operationJournal.Value!,
+            ct);
+        if (!journal.IsSuccess)
+        {
+            if (string.Equals(journal.ErrorCode, "CANCELLED", StringComparison.Ordinal))
+            {
+                return DesignConversionDpoPromotedParentContinuation
+                    .Cancelled<DesignConversionTrainingIntakeLocalPromotionResult>();
+            }
+            return DesignConversionDpoPromotedParentContinuation
+                .StateInvalid<DesignConversionTrainingIntakeLocalPromotionResult>();
+        }
+
+        var replay = ResolvePromoteLocalIdempotencyReplay(
+            journal.Value!,
             intake,
             runOptions,
             promotionOutputDirectory,
             admissionBoundaryMetadata,
-            ct);
+            uploaderAuthorityPreflight.Value!,
+            payloadSha256);
         if (!replay.IsSuccess)
             return replay.MapError<DesignConversionTrainingIntakeLocalPromotionResult>();
         if (replay.Value!.HasReplay)
-            return OperationResult<DesignConversionTrainingIntakeLocalPromotionResult>.Ok(replay.Value.Result!);
-        if (HasPromoteLocalIdempotencyBoundary(admissionBoundaryMetadata)
-            && !CanReserveMaximumTrainingIntakeLocalPromotionJournalRow())
         {
-            return TrainingIntakeLocalPromotionsQuotaExceeded<DesignConversionTrainingIntakeLocalPromotionResult>();
+            var replayCorpusRequirement =
+                await ValidatePromoteLocalReplayCorpusRequirementAsync(
+                    intake,
+                    preflight,
+                    runOptions,
+                    preflight.MayStartTraining,
+                    admissionBoundaryMetadata,
+                    corpusAdmissionRequest,
+                    replay.Value.Result!,
+                    ct);
+            if (!replayCorpusRequirement.IsSuccess)
+            {
+                return replayCorpusRequirement.MapError<
+                    DesignConversionTrainingIntakeLocalPromotionResult>();
+            }
+            return OperationResult<DesignConversionTrainingIntakeLocalPromotionResult>.Ok(
+                replay.Value.Result!);
         }
+
+        var measurementAdmission = RequireCallerAdmissionMeasurement(runOptions);
+        if (!measurementAdmission.IsSuccess)
+            return measurementAdmission.MapError<
+                DesignConversionTrainingIntakeLocalPromotionResult>();
+
+        var reconciled = await ReconcileCommittedLocalPromotionProjectionsAsync(
+            operationJournal.Value!,
+            ct);
+        if (!reconciled.IsSuccess)
+            return reconciled.MapError<
+                DesignConversionTrainingIntakeLocalPromotionResult>();
+
+        var operationContext = new LocalPromotionOperationContext(
+            operationId,
+            ReadMetadata(stableAdmissionMetadata, "training_intake_tenant_id_ref"),
+            ReadMetadata(stableAdmissionMetadata, "training_intake_idempotency_key_ref"),
+            payloadSha256,
+            canonicalRequestedOutputDirectory,
+            effectiveRunId,
+            [],
+            BuildPairStoreInputsSha256([]),
+            string.Empty,
+            string.Empty,
+            string.Empty,
+            string.Empty,
+            string.Empty,
+            uploaderAuthorityPreflight.Value!.UploaderAuthorityMode,
+            uploaderAuthorityPreflight.Value!
+                .UploaderConfigurationFingerprintSha256,
+            operationState);
+
+        var parentState = ResolveCurrentLocalPromotionActiveState(journal.Value!);
+        if (parentState.Kind == DesignConversionLocalPromotionActiveStateKind.Invalid)
+        {
+            return DesignConversionDpoPromotedParentContinuation
+                .StateInvalid<DesignConversionTrainingIntakeLocalPromotionResult>();
+        }
+
+        DesignConversionDpoPromotedParentContinuationLease? retainedParent = null;
+        if (parentState.Kind == DesignConversionLocalPromotionActiveStateKind.Active &&
+            parentState.Active!.Anchors is not null)
+        {
+            var resolvedParent = await DesignConversionDpoPromotedParentContinuation
+                .ResolveAsync(parentState.Active!, _rootDirectory, ct);
+            if (!resolvedParent.IsSuccess)
+            {
+                return resolvedParent.MapError<
+                    DesignConversionTrainingIntakeLocalPromotionResult>();
+            }
+
+            retainedParent = resolvedParent.Value!;
+        }
+        using var retainedParentScope = retainedParent;
 
         if (!preflight.MayStartTraining)
         {
@@ -2929,10 +9438,13 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
                 runOptions,
                 promotionOutputDirectory,
                 admissionBoundaryMetadata,
+                operationContext,
                 ct);
         }
 
-        var resolved = await ResolveTrainingIntakeRecordsAsync(intake, ct);
+        var resolved = await ResolveTrainingIntakeRecordsForFreshRunBoundaryAsync(
+            intake,
+            ct);
         if (!resolved.IsSuccess)
             return resolved.MapError<DesignConversionTrainingIntakeLocalPromotionResult>();
 
@@ -2962,18 +9474,660 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
                 runOptions,
                 promotionOutputDirectory,
                 admissionBoundaryMetadata,
+                operationContext,
                 ct);
         }
 
-        var machine = new DesignConversionMachine();
-        _runTrainingIntakeLocalPromotionRunnerBeforeInvokeObserverForTesting?.Invoke();
-        var runner = await new DesignConversionTrainingRunner().RunTrainingRecordsAsync(
-            machine,
-            resolved.Value.Records,
-            runOptions,
+        resolved = await ResolveTrainingIntakeRecordsForFreshRunBoundaryAsync(
+            intake,
             ct);
-        if (!runner.IsSuccess)
-            return runner.MapError<DesignConversionTrainingIntakeLocalPromotionResult>();
+        if (!resolved.IsSuccess)
+            return resolved.MapError<DesignConversionTrainingIntakeLocalPromotionResult>();
+        if (resolved.Value!.BlockReasons.Count > 0)
+        {
+            var blockedRun = BuildTrainingIntakeRunResult(
+                intake,
+                preflight,
+                runOptions,
+                optionsProvided: optionsProvided,
+                resolvedTrainingRecordCount: resolved.Value.Records.Count,
+                runnerResult: null,
+                blockReasons: resolved.Value.BlockReasons,
+                trainingExecutionBoundary:
+                "blocked_immediately_before_runner_by_post_evaluation_revalidation");
+            return await StorePromoteLocalIdempotencyResultAsync(
+                BuildTrainingIntakeLocalPromotionResult(
+                    blockedRun,
+                    promotionOutputDirectory,
+                    promotedCheckpointPath: string.Empty,
+                    publication: null,
+                    promotedLocalModel: null,
+                    additionalBlockReasons:
+                    ["local_promotion_blocked_post_evaluation_revalidation"],
+                    additionalWarnings: ["local_promotion_not_attempted"],
+                    additionalEvidenceRefs:
+                    ["DESIGN_CONVERSION_LOCAL_PROMOTION_POST_EVALUATION_REVALIDATION_BLOCKED"]),
+                intake,
+                runOptions,
+                promotionOutputDirectory,
+                admissionBoundaryMetadata,
+                operationContext,
+                ct);
+        }
+
+        var remainingOperationPhaseCount =
+            operationState.Phase == LocalPromotionOperationPhase.Prepare ? 3 : 4;
+        var aggregateQuota = await CanReserveAggregateLocalPromotionRecoveryAsync(
+            operationJournal.Value!,
+            operationId,
+            remainingOperationPhaseCount,
+            ct);
+        if (!aggregateQuota.IsSuccess)
+        {
+            return aggregateQuota.MapError<
+                DesignConversionTrainingIntakeLocalPromotionResult>();
+        }
+        if (!aggregateQuota.Value)
+        {
+            return LocalPromotionOperationQuotaExceeded<
+                DesignConversionTrainingIntakeLocalPromotionResult>();
+        }
+
+        var projectionQuota = await EnsureLocalPromotionProjectionCapacityAsync(
+            MaxTrainingIntakeLocalPromotionJournalRowByteLength,
+            ct);
+        if (!projectionQuota.IsSuccess)
+        {
+            return projectionQuota.MapError<
+                DesignConversionTrainingIntakeLocalPromotionResult>();
+        }
+        if (!projectionQuota.Value)
+        {
+            return TrainingIntakeLocalPromotionsQuotaExceeded<
+                DesignConversionTrainingIntakeLocalPromotionResult>();
+        }
+
+        var recordsSnapshot = DesignConversionTrainingPipeline.SnapshotTrainingRecords(
+            resolved.Value.Records);
+        if (!recordsSnapshot.IsSuccess)
+            return recordsSnapshot.MapError<DesignConversionTrainingIntakeLocalPromotionResult>();
+        var optionsSnapshot = DesignConversionTrainingPipeline.SnapshotOptions(runOptions);
+        if (!optionsSnapshot.IsSuccess)
+            return optionsSnapshot.MapError<DesignConversionTrainingIntakeLocalPromotionResult>();
+        var metadataSnapshot = SnapshotAdmissionBoundaryMetadata(admissionBoundaryMetadata);
+        var custodyEvidenceSnapshot = resolved.Value.CustodyEvidence.ToArray();
+        if (_legalTeacherAdmissionAuthority is null)
+            return LegalTeacherConfigurationRequired<DesignConversionTrainingIntakeLocalPromotionResult>();
+        var snapshotRecords = recordsSnapshot.Value!;
+        var snapshotOptions = optionsSnapshot.Value!;
+        runOptions = snapshotOptions;
+        admissionBoundaryMetadata = metadataSnapshot;
+        OperationResult<IReadOnlyList<DesignConversionDpoTrainingRecord>>
+            ResolveLocalPromotionRecordsForCurrentSnapshot(
+                IReadOnlyList<DesignConversionDpoTrainingRecord>? records)
+        {
+            if (admittedCorpusContinuation is not { } continuation)
+            {
+                return records is null
+                    ? DpoPolicyBridgeTrainPartitionInvalid<
+                        IReadOnlyList<DesignConversionDpoTrainingRecord>>()
+                    : OperationResult<
+                        IReadOnlyList<DesignConversionDpoTrainingRecord>>.Ok(
+                        records);
+            }
+
+            // The continuation of the admitted corpus after the external transaction is committed
+            // checks the live snapshot of the calling side anew, then assembles
+            // the exact view for the local publication: the admitted derived
+            // training rows plus the current original exam rows.
+            return ResolveAdmittedCorpusLocalPromotionRecords(
+                continuation.Corpus,
+                records);
+        }
+
+        if (DesignConversionDpoCorpusAdmissionRequirementPolicy.RequiresAdmission(
+                snapshotRecords) &&
+            admittedCorpusContinuation is null)
+        {
+            if (corpusAdmissionRequest is null)
+            {
+                return DpoCorpusAdmissionRequired<
+                    DesignConversionTrainingIntakeLocalPromotionResult>();
+            }
+
+            return await RunAdmittedCorpusTrainingIntakeAndPromoteLocalAsync(
+                intake,
+                preflight,
+                snapshotRecords,
+                snapshotOptions,
+                optionsProvided,
+                promotionOutputDirectory,
+                metadataSnapshot ?? new Dictionary<string, string>(
+                    StringComparer.Ordinal),
+                custodyEvidenceSnapshot,
+                corpusAdmissionRequest,
+                operationContext,
+                ct);
+        }
+
+        if (_dpoPolicyBaseProvider is null)
+        {
+            return OperationResult<DesignConversionTrainingIntakeLocalPromotionResult>.Fail(
+                "DesignConversion DPO policy base provider is required.",
+                "DESIGN_CONVERSION_DPO_POLICY_BASE_PROVIDER_REQUIRED");
+        }
+
+        var machine = new DesignConversionMachine();
+        var trainingRunner = new DesignConversionTrainingRunner();
+        var localPromotionRecords =
+            ResolveLocalPromotionRecordsForCurrentSnapshot(snapshotRecords);
+        if (!localPromotionRecords.IsSuccess ||
+            localPromotionRecords.Value is null)
+        {
+            return localPromotionRecords.MapError<
+                DesignConversionTrainingIntakeLocalPromotionResult>();
+        }
+
+        var localPromotionResolvedRecords = localPromotionRecords.Value;
+        OperationResult<DesignConversionPreparedTrainingRecordExecution>
+            preparedRunner;
+        if (admittedCorpusContinuation is { } admittedContinuation)
+        {
+            preparedRunner = OperationResult<
+                DesignConversionPreparedTrainingRecordExecution>.Ok(
+                    admittedContinuation.PreparedRunner);
+        }
+        else
+        {
+            preparedRunner = trainingRunner.PrepareTrainingRecords(
+                snapshotRecords,
+                runOptions,
+                custodyEvidenceSnapshot);
+        }
+        if (!preparedRunner.IsSuccess || preparedRunner.Value is null)
+        {
+            return preparedRunner.MapError<
+                DesignConversionTrainingIntakeLocalPromotionResult>();
+        }
+        var pipelineFinalOptimizer =
+            preparedRunner.Value.Pipeline.FinalOptimizer;
+        if (pipelineFinalOptimizer is null)
+        {
+            return DpoPolicyBridgeTrainPartitionInvalid<
+                DesignConversionTrainingIntakeLocalPromotionResult>();
+        }
+        var preparedPairs = PrepareFinalTrainingIntakeDpoPairs(
+            preparedRunner.Value.Pipeline);
+        if (!preparedPairs.IsSuccess || preparedPairs.Value is null)
+        {
+            return preparedPairs.MapError<
+                DesignConversionTrainingIntakeLocalPromotionResult>();
+        }
+        DesignConversionExternalConsumptionCommitEvidence?
+            committedExternalConsumption = null;
+        DesignConversionDpoTrainingContentAuthority
+            .DualTargetTeacherAggregateCommitment? committedExternalCommitment =
+                null;
+        ProjectedDualTargetTeacherExternalConsumption?
+            committedExternalProjection = null;
+
+        if (admittedCorpusContinuation is { } committedAdmitted)
+        {
+            committedExternalConsumption =
+                committedAdmitted.ExternalConsumption;
+            committedExternalCommitment =
+                committedAdmitted.ExternalProjection.Commitment;
+            committedExternalProjection =
+                committedAdmitted.ExternalProjection;
+        }
+        else
+        {
+            var externalPreparation =
+                PrepareDualTargetTeacherExternalConsumptionBeforeRunner(
+                    preparedRunner.Value,
+                    ct);
+            if (!externalPreparation.IsSuccess)
+            {
+                return externalPreparation.MapError<
+                    DesignConversionTrainingIntakeLocalPromotionResult>();
+            }
+            if (externalPreparation.Value is { } preparedExternal)
+            {
+                _runTrainingIntakeLocalPromotionRunnerBeforeInvokeObserverForTesting?.Invoke();
+                _runTrainingIntakeRunnerInvokedObserverForTesting?.Invoke();
+                var externalRunner = await trainingRunner
+                    .RunPreparedDualTargetTeacherExternalConsumptionAsync(
+                        _legalTeacherAdmissionAuthority,
+                        machine,
+                        preparedRunner.Value,
+                        preparedExternal.Transaction,
+                        ct);
+                if (!externalRunner.IsSuccess || externalRunner.Value is null)
+                {
+                    return externalRunner.MapError<
+                        DesignConversionTrainingIntakeLocalPromotionResult>();
+                }
+
+                var committedIdentity =
+                    ValidateCommittedDualTargetTeacherExternalConsumption(
+                        preparedExternal,
+                        externalRunner.Value.ExternalConsumption);
+                if (!committedIdentity.IsSuccess ||
+                    committedIdentity.Value is not true)
+                {
+                    return committedIdentity.IsSuccess
+                        ? OperationResult<
+                            DesignConversionTrainingIntakeLocalPromotionResult>.Fail(
+                                "The committed external DesignConversion DPO group identity is invalid.",
+                                LegalTrainingTeacherAdmissionAuthority
+                                    .TrainingContentInvalidErrorCode)
+                        : committedIdentity.MapError<
+                            DesignConversionTrainingIntakeLocalPromotionResult>();
+                }
+
+                // After the external transaction is committed, the original request
+                // to the teacher must not be consumed again. Below the bridge gets the new child
+                // identities from the durable proof and the real
+                // closed payload from the store, and the local run already goes on
+                // these child records.
+                committedExternalConsumption =
+                    externalRunner.Value.ExternalConsumption;
+                committedExternalCommitment = preparedExternal.Commitment;
+                committedExternalProjection = preparedExternal.Projection;
+            }
+        }
+
+        var preparedPartition = ResolvePreparedDpoTrainPartition(
+            preparedRunner.Value.Pipeline,
+            localPromotionResolvedRecords,
+            ct);
+        if (!preparedPartition.IsSuccess || preparedPartition.Value is null)
+        {
+            return preparedPartition.MapError<
+                DesignConversionTrainingIntakeLocalPromotionResult>();
+        }
+        var bridgePreparationPartition = preparedPartition.Value;
+        var promotionPipelineFinalOptimizer = pipelineFinalOptimizer;
+        var promotionPairs = preparedPairs.Value;
+        CommittedDualTargetTeacherPromotionMaterialization?
+            committedExternalPromotion = null;
+        if (committedExternalConsumption is not null)
+        {
+            var materializedPromotion =
+                MaterializeCommittedDualTargetTeacherExternalPromotionInputs(
+                    bridgePreparationPartition,
+                    committedExternalCommitment,
+                    committedExternalProjection?.Group,
+                    committedExternalConsumption);
+            if (!materializedPromotion.IsSuccess ||
+                materializedPromotion.Value is null)
+            {
+                return OperationResult<
+                    DesignConversionTrainingIntakeLocalPromotionResult>.Fail(
+                    "materialize_committed_external_promotion_inputs: " +
+                    materializedPromotion.ErrorMessage,
+                    materializedPromotion.ErrorCode);
+            }
+
+            committedExternalPromotion = materializedPromotion.Value;
+            var localContinuationRunner =
+                PrepareCommittedDualTargetTeacherLocalContinuationRunner(
+                    preparedRunner.Value,
+                    committedExternalPromotion,
+                    effectiveRunId);
+            if (!localContinuationRunner.IsSuccess ||
+                localContinuationRunner.Value is null ||
+                localContinuationRunner.Value.Pipeline.FinalOptimizer is null)
+            {
+                return localContinuationRunner.IsSuccess
+                    ? DpoPolicyBridgeTrainPartitionInvalid<
+                        DesignConversionTrainingIntakeLocalPromotionResult>()
+                    : OperationResult<
+                        DesignConversionTrainingIntakeLocalPromotionResult>
+                        .Fail(
+                            "prepare_committed_external_local_continuation_runner: " +
+                            localContinuationRunner.ErrorMessage,
+                            localContinuationRunner.ErrorCode);
+            }
+
+            // For the local continuation after the external reference the runner gets
+            // a separate preparation: the train pairs are already store-minted child rows, while
+            // held-out stays as before, so that quality is measured by the same exam.
+            var committedExternalLocalContinuationRunner =
+                localContinuationRunner.Value;
+            bridgePreparationPartition = committedExternalPromotion.Partition
+                with
+                {
+                    // The bridge packing gets the same materialised transfer
+                    // rows that were derived from the committed
+                    // closed content, not the rows from the input snapshot
+                    // of the calling side.
+                    TrainRecords =
+                        committedExternalPromotion.TransferTrainRecords
+                };
+            promotionPipelineFinalOptimizer =
+                committedExternalLocalContinuationRunner
+                    .Pipeline.FinalOptimizer;
+            promotionPairs = committedExternalPromotion.Pairs;
+            preparedRunner = OperationResult<
+                DesignConversionPreparedTrainingRecordExecution>.Ok(
+                    committedExternalLocalContinuationRunner);
+        }
+        if (committedExternalPromotion is not null)
+        {
+            var transferSideContract =
+                ValidateCommittedExternalTransferOptimizerSidesForBridge(
+                    bridgePreparationPartition.TrainRecords);
+            if (!transferSideContract.IsSuccess)
+            {
+                return OperationResult<
+                    DesignConversionTrainingIntakeLocalPromotionResult>.Fail(
+                    "pre_bridge_committed_transfer_side_contract: " +
+                    transferSideContract.ErrorMessage,
+                    transferSideContract.ErrorCode);
+            }
+
+            var heldOutSideContract =
+                ValidateCommittedExternalTransferOptimizerSidesForBridge(
+                    bridgePreparationPartition.HeldOutRecords);
+            if (!heldOutSideContract.IsSuccess)
+            {
+                return OperationResult<
+                    DesignConversionTrainingIntakeLocalPromotionResult>.Fail(
+                    "pre_bridge_held_out_side_contract: " +
+                    heldOutSideContract.ErrorMessage,
+                    heldOutSideContract.ErrorCode);
+            }
+        }
+
+        var preparedBridge = await DesignConversionDpoPolicyCheckpointBridge
+            .PrepareEvaluatedCompositeExecutionAsync(
+                _legalTeacherAdmissionAuthority,
+                bridgePreparationPartition,
+                _dpoPolicyBaseProvider,
+                runOptions.DpoPolicyBridgeOptions,
+                retainedParent?.Request,
+                useContinuation: retainedParent is not null,
+                ct,
+                committedExternalTransferTrainRecords:
+                    committedExternalPromotion?.TransferTrainRecords);
+        if (!preparedBridge.IsSuccess || preparedBridge.Value is null)
+        {
+            return OperationResult<
+                DesignConversionTrainingIntakeLocalPromotionResult>.Fail(
+                "prepare_evaluated_composite_execution: " +
+                preparedBridge.ErrorMessage,
+                preparedBridge.ErrorCode);
+        }
+        var frozenPaths = ResolveTrainingIntakeLocalPromotionArtifactPaths(
+            promotionOutputDirectory,
+            effectiveRunId);
+        if (!frozenPaths.IsSuccess)
+            return frozenPaths.MapError<DesignConversionTrainingIntakeLocalPromotionResult>();
+        var pairStoreInputSha256s = promotionPairs
+            .Select(BuildPairStoreInputSha256)
+            .ToArray();
+        operationContext = operationContext with
+        {
+            CanonicalPromotionOutputDirectory = frozenPaths.Value!.OutputDirectory,
+            PairStoreInputSha256s = pairStoreInputSha256s,
+            PairStoreInputsSha256 = BuildPairStoreInputsSha256(pairStoreInputSha256s)
+        };
+        var reservedReceiptBytes =
+            uploaderAuthorityPreflight.Value!
+                .MaximumSerializedReceiptUtf8Bytes;
+        var reservedMutationEnvelope =
+            await ReserveLocalPromotionMutationEnvelopeAsync(
+                operationContext,
+                promotionPairs,
+                reservedReceiptBytes,
+                uploaderAuthorityPreflight.Value.UploaderAuthorityMode,
+                uploaderAuthorityPreflight.Value
+                    .UploaderConfigurationFingerprintSha256,
+                ct);
+        if (!reservedMutationEnvelope.IsSuccess)
+        {
+            return reservedMutationEnvelope.MapError<
+                DesignConversionTrainingIntakeLocalPromotionResult>();
+        }
+        operationContext = reservedMutationEnvelope.Value!;
+        if (operationState.Prepare is { } existingPrepare &&
+            (!PathsEqualForPlatform(
+                 existingPrepare.CanonicalPromotionOutputDirectory,
+                 operationContext.CanonicalPromotionOutputDirectory) ||
+             !existingPrepare.PairStoreInputSha256s.SequenceEqual(
+                 operationContext.PairStoreInputSha256s,
+                 StringComparer.Ordinal) ||
+             !string.Equals(
+                 existingPrepare.PairStoreInputsSha256,
+                 operationContext.PairStoreInputsSha256,
+                 StringComparison.Ordinal) ||
+             !string.Equals(
+                 existingPrepare.PairStoreReservationId,
+                 operationContext.PairStoreReservationId,
+                 StringComparison.Ordinal) ||
+             !string.Equals(
+                 existingPrepare.PairStoreReservationSha256,
+                 operationContext.PairStoreReservationSha256,
+                 StringComparison.Ordinal) ||
+             !string.Equals(
+                 existingPrepare.OutputNamespaceReservationRef,
+                 operationContext.OutputNamespaceReservationRef,
+                 StringComparison.Ordinal) ||
+             !string.Equals(
+                 existingPrepare.OutputNamespaceReservationSha256,
+                 operationContext.OutputNamespaceReservationSha256,
+                 StringComparison.Ordinal) ||
+             !string.Equals(
+                 existingPrepare.UploaderEnvelopeReservationSha256,
+                 operationContext.UploaderEnvelopeReservationSha256,
+                 StringComparison.Ordinal) ||
+             !string.Equals(
+                 existingPrepare.UploaderAuthorityMode,
+                 operationContext.UploaderAuthorityMode,
+                 StringComparison.Ordinal) ||
+             !string.Equals(
+                 existingPrepare.UploaderConfigurationFingerprintSha256,
+                 operationContext.UploaderConfigurationFingerprintSha256,
+                 StringComparison.Ordinal)))
+        {
+            return LocalPromotionOperationStateInvalid<
+                DesignConversionTrainingIntakeLocalPromotionResult>();
+        }
+        var compositeOptimizer = DesignConversionDpoTrainingContentAuthority
+            .ProjectCompositeOptimizerInputs(
+                promotionPipelineFinalOptimizer,
+                promotionPairs,
+                preparedBridge.Value.FinalOptimizer);
+        if (!compositeOptimizer.IsSuccess ||
+            compositeOptimizer.Value is null)
+        {
+            var failure = compositeOptimizer.MapError<
+                DesignConversionTrainingIntakeLocalPromotionResult>();
+            return operationState.Phase is null
+                ? ReleaseLocalPromotionMutationEnvelope(
+                    operationContext,
+                    failure)
+                : failure;
+        }
+        var leaseResult = _legalTeacherAdmissionAuthority.AcquireTrainingLease(
+            compositeOptimizer.Value.FinalOptimizer.Content,
+            compositeOptimizer.Value.FinalOptimizer.Provenance);
+        if (!leaseResult.IsSuccess)
+        {
+            var failure = leaseResult.MapError<
+                DesignConversionTrainingIntakeLocalPromotionResult>();
+            return operationState.Phase is null
+                ? ReleaseLocalPromotionMutationEnvelope(
+                    operationContext,
+                    failure)
+                : failure;
+        }
+
+        var trainingLease = leaseResult.Value!;
+        var bindingResult = DesignConversionPipelineTrainingBinding
+            .MintComposite(
+                compositeOptimizer.Value,
+                promotionPipelineFinalOptimizer,
+                preparedBridge.Value.FinalOptimizer,
+                trainingLease);
+        using var trainingLeaseTransfer =
+            new LocalTrainingLeaseTransferGuard(trainingLease);
+        DesignConversionTrainingPipeline.NotifyTrainingLease(trainingLease);
+        var admissionSnapshot = DesignConversionTrainingPipeline.SnapshotAdmission(
+            trainingLease.Admission);
+
+        if (!bindingResult.IsSuccess || bindingResult.Value is null)
+        {
+            var failure = bindingResult.MapError<
+                DesignConversionTrainingIntakeLocalPromotionResult>();
+            return operationState.Phase is null
+                ? ReleaseLocalPromotionMutationEnvelope(
+                    operationContext,
+                    failure)
+                : failure;
+        }
+        var trainingBinding = bindingResult.Value;
+
+        var currentOperationState = operationState;
+        if (currentOperationState.Phase is null)
+        {
+            var prepareRecord = await AppendLocalPromotionOperationRecordAsync(
+                BuildLocalPromotionOperationRecord(
+                    operationContext,
+                    LocalPromotionOperationPhase.Prepare,
+                    DateTimeOffset.UtcNow),
+                ct);
+            if (!prepareRecord.IsSuccess)
+            {
+                return ReleaseLocalPromotionMutationEnvelope(
+                    operationContext,
+                    prepareRecord.MapError<
+                        DesignConversionTrainingIntakeLocalPromotionResult>());
+            }
+            currentOperationState = currentOperationState with
+            {
+                Prepare = prepareRecord.Value
+            };
+        }
+        if (currentOperationState.Phase == LocalPromotionOperationPhase.Prepare)
+        {
+            var intentRecord = await AppendLocalPromotionOperationRecordAsync(
+                BuildLocalPromotionOperationRecord(
+                    operationContext,
+                    LocalPromotionOperationPhase.Intent,
+                    DateTimeOffset.UtcNow),
+                ct);
+            if (!intentRecord.IsSuccess)
+                return intentRecord.MapError<
+                    DesignConversionTrainingIntakeLocalPromotionResult>();
+            // An idempotent replay may already hold an Intent, but the committed
+            // external path still validates the state before the pair-store/result
+            // gates; Prepared/Committed stay only with StorePromoteLocal.
+            currentOperationState = currentOperationState with
+            {
+                Intent = intentRecord.Value
+            };
+        }
+        if (currentOperationState.Phase != LocalPromotionOperationPhase.Intent)
+        {
+            return LocalPromotionOperationStateInvalid<
+                DesignConversionTrainingIntakeLocalPromotionResult>();
+        }
+
+        var pairPermit = DesignConversionTrainingPipeline.AcquireMutationPermit(
+            trainingBinding,
+            "run_pair_store");
+        if (!pairPermit.IsSuccess)
+            return pairPermit.MapError<DesignConversionTrainingIntakeLocalPromotionResult>();
+        OperationResult<bool> persistedPairs;
+        using (pairPermit.Value!)
+        {
+            // The journal Prepared hashes must refer to real pair-store
+            // rows. In the committed external path these are the store-minted transfer pairs,
+            // not the caller/prepared originals.
+            persistedPairs = PersistFinalTrainingIntakeDpoPairsBeforeRunner(
+                promotionPairs,
+                ct);
+        }
+
+        var pairResultPermit = DesignConversionTrainingPipeline.AcquireMutationPermit(
+            trainingBinding,
+            "run_pair_store_result");
+        if (!pairResultPermit.IsSuccess)
+            return pairResultPermit.MapError<DesignConversionTrainingIntakeLocalPromotionResult>();
+        using (pairResultPermit.Value!)
+        {
+            if (ct.IsCancellationRequested)
+                return Cancelled<DesignConversionTrainingIntakeLocalPromotionResult>();
+            if (!persistedPairs.IsSuccess)
+                return persistedPairs.MapError<DesignConversionTrainingIntakeLocalPromotionResult>();
+        }
+
+        var preparedRunnerExecution = preparedRunner.Value;
+        if (preparedRunnerExecution is null)
+        {
+            return DpoPolicyBridgeTrainPartitionInvalid<
+                DesignConversionTrainingIntakeLocalPromotionResult>();
+        }
+
+        DesignConversionTrainingRunResult completedRunnerResult;
+        if (committedExternalConsumption is { } retainedExternalForRunner)
+        {
+            if (committedExternalPromotion is null ||
+                preparedRunnerExecution.Pipeline.FinalOptimizer is null)
+            {
+                return DpoPolicyBridgeTrainPartitionInvalid<
+                    DesignConversionTrainingIntakeLocalPromotionResult>();
+            }
+
+            // The external reference has already been consumed and committed exactly once; now
+            // the ordinary local runner must itself continue the local model on
+            // the store-minted transfer pairs, so that the checkpoint mutation is
+            // proven by a real write and not by an external passport.
+            _runTrainingIntakeLocalPromotionRunnerBeforeInvokeObserverForTesting?.Invoke();
+            _runTrainingIntakeRunnerInvokedObserverForTesting?.Invoke();
+            var runner = await trainingRunner
+                .RunPreparedCommittedDualTargetTeacherLocalContinuationAsync(
+                    machine,
+                    trainingBinding,
+                    preparedRunnerExecution,
+                    retainedExternalForRunner,
+                    ct);
+            if (!runner.IsSuccess)
+            {
+                return runner.MapError<
+                    DesignConversionTrainingIntakeLocalPromotionResult>();
+            }
+
+            completedRunnerResult = runner.Value!;
+        }
+        else
+        {
+            _runTrainingIntakeLocalPromotionRunnerBeforeInvokeObserverForTesting?.Invoke();
+            _runTrainingIntakeRunnerInvokedObserverForTesting?.Invoke();
+            var runner = await trainingRunner.RunPreparedTrainingRecordsAsync(
+                machine,
+                trainingBinding,
+                preparedRunnerExecution,
+                ct);
+            if (!runner.IsSuccess)
+                return runner.MapError<DesignConversionTrainingIntakeLocalPromotionResult>();
+
+            completedRunnerResult = runner.Value!;
+        }
+
+        if (_runTrainingIntakeLocalPromotionCompletedRunnerResultTransformerForTesting is not null)
+        {
+            var transformedRunnerResult =
+                _runTrainingIntakeLocalPromotionCompletedRunnerResultTransformerForTesting(
+                    completedRunnerResult);
+            if (transformedRunnerResult is null)
+                return DpoPolicyBridgeTrainPartitionInvalid<
+                    DesignConversionTrainingIntakeLocalPromotionResult>();
+
+            completedRunnerResult = transformedRunnerResult;
+        }
 
         var trainingRun = BuildTrainingIntakeRunResult(
             intake,
@@ -2981,11 +10135,30 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
             runOptions,
             optionsProvided: optionsProvided,
             resolvedTrainingRecordCount: resolved.Value.Records.Count,
-            runnerResult: runner.Value,
+            runnerResult: completedRunnerResult,
             blockReasons: [],
-            trainingExecutionBoundary: BuildTrainingExecutionBoundary(runner.Value!));
+            trainingExecutionBoundary: BuildTrainingExecutionBoundary(
+                completedRunnerResult));
+        if (committedExternalConsumption is not null)
+        {
+            if (committedExternalProjection is null)
+            {
+                return DpoPolicyBridgeTrainPartitionInvalid<
+                    DesignConversionTrainingIntakeLocalPromotionResult>();
+            }
 
-        if (!trainingRun.ModelUploadReady)
+            trainingRun = MarkCommittedDualTargetTeacherExternalConsumption(
+                trainingRun,
+                committedExternalProjection,
+                committedExternalConsumption);
+        }
+
+        resolved = await ResolveTrainingIntakeRecordsForFreshRunBoundaryAsync(
+            intake,
+            ct);
+        if (!resolved.IsSuccess)
+            return resolved.MapError<DesignConversionTrainingIntakeLocalPromotionResult>();
+        if (resolved.Value!.BlockReasons.Count > 0)
         {
             return await StorePromoteLocalIdempotencyResultAsync(
                 BuildTrainingIntakeLocalPromotionResult(
@@ -2994,48 +10167,422 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
                     promotedCheckpointPath: string.Empty,
                     publication: null,
                     promotedLocalModel: null,
-                    additionalBlockReasons: ["local_promotion_blocked_model_upload_not_ready"],
+                    additionalBlockReasons: resolved.Value.BlockReasons
+                        .Append("local_promotion_blocked_post_training_eligibility_change")
+                        .ToArray(),
                     additionalWarnings: ["local_promotion_not_attempted"],
-                    additionalEvidenceRefs: ["DESIGN_CONVERSION_LOCAL_PROMOTION_BLOCKED_BEFORE_PROMOTION_BY_GATE"]),
+                    additionalEvidenceRefs:
+                    ["DESIGN_CONVERSION_LOCAL_PROMOTION_BLOCKED_BEFORE_CHECKPOINT_PROMOTION"]),
                 intake,
                 runOptions,
                 promotionOutputDirectory,
                 admissionBoundaryMetadata,
+                operationContext,
                 ct);
         }
 
-        var outputDirectory = Path.GetFullPath(promotionOutputDirectory);
-        var checkpointPath = Path.Combine(
-            outputDirectory,
-            $"{ToSafeLocalPromotionFileName(trainingRun.RunId)}-promoted-checkpoint.json");
-        Directory.CreateDirectory(outputDirectory);
+        var resolvedPaths = ResolveTrainingIntakeLocalPromotionArtifactPaths(
+            promotionOutputDirectory,
+            trainingRun.RunId);
+        if (!resolvedPaths.IsSuccess ||
+            !LocalPromotionArtifactPathsMatch(frozenPaths.Value!, resolvedPaths.Value!))
+        {
+            return LocalPromotionOperationIndeterminate<
+                DesignConversionTrainingIntakeLocalPromotionResult>();
+        }
+        var outputDirectory = resolvedPaths.Value!.OutputDirectory;
+        var checkpointPath = resolvedPaths.Value.RuntimeCheckpointPath;
 
-        var bridge = await DesignConversionDpoPolicyCheckpointBridge.ExecuteAndConvertAsync(
-            resolved.Value.Records,
-            outputDirectory,
-            trainingRun.RunId,
-            checkpointPath,
+        _runTrainingIntakeLocalPromotionBeforePolicyBridgePathResolveObserverForTesting?.Invoke();
+        // Re-resolve for the existing path-security checks, but the durable
+        // Intent freezes authority to the pre-mutation path set. Any mismatch is
+        // indeterminate-after-intent and must never be retrained on retry.
+        var immediatelyResolvedPaths =
+            ResolveTrainingIntakeLocalPromotionArtifactPaths(
+                promotionOutputDirectory,
+                trainingRun.RunId);
+        if (!immediatelyResolvedPaths.IsSuccess ||
+            !LocalPromotionArtifactPathsMatch(
+                frozenPaths.Value!,
+                immediatelyResolvedPaths.Value!))
+        {
+            return LocalPromotionOperationIndeterminate<
+                DesignConversionTrainingIntakeLocalPromotionResult>();
+        }
+        resolvedPaths = immediatelyResolvedPaths;
+        outputDirectory = resolvedPaths.Value!.OutputDirectory;
+        checkpointPath = resolvedPaths.Value.RuntimeCheckpointPath;
+
+        resolved = await ResolveTrainingIntakeRecordsForFreshRunBoundaryAsync(
+            intake,
             ct);
-        if (!bridge.IsSuccess)
-            return bridge.MapError<DesignConversionTrainingIntakeLocalPromotionResult>();
+        if (!resolved.IsSuccess)
+            return resolved.MapError<DesignConversionTrainingIntakeLocalPromotionResult>();
+        if (resolved.Value!.BlockReasons.Count > 0)
+        {
+            return await StorePromoteLocalIdempotencyResultAsync(
+                BuildTrainingIntakeLocalPromotionResult(
+                    trainingRun,
+                    operationContext.CanonicalPromotionOutputDirectory,
+                    promotedCheckpointPath: string.Empty,
+                    publication: null,
+                    promotedLocalModel: null,
+                    additionalBlockReasons: resolved.Value.BlockReasons
+                        .Append("local_promotion_blocked_immediately_before_policy_bridge")
+                        .ToArray(),
+                    additionalWarnings: ["local_promotion_not_attempted"],
+                    additionalEvidenceRefs:
+                    ["DESIGN_CONVERSION_LOCAL_PROMOTION_ELIGIBILITY_REVALIDATED_BEFORE_POLICY_BRIDGE"]),
+                intake,
+                runOptions,
+                promotionOutputDirectory,
+                admissionBoundaryMetadata,
+                operationContext,
+                ct);
+        }
 
-        var artifacts = await WriteLocalPromotionArtifactsAsync(outputDirectory, checkpointPath, trainingRun.RunId, ct);
-        if (!artifacts.IsSuccess)
-            return artifacts.MapError<DesignConversionTrainingIntakeLocalPromotionResult>();
+        var finalResolvedPaths =
+            ResolveTrainingIntakeLocalPromotionArtifactPaths(
+                promotionOutputDirectory,
+                trainingRun.RunId);
+        if (!finalResolvedPaths.IsSuccess ||
+            !LocalPromotionArtifactPathsMatch(
+                frozenPaths.Value!,
+                finalResolvedPaths.Value!))
+        {
+            return LocalPromotionOperationIndeterminate<
+                DesignConversionTrainingIntakeLocalPromotionResult>();
+        }
+        resolvedPaths = finalResolvedPaths;
+        outputDirectory = resolvedPaths.Value!.OutputDirectory;
+        checkpointPath = resolvedPaths.Value.RuntimeCheckpointPath;
+        var bridgeOutputDirectory = outputDirectory;
+        var bridgeCheckpointPath = checkpointPath;
+        var bridgeRunId = trainingRun.RunId;
+        var bridgeBaseProvider = _dpoPolicyBaseProvider;
+        var bridgeParent = retainedParent;
 
-        var gateReport = BuildLocalPromotionGateReport(runOptions, runner.Value!.PipelineResult, artifacts.Value!);
-        var publicationUploader = _promotionUploader ?? new LocalOnlyTrainingIntakePromotionUploader();
-        var publication = await new DesignConversionPromotionPublisher(publicationUploader).PublishAsync(
-            bridge.Value!.RuntimeMachine,
-            runner.Value.PipelineResult,
+        if (ct.IsCancellationRequested)
+            return Cancelled<DesignConversionTrainingIntakeLocalPromotionResult>();
+
+        var runnerAdmittedRecords =
+            ResolveRunnerRecordsForCommittedDualTargetTeacherContinuation(
+                localPromotionResolvedRecords,
+                committedExternalPromotion);
+        if (!runnerAdmittedRecords.IsSuccess)
+        {
+            return runnerAdmittedRecords.MapError<
+                DesignConversionTrainingIntakeLocalPromotionResult>();
+        }
+
+        var currentPromotionRecords =
+            ResolveLocalPromotionRecordsForCurrentSnapshot(
+                resolved.Value.Records);
+        if (!currentPromotionRecords.IsSuccess ||
+            currentPromotionRecords.Value is null)
+        {
+            return currentPromotionRecords.MapError<
+                DesignConversionTrainingIntakeLocalPromotionResult>();
+        }
+
+        var runnerCurrentRecords =
+            ResolveRunnerRecordsForCommittedDualTargetTeacherContinuation(
+                currentPromotionRecords.Value,
+                committedExternalPromotion);
+        if (!runnerCurrentRecords.IsSuccess)
+        {
+            return runnerCurrentRecords.MapError<
+                DesignConversionTrainingIntakeLocalPromotionResult>();
+        }
+
+        var admittedPartitionResult = ResolveCompletedRunnerDpoTrainPartition(
+            completedRunnerResult,
+            runnerAdmittedRecords.Value,
+            ct);
+        if (!admittedPartitionResult.IsSuccess)
+        {
+            return admittedPartitionResult.MapError<
+                DesignConversionTrainingIntakeLocalPromotionResult>();
+        }
+        var currentPartitionResult = ResolveCompletedRunnerDpoTrainPartition(
+            completedRunnerResult,
+            runnerCurrentRecords.Value,
+            ct);
+        if (!currentPartitionResult.IsSuccess)
+        {
+            return currentPartitionResult.MapError<
+                DesignConversionTrainingIntakeLocalPromotionResult>();
+        }
+        var bridgePartition = admittedPartitionResult.Value!;
+        if (!FullEvaluatedPartitionMatches(
+                committedExternalPromotion is null
+                    ? preparedPartition.Value
+                    : bridgePreparationPartition,
+                bridgePartition) ||
+            !FullEvaluatedPartitionMatches(
+                bridgePartition,
+                currentPartitionResult.Value!))
+        {
+            return DpoPolicyBridgeTrainPartitionInvalid<
+                DesignConversionTrainingIntakeLocalPromotionResult>();
+        }
+
+        OperationResult<DesignConversionDpoEvaluatedBridgeLease> bridgeLeaseResult;
+        if (bridgeParent is null)
+        {
+            var bridgeTask = DesignConversionDpoPolicyCheckpointBridge
+                .ExecutePreparedEvaluatedCompositeWithTransferredLeaseAsync(
+                    trainingLease,
+                    trainingBinding,
+                    preparedBridge.Value,
+                    bridgeOutputDirectory,
+                    bridgeRunId,
+                    bridgeCheckpointPath,
+                    ct: ct);
+            trainingLeaseTransfer.TransferOwnership();
+            bridgeLeaseResult = await bridgeTask;
+        }
+        else
+        {
+            OperationResult<DesignConversionDpoEvaluatedBridgeLease>?
+                continuationBridgeResult = null;
+            DesignConversionDpoEvaluatedBridgeLease?
+                callbackProducedBridgeLease = null;
+            ExceptionDispatchInfo? continuationInvocationException = null;
+            try
+            {
+                continuationBridgeResult = await bridgeParent.InvokeAndDisposeAsync(
+                    async (_, continuationCt) =>
+                    {
+                        var callbackTask = DesignConversionDpoPolicyCheckpointBridge
+                            .ExecutePreparedEvaluatedCompositeWithTransferredLeaseAsync(
+                                trainingLease,
+                                trainingBinding,
+                                preparedBridge.Value,
+                                bridgeOutputDirectory,
+                                bridgeRunId,
+                                bridgeCheckpointPath,
+                                ct: continuationCt);
+                        trainingLeaseTransfer.TransferOwnership();
+                        var callbackResult = await callbackTask;
+                        if (callbackResult.IsSuccess && callbackResult.Value is not null)
+                            callbackProducedBridgeLease = callbackResult.Value;
+                        return callbackResult;
+                    },
+                    ct);
+            }
+            catch (Exception exception)
+            {
+                continuationInvocationException =
+                    ExceptionDispatchInfo.Capture(exception);
+            }
+            CompleteContinuationOwnedResult(
+                callbackProducedBridgeLease,
+                continuationBridgeResult,
+                continuationInvocationException);
+            bridgeLeaseResult = continuationBridgeResult!;
+        }
+        GC.KeepAlive(admissionSnapshot);
+        if (!bridgeLeaseResult.IsSuccess)
+            return bridgeLeaseResult.MapError<DesignConversionTrainingIntakeLocalPromotionResult>();
+        using var bridgeLease = bridgeLeaseResult.Value!;
+        var bridge = bridgeLease.Result;
+
+        var postBridgePermit = DesignConversionTrainingPipeline.AcquireMutationPermit(
+            bridgeLease,
+            "local_promotion:bridge_result");
+        if (!postBridgePermit.IsSuccess || postBridgePermit.Value is null)
+        {
+            return postBridgePermit.MapError<
+                DesignConversionTrainingIntakeLocalPromotionResult>();
+        }
+        using var postBridgeMutationPermit = postBridgePermit.Value;
+
+        trainingRun = MarkDpoContinuationBoundary(
+            trainingRun,
+            retainedParent);
+
+        _runTrainingIntakeLocalPromotionBeforePublicationObserverForTesting?.Invoke();
+        resolved = await ResolveTrainingIntakeRecordsForFreshRunBoundaryAsync(
+            intake,
+            ct);
+        if (!resolved.IsSuccess)
+            return resolved.MapError<DesignConversionTrainingIntakeLocalPromotionResult>();
+        if (resolved.Value!.BlockReasons.Count > 0)
+        {
+            return await StorePromoteLocalIdempotencyResultAsync(
+                BuildTrainingIntakeLocalPromotionResult(
+                    trainingRun,
+                    outputDirectory,
+                    checkpointPath,
+                    publication: null,
+                    promotedLocalModel: null,
+                    additionalBlockReasons: resolved.Value.BlockReasons
+                        .Append("local_promotion_blocked_immediately_before_publication")
+                        .ToArray(),
+                    additionalWarnings: ["local_promotion_publication_not_attempted"],
+                    additionalEvidenceRefs:
+                    ["DESIGN_CONVERSION_LOCAL_PROMOTION_POST_EVALUATION_REVALIDATION_BEFORE_PUBLICATION"]),
+                intake,
+                runOptions,
+                promotionOutputDirectory,
+                admissionBoundaryMetadata,
+                operationContext,
+                ct);
+        }
+
+        var finalPromotionRecords =
+            ResolveLocalPromotionRecordsForCurrentSnapshot(
+                resolved.Value.Records);
+        if (!finalPromotionRecords.IsSuccess ||
+            finalPromotionRecords.Value is null)
+        {
+            return finalPromotionRecords.MapError<
+                DesignConversionTrainingIntakeLocalPromotionResult>();
+        }
+
+        var runnerFinalRecords =
+            ResolveRunnerRecordsForCommittedDualTargetTeacherContinuation(
+                finalPromotionRecords.Value,
+                committedExternalPromotion);
+        if (!runnerFinalRecords.IsSuccess)
+        {
+            return runnerFinalRecords.MapError<
+                DesignConversionTrainingIntakeLocalPromotionResult>();
+        }
+
+        var finalPartition = ResolveCompletedRunnerDpoTrainPartition(
+            completedRunnerResult,
+            runnerFinalRecords.Value,
+            ct);
+        if (!finalPartition.IsSuccess)
+            return finalPartition.MapError<DesignConversionTrainingIntakeLocalPromotionResult>();
+        var postBridgePartition = finalPartition.Value!;
+        if (_runTrainingIntakeLocalPromotionPostBridgePartitionTransformerForTesting is not null)
+        {
+            postBridgePartition =
+                _runTrainingIntakeLocalPromotionPostBridgePartitionTransformerForTesting(
+                    postBridgePartition);
+            if (postBridgePartition is null)
+                return DpoPolicyBridgeTrainPartitionInvalid<
+                    DesignConversionTrainingIntakeLocalPromotionResult>();
+        }
+        var postBridgePartitionForBridge = postBridgePartition;
+        if (!FullEvaluatedPartitionMatches(
+                bridgePreparationPartition,
+                postBridgePartitionForBridge) ||
+            !EvaluatedPartitionMatchesBridge(
+                postBridgePartitionForBridge,
+                bridge,
+                bridgeLease.Evaluation,
+                runOptions.DpoPolicyBridgeOptions))
+        {
+            return DpoPolicyBridgeTrainPartitionInvalid<
+                DesignConversionTrainingIntakeLocalPromotionResult>();
+        }
+        var requiredEvaluatedAccuracy = ResolveRequiredEvaluatedAccuracy(
+            runOptions,
+            bridgeLease.Evaluation);
+        if (!requiredEvaluatedAccuracy.IsSuccess)
+        {
+            return requiredEvaluatedAccuracy.MapError<
+                DesignConversionTrainingIntakeLocalPromotionResult>();
+        }
+        var preservedAuthoritativeBlockers = BuildPreservedAuthoritativeBlockers(trainingRun);
+        trainingRun = ApplyEvaluatedTrainingRun(
+            trainingRun,
+            bridgeLease.Evaluation,
+            requiredEvaluatedAccuracy.Value!);
+        if (preservedAuthoritativeBlockers.Count > 0)
+        {
+            return await StorePromoteLocalIdempotencyResultAsync(
+                BuildTrainingIntakeLocalPromotionResult(
+                    trainingRun,
+                    outputDirectory,
+                    checkpointPath,
+                    publication: null,
+                    promotedLocalModel: null,
+                    additionalBlockReasons: preservedAuthoritativeBlockers,
+                    additionalWarnings: ["local_promotion_publication_not_attempted_authoritative_blocker"],
+                    additionalEvidenceRefs:
+                    ["DESIGN_CONVERSION_LOCAL_PROMOTION_BLOCKED_BY_PRESERVED_AUTHORITATIVE_FAILURE"]),
+                intake,
+                runOptions,
+                promotionOutputDirectory,
+                admissionBoundaryMetadata,
+                operationContext,
+                ct);
+        }
+
+        var contractPublication = await DesignConversionDpoPromotionArtifactContractCodec
+            .PublishEvaluatedAsync(
+                resolvedPaths.Value,
+                bridge,
+                bridgeLease.Evaluation,
+                ct);
+        if (!contractPublication.IsSuccess)
+        {
+            return contractPublication.MapError<
+                DesignConversionTrainingIntakeLocalPromotionResult>();
+        }
+        bridgeLease.CommitPublishedArtifacts();
+
+        trainingRun = trainingRun with
+        {
+            BoundaryMetadata = DesignConversionDpoPromotionArtifactContractCodec
+                .AddTrustedAnchorMetadata(
+                    trainingRun.BoundaryMetadata,
+                    contractPublication.Value!.Anchors)
+        };
+
+        var artifacts = contractPublication.Value!.ManifestArtifacts;
+        // With no configured uploader, publishing remains a local bookkeeping step and gains no network authority.
+        var publicationUploader =
+            _promotionUploader ?? new LocalOnlyTrainingIntakePromotionUploader();
+        var gateReport = BuildEvaluatedLocalPromotionGateReport(
+            completedRunnerResult.PipelineResult,
+            artifacts,
+            bridgeLease.Evaluation,
+            requiredEvaluatedAccuracy.Value!,
+            uploaderAuthorityPreflight.Value!);
+        var publisher = new DesignConversionPromotionPublisher(publicationUploader)
+        {
+            BeforeTerminalReturnForTesting = _promotionBeforeTerminalReturnObserverForTesting
+        };
+        var publication = await publisher.PublishEvaluatedDpoAsync(
+            bridge.RuntimeMachine,
+            completedRunnerResult,
             $"{ToSafeLocalPromotionFileName(trainingRun.RunId)}-local-promotion-manifest",
-            artifacts.Value!,
+            contractPublication.Value,
             gateReport,
+            uploaderAuthorityPreflight.Value.PublicationUploadAuthorityMode,
             ct);
         if (!publication.IsSuccess)
             return publication.MapError<DesignConversionTrainingIntakeLocalPromotionResult>();
+        var receiptLimit =
+            uploaderAuthorityPreflight.Value.MaximumSerializedReceiptUtf8Bytes;
+        if (publication.Value!.UploadReceipt is { } actualReceipt &&
+            (StrictUtf8Encoding.GetByteCount(
+                 JsonSerializer.Serialize(actualReceipt, JsonOptions)) > receiptLimit ||
+             StrictUtf8Encoding.GetByteCount(
+                 JsonSerializer.Serialize(actualReceipt, JsonOptions)) >
+             MaxTrainingIntakeLocalPromotionOperationJournalRowByteLength))
+        {
+            return LocalPromotionOperationIndeterminate<
+                DesignConversionTrainingIntakeLocalPromotionResult>();
+        }
+        if (IsLocalReceiptPublicationOrRejectedLocalReceipt(publication.Value) &&
+            uploaderAuthorityPreflight.Value.PublicationUploadAuthorityMode !=
+                DesignConversionPromotionUploadAuthorityMode.LocalReceiptOnly)
+        {
+            return LocalPromotionOperationIndeterminate<
+                DesignConversionTrainingIntakeLocalPromotionResult>();
+        }
+        trainingRun = ApplyEvaluatedPromotionDecision(
+            trainingRun,
+            publication.Value!.Decision);
 
-        if (!publication.Value!.Decision.AllowsUpload)
+        if (!publication.Value!.Decision.AllowsUpload || !trainingRun.ModelUploadReady)
         {
             return await StorePromoteLocalIdempotencyResultAsync(
                 BuildTrainingIntakeLocalPromotionResult(
@@ -3051,6 +10598,7 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
                 runOptions,
                 promotionOutputDirectory,
                 admissionBoundaryMetadata,
+                operationContext,
                 ct);
         }
 
@@ -3074,9 +10622,40 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
                 runOptions,
                 promotionOutputDirectory,
                 admissionBoundaryMetadata,
+                operationContext,
                 ct);
         }
 
+        _runTrainingIntakeLocalPromotionBeforeActivationObserverForTesting?.Invoke();
+        resolved = await ResolveTrainingIntakeRecordsForFreshRunBoundaryAsync(
+            intake,
+            ct);
+        if (!resolved.IsSuccess)
+            return resolved.MapError<DesignConversionTrainingIntakeLocalPromotionResult>();
+        if (resolved.Value!.BlockReasons.Count > 0)
+        {
+            return await StorePromoteLocalIdempotencyResultAsync(
+                BuildTrainingIntakeLocalPromotionResult(
+                    trainingRun,
+                    outputDirectory,
+                    checkpointPath,
+                    publication.Value,
+                    promotedLocalModel: null,
+                    additionalBlockReasons: resolved.Value.BlockReasons
+                        .Append("local_activation_blocked_post_evaluation_eligibility_change")
+                        .ToArray(),
+                    additionalWarnings: ["local_model_activation_not_attempted"],
+                    additionalEvidenceRefs:
+                    ["DESIGN_CONVERSION_LOCAL_ACTIVATION_POST_EVALUATION_REVALIDATION_BLOCKED"]),
+                intake,
+                runOptions,
+                promotionOutputDirectory,
+                admissionBoundaryMetadata,
+                operationContext,
+                ct);
+        }
+
+        _runTrainingIntakeLocalPromotionActivationInvokedObserverForTesting?.Invoke();
         var promoted = await DesignConversionPromotedLocalModelLoader.LoadAsync(
             publication.Value,
             checkpointPath,
@@ -3092,15 +10671,17 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
                 publication.Value,
                 promoted.Value!.Model,
                 additionalBlockReasons: [],
-                additionalWarnings: ["local_promotion_ready_no_external_cloud_upload"],
-                additionalEvidenceRefs: promoted.Value.Model.EvidenceRefs
-                    .Concat(bridge.Value.EvidenceRefs)
-                    .Distinct(StringComparer.Ordinal)
-                    .ToArray()),
+                 additionalWarnings: ["local_promotion_ready_no_external_cloud_upload"],
+                 additionalEvidenceRefs: promoted.Value.Model.EvidenceRefs
+                     .Concat(bridge.EvidenceRefs)
+                     .Distinct(StringComparer.Ordinal)
+                     .ToArray(),
+                 cycleAccuracyEvaluation: bridgeLease.Evaluation),
             intake,
             runOptions,
             promotionOutputDirectory,
             admissionBoundaryMetadata,
+            operationContext,
             ct);
     }
 
@@ -3140,7 +10721,34 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
                 await _runTrainingIntakeLocalPromotionGateAcquiredCallbackForTesting(ct);
 
             await using var mutationLease = await AcquireTrainingIntakeLocalPromotionMutationLeaseAsync(ct);
-            var records = await ReadTrainingIntakeLocalPromotionRecordsAsync(ct);
+            using var journalMutationLeaseBinding =
+                _localPromotionJournalSet.BindMutationLease(mutationLease);
+            var recoveredJournals =
+                await _localPromotionJournalSet.RecoverAsync(ct);
+            if (!recoveredJournals.IsSuccess)
+            {
+                return string.Equals(
+                    recoveredJournals.ErrorCode,
+                    InvalidUtf8ErrorCode,
+                    StringComparison.Ordinal)
+                    ? TrainingIntakeLocalPromotionsInvalidUtf8<
+                        DesignConversionTrainingIntakeLocalPromotionRollbackResult>()
+                    : recoveredJournals.MapError<
+                        DesignConversionTrainingIntakeLocalPromotionRollbackResult>();
+            }
+            var operationRecords = await ReadLocalPromotionOperationJournalAsync(ct);
+            if (!operationRecords.IsSuccess)
+                return operationRecords.MapError<
+                    DesignConversionTrainingIntakeLocalPromotionRollbackResult>();
+            var reconciled = await ReconcileCommittedLocalPromotionProjectionsAsync(
+                operationRecords.Value!,
+                ct);
+            if (!reconciled.IsSuccess)
+                return reconciled.MapError<
+                    DesignConversionTrainingIntakeLocalPromotionRollbackResult>();
+            var records = await ReadMergedTrainingIntakeLocalPromotionRecordsAsync(
+                operationRecords.Value!,
+                ct);
             if (!records.IsSuccess)
                 return records.MapError<DesignConversionTrainingIntakeLocalPromotionRollbackResult>();
 
@@ -3169,7 +10777,18 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
                 return OperationResult<DesignConversionTrainingIntakeLocalPromotionRollbackResult>.Ok(replay.Value.Result!);
 
             var current = ResolveCurrentLocalPromotionActiveState(records.Value!);
-            if (!string.Equals(current.ActiveLocalModelRef, targetRef, StringComparison.Ordinal))
+            if (current.Kind == DesignConversionLocalPromotionActiveStateKind.Invalid)
+            {
+                return OperationResult<DesignConversionTrainingIntakeLocalPromotionRollbackResult>.Fail(
+                    "DesignConversion local promotion rollback state is invalid.",
+                    "DESIGN_CONVERSION_LOCAL_PROMOTION_ROLLBACK_STATE_INVALID");
+            }
+            if (current.Kind != DesignConversionLocalPromotionActiveStateKind.Active ||
+                current.Active is null ||
+                !string.Equals(
+                    current.Active.ActiveLocalModelRef,
+                    targetRef,
+                    StringComparison.Ordinal))
             {
                 return OperationResult<DesignConversionTrainingIntakeLocalPromotionRollbackResult>.Fail(
                     "DesignConversion local promotion rollback target is not the current active local promotion.",
@@ -3197,9 +10816,17 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
                     "DESIGN_CONVERSION_LOCAL_PROMOTION_ROLLBACK_PRIOR_STATE_MISSING");
             }
 
-            if (!CanReserveMaximumTrainingIntakeLocalPromotionJournalRow())
+            var rollbackCapacity =
+                await CanReserveLocalPromotionProjectionRowWithoutRotationAsync(
+                    MaxTrainingIntakeLocalPromotionJournalRowByteLength,
+                    ct);
+            if (!rollbackCapacity.IsSuccess)
+                return rollbackCapacity.MapError<
+                    DesignConversionTrainingIntakeLocalPromotionRollbackResult>();
+            if (!rollbackCapacity.Value)
             {
-                return TrainingIntakeLocalPromotionsQuotaExceeded<DesignConversionTrainingIntakeLocalPromotionRollbackResult>();
+                return TrainingIntakeLocalPromotionsQuotaExceeded<
+                    DesignConversionTrainingIntakeLocalPromotionRollbackResult>();
             }
 
             var rollbackAt = requestedAtUtc ?? DateTimeOffset.UtcNow;
@@ -3213,7 +10840,7 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
                 target,
                 rollbackId,
                 targetRef,
-                current.ActiveLocalModelRef,
+                current.Active.ActiveLocalModelRef,
                 priorRef,
                 priorModelId,
                 priorCheckpoint,
@@ -3229,18 +10856,31 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
                 admissionBoundaryMetadata,
                 replayHit: false,
                 createdNewSideEffect: true);
+            if (!ValidateCycleAccuracyLineageContract(rollbackRecord))
+                return CycleAccuracyLineageInvalid<DesignConversionTrainingIntakeLocalPromotionRollbackResult>();
 
             var line = JsonSerializer.Serialize(rollbackRecord, JsonOptions);
             var framedLineByteLength = StrictUtf8Encoding.GetByteCount(line + Environment.NewLine);
-            if (framedLineByteLength > MaxTrainingIntakeLocalPromotionJournalRowByteLength
-                || !TryProjectTrainingIntakeLocalPromotionsLength(framedLineByteLength, out var projectedLength)
-                || projectedLength > _trainingIntakeLocalPromotionsMaxBytes)
+            if (framedLineByteLength > MaxTrainingIntakeLocalPromotionJournalRowByteLength ||
+                framedLineByteLength > _trainingIntakeLocalPromotionsMaxBytes)
             {
                 return TrainingIntakeLocalPromotionsQuotaExceeded<DesignConversionTrainingIntakeLocalPromotionRollbackResult>();
             }
+            var exactRollbackCapacity =
+                await EnsureLocalPromotionProjectionCapacityAsync(
+                    framedLineByteLength,
+                    ct);
+            if (!exactRollbackCapacity.IsSuccess)
+                return exactRollbackCapacity.MapError<
+                    DesignConversionTrainingIntakeLocalPromotionRollbackResult>();
 
-            Directory.CreateDirectory(_rootDirectory);
-            await DurableCopyOnWriteAppendJsonLineAsync(_trainingIntakeLocalPromotionPath, line, ct);
+            var appended = await _localPromotionJournalSet.AppendLineAsync(
+                DesignConversionLocalPromotionJournalKind.Projection,
+                line,
+                ct);
+            if (!appended.IsSuccess)
+                return appended.MapError<
+                    DesignConversionTrainingIntakeLocalPromotionRollbackResult>();
 
             return OperationResult<DesignConversionTrainingIntakeLocalPromotionRollbackResult>.Ok(
                 BuildLocalPromotionRollbackResult(rollbackRecord));
@@ -3264,29 +10904,14 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
         }
     }
 
-    private async Task<FileStream> AcquireTrainingIntakeLocalPromotionMutationLeaseAsync(CancellationToken ct)
+    private Task<DesignConversionDeterministicMutationLease> AcquireTrainingIntakeLocalPromotionMutationLeaseAsync(CancellationToken ct)
     {
         Directory.CreateDirectory(_rootDirectory);
 
-        while (true)
-        {
-            ct.ThrowIfCancellationRequested();
-
-            try
-            {
-                return new FileStream(
-                    _trainingIntakeLocalPromotionMutationLockPath,
-                    FileMode.OpenOrCreate,
-                    FileAccess.ReadWrite,
-                    FileShare.None,
-                    bufferSize: 1,
-                    FileOptions.Asynchronous);
-            }
-            catch (IOException ex) when (IsFileSharingOrLockViolation(ex))
-            {
-                await Task.Delay(TrainingIntakeLocalPromotionMutationLockRetryDelayMs, ct);
-            }
-        }
+        return DesignConversionDeterministicMutationLock.WaitUntilAcquiredAsync(
+            _trainingIntakeLocalPromotionMutationLockPath,
+            TimeSpan.FromMilliseconds(TrainingIntakeLocalPromotionMutationLockRetryDelayMs),
+            ct);
     }
 
     public async Task<OperationResult<DesignConversionDpoCandidateApprovalResult>> ApproveRuntimeCreatedDpoCandidateAsync(
@@ -3297,24 +10922,36 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
         DateTimeOffset? approvedAtUtc = null,
         CancellationToken ct = default)
     {
+        // The single compatible entry keeps the former public contract: an already
+        // cancelled call returns the ordinary result CANCELLED before the arguments
+        // are checked and does not throw an exception from the new batch adapter.
         if (ct.IsCancellationRequested)
             return Cancelled<DesignConversionDpoCandidateApprovalResult>();
-        if (string.IsNullOrWhiteSpace(localArtifactRecordId))
-            return OperationResult<DesignConversionDpoCandidateApprovalResult>.Fail(
-                "DesignConversion local artifact record id is required for DPO candidate approval.",
-                "DESIGN_CONVERSION_LOCAL_ARTIFACT_RECORD_ID_REQUIRED");
-        if (string.IsNullOrWhiteSpace(candidateOrTrainingRecordId))
-            return OperationResult<DesignConversionDpoCandidateApprovalResult>.Fail(
-                "DesignConversion DPO candidate or training record id is required for approval.",
-                "DESIGN_CONVERSION_DPO_CANDIDATE_ID_REQUIRED");
-        if (string.IsNullOrWhiteSpace(reviewerRef))
-            return OperationResult<DesignConversionDpoCandidateApprovalResult>.Fail(
-                "DesignConversion DPO candidate approval requires a local reviewer reference.",
-                "DESIGN_CONVERSION_DPO_APPROVAL_REVIEWER_REQUIRED");
-        if (string.IsNullOrWhiteSpace(reason))
-            return OperationResult<DesignConversionDpoCandidateApprovalResult>.Fail(
-                "DesignConversion DPO candidate approval requires an evidence-bound reason.",
-                "DESIGN_CONVERSION_DPO_APPROVAL_REASON_REQUIRED");
+        var batch = await ApproveRuntimeCreatedDpoCandidatesAsync(
+            [
+                new DesignConversionDpoCandidateApprovalRequest(
+                    localArtifactRecordId,
+                    candidateOrTrainingRecordId,
+                    reviewerRef,
+                    reason,
+                    approvedAtUtc)
+            ],
+            ct);
+        if (!batch.IsSuccess)
+            return batch.MapError<DesignConversionDpoCandidateApprovalResult>();
+
+        return OperationResult<DesignConversionDpoCandidateApprovalResult>.Ok(
+            batch.Value!.Approvals[0]);
+    }
+
+    public async Task<OperationResult<DesignConversionDpoCandidateApprovalBatchResult>>
+        ApproveRuntimeCreatedDpoCandidatesAsync(
+            IReadOnlyList<DesignConversionDpoCandidateApprovalRequest> requests,
+            CancellationToken ct = default)
+    {
+        var batchShapeValidation = ValidateApprovalBatchShape(requests);
+        if (!batchShapeValidation.IsSuccess)
+            return batchShapeValidation.MapError<DesignConversionDpoCandidateApprovalBatchResult>();
 
         try
         {
@@ -3322,30 +10959,26 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
         }
         catch (OperationCanceledException)
         {
-            return Cancelled<DesignConversionDpoCandidateApprovalResult>();
+            return Cancelled<DesignConversionDpoCandidateApprovalBatchResult>();
         }
 
         try
         {
-            return await ApproveRuntimeCreatedDpoCandidateCoreAsync(
-                localArtifactRecordId,
-                candidateOrTrainingRecordId,
-                reviewerRef,
-                reason,
-                approvedAtUtc,
+            return await ApproveRuntimeCreatedDpoCandidatesCoreAsync(
+                requests,
                 ct);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
-            return Cancelled<DesignConversionDpoCandidateApprovalResult>();
+            return Cancelled<DesignConversionDpoCandidateApprovalBatchResult>();
         }
         catch (IOException)
         {
-            return LocalArtifactDbWriteFailed<DesignConversionDpoCandidateApprovalResult>();
+            return LocalArtifactDbWriteFailed<DesignConversionDpoCandidateApprovalBatchResult>();
         }
         catch (UnauthorizedAccessException)
         {
-            return LocalArtifactDbWriteFailed<DesignConversionDpoCandidateApprovalResult>();
+            return LocalArtifactDbWriteFailed<DesignConversionDpoCandidateApprovalBatchResult>();
         }
         finally
         {
@@ -3353,77 +10986,409 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
         }
     }
 
-    private async Task<OperationResult<DesignConversionDpoCandidateApprovalResult>> ApproveRuntimeCreatedDpoCandidateCoreAsync(
-        string localArtifactRecordId,
-        string candidateOrTrainingRecordId,
-        string reviewerRef,
-        string reason,
-        DateTimeOffset? approvedAtUtc,
-        CancellationToken ct)
+    private async Task<OperationResult<DesignConversionDpoCandidateApprovalBatchResult>>
+        ApproveRuntimeCreatedDpoCandidatesCoreAsync(
+            IReadOnlyList<DesignConversionDpoCandidateApprovalRequest> requests,
+            CancellationToken ct)
     {
         var recordsResult = await ReadRecordsCoreAsync(ct);
         if (!recordsResult.IsSuccess)
-            return recordsResult.MapError<DesignConversionDpoCandidateApprovalResult>();
+            return recordsResult.MapError<DesignConversionDpoCandidateApprovalBatchResult>();
 
         var records = recordsResult.Value!.ToArray();
+        var plans = new List<DpoCandidateApprovalApplicationPlan>(requests.Count);
+        var materializedRecordIndexes = new HashSet<int>();
+        var resolvedApprovalKeys = new HashSet<string>(StringComparer.Ordinal);
+        // One snapshot of the external state covers the whole current authority version.
+        // By it the affected records are checked and the exact index is built after the commit;
+        // there is no repeated external read of the state per candidate or after
+        // the journal is replaced. The authority journal itself is read separately: one initial scan
+        // here and at most one reconciling scan after the replacement has taken place.
+        var eligibilitySnapshot =
+            await EvaluatePostEvaluationTrainingEligibilityManyAsync(
+                records
+                    .Select(record => (DesignConversionLocalArtifactDbRecord?)record)
+                    .ToArray(),
+                ct);
+        var eligibilityByRecordIndex = eligibilitySnapshot
+            .Select((eligibility, index) => new { index, eligibility })
+            .ToDictionary(item => item.index, item => item.eligibility);
+        var eligibleRecordIds = records
+            .Where((_, index) => eligibilitySnapshot[index].IsEligible)
+            .Select(record => record.RecordId)
+            .ToHashSet(StringComparer.Ordinal);
+
+        // First we build the whole plan and check every candidate. If one request is bad,
+        // the authority file has not been touched yet, so the other candidates do not get a half mutation.
+        for (var requestIndex = 0; requestIndex < requests.Count; requestIndex++)
+        {
+            var request = requests[requestIndex];
+            var plan = await BuildApprovalApplicationPlanAsync(
+                records,
+                request,
+                requestIndex,
+                materializedRecordIndexes,
+                resolvedApprovalKeys,
+                eligibilityByRecordIndex);
+            if (!plan.IsSuccess)
+                return plan.MapError<DesignConversionDpoCandidateApprovalBatchResult>();
+
+            plans.Add(plan.Value!);
+        }
+
+        var rewrittenRecordIndexes = plans
+            .Select(plan => plan.RecordIndex)
+            .Distinct()
+            .Order()
+            .ToArray();
+        // After the full check the memory may be changed: the order of the requests is kept,
+        // but each journal record is assembled only once.
+        foreach (var recordGroup in plans.GroupBy(plan => plan.RecordIndex).OrderBy(group => group.Key))
+        {
+            var candidates = records[recordGroup.Key].DpoCandidates.ToArray();
+            var record = records[recordGroup.Key];
+            foreach (var plan in recordGroup.OrderBy(item => item.RequestIndex))
+            {
+                candidates[plan.CandidateIndex] = plan.ApprovedCandidate;
+                record = ApplyApprovalToRecordMetadata(record, candidates, plan.Result);
+            }
+
+            records[recordGroup.Key] = record;
+        }
+
+        // One crash-safe replacement of the journal goes to disk for the whole batch, not
+        // a separate full rewrite for each approved candidate.
+        var write = await WriteRecordsCoreWithCandidatePayloadCustodyAsync(
+            records,
+            rewrittenRecordIndexes,
+            ct,
+            eligibleRecordIds);
+        if (!write.IsSuccess)
+            return write.MapError<DesignConversionDpoCandidateApprovalBatchResult>();
+
+        var approvals = plans
+            .OrderBy(plan => plan.RequestIndex)
+            .Select(plan => write.Value ? plan.Result : WithDeferredIndexEvidence(plan.Result))
+            .ToArray();
+
+        return OperationResult<DesignConversionDpoCandidateApprovalBatchResult>.Ok(
+            new DesignConversionDpoCandidateApprovalBatchResult(
+                approvals,
+                BuildDpoCandidateApprovalBatchMetadata(approvals, rewrittenRecordIndexes.Length, write.Value)));
+    }
+
+    private async Task<OperationResult<DpoCandidateApprovalApplicationPlan>>
+        BuildApprovalApplicationPlanAsync(
+            DesignConversionLocalArtifactDbRecord[] records,
+            DesignConversionDpoCandidateApprovalRequest request,
+            int requestIndex,
+            HashSet<int> materializedRecordIndexes,
+            HashSet<string> resolvedApprovalKeys,
+            IReadOnlyDictionary<int, DesignConversionPostEvaluationTrainingEligibility>
+                eligibilityByRecordIndex)
+    {
         var matchingRecordIndexes = records
             .Select((record, index) => new { record, index })
-            .Where(item => string.Equals(item.record.RecordId, localArtifactRecordId, StringComparison.Ordinal))
+            .Where(item => string.Equals(item.record.RecordId, request.LocalArtifactRecordId, StringComparison.Ordinal))
             .ToArray();
         if (matchingRecordIndexes.Length == 0)
-            return OperationResult<DesignConversionDpoCandidateApprovalResult>.Fail(
+            return OperationResult<DpoCandidateApprovalApplicationPlan>.Fail(
                 "DesignConversion local artifact record was not found for DPO candidate approval.",
                 "DESIGN_CONVERSION_LOCAL_ARTIFACT_RECORD_NOT_FOUND");
         if (matchingRecordIndexes.Length > 1)
-            return OperationResult<DesignConversionDpoCandidateApprovalResult>.Fail(
+            return OperationResult<DpoCandidateApprovalApplicationPlan>.Fail(
                 "DesignConversion local artifact record id is ambiguous for DPO candidate approval.",
                 "DESIGN_CONVERSION_LOCAL_ARTIFACT_RECORD_AMBIGUOUS");
 
         var recordIndex = matchingRecordIndexes[0].index;
         var record = records[recordIndex];
         if (!string.Equals(record.DatabaseKind, LocalArtifactDbKind, StringComparison.Ordinal))
-            return OperationResult<DesignConversionDpoCandidateApprovalResult>.Fail(
+            return OperationResult<DpoCandidateApprovalApplicationPlan>.Fail(
                 "DesignConversion DPO candidate approval is only allowed for local artifact DB records.",
                 "DESIGN_CONVERSION_DPO_APPROVAL_NON_LOCAL_RECORD");
 
+        var postEvaluationEligibility = eligibilityByRecordIndex[recordIndex];
+        if (!postEvaluationEligibility.IsEligible)
+        {
+            return OperationResult<DpoCandidateApprovalApplicationPlan>.Fail(
+                $"DesignConversion DPO candidate is blocked by durable post-evaluation eligibility: {postEvaluationEligibility.Reason}.",
+                postEvaluationEligibility.ErrorCode);
+        }
+
+        if (materializedRecordIndexes.Add(recordIndex))
+        {
+            var materializedRecord =
+                await MaterializeCandidatePayloadCustodyForAuthorityRewriteAsync(
+                    record);
+            if (!materializedRecord.IsSuccess)
+                return materializedRecord.MapError<DpoCandidateApprovalApplicationPlan>();
+
+            records[recordIndex] = materializedRecord.Value!;
+        }
+
+        record = records[recordIndex];
         var candidates = record.DpoCandidates.ToArray();
         var matchingCandidateIndexes = candidates
             .Select((candidate, index) => new { candidate, index })
-            .Where(item => MatchesCandidateApprovalIdentity(item.candidate, candidateOrTrainingRecordId))
+            .Where(item => MatchesCandidateApprovalIdentity(item.candidate, request.CandidateOrTrainingRecordId))
             .ToArray();
         if (matchingCandidateIndexes.Length == 0)
-            return OperationResult<DesignConversionDpoCandidateApprovalResult>.Fail(
+            return OperationResult<DpoCandidateApprovalApplicationPlan>.Fail(
                 "DesignConversion runtime-created DPO candidate was not found for approval.",
                 "DESIGN_CONVERSION_DPO_CANDIDATE_NOT_FOUND");
         if (matchingCandidateIndexes.Length > 1)
-            return OperationResult<DesignConversionDpoCandidateApprovalResult>.Fail(
+            return OperationResult<DpoCandidateApprovalApplicationPlan>.Fail(
                 "DesignConversion runtime-created DPO candidate id is ambiguous for approval.",
                 "DESIGN_CONVERSION_DPO_CANDIDATE_AMBIGUOUS");
 
         var candidateIndex = matchingCandidateIndexes[0].index;
         var candidate = candidates[candidateIndex];
+        var resolvedApprovalKey = $"{record.RecordId}\u001F{candidate.CandidateId}";
+        if (!resolvedApprovalKeys.Add(resolvedApprovalKey))
+        {
+            return OperationResult<DpoCandidateApprovalApplicationPlan>.Fail(
+                "DesignConversion DPO candidate approval batch contains the same runtime candidate more than once.",
+                "DESIGN_CONVERSION_DPO_APPROVAL_BATCH_DUPLICATE_CANDIDATE");
+        }
+
         var validation = ValidateApprovalCandidate(record, candidate);
         if (!validation.IsSuccess)
-            return validation.MapError<DesignConversionDpoCandidateApprovalResult>();
+            return validation.MapError<DpoCandidateApprovalApplicationPlan>();
 
         var approval = BuildApprovedCandidate(
             record,
             candidate,
-            reviewerRef,
-            reason,
-            approvedAtUtc ?? DateTimeOffset.UtcNow);
+            request.ReviewerRef,
+            request.Reason,
+            request.ApprovedAtUtc ?? DateTimeOffset.UtcNow);
 
-        candidates[candidateIndex] = approval.Candidate;
-        records[recordIndex] = ApplyApprovalToRecordMetadata(record, candidates, approval.Result);
+        return OperationResult<DpoCandidateApprovalApplicationPlan>.Ok(
+            new DpoCandidateApprovalApplicationPlan(
+                requestIndex,
+                recordIndex,
+                candidateIndex,
+                approval.Candidate,
+                approval.Result));
+    }
 
-        var write = await WriteRecordsCoreAsync(records, ct);
-        if (!write.IsSuccess)
-            return write.MapError<DesignConversionDpoCandidateApprovalResult>();
+    private static OperationResult<bool> ValidateApprovalBatchShape(
+        IReadOnlyList<DesignConversionDpoCandidateApprovalRequest>? requests)
+    {
+        if (requests is null || requests.Count == 0)
+            return OperationResult<bool>.Fail(
+                "DesignConversion DPO candidate approval batch requires at least one request.",
+                "DESIGN_CONVERSION_DPO_APPROVAL_BATCH_REQUIRED");
+        if (requests.Count > MaxRuntimeDpoCandidateApprovalBatchSize)
+            return OperationResult<bool>.Fail(
+                "DesignConversion DPO candidate approval batch exceeds the bounded local approval limit.",
+                "DESIGN_CONVERSION_DPO_APPROVAL_BATCH_TOO_LARGE");
 
-        return OperationResult<DesignConversionDpoCandidateApprovalResult>.Ok(
-            write.Value
-                ? approval.Result
-                : WithDeferredIndexEvidence(approval.Result));
+        var submittedKeys = new HashSet<string>(StringComparer.Ordinal);
+        long serializedMetadataUtf8Bytes = 0;
+        for (var index = 0; index < requests.Count; index++)
+        {
+            var request = requests[index];
+            // The quick form check stands before the lock: empty fields and a repeat of one reference
+            // must not occupy the common authority journal.
+            if (request is null)
+                return OperationResult<bool>.Fail(
+                    "DesignConversion DPO candidate approval batch contains a null request.",
+                    "DESIGN_CONVERSION_DPO_APPROVAL_BATCH_REQUEST_NULL");
+            if (string.IsNullOrWhiteSpace(request.LocalArtifactRecordId))
+                return OperationResult<bool>.Fail(
+                    "DesignConversion local artifact record id is required for DPO candidate approval.",
+                    "DESIGN_CONVERSION_LOCAL_ARTIFACT_RECORD_ID_REQUIRED");
+            if (string.IsNullOrWhiteSpace(request.CandidateOrTrainingRecordId))
+                return OperationResult<bool>.Fail(
+                    "DesignConversion DPO candidate or training record id is required for approval.",
+                    "DESIGN_CONVERSION_DPO_CANDIDATE_ID_REQUIRED");
+            if (string.IsNullOrWhiteSpace(request.ReviewerRef))
+                return OperationResult<bool>.Fail(
+                    "DesignConversion DPO candidate approval requires a local reviewer reference.",
+                    "DESIGN_CONVERSION_DPO_APPROVAL_REVIEWER_REQUIRED");
+            if (string.IsNullOrWhiteSpace(request.Reason))
+                return OperationResult<bool>.Fail(
+                    "DesignConversion DPO candidate approval requires an evidence-bound reason.",
+                    "DESIGN_CONVERSION_DPO_APPROVAL_REASON_REQUIRED");
+
+            try
+            {
+                // First we count the values themselves without allocating a large JSON buffer,
+                // then we take into account the exact serialized form with the field names and escaping.
+                var rawMetadataUtf8Bytes = checked(
+                    StrictUtf8Encoding.GetByteCount(request.LocalArtifactRecordId) +
+                    StrictUtf8Encoding.GetByteCount(request.CandidateOrTrainingRecordId) +
+                    StrictUtf8Encoding.GetByteCount(request.ReviewerRef) +
+                    StrictUtf8Encoding.GetByteCount(request.Reason) +
+                    (request.ApprovedAtUtc.HasValue
+                        ? StrictUtf8Encoding.GetByteCount(
+                            request.ApprovedAtUtc.Value.ToString(
+                                "O",
+                                CultureInfo.InvariantCulture))
+                        : 0));
+                if (rawMetadataUtf8Bytes >
+                    MaxRuntimeDpoCandidateApprovalBatchMetadataUtf8Bytes)
+                {
+                    return ApprovalBatchMetadataTooLarge();
+                }
+
+                var serializedRequestUtf8Bytes =
+                    JsonSerializer.SerializeToUtf8Bytes(request, JsonOptions)
+                        .LongLength;
+                serializedMetadataUtf8Bytes = checked(
+                    serializedMetadataUtf8Bytes + serializedRequestUtf8Bytes);
+                if (serializedMetadataUtf8Bytes >
+                    MaxRuntimeDpoCandidateApprovalBatchMetadataUtf8Bytes)
+                {
+                    return ApprovalBatchMetadataTooLarge();
+                }
+            }
+            catch (EncoderFallbackException)
+            {
+                return OperationResult<bool>.Fail(
+                    "DesignConversion DPO candidate approval metadata is not valid UTF-8 text.",
+                    InvalidUtf8ErrorCode);
+            }
+            catch (OverflowException)
+            {
+                return ApprovalBatchMetadataTooLarge();
+            }
+
+            var submittedKey = $"{request.LocalArtifactRecordId}\u001F{request.CandidateOrTrainingRecordId}";
+            if (!submittedKeys.Add(submittedKey))
+                return OperationResult<bool>.Fail(
+                    "DesignConversion DPO candidate approval batch contains the same submitted candidate reference more than once.",
+                    "DESIGN_CONVERSION_DPO_APPROVAL_BATCH_DUPLICATE_CANDIDATE");
+        }
+
+        return OperationResult<bool>.Ok(true);
+    }
+
+    private static OperationResult<bool> ApprovalBatchMetadataTooLarge()
+        => OperationResult<bool>.Fail(
+            "DesignConversion DPO candidate approval batch metadata exceeds the bounded UTF-8 limit.",
+            "DESIGN_CONVERSION_DPO_APPROVAL_BATCH_METADATA_TOO_LARGE");
+
+    private static IReadOnlyDictionary<string, string> BuildDpoCandidateApprovalBatchMetadata(
+        IReadOnlyList<DesignConversionDpoCandidateApprovalResult> approvals,
+        int rewrittenRecordCount,
+        bool derivedIndexDurable)
+        => new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["approval_batch_count"] = approvals.Count.ToString(CultureInfo.InvariantCulture),
+            ["approval_batch_rewritten_record_count"] = rewrittenRecordCount.ToString(CultureInfo.InvariantCulture),
+            ["approval_batch_atomic"] = bool.TrueString,
+            ["approval_batch_storage"] = "single_authority_rewrite",
+            ["approval_batch_derived_index_durable"] = derivedIndexDurable.ToString()
+        };
+
+    public Task<DesignConversionPostEvaluationTrainingEligibility> EvaluatePostEvaluationTrainingEligibilityAsync(
+        DesignConversionLocalArtifactDbRecord record,
+        CancellationToken ct = default)
+        => _postEvaluationTrainingEligibilityPolicy.EvaluateAsync(record, ct);
+
+    public Task<IReadOnlyList<
+        DesignConversionPostEvaluationTrainingEligibility>>
+        EvaluatePostEvaluationTrainingEligibilityManyAsync(
+            IReadOnlyList<DesignConversionLocalArtifactDbRecord?> records,
+            CancellationToken ct = default)
+        => _postEvaluationTrainingEligibilityPolicy.EvaluateManyAsync(
+            records,
+            ct);
+
+    public async Task<OperationResult<
+        DesignConversionPostEvaluationTrainingSnapshot>>
+        ListRecordsWithPostEvaluationTrainingEligibilityAsync(
+            DesignConversionLocalArtifactDbQuery? query = null,
+            CancellationToken ct = default)
+    {
+        if (ct.IsCancellationRequested)
+        {
+            return Cancelled<
+                DesignConversionPostEvaluationTrainingSnapshot>();
+        }
+
+        var scan = await ReadAuthorityRecordLinesCoreAsync(ct);
+        if (!scan.IsSuccess)
+        {
+            return scan.MapError<
+                DesignConversionPostEvaluationTrainingSnapshot>();
+        }
+
+        var authorityScan = scan.Value!;
+        var authorityRecords =
+            authorityScan.Lines.Select(line => line.Record).ToArray();
+        var eligibility =
+            await _postEvaluationTrainingEligibilityPolicy.EvaluateManyAsync(
+                authorityRecords,
+                ct);
+        var exactEligibility = authorityRecords
+            .Select((_, index) =>
+                index < eligibility.Count
+                    ? eligibility[index]
+                    : DesignConversionPostEvaluationTrainingEligibility
+                        .Denied(
+                            DesignConversionPostEvaluationTrainingEligibilityPolicy
+                                .EvaluatorUnavailableReason,
+                            DesignConversionPostEvaluationTrainingEligibilityPolicy
+                                .EvaluatorUnavailableErrorCode))
+            .ToArray();
+
+        var eligibleRecordIds = authorityRecords
+            .Where((_, index) => exactEligibility[index].IsEligible)
+            .Select(record => record.RecordId)
+            .ToHashSet(StringComparer.Ordinal);
+        var refreshedIndex = BuildIndex(
+            authorityScan,
+            eligibleRecordIds);
+        var currentIndex = await TryReadUsableDurableIndexAsync(
+            authorityScan.Fingerprint,
+            ct);
+        if (currentIndex is null ||
+            currentIndex.ApprovedTrainingCandidateCount !=
+            refreshedIndex.ApprovedTrainingCandidateCount)
+        {
+            await TryWriteDerivedIndexAsync(refreshedIndex, ct);
+        }
+
+        var effectiveQuery =
+            query ?? new DesignConversionLocalArtifactDbQuery();
+        var materializedRecords =
+            MaterializeRecoveredAuthorityRecords(authorityScan);
+        var paired = materializedRecords
+            .Select((record, index) => new
+            {
+                Record = record,
+                Eligibility = exactEligibility[index]
+            })
+            .Where(item =>
+                MatchesRecord(
+                    item.Record,
+                    effectiveQuery,
+                    item.Eligibility.IsEligible))
+            .OrderBy(item => item.Record.CreatedAtUtc)
+            .ThenBy(item => item.Record.RecordId, StringComparer.Ordinal)
+            .ToArray();
+
+        return OperationResult<
+            DesignConversionPostEvaluationTrainingSnapshot>.Ok(
+            new DesignConversionPostEvaluationTrainingSnapshot(
+                paired.Select(item => item.Record).ToArray(),
+                paired.Select(item => item.Eligibility).ToArray()));
+    }
+
+    private async Task<IReadOnlyList<DesignConversionLocalArtifactDbRecord>>
+        FilterPostEvaluationTrainingEligibleAsync(
+            IReadOnlyList<DesignConversionLocalArtifactDbRecord> records,
+            CancellationToken ct)
+    {
+        var eligibility =
+            await _postEvaluationTrainingEligibilityPolicy.EvaluateManyAsync(
+                records,
+                ct);
+        return records
+            .Where((_, index) => eligibility[index].IsEligible)
+            .ToArray();
     }
 
     public async Task<OperationResult<DesignConversionDpoDisplayResult>> QueryDisplayRowsAsync(
@@ -3439,11 +11404,16 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
         if (!records.IsSuccess)
             return records.MapError<DesignConversionDpoDisplayResult>();
 
-        var trainingRecords = records.Value!
+        var eligibleRecords =
+            await FilterPostEvaluationTrainingEligibleAsync(
+                records.Value!,
+                ct);
+        var trainingRecords = eligibleRecords
             .SelectMany(record => record.DpoCandidates)
             .Select(candidate => candidate.TrainingRecord)
             .ToArray();
-        var candidateMetadataByDisplayId = BuildCandidateMetadataByDisplayId(records.Value!);
+        var candidateMetadataByDisplayId =
+            BuildCandidateMetadataByDisplayId(eligibleRecords);
 
         var display = new DesignConversionDpoDisplayBuilder().BuildDisplay(trainingRecords, query);
         if (!display.IsSuccess)
@@ -3505,12 +11475,15 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
         DesignConversionDpoDisplayRow row,
         IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>> candidateMetadataByDisplayId)
     {
-        if (!IsRuntimeCreatedReviewRow(row.BoundaryMetadata))
-            return row;
-
         var approvalMetadata = candidateMetadataByDisplayId.TryGetValue(row.DisplayId, out var candidateMetadata)
             ? candidateMetadata
             : row.BoundaryMetadata;
+        if (!IsRuntimeCreatedReviewRow(row.BoundaryMetadata) &&
+            !IsRuntimeCreatedReviewRow(approvalMetadata))
+        {
+            return row;
+        }
+
         var approved = IsApprovedReviewMetadata(approvalMetadata);
         var approvalStatus = approved ? "approved" : "pending";
         var reviewStatus = approved ? RuntimeCandidateReviewApprovedStatus : RuntimeCandidateReviewPendingStatus;
@@ -3616,8 +11589,33 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
             return scan.MapError<IReadOnlyList<DesignConversionLocalArtifactDbRecord>>();
 
         var authorityScan = scan.Value!;
-        if (forceDurableIndexHeal || await TryReadUsableDurableIndexAsync(authorityScan.Fingerprint, ct) is null)
-            await TryWriteDerivedIndexAsync(BuildIndex(authorityScan), ct);
+        var authorityRecords =
+            authorityScan.Lines.Select(line => line.Record).ToArray();
+        var eligibility =
+            await _postEvaluationTrainingEligibilityPolicy.EvaluateManyAsync(
+                authorityRecords,
+                ct);
+        var eligibleRecordIds = authorityRecords
+            .Where((_, index) => eligibility[index].IsEligible)
+            .Select(record => record.RecordId)
+            .ToHashSet(StringComparer.Ordinal);
+        // The authority file fingerprint cannot reveal a state-store-only
+        // eligibility transition. Recompute it on every authority read, but
+        // avoid rewriting an otherwise-current index when the derived count
+        // did not change.
+        var refreshedIndex = BuildIndex(
+            authorityScan,
+            eligibleRecordIds);
+        var currentIndex = await TryReadUsableDurableIndexAsync(
+            authorityScan.Fingerprint,
+            ct);
+        if (forceDurableIndexHeal ||
+            currentIndex is null ||
+            currentIndex.ApprovedTrainingCandidateCount !=
+            refreshedIndex.ApprovedTrainingCandidateCount)
+        {
+            await TryWriteDerivedIndexAsync(refreshedIndex, ct);
+        }
 
         return OperationResult<IReadOnlyList<DesignConversionLocalArtifactDbRecord>>.Ok(
             MaterializeRecoveredAuthorityRecords(authorityScan));
@@ -3831,7 +11829,9 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
                 canQuarantineLine);
         }
 
-        if (record is null)
+        if (record is null ||
+            !DesignConversionLocalArtifactDbRecord
+                .HasValidImprovementLoopAttemptHistoryMetadata(record))
         {
             return BuildQuarantinedAuthorityLineParseResult(
                 lineBytes,
@@ -3907,7 +11907,8 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
 
     private async Task<OperationResult<bool>> WriteRecordsCoreAsync(
         IReadOnlyList<DesignConversionLocalArtifactDbRecord> records,
-        CancellationToken ct)
+        CancellationToken ct,
+        IReadOnlySet<string>? knownEligibleRecordIds = null)
     {
         if (ct.IsCancellationRequested)
             return Cancelled<bool>();
@@ -3917,15 +11918,53 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
         if (!rewrite.IsSuccess)
             return rewrite;
 
-        var scan = await ReadAuthorityRecordLinesCoreAsync(ct);
-        if (!scan.IsSuccess)
-            return scan.MapError<bool>();
+        // File.Move has already made the new journal the authority. From this point on a cancellation by the calling
+        // side cannot turn a completed commit into a false answer "not written".
+        _recordsMutationContext.CachedAuthorityState = null;
+        if (!rewrite.Value)
+            return OperationResult<bool>.Ok(false);
 
-        var authorityState = BuildAuthorityState(scan.Value!);
-        PublishCachedAuthorityStateFromCommittedAuthority(authorityState);
+        try
+        {
+            // This is the second and last scan of the authority journal in a successful batch:
+            // the first one gave a verifiable snapshot before the mutation, and this one rereads the already
+            // committed bytes for the exact cache and the derived index.
+            var scan = await ReadAuthorityRecordLinesCoreAsync(CancellationToken.None);
+            if (!scan.IsSuccess)
+                return OperationResult<bool>.Ok(false);
 
-        var derivedIndexDurable = await TryWriteDerivedIndexAsync(authorityState.Index, ct);
-        return OperationResult<bool>.Ok(derivedIndexDurable);
+            var authorityRecords =
+                scan.Value!.Lines.Select(line => line.Record).ToArray();
+            var eligibleRecordIds = knownEligibleRecordIds;
+            if (eligibleRecordIds is null)
+            {
+                var eligibility =
+                    await _postEvaluationTrainingEligibilityPolicy.EvaluateManyAsync(
+                        authorityRecords,
+                        CancellationToken.None);
+                eligibleRecordIds = authorityRecords
+                    .Where((_, index) => eligibility[index].IsEligible)
+                    .Select(record => record.RecordId)
+                    .ToHashSet(StringComparer.Ordinal);
+            }
+
+            var authorityState = BuildAuthorityState(
+                scan.Value!,
+                eligibleRecordIds);
+            PublishCachedAuthorityStateFromCommittedAuthority(authorityState);
+
+            var derivedIndexDurable = await TryWriteDerivedIndexAsync(
+                authorityState.Index,
+                CancellationToken.None);
+            return OperationResult<bool>.Ok(derivedIndexDurable);
+        }
+        catch (Exception)
+        {
+            // The journal has already been replaced atomically. Any failure of the secondary read or of the index
+            // becomes a deferred repair, not a false refusal of the whole operation.
+            _recordsMutationContext.CachedAuthorityState = null;
+            return OperationResult<bool>.Ok(false);
+        }
     }
 
     private async Task<OperationResult<bool>> RewriteRecordsAuthorityThroughTempAsync(
@@ -3948,10 +11987,28 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
                 bufferSize: 4096,
                 leaveOpen: true))
             {
+                long projectedAuthorityLength = 0;
                 foreach (var record in records)
                 {
                     ct.ThrowIfCancellationRequested();
                     var line = JsonSerializer.Serialize(record, JsonOptions);
+                    var committedLineBytes = BuildAppendedAuthorityLineBytes(
+                        line,
+                        projectedAuthorityLength);
+                    // The rewrite keeps the same row limit as an ordinary append:
+                    // a safe replacement of the journal must not smuggle in a record that
+                    // an ordinary append would rightly reject.
+                    if (committedLineBytes.LongLength > MaxIndexedRecordLineByteLength)
+                        return LocalArtifactDbWriteFailed<bool>();
+                    if (!TryProjectCommittedAuthorityLength(
+                            projectedAuthorityLength,
+                            committedLineBytes.LongLength,
+                            out projectedAuthorityLength) ||
+                        projectedAuthorityLength > _recordsAuthorityMaxBytes)
+                    {
+                        return LocalArtifactDbAuthorityQuotaExceeded<bool>();
+                    }
+
                     await writer.WriteLineAsync(line.AsMemory(), ct);
                 }
 
@@ -3961,7 +12018,22 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
             }
 
             ct.ThrowIfCancellationRequested();
+            _recordsAuthorityRewriteObserverForTesting?.Invoke();
+            // The observer in the test stands exactly before the file replacement. If the cancellation came
+            // at this moment, the temporary file is deleted and the old journal stays the main one.
+            ct.ThrowIfCancellationRequested();
             File.Move(tempPath, _recordsPath, overwrite: true);
+
+            try
+            {
+                _recordsAuthorityReplacedObserverForTesting?.Invoke();
+            }
+            catch (Exception)
+            {
+                // The test seam models a failure right after the commit. The journal itself is already
+                // the main one; the calling side gets a success with a deferred index.
+                return OperationResult<bool>.Ok(false);
+            }
 
             return OperationResult<bool>.Ok(true);
         }
@@ -4010,9 +12082,15 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
         }
     }
 
-    private DesignConversionLocalArtifactDbIndex BuildIndex(AuthorityRecordScan scan)
+    private DesignConversionLocalArtifactDbIndex BuildIndex(
+        AuthorityRecordScan scan,
+        IReadOnlySet<string>? eligibleRecordIds = null)
     {
-        var index = BuildIndex(scan.Lines, scan.QuarantinedLines, scan.Fingerprint);
+        var index = BuildIndex(
+            scan.Lines,
+            scan.QuarantinedLines,
+            scan.Fingerprint,
+            eligibleRecordIds);
         if (!scan.HasUncommittedFinalRecord)
             return WithoutUncommittedFinalRecordIndexEvidence(index);
 
@@ -4045,9 +12123,11 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
     private DesignConversionLocalArtifactDbIndex BuildIndex(
         IReadOnlyList<AuthorityRecordLine> recordLines,
         IReadOnlyList<DesignConversionLocalArtifactDbQuarantinedAuthorityLine> quarantinedLines,
-        RecordsFileFingerprint fingerprint)
+        RecordsFileFingerprint fingerprint,
+        IReadOnlySet<string>? eligibleRecordIds = null)
     {
         var records = recordLines.Select(line => line.Record).ToArray();
+        eligibleRecordIds ??= new HashSet<string>(StringComparer.Ordinal);
         var evidenceMarkers = new List<string>
         {
             StorageTrainingArtifactDbMarker,
@@ -4060,6 +12140,7 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
             QuarantineMarker,
             TrainingCandidateOnlyMarker,
             ProductNotReadyMarker,
+            "approved_training_candidate_count_post_evaluation_state_cache",
             "production_db_ready:false"
         };
         if (quarantinedLines.Count > 0)
@@ -4074,6 +12155,8 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
             SchemaVersion: SchemaVersion,
             RecordCount: records.Length,
             ApprovedTrainingCandidateCount: records
+                .Where(record =>
+                    eligibleRecordIds.Contains(record.RecordId))
                 .SelectMany(record => record.DpoCandidates)
                 .Count(IsApprovedTrainingCandidate),
             UpdatedAtUtc: DateTimeOffset.UtcNow,
@@ -4103,7 +12186,8 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
     }
 
     private static DesignConversionLocalArtifactDbRecord NormalizeRecord(
-        DesignConversionLocalArtifactDbRecord record)
+        DesignConversionLocalArtifactDbRecord record,
+        string? canonicalImprovementLoopAttemptHistory)
     {
         var redactions = new SortedSet<string>(StringComparer.Ordinal);
         var visualStatus = NormalizeVisualJudgeStatus(record.VisualJudgeStatus, redactions);
@@ -4115,12 +12199,23 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
             IsRuntimeCreatedCandidate(candidate) && IsReviewApprovedForTraining(candidate));
         var hasPendingRuntimeCandidate = candidates.Any(candidate =>
             IsRuntimeCreatedCandidate(candidate) && !IsReviewApprovedForTraining(candidate));
+        var sanitizedSourceRefs =
+            DesignConversionDpoLeakageGuard.SanitizeMetadata(
+                record.SanitizedSourceRefs,
+                "source_refs",
+                redactions);
 
         var callerMetadata = (record.Metadata ?? new Dictionary<string, string>())
-            .Where(pair => !string.Equals(
-                pair.Key,
-                ImmutableAppendFingerprintMetadataKey,
-                StringComparison.Ordinal))
+            .Where(pair =>
+                !string.Equals(
+                    pair.Key,
+                    ImmutableAppendFingerprintMetadataKey,
+                    StringComparison.Ordinal) &&
+                !string.Equals(
+                    pair.Key,
+                    DesignConversionLocalArtifactDbRecord
+                        .ImprovementLoopAttemptHistoryMetadataKey,
+                    StringComparison.Ordinal))
             .ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
         var metadata = new Dictionary<string, string>(
             DesignConversionDpoLeakageGuard.SanitizeMetadata(callerMetadata, "local_artifact_db_metadata", redactions),
@@ -4151,7 +12246,7 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
             SchemaVersion,
             "conversion-results",
             Math.Max(1, candidates.Length),
-            (record.SanitizedSourceRefs ?? new Dictionary<string, string>())
+            sanitizedSourceRefs
                 .Values
                 .Concat(candidates.Select(candidate => candidate.TrainingRecord.Provenance.SourceManifestRef)),
             [
@@ -4164,6 +12259,13 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
             ]);
         if (redactions.Count > 0)
             metadata["redaction_codes"] = string.Join(",", redactions);
+        if (canonicalImprovementLoopAttemptHistory is not null)
+        {
+            metadata[
+                DesignConversionLocalArtifactDbRecord
+                    .ImprovementLoopAttemptHistoryMetadataKey] =
+                canonicalImprovementLoopAttemptHistory;
+        }
 
         var normalized = record with
         {
@@ -4173,10 +12275,7 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
             RequestId = SafeScalar(record.RequestId, "request_id", redactions, "request"),
             SourceKind = SafeScalar(record.SourceKind, "source_kind", redactions, "unknown"),
             Tier = SafeScalar(record.Tier, "tier", redactions, "unspecified"),
-            SanitizedSourceRefs = DesignConversionDpoLeakageGuard.SanitizeMetadata(
-                record.SanitizedSourceRefs,
-                "source_refs",
-                redactions),
+            SanitizedSourceRefs = sanitizedSourceRefs,
             ConversionResult = NormalizeConversionResult(record.ConversionResult, redactions),
             RenderArtifactRefs = (record.RenderArtifactRefs ?? [])
                 .Select(render => NormalizeRenderArtifactRef(render, redactions))
@@ -4271,13 +12370,41 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
             EvidenceRefs: [DesignConversionVisualQaBoundaryPolicy.VisualJudgeProviderRequiredMarker],
             Metadata: new Dictionary<string, string>());
 
+        var rawMetadata = status.Metadata ?? new Dictionary<string, string>();
+        rawMetadata.TryGetValue(
+            DesignConversionLocalArtifactDbRecord.CompletedStatusSnapshotMetadataKey,
+            out var serializedSnapshot);
+        var metadataWithoutSnapshot = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var pair in rawMetadata)
+        {
+            if (!string.Equals(
+                    pair.Key,
+                    DesignConversionLocalArtifactDbRecord.CompletedStatusSnapshotMetadataKey,
+                    StringComparison.Ordinal))
+            {
+                metadataWithoutSnapshot[pair.Key] = pair.Value;
+            }
+        }
+
         var metadata = new Dictionary<string, string>(
-            DesignConversionDpoLeakageGuard.SanitizeMetadata(status.Metadata, "visual_judge_metadata", redactions),
+            DesignConversionDpoLeakageGuard.SanitizeMetadata(
+                metadataWithoutSnapshot,
+                "visual_judge_metadata",
+                redactions),
             StringComparer.Ordinal)
         {
             ["visual_judge_status"] = SafeScalar(status.Status, "visual_judge_status", redactions, "unknown"),
             ["product_not_ready"] = bool.TrueString
         };
+        if (serializedSnapshot is not null &&
+            DesignConversionLocalArtifactDbRecord.TryCanonicalizeCompletedStatusSnapshotMetadata(
+                serializedSnapshot,
+                out var canonicalSnapshotJson) &&
+            canonicalSnapshotJson is not null)
+        {
+            metadata[DesignConversionLocalArtifactDbRecord.CompletedStatusSnapshotMetadataKey] =
+                canonicalSnapshotJson;
+        }
 
         return status with
         {
@@ -4308,9 +12435,10 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
             .Order(StringComparer.Ordinal)
             .ToArray();
         var trainingCandidateOnly = candidate.TrainingCandidateOnly
-            && blockReasons.Length == 0
-            && IsRecordTrainable(record)
-            && IsVisualJudgeTrainingAllowed(visualStatus);
+            && candidate.ProductNotReady
+            && record.License.AllowsTraining
+            && !record.License.ContainsUserPrivateData
+            && !record.Quarantine.IsQuarantined;
 
         return candidate with
         {
@@ -4502,6 +12630,9 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
         DesignConversionVisualJudgeArtifactDbStatus visualStatus)
     {
         var reasons = new List<string>(candidate.BlockReasons ?? []);
+        reasons.AddRange(
+            DesignConversionTrainingMeasurementGatePolicy
+                .GetIrreversibleDataQualityBlockReasons(record));
         if (record.Quarantine.IsQuarantined)
             reasons.Add(string.IsNullOrWhiteSpace(record.Quarantine.Reason)
                 ? "quarantine"
@@ -4520,6 +12651,25 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
 
     private static bool MatchesRecord(
         DesignConversionLocalArtifactDbRecord record,
+        DesignConversionLocalArtifactDbQuery query,
+        bool postEvaluationTrainingEligible)
+    {
+        if (!MatchesRecordIdentity(record, query))
+            return false;
+        if (!MatchesRecordCandidateIdentity(record, query))
+            return false;
+        if (query.ApprovedTrainingOnly &&
+            (!postEvaluationTrainingEligible ||
+             !record.DpoCandidates.Any(candidate =>
+                 IsApprovedTrainingCandidate(candidate) &&
+                 MatchesCandidateIdentity(candidate, query))))
+            return false;
+
+        return true;
+    }
+
+    private static bool MatchesRecordIdentity(
+        DesignConversionLocalArtifactDbRecord record,
         DesignConversionLocalArtifactDbQuery query)
     {
         if (!string.IsNullOrWhiteSpace(query.JobId)
@@ -4531,16 +12681,28 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
         if (!string.IsNullOrWhiteSpace(query.SourceKind)
             && !string.Equals(record.SourceKind, query.SourceKind, StringComparison.OrdinalIgnoreCase))
             return false;
-        if (query.ApprovedTrainingOnly && !record.DpoCandidates.Any(IsApprovedTrainingCandidate))
+        if (query.LocalArtifactRecordId is not null
+            && (string.IsNullOrWhiteSpace(query.LocalArtifactRecordId)
+                || !string.Equals(record.RecordId, query.LocalArtifactRecordId, StringComparison.Ordinal)))
             return false;
 
         return true;
     }
 
+    private static bool MatchesRecordCandidateIdentity(
+        DesignConversionLocalArtifactDbRecord record,
+        DesignConversionLocalArtifactDbQuery query)
+        => query.CandidateOrTrainingRecordId is null
+           || (!string.IsNullOrWhiteSpace(query.CandidateOrTrainingRecordId)
+               && record.DpoCandidates.Any(candidate =>
+                   MatchesCandidateApprovalIdentity(candidate, query.CandidateOrTrainingRecordId)));
+
     private static bool MatchesCandidate(
         DesignConversionLocalArtifactDbDpoCandidate candidate,
         DesignConversionLocalArtifactDbQuery query)
     {
+        if (!MatchesCandidateIdentity(candidate, query))
+            return false;
         if (!string.IsNullOrWhiteSpace(query.UnitId) && !MatchesUnit(candidate.UnitId, query.UnitId))
             return false;
         if (query.MinimumUsefulnessScore is not null
@@ -4549,6 +12711,13 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
 
         return true;
     }
+
+    private static bool MatchesCandidateIdentity(
+        DesignConversionLocalArtifactDbDpoCandidate candidate,
+        DesignConversionLocalArtifactDbQuery query)
+        => query.CandidateOrTrainingRecordId is null
+           || (!string.IsNullOrWhiteSpace(query.CandidateOrTrainingRecordId)
+               && MatchesCandidateApprovalIdentity(candidate, query.CandidateOrTrainingRecordId));
 
     private static bool MatchesCandidateApprovalIdentity(
         DesignConversionLocalArtifactDbDpoCandidate candidate,
@@ -4811,7 +12980,8 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
 
     private static DesignConversionApprovedDpoHandoffRow BuildHandoffRow(
         DesignConversionLocalArtifactDbRecord record,
-        DesignConversionLocalArtifactDbDpoCandidate candidate)
+        DesignConversionLocalArtifactDbDpoCandidate candidate,
+        string handoffSchemaVersion)
     {
         var redactions = new SortedSet<string>(StringComparer.Ordinal);
         var trainingRecord = candidate.TrainingRecord;
@@ -4911,7 +13081,8 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
             sourceArtifactRefs,
             renderArtifactRefs,
             comparisonArtifactRefs,
-            redactions);
+            redactions,
+            handoffSchemaVersion);
 
         return new DesignConversionApprovedDpoHandoffRow(
             LocalArtifactRecordId: record.RecordId,
@@ -4935,7 +13106,8 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
                 sourceStructureHash,
                 chosenHash,
                 rejectedHash,
-                tieBreakerHash),
+                tieBreakerHash,
+                handoffSchemaVersion),
             InternalUnitStateHash: internalUnitStateHash,
             SourceStructureHash: sourceStructureHash,
             ChosenPayloadHash: chosenHash,
@@ -5035,11 +13207,19 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
             .ToArray();
     }
 
-    private static IReadOnlyDictionary<string, string> BuildHandoffBoundaryMetadata(int rowCount)
+    private static IReadOnlyDictionary<string, string> BuildHandoffBoundaryMetadata(
+        IReadOnlyList<DesignConversionApprovedDpoHandoffRow> rows,
+        string handoffSchemaVersion)
     {
+        var rowCount = rows.Count;
+        var custodyRows = rows
+            .Where(row => IsTruthy(ReadMetadata(
+                row.BoundaryMetadata,
+                DesignConversionDpoGenerator.PayloadCustodyRequiredMetadataKey)))
+            .ToArray();
         var metadata = new Dictionary<string, string>(StringComparer.Ordinal)
         {
-            ["schema_version"] = ApprovedDpoHandoffSchemaVersion,
+            ["schema_version"] = handoffSchemaVersion,
             ["approved_candidate_count"] = rowCount.ToString(CultureInfo.InvariantCulture),
             ["training_handoff_only"] = bool.TrueString,
             ["training_grade"] = bool.FalseString,
@@ -5062,13 +13242,51 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
             ["raw_user_private_data_included"] = bool.FalseString,
             ["provider_payload_included"] = bool.FalseString
         };
+        if (string.Equals(
+                handoffSchemaVersion,
+                ApprovedDpoHandoffCustodySchemaVersion,
+                StringComparison.Ordinal))
+        {
+            metadata["payload_custody_required_count"] =
+                custodyRows.Length.ToString(CultureInfo.InvariantCulture);
+            metadata["payload_custody_versions"] = string.Join(",", custodyRows
+                .Select(row => ReadMetadata(
+                    row.BoundaryMetadata,
+                    DesignConversionDpoGenerator.PayloadCustodyVersionMetadataKey))
+                .Distinct(StringComparer.Ordinal)
+                .Order(StringComparer.Ordinal));
+            metadata["payload_custody_commitment_set_sha256"] =
+                DesignConversionDpoGenerator.Sha256Ref(
+                    string.Join("|", custodyRows
+                        .Select(row => ReadMetadata(
+                            row.BoundaryMetadata,
+                            DesignConversionDpoGenerator.PayloadCustodyBindingSha256MetadataKey))
+                        .Order(StringComparer.Ordinal)));
+        }
         AddTrainingDatabaseDurabilityMetadata(
             metadata,
-            ApprovedDpoHandoffSchemaVersion,
+            handoffSchemaVersion,
             "approved-dpo-handoff",
             rowCount,
             [],
-            [rowCount.ToString(CultureInfo.InvariantCulture)]);
+            string.Equals(handoffSchemaVersion, ApprovedDpoHandoffSchemaVersion, StringComparison.Ordinal)
+                ? [rowCount.ToString(CultureInfo.InvariantCulture)]
+                :
+                [
+                    rowCount.ToString(CultureInfo.InvariantCulture),
+                    custodyRows.Length.ToString(CultureInfo.InvariantCulture),
+                    string.Join(",", custodyRows
+                        .Select(row => ReadMetadata(
+                            row.BoundaryMetadata,
+                            DesignConversionDpoGenerator.PayloadCustodyVersionMetadataKey))
+                        .Distinct(StringComparer.Ordinal)
+                        .Order(StringComparer.Ordinal)),
+                    string.Join("|", custodyRows
+                        .Select(row => ReadMetadata(
+                            row.BoundaryMetadata,
+                            DesignConversionDpoGenerator.PayloadCustodyBindingSha256MetadataKey))
+                        .Order(StringComparer.Ordinal))
+                ]);
 
         return metadata;
     }
@@ -5094,7 +13312,8 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
         IReadOnlyList<string> sourceArtifactRefs,
         IReadOnlyList<string> renderArtifactRefs,
         IReadOnlyList<string> comparisonArtifactRefs,
-        SortedSet<string> redactions)
+        SortedSet<string> redactions,
+        string handoffSchemaVersion)
     {
         var metadata = new Dictionary<string, string>(StringComparer.Ordinal)
         {
@@ -5151,7 +13370,7 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
         CopyRuntimeAttemptMetadata(record.Metadata, metadata, redactions);
         AddTrainingDatabaseDurabilityMetadata(
             metadata,
-            ApprovedDpoHandoffSchemaVersion,
+            handoffSchemaVersion,
             "approved-dpo-handoff-row",
             1,
             (record.SanitizedSourceRefs ?? new Dictionary<string, string>())
@@ -5212,8 +13431,11 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
     }
 
     private static string BuildHandoffArtifactId(
-        IReadOnlyList<DesignConversionApprovedDpoHandoffRow> rows)
-        => $"approved-dpo-handoff-{HashText(string.Join("|", rows.Select(row => row.RecordHash)))}";
+        IReadOnlyList<DesignConversionApprovedDpoHandoffRow> rows,
+        string handoffSchemaVersion)
+        => string.Equals(handoffSchemaVersion, ApprovedDpoHandoffSchemaVersion, StringComparison.Ordinal)
+            ? $"approved-dpo-handoff-{HashText(string.Join("|", rows.Select(row => row.RecordHash)))}"
+            : $"approved-dpo-handoff-{HashText(string.Join("|", new[] { handoffSchemaVersion }.Concat(rows.Select(row => row.RecordHash))))}";
 
     private static string BuildHandoffRecordHash(
         DesignConversionLocalArtifactDbRecord record,
@@ -5223,10 +13445,12 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
         string sourceStructureHash,
         string chosenHash,
         string rejectedHash,
-        string tieBreakerHash)
-        => $"sha256:{HashText(string.Join("|",
-        [
-            ApprovedDpoHandoffSchemaVersion,
+        string tieBreakerHash,
+        string handoffSchemaVersion)
+    {
+        var identity = new List<string>
+        {
+            handoffSchemaVersion,
             record.RecordId,
             candidate.CandidateId,
             candidate.TrainingRecord.RecordId,
@@ -5237,7 +13461,74 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
             chosenHash,
             rejectedHash,
             tieBreakerHash
-        ]))}";
+        };
+        if (string.Equals(
+                handoffSchemaVersion,
+                ApprovedDpoHandoffCustodySchemaVersion,
+                StringComparison.Ordinal))
+        {
+            identity.AddRange(
+            [
+                ReadMetadata(
+                candidate.TrainingRecord.Provenance.Metadata,
+                DesignConversionDpoGenerator.PayloadCustodyVersionMetadataKey),
+            ReadMetadata(
+                candidate.TrainingRecord.Provenance.Metadata,
+                DesignConversionDpoGenerator.PayloadCustodyPromptSha256MetadataKey),
+            ReadMetadata(
+                candidate.TrainingRecord.Provenance.Metadata,
+                DesignConversionDpoGenerator.PayloadCustodyChosenSha256MetadataKey),
+            ReadMetadata(
+                candidate.TrainingRecord.Provenance.Metadata,
+                DesignConversionDpoGenerator.PayloadCustodyRejectedSha256MetadataKey),
+            ReadMetadata(
+                candidate.TrainingRecord.Provenance.Metadata,
+                DesignConversionDpoGenerator.PayloadCustodyGovernanceSha256MetadataKey),
+                ReadMetadata(
+                candidate.TrainingRecord.Provenance.Metadata,
+                DesignConversionDpoGenerator.PayloadCustodyBindingSha256MetadataKey)
+            ]);
+        }
+        return $"sha256:{HashText(string.Join("|", identity))}";
+    }
+
+    private async Task<OperationResult<bool>>
+        CleanupPreparedCandidatePayloadCustodyUnderAuthorityLeaseAsync(
+            DesignConversionCandidatePayloadCustodyStageReceipt receipt)
+    {
+        OperationResult<bool>? aborted = null;
+        try
+        {
+            aborted = _candidatePayloadCustodyStore.Abort(receipt);
+        }
+        catch (DesignConversionCandidatePayloadCustodyCrashException)
+        {
+            // A testable crash at the abort boundary is recovered using the
+            // same deterministic authority reconciliation used after restart.
+        }
+
+        if (aborted?.IsSuccess == true)
+        {
+            var verified = _candidatePayloadCustodyStore.VerifyAborted(receipt);
+            return verified.IsSuccess
+                ? verified
+                : CandidatePayloadCustodyCleanupFailed();
+        }
+
+        var reconciliation = await ReconcileCandidatePayloadCustodyUnderAuthorityLeaseAsync(
+            CancellationToken.None);
+        if (!reconciliation.IsSuccess)
+            return CandidatePayloadCustodyCleanupFailed();
+        var recovered = _candidatePayloadCustodyStore.VerifyAborted(receipt);
+        return recovered.IsSuccess
+            ? recovered
+            : CandidatePayloadCustodyCleanupFailed();
+    }
+
+    private static OperationResult<bool> CandidatePayloadCustodyCleanupFailed()
+        => OperationResult<bool>.Fail(
+            "DesignConversion candidate payload custody rollback could not be proven.",
+            "DESIGN_CONVERSION_CANDIDATE_PAYLOAD_CUSTODY_CLEANUP_FAILED");
 
     private static string BuildInternalVectorHashPayload(DesignConversionDpoTrainingRecord trainingRecord)
         => string.Join(
@@ -5259,7 +13550,15 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
             "result_signal_summary",
             "source_encoder_shortcut_guard",
             "source_kind_in_vector",
-            "source_id_in_vector"
+            "source_id_in_vector",
+            DesignConversionDpoGenerator.PayloadCustodyRequiredMetadataKey,
+            DesignConversionDpoGenerator.PayloadCustodyVersionMetadataKey,
+            DesignConversionDpoGenerator.PayloadCustodyPromptSha256MetadataKey,
+            DesignConversionDpoGenerator.PayloadCustodyChosenSha256MetadataKey,
+            DesignConversionDpoGenerator.PayloadCustodyRejectedSha256MetadataKey,
+            DesignConversionDpoGenerator.PayloadCustodyGovernanceSha256MetadataKey,
+            DesignConversionDpoGenerator.PayloadCustodyBindingSha256MetadataKey,
+            "payload_custody_raw_in_public_record"
         ]);
     }
 
@@ -5280,10 +13579,94 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
         DesignConversionApprovedDpoHandoffArtifact handoff)
     {
         var rows = handoff.Rows ?? [];
-        if (!string.Equals(handoff.SchemaVersion, ApprovedDpoHandoffSchemaVersion, StringComparison.Ordinal))
+        if (!string.Equals(handoff.SchemaVersion, ApprovedDpoHandoffSchemaVersion, StringComparison.Ordinal) &&
+            !string.Equals(handoff.SchemaVersion, ApprovedDpoHandoffCustodySchemaVersion, StringComparison.Ordinal))
             return OperationResult<bool>.Fail(
-                "DesignConversion training intake only accepts approved DPO handoff schema v1 artifacts.",
+                "DesignConversion training intake only accepts approved DPO handoff schema v1 or v2 artifacts.",
                 "DESIGN_CONVERSION_TRAINING_INTAKE_HANDOFF_SCHEMA_INVALID");
+        var custodyRowCount = rows.Count(row => IsTruthy(ReadMetadata(
+            row?.BoundaryMetadata,
+            DesignConversionDpoGenerator.PayloadCustodyRequiredMetadataKey)));
+        if (!string.Equals(
+                ReadMetadata(handoff.BoundaryMetadata, "schema_version"),
+                handoff.SchemaVersion,
+                StringComparison.Ordinal) ||
+            (custodyRowCount > 0 &&
+             !string.Equals(
+                 handoff.SchemaVersion,
+                 ApprovedDpoHandoffCustodySchemaVersion,
+                 StringComparison.Ordinal)) ||
+            (custodyRowCount == 0 &&
+             string.Equals(
+                 handoff.SchemaVersion,
+                 ApprovedDpoHandoffCustodySchemaVersion,
+                 StringComparison.Ordinal)))
+        {
+            return OperationResult<bool>.Fail(
+                "DesignConversion approved DPO handoff schema does not match its custody boundary.",
+                "DESIGN_CONVERSION_TRAINING_INTAKE_HANDOFF_SCHEMA_INVALID");
+        }
+
+        if (string.Equals(
+                handoff.SchemaVersion,
+                ApprovedDpoHandoffCustodySchemaVersion,
+                StringComparison.Ordinal))
+        {
+            var custodyRows = rows.Where(row => row is not null && IsTruthy(ReadMetadata(
+                    row.BoundaryMetadata,
+                    DesignConversionDpoGenerator.PayloadCustodyRequiredMetadataKey)))
+                .ToArray();
+            var bindings = custodyRows.Select(row => ReadMetadata(
+                    row.BoundaryMetadata,
+                    DesignConversionDpoGenerator.PayloadCustodyBindingSha256MetadataKey))
+                .Order(StringComparer.Ordinal)
+                .ToArray();
+            var expectedVersions = string.Join(",", custodyRows.Select(row => ReadMetadata(
+                    row.BoundaryMetadata,
+                    DesignConversionDpoGenerator.PayloadCustodyVersionMetadataKey))
+                .Distinct(StringComparer.Ordinal)
+                .Order(StringComparer.Ordinal));
+            if (!int.TryParse(
+                    ReadMetadata(handoff.BoundaryMetadata, "payload_custody_required_count"),
+                    NumberStyles.None,
+                    CultureInfo.InvariantCulture,
+                    out var declaredCustodyCount) ||
+                declaredCustodyCount != custodyRows.Length ||
+                !string.Equals(
+                    ReadMetadata(handoff.BoundaryMetadata, "payload_custody_versions"),
+                    expectedVersions,
+                    StringComparison.Ordinal) ||
+                !string.Equals(
+                    ReadMetadata(handoff.BoundaryMetadata, "payload_custody_commitment_set_sha256"),
+                    DesignConversionDpoGenerator.Sha256Ref(string.Join("|", bindings)),
+                    StringComparison.Ordinal) ||
+                custodyRows.Any(row =>
+                    !string.Equals(
+                        ReadMetadata(row.BoundaryMetadata,
+                            DesignConversionDpoGenerator.PayloadCustodyVersionMetadataKey),
+                        DesignConversionDpoGenerator.PayloadCustodyVersion,
+                        StringComparison.Ordinal) ||
+                    !IsSha256Ref(ReadMetadata(row.BoundaryMetadata,
+                        DesignConversionDpoGenerator.PayloadCustodyPromptSha256MetadataKey)) ||
+                    !IsSha256Ref(ReadMetadata(row.BoundaryMetadata,
+                        DesignConversionDpoGenerator.PayloadCustodyChosenSha256MetadataKey)) ||
+                    !IsSha256Ref(ReadMetadata(row.BoundaryMetadata,
+                        DesignConversionDpoGenerator.PayloadCustodyRejectedSha256MetadataKey)) ||
+                    !IsSha256Ref(ReadMetadata(row.BoundaryMetadata,
+                        DesignConversionDpoGenerator.PayloadCustodyGovernanceSha256MetadataKey)) ||
+                    !IsSha256Ref(ReadMetadata(row.BoundaryMetadata,
+                        DesignConversionDpoGenerator.PayloadCustodyBindingSha256MetadataKey)) ||
+                    !string.Equals(
+                        ReadMetadata(row.BoundaryMetadata,
+                            "payload_custody_raw_in_public_record"),
+                        bool.FalseString,
+                        StringComparison.OrdinalIgnoreCase)))
+            {
+                return OperationResult<bool>.Fail(
+                    "DesignConversion approved DPO handoff custody commitment is invalid.",
+                    "DESIGN_CONVERSION_TRAINING_INTAKE_HANDOFF_CUSTODY_INVALID");
+            }
+        }
 
         var topLevelBoundary = ValidateTrainingIntakeBoundaryMetadata(
             handoff.BoundaryMetadata,
@@ -5414,6 +13797,12 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
         DateTimeOffset requestedAtUtc,
         IReadOnlyDictionary<string, string>? admissionBoundaryMetadata)
     {
+        var trainingIntakeSchemaVersion = string.Equals(
+            handoff.SchemaVersion,
+            ApprovedDpoHandoffCustodySchemaVersion,
+            StringComparison.Ordinal)
+                ? TrainingIntakeCustodySchemaVersion
+                : TrainingIntakeSchemaVersion;
         var redactions = new SortedSet<string>(StringComparer.Ordinal);
         var requestedBy = SafeScalar(
             requestedByRef,
@@ -5428,14 +13817,18 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
         var candidates = (handoff.Rows ?? [])
             .OrderBy(row => row.TrainingRecordId, StringComparer.Ordinal)
             .ThenBy(row => row.CandidateId, StringComparer.Ordinal)
-            .Select(row => BuildTrainingIntakeCandidateRef(row, redactions))
+            .Select(row => BuildTrainingIntakeCandidateRef(
+                row,
+                redactions,
+                trainingIntakeSchemaVersion))
             .ToArray();
         var intakeId = BuildTrainingIntakeId(
             handoff,
             requestedBy,
             requestReason,
             requestedAtUtc,
-            admissionBoundaryMetadata);
+            admissionBoundaryMetadata,
+            trainingIntakeSchemaVersion);
         var sourceProof = BuildTrainingIntakeSourceProof(candidates);
         var warnings = BuildTrainingIntakeWarnings(candidates.Length, sourceProof);
 
@@ -5476,12 +13869,14 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
                 requestReason,
                 sourceProof,
                 redactions,
-                admissionBoundaryMetadata));
+                admissionBoundaryMetadata,
+                trainingIntakeSchemaVersion));
     }
 
     private static DesignConversionTrainingIntakeCandidateRef BuildTrainingIntakeCandidateRef(
         DesignConversionApprovedDpoHandoffRow row,
-        SortedSet<string> redactions)
+        SortedSet<string> redactions,
+        string trainingIntakeSchemaVersion)
     {
         var sourceManifestRef = SafeArtifactRef(
             row.SourceManifestRef,
@@ -5566,11 +13961,19 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
             "runtime_created_dpo_candidate",
             "improvement_loop_to_local_training_store",
             "local_training_store_dpo_source",
-            "refs_or_hashes_only"
+            "refs_or_hashes_only",
+            DesignConversionDpoGenerator.PayloadCustodyRequiredMetadataKey,
+            DesignConversionDpoGenerator.PayloadCustodyVersionMetadataKey,
+            DesignConversionDpoGenerator.PayloadCustodyPromptSha256MetadataKey,
+            DesignConversionDpoGenerator.PayloadCustodyChosenSha256MetadataKey,
+            DesignConversionDpoGenerator.PayloadCustodyRejectedSha256MetadataKey,
+            DesignConversionDpoGenerator.PayloadCustodyGovernanceSha256MetadataKey,
+            DesignConversionDpoGenerator.PayloadCustodyBindingSha256MetadataKey,
+            "payload_custody_raw_in_public_record"
         ]);
         AddTrainingDatabaseDurabilityMetadata(
             metadata,
-            TrainingIntakeSchemaVersion,
+            trainingIntakeSchemaVersion,
             "training-intake-candidate",
             1,
             new[]
@@ -5586,7 +13989,8 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
                 .Concat(sourceArtifactRefs)
                 .Concat(renderArtifactRefs)
                 .Concat(comparisonArtifactRefs),
-            [
+            new List<string>
+            {
                 row.LocalArtifactRecordId,
                 row.CandidateId,
                 row.TrainingRecordId,
@@ -5596,7 +14000,20 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
                 row.ChosenPayloadHash,
                 row.RejectedPayloadHash,
                 row.TieBreakerHash
-            ]);
+            }.Concat(string.Equals(
+                trainingIntakeSchemaVersion,
+                TrainingIntakeCustodySchemaVersion,
+                StringComparison.Ordinal)
+                    ?
+                    [
+                        ReadMetadata(row.BoundaryMetadata, DesignConversionDpoGenerator.PayloadCustodyVersionMetadataKey),
+                        ReadMetadata(row.BoundaryMetadata, DesignConversionDpoGenerator.PayloadCustodyPromptSha256MetadataKey),
+                        ReadMetadata(row.BoundaryMetadata, DesignConversionDpoGenerator.PayloadCustodyChosenSha256MetadataKey),
+                        ReadMetadata(row.BoundaryMetadata, DesignConversionDpoGenerator.PayloadCustodyRejectedSha256MetadataKey),
+                        ReadMetadata(row.BoundaryMetadata, DesignConversionDpoGenerator.PayloadCustodyGovernanceSha256MetadataKey),
+                        ReadMetadata(row.BoundaryMetadata, DesignConversionDpoGenerator.PayloadCustodyBindingSha256MetadataKey)
+                    ]
+                    : []));
 
         return new DesignConversionTrainingIntakeCandidateRef(
             LocalArtifactRecordId: row.LocalArtifactRecordId,
@@ -5675,11 +14092,12 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
         string reason,
         DesignConversionTrainingIntakeSourceProof sourceProof,
         SortedSet<string> redactions,
-        IReadOnlyDictionary<string, string>? admissionBoundaryMetadata)
+        IReadOnlyDictionary<string, string>? admissionBoundaryMetadata,
+        string trainingIntakeSchemaVersion)
     {
         var metadata = new Dictionary<string, string>(StringComparer.Ordinal)
         {
-            ["schema_version"] = TrainingIntakeSchemaVersion,
+            ["schema_version"] = trainingIntakeSchemaVersion,
             ["source_handoff_schema_version"] = handoff.SchemaVersion,
             ["source_handoff_artifact_id"] = handoff.ArtifactId,
             ["source_handoff_artifact_ref"] = handoff.ArtifactRef,
@@ -5726,9 +14144,25 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
             metadata[SafeScalar(pair.Key, "training_intake_admission_metadata_key", redactions, "admission_metadata_key")] =
                 SafeScalar(pair.Value, $"training_intake_admission_metadata_{pair.Key}", redactions, "admission_metadata_value");
 
+        if (string.Equals(
+                trainingIntakeSchemaVersion,
+                TrainingIntakeCustodySchemaVersion,
+                StringComparison.Ordinal))
+        {
+            metadata["payload_custody_required_count"] = ReadMetadata(
+                handoff.BoundaryMetadata,
+                "payload_custody_required_count");
+            metadata["payload_custody_versions"] = ReadMetadata(
+                handoff.BoundaryMetadata,
+                "payload_custody_versions");
+            metadata["payload_custody_commitment_set_sha256"] = ReadMetadata(
+                handoff.BoundaryMetadata,
+                "payload_custody_commitment_set_sha256");
+        }
+
         AddTrainingDatabaseDurabilityMetadata(
             metadata,
-            TrainingIntakeSchemaVersion,
+            trainingIntakeSchemaVersion,
             "training-intake",
             acceptedCandidateCount,
             [
@@ -5737,14 +14171,25 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
                 sourceProof.SourceManifestStatus,
                 sourceProof.SourceDisjointStatus
             ],
-            [
+            new List<string>
+            {
                 handoff.ArtifactId,
                 handoff.SchemaVersion,
                 acceptedCandidateCount.ToString(CultureInfo.InvariantCulture),
                 sourceProof.SourceManifestHashCount.ToString(CultureInfo.InvariantCulture),
                 sourceProof.SourceManifestStatus,
                 sourceProof.SourceDisjointStatus
-            ]);
+            }.Concat(string.Equals(
+                trainingIntakeSchemaVersion,
+                TrainingIntakeCustodySchemaVersion,
+                StringComparison.Ordinal)
+                    ?
+                    [
+                        ReadMetadata(handoff.BoundaryMetadata, "payload_custody_required_count"),
+                        ReadMetadata(handoff.BoundaryMetadata, "payload_custody_versions"),
+                        ReadMetadata(handoff.BoundaryMetadata, "payload_custody_commitment_set_sha256")
+                    ]
+                    : []));
 
         if (redactions.Count > 0)
             metadata["training_intake_redaction_codes"] = string.Join(",", redactions);
@@ -5778,14 +14223,20 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
             return OperationResult<DesignConversionTrainingIntakeReplayResolution>.Ok(
                 new DesignConversionTrainingIntakeReplayResolution(false, null));
 
-        var samePayload = matches.FirstOrDefault(record =>
-            string.Equals(record.IntakeId, intake.IntakeId, StringComparison.Ordinal));
-        if (samePayload is null)
+        var incomingFingerprint = BuildNormalizedTrainingIntakeRecordFingerprint(intake);
+        if (matches.Any(record =>
+                !string.Equals(record.IntakeId, intake.IntakeId, StringComparison.Ordinal)
+                || !string.Equals(
+                    BuildNormalizedTrainingIntakeRecordFingerprint(record),
+                    incomingFingerprint,
+                    StringComparison.Ordinal)))
         {
             return OperationResult<DesignConversionTrainingIntakeReplayResolution>.Fail(
                 "DesignConversion training intake create idempotency key was replayed with a different payload.",
                 "DESIGN_CONVERSION_TRAINING_INTAKE_IDEMPOTENCY_REPLAY_CONFLICT");
         }
+
+        var samePayload = matches[0];
 
         return OperationResult<DesignConversionTrainingIntakeReplayResolution>.Ok(
             new DesignConversionTrainingIntakeReplayResolution(
@@ -5812,6 +14263,34 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
         IReadOnlyDictionary<string, string>? metadata)
         => !string.IsNullOrWhiteSpace(ReadMetadata(metadata, "training_intake_tenant_id_ref"))
            && !string.IsNullOrWhiteSpace(ReadMetadata(metadata, "training_intake_idempotency_key_ref"));
+
+    private static string BuildNormalizedTrainingIntakeRecordFingerprint(
+        DesignConversionTrainingIntakeRecord record)
+    {
+        var normalizedRecord = record;
+        if (record.BoundaryMetadata is not null)
+        {
+            var normalizedMetadata = new Dictionary<string, string>(
+                record.BoundaryMetadata,
+                StringComparer.Ordinal);
+            normalizedMetadata.Remove("training_intake_admission_boundary_scope");
+            normalizedMetadata.Remove("training_intake_create_replay_cache_boundary");
+            normalizedMetadata.Remove("training_intake_replay_cache_checked");
+            normalizedMetadata.Remove("training_intake_idempotency_replay_hit");
+            normalizedMetadata.Remove("training_intake_idempotency_created_new_side_effect");
+            normalizedMetadata.Remove("training_intake_idempotent_replay_result");
+            normalizedMetadata.Remove("training_intake_idempotency_side_effect_boundary");
+            normalizedRecord = record with { BoundaryMetadata = normalizedMetadata };
+        }
+
+        using var document = JsonDocument.Parse(
+            JsonSerializer.Serialize(normalizedRecord, JsonOptions));
+        var canonical = new StringBuilder();
+        canonical.Append(TrainingIntakeSemanticFingerprintPolicyVersion);
+        canonical.Append('|');
+        AppendCanonicalJson(document.RootElement, canonical);
+        return $"sha256:{HashText(canonical.ToString())}";
+    }
 
     private static DesignConversionTrainingIntakeRecord MarkCreateTrainingIntakeIdempotencyBoundary(
         DesignConversionTrainingIntakeRecord record,
@@ -5876,13 +14355,144 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
         return OperationResult<DesignConversionTrainingIntakeRunReplayResolution>.Ok(
             new DesignConversionTrainingIntakeRunReplayResolution(
                 true,
-                MarkRunTrainingIntakeIdempotencyBoundary(
-                    samePayload,
-                    intake,
-                    options,
-                    admissionBoundaryMetadata,
-                    replayHit: true,
-                    createdNewSideEffect: false)));
+                samePayload));
+    }
+
+    private async Task<OperationResult<DesignConversionTrainingIntakeRunReplayValidation>>
+        ValidateRunTrainingIntakeReplayCurrentSnapshotAsync(
+            DesignConversionTrainingIntakeRecord intake,
+            DesignConversionTrainingIntakePreflightResult preflight,
+            DesignConversionTrainingPipelineOptions runOptions,
+            IReadOnlyDictionary<string, string>? admissionBoundaryMetadata,
+            DesignConversionDpoCorpusAdmissionRequest? corpusAdmissionRequest,
+            DesignConversionTrainingIntakeRunResult cachedResult,
+            CancellationToken ct)
+    {
+        var resolved = await ResolveTrainingIntakeRecordsAsync(intake, ct);
+        if (!resolved.IsSuccess || resolved.Value is null)
+            return resolved.MapError<DesignConversionTrainingIntakeRunReplayValidation>();
+        if (resolved.Value.BlockReasons.Count > 0)
+        {
+            return OperationResult<DesignConversionTrainingIntakeRunReplayValidation>
+                .Fail(
+                    "DesignConversion training intake run idempotency replay cannot be returned because current intake records no longer resolve.",
+                    "DESIGN_CONVERSION_TRAINING_INTAKE_RUN_IDEMPOTENCY_REPLAY_CONFLICT");
+        }
+
+        var recordsSnapshot = DesignConversionTrainingPipeline.SnapshotTrainingRecords(
+            resolved.Value.Records);
+        if (!recordsSnapshot.IsSuccess || recordsSnapshot.Value is null)
+        {
+            return recordsSnapshot.MapError<
+                DesignConversionTrainingIntakeRunReplayValidation>();
+        }
+        var optionsSnapshot =
+            DesignConversionTrainingPipeline.SnapshotOptions(runOptions);
+        if (!optionsSnapshot.IsSuccess || optionsSnapshot.Value is null)
+        {
+            return optionsSnapshot.MapError<
+                DesignConversionTrainingIntakeRunReplayValidation>();
+        }
+
+        var snapshotRecords = recordsSnapshot.Value;
+        var snapshotOptions = optionsSnapshot.Value;
+        var boundaryMetadata = admissionBoundaryMetadata is null
+            ? new Dictionary<string, string>(StringComparer.Ordinal)
+            : new Dictionary<string, string>(
+                admissionBoundaryMetadata,
+                StringComparer.Ordinal);
+        AddCurrentRunReplaySnapshotMetadata(
+            boundaryMetadata,
+            snapshotRecords,
+            snapshotOptions);
+        var cachedMetadata = cachedResult.BoundaryMetadata;
+        if (!CachedRunReplayMetadataMatches(
+                cachedMetadata,
+                "training_intake_run_current_records_snapshot_sha256",
+                boundaryMetadata["training_intake_run_current_records_snapshot_sha256"]) ||
+            !CachedRunReplayMetadataMatches(
+                cachedMetadata,
+                "training_intake_run_current_options_snapshot_sha256",
+                boundaryMetadata["training_intake_run_current_options_snapshot_sha256"]))
+        {
+            return InvalidCorpusRunReplayBinding();
+        }
+
+        if (!DesignConversionDpoCorpusAdmissionRequirementPolicy
+                .RequiresAdmission(snapshotRecords))
+        {
+            return OperationResult<DesignConversionTrainingIntakeRunReplayValidation>
+                .Ok(new DesignConversionTrainingIntakeRunReplayValidation(
+                    snapshotRecords,
+                    snapshotOptions,
+                    boundaryMetadata));
+        }
+
+        if (corpusAdmissionRequest is null)
+            return DpoCorpusAdmissionRequired<DesignConversionTrainingIntakeRunReplayValidation>();
+
+        var requestSnapshot = ValidateCorpusAdmissionRequestMatchesSnapshot(
+            snapshotRecords,
+            corpusAdmissionRequest);
+        if (!requestSnapshot.IsSuccess || requestSnapshot.Value is null)
+            return requestSnapshot.MapError<DesignConversionTrainingIntakeRunReplayValidation>();
+
+        var requestBinding = await BuildCorpusAdmissionRequestBindingAsync(
+            intake,
+            preflight,
+            snapshotOptions,
+            boundaryMetadata,
+            snapshotRecords,
+            resolved.Value.CustodyEvidence.ToArray(),
+            ct);
+        if (!requestBinding.IsSuccess || requestBinding.Value is null)
+            return requestBinding.MapError<DesignConversionTrainingIntakeRunReplayValidation>();
+
+        boundaryMetadata["corpus_admission_request_binding_sha256"] =
+            requestBinding.Value;
+        boundaryMetadata["corpus_admission_receipt_sha256"] =
+            corpusAdmissionRequest.Receipt.ReceiptSha256;
+        boundaryMetadata["corpus_admission_source_proof_sha256"] =
+            requestSnapshot.Value.SourceProofSha256;
+        boundaryMetadata["corpus_admission_reservation"] =
+            "durable_fail_closed_before_mutation";
+
+        if (!CachedRunReplayMetadataExactlyMatches(
+                cachedMetadata,
+                "training_intake_run_current_records_snapshot_sha256",
+                boundaryMetadata["training_intake_run_current_records_snapshot_sha256"]) ||
+            !CachedRunReplayMetadataExactlyMatches(
+                cachedMetadata,
+                "training_intake_run_current_options_snapshot_sha256",
+                boundaryMetadata["training_intake_run_current_options_snapshot_sha256"]) ||
+            !CachedRunReplayMetadataExactlyMatches(
+                cachedMetadata,
+                "corpus_admission_request_binding_sha256",
+                requestBinding.Value) ||
+            !CachedRunReplayMetadataExactlyMatches(
+                cachedMetadata,
+                "corpus_admission_receipt_sha256",
+                corpusAdmissionRequest.Receipt.ReceiptSha256) ||
+            !CachedRunReplayMetadataExactlyMatches(
+                cachedMetadata,
+                "corpus_admission_source_proof_sha256",
+                requestSnapshot.Value.SourceProofSha256))
+        {
+            return InvalidCorpusRunReplayBinding();
+        }
+
+        return OperationResult<DesignConversionTrainingIntakeRunReplayValidation>
+            .Ok(new DesignConversionTrainingIntakeRunReplayValidation(
+                snapshotRecords,
+                snapshotOptions,
+                boundaryMetadata));
+
+        static OperationResult<DesignConversionTrainingIntakeRunReplayValidation>
+            InvalidCorpusRunReplayBinding()
+            => OperationResult<DesignConversionTrainingIntakeRunReplayValidation>
+                .Fail(
+                    "DesignConversion training intake run idempotency replay does not match the current corpus admission authority.",
+                    DesignConversionDpoCorpusAdmissionAuthority.InvalidErrorCode);
     }
 
     private async Task<OperationResult<DesignConversionTrainingIntakeRunResult>> StoreRunTrainingIntakeIdempotencyResultAsync(
@@ -5890,7 +14500,8 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
         DesignConversionTrainingIntakeRecord intake,
         DesignConversionTrainingPipelineOptions options,
         IReadOnlyDictionary<string, string>? admissionBoundaryMetadata,
-        CancellationToken ct)
+        CancellationToken ct,
+        IReadOnlyList<DesignConversionDpoTrainingRecord>? snapshotRecords = null)
     {
         if (ct.IsCancellationRequested)
             return Cancelled<DesignConversionTrainingIntakeRunResult>();
@@ -5901,7 +14512,8 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
             options,
             admissionBoundaryMetadata,
             replayHit: false,
-            createdNewSideEffect: true);
+            createdNewSideEffect: true,
+            snapshotRecords);
         var line = JsonSerializer.Serialize(stored, JsonOptions);
         var framedLineByteLength = StrictUtf8Encoding.GetByteCount(line + Environment.NewLine);
         if (framedLineByteLength > MaxTrainingIntakeRunJournalRowByteLength
@@ -5912,7 +14524,12 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
         }
 
         Directory.CreateDirectory(_rootDirectory);
-        await DurableCopyOnWriteAppendJsonLineAsync(_trainingIntakeRunPath, line, ct);
+        await DurableCopyOnWriteAppendJsonLineAsync(
+            _trainingIntakeRunPath,
+            line,
+            DesignConversionTrainingJournalPublicationKind.TrainingIntakeRuns,
+            _trainingJournalBeforeAtomicPublishCallbackForTesting,
+            ct);
 
         return OperationResult<DesignConversionTrainingIntakeRunResult>.Ok(stored);
     }
@@ -6018,7 +14635,8 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
         DesignConversionTrainingPipelineOptions options,
         IReadOnlyDictionary<string, string>? admissionBoundaryMetadata,
         bool replayHit,
-        bool createdNewSideEffect)
+        bool createdNewSideEffect,
+        IReadOnlyList<DesignConversionDpoTrainingRecord>? snapshotRecords = null)
     {
         var metadata = new Dictionary<string, string>(result.BoundaryMetadata, StringComparer.Ordinal);
         foreach (var pair in admissionBoundaryMetadata ?? new Dictionary<string, string>(StringComparer.Ordinal))
@@ -6038,6 +14656,8 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
         metadata["training_intake_idempotency_side_effect_boundary"] = "run_training_intake_append_only_once";
         metadata["training_intake_run_idempotency_payload_hash"] =
             BuildRunTrainingIntakeIdempotencyPayloadHash(intake, options);
+        if (snapshotRecords is not null)
+            AddCurrentRunReplaySnapshotMetadata(metadata, snapshotRecords, options);
         metadata["training_intake_run_recorded_at_utc"] = DateTimeOffset.UtcNow.ToString("O", CultureInfo.InvariantCulture);
 
         return result with { BoundaryMetadata = metadata };
@@ -6070,22 +14690,2075 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
             JsonSerializer.Serialize(options, JsonOptions)
         ]))}";
 
-    private async Task<OperationResult<DesignConversionTrainingIntakeLocalPromotionReplayResolution>> ResolvePromoteLocalIdempotencyReplayAsync(
+    private static OperationResult<bool> RequireCallerAdmissionMeasurement(
+        DesignConversionTrainingPipelineOptions options)
+    {
+        var measurement = new DesignConversionMeasurementGateEvaluator().Evaluate(
+            options.MeasurementGateRequest);
+        if (measurement.Passed)
+            return OperationResult<bool>.Ok(true);
+
+        return OperationResult<bool>.Fail(
+            "Caller admission/advisory measurement did not pass; no local training mutation was started.",
+            "DESIGN_CONVERSION_CALLER_ADMISSION_MEASUREMENT_NOT_PASSED");
+    }
+
+    private static OperationResult<bool> RequireUniqueTeacherRequestIdsBeforeLocalMutation(
+        IReadOnlyList<DesignConversionDpoTrainingRecord> records)
+    {
+        var duplicate = records
+            .Select(static record => record.TeacherProvenance?.RequestId)
+            .Where(static requestId => !string.IsNullOrWhiteSpace(requestId))
+            .GroupBy(static requestId => requestId, StringComparer.Ordinal)
+            .FirstOrDefault(static request => request.Count() > 1);
+        if (duplicate is null)
+            return OperationResult<bool>.Ok(true);
+
+        return OperationResult<bool>.Fail(
+            "A teacher request id may authorize exactly one training row.",
+            LegalTrainingTeacherAdmissionAuthority.DuplicateRequestIdErrorCode);
+    }
+
+    private static bool RequiresDpoCorpusAdmissionBeforeOrdinaryDuplicateAuthority(
+        IReadOnlyList<DesignConversionDpoTrainingRecord> records)
+        => DesignConversionDpoCorpusAdmissionRequirementPolicy
+            .RequiresAdmission(records);
+
+    private static bool IsPotentialOrdinaryDualTargetTeacherAggregateBeforeDeepAuthority(
+        IReadOnlyList<DesignConversionDpoTrainingRecord> records)
+    {
+        var duplicateGroups = records
+            .Where(static record => !string.IsNullOrWhiteSpace(
+                record.TeacherProvenance?.RequestId))
+            .GroupBy(
+                static record => record.TeacherProvenance!.RequestId!,
+                StringComparer.Ordinal)
+            .Where(static group => group.Count() > 1)
+            .ToArray();
+        if (duplicateGroups.Length != 1)
+            return false;
+
+        var duplicateRecords = duplicateGroups[0].ToArray();
+        if (duplicateRecords.Length != 2)
+            return false;
+
+        var distinctRecordIds = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var record in duplicateRecords)
+        {
+            if (string.IsNullOrWhiteSpace(record.RecordId) ||
+                !distinctRecordIds.Add(record.RecordId))
+            {
+                return false;
+            }
+        }
+
+        return duplicateRecords.Count(static record => string.Equals(
+                   record.UnitId,
+                   DesignConversionDpoUnits.CriticUnit,
+                   StringComparison.Ordinal)) == 1 &&
+               duplicateRecords.Count(static record => string.Equals(
+                   record.UnitId,
+                   DesignConversionDpoUnits.ImproverUnit,
+                   StringComparison.Ordinal)) == 1;
+    }
+
+    private async Task<OperationResult<DesignConversionTrainingIntakeRecordResolution>>
+        ResolveTrainingIntakeRecordsForFreshRunBoundaryAsync(
+            DesignConversionTrainingIntakeRecord intake,
+            CancellationToken ct)
+    {
+        var resolved = await ResolveTrainingIntakeRecordsAsync(intake, ct);
+        if (!resolved.IsSuccess || resolved.Value is null)
+            return resolved;
+
+        // The local publication checks the data several times: before the runner,
+        // before the policy bridge and before the publication of the result. The test
+        // switch must pass through the same boundaries, otherwise the regression test
+        // will not prove that a late replacement of a held-out record really stops
+        // the publication. When the hook is not set, the method returns the ordinary fresh
+        // read without changes.
+        return OperationResult<DesignConversionTrainingIntakeRecordResolution>.Ok(
+            TransformRunTrainingIntakeResolvedRecordsForTesting(resolved.Value));
+    }
+
+    private DesignConversionTrainingIntakeRecordResolution
+        TransformRunTrainingIntakeResolvedRecordsForTesting(
+            DesignConversionTrainingIntakeRecordResolution resolution)
+        => _runTrainingIntakeResolvedRecordsTransformerForTesting is null
+            ? resolution
+            : resolution with
+            {
+                Records = _runTrainingIntakeResolvedRecordsTransformerForTesting(
+                    resolution.Records)
+            };
+
+    private static string BuildPromoteLocalOperationId(
+        IReadOnlyDictionary<string, string> admissionBoundaryMetadata)
+        => $"local-promotion-operation-{HashText(string.Join("|",
+        [
+            TrainingIntakeLocalPromotionOperationSchemaVersion,
+            ReadMetadata(admissionBoundaryMetadata, "training_intake_tenant_id_ref"),
+            ReadMetadata(admissionBoundaryMetadata, "training_intake_idempotency_key_ref")
+        ]))}";
+
+    private static string BuildPairStoreInputSha256(DpoPair pair)
+        => $"sha256:{HashText(JsonSerializer.Serialize(pair, JsonOptions))}";
+
+    private static string BuildPairStoreInputsSha256(IReadOnlyList<string> pairHashes)
+        => $"sha256:{HashText(string.Join("\n", pairHashes))}";
+
+    private OperationResult<LocalPromotionUploaderAuthorityPreflight>
+        ResolvePromotionUploaderAuthorityPreflight(
+            bool promotionMayStart)
+    {
+        if (_promotionUploader is null)
+        {
+            if (_localReceiptOnlyPromotionAuthority is not null ||
+                _serverOwnedConfiguredRemotePromotionAuthority is not null)
+            {
+                return OperationResult<LocalPromotionUploaderAuthorityPreflight>
+                    .Fail(
+                        "DesignConversion promotion upload authority cannot be bound without a configured uploader.",
+                        "DESIGN_CONVERSION_PROMOTION_UPLOAD_AUTHORITY_INVALID");
+            }
+
+            // The built-in authority may issue a local receipt, but it cannot authorize a server upload.
+            return OperationResult<LocalPromotionUploaderAuthorityPreflight>.Ok(
+                BuildBuiltInLocalReceiptOnlyPromotionUploaderAuthorityPreflight());
+        }
+
+        if (!promotionMayStart)
+        {
+            var blockedFingerprint =
+                BuildLocalPromotionUploaderAuthorityFingerprint(
+                "BlockedBeforePromotion",
+                _promotionUploader.GetType().FullName ?? "configured-uploader",
+                64 * 1024,
+                "sha256:" + HashText(
+                    "design-conversion-local-promotion-blocked-before-uploader-v1"));
+            return OperationResult<LocalPromotionUploaderAuthorityPreflight>.Ok(
+                new LocalPromotionUploaderAuthorityPreflight(
+                    "BlockedBeforePromotion",
+                    blockedFingerprint,
+                    BudgetTierPolicyPassed: false,
+                    BudgetTier: "promotion-blocked-before-uploader-authority",
+                    DesignConversionPromotionUploadAuthorityMode.Unrestricted,
+                    64 * 1024,
+                    [
+                        "DESIGN_CONVERSION_LOCAL_PROMOTION_BLOCKED_BEFORE_UPLOADER_AUTHORITY"
+                    ]));
+        }
+
+        if (_promotionUploader is not
+                IDesignConversionBoundedPromotionUploader boundedUploader ||
+            boundedUploader.MaximumSerializedReceiptUtf8Bytes <= 0 ||
+            boundedUploader.MaximumSerializedReceiptUtf8Bytes > 64 * 1024 ||
+            _promotionUploader is not
+                IDesignConversionPromotionUploaderPreflight uploaderPreflight)
+        {
+            return OperationResult<LocalPromotionUploaderAuthorityPreflight>.Fail(
+                "DesignConversion crash-safe local promotion requires bounded receipt and mutation-free uploader configuration fingerprint contracts.",
+                "DESIGN_CONVERSION_TRAINING_INTAKE_PROMOTE_LOCAL_UPLOADER_BOUND_REQUIRED");
+        }
+        var fingerprint = uploaderPreflight
+            .PreflightConfigurationFingerprintSha256();
+        if (!fingerprint.IsSuccess)
+        {
+            return fingerprint.MapError<
+                LocalPromotionUploaderAuthorityPreflight>();
+        }
+        if (!IsSha256Ref(fingerprint.Value))
+        {
+            return OperationResult<LocalPromotionUploaderAuthorityPreflight>.Fail(
+                "DesignConversion promotion uploader configuration fingerprint is invalid.",
+                "DESIGN_CONVERSION_TRAINING_INTAKE_PROMOTE_LOCAL_UPLOADER_FINGERPRINT_INVALID");
+        }
+
+        var uploaderTypeIdentity = _promotionUploader.GetType().FullName ??
+                                   _promotionUploader.GetType().Name;
+        if (_localReceiptOnlyPromotionAuthority is not null &&
+            _serverOwnedConfiguredRemotePromotionAuthority is not null)
+        {
+            return OperationResult<LocalPromotionUploaderAuthorityPreflight>.Fail(
+                "DesignConversion promotion uploader authority modes are mutually exclusive.",
+                "DESIGN_CONVERSION_PROMOTION_UPLOAD_AUTHORITY_MODE_EXCLUSIVE_REQUIRED");
+        }
+
+        if (_serverOwnedConfiguredRemotePromotionAuthority is not null)
+        {
+            var remoteAuthorityValidation =
+                _serverOwnedConfiguredRemotePromotionAuthority.Validate(
+                    _promotionUploader,
+                    _legalTeacherAdmissionAuthority,
+                    fingerprint.Value!,
+                    boundedUploader.MaximumSerializedReceiptUtf8Bytes);
+            if (!remoteAuthorityValidation.IsSuccess)
+            {
+                return remoteAuthorityValidation.MapError<
+                    LocalPromotionUploaderAuthorityPreflight>();
+            }
+
+            return OperationResult<LocalPromotionUploaderAuthorityPreflight>.Ok(
+                new LocalPromotionUploaderAuthorityPreflight(
+                    "ServerOwnedConfiguredRemote",
+                    remoteAuthorityValidation.Value!.StableAuthorityFingerprintSha256,
+                    BudgetTierPolicyPassed: true,
+                    BudgetTier: "server-owned-configured-remote-authorized",
+                    DesignConversionPromotionUploadAuthorityMode
+                        .ServerOwnedConfiguredRemote,
+                    remoteAuthorityValidation.Value.MaximumSerializedReceiptUtf8Bytes,
+                    [
+                        "DESIGN_CONVERSION_SERVER_OWNED_CONFIGURED_REMOTE_UPLOAD_AUTHORITY_VALIDATED",
+                        "DESIGN_CONVERSION_SERVER_OWNED_CONFIGURED_REMOTE_PROMOTION_BUDGET_POLICY_PASSED",
+                        "DESIGN_CONVERSION_SERVER_OWNED_CONFIGURED_REMOTE_PROMOTION_INTEGRITY_POLICY_PASSED",
+                        "DESIGN_CONVERSION_MODEL_SERVER_ROUTE_ADMISSION_TENANT_BOUND_FOR_REMOTE_PROMOTION",
+                        remoteAuthorityValidation.Value.RouteBindingFingerprintSha256,
+                        remoteAuthorityValidation.Value.IssuerEvidenceRef
+                    ]));
+        }
+
+        if (_localReceiptOnlyPromotionAuthority is null)
+        {
+            var untrustedFingerprint =
+                BuildLocalPromotionUploaderAuthorityFingerprint(
+                    "ConfiguredUploaderUntrusted",
+                    uploaderTypeIdentity,
+                    boundedUploader.MaximumSerializedReceiptUtf8Bytes,
+                    fingerprint.Value!);
+            return OperationResult<LocalPromotionUploaderAuthorityPreflight>.Ok(
+                new LocalPromotionUploaderAuthorityPreflight(
+                    "ConfiguredUploaderUntrusted",
+                    untrustedFingerprint,
+                    BudgetTierPolicyPassed: false,
+                    BudgetTier:
+                    "server-owned-promotion-budget-policy-not-configured",
+                    DesignConversionPromotionUploadAuthorityMode
+                        .Unrestricted,
+                    boundedUploader.MaximumSerializedReceiptUtf8Bytes,
+                    [
+                        "DESIGN_CONVERSION_SERVER_OWNED_PROMOTION_BUDGET_AUTHORITY_NOT_CONFIGURED",
+                        "DESIGN_CONVERSION_SERVER_OWNED_PROMOTION_INTEGRITY_AUTHORITY_NOT_CONFIGURED",
+                        "DESIGN_CONVERSION_CONFIGURED_PROMOTION_UPLOADER_UNTRUSTED_BY_DEFAULT"
+                    ]));
+        }
+
+        var authorityValidation = _localReceiptOnlyPromotionAuthority.Validate(
+            _promotionUploader,
+            fingerprint.Value!,
+            boundedUploader.MaximumSerializedReceiptUtf8Bytes);
+        if (!authorityValidation.IsSuccess)
+        {
+            return authorityValidation.MapError<
+                LocalPromotionUploaderAuthorityPreflight>();
+        }
+
+        return OperationResult<LocalPromotionUploaderAuthorityPreflight>.Ok(
+            new LocalPromotionUploaderAuthorityPreflight(
+                "LocalReceiptOnly",
+                authorityValidation.Value!.StableAuthorityFingerprintSha256,
+                BudgetTierPolicyPassed: true,
+                BudgetTier: "local-receipt-only-authorized-no-remote",
+                DesignConversionPromotionUploadAuthorityMode.LocalReceiptOnly,
+                authorityValidation.Value.MaximumSerializedReceiptUtf8Bytes,
+                [
+                    "DESIGN_CONVERSION_LOCAL_RECEIPT_ONLY_UPLOAD_AUTHORITY_VALIDATED",
+                    "DESIGN_CONVERSION_LOCAL_RECEIPT_ONLY_PROMOTION_BUDGET_POLICY_PASSED",
+                    "DESIGN_CONVERSION_LOCAL_RECEIPT_ONLY_PROMOTION_INTEGRITY_POLICY_PASSED",
+                    authorityValidation.Value.IssuerEvidenceRef
+                ]));
+    }
+
+    private static LocalPromotionUploaderAuthorityPreflight
+        BuildBuiltInLocalReceiptOnlyPromotionUploaderAuthorityPreflight()
+    {
+        var builtInFingerprint =
+            BuildLocalPromotionUploaderAuthorityFingerprint(
+                "BuiltInLocalReceiptOnly",
+                "design-conversion-local-only-promotion-uploader",
+                64 * 1024,
+                "sha256:" + HashText(
+                    "design-conversion-local-only-promotion-uploader-v1"));
+        return new LocalPromotionUploaderAuthorityPreflight(
+            "BuiltInLocalReceiptOnly",
+            builtInFingerprint,
+            BudgetTierPolicyPassed: true,
+            BudgetTier: "built-in-local-only-no-remote",
+            DesignConversionPromotionUploadAuthorityMode.LocalReceiptOnly,
+            64 * 1024,
+            [
+                "DESIGN_CONVERSION_BUILT_IN_LOCAL_ONLY_PROMOTION_BUDGET_POLICY_PASSED",
+                "DESIGN_CONVERSION_BUILT_IN_LOCAL_ONLY_PROMOTION_INTEGRITY_POLICY_PASSED"
+            ]);
+    }
+
+    private static string BuildLocalPromotionUploaderAuthorityFingerprint(
+        string authorityMode,
+        string uploaderTypeIdentity,
+        int maximumSerializedReceiptUtf8Bytes,
+        string preflightFingerprintSha256)
+        => $"sha256:{HashText(string.Join("|",
+        [
+            "design-conversion-local-promotion-uploader-authority-fingerprint-v1",
+            authorityMode,
+            uploaderTypeIdentity,
+            maximumSerializedReceiptUtf8Bytes.ToString(CultureInfo.InvariantCulture),
+            preflightFingerprintSha256,
+            MaxTrainingIntakeLocalPromotionOperationJournalRowByteLength
+                .ToString(CultureInfo.InvariantCulture)
+        ]))}";
+
+    internal static string BuildLocalPromotionOperationRecordSha256(
+        LocalPromotionOperationJournalRecord record)
+        => $"sha256:{HashText(JsonSerializer.Serialize(
+            record with { RecordSha256 = string.Empty },
+            JsonOptions))}";
+
+    internal static string BuildLocalPromotionFinalResultSha256(
+        DesignConversionTrainingIntakeLocalPromotionResult result)
+    {
+        var metadata = new Dictionary<string, string>(
+            result.BoundaryMetadata,
+            StringComparer.Ordinal);
+        metadata.Remove("local_promotion_committed_snapshot_sha256");
+        return $"sha256:{HashText(JsonSerializer.Serialize(
+            result with { BoundaryMetadata = metadata },
+            JsonOptions))}";
+    }
+
+    private async Task<OperationResult<IReadOnlyList<LocalPromotionOperationJournalRecord>>>
+        ReadLocalPromotionOperationJournalAsync(CancellationToken ct)
+    {
+        if (ct.IsCancellationRequested)
+            return Cancelled<IReadOnlyList<LocalPromotionOperationJournalRecord>>();
+        var journalSet = await _localPromotionJournalSet.ReadAsync(ct);
+        if (!journalSet.IsSuccess)
+        {
+            return string.Equals(
+                journalSet.ErrorCode,
+                InvalidUtf8ErrorCode,
+                StringComparison.Ordinal)
+                ? TrainingIntakeLocalPromotionsInvalidUtf8<IReadOnlyList<
+                    LocalPromotionOperationJournalRecord>>()
+                : journalSet.MapError<IReadOnlyList<
+                    LocalPromotionOperationJournalRecord>>();
+        }
+        var lines = journalSet.Value!.OperationLines;
+
+        var records = new List<LocalPromotionOperationJournalRecord>();
+        var states = new Dictionary<string, LocalPromotionOperationState>(
+            StringComparer.Ordinal);
+        var previousHash = string.Empty;
+        foreach (var physicalLine in lines)
+        {
+            var line = physicalLine.Text;
+            if (string.IsNullOrWhiteSpace(line) ||
+                StrictUtf8Encoding.GetByteCount(line + "\r\n") >
+                    MaxTrainingIntakeLocalPromotionOperationJournalRowByteLength)
+                return LocalPromotionOperationStateInvalid<
+                    IReadOnlyList<LocalPromotionOperationJournalRecord>>();
+
+            LocalPromotionOperationJournalRecord? record;
+            try
+            {
+                record = JsonSerializer.Deserialize<
+                    LocalPromotionOperationJournalRecord>(line, JsonOptions);
+            }
+            catch (Exception exception) when (exception is JsonException or NotSupportedException)
+            {
+                return LocalPromotionOperationStateInvalid<
+                    IReadOnlyList<LocalPromotionOperationJournalRecord>>();
+            }
+
+            if (record is null ||
+                !string.Equals(
+                    record.SchemaVersion,
+                    TrainingIntakeLocalPromotionOperationSchemaVersion,
+                    StringComparison.Ordinal) ||
+                record.Version != 1 ||
+                string.IsNullOrWhiteSpace(record.OperationId) ||
+                string.IsNullOrWhiteSpace(record.TenantIdRef) ||
+                string.IsNullOrWhiteSpace(record.IdempotencyKeyRef) ||
+                !IsSha256Ref(record.PayloadSha256) ||
+                string.IsNullOrWhiteSpace(record.CanonicalPromotionOutputDirectory) ||
+                string.IsNullOrWhiteSpace(record.RunId) ||
+                record.RecordedAtUtc == default ||
+                record.PairStoreInputCount < 0 ||
+                record.PairStoreInputSha256s is null ||
+                record.PairStoreInputCount != record.PairStoreInputSha256s.Count ||
+                record.PairStoreInputSha256s.Any(hash => !IsSha256Ref(hash)) ||
+                !IsSha256Ref(record.PairStoreInputsSha256) ||
+                !string.Equals(
+                    record.PairStoreInputsSha256,
+                    BuildPairStoreInputsSha256(record.PairStoreInputSha256s),
+                    StringComparison.Ordinal) ||
+                !string.Equals(
+                    record.PairStoreReservationId,
+                    $"{record.OperationId}:dpo-pair-batch-v1",
+                    StringComparison.Ordinal) ||
+                !IsSha256Ref(record.PairStoreReservationSha256) ||
+                string.IsNullOrWhiteSpace(
+                    record.OutputNamespaceReservationRef) ||
+                !Path.IsPathFullyQualified(
+                    record.OutputNamespaceReservationRef) ||
+                !string.Equals(
+                    record.OutputNamespaceReservationRef,
+                    BuildLocalPromotionOutputReservationRef(
+                        record.OperationId),
+                    StringComparison.Ordinal) ||
+                !IsSha256Ref(record.OutputNamespaceReservationSha256) ||
+                !IsSha256Ref(record.UploaderEnvelopeReservationSha256) ||
+                string.IsNullOrWhiteSpace(record.UploaderAuthorityMode) ||
+                !IsSha256Ref(
+                    record.UploaderConfigurationFingerprintSha256) ||
+                record.ArtifactDescriptors is null ||
+                !HasValidLocalPromotionProjectionPrefixDeclaration(record) ||
+                !string.Equals(record.PreviousRecordSha256, previousHash, StringComparison.Ordinal) ||
+                !IsSha256Ref(record.RecordSha256) ||
+                !string.Equals(
+                    record.RecordSha256,
+                    BuildLocalPromotionOperationRecordSha256(record),
+                    StringComparison.Ordinal))
+            {
+                return LocalPromotionOperationStateInvalid<
+                    IReadOnlyList<LocalPromotionOperationJournalRecord>>();
+            }
+
+            record = record with
+            {
+                JournalGeneration = physicalLine.Generation,
+                JournalOrdinal = physicalLine.Ordinal,
+                JournalIsActive = physicalLine.IsActive
+            };
+
+            states.TryGetValue(
+                record.OperationId,
+                out var state);
+            state ??= new LocalPromotionOperationState(null, null, null, null);
+            if (!LocalPromotionOperationIdentityMatches(state, record) ||
+                !TryAdvanceLocalPromotionOperationState(state, record, out var advanced))
+            {
+                return LocalPromotionOperationStateInvalid<
+                    IReadOnlyList<LocalPromotionOperationJournalRecord>>();
+            }
+
+            states[record.OperationId] = advanced!;
+            records.Add(record);
+            previousHash = record.RecordSha256;
+        }
+
+        return OperationResult<IReadOnlyList<LocalPromotionOperationJournalRecord>>
+            .Ok(records.ToArray());
+    }
+
+    private static bool LocalPromotionOperationIdentityMatches(
+        LocalPromotionOperationState state,
+        LocalPromotionOperationJournalRecord candidate)
+    {
+        var first = state.Prepare ?? state.Intent ?? state.Prepared ?? state.Committed;
+        return first is null ||
+               string.Equals(first.TenantIdRef, candidate.TenantIdRef, StringComparison.Ordinal) &&
+               string.Equals(first.IdempotencyKeyRef, candidate.IdempotencyKeyRef, StringComparison.Ordinal) &&
+               string.Equals(first.PayloadSha256, candidate.PayloadSha256, StringComparison.Ordinal) &&
+               PathsEqualForPlatform(
+                   first.CanonicalPromotionOutputDirectory,
+                   candidate.CanonicalPromotionOutputDirectory) &&
+               string.Equals(first.RunId, candidate.RunId, StringComparison.Ordinal) &&
+               first.PairStoreInputSha256s.SequenceEqual(
+                   candidate.PairStoreInputSha256s,
+                   StringComparer.Ordinal) &&
+               string.Equals(
+                   first.PairStoreInputsSha256,
+                   candidate.PairStoreInputsSha256,
+                   StringComparison.Ordinal) &&
+               string.Equals(
+                   first.PairStoreReservationId,
+                   candidate.PairStoreReservationId,
+                   StringComparison.Ordinal) &&
+               string.Equals(
+                   first.PairStoreReservationSha256,
+                   candidate.PairStoreReservationSha256,
+                   StringComparison.Ordinal) &&
+               string.Equals(
+                   first.OutputNamespaceReservationRef,
+                   candidate.OutputNamespaceReservationRef,
+                   StringComparison.Ordinal) &&
+               string.Equals(
+                   first.OutputNamespaceReservationSha256,
+                   candidate.OutputNamespaceReservationSha256,
+                   StringComparison.Ordinal) &&
+               string.Equals(
+                   first.UploaderEnvelopeReservationSha256,
+                   candidate.UploaderEnvelopeReservationSha256,
+                   StringComparison.Ordinal) &&
+               string.Equals(
+                   first.UploaderAuthorityMode,
+                   candidate.UploaderAuthorityMode,
+                   StringComparison.Ordinal) &&
+               string.Equals(
+                   first.UploaderConfigurationFingerprintSha256,
+                   candidate.UploaderConfigurationFingerprintSha256,
+                   StringComparison.Ordinal);
+    }
+
+    private static bool TryAdvanceLocalPromotionOperationState(
+        LocalPromotionOperationState state,
+        LocalPromotionOperationJournalRecord record,
+        out LocalPromotionOperationState? advanced)
+    {
+        advanced = null;
+        switch (record.Phase)
+        {
+            case LocalPromotionOperationPhase.Prepare when
+                state.Phase is null &&
+                record.FinalResult is null &&
+                string.IsNullOrEmpty(record.FinalResultSha256) &&
+                record.ArtifactDescriptors.Count == 0:
+                advanced = state with { Prepare = record };
+                return true;
+            case LocalPromotionOperationPhase.Intent when
+                state.Phase == LocalPromotionOperationPhase.Prepare &&
+                record.FinalResult is null &&
+                string.IsNullOrEmpty(record.FinalResultSha256) &&
+                record.ArtifactDescriptors.Count == 0:
+                advanced = state with { Intent = record };
+                return true;
+            case LocalPromotionOperationPhase.Prepared when
+                state.Phase == LocalPromotionOperationPhase.Intent &&
+                record.FinalResult is not null &&
+                PreparedFinalResultCrossBindingMatches(record) &&
+                IsSha256Ref(record.FinalResultSha256) &&
+                string.Equals(
+                    record.FinalResultSha256,
+                    BuildLocalPromotionFinalResultSha256(record.FinalResult),
+                    StringComparison.Ordinal) &&
+                string.Equals(
+                    ReadMetadata(
+                        record.FinalResult.BoundaryMetadata,
+                        "local_promotion_operation_id"),
+                    record.OperationId,
+                    StringComparison.Ordinal) &&
+                string.Equals(
+                    ReadMetadata(
+                        record.FinalResult.BoundaryMetadata,
+                        "local_promotion_committed_snapshot_sha256"),
+                    record.FinalResultSha256,
+                    StringComparison.Ordinal):
+                advanced = state with { Prepared = record };
+                return true;
+            case LocalPromotionOperationPhase.Committed when
+                state.Phase == LocalPromotionOperationPhase.Prepared &&
+                record.FinalResult is null &&
+                record.ArtifactDescriptors.Count == 0 &&
+                string.Equals(
+                    record.FinalResultSha256,
+                    state.Prepared!.FinalResultSha256,
+                    StringComparison.Ordinal):
+                advanced = state with { Committed = record };
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    private static bool PreparedFinalResultCrossBindingMatches(
+        LocalPromotionOperationJournalRecord prepared)
+    {
+        var result = prepared.FinalResult;
+        if (result is null)
+            return false;
+        var metadata = result.BoundaryMetadata;
+        return string.Equals(
+                   ReadMetadata(metadata, "training_intake_tenant_id_ref"),
+                   prepared.TenantIdRef,
+                   StringComparison.Ordinal) &&
+               string.Equals(
+                   ReadMetadata(metadata, "training_intake_idempotency_key_ref"),
+                   prepared.IdempotencyKeyRef,
+                   StringComparison.Ordinal) &&
+               string.Equals(
+                   ReadMetadata(
+                       metadata,
+                       "training_intake_promote_local_idempotency_payload_hash"),
+                   prepared.PayloadSha256,
+                   StringComparison.Ordinal) &&
+               string.Equals(
+                   result.TrainingRun.RunId,
+                   prepared.RunId,
+                   StringComparison.Ordinal) &&
+               PathsEqualForPlatform(
+                   result.PromotionOutputDirectory,
+                   prepared.CanonicalPromotionOutputDirectory) &&
+               string.Equals(
+                   ReadMetadata(metadata, "local_promotion_operation_id"),
+                   prepared.OperationId,
+                   StringComparison.Ordinal) &&
+               string.Equals(
+                   ReadMetadata(
+                       metadata,
+                       "local_promotion_committed_snapshot_sha256"),
+                   prepared.FinalResultSha256,
+                   StringComparison.Ordinal) &&
+               string.Equals(
+                   ReadMetadata(
+                       metadata,
+                       "training_intake_promote_local_operation_authority"),
+                   TrainingIntakeLocalPromotionOperationFileName,
+                   StringComparison.Ordinal) &&
+               string.Equals(
+                   ReadMetadata(metadata, "local_promotion_pair_reservation_id"),
+                   prepared.PairStoreReservationId,
+                   StringComparison.Ordinal) &&
+               string.Equals(
+                   ReadMetadata(
+                       metadata,
+                       "local_promotion_pair_reservation_sha256"),
+                   prepared.PairStoreReservationSha256,
+                   StringComparison.Ordinal) &&
+               string.Equals(
+                   ReadMetadata(
+                       metadata,
+                       "local_promotion_output_namespace_reservation_ref"),
+                   prepared.OutputNamespaceReservationRef,
+                   StringComparison.Ordinal) &&
+               string.Equals(
+                   ReadMetadata(
+                       metadata,
+                       "local_promotion_output_namespace_reservation_sha256"),
+                   prepared.OutputNamespaceReservationSha256,
+                   StringComparison.Ordinal) &&
+               string.Equals(
+                   ReadMetadata(
+                       metadata,
+                       "local_promotion_uploader_envelope_reservation_sha256"),
+                   prepared.UploaderEnvelopeReservationSha256,
+                   StringComparison.Ordinal) &&
+               string.Equals(
+                   ReadMetadata(
+                       metadata,
+                       "local_promotion_uploader_authority_mode"),
+                   prepared.UploaderAuthorityMode,
+                   StringComparison.Ordinal) &&
+               string.Equals(
+                   ReadMetadata(
+                       metadata,
+                       "local_promotion_uploader_configuration_fingerprint_sha256"),
+                   prepared.UploaderConfigurationFingerprintSha256,
+                   StringComparison.Ordinal);
+    }
+
+    private static LocalPromotionOperationState ResolveLocalPromotionOperationState(
+        IReadOnlyList<LocalPromotionOperationJournalRecord> records,
+        string operationId)
+    {
+        var state = new LocalPromotionOperationState(null, null, null, null);
+        foreach (var record in records.Where(record =>
+                     string.Equals(record.OperationId, operationId, StringComparison.Ordinal)))
+        {
+            if (!TryAdvanceLocalPromotionOperationState(state, record, out var advanced))
+                return new LocalPromotionOperationState(null, null, null, null);
+            state = advanced!;
+        }
+        return state;
+    }
+
+    private async Task<OperationResult<LocalPromotionOperationJournalRecord>>
+        AppendLocalPromotionOperationRecordAsync(
+            LocalPromotionOperationJournalRecord record,
+            CancellationToken ct)
+    {
+        var existing = await ReadLocalPromotionOperationJournalAsync(ct);
+        if (!existing.IsSuccess)
+            return existing.MapError<LocalPromotionOperationJournalRecord>();
+        var operationState = ResolveLocalPromotionOperationState(
+            existing.Value!,
+            record.OperationId);
+        if (!LocalPromotionOperationIdentityMatches(operationState, record) ||
+            !TryAdvanceLocalPromotionOperationState(
+                operationState,
+                record,
+                out _))
+        {
+            return LocalPromotionOperationStateInvalid<
+                LocalPromotionOperationJournalRecord>();
+        }
+        var previousHash = existing.Value!.LastOrDefault()?.RecordSha256 ?? string.Empty;
+        record = record with
+        {
+            PreviousRecordSha256 = previousHash,
+            RecordSha256 = string.Empty
+        };
+        record = record with
+        {
+            RecordSha256 = BuildLocalPromotionOperationRecordSha256(record)
+        };
+        var line = JsonSerializer.Serialize(record, JsonOptions);
+        var bytes = StrictUtf8Encoding.GetByteCount(line + Environment.NewLine);
+        if (bytes > MaxTrainingIntakeLocalPromotionOperationJournalRowByteLength)
+        {
+            return LocalPromotionOperationQuotaExceeded<
+                LocalPromotionOperationJournalRecord>();
+        }
+        var capacity = await _localPromotionJournalSet.EnsureCapacityAsync(
+            bytes,
+            0L,
+            "DESIGN_CONVERSION_TRAINING_INTAKE_PROMOTE_LOCAL_OPERATION_QUOTA_EXCEEDED",
+            "DesignConversion local promotion operation journal quota is exhausted.",
+            ct);
+        if (!capacity.IsSuccess)
+            return capacity.MapError<LocalPromotionOperationJournalRecord>();
+
+        var appended = await _localPromotionJournalSet.AppendLineAsync(
+            DesignConversionLocalPromotionJournalKind.Operation,
+            line,
+            ct);
+        if (!appended.IsSuccess)
+            return appended.MapError<LocalPromotionOperationJournalRecord>();
+        _runTrainingIntakeLocalPromotionOperationPhaseObserverForTesting?
+            .Invoke(record.Phase);
+        return OperationResult<LocalPromotionOperationJournalRecord>.Ok(record);
+    }
+
+    private async Task<OperationResult<bool>>
+        CanReserveAggregateLocalPromotionRecoveryAsync(
+            IReadOnlyList<LocalPromotionOperationJournalRecord> records,
+            string currentOperationId,
+            int currentRemainingPhaseCount,
+            CancellationToken ct)
+    {
+        if (currentRemainingPhaseCount is < 0 or > 4)
+            return LocalPromotionOperationStateInvalid<bool>();
+        var legacy = await ReadTrainingIntakeLocalPromotionRecordsAsync(ct);
+        if (!legacy.IsSuccess)
+            return legacy.MapError<bool>();
+
+        long owedPhaseRows = 0;
+        long owedProjectionRows = 0;
+        var operationIds = records
+            .Select(record => record.OperationId)
+            .Distinct(StringComparer.Ordinal)
+            .ToArray();
+        foreach (var operationId in operationIds)
+        {
+            var state = ResolveLocalPromotionOperationState(records, operationId);
+            if (state.Phase is null)
+                return LocalPromotionOperationStateInvalid<bool>();
+            owedPhaseRows += state.Phase switch
+            {
+                LocalPromotionOperationPhase.Prepare => 3,
+                LocalPromotionOperationPhase.Intent => 2,
+                LocalPromotionOperationPhase.Prepared => 1,
+                LocalPromotionOperationPhase.Committed => 0,
+                _ => 0
+            };
+            if (state.Phase != LocalPromotionOperationPhase.Committed ||
+                !HasValidCommittedLocalPromotionProjection(
+                    state.Prepared!,
+                    legacy.Value!.Select(entry => entry.Record).ToArray()))
+            {
+                owedProjectionRows++;
+            }
+        }
+        if (!operationIds.Contains(currentOperationId, StringComparer.Ordinal))
+        {
+            owedPhaseRows += currentRemainingPhaseCount;
+            owedProjectionRows++;
+        }
+
+        long operationReservation;
+        long projectionReservation;
+        try
+        {
+            operationReservation = checked(owedPhaseRows *
+                MaxTrainingIntakeLocalPromotionOperationJournalRowByteLength);
+            projectionReservation = checked(owedProjectionRows *
+                MaxTrainingIntakeLocalPromotionJournalRowByteLength);
+        }
+        catch (OverflowException)
+        {
+            return LocalPromotionOperationQuotaExceeded<bool>();
+        }
+
+        var ensured = await _localPromotionJournalSet.EnsureCapacityAsync(
+            operationReservation,
+            projectionReservation,
+            "DESIGN_CONVERSION_TRAINING_INTAKE_PROMOTE_LOCAL_OPERATION_QUOTA_EXCEEDED",
+            "DesignConversion local promotion operation journal quota is exhausted.",
+            ct);
+        return ensured.IsSuccess
+            ? OperationResult<bool>.Ok(true)
+            : ensured.MapError<bool>();
+    }
+
+    private static bool HasValidCommittedLocalPromotionProjection(
+        LocalPromotionOperationJournalRecord prepared,
+        IReadOnlyList<DesignConversionTrainingIntakeLocalPromotionResult>
+            legacy)
+    {
+        var marked = legacy.Where(record => string.Equals(
+                ReadMetadata(
+                    record.BoundaryMetadata,
+                    "local_promotion_operation_id"),
+                prepared.OperationId,
+                StringComparison.Ordinal))
+            .ToArray();
+        return marked.Length == 1 &&
+               string.Equals(
+                   ReadMetadata(
+                       marked[0].BoundaryMetadata,
+                       "local_promotion_committed_snapshot_sha256"),
+                   prepared.FinalResultSha256,
+                   StringComparison.Ordinal) &&
+               string.Equals(
+                   BuildLocalPromotionFinalResultSha256(marked[0]),
+                   prepared.FinalResultSha256,
+                   StringComparison.Ordinal);
+    }
+
+    private async Task<OperationResult<LocalPromotionOperationContext>>
+        ReserveLocalPromotionMutationEnvelopeAsync(
+            LocalPromotionOperationContext context,
+            IReadOnlyList<DpoPair> pairs,
+            int maximumSerializedReceiptUtf8Bytes,
+            string uploaderAuthorityMode,
+            string uploaderConfigurationFingerprintSha256,
+            CancellationToken ct)
+    {
+        if (_trainingIntakeDpoPairStore is not
+            IDpoPairBatchReservationStore reservationStore)
+        {
+            return OperationResult<LocalPromotionOperationContext>.Fail(
+                "DesignConversion local promotion requires a durable DPO pair batch reservation store.",
+                "DESIGN_CONVERSION_TRAINING_INTAKE_PROMOTE_LOCAL_PAIR_RESERVATION_REQUIRED");
+        }
+        var pairReservation = reservationStore.ReserveBatch(
+            $"{context.OperationId}:dpo-pair-batch-v1",
+            pairs);
+        if (!pairReservation.IsSuccess)
+            return pairReservation.MapError<LocalPromotionOperationContext>();
+        _runTrainingIntakeLocalPromotionAfterPairReservationObserverForTesting?
+            .Invoke();
+
+        var uploaderEnvelopeSha256 = $"sha256:{HashText(string.Join("|",
+        [
+            "design-conversion-promotion-uploader-envelope-v1",
+            uploaderAuthorityMode,
+            _promotionUploader?.GetType().FullName ?? "local-only",
+            uploaderConfigurationFingerprintSha256,
+            maximumSerializedReceiptUtf8Bytes.ToString(
+                CultureInfo.InvariantCulture),
+            MaxTrainingIntakeLocalPromotionOperationJournalRowByteLength
+                .ToString(CultureInfo.InvariantCulture)
+        ]))}";
+        var outputReservationSha256 = $"sha256:{HashText(string.Join("|",
+        [
+            "design-conversion-local-promotion-output-namespace-reservation-v1",
+            context.OperationId,
+            context.CanonicalPromotionOutputDirectory,
+            pairReservation.Value!.ReservationId,
+            pairReservation.Value.BatchSha256,
+            uploaderEnvelopeSha256,
+            uploaderAuthorityMode,
+            uploaderConfigurationFingerprintSha256
+        ]))}";
+        var reservationRef = BuildLocalPromotionOutputReservationRef(
+            context.OperationId);
+        var reservationRoot = Path.GetDirectoryName(reservationRef)!;
+        var leaf = Path.GetFileName(reservationRef);
+        var reservation = new LocalPromotionOutputNamespaceReservation(
+            TrainingIntakeLocalPromotionOutputReservationSchemaVersion,
+            1,
+            context.OperationId,
+            context.CanonicalPromotionOutputDirectory,
+            pairReservation.Value.ReservationId,
+            pairReservation.Value.BatchSha256,
+            uploaderEnvelopeSha256,
+            uploaderAuthorityMode,
+            uploaderConfigurationFingerprintSha256,
+            outputReservationSha256);
+        var bytes = JsonSerializer.SerializeToUtf8Bytes(reservation, JsonOptions);
+        if (bytes.Length > 64 * 1024 ||
+            Directory.Exists(context.CanonicalPromotionOutputDirectory) ||
+            File.Exists(context.CanonicalPromotionOutputDirectory))
+        {
+            return ReleasePairReservationAfterPreIntentFailure(
+                reservationStore,
+                pairReservation.Value,
+                OperationResult<LocalPromotionOperationContext>.Fail(
+                    "DesignConversion local promotion output namespace is already occupied.",
+                    "DESIGN_CONVERSION_TRAINING_INTAKE_PROMOTE_LOCAL_OUTPUT_NAMESPACE_COLLISION"));
+        }
+        try
+        {
+            using var directory =
+                DesignConversionHandleBoundDirectory.AcquireOrCreate(
+                    reservationRoot,
+                    beforeIo: null);
+            await using var existing = directory.TryOpenExistingReadOnly(leaf);
+            if (existing is not null)
+            {
+                if (existing.Length != bytes.Length)
+                {
+                    return ReleasePairReservationAfterPreIntentFailure(
+                        reservationStore,
+                        pairReservation.Value,
+                        LocalPromotionOperationStateInvalid<
+                            LocalPromotionOperationContext>());
+                }
+                var retained = new byte[bytes.Length];
+                await existing.ReadExactlyAsync(retained, ct);
+                if (!retained.AsSpan().SequenceEqual(bytes))
+                {
+                    return ReleasePairReservationAfterPreIntentFailure(
+                        reservationStore,
+                        pairReservation.Value,
+                        LocalPromotionOperationStateInvalid<
+                            LocalPromotionOperationContext>());
+                }
+            }
+            else
+            {
+                await using (var created = directory.CreateNew(
+                                 leaf,
+                                 FileShare.Read,
+                                 writeThrough: true))
+                {
+                    await created.WriteAsync(bytes, ct);
+                    await created.FlushAsync(ct);
+                    created.Flush(flushToDisk: true);
+                }
+                await using var readback =
+                    directory.TryOpenExistingReadOnly(leaf);
+                if (readback is null || readback.Length != bytes.Length)
+                {
+                    return ReleasePairReservationAfterPreIntentFailure(
+                        reservationStore,
+                        pairReservation.Value,
+                        LocalPromotionOperationStateInvalid<
+                            LocalPromotionOperationContext>());
+                }
+                var retained = new byte[bytes.Length];
+                await readback.ReadExactlyAsync(retained, ct);
+                if (!retained.AsSpan().SequenceEqual(bytes))
+                {
+                    return ReleasePairReservationAfterPreIntentFailure(
+                        reservationStore,
+                        pairReservation.Value,
+                        LocalPromotionOperationStateInvalid<
+                            LocalPromotionOperationContext>());
+                }
+            }
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            var released = reservationStore.ReleaseBatch(pairReservation.Value);
+            if (!released.IsSuccess)
+            {
+                return OperationResult<LocalPromotionOperationContext>.Fail(
+                    "DesignConversion local promotion pre-intent reservation cancellation cleanup failed.",
+                    "DESIGN_CONVERSION_TRAINING_INTAKE_PROMOTE_LOCAL_RESERVATION_ROLLBACK_FAILED");
+            }
+            throw;
+        }
+        catch (Exception exception) when (exception is
+            IOException or UnauthorizedAccessException or SecurityException or
+            PlatformNotSupportedException)
+        {
+            return ReleasePairReservationAfterPreIntentFailure(
+                reservationStore,
+                pairReservation.Value,
+                LocalPromotionOperationStateInvalid<
+                    LocalPromotionOperationContext>());
+        }
+
+        _runTrainingIntakeLocalPromotionAfterOutputReservationObserverForTesting?
+            .Invoke();
+
+        return OperationResult<LocalPromotionOperationContext>.Ok(context with
+        {
+            PairStoreReservationId = pairReservation.Value.ReservationId,
+            PairStoreReservationSha256 = pairReservation.Value.BatchSha256,
+            OutputNamespaceReservationRef = reservationRef,
+            OutputNamespaceReservationSha256 = outputReservationSha256,
+            UploaderEnvelopeReservationSha256 = uploaderEnvelopeSha256,
+            UploaderAuthorityMode = uploaderAuthorityMode,
+            UploaderConfigurationFingerprintSha256 =
+                uploaderConfigurationFingerprintSha256
+        });
+    }
+
+    private static OperationResult<T>
+        ReleasePairReservationAfterPreIntentFailure<T>(
+            IDpoPairBatchReservationStore store,
+            DpoPairBatchReservation reservation,
+            OperationResult<T> originalFailure)
+    {
+        var released = store.ReleaseBatch(reservation);
+        return released.IsSuccess
+            ? originalFailure
+            : OperationResult<T>.Fail(
+                "DesignConversion local promotion pre-intent reservation rollback failed.",
+                "DESIGN_CONVERSION_TRAINING_INTAKE_PROMOTE_LOCAL_RESERVATION_ROLLBACK_FAILED");
+    }
+
+    private OperationResult<T> ReleaseLocalPromotionMutationEnvelope<T>(
+        LocalPromotionOperationContext context,
+        OperationResult<T> originalFailure)
+    {
+        if (!HasDurableLocalPromotionMutationEnvelope(context))
+            return originalFailure;
+
+        try
+        {
+            var parent = Path.GetDirectoryName(
+                context.OutputNamespaceReservationRef);
+            var leaf = Path.GetFileName(context.OutputNamespaceReservationRef);
+            if (string.IsNullOrWhiteSpace(parent) ||
+                string.IsNullOrWhiteSpace(leaf))
+            {
+                return OperationResult<T>.Fail(
+                    "DesignConversion local promotion pre-intent reservation rollback failed.",
+                    "DESIGN_CONVERSION_TRAINING_INTAKE_PROMOTE_LOCAL_RESERVATION_ROLLBACK_FAILED");
+            }
+            using var directory =
+                DesignConversionHandleBoundDirectory.AcquireExisting(
+                    parent,
+                    beforeIo: null);
+            directory.DeleteIfRegular(leaf);
+        }
+        catch (DesignConversionHandleBoundDeleteDispositionException ex) when (
+            ex.Disposition ==
+            DesignConversionHandleBoundDeleteDisposition
+                .NamespaceEntryRemovedDirectoryFlushNotConfirmed)
+        {
+        }
+        catch (Exception exception) when (exception is
+            IOException or UnauthorizedAccessException or SecurityException or
+            PlatformNotSupportedException)
+        {
+            return OperationResult<T>.Fail(
+                "DesignConversion local promotion pre-intent reservation rollback failed.",
+                "DESIGN_CONVERSION_TRAINING_INTAKE_PROMOTE_LOCAL_RESERVATION_ROLLBACK_FAILED");
+        }
+        if (_trainingIntakeDpoPairStore is not
+            IDpoPairBatchReservationStore reservationStore)
+        {
+            return OperationResult<T>.Fail(
+                "DesignConversion local promotion pre-intent reservation rollback failed.",
+                "DESIGN_CONVERSION_TRAINING_INTAKE_PROMOTE_LOCAL_RESERVATION_ROLLBACK_FAILED");
+        }
+        return ReleasePairReservationAfterPreIntentFailure(
+            reservationStore,
+            new DpoPairBatchReservation(
+                context.PairStoreReservationId,
+                context.PairStoreReservationSha256,
+                context.PairStoreInputSha256s.Count),
+            originalFailure);
+    }
+
+    private async Task<OperationResult<bool>>
+        RequireFreshPromoteLocalOperationCapacityBeforeEffectsAsync(
+            string operationId,
+            CancellationToken ct)
+    {
+        var operationJournal = await ReadLocalPromotionOperationJournalAsync(ct);
+        if (!operationJournal.IsSuccess)
+            return operationJournal.MapError<bool>();
+
+        var operationState = ResolveLocalPromotionOperationState(
+            operationJournal.Value!,
+            operationId);
+        if (operationState.Phase is not null)
+            return OperationResult<bool>.Ok(true);
+
+        var projectionQuota =
+            await EnsureLocalPromotionProjectionCapacityAsync(
+                MaxTrainingIntakeLocalPromotionJournalRowByteLength,
+                ct);
+        if (!projectionQuota.IsSuccess)
+            return projectionQuota;
+
+        var aggregateQuota = await CanReserveAggregateLocalPromotionRecoveryAsync(
+            operationJournal.Value!,
+            operationId,
+            currentRemainingPhaseCount: 4,
+            ct);
+        if (!aggregateQuota.IsSuccess)
+            return aggregateQuota;
+        return aggregateQuota.Value
+            ? OperationResult<bool>.Ok(true)
+            : LocalPromotionOperationQuotaExceeded<bool>();
+    }
+
+    private static LocalPromotionOperationJournalRecord BuildLocalPromotionOperationRecord(
+        LocalPromotionOperationContext context,
+        LocalPromotionOperationPhase phase,
+        DateTimeOffset recordedAtUtc,
+        IReadOnlyList<LocalPromotionOperationArtifactDescriptor>? artifacts = null,
+        DesignConversionTrainingIntakeLocalPromotionResult? finalResult = null,
+        string finalResultSha256 = "")
+        => new(
+            SchemaVersion: TrainingIntakeLocalPromotionOperationSchemaVersion,
+            Version: 1,
+            OperationId: context.OperationId,
+            Phase: phase,
+            TenantIdRef: context.TenantIdRef,
+            IdempotencyKeyRef: context.IdempotencyKeyRef,
+            PayloadSha256: context.PayloadSha256,
+            CanonicalPromotionOutputDirectory:
+                context.CanonicalPromotionOutputDirectory,
+            RunId: context.RunId,
+            RecordedAtUtc: recordedAtUtc,
+            PairStoreInputCount: context.PairStoreInputSha256s.Count,
+            PairStoreInputSha256s: context.PairStoreInputSha256s,
+            PairStoreInputsSha256: context.PairStoreInputsSha256,
+            PairStoreReservationId: context.PairStoreReservationId,
+            PairStoreReservationSha256: context.PairStoreReservationSha256,
+            OutputNamespaceReservationRef:
+                context.OutputNamespaceReservationRef,
+            OutputNamespaceReservationSha256:
+                context.OutputNamespaceReservationSha256,
+            UploaderEnvelopeReservationSha256:
+                context.UploaderEnvelopeReservationSha256,
+            UploaderAuthorityMode:
+                context.UploaderAuthorityMode,
+            UploaderConfigurationFingerprintSha256:
+                context.UploaderConfigurationFingerprintSha256,
+            ArtifactDescriptors: artifacts ?? [],
+            FinalResult: finalResult,
+            FinalResultSha256: finalResultSha256,
+            PreviousRecordSha256: string.Empty,
+            RecordSha256: string.Empty);
+
+    private static OperationResult<T> LocalPromotionOperationStateInvalid<T>()
+        => OperationResult<T>.Fail(
+            "DesignConversion local promotion operation journal state is invalid.",
+            "DESIGN_CONVERSION_TRAINING_INTAKE_PROMOTE_LOCAL_OPERATION_STATE_INVALID");
+
+    private static OperationResult<T> LocalPromotionOperationQuotaExceeded<T>()
+        => OperationResult<T>.Fail(
+            "DesignConversion local promotion operation journal quota is exhausted.",
+            "DESIGN_CONVERSION_TRAINING_INTAKE_PROMOTE_LOCAL_OPERATION_QUOTA_EXCEEDED");
+
+    private static OperationResult<T> LocalPromotionOperationIndeterminate<T>()
+        => OperationResult<T>.Fail(
+            "DesignConversion local promotion stopped after durable mutation intent; retry is indeterminate and will not repeat training.",
+            "DESIGN_CONVERSION_TRAINING_INTAKE_PROMOTE_LOCAL_INDETERMINATE_AFTER_INTENT");
+
+    private bool IsServerOwnedConfiguredRemotePromotionUploaderFailure(
+        string? errorCode)
+        => _serverOwnedConfiguredRemotePromotionAuthority is not null &&
+           !string.IsNullOrWhiteSpace(errorCode) &&
+           errorCode.StartsWith(
+               "DESIGN_CONVERSION_PROMOTION_UPLOAD_",
+               StringComparison.Ordinal);
+
+    private static OperationResult<T> TrainingIntakeLocalPromotionsInvalidUtf8<T>()
+        => OperationResult<T>.Fail(
+            "DesignConversion training intake local promotions could not be read because the training intake local promotions file is not valid UTF-8.",
+            InvalidUtf8ErrorCode);
+
+    private async Task<OperationResult<IReadOnlyList<
+        LocalPromotionOperationArtifactDescriptor>>>
+        CaptureLocalPromotionOperationArtifactsAsync(
+            DesignConversionTrainingIntakeLocalPromotionResult result,
+            string canonicalPromotionOutputDirectory,
+            string runId,
+            CancellationToken ct)
+    {
+        var resolved = ResolveExpectedLocalPromotionArtifactPaths(
+            result,
+            canonicalPromotionOutputDirectory,
+            runId);
+        if (!resolved.IsSuccess)
+            return resolved.MapError<IReadOnlyList<
+                LocalPromotionOperationArtifactDescriptor>>();
+
+        var descriptors = new List<LocalPromotionOperationArtifactDescriptor>();
+        foreach (var path in resolved.Value!)
+        {
+            ct.ThrowIfCancellationRequested();
+            var hashed = await HashLocalPromotionArtifactNoFollowAsync(path, ct);
+            if (!hashed.IsSuccess)
+                return LocalPromotionOperationStateInvalid<IReadOnlyList<
+                    LocalPromotionOperationArtifactDescriptor>>();
+            descriptors.Add(new LocalPromotionOperationArtifactDescriptor(
+                path,
+                hashed.Value.ByteLength,
+                hashed.Value.Sha256));
+        }
+
+        return OperationResult<IReadOnlyList<LocalPromotionOperationArtifactDescriptor>>
+            .Ok(descriptors.ToArray());
+    }
+
+    private OperationResult<IReadOnlyList<string>>
+        ResolveExpectedLocalPromotionArtifactPaths(
+            DesignConversionTrainingIntakeLocalPromotionResult result,
+            string canonicalPromotionOutputDirectory,
+            string runId)
+    {
+        if (result.Publication is null)
+        {
+            return string.IsNullOrWhiteSpace(result.PromotedCheckpointPath) &&
+                   result.PromotedLocalModel is null
+                ? OperationResult<IReadOnlyList<string>>.Ok([])
+                : LocalPromotionOperationStateInvalid<IReadOnlyList<string>>();
+        }
+
+        var canonical = DesignConversionDpoPromotionArtifactContractCodec.ResolvePaths(
+            _rootDirectory,
+            canonicalPromotionOutputDirectory,
+            runId);
+        var artifacts = result.Publication.Manifest.PromotionArtifacts;
+        if (!canonical.IsSuccess || artifacts is null)
+            return LocalPromotionOperationStateInvalid<IReadOnlyList<string>>();
+        var expected = canonical.Value!;
+        var policyArtifact = artifacts.PolicyCheckpointArtifact;
+        if (policyArtifact is null ||
+            string.IsNullOrWhiteSpace(policyArtifact.FileName) ||
+            Path.IsPathFullyQualified(policyArtifact.FileName) ||
+            !string.Equals(
+                Path.GetFileName(policyArtifact.FileName),
+                policyArtifact.FileName,
+                StringComparison.Ordinal))
+        {
+            return LocalPromotionOperationStateInvalid<IReadOnlyList<string>>();
+        }
+
+        string expectedPolicyCheckpointPath;
+        try
+        {
+            expectedPolicyCheckpointPath = Path.GetFullPath(Path.Combine(
+                expected.OutputDirectory,
+                policyArtifact.FileName));
+        }
+        catch (Exception exception) when (exception is
+            ArgumentException or NotSupportedException or PathTooLongException)
+        {
+            return LocalPromotionOperationStateInvalid<IReadOnlyList<string>>();
+        }
+
+        bool Matches(string? actual, string? expectedPath)
+        {
+            if (string.IsNullOrWhiteSpace(actual) ||
+                string.IsNullOrWhiteSpace(expectedPath))
+            {
+                return false;
+            }
+            try
+            {
+                return PathsEqualForPlatform(
+                    Path.GetFullPath(actual),
+                    Path.GetFullPath(expectedPath));
+            }
+            catch (Exception exception) when (exception is
+                ArgumentException or NotSupportedException or PathTooLongException)
+            {
+                return false;
+            }
+        }
+
+        bool DescriptorMatches(
+            DesignConversionTrainingManifestArtifactDescriptor? descriptor,
+            string expectedPath)
+            => descriptor is not null &&
+               Matches(descriptor.CanonicalPath, expectedPath) &&
+               string.Equals(
+                   descriptor.FileName,
+                   Path.GetFileName(expectedPath),
+                   StringComparison.Ordinal);
+
+        var hasCanonicalBpe =
+            artifacts.CanonicalBpeTokenizerPath is not null ||
+            artifacts.CanonicalBpeTokenizerArtifact is not null;
+        if (!Matches(
+                result.PromotionOutputDirectory,
+                expected.OutputDirectory) ||
+            !Matches(result.PromotedCheckpointPath, expected.RuntimeCheckpointPath) ||
+            result.PromotedLocalModel is not null &&
+            !Matches(
+                result.PromotedLocalModel.CheckpointPath,
+                expected.RuntimeCheckpointPath) ||
+            !Matches(artifacts.CheckpointPath, expected.RuntimeCheckpointPath) ||
+            !Matches(artifacts.TokenizerPath, expected.TokenizerArtifactPath) ||
+            !Matches(artifacts.SourceEncoderPath, expected.SourceEncoderContractPath) ||
+            !Matches(artifacts.PolicyPath, expected.PolicyCheckpointContractPath) ||
+            !DescriptorMatches(
+                artifacts.RuntimeCheckpointArtifact,
+                expected.RuntimeCheckpointPath) ||
+            !DescriptorMatches(
+                artifacts.TokenizerArtifact,
+                expected.TokenizerArtifactPath) ||
+            !DescriptorMatches(
+                artifacts.SourceEncoderContractArtifact,
+                expected.SourceEncoderContractPath) ||
+            !DescriptorMatches(
+                artifacts.PolicyCheckpointContractArtifact,
+                expected.PolicyCheckpointContractPath) ||
+            !DescriptorMatches(policyArtifact, expectedPolicyCheckpointPath) ||
+            hasCanonicalBpe &&
+            (!Matches(
+                 artifacts.CanonicalBpeTokenizerPath,
+                 expected.CanonicalBpeTokenizerPath) ||
+             !DescriptorMatches(
+                 artifacts.CanonicalBpeTokenizerArtifact,
+                 expected.CanonicalBpeTokenizerPath!)) ||
+            !hasCanonicalBpe &&
+            (artifacts.CanonicalBpeTokenizerPath is not null ||
+             artifacts.CanonicalBpeTokenizerArtifact is not null))
+        {
+            return LocalPromotionOperationStateInvalid<IReadOnlyList<string>>();
+        }
+
+        var paths = new SortedSet<string>(GetPathKeyComparer())
+        {
+            expected.RuntimeCheckpointPath,
+            expected.TokenizerArtifactPath,
+            expected.SourceEncoderContractPath,
+            expected.PolicyCheckpointContractPath,
+            expectedPolicyCheckpointPath
+        };
+        if (hasCanonicalBpe)
+            paths.Add(expected.CanonicalBpeTokenizerPath!);
+        var expectedCount = hasCanonicalBpe ? 6 : 5;
+        if (paths.Count != expectedCount)
+            return LocalPromotionOperationStateInvalid<IReadOnlyList<string>>();
+
+        foreach (var path in paths)
+        {
+            var relative = Path.GetRelativePath(_rootDirectory, path);
+            if (Path.IsPathFullyQualified(relative) ||
+                relative.Equals("..", StringComparison.Ordinal) ||
+                relative.StartsWith(
+                    $"..{Path.DirectorySeparatorChar}",
+                    StringComparison.Ordinal) ||
+                relative.StartsWith(
+                    $"..{Path.AltDirectorySeparatorChar}",
+                    StringComparison.Ordinal))
+            {
+                return LocalPromotionOperationStateInvalid<IReadOnlyList<string>>();
+            }
+        }
+        return OperationResult<IReadOnlyList<string>>.Ok(paths.ToArray());
+    }
+
+    private static async Task<OperationResult<(long ByteLength, string Sha256)>>
+        HashLocalPromotionArtifactNoFollowAsync(
+            string canonicalPath,
+            CancellationToken ct)
+    {
+        try
+        {
+            var parent = Path.GetDirectoryName(canonicalPath);
+            var leaf = Path.GetFileName(canonicalPath);
+            if (string.IsNullOrWhiteSpace(parent) ||
+                string.IsNullOrWhiteSpace(leaf))
+            {
+                return LocalPromotionOperationStateInvalid<
+                    (long ByteLength, string Sha256)>();
+            }
+            using var directory = DesignConversionHandleBoundDirectory.AcquireExisting(
+                parent,
+                beforeIo: null);
+            await using var stream = directory.TryOpenExistingReadOnly(leaf);
+            if (stream is null)
+            {
+                return LocalPromotionOperationStateInvalid<
+                    (long ByteLength, string Sha256)>();
+            }
+            var length = stream.Length;
+            var sha = await SHA256.HashDataAsync(stream, ct);
+            if (stream.Length != length)
+            {
+                return LocalPromotionOperationStateInvalid<
+                    (long ByteLength, string Sha256)>();
+            }
+            return OperationResult<(long ByteLength, string Sha256)>.Ok((
+                length,
+                $"sha256:{Convert.ToHexString(sha).ToLowerInvariant()}"));
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception exception) when (exception is
+            IOException or UnauthorizedAccessException or SecurityException or
+            PlatformNotSupportedException or ArgumentException or NotSupportedException)
+        {
+            return LocalPromotionOperationStateInvalid<
+                (long ByteLength, string Sha256)>();
+        }
+    }
+
+    private bool ValidateLocalPromotionOperationArtifactAuthority(
+        DesignConversionTrainingIntakeLocalPromotionResult result,
+        string canonicalPromotionOutputDirectory,
+        string runId,
+        IReadOnlyList<LocalPromotionOperationArtifactDescriptor> descriptors)
+    {
+        var expected = ResolveExpectedLocalPromotionArtifactPaths(
+            result,
+            canonicalPromotionOutputDirectory,
+            runId);
+        if (!expected.IsSuccess ||
+            descriptors is null ||
+            descriptors.Count != expected.Value!.Count)
+        {
+            return false;
+        }
+
+        for (var index = 0; index < descriptors.Count; index++)
+        {
+            var descriptor = descriptors[index];
+            var expectedPath = expected.Value[index];
+            if (descriptor is null ||
+                string.IsNullOrWhiteSpace(descriptor.CanonicalPath) ||
+                descriptor.ByteLength < 0 ||
+                !IsSha256Ref(descriptor.Sha256) ||
+                !string.Equals(
+                    descriptor.CanonicalPath,
+                    expectedPath,
+                    StringComparison.Ordinal))
+            {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static async Task<bool>
+        ValidateLocalPromotionOperationArtifactBytesAsync(
+            IReadOnlyList<LocalPromotionOperationArtifactDescriptor> descriptors,
+            CancellationToken ct)
+    {
+        foreach (var descriptor in descriptors)
+        {
+            var hashed = await HashLocalPromotionArtifactNoFollowAsync(
+                descriptor.CanonicalPath,
+                ct);
+            if (!hashed.IsSuccess ||
+                hashed.Value.ByteLength != descriptor.ByteLength ||
+                !string.Equals(
+                    hashed.Value.Sha256,
+                    descriptor.Sha256,
+                    StringComparison.Ordinal))
+            {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static async Task<bool>
+        ValidateLocalPromotionOperationArtifactBytesAsync(
+            IReadOnlyList<LocalPromotionOperationArtifactDescriptor> descriptors,
+            string canonicalPromotionOutputDirectory,
+            DesignConversionHandleBoundDirectory outputDirectory,
+            CancellationToken ct)
+    {
+        try
+        {
+            foreach (var descriptor in descriptors)
+            {
+                var parent = Path.GetDirectoryName(descriptor.CanonicalPath);
+                var leaf = Path.GetFileName(descriptor.CanonicalPath);
+                if (string.IsNullOrWhiteSpace(parent) ||
+                    string.IsNullOrWhiteSpace(leaf) ||
+                    !string.Equals(
+                        parent,
+                        canonicalPromotionOutputDirectory,
+                        StringComparison.Ordinal))
+                {
+                    return false;
+                }
+
+                await using var stream = outputDirectory.TryOpenExistingReadOnly(leaf);
+                if (stream is null)
+                    return false;
+                var length = stream.Length;
+                var sha = await SHA256.HashDataAsync(stream, ct);
+                if (stream.Length != length ||
+                    length != descriptor.ByteLength ||
+                    !string.Equals(
+                        $"sha256:{Convert.ToHexString(sha).ToLowerInvariant()}",
+                        descriptor.Sha256,
+                        StringComparison.Ordinal))
+                {
+                    return false;
+                }
+            }
+            return true;
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception exception) when (exception is
+            IOException or UnauthorizedAccessException or SecurityException or
+            PlatformNotSupportedException or ArgumentException or NotSupportedException)
+        {
+            return false;
+        }
+    }
+
+    private static bool IsLocalPromotionOutputNamespaceAbsentNoFollow(
+        string canonicalPath)
+    {
+        var parent = Path.GetDirectoryName(canonicalPath);
+        var leaf = Path.GetFileName(canonicalPath);
+        if (string.IsNullOrWhiteSpace(parent) ||
+            string.IsNullOrWhiteSpace(leaf))
+        {
+            return false;
+        }
+
+        try
+        {
+            using var parentDirectory =
+                DesignConversionHandleBoundDirectory.AcquireExisting(
+                    parent,
+                    beforeIo: null);
+            return !parentDirectory.ContainsNameNoFollow(
+                MaxLocalPromotionOutputNamespaceParentEntryCount,
+                leaf);
+        }
+        catch (DesignConversionHandleBoundNotFoundException)
+        {
+            return IsLocalPromotionOutputNamespaceAbsentNoFollow(parent);
+        }
+        catch (Exception exception) when (exception is
+            IOException or UnauthorizedAccessException or SecurityException or
+            PlatformNotSupportedException or ArgumentException or NotSupportedException)
+        {
+            return false;
+        }
+    }
+
+    private bool ValidateLocalPromotionOperationPairStoreInputs(
+        LocalPromotionOperationJournalRecord prepared)
+    {
+        var all = _trainingIntakeDpoPairStore.GetAll();
+        if (!all.IsSuccess || all.Value is null)
+            return false;
+        var retained = all.Value
+            .Select(BuildPairStoreInputSha256)
+            .GroupBy(hash => hash, StringComparer.Ordinal)
+            .ToDictionary(group => group.Key, group => group.Count(), StringComparer.Ordinal);
+        foreach (var required in prepared.PairStoreInputSha256s
+                     .GroupBy(hash => hash, StringComparer.Ordinal))
+        {
+            if (!retained.TryGetValue(required.Key, out var retainedCount) ||
+                retainedCount < required.Count())
+            {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private async Task<OperationResult<DesignConversionTrainingIntakeLocalPromotionResult>>
+        ValidatePreparedLocalPromotionDurableAuthorityAsync(
+            LocalPromotionOperationJournalRecord prepared,
+            CancellationToken ct)
+    {
+        var result = prepared.FinalResult;
+        if (result is null ||
+            !PreparedFinalResultCrossBindingMatches(prepared) ||
+            !ValidateCycleAccuracyLineageContract(result) ||
+            !string.Equals(
+                prepared.FinalResultSha256,
+                BuildLocalPromotionFinalResultSha256(result),
+                StringComparison.Ordinal) ||
+            !ValidateLocalPromotionOperationPairStoreInputs(prepared) ||
+            !await ValidateLocalPromotionOutputReservationAsync(prepared, ct) ||
+            !ValidateLocalPromotionOperationArtifactAuthority(
+                 result,
+                 prepared.CanonicalPromotionOutputDirectory,
+                 prepared.RunId,
+                 prepared.ArtifactDescriptors))
+        {
+            return LocalPromotionOperationStateInvalid<
+                DesignConversionTrainingIntakeLocalPromotionResult>();
+        }
+        return OperationResult<DesignConversionTrainingIntakeLocalPromotionResult>
+            .Ok(result);
+    }
+
+    private async Task<OperationResult<DesignConversionTrainingIntakeLocalPromotionResult>>
+        ValidatePreparedLocalPromotionOperationAsync(
+            LocalPromotionOperationJournalRecord prepared,
+            CancellationToken ct)
+    {
+        var durable = await ValidatePreparedLocalPromotionDurableAuthorityAsync(
+            prepared,
+            ct);
+        if (!durable.IsSuccess ||
+            !await ValidateLocalPromotionOperationArtifactBytesAsync(
+                prepared.ArtifactDescriptors,
+                ct))
+        {
+            return LocalPromotionOperationStateInvalid<
+                DesignConversionTrainingIntakeLocalPromotionResult>();
+        }
+        return durable;
+    }
+
+    private async Task<OperationResult<DesignConversionTrainingIntakeLocalPromotionResult>>
+        ValidateCommittedProjectedLocalPromotionOperationAsync(
+            LocalPromotionOperationJournalRecord prepared,
+            CancellationToken ct)
+    {
+        var durable = await ValidatePreparedLocalPromotionDurableAuthorityAsync(
+            prepared,
+            ct);
+        if (!durable.IsSuccess)
+            return durable;
+
+        try
+        {
+            using var outputDirectory =
+                DesignConversionHandleBoundDirectory.AcquireExisting(
+                    prepared.CanonicalPromotionOutputDirectory,
+                    beforeIo: null);
+            return await ValidateLocalPromotionOperationArtifactBytesAsync(
+                prepared.ArtifactDescriptors,
+                prepared.CanonicalPromotionOutputDirectory,
+                outputDirectory,
+                ct)
+                ? durable
+                : LocalPromotionOperationStateInvalid<
+                    DesignConversionTrainingIntakeLocalPromotionResult>();
+        }
+        catch (DesignConversionHandleBoundNotFoundException)
+        {
+            return IsLocalPromotionOutputNamespaceAbsentNoFollow(
+                prepared.CanonicalPromotionOutputDirectory)
+                ? durable
+                : LocalPromotionOperationStateInvalid<
+                    DesignConversionTrainingIntakeLocalPromotionResult>();
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception exception) when (exception is
+            IOException or UnauthorizedAccessException or SecurityException or
+            PlatformNotSupportedException or ArgumentException or NotSupportedException)
+        {
+            return LocalPromotionOperationStateInvalid<
+                DesignConversionTrainingIntakeLocalPromotionResult>();
+        }
+    }
+
+    private string BuildLocalPromotionOutputReservationRef(string operationId)
+        => Path.Combine(
+            _rootDirectory,
+            TrainingIntakeLocalPromotionOutputReservationDirectoryName,
+            $"{HashText(operationId)}.json");
+
+    private async Task<bool> ValidateLocalPromotionOutputReservationAsync(
+        LocalPromotionOperationJournalRecord prepared,
+        CancellationToken ct)
+    {
+        var expectedRef = BuildLocalPromotionOutputReservationRef(
+            prepared.OperationId);
+        if (!string.Equals(
+                prepared.OutputNamespaceReservationRef,
+                expectedRef,
+                StringComparison.Ordinal))
+        {
+            return false;
+        }
+        var expectedSha256 = $"sha256:{HashText(string.Join("|",
+        [
+            "design-conversion-local-promotion-output-namespace-reservation-v1",
+            prepared.OperationId,
+            prepared.CanonicalPromotionOutputDirectory,
+            prepared.PairStoreReservationId,
+            prepared.PairStoreReservationSha256,
+            prepared.UploaderEnvelopeReservationSha256,
+            prepared.UploaderAuthorityMode,
+            prepared.UploaderConfigurationFingerprintSha256
+        ]))}";
+        if (!string.Equals(
+                prepared.OutputNamespaceReservationSha256,
+                expectedSha256,
+                StringComparison.Ordinal))
+        {
+            return false;
+        }
+        try
+        {
+            var parent = Path.GetDirectoryName(expectedRef);
+            var leaf = Path.GetFileName(expectedRef);
+            if (string.IsNullOrWhiteSpace(parent) ||
+                string.IsNullOrWhiteSpace(leaf))
+            {
+                return false;
+            }
+            using var directory =
+                DesignConversionHandleBoundDirectory.AcquireExisting(
+                    parent,
+                    beforeIo: null);
+            await using var stream = directory.TryOpenExistingReadOnly(leaf);
+            if (stream is null || stream.Length <= 0 || stream.Length > 64 * 1024)
+                return false;
+            var bytes = new byte[checked((int)stream.Length)];
+            await stream.ReadExactlyAsync(bytes, ct);
+            var expected = new LocalPromotionOutputNamespaceReservation(
+                TrainingIntakeLocalPromotionOutputReservationSchemaVersion,
+                1,
+                prepared.OperationId,
+                prepared.CanonicalPromotionOutputDirectory,
+                prepared.PairStoreReservationId,
+                prepared.PairStoreReservationSha256,
+                prepared.UploaderEnvelopeReservationSha256,
+                prepared.UploaderAuthorityMode,
+                prepared.UploaderConfigurationFingerprintSha256,
+                expectedSha256);
+            var expectedBytes = JsonSerializer.SerializeToUtf8Bytes(
+                expected,
+                JsonOptions);
+            return bytes.AsSpan().SequenceEqual(expectedBytes);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception exception) when (exception is
+            IOException or UnauthorizedAccessException or SecurityException or
+            PlatformNotSupportedException or JsonException or NotSupportedException)
+        {
+            return false;
+        }
+    }
+
+    private async Task<OperationResult<DesignConversionTrainingIntakeLocalPromotionResult>>
+        CommitPreparedLocalPromotionOperationAsync(
+            LocalPromotionOperationJournalRecord prepared,
+            CancellationToken ct)
+    {
+        var validated = await ValidatePreparedLocalPromotionOperationAsync(prepared, ct);
+        if (!validated.IsSuccess)
+            return validated;
+        var operationJournal = await ReadLocalPromotionOperationJournalAsync(ct);
+        if (!operationJournal.IsSuccess)
+        {
+            return operationJournal.MapError<
+                DesignConversionTrainingIntakeLocalPromotionResult>();
+        }
+        var capacity = await CanReserveAggregateLocalPromotionRecoveryAsync(
+            operationJournal.Value!,
+            prepared.OperationId,
+            currentRemainingPhaseCount: 0,
+            ct);
+        if (!capacity.IsSuccess)
+        {
+            return capacity.MapError<
+                DesignConversionTrainingIntakeLocalPromotionResult>();
+        }
+        var projectionPrefix =
+            await ReadLocalPromotionProjectionLogicalPrefixAsync(ct);
+        if (!projectionPrefix.IsSuccess)
+        {
+            return projectionPrefix.MapError<
+                DesignConversionTrainingIntakeLocalPromotionResult>();
+        }
+        var context = new LocalPromotionOperationContext(
+            prepared.OperationId,
+            prepared.TenantIdRef,
+            prepared.IdempotencyKeyRef,
+            prepared.PayloadSha256,
+            prepared.CanonicalPromotionOutputDirectory,
+            prepared.RunId,
+            prepared.PairStoreInputSha256s,
+            prepared.PairStoreInputsSha256,
+            prepared.PairStoreReservationId,
+            prepared.PairStoreReservationSha256,
+            prepared.OutputNamespaceReservationRef,
+            prepared.OutputNamespaceReservationSha256,
+            prepared.UploaderEnvelopeReservationSha256,
+            prepared.UploaderAuthorityMode,
+            prepared.UploaderConfigurationFingerprintSha256,
+            new LocalPromotionOperationState(null, null, prepared, null));
+        var committedRecord = BuildLocalPromotionOperationRecord(
+                context,
+                LocalPromotionOperationPhase.Committed,
+                DateTimeOffset.UtcNow,
+                finalResultSha256: prepared.FinalResultSha256) with
+        {
+            ProjectionLogicalPrefixCount = projectionPrefix.Value!.Count,
+            ProjectionLogicalPrefixSha256 = projectionPrefix.Value.Sha256
+        };
+        var committed = await AppendLocalPromotionOperationRecordAsync(
+            committedRecord,
+            ct);
+        if (!committed.IsSuccess)
+            return committed.MapError<DesignConversionTrainingIntakeLocalPromotionResult>();
+        var projection = await RepairCommittedLocalPromotionProjectionAsync(
+            prepared,
+            ct);
+        return projection.IsSuccess
+            ? OperationResult<DesignConversionTrainingIntakeLocalPromotionResult>.Ok(
+                validated.Value!)
+            : projection.MapError<DesignConversionTrainingIntakeLocalPromotionResult>();
+    }
+
+    private async Task<OperationResult<bool>> RepairCommittedLocalPromotionProjectionAsync(
+        LocalPromotionOperationJournalRecord prepared,
+        CancellationToken ct)
+    {
+        var legacy = await ReadTrainingIntakeLocalPromotionRecordsAsync(ct);
+        if (!legacy.IsSuccess)
+            return legacy.MapError<bool>();
+        var marked = legacy.Value!
+            .Where(entry => string.Equals(
+                ReadMetadata(entry.Record.BoundaryMetadata, "local_promotion_operation_id"),
+                prepared.OperationId,
+                StringComparison.Ordinal))
+            .ToArray();
+        if (marked.Length > 1)
+            return LocalPromotionOperationStateInvalid<bool>();
+        if (marked.Length == 1)
+        {
+            return string.Equals(
+                       ReadMetadata(
+                           marked[0].Record.BoundaryMetadata,
+                           "local_promotion_committed_snapshot_sha256"),
+                       prepared.FinalResultSha256,
+                       StringComparison.Ordinal) &&
+                   string.Equals(
+                       BuildLocalPromotionFinalResultSha256(marked[0].Record),
+                       prepared.FinalResultSha256,
+                       StringComparison.Ordinal)
+                ? OperationResult<bool>.Ok(true)
+                : LocalPromotionOperationStateInvalid<bool>();
+        }
+
+        var operationJournal = await ReadLocalPromotionOperationJournalAsync(ct);
+        if (!operationJournal.IsSuccess ||
+            !IsUniqueSafeLocalPromotionProjectionRepairTail(
+                prepared,
+                operationJournal.Value!,
+                legacy.Value!))
+        {
+            return LocalPromotionOperationStateInvalid<bool>();
+        }
+
+        var line = JsonSerializer.Serialize(prepared.FinalResult, JsonOptions);
+        var lineBytes = StrictUtf8Encoding.GetByteCount(line + Environment.NewLine);
+        if (lineBytes > MaxTrainingIntakeLocalPromotionJournalRowByteLength)
+        {
+            return TrainingIntakeLocalPromotionsQuotaExceeded<bool>();
+        }
+        var capacity = await EnsureLocalPromotionProjectionCapacityAsync(
+            MaxTrainingIntakeLocalPromotionJournalRowByteLength,
+            ct);
+        if (!capacity.IsSuccess)
+            return capacity;
+        var appended = await _localPromotionJournalSet.AppendLineAsync(
+            DesignConversionLocalPromotionJournalKind.Projection,
+            line,
+            ct);
+        return appended.IsSuccess
+            ? OperationResult<bool>.Ok(true)
+            : appended.MapError<bool>();
+    }
+
+    private async Task<OperationResult<LocalPromotionProjectionLogicalPrefix>>
+        ReadLocalPromotionProjectionLogicalPrefixAsync(CancellationToken ct)
+    {
+        var projection = await ReadTrainingIntakeLocalPromotionRecordsAsync(ct);
+        return projection.IsSuccess
+            ? OperationResult<LocalPromotionProjectionLogicalPrefix>.Ok(
+                BuildLocalPromotionProjectionLogicalPrefix(projection.Value!))
+            : projection.MapError<LocalPromotionProjectionLogicalPrefix>();
+    }
+
+    private static LocalPromotionProjectionLogicalPrefix
+        BuildLocalPromotionProjectionLogicalPrefix(
+            IReadOnlyList<LocalPromotionProjectionJournalEntry> records)
+    {
+        var logicalRows = records
+            .Select(entry => JsonSerializer.Serialize(entry.Record, JsonOptions))
+            .ToArray();
+        var bytes = JsonSerializer.SerializeToUtf8Bytes(logicalRows, JsonOptions);
+        return new LocalPromotionProjectionLogicalPrefix(
+            logicalRows.LongLength,
+            $"sha256:{Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant()}");
+    }
+
+    private static bool IsUniqueSafeLocalPromotionProjectionRepairTail(
+        LocalPromotionOperationJournalRecord prepared,
+        IReadOnlyList<LocalPromotionOperationJournalRecord> operationRecords,
+        IReadOnlyList<LocalPromotionProjectionJournalEntry> projectionRecords)
+    {
+        var preparedByOperation = operationRecords
+            .Where(record => record.Phase == LocalPromotionOperationPhase.Prepared)
+            .ToDictionary(record => record.OperationId, StringComparer.Ordinal);
+        var commits = operationRecords
+            .Where(record => record.Phase == LocalPromotionOperationPhase.Committed)
+            .ToArray();
+        var projectedIds = projectionRecords
+            .Select(entry => ReadMetadata(
+                entry.Record.BoundaryMetadata,
+                "local_promotion_operation_id"))
+            .Where(operationId => !string.IsNullOrWhiteSpace(operationId))
+            .ToHashSet(StringComparer.Ordinal);
+        var missing = commits
+            .Where(commit => !projectedIds.Contains(commit.OperationId))
+            .ToArray();
+        if (missing.Length != 1 ||
+            !string.Equals(
+                missing[0].OperationId,
+                prepared.OperationId,
+                StringComparison.Ordinal) ||
+            !preparedByOperation.ContainsKey(prepared.OperationId) ||
+            !ReferenceEquals(operationRecords.LastOrDefault(), missing[0]))
+        {
+            return false;
+        }
+
+        if (missing[0].ProjectionLogicalPrefixSha256 is not null)
+        {
+            var currentPrefix =
+                BuildLocalPromotionProjectionLogicalPrefix(projectionRecords);
+            return currentPrefix.Count ==
+                       missing[0].ProjectionLogicalPrefixCount &&
+                   string.Equals(
+                       currentPrefix.Sha256,
+                       missing[0].ProjectionLogicalPrefixSha256,
+                       StringComparison.Ordinal);
+        }
+
+        return projectionRecords.Count == 0;
+    }
+
+    private async Task<OperationResult<bool>> ReconcileCommittedLocalPromotionProjectionsAsync(
+        IReadOnlyList<LocalPromotionOperationJournalRecord> operationRecords,
+        CancellationToken ct)
+    {
+        var legacy = await ReadTrainingIntakeLocalPromotionRecordsAsync(ct);
+        if (!legacy.IsSuccess)
+            return legacy.MapError<bool>();
+        var projected = legacy.Value!
+            .Select(entry => entry.Record)
+            .ToArray();
+        var preparedByOperation = operationRecords
+            .Where(record => record.Phase == LocalPromotionOperationPhase.Prepared)
+            .ToDictionary(record => record.OperationId, StringComparer.Ordinal);
+        foreach (var committed in operationRecords
+                     .Where(record => record.Phase == LocalPromotionOperationPhase.Committed))
+        {
+            if (!preparedByOperation.TryGetValue(committed.OperationId, out var prepared) ||
+                !string.Equals(
+                    committed.FinalResultSha256,
+                    prepared.FinalResultSha256,
+                    StringComparison.Ordinal))
+            {
+                return LocalPromotionOperationStateInvalid<bool>();
+            }
+            if (HasValidCommittedLocalPromotionProjection(prepared, projected))
+            {
+                var projectedAuthority =
+                    await ValidateCommittedProjectedLocalPromotionOperationAsync(
+                        prepared,
+                        ct);
+                if (!projectedAuthority.IsSuccess)
+                    return projectedAuthority.MapError<bool>();
+                continue;
+            }
+
+            var validated = await ValidatePreparedLocalPromotionOperationAsync(prepared, ct);
+            if (!validated.IsSuccess)
+                return validated.MapError<bool>();
+            var repaired = await RepairCommittedLocalPromotionProjectionAsync(prepared, ct);
+            if (!repaired.IsSuccess)
+                return repaired;
+        }
+        return OperationResult<bool>.Ok(true);
+    }
+
+    private async Task<OperationResult<IReadOnlyList<
+        DesignConversionTrainingIntakeLocalPromotionResult>>>
+        ReadMergedTrainingIntakeLocalPromotionRecordsAsync(
+            IReadOnlyList<LocalPromotionOperationJournalRecord> operationRecords,
+            CancellationToken ct)
+    {
+        var legacy = await ReadTrainingIntakeLocalPromotionRecordsAsync(ct);
+        if (!legacy.IsSuccess)
+            return legacy.MapError<IReadOnlyList<
+                DesignConversionTrainingIntakeLocalPromotionResult>>();
+
+        var committedIds = operationRecords
+            .Where(record => record.Phase == LocalPromotionOperationPhase.Committed)
+            .Select(record => record.OperationId)
+            .ToHashSet(StringComparer.Ordinal);
+        var prepared = operationRecords
+            .Where(record => record.Phase == LocalPromotionOperationPhase.Prepared &&
+                             committedIds.Contains(record.OperationId))
+            .ToDictionary(record => record.OperationId, StringComparer.Ordinal);
+        var merged = new List<DesignConversionTrainingIntakeLocalPromotionResult>(
+            legacy.Value!.Count);
+        var projectedOperationIds = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var entry in legacy.Value)
+        {
+            var record = entry.Record;
+            var operationId = ReadMetadata(
+                record.BoundaryMetadata,
+                "local_promotion_operation_id");
+            if (string.IsNullOrWhiteSpace(operationId))
+            {
+                merged.Add(record);
+                continue;
+            }
+
+            if (!projectedOperationIds.Add(operationId) ||
+                !prepared.TryGetValue(operationId, out var authoritative) ||
+                !string.Equals(
+                    ReadMetadata(
+                        record.BoundaryMetadata,
+                        "local_promotion_committed_snapshot_sha256"),
+                    authoritative.FinalResultSha256,
+                    StringComparison.Ordinal) ||
+                !string.Equals(
+                    BuildLocalPromotionFinalResultSha256(record),
+                    authoritative.FinalResultSha256,
+                    StringComparison.Ordinal))
+            {
+                return LocalPromotionOperationStateInvalid<IReadOnlyList<
+                    DesignConversionTrainingIntakeLocalPromotionResult>>();
+            }
+            // The legacy row is a repairable projection, but its physical ordinal
+            // remains the cross-authority ordering fence. Substitute the exact
+            // Prepared snapshot in place so later legacy rollback rows always win.
+            merged.Add(authoritative.FinalResult!);
+        }
+
+        if (projectedOperationIds.Count != prepared.Count)
+        {
+            return LocalPromotionOperationStateInvalid<IReadOnlyList<
+                DesignConversionTrainingIntakeLocalPromotionResult>>();
+        }
+        return OperationResult<IReadOnlyList<
+            DesignConversionTrainingIntakeLocalPromotionResult>>.Ok(
+            merged.ToArray());
+    }
+
+    private static OperationResult<DesignConversionTrainingIntakeLocalPromotionReplayResolution> ResolvePromoteLocalIdempotencyReplay(
+        IReadOnlyList<DesignConversionTrainingIntakeLocalPromotionResult> existing,
         DesignConversionTrainingIntakeRecord intake,
         DesignConversionTrainingPipelineOptions options,
         string promotionOutputDirectory,
         IReadOnlyDictionary<string, string>? admissionBoundaryMetadata,
-        CancellationToken ct)
+        LocalPromotionUploaderAuthorityPreflight uploaderAuthorityPreflight,
+        string payloadHash)
     {
         if (!HasPromoteLocalIdempotencyBoundary(admissionBoundaryMetadata))
             return OperationResult<DesignConversionTrainingIntakeLocalPromotionReplayResolution>.Ok(
                 new DesignConversionTrainingIntakeLocalPromotionReplayResolution(false, null));
 
-        var existing = await ReadTrainingIntakeLocalPromotionRecordsAsync(ct);
-        if (!existing.IsSuccess)
-            return existing.MapError<DesignConversionTrainingIntakeLocalPromotionReplayResolution>();
-
-        var matches = existing.Value!
+        var matches = existing
             .Where(result => HasSamePromoteLocalIdempotencyBoundary(result.BoundaryMetadata, admissionBoundaryMetadata))
             .Where(result => !IsRollbackLocalPromotionRecord(result.BoundaryMetadata))
             .OrderBy(result => ReadMetadata(result.BoundaryMetadata, "training_intake_promote_local_recorded_at_utc"), StringComparer.Ordinal)
@@ -6095,8 +16768,22 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
             return OperationResult<DesignConversionTrainingIntakeLocalPromotionReplayResolution>.Ok(
                 new DesignConversionTrainingIntakeLocalPromotionReplayResolution(false, null));
 
-        var payloadHash = BuildPromoteLocalIdempotencyPayloadHash(intake, options, promotionOutputDirectory);
-        var samePayload = matches.FirstOrDefault(result =>
+        var currentPolicyMatches = matches
+            .Where(result => string.Equals(
+                ReadMetadata(
+                    result.BoundaryMetadata,
+                    EvaluatedDpoPromotionThresholdPolicyVersionMetadataKey),
+                EvaluatedDpoPromotionThresholdPolicyVersion,
+                StringComparison.Ordinal))
+            .ToArray();
+        if (currentPolicyMatches.Length == 0)
+        {
+            return OperationResult<DesignConversionTrainingIntakeLocalPromotionReplayResolution>.Fail(
+                "DesignConversion training intake promote-local idempotency replay was recorded under a different evaluated-DPO threshold policy.",
+                TrainingIntakePromoteLocalThresholdPolicyReplayConflictErrorCode);
+        }
+
+        var samePayload = currentPolicyMatches.FirstOrDefault(result =>
             string.Equals(
                 ReadMetadata(result.BoundaryMetadata, "training_intake_promote_local_idempotency_payload_hash"),
                 payloadHash,
@@ -6107,18 +16794,28 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
                 "DesignConversion training intake promote-local idempotency key was replayed with a different intake, options, or promotion payload.",
                 "DESIGN_CONVERSION_TRAINING_INTAKE_PROMOTE_LOCAL_IDEMPOTENCY_REPLAY_CONFLICT");
         }
+        if (LocalPromotionResultRequiresUploaderAuthorityMatch(samePayload) &&
+            !LocalPromotionResultUploaderAuthorityMatches(
+                samePayload,
+                uploaderAuthorityPreflight))
+        {
+            return LocalPromotionOperationStateInvalid<
+                DesignConversionTrainingIntakeLocalPromotionReplayResolution>();
+        }
 
         return OperationResult<DesignConversionTrainingIntakeLocalPromotionReplayResolution>.Ok(
             new DesignConversionTrainingIntakeLocalPromotionReplayResolution(
                 true,
-                MarkPromoteLocalIdempotencyBoundary(
+                MarkPromoteLocalIdempotencyBoundaryWithPayloadHash(
                     samePayload,
                     intake,
                     options,
                     promotionOutputDirectory,
                     admissionBoundaryMetadata,
                     replayHit: true,
-                    createdNewSideEffect: false)));
+                    createdNewSideEffect: false,
+                    operationBacked: IsOperationBackedPromotionResult(samePayload),
+                    payloadHash: payloadHash)));
     }
 
     private static OperationResult<DesignConversionTrainingIntakeLocalPromotionRollbackReplayResolution> ResolveRollbackLocalPromotionIdempotencyReplay(
@@ -6187,61 +16884,498 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
         DesignConversionTrainingPipelineOptions options,
         string promotionOutputDirectory,
         IReadOnlyDictionary<string, string>? admissionBoundaryMetadata,
+        LocalPromotionOperationContext operationContext,
         CancellationToken ct)
     {
         if (ct.IsCancellationRequested)
             return Cancelled<DesignConversionTrainingIntakeLocalPromotionResult>();
+        if (!HasDurableLocalPromotionMutationEnvelope(operationContext))
+        {
+            return operationContext.ExistingState.Phase is null
+                ? await StoreLegacyPromoteLocalIdempotencyResultAsync(
+                    result,
+                    intake,
+                    options,
+                    promotionOutputDirectory,
+                    admissionBoundaryMetadata,
+                    operationContext.PayloadSha256,
+                    ct)
+                : LocalPromotionOperationStateInvalid<
+                    DesignConversionTrainingIntakeLocalPromotionResult>();
+        }
 
-        var stored = MarkPromoteLocalIdempotencyBoundary(
+        var stored = MarkPromoteLocalIdempotencyBoundaryWithPayloadHash(
             result,
             intake,
             options,
             promotionOutputDirectory,
             admissionBoundaryMetadata,
             replayHit: false,
-            createdNewSideEffect: true);
+            createdNewSideEffect: true,
+            operationBacked: true,
+            payloadHash: operationContext.PayloadSha256);
         var activeState = await MarkLocalPromotionActiveStateAsync(stored, ct);
         if (!activeState.IsSuccess)
             return activeState;
         stored = activeState.Value!;
 
-        if (!HasPromoteLocalIdempotencyBoundary(stored.BoundaryMetadata))
-            return OperationResult<DesignConversionTrainingIntakeLocalPromotionResult>.Ok(stored);
+        if (!ValidateCycleAccuracyLineageContract(stored))
+            return CycleAccuracyLineageInvalid<DesignConversionTrainingIntakeLocalPromotionResult>();
 
-        var line = JsonSerializer.Serialize(stored, JsonOptions);
-        var framedLineByteLength = StrictUtf8Encoding.GetByteCount(line + Environment.NewLine);
-        if (framedLineByteLength > MaxTrainingIntakeLocalPromotionJournalRowByteLength
-            || !TryProjectTrainingIntakeLocalPromotionsLength(framedLineByteLength, out var projectedLength)
-            || projectedLength > _trainingIntakeLocalPromotionsMaxBytes)
+        var metadata = new Dictionary<string, string>(
+            stored.BoundaryMetadata,
+            StringComparer.Ordinal)
         {
-            return TrainingIntakeLocalPromotionsQuotaExceeded<DesignConversionTrainingIntakeLocalPromotionResult>();
+            ["local_promotion_operation_id"] = operationContext.OperationId,
+            ["local_promotion_pair_reservation_id"] =
+                operationContext.PairStoreReservationId,
+            ["local_promotion_pair_reservation_sha256"] =
+                operationContext.PairStoreReservationSha256,
+            ["local_promotion_output_namespace_reservation_ref"] =
+                operationContext.OutputNamespaceReservationRef,
+            ["local_promotion_output_namespace_reservation_sha256"] =
+                operationContext.OutputNamespaceReservationSha256,
+            ["local_promotion_uploader_envelope_reservation_sha256"] =
+                operationContext.UploaderEnvelopeReservationSha256,
+            ["local_promotion_uploader_authority_mode"] =
+                operationContext.UploaderAuthorityMode,
+            ["local_promotion_uploader_configuration_fingerprint_sha256"] =
+                operationContext.UploaderConfigurationFingerprintSha256
+        };
+        stored = stored with { BoundaryMetadata = metadata };
+        var snapshotSha256 = BuildLocalPromotionFinalResultSha256(stored);
+        metadata["local_promotion_committed_snapshot_sha256"] = snapshotSha256;
+        stored = stored with { BoundaryMetadata = metadata };
+
+        var projectionLine = JsonSerializer.Serialize(stored, JsonOptions);
+        var projectionBytes = StrictUtf8Encoding.GetByteCount(
+            projectionLine + Environment.NewLine);
+        if (projectionBytes > MaxTrainingIntakeLocalPromotionJournalRowByteLength ||
+            projectionBytes > _trainingIntakeLocalPromotionsMaxBytes)
+        {
+            return TrainingIntakeLocalPromotionsQuotaExceeded<
+                DesignConversionTrainingIntakeLocalPromotionResult>();
+        }
+        var projectionCapacity = await EnsureLocalPromotionProjectionCapacityAsync(
+            projectionBytes,
+            ct);
+        if (!projectionCapacity.IsSuccess)
+        {
+            return projectionCapacity.MapError<
+                DesignConversionTrainingIntakeLocalPromotionResult>();
         }
 
-        Directory.CreateDirectory(_rootDirectory);
-        await DurableCopyOnWriteAppendJsonLineAsync(_trainingIntakeLocalPromotionPath, line, ct);
+        var artifacts = await CaptureLocalPromotionOperationArtifactsAsync(
+            stored,
+            operationContext.CanonicalPromotionOutputDirectory,
+            operationContext.RunId,
+            ct);
+        if (!artifacts.IsSuccess)
+            return artifacts.MapError<DesignConversionTrainingIntakeLocalPromotionResult>();
 
-        return OperationResult<DesignConversionTrainingIntakeLocalPromotionResult>.Ok(stored);
+        var currentJournal = await ReadLocalPromotionOperationJournalAsync(ct);
+        if (!currentJournal.IsSuccess)
+            return currentJournal.MapError<DesignConversionTrainingIntakeLocalPromotionResult>();
+        var currentState = ResolveLocalPromotionOperationState(
+            currentJournal.Value!,
+            operationContext.OperationId);
+        if (currentState.Phase is null)
+        {
+            var prepare = await AppendLocalPromotionOperationRecordAsync(
+                BuildLocalPromotionOperationRecord(
+                    operationContext,
+                    LocalPromotionOperationPhase.Prepare,
+                    DateTimeOffset.UtcNow),
+                ct);
+            if (!prepare.IsSuccess)
+                return prepare.MapError<DesignConversionTrainingIntakeLocalPromotionResult>();
+            currentState = currentState with { Prepare = prepare.Value };
+        }
+        if (currentState.Phase == LocalPromotionOperationPhase.Prepare)
+        {
+            var intent = await AppendLocalPromotionOperationRecordAsync(
+                BuildLocalPromotionOperationRecord(
+                    operationContext,
+                    LocalPromotionOperationPhase.Intent,
+                    DateTimeOffset.UtcNow),
+                ct);
+            if (!intent.IsSuccess)
+                return intent.MapError<DesignConversionTrainingIntakeLocalPromotionResult>();
+            currentState = currentState with { Intent = intent.Value };
+        }
+        if (currentState.Phase != LocalPromotionOperationPhase.Intent)
+            return LocalPromotionOperationStateInvalid<
+                DesignConversionTrainingIntakeLocalPromotionResult>();
+
+        _runTrainingIntakeLocalPromotionBeforePreparedAppendObserverForTesting?
+            .Invoke();
+        var prepared = await AppendLocalPromotionOperationRecordAsync(
+            BuildLocalPromotionOperationRecord(
+                operationContext,
+                LocalPromotionOperationPhase.Prepared,
+                DateTimeOffset.UtcNow,
+                artifacts.Value,
+                stored,
+                snapshotSha256),
+            ct);
+        if (!prepared.IsSuccess)
+            return prepared.MapError<DesignConversionTrainingIntakeLocalPromotionResult>();
+
+        var validated = await ValidatePreparedLocalPromotionOperationAsync(
+            prepared.Value!,
+            ct);
+        if (!validated.IsSuccess)
+            return validated;
+        var projectionPrefix =
+            await ReadLocalPromotionProjectionLogicalPrefixAsync(ct);
+        if (!projectionPrefix.IsSuccess)
+        {
+            return projectionPrefix.MapError<
+                DesignConversionTrainingIntakeLocalPromotionResult>();
+        }
+        var committedRecord = BuildLocalPromotionOperationRecord(
+            operationContext,
+            LocalPromotionOperationPhase.Committed,
+            DateTimeOffset.UtcNow,
+            finalResultSha256: snapshotSha256) with
+        {
+            ProjectionLogicalPrefixCount = projectionPrefix.Value!.Count,
+            ProjectionLogicalPrefixSha256 = projectionPrefix.Value.Sha256
+        };
+        var committed = await AppendLocalPromotionOperationRecordAsync(
+            committedRecord,
+            ct);
+        if (!committed.IsSuccess)
+            return committed.MapError<DesignConversionTrainingIntakeLocalPromotionResult>();
+
+        if (_runTrainingIntakeLocalPromotionBeforeIdempotencyAppendCallbackForTesting is not null)
+            await _runTrainingIntakeLocalPromotionBeforeIdempotencyAppendCallbackForTesting(ct);
+        var repaired = await RepairCommittedLocalPromotionProjectionAsync(
+            prepared.Value!,
+            ct);
+        return repaired.IsSuccess
+            ? OperationResult<DesignConversionTrainingIntakeLocalPromotionResult>.Ok(stored)
+            : repaired.MapError<DesignConversionTrainingIntakeLocalPromotionResult>();
     }
 
-    private bool CanReserveMaximumTrainingIntakeLocalPromotionJournalRow()
-        => TryProjectTrainingIntakeLocalPromotionsLength(
-                MaxTrainingIntakeLocalPromotionJournalRowByteLength,
-                out var projectedLength)
-           && projectedLength <= _trainingIntakeLocalPromotionsMaxBytes;
+    private static bool HasDurableLocalPromotionMutationEnvelope(
+        LocalPromotionOperationContext context)
+        => !string.IsNullOrWhiteSpace(context.PairStoreReservationId) &&
+           IsSha256Ref(context.PairStoreReservationSha256) &&
+           !string.IsNullOrWhiteSpace(
+               context.OutputNamespaceReservationRef) &&
+           IsSha256Ref(context.OutputNamespaceReservationSha256) &&
+           IsSha256Ref(context.UploaderEnvelopeReservationSha256) &&
+           !string.IsNullOrWhiteSpace(context.UploaderAuthorityMode) &&
+           IsSha256Ref(
+               context.UploaderConfigurationFingerprintSha256);
 
-    private bool TryProjectTrainingIntakeLocalPromotionsLength(
-        long appendedLineByteLength,
-        out long projectedLength)
+    private async Task<OperationResult<
+        DesignConversionTrainingIntakeLocalPromotionResult>>
+        StoreLegacyPromoteLocalIdempotencyResultAsync(
+            DesignConversionTrainingIntakeLocalPromotionResult result,
+            DesignConversionTrainingIntakeRecord intake,
+            DesignConversionTrainingPipelineOptions options,
+            string promotionOutputDirectory,
+            IReadOnlyDictionary<string, string>? admissionBoundaryMetadata,
+            string payloadHash,
+            CancellationToken ct)
     {
-        var existingLength = File.Exists(_trainingIntakeLocalPromotionPath)
-            ? new FileInfo(_trainingIntakeLocalPromotionPath).Length
-            : 0;
-
-        return TryProjectCommittedAuthorityLength(
-            existingLength,
-            appendedLineByteLength,
-            out projectedLength);
+        var stored = MarkPromoteLocalIdempotencyBoundaryWithPayloadHash(
+            result,
+            intake,
+            options,
+            promotionOutputDirectory,
+            admissionBoundaryMetadata,
+            replayHit: false,
+            createdNewSideEffect: true,
+            operationBacked: false,
+            payloadHash: payloadHash);
+        var activeState = await MarkLocalPromotionActiveStateAsync(stored, ct);
+        if (!activeState.IsSuccess)
+            return activeState;
+        stored = activeState.Value!;
+        if (!ValidateCycleAccuracyLineageContract(stored))
+        {
+            return CycleAccuracyLineageInvalid<
+                DesignConversionTrainingIntakeLocalPromotionResult>();
+        }
+        var line = JsonSerializer.Serialize(stored, JsonOptions);
+        var lineBytes = StrictUtf8Encoding.GetByteCount(
+            line + Environment.NewLine);
+        var capacity = await EnsureLocalPromotionProjectionCapacityAsync(
+            MaxTrainingIntakeLocalPromotionJournalRowByteLength,
+            ct);
+        if (!capacity.IsSuccess)
+            return capacity.MapError<
+                DesignConversionTrainingIntakeLocalPromotionResult>();
+        var projectionJournal = await _localPromotionJournalSet.ReadAsync(ct);
+        if (!projectionJournal.IsSuccess)
+        {
+            return string.Equals(
+                projectionJournal.ErrorCode,
+                InvalidUtf8ErrorCode,
+                StringComparison.Ordinal)
+                ? TrainingIntakeLocalPromotionsInvalidUtf8<
+                    DesignConversionTrainingIntakeLocalPromotionResult>()
+                : projectionJournal.MapError<
+                    DesignConversionTrainingIntakeLocalPromotionResult>();
+        }
+        if (lineBytes > MaxTrainingIntakeLocalPromotionJournalRowByteLength ||
+            !TryProjectCommittedAuthorityLength(
+                projectionJournal.Value!.ActiveProjectionByteLength,
+                lineBytes,
+                out var projected) ||
+            projected > _trainingIntakeLocalPromotionsMaxBytes)
+        {
+            return TrainingIntakeLocalPromotionsQuotaExceeded<
+                DesignConversionTrainingIntakeLocalPromotionResult>();
+        }
+        var appended = await _localPromotionJournalSet.AppendLineAsync(
+            DesignConversionLocalPromotionJournalKind.Projection,
+            line,
+            ct);
+        if (!appended.IsSuccess)
+            return appended.MapError<
+                DesignConversionTrainingIntakeLocalPromotionResult>();
+        return OperationResult<
+            DesignConversionTrainingIntakeLocalPromotionResult>.Ok(stored);
     }
+
+    private OperationResult<DesignConversionDpoPromotionArtifactPaths>
+        ResolveTrainingIntakeLocalPromotionArtifactPaths(
+            string promotionOutputDirectory,
+            string runId)
+    {
+        var requestedPaths = DesignConversionDpoPromotionArtifactContractCodec.ResolvePaths(
+            _rootDirectory,
+            promotionOutputDirectory,
+            runId);
+        if (!requestedPaths.IsSuccess)
+            return requestedPaths;
+
+        var artifactOutputDirectory = Path.Combine(
+            requestedPaths.Value!.OutputDirectory,
+            BuildTrainingIntakeLocalPromotionArtifactDirectoryName(runId));
+        return DesignConversionDpoPromotionArtifactContractCodec.ResolvePaths(
+            _rootDirectory,
+            artifactOutputDirectory,
+            runId);
+    }
+
+    private static string BuildTrainingIntakeLocalPromotionArtifactDirectoryName(string runId)
+        => $"dpo-{HashText(runId)[..12]}-dpo-policy-checkpoints";
+
+    private static bool LocalPromotionArtifactPathsMatch(
+        DesignConversionDpoPromotionArtifactPaths expected,
+        DesignConversionDpoPromotionArtifactPaths actual)
+        => string.Equals(
+            JsonSerializer.Serialize(expected, JsonOptions),
+            JsonSerializer.Serialize(actual, JsonOptions),
+            StringComparison.Ordinal);
+
+    private async Task<OperationResult<bool>>
+        EnsureLocalPromotionProjectionCapacityAsync(
+            long reservationBytes,
+            CancellationToken ct)
+    {
+        var ensured = await _localPromotionJournalSet.EnsureCapacityAsync(
+            operationReservationBytes: 0L,
+            projectionReservationBytes: reservationBytes,
+            TrainingIntakeLocalPromotionsQuotaExceededErrorCode,
+            TrainingIntakeLocalPromotionsQuotaExceededSafeMessage,
+            ct);
+        return ensured.IsSuccess
+            ? OperationResult<bool>.Ok(true)
+            : ensured.MapError<bool>();
+    }
+
+    private async Task<OperationResult<bool>>
+        CanReserveLocalPromotionProjectionRowWithoutRotationAsync(
+            long reservationBytes,
+            CancellationToken ct)
+    {
+        if (reservationBytes < 0)
+            return LocalPromotionOperationStateInvalid<bool>();
+        if (reservationBytes > MaxTrainingIntakeLocalPromotionJournalRowByteLength)
+            return OperationResult<bool>.Ok(false);
+
+        var projectionJournal = await _localPromotionJournalSet.ReadAsync(ct);
+        if (!projectionJournal.IsSuccess)
+        {
+            return string.Equals(
+                projectionJournal.ErrorCode,
+                InvalidUtf8ErrorCode,
+                StringComparison.Ordinal)
+                ? TrainingIntakeLocalPromotionsInvalidUtf8<bool>()
+                : projectionJournal.MapError<bool>();
+        }
+        var committedLength = projectionJournal.Value!.ActiveProjectionByteLength;
+        try
+        {
+            var projectionPath = Path.Combine(
+                _rootDirectory,
+                TrainingIntakeLocalPromotionFileName);
+            if (File.Exists(projectionPath))
+            {
+                committedLength = Math.Max(
+                    committedLength,
+                    new FileInfo(projectionPath).Length);
+            }
+        }
+        catch (Exception exception) when (exception is
+                   IOException or UnauthorizedAccessException or
+                   SecurityException or NotSupportedException)
+        {
+            return LocalPromotionOperationStateInvalid<bool>();
+        }
+
+        return OperationResult<bool>.Ok(
+            TryProjectCommittedAuthorityLength(
+                committedLength,
+                reservationBytes,
+                out var projected) &&
+            projected <= _trainingIntakeLocalPromotionsMaxBytes);
+    }
+
+    private async Task<OperationResult<
+        DesignConversionTrainingIntakeLocalPromotionReplayResolution>>
+        ResolveOperationlessPreflightBlockedLegacyPromoteLocalReplayAsync(
+            DesignConversionTrainingIntakeRecord intake,
+            DesignConversionTrainingPipelineOptions options,
+            string promotionOutputDirectory,
+            IReadOnlyDictionary<string, string>? admissionBoundaryMetadata,
+            CancellationToken ct)
+    {
+        var legacy = await ReadTrainingIntakeLocalPromotionRecordsAsync(ct);
+        if (!legacy.IsSuccess)
+        {
+            return legacy.MapError<
+                DesignConversionTrainingIntakeLocalPromotionReplayResolution>();
+        }
+
+        var legacyPayloadHash = BuildPromoteLocalIdempotencyPayloadHash(
+            intake,
+            options,
+            promotionOutputDirectory,
+            BuildBuiltInLocalReceiptOnlyPromotionUploaderAuthorityPreflight());
+        return ResolveOperationlessPreflightBlockedLegacyPromoteLocalReplay(
+            legacy.Value!.Select(entry => entry.Record).ToArray(),
+            intake,
+            options,
+            promotionOutputDirectory,
+            admissionBoundaryMetadata,
+            legacyPayloadHash);
+    }
+
+    private static OperationResult<
+        DesignConversionTrainingIntakeLocalPromotionReplayResolution>
+        ResolveOperationlessPreflightBlockedLegacyPromoteLocalReplay(
+            IReadOnlyList<DesignConversionTrainingIntakeLocalPromotionResult> existing,
+            DesignConversionTrainingIntakeRecord intake,
+            DesignConversionTrainingPipelineOptions options,
+            string promotionOutputDirectory,
+            IReadOnlyDictionary<string, string>? admissionBoundaryMetadata,
+            string payloadHash)
+    {
+        if (!HasPromoteLocalIdempotencyBoundary(admissionBoundaryMetadata))
+        {
+            return OperationResult<
+                DesignConversionTrainingIntakeLocalPromotionReplayResolution>.Ok(
+                    new DesignConversionTrainingIntakeLocalPromotionReplayResolution(
+                        false,
+                        null));
+        }
+
+        var matches = (existing ?? [])
+            .Where(result => HasSamePromoteLocalIdempotencyBoundary(
+                result.BoundaryMetadata,
+                admissionBoundaryMetadata))
+            .Where(result => !IsRollbackLocalPromotionRecord(
+                result.BoundaryMetadata))
+            .Where(IsOperationlessPreflightBlockedLegacyPromotionReplayCandidate)
+            .OrderBy(result => ReadMetadata(
+                    result.BoundaryMetadata,
+                    "training_intake_promote_local_recorded_at_utc"),
+                StringComparer.Ordinal)
+            .ThenBy(result => result.TrainingRun.RunId, StringComparer.Ordinal)
+            .ToArray();
+        if (matches.Length == 0)
+        {
+            return OperationResult<
+                DesignConversionTrainingIntakeLocalPromotionReplayResolution>.Ok(
+                    new DesignConversionTrainingIntakeLocalPromotionReplayResolution(
+                        false,
+                        null));
+        }
+
+        var currentPolicyMatches = matches
+            .Where(result => string.Equals(
+                ReadMetadata(
+                    result.BoundaryMetadata,
+                    EvaluatedDpoPromotionThresholdPolicyVersionMetadataKey),
+                EvaluatedDpoPromotionThresholdPolicyVersion,
+                StringComparison.Ordinal))
+            .ToArray();
+        if (currentPolicyMatches.Length == 0)
+        {
+            return OperationResult<
+                DesignConversionTrainingIntakeLocalPromotionReplayResolution>.Fail(
+                    "DesignConversion training intake promote-local idempotency replay was recorded under a different evaluated-DPO threshold policy.",
+                    TrainingIntakePromoteLocalThresholdPolicyReplayConflictErrorCode);
+        }
+
+        var samePayload = currentPolicyMatches.FirstOrDefault(result =>
+            string.Equals(
+                ReadMetadata(
+                    result.BoundaryMetadata,
+                    "training_intake_promote_local_idempotency_payload_hash"),
+                payloadHash,
+                StringComparison.Ordinal));
+        if (samePayload is null)
+        {
+            return OperationResult<
+                DesignConversionTrainingIntakeLocalPromotionReplayResolution>.Fail(
+                    "DesignConversion training intake promote-local idempotency key was replayed with a different intake, options, or promotion payload.",
+                    "DESIGN_CONVERSION_TRAINING_INTAKE_PROMOTE_LOCAL_IDEMPOTENCY_REPLAY_CONFLICT");
+        }
+
+        return OperationResult<
+            DesignConversionTrainingIntakeLocalPromotionReplayResolution>.Ok(
+                new DesignConversionTrainingIntakeLocalPromotionReplayResolution(
+                    true,
+                    MarkPromoteLocalIdempotencyBoundaryWithPayloadHash(
+                        samePayload,
+                        intake,
+                        options,
+                        promotionOutputDirectory,
+                        admissionBoundaryMetadata,
+                        replayHit: true,
+                        createdNewSideEffect: false,
+                        operationBacked: false,
+                        payloadHash: payloadHash)));
+    }
+
+    private static bool
+        IsOperationlessPreflightBlockedLegacyPromotionReplayCandidate(
+            DesignConversionTrainingIntakeLocalPromotionResult result)
+        => !result.LocalPromotionReady &&
+           result.Publication is null &&
+           result.PromotedLocalModel is null &&
+           string.IsNullOrWhiteSpace(ReadMetadata(
+               result.BoundaryMetadata,
+               "local_promotion_operation_id")) &&
+           string.IsNullOrWhiteSpace(ReadMetadata(
+               result.BoundaryMetadata,
+               "training_intake_promote_local_operation_authority")) &&
+           !LocalPromotionResultRequiresUploaderAuthorityMatch(result) &&
+           (result.BlockReasons.Contains(
+                "local_promotion_blocked_training_intake_preflight",
+                StringComparer.Ordinal) ||
+            string.Equals(
+                result.TrainingRun.TrainingExecutionBoundary,
+                "blocked_before_runner_by_training_intake_preflight",
+                StringComparison.Ordinal));
 
     private async Task<OperationResult<DesignConversionTrainingIntakeLocalPromotionResult>> MarkLocalPromotionActiveStateAsync(
         DesignConversionTrainingIntakeLocalPromotionResult result,
@@ -6250,17 +17384,34 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
         if (!result.LocalPromotionReady || result.PromotedLocalModel is null)
             return OperationResult<DesignConversionTrainingIntakeLocalPromotionResult>.Ok(result);
 
-        var existing = await ReadTrainingIntakeLocalPromotionRecordsAsync(ct);
+        var operations = await ReadLocalPromotionOperationJournalAsync(ct);
+        if (!operations.IsSuccess)
+            return operations.MapError<DesignConversionTrainingIntakeLocalPromotionResult>();
+        var reconciled = await ReconcileCommittedLocalPromotionProjectionsAsync(
+            operations.Value!,
+            ct);
+        if (!reconciled.IsSuccess)
+            return reconciled.MapError<DesignConversionTrainingIntakeLocalPromotionResult>();
+        var existing = await ReadMergedTrainingIntakeLocalPromotionRecordsAsync(
+            operations.Value!,
+            ct);
         if (!existing.IsSuccess)
             return existing.MapError<DesignConversionTrainingIntakeLocalPromotionResult>();
 
+        var resolution = ResolveCurrentLocalPromotionActiveState(existing.Value!);
+        if (resolution.Kind == DesignConversionLocalPromotionActiveStateKind.Invalid)
+        {
+            return DesignConversionDpoPromotedParentContinuation
+                .StateInvalid<DesignConversionTrainingIntakeLocalPromotionResult>();
+        }
+
         return OperationResult<DesignConversionTrainingIntakeLocalPromotionResult>.Ok(
-            MarkLocalPromotionActiveState(result, ResolveCurrentLocalPromotionActiveState(existing.Value!)));
+            MarkLocalPromotionActiveState(result, resolution.Active));
     }
 
     private static DesignConversionTrainingIntakeLocalPromotionResult MarkLocalPromotionActiveState(
         DesignConversionTrainingIntakeLocalPromotionResult result,
-        DesignConversionLocalPromotionActiveState prior)
+        DesignConversionLocalPromotionActive? prior)
     {
         var activeRef = BuildLocalPromotionActiveRef(result);
         var metadata = new Dictionary<string, string>(result.BoundaryMetadata, StringComparer.Ordinal)
@@ -6270,37 +17421,37 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
             ["local_promotion_active_model_id"] = result.PromotedLocalModel?.ModelId ?? string.Empty,
             ["local_promotion_active_checkpoint_sha256"] = result.PromotedLocalModel?.CheckpointSha256 ?? string.Empty,
             ["local_promotion_prior_state_recorded"] = bool.TrueString,
-            ["local_promotion_prior_state_kind"] = prior.HasActive ? "local_promotion_ref" : "none",
-            ["local_promotion_prior_active_local_model_ref"] = prior.ActiveLocalModelRef,
-            ["local_promotion_prior_active_model_id"] = prior.ActiveModelId,
-            ["local_promotion_prior_active_checkpoint_sha256"] = prior.ActiveCheckpointSha256,
-            ["local_promotion_rollback_supported"] = prior.HasActive.ToString(),
-            ["local_promotion_rollback_boundary"] = prior.HasActive
+            ["local_promotion_prior_state_kind"] = prior is not null ? "local_promotion_ref" : "none",
+            ["local_promotion_prior_active_local_model_ref"] = prior?.ActiveLocalModelRef ?? string.Empty,
+            ["local_promotion_prior_active_model_id"] = prior?.ActiveModelId ?? string.Empty,
+            ["local_promotion_prior_active_checkpoint_sha256"] = prior?.ActiveCheckpointSha256 ?? string.Empty,
+            ["local_promotion_rollback_supported"] = (prior is not null).ToString(),
+            ["local_promotion_rollback_boundary"] = prior is not null
                 ? "actual_local_rollback_via_local_artifact_db_metadata"
                 : "explicit_unsupported_nonready_boundary",
-            ["local_promotion_rollback_status"] = prior.HasActive
+            ["local_promotion_rollback_status"] = prior is not null
                 ? "ready_restore_prior_active_local_model"
                 : "unsupported_no_prior_active_local_model_checkpoint_state",
-            ["local_promotion_previous_model_checkpoint_ref_available"] = prior.HasActive.ToString(),
-            ["local_promotion_restore_previous_state_supported"] = prior.HasActive.ToString(),
-            ["product_ready_blocked_by_local_rollback_boundary"] = (!prior.HasActive).ToString()
+            ["local_promotion_previous_model_checkpoint_ref_available"] = (prior is not null).ToString(),
+            ["local_promotion_restore_previous_state_supported"] = (prior is not null).ToString(),
+            ["product_ready_blocked_by_local_rollback_boundary"] = (prior is null).ToString()
         };
         var evidenceRefs = (result.EvidenceRefs ?? [])
             .Append("DESIGN_CONVERSION_LOCAL_PROMOTION_ACTIVE_STATE_RECORDED")
-            .Append(prior.HasActive
+            .Append(prior is not null
                 ? "DESIGN_CONVERSION_LOCAL_PROMOTION_PRIOR_ACTIVE_STATE_RECORDED"
                 : "DESIGN_CONVERSION_LOCAL_PROMOTION_PRIOR_ACTIVE_STATE_NONE_RECORDED")
-            .Concat(prior.HasActive
+            .Concat(prior is not null
                 ? ["DESIGN_CONVERSION_LOCAL_PROMOTION_ROLLBACK_SUPPORTED_BY_PRIOR_ACTIVE_STATE"]
                 : ["DESIGN_CONVERSION_LOCAL_PROMOTION_ROLLBACK_UNSUPPORTED_NO_PRIOR_STATE"])
             .Distinct(StringComparer.Ordinal)
             .Order(StringComparer.Ordinal)
             .ToArray();
         var warnings = (result.Warnings ?? [])
-            .Append(prior.HasActive
+            .Append(prior is not null
                 ? "local_promotion_rollback_metadata_recorded"
                 : "local_promotion_rollback_unsupported_no_prior_state")
-            .Append(prior.HasActive
+            .Append(prior is not null
                 ? "local_promotion_prior_active_state_recorded"
                 : "local_promotion_prior_active_state_none")
             .Distinct(StringComparer.Ordinal)
@@ -6315,45 +17466,442 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
         };
     }
 
-    private static DesignConversionLocalPromotionActiveState ResolveCurrentLocalPromotionActiveState(
+    internal static DesignConversionLocalPromotionActiveStateResolution ResolveCurrentLocalPromotionActiveState(
         IReadOnlyList<DesignConversionTrainingIntakeLocalPromotionResult> records)
     {
-        var state = DesignConversionLocalPromotionActiveState.Empty;
+        DesignConversionLocalPromotionActive? state = null;
+        var promotions = new List<DesignConversionLocalPromotionActive>();
+        var activeRefs = new HashSet<string>(StringComparer.Ordinal);
+        var rollbackIds = new HashSet<string>(StringComparer.Ordinal);
         foreach (var record in records ?? [])
         {
-            if (string.Equals(
-                    ReadMetadata(record.BoundaryMetadata, "local_promotion_record_kind"),
-                    "rollback",
-                    StringComparison.Ordinal))
+            if (record is null)
+                return DesignConversionLocalPromotionActiveStateResolution.Invalid;
+
+            var recordKind = ReadMetadata(
+                record.BoundaryMetadata,
+                "local_promotion_record_kind");
+            if (!string.IsNullOrEmpty(recordKind) &&
+                !string.Equals(recordKind, "promotion", StringComparison.Ordinal) &&
+                !string.Equals(recordKind, "rollback", StringComparison.Ordinal))
             {
+                return DesignConversionLocalPromotionActiveStateResolution.Invalid;
+            }
+            if (string.Equals(recordKind, "rollback", StringComparison.Ordinal))
+            {
+                if (state is null ||
+                    !string.Equals(
+                        ReadMetadata(record.BoundaryMetadata, "schema_version"),
+                        TrainingIntakeLocalPromotionRollbackSchemaVersion,
+                        StringComparison.Ordinal) ||
+                    !string.Equals(
+                        ReadMetadata(
+                            record.BoundaryMetadata,
+                            "local_promotion_rollback_applied"),
+                        bool.TrueString,
+                        StringComparison.Ordinal) ||
+                    !string.Equals(
+                        ReadMetadata(
+                            record.BoundaryMetadata,
+                            "local_promotion_prior_state_restored"),
+                        bool.TrueString,
+                        StringComparison.Ordinal))
+                {
+                    return DesignConversionLocalPromotionActiveStateResolution.Invalid;
+                }
+
+                var rollbackId = ReadMetadata(
+                    record.BoundaryMetadata,
+                    "local_promotion_rollback_id");
+                var targetRef = ReadMetadata(
+                    record.BoundaryMetadata,
+                    "local_promotion_rollback_target_local_model_ref");
+                var previousActiveRef = ReadMetadata(
+                    record.BoundaryMetadata,
+                    "local_promotion_rollback_previous_active_local_model_ref");
                 var restoredRef = ReadMetadata(
                     record.BoundaryMetadata,
                     "local_promotion_rollback_restored_active_local_model_ref");
-                state = string.IsNullOrWhiteSpace(restoredRef)
-                    ? DesignConversionLocalPromotionActiveState.Empty
-                    : new DesignConversionLocalPromotionActiveState(
-                        HasActive: true,
-                        ActiveLocalModelRef: restoredRef,
-                        ActiveModelId: ReadMetadata(
+                var restoredModelId = ReadMetadata(
+                    record.BoundaryMetadata,
+                    "local_promotion_rollback_restored_active_model_id");
+                var restoredCheckpoint = ReadMetadata(
+                    record.BoundaryMetadata,
+                    "local_promotion_rollback_restored_active_checkpoint_sha256");
+                if (string.IsNullOrWhiteSpace(rollbackId) ||
+                    !rollbackIds.Add(rollbackId) ||
+                    !string.Equals(
+                        targetRef,
+                        state.ActiveLocalModelRef,
+                        StringComparison.Ordinal) ||
+                    !string.Equals(
+                        previousActiveRef,
+                        state.ActiveLocalModelRef,
+                        StringComparison.Ordinal) ||
+                    !string.Equals(
+                        restoredRef,
+                        state.PriorActiveLocalModelRef,
+                        StringComparison.Ordinal) ||
+                    !string.Equals(
+                        restoredModelId,
+                        state.PriorActiveModelId,
+                        StringComparison.Ordinal) ||
+                    !string.Equals(
+                        restoredCheckpoint,
+                        state.PriorActiveCheckpointSha256,
+                        StringComparison.Ordinal) ||
+                    !string.Equals(
+                        ReadMetadata(
                             record.BoundaryMetadata,
-                            "local_promotion_rollback_restored_active_model_id"),
-                        ActiveCheckpointSha256: ReadMetadata(
+                            "local_promotion_active_local_model_ref"),
+                        restoredRef,
+                        StringComparison.Ordinal) ||
+                    !string.Equals(
+                        ReadMetadata(
                             record.BoundaryMetadata,
-                            "local_promotion_rollback_restored_active_checkpoint_sha256"));
+                            "local_promotion_active_model_id"),
+                        restoredModelId,
+                        StringComparison.Ordinal) ||
+                    !string.Equals(
+                        ReadMetadata(
+                            record.BoundaryMetadata,
+                            "local_promotion_active_checkpoint_sha256"),
+                        restoredCheckpoint,
+                        StringComparison.Ordinal))
+                {
+                    return DesignConversionLocalPromotionActiveStateResolution.Invalid;
+                }
+
+                var restoredMatches = promotions
+                    .Where(promotion =>
+                        string.Equals(
+                            promotion.ActiveLocalModelRef,
+                            restoredRef,
+                            StringComparison.Ordinal) &&
+                        string.Equals(
+                            promotion.ActiveModelId,
+                            restoredModelId,
+                            StringComparison.Ordinal) &&
+                        string.Equals(
+                            promotion.ActiveCheckpointSha256,
+                            restoredCheckpoint,
+                            StringComparison.Ordinal))
+                    .ToArray();
+                if (restoredMatches.Length != 1)
+                    return DesignConversionLocalPromotionActiveStateResolution.Invalid;
+
+                state = restoredMatches[0];
                 continue;
             }
 
-            if (!record.LocalPromotionReady || record.PromotedLocalModel is null)
+            if (!record.LocalPromotionReady)
+            {
+                if (string.Equals(recordKind, "promotion", StringComparison.Ordinal) ||
+                    record.PromotedLocalModel is not null ||
+                    HasLocalPromotionActiveStateClaim(record.BoundaryMetadata))
+                {
+                    return DesignConversionLocalPromotionActiveStateResolution.Invalid;
+                }
                 continue;
+            }
 
-            state = new DesignConversionLocalPromotionActiveState(
-                HasActive: true,
-                ActiveLocalModelRef: BuildLocalPromotionActiveRef(record),
-                ActiveModelId: record.PromotedLocalModel.ModelId,
-                ActiveCheckpointSha256: record.PromotedLocalModel.CheckpointSha256);
+            if (!string.Equals(recordKind, "promotion", StringComparison.Ordinal) ||
+                !TryBuildLocalPromotionActive(record, out var promotion) ||
+                promotion is null ||
+                !activeRefs.Add(promotion.ActiveLocalModelRef) ||
+                !PromotionPriorMatchesCurrent(promotion, state))
+            {
+                return DesignConversionLocalPromotionActiveStateResolution.Invalid;
+            }
+
+            promotions.Add(promotion);
+            state = promotion;
         }
 
-        return state;
+        return state is null
+            ? DesignConversionLocalPromotionActiveStateResolution.None
+            : new DesignConversionLocalPromotionActiveStateResolution(
+                DesignConversionLocalPromotionActiveStateKind.Active,
+                state);
+    }
+
+    private static bool PromotionPriorMatchesCurrent(
+        DesignConversionLocalPromotionActive promotion,
+        DesignConversionLocalPromotionActive? current)
+        => current is null
+            ? string.IsNullOrEmpty(promotion.PriorActiveLocalModelRef) &&
+              string.IsNullOrEmpty(promotion.PriorActiveModelId) &&
+              string.IsNullOrEmpty(promotion.PriorActiveCheckpointSha256)
+            : string.Equals(
+                  promotion.PriorActiveLocalModelRef,
+                  current.ActiveLocalModelRef,
+                  StringComparison.Ordinal) &&
+              string.Equals(
+                  promotion.PriorActiveModelId,
+                  current.ActiveModelId,
+                  StringComparison.Ordinal) &&
+              string.Equals(
+                  promotion.PriorActiveCheckpointSha256,
+                  current.ActiveCheckpointSha256,
+                  StringComparison.Ordinal);
+
+    private static bool HasLocalPromotionActiveStateClaim(
+        IReadOnlyDictionary<string, string>? metadata)
+        => !string.IsNullOrWhiteSpace(ReadMetadata(
+               metadata,
+               "local_promotion_active_local_model_ref")) ||
+           !string.IsNullOrWhiteSpace(ReadMetadata(
+               metadata,
+               "local_promotion_active_model_id")) ||
+           !string.IsNullOrWhiteSpace(ReadMetadata(
+               metadata,
+               "local_promotion_active_checkpoint_sha256")) ||
+           !string.IsNullOrWhiteSpace(ReadMetadata(
+               metadata,
+               "local_promotion_prior_state_kind")) ||
+           !string.IsNullOrWhiteSpace(ReadMetadata(
+               metadata,
+               "local_promotion_prior_active_local_model_ref")) ||
+           !string.IsNullOrWhiteSpace(ReadMetadata(
+               metadata,
+               "local_promotion_prior_active_model_id")) ||
+           !string.IsNullOrWhiteSpace(ReadMetadata(
+               metadata,
+               "local_promotion_prior_active_checkpoint_sha256"));
+
+    private static bool TryBuildLocalPromotionActive(
+        DesignConversionTrainingIntakeLocalPromotionResult record,
+        out DesignConversionLocalPromotionActive? active)
+    {
+        active = null;
+        var model = record.PromotedLocalModel;
+        var publication = record.Publication;
+        var artifacts = publication?.Manifest.PromotionArtifacts;
+        if (model is null ||
+            publication is null ||
+            artifacts is null ||
+            !string.Equals(
+                ReadMetadata(record.BoundaryMetadata, "schema_version"),
+                TrainingIntakeLocalPromotionSchemaVersion,
+                StringComparison.Ordinal) ||
+            publication.Decision.Kind !=
+                DesignConversionPromotionDecisionKind.Promote ||
+            !publication.Decision.AllowsUpload ||
+            !publication.Manifest.LocalPromotionReceiptWritten ||
+            !string.Equals(
+                publication.Manifest.PromotionReceiptKind,
+                "local_receipt_only",
+                StringComparison.Ordinal) ||
+            publication.Manifest.ModelServerUploadAttempted ||
+            publication.Manifest.ModelServerPromotionClaimed ||
+            publication.PublicationKind !=
+                DesignConversionPromotionPublicationKind.LocalOnlyNoRemoteAttempt ||
+            !string.Equals(
+                publication.PublicationStatus,
+                DesignConversionPromotionPublicationStatus.NotUploaded,
+                StringComparison.Ordinal) ||
+            !model.LocalOnly ||
+            !model.CheckpointFreshLoadVerified ||
+            !model.CheckpointContainsRealTrainedWeights ||
+            !model.PromotionManifestClaimed ||
+            string.IsNullOrWhiteSpace(record.TrainingRun?.RunId) ||
+            string.IsNullOrWhiteSpace(record.PromotionOutputDirectory) ||
+            string.IsNullOrWhiteSpace(record.PromotedCheckpointPath) ||
+            string.IsNullOrWhiteSpace(model.CheckpointPath) ||
+            string.IsNullOrWhiteSpace(artifacts.CheckpointPath) ||
+            string.IsNullOrWhiteSpace(artifacts.TokenizerPath) ||
+            string.IsNullOrWhiteSpace(artifacts.PolicyPath) ||
+            !DesignConversionDpoPolicyBaseMetadata.IsCanonicalSha256(
+                model.CheckpointSha256))
+        {
+            return false;
+        }
+
+        var dpoTrainerPolicyCheckpointPromotion =
+            model.DpoTrainerPolicyCheckpointConverted ||
+            model.DpoTrainerPolicyCheckpointFreshLoaded;
+        var dpoPolicyCheckpointFileRef = model.DpoPolicyCheckpointFileRef;
+        var hasDpoPolicyCheckpointFileRef =
+            !string.IsNullOrWhiteSpace(dpoPolicyCheckpointFileRef);
+        if (hasDpoPolicyCheckpointFileRef &&
+            !dpoTrainerPolicyCheckpointPromotion)
+        {
+            return false;
+        }
+        if (dpoTrainerPolicyCheckpointPromotion &&
+            !hasDpoPolicyCheckpointFileRef)
+        {
+            return false;
+        }
+
+        DesignConversionDpoPromotionArtifactAnchors? anchors = null;
+        string sourceEncoderContractPath = string.Empty;
+        if (dpoTrainerPolicyCheckpointPromotion && hasDpoPolicyCheckpointFileRef)
+        {
+            if (!model.DpoTrainerPolicyCheckpointConverted ||
+                !model.DpoTrainerPolicyCheckpointFreshLoaded ||
+                !DesignConversionDpoPromotionArtifactContractCodec
+                    .TryReadTrustedAnchorMetadata(
+                        record.BoundaryMetadata,
+                        out anchors) ||
+                anchors is null ||
+                !string.Equals(
+                    dpoPolicyCheckpointFileRef,
+                    $"dpo_policy_checkpoint_file:{anchors.PolicyCheckpointFileName}",
+                    StringComparison.Ordinal) ||
+                !TryResolveManifestSourceEncoderContractPath(
+                    artifacts.PolicyPath,
+                    out sourceEncoderContractPath) ||
+                PathsEqualForPlatform(artifacts.TokenizerPath, sourceEncoderContractPath) ||
+                PathsEqualForPlatform(artifacts.PolicyPath, sourceEncoderContractPath))
+            {
+                return false;
+            }
+        }
+
+        var activeRef = BuildLocalPromotionActiveRef(record);
+        var activeModelId = ReadMetadata(
+            record.BoundaryMetadata,
+            "local_promotion_active_model_id");
+        var activeCheckpoint = ReadMetadata(
+            record.BoundaryMetadata,
+            "local_promotion_active_checkpoint_sha256");
+        var priorKind = ReadMetadata(
+            record.BoundaryMetadata,
+            "local_promotion_prior_state_kind");
+        var priorRef = ReadMetadata(
+            record.BoundaryMetadata,
+            "local_promotion_prior_active_local_model_ref");
+        var priorModelId = ReadMetadata(
+            record.BoundaryMetadata,
+            "local_promotion_prior_active_model_id");
+        var priorCheckpoint = ReadMetadata(
+            record.BoundaryMetadata,
+            "local_promotion_prior_active_checkpoint_sha256");
+        if (string.IsNullOrWhiteSpace(activeRef) ||
+            !string.Equals(
+                ReadMetadata(
+                    record.BoundaryMetadata,
+                    "local_promotion_active_local_model_ref"),
+                activeRef,
+                StringComparison.Ordinal) ||
+            !string.Equals(activeModelId, model.ModelId, StringComparison.Ordinal) ||
+            !string.Equals(
+                activeCheckpoint,
+                model.CheckpointSha256,
+                StringComparison.Ordinal) ||
+            !string.Equals(
+                ReadMetadata(record.BoundaryMetadata, "local_promotion_ready"),
+                bool.TrueString,
+                StringComparison.Ordinal) ||
+            !string.Equals(
+                ReadMetadata(
+                    record.BoundaryMetadata,
+                    "local_promotion_prior_state_recorded"),
+                bool.TrueString,
+                StringComparison.Ordinal) ||
+            priorKind is not "none" and not "local_promotion_ref" ||
+            priorKind == "none" &&
+            (!string.IsNullOrEmpty(priorRef) ||
+             !string.IsNullOrEmpty(priorModelId) ||
+             !string.IsNullOrEmpty(priorCheckpoint)) ||
+            priorKind == "local_promotion_ref" &&
+            (string.IsNullOrWhiteSpace(priorRef) ||
+             string.IsNullOrWhiteSpace(priorModelId) ||
+             !DesignConversionDpoPolicyBaseMetadata.IsCanonicalSha256(
+                 priorCheckpoint)))
+        {
+            return false;
+        }
+
+        active = new DesignConversionLocalPromotionActive(
+            activeRef,
+            activeModelId,
+            activeCheckpoint,
+            record.TrainingRun.RunId,
+            record.PromotionOutputDirectory,
+            record.PromotedCheckpointPath,
+            model.CheckpointPath,
+            artifacts.CheckpointPath,
+            artifacts.TokenizerPath,
+            sourceEncoderContractPath,
+            artifacts.PolicyPath,
+            priorRef,
+            priorModelId,
+            priorCheckpoint,
+            anchors);
+        return true;
+    }
+
+    private static bool TryResolveManifestSourceEncoderContractPath(
+        string policyCheckpointContractPath,
+        out string sourceEncoderContractPath)
+    {
+        sourceEncoderContractPath = string.Empty;
+        if (string.IsNullOrWhiteSpace(policyCheckpointContractPath))
+            return false;
+
+        try
+        {
+            var policyPath = Path.GetFullPath(policyCheckpointContractPath);
+            var directory = Path.GetDirectoryName(policyPath);
+            var policyLeaf = Path.GetFileName(policyPath);
+            if (string.IsNullOrWhiteSpace(directory) ||
+                string.IsNullOrWhiteSpace(policyLeaf) ||
+                !policyLeaf.EndsWith(
+                    DesignConversionDpoPromotionArtifactContractCodec
+                        .PolicyCheckpointContractSuffix,
+                    StringComparison.Ordinal))
+            {
+                return false;
+            }
+
+            var sourceLeaf =
+                policyLeaf[..^DesignConversionDpoPromotionArtifactContractCodec
+                    .PolicyCheckpointContractSuffix.Length] +
+                DesignConversionDpoPromotionArtifactContractCodec
+                    .SourceEncoderContractSuffix;
+            if (sourceLeaf.Length <=
+                    DesignConversionDpoPromotionArtifactContractCodec
+                        .SourceEncoderContractSuffix.Length ||
+                !string.Equals(
+                    Path.GetFileName(sourceLeaf),
+                    sourceLeaf,
+                    StringComparison.Ordinal))
+            {
+                return false;
+            }
+
+            sourceEncoderContractPath = Path.Combine(directory, sourceLeaf);
+            return true;
+        }
+        catch (Exception exception)
+            when (SnapshotExceptionGraphClassifier.IsNonFatal(exception))
+        {
+            return false;
+        }
+    }
+
+    private static bool PathsEqualForPlatform(string left, string right)
+    {
+        if (string.IsNullOrWhiteSpace(left) || string.IsNullOrWhiteSpace(right))
+            return false;
+
+        try
+        {
+            var comparison = OperatingSystem.IsWindows()
+                ? StringComparison.OrdinalIgnoreCase
+                : StringComparison.Ordinal;
+            return string.Equals(
+                Path.GetFullPath(left),
+                Path.GetFullPath(right),
+                comparison);
+        }
+        catch (Exception exception)
+            when (SnapshotExceptionGraphClassifier.IsNonFatal(exception))
+        {
+            return false;
+        }
     }
 
     private static string BuildLocalPromotionActiveRef(DesignConversionTrainingIntakeLocalPromotionResult result)
@@ -6423,7 +17971,7 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
             rollbackAt.ToString("O", CultureInfo.InvariantCulture)
         ]))}";
 
-    private static DesignConversionTrainingIntakeLocalPromotionResult BuildLocalPromotionRollbackRecord(
+    internal static DesignConversionTrainingIntakeLocalPromotionResult BuildLocalPromotionRollbackRecord(
         DesignConversionTrainingIntakeLocalPromotionResult target,
         string rollbackId,
         string targetRef,
@@ -6465,6 +18013,10 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
             ["product_ready"] = bool.FalseString,
             ["product_ready_blocked_by_local_rollback_boundary"] = bool.FalseString
         };
+        // Rollback rows remain legacy-journal authority. They must not inherit
+        // the committed operation projection identity from their target.
+        metadata.Remove("local_promotion_operation_id");
+        metadata.Remove("local_promotion_committed_snapshot_sha256");
         var evidenceRefs = (target.EvidenceRefs ?? [])
             .Where(reference => !string.Equals(
                 reference,
@@ -6489,6 +18041,7 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
         {
             LocalPromotionReady = false,
             PromotedLocalModel = null,
+            CycleAccuracyLineage = null,
             EvidenceRefs = evidenceRefs,
             Warnings = warnings,
             BoundaryMetadata = metadata
@@ -6637,90 +18190,152 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
             ? $"requestedAtUtc:explicit:{requestedAtUtc.Value.ToUniversalTime().ToString("O", CultureInfo.InvariantCulture)}"
             : "requestedAtUtc:omitted";
 
-    public Task<OperationResult<IReadOnlyList<DesignConversionTrainingIntakeLocalPromotionResult>>> ListTrainingIntakeLocalPromotionRecordsAsync(
+    public async Task<OperationResult<IReadOnlyList<DesignConversionTrainingIntakeLocalPromotionResult>>> ListTrainingIntakeLocalPromotionRecordsAsync(
         CancellationToken ct = default)
-        => ReadTrainingIntakeLocalPromotionRecordsAsync(ct);
-
-    private async Task<OperationResult<IReadOnlyList<DesignConversionTrainingIntakeLocalPromotionResult>>> ReadTrainingIntakeLocalPromotionRecordsAsync(
-        CancellationToken ct)
     {
-        if (ct.IsCancellationRequested)
-            return Cancelled<IReadOnlyList<DesignConversionTrainingIntakeLocalPromotionResult>>();
-        if (!File.Exists(_trainingIntakeLocalPromotionPath))
-            return OperationResult<IReadOnlyList<DesignConversionTrainingIntakeLocalPromotionResult>>.Ok([]);
-
-        var records = new List<DesignConversionTrainingIntakeLocalPromotionResult>();
-        string[] lines;
+        var gateAcquired = false;
         try
         {
-            lines = await File.ReadAllLinesAsync(_trainingIntakeLocalPromotionPath, StrictUtf8Encoding, ct);
+            await _recordsMutationContext.RunTrainingIntakeLocalPromotionGate
+                .WaitAsync(ct);
+            gateAcquired = true;
+            await using var mutationLease =
+                await AcquireTrainingIntakeLocalPromotionMutationLeaseAsync(ct);
+            using var journalMutationLeaseBinding =
+                _localPromotionJournalSet.BindMutationLease(mutationLease);
+            var recoveredJournals =
+                await _localPromotionJournalSet.RecoverAsync(ct);
+            if (!recoveredJournals.IsSuccess)
+            {
+                return recoveredJournals.MapError<IReadOnlyList<
+                    DesignConversionTrainingIntakeLocalPromotionResult>>();
+            }
+            var operations = await ReadLocalPromotionOperationJournalAsync(ct);
+            if (!operations.IsSuccess)
+                return operations.MapError<IReadOnlyList<
+                    DesignConversionTrainingIntakeLocalPromotionResult>>();
+            var reconciled = await ReconcileCommittedLocalPromotionProjectionsAsync(
+                operations.Value!,
+                ct);
+            if (!reconciled.IsSuccess)
+                return reconciled.MapError<IReadOnlyList<
+                    DesignConversionTrainingIntakeLocalPromotionResult>>();
+            return await ReadMergedTrainingIntakeLocalPromotionRecordsAsync(
+                operations.Value!,
+                ct);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
-            return Cancelled<IReadOnlyList<DesignConversionTrainingIntakeLocalPromotionResult>>();
+            return Cancelled<IReadOnlyList<
+                DesignConversionTrainingIntakeLocalPromotionResult>>();
         }
-        catch (DecoderFallbackException)
+        catch (Exception exception) when (exception is
+            IOException or UnauthorizedAccessException or SecurityException)
         {
-            return OperationResult<IReadOnlyList<DesignConversionTrainingIntakeLocalPromotionResult>>.Fail(
-                "DesignConversion training intake local promotions could not be read because the training intake local promotions file is not valid UTF-8.",
-                InvalidUtf8ErrorCode);
+            return LocalPromotionOperationStateInvalid<IReadOnlyList<
+                DesignConversionTrainingIntakeLocalPromotionResult>>();
         }
-        catch (IOException)
+        finally
         {
-            return OperationResult<IReadOnlyList<DesignConversionTrainingIntakeLocalPromotionResult>>.Fail(
-                "DesignConversion training intake local promotions could not be read safely.",
-                "DESIGN_CONVERSION_TRAINING_INTAKE_LOCAL_PROMOTION_READ_FAILED");
+            if (gateAcquired)
+                _recordsMutationContext.RunTrainingIntakeLocalPromotionGate.Release();
         }
-        catch (UnauthorizedAccessException)
-        {
-            return OperationResult<IReadOnlyList<DesignConversionTrainingIntakeLocalPromotionResult>>.Fail(
-                "DesignConversion training intake local promotions could not be read safely.",
-                "DESIGN_CONVERSION_TRAINING_INTAKE_LOCAL_PROMOTION_READ_FAILED");
-        }
-        catch (SecurityException)
-        {
-            return OperationResult<IReadOnlyList<DesignConversionTrainingIntakeLocalPromotionResult>>.Fail(
-                "DesignConversion training intake local promotions could not be read safely.",
-                "DESIGN_CONVERSION_TRAINING_INTAKE_LOCAL_PROMOTION_READ_FAILED");
-        }
+    }
 
-        for (var i = 0; i < lines.Length; i++)
-        {
-            if (string.IsNullOrWhiteSpace(lines[i]))
-                continue;
+    private async Task<OperationResult<IReadOnlyList<LocalPromotionProjectionJournalEntry>>> ReadTrainingIntakeLocalPromotionRecordsAsync(
+        CancellationToken ct)
+    {
+        if (ct.IsCancellationRequested)
+            return Cancelled<IReadOnlyList<LocalPromotionProjectionJournalEntry>>();
 
+        var journalSet = await _localPromotionJournalSet.ReadAsync(ct);
+        if (!journalSet.IsSuccess)
+        {
+            return string.Equals(
+                journalSet.ErrorCode,
+                InvalidUtf8ErrorCode,
+                StringComparison.Ordinal)
+                ? TrainingIntakeLocalPromotionsInvalidUtf8<IReadOnlyList<
+                    LocalPromotionProjectionJournalEntry>>()
+                : journalSet.MapError<IReadOnlyList<
+                    LocalPromotionProjectionJournalEntry>>();
+        }
+        var lines = journalSet.Value!.ProjectionLines;
+        var records = new List<LocalPromotionProjectionJournalEntry>();
+
+        for (var i = 0; i < lines.Count; i++)
+        {
+            if (StrictUtf8Encoding.GetByteCount(lines[i].Text + "\r\n") >
+                MaxTrainingIntakeLocalPromotionJournalRowByteLength)
+            {
+                return OperationResult<IReadOnlyList<
+                    LocalPromotionProjectionJournalEntry>>.Fail(
+                    $"DesignConversion training intake local promotion line {i + 1} could not be read.",
+                    "DESIGN_CONVERSION_TRAINING_INTAKE_LOCAL_PROMOTION_LINE_INVALID");
+            }
             DesignConversionTrainingIntakeLocalPromotionResult? record;
             try
             {
                 record = JsonSerializer.Deserialize<DesignConversionTrainingIntakeLocalPromotionResult>(
-                    lines[i],
+                    lines[i].Text,
                     JsonOptions);
             }
             catch (JsonException)
             {
-                return OperationResult<IReadOnlyList<DesignConversionTrainingIntakeLocalPromotionResult>>.Fail(
+                return OperationResult<IReadOnlyList<LocalPromotionProjectionJournalEntry>>.Fail(
                     $"DesignConversion training intake local promotion line {i + 1} could not be read.",
                     "DESIGN_CONVERSION_TRAINING_INTAKE_LOCAL_PROMOTION_LINE_INVALID");
             }
             catch (NotSupportedException)
             {
-                return OperationResult<IReadOnlyList<DesignConversionTrainingIntakeLocalPromotionResult>>.Fail(
+                return OperationResult<IReadOnlyList<LocalPromotionProjectionJournalEntry>>.Fail(
                     $"DesignConversion training intake local promotion line {i + 1} could not be read.",
                     "DESIGN_CONVERSION_TRAINING_INTAKE_LOCAL_PROMOTION_LINE_INVALID");
             }
 
             if (record is null)
             {
-                return OperationResult<IReadOnlyList<DesignConversionTrainingIntakeLocalPromotionResult>>.Fail(
+                return OperationResult<IReadOnlyList<LocalPromotionProjectionJournalEntry>>.Fail(
                     $"DesignConversion training intake local promotion line {i + 1} could not be read.",
                     "DESIGN_CONVERSION_TRAINING_INTAKE_LOCAL_PROMOTION_LINE_INVALID");
             }
 
-            records.Add(record);
+            if (!ValidateCycleAccuracyLineageContract(record))
+            {
+                return OperationResult<IReadOnlyList<LocalPromotionProjectionJournalEntry>>.Fail(
+                    $"DesignConversion training intake local promotion line {i + 1} could not be read.",
+                    "DESIGN_CONVERSION_TRAINING_INTAKE_LOCAL_PROMOTION_LINE_INVALID");
+            }
+
+            records.Add(new LocalPromotionProjectionJournalEntry(
+                record,
+                lines[i].Generation,
+                lines[i].Ordinal,
+                lines[i].IsActive));
         }
 
-        return OperationResult<IReadOnlyList<DesignConversionTrainingIntakeLocalPromotionResult>>.Ok(records.ToArray());
+        return OperationResult<IReadOnlyList<LocalPromotionProjectionJournalEntry>>
+            .Ok(records.ToArray());
     }
+
+    private static bool HasValidLocalPromotionProjectionPrefixDeclaration(
+        LocalPromotionOperationJournalRecord record)
+    {
+        if (record.Phase != LocalPromotionOperationPhase.Committed)
+        {
+            return record.ProjectionLogicalPrefixCount == 0L &&
+                   record.ProjectionLogicalPrefixSha256 is null;
+        }
+        if (record.ProjectionLogicalPrefixSha256 is null)
+            return record.ProjectionLogicalPrefixCount == 0L;
+        return record.ProjectionLogicalPrefixCount >= 0L &&
+               IsSha256Ref(record.ProjectionLogicalPrefixSha256);
+    }
+
+    private const string DualTargetTeacherExternalMetadataPrefix =
+        "dual_target_teacher_external_";
+    private const string DualTargetTeacherExternalServerOwnedCommitMetadataKey =
+        "dual_target_teacher_external_server_owned_commit_v1";
 
     private static DesignConversionTrainingIntakeLocalPromotionResult MarkPromoteLocalIdempotencyBoundary(
         DesignConversionTrainingIntakeLocalPromotionResult result,
@@ -6729,11 +18344,58 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
         string promotionOutputDirectory,
         IReadOnlyDictionary<string, string>? admissionBoundaryMetadata,
         bool replayHit,
-        bool createdNewSideEffect)
+        bool createdNewSideEffect,
+        bool operationBacked)
+        => MarkPromoteLocalIdempotencyBoundaryWithPayloadHash(
+            result,
+            intake,
+            options,
+            promotionOutputDirectory,
+            admissionBoundaryMetadata,
+            replayHit,
+            createdNewSideEffect,
+            operationBacked,
+            BuildPromoteLocalIdempotencyPayloadHash(
+                intake,
+                options,
+                promotionOutputDirectory,
+                BuildBuiltInLocalReceiptOnlyPromotionUploaderAuthorityPreflight()));
+
+    private static DesignConversionTrainingIntakeLocalPromotionResult
+        MarkPromoteLocalIdempotencyBoundaryWithPayloadHash(
+        DesignConversionTrainingIntakeLocalPromotionResult result,
+        DesignConversionTrainingIntakeRecord intake,
+        DesignConversionTrainingPipelineOptions options,
+        string promotionOutputDirectory,
+        IReadOnlyDictionary<string, string>? admissionBoundaryMetadata,
+        bool replayHit,
+        bool createdNewSideEffect,
+        bool operationBacked,
+        string payloadHash)
     {
+        var committedDualTargetExternalConsumption = string.Equals(
+            ReadMetadata(
+                result.BoundaryMetadata,
+                DualTargetTeacherExternalServerOwnedCommitMetadataKey),
+            bool.TrueString,
+            StringComparison.Ordinal);
         var metadata = new Dictionary<string, string>(result.BoundaryMetadata, StringComparer.Ordinal);
+        if (!committedDualTargetExternalConsumption)
+        {
+            RemoveDualTargetTeacherExternalReservedMetadata(metadata);
+        }
+        if (!operationBacked)
+        {
+            RemoveLocalPromotionOperationMetadata(metadata);
+        }
         foreach (var pair in admissionBoundaryMetadata ?? new Dictionary<string, string>(StringComparer.Ordinal))
+        {
+            if (IsDualTargetTeacherExternalReservedMetadataKey(pair.Key))
+                continue;
             metadata[pair.Key] = pair.Value;
+        }
+        metadata[EvaluatedDpoPromotionThresholdPolicyVersionMetadataKey] =
+            EvaluatedDpoPromotionThresholdPolicyVersion;
 
         if (!HasPromoteLocalIdempotencyBoundary(metadata))
             return result with { BoundaryMetadata = metadata };
@@ -6746,13 +18408,125 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
         metadata["training_intake_idempotency_replay_hit"] = replayHit.ToString();
         metadata["training_intake_idempotency_created_new_side_effect"] = createdNewSideEffect.ToString();
         metadata["training_intake_idempotent_replay_result"] = replayHit.ToString();
-        metadata["training_intake_idempotency_side_effect_boundary"] = "promote_local_append_and_local_artifacts_once";
+        metadata["training_intake_idempotency_side_effect_boundary"] =
+            operationBacked
+                ? "promote_local_fenced_operation_journal_then_legacy_projection"
+                : committedDualTargetExternalConsumption
+                ? "promote_local_external_consumption_committed_then_terminal_append_no_retrain"
+                : "promote_local_best_effort_non_atomic_artifacts_then_append";
+        metadata["training_intake_promote_local_artifact_append_atomic"] = bool.FalseString;
+        metadata["training_intake_promote_local_recoverable_residue_possible"] = bool.TrueString;
+        var hadRetryMayRepeatTrainingClaim = result.BoundaryMetadata.ContainsKey(
+            "training_intake_promote_local_retry_may_repeat_training");
+        var hadNoRetrainClaim = result.BoundaryMetadata.ContainsKey(
+            "training_intake_promote_local_no_retrain_claimed");
+        if (!replayHit ||
+            operationBacked ||
+            committedDualTargetExternalConsumption ||
+            hadRetryMayRepeatTrainingClaim)
+        {
+            metadata["training_intake_promote_local_retry_may_repeat_training"] =
+                (!operationBacked && !committedDualTargetExternalConsumption)
+                .ToString();
+        }
+        else
+        {
+            metadata.Remove(
+                "training_intake_promote_local_retry_may_repeat_training");
+        }
+        if (!replayHit ||
+            operationBacked ||
+            committedDualTargetExternalConsumption ||
+            hadNoRetrainClaim)
+        {
+            metadata["training_intake_promote_local_no_retrain_claimed"] =
+                (operationBacked || committedDualTargetExternalConsumption)
+                .ToString();
+        }
+        else
+        {
+            metadata.Remove("training_intake_promote_local_no_retrain_claimed");
+        }
+        if (operationBacked)
+        {
+            metadata["training_intake_promote_local_operation_authority"] =
+                TrainingIntakeLocalPromotionOperationFileName;
+        }
         metadata["training_intake_promote_local_idempotency_payload_hash"] =
-            BuildPromoteLocalIdempotencyPayloadHash(intake, options, promotionOutputDirectory);
-        metadata["training_intake_promote_local_recorded_at_utc"] = DateTimeOffset.UtcNow.ToString("O", CultureInfo.InvariantCulture);
+            payloadHash;
+        if (string.IsNullOrWhiteSpace(ReadMetadata(
+                metadata,
+                "training_intake_promote_local_recorded_at_utc")))
+        {
+            metadata["training_intake_promote_local_recorded_at_utc"] =
+                DateTimeOffset.UtcNow.ToString("O", CultureInfo.InvariantCulture);
+        }
         metadata["training_intake_local_promotion_record_file"] = TrainingIntakeLocalPromotionFileName;
 
         return result with { BoundaryMetadata = metadata };
+    }
+
+    private static void RemoveLocalPromotionOperationMetadata(
+        IDictionary<string, string> metadata)
+    {
+        metadata.Remove("local_promotion_operation_id");
+        metadata.Remove("local_promotion_pair_reservation_id");
+        metadata.Remove("local_promotion_pair_reservation_sha256");
+        metadata.Remove("local_promotion_output_namespace_reservation_ref");
+        metadata.Remove("local_promotion_output_namespace_reservation_sha256");
+        metadata.Remove("local_promotion_uploader_envelope_reservation_sha256");
+        metadata.Remove("local_promotion_committed_snapshot_sha256");
+        metadata.Remove("training_intake_promote_local_operation_authority");
+    }
+
+    private static bool IsOperationBackedPromotionResult(
+        DesignConversionTrainingIntakeLocalPromotionResult result)
+        => string.Equals(
+               ReadMetadata(
+                   result.BoundaryMetadata,
+                   "training_intake_promote_local_operation_authority"),
+               TrainingIntakeLocalPromotionOperationFileName,
+               StringComparison.Ordinal) &&
+           !string.IsNullOrWhiteSpace(ReadMetadata(
+               result.BoundaryMetadata,
+               "local_promotion_operation_id")) &&
+           IsSha256Ref(ReadMetadata(
+               result.BoundaryMetadata,
+               "local_promotion_committed_snapshot_sha256"));
+
+    private static DesignConversionTrainingIntakeLocalPromotionResult
+        MarkPromoteLocalOperationReplay(
+            DesignConversionTrainingIntakeLocalPromotionResult result)
+    {
+        var metadata = new Dictionary<string, string>(
+            result.BoundaryMetadata,
+            StringComparer.Ordinal)
+        {
+            ["training_intake_replay_cache_checked"] = bool.TrueString,
+            ["training_intake_idempotency_replay_hit"] = bool.TrueString,
+            ["training_intake_idempotency_created_new_side_effect"] =
+                bool.FalseString,
+            ["training_intake_idempotent_replay_result"] = bool.TrueString
+        };
+        return result with { BoundaryMetadata = metadata };
+    }
+
+    private static bool IsDualTargetTeacherExternalReservedMetadataKey(
+        string? key)
+        => !string.IsNullOrEmpty(key) &&
+           key.StartsWith(
+               DualTargetTeacherExternalMetadataPrefix,
+               StringComparison.Ordinal);
+
+    private static void RemoveDualTargetTeacherExternalReservedMetadata(
+        IDictionary<string, string> metadata)
+    {
+        foreach (var key in metadata.Keys
+                     .Where(IsDualTargetTeacherExternalReservedMetadataKey)
+                     .ToArray())
+        {
+            metadata.Remove(key);
+        }
     }
 
     private static bool HasSamePromoteLocalIdempotencyBoundary(
@@ -6772,13 +18546,77 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
         => !string.IsNullOrWhiteSpace(ReadMetadata(metadata, "training_intake_tenant_id_ref"))
            && !string.IsNullOrWhiteSpace(ReadMetadata(metadata, "training_intake_idempotency_key_ref"));
 
+    private static bool LocalPromotionResultUploaderAuthorityMatches(
+        DesignConversionTrainingIntakeLocalPromotionResult result,
+        LocalPromotionUploaderAuthorityPreflight current)
+        => LocalPromotionUploaderAuthorityMatches(
+            ReadMetadata(
+                result.BoundaryMetadata,
+                "local_promotion_uploader_authority_mode"),
+            ReadMetadata(
+                result.BoundaryMetadata,
+                "local_promotion_uploader_configuration_fingerprint_sha256"),
+            current);
+
+    private static bool LocalPromotionResultRequiresUploaderAuthorityMatch(
+        DesignConversionTrainingIntakeLocalPromotionResult result)
+        => result.LocalPromotionReady ||
+           result.Publication is not null ||
+           !string.IsNullOrWhiteSpace(ReadMetadata(
+               result.BoundaryMetadata,
+               "local_promotion_uploader_authority_mode")) ||
+           !string.IsNullOrWhiteSpace(ReadMetadata(
+               result.BoundaryMetadata,
+               "local_promotion_uploader_configuration_fingerprint_sha256"));
+
+    private static bool LocalPromotionUploaderAuthorityMatches(
+        string uploaderAuthorityMode,
+        string uploaderConfigurationFingerprintSha256,
+        LocalPromotionUploaderAuthorityPreflight current)
+        => string.Equals(
+               uploaderAuthorityMode,
+               current.UploaderAuthorityMode,
+               StringComparison.Ordinal) &&
+           string.Equals(
+               uploaderConfigurationFingerprintSha256,
+               current.UploaderConfigurationFingerprintSha256,
+               StringComparison.Ordinal);
+
+    private static bool IsLocalReceiptPublicationOrRejectedLocalReceipt(
+        DesignConversionPromotionPublicationResult publication)
+        => publication.UploadReceipt?.PublicationKind ==
+               DesignConversionPromotionPublicationKind.LocalOnlyNoRemoteAttempt ||
+           publication.PublicationKind ==
+               DesignConversionPromotionPublicationKind.LocalOnlyNoRemoteAttempt ||
+           publication.Manifest.LocalPromotionReceiptWritten ||
+           string.Equals(
+               publication.Manifest.PromotionReceiptKind,
+               "local_receipt_only",
+               StringComparison.Ordinal) ||
+           string.Equals(
+               publication.Manifest.PromotionReceiptKind,
+               "invalid_local_receipt",
+               StringComparison.Ordinal) ||
+           (publication.Decision.Reasons ?? [])
+           .Any(reason => reason.StartsWith(
+               "DESIGN_CONVERSION_PROMOTION_LOCAL_RECEIPT_",
+               StringComparison.Ordinal)) ||
+           (publication.Decision.EvidenceRefs ?? [])
+           .Contains(
+               "DESIGN_CONVERSION_PROMOTION_LOCAL_RECEIPT_REJECTED",
+               StringComparer.Ordinal);
+
     private static string BuildPromoteLocalIdempotencyPayloadHash(
         DesignConversionTrainingIntakeRecord intake,
         DesignConversionTrainingPipelineOptions options,
-        string promotionOutputDirectory)
+        string promotionOutputDirectory,
+        LocalPromotionUploaderAuthorityPreflight uploaderAuthorityPreflight)
         => $"sha256:{HashText(string.Join("|",
         [
             TrainingIntakeLocalPromotionSchemaVersion,
+            EvaluatedDpoPromotionThresholdPolicyVersion,
+            uploaderAuthorityPreflight.UploaderAuthorityMode,
+            uploaderAuthorityPreflight.UploaderConfigurationFingerprintSha256,
             intake.IntakeId,
             string.IsNullOrWhiteSpace(options.RunId) ? BuildTrainingIntakeRunId(intake) : options.RunId,
             JsonSerializer.Serialize(options, JsonOptions),
@@ -6805,11 +18643,12 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
         string requestedBy,
         string reason,
         DateTimeOffset requestedAtUtc,
-        IReadOnlyDictionary<string, string>? admissionBoundaryMetadata)
+        IReadOnlyDictionary<string, string>? admissionBoundaryMetadata,
+        string trainingIntakeSchemaVersion)
     {
         var identityParts = new List<string>
         {
-            TrainingIntakeSchemaVersion,
+            trainingIntakeSchemaVersion,
             handoff.ArtifactId,
             requestedBy,
             reason,
@@ -6822,6 +18661,1416 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
             identityParts.Add($"tenant:{tenantRef}");
 
         return $"training-intake-{HashText(string.Join("|", identityParts))}";
+    }
+
+    private async Task<OperationResult<bool>>
+        WriteRecordsCoreWithCandidatePayloadCustodyAsync(
+            IReadOnlyList<DesignConversionLocalArtifactDbRecord> records,
+            int rewrittenRecordIndex,
+            CancellationToken ct)
+        => await WriteRecordsCoreWithCandidatePayloadCustodyAsync(
+            records,
+            [rewrittenRecordIndex],
+            ct);
+
+    private async Task<OperationResult<bool>>
+        WriteRecordsCoreWithCandidatePayloadCustodyAsync(
+            IReadOnlyList<DesignConversionLocalArtifactDbRecord> records,
+            IReadOnlyList<int> rewrittenRecordIndexes,
+            CancellationToken ct,
+            IReadOnlySet<string>? knownEligibleRecordIds = null)
+    {
+        if (rewrittenRecordIndexes.Count == 0)
+            return PayloadCustodyFailed<bool>();
+
+        var recordsToWrite = records.ToArray();
+        var rewritePlans = new List<CandidatePayloadCustodyRewritePlan>(
+            rewrittenRecordIndexes.Count);
+        foreach (var rewrittenRecordIndex in rewrittenRecordIndexes
+                     .Distinct()
+                     .Order())
+        {
+            if (rewrittenRecordIndex < 0 || rewrittenRecordIndex >= records.Count)
+                return PayloadCustodyFailed<bool>();
+
+            var immutableAppendFingerprint =
+                GetImmutableAppendFingerprint(records[rewrittenRecordIndex]);
+            if (immutableAppendFingerprint is null)
+                return PayloadCustodyFailed<bool>();
+
+            string? successorAuthorityIdentitySha256 = null;
+            if ((records[rewrittenRecordIndex].DpoCandidates ?? [])
+                .Any(candidate => RequiresPayloadCustody(candidate.TrainingRecord)))
+            {
+                var predecessorCommitment =
+                    TryReadCandidatePayloadCustodyCommitment(
+                        records[rewrittenRecordIndex]);
+                if (!predecessorCommitment.IsSuccess)
+                    return predecessorCommitment.MapError<bool>();
+
+                successorAuthorityIdentitySha256 =
+                    predecessorCommitment.Value!.AuthorityFingerprintSha256;
+                if (!string.Equals(
+                        successorAuthorityIdentitySha256,
+                        immutableAppendFingerprint,
+                        StringComparison.Ordinal))
+                {
+                    return PayloadCustodyFailed<bool>();
+                }
+            }
+
+            var rewritten = RebindNormalizedCandidatePayloadCustody(
+                records[rewrittenRecordIndex],
+                immutableAppendFingerprint);
+            if (!rewritten.IsSuccess)
+                return rewritten.MapError<bool>();
+
+            var custodyPlan = BuildCandidatePayloadCustodyAppendPlan(
+                rewritten.Value!,
+                allowApprovedMaterializable: true,
+                authorityIdentitySha256Override:
+                    successorAuthorityIdentitySha256,
+                immutableAppendFingerprintOverride:
+                    immutableAppendFingerprint);
+            if (!custodyPlan.IsSuccess)
+                return custodyPlan.MapError<bool>();
+
+            recordsToWrite[rewrittenRecordIndex] = custodyPlan.Value!.AuthorityRecord;
+            rewritePlans.Add(new CandidatePayloadCustodyRewritePlan(
+                rewrittenRecordIndex,
+                custodyPlan.Value.AuthorityRecord,
+                custodyPlan.Value.Draft,
+                custodyPlan.Value.Commitment));
+        }
+
+        var custodyPlans = rewritePlans
+            .Where(plan => plan.Draft is not null && plan.Commitment is not null)
+            .ToArray();
+        var hasCustodyPlan = custodyPlans.Length > 0;
+        if (!hasCustodyPlan)
+            return await WriteRecordsCoreAsync(
+                recordsToWrite,
+                ct,
+                knownEligibleRecordIds);
+
+        await using var mutationLease =
+            await AcquireRecordsAuthorityMutationLeaseAsync(ct);
+        var reconciliation =
+            await ReconcileCandidatePayloadCustodyUnderAuthorityLeaseAsync(
+                CancellationToken.None);
+        if (!reconciliation.IsSuccess)
+            return reconciliation.MapError<bool>();
+
+        var receipts = new List<DesignConversionCandidatePayloadCustodyStageReceipt>(
+            custodyPlans.Length);
+        var authorityCommitted = false;
+        try
+        {
+            foreach (var plan in custodyPlans)
+            {
+                var prepared = _candidatePayloadCustodyStore.Prepare(
+                    plan.Draft!,
+                    plan.Commitment!);
+                if (!prepared.IsSuccess)
+                {
+                    var cleanup =
+                        await CleanupPreparedCandidatePayloadCustodyUnderAuthorityLeaseAsync(
+                            receipts);
+                    if (!cleanup.IsSuccess)
+                        return cleanup.MapError<bool>();
+                    return prepared.MapError<bool>();
+                }
+
+                receipts.Add(prepared.Value!);
+            }
+
+            // Before the atomic replacement of the journal a cancellation still honestly interrupts the operation
+            // and deletes the prepared custody data. After the replacement the writer itself
+            // disconnects the caller token and completes only the recoverable tails.
+            var written = await WriteRecordsCoreAsync(
+                recordsToWrite,
+                ct,
+                knownEligibleRecordIds);
+            if (!written.IsSuccess)
+            {
+                var cleanup =
+                    await CleanupPreparedCandidatePayloadCustodyUnderAuthorityLeaseAsync(
+                        receipts);
+                if (!cleanup.IsSuccess)
+                    return cleanup.MapError<bool>();
+                return written;
+            }
+
+            authorityCommitted = true;
+            foreach (var receipt in receipts)
+            {
+                var committed = _candidatePayloadCustodyStore.Commit(receipt);
+                if (!committed.IsSuccess)
+                {
+                    // The journal has already become the authority, so a failure to publish the prepared
+                    // payload stays a task for a repeated reconciliation. Returning
+                    // a refusal here would mean falsely reporting that the commit did not take place.
+                    return OperationResult<bool>.Ok(false);
+                }
+            }
+
+            return written;
+        }
+        catch
+        {
+            if (authorityCommitted)
+            {
+                // After the atomic replacement cleanup must not be started by the caller's scenario,
+                // and a recoverable custody tail must not be turned into a refusal of the whole operation.
+                return OperationResult<bool>.Ok(false);
+            }
+
+            if (!authorityCommitted && receipts.Count > 0)
+            {
+                var cleanup =
+                    await CleanupPreparedCandidatePayloadCustodyUnderAuthorityLeaseAsync(
+                        receipts);
+                if (!cleanup.IsSuccess)
+                    return cleanup.MapError<bool>();
+            }
+
+            throw;
+        }
+    }
+
+    private async Task<OperationResult<bool>>
+        CleanupPreparedCandidatePayloadCustodyUnderAuthorityLeaseAsync(
+            IReadOnlyList<DesignConversionCandidatePayloadCustodyStageReceipt> receipts)
+    {
+        foreach (var receipt in receipts)
+        {
+            var cleanup =
+                await CleanupPreparedCandidatePayloadCustodyUnderAuthorityLeaseAsync(
+                    receipt);
+            if (!cleanup.IsSuccess)
+                return cleanup;
+        }
+
+        return OperationResult<bool>.Ok(true);
+    }
+
+    private static OperationResult<CandidatePayloadCustodyAppendPlan>
+        BuildCandidatePayloadCustodyAppendPlan(
+            DesignConversionLocalArtifactDbRecord record,
+            bool allowApprovedMaterializable = false,
+            string? authorityIdentitySha256Override = null,
+            string? immutableAppendFingerprintOverride = null)
+    {
+        var custodyEntries = new List<DesignConversionCandidatePayloadCustodyEntry>();
+        foreach (var candidate in record.DpoCandidates ?? [])
+        {
+            var trainingRecord = candidate.TrainingRecord;
+            if (!RequiresPayloadCustody(trainingRecord))
+            {
+                if (trainingRecord.PayloadCustodySecret is not null)
+                    return PayloadCustodyFailed<CandidatePayloadCustodyAppendPlan>();
+                continue;
+            }
+
+            var materialized = ValidateAndMaterializePayloadCustody(trainingRecord);
+            var custodyPersistable =
+                IsReviewPendingTeacherPayloadCustodyPersistable(
+                    trainingRecord) ||
+                (allowApprovedMaterializable &&
+                 IsApprovedTeacherPayloadCustodyMaterializable(
+                     trainingRecord));
+            if (!materialized.IsSuccess || !custodyPersistable)
+            {
+                return PayloadCustodyFailed<CandidatePayloadCustodyAppendPlan>();
+            }
+
+            var payload = trainingRecord.PayloadCustodySecret!;
+            custodyEntries.Add(new DesignConversionCandidatePayloadCustodyEntry(
+                trainingRecord.RecordId,
+                payload.TrainingRecordBindingSha256,
+                payload.GovernanceSha256,
+                payload.PromptSha256,
+                payload.ChosenResponseSha256,
+                payload.RejectedResponseSha256,
+                payload));
+        }
+
+        var redacted = ClearCandidatePayloadCustody(record);
+        if (custodyEntries.Count == 0)
+        {
+            return OperationResult<CandidatePayloadCustodyAppendPlan>.Ok(
+                new CandidatePayloadCustodyAppendPlan(redacted, null, null));
+        }
+
+        var authorityIdentitySha256 =
+            string.IsNullOrWhiteSpace(authorityIdentitySha256Override)
+                ? ReadMetadata(
+                    record.Metadata,
+                    ImmutableAppendFingerprintMetadataKey)
+                : authorityIdentitySha256Override;
+        var draft = DesignConversionCandidatePayloadCustodyStore.CreateDraft(
+            record.RecordId,
+            authorityIdentitySha256,
+            custodyEntries);
+        if (!draft.IsSuccess)
+            return draft.MapError<CandidatePayloadCustodyAppendPlan>();
+
+        var metadata = new Dictionary<string, string>(redacted.Metadata, StringComparer.Ordinal)
+        {
+            [DesignConversionCandidatePayloadCustodyStore.TransactionMetadataKey] =
+                draft.Value!.TransactionId,
+            [DesignConversionCandidatePayloadCustodyStore.ManifestMetadataKey] =
+                draft.Value.ManifestSha256,
+            [DesignConversionCandidatePayloadCustodyStore.BindingSetMetadataKey] =
+                draft.Value.BindingSetSha256,
+            [DesignConversionCandidatePayloadCustodyStore.EntryCountMetadataKey] =
+                custodyEntries.Count.ToString(CultureInfo.InvariantCulture)
+        };
+        var authority = redacted with { Metadata = metadata };
+        metadata[ImmutableAppendFingerprintMetadataKey] =
+            immutableAppendFingerprintOverride ??
+            BuildImmutableAppendFingerprint(authority);
+        authority = authority with { Metadata = metadata };
+        var commitment = DesignConversionCandidatePayloadCustodyStore.BindAuthority(
+            draft.Value,
+            metadata[ImmutableAppendFingerprintMetadataKey]);
+        if (!commitment.IsSuccess)
+            return commitment.MapError<CandidatePayloadCustodyAppendPlan>();
+
+        return OperationResult<CandidatePayloadCustodyAppendPlan>.Ok(
+            new CandidatePayloadCustodyAppendPlan(
+                authority,
+                draft.Value,
+                commitment.Value));
+    }
+
+    private async Task<OperationResult<bool>>
+        ReconcileCandidatePayloadCustodyUnderAuthorityLeaseAsync(
+            CancellationToken ct)
+    {
+        var state = await ResolveCurrentAuthorityStateForAppendAsync(ct);
+        if (!state.IsSuccess)
+            return state.MapError<bool>();
+
+        var authorities = new Dictionary<
+            string,
+            DesignConversionCandidatePayloadCustodyCommitment>(StringComparer.Ordinal);
+        foreach (var authorityState in state.Value!.RecordsById.Values)
+        {
+            if (authorityState.Count != 1)
+                return PayloadCustodyFailed<bool>();
+            DesignConversionLocalArtifactDbRecord? record;
+            try
+            {
+                record = JsonSerializer.Deserialize<DesignConversionLocalArtifactDbRecord>(
+                    authorityState.CurrentRecordJson,
+                    JsonOptions);
+            }
+            catch (JsonException)
+            {
+                return PayloadCustodyFailed<bool>();
+            }
+            if (record is null)
+                return PayloadCustodyFailed<bool>();
+
+            var requiredBindings = (record.DpoCandidates ?? [])
+                .Select(static candidate => candidate.TrainingRecord)
+                .Where(RequiresPayloadCustody)
+                .Select(trainingRecord => ReadMetadata(
+                    trainingRecord.Provenance.Metadata,
+                    DesignConversionDpoGenerator.PayloadCustodyBindingSha256MetadataKey))
+                .Order(StringComparer.Ordinal)
+                .ToArray();
+            if (requiredBindings.Length == 0)
+                continue;
+
+            var commitment = TryReadCandidatePayloadCustodyCommitment(
+                record,
+                requiredBindings);
+            if (!commitment.IsSuccess ||
+                !authorities.TryAdd(commitment.Value!.TransactionId, commitment.Value))
+            {
+                return PayloadCustodyFailed<bool>();
+            }
+        }
+
+        return _candidatePayloadCustodyStore.Reconcile(authorities);
+    }
+
+    private async Task<OperationResult<bool>> EnsureCandidatePayloadCustodyReconciledAsync(
+        CancellationToken ct)
+    {
+        try
+        {
+            await _recordsMutationContext.Gate.WaitAsync(ct);
+        }
+        catch (OperationCanceledException)
+        {
+            return Cancelled<bool>();
+        }
+
+        try
+        {
+            await using var mutationLease =
+                await AcquireRecordsAuthorityMutationLeaseAsync(ct);
+            return await ReconcileCandidatePayloadCustodyUnderAuthorityLeaseAsync(
+                CancellationToken.None);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            return Cancelled<bool>();
+        }
+        catch (IOException)
+        {
+            return PayloadCustodyFailed<bool>();
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return PayloadCustodyFailed<bool>();
+        }
+        finally
+        {
+            _recordsMutationContext.Gate.Release();
+        }
+    }
+
+    private static OperationResult<DesignConversionCandidatePayloadCustodyCommitment>
+        TryReadCandidatePayloadCustodyCommitment(
+            DesignConversionLocalArtifactDbRecord record,
+            IReadOnlyList<string>? knownBindings = null)
+    {
+        var bindings = knownBindings?.Order(StringComparer.Ordinal).ToArray() ??
+            (record.DpoCandidates ?? [])
+                .Select(static candidate => candidate.TrainingRecord)
+                .Where(RequiresPayloadCustody)
+                .Select(trainingRecord => ReadMetadata(
+                    trainingRecord.Provenance.Metadata,
+                    DesignConversionDpoGenerator.PayloadCustodyBindingSha256MetadataKey))
+                .Order(StringComparer.Ordinal)
+                .ToArray();
+        if (bindings.Length == 0 || bindings.Distinct(StringComparer.Ordinal).Count() != bindings.Length ||
+            !int.TryParse(
+                ReadMetadata(record.Metadata,
+                    DesignConversionCandidatePayloadCustodyStore.EntryCountMetadataKey),
+                NumberStyles.None,
+                CultureInfo.InvariantCulture,
+                out var entryCount) ||
+            entryCount != bindings.Length)
+        {
+            return PayloadCustodyFailed<DesignConversionCandidatePayloadCustodyCommitment>();
+        }
+
+        return OperationResult<DesignConversionCandidatePayloadCustodyCommitment>.Ok(
+            new DesignConversionCandidatePayloadCustodyCommitment(
+                ReadMetadata(record.Metadata,
+                    DesignConversionCandidatePayloadCustodyStore.TransactionMetadataKey),
+                ReadMetadata(record.Metadata,
+                    DesignConversionCandidatePayloadCustodyStore.ManifestMetadataKey),
+                ReadMetadata(record.Metadata,
+                    DesignConversionCandidatePayloadCustodyStore.BindingSetMetadataKey),
+                record.RecordId,
+                ReadMetadata(record.Metadata, ImmutableAppendFingerprintMetadataKey),
+                bindings));
+    }
+
+    private Task<OperationResult<DesignConversionLocalArtifactDbRecord>>
+        MaterializeCandidatePayloadCustodyForAuthorityRewriteAsync(
+            DesignConversionLocalArtifactDbRecord record)
+    {
+        var candidates = new List<DesignConversionLocalArtifactDbDpoCandidate>();
+        foreach (var candidate in record.DpoCandidates ?? [])
+        {
+            var trainingRecord = candidate.TrainingRecord;
+            if (!RequiresPayloadCustody(trainingRecord))
+            {
+                candidates.Add(candidate);
+                continue;
+            }
+
+            var materialized = MaterializeCandidatePayloadCustodyFromCommitted(
+                record,
+                trainingRecord);
+            if (!materialized.IsSuccess)
+            {
+                return Task.FromResult(
+                    materialized.MapError<DesignConversionLocalArtifactDbRecord>());
+            }
+
+            candidates.Add(candidate with { TrainingRecord = materialized.Value! });
+        }
+
+        return Task.FromResult(
+            OperationResult<DesignConversionLocalArtifactDbRecord>.Ok(
+                record with { DpoCandidates = candidates.ToArray() }));
+    }
+
+    private OperationResult<DesignConversionDpoTrainingRecord>
+        MaterializeCandidatePayloadCustodyFromCommitted(
+            DesignConversionLocalArtifactDbRecord localRecord,
+            DesignConversionDpoTrainingRecord trainingRecord)
+    {
+        if (!RequiresPayloadCustody(trainingRecord))
+            return OperationResult<DesignConversionDpoTrainingRecord>.Ok(
+                trainingRecord);
+
+        if (trainingRecord.PayloadCustodySecret is not null)
+        {
+            var validation = ValidateAndMaterializePayloadCustody(trainingRecord);
+            if (!validation.IsSuccess)
+                return validation.MapError<DesignConversionDpoTrainingRecord>();
+
+            return OperationResult<DesignConversionDpoTrainingRecord>.Ok(
+                validation.Value!);
+        }
+
+        var bindingSha256 = ReadMetadata(
+            trainingRecord.Provenance.Metadata,
+            DesignConversionDpoGenerator.PayloadCustodyBindingSha256MetadataKey);
+        var commitment = TryReadCandidatePayloadCustodyCommitment(localRecord);
+        if (!commitment.IsSuccess)
+            return commitment.MapError<DesignConversionDpoTrainingRecord>();
+
+        var evidence =
+            _candidatePayloadCustodyStore.ResolveCommitted(commitment.Value!);
+        if (!evidence.IsSuccess)
+            return evidence.MapError<DesignConversionDpoTrainingRecord>();
+
+        var secretEnvelope =
+            _candidatePayloadCustodyStore.ResolveSecretEnvelope(
+                evidence.Value!);
+        if (!secretEnvelope.IsSuccess)
+            return secretEnvelope.MapError<DesignConversionDpoTrainingRecord>();
+
+        var entry = DesignConversionCandidatePayloadCustodyStore.FindExactEntry(
+            secretEnvelope.Value!,
+            evidence.Value!,
+            bindingSha256);
+        if (entry is null || !string.Equals(
+                entry.TrainingRecordId,
+                trainingRecord.RecordId,
+                StringComparison.Ordinal))
+        {
+            return PayloadCustodyFailed<DesignConversionDpoTrainingRecord>();
+        }
+
+        var recordWithSecret = trainingRecord with
+        {
+            PayloadCustodySecret = entry.Secret
+        };
+        var committedValidation =
+            ValidateAndMaterializePayloadCustody(recordWithSecret);
+        if (!committedValidation.IsSuccess)
+            return committedValidation.MapError<DesignConversionDpoTrainingRecord>();
+
+        return OperationResult<DesignConversionDpoTrainingRecord>.Ok(
+            committedValidation.Value!);
+    }
+
+    private static OperationResult<bool> ValidateCandidatePayloadsBeforeNormalization(
+        DesignConversionLocalArtifactDbRecord record)
+    {
+        foreach (var candidate in record.DpoCandidates ?? [])
+        {
+            var trainingRecord = candidate.TrainingRecord;
+            if (!RequiresPayloadCustody(trainingRecord))
+            {
+                if (trainingRecord.PayloadCustodySecret is not null)
+                    return PayloadCustodyFailed<bool>();
+                continue;
+            }
+
+            var validation = ValidateAndMaterializePayloadCustody(trainingRecord);
+            if (!validation.IsSuccess)
+                return validation.MapError<bool>();
+        }
+
+        return OperationResult<bool>.Ok(true);
+    }
+
+    private static OperationResult<DesignConversionLocalArtifactDbRecord>
+        RebindNormalizedCandidatePayloadCustody(
+            DesignConversionLocalArtifactDbRecord record,
+            string? immutableAppendFingerprintOverride = null)
+    {
+        var candidates = new List<DesignConversionLocalArtifactDbDpoCandidate>();
+        foreach (var candidate in record.DpoCandidates ?? [])
+        {
+            var trainingRecord = candidate.TrainingRecord;
+            if (!RequiresPayloadCustody(trainingRecord))
+            {
+                if (trainingRecord.PayloadCustodySecret is not null)
+                    return PayloadCustodyFailed<DesignConversionLocalArtifactDbRecord>();
+                candidates.Add(candidate);
+                continue;
+            }
+
+            var payload = trainingRecord.PayloadCustodySecret;
+            if (payload is null)
+                return PayloadCustodyFailed<DesignConversionLocalArtifactDbRecord>();
+
+            var governanceSha256 =
+                DesignConversionDpoGenerator.BuildPayloadCustodyGovernanceSha256(
+                    trainingRecord);
+            var bindingSha256 = DesignConversionDpoGenerator.BuildPayloadCustodyBinding(
+                trainingRecord,
+                payload.PromptSha256,
+                payload.ChosenResponseSha256,
+                payload.RejectedResponseSha256,
+                governanceSha256);
+            var metadata = new Dictionary<string, string>(
+                trainingRecord.Provenance.Metadata,
+                StringComparer.Ordinal)
+            {
+                [DesignConversionDpoGenerator.PayloadCustodyGovernanceSha256MetadataKey] =
+                    governanceSha256,
+                [DesignConversionDpoGenerator.PayloadCustodyBindingSha256MetadataKey] =
+                    bindingSha256
+            };
+            var reboundPayload = payload.Rebind(
+                governanceSha256,
+                bindingSha256);
+            var reboundTrainingRecord = trainingRecord with
+            {
+                Provenance = trainingRecord.Provenance with { Metadata = metadata },
+                PayloadCustodySecret = reboundPayload
+            };
+            var validation = ValidateAndMaterializePayloadCustody(reboundTrainingRecord);
+            if (!validation.IsSuccess)
+                return validation.MapError<DesignConversionLocalArtifactDbRecord>();
+
+            candidates.Add(candidate with { TrainingRecord = reboundTrainingRecord });
+        }
+
+        var reboundRecord = record with { DpoCandidates = candidates.ToArray() };
+        var recordMetadata = new Dictionary<string, string>(
+            reboundRecord.Metadata,
+            StringComparer.Ordinal)
+        {
+            [ImmutableAppendFingerprintMetadataKey] =
+                immutableAppendFingerprintOverride ??
+                BuildImmutableAppendFingerprint(reboundRecord)
+        };
+        return OperationResult<DesignConversionLocalArtifactDbRecord>.Ok(
+            reboundRecord with { Metadata = recordMetadata });
+    }
+
+    private static DesignConversionLocalArtifactDbRecord ClearCandidatePayloadCustody(
+        DesignConversionLocalArtifactDbRecord record)
+        => record with
+        {
+            DpoCandidates = (record.DpoCandidates ?? [])
+                .Select(candidate => candidate with
+                {
+                    TrainingRecord = candidate.TrainingRecord with
+                    {
+                        PayloadCustodySecret = null
+                    }
+                })
+                .ToArray()
+        };
+
+    private static bool RequiresPayloadCustody(
+        DesignConversionDpoTrainingRecord record)
+        => IsTruthy(ReadMetadata(
+            record.Provenance.Metadata,
+            DesignConversionDpoGenerator.PayloadCustodyRequiredMetadataKey));
+
+    private static bool IsReviewPendingTeacherPayloadCustodyPersistable(
+        DesignConversionDpoTrainingRecord record)
+    {
+        if (!IsTeacherPayloadCustodyBaseAllowed(record))
+            return false;
+
+        var metadata = record.Provenance.Metadata;
+        if (!IsTruthy(ReadMetadata(metadata, "runtime_created_dpo_candidate")) ||
+            !IsTruthy(ReadMetadata(metadata, "runtime_teacher_authored_candidate")) ||
+            !string.Equals(
+                ReadMetadata(metadata, "approval_status"),
+                "pending",
+                StringComparison.OrdinalIgnoreCase) ||
+            !string.Equals(
+                ReadMetadata(metadata, "review_status"),
+                RuntimeCandidateReviewPendingStatus,
+                StringComparison.Ordinal) ||
+            IsTruthy(ReadMetadata(metadata, "approved_for_training")))
+        {
+            return false;
+        }
+
+        return DesignConversionTrainingMeasurementGatePolicy
+            .GetRecordBlockReasons(record)
+            .All(IsAllowedReviewPendingPayloadCustodyBlockReason);
+    }
+
+    private static bool IsTeacherPayloadCustodyMaterializable(
+        DesignConversionDpoTrainingRecord record)
+        => IsReviewPendingTeacherPayloadCustodyPersistable(record) ||
+           IsApprovedTeacherPayloadCustodyMaterializable(record);
+
+    private static bool IsApprovedTeacherPayloadCustodyMaterializable(
+        DesignConversionDpoTrainingRecord record)
+    {
+        if (!IsTeacherPayloadCustodyBaseAllowed(record))
+            return false;
+
+        var metadata = record.Provenance.Metadata;
+        if (!IsTruthy(ReadMetadata(metadata, "runtime_created_dpo_candidate")) ||
+            !IsTruthy(ReadMetadata(metadata, "runtime_teacher_authored_candidate")) ||
+            !string.Equals(
+                ReadMetadata(metadata, "approval_status"),
+                "approved",
+                StringComparison.OrdinalIgnoreCase) ||
+            !string.Equals(
+                ReadMetadata(metadata, "review_status"),
+                RuntimeCandidateReviewApprovedStatus,
+                StringComparison.Ordinal) ||
+            !IsTruthy(ReadMetadata(metadata, "approved_for_training")) ||
+            string.IsNullOrWhiteSpace(ReadMetadata(metadata, "approved_by_ref")) ||
+            string.IsNullOrWhiteSpace(ReadMetadata(metadata, "approval_reason")) ||
+            string.IsNullOrWhiteSpace(ReadMetadata(metadata, "approved_at_utc")))
+        {
+            return false;
+        }
+
+        var blockReasons = DesignConversionTrainingMeasurementGatePolicy
+            .GetRecordBlockReasons(record);
+        return blockReasons.Count == 0 ||
+               blockReasons.All(IsAllowedApprovedTeacherPayloadCustodyBlockReason);
+    }
+
+    private static bool IsTeacherPayloadCustodyBaseAllowed(
+        DesignConversionDpoTrainingRecord record)
+        => record is not null &&
+           record.License.AllowsTraining &&
+           !record.License.ContainsUserPrivateData &&
+           !record.Quarantine.IsQuarantined;
+
+    private static bool IsAllowedReviewPendingPayloadCustodyBlockReason(
+        string reason)
+        => string.Equals(
+               reason,
+               "approval_missing",
+               StringComparison.Ordinal) ||
+           string.Equals(
+               reason,
+               "not_training_grade",
+               StringComparison.Ordinal) ||
+           string.Equals(
+               reason,
+               "provider_missing",
+               StringComparison.Ordinal);
+
+    private static bool IsAllowedApprovedTeacherPayloadCustodyBlockReason(
+        string reason)
+        => string.Equals(
+            reason,
+            "not_training_grade",
+            StringComparison.Ordinal);
+
+    private static bool IsLegacyTeacherHashRefOnlyRecord(
+        DesignConversionDpoTrainingRecord record)
+        => IsTruthy(ReadMetadata(
+               record.Provenance.Metadata,
+               "runtime_teacher_authored_candidate"))
+           && !RequiresPayloadCustody(record);
+
+    internal static OperationResult<DesignConversionDpoTrainingRecord>
+        ValidateAndMaterializePayloadCustody(
+            DesignConversionDpoTrainingRecord record)
+    {
+        var payload = record.PayloadCustodySecret;
+        if (payload is null)
+            return PayloadCustodyFailed<DesignConversionDpoTrainingRecord>();
+
+        if (!IsTeacherPayloadCustodyMaterializable(record))
+            return PayloadCustodyFailed<DesignConversionDpoTrainingRecord>();
+
+        if (!string.Equals(
+                payload.Version,
+                DesignConversionDpoGenerator.PayloadCustodyVersion,
+                StringComparison.Ordinal))
+            return PayloadCustodyFailed<DesignConversionDpoTrainingRecord>();
+
+        if (!HasPayloadCustodyMetadata(record, payload))
+            return PayloadCustodyFailed<DesignConversionDpoTrainingRecord>();
+
+        if (!string.Equals(
+                payload.PromptSha256,
+                DesignConversionDpoGenerator.Sha256Ref(payload.Prompt),
+                StringComparison.Ordinal))
+            return PayloadCustodyFailed<DesignConversionDpoTrainingRecord>();
+
+        if (!string.Equals(
+                payload.ChosenResponseSha256,
+                DesignConversionDpoGenerator.Sha256Ref(payload.ChosenResponse),
+                StringComparison.Ordinal))
+            return PayloadCustodyFailed<DesignConversionDpoTrainingRecord>();
+
+        if (!string.Equals(
+                payload.RejectedResponseSha256,
+                DesignConversionDpoGenerator.Sha256Ref(payload.RejectedResponse),
+                StringComparison.Ordinal))
+            return PayloadCustodyFailed<DesignConversionDpoTrainingRecord>();
+
+        if (!IsExactCandidatePayloadScalarAllowed(payload.Prompt))
+            return PayloadCustodyFailed<DesignConversionDpoTrainingRecord>();
+
+        if (!IsExactCandidatePayloadScalarAllowed(payload.ChosenResponse))
+            return PayloadCustodyFailed<DesignConversionDpoTrainingRecord>();
+
+        if (!IsExactCandidatePayloadScalarAllowed(payload.RejectedResponse))
+            return PayloadCustodyFailed<DesignConversionDpoTrainingRecord>();
+
+        if (!string.Equals(
+                payload.GovernanceSha256,
+                DesignConversionDpoGenerator.BuildPayloadCustodyGovernanceSha256(record),
+                StringComparison.Ordinal))
+            return PayloadCustodyFailed<DesignConversionDpoTrainingRecord>();
+
+        if (!string.Equals(
+                payload.TrainingRecordBindingSha256,
+                DesignConversionDpoGenerator.BuildPayloadCustodyBinding(
+                    record,
+                    payload.PromptSha256,
+                    payload.ChosenResponseSha256,
+                    payload.RejectedResponseSha256,
+                    payload.GovernanceSha256),
+                StringComparison.Ordinal))
+            return PayloadCustodyFailed<DesignConversionDpoTrainingRecord>();
+
+        if (!TryMaterializePreferenceResponse(
+                payload.ChosenResponse,
+                record.Chosen,
+                out var chosen) ||
+            !TryMaterializePreferenceResponse(
+                payload.RejectedResponse,
+                record.Rejected,
+                out var rejected))
+        {
+            return PayloadCustodyFailed<DesignConversionDpoTrainingRecord>();
+        }
+
+        var materialized = record with
+        {
+            Chosen = chosen!,
+            Rejected = rejected!,
+            PayloadCustodySecret = payload
+        };
+        var canonical = DesignConversionTrainingPipeline.ToCanonicalTrainingItem(
+            materialized);
+        if (!string.Equals(canonical.Prompt, payload.Prompt, StringComparison.Ordinal) ||
+            !string.Equals(
+                canonical.ChosenResponse,
+                payload.ChosenResponse,
+                StringComparison.Ordinal) ||
+            !string.Equals(
+                canonical.RejectedResponse,
+                payload.RejectedResponse,
+                StringComparison.Ordinal))
+        {
+            return PayloadCustodyFailed<DesignConversionDpoTrainingRecord>();
+        }
+
+        return OperationResult<DesignConversionDpoTrainingRecord>.Ok(materialized);
+    }
+
+    private static bool IsExactCandidatePayloadScalarAllowed(string value)
+    {
+        try
+        {
+            if (StrictUtf8Encoding.GetByteCount(value ?? string.Empty) > 4 * 1024 * 1024)
+                return false;
+        }
+        catch (EncoderFallbackException)
+        {
+            return false;
+        }
+
+        var redactions = new SortedSet<string>(StringComparer.Ordinal);
+        var sanitized = DesignConversionDpoLeakageGuard.SanitizeScalar(
+            value,
+            "candidate_payload_custody",
+            redactions);
+        return redactions.Count == 0 && string.Equals(sanitized, value, StringComparison.Ordinal);
+    }
+
+    private static bool HasPayloadCustodyMetadata(
+        DesignConversionDpoTrainingRecord record,
+        DesignConversionDpoPayloadCustodySecret payload)
+    {
+        var metadata = record.Provenance.Metadata;
+        return RequiresPayloadCustody(record)
+               && string.Equals(
+                   ReadMetadata(metadata, DesignConversionDpoGenerator.PayloadCustodyVersionMetadataKey),
+                   payload.Version,
+                   StringComparison.Ordinal)
+               && string.Equals(
+                   ReadMetadata(metadata, DesignConversionDpoGenerator.PayloadCustodyPromptSha256MetadataKey),
+                   payload.PromptSha256,
+                   StringComparison.Ordinal)
+               && string.Equals(
+                   ReadMetadata(metadata, DesignConversionDpoGenerator.PayloadCustodyChosenSha256MetadataKey),
+                   payload.ChosenResponseSha256,
+                   StringComparison.Ordinal)
+               && string.Equals(
+                   ReadMetadata(metadata, DesignConversionDpoGenerator.PayloadCustodyRejectedSha256MetadataKey),
+                   payload.RejectedResponseSha256,
+                   StringComparison.Ordinal)
+               && string.Equals(
+                   ReadMetadata(metadata, DesignConversionDpoGenerator.PayloadCustodyGovernanceSha256MetadataKey),
+                   payload.GovernanceSha256,
+                   StringComparison.Ordinal)
+               && string.Equals(
+                   ReadMetadata(metadata, DesignConversionDpoGenerator.PayloadCustodyBindingSha256MetadataKey),
+                   payload.TrainingRecordBindingSha256,
+                   StringComparison.Ordinal);
+    }
+
+    private static bool TryMaterializePreferenceResponse(
+        string json,
+        DesignConversionImprovementOutput visible,
+        out DesignConversionImprovementOutput? materialized)
+    {
+        materialized = null;
+        try
+        {
+            using var document = JsonDocument.Parse(json);
+            var root = document.RootElement;
+            if (root.ValueKind != JsonValueKind.Object ||
+                root.EnumerateObject().Count() != 2 ||
+                !root.TryGetProperty("html", out var htmlElement) ||
+                !root.TryGetProperty("css", out var cssElement) ||
+                htmlElement.ValueKind != JsonValueKind.String ||
+                cssElement.ValueKind != JsonValueKind.String)
+            {
+                return false;
+            }
+
+            materialized = visible with
+            {
+                Html = htmlElement.GetString() ?? string.Empty,
+                Css = cssElement.GetString() ?? string.Empty
+            };
+            return !string.IsNullOrWhiteSpace(materialized.Html) ||
+                   !string.IsNullOrWhiteSpace(materialized.Css);
+        }
+        catch (JsonException)
+        {
+            return false;
+        }
+    }
+
+    private static OperationResult<T> PayloadCustodyFailed<T>()
+        => OperationResult<T>.Fail(
+            "DesignConversion teacher-authored payload custody verification failed.",
+            "DESIGN_CONVERSION_DPO_PAYLOAD_CUSTODY_FAILED");
+
+    private OperationResult<bool> PersistFinalTrainingIntakeDpoPairsBeforeRunner(
+        IReadOnlyList<DpoPair> pairs,
+        CancellationToken ct)
+    {
+        if (ct.IsCancellationRequested)
+            return Cancelled<bool>();
+        if (pairs is null)
+        {
+            return OperationResult<bool>.Fail(
+                "DesignConversion training-intake DPO records are required before pair-store persistence.",
+                "DESIGN_CONVERSION_TRAINING_INTAKE_DPO_PAIR_RECORDS_REQUIRED");
+        }
+
+        foreach (var pair in pairs)
+        {
+            if (ct.IsCancellationRequested)
+                return Cancelled<bool>();
+
+            if (pair is null)
+            {
+                return OperationResult<bool>.Fail(
+                    "DesignConversion training-intake DPO pair is invalid.",
+                    "DESIGN_CONVERSION_TRAINING_INTAKE_DPO_PAIR_NOT_TRAINABLE");
+            }
+            var stored = _trainingIntakeDpoPairStore.Add(pair);
+            if (!stored.IsSuccess)
+                return stored.MapError<bool>();
+        }
+
+        return OperationResult<bool>.Ok(true);
+    }
+
+    private sealed record ProjectedDualTargetTeacherExternalConsumption(
+        DesignConversionDpoTrainingContentAuthority
+            .DualTargetTeacherAggregateCommitment Commitment,
+        DpoPairAtomicGroupEnvelope Group,
+        DpoPairAtomicGroupReceipt Receipt,
+        DesignConversionExpectedExternalGroupIdentity ExpectedGroup);
+
+    private sealed record PreparedDualTargetTeacherExternalConsumption(
+        ProjectedDualTargetTeacherExternalConsumption Projection,
+        FileDpoPairStore.ExternalConsumptionTransactionHandle Transaction)
+    {
+        internal DesignConversionDpoTrainingContentAuthority
+            .DualTargetTeacherAggregateCommitment Commitment =>
+            Projection.Commitment;
+        internal DpoPairAtomicGroupEnvelope Group => Projection.Group;
+        internal DpoPairAtomicGroupReceipt Receipt => Projection.Receipt;
+        internal DesignConversionExpectedExternalGroupIdentity ExpectedGroup =>
+            Projection.ExpectedGroup;
+    }
+
+    private OperationResult<ProjectedDualTargetTeacherExternalConsumption?>
+        ProjectDualTargetTeacherExternalConsumption(
+            DesignConversionPreparedTrainingRecordExecution prepared,
+            CancellationToken ct)
+    {
+        if (ct.IsCancellationRequested)
+            return Cancelled<ProjectedDualTargetTeacherExternalConsumption?>();
+
+        var trainRecords = prepared.Pipeline.Batches
+            .SelectMany(static batch => batch.Records)
+            .ToArray();
+        var firstRequestId = trainRecords.FirstOrDefault()?
+            .TeacherProvenance?.RequestId;
+        var isDualTargetTeacherCandidate = trainRecords.Length == 2 &&
+            !string.IsNullOrWhiteSpace(firstRequestId) &&
+            trainRecords.All(record => string.Equals(
+                record.TeacherProvenance?.RequestId,
+                firstRequestId,
+                StringComparison.Ordinal));
+        if (!isDualTargetTeacherCandidate)
+        {
+            return OperationResult<
+                ProjectedDualTargetTeacherExternalConsumption?>.Ok(null);
+        }
+
+        var aggregate = DesignConversionDpoTrainingContentAuthority
+            .ProjectDualTargetTeacherAggregate(
+                prepared.Build.AllRecords,
+                prepared.Pipeline.Batches,
+                prepared.Pipeline.FinalOptimizer);
+        if (!aggregate.IsSuccess || aggregate.Value is null)
+        {
+            return aggregate.MapError<
+                ProjectedDualTargetTeacherExternalConsumption?>();
+        }
+
+        var group = aggregate.Value.ProjectExternalAtomicGroup();
+        if (!group.IsSuccess || group.Value is null)
+        {
+            return group.MapError<
+                ProjectedDualTargetTeacherExternalConsumption?>();
+        }
+
+        var expectedGroup =
+            DesignConversionExpectedExternalGroupIdentity.Create(group.Value);
+        if (!expectedGroup.IsSuccess || expectedGroup.Value is null)
+        {
+            return expectedGroup.MapError<
+                ProjectedDualTargetTeacherExternalConsumption?>();
+        }
+
+        return OperationResult<
+            ProjectedDualTargetTeacherExternalConsumption?>.Ok(
+                new ProjectedDualTargetTeacherExternalConsumption(
+                    aggregate.Value,
+                    group.Value,
+                    new DpoPairAtomicGroupReceipt(
+                        group.Value.GroupCommitmentSha256,
+                        group.Value.RequestId,
+                        Array.AsReadOnly(expectedGroup.Value
+                            .OrderedPairIds.ToArray())),
+                    expectedGroup.Value));
+    }
+
+    private OperationResult<PreparedDualTargetTeacherExternalConsumption?>
+        PrepareDualTargetTeacherExternalConsumptionBeforeRunner(
+            DesignConversionPreparedTrainingRecordExecution prepared,
+            CancellationToken ct)
+    {
+        var projected = ProjectDualTargetTeacherExternalConsumption(
+            prepared,
+            ct);
+        if (!projected.IsSuccess)
+            return projected.MapError<PreparedDualTargetTeacherExternalConsumption?>();
+        if (projected.Value is not { } projectedExternal)
+        {
+            return OperationResult<
+                PreparedDualTargetTeacherExternalConsumption?>.Ok(null);
+        }
+
+        if (_trainingIntakeDpoPairStore is not
+            IDpoPairExternalConsumptionTransactionCoordinator coordinator)
+        {
+            return OperationResult<
+                PreparedDualTargetTeacherExternalConsumption?>.Fail(
+                    "External atomic DPO pair-group consumption is unavailable.",
+                    "DPO_PAIR_EXTERNAL_CONSUMPTION_UNAVAILABLE");
+        }
+
+        if (ct.IsCancellationRequested)
+            return Cancelled<PreparedDualTargetTeacherExternalConsumption?>();
+        var receipt = _trainingIntakeDpoPairStore.AddAtomicGroup(
+            projectedExternal.Group);
+        if (!receipt.IsSuccess || receipt.Value is null)
+        {
+            return receipt.MapError<
+                PreparedDualTargetTeacherExternalConsumption?>();
+        }
+        if (!MatchesStoredDualTargetTeacherAtomicGroup(
+                projectedExternal.Group,
+                receipt.Value))
+        {
+            return OperationResult<
+                PreparedDualTargetTeacherExternalConsumption?>.Fail(
+                    "The stored DesignConversion DPO group identity is invalid.",
+                    LegalTrainingTeacherAdmissionAuthority
+                        .TrainingContentInvalidErrorCode);
+        }
+
+        if (ct.IsCancellationRequested)
+            return Cancelled<PreparedDualTargetTeacherExternalConsumption?>();
+        var committedProjection = projectedExternal with
+        {
+            Receipt = receipt.Value
+        };
+        var transaction = coordinator.PrepareExternalConsumptionTransaction(
+            receipt.Value,
+            DesignConversionMachine.DomainTag);
+        if (!transaction.IsSuccess || transaction.Value is null)
+        {
+            return transaction.MapError<
+                PreparedDualTargetTeacherExternalConsumption?>();
+        }
+        var transactionSnapshot = transaction.Value.Read();
+        if (!transactionSnapshot.IsSuccess || transactionSnapshot.Value is null)
+        {
+            return transactionSnapshot.MapError<
+                PreparedDualTargetTeacherExternalConsumption?>();
+        }
+        if (transactionSnapshot.Value.State !=
+                FileDpoPairStore.DpoExternalConsumptionState.Reserved &&
+            transactionSnapshot.Value.State !=
+                FileDpoPairStore.DpoExternalConsumptionState.AggregateBound)
+        {
+            // Only a new or not yet started group binding may be passed
+            // to the runner. A finished or interrupted transaction must
+            // stop here: the checks of the group binding and of the start of the data
+            // change (Bind/Begin) below still remain the last protection against
+            // races right before the data is changed.
+            return OperationResult<
+                PreparedDualTargetTeacherExternalConsumption?>.Fail(
+                    "External atomic DPO pair-group consumption requires recovery before runner invocation.",
+                    "DPO_TRANSACTION_RECOVERY_REQUIRED");
+        }
+        if (!committedProjection.ExpectedGroup.Matches(
+                transactionSnapshot.Value,
+                allowReserved: true,
+                allowAggregateBound: true))
+        {
+            return OperationResult<
+                PreparedDualTargetTeacherExternalConsumption?>.Fail(
+                    "The prepared DesignConversion DPO group identity is invalid.",
+                    LegalTrainingTeacherAdmissionAuthority
+                        .TrainingContentInvalidErrorCode);
+        }
+
+        return OperationResult<
+            PreparedDualTargetTeacherExternalConsumption?>.Ok(
+                new PreparedDualTargetTeacherExternalConsumption(
+                    committedProjection,
+                    transaction.Value));
+    }
+
+    private static bool MatchesStoredDualTargetTeacherAtomicGroup(
+        DpoPairAtomicGroupEnvelope group,
+        DpoPairAtomicGroupReceipt receipt)
+        => string.Equals(
+               receipt.GroupCommitmentSha256,
+               group.GroupCommitmentSha256,
+               StringComparison.Ordinal) &&
+           string.Equals(
+               receipt.RequestId,
+               group.RequestId,
+               StringComparison.Ordinal) &&
+           receipt.OrderedPairIds.SequenceEqual(
+               group.Children.Select(static child => child.PairId),
+               StringComparer.Ordinal);
+
+    private static OperationResult<bool>
+        ValidateCommittedDualTargetTeacherExternalConsumption(
+        PreparedDualTargetTeacherExternalConsumption prepared,
+        DesignConversionExternalConsumptionCommitEvidence committed)
+    {
+        var durable = prepared.Transaction.Read();
+        if (!durable.IsSuccess || durable.Value is null)
+            return durable.MapError<bool>();
+        if (!string.Equals(
+                committed.TransactionId,
+                prepared.Transaction.TransactionId,
+                StringComparison.Ordinal))
+        {
+            return OperationResult<bool>.Ok(false);
+        }
+
+        return ValidateCommittedDualTargetTeacherExternalConsumption(
+            prepared.Projection,
+            durable.Value,
+            committed);
+    }
+
+    private static OperationResult<bool>
+        ValidateCommittedDualTargetTeacherExternalConsumption(
+            ProjectedDualTargetTeacherExternalConsumption projected,
+            FileDpoPairStore.ExternalConsumptionSnapshot snapshot,
+            DesignConversionExternalConsumptionCommitEvidence committed)
+    {
+        var matches = MatchesStoredDualTargetTeacherAtomicGroup(
+                projected.Group,
+                projected.Receipt) &&
+            snapshot.State ==
+                FileDpoPairStore.DpoExternalConsumptionState.Committed &&
+            snapshot.ConsumerKind == DpoExternalConsumerKind
+                .DesignConversionDualTargetTeacherAggregate &&
+            string.Equals(
+                snapshot.Domain,
+                DesignConversionMachine.DomainTag,
+                StringComparison.Ordinal) &&
+            string.Equals(
+               committed.GroupCommitmentSha256,
+               projected.Group.GroupCommitmentSha256,
+               StringComparison.Ordinal) &&
+            string.Equals(
+               committed.RequestId,
+               projected.Group.RequestId,
+               StringComparison.Ordinal) &&
+            string.Equals(
+               committed.ParentBatchSha256,
+               projected.Commitment.ParentContent.Sha256,
+               StringComparison.Ordinal) &&
+            string.Equals(
+               committed.ParentContentSha256,
+               projected.Commitment.ParentContent.Rows.Single().Sha256,
+               StringComparison.Ordinal) &&
+            string.Equals(
+               committed.RequestId,
+               projected.Commitment.ParentProvenance.RequestId,
+               StringComparison.Ordinal) &&
+            committed.OrderedPairIds.SequenceEqual(
+               projected.ExpectedGroup.OrderedPairIds,
+               StringComparer.Ordinal) &&
+            committed.OrderedContentSha256s.SequenceEqual(
+               projected.ExpectedGroup.OrderedContentSha256s,
+                StringComparer.Ordinal) &&
+            string.Equals(snapshot.TransactionId, committed.TransactionId,
+                StringComparison.Ordinal) &&
+            string.Equals(snapshot.GroupCommitmentSha256,
+                committed.GroupCommitmentSha256, StringComparison.Ordinal) &&
+            string.Equals(snapshot.RequestId, committed.RequestId,
+                StringComparison.Ordinal) &&
+            string.Equals(snapshot.ParentBatchSha256,
+                committed.ParentBatchSha256, StringComparison.Ordinal) &&
+            string.Equals(snapshot.ParentContentSha256,
+                committed.ParentContentSha256, StringComparison.Ordinal) &&
+            string.Equals(snapshot.ParentProvenanceSha256,
+                committed.ParentProvenanceSha256, StringComparison.Ordinal) &&
+            snapshot.OrderedPairIds.SequenceEqual(
+                committed.OrderedPairIds, StringComparer.Ordinal) &&
+            snapshot.OrderedContentSha256s.SequenceEqual(
+                committed.OrderedContentSha256s, StringComparer.Ordinal) &&
+            string.Equals(snapshot.ResultSha256, committed.ResultSha256,
+                StringComparison.Ordinal) &&
+            string.Equals(snapshot.CheckpointSha256,
+                committed.CheckpointSha256, StringComparison.Ordinal) &&
+            string.Equals(snapshot.ManifestSha256, committed.ManifestSha256,
+                StringComparison.Ordinal);
+        return OperationResult<bool>.Ok(matches);
+    }
+
+    private static OperationResult<DesignConversionExternalConsumptionCommitEvidence>
+        MaterializeCommittedExternalConsumptionEvidence(
+            FileDpoPairStore.ExternalConsumptionSnapshot snapshot)
+    {
+        if (snapshot is null ||
+            snapshot.State !=
+                FileDpoPairStore.DpoExternalConsumptionState.Committed ||
+            snapshot.ConsumerKind != DpoExternalConsumerKind
+                .DesignConversionDualTargetTeacherAggregate ||
+            !string.Equals(
+                snapshot.Domain,
+                DesignConversionMachine.DomainTag,
+                StringComparison.Ordinal) ||
+            !TrainingSourceProvenance.IsCanonicalSha256(
+                snapshot.TransactionId) ||
+            !TrainingSourceProvenance.IsCanonicalSha256(
+                snapshot.GroupCommitmentSha256) ||
+            string.IsNullOrWhiteSpace(snapshot.RequestId) ||
+            !TrainingSourceProvenance.IsCanonicalSha256(
+                snapshot.ParentBatchSha256) ||
+            !TrainingSourceProvenance.IsCanonicalSha256(
+                snapshot.ParentContentSha256) ||
+            !TrainingSourceProvenance.IsCanonicalSha256(
+                snapshot.ParentProvenanceSha256) ||
+            !TrainingSourceProvenance.IsCanonicalSha256(
+                snapshot.ResultSha256) ||
+            !TrainingSourceProvenance.IsCanonicalSha256(
+                snapshot.CheckpointSha256) ||
+            !TrainingSourceProvenance.IsCanonicalSha256(
+                snapshot.ManifestSha256) ||
+            snapshot.OrderedPairIds is not { Count: 2 } ||
+            snapshot.OrderedContentSha256s is not { Count: 2 } ||
+            snapshot.OrderedPairIds.Any(static value =>
+                !TrainingSourceProvenance.IsCanonicalSha256(value)) ||
+            snapshot.OrderedContentSha256s.Any(static value =>
+                !TrainingSourceProvenance.IsCanonicalSha256(value)))
+        {
+            return OperationResult<DesignConversionExternalConsumptionCommitEvidence>
+                .Fail(
+                    "The committed external DesignConversion DPO group identity is invalid.",
+                    LegalTrainingTeacherAdmissionAuthority
+                        .TrainingContentInvalidErrorCode);
+        }
+
+        return OperationResult<DesignConversionExternalConsumptionCommitEvidence>
+            .Ok(new DesignConversionExternalConsumptionCommitEvidence(
+                snapshot.TransactionId,
+                snapshot.GroupCommitmentSha256,
+                snapshot.RequestId,
+                snapshot.ParentBatchSha256,
+                snapshot.ParentContentSha256,
+                snapshot.ParentProvenanceSha256,
+                Array.AsReadOnly(snapshot.OrderedPairIds.ToArray()),
+                Array.AsReadOnly(snapshot.OrderedContentSha256s.ToArray()),
+                snapshot.ResultSha256,
+                snapshot.CheckpointSha256,
+                snapshot.ManifestSha256));
+    }
+
+    private static DesignConversionTrainingIntakeRunResult
+        MarkCommittedDualTargetTeacherExternalConsumption(
+            DesignConversionTrainingIntakeRunResult trainingRun,
+            ProjectedDualTargetTeacherExternalConsumption projected,
+            DesignConversionExternalConsumptionCommitEvidence committed)
+    {
+        var inheritedMetadata = new Dictionary<string, string>(
+            trainingRun.BoundaryMetadata,
+            StringComparer.Ordinal);
+        RemoveDualTargetTeacherExternalReservedMetadata(inheritedMetadata);
+        var metadata = new Dictionary<string, string>(
+            inheritedMetadata,
+            StringComparer.Ordinal)
+        {
+            [DualTargetTeacherExternalServerOwnedCommitMetadataKey] =
+                bool.TrueString,
+            ["dual_target_teacher_external_consumption_committed"] =
+                bool.TrueString,
+            ["dual_target_teacher_external_consumption_state"] =
+                FileDpoPairStore.DpoExternalConsumptionState.Committed.ToString(),
+            ["dual_target_teacher_external_consumer_kind"] =
+                DpoExternalConsumerKind
+                    .DesignConversionDualTargetTeacherAggregate.ToString(),
+            ["dual_target_teacher_external_transaction_id_sha256"] =
+                DesignConversionDpoGenerator.Sha256Ref(
+                    committed.TransactionId),
+            ["dual_target_teacher_external_group_commitment_sha256"] =
+                committed.GroupCommitmentSha256,
+            ["dual_target_teacher_external_request_id_sha256"] =
+                DesignConversionDpoGenerator.Sha256Ref(committed.RequestId),
+            ["dual_target_teacher_external_parent_batch_sha256"] =
+                committed.ParentBatchSha256,
+            ["dual_target_teacher_external_parent_content_sha256"] =
+                committed.ParentContentSha256,
+            ["dual_target_teacher_external_parent_provenance_sha256"] =
+                committed.ParentProvenanceSha256,
+            ["dual_target_teacher_external_ordered_pair_ids_sha256"] =
+                DesignConversionDpoGenerator.Sha256Ref(string.Join(
+                    "\n",
+                    committed.OrderedPairIds)),
+            ["dual_target_teacher_external_ordered_content_sha256s_sha256"] =
+                DesignConversionDpoGenerator.Sha256Ref(string.Join(
+                    "\n",
+                    committed.OrderedContentSha256s)),
+            ["dual_target_teacher_external_result_sha256"] =
+                committed.ResultSha256,
+            ["dual_target_teacher_external_checkpoint_sha256"] =
+                committed.CheckpointSha256,
+            ["dual_target_teacher_external_manifest_sha256"] =
+                committed.ManifestSha256,
+            ["dual_target_teacher_external_child_count"] =
+                projected.Group.Children.Count.ToString(
+                    CultureInfo.InvariantCulture),
+            ["dual_target_teacher_external_ordered_roles"] =
+                "CriticUnit,ImproverUnit",
+            ["dual_target_teacher_external_heldout_excluded"] =
+                bool.TrueString,
+            ["dual_target_teacher_external_local_promotion_bridge_contract"] =
+                "committed_store_minted_child_transfer_to_composite_bridge",
+            ["dual_target_teacher_external_terminal_journal_after_commit"] =
+                bool.TrueString
+        };
+        return trainingRun with { BoundaryMetadata = metadata };
+    }
+
+    private static OperationResult<DpoPair[]>
+        PrepareFinalTrainingIntakeDpoPairs(
+            DesignConversionTrainingPipeline.PreparedPipelineExecution prepared)
+    {
+        if (prepared is null)
+        {
+            return OperationResult<DpoPair[]>.Fail(
+                "The exact DesignConversion training split is required before pair-store persistence.",
+                BoundedDpoTrainingContentProjector.InvalidErrorCode);
+        }
+
+        var records = prepared.Batches
+            .SelectMany(static batch => batch.Records)
+            .ToArray();
+        var trainingItems = prepared.Batches
+            .SelectMany(static batch => batch.TrainingItems)
+            .ToArray();
+        if (records.Length != trainingItems.Length ||
+            prepared.FinalOptimizer is { } finalOptimizer &&
+            records.Length != finalOptimizer.Inputs.Count)
+        {
+            return OperationResult<DpoPair[]>.Fail(
+                "The exact DesignConversion training split is invalid.",
+                BoundedDpoTrainingContentProjector.InvalidErrorCode);
+        }
+
+        var pairs = new DpoPair[records.Length];
+        for (var index = 0; index < records.Length; index++)
+        {
+            if (prepared.FinalOptimizer is { } exactOptimizer &&
+                !ReferenceEquals(
+                    trainingItems[index],
+                    exactOptimizer.Inputs[index]))
+            {
+                return OperationResult<DpoPair[]>.Fail(
+                    "The exact DesignConversion optimizer object sequence changed.",
+                    BoundedDpoTrainingContentProjector.InvalidErrorCode);
+            }
+            var pair = DesignConversionTrainingIntakeDpoPairAuthority
+                .Project(records[index]);
+            if (!pair.IsSuccess || pair.Value is null)
+                return pair.MapError<DpoPair[]>();
+            pairs[index] = pair.Value;
+        }
+        return OperationResult<DpoPair[]>.Ok(pairs);
+    }
+
+    internal static OperationResult<DpoPair[]>
+        PrepareFinalTrainingIntakeDpoPairsFromApprovedCustodyRecords(
+            IReadOnlyList<DesignConversionDpoTrainingRecord> records)
+    {
+        var pairs = new DpoPair[records.Count];
+        for (var index = 0; index < records.Count; index++)
+        {
+            var pair = DesignConversionTrainingIntakeDpoPairAuthority
+                .Project(records[index]);
+            if (!pair.IsSuccess || pair.Value is null)
+                return pair.MapError<DpoPair[]>();
+            pairs[index] = pair.Value;
+        }
+
+        return OperationResult<DpoPair[]>.Ok(pairs);
     }
 
     private static DesignConversionTrainingIntakeSourceProof BuildTrainingIntakeSourceProof(
@@ -6934,9 +20183,9 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
         string trainingRecordId)
     {
         if (!string.IsNullOrWhiteSpace(sourceManifestRef))
-            return $"sha256:{HashText($"source_manifest_ref|{sourceManifestRef}")}";
+            return $"sha256:{HashText($"training_intake_source_identity|source_manifest_ref|{sourceManifestRef}")}";
         if (!string.IsNullOrWhiteSpace(sourceStructureHash))
-            return $"sha256:{HashText($"source_structure_hash|{sourceStructureHash}")}";
+            return $"sha256:{HashText($"training_intake_source_identity|source_structure_hash|{sourceStructureHash}")}";
         if (!string.IsNullOrWhiteSpace(trainingRecordId))
             return $"sha256:{HashText($"training_record_id|{trainingRecordId}")}";
 
@@ -6944,7 +20193,8 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
     }
 
     private static DesignConversionTrainingIntakePreflightResult BuildTrainingIntakePreflightResult(
-        DesignConversionTrainingIntakeRecord intake)
+        DesignConversionTrainingIntakeRecord intake,
+        DesignConversionTrainingIntakeIdAuthorityResolution semanticResolution)
     {
         var sourceProof = BuildTrainingIntakeSourceProof(intake);
         IReadOnlyList<string> blockReasons = BuildTrainingIntakePreflightBlockReasons(intake)
@@ -6966,7 +20216,12 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
             ModelUploadReady: false,
             Warnings: BuildTrainingIntakePreflightWarnings(intake, mayStartTraining, sourceProof, blockReasons),
             BlockReasons: blockReasons,
-            BoundaryMetadata: BuildTrainingIntakePreflightBoundaryMetadata(intake, mayStartTraining, sourceProof, blockReasons));
+            BoundaryMetadata: BuildTrainingIntakePreflightBoundaryMetadata(
+                intake,
+                mayStartTraining,
+                sourceProof,
+                blockReasons,
+                semanticResolution));
     }
 
     private static IReadOnlyList<string> BuildTrainingIntakePreflightBlockReasons(
@@ -7141,8 +20396,10 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
         DesignConversionTrainingIntakeRecord intake,
         bool mayStartTraining,
         DesignConversionTrainingIntakeSourceProof sourceProof,
-        IReadOnlyList<string> blockReasons)
-        => new Dictionary<string, string>(StringComparer.Ordinal)
+        IReadOnlyList<string> blockReasons,
+        DesignConversionTrainingIntakeIdAuthorityResolution semanticResolution)
+        => AddTrainingIntakeSemanticDuplicateEvidence(
+            new Dictionary<string, string>(StringComparer.Ordinal)
         {
             ["schema_version"] = TrainingIntakePreflightSchemaVersion,
             ["source_training_intake_schema_version"] = ReadMetadata(intake.BoundaryMetadata, "schema_version"),
@@ -7190,7 +20447,22 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
             ["checkpoint_mutation_boundary"] = "not_mutated",
             ["weight_output_boundary"] = "not_produced",
             ["model_upload_boundary"] = "not_ready"
-        };
+        }, semanticResolution);
+
+    private static IReadOnlyDictionary<string, string> AddTrainingIntakeSemanticDuplicateEvidence(
+        Dictionary<string, string> metadata,
+        DesignConversionTrainingIntakeIdAuthorityResolution semanticResolution)
+    {
+        metadata["training_intake_semantic_duplicate_fingerprint_policy_version"] =
+            TrainingIntakeSemanticFingerprintPolicyVersion;
+        metadata["training_intake_semantic_duplicate_physical_row_count"] =
+            semanticResolution.PhysicalRowCount.ToString(CultureInfo.InvariantCulture);
+        metadata["training_intake_semantic_duplicate_fingerprint"] =
+            semanticResolution.NormalizedFingerprint;
+        metadata["training_intake_exact_semantic_duplicates_coalesced"] =
+            semanticResolution.ExactSemanticDuplicatesCoalesced.ToString();
+        return metadata;
+    }
 
     private static string BuildTrainingIntakePreflightId(DesignConversionTrainingIntakeRecord intake)
         => $"training-intake-preflight-{HashText(string.Join("|",
@@ -7211,32 +20483,160 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
         if (!intakes.IsSuccess)
             return intakes.MapError<DesignConversionTrainingIntakeRecord>();
 
-        var matches = intakes.Value!
+        var resolution = ResolveTrainingIntakeIdAuthority(
+            intakes.Value!,
+            intakeId,
+            "DesignConversion training intake run could not find the queued intake record.",
+            "DESIGN_CONVERSION_TRAINING_INTAKE_RUN_NOT_FOUND",
+            "DesignConversion training intake run found duplicate intake ids.",
+            "DESIGN_CONVERSION_TRAINING_INTAKE_RUN_AMBIGUOUS");
+        return resolution.IsSuccess
+            ? OperationResult<DesignConversionTrainingIntakeRecord>.Ok(
+                resolution.Value!.Record)
+            : resolution.MapError<DesignConversionTrainingIntakeRecord>();
+    }
+
+    private static OperationResult<DesignConversionTrainingIntakeIdAuthorityResolution>
+        ResolveTrainingIntakeIdAuthority(
+            IReadOnlyList<DesignConversionTrainingIntakeRecord> intakes,
+            string intakeId,
+            string notFoundMessage,
+            string notFoundErrorCode,
+            string ambiguousMessage,
+            string ambiguousErrorCode)
+    {
+        var matches = intakes
             .Where(record => string.Equals(record.IntakeId, intakeId, StringComparison.Ordinal))
             .ToArray();
         if (matches.Length == 0)
-            return OperationResult<DesignConversionTrainingIntakeRecord>.Fail(
-                "DesignConversion training intake run could not find the queued intake record.",
-                "DESIGN_CONVERSION_TRAINING_INTAKE_RUN_NOT_FOUND");
-        if (matches.Length > 1)
-            return OperationResult<DesignConversionTrainingIntakeRecord>.Fail(
-                "DesignConversion training intake run found duplicate intake ids.",
-                "DESIGN_CONVERSION_TRAINING_INTAKE_RUN_AMBIGUOUS");
+        {
+            return OperationResult<DesignConversionTrainingIntakeIdAuthorityResolution>.Fail(
+                notFoundMessage,
+                notFoundErrorCode);
+        }
 
-        return OperationResult<DesignConversionTrainingIntakeRecord>.Ok(matches[0]);
+        var normalizedFingerprint =
+            BuildNormalizedTrainingIntakeRecordFingerprint(matches[0]);
+        if (matches.Skip(1).Any(record =>
+                !string.Equals(
+                    BuildNormalizedTrainingIntakeRecordFingerprint(record),
+                    normalizedFingerprint,
+                    StringComparison.Ordinal)))
+        {
+            return OperationResult<DesignConversionTrainingIntakeIdAuthorityResolution>.Fail(
+                ambiguousMessage,
+                ambiguousErrorCode);
+        }
+
+        return OperationResult<DesignConversionTrainingIntakeIdAuthorityResolution>.Ok(
+            new DesignConversionTrainingIntakeIdAuthorityResolution(
+                matches[0],
+                matches.Length,
+                normalizedFingerprint,
+                ExactSemanticDuplicatesCoalesced: matches.Length > 1));
     }
 
     private async Task<OperationResult<DesignConversionTrainingIntakeRecordResolution>> ResolveTrainingIntakeRecordsAsync(
         DesignConversionTrainingIntakeRecord intake,
         CancellationToken ct)
     {
-        var records = await ListRecordsAsync(null, ct);
+        var intakeSchemaVersion = ReadMetadata(
+            intake.BoundaryMetadata,
+            "schema_version");
+        var isCustodySchemaIntake = string.Equals(
+            intakeSchemaVersion,
+            TrainingIntakeCustodySchemaVersion,
+            StringComparison.Ordinal);
+        if (!string.Equals(intakeSchemaVersion, TrainingIntakeSchemaVersion, StringComparison.Ordinal) &&
+            !isCustodySchemaIntake)
+        {
+            return OperationResult<DesignConversionTrainingIntakeRecordResolution>.Ok(
+                new DesignConversionTrainingIntakeRecordResolution(
+                    [],
+                    ["training_intake_schema_unknown"],
+                    []));
+        }
+
+        if (isCustodySchemaIntake)
+        {
+            var reconciliation = await EnsureCandidatePayloadCustodyReconciledAsync(ct);
+            if (!reconciliation.IsSuccess)
+            {
+                return OperationResult<DesignConversionTrainingIntakeRecordResolution>.Ok(
+                    new DesignConversionTrainingIntakeRecordResolution(
+                        [],
+                        BuildTeacherPayloadCustodyMissingOrCorruptBlocks(intake.CandidateRefs),
+                        []));
+            }
+        }
+
+        var records = await ReadRecordsCoreAsync(ct);
         if (!records.IsSuccess)
             return records.MapError<DesignConversionTrainingIntakeRecordResolution>();
 
         var resolved = new List<DesignConversionDpoTrainingRecord>();
         var blockReasons = new SortedSet<string>(StringComparer.Ordinal);
-        foreach (var candidateRef in intake.CandidateRefs ?? [])
+        var committedCustodyEvidence = new Dictionary<
+            string,
+            DesignConversionCandidatePayloadCustodyStore.CommittedEvidence>(StringComparer.Ordinal);
+        var candidateRefs = intake.CandidateRefs ?? [];
+        var recordGroups = records.Value!
+            .GroupBy(record => record.RecordId, StringComparer.Ordinal)
+            .ToDictionary(
+                group => group.Key,
+                group => group.ToArray(),
+                StringComparer.Ordinal);
+        var distinctReferencedRecords = candidateRefs
+            .Where(candidateRef =>
+                candidateRef is not null &&
+                !string.IsNullOrWhiteSpace(
+                    candidateRef.LocalArtifactRecordId))
+            .Select(candidateRef => candidateRef!.LocalArtifactRecordId)
+            .Distinct(StringComparer.Ordinal)
+            .Select(recordId =>
+                recordGroups.TryGetValue(recordId, out var matches) &&
+                matches.Length == 1
+                    ? matches[0]
+                    : null)
+            .Where(record => record is not null)
+            .Cast<DesignConversionLocalArtifactDbRecord>()
+            .ToArray();
+        var shouldEvaluatePostEvaluationEligibility =
+            !isCustodySchemaIntake ||
+            distinctReferencedRecords.Any(record => record.Metadata.ContainsKey(
+                JsonDesignConversionPostEvaluationStateStore
+                    .StateRefMetadataKey));
+        var eligibilityByRecordId =
+            new Dictionary<string, DesignConversionPostEvaluationTrainingEligibility>(
+                StringComparer.Ordinal);
+        if (shouldEvaluatePostEvaluationEligibility)
+        {
+            var eligibility =
+                await EvaluatePostEvaluationTrainingEligibilityManyAsync(
+                    distinctReferencedRecords,
+                    ct);
+            eligibilityByRecordId =
+                distinctReferencedRecords
+                    .Select((record, index) => new
+                    {
+                        record.RecordId,
+                        Eligibility =
+                            index < eligibility.Count
+                                ? eligibility[index]
+                                : DesignConversionPostEvaluationTrainingEligibility
+                                    .Denied(
+                                        DesignConversionPostEvaluationTrainingEligibilityPolicy
+                                            .EvaluatorUnavailableReason,
+                                        DesignConversionPostEvaluationTrainingEligibilityPolicy
+                                            .EvaluatorUnavailableErrorCode)
+                    })
+                    .ToDictionary(
+                        item => item.RecordId,
+                        item => item.Eligibility,
+                        StringComparer.Ordinal);
+        }
+
+        foreach (var candidateRef in candidateRefs)
         {
             if (candidateRef is null)
             {
@@ -7244,22 +20644,49 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
                 continue;
             }
 
-            var localRecord = records.Value!.FirstOrDefault(record =>
-                string.Equals(record.RecordId, candidateRef.LocalArtifactRecordId, StringComparison.Ordinal));
-            if (localRecord is null)
+            if (!recordGroups.TryGetValue(
+                    candidateRef.LocalArtifactRecordId,
+                    out var matchingRecords) ||
+                matchingRecords.Length == 0)
             {
                 blockReasons.Add($"local_artifact_record_not_found:{candidateRef.TrainingRecordId}");
                 continue;
             }
+            if (matchingRecords.Length != 1)
+            {
+                blockReasons.Add(
+                    $"local_artifact_record_ambiguous:{candidateRef.TrainingRecordId}");
+                continue;
+            }
 
-            var candidate = localRecord.DpoCandidates.FirstOrDefault(item =>
+            var localRecord = matchingRecords[0];
+
+            if (shouldEvaluatePostEvaluationEligibility &&
+                (!eligibilityByRecordId.TryGetValue(
+                        localRecord.RecordId,
+                        out var recordEligibility) ||
+                    !recordEligibility.IsEligible))
+            {
+                blockReasons.Add(
+                    $"{recordEligibility?.Reason ?? DesignConversionPostEvaluationTrainingEligibilityPolicy.EvaluatorUnavailableReason}:{candidateRef.TrainingRecordId}");
+                continue;
+            }
+
+            var matchingCandidates = localRecord.DpoCandidates.Where(item =>
                 string.Equals(item.CandidateId, candidateRef.CandidateId, StringComparison.Ordinal)
-                || string.Equals(item.TrainingRecord.RecordId, candidateRef.TrainingRecordId, StringComparison.Ordinal));
-            if (candidate is null)
+                || string.Equals(item.TrainingRecord.RecordId, candidateRef.TrainingRecordId, StringComparison.Ordinal))
+                .ToArray();
+            if (matchingCandidates.Length == 0)
             {
                 blockReasons.Add($"dpo_candidate_not_found:{candidateRef.TrainingRecordId}");
                 continue;
             }
+            if (matchingCandidates.Length != 1)
+            {
+                blockReasons.Add($"dpo_candidate_ambiguous:{candidateRef.TrainingRecordId}");
+                continue;
+            }
+            var candidate = matchingCandidates[0];
 
             if (!IsApprovedRuntimeHandoffCandidate(localRecord, candidate))
             {
@@ -7268,7 +20695,12 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
             }
 
             var blockCountBeforeHashChecks = blockReasons.Count;
-            var expectedRow = BuildHandoffRow(localRecord, candidate);
+            var expectedRow = BuildHandoffRow(
+                localRecord,
+                candidate,
+                ReadMetadata(
+                    intake.BoundaryMetadata,
+                    "source_handoff_schema_version"));
             var expectedSourceManifestRef = expectedRow.SourceManifestRef;
             var expectedSourceManifestHash = BuildTrainingIntakeSourceManifestHash(expectedSourceManifestRef);
             var expectedSourceIdentityHash = BuildTrainingIntakeSourceIdentityHash(
@@ -7332,8 +20764,82 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
                 "tie_breaker_hash_mismatch",
                 candidateRef.TrainingRecordId);
 
-            if (blockReasons.Count == blockCountBeforeHashChecks)
-                resolved.Add(candidate.TrainingRecord);
+            if (blockReasons.Count != blockCountBeforeHashChecks)
+                continue;
+
+            var trainingRecord = candidate.TrainingRecord;
+            if (IsLegacyTeacherHashRefOnlyRecord(trainingRecord))
+            {
+                blockReasons.Add(
+                    $"teacher_payload_custody_legacy_refs_only:{candidateRef.TrainingRecordId}");
+                continue;
+            }
+
+            if (!RequiresPayloadCustody(trainingRecord))
+            {
+                resolved.Add(trainingRecord);
+                continue;
+            }
+
+            var bindingSha256 = ReadMetadata(
+                trainingRecord.Provenance.Metadata,
+                DesignConversionDpoGenerator.PayloadCustodyBindingSha256MetadataKey);
+            var commitment = TryReadCandidatePayloadCustodyCommitment(localRecord);
+            if (!commitment.IsSuccess)
+            {
+                AddTeacherPayloadCustodyMissingOrCorruptBlock(
+                    blockReasons,
+                    candidateRef.TrainingRecordId);
+                continue;
+            }
+            var evidence = _candidatePayloadCustodyStore.ResolveCommitted(commitment.Value!);
+            if (!evidence.IsSuccess)
+            {
+                AddTeacherPayloadCustodyMissingOrCorruptBlock(
+                    blockReasons,
+                    candidateRef.TrainingRecordId);
+                continue;
+            }
+            var secretEnvelope = _candidatePayloadCustodyStore.ResolveSecretEnvelope(
+                evidence.Value!);
+            if (!secretEnvelope.IsSuccess)
+            {
+                AddTeacherPayloadCustodyMissingOrCorruptBlock(
+                    blockReasons,
+                    candidateRef.TrainingRecordId);
+                continue;
+            }
+            var entry = DesignConversionCandidatePayloadCustodyStore.FindExactEntry(
+                secretEnvelope.Value!,
+                evidence.Value!,
+                bindingSha256);
+            if (entry is null || !string.Equals(
+                    entry.TrainingRecordId,
+                    trainingRecord.RecordId,
+                    StringComparison.Ordinal))
+            {
+                AddTeacherPayloadCustodyMissingOrCorruptBlock(
+                    blockReasons,
+                    candidateRef.TrainingRecordId);
+                continue;
+            }
+
+            var withPayload = trainingRecord with
+            {
+                PayloadCustodySecret = entry.Secret
+            };
+            var materialized = ValidateAndMaterializePayloadCustody(withPayload);
+            if (!materialized.IsSuccess)
+            {
+                AddTeacherPayloadCustodyMissingOrCorruptBlock(
+                    blockReasons,
+                    candidateRef.TrainingRecordId);
+                continue;
+            }
+
+            resolved.Add(materialized.Value!);
+            committedCustodyEvidence[evidence.Value!.Commitment.TransactionId] =
+                evidence.Value;
         }
 
         if (resolved.Count != intake.AcceptedCandidateCount)
@@ -7342,7 +20848,10 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
         return OperationResult<DesignConversionTrainingIntakeRecordResolution>.Ok(
             new DesignConversionTrainingIntakeRecordResolution(
                 Records: resolved.ToArray(),
-                BlockReasons: blockReasons.ToArray()));
+                BlockReasons: blockReasons.ToArray(),
+                CustodyEvidence: committedCustodyEvidence.Values
+                    .OrderBy(static item => item.Commitment.TransactionId, StringComparer.Ordinal)
+                    .ToArray()));
     }
 
     private static void AddCandidateRefHashBlock(
@@ -7355,6 +20864,32 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
         if (!string.Equals(actual, expected, StringComparison.Ordinal))
             blockReasons.Add($"{reason}:{trainingRecordId}");
     }
+
+    private static IReadOnlyList<string>
+        BuildTeacherPayloadCustodyMissingOrCorruptBlocks(
+            IReadOnlyList<DesignConversionTrainingIntakeCandidateRef>? candidateRefs)
+    {
+        var refs = candidateRefs ?? [];
+        if (refs.Count == 0)
+            return ["teacher_payload_custody_missing_or_corrupt"];
+
+        return refs
+            .Select(static candidateRef => candidateRef?.TrainingRecordId)
+            .Where(static trainingRecordId => !string.IsNullOrWhiteSpace(trainingRecordId))
+            .Distinct(StringComparer.Ordinal)
+            .Order(StringComparer.Ordinal)
+            .Select(static trainingRecordId =>
+                $"teacher_payload_custody_missing_or_corrupt:{trainingRecordId}")
+            .ToArray();
+    }
+
+    private static void AddTeacherPayloadCustodyMissingOrCorruptBlock(
+        SortedSet<string> blockReasons,
+        string trainingRecordId)
+        => blockReasons.Add(
+            string.IsNullOrWhiteSpace(trainingRecordId)
+                ? "teacher_payload_custody_missing_or_corrupt"
+                : $"teacher_payload_custody_missing_or_corrupt:{trainingRecordId}");
 
     private static DesignConversionTrainingPipelineOptions BuildDefaultTrainingIntakeRunOptions(
         DesignConversionTrainingIntakeRecord intake)
@@ -7492,6 +21027,38 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
                 finalBlockReasons));
     }
 
+    private static DesignConversionTrainingIntakeRunResult MarkDpoContinuationBoundary(
+        DesignConversionTrainingIntakeRunResult trainingRun,
+        DesignConversionDpoPromotedParentContinuationLease? retainedParent)
+    {
+        var metadata = new Dictionary<string, string>(
+            trainingRun.BoundaryMetadata,
+            StringComparer.Ordinal)
+        {
+            [DesignConversionDpoPromotedParentContinuation
+                .ContinuationUsedMetadataKey] =
+                (retainedParent is not null).ToString()
+        };
+        metadata.Remove(
+            DesignConversionDpoPromotedParentContinuation
+                .ParentPolicySha256MetadataKey);
+        metadata.Remove(
+            DesignConversionDpoPromotedParentContinuation
+                .ParentActiveRefSha256MetadataKey);
+        if (retainedParent is not null)
+        {
+            metadata[DesignConversionDpoPromotedParentContinuation
+                .ParentPolicySha256MetadataKey] =
+                retainedParent.ParentPolicyCheckpointSha256;
+            metadata[DesignConversionDpoPromotedParentContinuation
+                .ParentActiveRefSha256MetadataKey] =
+                DesignConversionDpoPromotedParentContinuation.HashActiveRef(
+                    retainedParent.ActiveLocalModelRef);
+        }
+
+        return trainingRun with { BoundaryMetadata = metadata };
+    }
+
     private static DesignConversionTrainingIntakeLocalPromotionResult BuildTrainingIntakeLocalPromotionResult(
         DesignConversionTrainingIntakeRunResult trainingRun,
         string promotionOutputDirectory,
@@ -7500,14 +21067,24 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
         DesignConversionPromotedLocalModel? promotedLocalModel,
         IReadOnlyList<string> additionalBlockReasons,
         IReadOnlyList<string> additionalWarnings,
-        IReadOnlyList<string> additionalEvidenceRefs)
+        IReadOnlyList<string> additionalEvidenceRefs,
+        DesignConversionDpoHeldOutEvaluation? cycleAccuracyEvaluation = null)
     {
         var modelServerUploadAttempted = publication?.Manifest.ModelServerUploadAttempted == true;
+        var externalCloudUploadAttempted = publication?.UploadReceipt?.ExternalCloudUploadAttempted == true;
         var modelServerPromotionClaimed = publication?.Manifest.ModelServerPromotionClaimed == true;
-        var modelServerUploadVerified = string.Equals(
-            publication?.Manifest.PromotionReceiptKind,
-            "model_server_upload_verified",
-            StringComparison.Ordinal);
+        var retainedPromotedCheckpointPath = publication is null && promotedLocalModel is null
+            ? string.Empty
+            : promotedCheckpointPath;
+        var modelServerUploadVerified =
+            publication?.PublicationKind ==
+                DesignConversionPromotionPublicationKind
+                    .VerifiedModelServerUpload &&
+            publication.Manifest.ModelServerUploadAttempted &&
+            string.Equals(
+                publication.Manifest.PromotionReceiptKind,
+                "model_server_upload_verified",
+                StringComparison.Ordinal);
         var localPromotionReady = trainingRun.ModelUploadReady
                                   && promotedLocalModel is
                                   {
@@ -7552,13 +21129,16 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
                 ? "local_promotion_ready"
                 : "local_promotion_not_ready")
             .Concat(localPromotionReady ? ["local_promotion_rollback_unsupported"] : [])
-            .Append(modelServerUploadAttempted ? "external_cloud_upload_attempted" : "external_cloud_upload_not_attempted")
-            .Append(modelServerUploadAttempted ? "cloud_model_upload_attempted" : "cloud_model_upload_not_attempted")
+            .Append(externalCloudUploadAttempted ? "external_cloud_upload_attempted" : "external_cloud_upload_not_attempted")
+            .Append(externalCloudUploadAttempted ? "cloud_model_upload_attempted" : "cloud_model_upload_not_attempted")
             .Distinct(StringComparer.Ordinal)
             .Order(StringComparer.Ordinal)
             .ToArray();
         var metadata = new Dictionary<string, string>(trainingRun.BoundaryMetadata, StringComparer.Ordinal)
         {
+            ["schema_version"] = TrainingIntakeLocalPromotionSchemaVersion,
+            [CycleAccuracyLineageContractMetadataKey] =
+                TrainingIntakeLocalPromotionCycleAccuracyLineageContract,
             ["local_promotion_ready"] = localPromotionReady.ToString(),
             ["local_promotion_not_ready"] = (!localPromotionReady).ToString(),
             ["local_promotion_rollback_supported"] = bool.FalseString,
@@ -7567,18 +21147,18 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
             ["local_promotion_previous_model_checkpoint_ref_available"] = bool.FalseString,
             ["local_promotion_restore_previous_state_supported"] = bool.FalseString,
             ["product_ready_blocked_by_local_rollback_boundary"] = localPromotionReady.ToString(),
-            ["external_cloud_upload_attempted"] = modelServerUploadAttempted.ToString(),
-            ["external_cloud_upload_not_attempted"] = (!modelServerUploadAttempted).ToString(),
+            ["external_cloud_upload_attempted"] = externalCloudUploadAttempted.ToString(),
+            ["external_cloud_upload_not_attempted"] = (!externalCloudUploadAttempted).ToString(),
             ["external_cloud_upload_not_attempted_local_only"] = (publication is not null && !modelServerUploadAttempted).ToString(),
-            ["cloud_model_upload_attempted"] = modelServerUploadAttempted.ToString(),
-            ["cloud_model_upload_not_attempted"] = (!modelServerUploadAttempted).ToString(),
+            ["cloud_model_upload_attempted"] = externalCloudUploadAttempted.ToString(),
+            ["cloud_model_upload_not_attempted"] = (!externalCloudUploadAttempted).ToString(),
             ["model_server_upload_attempted"] = modelServerUploadAttempted.ToString(),
             ["model_server_upload_verified"] = modelServerUploadVerified.ToString(),
             ["model_server_upload_not_attempted_local_only"] = (!modelServerUploadAttempted).ToString(),
             ["model_server_promotion_claimed"] = modelServerPromotionClaimed.ToString(),
             ["model_server_promotion_not_claimed_local_only"] = (!modelServerPromotionClaimed && !modelServerUploadAttempted).ToString(),
             ["promotion_output_directory_configured"] = (!string.IsNullOrWhiteSpace(promotionOutputDirectory)).ToString(),
-            ["promoted_checkpoint_path_configured"] = (!string.IsNullOrWhiteSpace(promotedCheckpointPath)).ToString(),
+            ["promoted_checkpoint_path_configured"] = (!string.IsNullOrWhiteSpace(retainedPromotedCheckpointPath)).ToString(),
             ["promotion_publication_created"] = (publication is not null).ToString(),
             ["promotion_decision_kind"] = publication?.Decision.Kind.ToString() ?? "not_attempted",
             ["promotion_upload_ref"] = publication?.Manifest.PromotionUploadRef ?? string.Empty,
@@ -7613,6 +21193,18 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
             ["raw_user_private_data_included"] = bool.FalseString,
             ["provider_payload_included"] = bool.FalseString
         };
+        DesignConversionDpoHeldOutCycleAccuracyLineage? cycleAccuracyLineage = null;
+        if (localPromotionReady && cycleAccuracyEvaluation is not null)
+        {
+            DesignConversionDpoPromotionArtifactContractCodec
+                .TrySnapshotValidatedCycleAccuracyLineage(
+                    cycleAccuracyEvaluation.CycleAccuracyLineage,
+                    cycleAccuracyEvaluation,
+                    out cycleAccuracyLineage);
+            ApplyCycleAccuracyLineageContractMetadata(
+                metadata,
+                cycleAccuracyEvaluation);
+        }
         AddTrainingDatabaseDurabilityMetadata(
             metadata,
             TrainingIntakeLocalPromotionSchemaVersion,
@@ -7630,7 +21222,7 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
                 trainingRun.RunId,
                 trainingRun.ResolvedTrainingRecordCount.ToString(CultureInfo.InvariantCulture),
                 promotionOutputDirectory,
-                promotedCheckpointPath,
+                retainedPromotedCheckpointPath,
                 localPromotionReady.ToString(),
                 publication?.Manifest.ManifestId ?? string.Empty,
                 promotedLocalModel?.ModelId ?? string.Empty,
@@ -7640,102 +21232,792 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
         return new DesignConversionTrainingIntakeLocalPromotionResult(
             TrainingRun: trainingRun,
             LocalPromotionReady: localPromotionReady,
-            ExternalCloudUploadAttempted: modelServerUploadAttempted,
+            ExternalCloudUploadAttempted: externalCloudUploadAttempted,
             PromotionOutputDirectory: string.IsNullOrWhiteSpace(promotionOutputDirectory)
                 ? string.Empty
                 : Path.GetFullPath(promotionOutputDirectory),
-            PromotedCheckpointPath: promotedCheckpointPath,
+            PromotedCheckpointPath: retainedPromotedCheckpointPath,
             Publication: publication,
             PromotedLocalModel: promotedLocalModel,
             EvidenceRefs: evidenceRefs,
             Warnings: warnings,
             BlockReasons: blockReasons,
-            BoundaryMetadata: metadata);
+            BoundaryMetadata: metadata)
+        {
+            CycleAccuracyLineage = localPromotionReady
+                ? cycleAccuracyLineage
+                : null
+        };
     }
 
-    private static async Task<OperationResult<DesignConversionTrainingManifestArtifacts>> WriteLocalPromotionArtifactsAsync(
-        string outputDirectory,
-        string checkpointPath,
-        string runId,
-        CancellationToken ct)
+    private static bool EvaluatedPartitionMatchesBridge(
+        DesignConversionDpoResolvedPartition partition,
+        DesignConversionDpoPolicyRuntimeCheckpointBridgeResult bridge,
+        DesignConversionDpoHeldOutEvaluation evaluation,
+        DesignConversionDpoPolicyCheckpointBridgeOptions? options)
     {
-        try
+        var context = bridge.PolicyCheckpointRef?.TrainingContext;
+        var maximum = options?.MaxBridgePreferenceCount ??
+            DesignConversionDpoPolicyCheckpointBridgeOptions.DefaultMaxBridgePreferenceCount;
+        var requestedMaxSteps = options?.DpoStepCount ??
+            DesignConversionDpoPolicyCheckpointBridgeOptions.DefaultDpoStepCount;
+        if (!DesignConversionDpoConsumedPartitionProjectionContract.TryCreate(
+                partition,
+                maximum,
+                out var consumedPartition) ||
+            consumedPartition is null ||
+            context is null ||
+            evaluation.VocabSize != context.VocabSize ||
+            evaluation.ContextLength != context.ContextLength ||
+            evaluation.MaxBridgePreferenceCount != maximum ||
+            evaluation.DpoStepCount < LogicalDpoTrainingUnit.MinimumSupportedMaxStepCount ||
+            evaluation.DpoStepCount > requestedMaxSteps ||
+            evaluation.DpoStepCount != bridge.DpoStepCount ||
+            !string.Equals(evaluation.ChildPolicyCheckpointSha256, bridge.PolicyCheckpointSha256, StringComparison.Ordinal) ||
+            bridge.SourceRecordCount != consumedPartition.SourceRecordCount ||
+            bridge.BridgePreferenceCount != consumedPartition.TrainRecords.Count ||
+            !string.Equals(evaluation.DatasetId, consumedPartition.DatasetId, StringComparison.Ordinal) ||
+            !string.Equals(evaluation.PartitionSnapshotSha256, consumedPartition.PartitionSnapshotSha256, StringComparison.Ordinal) ||
+            !string.Equals(evaluation.TrainRecordSetSha256, consumedPartition.TrainRecordSetSha256, StringComparison.Ordinal) ||
+            !string.Equals(evaluation.HeldOutRecordSetSha256, consumedPartition.HeldOutRecordSetSha256, StringComparison.Ordinal) ||
+            !string.Equals(evaluation.TrainSourceSetSha256, consumedPartition.TrainSourceSetSha256, StringComparison.Ordinal) ||
+            !string.Equals(evaluation.HeldOutSourceSetSha256, consumedPartition.HeldOutSourceSetSha256, StringComparison.Ordinal) ||
+            evaluation.TrainRecordCount != consumedPartition.TrainRecords.Count ||
+            evaluation.HeldOutRecordCount != consumedPartition.HeldOutRecords.Count ||
+            evaluation.EvaluatedHeldOutRecordCount != consumedPartition.HeldOutRecords.Count)
         {
-            Directory.CreateDirectory(outputDirectory);
-            var safeRunId = ToSafeLocalPromotionFileName(runId);
-            var tokenizerPath = Path.Combine(outputDirectory, $"{safeRunId}-tokenizer.json");
-            var policyPath = Path.Combine(outputDirectory, $"{safeRunId}-policy.json");
-            await File.WriteAllTextAsync(
-                tokenizerPath,
-                "{\"kind\":\"design_conversion_local_training_intake_tokenizer_boundary\"}",
-                ct);
-            await File.WriteAllTextAsync(
-                policyPath,
-                "{\"kind\":\"design_conversion_local_training_intake_policy_boundary\",\"external_cloud_upload\":false}",
-                ct);
+            return false;
+        }
 
-            return OperationResult<DesignConversionTrainingManifestArtifacts>.Ok(
-                new DesignConversionTrainingManifestArtifacts(
-                    CheckpointPath: checkpointPath,
-                    TokenizerPath: tokenizerPath,
-                    PolicyPath: policyPath));
-        }
-        catch (Exception ex)
+        var config = new TransformerModel.Config.ModelConfig
         {
-            return OperationResult<DesignConversionTrainingManifestArtifacts>.Fail(
-                ex.Message,
-                "DESIGN_CONVERSION_LOCAL_PROMOTION_ARTIFACT_WRITE_FAILED");
+            VocabSize = context.VocabSize,
+            ContextLen = context.ContextLength,
+            HiddenDim = context.HiddenDim,
+            NumLayers = context.NumLayers,
+            NumHeads = context.NumHeads,
+            NumKvHeads = context.NumKvHeads,
+            FfnHiddenDim = context.FfnHiddenDim,
+            RopeTheta = context.RopeTheta,
+            RmsNormEps = context.RmsNormEps
+        };
+        var trainRows = consumedPartition.TrainRecords;
+        var trainBatches = new List<DPO.DpoVectorBatch>(trainRows.Count);
+        foreach (var row in trainRows)
+        {
+            var packed = DesignConversionDpoPolicyCheckpointBridge
+                .BuildEvaluatedPackedBatchPreviewForTests(
+                    row, config, includeTrainingVectorAndWeight: true);
+            if (!packed.IsSuccess || packed.Value is null)
+                return false;
+            trainBatches.Add(packed.Value.VectorBatch);
         }
+        var heldOutBatches = new List<DPO.DpoVectorBatch>(consumedPartition.HeldOutRecords.Count);
+        foreach (var row in consumedPartition.HeldOutRecords)
+        {
+            var packed = DesignConversionDpoPolicyCheckpointBridge
+                .BuildEvaluatedPackedBatchPreviewForTests(
+                    row, config, includeTrainingVectorAndWeight: false);
+            if (!packed.IsSuccess || packed.Value is null)
+                return false;
+            heldOutBatches.Add(packed.Value.VectorBatch);
+        }
+        return string.Equals(
+                   evaluation.SelectedTrainInputSha256,
+                   DesignConversionDpoPolicyCheckpointBridge.RecomputeEvaluatedInputFingerprint(
+                       trainRows, trainBatches, config, includeTrainingVectorAndWeight: true),
+                   StringComparison.Ordinal) &&
+               string.Equals(
+                   evaluation.HeldOutEvaluationInputSha256,
+                   DesignConversionDpoPolicyCheckpointBridge.RecomputeEvaluatedInputFingerprint(
+                       consumedPartition.HeldOutRecords,
+                       heldOutBatches,
+                       config,
+                       includeTrainingVectorAndWeight: false),
+                   StringComparison.Ordinal);
     }
 
-    private static DesignConversionPromotionGateReport BuildLocalPromotionGateReport(
+    internal static bool FullEvaluatedPartitionMatches(
+        DesignConversionDpoResolvedPartition beforeBridge,
+        DesignConversionDpoResolvedPartition afterBridge)
+    {
+        if (!DesignConversionDpoConsumedPartitionProjectionContract
+                .MatchesDeclaredFullPartition(beforeBridge) ||
+            !DesignConversionDpoConsumedPartitionProjectionContract
+                .MatchesDeclaredFullPartition(afterBridge) ||
+            !DesignConversionDpoConsumedPartitionProjectionContract.TryCreate(
+                beforeBridge,
+                beforeBridge.TrainRecords.Count,
+                out var beforeFull) ||
+            !DesignConversionDpoConsumedPartitionProjectionContract.TryCreate(
+                afterBridge,
+                afterBridge.TrainRecords.Count,
+                out var afterFull) ||
+            beforeFull is null || afterFull is null)
+        {
+            return false;
+        }
+
+        return beforeFull.TrainRecords.Count == afterFull.TrainRecords.Count &&
+               beforeFull.HeldOutRecords.Count == afterFull.HeldOutRecords.Count &&
+               string.Equals(beforeFull.DatasetId, afterFull.DatasetId, StringComparison.Ordinal) &&
+               string.Equals(beforeFull.TrainRecordSetSha256, afterFull.TrainRecordSetSha256, StringComparison.Ordinal) &&
+               string.Equals(beforeFull.HeldOutRecordSetSha256, afterFull.HeldOutRecordSetSha256, StringComparison.Ordinal) &&
+               string.Equals(beforeFull.TrainSourceSetSha256, afterFull.TrainSourceSetSha256, StringComparison.Ordinal) &&
+               string.Equals(beforeFull.HeldOutSourceSetSha256, afterFull.HeldOutSourceSetSha256, StringComparison.Ordinal) &&
+               string.Equals(beforeFull.PartitionSnapshotSha256, afterFull.PartitionSnapshotSha256, StringComparison.Ordinal);
+    }
+
+    private static OperationResult<double> ResolveRequiredEvaluatedAccuracy(
         DesignConversionTrainingPipelineOptions options,
-        DesignConversionTrainingPipelineResult pipelineResult,
-        DesignConversionTrainingManifestArtifacts artifacts)
+        DesignConversionDpoHeldOutEvaluation evaluation)
     {
-        var measurement = pipelineResult.LifecycleEvidence.MeasurementGate;
-        var heldOutScore = measurement?.HeldOutQualityScore
-                           ?? options.MeasurementGateRequest?.HeldOutMetrics?.HeldOutQualityScore
-                           ?? 0.0;
-        var requiredScore = measurement?.RequiredHeldOutQualityScore
-                            ?? options.MeasurementGateRequest?.Thresholds.RequiredHeldOutQualityScore
-                            ?? 1.0;
-        var sourceDisjoint = measurement?.SourceDisjoint
-                             ?? options.MeasurementGateRequest?.IntegrityProof?.SourceDisjoint
-                             ?? false;
-        var hiddenDeterminism = options.MeasurementGateRequest?.IntegrityProof?.HiddenDeterminismDetected == true;
-        var budgetPassed = measurement?.BudgetPassed == true;
+        var metrics = evaluation.G3Metrics;
+        // The storage uses the same current evaluated contract as the artifact:
+        // otherwise a local promotion could pass with G3 but without scope/passport/status evidence.
+        if (metrics is null ||
+            !DesignConversionG3AcceptancePolicy.MetricsAreValid(metrics) ||
+            metrics.HeldOutCount != evaluation.EvaluatedHeldOutRecordCount ||
+            metrics.BaselineWinCount != evaluation.CorrectCount ||
+            Math.Abs(metrics.BaselineWinRate - evaluation.Accuracy) > 1e-12 ||
+            !DesignConversionDpoPromotionArtifactContractCodec
+                .ValidateCurrentEvaluatedG3MeasurementNoiseContract(evaluation))
+        {
+            return OperationResult<double>.Fail(
+                DesignConversionDpoPromotionArtifactContractCodec.ContractInvalidSafeMessage,
+                DesignConversionDpoPromotionArtifactContractCodec.ContractInvalidErrorCode);
+        }
+
+        var canonicalComparativeFloor = DesignConversionG3AcceptancePolicyConfig
+            .Canonical
+            .MinimumBaselineWinRate;
+        var configured = options.MeasurementGateRequest?
+            .Thresholds?
+            .RequiredHeldOutQualityScore;
+        var effective = configured is { } value &&
+                        double.IsFinite(value) &&
+                        value is >= 0d and <= 1d
+            ? Math.Max(value, canonicalComparativeFloor)
+            : canonicalComparativeFloor;
+        return OperationResult<double>.Ok(effective);
+    }
+
+    internal static DesignConversionTrainingIntakeRunResult ApplyEvaluatedTrainingRun(
+        DesignConversionTrainingIntakeRunResult run,
+        DesignConversionDpoHeldOutEvaluation evaluation,
+        double requiredAccuracy)
+    {
+        var cycleProjection = BuildEvaluatedDpoCycleProjection(
+            evaluation.CycleAccuracyLineage);
+        var evaluatedPasses = evaluation.Accuracy >= requiredAccuracy &&
+                              evaluation.FreshLoadVerified && evaluation.ReferenceFrozen &&
+                              evaluation.SourceDisjoint && evaluation.HeldOutNotTrained;
+        var preservedAuthoritativeBlockers = BuildPreservedAuthoritativeBlockers(run);
+        var passes = evaluatedPasses && preservedAuthoritativeBlockers.Count == 0;
+        var measuredStatus = passes
+            ? DesignConversionMeasurementGateStatus.Passed
+            : DesignConversionMeasurementGateStatus.Failed;
+        var promotionStatus = passes
+            ? "PROMOTION_ALLOWED_BY_EVALUATED_DPO_HELDOUT"
+            : "PROMOTION_BLOCKED_BY_EVALUATED_DPO_HELDOUT";
+        var readinessStatus = passes
+            ? "upload_ready_evaluated_dpo_heldout_gate_passed"
+            : "upload_blocked_evaluated_dpo_heldout_gate_failed";
+        const string trainingExecutionStatus =
+            "evaluated_dpo_training_completed_authoritative";
+        var runnerBlockedReason = passes
+            ? "none"
+            : preservedAuthoritativeBlockers.FirstOrDefault() ??
+              "evaluated_dpo_heldout_gate_failed";
+        var evaluatedFailures = evaluatedPasses
+            ? Array.Empty<string>()
+            : new[] { "evaluated_dpo_heldout_accuracy_below_threshold" };
+        var blocked = preservedAuthoritativeBlockers
+            .Concat(evaluatedFailures)
+            .Distinct(StringComparer.Ordinal)
+            .Order(StringComparer.Ordinal)
+            .ToArray();
+        var warnings = (run.Warnings ?? [])
+            .Where(warning => !IsStaleCallerEvaluationProjection(warning))
+            .Where(warning => !IsOwnedEvaluatedDpoCycleProjection(warning))
+            .Concat([
+                $"evaluated_dpo_heldout_accuracy:{evaluation.Accuracy.ToString("0.######", CultureInfo.InvariantCulture)}",
+                $"evaluated_dpo_required_accuracy:{requiredAccuracy.ToString("0.######", CultureInfo.InvariantCulture)}",
+                $"evaluated_dpo_correct_count:{evaluation.CorrectCount.ToString(CultureInfo.InvariantCulture)}",
+                $"evaluated_dpo_heldout_count:{evaluation.EvaluatedHeldOutRecordCount.ToString(CultureInfo.InvariantCulture)}"
+            ])
+            .Concat(cycleProjection.Warnings)
+            .Concat(passes ? ["model_upload_ready"] : ["model_upload_not_ready"])
+            .Append("caller_measurement_history_advisory_only")
+            .Distinct(StringComparer.Ordinal)
+            .Order(StringComparer.Ordinal)
+            .ToArray();
+        var metadata = new Dictionary<string, string>(
+            (run.BoundaryMetadata ?? new Dictionary<string, string>(StringComparer.Ordinal))
+                .Where(entry =>
+                    !IsStaleCallerEvaluationProjection(entry.Key) &&
+                    !IsStaleCallerEvaluationProjection(entry.Value) &&
+                    !IsOwnedEvaluatedDpoCycleProjection(entry.Key) &&
+                    !IsOwnedEvaluatedDpoCycleProjection(entry.Value))
+                .ToDictionary(entry => entry.Key, entry => entry.Value, StringComparer.Ordinal),
+            StringComparer.Ordinal)
+        {
+            ["model_upload_ready"] = passes.ToString(),
+            ["model_upload_not_ready"] = (!passes).ToString(),
+            ["training_execution_status"] = trainingExecutionStatus,
+            ["runner_blocked_reason"] = runnerBlockedReason,
+            ["block_reason_count"] = blocked.Length.ToString(CultureInfo.InvariantCulture),
+            ["measurement_gate_status"] = measuredStatus,
+            ["promotion_gate_status"] = promotionStatus,
+            ["upload_readiness_status"] = readinessStatus,
+            ["promotion_upload_allowed"] = passes.ToString(),
+            ["source_disjoint_status"] = evaluation.SourceDisjoint
+                ? "proven"
+                : "blocked_same_source",
+            ["evaluated_dpo_schema"] = evaluation.Schema,
+            ["evaluated_dpo_packing_id"] = evaluation.PackingId,
+            ["evaluated_dpo_accuracy"] = evaluation.Accuracy.ToString("0.######", CultureInfo.InvariantCulture),
+            ["evaluated_dpo_required_accuracy"] = requiredAccuracy.ToString("0.######", CultureInfo.InvariantCulture),
+            ["evaluated_dpo_required_accuracy_authority"] =
+                EvaluatedDpoRequiredAccuracyAuthority,
+            ["evaluated_dpo_correct_count"] = evaluation.CorrectCount.ToString(CultureInfo.InvariantCulture),
+            ["evaluated_dpo_heldout_count"] = evaluation.EvaluatedHeldOutRecordCount.ToString(CultureInfo.InvariantCulture),
+            ["evaluated_dpo_mean_relative_margin"] = evaluation.MeanRelativeMargin.ToString("0.############", CultureInfo.InvariantCulture),
+            ["evaluated_dpo_source_disjoint"] = evaluation.SourceDisjoint.ToString(),
+            ["evaluated_dpo_fresh_load_verified"] = evaluation.FreshLoadVerified.ToString(),
+            ["evaluated_dpo_heldout_not_trained"] = evaluation.HeldOutNotTrained.ToString(),
+            ["promotion_blocked_reasons"] = string.Join("|", blocked),
+            ["caller_measurement_history_authority"] = "advisory_only"
+        };
+        ApplyEvaluatedDpoCycleMetadata(metadata, cycleProjection);
+        var runnerEvidence = run.RunnerEvidence is null
+            ? null
+            : run.RunnerEvidence with
+            {
+                ActualTrainRecords = evaluation.TrainRecordCount,
+                ActualHeldOutRecords = evaluation.HeldOutRecordCount,
+                SourceDisjoint = evaluation.SourceDisjoint,
+                SourceDisjointStatus = evaluation.SourceDisjoint
+                    ? "proven"
+                    : "blocked_same_source",
+                TrainingExecutionStatus = trainingExecutionStatus,
+                RunnerBlockedReason = runnerBlockedReason,
+                MeasurementGateStatus = measuredStatus,
+                PromotionStatus = promotionStatus,
+                PromotionUploadAllowed = passes,
+                FailureReasons = blocked
+                    .Distinct(StringComparer.Ordinal)
+                    .Order(StringComparer.Ordinal)
+                    .ToArray(),
+                Warnings = (run.RunnerEvidence.Warnings ?? [])
+                    .Where(warning => !IsStaleCallerEvaluationProjection(warning))
+                    .Where(warning => !IsOwnedEvaluatedDpoCycleProjection(warning))
+                    .Concat(cycleProjection.Warnings)
+                    .Append("runner_measurement_history_advisory_only")
+                    .Distinct(StringComparer.Ordinal)
+                    .Order(StringComparer.Ordinal)
+                    .ToArray(),
+                EvidenceRefs = (run.RunnerEvidence.EvidenceRefs ?? [])
+                    .Where(reference => !IsStaleCallerEvaluationProjection(reference))
+                    .Where(reference => !IsOwnedEvaluatedDpoCycleProjection(reference))
+                    .Concat(cycleProjection.EvidenceRefs)
+                    .Append("DESIGN_CONVERSION_DPO_EVALUATED_HELDOUT_AUTHORITATIVE")
+                    .Append(EvaluatedDpoPromotionThresholdEvidence)
+                    .Distinct(StringComparer.Ordinal)
+                    .Order(StringComparer.Ordinal)
+                    .ToArray()
+            };
+        return run with
+        {
+            ModelUploadReady = passes,
+            SourceDisjointStatus = evaluation.SourceDisjoint
+                ? "proven"
+                : "blocked_same_source",
+            TrainingExecutionStatus = trainingExecutionStatus,
+            RunnerBlockedReason = runnerBlockedReason,
+            MeasurementGateStatus = measuredStatus,
+            PromotionGateStatus = promotionStatus,
+            UploadReadinessStatus = readinessStatus,
+            PromotionBlockedReasons = blocked,
+            RunnerEvidence = runnerEvidence,
+            Warnings = warnings,
+            BlockReasons = blocked,
+            BoundaryMetadata = metadata
+        };
+    }
+
+    private const string EvaluatedDpoCycleProjectionPrefix =
+        "evaluated_dpo_cycle_";
+
+    private const string EvaluatedDpoCycleEvidencePrefix =
+        "DESIGN_CONVERSION_DPO_CYCLE_";
+
+    private const string CycleAccuracyLineageContractMetadataKey =
+        "cycle_accuracy_lineage_contract";
+
+    private const string CycleAccuracyLineageContextPrefix =
+        "cycle_accuracy_lineage_context_";
+
+    private sealed record EvaluatedDpoCycleProjection(
+        IReadOnlyDictionary<string, string> Metadata,
+        IReadOnlyList<string> Warnings,
+        IReadOnlyList<string> EvidenceRefs);
+
+    private static EvaluatedDpoCycleProjection BuildEvaluatedDpoCycleProjection(
+        DesignConversionDpoHeldOutCycleAccuracyLineage? lineage)
+    {
+        if (lineage is null)
+        {
+            return new EvaluatedDpoCycleProjection(
+                new Dictionary<string, string>(StringComparer.Ordinal),
+                [],
+                []);
+        }
+
+        var comparisonStatus = ResolveEvaluatedDpoCycleComparisonStatus(lineage);
+        var metadata = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["evaluated_dpo_cycle_ordinal"] =
+                lineage.CycleOrdinal.ToString(CultureInfo.InvariantCulture),
+            ["evaluated_dpo_cycle_current_measured_accuracy"] =
+                FormatEvaluatedDpoCycleDouble(lineage.CurrentMeasuredAccuracy),
+            ["evaluated_dpo_cycle_has_parent"] =
+                lineage.HasParentMeasurement.ToString(),
+            ["evaluated_dpo_cycle_comparison_status"] =
+                comparisonStatus
+        };
+
+        var warnings = new List<string>
+        {
+            $"evaluated_dpo_cycle_ordinal:{lineage.CycleOrdinal.ToString(CultureInfo.InvariantCulture)}",
+            $"evaluated_dpo_cycle_comparison_status:{comparisonStatus}"
+        };
+
+        var evidenceRefs = new List<string>
+        {
+            "DESIGN_CONVERSION_DPO_CYCLE_LINEAGE_AUTHORITATIVE"
+        };
+
+        if (!lineage.HasParentMeasurement)
+        {
+            evidenceRefs.Add("DESIGN_CONVERSION_DPO_CYCLE_COLD_BASELINE");
+            return new EvaluatedDpoCycleProjection(metadata, warnings, evidenceRefs);
+        }
+
+        metadata["evaluated_dpo_cycle_parent_ordinal"] =
+            lineage.ParentCycleOrdinal?.ToString(CultureInfo.InvariantCulture) ??
+            string.Empty;
+        metadata["evaluated_dpo_cycle_parent_measured_accuracy"] =
+            lineage.ParentMeasuredAccuracy.HasValue
+                ? FormatEvaluatedDpoCycleDouble(lineage.ParentMeasuredAccuracy.Value)
+                : string.Empty;
+        metadata["evaluated_dpo_cycle_parent_policy_checkpoint_sha256"] =
+            lineage.ParentPolicyCheckpointSha256 ?? string.Empty;
+        metadata["evaluated_dpo_cycle_parent_dataset_id"] =
+            lineage.ParentDatasetId ?? string.Empty;
+        metadata["evaluated_dpo_cycle_parent_heldout_record_set_sha256"] =
+            lineage.ParentHeldOutRecordSetSha256 ?? string.Empty;
+        metadata["evaluated_dpo_cycle_parent_heldout_source_set_sha256"] =
+            lineage.ParentHeldOutSourceSetSha256 ?? string.Empty;
+        metadata["evaluated_dpo_cycle_parent_heldout_evaluation_input_sha256"] =
+            lineage.ParentHeldOutEvaluationInputSha256 ?? string.Empty;
+
+        warnings.Add(
+            $"evaluated_dpo_cycle_parent_ordinal:{metadata["evaluated_dpo_cycle_parent_ordinal"]}");
+
+        if (lineage.ComparableHeldOut && lineage.AccuracyDelta.HasValue)
+        {
+            var formattedDelta =
+                FormatEvaluatedDpoCycleDouble(lineage.AccuracyDelta.Value);
+            metadata["evaluated_dpo_cycle_accuracy_delta"] = formattedDelta;
+            warnings.Add($"evaluated_dpo_cycle_accuracy_delta:{formattedDelta}");
+            evidenceRefs.Add("DESIGN_CONVERSION_DPO_CYCLE_COMPARABLE_CONTINUATION");
+        }
+        else
+        {
+            evidenceRefs.Add("DESIGN_CONVERSION_DPO_CYCLE_NON_COMPARABLE_HELDOUT");
+        }
+
+        return new EvaluatedDpoCycleProjection(metadata, warnings, evidenceRefs);
+    }
+
+    private static string ResolveEvaluatedDpoCycleComparisonStatus(
+        DesignConversionDpoHeldOutCycleAccuracyLineage lineage)
+    {
+        if (!lineage.HasParentMeasurement)
+            return "cold_baseline";
+
+        return lineage.ComparableHeldOut
+            ? "comparable_continuation"
+            : "changed_heldout_not_comparable";
+    }
+
+    private static void ApplyEvaluatedDpoCycleMetadata(
+        IDictionary<string, string> metadata,
+        EvaluatedDpoCycleProjection projection)
+    {
+        foreach (var entry in projection.Metadata)
+            metadata[entry.Key] = entry.Value;
+    }
+
+    private static void ApplyCycleAccuracyLineageContractMetadata(
+        IDictionary<string, string> metadata,
+        DesignConversionDpoHeldOutEvaluation evaluation)
+    {
+        metadata[$"{CycleAccuracyLineageContextPrefix}reference_mode"] =
+            evaluation.ReferenceMode;
+        metadata[$"{CycleAccuracyLineageContextPrefix}current_measured_accuracy"] =
+            FormatEvaluatedDpoCycleDouble(evaluation.Accuracy);
+        metadata[$"{CycleAccuracyLineageContextPrefix}current_policy_checkpoint_sha256"] =
+            evaluation.ChildPolicyCheckpointSha256;
+        metadata[$"{CycleAccuracyLineageContextPrefix}reference_policy_checkpoint_sha256"] =
+            evaluation.ReferencePolicyCheckpointSha256;
+        metadata[$"{CycleAccuracyLineageContextPrefix}dataset_id"] =
+            evaluation.DatasetId;
+        metadata[$"{CycleAccuracyLineageContextPrefix}heldout_record_set_sha256"] =
+            evaluation.HeldOutRecordSetSha256;
+        metadata[$"{CycleAccuracyLineageContextPrefix}heldout_source_set_sha256"] =
+            evaluation.HeldOutSourceSetSha256;
+        metadata[$"{CycleAccuracyLineageContextPrefix}heldout_evaluation_input_sha256"] =
+            evaluation.HeldOutEvaluationInputSha256;
+    }
+
+    private static bool ValidateCycleAccuracyLineageContract(
+        DesignConversionTrainingIntakeLocalPromotionResult record)
+    {
+        var metadata = record.BoundaryMetadata;
+        if (metadata is null ||
+            !metadata.TryGetValue(CycleAccuracyLineageContractMetadataKey, out var marker))
+        {
+            return record.CycleAccuracyLineage is null;
+        }
+
+        if (!string.Equals(
+                marker,
+                TrainingIntakeLocalPromotionCycleAccuracyLineageContract,
+                StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        if (!record.LocalPromotionReady)
+            return record.CycleAccuracyLineage is null;
+
+        if (record.CycleAccuracyLineage is null ||
+            record.PromotedLocalModel is null ||
+            !TryReadCycleAccuracyLineageValidationContext(metadata, out var context) ||
+            context is null ||
+            !DesignConversionDpoPromotionArtifactContractCodec
+                .TrySnapshotValidatedCycleAccuracyLineage(
+                    record.CycleAccuracyLineage,
+                    context,
+                    out var snapshot) ||
+            snapshot is null ||
+            !Equals(snapshot, record.CycleAccuracyLineage) ||
+            !string.Equals(
+                record.PromotedLocalModel.DpoPolicyCheckpointSha256Ref,
+                $"dpo_policy_checkpoint_sha256:{context.CurrentPolicyCheckpointSha256}",
+                StringComparison.Ordinal) ||
+            !string.Equals(
+                record.Publication?.Manifest.PromotionArtifacts?
+                    .PolicyCheckpointArtifact?.Sha256,
+                context.CurrentPolicyCheckpointSha256,
+                StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        return CycleAccuracyLineageProjectionMatches(
+            record.CycleAccuracyLineage,
+            metadata);
+    }
+
+    private static bool TryReadCycleAccuracyLineageValidationContext(
+        IReadOnlyDictionary<string, string> metadata,
+        out DesignConversionDpoHeldOutCycleAccuracyLineageValidationContext? context)
+    {
+        context = null;
+        var currentAccuracyText = ReadMetadata(
+            metadata,
+            $"{CycleAccuracyLineageContextPrefix}current_measured_accuracy");
+        if (!double.TryParse(
+                currentAccuracyText,
+                NumberStyles.Float,
+                CultureInfo.InvariantCulture,
+                out var currentAccuracy) ||
+            !double.IsFinite(currentAccuracy) ||
+            !string.Equals(
+                currentAccuracyText,
+                FormatEvaluatedDpoCycleDouble(currentAccuracy),
+                StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        context = new DesignConversionDpoHeldOutCycleAccuracyLineageValidationContext(
+            ReadMetadata(metadata, $"{CycleAccuracyLineageContextPrefix}reference_mode"),
+            currentAccuracy,
+            ReadMetadata(metadata, $"{CycleAccuracyLineageContextPrefix}current_policy_checkpoint_sha256"),
+            ReadMetadata(metadata, $"{CycleAccuracyLineageContextPrefix}reference_policy_checkpoint_sha256"),
+            ReadMetadata(metadata, $"{CycleAccuracyLineageContextPrefix}dataset_id"),
+            ReadMetadata(metadata, $"{CycleAccuracyLineageContextPrefix}heldout_record_set_sha256"),
+            ReadMetadata(metadata, $"{CycleAccuracyLineageContextPrefix}heldout_source_set_sha256"),
+            ReadMetadata(metadata, $"{CycleAccuracyLineageContextPrefix}heldout_evaluation_input_sha256"));
+        return true;
+    }
+
+    private static bool CycleAccuracyLineageProjectionMatches(
+        DesignConversionDpoHeldOutCycleAccuracyLineage lineage,
+        IReadOnlyDictionary<string, string> metadata)
+    {
+        if (!string.Equals(
+                ReadMetadata(metadata, "evaluated_dpo_cycle_ordinal"),
+                lineage.CycleOrdinal.ToString(CultureInfo.InvariantCulture),
+                StringComparison.Ordinal) ||
+            !string.Equals(
+                ReadMetadata(metadata, "evaluated_dpo_cycle_current_measured_accuracy"),
+                FormatEvaluatedDpoCycleDouble(lineage.CurrentMeasuredAccuracy),
+                StringComparison.Ordinal) ||
+            !string.Equals(
+                ReadMetadata(metadata, "evaluated_dpo_cycle_has_parent"),
+                lineage.HasParentMeasurement.ToString(),
+                StringComparison.Ordinal) ||
+            !string.Equals(
+                ReadMetadata(metadata, "evaluated_dpo_cycle_comparison_status"),
+                ResolveEvaluatedDpoCycleComparisonStatus(lineage),
+                StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        if (!lineage.HasParentMeasurement)
+        {
+            return string.IsNullOrEmpty(ReadMetadata(metadata, "evaluated_dpo_cycle_parent_ordinal")) &&
+                   string.IsNullOrEmpty(ReadMetadata(metadata, "evaluated_dpo_cycle_parent_measured_accuracy")) &&
+                   string.IsNullOrEmpty(ReadMetadata(metadata, "evaluated_dpo_cycle_parent_policy_checkpoint_sha256")) &&
+                   string.IsNullOrEmpty(ReadMetadata(metadata, "evaluated_dpo_cycle_parent_dataset_id")) &&
+                   string.IsNullOrEmpty(ReadMetadata(metadata, "evaluated_dpo_cycle_parent_heldout_record_set_sha256")) &&
+                   string.IsNullOrEmpty(ReadMetadata(metadata, "evaluated_dpo_cycle_parent_heldout_source_set_sha256")) &&
+                   string.IsNullOrEmpty(ReadMetadata(metadata, "evaluated_dpo_cycle_parent_heldout_evaluation_input_sha256")) &&
+                   string.IsNullOrEmpty(ReadMetadata(metadata, "evaluated_dpo_cycle_accuracy_delta"));
+        }
+
+        var delta = lineage.AccuracyDelta.HasValue
+            ? FormatEvaluatedDpoCycleDouble(lineage.AccuracyDelta.Value)
+            : string.Empty;
+        return string.Equals(
+                   ReadMetadata(metadata, "evaluated_dpo_cycle_parent_ordinal"),
+                   lineage.ParentCycleOrdinal?.ToString(CultureInfo.InvariantCulture),
+                   StringComparison.Ordinal) &&
+               string.Equals(
+                   ReadMetadata(metadata, "evaluated_dpo_cycle_parent_measured_accuracy"),
+                   lineage.ParentMeasuredAccuracy.HasValue
+                       ? FormatEvaluatedDpoCycleDouble(lineage.ParentMeasuredAccuracy.Value)
+                       : string.Empty,
+                   StringComparison.Ordinal) &&
+               string.Equals(
+                   ReadMetadata(metadata, "evaluated_dpo_cycle_parent_policy_checkpoint_sha256"),
+                   lineage.ParentPolicyCheckpointSha256,
+                   StringComparison.Ordinal) &&
+               string.Equals(
+                   ReadMetadata(metadata, "evaluated_dpo_cycle_parent_dataset_id"),
+                   lineage.ParentDatasetId,
+                   StringComparison.Ordinal) &&
+               string.Equals(
+                   ReadMetadata(metadata, "evaluated_dpo_cycle_parent_heldout_record_set_sha256"),
+                   lineage.ParentHeldOutRecordSetSha256,
+                   StringComparison.Ordinal) &&
+               string.Equals(
+                   ReadMetadata(metadata, "evaluated_dpo_cycle_parent_heldout_source_set_sha256"),
+                   lineage.ParentHeldOutSourceSetSha256,
+                   StringComparison.Ordinal) &&
+               string.Equals(
+                   ReadMetadata(metadata, "evaluated_dpo_cycle_parent_heldout_evaluation_input_sha256"),
+                   lineage.ParentHeldOutEvaluationInputSha256,
+                   StringComparison.Ordinal) &&
+               string.Equals(
+                   ReadMetadata(metadata, "evaluated_dpo_cycle_accuracy_delta"),
+                   delta,
+                   StringComparison.Ordinal);
+    }
+
+    private static OperationResult<T> CycleAccuracyLineageInvalid<T>()
+        => OperationResult<T>.Fail(
+            "DesignConversion local promotion cycle accuracy lineage is invalid.",
+            "DESIGN_CONVERSION_LOCAL_PROMOTION_CYCLE_ACCURACY_LINEAGE_INVALID");
+
+    private static string FormatEvaluatedDpoCycleDouble(double value)
+        => value.ToString("R", CultureInfo.InvariantCulture);
+
+    private static bool IsOwnedEvaluatedDpoCycleProjection(string value)
+        => !string.IsNullOrWhiteSpace(value) &&
+           (value.StartsWith(EvaluatedDpoCycleProjectionPrefix, StringComparison.Ordinal) ||
+            value.StartsWith(EvaluatedDpoCycleEvidencePrefix, StringComparison.Ordinal));
+
+    private static IReadOnlyList<string> BuildPreservedAuthoritativeBlockers(
+        DesignConversionTrainingIntakeRunResult run)
+        => (run.BlockReasons ?? [])
+            .Concat(run.RunnerEvidence?.FailureReasons ?? [])
+            .Where(reason => !string.IsNullOrWhiteSpace(reason))
+            .Where(reason => !IsStaleCallerEvaluationProjection(reason))
+            .Distinct(StringComparer.Ordinal)
+            .Order(StringComparer.Ordinal)
+            .ToArray();
+
+    private static DesignConversionTrainingIntakeRunResult ApplyEvaluatedPromotionDecision(
+        DesignConversionTrainingIntakeRunResult run,
+        DesignConversionPromotionDecision decision)
+    {
+        var decisionAllowsUpload = decision.AllowsUpload;
+        var reasons = decisionAllowsUpload
+            ? Array.Empty<string>()
+            : decision.Reasons
+                .Where(reason => !string.IsNullOrWhiteSpace(reason))
+                .Distinct(StringComparer.Ordinal)
+                .Order(StringComparer.Ordinal)
+                .ToArray();
+        var finalBlockReasons = (run.BlockReasons ?? [])
+            .Concat(reasons)
+            .Distinct(StringComparer.Ordinal)
+            .Order(StringComparer.Ordinal)
+            .ToArray();
+        var ready = decisionAllowsUpload && finalBlockReasons.Length == 0;
+        var runnerBlockedReason = ready
+            ? "none"
+            : finalBlockReasons.FirstOrDefault() ??
+              "evaluated_dpo_promotion_decision_rejected";
+        var metadata = new Dictionary<string, string>(
+            run.BoundaryMetadata ?? new Dictionary<string, string>(StringComparer.Ordinal),
+            StringComparer.Ordinal)
+        {
+            ["model_upload_ready"] = ready.ToString(),
+            ["model_upload_not_ready"] = (!ready).ToString(),
+            ["training_execution_status"] = run.TrainingExecutionStatus,
+            ["runner_blocked_reason"] = runnerBlockedReason,
+            ["block_reason_count"] = finalBlockReasons.Length.ToString(CultureInfo.InvariantCulture),
+            ["measurement_gate_status"] = run.MeasurementGateStatus,
+            ["promotion_gate_status"] = ready
+                ? "PROMOTION_ALLOWED_BY_EVALUATED_DPO_DECISION"
+                : "PROMOTION_BLOCKED_BY_EVALUATED_DPO_DECISION",
+            ["upload_readiness_status"] = ready
+                ? "upload_ready_evaluated_dpo_decision_passed"
+                : "upload_blocked_evaluated_dpo_decision_failed",
+            ["promotion_upload_allowed"] = ready.ToString(),
+            ["promotion_blocked_reasons"] = string.Join("|", finalBlockReasons),
+            ["evaluated_dpo_promotion_decision"] = decision.Kind.ToString()
+        };
+        return run with
+        {
+            ModelUploadReady = ready,
+            RunnerBlockedReason = runnerBlockedReason,
+            PromotionGateStatus = metadata["promotion_gate_status"],
+            UploadReadinessStatus = metadata["upload_readiness_status"],
+            PromotionBlockedReasons = finalBlockReasons,
+            BlockReasons = finalBlockReasons,
+            Warnings = (run.Warnings ?? [])
+                .Append($"evaluated_dpo_promotion_decision:{decision.Kind}")
+                .Concat(ready ? ["model_upload_ready"] : ["model_upload_not_ready"])
+                .Append("caller_measurement_history_advisory_only")
+                .Distinct(StringComparer.Ordinal)
+                .Order(StringComparer.Ordinal)
+                .ToArray(),
+            RunnerEvidence = run.RunnerEvidence is null
+                ? null
+                : run.RunnerEvidence with
+                {
+                    RunnerBlockedReason = runnerBlockedReason,
+                    PromotionStatus = metadata["promotion_gate_status"],
+                    PromotionUploadAllowed = ready,
+                    FailureReasons = finalBlockReasons,
+                    Warnings = (run.RunnerEvidence.Warnings ?? [])
+                        .Append($"evaluated_dpo_promotion_decision:{decision.Kind}")
+                        .Distinct(StringComparer.Ordinal)
+                        .Order(StringComparer.Ordinal)
+                        .ToArray()
+                },
+            BoundaryMetadata = metadata
+        };
+    }
+
+    private static bool IsStaleCallerEvaluationProjection(string value)
+        => DesignConversionCallerEvidenceClassifier
+               .IsPureEvaluationProjection(value) ||
+           DesignConversionCallerEvidenceClassifier
+               .IsCallerMeasurementAdvisory(value);
+
+    private static DesignConversionPromotionGateReport BuildEvaluatedLocalPromotionGateReport(
+        DesignConversionTrainingPipelineResult pipelineResult,
+        DesignConversionTrainingManifestArtifacts artifacts,
+        DesignConversionDpoHeldOutEvaluation evaluation,
+        double requiredEvaluatedAccuracy,
+        LocalPromotionUploaderAuthorityPreflight uploaderAuthorityPreflight)
+    {
         var paths = new[]
         {
             artifacts.CheckpointPath,
             artifacts.TokenizerPath,
             artifacts.PolicyPath
         };
+        var sourceDisjointHeldOutReadinessGatePassed =
+            EvaluatedDpoSourceDisjointHeldOutReadinessGatePassed(
+                pipelineResult,
+                evaluation,
+                requiredEvaluatedAccuracy,
+                uploaderAuthorityPreflight);
 
         return new DesignConversionPromotionGateReport(
-            HeldOutScore: heldOutScore,
-            RequiredHeldOutScore: requiredScore,
-            HeldOutSourceDisjoint: sourceDisjoint,
-            DeterministicShortcutDetected: hiddenDeterminism,
-            HiddenShortcutEvidenceDetected: hiddenDeterminism,
-            FreshLoadPassed: string.Equals(
-                pipelineResult.LifecycleEvidence.FreshLoadStatus,
-                DesignConversionLocalFreshLoadProbe.VerifiedStatus,
-                StringComparison.Ordinal)
-                             && pipelineResult.LifecycleEvidence.CheckpointContainsRealTrainedWeights,
-            BudgetTierPolicyPassed: budgetPassed,
-            BudgetTier: "local-training-intake-only",
+            HeldOutScore: evaluation.Accuracy,
+            RequiredHeldOutScore: requiredEvaluatedAccuracy,
+            HeldOutSourceDisjoint: evaluation.SourceDisjoint && evaluation.HeldOutNotTrained,
+            DeterministicShortcutDetected: false,
+            HiddenShortcutEvidenceDetected: false,
+            FreshLoadPassed: evaluation.FreshLoadVerified && evaluation.ReferenceFrozen,
+            BudgetTierPolicyPassed:
+                uploaderAuthorityPreflight.BudgetTierPolicyPassed,
+            BudgetTier: uploaderAuthorityPreflight.BudgetTier,
             DpoQuarantineCount: pipelineResult.QuarantinedRecordCount,
             MaxDpoQuarantineCount: 0,
             RequiredArtifactPaths: paths,
             PresentArtifactPaths: paths.Where(File.Exists).ToArray(),
             EvidenceRefs: pipelineResult.LifecycleEvidence.EvidenceRefs
-                .Concat(measurement?.EvidenceRefs ?? [])
+                .Where(reference => !IsStaleCallerEvaluationProjection(reference))
+                .Append("DESIGN_CONVERSION_LOCAL_PROMOTION_GATE_FROM_EVALUATED_DPO_HELDOUT")
+                .Append(EvaluatedDpoPromotionThresholdEvidence)
+                .Append("DESIGN_CONVERSION_CALLER_MEASUREMENT_HISTORY_ADVISORY_ONLY")
+                .Concat(uploaderAuthorityPreflight.EvidenceRefs)
+                .Concat(sourceDisjointHeldOutReadinessGatePassed
+                    ? [DesignConversionTrainingPipeline.SourceDisjointHeldOutReadinessGatePassedEvidence]
+                    : [])
                 .Append("DESIGN_CONVERSION_LOCAL_PROMOTION_GATE_FROM_TRAINING_INTAKE")
                 .Append("DESIGN_CONVERSION_LOCAL_PROMOTION_GATE_NO_EXTERNAL_CLOUD_UPLOAD")
                 .Distinct(StringComparer.Ordinal)
                 .Order(StringComparer.Ordinal)
                 .ToArray());
+    }
+
+    private static bool EvaluatedDpoSourceDisjointHeldOutReadinessGatePassed(
+        DesignConversionTrainingPipelineResult pipelineResult,
+        DesignConversionDpoHeldOutEvaluation evaluation,
+        double requiredEvaluatedAccuracy,
+        LocalPromotionUploaderAuthorityPreflight uploaderAuthorityPreflight)
+    {
+        var countGate = pipelineResult.DatasetCountGate;
+        var lifecycle = pipelineResult.LifecycleEvidence;
+        return pipelineResult.MachineLifecycleHookAttempted &&
+               lifecycle.LocalLifecycleBatchResultCount > 0 &&
+               lifecycle.CheckpointContainsRealTrainedWeights &&
+               lifecycle.LocalContinueTrainingProbe?.HeldOutRecordUsageCount == 0 &&
+               countGate.Passed &&
+               countGate.SourceDisjoint &&
+               countGate.ActualHeldOutRecords > 0 &&
+               evaluation.HeldOutRecordCount >= Math.Max(1, countGate.RequiredHeldOutRecords) &&
+               evaluation.EvaluatedHeldOutRecordCount > 0 &&
+               evaluation.Accuracy >= requiredEvaluatedAccuracy &&
+               evaluation.FreshLoadVerified &&
+               evaluation.ReferenceFrozen &&
+               evaluation.SourceDisjoint &&
+               evaluation.HeldOutNotTrained &&
+               uploaderAuthorityPreflight.BudgetTierPolicyPassed;
     }
 
     private static string ToSafeLocalPromotionFileName(string value)
@@ -7751,6 +22033,7 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
 
     private sealed class LocalOnlyTrainingIntakePromotionUploader : IDesignConversionPromotionUploader
     {
+        // This fallback records local acceptance only; it deliberately performs no network operation.
         public Task<OperationResult<DesignConversionPromotionUploadReceipt>> UploadAsync(
             DesignConversionTrainingManifest manifest,
             DesignConversionPromotionGateReport gateReport,
@@ -8182,6 +22465,14 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
 
         foreach (var warning in runnerResult?.Warnings ?? [])
             warnings.Add(warning);
+        if (runnerResult?.PipelineResult.LifecycleEvidence.EvidenceRefs.Any(
+                static evidenceRef => string.Equals(
+                    evidenceRef,
+                    "CALLER_ADMISSION_MEASUREMENT_ADVISORY_ONLY",
+                    StringComparison.Ordinal)) == true)
+        {
+            warnings.Add("caller_measurement_history_advisory_only");
+        }
 
         return warnings.ToArray();
     }
@@ -8268,6 +22559,18 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
             ["dataset_count_gate_passed"] = (runnerEvidence?.DatasetCountGatePassed == true).ToString(),
             ["block_reason_count"] = blockReasons.Count.ToString(CultureInfo.InvariantCulture)
         };
+        if (IsCustodyTrainingIntake(intake))
+        {
+            metadata["payload_custody_required_count"] = ReadMetadata(
+                intake.BoundaryMetadata,
+                "payload_custody_required_count");
+            metadata["payload_custody_versions"] = ReadMetadata(
+                intake.BoundaryMetadata,
+                "payload_custody_versions");
+            metadata["payload_custody_commitment_set_sha256"] = ReadMetadata(
+                intake.BoundaryMetadata,
+                "payload_custody_commitment_set_sha256");
+        }
         AddTrainingDatabaseDurabilityMetadata(
             metadata,
             TrainingIntakeRunSchemaVersion,
@@ -8276,7 +22579,8 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
             (intake.CandidateRefs ?? [])
                 .Select(candidate => candidate.SourceManifestRef)
                 .Concat((runnerEvidence?.EvidenceRefs ?? []).Select(reference => reference)),
-            [
+            new List<string>
+            {
                 intake.IntakeId,
                 preflight.PreflightId,
                 string.IsNullOrWhiteSpace(options.RunId) ? BuildTrainingIntakeRunId(intake) : options.RunId,
@@ -8286,7 +22590,14 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
                 checkpointStatus,
                 checkpointMutationStatus,
                 weightProofStatus
-            ]);
+            }.Concat(IsCustodyTrainingIntake(intake)
+                ?
+                [
+                    ReadMetadata(intake.BoundaryMetadata, "payload_custody_required_count"),
+                    ReadMetadata(intake.BoundaryMetadata, "payload_custody_versions"),
+                    ReadMetadata(intake.BoundaryMetadata, "payload_custody_commitment_set_sha256")
+                ]
+                : []));
 
         return metadata;
     }
@@ -8310,19 +22621,43 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
     }
 
     private static string BuildTrainingIntakeRunId(DesignConversionTrainingIntakeRecord intake)
-        => $"training-intake-run-{HashText(string.Join("|",
-        [
+    {
+        var identity = new List<string>
+        {
             TrainingIntakeRunSchemaVersion,
             intake.IntakeId,
-            intake.AcceptedCandidateCount.ToString(CultureInfo.InvariantCulture),
+            intake.AcceptedCandidateCount.ToString(CultureInfo.InvariantCulture)
+        };
+        if (IsCustodyTrainingIntake(intake))
+        {
+            identity.Add(ReadMetadata(intake.BoundaryMetadata, "payload_custody_required_count"));
+            identity.Add(ReadMetadata(intake.BoundaryMetadata, "payload_custody_versions"));
+            identity.Add(ReadMetadata(intake.BoundaryMetadata, "payload_custody_commitment_set_sha256"));
+        }
+        identity.Add(
             string.Join(",", (intake.CandidateRefs ?? [])
                 .Select(candidate => candidate.HandoffRecordHash)
-                .Order(StringComparer.Ordinal))
-        ]))}";
+                .Order(StringComparer.Ordinal)));
+        return $"training-intake-run-{HashText(string.Join("|", identity))}";
+    }
+
+    private static bool IsCustodyTrainingIntake(DesignConversionTrainingIntakeRecord intake)
+        => string.Equals(
+            ReadMetadata(intake.BoundaryMetadata, "schema_version"),
+            TrainingIntakeCustodySchemaVersion,
+            StringComparison.Ordinal);
+
+    private sealed record DesignConversionTrainingIntakeIdAuthorityResolution(
+        DesignConversionTrainingIntakeRecord Record,
+        int PhysicalRowCount,
+        string NormalizedFingerprint,
+        bool ExactSemanticDuplicatesCoalesced);
 
     private sealed record DesignConversionTrainingIntakeRecordResolution(
         IReadOnlyList<DesignConversionDpoTrainingRecord> Records,
-        IReadOnlyList<string> BlockReasons);
+        IReadOnlyList<string> BlockReasons,
+        IReadOnlyList<DesignConversionCandidatePayloadCustodyStore.CommittedEvidence>
+            CustodyEvidence);
 
     private sealed record DesignConversionTrainingIntakeReplayResolution(
         bool HasReplay,
@@ -8332,6 +22667,21 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
         bool HasReplay,
         DesignConversionTrainingIntakeRunResult? Result);
 
+    private sealed record DesignConversionTrainingIntakeRunReplayValidation(
+        IReadOnlyList<DesignConversionDpoTrainingRecord> SnapshotRecords,
+        DesignConversionTrainingPipelineOptions SnapshotOptions,
+        IReadOnlyDictionary<string, string> BoundaryMetadata);
+
+    private sealed record DesignConversionDpoCorpusAdmissionSnapshotBinding(
+        IReadOnlyList<DesignConversionDpoTrainingRecord> OrderedPair,
+        string SourceProofSha256);
+
+    private sealed record DesignConversionLocalPromotionCorpusAdmissionValidation(
+        IReadOnlyList<DesignConversionDpoTrainingRecord> OrderedPair,
+        string RequestBindingSha256,
+        string SourceProofSha256,
+        IReadOnlyDictionary<string, string> BoundaryMetadata);
+
     private sealed record DesignConversionTrainingIntakeLocalPromotionReplayResolution(
         bool HasReplay,
         DesignConversionTrainingIntakeLocalPromotionResult? Result);
@@ -8339,19 +22689,6 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
     private sealed record DesignConversionTrainingIntakeLocalPromotionRollbackReplayResolution(
         bool HasReplay,
         DesignConversionTrainingIntakeLocalPromotionRollbackResult? Result);
-
-    private sealed record DesignConversionLocalPromotionActiveState(
-        bool HasActive,
-        string ActiveLocalModelRef,
-        string ActiveModelId,
-        string ActiveCheckpointSha256)
-    {
-        public static DesignConversionLocalPromotionActiveState Empty { get; } = new(
-            HasActive: false,
-            ActiveLocalModelRef: string.Empty,
-            ActiveModelId: string.Empty,
-            ActiveCheckpointSha256: string.Empty);
-    }
 
     private sealed record DesignConversionTrainingIntakeSourceProof(
         string SourceManifestStatus,
@@ -8523,7 +22860,6 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
         "<main",
         ".private",
         "raw-tree-private",
-        "C:/Users/",
         "exact_prompt",
         "private.fig",
         "external-provider-payload",
@@ -8570,13 +22906,15 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
            || string.Equals(value, "1", StringComparison.Ordinal)
            || string.Equals(value, "yes", StringComparison.OrdinalIgnoreCase);
 
-    private static bool IsRecordTrainable(DesignConversionDpoTrainingRecord record)
+    internal static bool IsRecordTrainable(DesignConversionDpoTrainingRecord record)
         => record is not null
            && !record.Quarantine.IsQuarantined
            && record.License.AllowsTraining
            && !record.License.ContainsUserPrivateData
            && !string.IsNullOrWhiteSpace(record.UnitId)
            && !string.IsNullOrWhiteSpace(record.Provenance.SourceManifestRef)
+           && DesignConversionTrainingMeasurementGatePolicy
+               .GetIrreversibleDataQualityBlockReasons(record).Count == 0
            && !HasProviderMissingStatus(record);
 
     private static bool IsVisualJudgeTrainingAllowed(DesignConversionVisualJudgeArtifactDbStatus status)
@@ -8633,6 +22971,9 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
         if (string.IsNullOrWhiteSpace(value))
             return string.Empty;
 
+        if (IsCanonicalPayloadHashRef(scope, value))
+            return value;
+
         if (value.StartsWith("artifact://", StringComparison.OrdinalIgnoreCase)
             || value.StartsWith("sha256:", StringComparison.OrdinalIgnoreCase))
         {
@@ -8641,6 +22982,18 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
 
         redactions.Add($"{scope}:payload_hash_ref");
         return DesignConversionDpoLeakageGuard.HashRef($"dcm-{scope}", value);
+    }
+
+    private static bool IsCanonicalPayloadHashRef(
+        string scope,
+        string value)
+    {
+        var prefix = $"dcm-{scope}-";
+        return value.Length == prefix.Length + 16 &&
+               value.StartsWith(prefix, StringComparison.Ordinal) &&
+               value.Skip(prefix.Length).All(character =>
+                   character is (>= '0' and <= '9') or
+                       (>= 'a' and <= 'f'));
     }
 
     private static string SafeArtifactRef(string? value, string scope, SortedSet<string> redactions)
@@ -8779,6 +23132,27 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
         var builder = new StringBuilder();
         AppendCanonicalJson(document.RootElement, builder);
         return $"sha256:{HashText(builder.ToString())}";
+    }
+
+    internal static bool HasExactDurableImmutableAppendIdentity(
+        DesignConversionLocalArtifactDbRecord canonicalAppendResult,
+        DesignConversionLocalArtifactDbRecord durableRecord)
+    {
+        ArgumentNullException.ThrowIfNull(canonicalAppendResult);
+        ArgumentNullException.ThrowIfNull(durableRecord);
+        var appendFingerprint =
+            GetImmutableAppendFingerprint(canonicalAppendResult);
+        var durableFingerprint =
+            GetImmutableAppendFingerprint(durableRecord);
+        return appendFingerprint is not null &&
+               string.Equals(
+                   appendFingerprint,
+                   durableFingerprint,
+                   StringComparison.Ordinal) &&
+               string.Equals(
+                   durableFingerprint,
+                   BuildImmutableAppendFingerprint(durableRecord),
+                   StringComparison.Ordinal);
     }
 
     private static string? GetImmutableAppendFingerprint(DesignConversionLocalArtifactDbRecord record)
@@ -8922,11 +23296,100 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
     }
 
     private static bool LooksLikeLocalPath(string value)
-        => value.StartsWith("file:", StringComparison.OrdinalIgnoreCase)
-           || value.StartsWith(@"\\", StringComparison.Ordinal)
-           || (value.Length >= 3 && char.IsLetter(value[0]) && value[1] == ':' && (value[2] == '\\' || value[2] == '/'))
-           || value.StartsWith("/Users/", StringComparison.OrdinalIgnoreCase)
-           || value.StartsWith("/home/", StringComparison.OrdinalIgnoreCase);
+    {
+        if (string.IsNullOrEmpty(value))
+            return false;
+
+        for (var index = 0; index < value.Length; index++)
+        {
+            if (index > 0 && !IsLocalPathTokenBoundary(value[index - 1]))
+                continue;
+
+            if (StartsWithAt(value, index, "file:", StringComparison.OrdinalIgnoreCase) ||
+                LooksLikeWindowsDriveAbsolutePathAt(value, index) ||
+                LooksLikeUncAbsolutePathAt(value, index) ||
+                LooksLikePosixAbsolutePathAt(value, index))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static bool StartsWithAt(
+        string value,
+        int index,
+        string expected,
+        StringComparison comparison)
+        => value.AsSpan(index).StartsWith(expected.AsSpan(), comparison);
+
+    private static bool LooksLikeWindowsDriveAbsolutePathAt(string value, int index)
+        => index + 2 < value.Length
+           && IsAsciiLetter(value[index])
+           && value[index + 1] == ':'
+           && IsDirectorySeparator(value[index + 2]);
+
+    private static bool LooksLikeUncAbsolutePathAt(string value, int index)
+    {
+        if (index + 4 >= value.Length ||
+            value[index] != '\\' ||
+            value[index + 1] != '\\')
+        {
+            return false;
+        }
+
+        var serverStart = index + 2;
+        var shareSeparator = serverStart;
+        while (shareSeparator < value.Length &&
+               !IsDirectorySeparator(value[shareSeparator]) &&
+               !IsLocalPathTokenBoundary(value[shareSeparator]))
+        {
+            shareSeparator++;
+        }
+
+        if (shareSeparator == serverStart ||
+            shareSeparator >= value.Length ||
+            value[shareSeparator] != '\\')
+        {
+            return false;
+        }
+
+        var shareStart = shareSeparator + 1;
+        return shareStart < value.Length &&
+               !IsDirectorySeparator(value[shareStart]) &&
+               !IsLocalPathTokenBoundary(value[shareStart]);
+    }
+
+    private static bool LooksLikePosixAbsolutePathAt(string value, int index)
+    {
+        string[] roots = ["/Users", "/home", "/tmp", "/var"];
+        foreach (var root in roots)
+        {
+            if (!StartsWithAt(value, index, root, StringComparison.Ordinal))
+                continue;
+
+            var suffixIndex = index + root.Length;
+            if (suffixIndex == value.Length || value[suffixIndex] == '/')
+                return true;
+        }
+
+        return false;
+    }
+
+    private static bool IsAsciiLetter(char value)
+        => value is (>= 'A' and <= 'Z') or (>= 'a' and <= 'z');
+
+    private static bool IsDirectorySeparator(char value)
+        => value is '\\' or '/';
+
+    private static bool IsLocalPathTokenBoundary(char value)
+        => char.IsWhiteSpace(value)
+           || value is '\"' or '\''
+               or '[' or ']'
+               or '(' or ')'
+               or '{' or '}'
+               or '=' or ',' or ';';
 
     private static bool LooksLikeRawPayload(string value)
         => value.Contains('<', StringComparison.Ordinal)
@@ -8969,4 +23432,124 @@ public sealed class JsonlDesignConversionLocalArtifactDb :
 
     private static OperationResult<T> LocalArtifactDbRecordIdConflict<T>()
         => OperationResult<T>.Fail(LocalArtifactDbRecordIdConflictSafeMessage, LocalArtifactDbRecordIdConflictErrorCode);
+
+    private static IReadOnlyDictionary<string, string>? SnapshotAdmissionBoundaryMetadata(
+        IReadOnlyDictionary<string, string>? metadata)
+        => metadata is null
+            ? null
+            : new Dictionary<string, string>(metadata, StringComparer.Ordinal);
+
+    private static void AddCurrentRunReplaySnapshotMetadata(
+        IDictionary<string, string> metadata,
+        IReadOnlyList<DesignConversionDpoTrainingRecord> snapshotRecords,
+        DesignConversionTrainingPipelineOptions snapshotOptions)
+    {
+        metadata["training_intake_run_current_records_snapshot_sha256"] =
+            BuildTrainingIntakeRunCurrentRecordsSnapshotSha256(snapshotRecords);
+        metadata["training_intake_run_current_options_snapshot_sha256"] =
+            BuildTrainingIntakeRunCurrentOptionsSnapshotSha256(snapshotOptions);
+    }
+
+    private static void AddCurrentPromoteLocalReplaySnapshotMetadata(
+        IDictionary<string, string> metadata,
+        IReadOnlyList<DesignConversionDpoTrainingRecord> snapshotRecords,
+        DesignConversionTrainingPipelineOptions snapshotOptions)
+    {
+        metadata["training_intake_promote_local_current_records_snapshot_sha256"] =
+            BuildTrainingIntakeRunCurrentRecordsSnapshotSha256(snapshotRecords);
+        metadata["training_intake_promote_local_current_options_snapshot_sha256"] =
+            BuildTrainingIntakeRunCurrentOptionsSnapshotSha256(snapshotOptions);
+    }
+
+    private static bool CachedRunReplayMetadataMatches(
+        IReadOnlyDictionary<string, string>? metadata,
+        string key,
+        string expected)
+    {
+        var actual = ReadMetadata(metadata, key);
+        return string.IsNullOrWhiteSpace(actual) ||
+               string.Equals(actual, expected, StringComparison.Ordinal);
+    }
+
+    private static bool CachedRunReplayMetadataExactlyMatches(
+        IReadOnlyDictionary<string, string>? metadata,
+        string key,
+        string expected)
+    {
+        var actual = ReadMetadata(metadata, key);
+        return !string.IsNullOrWhiteSpace(actual) &&
+               string.Equals(actual, expected, StringComparison.Ordinal);
+    }
+
+    private static string BuildTrainingIntakeRunCurrentRecordsSnapshotSha256(
+        IReadOnlyList<DesignConversionDpoTrainingRecord> snapshotRecords)
+        => DesignConversionDpoGenerator.Sha256Ref(string.Join(
+            "|",
+            snapshotRecords
+                .Select(DesignConversionDpoDatasetBuilder.ComputeRecordIdentityHash)
+                .Order(StringComparer.Ordinal)));
+
+    private static string BuildTrainingIntakeRunCurrentOptionsSnapshotSha256(
+        DesignConversionTrainingPipelineOptions snapshotOptions)
+        => DesignConversionDpoGenerator.Sha256Ref(
+            JsonSerializer.Serialize(snapshotOptions));
+
+    private static OperationResult<T> LegalTeacherConfigurationRequired<T>()
+        => OperationResult<T>.Fail(
+            "Server-owned legal teacher admission configuration is required.",
+            LegalTrainingTeacherAdmissionAuthority.ConfigurationRequiredErrorCode);
+
+    private static OperationResult<bool> ValidateTrainingIntakePreflightId(string intakeId)
+    {
+        if (string.IsNullOrWhiteSpace(intakeId))
+            return OperationResult<bool>.Fail(
+                "DesignConversion training intake preflight requires an intake id.",
+                "DESIGN_CONVERSION_TRAINING_INTAKE_PREFLIGHT_ID_REQUIRED");
+        if (ContainsForbiddenTrainingIntakePayload(intakeId))
+            return OperationResult<bool>.Fail(
+                "DesignConversion training intake preflight id contains raw or private payload markers.",
+                "DESIGN_CONVERSION_TRAINING_INTAKE_PREFLIGHT_ID_UNSANITIZED");
+        return OperationResult<bool>.Ok(true);
+    }
+
+    private sealed class LocalTrainingLeaseTransferGuard(
+        ServerOwnedLegalTrainingTeacherAdmissionLease trainingLease) : IDisposable
+    {
+        private ServerOwnedLegalTrainingTeacherAdmissionLease? _trainingLease =
+            trainingLease;
+
+        internal void TransferOwnership()
+            => Interlocked.Exchange(ref _trainingLease, null);
+
+        public void Dispose()
+            => Interlocked.Exchange(ref _trainingLease, null)?.Dispose();
+    }
+
+    internal static void CompleteContinuationOwnedResult<T>(
+        T? callbackProducedValue,
+        OperationResult<T>? returnedResult,
+        ExceptionDispatchInfo? invocationException)
+        where T : class, IDisposable
+    {
+        ExceptionDispatchInfo? cleanupException = null;
+        var adopted = invocationException is null &&
+                      returnedResult is { IsSuccess: true } &&
+                      ReferenceEquals(
+                          returnedResult.Value,
+                          callbackProducedValue);
+        if (callbackProducedValue is not null && !adopted)
+        {
+            try
+            {
+                callbackProducedValue.Dispose();
+            }
+            catch (Exception exception)
+            {
+                cleanupException = ExceptionDispatchInfo.Capture(exception);
+            }
+        }
+
+        invocationException?.Throw();
+        cleanupException?.Throw();
+    }
 }

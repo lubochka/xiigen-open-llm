@@ -22,4 +22,5 @@ public record TrainingConfig
     public int    CheckpointEvery    { get; init; } = 500;
     public string CheckpointDir      { get; init; } = "checkpoints";
     public int    LogEvery           { get; init; } = 10;
+    public ulong? RootInitializationSeed { get; init; }
 }

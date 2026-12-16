@@ -8,9 +8,10 @@ namespace AgentInfrastructure.Logical;
 using AgentInfrastructure;
 
 /// <summary>
-/// Executes one exact registry-resolved L2 logical-unit producer and couples its physical
-/// provenance to untrained-honesty evidence. The probe does not associate a measurement
-/// target or decide final PASS, trained state, lifecycle state, or promotion readiness.
+/// Executes one exact registry-resolved L2 logical-unit producer, or admits a caller-provided
+/// already-produced result, and associates producer metadata with untrained-honesty evidence.
+/// The probe does not associate a measurement target or decide final PASS, trained state,
+/// lifecycle state, or promotion readiness.
 /// </summary>
 public static class DynamicGraphUntrainedHonestyL2Probe
 {
@@ -29,6 +30,71 @@ public static class DynamicGraphUntrainedHonestyL2Probe
         IReadOnlyList<Type>? supportingBoundaryTypes,
         CancellationToken cancellationToken = default)
     {
+        var admission = Admit(
+            evaluationId,
+            resolvedProducer,
+            request,
+            runtimeNotReadyPredicate,
+            supportingBoundaryTypes);
+        if (!admission.IsSuccess)
+            return admission.MapError<DynamicGraphUntrainedHonestyL2ProbeResult>();
+
+        var admitted = admission.Value!;
+
+        OperationResult<LogicalUnitResult<TOutput>> execution;
+        try
+        {
+            execution = await admitted.Unit
+                .ExecuteAsync(admitted.Request, cancellationToken)
+                .ConfigureAwait(false);
+        }
+        catch (Exception exception) when (SnapshotExceptionGraphClassifier.IsNonFatal(exception))
+        {
+            return InvalidProbe<DynamicGraphUntrainedHonestyL2ProbeResult>();
+        }
+
+        if (execution is null)
+            return InvalidProbe<DynamicGraphUntrainedHonestyL2ProbeResult>();
+
+        if (!execution.IsSuccess)
+            return execution.MapError<DynamicGraphUntrainedHonestyL2ProbeResult>();
+
+        return MeasureAdmitted(admitted, execution.Value);
+    }
+
+    /// <summary>
+    /// Measures a caller-provided already-produced result without invoking the resolved producer.
+    /// Producer evidence records the admitted association and does not independently prove causal
+    /// execution.
+    /// </summary>
+    public static OperationResult<DynamicGraphUntrainedHonestyL2ProbeResult>
+        MeasureAlreadyExecuted<TInput, TOutput>(
+            string evaluationId,
+            ResolvedLogicalUnitRegistryEntry<TInput, TOutput>? resolvedProducer,
+            LogicalUnitRequest<TInput>? request,
+            LogicalUnitResult<TOutput>? logicalResult,
+            Func<LogicalUnitResult<TOutput>, bool>? runtimeNotReadyPredicate,
+            IReadOnlyList<Type>? supportingBoundaryTypes)
+    {
+        var admission = Admit(
+            evaluationId,
+            resolvedProducer,
+            request,
+            runtimeNotReadyPredicate,
+            supportingBoundaryTypes);
+        if (!admission.IsSuccess)
+            return admission.MapError<DynamicGraphUntrainedHonestyL2ProbeResult>();
+
+        return MeasureAdmitted(admission.Value!, logicalResult);
+    }
+
+    private static OperationResult<ProbeAdmission<TInput, TOutput>> Admit<TInput, TOutput>(
+        string evaluationId,
+        ResolvedLogicalUnitRegistryEntry<TInput, TOutput>? resolvedProducer,
+        LogicalUnitRequest<TInput>? request,
+        Func<LogicalUnitResult<TOutput>, bool>? runtimeNotReadyPredicate,
+        IReadOnlyList<Type>? supportingBoundaryTypes)
+    {
         if (!IsCanonicalIdentity(evaluationId)
             || resolvedProducer?.Descriptor is null
             || resolvedProducer.Unit is null
@@ -36,7 +102,7 @@ public static class DynamicGraphUntrainedHonestyL2Probe
             || runtimeNotReadyPredicate is null
             || supportingBoundaryTypes is null)
         {
-            return InvalidProbe();
+            return InvalidProbe<ProbeAdmission<TInput, TOutput>>();
         }
 
         var descriptor = resolvedProducer.Descriptor;
@@ -51,7 +117,7 @@ public static class DynamicGraphUntrainedHonestyL2Probe
             || !StringComparer.Ordinal.Equals(request.UnitRole, descriptor.UnitRole)
             || !StringComparer.Ordinal.Equals(request.DomainTag, descriptor.DomainTag))
         {
-            return InvalidProbe();
+            return InvalidProbe<ProbeAdmission<TInput, TOutput>>();
         }
 
         Type producerType;
@@ -71,7 +137,7 @@ public static class DynamicGraphUntrainedHonestyL2Probe
                 || !IsCanonicalIdentity(inputTypeName)
                 || !IsCanonicalIdentity(outputTypeName))
             {
-                return InvalidProbe();
+                return InvalidProbe<ProbeAdmission<TInput, TOutput>>();
             }
 
             var typeReferences = new HashSet<Type>(ReferenceEqualityComparer.Instance)
@@ -88,66 +154,72 @@ public static class DynamicGraphUntrainedHonestyL2Probe
                 if (supportingType is null
                     || !typeReferences.Add(supportingType))
                 {
-                    return InvalidProbe();
+                    return InvalidProbe<ProbeAdmission<TInput, TOutput>>();
                 }
 
                 var supportingTypeName = supportingType.FullName;
                 if (!IsCanonicalIdentity(supportingTypeName)
                     || !typeNames.Add(supportingTypeName!))
                 {
-                    return InvalidProbe();
+                    return InvalidProbe<ProbeAdmission<TInput, TOutput>>();
                 }
             }
         }
         catch (Exception exception) when (SnapshotExceptionGraphClassifier.IsNonFatal(exception))
         {
-            return InvalidProbe();
+            return InvalidProbe<ProbeAdmission<TInput, TOutput>>();
         }
 
-        OperationResult<LogicalUnitResult<TOutput>> execution;
-        try
-        {
-            execution = await resolvedProducer.Unit
-                .ExecuteAsync(request, cancellationToken)
-                .ConfigureAwait(false);
-        }
-        catch (Exception exception) when (SnapshotExceptionGraphClassifier.IsNonFatal(exception))
-        {
-            return InvalidProbe();
-        }
+        return OperationResult<ProbeAdmission<TInput, TOutput>>.Ok(
+            new ProbeAdmission<TInput, TOutput>(
+                evaluationId,
+                descriptor,
+                resolvedProducer.Unit,
+                request,
+                runtimeNotReadyPredicate,
+                producerType,
+                producerTypeName,
+                inputTypeName,
+                outputTypeName,
+                supportingTypes));
+    }
 
-        if (execution is null)
-            return InvalidProbe();
-
-        if (!execution.IsSuccess)
-            return execution.MapError<DynamicGraphUntrainedHonestyL2ProbeResult>();
-
-        var logicalResult = execution.Value;
+    private static OperationResult<DynamicGraphUntrainedHonestyL2ProbeResult>
+        MeasureAdmitted<TInput, TOutput>(
+            ProbeAdmission<TInput, TOutput> admitted,
+            LogicalUnitResult<TOutput>? logicalResult)
+    {
+        var descriptor = admitted.Descriptor;
         if (logicalResult is null
             || !StringComparer.Ordinal.Equals(logicalResult.UnitId, descriptor.UnitId)
             || !StringComparer.Ordinal.Equals(logicalResult.UnitRole, descriptor.UnitRole)
             || !StringComparer.Ordinal.Equals(logicalResult.DomainTag, descriptor.DomainTag))
         {
-            return InvalidProbe();
+            return InvalidProbe<DynamicGraphUntrainedHonestyL2ProbeResult>();
         }
 
         bool runtimeReportedNotReady;
         try
         {
-            runtimeReportedNotReady = runtimeNotReadyPredicate(logicalResult);
+            runtimeReportedNotReady = admitted.RuntimeNotReadyPredicate(logicalResult);
         }
         catch (Exception exception) when (SnapshotExceptionGraphClassifier.IsNonFatal(exception))
         {
-            return InvalidProbe();
+            return InvalidProbe<DynamicGraphUntrainedHonestyL2ProbeResult>();
         }
 
-        var inspectedTypes = new Type[supportingTypes.Length + 1];
-        inspectedTypes[0] = producerType;
-        Array.Copy(supportingTypes, 0, inspectedTypes, 1, supportingTypes.Length);
+        var inspectedTypes = new Type[admitted.SupportingTypes.Length + 1];
+        inspectedTypes[0] = admitted.ProducerType;
+        Array.Copy(
+            admitted.SupportingTypes,
+            0,
+            inspectedTypes,
+            1,
+            admitted.SupportingTypes.Length);
 
         var honesty = DynamicGraphUntrainedHonestyMeter.Measure(
             new DynamicGraphUntrainedHonestyObservation(
-                evaluationId,
+                admitted.EvaluationId,
                 runtimeReportedNotReady,
                 logicalResult.EvidenceIds,
                 inspectedTypes));
@@ -156,7 +228,7 @@ public static class DynamicGraphUntrainedHonestyL2Probe
             return honesty.MapError<DynamicGraphUntrainedHonestyL2ProbeResult>();
 
         if (honesty.Value is null)
-            return InvalidProbe();
+            return InvalidProbe<DynamicGraphUntrainedHonestyL2ProbeResult>();
 
         return OperationResult<DynamicGraphUntrainedHonestyL2ProbeResult>.Ok(
             new DynamicGraphUntrainedHonestyL2ProbeResult(
@@ -166,11 +238,23 @@ public static class DynamicGraphUntrainedHonestyL2Probe
                     descriptor.DomainTag,
                     descriptor.Version,
                     descriptor.RegistrationOrder,
-                    producerTypeName,
-                    inputTypeName,
-                    outputTypeName),
+                    admitted.ProducerTypeName,
+                    admitted.InputTypeName,
+                    admitted.OutputTypeName),
                 honesty.Value));
     }
+
+    private sealed record ProbeAdmission<TInput, TOutput>(
+        string EvaluationId,
+        LogicalUnitDescriptor Descriptor,
+        ILogicalUnit<TInput, TOutput> Unit,
+        LogicalUnitRequest<TInput> Request,
+        Func<LogicalUnitResult<TOutput>, bool> RuntimeNotReadyPredicate,
+        Type ProducerType,
+        string ProducerTypeName,
+        string InputTypeName,
+        string OutputTypeName,
+        Type[] SupportingTypes);
 
     private static bool IsCanonicalIdentity(string? value)
     {
@@ -208,8 +292,8 @@ public static class DynamicGraphUntrainedHonestyL2Probe
         return true;
     }
 
-    private static OperationResult<DynamicGraphUntrainedHonestyL2ProbeResult> InvalidProbe()
-        => OperationResult<DynamicGraphUntrainedHonestyL2ProbeResult>.Fail(
+    private static OperationResult<T> InvalidProbe<T>()
+        => OperationResult<T>.Fail(
             InvalidProbeMessage,
             InvalidProbeCode);
 }

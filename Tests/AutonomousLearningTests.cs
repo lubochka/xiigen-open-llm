@@ -6,13 +6,16 @@
 using AutonomousLearning;
 using AgentInfrastructure;
 using ContinuousLearning;
+using LoRA;
+using TransformerModel;
+using TransformerModel.Config;
 using SC29 = SemanticCompiler29;
 
 namespace LlmFromScratch.Tests;
 
 // 16.AutonomousLearning — night-time dataset collection + automated LoRA training cycle.
 // Experiment basis: E41 IdleDetector (+100%), E40V2 TrustScorer (+50%), E43 ReplayBuffer (+23%).
-// Gate B: dotnet test --filter "AutonomousLearning_" → 22 passed, 0 failed (final target)
+// Gate B: dotnet test --filter "AutonomousLearning_" must remain fully green.
 public class AutonomousLearningTests
 {
     // Shared null storage — no persisted state needed for unit tests.
@@ -299,7 +302,7 @@ public class AutonomousLearningTests
 
         // Populate buffer with 10 "old" BUG examples.
         for (int i = 0; i < 10; i++)
-            buffer.Add(new TrainingExample($"old-p{i}", $"old-r{i}", "BUG", 1.0, DateTimeOffset.UtcNow));
+            buffer.Add(new TrainingExample($"old-p{i}", $"old-r{i}", "CODE_Q", 1.0, DateTimeOffset.UtcNow));
 
         // Create 7 "new" CODE_Q examples.
         var newExamples = Enumerable.Range(0, 7)
@@ -311,9 +314,10 @@ public class AutonomousLearningTests
         // Total must be 10 (7 new + 3 replay): confirms the 70/30 mix ratio.
         Assert.Equal(10, batch.Count);
         // Exactly 7 CODE_Q (new) examples in the batch — replay does not displace new examples.
-        Assert.Equal(7, batch.Count(e => e.Domain == "CODE_Q"));
+        Assert.Equal(7, batch.Count(e => e.Prompt.StartsWith("new-", StringComparison.Ordinal)));
         // Exactly 3 BUG (replay) examples in the batch — 30% of total.
-        Assert.Equal(3, batch.Count(e => e.Domain == "BUG"));
+        Assert.Equal(3, batch.Count(e => e.Prompt.StartsWith("old-", StringComparison.Ordinal)));
+        Assert.All(batch, e => Assert.Equal("CODE_Q", e.Domain));
     }
 
     [Fact]
@@ -333,6 +337,34 @@ public class AutonomousLearningTests
         Assert.All(batch, e => Assert.Equal("CODE_Q", e.Domain));
     }
 
+    [Fact]
+    public void AutonomousLearning_ReplayBuffer_NeverMixesAnotherAdapterDomain()
+    {
+        var buffer = new ReplayBuffer(Storage, seed: 42);
+        for (var index = 0; index < 10; index++)
+        {
+            buffer.Add(new TrainingExample(
+                $"bug-p{index}",
+                $"bug-r{index}",
+                "BUG",
+                1.0,
+                DateTimeOffset.UtcNow));
+        }
+        var newExamples = Enumerable.Range(0, 7)
+            .Select(index => new TrainingExample(
+                $"code-p{index}",
+                $"code-r{index}",
+                "CODE_Q",
+                1.0,
+                DateTimeOffset.UtcNow))
+            .ToArray();
+
+        var batch = buffer.Sample(newExamples);
+
+        Assert.Equal(7, batch.Count);
+        Assert.All(batch, example => Assert.Equal("CODE_Q", example.Domain));
+    }
+
     // ── Phase 4: AutonomousTrainer ────────────────────────────────────────────────
 
     [Fact]
@@ -341,7 +373,7 @@ public class AutonomousLearningTests
         var buffer = new ReplayBuffer(Storage, seed: 42, maxCapacity: 3);
 
         for (int i = 0; i < 5; i++)
-            buffer.Add(new TrainingExample($"old-p{i}", $"old-r{i}", "BUG", 1.0, DateTimeOffset.UtcNow));
+            buffer.Add(new TrainingExample($"old-p{i}", $"old-r{i}", "CODE_Q", 1.0, DateTimeOffset.UtcNow));
 
         Assert.Equal(3, buffer.Count);
 
@@ -350,7 +382,7 @@ public class AutonomousLearningTests
             .ToArray());
 
         var replayedPrompts = batch
-            .Where(example => example.Domain == "BUG")
+            .Where(example => example.Prompt.StartsWith("old-", StringComparison.Ordinal))
             .Select(example => example.Prompt)
             .OrderBy(prompt => prompt, StringComparer.Ordinal)
             .ToArray();
@@ -358,12 +390,38 @@ public class AutonomousLearningTests
     }
 
     [Fact]
+    public void AutonomousLearning_ReplayBuffer_CapacityTwoKeepsLastLessonOfOlderDomain()
+    {
+        // Capacity 2, insertions A01, A07, B01, B02.
+        // The shared buffer keeps the last CODE_Q lesson A07 with the newest BUG lesson B02.
+        // A01 is dropped because capacity is 2. This check does not train and does not repair named token losses.
+        var capturedAt = new DateTimeOffset(2026, 10, 20, 0, 0, 0, TimeSpan.Zero);
+        var buffer = new ReplayBuffer(Storage, seed: 42, maxCapacity: 2);
+
+        buffer.Add(Lesson("A01", "CODE_Q"));
+        buffer.Add(Lesson("A07", "CODE_Q"));
+        buffer.Add(Lesson("B01", "BUG"));
+        buffer.Add(Lesson("B02", "BUG"));
+
+        Assert.Equal(2, buffer.Count);
+
+        var codeBatch = buffer.Sample([Lesson("N01", "CODE_Q"), Lesson("N02", "CODE_Q")]);
+        Assert.Equal(["N01", "N02", "A07"], codeBatch.Select(example => example.Prompt).ToArray());
+
+        var bugBatch = buffer.Sample([Lesson("read-1", "BUG"), Lesson("read-2", "BUG")]);
+        Assert.Equal(["read-1", "read-2", "B02"], bugBatch.Select(example => example.Prompt).ToArray());
+
+        TrainingExample Lesson(string id, string domain) =>
+            new(id, id, domain, 1.0, capturedAt);
+    }
+
+    [Fact]
     public void AutonomousLearning_ReplayBuffer_MinimumCapacityIsOne()
     {
         var buffer = new ReplayBuffer(Storage, seed: 42, maxCapacity: 0);
 
-        buffer.Add(new TrainingExample("old-p0", "old-r0", "BUG", 1.0, DateTimeOffset.UtcNow));
-        buffer.Add(new TrainingExample("old-p1", "old-r1", "BUG", 1.0, DateTimeOffset.UtcNow));
+        buffer.Add(new TrainingExample("old-p0", "old-r0", "CODE_Q", 1.0, DateTimeOffset.UtcNow));
+        buffer.Add(new TrainingExample("old-p1", "old-r1", "CODE_Q", 1.0, DateTimeOffset.UtcNow));
 
         Assert.Equal(1, buffer.Count);
         var batch = buffer.Sample([
@@ -372,7 +430,7 @@ public class AutonomousLearningTests
             new TrainingExample("new-p2", "new-r2", "CODE_Q", 1.0, DateTimeOffset.UtcNow)
         ]);
 
-        Assert.Single(batch, example => example.Domain == "BUG");
+        Assert.Single(batch, example => example.Prompt.StartsWith("old-", StringComparison.Ordinal));
         Assert.Contains(batch, example => example.Prompt == "old-p1");
     }
 
@@ -381,20 +439,84 @@ public class AutonomousLearningTests
     {
         // Gate B: 10 new examples (≥ MinExamples=5) → TrainAsync returns IsSuccess=true
         //         and Value contains an adapter path string.
-        var stubTrainer = new StubIncrementalTrainerAL("adapters/CODE_Q.lora");
+        using var artifact = new AdapterArtifactFixtureAL();
+        var stubTrainer = new StubIncrementalTrainerAL(artifact.AdapterPath);
         var buffer      = new ReplayBuffer(Storage, seed: 42);
         var trainer     = new AutonomousTrainer(Storage, stubTrainer, buffer);
         var examples    = Enumerable.Range(0, 10)
-            .Select(i => new TrainingExample($"p{i}", $"r{i}", "CODE_Q", 1.0, DateTimeOffset.UtcNow))
+            .Select(i => ProvenanceTestFactory.WithSource(
+                new TrainingExample($"p{i}", $"r{i}", "CODE_Q", 1.0, DateTimeOffset.UtcNow),
+                $"autonomous/direct/{i}"))
             .ToList();
 
         var result = await trainer.TrainAsync("CODE_Q", examples, []);
 
         Assert.True(result.IsSuccess);
         // Adapter path is non-empty — confirms IncrementalTrainer was called and returned output.
-        Assert.False(string.IsNullOrEmpty(result.Value));
+        Assert.False(string.IsNullOrEmpty(result.Value!.AdapterPath));
         // Buffer now holds the 10 new examples added after successful training.
         Assert.Equal(10, buffer.Count);
+    }
+
+    [Fact]
+    public async Task AutonomousLearning_AutonomousTrainer_ForwardsCancellationToken()
+    {
+        using var artifact = new AdapterArtifactFixtureAL();
+        var stubTrainer = new StubIncrementalTrainerAL(artifact.AdapterPath);
+        var trainer = new AutonomousTrainer(
+            Storage,
+            stubTrainer,
+            new ReplayBuffer(Storage, seed: 42));
+        var examples = Enumerable.Range(0, 5)
+            .Select(i => ProvenanceTestFactory.WithSource(
+                new TrainingExample(
+                    $"p{i}", $"r{i}", "CODE_Q", 1.0, DateTimeOffset.UtcNow),
+                $"autonomous/cancellation/{i}"))
+            .ToList();
+        using var cancellation = new CancellationTokenSource();
+
+        var result = await trainer.TrainAsync(
+            "CODE_Q",
+            examples,
+            [],
+            cancellation.Token);
+
+        Assert.True(result.IsSuccess, result.ErrorMessage);
+        Assert.Equal(cancellation.Token, stubTrainer.LastCancellationToken);
+    }
+
+    [Fact]
+    public async Task AutonomousLearning_TrainPrepared_RejectsManifestNotBoundToFrozenBatch()
+    {
+        using var artifact = new AdapterArtifactFixtureAL();
+        var stubTrainer = new StubIncrementalTrainerAL(artifact.AdapterPath);
+        var buffer = new ReplayBuffer(Storage, seed: 42);
+        var trainer = new AutonomousTrainer(Storage, stubTrainer, buffer);
+        var examples = Enumerable.Range(0, AutonomousTrainer.MinExamples)
+            .Select(index => ProvenanceTestFactory.WithSource(
+                new TrainingExample(
+                    $"p{index}",
+                    $"r{index}",
+                    "CODE_Q",
+                    1d,
+                    DateTimeOffset.UtcNow),
+                $"autonomous/forged-batch/{index}"))
+            .ToArray();
+        var prepared = trainer.PrepareBatch("CODE_Q", examples, []).Value!;
+        var forged = prepared with
+        {
+            TrainingSources = prepared.TrainingSources with
+            {
+                Sha256 = new string('f', 64),
+            },
+        };
+
+        var result = await trainer.TrainPreparedAsync(forged);
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal("CANDIDATE_TRAINING_MANIFEST_MISMATCH", result.ErrorCode);
+        Assert.Equal(0, stubTrainer.CallCount);
+        Assert.Equal(0, buffer.Count);
     }
 
     [Fact]
@@ -402,7 +524,8 @@ public class AutonomousLearningTests
     {
         // Gate B: 2 new examples (< MinExamples=5) → TrainAsync returns Fail with INSUFFICIENT_EXAMPLES.
         // Training on too few examples produces unreliable gradient updates — fail fast.
-        var stubTrainer = new StubIncrementalTrainerAL("adapters/CODE_Q.lora");
+        using var artifact = new AdapterArtifactFixtureAL();
+        var stubTrainer = new StubIncrementalTrainerAL(artifact.AdapterPath);
         var buffer      = new ReplayBuffer(Storage, seed: 42);
         var trainer     = new AutonomousTrainer(Storage, stubTrainer, buffer);
         var examples    = Enumerable.Range(0, 2)
@@ -417,6 +540,32 @@ public class AutonomousLearningTests
         Assert.Equal(0, buffer.Count);
     }
 
+    [Fact]
+    public void AutonomousLearning_AutonomousTrainer_MixedNewDomainsFailBeforeReplayOrTraining()
+    {
+        using var artifact = new AdapterArtifactFixtureAL();
+        var stubTrainer = new StubIncrementalTrainerAL(artifact.AdapterPath);
+        var buffer = new ReplayBuffer(Storage, seed: 42);
+        var trainer = new AutonomousTrainer(Storage, stubTrainer, buffer);
+        var examples = Enumerable.Range(0, 5)
+            .Select(index => ProvenanceTestFactory.WithSource(
+                new TrainingExample(
+                    $"p{index}",
+                    $"r{index}",
+                    index == 4 ? "BUG" : "CODE_Q",
+                    1.0,
+                    DateTimeOffset.UtcNow),
+                $"autonomous/mixed/{index}"))
+            .ToArray();
+
+        var result = trainer.PrepareBatch("CODE_Q", examples, []);
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal("INVALID_TRAINING_EXAMPLE", result.ErrorCode);
+        Assert.Equal(0, buffer.Count);
+        Assert.Equal(0, stubTrainer.CallCount);
+    }
+
     // ── Phase 5: AutonomousLearningPipeline (full 8-step cycle) ──────────────────
 
     [Fact]
@@ -424,13 +573,13 @@ public class AutonomousLearningTests
     {
         // Gate B: system monitor reports CPU=80% → RunAsync returns Fail with SYSTEM_ACTIVE.
         // The E41 IdleDetector must block the cycle when the machine is not idle.
-        var pipeline = BuildPipeline(
+        using var setup = BuildPipelineWithRegistry(
             cpuPercent:    80.0,  // ← above 20% threshold — machine is active
             baselineScore: 0.50,
             enhancedScore: 0.75,
             exampleCount:  10);
 
-        var result = await pipeline.RunAsync("CODE_Q");
+        var result = await setup.Pipeline.RunAsync("CODE_Q");
 
         Assert.False(result.IsSuccess);
         Assert.Equal("SYSTEM_ACTIVE", result.ErrorCode);
@@ -441,16 +590,20 @@ public class AutonomousLearningTests
     {
         // Gate B: all stubs succeed, 10 examples collected → RunAsync returns IsSuccess=true.
         // Confirms all 8 pipeline steps wire together without exception or Fail propagation.
-        var pipeline = BuildPipeline(
+        using var setup = BuildPipelineWithRegistry(
             cpuPercent:    10.0,  // ← below 20% threshold — machine is idle
             baselineScore: 0.50,
             enhancedScore: 0.75,
             exampleCount:  10);
 
-        var result = await pipeline.RunAsync("CODE_Q");
+        var result = await setup.Pipeline.RunAsync("CODE_Q");
+        var registered = setup.Registry.GetAdapter("CODE_Q");
 
         Assert.True(result.IsSuccess);
         Assert.Equal(10, result.Value!.ExamplesProcessed);
+        Assert.True(Path.IsPathFullyQualified(result.Value.AdapterPath));
+        Assert.True(registered.IsSuccess, registered.ErrorMessage);
+        Assert.Equal(result.Value.AdapterPath, registered.Value!.AdapterPath);
     }
 
     [Fact]
@@ -458,14 +611,15 @@ public class AutonomousLearningTests
     {
         // Gate B: baseline=0.50, enhanced=0.75 → EnhancedAccuracy > BaselineAccuracy.
         // Validates that the pipeline measures before AND after training and returns both values.
-        // E28-E31 lesson: accuracy uses real LoRA scoring (IAccuracyEvaluator), not bigram proxy.
-        var pipeline = BuildPipeline(
+        // Gate-logic fixture only: this test injects target-bound scores; the production
+        // HeldOutLoraAccuracyEvaluator model run is covered by its dedicated tests.
+        using var setup = BuildPipelineWithRegistry(
             cpuPercent:    10.0,
             baselineScore: 0.50,
             enhancedScore: 0.75,
             exampleCount:  10);
 
-        var result = await pipeline.RunAsync("CODE_Q");
+        var result = await setup.Pipeline.RunAsync("CODE_Q");
 
         Assert.True(result.IsSuccess);
         // Enhanced accuracy must exceed baseline — one training cycle produced a measurable delta.
@@ -475,11 +629,29 @@ public class AutonomousLearningTests
     }
 
     [Fact]
+    public async Task AutonomousLearning_Pipeline_ForwardsCancellationTokenToIncrementalTrainer()
+    {
+        using var setup = BuildPipelineWithRegistry(
+            cpuPercent: 10.0,
+            baselineScore: 0.50,
+            enhancedScore: 0.75,
+            exampleCount: 10);
+        using var cancellation = new CancellationTokenSource();
+
+        var result = await setup.Pipeline.RunAsync("CODE_Q", cancellation.Token);
+
+        Assert.True(result.IsSuccess, result.ErrorMessage);
+        Assert.Equal(
+            cancellation.Token,
+            setup.IncrementalTrainer.LastCancellationToken);
+    }
+
+    [Fact]
     public async Task AutonomousLearning_Pipeline_AccuracyRegression_DoesNotRegisterAdapter()
     {
         // Gate B: baseline=0.80, enhanced=0.70 -> fail and keep the registry unchanged.
         // Candidate adapters are promoted only when the after-score is strictly better.
-        var setup = BuildPipelineWithRegistry(
+        using var setup = BuildPipelineWithRegistry(
             cpuPercent:    10.0,
             baselineScore: 0.80,
             enhancedScore: 0.70,
@@ -494,25 +666,746 @@ public class AutonomousLearningTests
         Assert.Null(adapter.Value);
     }
 
+    [Fact]
+    public async Task AutonomousLearning_Pipeline_InvalidArtifactCannotBeRegistered()
+    {
+        var artifact = new AdapterArtifactFixtureAL(structurallyValid: false);
+        using var setup = BuildPipelineWithRegistry(
+            cpuPercent: 10.0,
+            baselineScore: 0.50,
+            enhancedScore: 0.75,
+            exampleCount: 10,
+            artifact: artifact);
+
+        var result = await setup.Pipeline.RunAsync("CODE_Q");
+        var lookup = setup.Registry.GetAdapter("CODE_Q");
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal("ADAPTER_CHECKPOINT_INVALID", result.ErrorCode);
+        Assert.True(lookup.IsSuccess, lookup.ErrorMessage);
+        Assert.Null(lookup.Value);
+    }
+
+    [Fact]
+    public async Task AutonomousLearning_Pipeline_RequiresSuccessfulExactRegistrationReadback()
+    {
+        var cases = new Func<string, ContinuousLearning.IDomainModelRegistry>[]
+        {
+            path => new ScriptedRegistryAL(
+                OperationResult<bool>.Ok(false),
+                OperationResult<ModelAdapter?>.Ok(null),
+                OperationResult<ModelAdapter?>.Ok(null)),
+            path => new ScriptedRegistryAL(
+                OperationResult<bool>.Ok(true),
+                OperationResult<ModelAdapter?>.Ok(null),
+                OperationResult<ModelAdapter?>.Ok(null)),
+            path => new ScriptedRegistryAL(
+                OperationResult<bool>.Ok(true),
+                OperationResult<ModelAdapter?>.Ok(null),
+                OperationResult<ModelAdapter?>.Ok(
+                    new ModelAdapter(
+                        "CODE_Q",
+                        path + ".different",
+                        10,
+                        DateTimeOffset.UtcNow))),
+            path => new ScriptedRegistryAL(
+                OperationResult<bool>.Ok(true),
+                OperationResult<ModelAdapter?>.Ok(null),
+                OperationResult<ModelAdapter?>.Ok(
+                    new ModelAdapter(
+                        "BUG",
+                        path,
+                        10,
+                        DateTimeOffset.UtcNow))),
+        };
+
+        foreach (var buildRegistry in cases)
+        {
+            var artifact = new AdapterArtifactFixtureAL();
+            using var setup = BuildPipelineWithRegistry(
+                cpuPercent: 10.0,
+                baselineScore: 0.50,
+                enhancedScore: 0.75,
+                exampleCount: 10,
+                artifact: artifact,
+                registryOverride: buildRegistry(artifact.AdapterPath));
+
+            var result = await setup.Pipeline.RunAsync("CODE_Q");
+
+            Assert.False(result.IsSuccess);
+            Assert.Equal("ADAPTER_REGISTRATION_INCOMPLETE", result.ErrorCode);
+        }
+    }
+
+    [Fact]
+    public async Task AutonomousLearning_Pipeline_CancellationDuringSuccessfulRegisterFinishesCommittedReadback()
+    {
+        using var cancellation = new CancellationTokenSource();
+        var artifact = new AdapterArtifactFixtureAL();
+        var registry = new CancelDuringRegisterRegistryAL(cancellation);
+        using var setup = BuildPipelineWithRegistry(
+            cpuPercent: 10.0,
+            baselineScore: 0.50,
+            enhancedScore: 0.75,
+            exampleCount: 10,
+            artifact: artifact,
+            registryOverride: registry);
+
+        var result = await setup.Pipeline.RunAsync(
+            "CODE_Q",
+            cancellation.Token);
+
+        Assert.True(cancellation.IsCancellationRequested);
+        Assert.True(result.IsSuccess, result.ErrorMessage);
+        Assert.Equal(1, registry.RegisterCount);
+        Assert.Equal(2, registry.GetCount);
+        Assert.Equal("CODE_Q", registry.RegisteredAdapter!.Domain);
+        Assert.Equal(
+            Path.GetFullPath(artifact.AdapterPath),
+            result.Value!.AdapterPath);
+        Assert.Equal(
+            result.Value.AdapterPath,
+            registry.RegisteredAdapter.AdapterPath);
+    }
+
+    [Fact]
+    public async Task AutonomousLearning_Pipeline_AccuracyTarget_ColdStartScoresExactUnregisteredCandidateInOrder()
+    {
+        var events = new List<string>();
+        var registry = new RecordingRegistryAL(initialAdapter: null, events);
+        ModelAdapter? evaluatedCandidate = null;
+        var evaluator = new TargetAwareAccuracyAL((domain, targetAdapter) =>
+        {
+            Assert.Equal("CODE_Q", domain);
+            if (targetAdapter is null)
+            {
+                events.Add("Eval:baseline");
+                Assert.Null(registry.CurrentAdapter);
+                Assert.Equal(0, registry.RegisterCount);
+                return OperationResult<double>.Ok(0.42);
+            }
+
+            events.Add("Eval:candidate");
+            evaluatedCandidate = targetAdapter;
+            Assert.Null(registry.CurrentAdapter);
+            Assert.Equal(0, registry.RegisterCount);
+            return OperationResult<double>.Ok(0.73);
+        });
+        using var setup = BuildPipelineWithRegistry(
+            cpuPercent: 10.0,
+            baselineScore: 0.0,
+            enhancedScore: 0.0,
+            exampleCount: 10,
+            registryOverride: registry,
+            evaluatorOverride: evaluator,
+            events: events);
+
+        var result = await setup.Pipeline.RunAsync("CODE_Q");
+
+        Assert.True(result.IsSuccess, result.ErrorMessage);
+        Assert.Equal(0.42, result.Value!.BaselineAccuracy);
+        Assert.Equal(0.73, result.Value.EnhancedAccuracy);
+        Assert.Equal(2, evaluator.Calls.Count);
+        Assert.Null(evaluator.Calls[0].TargetAdapter);
+        Assert.Equal(AccuracyEvaluationPhase.Baseline, evaluator.Calls[0].Phase);
+        Assert.Equal(AccuracyEvaluationPhase.Candidate, evaluator.Calls[1].Phase);
+        Assert.Null(evaluator.Calls[0].ExpectedArtifacts);
+        Assert.NotNull(evaluator.Calls[1].ExpectedArtifacts);
+        var actualSourceIds = evaluator.Calls[0].PlannedTrainingSources.SourceIds;
+        Assert.Equal(
+            Enumerable.Range(0, 10)
+                .Select(i => ProvenanceTestFactory.SourceId(
+                    $"autonomous/{i}",
+                    $"p{i}\nr{i}"))
+                .OrderBy(static source => source, StringComparer.Ordinal)
+                .ToArray(),
+            actualSourceIds.ToArray());
+        Assert.Equal(
+            evaluator.Calls[0].PlannedTrainingSources.Sha256,
+            evaluator.Calls[1].PlannedTrainingSources.Sha256);
+        Assert.Equal(
+            evaluator.Calls[1].PlannedTrainingSources.Sha256,
+            evaluatedCandidate!.Provenance!.TrainingSources.Sha256);
+        Assert.Same(evaluatedCandidate, registry.OfferedAdapter);
+        Assert.Equal(
+            ["Get:baseline", "Eval:baseline", "Train", "Eval:candidate", "Register", "Get:readback"],
+            events);
+    }
+
+    [Fact]
+    public async Task AutonomousLearning_Pipeline_AccuracyTarget_ExistingAdapterIsReplacedOnlyAfterCandidateScore()
+    {
+        var events = new List<string>();
+        using var oldArtifact = new AdapterArtifactFixtureAL();
+        var oldExample = new TrainingExample(
+            "old-p",
+            "old-r",
+            "CODE_Q",
+            1.0,
+            DateTimeOffset.UtcNow.AddDays(-1),
+            ProvenanceTestFactory.SourceId("old/source", "old-p\nold-r"));
+        var oldAdapter = ProvenanceTestFactory.Adapter(
+            "CODE_Q",
+            oldArtifact.AdapterPath,
+            [oldExample]) with { TrainedAt = DateTimeOffset.UtcNow.AddDays(-1) };
+        var registry = new RecordingRegistryAL(oldAdapter, events);
+        ModelAdapter? evaluatedCandidate = null;
+        var evaluator = new TargetAwareAccuracyAL((domain, targetAdapter) =>
+        {
+            Assert.Equal("CODE_Q", domain);
+            if (ReferenceEquals(targetAdapter, oldAdapter))
+            {
+                events.Add("Eval:baseline");
+                Assert.Same(oldAdapter, registry.CurrentAdapter);
+                return OperationResult<double>.Ok(0.51);
+            }
+
+            events.Add("Eval:candidate");
+            evaluatedCandidate = targetAdapter;
+            Assert.NotNull(targetAdapter);
+            Assert.NotSame(oldAdapter, targetAdapter);
+            Assert.Same(oldAdapter, registry.CurrentAdapter);
+            Assert.Equal(0, registry.RegisterCount);
+            return OperationResult<double>.Ok(0.79);
+        });
+        using var setup = BuildPipelineWithRegistry(
+            cpuPercent: 10.0,
+            baselineScore: 0.0,
+            enhancedScore: 0.0,
+            exampleCount: 10,
+            registryOverride: registry,
+            evaluatorOverride: evaluator,
+            events: events);
+
+        var result = await setup.Pipeline.RunAsync("CODE_Q");
+
+        Assert.True(result.IsSuccess, result.ErrorMessage);
+        Assert.Same(oldAdapter, evaluator.Calls[0].TargetAdapter);
+        Assert.Same(evaluatedCandidate, evaluator.Calls[1].TargetAdapter);
+        Assert.Contains(
+            oldExample.SourceId!,
+            evaluator.Calls[0].PlannedTrainingSources.SourceIds);
+        Assert.Equal(
+            evaluator.Calls[0].PlannedTrainingSources.Sha256,
+            evaluator.Calls[1].PlannedTrainingSources.Sha256);
+        Assert.Equal(
+            evaluator.Calls[1].PlannedTrainingSources.Sha256,
+            evaluatedCandidate!.Provenance!.TrainingSources.Sha256);
+        Assert.Same(evaluatedCandidate, registry.OfferedAdapter);
+        Assert.NotSame(oldAdapter, registry.CurrentAdapter);
+        Assert.Equal(
+            ["Get:baseline", "Eval:baseline", "Train", "Eval:candidate", "Register", "Get:readback"],
+            events);
+    }
+
+    [Fact]
+    public async Task AutonomousLearning_Pipeline_RejectsEvaluatorResultNotBoundToCandidateProvenance()
+    {
+        var artifacts = new AccuracyEvaluationArtifactIdentity(
+            new string('1', 64),
+            new string('2', 64),
+            new string('3', 64));
+        var evaluator = new DelegateAccuracyEvaluatorAL(request =>
+            OperationResult<AccuracyEvaluationResult>.Ok(
+                new AccuracyEvaluationResult(
+                    request.Phase == AccuracyEvaluationPhase.Baseline ? 0.4 : 0.8,
+                    request.ExpectedArtifacts ?? artifacts,
+                    request.Phase == AccuracyEvaluationPhase.Candidate
+                        ? new string('f', 64)
+                        : null,
+                    request.PlannedTrainingSources.Sha256)));
+        var registry = new RecordingRegistryAL(null, []);
+        using var setup = BuildPipelineWithRegistry(
+            cpuPercent: 10.0,
+            baselineScore: 0.0,
+            enhancedScore: 0.0,
+            exampleCount: 10,
+            registryOverride: registry,
+            evaluatorOverride: evaluator);
+
+        var result = await setup.Pipeline.RunAsync("CODE_Q");
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal("ACCURACY_EVALUATION_PROVENANCE_MISMATCH", result.ErrorCode);
+        Assert.Equal(1, setup.IncrementalTrainer.CallCount);
+        Assert.Equal(0, registry.RegisterCount);
+    }
+
+    [Fact]
+    public async Task AutonomousLearning_Pipeline_AccuracyFailure_BaselineRegistryFailPropagatesExactlyAndStops()
+    {
+        var registry = new ScriptedRegistryAL(
+            OperationResult<bool>.Ok(true),
+            OperationResult<ModelAdapter?>.Fail(
+                "stored adapter rejected",
+                "STORED_ADAPTER_REJECTED"));
+        var evaluator = new TargetAwareAccuracyAL(
+            (_, _) => OperationResult<double>.Ok(0.5));
+        using var setup = BuildPipelineWithRegistry(
+            10.0, 0.0, 0.0, 10,
+            registryOverride: registry,
+            evaluatorOverride: evaluator);
+
+        var result = await setup.Pipeline.RunAsync("CODE_Q");
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal("stored adapter rejected", result.ErrorMessage);
+        Assert.Equal("STORED_ADAPTER_REJECTED", result.ErrorCode);
+        Assert.Empty(evaluator.Calls);
+        Assert.Equal(0, setup.IncrementalTrainer.CallCount);
+        Assert.Equal(0, registry.RegisterCount);
+    }
+
+    [Fact]
+    public async Task AutonomousLearning_Pipeline_MalformedBaselineProvenanceFailsBeforeEvaluationOrTraining()
+    {
+        var events = new List<string>();
+        using var oldArtifact = new AdapterArtifactFixtureAL();
+        var oldAdapter = ProvenanceTestFactory.Adapter(
+            "CODE_Q",
+            oldArtifact.AdapterPath,
+            [ProvenanceTestFactory.WithSource(
+                new TrainingExample(
+                    "old-p",
+                    "old-r",
+                    "CODE_Q",
+                    1d,
+                    DateTimeOffset.UtcNow),
+                "old/malformed")]);
+        oldAdapter = oldAdapter with
+        {
+            Provenance = oldAdapter.Provenance! with
+            {
+                TrainingSources = null!,
+            },
+        };
+        var registry = new RecordingRegistryAL(oldAdapter, events);
+        var evaluator = new TargetAwareAccuracyAL(
+            (_, _) => OperationResult<double>.Ok(0.5));
+        using var setup = BuildPipelineWithRegistry(
+            10.0,
+            0.0,
+            0.0,
+            10,
+            registryOverride: registry,
+            evaluatorOverride: evaluator,
+            events: events);
+
+        var result = await setup.Pipeline.RunAsync("CODE_Q");
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal("ADAPTER_PROVENANCE_MISMATCH", result.ErrorCode);
+        Assert.Empty(evaluator.Calls);
+        Assert.Equal(0, setup.IncrementalTrainer.CallCount);
+        Assert.Equal(0, registry.RegisterCount);
+    }
+
+    [Fact]
+    public async Task AutonomousLearning_Pipeline_AccuracyFailure_BaselineRegistryNonFatalThrowIsSanitized()
+    {
+        var registry = new DelegateRegistryAL(
+            _ => throw new InvalidOperationException("private registry detail"));
+        var evaluator = new TargetAwareAccuracyAL(
+            (_, _) => OperationResult<double>.Ok(0.5));
+        using var setup = BuildPipelineWithRegistry(
+            10.0, 0.0, 0.0, 10,
+            registryOverride: registry,
+            evaluatorOverride: evaluator);
+
+        var result = await setup.Pipeline.RunAsync("CODE_Q");
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal("Baseline adapter lookup failed.", result.ErrorMessage);
+        Assert.Equal("ACCURACY_EVALUATION_FAILED", result.ErrorCode);
+        Assert.DoesNotContain("private registry detail", result.ErrorMessage);
+        Assert.Empty(evaluator.Calls);
+        Assert.Equal(0, setup.IncrementalTrainer.CallCount);
+        Assert.Equal(0, registry.RegisterCount);
+    }
+
+    [Theory]
+    [InlineData("cancellation")]
+    [InlineData("fatal")]
+    [InlineData("aggregate-cancellation")]
+    [InlineData("aggregate-fatal")]
+    public async Task AutonomousLearning_Pipeline_AccuracyFailure_BaselineRegistryLookupCancellationAndFatalGraphsEscape(
+        string exceptionKind)
+    {
+        var expected = CreateAccuracyException(exceptionKind);
+        var registry = new DelegateRegistryAL(_ => throw expected);
+        var evaluator = new TargetAwareAccuracyAL(
+            (_, _) => OperationResult<double>.Ok(0.5));
+        using var setup = BuildPipelineWithRegistry(
+            10.0, 0.0, 0.0, 10,
+            registryOverride: registry,
+            evaluatorOverride: evaluator);
+
+        var actual = await Record.ExceptionAsync(
+            () => setup.Pipeline.RunAsync("CODE_Q"));
+
+        Assert.Same(expected, actual);
+        Assert.Empty(evaluator.Calls);
+        Assert.Equal(0, setup.IncrementalTrainer.CallCount);
+        Assert.Equal(0, registry.RegisterCount);
+    }
+
+    [Fact]
+    public async Task AutonomousLearning_Pipeline_AccuracyFailure_BaselineEvaluatorFailPropagatesExactlyAndStops()
+    {
+        var registry = new ScriptedRegistryAL(
+            OperationResult<bool>.Ok(true),
+            OperationResult<ModelAdapter?>.Ok(null));
+        var evaluator = new TargetAwareAccuracyAL(
+            (_, _) => OperationResult<double>.Fail(
+                "baseline evaluator unavailable",
+                "REFERENCE_SET_UNAVAILABLE"));
+        using var setup = BuildPipelineWithRegistry(
+            10.0, 0.0, 0.0, 10,
+            registryOverride: registry,
+            evaluatorOverride: evaluator);
+
+        var result = await setup.Pipeline.RunAsync("CODE_Q");
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal("baseline evaluator unavailable", result.ErrorMessage);
+        Assert.Equal("REFERENCE_SET_UNAVAILABLE", result.ErrorCode);
+        Assert.Single(evaluator.Calls);
+        Assert.Equal(0, setup.IncrementalTrainer.CallCount);
+        Assert.Equal(0, registry.RegisterCount);
+    }
+
+    [Fact]
+    public async Task AutonomousLearning_Pipeline_AccuracyFailure_BaselineEvaluatorNonFatalThrowIsSanitized()
+    {
+        var registry = new ScriptedRegistryAL(
+            OperationResult<bool>.Ok(true),
+            OperationResult<ModelAdapter?>.Ok(null));
+        var evaluator = new TargetAwareAccuracyAL(
+            (_, _) => throw new IOException("private evaluator detail"));
+        using var setup = BuildPipelineWithRegistry(
+            10.0, 0.0, 0.0, 10,
+            registryOverride: registry,
+            evaluatorOverride: evaluator);
+
+        var result = await setup.Pipeline.RunAsync("CODE_Q");
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal("Baseline accuracy evaluation failed.", result.ErrorMessage);
+        Assert.Equal("ACCURACY_EVALUATION_FAILED", result.ErrorCode);
+        Assert.DoesNotContain("private evaluator detail", result.ErrorMessage);
+        Assert.Equal(0, setup.IncrementalTrainer.CallCount);
+        Assert.Equal(0, registry.RegisterCount);
+    }
+
+    [Theory]
+    [InlineData("cancellation")]
+    [InlineData("fatal")]
+    [InlineData("aggregate-cancellation")]
+    [InlineData("aggregate-fatal")]
+    public async Task AutonomousLearning_Pipeline_AccuracyFailure_BaselineCancellationAndFatalGraphsEscape(
+        string exceptionKind)
+    {
+        var expected = CreateAccuracyException(exceptionKind);
+        var registry = new ScriptedRegistryAL(
+            OperationResult<bool>.Ok(true),
+            OperationResult<ModelAdapter?>.Ok(null));
+        var evaluator = new TargetAwareAccuracyAL((_, _) => throw expected);
+        using var setup = BuildPipelineWithRegistry(
+            10.0, 0.0, 0.0, 10,
+            registryOverride: registry,
+            evaluatorOverride: evaluator);
+
+        var actual = await Record.ExceptionAsync(
+            () => setup.Pipeline.RunAsync("CODE_Q"));
+
+        Assert.Same(expected, actual);
+        Assert.Equal(0, setup.IncrementalTrainer.CallCount);
+        Assert.Equal(0, registry.RegisterCount);
+    }
+
+    [Theory]
+    [InlineData(double.NaN)]
+    [InlineData(double.PositiveInfinity)]
+    [InlineData(double.NegativeInfinity)]
+    [InlineData(-0.001)]
+    [InlineData(1.001)]
+    public async Task AutonomousLearning_Pipeline_AccuracyFailure_InvalidBaselineStopsBeforeTraining(
+        double invalidScore)
+    {
+        var registry = new ScriptedRegistryAL(
+            OperationResult<bool>.Ok(true),
+            OperationResult<ModelAdapter?>.Ok(null));
+        var evaluator = new TargetAwareAccuracyAL(
+            (_, targetAdapter) => OperationResult<double>.Ok(
+                targetAdapter is null ? invalidScore : 0.5));
+        using var setup = BuildPipelineWithRegistry(
+            10.0, 0.0, 0.0, 10,
+            registryOverride: registry,
+            evaluatorOverride: evaluator);
+
+        var result = await setup.Pipeline.RunAsync("CODE_Q");
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal("INVALID_ACCURACY_SCORE", result.ErrorCode);
+        Assert.Equal(0, setup.IncrementalTrainer.CallCount);
+        Assert.Equal(0, registry.RegisterCount);
+    }
+
+    [Theory]
+    [InlineData(0.0, 0.5, true)]
+    [InlineData(1.0, 1.0, false)]
+    public async Task AutonomousLearning_Pipeline_AccuracyTarget_BaselineBoundariesAreValid(
+        double baseline,
+        double enhanced,
+        bool expectSuccess)
+    {
+        using var setup = BuildPipelineWithRegistry(
+            10.0, baseline, enhanced, 10);
+
+        var result = await setup.Pipeline.RunAsync("CODE_Q");
+
+        Assert.Equal(expectSuccess, result.IsSuccess);
+        Assert.NotEqual("INVALID_ACCURACY_SCORE", result.ErrorCode);
+        Assert.Equal(1, setup.IncrementalTrainer.CallCount);
+        if (!expectSuccess)
+            Assert.Equal("ACCURACY_NOT_IMPROVED", result.ErrorCode);
+    }
+
+    [Fact]
+    public async Task AutonomousLearning_Pipeline_AccuracyFailure_EnhancedEvaluatorFailPropagatesExactlyWithoutRegister()
+    {
+        var registry = new ScriptedRegistryAL(
+            OperationResult<bool>.Ok(true),
+            OperationResult<ModelAdapter?>.Ok(null));
+        var evaluator = new TargetAwareAccuracyAL(
+            (_, targetAdapter) => targetAdapter is null
+                ? OperationResult<double>.Ok(0.4)
+                : OperationResult<double>.Fail(
+                    "candidate evaluator unavailable",
+                    "CANDIDATE_REFERENCE_UNAVAILABLE"));
+        using var setup = BuildPipelineWithRegistry(
+            10.0, 0.0, 0.0, 10,
+            registryOverride: registry,
+            evaluatorOverride: evaluator);
+
+        var result = await setup.Pipeline.RunAsync("CODE_Q");
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal("candidate evaluator unavailable", result.ErrorMessage);
+        Assert.Equal("CANDIDATE_REFERENCE_UNAVAILABLE", result.ErrorCode);
+        Assert.Equal(1, setup.IncrementalTrainer.CallCount);
+        Assert.Equal(0, registry.RegisterCount);
+    }
+
+    [Fact]
+    public async Task AutonomousLearning_Pipeline_AccuracyFailure_EnhancedEvaluatorNonFatalThrowIsSanitized()
+    {
+        var registry = new ScriptedRegistryAL(
+            OperationResult<bool>.Ok(true),
+            OperationResult<ModelAdapter?>.Ok(null));
+        var evaluator = new TargetAwareAccuracyAL(
+            (_, targetAdapter) => targetAdapter is null
+                ? OperationResult<double>.Ok(0.4)
+                : throw new IOException("private candidate detail"));
+        using var setup = BuildPipelineWithRegistry(
+            10.0, 0.0, 0.0, 10,
+            registryOverride: registry,
+            evaluatorOverride: evaluator);
+
+        var result = await setup.Pipeline.RunAsync("CODE_Q");
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal("Enhanced accuracy evaluation failed.", result.ErrorMessage);
+        Assert.Equal("ACCURACY_EVALUATION_FAILED", result.ErrorCode);
+        Assert.DoesNotContain("private candidate detail", result.ErrorMessage);
+        Assert.Equal(1, setup.IncrementalTrainer.CallCount);
+        Assert.Equal(0, registry.RegisterCount);
+    }
+
+    [Theory]
+    [InlineData("cancellation")]
+    [InlineData("fatal")]
+    [InlineData("aggregate-cancellation")]
+    [InlineData("aggregate-fatal")]
+    public async Task AutonomousLearning_Pipeline_AccuracyFailure_EnhancedCancellationAndFatalGraphsEscape(
+        string exceptionKind)
+    {
+        var expected = CreateAccuracyException(exceptionKind);
+        var registry = new ScriptedRegistryAL(
+            OperationResult<bool>.Ok(true),
+            OperationResult<ModelAdapter?>.Ok(null));
+        var evaluator = new TargetAwareAccuracyAL(
+            (_, targetAdapter) => targetAdapter is null
+                ? OperationResult<double>.Ok(0.4)
+                : throw expected);
+        using var setup = BuildPipelineWithRegistry(
+            10.0, 0.0, 0.0, 10,
+            registryOverride: registry,
+            evaluatorOverride: evaluator);
+
+        var actual = await Record.ExceptionAsync(
+            () => setup.Pipeline.RunAsync("CODE_Q"));
+
+        Assert.Same(expected, actual);
+        Assert.Equal(1, setup.IncrementalTrainer.CallCount);
+        Assert.Equal(0, registry.RegisterCount);
+    }
+
+    [Theory]
+    [InlineData(double.NaN)]
+    [InlineData(double.PositiveInfinity)]
+    [InlineData(double.NegativeInfinity)]
+    [InlineData(-0.001)]
+    [InlineData(1.001)]
+    public async Task AutonomousLearning_Pipeline_AccuracyFailure_InvalidEnhancedStopsBeforeRegister(
+        double invalidScore)
+    {
+        var registry = new ScriptedRegistryAL(
+            OperationResult<bool>.Ok(true),
+            OperationResult<ModelAdapter?>.Ok(null));
+        var evaluator = new TargetAwareAccuracyAL(
+            (_, targetAdapter) => OperationResult<double>.Ok(
+                targetAdapter is null ? 0.4 : invalidScore));
+        using var setup = BuildPipelineWithRegistry(
+            10.0, 0.0, 0.0, 10,
+            registryOverride: registry,
+            evaluatorOverride: evaluator);
+
+        var result = await setup.Pipeline.RunAsync("CODE_Q");
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal("INVALID_ACCURACY_SCORE", result.ErrorCode);
+        Assert.Equal(1, setup.IncrementalTrainer.CallCount);
+        Assert.Equal(0, registry.RegisterCount);
+    }
+
+    [Theory]
+    [InlineData(0.0, 0.0, false)]
+    [InlineData(0.5, 1.0, true)]
+    public async Task AutonomousLearning_Pipeline_AccuracyTarget_EnhancedBoundariesAreValid(
+        double baseline,
+        double enhanced,
+        bool expectSuccess)
+    {
+        using var setup = BuildPipelineWithRegistry(
+            10.0, baseline, enhanced, 10);
+
+        var result = await setup.Pipeline.RunAsync("CODE_Q");
+
+        Assert.Equal(expectSuccess, result.IsSuccess);
+        Assert.NotEqual("INVALID_ACCURACY_SCORE", result.ErrorCode);
+        Assert.Equal(1, setup.IncrementalTrainer.CallCount);
+        if (!expectSuccess)
+            Assert.Equal("ACCURACY_NOT_IMPROVED", result.ErrorCode);
+    }
+
+    [Theory]
+    [InlineData(0.5, 0.5)]
+    [InlineData(0.8, 0.7)]
+    public async Task AutonomousLearning_Pipeline_AccuracyFailure_ValidEqualityOrRegressionIsNotImproved(
+        double baseline,
+        double enhanced)
+    {
+        var registry = new ScriptedRegistryAL(
+            OperationResult<bool>.Ok(true),
+            OperationResult<ModelAdapter?>.Ok(null));
+        using var setup = BuildPipelineWithRegistry(
+            10.0, baseline, enhanced, 10,
+            registryOverride: registry);
+
+        var result = await setup.Pipeline.RunAsync("CODE_Q");
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal("ACCURACY_NOT_IMPROVED", result.ErrorCode);
+        Assert.Equal(1, setup.IncrementalTrainer.CallCount);
+        Assert.Equal(0, registry.RegisterCount);
+    }
+
+    [Fact]
+    public async Task AutonomousLearning_Pipeline_CancellationAfterTrainingStopsBeforeCandidateEvaluation()
+    {
+        using var cancellation = new CancellationTokenSource();
+        var registry = new ScriptedRegistryAL(
+            OperationResult<bool>.Ok(true),
+            OperationResult<ModelAdapter?>.Ok(null));
+        var evaluator = new TargetAwareAccuracyAL(
+            (_, targetAdapter) => OperationResult<double>.Ok(
+                targetAdapter is null ? 0.4 : 0.7));
+        using var setup = BuildPipelineWithRegistry(
+            10.0, 0.0, 0.0, 10,
+            registryOverride: registry,
+            evaluatorOverride: evaluator,
+            afterTrain: cancellation.Cancel);
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(
+            () => setup.Pipeline.RunAsync("CODE_Q", cancellation.Token));
+
+        Assert.Single(evaluator.Calls);
+        Assert.Equal(1, setup.IncrementalTrainer.CallCount);
+        Assert.Equal(0, registry.RegisterCount);
+    }
+
+    [Fact]
+    public async Task AutonomousLearning_Pipeline_CancellationAfterEnhancedScoreStopsBeforeRegister()
+    {
+        using var cancellation = new CancellationTokenSource();
+        var registry = new ScriptedRegistryAL(
+            OperationResult<bool>.Ok(true),
+            OperationResult<ModelAdapter?>.Ok(null));
+        var evaluator = new TargetAwareAccuracyAL((_, targetAdapter) =>
+        {
+            if (targetAdapter is null)
+                return OperationResult<double>.Ok(0.4);
+
+            cancellation.Cancel();
+            return OperationResult<double>.Ok(0.7);
+        });
+        using var setup = BuildPipelineWithRegistry(
+            10.0, 0.0, 0.0, 10,
+            registryOverride: registry,
+            evaluatorOverride: evaluator);
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(
+            () => setup.Pipeline.RunAsync("CODE_Q", cancellation.Token));
+
+        Assert.Equal(2, evaluator.Calls.Count);
+        Assert.Equal(1, setup.IncrementalTrainer.CallCount);
+        Assert.Equal(0, registry.RegisterCount);
+    }
+
+    private static Exception CreateAccuracyException(string kind)
+        => kind switch
+        {
+            "cancellation" => new OperationCanceledException("cancel"),
+            "fatal" => new OutOfMemoryException("constructed fatal marker"),
+            "aggregate-cancellation" => new AggregateException(
+                new InvalidOperationException(
+                    "wrapper",
+                    new OperationCanceledException("nested cancel"))),
+            "aggregate-fatal" => new AggregateException(
+                new InvalidOperationException(
+                    "wrapper",
+                    new OutOfMemoryException("constructed nested fatal marker"))),
+            _ => throw new ArgumentOutOfRangeException(nameof(kind)),
+        };
+
     // ── Pipeline builder helper ───────────────────────────────────────────────────
 
-    // BuildPipeline — construct AutonomousLearningPipeline with fully stubbed dependencies.
-    // cpuPercent: controls whether IdleDetector passes or blocks.
-    // baselineScore / enhancedScore: accuracy values returned before and after training.
-    // exampleCount: how many examples the stub data provider returns.
-    private static AutonomousLearningPipeline BuildPipeline(
+    // BuildPipelineWithRegistry — construct AutonomousLearningPipeline with fully stubbed
+    // dependencies and an owned, structurally valid adapter-only artifact.
+    private static PipelineSetupAL BuildPipelineWithRegistry(
         double cpuPercent,
         double baselineScore,
         double enhancedScore,
-        int    exampleCount)
-        => BuildPipelineWithRegistry(cpuPercent, baselineScore, enhancedScore, exampleCount).Pipeline;
-
-    private static (AutonomousLearningPipeline Pipeline, DomainModelRegistry Registry) BuildPipelineWithRegistry(
-        double cpuPercent,
-        double baselineScore,
-        double enhancedScore,
-        int    exampleCount)
+        int    exampleCount,
+        AdapterArtifactFixtureAL? artifact = null,
+        ContinuousLearning.IDomainModelRegistry? registryOverride = null,
+        IAccuracyEvaluator? evaluatorOverride = null,
+        IList<string>? events = null,
+        Action? afterTrain = null)
     {
+        artifact          ??= new AdapterArtifactFixtureAL();
+
         // Stub system monitor: returns the configured CPU% with all other conditions idle.
         var systemMonitor  = new StubSystemMonitorAL(new SystemStatus(
             CpuPercent: cpuPercent, InputIdleMinutes: 20.0,
@@ -521,13 +1414,39 @@ public class AutonomousLearningTests
         // Stub data provider: returns exampleCount pre-built CODE_Q examples.
         var dataProvider   = new StubDataProviderAL(exampleCount);
 
-        // Stub accuracy evaluator: returns baselineScore first, then enhancedScore.
-        var evaluator      = new SequentialAccuracyAL(baselineScore, enhancedScore);
+        // Stub accuracy evaluator: derive the score from the actual target, never call order.
+        var evaluator = evaluatorOverride ?? new TargetAwareAccuracyAL(
+            (requestedDomain, targetAdapter) =>
+            {
+                if (!StringComparer.Ordinal.Equals(requestedDomain, "CODE_Q"))
+                {
+                    return OperationResult<double>.Fail(
+                        "Unexpected evaluation domain.",
+                        "UNEXPECTED_EVALUATION_DOMAIN");
+                }
 
-        // Stub IncrementalTrainer: returns a fixed adapter path without gradient computation.
-        var stubTrainer    = new StubIncrementalTrainerAL("adapters/CODE_Q.lora");
+                var targetsCandidate = targetAdapter is not null
+                    && StringComparer.Ordinal.Equals(
+                        targetAdapter.AdapterPath,
+                        artifact.AdapterPath);
+                return OperationResult<double>.Ok(
+                    targetsCandidate ? enhancedScore : baselineScore);
+            });
+
+        // Stub IncrementalTrainer: returns an owned real adapter-only artifact.
+        var stubTrainer    = new StubIncrementalTrainerAL(
+            artifact.AdapterPath,
+            events,
+            afterTrain,
+            (registryOverride as RecordingRegistryAL)
+                ?.CurrentAdapter
+                ?.Provenance
+                ?.TrainingSources);
         var buffer         = new ReplayBuffer(Storage, seed: 42);
-        var registry       = new DomainModelRegistry(Storage, new NullCodeWriterAL(), "test-adapters");
+        var registry       = registryOverride
+            ?? new DomainModelRegistry(
+                Storage,
+                artifact.RootDirectory);
 
         // Assemble all components.
         var pipeline = new AutonomousLearningPipeline(
@@ -540,7 +1459,78 @@ public class AutonomousLearningTests
             registry:      registry,
             evaluator:     evaluator);
 
-        return (pipeline, registry);
+        return new PipelineSetupAL(pipeline, registry, stubTrainer, artifact);
+    }
+
+    private sealed class PipelineSetupAL : IDisposable
+    {
+        private readonly AdapterArtifactFixtureAL _artifact;
+
+        public AutonomousLearningPipeline Pipeline { get; }
+        public ContinuousLearning.IDomainModelRegistry Registry { get; }
+        public StubIncrementalTrainerAL IncrementalTrainer { get; }
+
+        public PipelineSetupAL(
+            AutonomousLearningPipeline pipeline,
+            ContinuousLearning.IDomainModelRegistry registry,
+            StubIncrementalTrainerAL incrementalTrainer,
+            AdapterArtifactFixtureAL artifact)
+        {
+            Pipeline = pipeline;
+            Registry = registry;
+            IncrementalTrainer = incrementalTrainer;
+            _artifact = artifact;
+        }
+
+        public void Dispose() => _artifact.Dispose();
+    }
+
+    private sealed class AdapterArtifactFixtureAL : IDisposable
+    {
+        public string RootDirectory { get; }
+        public string AdapterPath { get; }
+
+        public AdapterArtifactFixtureAL(bool structurallyValid = true)
+        {
+            RootDirectory = Path.Combine(
+                Path.GetTempPath(),
+                $"autonomous-learning-adapter-{Guid.NewGuid():N}");
+            Directory.CreateDirectory(RootDirectory);
+            AdapterPath = Path.Combine(RootDirectory, "CODE_Q.lora");
+
+            if (!structurallyValid)
+            {
+                File.WriteAllBytes(AdapterPath, [1, 2, 3, 4]);
+                return;
+            }
+
+            var model = new LlmModel(new ModelConfig
+            {
+                VocabSize = 32,
+                ContextLen = 8,
+                HiddenDim = 8,
+                NumLayers = 1,
+                NumHeads = 2,
+                NumKvHeads = 1,
+                FfnHiddenDim = 16,
+            });
+            _ = LoraApplicator.Apply(
+                model,
+                new LoraConfig
+                {
+                    Rank = 2,
+                    Alpha = 4f,
+                    Dropout = 0f,
+                    TargetModules = ["q_proj", "v_proj"],
+                });
+            model.SaveAdapterCheckpoint(AdapterPath);
+        }
+
+        public void Dispose()
+        {
+            if (Directory.Exists(RootDirectory))
+                Directory.Delete(RootDirectory, recursive: true);
+        }
     }
 }
 
@@ -578,38 +1568,206 @@ file sealed class StubDataProviderAL : ITrainingDataProvider
     {
         // Build synthetic examples; domain is "CODE_Q" regardless of the requested domain.
         var examples = (IReadOnlyList<TrainingExample>)Enumerable.Range(0, _count)
-            .Select(i => new TrainingExample($"p{i}", $"r{i}", "CODE_Q", 1.0, DateTimeOffset.UtcNow))
+            .Select(i => new TrainingExample(
+                $"p{i}",
+                $"r{i}",
+                "CODE_Q",
+                1.0,
+                DateTimeOffset.UtcNow,
+                ProvenanceTestFactory.SourceId($"autonomous/{i}", $"p{i}\nr{i}")))
             .ToList();
         return Task.FromResult(OperationResult<IReadOnlyList<TrainingExample>>.Ok(examples));
     }
 }
 
-// SequentialAccuracyAL — IAccuracyEvaluator stub that returns accuracy values in sequence.
-// First Evaluate call returns values[0] (baseline); second call returns values[1] (enhanced).
-// Validates that the pipeline measures accuracy both before and after training.
-file sealed class SequentialAccuracyAL : IAccuracyEvaluator
+// TargetAwareAccuracyAL records the exact production target and delegates the score decision.
+file sealed class TargetAwareAccuracyAL : IAccuracyEvaluator
 {
-    // _values — queue of accuracy values to return in order.
-    private readonly Queue<double> _values;
+    private readonly Func<string, ModelAdapter?, OperationResult<double>> _evaluate;
+    private static readonly AccuracyEvaluationArtifactIdentity Artifacts = new(
+        new string('1', 64),
+        new string('2', 64),
+        TrainingSourceProvenance.Identify(new ModelConfig
+        {
+            VocabSize = 256,
+            ContextLen = 32,
+            HiddenDim = 8,
+            NumLayers = 1,
+            NumHeads = 2,
+            NumKvHeads = 1,
+            FfnHiddenDim = 16,
+        }).Sha256);
 
-    // Constructor: configure the sequence of accuracy values (typically baseline then enhanced).
-    public SequentialAccuracyAL(params double[] values)
-        => _values = new Queue<double>(values);
+    public List<AccuracyEvaluationRequest> Calls { get; } = [];
 
-    // Evaluate — dequeues and returns the next accuracy value in the configured sequence.
-    public OperationResult<double> Evaluate(string domain)
-        => _values.Count > 0
-            ? OperationResult<double>.Ok(_values.Dequeue())
-            : OperationResult<double>.Fail("Accuracy sequence exhausted.", "EXHAUSTED");
+    public TargetAwareAccuracyAL(
+        Func<string, ModelAdapter?, OperationResult<double>> evaluate)
+        => _evaluate = evaluate;
+
+    public OperationResult<AccuracyEvaluationResult> Evaluate(
+        AccuracyEvaluationRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        Calls.Add(request);
+        var result = _evaluate(request.Domain, request.TargetAdapter);
+        return result.IsSuccess
+            ? OperationResult<AccuracyEvaluationResult>.Ok(
+                new AccuracyEvaluationResult(
+                    result.Value,
+                    request.ExpectedArtifacts ?? Artifacts,
+                    request.TargetAdapter?.Provenance?.AdapterSha256,
+                    request.PlannedTrainingSources.Sha256))
+            : result.MapError<AccuracyEvaluationResult>();
+    }
 }
 
-// NullCodeWriterAL — ICodeWriter no-op stub used by DomainModelRegistry in Pipeline tests.
-// Write calls succeed silently; no files are created on disk during tests.
-file sealed class NullCodeWriterAL : ICodeWriter
+file sealed class DelegateAccuracyEvaluatorAL(
+    Func<AccuracyEvaluationRequest, OperationResult<AccuracyEvaluationResult>> evaluate)
+    : IAccuracyEvaluator
 {
-    // WriteFileAsync — reports success without writing anything; avoids disk I/O in tests.
-    public Task<OperationResult<bool>> WriteFileAsync(string path, string content)
-        => Task.FromResult(OperationResult<bool>.Ok(true));
+    public OperationResult<AccuracyEvaluationResult> Evaluate(
+        AccuracyEvaluationRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        return evaluate(request);
+    }
+}
+
+file sealed class RecordingRegistryAL : ContinuousLearning.IDomainModelRegistry
+{
+    private readonly IList<string> _events;
+
+    public ModelAdapter? CurrentAdapter { get; private set; }
+    public ModelAdapter? OfferedAdapter { get; private set; }
+    public int GetCount { get; private set; }
+    public int RegisterCount { get; private set; }
+
+    public RecordingRegistryAL(
+        ModelAdapter? initialAdapter,
+        IList<string> events)
+        => (CurrentAdapter, _events) = (initialAdapter, events);
+
+    public OperationResult<bool> Register(ModelAdapter adapter)
+    {
+        _events.Add("Register");
+        RegisterCount++;
+        OfferedAdapter = adapter;
+        CurrentAdapter = adapter with
+        {
+            AdapterPath = Path.GetFullPath(adapter.AdapterPath),
+        };
+        return OperationResult<bool>.Ok(true);
+    }
+
+    public OperationResult<ModelAdapter?> GetAdapter(string domain)
+    {
+        _events.Add(GetCount == 0 ? "Get:baseline" : "Get:readback");
+        GetCount++;
+        return OperationResult<ModelAdapter?>.Ok(CurrentAdapter);
+    }
+
+    public OperationResult<IReadOnlyList<ModelAdapter>> ListAll()
+        => OperationResult<IReadOnlyList<ModelAdapter>>.Ok(
+            CurrentAdapter is null ? [] : [CurrentAdapter]);
+}
+
+file sealed class DelegateRegistryAL : ContinuousLearning.IDomainModelRegistry
+{
+    private readonly Func<string, OperationResult<ModelAdapter?>> _getAdapter;
+
+    public int GetCount { get; private set; }
+    public int RegisterCount { get; private set; }
+
+    public DelegateRegistryAL(
+        Func<string, OperationResult<ModelAdapter?>> getAdapter)
+        => _getAdapter = getAdapter;
+
+    public OperationResult<bool> Register(ModelAdapter adapter)
+    {
+        RegisterCount++;
+        return OperationResult<bool>.Ok(true);
+    }
+
+    public OperationResult<ModelAdapter?> GetAdapter(string domain)
+    {
+        GetCount++;
+        return _getAdapter(domain);
+    }
+
+    public OperationResult<IReadOnlyList<ModelAdapter>> ListAll()
+        => OperationResult<IReadOnlyList<ModelAdapter>>.Ok([]);
+}
+
+file sealed class ScriptedRegistryAL : ContinuousLearning.IDomainModelRegistry
+{
+    private readonly OperationResult<bool> _registrationResult;
+    private readonly Queue<OperationResult<ModelAdapter?>> _getResults;
+
+    public int GetCount { get; private set; }
+    public int RegisterCount { get; private set; }
+
+    public ScriptedRegistryAL(
+        OperationResult<bool> registrationResult,
+        params OperationResult<ModelAdapter?>[] getResults)
+        => (_registrationResult, _getResults) = (
+            registrationResult,
+            new Queue<OperationResult<ModelAdapter?>>(getResults));
+
+    public OperationResult<bool> Register(ModelAdapter adapter)
+    {
+        RegisterCount++;
+        return _registrationResult;
+    }
+
+    public OperationResult<ModelAdapter?> GetAdapter(string domain)
+    {
+        GetCount++;
+        return _getResults.Count > 0
+            ? _getResults.Dequeue()
+            : OperationResult<ModelAdapter?>.Fail(
+                "Registry lookup sequence exhausted.",
+                "REGISTRY_SEQUENCE_EXHAUSTED");
+    }
+
+    public OperationResult<IReadOnlyList<ModelAdapter>> ListAll()
+        => OperationResult<IReadOnlyList<ModelAdapter>>.Ok([]);
+}
+
+file sealed class CancelDuringRegisterRegistryAL
+    : ContinuousLearning.IDomainModelRegistry
+{
+    private readonly CancellationTokenSource _cancellation;
+
+    public int RegisterCount { get; private set; }
+    public int GetCount { get; private set; }
+    public ModelAdapter? RegisteredAdapter { get; private set; }
+
+    public CancelDuringRegisterRegistryAL(
+        CancellationTokenSource cancellation)
+        => _cancellation = cancellation;
+
+    public OperationResult<bool> Register(ModelAdapter adapter)
+    {
+        RegisterCount++;
+        RegisteredAdapter = adapter with
+        {
+            AdapterPath = Path.GetFullPath(adapter.AdapterPath)
+        };
+        _cancellation.Cancel();
+        return OperationResult<bool>.Ok(true);
+    }
+
+    public OperationResult<ModelAdapter?> GetAdapter(string domain)
+    {
+        GetCount++;
+        return OperationResult<ModelAdapter?>.Ok(RegisteredAdapter);
+    }
+
+    public OperationResult<IReadOnlyList<ModelAdapter>> ListAll()
+        => OperationResult<IReadOnlyList<ModelAdapter>>.Ok(
+            RegisteredAdapter is null ? [] : [RegisteredAdapter]);
 }
 
 // TrackingCompilerAL — ISemanticCompiler29 stub that records whether Compile was called.
@@ -660,20 +1818,56 @@ file sealed class NullDatasetCacheAL : IDomainDatasetCache
 
 // StubIncrementalTrainerAL — IIncrementalTrainer stub that returns a fixed adapter path.
 // Used by AutonomousTrainer tests to avoid real LoRA gradient computation.
-file sealed class StubIncrementalTrainerAL : IIncrementalTrainer
+sealed class StubIncrementalTrainerAL : IIncrementalTrainer
 {
     // _adapterPath — the path this stub will report as the trained adapter location.
     private readonly string _adapterPath;
+    private readonly IList<string>? _events;
+    private readonly Action? _afterTrain;
+    private readonly TrainingSourceManifest? _inheritedSources;
+    public CancellationToken LastCancellationToken { get; private set; }
+    public int CallCount { get; private set; }
 
     // Constructor: configure the adapter path returned on success.
-    public StubIncrementalTrainerAL(string adapterPath) => _adapterPath = adapterPath;
+    public StubIncrementalTrainerAL(
+        string adapterPath,
+        IList<string>? events = null,
+        Action? afterTrain = null,
+        TrainingSourceManifest? inheritedSources = null)
+        => (_adapterPath, _events, _afterTrain, _inheritedSources) = (
+            adapterPath,
+            events,
+            afterTrain,
+            inheritedSources);
 
     // TrainAsync — returns the configured adapter path without performing any training.
-    public Task<OperationResult<string>> TrainAsync(
+    public Task<OperationResult<TrainedAdapterArtifact>> TrainAsync(
         string domain,
         IReadOnlyList<TrainingExample> examples,
-        IReadOnlyList<DpoPair> dpoPairs)
-        => Task.FromResult(OperationResult<string>.Ok(_adapterPath));
+        IReadOnlyList<DpoPair> dpoPairs,
+        CancellationToken cancellationToken = default)
+    {
+        CallCount++;
+        _events?.Add("Train");
+        LastCancellationToken = cancellationToken;
+        cancellationToken.ThrowIfCancellationRequested();
+        _afterTrain?.Invoke();
+        var artifact = ProvenanceTestFactory.Artifact(_adapterPath, examples);
+        if (_inheritedSources is not null)
+        {
+            var combined = TrainingSourceProvenance.Combine(
+                _inheritedSources,
+                artifact.Provenance.TrainingSources).Value!;
+            artifact = artifact with
+            {
+                Provenance = artifact.Provenance with
+                {
+                    TrainingSources = combined,
+                },
+            };
+        }
+        return Task.FromResult(OperationResult<TrainedAdapterArtifact>.Ok(artifact));
+    }
 }
 
 // NullSessionStorageAL — ISessionStorage that succeeds silently; tests do not use persisted state.

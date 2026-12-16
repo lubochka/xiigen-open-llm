@@ -2,7 +2,7 @@
 
 ## Luba Why / Loophole Repair-First Rule
 
-When Luba asks "why" (or the equivalent in the operator's language), challenges an answer, or says a failure came
+When Luba asks "why", "почему", challenges an answer, or says a failure came
 from a loophole in plans, guides, skills, agent files, prompts, or governance
 rules, this is an answer-first repair trigger, not a normal status question and
 not permission to continue product work first.
@@ -40,23 +40,23 @@ comparison, plan choice, status, executor work order, or implementation.
 
 ## Core Problem
 
-Sequential and parallel subproject execution look identical from the outside — both
-have Phase A through Phase N, both produce Gate B completions. The difference is
-entirely in three behaviors that must switch when parallel execution is active:
+A parallelWave value selects wave-accounting conventions only; it never authorizes concurrent agent execution. Permanent OP-65 (AGENTS.md) caps delegated agents at one total across all roles, tools, workflows, sessions and workspaces; spawn/resume share the slot, and pending, canceling, unknown or unverified termination blocks another launch. No task/state/wave exception applies; separate reviews remain sequential.
+This skill keeps artifact numbering, gate accounting and lifecycle state safe when
+a multi-phase wave plan is processed (without agent fan-out):
 (1) artifact numbering must use pre-allocated ranges rather than live queries,
 (2) gate checks must measure deltas rather than absolute baselines, and
 (3) lifecycle writes must use compare-and-swap (CAS) semantics rather than blind writes.
-Without this skill, a parallel executor will race for artifact numbers, apply stale
-baseline checks, and overwrite concurrent lifecycle state.
+Without this skill, a phase may race for artifact numbers, use stale
+baseline checks, or overwrite shared lifecycle state, including during non-agent CI concurrency.
 
 ---
 
 ## When to Invoke
 
-- When a session begins with `parallelWave` set in STATE.json (or equivalent)
-- Before Phase A of any parallel subproject execution
-- When multiple subproject phases are planned to run concurrently
-- When any gate check runs in a parallel execution session
+- When `parallelWave` is set in STATE.json, to select accounting conventions only (never agent concurrency)
+- Before Phase A of a phase assigned a pre-allocated wave range
+- When multiple subproject phases are grouped in a wave plan; agent phases still run sequentially
+- When a phase gate needs delta accounting before the grouped phases are integrated
 
 ---
 
@@ -64,30 +64,30 @@ baseline checks, and overwrite concurrent lifecycle state.
 
 Read STATE.json. Answer all three before any Phase A action:
 
-### Question 1: Am I in parallel mode?
+### Question 1: Does `parallelWave` select multi-phase accounting?
 
 ```
-parallelWave: null → SEQUENTIAL mode
-  Use absolute gate, live artifact boundaries, blind lifecycle write.
-  This skill is dormant.
+parallelWave: null → SEQUENTIAL ACCOUNTING
+  Use the absolute phase gate and live artifact boundaries; use CAS for lifecycle writes whenever another writer could race.
+  Multi-phase accounting conventions are dormant.
 
-parallelWave: N (any number) → PARALLEL mode
-  Switch all three behaviors in Section 2.
-  This skill is active.
+parallelWave: N (any number) → MULTI-PHASE ACCOUNTING
+  Use phase-delta gates, pre-allocated artifact ranges and CAS where shared writes may race.
+  This value is planning/accounting metadata only; it never opens another agent slot. Ordinary CI/product concurrency remains governed by its own controls.
 ```
 
 ### Question 2: What are my artifact ranges?
 
 ```
-PARALLEL mode only:
+MULTI-PHASE ACCOUNTING only (`parallelWave` does not authorize agent fan-out):
 
-1. Read: docs/SUBPROJECT-MAP.md → parallel execution ranges for this subproject
+1. Read docs/SUBPROJECT-MAP.md → the pre-allocated artifact range assigned to this phase
 
 2. If subproject has no pre-allocated range entry:
    ⛔ STOP — pre-allocation planning has not run for this wave.
    Do NOT query live docs. Do NOT estimate ranges.
    Report: "[SubprojectName] has no pre-allocated artifact ranges.
-            Run parallel pre-allocation planning session first."
+            Use the wave's pre-allocation planning step first; delegated agents still run sequentially under OP-65."
 
 3. If entry exists: use those test count, capability count, phase count ranges exclusively.
    Do NOT verify against live docs. The ranges are immutable once allocated.
@@ -99,7 +99,7 @@ PARALLEL mode only:
 ### Question 3: Have I verified the prerequisite subproject?
 
 ```
-PARALLEL mode only (Phase A, before any other action):
+MULTI-PHASE ACCOUNTING only (Phase A, before any other action):
 
 Read prerequisiteSubproject from STATE.json.
 If present: verify prerequisite subproject Gate B shows PASS before proceeding.
@@ -111,7 +111,7 @@ If prerequisite Gate B has not passed:
 
 ---
 
-## Section 2 — Three Behavior Switches in Parallel Mode
+## Section 2 — Three Accounting Conventions Selected by `parallelWave`
 
 ### Switch 1: Gate model (absolute → delta)
 
@@ -120,14 +120,14 @@ SEQUENTIAL (parallelWave: null):
   dotnet test
   Assert: total passing ≥ {absolute_baseline}
 
-PARALLEL (parallelWave: N):
+MULTI-PHASE ACCOUNTING (`parallelWave: N`; agent execution remains sequential):
   dotnet test --filter "[SubprojectName]"
   Assert: {subproject_tests} shows {expected_delta} new tests passing
   Total baseline is NOT checked here — CI verifies it post-merge.
 ```
 
-Why: in parallel mode, other subproject phases may not yet be merged. The absolute
-total is unknowable until all parallel phases complete and merge.
+Why: in a multi-phase wave plan, other subproject phases may not yet be integrated. The absolute
+total is unknowable until all grouped phases are integrated; this does not require concurrent agents.
 
 ### Switch 2: Artifact number assignment (live query → pre-allocated)
 
@@ -135,30 +135,30 @@ total is unknowable until all parallel phases complete and merge.
 SEQUENTIAL (parallelWave: null):
   Read DECISIONS-LOCKED.md → last D-NN + 1 (live query, safe)
 
-PARALLEL (parallelWave: N):
+MULTI-PHASE ACCOUNTING (`parallelWave: N`; agent execution remains sequential):
   Read pre-allocated range for this subproject from docs/SUBPROJECT-MAP.md
   Use next number from range only — do NOT query live docs for "last used"
-  (another parallel instance may have claimed numbers from the live range)
+  (a prior phase or concurrent non-agent process may already have claimed numbers in the shared range)
 ```
 
 ### Switch 3: Lifecycle status write (blind write → CAS)
 
 ```
 SEQUENTIAL (parallelWave: null):
-  Write subproject status → ACTIVE  (blind write — no concurrent writers possible)
+  Write subproject status → ACTIVE using CAS if another shared-state writer could race; blind write only with verified exclusive ownership
 
-PARALLEL (parallelWave: N):
+MULTI-PHASE ACCOUNTING (`parallelWave: N`; agent execution remains sequential):
   Write subproject status → ACTIVE, expected current status = NOT_STARTED (CAS)
-  If CAS fails (another instance already claimed):
+  If CAS fails because a shared-state writer/process changed the status since the expected value:
    ⛔ STOP — conflict detected. Report and await instruction.
   If CAS succeeds: continue.
 ```
 
 ---
 
-## Section 3 — Execution Log in Parallel Mode
+## Section 3 — Multi-Phase Wave Accounting Log
 
-In parallel mode, the execution log must include the delta, not the absolute:
+When `parallelWave` selects multi-phase accounting, record the phase delta as well as the wave identity:
 
 ```json
 {
@@ -169,16 +169,16 @@ In parallel mode, the execution log must include the delta, not the absolute:
 }
 ```
 
-`testBaselineExit` is null in parallel mode — the final total is unknown until
-all parallel phases complete. `testDelta` is the count this phase added.
+`testBaselineExit` may be null while phases are not yet integrated — the final total is unknown until
+all grouped phases are integrated. `testDelta` is the count this phase added; agent execution remains sequential.
 
 ---
 
 ## Section 4 — Worked Examples
 
-**Correct parallel execution sequence:**
+**Correct multi-phase accounting sequence (agent phases still run one at a time under OP-65):**
 ```
-1. Read STATE.json → parallelWave = 2 → PARALLEL mode active
+1. Read STATE.json → parallelWave = 2 → multi-phase accounting conventions active, not agent fan-out
 2. Check prerequisite → 21.AgentInfrastructure Phase 3 → Gate B = PASS → proceed
 3. Read pre-allocated ranges → use decision numbers D-15..D-18 for this subproject
 4. CAS write: subproject status NOT_STARTED → ACTIVE → { success: true } → continue
@@ -187,11 +187,11 @@ all parallel phases complete. `testDelta` is the count this phase added.
 7. Record testDelta = 12, testBaselineExit = null
 ```
 
-**Wrong — parallel mode using sequential behaviors:**
+**Collision example — live allocation despite a pre-allocated wave range:**
 ```
 1. Read STATE.json → parallelWave = 2
 2. Query live DECISIONS-LOCKED.md → returns D-14 (last used)
-   But another parallel instance already claimed D-15 and D-16
+   But a prior phase or concurrent CI/non-agent process already claimed D-15 and D-16
 3. Register D-15 → COLLISION with the other instance
 → Decision log corrupted, duplicate D-15 entries
 ```
@@ -200,14 +200,14 @@ all parallel phases complete. `testDelta` is the count this phase added.
 
 ## Anti-Patterns
 
-1. **"In parallel mode, running absolute gate check"** — absolute baseline is unknowable
-   in parallel mode. Use delta gate only.
+1. **"Using only the absolute baseline for each phase in multi-phase accounting"** — an unintegrated phase total is not the wave total
+   Use a delta gate per phase, then retain the required aggregate absolute gate after integration.
 
-2. **"Reading live docs for artifact numbers in parallel mode"** — another parallel instance
-   may be reading the same docs simultaneously. Use pre-allocated ranges.
+2. **"Reading live docs for a pre-allocated wave phase"** — another prior phase or concurrent non-agent process
+   may claim the same identifiers. Use the assigned immutable ranges.
 
-3. **"Blind lifecycle status write in parallel mode"** — CAS is mandatory in parallel mode.
-   A blind write overwrites another instance's claim.
+3. **"Blind lifecycle status write when a shared-state race is possible"** — use CAS whenever another writer could race.
+   A blind write can overwrite another process's claim.
 
 4. **"Proceeding when pre-allocated ranges are missing"** — STOP. Missing pre-allocation
    means the planning session that assigns ranges has not run. Do not estimate.
@@ -216,7 +216,7 @@ all parallel phases complete. `testDelta` is the count this phase added.
 
 ## Integration
 
-- docs/SUBPROJECT-MAP.md stores the pre-allocated ranges for parallel execution phases
-- Gate B per phase (plan-review-SKILL.md) switches to delta measurement in parallel mode
-- planning-session-startup-SKILL.md Q0 (mode + scope) reads STATE.json to detect parallelWave
+- docs/SUBPROJECT-MAP.md stores pre-allocated ranges for multi-phase wave planning; these do not authorize concurrent agents
+- Gate B per phase (plan-review-SKILL.md) uses delta measurement for unintegrated phases; the aggregate absolute gate remains
+- planning-session-startup-SKILL.md Q0 reads STATE.json for accounting metadata only; `parallelWave` never changes OP-65
 - phase-retrospective-SKILL.md Dimension 4 (Gate B adherence) notes delta vs absolute gate

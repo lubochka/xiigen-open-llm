@@ -1,14 +1,14 @@
-# 34.Experiments
+﻿# 34.Experiments
 
 Documentation status: D34 documented - parent review passed.
 
-## 1. Quick map for Luba
+## 1. A short map for Luba
 
-`34.Experiments` is a historical set of micro-experiments and runner infrastructure. The project takes code text or a set of tokens, runs a "baseline vs enhanced" comparison, and writes the result into an `ExperimentResult`, JSON, and Markdown reports.
+`34.Experiments` is a historical set of micro-experiments and runner infrastructure. The project takes the text of code or a set of tokens, launches a "baseline against enhanced" comparison and writes the result into `ExperimentResult`, JSON and Markdown reports.
 
-The main role of the project is to test ideas: Markov bigram/trigram, K-Means token families, Shannon entropy, PMI/PPMI, Roslyn AST, KNN over structural vectors, SVD embedding, and a regex-vs-Roslyn benchmark. This is not an active product model and not a trainable unit with an asset lifecycle. Even when the result writes `PROMOTE_TO_NEXT_SCALE`, that only means "the experimental metric improved by 5 percentage points", not product readiness, trained-model readiness, checkpoint readiness, or runtime feature readiness.
+The main role of the project is to check ideas: Markov bigram/trigram, K-Means token families, Shannon entropy, PMI/PPMI, Roslyn AST, KNN over structural vectors, SVD embedding and a regex-vs-Roslyn benchmark. This is not an active product model and not a trainable unit with an asset lifecycle. Even when a result writes `PROMOTE_TO_NEXT_SCALE`, it means only "the experimental metric improved by 5 percentage points" and not product readiness, trained-model readiness, checkpoint readiness or runtime feature readiness.
 
-## 2. UML / data flow
+## 2. UML / the data flow
 
 ```plantuml
 @startuml
@@ -56,8 +56,8 @@ Reads .cs files by scale tiers, excluding bin/obj/generated.
 end note
 
 note right of ExperimentRunner
-STATUS: historical runner.
-Loads data, applies scale guards, runs E01-E11, and writes reports.
+STATUS: a historical runner.
+Loads data, applies the scale guards, launches E01-E11 and writes reports.
 end note
 
 note right of Families
@@ -67,78 +67,78 @@ end note
 
 note right of Writer
 STATUS: report writer.
-JSON/MD/progress are evidence of a run, but not runtime/product readiness.
+JSON/MD/progress is evidence of a launch but not runtime/product readiness.
 end note
 @enduml
 ```
 
 | Node | What it does | Status | Where it lives |
 |---|---|---|---|
-| `DatasetLoader` | Reads C# files by scale 0-5 and assembles `DatasetContents`. | Complete historical infra | `34.Experiments/Infrastructure/DatasetLoader.cs` |
-| `AliceTextLoader` | Loads/caches Alice in Wonderland for E07/E08. | Complete historical infra, with a network download if the file is absent | `34.Experiments/Infrastructure/AliceTextLoader.cs` |
-| `ExperimentRunner` | Orchestrates dataset -> experiment -> result writer. | Complete runner infra | `34.Experiments/Infrastructure/ExperimentRunner.cs` |
-| `ExperimentsDispatcher` | A single call point for E01-E11. | Complete dispatcher infra | `34.Experiments/ExperimentsDispatcher.cs` |
-| `Experiment families E01-E11` | A set of experimental baseline/enhanced algorithms. | Historical/deterministic demos | `34.Experiments/Experiments/*.cs` |
-| `ExperimentResult` | A common DTO of metrics and the 5% verdict. | Complete DTO | `34.Experiments/Core/ExperimentTypes.cs` |
-| `ResultWriter` | Writes JSON/Markdown/progress. | Complete report infra | `34.Experiments/Infrastructure/ResultWriter.cs` |
+| `DatasetLoader` | Reads C# files by scale 0-5 and assembles `DatasetContents`. | Full historical infra | `34.Experiments/Infrastructure/DatasetLoader.cs` |
+| `AliceTextLoader` | Loads/caches Alice in Wonderland for E07/E08. | Full historical infra, with a network download when the file is absent | `34.Experiments/Infrastructure/AliceTextLoader.cs` |
+| `ExperimentRunner` | Orchestrates dataset -> experiment -> result writer. | Full runner infra | `34.Experiments/Infrastructure/ExperimentRunner.cs` |
+| `ExperimentsDispatcher` | A single call point of E01-E11. | Full dispatcher infra | `34.Experiments/ExperimentsDispatcher.cs` |
+| `Experiment families E01-E11` | A set of experimental algorithms baseline/enhanced. | Historical/deterministic demos | `34.Experiments/Experiments/*.cs` |
+| `ExperimentResult` | The common DTO of metrics and of the 5% verdict. | Full DTO | `34.Experiments/Core/ExperimentTypes.cs` |
+| `ResultWriter` | Writes JSON/Markdown/progress. | Full report infra | `34.Experiments/Infrastructure/ResultWriter.cs` |
 
-## 3. Simulations by UML connection
+## 3. Simulations over the UML links
 
-| Connection | Example input | Branch simulation | Expected result | What must not be taken as the result |
+| Connection | Example input | Simulation of the branch | Expected result | What must not be taken for the result |
 |---|---|---|---|---|
-| `DatasetLoader -> ExperimentRunner` | `scale=1`, `projectRoot=<repo-root>` | The loader reads `01.Tokenizer`, excludes `bin/obj/.g.cs`, joins the texts. | `DatasetContents` with `Files`, `FileTexts`, `CombinedText`, `ApproxTokens`. | Do not treat this as a training dataset for a product model; it is a temporary experiment input. |
-| `AliceTextLoader -> ExperimentRunner` | `experimentId="E07"`, `scale=0` | The runner does not call `DatasetLoader`; loads Alice words/tokens. | `AliceDataset` for word bigram/unigram experiments. | Do not treat the Project Gutenberg download as a stable product dependency without a separate gate. |
-| `ExperimentRunner -> Dispatcher` | `experimentId="E10"`, `scale=0`, `ApproxTokens=2000` | The E10 guard checks for at least 10k tokens and writes a skipped sentinel. | `OperationResult.Fail`, `RESULT-E10-scale0.json/.md` with status skipped. | A skipped report does not prove E10 was run and does not prove model readiness. |
-| `Dispatcher -> E01-E11` | `RunE03(charTokens)` | The dispatcher calls the specific `Run(...)`; the algorithm splits train/val and computes baseline/enhanced. | `ExperimentResult` with metrics. | This is not an automatic selection of the best architecture for the product. |
-| `Families -> ExperimentResult` | E03 bigram vs trigram | Baseline and enhanced get accuracy/time/memory; `Passed` is computed via the delta. | `NextAction` equals `PROMOTE_TO_NEXT_SCALE` when `AccuracyDeltaPct >= 5`. | `PROMOTE_TO_NEXT_SCALE` is not production approval. |
-| `ExperimentRunner -> ResultWriter` | A successful `E03 scale=0` | The runner patches `Scale`, calls the writer, updates progress. | `RESULT-E03-scale0.json`, `.md`, `progress.json`, `progress.md`. | JSON/MD reports do not replace runtime, checkpoint, manifest, or fresh-load evidence. |
+| `DatasetLoader -> ExperimentRunner` | `scale=1`, `projectRoot=C:\Projects\llm_mvp_core` | The loader reads `01.Tokenizer`, excludes `bin/obj/.g.cs`, joins the texts. | `DatasetContents` with `Files`, `FileTexts`, `CombinedText`, `ApproxTokens`. | Do not consider this a training dataset of a product model; this is a temporary input of an experiment. |
+| `AliceTextLoader -> ExperimentRunner` | `experimentId="E07"`, `scale=0` | The runner does not call `DatasetLoader`; it loads Alice words/tokens. | `AliceDataset` for word bigram/unigram experiments. | Do not consider the Project Gutenberg download a stable product dependency without a separate gate. |
+| `ExperimentRunner -> Dispatcher` | `experimentId="E10"`, `scale=0`, `ApproxTokens=2000` | The E10 guard checks a minimum of 10k tokens and writes a skipped sentinel. | `OperationResult.Fail`, `RESULT-E10-scale0.json/.md` with the status skipped. | A skipped report does not prove a launch of E10 and does not prove model readiness. |
+| `Dispatcher -> E01-E11` | `RunE03(charTokens)` | The dispatcher calls the concrete `Run(...)`; the algorithm splits train/val and computes baseline/enhanced. | `ExperimentResult` with metrics. | This is not an automatic choice of the best architecture for the product. |
+| `Families -> ExperimentResult` | E03 bigram vs trigram | Baseline and enhanced receive accuracy/time/memory; `Passed` is computed through the delta. | `NextAction` equals `PROMOTE_TO_NEXT_SCALE` when `AccuracyDeltaPct >= 5`. | `PROMOTE_TO_NEXT_SCALE` is not a production approval. |
+| `ExperimentRunner -> ResultWriter` | A successful `E03 scale=0` | The runner patches `Scale`, calls the writer, updates the progress. | `RESULT-E03-scale0.json`, `.md`, `progress.json`, `progress.md`. | JSON/MD reports do not replace runtime, checkpoint, manifest or fresh-load evidence. |
 
-## 4. No-code algorithms
+## 4. Algorithms without code
 
 ### 4.1 `ExperimentRunner.Run(string experimentId, int scale)`
 
-Analogy: it is a lab technician. He takes a data sample, checks whether it can be run on the chosen instrument, sends it to the right experiment, and files the protocol into a folder.
+Analogy: this is a laboratory technician. They take a sample of data, check whether it can be launched on the chosen instrument, send it to the needed experiment and put the protocol into a folder.
 
 | Field | Value |
 |---|---|
 | Class | `ExperimentRunner` |
 | Method | `Run(string experimentId, int scale)` |
-| Input | `experimentId`, for example `"E03"`; `scale`, for example `0`; internal `projectRoot` |
+| Input | `experimentId`, for example `"E03"`; `scale`, for example `0`; the internal `projectRoot` |
 | Output | `OperationResult<ExperimentResult>` |
-| Status | Complete historical runner infra |
+| Status | Full historical runner infra |
 
 Steps:
 1. If `experimentId` equals `E07` or `E08`, switches to `RunNaturalLanguage` and the Alice dataset.
 2. Otherwise calls `DatasetLoader.Load(scale, projectRoot)`.
-3. Applies guards: `E04` requires about 50k tokens, `E09` requires scale >= 1, `E10` requires about 10k tokens.
-4. Selects the specific dispatcher method via a `switch`.
+3. Applies the guards: `E04` requires about 50k tokens, `E09` requires scale >= 1, `E10` requires about 10k tokens.
+4. Chooses the concrete dispatcher method through a `switch`.
 5. Patches `Scale` in the result, because the experiments themselves usually hard-code `Scale=0`.
-6. Writes result/progress via `ResultWriter`.
+6. Writes result/progress through `ResultWriter`.
 
-Does not do: it does not train a product model, does not save a checkpoint, does not publish a manifest, does not prove fresh-load/continue-training.
+It does not: train a product model, save a checkpoint, publish a manifest, prove fresh-load/continue-training.
 
 ### 4.2 `DatasetLoader.Load(int scale, string projectRoot)`
 
-Analogy: it is a folder collector for a lab bench. It knows which directories to take for each scale and gathers `.cs` texts into a single input.
+Analogy: this is an assembler of folders for a laboratory table. It knows which directories to take for every scale and assembles the `.cs` texts into one input.
 
-Input: `scale` 0-5 and the repository root. Output: `OperationResult<DatasetContents>`.
+Input: `scale` 0-5 and the root of the repository. Output: `OperationResult<DatasetContents>`.
 
 Branches:
 - scale outside 0-5 -> `Fail`.
 - `projectRoot` does not exist -> `Fail`.
-- pattern is a file -> reads the file.
-- pattern is a directory -> reads `.cs` recursively, skipping generated/bin/obj.
+- the pattern is a file -> reads the file.
+- the pattern is a directory -> reads `.cs` recursively, skipping generated/bin/obj.
 - no files -> `Fail`.
 
-Does not do: it does not normalize the code as a production dataset, does not check privacy, does not create a train/test split for a product model.
+It does not: normalize code as a production dataset, check privacy, create a train/test split for a product model.
 
 ### 4.3 `ExperimentsDispatcher.RunE01..RunE11`
 
-Analogy: it is a board with buttons "run E01", "run E02", and so on. It does not analyze which button is better; it just calls the selected one.
+Analogy: this is a panel with the buttons "launch E01", "launch E02" and so on. It does not analyze which button is better; it simply calls the chosen one.
 
-The inputs depend on the experiment: BPE tokens, char tokens, C# source, Alice dataset, or `fileTexts`. The output is the same for all: `OperationResult<ExperimentResult>`.
+The inputs depend on the experiment: BPE tokens, char tokens, C# source, the Alice dataset or `fileTexts`. The output is one for all: `OperationResult<ExperimentResult>`.
 
-Does not do: it does not select a winning experiment automatically and does not promote the result into a product branch.
+It does not: choose the winning experiment automatically or promote the result into the product branch.
 
 ### 4.4 Experiment family map E01-E11
 
@@ -158,24 +158,24 @@ Does not do: it does not select a winning experiment automatically and does not 
 
 ### 4.5 `ExperimentResult`
 
-`ExperimentResult` stores baseline metrics, enhanced metrics, delta, and `Passed`. Important: `Passed` is the local rule `AccuracyDeltaPct >= 5.0`, not an external QA gate.
+`ExperimentResult` stores the baseline metrics, enhanced metrics, delta and `Passed`. Important: `Passed` is the local rule `AccuracyDeltaPct >= 5.0` and not an external QA gate.
 
-Does not do: it does not say that the experiment became a production feature; does not include test-run evidence; does not contain model artifact references.
+It does not: say that an experiment became a production feature; include test-run evidence; contain model artifact references.
 
 ## 5. Where the logic sits in the code
 
 | Logic | File | Why it matters | What it proves | What it does not prove |
 |---|---|---|---|---|
-| Dispatch E01-E11 | `34.Experiments/ExperimentsDispatcher.cs` | A single public entry point for the micro-experiments. | Each experiment can be called by a typed method. | Does not prove automatic promotion into the product. |
+| Dispatch E01-E11 | `34.Experiments/ExperimentsDispatcher.cs` | A single public point of micro-experiments. | Every experiment can be called by a typed method. | Does not prove automatic promotion into the product. |
 | Dataset scale tiers | `34.Experiments/Infrastructure/DatasetLoader.cs` | Determines which real `.cs` files the runner reads. | Scale 0-5 read different parts of the repo. | Does not prove the quality of a training dataset. |
-| Runner guard/dispatch/write | `34.Experiments/Infrastructure/ExperimentRunner.cs` | Shows the end-to-end path load -> guard -> run -> write. | The historical runner actually writes reports. | A report is not runtime/model readiness. |
-| Shared metrics | `34.Experiments/Core/ExperimentTypes.cs` | Defines `Passed` and `NextAction`. | The 5% threshold is local and explicit. | `PROMOTE_TO_NEXT_SCALE` is not product approval. |
+| Runner guard/dispatch/write | `34.Experiments/Infrastructure/ExperimentRunner.cs` | Shows the end-to-end path load -> guard -> run -> write. | The historical runner really writes reports. | A report is not runtime/model readiness. |
+| Shared metrics | `34.Experiments/Core/ExperimentTypes.cs` | Determines `Passed` and `NextAction`. | The 5% threshold is local and explicit. | `PROMOTE_TO_NEXT_SCALE` is not a product approval. |
 | Markov helpers | `34.Experiments/Core/MarkovChain.cs` | Bigram/trigram deterministic baselines. | Count-table prediction works without training a model. | Not a semantic model. |
 | E01/E05 K-Means | `34.Experiments/Experiments/E01SemanticFamilies.cs`, `E05HierarchicalPrediction.cs` | Shows cluster-based experiments. | KMeans is used as a math helper. | Not a trainable semantic authority. |
 | E09 KNN | `34.Experiments/Experiments/E09ContextVectorKnn.cs` | Shows an HNSW index for AST vectors. | KNN votes on the next AST kind. | Not a learned model lifecycle. |
-| E11 regex benchmark | `34.Experiments/Experiments/E11RegexDataPrep.cs` | Compares regex patterns vs Roslyn parse time. | A fast regex helper benchmark. | Regex coverage is not semantic code intelligence. |
+| E11 regex benchmark | `34.Experiments/Experiments/E11RegexDataPrep.cs` | Compares regex patterns vs Roslyn parse time. | Regex helper fast benchmark. | Regex coverage is not semantic code intelligence. |
 
-## 6. Short code quotations
+## 6. Short code quotes
 
 `34.Experiments/Infrastructure/ExperimentRunner.cs:72-104`
 
@@ -215,7 +215,7 @@ Does not do: it does not say that the experiment became a production feature; do
     }
 ```
 
-Why it matters: this proves the real runner path for code-based experiments. The input is `experimentId`, `scale`, dataset; the output is an `ExperimentResult` and report files. Does not prove runtime/product readiness.
+Why it matters: this proves a real runner path for code-based experiments. The input is `experimentId`, `scale`, the dataset; the output is `ExperimentResult` and report files. It does not prove runtime/product readiness.
 
 `34.Experiments/Core/ExperimentTypes.cs:66-69`
 
@@ -226,7 +226,7 @@ Why it matters: this proves the real runner path for code-based experiments. The
     public string NextAction => Passed ? "PROMOTE_TO_NEXT_SCALE" : "ABANDON";
 ```
 
-Why it matters: `Passed` is a local 5% threshold. It is useful for the experiment ladder, but is not a release gate.
+Why it matters: `Passed` is a local 5% threshold. It is useful for the ladder of an experiment but is not a release gate.
 
 `34.Experiments/Infrastructure/DatasetLoader.cs:63-90`
 
@@ -261,7 +261,7 @@ Why it matters: `Passed` is a local 5% threshold. It is useful for the experimen
             }
 ```
 
-Why it matters: the dataset here is the read files of the repo, not a curated product training corpus.
+Why it matters: the dataset here is the files of the repo that were read and not a curated product training corpus.
 
 `34.Experiments/Experiments/E01SemanticFamilies.cs:64-82`
 
@@ -309,7 +309,7 @@ Why it matters: E01 uses K-Means as a deterministic/math helper on co-occurrence
         double enhancedMemMb = (GC.GetAllocatedBytesForCurrentThread() - enhMemStart) / 1_048_576.0;
 ```
 
-Why it matters: E09 is a KNN over structural AST vectors. This is a retrieval/voting helper, not a trained semantic authority.
+Why it matters: E09 is KNN over structural AST vectors. This is a retrieval/voting helper, not a trained semantic authority.
 
 `34.Experiments/Experiments/E11RegexDataPrep.cs:17-31`
 
@@ -331,7 +331,7 @@ Why it matters: E09 is a KNN over structural AST vectors. This is a retrieval/vo
     ];
 ```
 
-Why it matters: E11 is explicitly regex-based. A fast static scan is not Roslyn-equivalent semantic understanding.
+Why it matters: E11 is explicitly regex-based. A fast static scan is not a Roslyn-equivalent semantic understanding.
 
 `34.Experiments/Infrastructure/ResultWriter.cs:23-43`
 
@@ -363,38 +363,38 @@ Why it matters: the writer creates evidence files, but the files themselves are 
 
 ## 7. Test/e2e/QA mapping
 
-The tests were read and cross-referenced, but not run in this documentation subphase.
+The tests were read and mapped but not launched in this documentation subphase.
 
-| Behavior | Evidence | What it covers | What it does not prove |
+| Behaviour | Evidence | What it covers | What it does not prove |
 |---|---|---|---|
 | Bigram/trigram helpers | `Tests/ExperimentsTests.cs` `BigramMarkov_*`, `TrigramMarkov_*` | Count-table training, prediction, evaluation on synthetic patterns. | Does not prove language model readiness. |
 | E01-E06 | `Tests/ExperimentsTests.cs` E01-E06 sections | Success/fail guards, metric ranges, notes fields, dispatcher methods. | Does not prove real dataset performance or an active product path. |
 | Result DTO threshold | `ExperimentResult_Passed_*` | `AccuracyDeltaPct >= 5` -> `PROMOTE_TO_NEXT_SCALE`; below -> `ABANDON`. | Is not a product acceptance gate. |
 | Infrastructure | `Tests/ExperimentsInfrastructureTests.cs` | `DatasetLoader`, `ResourceMonitor`, `ResultWriter`, `ExperimentRunner` file output. | Does not prove a trained asset lifecycle. |
 | E09/E10-adjacent feature flags | `Tests/E09E10FeatureFlagTests.cs` | Related structural/regex behavior in legacy semantic compiler paths. | This is not a direct runtime test of the D34 runner. |
-| E02/E03/E05/E11 integration-adjacent | `Tests/E02E03E05E11IntegrationTests.cs` | SemanticCompiler legacy helpers that overlap conceptually with the experiment ideas. | This must not be carried over as proof of D34 product readiness. |
+| E02/E03/E05/E11 integration-adjacent | `Tests/E02E03E05E11IntegrationTests.cs` | SemanticCompiler legacy helpers that overlap conceptually with experiment ideas. | This must not be carried over as a proof of D34 product readiness. |
 
-## 8. Component status
+## 8. The status of components
 
-| Component | File | Status | What actually works now |
+| Component | File | Status | What really works now |
 |---|---|---|---|
-| `ExperimentsDispatcher` | `34.Experiments/ExperimentsDispatcher.cs` | Complete historical infra | The methods `RunE01`-`RunE11` call the specific experiment classes. |
-| `ExperimentRunner` | `34.Experiments/Infrastructure/ExperimentRunner.cs` | Complete runner infra | Load/guard/dispatch/write/progress for the historical experiments. |
-| `DatasetLoader` | `34.Experiments/Infrastructure/DatasetLoader.cs` | Complete runner infra | Scale 0-5 read `.cs` from the repo, generated files are excluded. |
-| `AliceTextLoader` | `34.Experiments/Infrastructure/AliceTextLoader.cs` | Partial external dependency | Can download the Gutenberg text or use a cache; the network was not checked in D34. |
-| `ResultWriter` | `34.Experiments/Infrastructure/ResultWriter.cs` | Complete report infra | Writes JSON/MD/progress and a skipped sentinel. |
-| `BigramMarkov` / `TrigramMarkov` | `34.Experiments/Core/MarkovChain.cs` | Complete deterministic helper | Count-table Markov prediction/evaluation. |
+| `ExperimentsDispatcher` | `34.Experiments/ExperimentsDispatcher.cs` | Full historical infra | The methods `RunE01`-`RunE11` call concrete experiment classes. |
+| `ExperimentRunner` | `34.Experiments/Infrastructure/ExperimentRunner.cs` | Full runner infra | Load/guard/dispatch/write/progress for historical experiments. |
+| `DatasetLoader` | `34.Experiments/Infrastructure/DatasetLoader.cs` | Full runner infra | Scale 0-5 read `.cs` from the repo, generated files are excluded. |
+| `AliceTextLoader` | `34.Experiments/Infrastructure/AliceTextLoader.cs` | Partial external dependency | Can download a Gutenberg text or use the cache; the network was not checked in D34. |
+| `ResultWriter` | `34.Experiments/Infrastructure/ResultWriter.cs` | Full report infra | Writes JSON/MD/progress and the skipped sentinel. |
+| `BigramMarkov` / `TrigramMarkov` | `34.Experiments/Core/MarkovChain.cs` | Full deterministic helper | Count-table Markov prediction/evaluation. |
 | E01-E11 classes | `34.Experiments/Experiments/*.cs` | Historical deterministic/math/parser demos | Real run methods with guards and metrics; not a product model. |
-| `Experiments.csproj` | `34.Experiments/Experiments.csproj` | Project wiring | References `Tokenizer`, `MachineLearning`, `VectorSearch`, Roslyn package. |
+| `Experiments.csproj` | `34.Experiments/Experiments.csproj` | Project wiring | Refers to `Tokenizer`, `MachineLearning`, `VectorSearch`, the Roslyn package. |
 
 ## 9. Anti-false-done checks
 
-- `34.Experiments` is historical/experiment/demo/runner code, not an active product path, unless separate source proves otherwise.
+- `34.Experiments` is historical/experiment/demo/runner code and not an active product path unless a separate source proves the opposite.
 - Experiment output/report/static files are not product readiness or trained-model readiness.
-- `PROMOTE_TO_NEXT_SCALE` is not release approval; it is only a local 5% threshold in `ExperimentResult`.
-- K-Means, PMI, Markov, HNSW KNN, truncated SVD, regex, and Roslyn parser helpers are deterministic/heuristic/math/parser infrastructure.
-- In D34 there is no `ILearningMachine` asset lifecycle: no checkpoint, manifest, locator, export/import, fresh-load, continue-training evidence.
-- Tests/QA were read-only mapped, not run. No runtime/build/test claim is made in this subphase.
+- `PROMOTE_TO_NEXT_SCALE` is not a release approval; this is only the local 5% threshold in `ExperimentResult`.
+- K-Means, PMI, Markov, HNSW KNN, truncated SVD, regex and Roslyn parser helpers are deterministic/heuristic/math/parser infrastructure.
+- D34 has no `ILearningMachine` asset lifecycle: there is no checkpoint, manifest, locator, export/import, fresh-load, continue-training evidence.
+- The tests/QA were read-only mapped, not run. No runtime/build/test claim is made in this subphase.
 
 Documentation status: D34 documented - parent review passed.
 Last verified against source: 2026-06-08.

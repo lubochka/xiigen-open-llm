@@ -387,7 +387,7 @@ function writeReports() {
   fs.mkdirSync(p38Dir, { recursive: true });
   fs.writeFileSync(reportPaths.json, `${JSON.stringify(result, null, 2)}\n`, "utf8");
   const failedLines = result.failures.length === 0
-    ? "- No failures.\n"
+    ? "- Нет провалов.\n"
     : result.failures.map((failure) => `- ${failure.name}: ${JSON.stringify(failure)}\n`).join("");
   const checkLines = result.checks
     .map((check) => `- ${check.passed ? "PASS" : "FAIL"}: ${check.name}\n`)

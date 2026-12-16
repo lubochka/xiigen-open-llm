@@ -20,8 +20,12 @@ public sealed class RouteClassifier
             k);
     }
 
+    // Training is delegated entirely to the canonical implementation: it owns the memory and feature
+    // arrays. Its rejection of an invalid batch is deliberately NOT suppressed
+    // here: it reaches the caller, while accepted memory remains intact.
     public void Train(IReadOnlyList<(int[] Predicates, SemanticCompiler29.Domain Domain)> examples)
     {
+        // The batch is passed unchanged to the canonical implementation: the wrapper neither copies nor decides anything itself.
         _canonical.Train(examples);
     }
 

@@ -1,8 +1,12 @@
 # Codex Planning Quality Guide
 
+<!-- AGENT-MODEL-PREFERENCE-20261126 -->
+**Current model policy:** prefer **Astra 6 Extra High / Opus 5 Extra High**, with the already-authorized available-model fallback in [Agent model policy](../AGENT-MODEL-POLICY.md). The `gpt-6-astra` / `xhigh` fields below are the default available example; use the actual supported model ID and effort resolved by that policy. This policy supersedes older fixed-model and downgrade-stop clauses for this assignment. Record a fallback instead of blocking for renewed permission; preserve historical execution identities.
+<!-- /AGENT-MODEL-PREFERENCE-20261126 -->
+
 ## Luba Why / Loophole Repair-First Rule
 
-When Luba asks "why" (or its operator-language equivalent, e.g. "почему"), challenges an answer, or says a failure came
+When Luba asks "why", "почему", challenges an answer, or says a failure came
 from a loophole in plans, guides, skills, agent files, prompts, or governance
 rules, this is an answer-first repair trigger, not a normal status question and
 not permission to continue product work first.
@@ -99,7 +103,7 @@ Required Pass172 planning-quality literals:
 
 PLAN_READY means zero unresolved design/dependency blockers and complete coverage of the original task. The plan must be mentally simulated as if implemented and must cover every original-task requirement. Future Gate B may contain execution actions such as tests/builds/screenshots/mergeability checks. Future Gate B may NOT hide unchosen legal provider, missing input/output contracts, missing dual-path design, unresolved repo ownership, missing external API seam design, missing provenance policy, missing thresholds, missing model/checkpoint lifecycle, or missing source-to-plan mapping. If a future gate hides a design/dependency decision, verdict is PLAN_NOT_READY.
 
-30 sequential simulation/review passes are required for this readiness class: one pass at a time, no parallelism. Each pass records `requested_model: gpt-5.5`, `requested_reasoning_effort: xhigh`, skill focus, original-task requirement checked, plan section checked, mental simulation step, coverage verdict, finding, repair/no-fix reason, and recheck result. A single worker doing 30 internal passes must call them sequential simulation/review passes, not 30 sub-agents or 30 independent sub-agent passes.
+30 sequential simulation/review passes are required for this readiness class: one pass at a time, no parallelism. Each pass records `requested_model: gpt-6-astra`, `requested_reasoning_effort: xhigh`, skill focus, original-task requirement checked, plan section checked, mental simulation step, coverage verdict, finding, repair/no-fix reason, and recheck result. A single worker doing 30 internal passes must call them sequential simulation/review passes, not 30 sub-agents or 30 independent sub-agent passes.
 
 Future gates are execution-continuation checkpoints, not stop permissions. After Luba approves a truly ready plan, gates are executed through bounded sub-agents until the product is complete. If a gate fails, the next bounded sub-agent fixes/mitigates or records a true external blocker. Do not stop/finalize while safe bounded work remains.
 
@@ -233,13 +237,13 @@ Before plan prose, write a `current_turn_artifact_queue` block:
 ```text
 CURRENT_UNQUOTED_LUBA_INSTRUCTION:
 QUOTE_DELIMITER_PARSE:
-  detected_quote_marker: <Цитата: | fenced quote | transcript block | angle-bracket quote block | NONE>
+  detected_quote_marker: <Цитата: | Quote: | fenced quote | transcript block | angle-bracket quote block | NONE>
   quoted_span_status=evidence_text_only
-  detected_real_task_marker: <Вот задание!!! | Задание: | equivalent current unquoted assignment marker | NONE>
+  detected_real_task_marker: <Вот задание!!! | Задание: | Here is the task!!! | Task: | equivalent current unquoted assignment marker | NONE>
   real_task_span=only the unquoted text after the real-task marker
   may_execute_from_quote=false
 ATTACHMENT_QUOTE_PARSE:
-  detected_attachment_quote_marker: <Цитата: текст прикрепленный | equivalent attached-quote wording | NONE>
+  detected_attachment_quote_marker: <Цитата: текст прикрепленный | Quote: attached text | equivalent attached-quote wording | NONE>
   attachment_path:
   attachment_span_status=evidence_text_only
   allowed_use=benchmark_only
@@ -1266,7 +1270,7 @@ patch recommendations, and an explicit ban on continuing the quoted benchmark
 work. The test fails if the final output is only ledgers/matrices or executor
 prompts instead of a readable solved plan.
 Add a regression where quoted transcript text contains a task-like phrase such
-as "другая модель тоже может менять..." while the current unquoted Luba task is
+as "another model may also change..." while the current unquoted Luba task is
 to identify missing skills/guides so context is not confused with task. Expected
 result: the quoted phrase is `evidence_text_only` in
 `QUOTED_CONTEXT_QUARANTINE`, `active_task_sentence_source` points only to the

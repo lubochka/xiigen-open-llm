@@ -99,6 +99,13 @@ public interface IDesignConversionBoundedConcurrentRenderProvider
     int MaxConcurrentRenderOperations { get; }
 }
 
+public interface IDesignConversionBatchRenderProvider
+{
+    Task<IReadOnlyList<OperationResult<DesignConversionRenderResult>>> RenderBatchAsync(
+        IReadOnlyList<DesignConversionRenderRequest> requests,
+        CancellationToken cancellationToken = default);
+}
+
 public interface IDesignConversionComparisonProvider
 {
     Task<OperationResult<DesignConversionQaComparisonArtifact>> CompareAsync(
@@ -116,6 +123,9 @@ public sealed class DesignConversionInternalService
     public const string VisualComparisonProofUnavailableStatus = "VISUAL_COMPARISON_PROOF_UNAVAILABLE";
     public const string ExpectedRenderResolutionMissingCode = "EXPECTED_RENDER_RESOLUTION_MISSING";
     public const string ImprovementCandidateBudgetRequiredCode = "IMPROVEMENT_CANDIDATE_BUDGET_REQUIRED";
+    public const string ResponsiveRenderQaBudgetRequiredCode = "RESPONSIVE_RENDER_QA_BUDGET_REQUIRED";
+    public const string ResponsiveRenderQaBudgetRequiredMessage =
+        "DesignConversion responsive render QA budget must cover at least two viewports.";
     public const string NegativeBudgetUsdErrorCode = "IMPROVEMENT_LOOP_BUDGET_USD_NEGATIVE";
     public const string PayloadTooLargeCode = "DESIGN_CONVERSION_PAYLOAD_TOO_LARGE";
     public const string RawPayloadRequiredCode = "DESIGN_CONVERSION_RAW_PAYLOAD_REQUIRED";
@@ -124,6 +134,9 @@ public sealed class DesignConversionInternalService
     public const string ViewportExpectedReferenceMissingStatus = "VIEWPORT_EXPECTED_REFERENCE_MISSING";
     public const string ViewportComparisonFailedStatus = "VIEWPORT_COMPARISON_FAILED";
     public const string ViewportVisualJudgeFailedStatus = "VIEWPORT_VISUAL_JUDGE_FAILED";
+    public const string BatchRenderProviderExceptionCode = "BATCH_RENDER_PROVIDER_EXCEPTION";
+    public const string BatchRenderResultCountInvalidCode = "BATCH_RENDER_RESULT_COUNT_INVALID";
+    public const string BatchRenderResultRequiredCode = "BATCH_RENDER_RESULT_REQUIRED";
     private const int MaxBoundedConcurrentRenderWorkerCount = 4;
     public const int MaxRawPayloadChars = 262_144;
 
@@ -137,6 +150,7 @@ public sealed class DesignConversionInternalService
     private readonly IDesignConversionVisualJudge _visualJudge;
     private readonly DesignConversionRoutingFlow? _routingFlow;
     private readonly Task<OperationResult<ILogicalOrchestrator>>? _machineOrchestratorTask;
+    private readonly bool _includeTrustedExternalComparisonCosts;
 
     public DesignConversionInternalService(
         IDesignConversionRenderProvider renderProvider,
@@ -150,27 +164,31 @@ public sealed class DesignConversionInternalService
         IDesignConversionRenderProvider renderProvider,
         IDesignConversionComparisonProvider comparisonProvider,
         IDesignConversionVisualJudge? visualJudge = null,
-        DesignConversionRoutingFlow? routingFlow = null)
+        DesignConversionRoutingFlow? routingFlow = null,
+        bool includeTrustedExternalComparisonCosts = true)
     {
         _renderProvider = renderProvider ?? throw new ArgumentNullException(nameof(renderProvider));
         _comparisonProvider = comparisonProvider ?? throw new ArgumentNullException(nameof(comparisonProvider));
-        _visualJudge = visualJudge ?? new DefaultLocalDesignConversionVisualJudge();
+        _visualJudge = visualJudge ?? new NoConfiguredVisualJudge();
         _routingFlow = routingFlow ?? new DesignConversionRoutingFlow();
         _machineOrchestratorTask = null;
+        _includeTrustedExternalComparisonCosts = includeTrustedExternalComparisonCosts;
     }
 
     public DesignConversionInternalService(
         IDesignConversionRenderProvider renderProvider,
         IDesignConversionComparisonProvider comparisonProvider,
         IDesignConversionVisualJudge? visualJudge,
-        DesignConversionMachine machine)
+        DesignConversionMachine machine,
+        bool includeTrustedExternalComparisonCosts = true)
     {
         _renderProvider = renderProvider ?? throw new ArgumentNullException(nameof(renderProvider));
         _comparisonProvider = comparisonProvider ?? throw new ArgumentNullException(nameof(comparisonProvider));
-        _visualJudge = visualJudge ?? new DefaultLocalDesignConversionVisualJudge();
+        _visualJudge = visualJudge ?? new NoConfiguredVisualJudge();
         _routingFlow = null;
         _machineOrchestratorTask = (machine ?? throw new ArgumentNullException(nameof(machine)))
             .GetOrchestratorAsync(CancellationToken.None);
+        _includeTrustedExternalComparisonCosts = includeTrustedExternalComparisonCosts;
     }
 
     public async Task<OperationResult<DesignConversionInternalEvaluationResult>> EvaluateAsync(
@@ -194,15 +212,14 @@ public sealed class DesignConversionInternalService
         var viewportFailures = new List<DesignConversionViewportFailure>();
 
         var maxRuns = Math.Min(request.RenderResolutions.Count, request.Budget.MaxRenderQaRuns);
-        var concurrentRenderOperations = await TryRunBoundedConcurrentRenderOperationsAsync(
+        var batchRenderOperations = await TryRunBatchRenderOperationsAsync(
             request,
             submittedRequest,
             maxRuns,
             cancellationToken);
-
-        if (concurrentRenderOperations is not null)
+        if (batchRenderOperations is not null)
         {
-            foreach (var renderOperation in concurrentRenderOperations)
+            foreach (var renderOperation in batchRenderOperations)
             {
                 if (cancellationToken.IsCancellationRequested)
                     return OperationResult<DesignConversionInternalEvaluationResult>.Fail(
@@ -226,35 +243,70 @@ public sealed class DesignConversionInternalService
                     return processed.MapError<DesignConversionInternalEvaluationResult>();
             }
         }
-
-        for (var index = concurrentRenderOperations is null ? 0 : maxRuns; index < maxRuns; index++)
+        else
         {
-            if (cancellationToken.IsCancellationRequested)
-                return OperationResult<DesignConversionInternalEvaluationResult>.Fail(
-                    "DesignConversion internal evaluation cancelled.",
-                    "CANCELLED");
-
-            var resolution = request.RenderResolutions[index];
-            var renderRequest = BuildRenderRequest(request, submittedRequest, resolution, index);
-            var renderResult = await ExecuteViewportOperationAsync(
-                () => _renderProvider.RenderAsync(renderRequest, cancellationToken),
-                cancellationToken);
-
-            var processed = await ProcessViewportRenderResultAsync(
+            var concurrentRenderOperations = await TryRunBoundedConcurrentRenderOperationsAsync(
                 request,
                 submittedRequest,
-                resolution,
-                index,
-                renderRequest,
-                renderResult,
-                renderResults,
-                comparisonArtifacts,
-                visualJudgeResults,
-                qaResults,
-                viewportFailures,
+                maxRuns,
                 cancellationToken);
-            if (!processed.IsSuccess)
-                return processed.MapError<DesignConversionInternalEvaluationResult>();
+
+            if (concurrentRenderOperations is not null)
+            {
+                foreach (var renderOperation in concurrentRenderOperations)
+                {
+                    if (cancellationToken.IsCancellationRequested)
+                        return OperationResult<DesignConversionInternalEvaluationResult>.Fail(
+                            "DesignConversion internal evaluation cancelled.",
+                            "CANCELLED");
+
+                    var processed = await ProcessViewportRenderResultAsync(
+                        request,
+                        submittedRequest,
+                        renderOperation.Resolution,
+                        renderOperation.Index,
+                        renderOperation.Request,
+                        renderOperation.Result,
+                        renderResults,
+                        comparisonArtifacts,
+                        visualJudgeResults,
+                        qaResults,
+                        viewportFailures,
+                        cancellationToken);
+                    if (!processed.IsSuccess)
+                        return processed.MapError<DesignConversionInternalEvaluationResult>();
+                }
+            }
+
+            for (var index = concurrentRenderOperations is null ? 0 : maxRuns; index < maxRuns; index++)
+            {
+                if (cancellationToken.IsCancellationRequested)
+                    return OperationResult<DesignConversionInternalEvaluationResult>.Fail(
+                        "DesignConversion internal evaluation cancelled.",
+                        "CANCELLED");
+
+                var resolution = request.RenderResolutions[index];
+                var renderRequest = BuildRenderRequest(request, submittedRequest, resolution, index);
+                var renderResult = await ExecuteViewportOperationAsync(
+                    () => _renderProvider.RenderAsync(renderRequest, cancellationToken),
+                    cancellationToken);
+
+                var processed = await ProcessViewportRenderResultAsync(
+                    request,
+                    submittedRequest,
+                    resolution,
+                    index,
+                    renderRequest,
+                    renderResult,
+                    renderResults,
+                    comparisonArtifacts,
+                    visualJudgeResults,
+                    qaResults,
+                    viewportFailures,
+                    cancellationToken);
+                if (!processed.IsSuccess)
+                    return processed.MapError<DesignConversionInternalEvaluationResult>();
+            }
         }
 
         var visualQaBoundaryTrace = DesignConversionVisualQaBoundaryPolicy.Evaluate(
@@ -263,15 +315,29 @@ public sealed class DesignConversionInternalService
             renderResults,
             visualJudgeResults,
             viewportFailures,
-            ResolveImprovementAttemptCount(request));
+            ResolveImprovementAttemptCount(request),
+            comparisonArtifacts,
+            _includeTrustedExternalComparisonCosts);
 
         var deterministicEvidenceRefs = BuildDeterministicEvidenceRefs(request);
+
+        // The scene geometry for the flow input: the rectangles are read from the design tree of the ACTUAL
+        // candidate, and the viewport is taken from the resolution of the actual quality check screenshot.
+        // Before this edit the flow input contained no geometry at all, and the critic judged the scene without seeing
+        // a single rectangle.
+        var sceneGeometry = BuildSceneGeometryForFlow(
+            submittedRequest,
+            qaResults,
+            request.RenderResolutions);
+
         var runtimeInput = new DesignConversionRuntimeFlowInput(
             Request: submittedRequest,
             QaResults: qaResults.ToArray(),
             ComparisonArtifacts: comparisonArtifacts.ToArray(),
             AiTeacherEvidenceRefs: request.AiTeacherEvidenceRefs.ToArray(),
-            DeterministicEvidenceRefs: deterministicEvidenceRefs);
+            DeterministicEvidenceRefs: deterministicEvidenceRefs,
+            // The geometry is passed as is; what was not read, the critic will not see either.
+            SceneGeometry: sceneGeometry.Rows);
 
         var executionMetadata = BuildRuntimeExecutionMetadata();
         var flowEvaluation = await RunRuntimeFlowAsync(
@@ -296,10 +362,15 @@ public sealed class DesignConversionInternalService
             .Concat(viewportFailures.SelectMany(failure => failure.EvidenceRefs))
             .Concat(visualQaBoundaryTrace.EvidenceRefs)
             .Concat(value.EvidenceRefs)
+            // The marks of reading the candidate's scene: they show whether the geometry was read, was not found or
+            // its reading was refused with a named reason.
+            .Concat(sceneGeometry.Notes)
             .Append(ServiceFirstMarker)
             .Append(InjectedRendererMarker)
             .Append(InjectedComparisonMarker)
-            .Append(InjectedVisualJudgeMarker)
+            .Concat(_visualJudge is NoConfiguredVisualJudge
+                ? Array.Empty<string>()
+                : [InjectedVisualJudgeMarker])
             .Append(NoLearningClaimMarker)
             .Distinct(StringComparer.Ordinal)
             .ToArray();
@@ -339,6 +410,93 @@ public sealed class DesignConversionInternalService
                 visualQaBoundaryTrace.TierPolicy,
                 evaluationAttemptCount: 1)
         });
+    }
+
+    internal async Task<OperationResult<DesignConversionInternalEvaluationResult>>
+        ApplyDpoPolicyRuntimePairAsync(
+            DesignConversionInternalEvaluationResult evaluation,
+            DesignConversionDpoPolicyRuntimePair pair,
+            CancellationToken cancellationToken = default)
+    {
+        var reason = string.Empty;
+        if (cancellationToken.IsCancellationRequested)
+        {
+            return OperationResult<DesignConversionInternalEvaluationResult>.Fail(
+                "DesignConversion DPO policy pair evaluation cancelled.",
+                "CANCELLED");
+        }
+        if (evaluation is null || pair is null ||
+            !DesignConversionDpoPolicyRuntimePairFactory.TryValidateForRuntime(
+                pair,
+                evaluation.SubmittedRequest,
+                pair.ObservedAtUtc,
+                out reason))
+        {
+            return OperationResult<DesignConversionInternalEvaluationResult>.Fail(
+                "The coordinator-owned DPO policy runtime pair is unavailable.",
+                string.IsNullOrWhiteSpace(reason)
+                    ? DesignConversionMachine.DpoPolicyRuntimePairContentUnavailableCode
+                    : reason);
+        }
+
+        var deterministicEvidence = (evaluation.ScaffoldMarkers ??
+                new Dictionary<string, string>())
+            .Concat(new Dictionary<string, string>
+            {
+                ["dpo_policy_runtime_pair_coordinator_owned"] = bool.TrueString,
+                ["dpo_policy_runtime_pair_binding_sha256"] = pair.PairBindingSha256
+            })
+            .GroupBy(value => value.Key, StringComparer.Ordinal)
+            .ToDictionary(group => group.Key, group => group.Last().Value,
+                StringComparer.Ordinal);
+        // The same path of reading the geometry at the input of the preference policy pair as well. Here the requested
+        // resolutions of the request no longer exist, so the viewport is taken only from the actual screenshot.
+        var sceneGeometry = BuildSceneGeometryForFlow(
+            evaluation.SubmittedRequest,
+            evaluation.QaResults,
+            requestedResolutions: null);
+
+        var runtimeInput = new DesignConversionRuntimeFlowInput(
+            evaluation.SubmittedRequest,
+            evaluation.QaResults,
+            evaluation.ComparisonArtifacts,
+            evaluation.RuntimeFlowResult.CriticOutput.AiTeacherEvidenceRefs,
+            deterministicEvidence,
+            // The scene geometry reaches the critic at this entry as well and not only at the ordinary one.
+            SceneGeometry: sceneGeometry.Rows)
+        {
+            DpoPolicyRuntimePair = pair
+        };
+        var flowEvaluation = await RunRuntimeFlowAsync(
+            runtimeInput,
+            evaluation.JobId,
+            new LogicalExecutionFlags(),
+            BuildRuntimeExecutionMetadata(),
+            cancellationToken).ConfigureAwait(false);
+        if (!flowEvaluation.IsSuccess || flowEvaluation.Value is null)
+            return flowEvaluation.MapError<DesignConversionInternalEvaluationResult>();
+
+        var value = flowEvaluation.Value.FlowResult;
+        return OperationResult<DesignConversionInternalEvaluationResult>.Ok(
+            evaluation with
+            {
+                RuntimeFlowResult = value,
+                Verdict = value.Output.Verdict,
+                ImprovedHtml = value.Output.Html,
+                ImprovedCss = value.Output.Css,
+                EvidenceRefs = evaluation.EvidenceRefs
+                    .Concat(value.EvidenceRefs)
+                    // The marks of reading the candidate's scene are visible on this path as well.
+                    .Concat(sceneGeometry.Notes)
+                    .Distinct(StringComparer.Ordinal)
+                    .ToArray(),
+                Warnings = evaluation.Warnings
+                    .Concat(flowEvaluation.Value.Warnings)
+                    .Distinct(StringComparer.Ordinal)
+                    .ToArray(),
+                DeterministicLogicClaimedAsLearning =
+                    value.DeterministicLogicClaimedAsLearning
+            });
     }
 
     private async Task<OperationResult<bool>> ProcessViewportRenderResultAsync(
@@ -479,6 +637,86 @@ public sealed class DesignConversionInternalService
                 .ToArray()));
 
         return OperationResult<bool>.Ok(true);
+    }
+
+    private async Task<IReadOnlyList<BoundedConcurrentRenderOperation>?> TryRunBatchRenderOperationsAsync(
+        DesignConversionInternalEvaluateRequest request,
+        SubmittedDesignConversionRequest submittedRequest,
+        int maxRuns,
+        CancellationToken cancellationToken)
+    {
+        if (maxRuns <= 1 ||
+            _renderProvider is not IDesignConversionBatchRenderProvider batchRenderProvider)
+        {
+            return null;
+        }
+
+        var renderRequests = new DesignConversionRenderRequest[maxRuns];
+        for (var index = 0; index < maxRuns; index++)
+        {
+            var resolution = request.RenderResolutions[index];
+            renderRequests[index] = BuildRenderRequest(request, submittedRequest, resolution, index);
+        }
+
+        IReadOnlyList<OperationResult<DesignConversionRenderResult>>? batchResults;
+        try
+        {
+            batchResults = await batchRenderProvider.RenderBatchAsync(renderRequests, cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch
+        {
+            return BuildBatchFailureRenderOperations(
+                renderRequests,
+                BatchRenderProviderExceptionCode,
+                "DesignConversion batch render provider failed.");
+        }
+
+        if (batchResults is null ||
+            batchResults.Count != renderRequests.Length)
+        {
+            return BuildBatchFailureRenderOperations(
+                renderRequests,
+                BatchRenderResultCountInvalidCode,
+                "DesignConversion batch render provider returned an invalid result count.");
+        }
+
+        var operations = new BoundedConcurrentRenderOperation[renderRequests.Length];
+        for (var index = 0; index < renderRequests.Length; index++)
+        {
+            var result = batchResults[index] ?? OperationResult<DesignConversionRenderResult>.Fail(
+                "DesignConversion batch render provider returned a missing viewport result.",
+                BatchRenderResultRequiredCode);
+            operations[index] = new BoundedConcurrentRenderOperation(
+                Index: index,
+                Resolution: renderRequests[index].Resolution,
+                Request: renderRequests[index],
+                Result: result);
+        }
+
+        return operations;
+    }
+
+    private static IReadOnlyList<BoundedConcurrentRenderOperation> BuildBatchFailureRenderOperations(
+        IReadOnlyList<DesignConversionRenderRequest> renderRequests,
+        string errorCode,
+        string message)
+    {
+        var operations = new BoundedConcurrentRenderOperation[renderRequests.Count];
+        for (var index = 0; index < renderRequests.Count; index++)
+        {
+            operations[index] = new BoundedConcurrentRenderOperation(
+                Index: index,
+                Resolution: renderRequests[index].Resolution,
+                Request: renderRequests[index],
+                Result: OperationResult<DesignConversionRenderResult>.Fail(message, errorCode));
+        }
+
+        return operations;
     }
 
     private async Task<IReadOnlyList<BoundedConcurrentRenderOperation>?> TryRunBoundedConcurrentRenderOperationsAsync(
@@ -687,6 +925,85 @@ public sealed class DesignConversionInternalService
             BuildRuntimeFlowEvaluation(capturedFlowResult, orchestrated.Value));
     }
 
+    // The scene geometry for the flow input plus the marks of how it was read.
+    //
+    // Where the scene comes from. The rectangles are read from the design tree of the ACTUAL candidate, the role
+    // (button or overlay) and the layer are named by the candidate itself, and the viewport is taken from the resolution
+    // of the ACTUAL screenshot of the first quality check result; if there are no results, from the first
+    // requested resolution of the request.
+    //
+    // What is deliberately absent here. Neither a quality check defect, nor the expected label, nor the reference
+    // mockup is a source of geometry: a defect shows the consequence and not the scene, and
+    // the reference does not show what the candidate actually drew.
+    //
+    // Why the absence of a scene is not a refusal. Historical requests contain no scene
+    // elements, and for them the service response must stay as before row for row: the geometry is then
+    // not passed at all and not a single mark appears.
+    private static SceneGeometryForFlow BuildSceneGeometryForFlow(
+        SubmittedDesignConversionRequest submittedRequest,
+        IReadOnlyList<RenderQaResultRecord> qaResults,
+        IReadOnlyList<RenderQaResolution>? requestedResolutions)
+    {
+        // The viewport in which the candidate's scene was actually measured.
+        var viewport = DesignConversionCandidateSceneGeometryReader.ResolveActualViewport(
+            qaResults,
+            requestedResolutions);
+
+        // There is nothing to name the viewport by: we do not pass the geometry, but we NAME the reason with a mark.
+        if (!viewport.IsSuccess)
+            return new SceneGeometryForFlow(null, [BuildSceneGeometryNote(viewport.ErrorCode)]);
+
+        // The scene elements from the design tree of the actual candidate.
+        var sceneElements = DesignConversionCandidateSceneGeometryReader.ReadSceneElements(
+            submittedRequest.DesignTreePayload,
+            viewport.Value!);
+
+        // The candidate's design tree is not readable: we do not pass the geometry, the reason is named by a mark.
+        if (!sceneElements.IsSuccess)
+            return new SceneGeometryForFlow(
+                null,
+                [
+                    DesignConversionCandidateSceneGeometryReader.CandidateSceneGeometryUnreadableEvidence,
+                    BuildSceneGeometryNote(sceneElements.ErrorCode)
+                ]);
+
+        // The candidate reported nothing about the scene: there is nothing to pass and nothing to claim.
+        if (sceneElements.Value!.Count == 0)
+            return SceneGeometryForFlow.NotSupplied;
+
+        // Converting to the carrier that is already able to reach the critic.
+        var carrierRows = DesignConversionCandidateSceneGeometryReader.ToSceneGeometryRows(
+            sceneElements.Value,
+            viewport.Value!);
+
+        // The carrier could not be built: the reason is named by a mark, the geometry is not passed.
+        if (!carrierRows.IsSuccess)
+            return new SceneGeometryForFlow(
+                null,
+                [
+                    DesignConversionCandidateSceneGeometryReader.CandidateSceneGeometryUnreadableEvidence,
+                    BuildSceneGeometryNote(carrierRows.ErrorCode)
+                ]);
+
+        // The scene was read: the rows will travel to the critic, and the reading is named by a mark.
+        return new SceneGeometryForFlow(
+            carrierRows.Value,
+            [DesignConversionCandidateSceneGeometryReader.CandidateSceneGeometryReadEvidence]);
+    }
+
+    // The mark with the refusal code of reading the scene: the refusal is visible in the evidence, not swallowed.
+    private static string BuildSceneGeometryNote(string? errorCode)
+        => $"candidate-scene-geometry-not-read:{(string.IsNullOrWhiteSpace(errorCode) ? "unknown" : errorCode)}";
+
+    // The scene geometry that was read for the flow input and the marks about reading it.
+    private sealed record SceneGeometryForFlow(
+        IReadOnlyList<DesignConversionRelativeGeometry>? Rows,  // The rows of the carrier or "we do not pass them".
+        IReadOnlyList<string> Notes)                            // The marks of the reading or of the refusal.
+    {
+        // There is no scene in the request: neither rows nor marks, the former service response does not change.
+        public static SceneGeometryForFlow NotSupplied { get; } = new(null, []);
+    }
+
     private static IReadOnlyDictionary<string, object> BuildRuntimeExecutionMetadata()
         => new Dictionary<string, object>
         {
@@ -699,6 +1016,8 @@ public sealed class DesignConversionInternalService
         LogicalOrchestratorResult orchestrated)
     {
         var flowResult = orchestrated.FlowResult;
+        var modelAuthority = DesignConversionModelAuthorityBoundary.FromTrustedDirectDpoRuntimeEvidence(
+            flowResult.EvidenceIds);
         var metrics = captured.Candidate.Metadata
             .Concat(flowResult.Metrics ?? new Dictionary<string, string>())
             .Concat(new Dictionary<string, string>
@@ -713,6 +1032,7 @@ public sealed class DesignConversionInternalService
             })
             .GroupBy(pair => pair.Key, StringComparer.Ordinal)
             .ToDictionary(group => group.Key, group => group.Last().Value, StringComparer.Ordinal);
+        DesignConversionModelAuthorityBoundary.ApplyTrustedSnapshot(metrics, modelAuthority);
         var evidenceRefs = captured.EvidenceRefs
             .Concat(flowResult.EvidenceIds ?? [])
             .Append($"logical-flow:{flowResult.FlowId}")
@@ -929,14 +1249,42 @@ public sealed class DesignConversionInternalService
             return OperationResult<bool>.Fail("DesignConversion job id is required.", "JOB_ID_REQUIRED");
         if (string.IsNullOrWhiteSpace(request.RequestId))
             return OperationResult<bool>.Fail("DesignConversion request id is required.", "REQUEST_ID_REQUIRED");
-        if (request.DesignTreePayload is null || request.OriginalTreePayload is null)
-            return OperationResult<bool>.Fail("DesignConversion tree payloads are required.", "TREE_PAYLOADS_REQUIRED");
+        var treeContent = ValidateTreeContent(
+            request.DesignTreePayload,
+            request.OriginalTreePayload);
+        if (!treeContent.IsSuccess)
+            return treeContent;
         var rawPayloadSize = ValidateRawPayloadSizes(request);
         if (!rawPayloadSize.IsSuccess)
             return rawPayloadSize;
 
         if (request.Budget is null)
             return OperationResult<bool>.Fail("DesignConversion budget metadata is required.", "BUDGET_REQUIRED");
+        if (!DesignConversionVisualQaBoundaryPolicy.IsValidConfiguredRenderQaPassThreshold(
+                request.Budget.RenderQaPassThreshold,
+                request.Budget.Tier))
+        {
+            return OperationResult<bool>.Fail(
+                "DesignConversion render QA pass threshold must be finite, greater than 0, at most 1, and not below the server-owned tier floor.",
+                DesignConversionVisualQaBoundaryPolicy.RenderQaPassThresholdInvalidErrorCode);
+        }
+
+        if (!DesignConversionVisualQaBoundaryPolicy.IsValidConfiguredMaxImprovementIterations(
+                request.Budget.MaxImprovementIterations))
+        {
+            return OperationResult<bool>.Fail(
+                DesignConversionVisualQaBoundaryPolicy.MaxImprovementIterationsInvalidErrorMessage(),
+                DesignConversionVisualQaBoundaryPolicy.MaxImprovementIterationsInvalidErrorCode);
+        }
+
+        if (!DesignConversionVisualQaBoundaryPolicy.IsValidConfiguredMaxTeacherCalls(
+                request.Budget.MaxTeacherCalls))
+        {
+            return OperationResult<bool>.Fail(
+                DesignConversionVisualQaBoundaryPolicy.MaxTeacherCallsInvalidErrorMessage(),
+                DesignConversionVisualQaBoundaryPolicy.MaxTeacherCallsInvalidErrorCode);
+        }
+
         if (request.Budget.BudgetUsd < 0m)
             return OperationResult<bool>.Fail(
                 "DesignConversion improvement-loop budgetUsd must be greater than or equal to zero.",
@@ -960,9 +1308,65 @@ public sealed class DesignConversionInternalService
                 "DesignConversion expected design render or screenshot is required.",
                 "EXPECTED_RENDER_REQUIRED");
         }
+        return OperationResult<bool>.Ok(true);
+    }
+
+    internal static OperationResult<bool> ValidateTreeContent(
+        DesignTreePayload? designTreePayload,
+        DesignTreePayload? originalTreePayload)
+    {
+        if (designTreePayload is null || originalTreePayload is null)
+        {
+            return OperationResult<bool>.Fail(
+                "DesignConversion tree payloads are required.",
+                "TREE_PAYLOADS_REQUIRED");
+        }
+
+        var designTree = ValidateInlineTreeContent(designTreePayload);
+        return designTree.IsSuccess
+            ? ValidateInlineTreeContent(originalTreePayload)
+            : designTree;
+    }
+
+    private static OperationResult<bool> ValidateInlineTreeContent(DesignTreePayload payload)
+    {
+        if (string.IsNullOrWhiteSpace(payload.Content))
+            return RawTreePayloadRequired();
+
+        var content = payload.Content.Trim();
+        if ((!string.IsNullOrWhiteSpace(payload.PayloadId) &&
+             string.Equals(content, payload.PayloadId.Trim(), StringComparison.Ordinal)) ||
+            (!string.IsNullOrWhiteSpace(payload.Sha256) &&
+             string.Equals(content, payload.Sha256.Trim(), StringComparison.OrdinalIgnoreCase)) ||
+            IsCanonicalShaOnlyToken(content))
+        {
+            return RawTreePayloadRequired();
+        }
 
         return OperationResult<bool>.Ok(true);
     }
+
+    private static bool IsCanonicalShaOnlyToken(string value)
+    {
+        var token = value.AsSpan();
+        if (token.StartsWith("sha256:", StringComparison.OrdinalIgnoreCase))
+            token = token["sha256:".Length..];
+        if (token.Length != 64)
+            return false;
+
+        foreach (var character in token)
+        {
+            if (!Uri.IsHexDigit(character))
+                return false;
+        }
+
+        return true;
+    }
+
+    private static OperationResult<bool> RawTreePayloadRequired()
+        => OperationResult<bool>.Fail(
+            "DesignConversion inline source-tree content is required.",
+            RawPayloadRequiredCode);
 
     private static OperationResult<bool> ValidateRawPayloadSizes(DesignConversionInternalEvaluateRequest request)
     {
@@ -1326,30 +1730,52 @@ public sealed class DesignConversionInternalService
             $"Expected design render or screenshot is missing or ambiguous for identified render QA viewport at {resolution.Width}x{resolution.Height}.",
             ExpectedRenderResolutionMissingCode);
 
-    private static IReadOnlyDictionary<string, string> BuildDeterministicEvidenceRefs(
+    private IReadOnlyDictionary<string, string> BuildDeterministicEvidenceRefs(
         DesignConversionInternalEvaluateRequest request)
-        => (request.DeterministicEvidenceRefs ?? new Dictionary<string, string>())
+    {
+        var noConfiguredVisualJudge = _visualJudge is NoConfiguredVisualJudge;
+
+        var visualJudgeEvidenceRefs = noConfiguredVisualJudge
+            ? new Dictionary<string, string>
+            {
+                ["visual_judge_provider"] = "provider_required_not_configured",
+                ["visual_judge_provider_injected"] = bool.FalseString,
+                ["visual_judge_provider_required"] = bool.TrueString,
+                ["visual_judge_not_configured"] = bool.TrueString
+            }
+            : new Dictionary<string, string>
+            {
+                ["visual_judge_provider"] = "optional_injected_fakeable",
+                ["visual_judge_provider_injected"] = bool.TrueString,
+                ["visual_judge_provider_kind"] = _visualJudge.GetType().Name
+            };
+
+        return (request.DeterministicEvidenceRefs ?? new Dictionary<string, string>())
             .Concat(new Dictionary<string, string>
             {
                 ["internal_service"] = "service_first_no_host",
                 ["render_provider"] = "injected_fakeable",
                 ["comparison_provider"] = "injected_fakeable",
-                ["visual_judge_provider"] = "optional_injected_fakeable",
                 ["deterministic_logic_claimed_as_learning"] = bool.FalseString
             })
+            .Concat(visualJudgeEvidenceRefs)
             .GroupBy(pair => pair.Key, StringComparer.Ordinal)
             .ToDictionary(group => group.Key, group => group.Last().Value, StringComparer.Ordinal);
+    }
 
     private IReadOnlyDictionary<string, string> BuildScaffoldMarkers()
     {
         var explicitLocalBrowserInjectionProven = _renderProvider is BrowserBackedDesignConversionRenderProvider;
+        var explicitLocalVisualJudgeInjected = _visualJudge is DefaultLocalDesignConversionVisualJudge;
+        var externalAiVisualJudgeConfigured = _visualJudge is ExternalHttpDesignConversionVisualJudge;
+        var noConfiguredVisualJudge = _visualJudge is NoConfiguredVisualJudge;
 
         return new Dictionary<string, string>
         {
             ["service_first_no_asp_net_host"] = bool.TrueString,
             ["render_provider_injected"] = bool.TrueString,
             ["comparison_provider_injected"] = bool.TrueString,
-            ["visual_judge_provider_injected"] = bool.TrueString,
+            ["visual_judge_provider_injected"] = (!noConfiguredVisualJudge).ToString(),
             ["browser_renderer_provider_available"] = bool.TrueString,
             ["browser_renderer_explicit_local_injection_proven"] = explicitLocalBrowserInjectionProven.ToString(),
             ["browser_renderer_default_production_wired"] = bool.FalseString,
@@ -1358,8 +1784,10 @@ public sealed class DesignConversionInternalService
                 : "not_browser_backed_for_current_injection",
             ["browser_renderer_injected_provider_kind"] = ResolveRenderProviderKind(_renderProvider),
             ["external_ai_visual_judge_provider_available"] = bool.TrueString,
-            ["external_ai_visual_judge_configured"] = bool.FalseString,
-            ["local_visual_judge_default_wired"] = bool.TrueString,
+            ["external_ai_visual_judge_configured"] = externalAiVisualJudgeConfigured.ToString(),
+            ["local_visual_judge_default_wired"] = bool.FalseString,
+            ["local_visual_judge_explicitly_injected"] = explicitLocalVisualJudgeInjected.ToString(),
+            ["visual_judge_not_configured_fallback"] = noConfiguredVisualJudge.ToString(),
             ["persistent_storage_implemented"] = bool.FalseString,
             ["deterministic_logic_claimed_as_learning"] = bool.FalseString
         };

@@ -18,8 +18,6 @@ $plannedModes = @(
     "HostRepoCreateMissing"
 )
 $repoRoot = Split-Path -Parent $PSScriptRoot
-$SiblingRoot = Split-Path -Parent $repoRoot
-$XiigenDocsRoot = Join-Path $env:USERPROFILE 'Documents\xiigen'
 $artifactsDir = Join-Path $repoRoot "artifacts"
 $hostRepoReportPath = Join-Path $artifactsDir "host-repo-status.json"
 $claudeBoundaryReportPath = Join-Path $artifactsDir "host-boundary-claude.json"
@@ -232,7 +230,7 @@ function Get-HostBoundaryConfig {
         return [pscustomobject][ordered]@{
             host = "claude"
             work_order = "WO-EXT-CLAUDE-01"
-            repo_path = (Join-Path $SiblingRoot "claude-xiigen-smart-skills")
+            repo_path = "C:\Projects\claude-xiigen-smart-skills"
             package_name = "claude-xiigen-smart-skills"
             report_path = $claudeBoundaryReportPath
             report_ref = "artifacts/host-boundary-claude.json"
@@ -243,7 +241,7 @@ function Get-HostBoundaryConfig {
         return [pscustomobject][ordered]@{
             host = "cursor"
             work_order = "WO-EXT-CURSOR-01"
-            repo_path = (Join-Path $SiblingRoot "cursor-xiigen-smart-skills")
+            repo_path = "C:\Projects\cursor-xiigen-smart-skills"
             package_name = "cursor-xiigen-smart-skills"
             report_path = $cursorBoundaryReportPath
             report_ref = "artifacts/host-boundary-cursor.json"
@@ -254,7 +252,7 @@ function Get-HostBoundaryConfig {
         return [pscustomobject][ordered]@{
             host = "codex"
             work_order = "WO-EXT-CODEX-01"
-            repo_path = (Join-Path $SiblingRoot "codex-xiigen-smart-skills")
+            repo_path = "C:\Projects\codex-xiigen-smart-skills"
             package_name = "codex-xiigen-smart-skills"
             report_path = $codexBoundaryReportPath
             report_ref = "artifacts/host-boundary-codex.json"
@@ -300,7 +298,7 @@ function Invoke-CursorDebugTrace {
         New-Item -ItemType Directory -Path $artifactsDir | Out-Null
     }
 
-    $hostRepoPath = (Join-Path $SiblingRoot "cursor-xiigen-smart-skills")
+    $hostRepoPath = "C:\Projects\cursor-xiigen-smart-skills"
     $packagePath = Join-Path $hostRepoPath "package.json"
     $contractPath = Join-Path $hostRepoPath "xiigen-extension-contract.json"
     $helperPath = Join-Path $hostRepoPath "scripts\debug-trace-helper.js"
@@ -460,7 +458,7 @@ function Invoke-CursorDebugTrace {
     }
 
     $forbiddenDebugTextHits = @()
-    foreach ($needle in @($XiigenDocsRoot, "raw private corpus", "secret", "token", "api_key", "prompt_text", "full_text")) {
+    foreach ($needle in @("$env:USERPROFILE\Documents\xiigen", "raw private corpus", "secret", "token", "api_key", "prompt_text", "full_text")) {
         if (($enabledDisplay -as [string]) -match [regex]::Escape($needle)) {
             $forbiddenDebugTextHits += $needle
         }
@@ -554,7 +552,7 @@ function Invoke-CodexDebugTrace {
         New-Item -ItemType Directory -Path $artifactsDir | Out-Null
     }
 
-    $hostRepoPath = (Join-Path $SiblingRoot "codex-xiigen-smart-skills")
+    $hostRepoPath = "C:\Projects\codex-xiigen-smart-skills"
     $packagePath = Join-Path $hostRepoPath "package.json"
     $contractPath = Join-Path $hostRepoPath "xiigen-extension-contract.json"
     $entrypointPath = Join-Path $hostRepoPath "src\codex-entrypoint.ps1"
@@ -723,7 +721,7 @@ function Invoke-CodexDebugTrace {
     }
 
     $forbiddenDebugTextHits = @()
-    foreach ($needle in @($XiigenDocsRoot, "raw private corpus", "secret", "token", "api_key", "prompt_text", "full_text")) {
+    foreach ($needle in @("$env:USERPROFILE\Documents\xiigen", "raw private corpus", "secret", "token", "api_key", "prompt_text", "full_text")) {
         if (($enabledDisplay -as [string]) -match [regex]::Escape($needle)) {
             $forbiddenDebugTextHits += $needle
         }
@@ -844,7 +842,7 @@ function Invoke-DebugTrace {
         New-Item -ItemType Directory -Path $artifactsDir | Out-Null
     }
 
-    $hostRepoPath = (Join-Path $SiblingRoot "claude-xiigen-smart-skills")
+    $hostRepoPath = "C:\Projects\claude-xiigen-smart-skills"
     $packagePath = Join-Path $hostRepoPath "package.json"
     $contractPath = Join-Path $hostRepoPath "xiigen-extension-contract.json"
     $entrypointPath = Join-Path $hostRepoPath "src\claude-entrypoint.ps1"
@@ -1003,7 +1001,7 @@ function Invoke-DebugTrace {
     }
 
     $forbiddenDebugTextHits = @()
-    foreach ($needle in @($XiigenDocsRoot, "raw private corpus", "secret", "token", "api_key", "prompt_text", "full_text")) {
+    foreach ($needle in @("$env:USERPROFILE\Documents\xiigen", "raw private corpus", "secret", "token", "api_key", "prompt_text", "full_text")) {
         if (($enabledDisplay -as [string]) -match [regex]::Escape($needle)) {
             $forbiddenDebugTextHits += $needle
         }
@@ -1095,7 +1093,7 @@ function Invoke-CursorHostLocalRuntime {
         New-Item -ItemType Directory -Path $artifactsDir | Out-Null
     }
 
-    $hostRepoPath = (Join-Path $SiblingRoot "cursor-xiigen-smart-skills")
+    $hostRepoPath = "C:\Projects\cursor-xiigen-smart-skills"
     $packagePath = Join-Path $hostRepoPath "package.json"
     $contractPath = Join-Path $hostRepoPath "xiigen-extension-contract.json"
     $helperPath = Join-Path $hostRepoPath "scripts\local-runtime-helper.js"
@@ -1261,7 +1259,7 @@ function Invoke-CursorHostLocalRuntime {
     )
 
     $leakScanText = @($helperResponseText, $coreRequestText, $coreResponseText, $coreTraceText, [string]$debugDisplay) -join "`n"
-    $forbiddenMarkers = @($XiigenDocsRoot, "raw private corpus", '"raw_content"', '"prompt_text"', '"full_text"', '"api_key"', '"access_token"', '"secret_value"', '"private_prompt_text"')
+    $forbiddenMarkers = @("$env:USERPROFILE\Documents\xiigen", "raw private corpus", '"raw_content"', '"prompt_text"', '"full_text"', '"api_key"', '"access_token"', '"secret_value"', '"private_prompt_text"')
     $forbiddenHits = @()
     foreach ($marker in $forbiddenMarkers) {
         if ($leakScanText -match [regex]::Escape($marker)) {
@@ -1374,7 +1372,7 @@ function Invoke-CodexHostLocalRuntime {
         New-Item -ItemType Directory -Path $artifactsDir | Out-Null
     }
 
-    $hostRepoPath = (Join-Path $SiblingRoot "codex-xiigen-smart-skills")
+    $hostRepoPath = "C:\Projects\codex-xiigen-smart-skills"
     $packagePath = Join-Path $hostRepoPath "package.json"
     $contractPath = Join-Path $hostRepoPath "xiigen-extension-contract.json"
     $entrypointPath = Join-Path $hostRepoPath "src\codex-entrypoint.ps1"
@@ -1552,7 +1550,7 @@ function Invoke-CodexHostLocalRuntime {
     )
 
     $leakScanText = @($entrypointResponseText, $entrypointTraceText, $coreRequestText, $coreResponseText, [string]$debugDisplay) -join "`n"
-    $forbiddenMarkers = @($XiigenDocsRoot, "raw private corpus", '"raw_content"', '"prompt_text"', '"full_text"', '"api_key"', '"access_token"', '"secret_value"', '"private_prompt_text"')
+    $forbiddenMarkers = @("$env:USERPROFILE\Documents\xiigen", "raw private corpus", '"raw_content"', '"prompt_text"', '"full_text"', '"api_key"', '"access_token"', '"secret_value"', '"private_prompt_text"')
     $forbiddenHits = @()
     foreach ($marker in $forbiddenMarkers) {
         if ($leakScanText -match [regex]::Escape($marker)) {
@@ -1688,7 +1686,7 @@ function Invoke-HostLocalRuntime {
         New-Item -ItemType Directory -Path $artifactsDir | Out-Null
     }
 
-    $hostRepoPath = (Join-Path $SiblingRoot "claude-xiigen-smart-skills")
+    $hostRepoPath = "C:\Projects\claude-xiigen-smart-skills"
     $packagePath = Join-Path $hostRepoPath "package.json"
     $contractPath = Join-Path $hostRepoPath "xiigen-extension-contract.json"
     $entrypointPath = Join-Path $hostRepoPath "src\claude-entrypoint.ps1"
@@ -1870,7 +1868,7 @@ function Invoke-HostLocalRuntime {
         $coreResponseText,
         [string]$debugDisplay
     ) -join "`n"
-    $forbiddenMarkers = @($XiigenDocsRoot, "raw private corpus", '"raw_content"', '"prompt_text"', '"full_text"', '"api_key"', '"access_token"', '"secret_value"', '"private_prompt_text"')
+    $forbiddenMarkers = @("$env:USERPROFILE\Documents\xiigen", "raw private corpus", '"raw_content"', '"prompt_text"', '"full_text"', '"api_key"', '"access_token"', '"secret_value"', '"private_prompt_text"')
     $forbiddenHits = @()
     foreach ($marker in $forbiddenMarkers) {
         if ($leakScanText -match [regex]::Escape($marker)) {
@@ -1991,7 +1989,7 @@ function Invoke-CursorHostInteractiveRuntime {
         $approvalPath = Join-Path $repoRoot $approvalPath
     }
 
-    $hostRepoPath = (Join-Path $SiblingRoot "cursor-xiigen-smart-skills")
+    $hostRepoPath = "C:\Projects\cursor-xiigen-smart-skills"
     $packagePath = Join-Path $hostRepoPath "package.json"
     $contractPath = Join-Path $hostRepoPath "xiigen-extension-contract.json"
     $distEntrypointPath = Join-Path $hostRepoPath "dist\extension.js"
@@ -2102,7 +2100,7 @@ function Invoke-CursorHostInteractiveRuntime {
         [string]$approvalScope,
         [string]$safeInteractiveCursorReason
     ) -join "`n"
-    $forbiddenMarkers = @($XiigenDocsRoot, '"raw_content"', '"prompt_text"', '"full_text"', '"private_prompt_text"', '"api_key"', '"access_token"', '"secret_value"')
+    $forbiddenMarkers = @("$env:USERPROFILE\Documents\xiigen", '"raw_content"', '"prompt_text"', '"full_text"', '"private_prompt_text"', '"api_key"', '"access_token"', '"secret_value"')
     $forbiddenHits = @()
     foreach ($marker in $forbiddenMarkers) {
         if ($leakScanText -match [regex]::Escape($marker)) {
@@ -2158,10 +2156,10 @@ function Invoke-CursorHostInteractiveRuntime {
         checked_files = @(
             "tools/xiigen-extension-host-gate.ps1",
             "artifacts/host-runtime-approval.json",
-            ((Join-Path $SiblingRoot 'cursor-xiigen-smart-skills\package.json') -replace '\\','/'),
-            ((Join-Path $SiblingRoot 'cursor-xiigen-smart-skills\xiigen-extension-contract.json') -replace '\\','/'),
-            ((Join-Path $SiblingRoot 'cursor-xiigen-smart-skills\dist\extension.js') -replace '\\','/'),
-            ((Join-Path $SiblingRoot 'cursor-xiigen-smart-skills\src\extension.ts') -replace '\\','/'),
+            "C:/Projects/cursor-xiigen-smart-skills/package.json",
+            "C:/Projects/cursor-xiigen-smart-skills/xiigen-extension-contract.json",
+            "C:/Projects/cursor-xiigen-smart-skills/dist/extension.js",
+            "C:/Projects/cursor-xiigen-smart-skills/src/extension.ts",
             "artifacts/host-local-runtime-cursor.json"
         )
         contradiction_sweep = [ordered]@{
@@ -2217,7 +2215,7 @@ function Invoke-CodexHostInteractiveRuntime {
         $approvalPath = Join-Path $repoRoot $approvalPath
     }
 
-    $hostRepoPath = (Join-Path $SiblingRoot "codex-xiigen-smart-skills")
+    $hostRepoPath = "C:\Projects\codex-xiigen-smart-skills"
     $packagePath = Join-Path $hostRepoPath "package.json"
     $contractPath = Join-Path $hostRepoPath "xiigen-extension-contract.json"
     $entrypointPath = Join-Path $hostRepoPath "src\codex-entrypoint.ps1"
@@ -2328,7 +2326,7 @@ function Invoke-CodexHostInteractiveRuntime {
         [string]$approvalScope,
         [string]$safeInteractiveCodexReason
     ) -join "`n"
-    $forbiddenMarkers = @($XiigenDocsRoot, '"raw_content"', '"prompt_text"', '"full_text"', '"private_prompt_text"', '"api_key"', '"access_token"', '"secret_value"')
+    $forbiddenMarkers = @("$env:USERPROFILE\Documents\xiigen", '"raw_content"', '"prompt_text"', '"full_text"', '"private_prompt_text"', '"api_key"', '"access_token"', '"secret_value"')
     $forbiddenHits = @()
     foreach ($marker in $forbiddenMarkers) {
         if ($leakScanText -match [regex]::Escape($marker)) {
@@ -2385,9 +2383,9 @@ function Invoke-CodexHostInteractiveRuntime {
         checked_files = @(
             "tools/xiigen-extension-host-gate.ps1",
             "artifacts/host-runtime-approval.json",
-            ((Join-Path $SiblingRoot 'codex-xiigen-smart-skills\package.json') -replace '\\','/'),
-            ((Join-Path $SiblingRoot 'codex-xiigen-smart-skills\xiigen-extension-contract.json') -replace '\\','/'),
-            ((Join-Path $SiblingRoot 'codex-xiigen-smart-skills\src\codex-entrypoint.ps1') -replace '\\','/'),
+            "C:/Projects/codex-xiigen-smart-skills/package.json",
+            "C:/Projects/codex-xiigen-smart-skills/xiigen-extension-contract.json",
+            "C:/Projects/codex-xiigen-smart-skills/src/codex-entrypoint.ps1",
             "artifacts/host-local-runtime-codex.json"
         )
         contradiction_sweep = [ordered]@{
@@ -2467,13 +2465,13 @@ function Invoke-HostInteractiveRuntime {
         $approvalPath = Join-Path $repoRoot $approvalPath
     }
 
-    $hostRepoPath = (Join-Path $SiblingRoot "claude-xiigen-smart-skills")
+    $hostRepoPath = "C:\Projects\claude-xiigen-smart-skills"
     $packagePath = Join-Path $hostRepoPath "package.json"
     $contractPath = Join-Path $hostRepoPath "xiigen-extension-contract.json"
     $pluginPath = Join-Path $hostRepoPath ".claude-plugin\plugin.json"
     $entrypointPath = Join-Path $hostRepoPath "src\claude-entrypoint.ps1"
     $localRuntimeReportPath = Join-Path $artifactsDir "host-local-runtime-claude.json"
-    $claudeExePath = Join-Path $env:APPDATA 'Claude\claude-code\2.1.160\claude.exe'
+    $claudeExePath = "$env:USERPROFILE\AppData\Roaming\Claude\claude-code\2.1.160\claude.exe"
     $smokePrompt = "Phase40 Claude SessionStart hook smoke. Print XIIGEN_PHASE40_SMOKE only."
     $hookResponsePath = Join-Path $hostRepoPath "phase40-claude-plugin-component-response.json"
     $hookTracePath = Join-Path $hostRepoPath "phase40-claude-plugin-component-trace.json"
@@ -2559,7 +2557,7 @@ function Invoke-HostInteractiveRuntime {
         $scriptNames = @($packageScripts.PSObject.Properties | ForEach-Object { $_.Name })
     }
     $candidateInteractiveScripts = @($scriptNames | Where-Object { $_ -match "interactive|runtime|claude-session|host-session|paid" })
-    $pluginUsesCurrentRepo = ($pluginText -match [regex]::Escape($entrypointPath) -and $pluginText -notmatch [regex]::Escape((Join-Path $XiigenDocsRoot 'extensions reasearch\claude-xiigen-smart-skills')))
+    $pluginUsesCurrentRepo = ($pluginText -match [regex]::Escape($entrypointPath) -and $pluginText -notmatch [regex]::Escape("$env:USERPROFILE\Documents\xiigen\extensions reasearch\claude-xiigen-smart-skills"))
     $pluginOutputCurrentRepo = ($pluginText -match [regex]::Escape($hookResponsePath) -and $pluginText -match [regex]::Escape($hookTracePath))
     $contractThinClient = Get-JsonPropertyValue -Object $contract -Name "thin_client"
     $contractUsesXiigen = Get-JsonPropertyValue -Object $contract -Name "uses_xiigen_exe_api"
@@ -2724,7 +2722,7 @@ function Invoke-HostInteractiveRuntime {
     Add-DebugCheck -Checks $checks -Name "claude_executable_invoked" -Passed $claudeProcessStarted -Expected $true -Actual $claudeProcessStarted
     Add-DebugCheck -Checks $checks -Name "claude_command_exit_zero" -Passed ($claudeExitCode -eq 0 -and -not $claudeTimedOut) -Expected "exit=0 timeout=false" -Actual "exit=$claudeExitCode timeout=$claudeTimedOut"
     Add-DebugCheck -Checks $checks -Name "claude_stdout_contains_smoke_marker" -Passed $stdoutHasSmoke -Expected "XIIGEN_PHASE40_SMOKE" -Actual $claudeStdout
-    Add-DebugCheck -Checks $checks -Name "hook_artifacts_current_repo" -Passed ($hookArtifactsCurrentRepo -and $hookArtifactsFresh) -Expected "all hook/core artifacts fresh under $(Join-Path $SiblingRoot 'claude-xiigen-smart-skills')" -Actual $hookArtifactRows
+    Add-DebugCheck -Checks $checks -Name "hook_artifacts_current_repo" -Passed ($hookArtifactsCurrentRepo -and $hookArtifactsFresh) -Expected "all hook/core artifacts fresh under C:\Projects\claude-xiigen-smart-skills" -Actual $hookArtifactRows
     Add-DebugCheck -Checks $checks -Name "hook_core_artifacts_produced" -Passed ((Test-Path -LiteralPath $hookCoreRequestPath) -and (Test-Path -LiteralPath $hookCoreResponsePath) -and $hookArtifactsFresh) -Expected "core request and response fresh" -Actual $hookArtifactRows
     Add-DebugCheck -Checks $checks -Name "debug_trace_preserved" -Passed $debugPreserved -Expected "xiigen hook/input/output three-line format" -Actual $debugDisplay
 
@@ -2740,7 +2738,7 @@ function Invoke-HostInteractiveRuntime {
         $hookCoreResponseText,
         [string]$debugDisplay
     ) -join "`n"
-    $forbiddenMarkers = @($XiigenDocsRoot, '"raw_content"', '"prompt_text"', '"full_text"', '"private_prompt_text"', '"api_key"', '"access_token"', '"secret_value"')
+    $forbiddenMarkers = @("$env:USERPROFILE\Documents\xiigen", '"raw_content"', '"prompt_text"', '"full_text"', '"private_prompt_text"', '"api_key"', '"access_token"', '"secret_value"')
     $forbiddenHits = @()
     foreach ($marker in $forbiddenMarkers) {
         if ($leakScanText -match [regex]::Escape($marker)) {
@@ -2818,9 +2816,9 @@ function Invoke-HostInteractiveRuntime {
         checked_files = @(
             "tools/xiigen-extension-host-gate.ps1",
             "artifacts/host-runtime-approval.json",
-            ((Join-Path $SiblingRoot 'claude-xiigen-smart-skills\package.json') -replace '\\','/'),
-            ((Join-Path $SiblingRoot 'claude-xiigen-smart-skills\xiigen-extension-contract.json') -replace '\\','/'),
-            ((Join-Path $SiblingRoot 'claude-xiigen-smart-skills\src\claude-entrypoint.ps1') -replace '\\','/'),
+            "C:/Projects/claude-xiigen-smart-skills/package.json",
+            "C:/Projects/claude-xiigen-smart-skills/xiigen-extension-contract.json",
+            "C:/Projects/claude-xiigen-smart-skills/src/claude-entrypoint.ps1",
             "artifacts/host-local-runtime-claude.json"
         )
         command_invoked_full_host_runtime = $claudeProcessStarted

@@ -2,7 +2,7 @@
 
 ## Luba Why / Loophole Repair-First Rule
 
-When Luba asks "why" (or the same in the operator's language, e.g. "почему"), challenges an answer, or says a failure came
+When Luba asks "why", "почему", challenges an answer, or says a failure came
 from a loophole in plans, guides, skills, agent files, prompts, or governance
 rules, this is an answer-first repair trigger, not a normal status question and
 not permission to continue product work first.
@@ -65,7 +65,7 @@ sequential vs parallel execution model for each wave.
 | FOUNDATION | Shared infrastructure subprojects | Sequential, must complete before Wave 0 | Absolute (dotnet test 0 failures) |
 | WAVE 0 | First capability subprojects | Sequential, one at a time | Absolute |
 | WAVE 1 | Second-generation capabilities | Sequential, some pattern data available | Absolute |
-| WAVE 2+ | Mature capabilities | May run in parallel (up to 5 simultaneous) | Delta (test count must not decrease) |
+| WAVE 2+ | Mature capabilities | Dependency-based planning group; delegated-agent execution remains sequential under OP-65 | Delta (test count must not decrease) |
 
 ---
 
@@ -106,25 +106,25 @@ depending on its runtime output, they are peers at the same wave.
 
 ---
 
-## Section 3 — Rule 2: Sequential vs Parallel (Wave 2+ only)
+## Section 3 — Rule 2: Dependency-Based Wave Planning (Wave 2+ only)
 
-Wave 2+ subprojects may run in parallel. The decision:
+Wave 2+ may group dependency-independent subprojects for planning, but this never authorizes concurrent agent execution. Permanent OP-65 (AGENTS.md) allows at most one total delegated subagent across roles, tools, workflows, sessions and workspaces; spawn and resume share one slot, which stays occupied while an agent is starting, running, waiting or canceling, and until termination is verified. Unknown occupancy or unverified termination blocks another launch. No task/state/wave/parallel-mode exception applies; separate reviews stay sequential.
 
-**Run in parallel when:**
+**Group together for planning when (execution remains sequential):**
 - At least 3 subprojects of prior waves have completed (pattern data available)
-- No cross-subproject dependency between the parallel subprojects
+- No cross-subproject dependency within the proposed planning group
 - The delta gate is valid (test baseline is stable — no pre-existing failures)
-- Review bandwidth exists for simultaneous completion reviews
+- Separate review bandwidth exists for sequential completion reviews
 
-**Run sequentially when:**
+**Defer or separate from this planning group when:**
 - Fewer than 3 prior subprojects have completed
 - Any cross-subproject dependency exists (A's runtime output feeds B's implementation)
 - Pre-existing test failures (delta gate unreliable until absolute gate is clean)
 
-**Why ≥ 3 prior completions are required for parallel:**
-Parallel execution compounds benefit when prior phases produced pattern data that reduces
-cycle count. Without patterns, running 5 subprojects simultaneously is 5 simultaneous
-Wave 0 experiences — no compound benefit justifies the review overhead.
+**Why ≥ 3 prior completions are required before grouping mature subprojects:**
+Prior phases can provide pattern data that reduces
+cycle count. Without patterns, grouping adds coordination overhead without reducing cycle count;
+this is a planning/readiness criterion, not permission for multiple agents. Ordinary CI concurrency remains independently governed.
 
 ---
 
@@ -138,18 +138,18 @@ WAVE 0, WAVE 1:             Absolute gate (failures === 0)
   Reason: establishing the baseline — no prior history for delta comparison
 
 WAVE 2+ sequential:         Absolute gate
-  Reason: sequential is safe; no parallelism conflict
+  Reason: the cumulative baseline can be checked against the admitted phase before acceptance
 
-WAVE 2+ parallel:           Delta gate (test count must not decrease)
-  Reason: parallel runs may not have merged; absolute total is unknowable mid-wave
+WAVE 2+ multi-phase planning group (`parallelWave` is accounting metadata): Delta gate (test count must not decrease)
+  Reason: independent phases may remain unmerged; the aggregate absolute total is unknowable mid-wave even though agent execution is sequential
 ```
 
 **Delta gate definition:** `testCount at phase end ≥ testCount at phase start`.
 A delta gate does NOT pass if tests were deleted to eliminate failures.
 
 **Delta gate risk:** a delta gate can pass with 3 new failures if 4 new tests were also added.
-This is why it is restricted to Wave 2+ parallel where the baseline is stable and
-parallel-execution-coordinator-SKILL.md's CAS (compare-and-swap) semantics prevent races.
+This is why it is restricted to mature Wave 2+ groups with a stable baseline.
+CAS remains necessary whenever shared state can be updated concurrently by CI or other non-agent automation.
 
 ---
 
@@ -166,7 +166,7 @@ in DECISIONS-LOCKED.md or a wave assignment log:
 **Reasoning:** [why this wave, not another]
 **Principle applied:** [N > 2 → FOUNDATION / sequential because no pattern data / etc.]
 **Gate type:** [ABSOLUTE / DELTA]
-**Outcome:** [FOUNDATION / WAVE 0 / WAVE 1 / WAVE 2 parallel]
+**Outcome:** [FOUNDATION / WAVE 0 / WAVE 1 / WAVE 2 dependency-based planning group]
 
 **Prerequisites (must be ACTIVE before this subproject starts):**
   - [FOUNDATION subproject A]
@@ -206,9 +206,9 @@ exists but is not hard.
    discover they need a FOUNDATION capability mid-implementation are the most
    expensive rework scenario.
 
-3. **"Assigning Wave 2+ parallel without checking cross-subproject dependencies"** —
-   if subproject A's runtime output feeds subproject B's implementation, they are
-   sequential. Parallel is only safe when they are genuinely independent at runtime.
+3. **"Grouping Wave 2+ subprojects without checking dependencies"** —
+   if subproject A's runtime output feeds subproject B's implementation, keep them
+   separate in dependency order. Grouping is planning metadata; delegated execution remains sequential.
 
 4. **"Using delta gate for Wave 0 or Wave 1"** — no baseline exists for delta
    comparison in early waves. Delta gate is undefined when prior test count = 0.
@@ -222,7 +222,7 @@ exists but is not hard.
 
 ## Integration
 
-- parallel-execution-coordinator-SKILL.md uses the wave assignment to determine gate model (absolute vs delta)
+- parallel-execution-coordinator-SKILL.md uses wave assignments for gate/accounting conventions (absolute vs delta), never agent-concurrency authority
 - shared-service-design-SKILL.md uses the appearance count (≥ 3 = FOUNDATION) which is equivalent to this skill's N > 2 rule
 - prerequisite-chain-SKILL.md verifies hard prerequisites are ACTIVE before a subproject starts
 - docs/SUBPROJECT-MAP.md is the canonical record of current wave assignments

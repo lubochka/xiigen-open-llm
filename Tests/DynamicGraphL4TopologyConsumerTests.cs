@@ -159,6 +159,143 @@ public sealed class DynamicGraphL4TopologyConsumerTests
     }
 
     [Fact]
+    public async Task ProvidedTopologySnapshot_ChangesOrderingWithoutReadingConstructorSource()
+    {
+        var constructorSource = new TestTopologySource(_ =>
+            throw new InvalidOperationException("constructor source must not be read"));
+        var topology = CreateTopology(
+            [NodeA, NodeB],
+            [CreateEdge("provided-a-b", NodeA, [NodeB], parallelEligible: false)]);
+        var rig = BuildRig(constructorSource, [Decision(NodeB), Decision(NodeA)]);
+
+        var result = await rig.Orchestrator.RunWithTopologySnapshotAsync(
+            CreateAdaptiveRequest("provided-topology-order"),
+            CreateSnapshot(topology));
+
+        Assert.True(result.IsSuccess, result.ErrorMessage);
+        Assert.Equal([NodeA, NodeB], rig.CompletionOrder);
+        Assert.True(rig.ContextSeen[NodeB]);
+        Assert.Equal(0, constructorSource.CallCount);
+    }
+
+    [Fact]
+    public async Task ProvidedTopologySnapshot_InFlightRunRemainsPinnedAndNextRunUsesAdvancedParallelView()
+    {
+        var constructorSource = new TestTopologySource(_ =>
+            throw new InvalidOperationException("constructor source must not be read"));
+        var probe = new TopologyVersionConcurrencyProbe();
+        var rig = BuildRig(
+            constructorSource,
+            [Decision(NodeB), Decision(NodeA)],
+            probe: probe);
+        var ownerSnapshot = CreateSnapshot(
+            CreateTopology(
+                [NodeA, NodeB],
+                [CreateEdge("pinned-sequential", NodeA, [NodeB], parallelEligible: false)]),
+            revision: 1);
+
+        var firstRun = rig.Orchestrator.RunWithTopologySnapshotAsync(
+            CreateAdaptiveRequest("pinned-v1"),
+            ownerSnapshot);
+        await probe.WaitForFirstRunStartedAsync();
+
+        ownerSnapshot = CreateSnapshot(
+            CreateTopology(
+                [NodeA, NodeB],
+                [CreateEdge("advanced-parallel", NodeA, [NodeB], parallelEligible: true)]),
+            revision: 2);
+        Assert.Empty(rig.CompletionOrder);
+        probe.ReleaseFirstRun();
+
+        var first = await firstRun;
+        Assert.True(first.IsSuccess, first.ErrorMessage);
+        Assert.Equal([NodeA, NodeB], rig.CompletionOrder);
+        rig.CompletionOrder.Clear();
+
+        var secondRun = rig.Orchestrator.RunWithTopologySnapshotAsync(
+            CreateAdaptiveRequest("advanced-v2"),
+            ownerSnapshot);
+        await probe.WaitForSecondRunParallelStartAsync();
+        probe.ReleaseSecondRun();
+        var second = await secondRun;
+
+        Assert.True(second.IsSuccess, second.ErrorMessage);
+        Assert.Equal(0, constructorSource.CallCount);
+    }
+
+    [Fact]
+    public async Task ProvidedTopologySnapshot_InvalidInputsFailClosedBeforeFlowExecution()
+    {
+        var constructorSource = new TestTopologySource(_ =>
+            throw new InvalidOperationException("constructor source must not be read"));
+        var rig = BuildRig(constructorSource, [Decision(NodeA)]);
+        var topology = CreateTopology([NodeA], []);
+
+        var invalidScenario = await rig.Orchestrator.RunWithTopologySnapshotAsync(
+            new LogicalOrchestratorRequest(
+                "provided-wrong-scenario",
+                TestRig.ExplicitScenarioId,
+                "Run against a provided topology.",
+                new LogicalExecutionFlags(),
+                new Dictionary<string, object>()),
+            CreateSnapshot(topology));
+        var missing = await rig.Orchestrator.RunWithTopologySnapshotAsync(
+            CreateAdaptiveRequest("provided-missing"),
+            null!);
+        var invalidRevision = await rig.Orchestrator.RunWithTopologySnapshotAsync(
+            CreateAdaptiveRequest("provided-invalid-revision"),
+            CreateSnapshot(topology, revision: 0));
+        var structurallyInvalid = await rig.Orchestrator.RunWithTopologySnapshotAsync(
+            CreateAdaptiveRequest("provided-invalid-topology"),
+            CreateSnapshot(new DynamicGraphTopology(
+                TenantId,
+                DomainTag,
+                ContextId,
+                [CreateNode(NodeA, descriptorDomain: "foreign-domain")],
+                [],
+                [CreateOrder(NodeA, 0)])));
+        var malformed = await rig.Orchestrator.RunWithTopologySnapshotAsync(
+            CreateAdaptiveRequest("provided-malformed-topology"),
+            CreateSnapshot(new DynamicGraphTopology(
+                TenantId,
+                DomainTag,
+                ContextId,
+                null!,
+                [],
+                [])));
+
+        Assert.Equal(
+            "DYNAMIC_GRAPH_L4_TOPOLOGY_INVOCATION_SCENARIO_INVALID",
+            AssertFailureCode(invalidScenario));
+        Assert.Equal("DYNAMIC_GRAPH_L4_TOPOLOGY_SNAPSHOT_REQUIRED", AssertFailureCode(missing));
+        Assert.Equal("DYNAMIC_GRAPH_L4_TOPOLOGY_REVISION_INVALID", AssertFailureCode(invalidRevision));
+        Assert.Equal("DYNAMIC_GRAPH_DOMAIN_MISMATCH", AssertFailureCode(structurallyInvalid));
+        Assert.Equal("DYNAMIC_GRAPH_NODES_REQUIRED", AssertFailureCode(malformed));
+        Assert.Equal(0, constructorSource.CallCount);
+        Assert.Empty(rig.CompletionOrder);
+    }
+
+    [Fact]
+    public async Task ProvidedTopologySnapshot_FollowUpReusesTheInvocationTransitionView()
+    {
+        var constructorSource = new TestTopologySource(_ =>
+            throw new InvalidOperationException("constructor source must not be read"));
+        var rig = BuildRig(
+            constructorSource,
+            [Decision(NodeA)],
+            transitionSourceNodeId: NodeA);
+
+        var result = await rig.Orchestrator.RunWithTopologySnapshotAsync(
+            CreateAdaptiveRequest("provided-follow-up"),
+            CreateSnapshot(CreateTopology([NodeA], [])));
+
+        Assert.True(result.IsSuccess, result.ErrorMessage);
+        Assert.Equal(1, rig.Topology.ListSubPhasesCallCount);
+        Assert.Equal(0, constructorSource.CallCount);
+        Assert.Equal(2, rig.CompletionOrder.Count);
+    }
+
+    [Fact]
     public async Task ExplicitScenario_DoesNotReadDynamicTopologySource()
     {
         var source = new TestTopologySource(_ => throw new InvalidOperationException("must not be read"));
@@ -785,7 +922,7 @@ public sealed class DynamicGraphL4TopologyConsumerTests
         IDynamicGraphTopologySource? source,
         SubPhaseRoutingDecision[] decisions,
         (string From, string To)[]? legacyTransitions = null,
-        ConcurrencyProbe? probe = null,
+        IExecutionProbe? probe = null,
         string? transitionSourceNodeId = null,
         string? learnedAuthorityTargetNodeId = null)
     {
@@ -877,7 +1014,7 @@ public sealed class DynamicGraphL4TopologyConsumerTests
         string phaseId,
         ConcurrentQueue<string> completionOrder,
         ConcurrentDictionary<string, bool> contextSeen,
-        ConcurrencyProbe? probe,
+        IExecutionProbe? probe,
         bool emitInitialTransition)
     {
         var registration = flows.Register(
@@ -1172,7 +1309,7 @@ public sealed class DynamicGraphL4TopologyConsumerTests
         string subPhaseId,
         ConcurrentQueue<string> completionOrder,
         ConcurrentDictionary<string, bool> contextSeen,
-        ConcurrencyProbe? probe,
+        IExecutionProbe? probe,
         bool emitInitialTransition = false)
         : ILogicalFlow<string>
     {
@@ -1228,7 +1365,12 @@ public sealed class DynamicGraphL4TopologyConsumerTests
         }
     }
 
-    private sealed class ConcurrencyProbe(int expectedStarts)
+    private interface IExecutionProbe
+    {
+        Task EnterAsync(CancellationToken cancellationToken);
+    }
+
+    private sealed class ConcurrencyProbe(int expectedStarts) : IExecutionProbe
     {
         private readonly TaskCompletionSource<bool> _allStarted = new(TaskCreationOptions.RunContinuationsAsynchronously);
         private readonly TaskCompletionSource<bool> _release = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -1249,6 +1391,50 @@ public sealed class DynamicGraphL4TopologyConsumerTests
 
         public void Release()
             => _release.TrySetResult(true);
+    }
+
+    private sealed class TopologyVersionConcurrencyProbe : IExecutionProbe
+    {
+        private readonly TaskCompletionSource<bool> _firstStarted =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private readonly TaskCompletionSource<bool> _releaseFirst =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private readonly TaskCompletionSource<bool> _secondParallelStarted =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private readonly TaskCompletionSource<bool> _releaseSecond =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private int _entryCount;
+        private int _secondRunStarts;
+
+        public async Task EnterAsync(CancellationToken cancellationToken)
+        {
+            var entry = Interlocked.Increment(ref _entryCount);
+            if (entry == 1)
+            {
+                _firstStarted.TrySetResult(true);
+                await _releaseFirst.Task.WaitAsync(cancellationToken);
+                return;
+            }
+
+            if (entry == 2)
+                return;
+
+            if (Interlocked.Increment(ref _secondRunStarts) == 2)
+                _secondParallelStarted.TrySetResult(true);
+            await _releaseSecond.Task.WaitAsync(cancellationToken);
+        }
+
+        public Task WaitForFirstRunStartedAsync()
+            => _firstStarted.Task.WaitAsync(TimeSpan.FromSeconds(2));
+
+        public Task WaitForSecondRunParallelStartAsync()
+            => _secondParallelStarted.Task.WaitAsync(TimeSpan.FromSeconds(2));
+
+        public void ReleaseFirstRun()
+            => _releaseFirst.TrySetResult(true);
+
+        public void ReleaseSecondRun()
+            => _releaseSecond.TrySetResult(true);
     }
 
     private sealed class CountingTopologyRegistry(InMemoryLogicalTopologyRegistry inner)

@@ -15,15 +15,32 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using AgentInfrastructure;
 using AgentInfrastructure.Logical;
+using ContinuousLearning;
 using ProjectWikiDomain;
 using SmartSkillsDomain;
 using TranslationDomain;
 
-internal static class Program
+public static class Program
 {
     private const int Success = 0;
     private const int UsageError = 2;
     private const int RuntimeError = 3;
+    public const string OrchestrationRepositoryOwnedOutputRequiredErrorCode =
+        "ORCHESTRATION_REPOSITORY_OWNED_OUTPUT_REQUIRED";
+    public const string OrchestrationRepositoryOwnedOutputInvalidErrorCode =
+        "ORCHESTRATION_REPOSITORY_OWNED_OUTPUT_INVALID";
+    public const string OrchestrationRepositoryOwnedDpoDatasetRequiredErrorCode =
+        "ORCHESTRATION_REPOSITORY_OWNED_DPO_DATASET_REQUIRED";
+    public const string OrchestrationRepositoryOwnedDpoDatasetBindingInvalidErrorCode =
+        "ORCHESTRATION_REPOSITORY_OWNED_DPO_DATASET_BINDING_INVALID";
+    public const string OrchestrationRepositoryOwnedDomainSlug =
+        "programming-task-orchestration";
+    public const string OrchestrationRepositoryOwnedDesignPatternSlug =
+        "ilearning-orchestrator";
+    public const string OrchestrationRepositoryOwnedModelIdSlug =
+        "orchestration-v1";
+    public const string OrchestrationRepositoryOwnedDefaultModelVersion =
+        "v0001";
 
     public static async Task<int> Main(string[] args)
     {
@@ -50,6 +67,7 @@ internal static class Program
                 "continue-skill-selection-training" => await ContinueSkillSelectionTrainingAsync(args.Skip(1).ToArray()),
                 "run-orchestration-loop" => await RunOrchestrationLoopAsync(args.Skip(1).ToArray()),
                 "export-translation-model" => await ExportTranslationModelAsync(args.Skip(1).ToArray()),
+                "export-translation-training-data" => await ExportTranslationTrainingDataAsync(args.Skip(1).ToArray()),
                 "regenerate-translation-model-from-training-data" => await RegenerateTranslationModelFromTrainingDataAsync(args.Skip(1).ToArray()),
                 "import-translation-model" => await ImportTranslationModelAsync(args.Skip(1).ToArray()),
                 "export-orchestration-model" => await ExportOrchestrationModelAsync(args.Skip(1).ToArray()),
@@ -60,6 +78,7 @@ internal static class Program
                 "load-translation-model" => await LoadTranslationModelAsync(args.Skip(1).ToArray()),
                 "load-orchestration-model" => await LoadOrchestrationModelAsync(args.Skip(1).ToArray()),
                 "continue-translation-training" => await ContinueTranslationTrainingAsync(args.Skip(1).ToArray()),
+                "train-translation-dpo" => await TrainTranslationDpoAsync(args.Skip(1).ToArray()),
                 "continue-orchestration-training" => await ContinueOrchestrationTrainingAsync(args.Skip(1).ToArray()),
                 "materialize-orchestration-reasoning-state" => await MaterializeOrchestrationReasoningStateAsync(args.Skip(1).ToArray()),
                 "export-orchestration-reasoning-model" => await ExportOrchestrationReasoningModelAsync(args.Skip(1).ToArray()),
@@ -73,15 +92,314 @@ internal static class Program
         }
         catch (Exception ex)
         {
-            if (args.Length > 0 &&
-                (string.Equals(args[0], "continue-translation-training", StringComparison.OrdinalIgnoreCase) ||
-                 string.Equals(args[0], "regenerate-translation-model-from-training-data", StringComparison.OrdinalIgnoreCase)))
+            if (args.Length > 0 && string.Equals(
+                    args[0],
+                    "train-translation-dpo",
+                    StringComparison.OrdinalIgnoreCase))
+            {
+                WriteTranslationDpoFailure(
+                    TranslationDpoModelServerCoordinator.HostFailedErrorCode,
+                    "The local ModelServer host could not run Translation DPO training.");
+            }
+            else if (args.Length > 0 &&
+                     (string.Equals(args[0], "continue-translation-training", StringComparison.OrdinalIgnoreCase) ||
+                      string.Equals(args[0], "regenerate-translation-model-from-training-data", StringComparison.OrdinalIgnoreCase)))
                 Console.Error.WriteLine(ex);
             else
                 Console.Error.WriteLine(ex.Message);
             return RuntimeError;
         }
     }
+
+    private static async Task<int> TrainTranslationDpoAsync(
+        IReadOnlyList<string> args)
+    {
+        TranslationDpoModelServerCoordinatorOptions options;
+        try
+        {
+            var parsed = ParseTranslationDpoArgs(args);
+            var repositoryContexts = CreateTranslationRepositoryOwnedContexts(
+                parsed.Values);
+            if (!repositoryContexts.IsSuccess)
+            {
+                WriteTranslationDpoFailure(
+                    string.IsNullOrWhiteSpace(repositoryContexts.ErrorCode)
+                        ? TranslationRepositoryOwnedTrainingRunContextFactory
+                            .InvalidErrorCode
+                        : repositoryContexts.ErrorCode,
+                    string.IsNullOrWhiteSpace(repositoryContexts.ErrorMessage)
+                        ? "Translation repository-owned training context is invalid."
+                        : repositoryContexts.ErrorMessage);
+                return RuntimeError;
+            }
+
+            options = new TranslationDpoModelServerCoordinatorOptions(
+                Required(parsed.Values, "seed"),
+                Required(parsed.Values, "output"),
+                Required(parsed.Values, "checkpoint-dir"),
+                Required(parsed.Values, "training-data-artifact-root"),
+                parsed.Values.GetValueOrDefault("continuation-output"),
+                parsed.Values.GetValueOrDefault("continuation-checkpoint-dir"),
+                parsed.Flags.Contains("allow-repository-output"),
+                RepositoryOwnedDpoDatasetContext:
+                    repositoryContexts.Value?.DpoDatasetContext,
+                RepositoryOwnedModelCheckpointContext:
+                    repositoryContexts.Value?.ModelCheckpointContext);
+        }
+        catch (Exception exception)
+            when (exception is ArgumentException or InvalidOperationException)
+        {
+            WriteTranslationDpoFailure(
+                TranslationDpoModelServerCoordinator.InvalidArgumentsErrorCode,
+                "Translation DPO command arguments are invalid.");
+            return UsageError;
+        }
+
+        var result = await TranslationDpoModelServerCoordinator.RunAsync(options);
+        if (!result.IsSuccess || result.Value is null)
+        {
+            WriteTranslationDpoFailure(
+                string.IsNullOrWhiteSpace(result.ErrorCode)
+                    ? TranslationDpoModelServerCoordinator.HostFailedErrorCode
+                    : result.ErrorCode,
+                string.IsNullOrWhiteSpace(result.ErrorMessage)
+                    ? "ModelServer-owned Translation DPO training failed."
+                    : result.ErrorMessage);
+            return RuntimeError;
+        }
+
+        Console.WriteLine(JsonSerializer.Serialize(new Dictionary<string, object?>(
+            StringComparer.Ordinal)
+        {
+            ["command"] = "train-translation-dpo",
+            ["passed"] = true,
+            ["server_authority_liveness_verified"] =
+                result.Value.ServerAuthorityLivenessVerified,
+            ["exact_server_authority_identity_verified"] =
+                result.Value.ExactServerAuthorityIdentityVerified,
+            ["model_set_created_once"] = result.Value.ModelSetCreatedOnce,
+            ["initial_training_completed"] =
+                result.Value.InitialTrainingCompleted,
+            ["continuation_requested"] = result.Value.ContinuationRequested,
+            ["continuation_training_completed"] =
+                result.Value.ContinuationTrainingCompleted,
+            ["initial"] = result.Value.Initial,
+            ["continuation"] = result.Value.Continuation,
+            ["semantic_quality_claimed"] = false,
+            ["product_ready_claimed"] = false,
+            ["host_boundary"] = result.Value.HostBoundary
+        }, ToolJsonOptions));
+        return Success;
+    }
+
+    private static ParsedArgs ParseTranslationDpoArgs(
+        IReadOnlyList<string> args)
+    {
+        var allowedValues = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "seed",
+            "output",
+            "checkpoint-dir",
+            "training-data-artifact-root",
+            "continuation-output",
+            "continuation-checkpoint-dir",
+            "repository-owned-training-root",
+            "repository-owned-dpo-domain",
+            "repository-owned-dpo-design-pattern",
+            "repository-owned-dpo-dataset-version",
+            "repository-owned-model-id",
+            "repository-owned-model-version",
+            "repository-owned-runtime-config-sha256",
+            "repository-owned-runtime-topology-sha256",
+            "repository-owned-runtime-tokenizer-sha256",
+            "repository-owned-runtime-trainer-sha256",
+            "repository-owned-runtime-schema-sha256",
+            "repository-owned-runtime-compatibility-key",
+            "repository-owned-model-cold-start-reason",
+            "repository-owned-provenance-ref"
+        };
+        var allowedFlags = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "allow-repository-output"
+        };
+        var values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        var flags = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        for (var index = 0; index < args.Count; index++)
+        {
+            var token = args[index];
+            if (!token.StartsWith("--", StringComparison.Ordinal)
+                || token.Length == 2)
+            {
+                throw new ArgumentException();
+            }
+
+            var name = token[2..];
+            if (allowedFlags.Contains(name))
+            {
+                if (!flags.Add(name))
+                    throw new ArgumentException();
+                continue;
+            }
+
+            if (!allowedValues.Contains(name)
+                || values.ContainsKey(name)
+                || index + 1 >= args.Count)
+            {
+                throw new ArgumentException();
+            }
+
+            var value = args[++index];
+            if (string.IsNullOrWhiteSpace(value)
+                || value.StartsWith("--", StringComparison.Ordinal))
+            {
+                throw new ArgumentException();
+            }
+            values.Add(name, value);
+        }
+
+        _ = Required(values, "seed");
+        _ = Required(values, "output");
+        _ = Required(values, "checkpoint-dir");
+        _ = Required(values, "training-data-artifact-root");
+        var hasContinuationOutput = values.ContainsKey("continuation-output");
+        var hasContinuationCheckpoint =
+            values.ContainsKey("continuation-checkpoint-dir");
+        if (hasContinuationOutput != hasContinuationCheckpoint)
+            throw new ArgumentException();
+
+        return new ParsedArgs(values, flags);
+    }
+
+    private static OperationResult<TranslationRepositoryOwnedTrainingRunContexts?>
+        CreateTranslationRepositoryOwnedContexts(
+            IReadOnlyDictionary<string, string> values)
+    {
+        var requiredRepositoryKeys = new[]
+        {
+            "repository-owned-training-root",
+            "repository-owned-dpo-domain",
+            "repository-owned-dpo-design-pattern",
+            "repository-owned-dpo-dataset-version",
+            "repository-owned-model-id",
+            "repository-owned-model-version",
+            "repository-owned-runtime-config-sha256",
+            "repository-owned-runtime-topology-sha256",
+            "repository-owned-runtime-tokenizer-sha256",
+            "repository-owned-runtime-trainer-sha256",
+            "repository-owned-runtime-schema-sha256",
+            "repository-owned-runtime-compatibility-key"
+        };
+        var suppliedCount = requiredRepositoryKeys.Count(values.ContainsKey);
+        if (suppliedCount == 0)
+        {
+            if (values.ContainsKey("repository-owned-model-cold-start-reason")
+                || values.ContainsKey("repository-owned-provenance-ref"))
+            {
+                return OperationResult<
+                    TranslationRepositoryOwnedTrainingRunContexts?>.Fail(
+                    "Translation repository-owned DPO mode requires the full repository-owned training context, not only optional metadata.",
+                    TranslationRepositoryOwnedTrainingRunContextFactory
+                        .InvalidErrorCode);
+            }
+
+            return OperationResult<TranslationRepositoryOwnedTrainingRunContexts?>
+                .Ok(null);
+        }
+
+        if (suppliedCount != requiredRepositoryKeys.Length)
+        {
+            return OperationResult<TranslationRepositoryOwnedTrainingRunContexts?>
+                .Fail(
+                    "Translation repository-owned DPO mode requires repository root, DPO dataset identity, model identity and runtime compatibility together.",
+                    TranslationRepositoryOwnedTrainingRunContextFactory
+                        .InvalidErrorCode);
+        }
+
+        // WHY: the command must not guess the training identity from old output
+        // folders. The caller names the repository-owned DPO dataset and the
+        // model identity together, so reruns reopen the same data and continue
+        // the same checkpoint family instead of silently starting over.
+        var coldStartReason =
+            values.GetValueOrDefault("repository-owned-model-cold-start-reason");
+        var provenanceRef =
+            values.GetValueOrDefault("repository-owned-provenance-ref");
+        var spec = new TranslationRepositoryOwnedTrainingRunContextSpec(
+            Required(values, "repository-owned-training-root"),
+            Required(values, "repository-owned-dpo-domain"),
+            Required(values, "repository-owned-dpo-design-pattern"),
+            Required(values, "repository-owned-dpo-dataset-version"),
+            Required(values, "repository-owned-model-id"),
+            Required(values, "repository-owned-model-version"),
+            new RepositoryOwnedModelRuntimeCompatibility(
+                Required(values, "repository-owned-runtime-config-sha256"),
+                Required(values, "repository-owned-runtime-topology-sha256"),
+                Required(values, "repository-owned-runtime-tokenizer-sha256"),
+                Required(values, "repository-owned-runtime-trainer-sha256"),
+                Required(values, "repository-owned-runtime-schema-sha256"),
+                Required(values, "repository-owned-runtime-compatibility-key")),
+            !string.IsNullOrWhiteSpace(coldStartReason),
+            coldStartReason,
+            string.IsNullOrWhiteSpace(provenanceRef)
+                ? ["translation-domain-tools:train-translation-dpo"]
+                : [provenanceRef]);
+        var contexts =
+            TranslationRepositoryOwnedTrainingRunContextFactory.Create(spec);
+        if (!contexts.IsSuccess && string.Equals(
+                contexts.ErrorCode,
+                TranslationRepositoryOwnedTrainingRunContextFactory
+                    .DpoDatasetUnavailableErrorCode,
+                StringComparison.Ordinal))
+        {
+            var teacherConfiguration =
+                ContinuousLearningTp1AuthoringComposition
+                    .ResolveConfiguration(Environment.GetEnvironmentVariable);
+            if (!teacherConfiguration.IsSuccess ||
+                teacherConfiguration.Value is null)
+            {
+                return teacherConfiguration.MapError<
+                    TranslationRepositoryOwnedTrainingRunContexts?>();
+            }
+
+            var configuration = teacherConfiguration.Value;
+            // WHY: the client factory is stored but not invoked here. The
+            // runner recomputes the current source-row identity before reuse;
+            // only a protected clean miss may construct Qwen/Ollama and spend
+            // calls to author missing DPO rows.
+            var authoring = TranslationRepositoryOwnedDpoDatasetAuthoring
+                .CreateProductionContext(
+                    configuration,
+                    () => ContinuousLearningTp1AuthoringComposition
+                        .CreateClient(configuration));
+            contexts = TranslationRepositoryOwnedTrainingRunContextFactory
+                .Create(spec with
+                {
+                    CleanMissAuthoringContext = authoring
+                });
+        }
+
+        return contexts.IsSuccess
+            ? OperationResult<TranslationRepositoryOwnedTrainingRunContexts?>
+                .Ok(contexts.Value)
+            : OperationResult<TranslationRepositoryOwnedTrainingRunContexts?>
+                .Fail(contexts.ErrorMessage, contexts.ErrorCode);
+    }
+
+    private static void WriteTranslationDpoFailure(
+        string errorCode,
+        string errorMessage)
+        => Console.Error.WriteLine(JsonSerializer.Serialize(
+            new Dictionary<string, object?>(StringComparer.Ordinal)
+            {
+                ["command"] = "train-translation-dpo",
+                ["passed"] = false,
+                ["error_code"] = errorCode,
+                ["error_message"] = errorMessage,
+                ["successful_training_run_claimed"] = false,
+                ["semantic_quality_claimed"] = false,
+                ["product_ready_claimed"] = false
+            },
+            ToolJsonOptions));
 
     private static async Task<int> AuditOrchestrationCorpusAsync(IReadOnlyList<string> args)
     {
@@ -110,8 +428,14 @@ internal static class Program
         var payloadsPath = Required(values, "payloads");
         var manifestPath = Required(values, "manifest");
         var outputPath = Required(values, "output");
+        values.TryGetValue("source-admission-ledger", out var admissionLedgerPath);
+        values.TryGetValue("source-admission-evidence", out var admissionEvidencePath);
         var trainer = new OrchestrationReasoningTrainer();
-        var result = await trainer.MaterializeAsync(ToRepoRelativePath(payloadsPath), ToRepoRelativePath(manifestPath));
+        var result = await trainer.MaterializeAsync(
+            ToRepoRelativePath(payloadsPath),
+            ToRepoRelativePath(manifestPath),
+            admissionLedgerPath is null ? null : ToRepoRelativePath(admissionLedgerPath),
+            admissionEvidencePath is null ? null : ToRepoRelativePath(admissionEvidencePath));
         if (!result.IsSuccess || result.Value is null)
         {
             var failureReport = new Dictionary<string, object?>(StringComparer.Ordinal)
@@ -126,7 +450,6 @@ internal static class Program
                 ["semantic_quality_claimed"] = false,
                 ["host_runtime_claimed"] = false
             };
-            await WriteJsonFileAsync(outputPath, failureReport);
             Console.Error.WriteLine(JsonSerializer.Serialize(failureReport, ToolJsonOptions));
             return RuntimeError;
         }
@@ -143,11 +466,18 @@ internal static class Program
             ["source_pair_sha256"] = report.SourcePairSha256,
             ["learned_pattern_count"] = report.LearnedPatternCount,
             ["learned_state_descriptor"] = report.LearnedState,
+            ["admitted_state_package"] =
+                OrchestrationReasoningSourceAdmission.CreatePersistencePackage(report.AdmittedState),
             ["training_started"] = false,
             ["model_asset_created"] = false,
             ["checkpoint_created"] = false,
+            ["checkpoint_rewritten"] = false,
+            ["manifest_rewritten"] = false,
+            ["continue_training_claimed"] = false,
             ["semantic_quality_claimed"] = false,
             ["host_runtime_claimed"] = false,
+            ["adaptive_work"] = false,
+            ["external_ai_used"] = false,
             ["claim_scope"] = "local trainer state materialization report only; no checkpoint/model asset, no host runtime, no training command"
         };
         await WriteJsonFileAsync(outputPath, output);
@@ -172,12 +502,15 @@ internal static class Program
             RequiredJsonBool(root, "host_runtime_claimed"))
             return await WriteOrchestrationReasoningExportFailureAsync("Learned state report has forbidden true lifecycle flags.", "ORCHESTRATION_REASONING_LEARNED_STATE_REPORT_FORBIDDEN_FLAG");
         var acceptedPairIds = RequiredJsonStringArray(root, "accepted_pair_ids");
-        if (!root.TryGetProperty("learned_state_descriptor", out var learnedStateElement) || learnedStateElement.ValueKind != JsonValueKind.Object)
-            return await WriteOrchestrationReasoningExportFailureAsync("Learned state descriptor is missing.", "ORCHESTRATION_REASONING_LEARNED_STATE_DESCRIPTOR_REQUIRED");
-        var learnedState = JsonSerializer.Deserialize<OrchestrationReasoningLearnedGuideStateDescriptor>(learnedStateElement.GetRawText(), ToolJsonOptions);
-        if (learnedState is null || learnedState.LearnedPatterns is null || learnedState.LearnedPatterns.Count == 0)
-            return await WriteOrchestrationReasoningExportFailureAsync("Learned state descriptor must contain learned patterns.", "ORCHESTRATION_REASONING_LEARNED_STATE_PATTERNS_REQUIRED");
-        var machine = new OrchestrationReasoningMachine(new StaticOrchestrationReasoningLearnedGuideStateLoader(learnedState));
+        var rehydrated = await RehydrateOrchestrationReasoningPackageAsync(root);
+        if (!rehydrated.IsSuccess || rehydrated.Value is null)
+            return await WriteOrchestrationReasoningExportFailureAsync(
+                rehydrated.ErrorMessage ?? "Persisted learned-state package is invalid.",
+                rehydrated.ErrorCode ?? OrchestrationReasoningSourceAdmission.StateAdmissionInvalidCode);
+        var admittedState = rehydrated.Value;
+        var learnedState = admittedState.State;
+        var machine = new OrchestrationReasoningMachine(
+            new StaticOrchestrationReasoningLearnedGuideStateLoader(admittedState));
         var exportResult = await machine.SaveCheckpointAsync(
             checkpointPath,
             manifestPath,
@@ -644,26 +977,21 @@ internal static class Program
         }
 
         var deltaAcceptedIds = RequiredJsonStringArray(deltaRoot, "accepted_pair_ids");
-        if (!deltaRoot.TryGetProperty("learned_state_descriptor", out var learnedStateElement) || learnedStateElement.ValueKind != JsonValueKind.Object)
+        var deltaRehydrated = await RehydrateOrchestrationReasoningPackageAsync(deltaRoot);
+        if (!deltaRehydrated.IsSuccess || deltaRehydrated.Value is null)
             return await WriteOrchestrationReasoningContinueFailureAsync(
                 outputPath,
                 checkpointSha,
-                "Delta learned-state descriptor is missing.",
-                "ORCHESTRATION_REASONING_CONTINUE_DELTA_STATE_REQUIRED");
-
-        var deltaState = JsonSerializer.Deserialize<OrchestrationReasoningLearnedGuideStateDescriptor>(learnedStateElement.GetRawText(), ToolJsonOptions);
-        if (deltaState is null || deltaState.LearnedPatterns is null || deltaState.LearnedPatterns.Count == 0)
-            return await WriteOrchestrationReasoningContinueFailureAsync(
-                outputPath,
-                checkpointSha,
-                "Delta learned-state descriptor must contain learned patterns.",
-                "ORCHESTRATION_REASONING_CONTINUE_DELTA_PATTERNS_REQUIRED");
+                deltaRehydrated.ErrorMessage ?? "Delta persisted learned-state package is invalid.",
+                deltaRehydrated.ErrorCode ?? OrchestrationReasoningSourceAdmission.StateAdmissionInvalidCode);
+        var deltaAdmittedState = deltaRehydrated.Value;
+        var deltaState = deltaAdmittedState.State;
 
         var existingPatternIds = loadResult.Value.Checkpoint.LearnedState.LearnedPatterns?
             .Select(pattern => pattern.PatternId)
             .ToArray() ?? [];
         var existingAcceptedRefIds = loadResult.Value.Checkpoint.AcceptedRefIds;
-        var continueResult = loadResult.Value.Machine.ContinueTrainingFromLearnedState(deltaState, deltaAcceptedIds);
+        var continueResult = loadResult.Value.Machine.ContinueTrainingFromLearnedState(deltaAdmittedState, deltaAcceptedIds);
         if (!continueResult.IsSuccess || continueResult.Value is null)
             return await WriteOrchestrationReasoningContinueFailureAsync(
                 outputPath,
@@ -700,6 +1028,9 @@ internal static class Program
             ["checkpoint_sha256"] = checkpointSha,
             ["manifest_checkpoint_sha256"] = loadResult.Value.Manifest.CheckpointSha256,
             ["learned_state_descriptor"] = mergedState,
+            ["admitted_state_package"] =
+                OrchestrationReasoningSourceAdmission.CreatePersistencePackage(
+                    continueResult.Value.AdmittedState),
             ["old_pattern_plan_probe"] = oldPatternPlan,
             ["added_pattern_plan_probe"] = addedPatternPlan,
             ["checkpoint_rewritten"] = false,
@@ -740,7 +1071,8 @@ internal static class Program
             ["external_ai_used"] = false,
             ["claim_scope"] = "in-memory continue merge command/report only; no checkpoint/model/manifest rewrite and no fresh-load-after-continue"
         };
-        await WriteJsonFileAsync(outputPath, failureReport);
+        if (!IsAdmissionBoundaryError(errorCode))
+            await WriteJsonFileAsync(outputPath, failureReport);
         Console.Error.WriteLine(JsonSerializer.Serialize(failureReport, ToolJsonOptions));
         return RuntimeError;
     }
@@ -813,20 +1145,15 @@ internal static class Program
                 initialCheckpointSha,
                 "Command fixture accepted pair ids cannot feed checkpoint writer.",
                 "ORCHESTRATION_REASONING_CONTINUED_EXPORT_FIXTURE_PAIR_REJECTED");
-        if (!deltaRoot.TryGetProperty("learned_state_descriptor", out var learnedStateElement) || learnedStateElement.ValueKind != JsonValueKind.Object)
+        var deltaRehydrated = await RehydrateOrchestrationReasoningPackageAsync(deltaRoot);
+        if (!deltaRehydrated.IsSuccess || deltaRehydrated.Value is null)
             return await WriteOrchestrationReasoningContinuedExportFailureAsync(
                 outputPath,
                 initialCheckpointSha,
-                "Delta learned-state descriptor is missing.",
-                "ORCHESTRATION_REASONING_CONTINUED_EXPORT_DELTA_STATE_REQUIRED");
-
-        var deltaState = JsonSerializer.Deserialize<OrchestrationReasoningLearnedGuideStateDescriptor>(learnedStateElement.GetRawText(), ToolJsonOptions);
-        if (deltaState is null || deltaState.LearnedPatterns is null || deltaState.LearnedPatterns.Count == 0)
-            return await WriteOrchestrationReasoningContinuedExportFailureAsync(
-                outputPath,
-                initialCheckpointSha,
-                "Delta learned-state descriptor must contain learned patterns.",
-                "ORCHESTRATION_REASONING_CONTINUED_EXPORT_DELTA_PATTERNS_REQUIRED");
+                deltaRehydrated.ErrorMessage ?? "Delta persisted learned-state package is invalid.",
+                deltaRehydrated.ErrorCode ?? OrchestrationReasoningSourceAdmission.StateAdmissionInvalidCode);
+        var deltaAdmittedState = deltaRehydrated.Value;
+        var deltaState = deltaAdmittedState.State;
         if (deltaState.LearnedPatterns.Any(pattern => pattern.PatternId.Contains("or-04b-continue-command-delta-001", StringComparison.Ordinal)))
             return await WriteOrchestrationReasoningContinuedExportFailureAsync(
                 outputPath,
@@ -836,7 +1163,7 @@ internal static class Program
 
         var existingPatterns = loadResult.Value.Checkpoint.LearnedState.LearnedPatterns ?? [];
         var existingPatternIds = existingPatterns.Select(pattern => pattern.PatternId).ToArray();
-        var continueResult = loadResult.Value.Machine.ContinueTrainingFromLearnedState(deltaState, deltaAcceptedIds);
+        var continueResult = loadResult.Value.Machine.ContinueTrainingFromLearnedState(deltaAdmittedState, deltaAcceptedIds);
         if (!continueResult.IsSuccess || continueResult.Value is null)
             return await WriteOrchestrationReasoningContinuedExportFailureAsync(
                 outputPath,
@@ -920,7 +1247,8 @@ internal static class Program
             ["external_ai_used"] = false,
             ["claim_scope"] = "continued checkpoint and manifest export only; no fresh-load probe, no host runtime, no semantic quality claim"
         };
-        await WriteJsonFileAsync(outputPath, failureReport);
+        if (!IsAdmissionBoundaryError(errorCode))
+            await WriteJsonFileAsync(outputPath, failureReport);
         Console.Error.WriteLine(JsonSerializer.Serialize(failureReport, ToolJsonOptions));
         return RuntimeError;
     }
@@ -1263,11 +1591,12 @@ internal static class Program
             throw new DirectoryNotFoundException($"Codex smart-skills host repo not found: {hostRepo}");
 
         var sw = Stopwatch.StartNew();
-        var skillSelectionRoot = values.TryGetValue("skill-selection-root", out var skillSelectionRootArg) && !string.IsNullOrWhiteSpace(skillSelectionRootArg)
-            ? skillSelectionRootArg
-            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Documents", "xiigen", "private-corpora", "skill-selection");
-        var checkpointPath = Path.Combine(skillSelectionRoot, "skill-selection-checkpoint.json");
-        var corpusPath = Path.Combine(skillSelectionRoot, "skill-selection-corpus.jsonl");
+        // The private corpora live in the profile of whoever runs the command, so the path is taken from the environment.
+        var privateCorpora = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Documents", "xiigen", "private-corpora", "skill-selection");
+        // The saved state of the skill selector that step S.3 wrote.
+        var checkpointPath = Path.Combine(privateCorpora, "skill-selection-checkpoint.json");
+        // The corpus that step S.2 collected for the same selector.
+        var corpusPath = Path.Combine(privateCorpora, "skill-selection-corpus.jsonl");
         if (!File.Exists(checkpointPath))
             throw new FileNotFoundException("S.3 skill-selection checkpoint not found.", checkpointPath);
         if (!File.Exists(corpusPath))
@@ -1811,7 +2140,8 @@ internal static class Program
         var selectedSkills = decision.SelectedSkillIds.ToArray();
         var exactPromptHit = checkpoint.TrainedPromptKeys.Contains(SkillSelectionMachine.NormalizePromptKey(fixturePrompt), StringComparer.Ordinal);
         var privatePathSeen =
-            manifestText.Contains("private-corpora", StringComparison.OrdinalIgnoreCase);
+            manifestText.Contains("private-corpora", StringComparison.OrdinalIgnoreCase) ||
+            manifestText.Contains("\\Documents\\xiigen\\private-corpora", StringComparison.OrdinalIgnoreCase); // any profile counts as private, not one named person
         var privateCorpusRequired = false;
         var checkpointPathResolvedRelative = !Path.IsPathRooted(checkpointFilename) && checkpointPath.StartsWith(manifestDirectory, StringComparison.OrdinalIgnoreCase);
         var checkpointUnitIds = SkillSelectionUnitIdsFromCheckpoint(checkpoint);
@@ -1952,13 +2282,9 @@ internal static class Program
         var checkpointPath = Required(values, "checkpoint");
         var outputDir = Required(values, "output");
         var reportPath = Required(values, "report");
-        Directory.CreateDirectory(outputDir);
-
-        var checkpointFile = Path.Combine(outputDir, TranslationModelManifestContract.CheckpointFilename);
-        var manifestFile = Path.Combine(outputDir, "manifest.json");
-        var runnerReportFile = Path.Combine(outputDir, TranslationModelManifestContract.RunnerReportRef);
-        File.Copy(checkpointPath, checkpointFile, overwrite: true);
-        File.Copy(reportPath, runnerReportFile, overwrite: true);
+        var trainingDataArtifactRoot = values.TryGetValue("training-data-artifact-root", out var artifactRoot)
+            ? artifactRoot
+            : Directory.GetCurrentDirectory();
 
         var accuracy = ReadFirstReportMetric(
             reportPath,
@@ -1966,22 +2292,73 @@ internal static class Program
             "accuracy_at_export",
             "runtime_product_accuracy",
             "target_accuracy");
-        var manifest = TranslationModelManifestContract.Create(
-            accuracyAtExport: accuracy,
-            sourceBaseCommit: ReadGitHead(),
-            createdAtUtc: DateTimeOffset.UtcNow);
-        if (!TranslationModelManifestContract.IsValidSharedAssetManifest(manifest))
-            throw new InvalidOperationException("Translation model manifest contract validation failed.");
-        await WriteJsonFileAsync(manifestFile, manifest);
+        var export = await TranslationModelAssetStore.ExportAsync(new TranslationModelAssetExportOptions(
+            CheckpointPath: checkpointPath,
+            RunnerReportPath: reportPath,
+            OutputDirectory: outputDir,
+            TrainingDataArtifactRoot: trainingDataArtifactRoot,
+            AccuracyAtExport: accuracy,
+            SourceBaseCommit: ReadGitHead(),
+            CreatedAtUtc: DateTimeOffset.UtcNow));
+        if (!export.IsSuccess || export.Value is null)
+            throw new InvalidOperationException(export.ErrorMessage);
 
         Console.WriteLine(JsonSerializer.Serialize(new
         {
             command = "export-translation-model",
-            manifest = manifestFile,
-            checkpoint = checkpointFile,
-            runner_report = runnerReportFile,
+            manifest = export.Value.ManifestPath,
+            checkpoint = export.Value.CheckpointPath,
+            runner_report = export.Value.RunnerReportPath,
+            training_data_ref = export.Value.Manifest.TrainingDataRef,
+            training_data_corpus_sha256 = export.Value.Manifest.TrainingDataEvidence.CorpusSha256,
+            training_data_pairs_count = export.Value.Manifest.TrainingDataEvidence.CorpusRowsCount,
+            legal_common_dpo_manifest_validated = export.Value.Manifest.TrainingDataEvidence.LegalCommonDpoManifestValidated,
             model_id = TranslationModelManifestContract.ModelId
         }, ToolJsonOptions));
+        return Success;
+    }
+
+    private static async Task<int> ExportTranslationTrainingDataAsync(IReadOnlyList<string> args)
+    {
+        var values = ParseKeyValueArgs(args, []).Values;
+        var seedPath = Required(values, "seed");
+        var outputRoot = Required(values, "output-root");
+        var createdAtUtc = values.TryGetValue("created-at-utc", out var createdAtValue)
+            ? DateTimeOffset.Parse(createdAtValue, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal)
+            : DateTimeOffset.UtcNow;
+
+        var seedFullPath = Path.GetFullPath(seedPath);
+        var outputRootFullPath = Path.GetFullPath(outputRoot);
+        var corpus = await TranslationSeedCorpusLoader.LoadAsync(seedFullPath);
+        var trainPairs = corpus.ToTrainReadyPairs(TranslationSeedCorpusSplit.Train);
+        var export = await TranslationTrainingDataArtifactStore.ExportTrainReadyPairsAsync(
+            outputRootFullPath,
+            trainPairs,
+            createdAtUtc.ToUniversalTime());
+        if (!export.IsSuccess || export.Value is null)
+            throw new InvalidOperationException(export.ErrorMessage);
+
+        var validation = await TranslationTrainingDataArtifactStore.LoadValidatedTrainReadyPairsAsync(outputRootFullPath);
+        if (!validation.IsSuccess || validation.Value is null)
+            throw new InvalidOperationException(validation.ErrorMessage);
+
+        var output = new Dictionary<string, object?>(StringComparer.Ordinal)
+        {
+            ["command"] = "export-translation-training-data",
+            ["manifest"] = ToRepoRelativePath(export.Value.ManifestPath),
+            ["manifest_repo_path"] = export.Value.ManifestRepoPath,
+            ["corpus"] = ToRepoRelativePath(export.Value.CorpusPath),
+            ["corpus_sha256"] = export.Value.CorpusSha256,
+            ["training_pairs_count"] = export.Value.TrainingPairsCount,
+            ["validated_rows_count"] = validation.Value.CorpusRowsCount,
+            ["legal_common_dpo_manifest_validated"] = TranslationTrainingDataContract.IsValidSharedTrainingDataManifest(validation.Value.Manifest),
+            ["common_train_ready"] = validation.Value.Manifest.CommonTrainReady,
+            ["dpo_train_ready"] = validation.Value.Manifest.DpoTrainReady,
+            ["legal_verdict"] = validation.Value.Manifest.LegalVerdict,
+            ["semantic_quality_claimed"] = false,
+            ["semantic_quality_readiness_claimed"] = false
+        };
+        Console.WriteLine(JsonSerializer.Serialize(output, ToolJsonOptions));
         return Success;
     }
 
@@ -2011,6 +2388,8 @@ internal static class Program
             throw new InvalidOperationException($"Expected exactly one committed corpus row for '{initialPairId}', found {initialRows.Length}.");
 
         var machine = new TranslationMachine();
+        // The normal CLI composition saves losing work in its own output before the first Train.
+        machine.UseLostCandidateStore(new TranslationFileLostCandidateStore(Path.Combine(outputDir, "lost-candidates")));
         var examples = initialRows.Select(BuildTranslationContinueExample).ToArray();
         var batch = new TranslationLearningBatch(
             BatchId: "translation-v1-regenerate-001",
@@ -2040,30 +2419,25 @@ internal static class Program
         var checkpointSha = Sha256File(checkpointFile);
         var sourceBaseCommit = ReadGitHead();
         var now = DateTimeOffset.UtcNow;
+        var trainingDataRoot = ResolveTranslationTrainingDataArtifactRoot(trainingManifestPath);
+        var trainingDataValidation = await TranslationTrainingDataArtifactStore.LoadAndValidateArtifactAsync(trainingDataRoot);
+        if (!trainingDataValidation.IsSuccess || trainingDataValidation.Value is null)
+            throw new InvalidOperationException(trainingDataValidation.ErrorMessage);
         var manifest = TranslationModelManifestContract.Create(
             accuracyAtExport: train.Value.AccuracyAfter,
             sourceBaseCommit: sourceBaseCommit,
-            createdAtUtc: now);
+            createdAtUtc: now,
+            trainingDataEvidence: TranslationModelManifestContract.CreateTrainingDataEvidence(trainingDataValidation.Value));
         if (!TranslationModelManifestContract.IsValidSharedAssetManifest(manifest))
             throw new InvalidOperationException("Translation model manifest contract validation failed after regeneration.");
 
         var manifestFile = Path.Combine(outputDir, "manifest.json");
-        await WriteJsonFileAsync(manifestFile, new Dictionary<string, object?>(StringComparer.Ordinal)
-        {
-            ["model_id"] = manifest.ModelId,
-            ["domain"] = manifest.Domain,
-            ["version"] = manifest.Version,
-            ["checkpoint_filename"] = manifest.CheckpointFilename,
-            ["runner_report_ref"] = manifest.RunnerReportRef,
-            ["runner_report_filename"] = manifest.RunnerReportFilename,
-            ["training_data_ref"] = manifest.TrainingDataRef,
-            ["accuracy_at_export"] = manifest.AccuracyAtExport,
-            ["loader_type"] = manifest.LoaderType,
-            ["source_base_commit"] = manifest.SourceBaseCommit,
-            ["export_input_sha256"] = checkpointSha,
-            ["schema_version"] = manifest.SchemaVersion,
-            ["created_at_utc"] = manifest.CreatedAtUtc
-        });
+        var manifestPayload = JsonSerializer.Deserialize<Dictionary<string, object?>>(
+                                  JsonSerializer.Serialize(manifest, ToolJsonOptions),
+                                  ToolJsonOptions)
+                              ?? throw new InvalidOperationException("Translation model manifest payload serialization failed.");
+        manifestPayload["export_input_sha256"] = checkpointSha;
+        await WriteJsonFileAsync(manifestFile, manifestPayload);
 
         var runnerReportFile = Path.Combine(outputDir, TranslationModelManifestContract.RunnerReportRef);
         var routeEvidence = await BuildTranslationRouteEvidenceAsync(machine);
@@ -2088,7 +2462,13 @@ internal static class Program
             ["accuracy_at_export"] = train.Value.AccuracyAfter,
             ["best_runtime_product_accuracy"] = train.Value.AccuracyAfter,
             ["runtime_product_accuracy"] = train.Value.AccuracyAfter,
-            ["reward_margin"] = train.Value.RewardMargin,
+            ["reward_margin"] = null,
+            ["reward_margin_available"] = false,
+            ["reward_margin_evidence_count"] = 0,
+            ["reward_margin_source"] = null,
+            ["passes_promotion_gate"] = false,
+            ["promotion_gate_reason"] = "REWARD_MARGIN_UNAVAILABLE",
+            ["pass_scope"] = "artifact_regeneration_only_not_model_promotion",
             ["checkpoint_filename"] = TranslationModelManifestContract.CheckpointFilename,
             ["checkpoint_sha256"] = checkpointSha,
             ["source_base_commit"] = sourceBaseCommit,
@@ -2205,16 +2585,24 @@ internal static class Program
     {
         var values = ParseKeyValueArgs(args, []).Values;
         var manifest = Required(values, "manifest");
-        await PublishModelAsync(
-            TranslationModelManifestContract.ModelId,
+        var trainingDataArtifactRoot = values.TryGetValue("training-data-artifact-root", out var artifactRoot)
+            ? artifactRoot
+            : Directory.GetCurrentDirectory();
+        var published = await TranslationModelAssetStore.PublishAsync(
+            Directory.GetCurrentDirectory(),
             manifest,
-            TranslationModelManifestContract.Domain,
-            TranslationModelManifestContract.Version);
+            trainingDataArtifactRoot,
+            DateTimeOffset.UtcNow);
+        if (!published.IsSuccess || published.Value is null)
+            throw new InvalidOperationException(published.ErrorMessage);
         Console.WriteLine(JsonSerializer.Serialize(new
         {
             command = "publish-translation-model",
             model_id = TranslationModelManifestContract.ModelId,
-            manifest = ToRepoRelativePath(manifest)
+            manifest = ToRepoRelativePath(published.Value.ManifestPath),
+            registry_path = ToRepoRelativePath(published.Value.RegistryPath),
+            training_data_corpus_sha256 = published.Value.Manifest.TrainingDataEvidence.CorpusSha256,
+            legal_common_dpo_manifest_validated = published.Value.Manifest.TrainingDataEvidence.LegalCommonDpoManifestValidated
         }, ToolJsonOptions));
         return Success;
     }
@@ -2433,7 +2821,8 @@ internal static class Program
         var selectedSkills = decision.SelectedSkillIds.ToArray();
         var exactPromptHit = checkpoint.TrainedPromptKeys.Contains(SkillSelectionMachine.NormalizePromptKey(fixturePrompt), StringComparer.Ordinal);
         var privatePathSeen =
-            manifestText.Contains("private-corpora", StringComparison.OrdinalIgnoreCase);
+            manifestText.Contains("private-corpora", StringComparison.OrdinalIgnoreCase) ||
+            manifestText.Contains("\\Documents\\xiigen\\private-corpora", StringComparison.OrdinalIgnoreCase); // any profile counts as private, not one named person
         var privateCorpusRequired = false;
         var checkpointPathResolvedRelative = !Path.IsPathRooted(checkpointFilename) && checkpointPath.StartsWith(manifestDirectory, StringComparison.OrdinalIgnoreCase);
         var checkpointUnitIds = SkillSelectionUnitIdsFromCheckpoint(checkpoint);
@@ -2723,8 +3112,8 @@ internal static class Program
         var values = ParseKeyValueArgs(args, []).Values;
         var manifestPath = Required(values, "manifest");
         var trainingManifestPath = Required(values, "training-manifest");
-        var outputDir = Required(values, "output");
-        Directory.CreateDirectory(outputDir);
+        var outputTarget = ResolveOrchestrationContinuationOutputTarget(values);
+        var outputDir = outputTarget.OutputDirectory;
 
         var manifestDir = Path.GetDirectoryName(Path.GetFullPath(manifestPath))!;
         var modelManifest = await ReadJsonDictionaryAsync(manifestPath);
@@ -2736,6 +3125,20 @@ internal static class Program
         if (!string.Equals(expectedHash, actualHash, StringComparison.OrdinalIgnoreCase))
             throw new InvalidOperationException("Training corpus hash mismatch.");
 
+        var pairs = await ReadGzipPairsAsync(corpusPath);
+        var dpoDataset =
+            await ResolveRepositoryOwnedOrchestrationDpoDatasetForContinuationAsync(
+                    Required(values, "repository-root"),
+                    Required(values, "repository-dpo-dataset-version"),
+                    pairs,
+                    CreateProductionOrchestrationDpoDatasetAuthoringContext)
+                .ConfigureAwait(false);
+        if (!dpoDataset.IsSuccess || dpoDataset.Value is null)
+        {
+            throw new InvalidOperationException(
+                $"{dpoDataset.ErrorCode}: {dpoDataset.ErrorMessage}");
+        }
+
         var load = await OrchestrationPlanMachine.LoadCheckpointAsync(checkpointPath);
         if (!load.IsSuccess)
             throw new InvalidOperationException(load.ErrorMessage);
@@ -2743,19 +3146,68 @@ internal static class Program
         var trainedPairIdsBefore = machine.TrainedPairIds.ToHashSet(StringComparer.Ordinal);
         var beforeMode1 = machine.Mode1FlowGroundingKnnSize;
         var beforeMode2 = machine.Mode2KnnStoreSize;
-        var pairs = await ReadGzipPairsAsync(corpusPath);
-        var newPairs = pairs
-            .Where(pair => !pair.IsHeldOut && !machine.TrainedPairIds.Contains(pair.PairId))
-            .Take(IntValue(values, "max-cycles", 1) * 25)
-            .ToArray();
+        var materializedDpoPairs =
+            MaterializeRepositoryOwnedOrchestrationDpoPairsForContinuation(
+                Required(values, "repository-root"),
+                pairs,
+                dpoDataset.Value,
+                trainedPairIdsBefore,
+                IntValue(values, "max-cycles", 1));
+        if (!materializedDpoPairs.IsSuccess || materializedDpoPairs.Value is null)
+        {
+            throw new InvalidOperationException(
+                $"{materializedDpoPairs.ErrorCode}: {materializedDpoPairs.ErrorMessage}");
+        }
+
+        var newPairs = materializedDpoPairs.Value.ToArray();
         var newPairIdsDisjointFromBefore = newPairs.All(pair => !trainedPairIdsBefore.Contains(pair.PairId));
         var train = await machine.TrainOrchestrationBatchAsync(new OrchestrationTrainingBatch("orchestration-v1-continue-001", newPairs));
         if (!train.IsSuccess)
             throw new InvalidOperationException(train.ErrorMessage);
 
-        var outputCheckpoint = Path.Combine(outputDir, "orchestration-v1-continued-checkpoint.json");
-        await machine.SaveCheckpointAsync(outputCheckpoint, load.Value.Loop);
-        var trainedPairIdsAfter = machine.TrainedPairIds.Count;
+        Directory.CreateDirectory(outputDir);
+        var outputCheckpoint = outputTarget.RepositoryOwnedCheckpointAddress.WeightsPath;
+        var intendedCheckpoint = machine.ExportCheckpoint(load.Value.Loop);
+        var save = await machine.SaveCheckpointAsync(outputCheckpoint, load.Value.Loop);
+        if (!save.IsSuccess || save.Value is null)
+            throw new InvalidOperationException($"{save.ErrorCode}: {save.ErrorMessage}");
+
+        var savedCheckpointPayload = await ReadCheckpointAsync(outputCheckpoint);
+        if (!SameOrchestrationCheckpointPersistentState(
+                intendedCheckpoint,
+                savedCheckpointPayload))
+        {
+            throw new InvalidOperationException(
+                "CHECKPOINT_REOPEN_MISMATCH: The saved orchestration checkpoint payload does not match the intended trained state.");
+        }
+
+        // In plain terms: a continuation report may be written only after
+        // reopening the saved file as the same machine's state.
+        // This makes the command verify the result on disk rather than the current
+        // process's memory.
+        var reopenedCheckpoint = await OrchestrationPlanMachine.LoadCheckpointAsync(outputCheckpoint);
+        if (!reopenedCheckpoint.IsSuccess || reopenedCheckpoint.Value is null)
+            throw new InvalidOperationException(
+                $"CHECKPOINT_REOPEN_FAILED: {reopenedCheckpoint.ErrorCode}: {reopenedCheckpoint.ErrorMessage}");
+
+        var reopenedMachine = reopenedCheckpoint.Value.Machine;
+        var reopenedPersistentState = reopenedMachine.ExportCheckpoint(reopenedCheckpoint.Value.Loop);
+        var reopenedStateMatchesIntendedCheckpoint =
+            SameOrchestrationCheckpointPersistentState(
+                intendedCheckpoint,
+                reopenedPersistentState);
+        if (!reopenedStateMatchesIntendedCheckpoint)
+        {
+            throw new InvalidOperationException(
+                "CHECKPOINT_REOPEN_MISMATCH: The saved orchestration checkpoint reopened without the complete intended trained state.");
+        }
+
+        var reopenedPairIds = reopenedMachine.TrainedPairIds.ToHashSet(StringComparer.Ordinal);
+        if (!newPairs.All(pair => reopenedPairIds.Contains(pair.PairId)))
+            throw new InvalidOperationException(
+                "CHECKPOINT_REOPEN_MISMATCH: The saved orchestration checkpoint reopened without every new trained pair id.");
+
+        var trainedPairIdsAfter = reopenedMachine.TrainedPairIds.Count;
         var report = new Dictionary<string, object?>(StringComparer.Ordinal)
         {
             ["command"] = "continue-orchestration-training",
@@ -2766,18 +3218,863 @@ internal static class Program
             ["new_pairs_trained"] = train.Value!.RowsTrained,
             ["new_pair_ids_disjoint_from_before"] = newPairIdsDisjointFromBefore,
             ["new_pair_ids"] = newPairs.Select(pair => pair.PairId).ToArray(),
+            ["new_pair_ids_are_repository_dpo_pair_ids"] = true,
+            ["new_source_bundle_ids"] = newPairs.Select(pair => pair.SourceBundleId).ToArray(),
+            ["repository_owned_dpo_training_source"] = "sealed_reopened_dpo_pairs",
+            ["paid_reference_sides_used_for_training"] = false,
+            ["bound_reference_input_labels_retained"] = true,
+            ["training_update_kind"] = "orchestration_knn_grounding_update_not_dpo_gradient",
             ["mode1_knn_size_before"] = beforeMode1,
-            ["mode1_knn_size_after"] = machine.Mode1FlowGroundingKnnSize,
+            ["mode1_knn_size_after"] = reopenedMachine.Mode1FlowGroundingKnnSize,
             ["mode2_knn_size_before"] = beforeMode2,
-            ["mode2_knn_size_after"] = machine.Mode2KnnStoreSize,
-            ["mode1_or_mode2_knn_size_grows"] = machine.Mode1FlowGroundingKnnSize > beforeMode1 || machine.Mode2KnnStoreSize > beforeMode2,
+            ["mode2_knn_size_after"] = reopenedMachine.Mode2KnnStoreSize,
+            ["mode1_or_mode2_knn_size_grows"] =
+                reopenedMachine.Mode1FlowGroundingKnnSize > beforeMode1 ||
+                reopenedMachine.Mode2KnnStoreSize > beforeMode2,
             ["no_replay"] = true,
-            ["checkpoint"] = Path.GetFileName(outputCheckpoint)
+            ["checkpoint"] = Path.GetFileName(outputCheckpoint),
+            ["checkpoint_save_operation_result_verified"] = true,
+            ["checkpoint_reopened_after_save"] = true,
+            ["checkpoint_payload_matches_intended_trained_state"] = true,
+            ["checkpoint_reopened_state_matches_intended_checkpoint"] =
+                reopenedStateMatchesIntendedCheckpoint,
+            ["repository_owned_output"] = true,
+            ["repository_owned_model_path"] = outputTarget.RepositoryOwnedCheckpointAddress.WeightsRelativePath,
+            ["repository_owned_checkpoint_directory"] =
+                outputTarget.RepositoryOwnedCheckpointAddress.CheckpointRootRelativePath,
+            ["repository_owned_dpo_dataset_manifest"] =
+                dpoDataset.Value.Dataset.Manifest.ManifestSha256,
+            ["repository_owned_dpo_dataset_pair_count"] =
+                dpoDataset.Value.Dataset.Manifest.PairCount,
+            ["repository_owned_dpo_dataset_resolution"] =
+                dpoDataset.Value.Source.ToString()
         };
         await WriteJsonFileAsync(Path.Combine(outputDir, "continue-report.json"), report);
         Console.WriteLine(JsonSerializer.Serialize(report, ToolJsonOptions));
         return train.Value.RowsTrained > 0 ? Success : RuntimeError;
     }
+
+    private static bool SameOrchestrationCheckpointPersistentState(
+        OrchestrationPlanMachineCheckpoint expected,
+        OrchestrationPlanMachineCheckpoint actual)
+        => string.Equals(
+            SerializeOrchestrationCheckpointPersistentState(expected),
+            SerializeOrchestrationCheckpointPersistentState(actual),
+            StringComparison.Ordinal);
+
+    private static string SerializeOrchestrationCheckpointPersistentState(
+        OrchestrationPlanMachineCheckpoint checkpoint)
+    {
+        // Compare the entire DTO, normalizing export time only in a copy:
+        // new checkpoint fields then remain covered by the save check.
+        var comparableCheckpoint = checkpoint with { ExportedAtUtc = default };
+        return JsonSerializer.Serialize(
+            comparableCheckpoint,
+            OrchestrationPlanJsonOptions.Standard);
+    }
+
+    /// <summary>
+    /// Assemble continuation-command input from the DPO dataset
+    /// saved in the repository. Original corpus rows are needed here only to verify
+    /// the request passport and safe route labels; trainable
+    /// chosen/rejected sides come from the saved DPO pairs.
+    /// </summary>
+    public static OperationResult<IReadOnlyList<OrchestrationTrainingPair>>
+        MaterializeRepositoryOwnedOrchestrationDpoPairsForContinuation(
+            string repositoryRoot,
+            IReadOnlyList<OrchestrationTrainingPair> currentTrainingRows,
+            RepositoryOwnedDpoDatasetResolution repositoryOwnedDpoDataset,
+            IReadOnlyCollection<string> trainedPairIds,
+            int maxCycles)
+    {
+        if (maxCycles <= 0 ||
+            currentTrainingRows is null ||
+            repositoryOwnedDpoDataset?.Dataset is null ||
+            repositoryOwnedDpoDataset.Dataset.Manifest is null ||
+            repositoryOwnedDpoDataset.Dataset.Pairs is null ||
+            trainedPairIds is null)
+        {
+            return InvalidOrchestrationDpoBinding<IReadOnlyList<OrchestrationTrainingPair>>(
+                "Repository-owned orchestration DPO continuation needs current rows, a sealed dataset, trained ids, and a positive cycle bound.");
+        }
+
+        var manifest = repositoryOwnedDpoDataset.Dataset.Manifest;
+        var address = RepositoryOwnedTrainingArtifactLayout.CreateDpoDatasetAddress(
+            repositoryRoot,
+            OrchestrationRepositoryOwnedDomainSlug,
+            OrchestrationRepositoryOwnedDesignPatternSlug,
+            manifest.DatasetVersion);
+        if (!address.IsSuccess || address.Value is null)
+        {
+            return OperationResult<IReadOnlyList<OrchestrationTrainingPair>>.Fail(
+                "The orchestration DPO dataset address is not a safe repository-owned training-data path.",
+                OrchestrationRepositoryOwnedDpoDatasetRequiredErrorCode);
+        }
+
+        if (manifest.RequestIdentity.Schema != RepositoryOwnedDpoDatasetManifestSealer.CurrentRequestIdentitySchema ||
+            manifest.RequestIdentity.PaidReferenceAnswers is null ||
+            !string.Equals(manifest.Domain, OrchestrationRepositoryOwnedDomainSlug, StringComparison.Ordinal) ||
+            !string.Equals(manifest.DesignPattern, OrchestrationRepositoryOwnedDesignPatternSlug, StringComparison.Ordinal) ||
+            manifest.PairCount <= 0 ||
+            repositoryOwnedDpoDataset.Dataset.Pairs.Count != manifest.PairCount ||
+            manifest.OrderedPairs.Count != manifest.PairCount ||
+            manifest.PairCount != manifest.RequestIdentity.PaidReferenceAnswers.AnswerCount)
+        {
+            return InvalidOrchestrationDpoBinding<IReadOnlyList<OrchestrationTrainingPair>>(
+                "The reopened orchestration DPO dataset does not match the manifest domain, pair count, or request answer count.");
+        }
+
+        // In plain terms: the current corpus reconstructs only the request
+        // passport and safe domain labels. It is not the source of
+        // trainable chosen/rejected sides for this continuation.
+        var prepared = OrchestrationRepositoryOwnedDpoDatasetAuthoring.PrepareRequest(
+            currentTrainingRows,
+            manifest.RequestIdentity.OpenTeacher,
+            manifest.RequestIdentity.GenerationPolicy,
+            manifest.RequestIdentity.Creator,
+            manifest.RequestIdentity.PaidReferenceAnswers.AnswerCount);
+        if (!prepared.IsSuccess || prepared.Value is null)
+            return prepared.MapError<IReadOnlyList<OrchestrationTrainingPair>>();
+        if (!string.Equals(
+                prepared.Value.RequestIdentity.RequestIdentitySha256,
+                manifest.RequestIdentity.RequestIdentitySha256,
+                StringComparison.Ordinal))
+        {
+            return OperationResult<IReadOnlyList<OrchestrationTrainingPair>>.Fail(
+                "The saved orchestration DPO dataset does not match the current orchestration source rows and teacher identity.",
+                RepositoryOwnedDpoDatasetManifestSealer.RequestIdentityMismatchErrorCode);
+        }
+
+        // In plain terms: trusted text arrives only through
+        // OpenSealed; ordinary file reading by path or JSON does not replace
+        // dataset validation.
+        var authoritativeDataset = ReopenRepositoryOwnedOrchestrationDpoDatasetForTraining(
+            address.Value,
+            repositoryOwnedDpoDataset.Dataset);
+        if (!authoritativeDataset.IsSuccess || authoritativeDataset.Value is null)
+            return authoritativeDataset.MapError<IReadOnlyList<OrchestrationTrainingPair>>();
+
+        // In plain terms: original row order may differ from
+        // DPO pair order. Bindings use evidence references rather than simply
+        // joining lists by position.
+        var expectedBindings = BuildExpectedOrchestrationDpoBindings(
+            address.Value,
+            authoritativeDataset.Value.Manifest.RequestIdentity,
+            prepared.Value.PaidReferenceRows);
+        if (!expectedBindings.IsSuccess || expectedBindings.Value is null)
+            return expectedBindings.MapError<IReadOnlyList<OrchestrationTrainingPair>>();
+
+        var trainedDpoPairIds = trainedPairIds.ToHashSet(StringComparer.Ordinal);
+        var usedSourcePairIds = new HashSet<string>(StringComparer.Ordinal);
+        var usedManifestPairIds = new HashSet<string>(StringComparer.Ordinal);
+        var materialized = new List<OrchestrationTrainingPair>(manifest.PairCount);
+        for (var index = 0; index < authoritativeDataset.Value.Pairs.Count; index++)
+        {
+            var dpoPair = authoritativeDataset.Value.Pairs[index];
+            var manifestPair = authoritativeDataset.Value.Manifest.OrderedPairs[index];
+            if (!usedManifestPairIds.Add(manifestPair.PairId))
+            {
+                return InvalidOrchestrationDpoBinding<IReadOnlyList<OrchestrationTrainingPair>>(
+                    "The reopened orchestration DPO manifest contains a duplicate pair id.");
+            }
+
+            var binding = BindRepositoryOwnedOrchestrationDpoPair(
+                dpoPair,
+                expectedBindings.Value,
+                authoritativeDataset.Value.Manifest.RequestIdentity);
+            if (!binding.IsSuccess || binding.Value is null)
+                return binding.MapError<IReadOnlyList<OrchestrationTrainingPair>>();
+            if (!usedSourcePairIds.Add(binding.Value.ReferenceRow.PairId))
+            {
+                return InvalidOrchestrationDpoBinding<IReadOnlyList<OrchestrationTrainingPair>>(
+                    "More than one reopened orchestration DPO pair claims the same source row.");
+            }
+
+            if (binding.Value.ReferenceRow.IsHeldOut ||
+                trainedDpoPairIds.Contains(manifestPair.PairId))
+                continue;
+
+            materialized.Add(MaterializeRepositoryOwnedOrchestrationTrainingPair(
+                manifestPair,
+                dpoPair,
+                binding.Value));
+        }
+
+        if (usedSourcePairIds.Count != expectedBindings.Value.Count)
+        {
+            return InvalidOrchestrationDpoBinding<IReadOnlyList<OrchestrationTrainingPair>>(
+                "The reopened orchestration DPO dataset is missing one or more source-row bindings.");
+        }
+
+        var selectionLimit = ResolveOrchestrationDpoSelectionLimit(maxCycles);
+        if (!selectionLimit.IsSuccess)
+            return selectionLimit.MapError<IReadOnlyList<OrchestrationTrainingPair>>();
+
+        var bounded = materialized
+            .Take(selectionLimit.Value)
+            .ToArray();
+        return OperationResult<IReadOnlyList<OrchestrationTrainingPair>>.Ok(
+            Array.AsReadOnly(bounded));
+    }
+
+    private static OperationResult<int> ResolveOrchestrationDpoSelectionLimit(
+        int maxCycles)
+    {
+        if (maxCycles <= 0)
+        {
+            return InvalidOrchestrationDpoBinding<int>(
+                "Repository-owned orchestration DPO continuation needs a positive cycle bound.");
+        }
+
+        var requested = (long)maxCycles * 25L;
+        if (requested > int.MaxValue)
+        {
+            return InvalidOrchestrationDpoBinding<int>(
+                "Repository-owned orchestration DPO continuation cycle bound is too large.");
+        }
+
+        return OperationResult<int>.Ok((int)requested);
+    }
+
+    private static OperationResult<Dictionary<string, RepositoryOwnedOrchestrationDpoBinding>>
+        BuildExpectedOrchestrationDpoBindings(
+            RepositoryOwnedDpoDatasetAddress address,
+            RepositoryOwnedDpoDatasetRequestIdentity identity,
+            IReadOnlyList<OrchestrationTrainingPair> paidReferenceRows)
+    {
+        if (address is null ||
+            identity is null ||
+            identity.Schema != RepositoryOwnedDpoDatasetManifestSealer.CurrentRequestIdentitySchema ||
+            identity.PaidReferenceAnswers is null ||
+            paidReferenceRows is null ||
+            paidReferenceRows.Count == 0 ||
+            paidReferenceRows.Count != identity.PaidReferenceAnswers.AnswerCount)
+        {
+            return InvalidOrchestrationDpoBinding<
+                Dictionary<string, RepositoryOwnedOrchestrationDpoBinding>>(
+                    "Repository-owned orchestration DPO binding needs the exact prepared reference rows for the saved request identity.");
+        }
+
+        var expected = new Dictionary<string, RepositoryOwnedOrchestrationDpoBinding>(
+            StringComparer.Ordinal);
+        var sourcePairIds = new HashSet<string>(StringComparer.Ordinal);
+        for (var index = 0; index < paidReferenceRows.Count; index++)
+        {
+            var row = paidReferenceRows[index];
+            var rowValidation = ValidateRepositoryOwnedOrchestrationDpoReferenceRow(
+                row);
+            if (!rowValidation.IsSuccess)
+            {
+                return rowValidation.MapError<
+                    Dictionary<string, RepositoryOwnedOrchestrationDpoBinding>>();
+            }
+
+            if (!sourcePairIds.Add(row.PairId))
+            {
+                return InvalidOrchestrationDpoBinding<
+                    Dictionary<string, RepositoryOwnedOrchestrationDpoBinding>>(
+                        "The orchestration DPO source rows contain a duplicate pair id.");
+            }
+
+            var evidenceRefs =
+                OrchestrationRepositoryOwnedDpoDatasetAuthoring
+                    .BuildGovernanceEvidenceRefsForContinuationBinding(
+                        address,
+                        identity,
+                        row,
+                        index);
+            var key = BuildOrchestrationDpoEvidenceKey(evidenceRefs);
+            var binding = new RepositoryOwnedOrchestrationDpoBinding(
+                row,
+                index,
+                evidenceRefs,
+                OrchestrationRepositoryOwnedDpoDatasetAuthoring
+                    .BuildTrainerPromptForContinuationBinding(row));
+            if (!expected.TryAdd(key, binding))
+            {
+                return InvalidOrchestrationDpoBinding<
+                    Dictionary<string, RepositoryOwnedOrchestrationDpoBinding>>(
+                        "The orchestration DPO source rows contain a duplicate evidence binding.");
+            }
+        }
+
+        return OperationResult<
+            Dictionary<string, RepositoryOwnedOrchestrationDpoBinding>>.Ok(
+                expected);
+    }
+
+    private static OperationResult<RepositoryOwnedOrchestrationDpoBoundPair>
+        BindRepositoryOwnedOrchestrationDpoPair(
+            DpoPair dpoPair,
+            IReadOnlyDictionary<string, RepositoryOwnedOrchestrationDpoBinding>
+                expectedBindings,
+            RepositoryOwnedDpoDatasetRequestIdentity identity)
+    {
+        if (dpoPair is null ||
+            expectedBindings is null ||
+            expectedBindings.Count == 0 ||
+            identity is null)
+        {
+            return InvalidOrchestrationDpoBinding<
+                RepositoryOwnedOrchestrationDpoBoundPair>(
+                    "A reopened rich DPO pair and expected source bindings are required.");
+        }
+
+        if (!string.Equals(
+                dpoPair.Domain,
+                OrchestrationRepositoryOwnedDomainSlug,
+                StringComparison.Ordinal))
+        {
+            return InvalidOrchestrationDpoBinding<
+                RepositoryOwnedOrchestrationDpoBoundPair>(
+                    "The reopened DPO pair is not for the orchestration domain.");
+        }
+
+        if (dpoPair.TeacherProvenance is null ||
+            dpoPair.GovernanceDecision is null ||
+            !dpoPair.GovernanceDecision.LicenseAccepted ||
+            dpoPair.GovernanceDecision.IsQuarantined ||
+            dpoPair.ChosenAuthorship?.AuthorKind is not
+                DPO.Models.DpoPairSideAuthorKind.OpenTeacher ||
+            dpoPair.RejectedAuthorship?.AuthorKind is not
+                DPO.Models.DpoPairSideAuthorKind.OpenTeacher)
+        {
+            return InvalidOrchestrationDpoBinding<
+                RepositoryOwnedOrchestrationDpoBoundPair>(
+                    "The reopened orchestration DPO pair is missing accepted local Qwen teacher authorship and governance.");
+        }
+
+        var evidenceRefs = dpoPair.GovernanceDecision.EvidenceRefs;
+        var key = BuildOrchestrationDpoEvidenceKey(evidenceRefs);
+        if (!expectedBindings.TryGetValue(key, out var binding) ||
+            !evidenceRefs.SequenceEqual(binding.EvidenceRefs, StringComparer.Ordinal))
+        {
+            return InvalidOrchestrationDpoBinding<
+                RepositoryOwnedOrchestrationDpoBoundPair>(
+                    "The reopened orchestration DPO pair is not bound to exactly one current source row, paid-plan hash, ordinal, request identity, and dataset address.");
+        }
+
+        if (!string.Equals(
+                dpoPair.Prompt,
+                binding.ExpectedTrainerPrompt,
+                StringComparison.Ordinal))
+        {
+            return InvalidOrchestrationDpoBinding<
+                RepositoryOwnedOrchestrationDpoBoundPair>(
+                    "The reopened orchestration DPO pair prompt does not match the bound source-row routing metadata.");
+        }
+
+        if (!evidenceRefs.Contains(
+                "sha256:" + identity.RequestIdentitySha256,
+                StringComparer.Ordinal))
+        {
+            return InvalidOrchestrationDpoBinding<
+                RepositoryOwnedOrchestrationDpoBoundPair>(
+                    "The reopened orchestration DPO pair is not bound to the saved request identity.");
+        }
+
+        if (!IsBoundedOrchestrationDpoTrainingText(dpoPair.Chosen) ||
+            !IsBoundedOrchestrationDpoTrainingText(dpoPair.Rejected) ||
+            string.Equals(
+                dpoPair.Chosen,
+                dpoPair.Rejected,
+                StringComparison.Ordinal) ||
+            string.Equals(
+                dpoPair.Chosen,
+                binding.ReferenceRow.Chosen.PlanText,
+                StringComparison.Ordinal) ||
+            string.Equals(
+                dpoPair.Rejected,
+                binding.ReferenceRow.Chosen.PlanText,
+                StringComparison.Ordinal))
+        {
+            return InvalidOrchestrationDpoBinding<
+                RepositoryOwnedOrchestrationDpoBoundPair>(
+                    "The reopened orchestration DPO trainable sides must be bounded teacher text and must not fall back to the paid reference plan.");
+        }
+
+        return OperationResult<RepositoryOwnedOrchestrationDpoBoundPair>.Ok(
+            new RepositoryOwnedOrchestrationDpoBoundPair(binding));
+    }
+
+    private static OperationResult<RepositoryOwnedDpoDatasetOpenResult>
+        ReopenRepositoryOwnedOrchestrationDpoDatasetForTraining(
+            RepositoryOwnedDpoDatasetAddress address,
+            RepositoryOwnedDpoDatasetOpenResult suppliedDataset)
+    {
+        if (address is null ||
+            suppliedDataset?.Manifest is null ||
+            suppliedDataset.Pairs is null)
+        {
+            return InvalidOrchestrationDpoBinding<
+                RepositoryOwnedDpoDatasetOpenResult>(
+                    "Repository-owned orchestration DPO continuation needs a supplied sealed dataset to verify.");
+        }
+
+        var reopened = RepositoryOwnedDpoDatasetManifestSealer.OpenSealed(
+            address,
+            suppliedDataset.Manifest.RequestIdentity);
+        if (!reopened.IsSuccess || reopened.Value is null)
+            return reopened.MapError<RepositoryOwnedDpoDatasetOpenResult>();
+
+        if (!SameRepositoryOwnedOrchestrationDpoManifestForTraining(
+                suppliedDataset.Manifest,
+                reopened.Value.Manifest) ||
+            suppliedDataset.Pairs.Count != reopened.Value.Pairs.Count ||
+            !suppliedDataset.Pairs.SequenceEqual(reopened.Value.Pairs))
+        {
+            return InvalidOrchestrationDpoBinding<
+                RepositoryOwnedDpoDatasetOpenResult>(
+                    "The supplied orchestration DPO dataset does not match the authoritative sealed re-open result.");
+        }
+
+        // In plain terms: the manifest.OrderedPairs <-> DpoPair correspondence
+        // is not proved manually here. OpenSealed has already checked it through
+        // the store, pair identifier, and file hashes; the command then
+        // uses only this opening result as the source for selecting
+        // training pairs.
+        return reopened;
+    }
+
+    private static bool SameRepositoryOwnedOrchestrationDpoManifestForTraining(
+        RepositoryOwnedDpoDatasetManifest? left,
+        RepositoryOwnedDpoDatasetManifest? right)
+        => left is not null &&
+           right is not null &&
+           string.Equals(left.Schema, right.Schema, StringComparison.Ordinal) &&
+           string.Equals(left.Context, right.Context, StringComparison.Ordinal) &&
+           string.Equals(left.Domain, right.Domain, StringComparison.Ordinal) &&
+           string.Equals(left.DesignPattern, right.DesignPattern, StringComparison.Ordinal) &&
+           string.Equals(left.DatasetVersion, right.DatasetVersion, StringComparison.Ordinal) &&
+           left.PairCount == right.PairCount &&
+           string.Equals(left.ManifestSha256, right.ManifestSha256, StringComparison.Ordinal) &&
+           SameRepositoryOwnedOrchestrationDpoRequestIdentityForTraining(
+               left.RequestIdentity,
+               right.RequestIdentity) &&
+           left.OrderedPairs is not null &&
+           right.OrderedPairs is not null &&
+           left.OrderedPairs.SequenceEqual(right.OrderedPairs);
+
+    private static bool SameRepositoryOwnedOrchestrationDpoRequestIdentityForTraining(
+        RepositoryOwnedDpoDatasetRequestIdentity? left,
+        RepositoryOwnedDpoDatasetRequestIdentity? right)
+        => left is not null &&
+           right is not null &&
+           left.Schema == RepositoryOwnedDpoDatasetManifestSealer.CurrentRequestIdentitySchema &&
+           right.Schema == RepositoryOwnedDpoDatasetManifestSealer.CurrentRequestIdentitySchema &&
+           string.Equals(left.Schema, right.Schema, StringComparison.Ordinal) &&
+           string.Equals(left.RequestIdentitySha256, right.RequestIdentitySha256, StringComparison.Ordinal) &&
+           SameRepositoryOwnedOrchestrationDpoPaidReferencesForTraining(
+               left.PaidReferenceAnswers,
+               right.PaidReferenceAnswers) &&
+           left.OpenTeacher == right.OpenTeacher &&
+           left.GenerationPolicy == right.GenerationPolicy &&
+           left.Creator == right.Creator;
+
+    private static bool SameRepositoryOwnedOrchestrationDpoPaidReferencesForTraining(
+        RepositoryOwnedDpoPaidReferenceAnswerSet? left,
+        RepositoryOwnedDpoPaidReferenceAnswerSet? right)
+        => left is not null &&
+           right is not null &&
+           left.AnswerCount == right.AnswerCount &&
+           string.Equals(left.CanonicalListSha256, right.CanonicalListSha256, StringComparison.Ordinal) &&
+           left.OrderedAnswerSha256 is not null &&
+           right.OrderedAnswerSha256 is not null &&
+           left.OrderedAnswerSha256.SequenceEqual(
+               right.OrderedAnswerSha256,
+               StringComparer.Ordinal);
+
+    private static OrchestrationTrainingPair
+        MaterializeRepositoryOwnedOrchestrationTrainingPair(
+            RepositoryOwnedDpoDatasetManifestPair manifestPair,
+            DpoPair dpoPair,
+            RepositoryOwnedOrchestrationDpoBoundPair binding)
+    {
+        var referenceRow = binding.ReferenceRow;
+        var safeExpectedMlGenerated =
+            referenceRow.ExpectedRouteMode.RequiresMlGenerated();
+
+        // In plain terms: transfer only safe labels from the bound original row
+        // into nearest-example lookup and route selection.
+        // Trainable chosen/rejected sides come from the opened DPO pair;
+        // the paid reference does not become training text.
+        return new OrchestrationTrainingPair(
+            PairId: manifestPair.PairId,
+            Mode: referenceRow.Mode,
+            Prompt: referenceRow.Prompt,
+            Chosen: new OrchestrationPlanChosen(
+                referenceRow.Chosen.FlowRef,
+                referenceRow.Chosen.Title,
+                manifestPair.RepositoryRelativePairFilePath,
+                dpoPair.Chosen),
+            RejectedText: dpoPair.Rejected,
+            ExpectedRouteMode: referenceRow.ExpectedRouteMode,
+            ExpectedBoundarySource: referenceRow.ExpectedBoundarySource,
+            ExpectedMlGenerated: safeExpectedMlGenerated,
+            ExpectedIntentKind: referenceRow.ExpectedIntentKind,
+            FlowRef: referenceRow.FlowRef,
+            SourceBundleId: referenceRow.SourceBundleId,
+            IsHeldOut: false);
+    }
+
+    private static OperationResult<bool>
+        ValidateRepositoryOwnedOrchestrationDpoReferenceRow(
+            OrchestrationTrainingPair row)
+    {
+        if (row is null ||
+            row.Chosen is null ||
+            !IsBoundedOrchestrationDpoTrainingText(row.PairId) ||
+            !IsBoundedOrchestrationDpoTrainingText(row.Prompt) ||
+            !IsBoundedOrchestrationDpoTrainingText(row.Chosen.PlanText) ||
+            !IsBoundedOrchestrationDpoTrainingText(row.RejectedText))
+        {
+            return InvalidOrchestrationDpoBinding<bool>(
+                "The orchestration DPO source row is not train-ready.");
+        }
+
+        if (row.ExpectedMlGenerated !=
+            row.ExpectedRouteMode.RequiresMlGenerated())
+        {
+            return InvalidOrchestrationDpoBinding<bool>(
+                "The orchestration DPO source row carries an unchecked ExpectedMlGenerated value.");
+        }
+
+        if (MetadataCarriesPaidPlan(
+                row.Chosen.Title,
+                row.Chosen.PlanText) ||
+            MetadataCarriesPaidPlan(
+                row.Chosen.SourcePath,
+                row.Chosen.PlanText))
+        {
+            return InvalidOrchestrationDpoBinding<bool>(
+                "The orchestration DPO source row hides paid plan text in answer metadata.");
+        }
+
+        return OperationResult<bool>.Ok(true);
+    }
+
+    private static bool IsBoundedOrchestrationDpoTrainingText(string? value)
+        => !string.IsNullOrWhiteSpace(value) &&
+           Encoding.UTF8.GetByteCount(value) <= 65_536 &&
+           !value.Any(static character => char.IsControl(character) &&
+                                          character is not '\n' and not '\r' and not '\t');
+
+    private static bool MetadataCarriesPaidPlan(string? metadata, string paidPlan)
+        => !string.IsNullOrWhiteSpace(metadata) &&
+           !string.IsNullOrWhiteSpace(paidPlan) &&
+           metadata.Contains(paidPlan, StringComparison.Ordinal);
+
+    private static string BuildOrchestrationDpoEvidenceKey(
+        IReadOnlyList<string> evidenceRefs)
+        => evidenceRefs is null
+            ? string.Empty
+            : string.Join('\u001f', evidenceRefs);
+
+    private static OperationResult<T> InvalidOrchestrationDpoBinding<T>(
+        string message)
+        => OperationResult<T>.Fail(
+            message,
+            OrchestrationRepositoryOwnedDpoDatasetBindingInvalidErrorCode);
+
+    private sealed record RepositoryOwnedOrchestrationDpoBinding(
+        OrchestrationTrainingPair ReferenceRow,
+        int SourceOrdinal,
+        IReadOnlyList<string> EvidenceRefs,
+        string ExpectedTrainerPrompt);
+
+    private sealed record RepositoryOwnedOrchestrationDpoBoundPair(
+        OrchestrationTrainingPair ReferenceRow,
+        int SourceOrdinal,
+        IReadOnlyList<string> EvidenceRefs,
+        string ExpectedTrainerPrompt)
+    {
+        public RepositoryOwnedOrchestrationDpoBoundPair(
+            RepositoryOwnedOrchestrationDpoBinding binding)
+            : this(
+                binding.ReferenceRow,
+                binding.SourceOrdinal,
+                binding.EvidenceRefs,
+                binding.ExpectedTrainerPrompt)
+        {
+        }
+    }
+
+    public static OperationResult<RepositoryOwnedModelCheckpointAddress>
+        ResolveRepositoryOwnedOrchestrationContinuationCheckpointAddress(
+            string repositoryRoot,
+            string outputDirectory,
+            string modelVersion,
+            int checkpointStep)
+    {
+        var address = RepositoryOwnedTrainingArtifactLayout.CreateModelCheckpointAddress(
+            repositoryRoot,
+            OrchestrationRepositoryOwnedDomainSlug,
+            OrchestrationRepositoryOwnedDesignPatternSlug,
+            OrchestrationRepositoryOwnedModelIdSlug,
+            modelVersion,
+            checkpointStep);
+        if (!address.IsSuccess || address.Value is null)
+        {
+            return OperationResult<RepositoryOwnedModelCheckpointAddress>.Fail(
+                "The orchestration continuation checkpoint address is not a safe repository-owned training-artifact path.",
+                OrchestrationRepositoryOwnedOutputInvalidErrorCode);
+        }
+
+        string requestedDirectory;
+        try
+        {
+            requestedDirectory = NormalizeFullDirectoryPath(outputDirectory);
+        }
+        catch (Exception exception)
+            when (AgentInfrastructure.Logical.SnapshotExceptionGraphClassifier
+                .IsNonFatal(exception))
+        {
+            return OperationResult<RepositoryOwnedModelCheckpointAddress>.Fail(
+                "The orchestration continuation output directory is not a valid full path.",
+                OrchestrationRepositoryOwnedOutputInvalidErrorCode);
+        }
+
+        var expectedDirectory = NormalizeFullDirectoryPath(address.Value.CheckpointRoot);
+        if (!SameFullPath(requestedDirectory, expectedDirectory))
+        {
+            return OperationResult<RepositoryOwnedModelCheckpointAddress>.Fail(
+                "Orchestration continuation must write its trained checkpoint only to the canonical training-artifacts/models path inside this repository.",
+                OrchestrationRepositoryOwnedOutputInvalidErrorCode);
+        }
+
+        return address;
+    }
+
+    public static OperationResult<RepositoryOwnedDpoDatasetOpenResult>
+        OpenRepositoryOwnedOrchestrationDpoDatasetForContinuation(
+            string repositoryRoot,
+            string datasetVersion)
+    {
+        var address = RepositoryOwnedTrainingArtifactLayout.CreateDpoDatasetAddress(
+            repositoryRoot,
+            OrchestrationRepositoryOwnedDomainSlug,
+            OrchestrationRepositoryOwnedDesignPatternSlug,
+            datasetVersion);
+        if (!address.IsSuccess || address.Value is null)
+        {
+            return OperationResult<RepositoryOwnedDpoDatasetOpenResult>.Fail(
+                "The orchestration DPO dataset address is not a safe repository-owned training-data path.",
+                OrchestrationRepositoryOwnedDpoDatasetRequiredErrorCode);
+        }
+
+        var identity = RepositoryOwnedDpoDatasetManifestSealer
+            .OpenManifestIdentityOnly(address.Value);
+        if (!identity.IsSuccess || identity.Value is null)
+        {
+            return OperationResult<RepositoryOwnedDpoDatasetOpenResult>.Fail(
+                "The orchestration continuation command requires an existing sealed DPO dataset in training-data/dpo before it can continue model training.",
+                OrchestrationRepositoryOwnedDpoDatasetRequiredErrorCode);
+        }
+
+        var opened = RepositoryOwnedDpoDatasetManifestSealer.OpenSealed(
+            address.Value,
+            identity.Value.RequestIdentity);
+        if (!opened.IsSuccess || opened.Value is null)
+        {
+            return OperationResult<RepositoryOwnedDpoDatasetOpenResult>.Fail(
+                "The orchestration DPO dataset exists but does not reopen as a sealed reusable dataset.",
+                OrchestrationRepositoryOwnedDpoDatasetRequiredErrorCode);
+        }
+
+        // In plain terms: the orchestration model cannot continue through
+        // "self-training out of thin air." Before weights change, the already saved
+        // DPO dataset for this domain must be reopened.
+        return opened;
+    }
+
+    public static async Task<OperationResult<
+        RepositoryOwnedDpoDatasetResolution>>
+        ResolveRepositoryOwnedOrchestrationDpoDatasetForContinuationAsync(
+            string repositoryRoot,
+            string datasetVersion,
+            IReadOnlyList<OrchestrationTrainingPair> currentTrainingRows,
+            Func<OperationResult<
+                OrchestrationRepositoryOwnedDpoDatasetAuthoringContext>>?
+                    createCleanMissAuthoringContext,
+            CancellationToken cancellationToken = default)
+    {
+        var address = RepositoryOwnedTrainingArtifactLayout.CreateDpoDatasetAddress(
+            repositoryRoot,
+            OrchestrationRepositoryOwnedDomainSlug,
+            OrchestrationRepositoryOwnedDesignPatternSlug,
+            datasetVersion);
+        if (!address.IsSuccess || address.Value is null)
+        {
+            return OperationResult<RepositoryOwnedDpoDatasetResolution>.Fail(
+                "The orchestration DPO dataset address is not a safe repository-owned training-data path.",
+                OrchestrationRepositoryOwnedDpoDatasetRequiredErrorCode);
+        }
+
+        var manifestIdentity = RepositoryOwnedDpoDatasetManifestSealer
+            .OpenManifestIdentityOnly(address.Value);
+        if (manifestIdentity.IsSuccess && manifestIdentity.Value is not null)
+        {
+            // Raw CodeDocumentation sources are not paid orchestration reference rows.
+            if (manifestIdentity.Value.RequestIdentity.Schema != RepositoryOwnedDpoDatasetManifestSealer.CurrentRequestIdentitySchema ||
+                manifestIdentity.Value.RequestIdentity.PaidReferenceAnswers is null)
+                return InvalidOrchestrationDpoBinding<RepositoryOwnedDpoDatasetResolution>(
+                    "The orchestration dataset requires the legacy paid-reference request identity.");
+            var preparedExisting =
+                OrchestrationRepositoryOwnedDpoDatasetAuthoring.PrepareRequest(
+                    currentTrainingRows,
+                    manifestIdentity.Value.RequestIdentity.OpenTeacher,
+                    manifestIdentity.Value.RequestIdentity.GenerationPolicy,
+                    manifestIdentity.Value.RequestIdentity.Creator,
+                    manifestIdentity.Value.RequestIdentity
+                        .PaidReferenceAnswers.AnswerCount);
+            if (!preparedExisting.IsSuccess || preparedExisting.Value is null)
+                return preparedExisting.MapError<
+                    RepositoryOwnedDpoDatasetResolution>();
+
+            if (!string.Equals(
+                    preparedExisting.Value.RequestIdentity
+                        .RequestIdentitySha256,
+                    manifestIdentity.Value.RequestIdentity
+                        .RequestIdentitySha256,
+                    StringComparison.Ordinal))
+            {
+                return OperationResult<RepositoryOwnedDpoDatasetResolution>
+                    .Fail(
+                        "The saved orchestration DPO dataset does not match the current orchestration source rows and teacher identity.",
+                        RepositoryOwnedDpoDatasetManifestSealer
+                            .RequestIdentityMismatchErrorCode);
+            }
+
+            // In plain terms: read an existing dataset from disk without
+            // running the teacher. This protects existing DPO data from being recreated.
+            var existing = RepositoryOwnedDpoDatasetResolver
+                .OpenExistingOrCreateAndSeal(
+                    address.Value,
+                    preparedExisting.Value.RequestIdentity,
+                    createPairs: null);
+            return existing.IsSuccess && existing.Value is not null
+                ? OperationResult<RepositoryOwnedDpoDatasetResolution>.Ok(
+                    existing.Value)
+                : existing.MapError<RepositoryOwnedDpoDatasetResolution>();
+        }
+
+        if (File.Exists(address.Value.ManifestPath))
+            return manifestIdentity.MapError<
+                RepositoryOwnedDpoDatasetResolution>();
+
+        if (createCleanMissAuthoringContext is null)
+        {
+            return OperationResult<RepositoryOwnedDpoDatasetResolution>.Fail(
+                "The orchestration continuation command requires an existing sealed DPO dataset, or the admitted local Qwen authoring context to create and save it in training-data/dpo.",
+                OrchestrationRepositoryOwnedDpoDatasetRequiredErrorCode);
+        }
+
+        var authoring = createCleanMissAuthoringContext();
+        if (!authoring.IsSuccess || authoring.Value is null)
+            return authoring.MapError<RepositoryOwnedDpoDatasetResolution>();
+
+        var prepared =
+            OrchestrationRepositoryOwnedDpoDatasetAuthoring.PrepareRequest(
+                currentTrainingRows,
+                authoring.Value);
+        if (!prepared.IsSuccess || prepared.Value is null)
+            return prepared.MapError<RepositoryOwnedDpoDatasetResolution>();
+
+        // In plain terms: only an unequivocally absent dataset permits calling
+        // Qwen. The resolver holds a reservation on the address, seals pairs, and
+        // immediately reopens them from repository-owned training-data.
+        var created = await RepositoryOwnedDpoDatasetResolver
+            .OpenExistingOrCreateAndSealAsync(
+                address.Value,
+                prepared.Value.RequestIdentity,
+                (datasetAddress, token) =>
+                    OrchestrationRepositoryOwnedDpoDatasetAuthoring
+                        .AuthorPairsAsync(
+                            datasetAddress,
+                            prepared.Value,
+                            authoring.Value,
+                            token),
+                cancellationToken)
+            .ConfigureAwait(false);
+        return created.IsSuccess && created.Value is not null
+            ? OperationResult<RepositoryOwnedDpoDatasetResolution>.Ok(
+                created.Value)
+            : created.MapError<RepositoryOwnedDpoDatasetResolution>();
+    }
+
+    private static OperationResult<
+        OrchestrationRepositoryOwnedDpoDatasetAuthoringContext>
+        CreateProductionOrchestrationDpoDatasetAuthoringContext()
+    {
+        var teacherConfiguration =
+            ContinuousLearningTp1AuthoringComposition
+                .ResolveConfiguration(Environment.GetEnvironmentVariable);
+        if (!teacherConfiguration.IsSuccess ||
+            teacherConfiguration.Value is null)
+        {
+            return teacherConfiguration.MapError<
+                OrchestrationRepositoryOwnedDpoDatasetAuthoringContext>();
+        }
+
+        var configuration = teacherConfiguration.Value;
+        return OperationResult<
+            OrchestrationRepositoryOwnedDpoDatasetAuthoringContext>.Ok(
+            OrchestrationRepositoryOwnedDpoDatasetAuthoring
+                .CreateProductionContext(
+                    configuration,
+                    () => ContinuousLearningTp1AuthoringComposition
+                        .CreateClient(configuration)));
+    }
+
+    private static OrchestrationContinuationOutputTarget
+        ResolveOrchestrationContinuationOutputTarget(
+            IReadOnlyDictionary<string, string> values)
+    {
+        var outputDirectory = Required(values, "output");
+        if (!values.ContainsKey("repository-root"))
+        {
+            throw new InvalidOperationException(
+                $"{OrchestrationRepositoryOwnedOutputRequiredErrorCode}: continue-orchestration-training must name --repository-root and write the continued model under training-artifacts/models in this repository.");
+        }
+
+        var modelVersion = values.TryGetValue("repository-model-version", out var requestedModelVersion)
+                           && !string.IsNullOrWhiteSpace(requestedModelVersion)
+            ? requestedModelVersion
+            : OrchestrationRepositoryOwnedDefaultModelVersion;
+        var checkpointStep = IntValue(values, "repository-checkpoint-step", 1);
+        var address = ResolveRepositoryOwnedOrchestrationContinuationCheckpointAddress(
+            Required(values, "repository-root"),
+            outputDirectory,
+            modelVersion,
+            checkpointStep);
+        if (!address.IsSuccess || address.Value is null)
+        {
+            throw new InvalidOperationException(
+                $"{address.ErrorCode}: {address.ErrorMessage}");
+        }
+
+        // In plain terms: orchestration training continuation no longer
+        // scatters the model across temporary folders. When repository mode
+        // is selected, the only valid address is a model version within
+        // the current repository's training-artifacts/models.
+        return new OrchestrationContinuationOutputTarget(
+            address.Value.CheckpointRoot,
+            address.Value);
+    }
+
+    private static string NormalizeFullDirectoryPath(string path)
+    {
+        if (string.IsNullOrWhiteSpace(path) || path.Any(char.IsControl))
+            throw new ArgumentException("Path is required.", nameof(path));
+
+        return Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
+    }
+
+    private static bool SameFullPath(string first, string second)
+        => (OperatingSystem.IsWindows()
+                ? StringComparer.OrdinalIgnoreCase
+                : StringComparer.Ordinal)
+            .Equals(first, second);
 
     private static async Task<int> ContinueTranslationTrainingAsync(IReadOnlyList<string> args)
     {
@@ -2803,6 +4100,8 @@ internal static class Program
 
         var loaded = load.Value ?? throw new InvalidOperationException("Translation checkpoint load returned success with null value.");
         var machine = loaded.Machine ?? throw new InvalidOperationException("Translation checkpoint load returned null machine.");
+        // The restored CLI recipient uses this operation's durable store.
+        machine.UseLostCandidateStore(new TranslationFileLostCandidateStore(Path.Combine(outputDir, "lost-candidates")));
         var beforeExport = machine.ExportCheckpoint();
         if (!beforeExport.IsSuccess || beforeExport.Value is null)
             throw new InvalidOperationException($"Translation checkpoint export before continue failed: {beforeExport.ErrorMessage}");
@@ -3170,7 +4469,12 @@ internal static class Program
                 TopicDomain: RequiredJsonString(root, "topic_domain"),
                 SemanticSignature: RequiredJsonString(root, "semantic_signature"),
                 RejectedType: RequiredJsonString(root, "rejected_type"),
-                RejectedOutput: RequiredJsonString(root, "rejected_output")));
+                RejectedOutput: RequiredJsonString(root, "rejected_output"),
+                PhraseMappings: root.TryGetProperty("phrase_mappings", out var mappings) && mappings.ValueKind != JsonValueKind.Null
+                    ? mappings.EnumerateArray().Select(mapping => new ExecutorPhraseMapping(
+                        RequiredJsonString(mapping, "source_phrase"),
+                        RequiredJsonString(mapping, "target_phrase"))).ToArray()
+                    : null));
         }
 
         return rows;
@@ -3388,7 +4692,7 @@ internal static class Program
         var direction = Enum.TryParse<TranslationDirection>(row.Direction, ignoreCase: true, out var parsed)
             ? parsed
             : TranslationDirection.RU_EN;
-        var chosen = new ExecutorOutput(row.Target, 0.95, null);
+        var chosen = new ExecutorOutput(row.Target, 0.95, null, row.PhraseMappings);
         var rejected = new ExecutorOutput(row.RejectedOutput, 0.10, null);
         return new TranslationLearningExample(
             ExampleId: row.PairId,
@@ -3636,6 +4940,21 @@ internal static class Program
         return File.Exists(refPath) ? File.ReadAllText(refPath).Trim() : "UNKNOWN";
     }
 
+    private static string ResolveTranslationTrainingDataArtifactRoot(string trainingManifestPath)
+    {
+        var fullManifestPath = Path.GetFullPath(trainingManifestPath);
+        var manifestSuffix = TranslationTrainingDataContract.ManifestRepoPath.Replace('/', Path.DirectorySeparatorChar);
+        if (!fullManifestPath.EndsWith(manifestSuffix, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException(
+                $"Translation training manifest must end with '{TranslationTrainingDataContract.ManifestRepoPath}'.");
+
+        var artifactRoot = fullManifestPath[..^manifestSuffix.Length]
+            .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        return string.IsNullOrWhiteSpace(artifactRoot)
+            ? Path.GetPathRoot(fullManifestPath) ?? Directory.GetCurrentDirectory()
+            : artifactRoot;
+    }
+
     private static string ToRepoRelativePath(string path)
         => Path.GetRelativePath(Directory.GetCurrentDirectory(), Path.GetFullPath(path)).Replace('\\', '/');
 
@@ -3732,7 +5051,20 @@ internal static class Program
     }
 
     private static void WriteUsage()
-        => Console.Error.WriteLine("Usage: audit/build/run/export/import/publish/load/continue orchestration model commands.");
+        => Console.Error.WriteLine(
+            "Usage: audit/build/run/export/import/publish/load/continue orchestration model commands; " +
+            "train-translation-dpo --seed <absolute-path> --output <absolute-path> " +
+            "--checkpoint-dir <absolute-path> --training-data-artifact-root <absolute-path> " +
+            "[--continuation-output <absolute-path> --continuation-checkpoint-dir <absolute-path>] " +
+            "[--allow-repository-output] " +
+            "[--repository-owned-training-root <repo> --repository-owned-dpo-domain <slug> " +
+            "--repository-owned-dpo-design-pattern <slug> --repository-owned-dpo-dataset-version <version> " +
+            "--repository-owned-model-id <slug> --repository-owned-model-version <version> " +
+            "--repository-owned-runtime-config-sha256 <sha256> --repository-owned-runtime-topology-sha256 <sha256> " +
+            "--repository-owned-runtime-tokenizer-sha256 <sha256> --repository-owned-runtime-trainer-sha256 <sha256> " +
+            "--repository-owned-runtime-schema-sha256 <sha256> --repository-owned-runtime-compatibility-key <key> " +
+            "[--repository-owned-model-cold-start-reason <human-reason>] " +
+            "[--repository-owned-provenance-ref <ref>]].");
 
     private static readonly JsonSerializerOptions ToolJsonOptions = new()
     {
@@ -3818,7 +5150,9 @@ internal static class Program
         [property: JsonPropertyName("rejected_type")]
         string RejectedType,
         [property: JsonPropertyName("rejected_output")]
-        string RejectedOutput);
+        string RejectedOutput,
+        [property: JsonPropertyName("phrase_mappings")]
+        IReadOnlyList<ExecutorPhraseMapping>? PhraseMappings = null);
 
     private sealed record OrchestrationReasoningHeldOutFixtureRow(
         string RowId,
@@ -3839,11 +5173,47 @@ internal static class Program
         string ExpectedScenarioId,
         string ExpectedOutcome);
 
+    private sealed record OrchestrationContinuationOutputTarget(
+        string OutputDirectory,
+        RepositoryOwnedModelCheckpointAddress RepositoryOwnedCheckpointAddress);
+
+    private static async Task<OperationResult<OrchestrationReasoningAdmittedLearnedState>>
+        RehydrateOrchestrationReasoningPackageAsync(JsonElement reportRoot)
+    {
+        if (!reportRoot.TryGetProperty("admitted_state_package", out var packageElement)
+            || packageElement.ValueKind != JsonValueKind.Object)
+        {
+            return OperationResult<OrchestrationReasoningAdmittedLearnedState>.Fail(
+                "Persisted admitted learned-state package is missing.",
+                OrchestrationReasoningSourceAdmission.StateAdmissionInvalidCode);
+        }
+
+        try
+        {
+            var package =
+                JsonSerializer.Deserialize<OrchestrationReasoningAdmittedLearnedStatePersistencePackage>(
+                    packageElement.GetRawText(),
+                    ToolJsonOptions);
+            return await OrchestrationReasoningSourceAdmission.RehydrateAsync(package);
+        }
+        catch (JsonException ex)
+        {
+            return OperationResult<OrchestrationReasoningAdmittedLearnedState>.Fail(
+                ex.Message,
+                OrchestrationReasoningSourceAdmission.StateAdmissionInvalidCode);
+        }
+    }
+
     private sealed class StaticOrchestrationReasoningLearnedGuideStateLoader(
-        OrchestrationReasoningLearnedGuideStateDescriptor learnedState)
+        OrchestrationReasoningAdmittedLearnedState admittedState)
         : IOrchestrationReasoningLearnedGuideStateLoader
     {
-        public OperationResult<OrchestrationReasoningLearnedGuideStateDescriptor> Load()
-            => OperationResult<OrchestrationReasoningLearnedGuideStateDescriptor>.Ok(learnedState);
+        public OperationResult<OrchestrationReasoningAdmittedLearnedState> Load()
+            => OperationResult<OrchestrationReasoningAdmittedLearnedState>.Ok(admittedState);
     }
+
+    private static bool IsAdmissionBoundaryError(string errorCode)
+        => errorCode.Contains("SOURCE_ADMISSION", StringComparison.Ordinal)
+            || errorCode.Contains("ADMISSION_PROOF", StringComparison.Ordinal)
+            || errorCode.Contains("SOURCE_PROVENANCE", StringComparison.Ordinal);
 }

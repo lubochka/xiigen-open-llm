@@ -1,0 +1,49 @@
+{
+  "mark": "simulation",
+  "purpose": "Вторая часть: тот же выученный выбор темы доходит до настоящего переводческого получателя.",
+  "honest_boundary": "Точное совпадение сохранённого тела — договор повторного использования памяти, не обобщение переводчика.",
+  "selector": {
+    "pair_id": "E2E-T1",
+    "train_prompt": "translate a Russian greeting into English",
+    "exam_prompt_not_in_train": "translate a Russian greeting into English please",
+    "flow_ref": "TOPIC-TRANSLATION",
+    "chosen_plan_text": "domain=translation;binding=fbe-translation-v1",
+    "source_checkpoint_id": "orchestration-plan-machine/0.1.1",
+    "trained_pair_ids": [
+      "E2E-T1"
+    ],
+    "mode1_grounding_knn_size": 1,
+    "mode1_grounding_weights_size": 1
+  },
+  "translation_recipient": {
+    "batch_id": "FIX-E2E-TR-v1",
+    "signature_mode": "ExactPair",
+    "source_dataset": "27.TranslationDomain/TrainingData/product-prompt-b001-all-directions-train-ready.jsonl",
+    "row_ids": [
+      "product-b001-001",
+      "product-b001-002"
+    ],
+    "directions": [
+      "RU_EN",
+      "RU_EN"
+    ],
+    "source_language": "ru",
+    "target_language": "en",
+    "topic_domain": "general",
+    "state_version_after_fresh_load": 2,
+    "learning_route": "TranslationStructuredBatchBuilder.BuildGeneralBatch -> TranslationMachine.TrainStructuredBatchAsync -> SaveCheckpointAsync -> LoadCheckpointAsync"
+  },
+  "catalog": {
+    "rows_count": 2,
+    "orchestration": {
+      "flow_ref": "TOPIC-ORCHESTRATION",
+      "domain_tag": "orchestration",
+      "binding_id": "fbe-orchestration-ret-v1"
+    },
+    "translation": {
+      "flow_ref": "TOPIC-TRANSLATION",
+      "domain_tag": "translation",
+      "binding_id": "fbe-translation-v1"
+    }
+  }
+}

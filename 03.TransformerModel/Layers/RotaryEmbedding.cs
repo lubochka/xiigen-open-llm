@@ -8,72 +8,136 @@ using TensorCore.Layers;
 
 namespace TransformerModel.Layers;
 
-// RoPE — Rotary Position Embedding.
-// Rotates the Q and K vectors by angles proportional to the token position,
-// encoding relative distances between tokens without adding separate positional weights.
+// Rotary position embedding for tensors shaped [batch, heads, sequence, dimension].
 public class RotaryEmbedding : Module
 {
-    private readonly int   _dim;
+    private readonly int _dim;
     private readonly float _theta;
+
+    // Narrow band for the training-pass tables: only windows of 1..64 positions
+    // are eligible to reuse a stored pair, every other length is left alone.
+    private const int MaxCachedTrainingSeqLen = 64;
+
+    // One immutable entry: the window length a pair of tables was built for, plus
+    // those tables. A different length produces a new record instead of editing
+    // this one, so a graph that already took a pair keeps reading its own numbers.
+    private sealed record TrainingFrequencyTable(int SeqLen, Tensor Cos, Tensor Sin);
+
+    // Guards publication of the single entry, so a reader sees either a fully
+    // written record or none at all, never one half-filled.
+    private readonly object _trainingTableLock = new();
+
+    // The current entry; null until the first training call inside the narrow band.
+    private TrainingFrequencyTable? _trainingTable;
 
     public RotaryEmbedding(int dim, float theta)
     {
-        _dim   = dim;
+        _dim = dim;
         _theta = theta;
     }
 
-    // Returns (cos, sin) matrices of shape [seqLen, dim/2]
     public (Tensor cos, Tensor sin) GetFrequencies(int seqLen)
+        => GetFrequencies(seqLen, CancellationToken.None);
+
+    public (Tensor cos, Tensor sin) GetFrequencies(
+        int seqLen,
+        CancellationToken cancellationToken)
+        => GetFrequencies(seqLen, positionOffset: 0, cancellationToken);
+
+    // Generates RoPE frequencies for absolute positions [positionOffset, positionOffset + seqLen).
+    public (Tensor cos, Tensor sin) GetFrequencies(
+        int seqLen,
+        int positionOffset,
+        CancellationToken cancellationToken)
     {
-        int half = _dim / 2;
+        cancellationToken.ThrowIfCancellationRequested();
 
-        // freqs[i] = 1 / theta^(2i/dim), the rotation frequencies for each pair of dimensions
-        var freqData = new float[half];
-        for (int i = 0; i < half; i++)
-            freqData[i] = 1f / MathF.Pow(_theta, 2f * i / _dim);
-
-        var freqs = new Tensor(freqData, new TensorShape(half));
-
-        // Positions [0, 1, ..., seqLen-1]
-        var posData = new float[seqLen];
-        for (int i = 0; i < seqLen; i++) posData[i] = i;
-        var pos = new Tensor(posData, new TensorShape(seqLen));
-
-        // Outer product: [seqLen, half]
-        var outer = TensorOps.OuterProduct(pos, freqs);
-        return (TensorOps.Cos(outer), TensorOps.Sin(outer));
-    }
-
-    // Apply RoPE to a tensor [batch, heads, seq, dim]
-    public static Tensor Apply(Tensor x, Tensor cos, Tensor sin)
-    {
-        int batch = x.Shape.Dimensions[0];
-        int heads = x.Shape.Dimensions[1];
-        int seq   = x.Shape.Dimensions[2];
-        int dim   = x.Shape.Dimensions[3];
-        int half  = dim / 2;
-
-        var data = new float[x.Shape.TotalElements];
-
-        for (int b = 0; b < batch; b++)
-        for (int h = 0; h < heads; h++)
-        for (int t = 0; t < seq; t++)
+        if (seqLen <= 0)
+            throw new ArgumentOutOfRangeException(nameof(seqLen), "Sequence length must be positive.");
+        if (positionOffset < 0)
+            throw new ArgumentOutOfRangeException(nameof(positionOffset), "Position offset must be non-negative.");
+        if ((long)positionOffset + seqLen - 1 > int.MaxValue)
         {
-            int baseOff = ((b * heads + h) * seq + t) * dim;
-
-            for (int i = 0; i < half; i++)
-            {
-                float x1 = x.Data[baseOff + i];
-                float x2 = x.Data[baseOff + half + i];
-                float c  = cos.Data[t * half + i];
-                float s  = sin.Data[t * half + i];
-
-                // 2D rotation formula: (x1, x2) → (x1*c - x2*s, x1*s + x2*c)
-                data[baseOff + i]        = x1 * c - x2 * s;
-                data[baseOff + half + i] = x1 * s + x2 * c;
-            }
+            throw new ArgumentOutOfRangeException(
+                nameof(positionOffset),
+                "The final absolute position must fit in Int32.");
         }
 
-        return new Tensor(data, x.Shape);
+        int half = _dim / 2;
+        var frequencyData = new float[half];
+        for (int index = 0; index < half; index++)
+        {
+            if ((index & 4095) == 0)
+                cancellationToken.ThrowIfCancellationRequested();
+            frequencyData[index] = 1f / MathF.Pow(_theta, 2f * index / _dim);
+        }
+
+        var frequencies = new Tensor(frequencyData, new TensorShape(half));
+        var positionData = new float[seqLen];
+        for (int index = 0; index < seqLen; index++)
+        {
+            if ((index & 4095) == 0)
+                cancellationToken.ThrowIfCancellationRequested();
+            positionData[index] = checked(positionOffset + index);
+        }
+        var positions = new Tensor(positionData, new TensorShape(seqLen));
+
+        var outer = TensorOps.OuterProduct(positions, frequencies, cancellationToken);
+        return (
+            TensorOps.Cos(outer, cancellationToken),
+            TensorOps.Sin(outer, cancellationToken));
     }
+
+    // Frequencies for the training pass, reusing the tables when they already match.
+    // What a table contains is decided by exactly four values: the window length, the
+    // position offset, _theta and _dim. The offset is always zero here because this
+    // method delegates to the offset-free overload, and _theta and _dim are readonly
+    // for the life of the instance, so the window length is the only value left to
+    // key the stored entry on. Internal on purpose: the stored tensors stay inside
+    // this assembly and are never handed out through the public surface.
+    internal (Tensor cos, Tensor sin) GetTrainingFrequencies(
+        int seqLen,
+        CancellationToken cancellationToken)
+    {
+        // Answer a cancellation before either reading or building a table.
+        cancellationToken.ThrowIfCancellationRequested();
+
+        // Lengths outside the narrow band keep the previous behaviour exactly, down to
+        // the ArgumentOutOfRangeException a non-positive length raises, and they neither
+        // read nor disturb the stored entry.
+        if (seqLen <= 0 || seqLen > MaxCachedTrainingSeqLen)
+            return GetFrequencies(seqLen, cancellationToken);
+
+        // Look up and publish inside one lock, so the entry a caller reads is whole.
+        lock (_trainingTableLock)
+        {
+            // Read the entry once; a local copy keeps the two checks below consistent.
+            var cached = _trainingTable;
+
+            // Reuse only when the stored pair was built for this very window length.
+            if (cached is not null && cached.SeqLen == seqLen)
+                return (cached.Cos, cached.Sin);
+
+            // Any other length builds a fresh pair through the unchanged public path.
+            var built = GetFrequencies(seqLen, cancellationToken);
+
+            // Publish the new record whole; the previous one is dropped rather than
+            // overwritten, so an in-flight backward still reads the tables it captured.
+            _trainingTable = new TrainingFrequencyTable(seqLen, built.cos, built.sin);
+
+            // Hand back the pair that was just stored, so the next equal-length call
+            // finds it instead of building again.
+            return built;
+        }
+    }
+
+    public static Tensor Apply(Tensor x, Tensor cos, Tensor sin)
+        => Apply(x, cos, sin, CancellationToken.None);
+
+    public static Tensor Apply(
+        Tensor x,
+        Tensor cos,
+        Tensor sin,
+        CancellationToken cancellationToken)
+        => TensorOps.ApplyRotaryEmbedding(x, cos, sin, cancellationToken);
 }

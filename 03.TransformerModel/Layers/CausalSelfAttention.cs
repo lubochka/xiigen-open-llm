@@ -5,9 +5,34 @@
 
 using TensorCore.Core;
 using TensorCore.Layers;
+using TransformerModel.Caching;
 using TransformerModel.Config;
 
 namespace TransformerModel.Layers;
+
+public interface IAttentionProjectionAdapter
+{
+    Linear BaseProjection { get; }
+    Module RegistrationModule { get; }
+    IReadOnlyList<(string Suffix, Parameter Parameter)> AdapterParameters { get; }
+    TransformerAdapterRandomState CaptureRandomState()
+        => throw new NotSupportedException(
+            "This projection adapter does not expose deterministic random state.");
+    void RestoreRandomState(TransformerAdapterRandomState state)
+        => throw new NotSupportedException(
+            "This projection adapter does not expose deterministic random state.");
+    Tensor Forward(Tensor input, bool training);
+    Tensor Forward(Tensor input, bool training, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        return Forward(input, training);
+    }
+}
+
+public sealed record AttentionProjectionBinding(
+    string Projection,
+    Linear BaseProjection,
+    IAttentionProjectionAdapter? Adapter);
 
 // Causal (masked) multi-head self-attention with Grouped Query Attention (GQA).
 // GQA: Q uses NumHeads heads, K and V share NumKvHeads heads — saves memory.
@@ -20,6 +45,13 @@ public class CausalSelfAttention : Module
     private readonly Linear _oProj;
     private readonly RotaryEmbedding _rope;
     private readonly ModelConfig _cfg;
+    private IAttentionProjectionAdapter? _qAdapter;
+    private IAttentionProjectionAdapter? _kAdapter;
+    private IAttentionProjectionAdapter? _vAdapter;
+    private IAttentionProjectionAdapter? _oAdapter;
+
+    internal static readonly string[] CanonicalProjectionNames =
+        ["q_proj", "k_proj", "v_proj", "o_proj"];
 
     public CausalSelfAttention(ModelConfig cfg)
     {
@@ -40,8 +72,63 @@ public class CausalSelfAttention : Module
         RegisterModule("rope",   _rope);
     }
 
-    public Tensor Forward(Tensor x)
+    public IReadOnlyList<AttentionProjectionBinding> ProjectionBindings =>
+    [
+        new("q_proj", _qProj, _qAdapter),
+        new("k_proj", _kProj, _kAdapter),
+        new("v_proj", _vProj, _vAdapter),
+        new("o_proj", _oProj, _oAdapter)
+    ];
+
+    internal AttentionProjectionBinding GetProjectionBinding(string projection)
+        => projection switch
+        {
+            "q_proj" => new(projection, _qProj, _qAdapter),
+            "k_proj" => new(projection, _kProj, _kAdapter),
+            "v_proj" => new(projection, _vProj, _vAdapter),
+            "o_proj" => new(projection, _oProj, _oAdapter),
+            _ => throw new InvalidOperationException("LORA_REGISTRATION_KEY_CONFLICT")
+        };
+
+    internal void AttachProjectionAdapterPrevalidated(
+        LlmModel.AdapterMutationLease lease,
+        string projection,
+        IAttentionProjectionAdapter adapter)
     {
+        lease.ValidateActive();
+        var binding = GetProjectionBinding(projection);
+        if (!ReferenceEquals(binding.BaseProjection, adapter.BaseProjection))
+            throw new InvalidOperationException("LORA_PROJECTION_ADAPTER_CONFLICT");
+        if (binding.Adapter is not null && !ReferenceEquals(binding.Adapter, adapter))
+            throw new InvalidOperationException("LORA_PROJECTION_ADAPTER_CONFLICT");
+
+        switch (projection)
+        {
+            case "q_proj":
+                _qAdapter = adapter;
+                break;
+            case "k_proj":
+                _kAdapter = adapter;
+                break;
+            case "v_proj":
+                _vAdapter = adapter;
+                break;
+            case "o_proj":
+                _oAdapter = adapter;
+                break;
+            default:
+                throw new InvalidOperationException("LORA_REGISTRATION_KEY_CONFLICT");
+        }
+    }
+
+    public Tensor Forward(Tensor x) => Forward(x, training: false);
+
+    public Tensor Forward(Tensor x, bool training)
+        => Forward(x, training, CancellationToken.None);
+
+    public Tensor Forward(Tensor x, bool training, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
         int batch = x.Shape.Dimensions[0];
         int seq   = x.Shape.Dimensions[1];
         int h     = _cfg.NumHeads;
@@ -50,107 +137,228 @@ public class CausalSelfAttention : Module
 
         // Project into Q, K, V and split into heads
         // [B, T, h*hd] → reshape → [B, h, T, hd]
-        var q = Reshape4D(_qProj.Forward(x), batch, seq, h,  hd);
-        var k = Reshape4D(_kProj.Forward(x), batch, seq, kv, hd);
-        var v = Reshape4D(_vProj.Forward(x), batch, seq, kv, hd);
+        var q = Reshape4D(ForwardProjection(_qProj, _qAdapter, x, training, cancellationToken), batch, seq, h,  hd, cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
+        var k = Reshape4D(ForwardProjection(_kProj, _kAdapter, x, training, cancellationToken), batch, seq, kv, hd, cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
+        var v = Reshape4D(ForwardProjection(_vProj, _vAdapter, x, training, cancellationToken), batch, seq, kv, hd, cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
 
         // Apply RoPE to Q and K
-        var (cos, sin) = _rope.GetFrequencies(seq);
-        q = RotaryEmbedding.Apply(q, cos, sin);
-        k = RotaryEmbedding.Apply(k, cos, sin);
+        // Only the training pass takes its frequencies through the reusing accessor:
+        // repeated steps on an unchanged window length then read the stored tables
+        // instead of rebuilding them. Inference keeps the original call, and the
+        // cached-key path in ForwardWithCache keeps its own offset-aware call.
+        var (cos, sin) = training
+            ? _rope.GetTrainingFrequencies(seq, cancellationToken)
+            : _rope.GetFrequencies(seq, cancellationToken);
+        q = RotaryEmbedding.Apply(q, cos, sin, cancellationToken);
+        k = RotaryEmbedding.Apply(k, cos, sin, cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
 
         // GQA: expand K and V to h heads (repeat each head KvGroupSize times)
         if (kv < h)
         {
             int g = _cfg.KvGroupSize;
-            k = TensorOps.RepeatInterleave(k, g, dim: 1);
-            v = TensorOps.RepeatInterleave(v, g, dim: 1);
+            k = TensorOps.RepeatInterleave(k, g, dim: 1, cancellationToken);
+            v = TensorOps.RepeatInterleave(v, g, dim: 1, cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
         }
 
         // Scaled dot-product attention with a causal mask
-        var attnOut = ScaledDotProduct(q, k, v, seq);
+        var attnOut = ScaledDotProduct(q, k, v, seq, cancellationToken);
 
         // [B, h, T, hd] → [B, T, H] → _oProj
-        var combined = Reshape3D(attnOut, batch, seq, h * hd);
-        return _oProj.Forward(combined);
+        var combined = Reshape3D(attnOut, batch, seq, h * hd, cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
+        var projected = ForwardProjection(_oProj, _oAdapter, combined, training, cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
+        return projected;
     }
 
-    // Scaled dot-product attention:
-    // scores = Q @ K^T / sqrt(hd), apply the causal mask, softmax, @ V
-    private static Tensor ScaledDotProduct(Tensor q, Tensor k, Tensor v, int seq)
+    internal Tensor ForwardWithCache(
+        Tensor x,
+        ITransformerKvCache cache,
+        int layerIndex,
+        int positionOffset,
+        CancellationToken cancellationToken)
     {
+        cancellationToken.ThrowIfCancellationRequested();
+        ArgumentNullException.ThrowIfNull(cache);
+
+        int batch = x.Shape.Dimensions[0];
+        int seq = x.Shape.Dimensions[1];
+        int h = _cfg.NumHeads;
+        int kv = _cfg.NumKvHeads;
+        int hd = _cfg.HeadDim;
+
+        if (cache.GetSequenceLength(layerIndex) != positionOffset)
+            throw new InvalidOperationException("LLM_KV_CACHE_LAYER_POSITION_MISMATCH");
+        if ((long)positionOffset + seq > _cfg.ContextLen)
+            throw new InvalidOperationException("LLM_KV_CONTEXT_LENGTH_EXCEEDED");
+
+        var q = Reshape4D(
+            ForwardProjection(_qProj, _qAdapter, x, training: false, cancellationToken),
+            batch,
+            seq,
+            h,
+            hd,
+            cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
+        var k = Reshape4D(
+            ForwardProjection(_kProj, _kAdapter, x, training: false, cancellationToken),
+            batch,
+            seq,
+            kv,
+            hd,
+            cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
+        var v = Reshape4D(
+            ForwardProjection(_vProj, _vAdapter, x, training: false, cancellationToken),
+            batch,
+            seq,
+            kv,
+            hd,
+            cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var (cos, sin) = _rope.GetFrequencies(seq, positionOffset, cancellationToken);
+        q = RotaryEmbedding.Apply(q, cos, sin, cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
+        k = RotaryEmbedding.Apply(k, cos, sin, cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var cached = cache.Update(layerIndex, k, v);
+        cancellationToken.ThrowIfCancellationRequested();
+        k = cached.keys;
+        v = cached.values;
+
+        if (kv < h)
+        {
+            int g = _cfg.KvGroupSize;
+            k = TensorOps.RepeatInterleave(k, g, dim: 1, cancellationToken);
+            v = TensorOps.RepeatInterleave(v, g, dim: 1, cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
+        }
+
+        var attnOut = ScaledDotProductWithPast(
+            q,
+            k,
+            v,
+            positionOffset,
+            cancellationToken);
+        var combined = Reshape3D(attnOut, batch, seq, h * hd, cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
+        var projected = ForwardProjection(_oProj, _oAdapter, combined, training: false, cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
+        return projected;
+    }
+
+    private static Tensor ForwardProjection(
+        Linear baseProjection,
+        IAttentionProjectionAdapter? adapter,
+        Tensor input,
+        bool training,
+        CancellationToken cancellationToken)
+        => adapter is null
+            ? baseProjection.Forward(input, cancellationToken)
+            : adapter.Forward(input, training, cancellationToken);
+
+    // Scaled dot-product attention:
+    // scores = Q @ K^T / sqrt(hd), apply causal mask, softmax, @ V
+    private static Tensor ScaledDotProduct(
+        Tensor q,
+        Tensor k,
+        Tensor v,
+        int seq,
+        CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
         float scale = MathF.Sqrt(q.Shape.Dimensions[3]);
 
         // scores: [B, h, T, T]
-        var kT     = TensorOps.Transpose(k, -2, -1);          // [B, h, hd, T]
-        var scores = TensorOps.MatMul(q, kT);                 // [B, h, T, T]
-        scores     = TensorOps.Scale(scores, 1f / scale);
+        var kT     = TensorOps.Transpose(k, -2, -1, cancellationToken); // [B, h, hd, T]
+        cancellationToken.ThrowIfCancellationRequested();
+        // FIX-CS: only causally visible cells. The following line turns everything
+        // above the diagonal into negative infinity anyway, so there is no reason
+        // to compute it. This does not hold for a rectangular block with past keys,
+        // so that path below still uses the ordinary product.
+        var scores = TensorOps.CausalScores(q, kT, cancellationToken); // [B, h, T, T]
+        cancellationToken.ThrowIfCancellationRequested();
+        scores     = TensorOps.Scale(scores, 1f / scale, cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
 
-        // Causal mask: fill the positions above the diagonal with -inf
-        var tril = TensorOps.Tril(seq);                       // [T, T]
-        scores = ApplyCausalMask(scores, tril, seq);
+        // Causal mask: fill positions above the diagonal with -inf
+        scores = TensorOps.ApplyCausalMask(
+            scores,
+            float.NegativeInfinity,
+            cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
 
-        // Softmax over the last axis (over the keys)
-        var weights = TensorOps.Softmax(scores, dim: -1);     // [B, h, T, T]
-        return TensorOps.MatMul(weights, v);                   // [B, h, T, hd]
+        // Softmax along the last axis (over keys)
+        var weights = TensorOps.Softmax(scores, dim: -1, cancellationToken); // [B, h, T, T]
+        cancellationToken.ThrowIfCancellationRequested();
+        return TensorOps.MatMul(weights, v, cancellationToken); // [B, h, T, hd]
+    }
+
+    private static Tensor ScaledDotProductWithPast(
+        Tensor q,
+        Tensor k,
+        Tensor v,
+        int pastKeyLength,
+        CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        float scale = MathF.Sqrt(q.Shape.Dimensions[3]);
+
+        var kT = TensorOps.Transpose(k, -2, -1, cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
+        var scores = TensorOps.MatMul(q, kT, cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
+        scores = TensorOps.Scale(scores, 1f / scale, cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
+        scores = TensorOps.ApplyCausalMaskWithPast(
+            scores,
+            float.NegativeInfinity,
+            pastKeyLength,
+            cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
+        var weights = TensorOps.Softmax(scores, dim: -1, cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
+        return TensorOps.MatMul(weights, v, cancellationToken);
     }
 
     // Fill positions outside the lower triangle with -inf
-    private static Tensor ApplyCausalMask(Tensor scores, Tensor tril, int seq)
-    {
-        int batch  = scores.Shape.Dimensions[0];
-        int heads  = scores.Shape.Dimensions[1];
-        var data   = scores.Data.ToArray();
-
-        for (int b = 0; b < batch; b++)
-        for (int h = 0; h < heads; h++)
-        for (int i = 0; i < seq; i++)
-        for (int j = 0; j < seq; j++)
-        {
-            if (tril.Data[i * seq + j] == 0f)
-            {
-                int idx = ((b * heads + h) * seq + i) * seq + j;
-                data[idx] = float.NegativeInfinity;
-            }
-        }
-
-        return new Tensor(data, scores.Shape);
-    }
-
     // [B, T, heads*hd] → [B, heads, T, hd]
-    private static Tensor Reshape4D(Tensor x, int batch, int seq, int heads, int hd)
+    private static Tensor Reshape4D(
+        Tensor x,
+        int batch,
+        int seq,
+        int heads,
+        int hd,
+        CancellationToken cancellationToken)
     {
-        // x is already [B, T, heads*hd], rearrange to [B, heads, T, hd]
-        var data = new float[batch * heads * seq * hd];
-
-        for (int b = 0; b < batch; b++)
-        for (int t = 0; t < seq; t++)
-        for (int h = 0; h < heads; h++)
-        for (int d = 0; d < hd; d++)
-        {
-            float val = x.Data[((b * seq + t) * heads + h) * hd + d];
-            data[((b * heads + h) * seq + t) * hd + d] = val;
-        }
-
-        return new Tensor(data, new TensorShape(batch, heads, seq, hd));
+        // x is already [B, T, heads*hd]; rearrange it to [B, heads, T, hd]
+        return TensorOps.Transpose(
+            TensorOps.Reshape(x, cancellationToken, batch, seq, heads, hd),
+            1,
+            2,
+            cancellationToken);
     }
 
     // [B, heads, T, hd] → [B, T, heads*hd]
-    private static Tensor Reshape3D(Tensor x, int batch, int seq, int total)
+    private static Tensor Reshape3D(
+        Tensor x,
+        int batch,
+        int seq,
+        int total,
+        CancellationToken cancellationToken)
     {
-        int heads = x.Shape.Dimensions[1];
-        int hd    = x.Shape.Dimensions[3];
-        var data  = new float[batch * seq * total];
-
-        for (int b = 0; b < batch; b++)
-        for (int h = 0; h < heads; h++)
-        for (int t = 0; t < seq; t++)
-        for (int d = 0; d < hd; d++)
-        {
-            float val = x.Data[((b * heads + h) * seq + t) * hd + d];
-            data[((b * seq + t) * heads + h) * hd + d] = val;
-        }
-
-        return new Tensor(data, new TensorShape(batch, seq, total));
+        return TensorOps.Reshape(
+            TensorOps.Transpose(x, 1, 2, cancellationToken),
+            cancellationToken,
+            batch,
+            seq,
+            total);
     }
 }

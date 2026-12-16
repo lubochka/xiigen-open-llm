@@ -72,3 +72,95 @@ Last updated: 2026-05-01 (59 runs including V2 variants — 30 PASSED, 5 SCALE_U
 - **E40:** StratifiedSplit required for all experiments with fixed random seed
 - **E34V2:** BM25 + K-NN fusion beats either alone — D-10 in DECISIONS-LOCKED.md
 - **E33:** Self-healing distribution can flip PASSED→FAILED if both arms reach 1.00 trivially
+
+## Note 31.10.2026 — the E28 memory of transitions is separated by project
+
+A transfer of the measured result of experiment 72 "a project condition in the memory of transitions"
+(report `experiments-v2/RP01-MICRO/P7201/results/attempt-0001/report.md`:
+the exam 3 of 4 → 4 of 4, the control of lessons 9 of 12 → 12 of 12, 4 rows were
+gained, zero lost, the price is 46 bytes of state and 1 224 bytes of allocations in
+training). The rows of the tables above did not change.
+
+Three things were changed in `35.ExperimentsV2/Experiments/E28ProjectAdaptor.cs`:
+
+1. the extracted pairs of predicates carry the name of their project; before, the
+   belonging of a file to a project was lost before the memory was built;
+2. the key of the memory of transitions became composite, "project plus current predicate":
+   a common key added the observations of two projects into one record and for a request of
+   one project returned verbatim the law of the other;
+3. when there is no record, the answer no longer coincides with the lawful label 0
+   ("a check for empty"): the flag "a record was found" is returned separately,
+   therefore a refusal is distinguishable from a prediction.
+
+A consequence for the figure of experiment E28 itself: the "tuned" memory of project A
+no longer answers requests of project B with its foreign law but goes to the
+fallback path and gets the law of its own project, therefore the former difference between the
+arms on this input disappears. The former difference was created exactly by this
+collision of keys. Assigning a real project flag independently of
+the order of the list of files is a separate sub-case of card P72 ("check label
+construction"), it was not measured and is not done by this transfer.
+
+Permanent coverage: `Tests/ExperimentFixes/ProjectKeyedTransitionMemoryTests.cs`.
+
+## Note 31.10.2026 — the current action returned into the address of the memory of a transition
+
+A transfer of the measured result of the experiment "the address of the cache memory for predicting the next
+predicate" (experiment number P47-PRIMARY-01, sub-case P47.1; report
+`experiments-v2/RP01-MICRO/P4701/results/attempt-0001/report.md`: the exam
+4 of 4 → 4 of 4, the training controls 8 of 12 → 12 of 12, destructive collisions of
+addresses 4 → 0, zero lost right rows). The rows of the tables above did not change.
+
+What was wrong. The address of the memory was only the portrait of the file, the shares of the kinds of
+actions in this file. There is one portrait for the whole file, while there are many questions to the file:
+"what goes after the check for an empty reference?" and "what goes after returning a
+value?" got into one row of the memory. Several answers were recorded, while the
+earliest record always answered, because with equal similarity the reading
+keeps the one that it met earlier. The other records physically lay in the
+memory, but their turn never came.
+
+One thing was changed in `35.ExperimentsV2/Experiments/E30PredicateCache.cs`:
+
+1. the address of the memory is now built for EVERY pair "the current action and the next one"
+   and not one for a file: a block of the current
+   action (22 digits) is added to the portrait of the file (22 digits), 44 digits in total. The predicted action does not
+   enter the address in any form, otherwise the memory would read the answer from the question itself;
+2. the width of the block is 22 and not 6 from the set of the experiment: the data of the experiment contained only
+   the numbers 0-5, while the code parser numbers predicates from 0 to 21. A block of width 6
+   would silently lose the higher numbers. The plan directly forbids carrying "6" over as a
+   universal size of the product's vocabulary of predicates;
+3. a number of the current action outside the range 0-21 leaves the block at zero but is
+   counted and gets into the notes of the experiment result as a separate warning:
+   such pairs are not dropped silently.
+
+The similarity threshold 0.85, the measure of distance, `PredicateCache` itself (writing, reading,
+assembling the portrait of a file) and the common mechanism of approximate neighbour search did not
+change: the file `35.ExperimentsV2/Infrastructure/PredicateCache.cs` stayed
+byte for byte the former one.
+
+The status of the transfer is **CONDITIONALLY_PRODUCT_BINDING**, in words: this is a correction
+of an experimental consumer. The move to the product requires assigning a real
+consumer and showing its chain training → address → search → answer. While no such
+consumer is found, one must not write "all mechanisms of neighbour search
+are corrected". A product defect does not follow from the name of a file in project 21.
+
+What the transfer does not prove. The new address must not be passed off as a continuation of the old
+memory with the same schema identifier: a change of the schema needs an agreed
+recoding of the saved lessons or an explicitly incompatible format, and experiment P47 did not
+prove the loading of this structure in a new process (this memory has no saving of state
+at all). Isolation between projects is not proven: the similarity of foreign addresses is
+0.833333 with the threshold 0.85, that is, the separation rests on the threshold and not on the
+structure of the address. The own figure of experiment E30 on a real set of files
+was not rerun after this edit, therefore the direction of its change is not
+measured.
+
+A trace for the former evidence: experiment P47 connects this file directly by its
+product path and compares its fingerprint before the run. The fingerprint changed
+(it was `291784f0af4fce68…`, it became `fdbf17d530779f9b…`), therefore a repeated run of
+attempt-0001 will stop at this comparison. This is expected, and the recorded
+results of that attempt stay historical evidence. The files of the experiment did not
+change.
+
+Permanent coverage: `Tests/PredicateTransitionAddressLearningTests.cs` (nine
+checks on the exact data of the experiment plus a check of the connection in the real path
+of the product). The journals of the four runs are in
+`experiments-v2/_runners/FIX-E30-PREDICATE-ADDRESS-attempt-0001/`.

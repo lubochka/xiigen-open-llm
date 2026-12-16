@@ -2,7 +2,7 @@
 
 ## Luba Why / Loophole Repair-First Rule
 
-When Luba asks "why" (or its operator-language equivalent, e.g. "почему"), challenges an answer, or says a failure came
+When Luba asks "why", "почему", challenges an answer, or says a failure came
 from a loophole in plans, guides, skills, agent files, prompts, or governance
 rules, this is an answer-first repair trigger, not a normal status question and
 not permission to continue product work first.
@@ -95,7 +95,7 @@ semantic quality, and external AI are separate evidence scopes.
 
 For architecture, trainable, code-review, documentation, or audit artifacts,
 sync also means the human-readable explanation is current. The documentation
-must pass the Human-Readable Architecture Artifact Gate: operator-language summary,
+must pass the Human-Readable Architecture Artifact Gate: Russian summary,
 PlantUML or Mermaid UML importable to draw.io, concrete simulations, no-code
 algorithms, exact code quotes with adjacent concrete solutions, and Concrete
 Repair Blueprint Gate for suspicious Dictionary/counter/KNN/scorer/selector/
@@ -160,7 +160,7 @@ And add its activation trigger to the "When to Load Which Skill" table.
 □ ARCHITECTURE.md: reflects structural changes (new subproject, new dependency edge)
 □ CLAUDE.md: test baseline count updated if it changed
 □ HOW-TO-USE-SKILLS.md: new skills added to index
-□ Human-readable architecture audits: operator-language summary, draw.io UML, simulations,
+□ Human-readable architecture audits: Russian summary, draw.io UML, simulations,
   no-code algorithms, code quotes, concrete repair blueprint, tests/e2e/qa,
   sets/checkpoints/manifests, and lifecycle are synced
 □ 42.ProjectWikiDomain: docs state whether the current flow has trained weights or only runner-missing graph readiness

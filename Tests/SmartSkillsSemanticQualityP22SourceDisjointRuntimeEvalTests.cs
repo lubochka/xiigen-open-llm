@@ -42,12 +42,15 @@ public sealed class SmartSkillsSemanticQualityP22SourceDisjointRuntimeEvalTests
     [Fact]
     public async Task P22CreatesAndRunsTrueSourceDisjointSkillSelectionRuntimeEval()
     {
-        var evidenceDir = CreateEvidenceDirectory();
+        await TestOwnedOutputRoot.RunAsync(async output =>
+        {
+        var evidenceDir = output.RequireOwnedPath(Path.Combine(output.RootPath, "skillselection-source-disjoint-runtime-eval"));
+        Directory.CreateDirectory(evidenceDir);
         var commonManifestPath = RepoPath("models", "skill-selection", "skill-selection-v1", "manifest.json");
         var commonCheckpointPath = RepoPath("models", "skill-selection", "skill-selection-v1", "skill-selection-v1-checkpoint.json");
-        var candidateFixtureDir = Path.Combine(evidenceDir, "local-candidate-fixture");
-        var candidateManifestPath = Path.Combine(candidateFixtureDir, "skill-selection-manifest.json");
-        var candidateCheckpointPath = Path.Combine(candidateFixtureDir, "skill-selection-checkpoint.json");
+        var candidateFixtureDir = output.RequireOwnedPath(Path.Combine(evidenceDir, "local-candidate-fixture"));
+        var candidateManifestPath = output.RequireOwnedPath(Path.Combine(candidateFixtureDir, "skill-selection-manifest.json"));
+        var candidateCheckpointPath = output.RequireOwnedPath(Path.Combine(candidateFixtureDir, "skill-selection-checkpoint.json"));
 
         var commonManifestHashBefore = Sha256(commonManifestPath);
         var commonCheckpointHashBefore = Sha256(commonCheckpointPath);
@@ -70,7 +73,7 @@ public sealed class SmartSkillsSemanticQualityP22SourceDisjointRuntimeEvalTests
         var bootstrapRows = BuildCandidateRows(bootstrapIdentity)
             .Where(row => row.StaticControlsPassed)
             .ToArray();
-        var fixture = await BuildLocalCandidateFixtureAsync(candidateFixtureDir, bootstrapRows);
+        var fixture = await BuildLocalCandidateFixtureAsync(output, candidateFixtureDir, bootstrapRows);
         Assert.True(fixture.TrainingSucceeded);
 
         var checkpointIdentity = ReadCheckpointIdentity(commonCheckpointPath, candidateCheckpointPath);
@@ -102,6 +105,7 @@ public sealed class SmartSkillsSemanticQualityP22SourceDisjointRuntimeEvalTests
         var liveCandidateModelUnchanged = liveCandidateManifestHashBefore == Sha256(liveCandidateManifestPath)
             && liveCandidateCheckpointHashBefore == Sha256(liveCandidateCheckpointPath);
         var report = BuildReport(
+            output.ToStableReference,
             evidenceDir,
             commonManifestPath,
             commonCheckpointPath,
@@ -122,13 +126,13 @@ public sealed class SmartSkillsSemanticQualityP22SourceDisjointRuntimeEvalTests
             rejectedOrQuarantinedRows,
             runtimeRows);
 
-        WriteArtifacts(evidenceDir, report, candidateRows, rejectedRows, runtimeRows);
+        WriteArtifacts(output, evidenceDir, report, candidateRows, rejectedRows, runtimeRows);
 
-        var evalJsonPath = Path.Combine(evidenceDir, "eval.json");
+        var evalJsonPath = output.RequireOwnedPath(Path.Combine(evidenceDir, "eval.json"));
         using var parsedEval = JsonDocument.Parse(File.ReadAllText(evalJsonPath, Encoding.UTF8));
-        var parsedRuntimeRows = ReadJsonLineDocuments(Path.Combine(evidenceDir, "runtime-results.jsonl"));
-        var parsedAcceptedRows = ReadJsonLineDocuments(Path.Combine(evidenceDir, "accepted-rows.jsonl"));
-        var parsedRejectedRows = ReadJsonLineDocuments(Path.Combine(evidenceDir, "rejected-or-quarantined-rows.jsonl"));
+        var parsedRuntimeRows = ReadJsonLineDocuments(output.RequireOwnedPath(Path.Combine(evidenceDir, "runtime-results.jsonl")));
+        var parsedAcceptedRows = ReadJsonLineDocuments(output.RequireOwnedPath(Path.Combine(evidenceDir, "accepted-rows.jsonl")));
+        var parsedRejectedRows = ReadJsonLineDocuments(output.RequireOwnedPath(Path.Combine(evidenceDir, "rejected-or-quarantined-rows.jsonl")));
 
         Assert.True(commonModelUnchanged);
         Assert.True(liveCandidateModelUnchanged);
@@ -152,15 +156,80 @@ public sealed class SmartSkillsSemanticQualityP22SourceDisjointRuntimeEvalTests
         Assert.All(acceptedRuntimeRows, row => Assert.True(row.AcceptedAsP22RuntimeEvalRow));
         Assert.All(rejectedRows, row => Assert.False(row.AcceptedAsP22RuntimeEvalRow));
 
-        foreach (var path in Directory.EnumerateFiles(evidenceDir))
+        Assert.Equal("test-owned-output/skillselection-source-disjoint-runtime-eval", report.EvidenceDirectory);
+        Assert.Equal("models/skill-selection/skill-selection-v1/manifest.json", report.CommonManifestPath);
+        Assert.Equal("models/skill-selection/skill-selection-v1/skill-selection-v1-checkpoint.json", report.CommonCheckpointPath);
+        Assert.Equal("test-owned-output/skillselection-source-disjoint-runtime-eval/local-candidate-fixture/skill-selection-manifest.json", report.CandidateManifestPath);
+        Assert.Equal("test-owned-output/skillselection-source-disjoint-runtime-eval/local-candidate-fixture/skill-selection-checkpoint.json", report.CandidateCheckpointPath);
+        Assert.Equal("test-owned-output/skillselection-source-disjoint-runtime-eval/local-candidate-fixture", report.LocalCandidateFixtureDirectory);
+
+        foreach (var path in Directory.EnumerateFiles(evidenceDir, "*", SearchOption.AllDirectories))
         {
-            var text = File.ReadAllText(path, Encoding.UTF8);
-            AssertNoEncodingDamage(text);
+            var text = File.ReadAllText(output.RequireOwnedPath(path), Encoding.UTF8);
             AssertNoForbiddenCompletionClaim(text);
+            Assert.DoesNotContain(output.RootPath, text, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("../", text, StringComparison.Ordinal);
+
+            if (string.Equals(path, candidateManifestPath, StringComparison.OrdinalIgnoreCase))
+            {
+                AssertOpaqueCandidateFixtureJson(
+                    text,
+                    output.RootPath,
+                    expectedCheckpointRef: "skill-selection-checkpoint.json",
+                    expectedManifestRef: "skill-selection-manifest.json");
+            }
+            else if (string.Equals(path, candidateCheckpointPath, StringComparison.OrdinalIgnoreCase))
+            {
+                AssertOpaqueCandidateFixtureJson(text, output.RootPath);
+            }
+            else
+            {
+                AssertNoEncodingDamage(text);
+                Assert.DoesNotContain('\\', text);
+            }
         }
 
         foreach (var row in parsedRuntimeRows.Concat(parsedAcceptedRows).Concat(parsedRejectedRows))
             row.Dispose();
+        });
+    }
+
+    [Fact]
+    public void P22OpaqueCandidateFixtureJsonValidationRejectsDecodedNameAndValueEscapes()
+    {
+        const string outputRoot = "p22-owned-output-root";
+        const string legitimateTimestampJson = """{"exportedAtUtc":"2026-08-13T13:56:59.7594823\u002B00:00"}""";
+        Assert.Contains("\\u002B", legitimateTimestampJson, StringComparison.Ordinal);
+        AssertOpaqueCandidateFixtureJson(legitimateTimestampJson, outputRoot);
+
+        const string escapedBadPropertyNameJson = """{"bad\\path":"safe"}""";
+        Assert.ThrowsAny<Xunit.Sdk.XunitException>(
+            () => AssertOpaqueCandidateFixtureJson(escapedBadPropertyNameJson, outputRoot));
+
+        var forbiddenCompletionClaim = string.Concat("semantic quality", " is ready");
+        var rejectedDecodedScalars = new[]
+        {
+            "../private/file",
+            outputRoot + "/private/file",
+            forbiddenCompletionClaim,
+            "C:/private/file",
+            "//server/share"
+        };
+
+        foreach (var rejected in rejectedDecodedScalars)
+        {
+            var rejectedNameJson = JsonSerializer.Serialize(
+                new Dictionary<string, string> { [rejected] = "safe" },
+                WebJsonLine);
+            var rejectedValueJson = JsonSerializer.Serialize(
+                new Dictionary<string, string> { ["value"] = rejected },
+                WebJsonLine);
+
+            Assert.ThrowsAny<Xunit.Sdk.XunitException>(
+                () => AssertOpaqueCandidateFixtureJson(rejectedNameJson, outputRoot));
+            Assert.ThrowsAny<Xunit.Sdk.XunitException>(
+                () => AssertOpaqueCandidateFixtureJson(rejectedValueJson, outputRoot));
+        }
     }
 
     private static P22AcceptedCandidateRow[] BuildCandidateRows(CheckpointIdentity checkpointIdentity)
@@ -271,12 +340,14 @@ public sealed class SmartSkillsSemanticQualityP22SourceDisjointRuntimeEvalTests
         ];
 
     private static async Task<P22LocalCandidateFixture> BuildLocalCandidateFixtureAsync(
+        TestOwnedOutputRoot output,
         string fixtureDir,
         IReadOnlyList<P22AcceptedCandidateRow> rows)
     {
+        fixtureDir = output.RequireOwnedPath(fixtureDir);
         Directory.CreateDirectory(fixtureDir);
-        var checkpointPath = Path.Combine(fixtureDir, "skill-selection-checkpoint.json");
-        var manifestPath = Path.Combine(fixtureDir, "skill-selection-manifest.json");
+        var checkpointPath = output.RequireOwnedPath(Path.Combine(fixtureDir, "skill-selection-checkpoint.json"));
+        var manifestPath = output.RequireOwnedPath(Path.Combine(fixtureDir, "skill-selection-manifest.json"));
         var machine = new SkillSelectionMachine(fixtureDir);
         var pairs = rows
             .Select((row, index) => BuildLocalCandidateFixturePair(row, index))
@@ -492,6 +563,7 @@ public sealed class SmartSkillsSemanticQualityP22SourceDisjointRuntimeEvalTests
             UserPromptSourceEntryId: "p22-leakage-control-source");
 
     private static P22EvalReport BuildReport(
+        Func<string, string> stableReference,
         string evidenceDir,
         string commonManifestPath,
         string commonCheckpointPath,
@@ -516,7 +588,7 @@ public sealed class SmartSkillsSemanticQualityP22SourceDisjointRuntimeEvalTests
         var candidateExpectedMatchCount = runtimeRows.Count(row => row.CandidateMatchesExpected);
         return new P22EvalReport(
             Phase: "P22_SKILL_SELECTION_TRUE_SOURCE_DISJOINT_RUNTIME_EVAL",
-            EvidenceDirectory: RelativePath(evidenceDir),
+            EvidenceDirectory: stableReference(evidenceDir),
             Verdict: acceptedRuntimeRows.Count > 0
                 ? "ACCEPTED_SOURCE_DISJOINT_RUNTIME_EVAL_ROWS_CREATED_AND_RUN"
                 : "NO_ACCEPTED_SOURCE_DISJOINT_RUNTIME_EVAL_ROWS",
@@ -550,10 +622,10 @@ public sealed class SmartSkillsSemanticQualityP22SourceDisjointRuntimeEvalTests
                 NoCandidatePositionFinalAuthorityPassed: runtimeRows.All(row =>
                     !row.CandidatePositionAuthorityForCommon && !row.CandidatePositionAuthorityForCandidate),
                 NoTrainingUsePassed: commonModelUnchanged && candidateModelUnchanged),
-            CommonManifestPath: RelativePath(commonManifestPath),
-            CommonCheckpointPath: RelativePath(commonCheckpointPath),
-            CandidateManifestPath: RelativePath(candidateManifestPath),
-            CandidateCheckpointPath: RelativePath(candidateCheckpointPath),
+            CommonManifestPath: stableReference(commonManifestPath),
+            CommonCheckpointPath: stableReference(commonCheckpointPath),
+            CandidateManifestPath: stableReference(candidateManifestPath),
+            CandidateCheckpointPath: stableReference(candidateCheckpointPath),
             CommonManifestSha256Before: commonManifestHash,
             CommonManifestSha256After: Sha256(commonManifestPath),
             CommonCheckpointSha256Before: commonCheckpointHash,
@@ -566,7 +638,7 @@ public sealed class SmartSkillsSemanticQualityP22SourceDisjointRuntimeEvalTests
             CandidateModelUnchanged: candidateModelUnchanged,
             ModelsUnchanged: commonModelUnchanged && candidateModelUnchanged,
             TestFixtureTrainingOnly: localCandidateFixture.TestFixtureTrainingOnly,
-            LocalCandidateFixtureDirectory: RelativePath(localCandidateFixture.FixtureDirectory),
+            LocalCandidateFixtureDirectory: stableReference(localCandidateFixture.FixtureDirectory),
             LocalCandidateTrainingPairCount: localCandidateFixture.TrainingPairCount,
             LocalCandidateTrainingPromptsExactReplayBlocked: localCandidateFixture.TrainingPromptsExactReplayBlocked,
             LocalCandidateTrainingPairIds: localCandidateFixture.TrainingPairIds,
@@ -598,22 +670,23 @@ public sealed class SmartSkillsSemanticQualityP22SourceDisjointRuntimeEvalTests
     }
 
     private static void WriteArtifacts(
+        TestOwnedOutputRoot output,
         string evidenceDir,
         P22EvalReport report,
         IReadOnlyList<P22AcceptedCandidateRow> candidateRows,
         IReadOnlyList<P22RejectedOrQuarantinedRow> rejectedRows,
         IReadOnlyList<P22RuntimeRowResult> runtimeRows)
     {
-        WriteUtf8Lf(
+        WriteUtf8Lf(output,
             Path.Combine(evidenceDir, "accepted-rows.jsonl"),
             string.Join("\n", candidateRows.Where(row => row.StaticControlsPassed).Select(row => JsonSerializer.Serialize(row, WebJsonLine))) + "\n");
-        WriteUtf8Lf(
+        WriteUtf8Lf(output,
             Path.Combine(evidenceDir, "rejected-or-quarantined-rows.jsonl"),
             string.Join("\n", rejectedRows.Select(row => JsonSerializer.Serialize(row, WebJsonLine))) + "\n");
-        WriteUtf8Lf(
+        WriteUtf8Lf(output,
             Path.Combine(evidenceDir, "runtime-results.jsonl"),
             string.Join("\n", runtimeRows.Select(row => JsonSerializer.Serialize(row, WebJsonLine))) + "\n");
-        WriteUtf8Lf(
+        WriteUtf8Lf(output,
             Path.Combine(evidenceDir, "eval.json"),
             JsonSerializer.Serialize(new Dictionary<string, object?>
             {
@@ -656,10 +729,10 @@ public sealed class SmartSkillsSemanticQualityP22SourceDisjointRuntimeEvalTests
                 ["rejected_or_quarantined_rows_ref"] = report.RejectedOrQuarantinedRowsRef,
                 ["command_results_ref"] = report.CommandResultsRef
             }, WebJson) + "\n");
-        WriteUtf8Lf(
+        WriteUtf8Lf(output,
             Path.Combine(evidenceDir, "eval.ru.md"),
             BuildRussianReport(report, runtimeRows));
-        WriteUtf8Lf(
+        WriteUtf8Lf(output,
             Path.Combine(evidenceDir, "command-results.json"),
             JsonSerializer.Serialize(new Dictionary<string, object?>
             {
@@ -941,16 +1014,9 @@ public sealed class SmartSkillsSemanticQualityP22SourceDisjointRuntimeEvalTests
             .Select(line => JsonDocument.Parse(line))
             .ToArray();
 
-    private static string CreateEvidenceDirectory()
+    private static void WriteUtf8Lf(TestOwnedOutputRoot output, string path, string text)
     {
-        var leaf = "skillselection-source-disjoint-runtime-eval-" + DateTimeOffset.UtcNow.ToString("yyyyMMddTHHmmssZ");
-        var path = RepoPath("docs", "plans", "evidence", "extension-full-readiness-dual-path", leaf);
-        Directory.CreateDirectory(path);
-        return path;
-    }
-
-    private static void WriteUtf8Lf(string path, string text)
-    {
+        path = output.RequireOwnedPath(path);
         var normalized = text.Replace("\r\n", "\n").Replace("\r", "\n");
         if (!normalized.EndsWith('\n'))
             normalized += "\n";
@@ -959,9 +1025,6 @@ public sealed class SmartSkillsSemanticQualityP22SourceDisjointRuntimeEvalTests
 
     private static string Pass(bool value)
         => value ? "PASS" : "FAIL";
-
-    private static string RelativePath(string path)
-        => Path.GetRelativePath(RepoRoot, path).Replace('\\', '/');
 
     private static string RepoPath(params string[] segments)
         => Path.Combine(new[] { RepoRoot }.Concat(segments).ToArray());
@@ -1000,6 +1063,61 @@ public sealed class SmartSkillsSemanticQualityP22SourceDisjointRuntimeEvalTests
         Assert.DoesNotMatch(new Regex(@"\?{3,}"), text);
         Assert.DoesNotContain("\r\n", text, StringComparison.Ordinal);
     }
+
+    private static void AssertOpaqueCandidateFixtureJson(
+        string text,
+        string outputRoot,
+        string? expectedCheckpointRef = null,
+        string? expectedManifestRef = null)
+    {
+        using var parsed = JsonDocument.Parse(text);
+        AssertPortableOpaqueJsonStrings(parsed.RootElement, outputRoot);
+
+        if (expectedCheckpointRef is not null)
+            Assert.Equal(expectedCheckpointRef, parsed.RootElement.GetProperty("checkpointRef").GetString());
+        if (expectedManifestRef is not null)
+            Assert.Equal(expectedManifestRef, parsed.RootElement.GetProperty("manifestRef").GetString());
+    }
+
+    private static void AssertPortableOpaqueJsonStrings(JsonElement element, string outputRoot)
+    {
+        switch (element.ValueKind)
+        {
+            case JsonValueKind.Object:
+                foreach (var property in element.EnumerateObject())
+                {
+                    AssertPortableOpaqueJsonScalar(property.Name, outputRoot);
+                    AssertPortableOpaqueJsonStrings(property.Value, outputRoot);
+                }
+                break;
+            case JsonValueKind.Array:
+                foreach (var item in element.EnumerateArray())
+                    AssertPortableOpaqueJsonStrings(item, outputRoot);
+                break;
+            case JsonValueKind.String:
+                AssertPortableOpaqueJsonScalar(element.GetString() ?? string.Empty, outputRoot);
+                break;
+        }
+    }
+
+    private static void AssertPortableOpaqueJsonScalar(string value, string outputRoot)
+    {
+        AssertNoEncodingDamage(value);
+        AssertNoForbiddenCompletionClaim(value);
+        Assert.DoesNotContain(outputRoot, value, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("../", value, StringComparison.Ordinal);
+        Assert.DoesNotContain('\\', value);
+        Assert.False(IsFullyQualifiedOpaquePath(value), $"Opaque JSON scalar must not be a fully qualified path: {value}");
+    }
+
+    private static bool IsFullyQualifiedOpaquePath(string value)
+        => Path.IsPathFullyQualified(value)
+            || (value.Length >= 3
+                && char.IsAsciiLetter(value[0])
+                && value[1] == ':'
+                && value[2] is '/' or '\\')
+            || value.StartsWith("//", StringComparison.Ordinal)
+            || value.StartsWith("\\\\", StringComparison.Ordinal);
 
     private static void AssertNoForbiddenCompletionClaim(string text)
     {

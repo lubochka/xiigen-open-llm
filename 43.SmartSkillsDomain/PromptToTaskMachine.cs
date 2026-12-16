@@ -219,7 +219,8 @@ public sealed class PromptToTaskMachine
 
     public OperationResult<PromptToTaskCheckpoint> ExportLearnedState(
         string sourceManifestRef,
-        IReadOnlyList<string> acceptedRefIds)
+        IReadOnlyList<string> acceptedRefIds,
+        DateTimeOffset? savedAtUtc = null)
     {
         var learnedState = TryLoadLearnedState();
         if (learnedState is null)
@@ -241,7 +242,10 @@ public sealed class PromptToTaskMachine
             AcceptedRefIds: acceptedRefIds,
             SourceManifestRef: sourceManifestRef,
             SemanticQualityClaimed: false,
-            SavedAtUtc: DateTimeOffset.UtcNow);
+            // In a production run, the checkpoint stores the actual save time.
+            // Test fixtures can supply a fixed instant so that a successful
+            // rerun does not rewrite evidence merely because the clock moved.
+            SavedAtUtc: savedAtUtc ?? DateTimeOffset.UtcNow);
 
         return OperationResult<PromptToTaskCheckpoint>.Ok(checkpoint);
     }
@@ -258,7 +262,8 @@ public sealed class PromptToTaskMachine
 
     public OperationResult<PromptToTaskCheckpoint> ContinueWithAcceptedPattern(
         PromptToTaskLearnedPattern learnedPattern,
-        string acceptedRefId)
+        string acceptedRefId,
+        DateTimeOffset? savedAtUtc = null)
     {
         if (learnedPattern is null)
             return OperationResult<PromptToTaskCheckpoint>.Fail(
@@ -288,7 +293,9 @@ public sealed class PromptToTaskMachine
             AcceptedRefIds: [acceptedRefId],
             SourceManifestRef: current.ManifestId,
             SemanticQualityClaimed: false,
-            SavedAtUtc: DateTimeOffset.UtcNow);
+            // In production, continuation receives the current time; tracked test evidence
+            // supplies an explicit instant so that its checksum remains stable.
+            SavedAtUtc: savedAtUtc ?? DateTimeOffset.UtcNow);
 
         _importedLearnedState = continued;
         return OperationResult<PromptToTaskCheckpoint>.Ok(checkpoint);
@@ -299,7 +306,8 @@ public sealed class PromptToTaskMachine
         string manifestPath,
         string sourceManifestRef,
         IReadOnlyList<string> acceptedRefIds,
-        CancellationToken ct = default)
+        CancellationToken ct = default,
+        DateTimeOffset? savedAtUtc = null)
     {
         if (ct.IsCancellationRequested)
             return OperationResult<PromptToTaskLifecycleExport>.Fail("Save cancelled.", "CANCELLED");
@@ -313,7 +321,7 @@ public sealed class PromptToTaskMachine
         if (string.Equals(fullCheckpointPath, fullManifestPath, StringComparison.OrdinalIgnoreCase))
             return OperationResult<PromptToTaskLifecycleExport>.Fail("Manifest path must be separate from checkpoint path.", "PROMPT_TO_TASK_MANIFEST_PATH_MUST_BE_SEPARATE");
 
-        var checkpointResult = ExportLearnedState(sourceManifestRef, acceptedRefIds);
+        var checkpointResult = ExportLearnedState(sourceManifestRef, acceptedRefIds, savedAtUtc);
         if (!checkpointResult.IsSuccess)
             return OperationResult<PromptToTaskLifecycleExport>.Fail(checkpointResult.ErrorMessage, checkpointResult.ErrorCode);
 
@@ -323,7 +331,7 @@ public sealed class PromptToTaskMachine
             EnsureDirectoryFor(fullManifestPath);
             await WriteJsonAtomicallyAsync(fullCheckpointPath, checkpointResult.Value!, ct);
             var checkpointSha = await HashFileAsync(fullCheckpointPath, ct);
-            var exportedAtUtc = DateTimeOffset.UtcNow;
+            var exportedAtUtc = savedAtUtc ?? DateTimeOffset.UtcNow;
             var manifestDirectory = Path.GetDirectoryName(fullManifestPath) ?? string.Empty;
             var manifest = new PromptToTaskCheckpointManifest(
                 SchemaVersion: CheckpointSchemaVersion,

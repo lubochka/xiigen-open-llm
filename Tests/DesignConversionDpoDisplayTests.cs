@@ -17,12 +17,12 @@ public sealed class DesignConversionDpoDisplayTests
                 Provenance = new DesignConversionDpoProvenance(
                     SourceRequestId: "request-from-user-luba-exact-prompt",
                     SourceKind: DesignConversionSourceKind.Figma.ToString(),
-                    SourceManifestRef: "file:///C:/Users/private-user/Documents/private.fig",
+                    SourceManifestRef: "file:///C:/Users/usr01/Documents/private.fig",
                     ReviewerRef: "reviewer:user-luba",
                     CreatedAtUtc: DateTimeOffset.UnixEpoch,
                     Metadata: new Dictionary<string, string>
                     {
-                        ["source_design_id"] = "C:/Users/private-user/Documents/private.fig",
+                        ["source_design_id"] = "C:/Users/usr01/Documents/private.fig",
                         ["candidate_order"] = "chosen-first"
                     })
             }
@@ -68,7 +68,7 @@ public sealed class DesignConversionDpoDisplayTests
         Assert.DoesNotContain("ReviewerRef", serialized, StringComparison.Ordinal);
         Assert.DoesNotContain("CandidateId", serialized, StringComparison.Ordinal);
         Assert.DoesNotContain("request-from-user-luba", serialized, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("C:/Users/", serialized, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("C:/Users/usr01", serialized, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("private.fig", serialized, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("candidate_order", serialized, StringComparison.OrdinalIgnoreCase);
     }
@@ -93,6 +93,79 @@ public sealed class DesignConversionDpoDisplayTests
         Assert.DoesNotContain("accuracy", serialized, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("confidence", serialized, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("model_ready", serialized, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Theory]
+    [InlineData("held_out_not_proven", "True")]
+    [InlineData("source_disjoint_heldout_source_count", "4")]
+    [InlineData("evaluation_metric_name", "evaluated_heldout_accuracy")]
+    public void BuildDisplay_UnrelatedHeldOutTextDoesNotClassifyRowAsHeldOut(
+        string metadataKey,
+        string metadataValue)
+    {
+        var record = BuildRecords([
+            DesignConversionDpoGeneratorTests.CreateExample(
+                "not-held-out-" + metadataKey,
+                DesignConversionDpoUnits.CriticUnit,
+                usefulness: 0.71)
+        ]).Single();
+        record = record with
+        {
+            Provenance = record.Provenance with
+            {
+                Metadata = new Dictionary<string, string>(
+                    record.Provenance.Metadata,
+                    StringComparer.Ordinal)
+                {
+                    [metadataKey] = metadataValue
+                }
+            }
+        };
+
+        var result = new DesignConversionDpoDisplayBuilder().BuildDisplay([record]);
+
+        Assert.True(result.IsSuccess, result.ErrorMessage);
+        var row = Assert.Single(result.Value!.Rows);
+        Assert.Equal(bool.FalseString, row.BoundaryMetadata["heldout"]);
+        Assert.NotEqual("held_out", row.BoundaryMetadata["split"]);
+        Assert.Contains("heldout_quality=not_proven", row.UsefulnessFactors);
+        Assert.DoesNotContain("heldout_quality=heldout_row", row.UsefulnessFactors);
+    }
+
+    [Theory]
+    [InlineData("split", "held_out")]
+    [InlineData("heldout", "True")]
+    public void BuildDisplay_ExplicitHeldOutMetadataClassifiesRowAsHeldOut(
+        string metadataKey,
+        string metadataValue)
+    {
+        var record = BuildRecords([
+            DesignConversionDpoGeneratorTests.CreateExample(
+                "held-out-" + metadataKey,
+                DesignConversionDpoUnits.CriticUnit,
+                usefulness: 0.71)
+        ]).Single();
+        record = record with
+        {
+            Provenance = record.Provenance with
+            {
+                Metadata = new Dictionary<string, string>(
+                    record.Provenance.Metadata,
+                    StringComparer.Ordinal)
+                {
+                    [metadataKey] = metadataValue
+                }
+            }
+        };
+
+        var result = new DesignConversionDpoDisplayBuilder().BuildDisplay([record]);
+
+        Assert.True(result.IsSuccess, result.ErrorMessage);
+        var row = Assert.Single(result.Value!.Rows);
+        Assert.Equal(bool.TrueString, row.BoundaryMetadata["heldout"]);
+        if (string.Equals(metadataKey, "split", StringComparison.Ordinal))
+            Assert.Equal("held_out", row.BoundaryMetadata["split"]);
+        Assert.Contains("heldout_quality=heldout_row", row.UsefulnessFactors);
     }
 
     [Fact]

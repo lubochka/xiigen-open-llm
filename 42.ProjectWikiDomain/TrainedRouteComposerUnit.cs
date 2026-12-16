@@ -58,8 +58,35 @@ public sealed class TrainedRouteComposerUnit
             lines.Add($"style_source={nearest.PairId}");
 
         lines.Add("mode=generalized_non_lookup");
+
+        // FIX-P118: this is the whole repair. Before it the generalized route ended on the
+        // line above, so a learned plan text never reached the answer at all: the body
+        // carried only the lesson number written by style_source. Experiment 118 measured
+        // that limit line by line - 0 of 2 answers carried a single word of the lesson plan,
+        // in both of its arms.
+        // The body is appended only when the request matches the chosen lesson request
+        // exactly, and it is written by the same product serializer the learned route
+        // already uses, so the two routes cannot drift apart in how a plan body looks.
+        if (nearest is not null && IsExactPromptMatch(prompt, nearest.Prompt))
+            lines.Add(SerializeChosen(nearest.Chosen));
+
         return string.Join(Environment.NewLine, lines);
     }
+
+    // FIX-P118: the condition of the repair above, kept deliberately narrower than the
+    // nearest-lesson search. That search ranks lessons by the share of shared words
+    // (OrchestrationKnnStore.Jaccard), where a request carrying the same words in a
+    // different order already scores a full 1.0. This check is not a similarity measure and
+    // not a new threshold: the two requests are compared as text after whitespace collapsing
+    // and lowercasing, so a match is either exact or absent, and a reordered request receives
+    // no plan body.
+    // A null request or a null lesson request cannot throw here, because NormalizeOneLine
+    // maps null to the empty string.
+    public static bool IsExactPromptMatch(string prompt, string lessonPrompt)
+        => string.Equals(
+            NormalizeOneLine(prompt).ToLowerInvariant(),
+            NormalizeOneLine(lessonPrompt).ToLowerInvariant(),
+            StringComparison.Ordinal);
 
     public string RenderHumanExplanation(
         OrchestrationTrainingPair? nearest,

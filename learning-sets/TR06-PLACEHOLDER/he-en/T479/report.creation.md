@@ -1,0 +1,12 @@
+# Creating DPO candidates
+
+Stream: `TR06-PLACEHOLDER/he-en`. Status: **DRAFT_CREATED**.
+
+- File: `C:\Projects\llm_mvp_core\learning-sets\TR06-PLACEHOLDER\he-en\T479\draft.jsonl`
+- Rows written: 10; assigned families: 10.
+- Model/selector by the words of the performer: `unknown`; the provider is not authenticated.
+- Only a structural check of the record was performed. Semantic quality: NOT_ESTABLISHED.
+- Independent review: NOT_REQUESTED. Training: NOT_RUN. Metrics: NOT_MEASURED.
+- Next stream: `TR09-IDENTIFIER/ru-en`.
+
+The set contains candidates. This report does not confirm an acceptance of the data, a native admission or an improvement of training.

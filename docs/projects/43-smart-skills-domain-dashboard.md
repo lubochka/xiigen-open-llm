@@ -458,7 +458,7 @@ How to test it:
 
 1. Run focused tests: `dotnet test Tests/LlmFromScratch.Tests.csproj --filter "ApiDashboard|XiigenExtensionApi" --nologo`.
 2. Run the WPF build command above.
-3. Run the dashboard QA script: `powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools\api-dashboard-qa.ps1`.
+3. Run the dashboard QA script: `powershell.exe -NoProfile -ExecutionPolicy Bypass -File C:\Projects\llm_mvp_core\tools\api-dashboard-qa.ps1`.
 4. Remember that WO-5 view-model/handler automation was intermediate evidence. WO-6 now claims dashboard-scoped WPF window/control automation only when `Tests.ApiDashboardWpf/Tests.ApiDashboardWpf.csproj` and `Tests.ApiDashboardWpf/ApiDashboardWindowInteractiveTests.cs` are present and checked; it is still not Claude/Cursor/Codex host runtime, external AI, semantic quality, or trained-model proof.
 
 ## 4. Important Code References
@@ -617,34 +617,34 @@ Known gaps: Claude/Cursor/Codex host runtime evidence, external AI evidence, sem
 
 ## 6. How this dashboard supports extension runtime/token/quality/learnability docs
 
-This appendix was added for `DOCS-QA-DOCUMENTATION-UPDATE-APPLY-01`. The dashboard helps a person understand the API and obtain dashboard-to-core supporting evidence. It does not prove live Claude/Cursor/Codex runtime, token savings, quality improvement, DPO training, checkpoint promotion, target promotion, locator update, or final readiness.
+This appendix was added for `DOCS-QA-DOCUMENTATION-UPDATE-APPLY-01`. The dashboard helps a person to understand the API and to receive dashboard-to-core supporting evidence. It does not prove a live Claude/Cursor/Codex runtime, token savings, quality improvement, DPO training, checkpoint promotion, target promotion, a locator update or final readiness.
 
 ### Total / Done / Now / Remaining
 
 | Field | Status |
 |---|---|
-| Total | Separate packets are needed for 6 tracks: host runtime, token 9 pairs, quality 9 rows, DPO/lifecycle 9 rows, docs/QA, and 10 final reviews. |
-| Done | The dashboard/API surface is already documented as the WPF dashboard-to-core path; the extension-line usage map was added and the docs QA review checks it as documentation coverage only. |
+| Total | Separate packets are needed for 6 tracks: host runtime, 9 token pairs, 9 quality rows, DPO/lifecycle 9 rows, docs/QA and 10 final reviews. |
+| Done | The Dashboard/API surface is already documented as a WPF dashboard-to-core path; the extension-line usage map is added, and the docs QA review checks it as documentation coverage only. |
 | Now | Dashboard examples can support docs QA only. Full UI/chat readiness is not closed; token pairs 0/9; quality rows 0/9; trainable DPO rows 0/9; lifecycle rows 0/9; final reviews 0/10. |
 | Remaining | The next independent missing-evidence track must gather live host runtime/token/quality/learnability evidence; dashboard examples are not host runtime or model-quality proof. |
 
 ### Dashboard/API explorer workflow
 
-1. Select a human API row from the list.
-2. Read the description and example.
-3. Enter a prompt/task/plan into the input parameter text box.
-4. Enable debug or raw JSON only when it is needed for evidence.
+1. Choose a human API row in the list.
+2. Read the description and the example.
+3. Enter prompt/task/plan into the input parameter text box.
+4. Switch on debug or raw JSON only when this is needed for evidence.
 5. Press Run.
-6. Read the returned result, warnings, errors, debug trace, raw JSON, and safe history.
-7. Keep the scope label: `dashboard-to-core invocation only; not extension host runtime proof`.
+6. Read the returned result, warnings, errors, debug trace, raw JSON and safe history.
+7. Save the scope label: `dashboard-to-core invocation only; not extension host runtime proof`.
 
 ### API examples for prompt-to-task, orchestration-plan and skill-selection
 
 | Human API name | Technical method id | Input parameter text box | Returned result | Warning/error/debug/raw JSON fields | Evidence scope and limitation |
 |---|---|---|---|---|---|
-| Understand a prompt as a task | `prompt-to-task` | User prompt, for example: "Write a plan for improving skill selection; do not implement." | Structured task refs, status, chat display text, check-set results. | Warnings/errors, optional `XiigenDebugTrace`, raw JSON when toggled, correlation id. | Dashboard/API path only. Does not prove Claude/Cursor/Codex runtime, token savings, or semantic quality. |
+| Understand a prompt as a task | `prompt-to-task` | User prompt, for example: «Составь план улучшения skill selection; не реализуй.» ("Make a plan for improving skill selection; do not implement.") | Structured task refs, status, chat display text, check-set results. | Warnings/errors, optional `XiigenDebugTrace`, raw JSON when toggled, correlation id. | Dashboard/API path only. Does not prove Claude/Cursor/Codex runtime, token savings or semantic quality. |
 | Build an orchestration plan | `orchestration-plan` | Structured task text, constraints, gates. | Scenario refs, plan family, warnings and check-set fields. | Debug trace may show method, redacted task ref, selected scenario fields and reason codes. | Dashboard/API path only. Does not prove host UI/chat or quality improvement. |
-| Select skills | `skill-selection` | Task, orchestration plan, available/requested skills. | Selected skills, rejected skills, evidence features, warnings. | Debug/raw panels may show redacted task/plan refs, selected/rejected ids and scaffold evidence. | Dashboard/API path only. Does not prove training, learnability, or trained model readiness. |
+| Choose skills | `skill-selection` | Task, orchestration plan, available/requested skills. | Selected skills, rejected skills, evidence features, warnings. | Debug/raw panels may show redacted task/plan refs, selected/rejected ids and scaffold evidence. | Dashboard/API path only. Does not prove training, learnability or trained model readiness. |
 
 ### Short code anchors
 
@@ -655,7 +655,7 @@ public const string DashboardEvidenceScope =
     "dashboard-to-core invocation only; not extension host runtime proof";
 ```
 
-This anchor matters because the dashboard marks its own narrow scope. It must not be upgraded to live host runtime.
+This anchor matters because the dashboard itself marks a narrow scope. It must not be raised to a live host runtime.
 
 `43.SmartSkillsDomain.Dashboard/ApiDashboardRequestBuilder.cs`:
 
@@ -668,7 +668,7 @@ This anchor matters because the dashboard request builder must not send proof fl
 
 ### Evidence scope and limitations for dashboard/API
 
-Dashboard/API evidence can show that a named method is invoked through the dashboard surface, the request builder passes the fields, the presenter displays result/warnings/errors/debug/raw JSON, and history stays safe. It does not show that Claude Desktop, Cursor Extension Host, or Codex Desktop chat actually loaded the adapter and showed the answer to the user. For that, a separate host runtime packet with a same-run visible answer/error, redacted input/output, correlation id, and freshness is needed.
+Dashboard/API evidence can show that a named method is called through the dashboard surface, the request builder passes the fields, the presenter displays result/warnings/errors/debug/raw JSON, and the history stays safe. It does not show that Claude Desktop, the Cursor Extension Host or the Codex Desktop chat really loaded the adapter and showed the answer to the user. This needs a separate host runtime packet with a same-run visible answer/error, a redacted input/output, a correlation id and freshness.
 
 See also:
 
@@ -676,32 +676,32 @@ See also:
 - `docs/EVIDENCE-SCOPES-HOWTO-ru.md`
 - `docs/XIIGEN-DEBUG-TRACE-HOWTO-ru.md`
 
-## 7. Phase 13 QA/no-overclaim command
+## 7. The Phase 13 command QA/no-overclaim
 
 Phase 13/14: QA automation, documentation, and no-overclaim evidence.
 
-What the phase addresses: it makes dashboard/API/smoke evidence understandable and automated, and also prevents turning a dashboard/API pass into a claim of final product readiness.
+What the phase solves: it makes dashboard/API/smoke evidence understandable and automated and does not let a dashboard/API pass be turned into a claim of the final readiness of the product.
 
-Run from the repository root:
+The launch from the root of the repository:
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\phase13-qa-docs-no-overclaim.ps1 -Json
 ```
 
-What it proves:
+What this proves:
 
 - Dashboard/API QA still passes through `tools/api-dashboard-qa.ps1`.
-- The existing Claude/Cursor/Codex host packets still contain the narrow host/scenario boundary, correlation/debug/negative-path markers, and no-overclaim flags.
-- Dashboard/API, debug trace, and evidence-scope docs remain understandable to a person.
-- This proves only dashboard/API behavior; it does not prove live Claude/Cursor/Codex extension runtime.
+- The existing Claude/Cursor/Codex host packets still contain the narrow host/scenario boundary, correlation/debug/negative-path markers and no-overclaim flags.
+- Dashboard/API, the debug trace and the evidence-scope docs stay understandable to a person.
+- This proves only dashboard/API behavior; this does not prove a live Claude/Cursor/Codex extension runtime.
 
-What it does not prove:
+What this does not prove:
 
-- It does not prove final product readiness.
-- It does not prove full host UI readiness.
-- It does not prove full semantic quality.
-- It does not prove full learnability/training success.
-- It does not promote checkpoints and does not update locators.
-- It does not replace the Phase 14 final reviews.
+- This does not prove the final readiness of the product.
+- This does not prove full host UI readiness.
+- This does not prove full semantic quality.
+- This does not prove full learnability/training success.
+- This does not promote checkpoints and does not update locators.
+- This does not replace the Phase 14 final reviews.
 
-The report is written to `artifacts/extension-runtime-token-quality-learnability/phase-13-qa-docs-no-overclaim/`.
+The report is written into `artifacts/extension-runtime-token-quality-learnability/phase-13-qa-docs-no-overclaim/`.

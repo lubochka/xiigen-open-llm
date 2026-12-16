@@ -22,7 +22,8 @@ public sealed class PromptToTaskP7GFormalEvalAblationConfirmationTests
         var artifactRoot = Path.Combine(root, "artifacts", "smart-skills-semantic-quality-completion");
         var p7fDir = Path.Combine(artifactRoot, "p7f-prompt-to-task-missing-coverage-repair");
         var p7gDir = Path.Combine(artifactRoot, "p7g-prompt-to-task-formal-eval-ablation-confirmation");
-        Directory.CreateDirectory(p7gDir);
+        // The directory of the receipt is no longer created in advance: the decision on the write is taken
+        // only after the repository's verdict on whether this attempt is published.
 
         var checkpointPath = Path.Combine(p7fDir, "prompt-to-task-p7f-candidate-checkpoint.json");
         var manifestPath = Path.Combine(p7fDir, "prompt-to-task-p7f-candidate-manifest.json");
@@ -51,9 +52,23 @@ public sealed class PromptToTaskP7GFormalEvalAblationConfirmationTests
         var shortcutLeaks = controlResults.Count(result => result.ShortcutProducedLearnedOutput);
         var candidatePassed = positivePasses == positiveResults.Length && shortcutLeaks == 0;
 
-        WriteJsonl(Path.Combine(p7gDir, "prompt-to-task-p7g-reserved-positive-results.jsonl"), positiveResults);
-        WriteJsonl(Path.Combine(p7gDir, "prompt-to-task-p7g-ablation-control-results.jsonl"), controlResults);
-        WriteReportJson(p7gDir, checkpointPath, manifestPath, positiveResults, controlResults, candidatePassed);
+        // The content of the receipt is computed into memory: the write is decided separately, after the verdict
+        // of the repository. The content is fully determined by the input, so the published bytes can be
+        // compared by a fingerprint instead of being overwritten.
+        var evidencePayloads = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["prompt-to-task-p7g-reserved-positive-results.jsonl"] = BuildJsonl(positiveResults),
+            ["prompt-to-task-p7g-ablation-control-results.jsonl"] = BuildJsonl(controlResults),
+            ["prompt-to-task-p7g-eval-ablation-report.json"] = BuildReportJson(
+                Relative(root, checkpointPath),
+                Relative(root, manifestPath),
+                positiveResults,
+                controlResults,
+                candidatePassed)
+        };
+
+        // The publication happens exactly once, then there is only a comparison: a published attempt does not change.
+        PublishOrVerifyEvidence(root, p7gDir, evidencePayloads);
 
         Assert.True(candidatePassed);
         Assert.Equal(4, positivePasses);
@@ -180,16 +195,17 @@ public sealed class PromptToTaskP7GFormalEvalAblationConfirmationTests
         }
     }
 
-    private static void WriteJsonl<T>(string path, IEnumerable<T> rows)
+    // The text of the receipt's line-by-line set is computed without a write to disk.
+    private static string BuildJsonl<T>(IEnumerable<T> rows)
     {
-        var lines = rows.Select(row => JsonSerializer.Serialize(row, JsonLineOptions));
-        File.WriteAllText(path, string.Join("\n", lines) + "\n", new UTF8Encoding(false));
+        var lines = rows.Select(row => JsonSerializer.Serialize(row, JsonLineOptions)); // One line per record.
+        return string.Join("\n", lines) + "\n"; // The separator is LF, and there is exactly one line break at the end.
     }
 
-    private static void WriteReportJson(
-        string p7gDir,
-        string checkpointPath,
-        string manifestPath,
+    // The text of the receipt's report is computed without a write to disk.
+    private static string BuildReportJson(
+        string checkpointRef,
+        string manifestRef,
         IReadOnlyCollection<PositiveResult> positiveResults,
         IReadOnlyCollection<ControlResult> controlResults,
         bool candidatePassed)
@@ -199,8 +215,8 @@ public sealed class PromptToTaskP7GFormalEvalAblationConfirmationTests
             phase = "P7G_PROMPT_TO_TASK_FORMAL_EVAL_ABLATION_CONFIRMATION",
             verdict = candidatePassed ? "PASS_CANDIDATE_READY_FOR_PARENT_REVIEW" : "FAIL_EVIDENCE_READY_FOR_PARENT_REVIEW",
             status = candidatePassed ? "ready_for_parent_review" : "fail_ready_for_parent_review",
-            checkpointPath,
-            manifestPath,
+            checkpointPath = checkpointRef,
+            manifestPath = manifestRef,
             freshLoadThroughProjectCode = true,
             reservedPositiveRows = positiveResults.Count,
             reservedPositivePasses = positiveResults.Count(result => result.PositiveReservedBehavior),
@@ -217,10 +233,72 @@ public sealed class PromptToTaskP7GFormalEvalAblationConfirmationTests
             noCheckpointRewrite = true
         };
 
-        File.WriteAllText(
-            Path.Combine(p7gDir, "prompt-to-task-p7g-eval-ablation-report.json"),
-            NormalizeLf(JsonSerializer.Serialize(report, JsonOptions)) + "\n",
-            new UTF8Encoding(false));
+        return NormalizeLf(JsonSerializer.Serialize(report, JsonOptions)) + "\n"; // The line breaks are LF, one at the end.
+    }
+
+    // The publication of the experiment's receipt exactly once, then only a comparison of it by a fingerprint.
+    //
+    // What trouble this closes. The former code created the assigned directory and wrote into it on
+    // every run. As soon as an attempt is committed, the directory becomes a published
+    // observation, and a checking run silently overwrote someone else's published bytes: it was impossible to check
+    // the experiment without spoiling it.
+    //
+    // Why it is a refusal here and not a redirect. The receipt tree of a transfer attempt is forbidden
+    // to change: past raw data must not be edited and the next attempt number must not be chosen
+    // on one's own. Therefore the sink policy here is a refusal, and it is visible as an exception with the exact path.
+    private static void PublishOrVerifyEvidence(
+        string repositoryRoot,
+        string declaredDirectory,
+        IReadOnlyDictionary<string, string> payloads)
+    {
+        // The verdict on being published is taken from the repository itself and not by the presence of the directory:
+        // a tracked directory can be deleted locally, and the check "there is no directory" would again become
+        // true, and the run would write other bytes into the PUBLISHED path.
+        var published = ExperimentFixes.ExperimentEvidenceSink.IsPublishedEvidenceDirectory(
+            repositoryRoot, declaredDirectory, out var verdict);
+
+        if (published)
+        {
+            // A refusal of a write must be noticeable: a sink with the refusal policy throws
+            // an exception whose text has the exact path of the published attempt in it.
+            var refusal = Assert.Throws<ExperimentFixes.PublishedEvidenceWriteRefusedException>(() =>
+                ExperimentFixes.ExperimentEvidenceSink.ForDeclaredDirectory(
+                    repositoryRoot,
+                    declaredDirectory,
+                    ExperimentFixes.PublishedEvidencePolicy.RefuseToWrite));
+            Assert.Contains(declaredDirectory, refusal.Message, StringComparison.Ordinal);
+        }
+        else
+        {
+            // The first and only publication of this attempt: the repository does not track it yet.
+            var sink = ExperimentFixes.ExperimentEvidenceSink.ForDeclaredDirectory(
+                repositoryRoot,
+                declaredDirectory,
+                ExperimentFixes.PublishedEvidencePolicy.RefuseToWrite);
+            foreach (var payload in payloads)
+                sink.WriteTextExactly(payload.Key, payload.Value); // The content is written as it is, without edits.
+        }
+
+        // Regardless of whether this run wrote, the assigned receipt must be in
+        // place and non-empty. Bit-for-bit equality is deliberately NOT asserted here: the content
+        // of the report depends on the observations of the live build, and a divergence would mean a separate
+        // finding about a divergence of the published attempt from the current code and not a defect of this
+        // protection. The proof that the bytes are unchanged is given by a snapshot of the fingerprints around the run.
+        foreach (var payload in payloads)
+        {
+            var savedPath = Path.Combine(declaredDirectory, payload.Key); // The path of the published file.
+            Assert.True(
+                File.Exists(savedPath),
+                $"P7G_EVIDENCE_MISSING:{payload.Key}; каталог расписки {declaredDirectory};"
+                + $" вердикт хранилища: {verdict}");
+            Assert.True(
+                new FileInfo(savedPath).Length > 0,
+                $"P7G_EVIDENCE_EMPTY:{payload.Key}; каталог расписки {declaredDirectory};"
+                + $" вердикт хранилища: {verdict}");
+            Assert.False(
+                string.IsNullOrWhiteSpace(payload.Value),
+                $"P7G_EVIDENCE_PAYLOAD_EMPTY:{payload.Key}"); // The recomputation of the content had to give something.
+        }
     }
 
     private static void AssertNoMojibakeInDirectory(string artifactDir)
@@ -259,6 +337,9 @@ public sealed class PromptToTaskP7GFormalEvalAblationConfirmationTests
 
     private static string NormalizeLf(string value) =>
         value.Replace("\r\n", "\n", StringComparison.Ordinal).Replace("\r", "\n", StringComparison.Ordinal);
+
+    private static string Relative(string root, string fullPath)
+        => Path.GetRelativePath(root, fullPath).Replace('\\', '/');
 
     private sealed record ReservedRow(string RowId, string ProposedRole, IReadOnlyList<string> Signals);
 

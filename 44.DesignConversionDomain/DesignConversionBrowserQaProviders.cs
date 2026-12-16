@@ -14,8 +14,10 @@ using System.IO.Compression;
 using System.Net;
 using System.Net.Http;
 using System.Net.Sockets;
+using System.Net.WebSockets;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
 using AgentInfrastructure;
 
 public sealed record DesignConversionBrowserCaptureRequest(
@@ -354,6 +356,13 @@ public interface IDesignConversionBrowserProcessAdapter
         CancellationToken cancellationToken = default);
 }
 
+public interface IDesignConversionBatchBrowserProcessAdapter : IDesignConversionBrowserProcessAdapter
+{
+    Task<IReadOnlyList<OperationResult<DesignConversionBrowserCaptureResult>>> CaptureScreenshotsAsync(
+        IReadOnlyList<DesignConversionBrowserCaptureRequest> requests,
+        CancellationToken cancellationToken = default);
+}
+
 public sealed record DesignConversionBrowserPhysicalScreenshotResolution(
     int LogicalWidth,
     int LogicalHeight,
@@ -438,7 +447,8 @@ public sealed record DesignConversionBrowserPhysicalScreenshotResolution(
 
 public sealed class BrowserBackedDesignConversionRenderProvider :
     IDesignConversionRenderProvider,
-    IDesignConversionBoundedConcurrentRenderProvider
+    IDesignConversionBoundedConcurrentRenderProvider,
+    IDesignConversionBatchRenderProvider
 {
     public const string ProviderKind = "browser_process_render_provider";
     public const string VisualFidelityClaimedMarker = "visual_fidelity_claimed:true";
@@ -449,6 +459,7 @@ public sealed class BrowserBackedDesignConversionRenderProvider :
     private const int MaxBrowserDocumentChars = 1_000_000;
     private const int MaxServerOwnedBrowserCaptureAttempts = 2;
     private const string BrowserScreenshotTimeoutCode = "BROWSER_SCREENSHOT_TIMEOUT";
+    private const string BrowserCaptureBatchResultEnvelopeNullCode = "BROWSER_CAPTURE_BATCH_RESULT_ENVELOPE_NULL";
     private const string ServerOwnedTimeoutRetrySource = "server_owned_browser_screenshot_timeout_retry";
     private const string BrowserDocumentCspMeta = LocalChromiumBrowserProcessAdapter.StrictOfflineDocumentCspMeta;
 
@@ -464,28 +475,171 @@ public sealed class BrowserBackedDesignConversionRenderProvider :
 
     public int MaxConcurrentRenderOperations => LocalChromiumBrowserProcessAdapter.DefaultMaxConcurrentBrowserCaptureProcesses;
 
+    public async Task<IReadOnlyList<OperationResult<DesignConversionRenderResult>>> RenderBatchAsync(
+        IReadOnlyList<DesignConversionRenderRequest> requests,
+        CancellationToken cancellationToken = default)
+    {
+        if (requests is null || requests.Count == 0)
+            return [];
+
+        if (_browserAdapter is IDesignConversionBatchBrowserProcessAdapter batchAdapter)
+            return await RenderBatchWithBatchAdapterAsync(batchAdapter, requests, cancellationToken);
+
+        return await RenderBatchWithPerItemFallbackAsync(requests, cancellationToken);
+    }
+
+    private async Task<IReadOnlyList<OperationResult<DesignConversionRenderResult>>> RenderBatchWithPerItemFallbackAsync(
+        IReadOnlyList<DesignConversionRenderRequest> requests,
+        CancellationToken cancellationToken)
+    {
+        var results = new OperationResult<DesignConversionRenderResult>[requests.Count];
+        var maxConcurrency = Math.Min(requests.Count, Math.Max(1, MaxConcurrentRenderOperations));
+        var nextIndex = -1;
+        var workers = Enumerable.Range(0, maxConcurrency)
+            .Select(_ => RunBatchRenderWorkerAsync(
+                requests,
+                results,
+                () => Interlocked.Increment(ref nextIndex),
+                cancellationToken))
+            .ToArray();
+
+        try
+        {
+            await Task.WhenAll(workers);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            FillMissingBatchResults(
+                results,
+                "DesignConversion browser render batch cancelled.",
+                "CANCELLED");
+        }
+        catch
+        {
+            FillMissingBatchResults(
+                results,
+                "DesignConversion browser render batch failed.",
+                "EXCEPTION_THROWN");
+        }
+
+        return results;
+    }
+
+    private async Task<IReadOnlyList<OperationResult<DesignConversionRenderResult>>> RenderBatchWithBatchAdapterAsync(
+        IDesignConversionBatchBrowserProcessAdapter batchAdapter,
+        IReadOnlyList<DesignConversionRenderRequest> requests,
+        CancellationToken cancellationToken)
+    {
+        var results = new OperationResult<DesignConversionRenderResult>[requests.Count];
+        var prepared = new List<(int Index, PreparedBrowserRenderRequest Prepared)>(requests.Count);
+        for (var index = 0; index < requests.Count; index++)
+        {
+            if (cancellationToken.IsCancellationRequested)
+            {
+                results[index] = BrowserRenderBatchCancelled();
+                continue;
+            }
+
+            var item = PrepareBrowserRenderRequest(requests[index]);
+            if (!item.IsSuccess)
+            {
+                results[index] = item.MapError<DesignConversionRenderResult>();
+                continue;
+            }
+
+            prepared.Add((index, item.Value!));
+        }
+
+        if (prepared.Count == 0)
+            return results;
+
+        var captureRequests = prepared.Select(item => item.Prepared.CaptureRequest).ToArray();
+        var captures = await CaptureBrowserScreenshotsWithTransientRetryAsync(
+            batchAdapter,
+            captureRequests,
+            cancellationToken);
+
+        for (var preparedIndex = 0; preparedIndex < prepared.Count; preparedIndex++)
+        {
+            var resultIndex = prepared[preparedIndex].Index;
+            if (preparedIndex >= captures.Count)
+            {
+                results[resultIndex] = OperationResult<DesignConversionRenderResult>.Fail(
+                    "DesignConversion browser render batch returned an invalid result envelope.",
+                    "BROWSER_CAPTURE_BATCH_RESULT_COUNT_MISMATCH");
+                continue;
+            }
+
+            var capture = captures[preparedIndex];
+            if (!capture.IsSuccess)
+            {
+                results[resultIndex] = capture.MapError<DesignConversionRenderResult>();
+                continue;
+            }
+
+            try
+            {
+                results[resultIndex] = await BuildBrowserRenderResultAsync(
+                    prepared[preparedIndex].Prepared,
+                    capture.Value!,
+                    cancellationToken);
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                results[resultIndex] = BrowserRenderBatchCancelled();
+            }
+            catch
+            {
+                results[resultIndex] = OperationResult<DesignConversionRenderResult>.Fail(
+                    "DesignConversion browser render batch item failed.",
+                    "EXCEPTION_THROWN");
+            }
+        }
+
+        FillMissingBatchResults(
+            results,
+            "DesignConversion browser render batch failed.",
+            "EXCEPTION_THROWN");
+        return results;
+    }
+
     public async Task<OperationResult<DesignConversionRenderResult>> RenderAsync(
         DesignConversionRenderRequest request,
         CancellationToken cancellationToken = default)
     {
+        var prepared = PrepareBrowserRenderRequest(request, cancellationToken);
+        if (!prepared.IsSuccess)
+            return prepared.MapError<DesignConversionRenderResult>();
+        var capture = await CaptureBrowserScreenshotWithTransientRetryAsync(prepared.Value!.CaptureRequest, cancellationToken);
+
+        if (!capture.IsSuccess)
+            return capture.MapError<DesignConversionRenderResult>();
+
+        return await BuildBrowserRenderResultAsync(prepared.Value!, capture.Value!, cancellationToken);
+    }
+
+    private static OperationResult<PreparedBrowserRenderRequest> PrepareBrowserRenderRequest(
+        DesignConversionRenderRequest request,
+        CancellationToken cancellationToken = default)
+    {
         if (cancellationToken.IsCancellationRequested)
-            return OperationResult<DesignConversionRenderResult>.Fail(
+            return OperationResult<PreparedBrowserRenderRequest>.Fail(
                 "DesignConversion browser render cancelled.",
                 "CANCELLED");
         if (request is null)
-            return OperationResult<DesignConversionRenderResult>.Fail(
+            return OperationResult<PreparedBrowserRenderRequest>.Fail(
                 "DesignConversion render request is required.",
                 "RENDER_REQUEST_REQUIRED");
         if (string.IsNullOrWhiteSpace(request.RenderRequestId))
-            return OperationResult<DesignConversionRenderResult>.Fail(
+            return OperationResult<PreparedBrowserRenderRequest>.Fail(
                 "DesignConversion render request id is required.",
                 "RENDER_REQUEST_ID_REQUIRED");
         if (string.IsNullOrWhiteSpace(request.RequestId))
-            return OperationResult<DesignConversionRenderResult>.Fail(
+            return OperationResult<PreparedBrowserRenderRequest>.Fail(
                 "DesignConversion request id is required.",
                 "REQUEST_ID_REQUIRED");
         if (request.Resolution is null)
-            return OperationResult<DesignConversionRenderResult>.Fail(
+            return OperationResult<PreparedBrowserRenderRequest>.Fail(
                 "DesignConversion render resolution is required.",
                 "RENDER_RESOLUTION_REQUIRED");
 
@@ -494,39 +648,45 @@ public sealed class BrowserBackedDesignConversionRenderProvider :
             "BROWSER_RENDER_RESOLUTION_INVALID",
             "DesignConversion browser render");
         if (!physicalResolution.IsSuccess)
-            return physicalResolution.MapError<DesignConversionRenderResult>();
+            return physicalResolution.MapError<PreparedBrowserRenderRequest>();
 
         var documentHtml = BuildBrowserDocument(request.Html ?? string.Empty, request.Css ?? string.Empty);
         if (documentHtml.Length > MaxBrowserDocumentChars)
         {
-            return OperationResult<DesignConversionRenderResult>.Fail(
+            return OperationResult<PreparedBrowserRenderRequest>.Fail(
                 $"DesignConversion browser render document exceeds the bounded local render limit of {MaxBrowserDocumentChars.ToString(CultureInfo.InvariantCulture)} characters.",
                 "BROWSER_RENDER_DOCUMENT_TOO_LARGE");
         }
 
-        var captureRequest = new DesignConversionBrowserCaptureRequest(
-            CaptureRequestId: request.RenderRequestId,
-            RequestId: request.RequestId,
-            DocumentHtml: documentHtml,
-            Resolution: request.Resolution,
-            Metadata: request.Metadata);
-        var capture = await CaptureBrowserScreenshotWithTransientRetryAsync(captureRequest, cancellationToken);
+        return OperationResult<PreparedBrowserRenderRequest>.Ok(new PreparedBrowserRenderRequest(
+            RenderRequest: request,
+            CaptureRequest: new DesignConversionBrowserCaptureRequest(
+                CaptureRequestId: request.RenderRequestId,
+                RequestId: request.RequestId,
+                DocumentHtml: documentHtml,
+                Resolution: request.Resolution,
+                Metadata: request.Metadata),
+            PhysicalResolution: physicalResolution.Value!,
+            HtmlSha256: DeterministicDesignConversionRenderProvider.Sha256Text(request.Html ?? string.Empty),
+            CssSha256: DeterministicDesignConversionRenderProvider.Sha256Text(request.Css ?? string.Empty)));
+    }
 
-        if (!capture.IsSuccess)
-            return capture.MapError<DesignConversionRenderResult>();
-
+    private static async Task<OperationResult<DesignConversionRenderResult>> BuildBrowserRenderResultAsync(
+        PreparedBrowserRenderRequest prepared,
+        BrowserCaptureAttemptResult capture,
+        CancellationToken cancellationToken)
+    {
         var screenshotProof = await ValidateBrowserScreenshotProofAsync(
-            capture.Value!.Capture,
-            physicalResolution.Value!,
+            capture.Capture,
+            prepared.PhysicalResolution,
             cancellationToken);
         if (!screenshotProof.IsSuccess)
             return screenshotProof.MapError<DesignConversionRenderResult>();
 
-        var htmlSha = DeterministicDesignConversionRenderProvider.Sha256Text(request.Html ?? string.Empty);
-        var cssSha = DeterministicDesignConversionRenderProvider.Sha256Text(request.Css ?? string.Empty);
+        var request = prepared.RenderRequest;
         var proof = screenshotProof.Value!;
-        var captureValue = capture.Value.Capture;
-        var captureMetadata = BuildServerOwnedCaptureMetadata(captureValue.Metadata, capture.Value);
+        var captureValue = capture.Capture;
+        var captureMetadata = BuildServerOwnedCaptureMetadata(captureValue.Metadata, capture);
         var metadata = DeterministicDesignConversionRenderProvider.MergeMetadata(
             request.Metadata,
             captureMetadata
@@ -555,8 +715,8 @@ public sealed class BrowserBackedDesignConversionRenderProvider :
                     ["browser_screenshot_non_white_pixel_count"] = proof.PngEvidence.NonWhitePixelCount.ToString(CultureInfo.InvariantCulture),
                     ["browser_screenshot_distinct_color_count"] = proof.PngEvidence.DistinctColorCount.ToString(CultureInfo.InvariantCulture),
                     ["product_ready"] = bool.FalseString,
-                    ["html_sha256"] = htmlSha,
-                    ["css_sha256"] = cssSha,
+                    ["html_sha256"] = prepared.HtmlSha256,
+                    ["css_sha256"] = prepared.CssSha256,
                     ["viewport_id"] = request.Resolution.ResolutionId,
                     ["viewport_width"] = request.Resolution.Width.ToString(CultureInfo.InvariantCulture),
                     ["viewport_height"] = request.Resolution.Height.ToString(CultureInfo.InvariantCulture),
@@ -601,11 +761,64 @@ public sealed class BrowserBackedDesignConversionRenderProvider :
             RenderRequestId: request.RenderRequestId,
             Image: image,
             ElapsedMs: captureValue.ElapsedMs,
-            Warnings: BuildServerOwnedCaptureWarnings(captureValue.Warnings, capture.Value))
+            Warnings: BuildServerOwnedCaptureWarnings(captureValue.Warnings, capture))
         {
             BrowserRenderProofReceipt = receipt
         });
     }
+
+    private async Task RunBatchRenderWorkerAsync(
+        IReadOnlyList<DesignConversionRenderRequest> requests,
+        OperationResult<DesignConversionRenderResult>[] results,
+        Func<int> claimNextIndex,
+        CancellationToken cancellationToken)
+    {
+        while (true)
+        {
+            var index = claimNextIndex();
+            if (index >= requests.Count)
+                return;
+
+            results[index] = await RenderBatchItemAsync(requests[index], cancellationToken);
+        }
+    }
+
+    private async Task<OperationResult<DesignConversionRenderResult>> RenderBatchItemAsync(
+        DesignConversionRenderRequest request,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            if (cancellationToken.IsCancellationRequested)
+                return BrowserRenderBatchCancelled();
+
+            return await RenderAsync(request, cancellationToken);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            return BrowserRenderBatchCancelled();
+        }
+        catch
+        {
+            return OperationResult<DesignConversionRenderResult>.Fail(
+                "DesignConversion browser render batch item failed.",
+                "EXCEPTION_THROWN");
+        }
+    }
+
+    private static void FillMissingBatchResults(
+        OperationResult<DesignConversionRenderResult>[] results,
+        string message,
+        string errorCode)
+    {
+        for (var index = 0; index < results.Length; index++)
+            results[index] ??= OperationResult<DesignConversionRenderResult>.Fail(message, errorCode);
+    }
+
+    private static OperationResult<DesignConversionRenderResult> BrowserRenderBatchCancelled()
+        => OperationResult<DesignConversionRenderResult>.Fail(
+            "DesignConversion browser render batch cancelled.",
+            "CANCELLED");
 
     private async Task<OperationResult<BrowserCaptureAttemptResult>> CaptureBrowserScreenshotWithTransientRetryAsync(
         DesignConversionBrowserCaptureRequest captureRequest,
@@ -657,6 +870,154 @@ public sealed class BrowserBackedDesignConversionRenderProvider :
         return OperationResult<BrowserCaptureAttemptResult>.Fail(
             "DesignConversion browser render unavailable after a bounded server-owned screenshot timeout retry.",
             BrowserScreenshotTimeoutCode);
+    }
+
+    private async Task<IReadOnlyList<OperationResult<BrowserCaptureAttemptResult>>> CaptureBrowserScreenshotsWithTransientRetryAsync(
+        IDesignConversionBatchBrowserProcessAdapter batchAdapter,
+        IReadOnlyList<DesignConversionBrowserCaptureRequest> captureRequests,
+        CancellationToken cancellationToken)
+    {
+        var results = new OperationResult<BrowserCaptureAttemptResult>[captureRequests.Count];
+        var pending = Enumerable.Range(0, captureRequests.Count).ToArray();
+
+        for (var attempt = 1; attempt <= MaxServerOwnedBrowserCaptureAttempts && pending.Length > 0; attempt++)
+        {
+            if (cancellationToken.IsCancellationRequested)
+            {
+                FillBatchCaptureAttemptResults(
+                    results,
+                    pending,
+                    BrowserCaptureCancelled());
+                break;
+            }
+
+            IReadOnlyList<OperationResult<DesignConversionBrowserCaptureResult>>? captures;
+            try
+            {
+                var pendingRequests = pending.Select(index => captureRequests[index]).ToArray();
+                captures = await batchAdapter.CaptureScreenshotsAsync(pendingRequests, cancellationToken);
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                FillBatchCaptureAttemptResults(
+                    results,
+                    pending,
+                    BrowserCaptureCancelled());
+                break;
+            }
+            catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+            {
+                if (attempt < MaxServerOwnedBrowserCaptureAttempts)
+                    continue;
+
+                FillBatchCaptureAttemptResults(
+                    results,
+                    pending,
+                    OperationResult<BrowserCaptureAttemptResult>.Fail(
+                        BuildSanitizedBrowserCaptureFailureMessage(BrowserScreenshotTimeoutCode, attempt),
+                        BrowserScreenshotTimeoutCode));
+                break;
+            }
+            catch
+            {
+                FillBatchCaptureAttemptResults(
+                    results,
+                    pending,
+                    OperationResult<BrowserCaptureAttemptResult>.Fail(
+                        "DesignConversion browser render unavailable.",
+                        "BROWSER_CAPTURE_FAILED"));
+                break;
+            }
+
+            if (captures is null)
+            {
+                FillBatchCaptureAttemptResults(
+                    results,
+                    pending,
+                    OperationResult<BrowserCaptureAttemptResult>.Fail(
+                        "DesignConversion browser render batch returned a null result envelope.",
+                        BrowserCaptureBatchResultEnvelopeNullCode));
+                break;
+            }
+
+            if (captures.Count != pending.Length)
+            {
+                FillBatchCaptureAttemptResults(
+                    results,
+                    pending,
+                    OperationResult<BrowserCaptureAttemptResult>.Fail(
+                        "DesignConversion browser render batch returned an invalid result envelope.",
+                        "BROWSER_CAPTURE_BATCH_RESULT_COUNT_MISMATCH"));
+                break;
+            }
+
+            var retry = new List<int>();
+            for (var batchIndex = 0; batchIndex < captures.Count; batchIndex++)
+            {
+                var resultIndex = pending[batchIndex];
+                var capture = captures[batchIndex];
+                if (capture is null)
+                {
+                    results[resultIndex] = OperationResult<BrowserCaptureAttemptResult>.Fail(
+                        "DesignConversion browser render batch returned a null result envelope.",
+                        BrowserCaptureBatchResultEnvelopeNullCode);
+                    continue;
+                }
+
+                if (capture.IsSuccess)
+                {
+                    results[resultIndex] = OperationResult<BrowserCaptureAttemptResult>.Ok(new BrowserCaptureAttemptResult(
+                        Capture: capture.Value!,
+                        AttemptCount: attempt,
+                        RetriedAfterTimeout: attempt > 1));
+                    continue;
+                }
+
+                var errorCode = NormalizeBrowserCaptureErrorCode(capture.ErrorCode);
+                if (string.Equals(errorCode, "CANCELLED", StringComparison.Ordinal) ||
+                    cancellationToken.IsCancellationRequested)
+                {
+                    results[resultIndex] = BrowserCaptureCancelled();
+                    continue;
+                }
+
+                if (string.Equals(errorCode, BrowserScreenshotTimeoutCode, StringComparison.Ordinal) &&
+                    attempt < MaxServerOwnedBrowserCaptureAttempts)
+                {
+                    retry.Add(resultIndex);
+                    continue;
+                }
+
+                results[resultIndex] = OperationResult<BrowserCaptureAttemptResult>.Fail(
+                    BuildSanitizedBrowserCaptureFailureMessage(errorCode, attempt),
+                    string.IsNullOrWhiteSpace(errorCode) ? "BROWSER_CAPTURE_FAILED" : errorCode);
+            }
+
+            pending = retry.ToArray();
+        }
+
+        FillMissingCaptureAttemptResults(results);
+        return results;
+    }
+
+    private static void FillBatchCaptureAttemptResults(
+        OperationResult<BrowserCaptureAttemptResult>[] results,
+        IReadOnlyList<int> pending,
+        OperationResult<BrowserCaptureAttemptResult> result)
+    {
+        foreach (var index in pending)
+            results[index] ??= result;
+    }
+
+    private static void FillMissingCaptureAttemptResults(
+        OperationResult<BrowserCaptureAttemptResult>[] results)
+    {
+        for (var index = 0; index < results.Length; index++)
+        {
+            results[index] ??= OperationResult<BrowserCaptureAttemptResult>.Fail(
+                "DesignConversion browser render unavailable after a bounded server-owned screenshot timeout retry.",
+                BrowserScreenshotTimeoutCode);
+        }
     }
 
     private static OperationResult<BrowserCaptureAttemptResult> BrowserCaptureCancelled()
@@ -864,6 +1225,13 @@ public sealed class BrowserBackedDesignConversionRenderProvider :
     private sealed record BrowserScreenshotProof(
         string Sha256,
         DesignConversionBrowserPngEvidence PngEvidence);
+
+    private sealed record PreparedBrowserRenderRequest(
+        DesignConversionRenderRequest RenderRequest,
+        DesignConversionBrowserCaptureRequest CaptureRequest,
+        DesignConversionBrowserPhysicalScreenshotResolution PhysicalResolution,
+        string HtmlSha256,
+        string CssSha256);
 
     private sealed record BrowserCaptureAttemptResult(
         DesignConversionBrowserCaptureResult Capture,
@@ -1774,9 +2142,12 @@ public sealed class ServerOwnedLocalPngComparisonProvider :
             }
         }
 
-        for (var x = 0; x < logicalWidth; x++)
+        var evidenceMarkerPixelCount = Math.Min(
+            total,
+            DesignConversionBrowserPngEvidenceInspector.MinimumMeaningfulNonBlankPixels(total));
+        for (var pixel = 0; pixel < evidenceMarkerPixelCount; pixel++)
         {
-            var offset = x * 4;
+            var offset = pixel * 4;
             diff[offset] = 0;
             diff[offset + 1] = 160;
             diff[offset + 2] = 80;
@@ -2282,78 +2653,30 @@ public sealed class DesignConversionBrowserRenderManifestProvider
 
         var entries = new List<DesignConversionBrowserRenderManifestEntry>();
         var warnings = new List<string>();
-        for (var index = 0; index < request.RequiredResolutions.Count; index++)
+        var renderRequests = BuildManifestRenderRequests(request);
+        var renderResults = await RenderManifestViewportsAsync(renderRequests, cancellationToken);
+        if (!renderResults.IsSuccess)
+            return renderResults.MapError<DesignConversionBrowserRenderManifestResult>();
+
+        for (var index = 0; index < renderRequests.Length; index++)
         {
-            var resolution = request.RequiredResolutions[index];
-            var renderRequest = new DesignConversionRenderRequest(
-                RenderRequestId: $"{request.RenderRunId}:render:{index + 1}",
-                RequestId: request.RequestId,
-                Html: request.Html,
-                Css: request.Css,
-                Resolution: resolution,
-                Metadata: request.Metadata);
-            var render = await _renderProvider.RenderAsync(renderRequest, cancellationToken);
+            var renderRequest = renderRequests[index];
+            var resolution = renderRequest.Resolution;
+            var render = renderResults.Value![index];
 
             if (!render.IsSuccess)
                 return render.MapError<DesignConversionBrowserRenderManifestResult>();
 
-            if (render.Value!.BrowserRenderProofReceipt is not null)
-            {
-                var canonicalRender = DesignConversionRenderEvidenceTrustBoundary.Canonicalize(
-                    _renderProvider,
-                    renderRequest,
-                    render.Value);
-                if (!canonicalRender.IsSuccess)
-                    return canonicalRender.MapError<DesignConversionBrowserRenderManifestResult>();
+            var entry = await TryCreateManifestEntryAsync(
+                resolution,
+                renderRequest,
+                render.Value!,
+                cancellationToken);
+            if (!entry.IsSuccess)
+                return entry.MapError<DesignConversionBrowserRenderManifestResult>();
 
-                var receiptEntry = await TryCreateReceiptBackedManifestEntryAsync(
-                    resolution,
-                    canonicalRender.Value!,
-                    cancellationToken);
-                if (!receiptEntry.IsSuccess)
-                    return receiptEntry.MapError<DesignConversionBrowserRenderManifestResult>();
-
-                entries.Add(receiptEntry.Value!);
-                warnings.AddRange(canonicalRender.Value!.Warnings);
-                continue;
-            }
-
-            if (DesignConversionBrowserPngEvidenceInspector.IsRemoteHttpOrHttpsScreenshotUri(render.Value.Image.Uri))
-            {
-                return OperationResult<DesignConversionBrowserRenderManifestResult>.Fail(
-                    "Browser render manifest remote screenshot URI requires an internal receipt-backed local snapshot.",
-                    "BROWSER_RENDER_REMOTE_SCREENSHOT_REQUIRES_RECEIPT");
-            }
-
-            var pngEvidence = await DesignConversionBrowserPngEvidenceInspector.InspectAsync(
-                render.Value.Image.Uri,
-                cancellationToken: cancellationToken);
-            if (!pngEvidence.IsSuccess)
-                return pngEvidence.MapError<DesignConversionBrowserRenderManifestResult>();
-
-            using var inspectedPng = pngEvidence.Value!;
-            if (!inspectedPng.HasNonBlankPixels)
-                return OperationResult<DesignConversionBrowserRenderManifestResult>.Fail(
-                    $"Browser render produced a blank PNG for viewport '{resolution.ResolutionId}'.",
-                    "BROWSER_RENDER_BLANK_PNG");
-
-            entries.Add(new DesignConversionBrowserRenderManifestEntry(
-                ViewportId: resolution.ResolutionId,
-                RequestedWidth: resolution.Width,
-                RequestedHeight: resolution.Height,
-                DeviceScaleFactor: resolution.DeviceScaleFactor,
-                ScreenshotUri: render.Value.Image.Uri,
-                LocalPath: inspectedPng.LocalPath,
-                Sha256: render.Value.Image.Sha256,
-                ByteLength: inspectedPng.ByteLength,
-                PngWidth: inspectedPng.PngWidth,
-                PngHeight: inspectedPng.PngHeight,
-                HasNonBlankPixels: inspectedPng.HasNonBlankPixels,
-                NonWhitePixelCount: inspectedPng.NonWhitePixelCount,
-                DistinctColorCount: inspectedPng.DistinctColorCount,
-                ElapsedMs: render.Value.ElapsedMs,
-                Metadata: render.Value.Image.Metadata));
-            warnings.AddRange(render.Value.Warnings);
+            entries.Add(entry.Value!.Entry);
+            warnings.AddRange(entry.Value.Warnings);
         }
 
         var coverage = ValidateRequiredViewportCoverage(request.RequiredResolutions, entries);
@@ -2379,6 +2702,170 @@ public sealed class DesignConversionBrowserRenderManifestProvider
                 ],
                 Warnings: warnings.Distinct(StringComparer.Ordinal).ToArray()));
     }
+
+    private async Task<OperationResult<IReadOnlyList<OperationResult<DesignConversionRenderResult>>>> RenderManifestViewportsAsync(
+        IReadOnlyList<DesignConversionRenderRequest> renderRequests,
+        CancellationToken cancellationToken)
+    {
+        if (renderRequests.Count > 1 &&
+            _renderProvider is IDesignConversionBatchRenderProvider batchRenderProvider)
+        {
+            return await RenderManifestBatchAsync(batchRenderProvider, renderRequests, cancellationToken);
+        }
+
+        var results = new OperationResult<DesignConversionRenderResult>[renderRequests.Count];
+        for (var index = 0; index < renderRequests.Count; index++)
+            results[index] = await _renderProvider.RenderAsync(renderRequests[index], cancellationToken);
+
+        return OperationResult<IReadOnlyList<OperationResult<DesignConversionRenderResult>>>.Ok(results);
+    }
+
+    private static async Task<OperationResult<IReadOnlyList<OperationResult<DesignConversionRenderResult>>>> RenderManifestBatchAsync(
+        IDesignConversionBatchRenderProvider batchRenderProvider,
+        IReadOnlyList<DesignConversionRenderRequest> renderRequests,
+        CancellationToken cancellationToken)
+    {
+        IReadOnlyList<OperationResult<DesignConversionRenderResult>>? batchResults;
+        try
+        {
+            batchResults = await batchRenderProvider.RenderBatchAsync(renderRequests, cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (OperationCanceledException)
+        {
+            return OperationResult<IReadOnlyList<OperationResult<DesignConversionRenderResult>>>.Fail(
+                "DesignConversion browser render manifest batch render was cancelled.",
+                "CANCELLED");
+        }
+        catch
+        {
+            return OperationResult<IReadOnlyList<OperationResult<DesignConversionRenderResult>>>.Fail(
+                "DesignConversion browser render manifest batch render provider failed.",
+                "BROWSER_RENDER_BATCH_PROVIDER_EXCEPTION");
+        }
+
+        if (batchResults is null)
+        {
+            return OperationResult<IReadOnlyList<OperationResult<DesignConversionRenderResult>>>.Fail(
+                "DesignConversion browser render manifest batch provider returned a null result envelope.",
+                "BROWSER_RENDER_BATCH_RESULT_ENVELOPE_NULL");
+        }
+
+        if (batchResults.Count != renderRequests.Count)
+        {
+            return OperationResult<IReadOnlyList<OperationResult<DesignConversionRenderResult>>>.Fail(
+                "DesignConversion browser render manifest batch provider returned an invalid result count.",
+                "BROWSER_RENDER_BATCH_RESULT_COUNT_MISMATCH");
+        }
+
+        for (var index = 0; index < batchResults.Count; index++)
+        {
+            if (batchResults[index] is null)
+            {
+                return OperationResult<IReadOnlyList<OperationResult<DesignConversionRenderResult>>>.Fail(
+                    "DesignConversion browser render manifest batch provider returned a missing viewport result.",
+                    "BROWSER_RENDER_BATCH_RESULT_REQUIRED");
+            }
+        }
+
+        return OperationResult<IReadOnlyList<OperationResult<DesignConversionRenderResult>>>.Ok(batchResults);
+    }
+
+    private static DesignConversionRenderRequest[] BuildManifestRenderRequests(
+        DesignConversionBrowserRenderManifestRequest request)
+    {
+        var renderRequests = new DesignConversionRenderRequest[request.RequiredResolutions.Count];
+        for (var index = 0; index < request.RequiredResolutions.Count; index++)
+        {
+            renderRequests[index] = new DesignConversionRenderRequest(
+                RenderRequestId: $"{request.RenderRunId}:render:{index + 1}",
+                RequestId: request.RequestId,
+                Html: request.Html,
+                Css: request.Css,
+                Resolution: request.RequiredResolutions[index],
+                Metadata: request.Metadata);
+        }
+
+        return renderRequests;
+    }
+
+    private async Task<OperationResult<ProcessedBrowserRenderManifestEntry>> TryCreateManifestEntryAsync(
+        RenderQaResolution resolution,
+        DesignConversionRenderRequest renderRequest,
+        DesignConversionRenderResult render,
+        CancellationToken cancellationToken)
+    {
+        if (render.BrowserRenderProofReceipt is not null)
+        {
+            var canonicalRender = DesignConversionRenderEvidenceTrustBoundary.Canonicalize(
+                _renderProvider,
+                renderRequest,
+                render);
+            if (!canonicalRender.IsSuccess)
+                return canonicalRender.MapError<ProcessedBrowserRenderManifestEntry>();
+
+            var receiptEntry = await TryCreateReceiptBackedManifestEntryAsync(
+                resolution,
+                canonicalRender.Value!,
+                cancellationToken);
+            if (!receiptEntry.IsSuccess)
+                return receiptEntry.MapError<ProcessedBrowserRenderManifestEntry>();
+
+            return OperationResult<ProcessedBrowserRenderManifestEntry>.Ok(
+                new ProcessedBrowserRenderManifestEntry(
+                    receiptEntry.Value!,
+                    canonicalRender.Value!.Warnings));
+        }
+
+        if (DesignConversionBrowserPngEvidenceInspector.IsRemoteHttpOrHttpsScreenshotUri(render.Image.Uri))
+        {
+            return OperationResult<ProcessedBrowserRenderManifestEntry>.Fail(
+                "Browser render manifest remote screenshot URI requires an internal receipt-backed local snapshot.",
+                "BROWSER_RENDER_REMOTE_SCREENSHOT_REQUIRES_RECEIPT");
+        }
+
+        var pngEvidence = await DesignConversionBrowserPngEvidenceInspector.InspectAsync(
+            render.Image.Uri,
+            cancellationToken: cancellationToken);
+        if (!pngEvidence.IsSuccess)
+            return pngEvidence.MapError<ProcessedBrowserRenderManifestEntry>();
+
+        using var inspectedPng = pngEvidence.Value!;
+        if (!inspectedPng.HasNonBlankPixels)
+        {
+            return OperationResult<ProcessedBrowserRenderManifestEntry>.Fail(
+                $"Browser render produced a blank PNG for viewport '{resolution.ResolutionId}'.",
+                "BROWSER_RENDER_BLANK_PNG");
+        }
+
+        return OperationResult<ProcessedBrowserRenderManifestEntry>.Ok(
+            new ProcessedBrowserRenderManifestEntry(
+                new DesignConversionBrowserRenderManifestEntry(
+                    ViewportId: resolution.ResolutionId,
+                    RequestedWidth: resolution.Width,
+                    RequestedHeight: resolution.Height,
+                    DeviceScaleFactor: resolution.DeviceScaleFactor,
+                    ScreenshotUri: render.Image.Uri,
+                    LocalPath: inspectedPng.LocalPath,
+                    Sha256: render.Image.Sha256,
+                    ByteLength: inspectedPng.ByteLength,
+                    PngWidth: inspectedPng.PngWidth,
+                    PngHeight: inspectedPng.PngHeight,
+                    HasNonBlankPixels: inspectedPng.HasNonBlankPixels,
+                    NonWhitePixelCount: inspectedPng.NonWhitePixelCount,
+                    DistinctColorCount: inspectedPng.DistinctColorCount,
+                    ElapsedMs: render.ElapsedMs,
+                    Metadata: render.Image.Metadata),
+                render.Warnings));
+    }
+
+    private sealed record ProcessedBrowserRenderManifestEntry(
+        DesignConversionBrowserRenderManifestEntry Entry,
+        IReadOnlyList<string> Warnings);
 
     public static OperationResult<bool> ValidateRequiredViewportCoverage(
         IReadOnlyList<RenderQaResolution> requiredResolutions,
@@ -2620,13 +3107,20 @@ public sealed class DesignConversionBrowserRenderManifestProvider
 public static class DesignConversionBrowserPngEvidenceInspector
 {
     private static readonly byte[] PngSignature = [137, 80, 78, 71, 13, 10, 26, 10];
+    private static readonly uint[] PngCrc32Table = BuildPngCrc32Table();
     internal const long MaxPngScreenshotBytes = DesignConversionBoundedContentReader.HardMaxBytes;
     internal const long MaxPngScreenshotPixels = 16_777_216;
     private const int MinimumSparseNonWhitePixels = 2;
     private const int SparseNonWhitePixelRatioDivisor = 1024;
     private const int PngIhdrHeaderLength = 33;
+    internal const string RemoteFetchRateLimitedCode = "PNG_REMOTE_RATE_LIMITED";
+    internal const int DefaultRemoteFetchOperationLimitPerWindow = 120;
+    internal static readonly TimeSpan DefaultRemoteFetchOperationRateLimitWindow = TimeSpan.FromSeconds(60);
     private static readonly IDesignConversionRemotePngDnsResolver DefaultDnsResolver = new SystemDesignConversionRemotePngDnsResolver();
     private static readonly IDesignConversionRemotePngHttpTransport DefaultHttpTransport = new PinnedAddressDesignConversionRemotePngHttpTransport();
+    private static readonly DesignConversionBrowserQaOperationRateLimiter DefaultRemoteFetchOperationRateLimiter = new(
+        DefaultRemoteFetchOperationLimitPerWindow,
+        DefaultRemoteFetchOperationRateLimitWindow);
 
     public static DesignConversionRemotePngFetchPolicy DefaultRemoteFetchPolicy { get; } = new(
         AllowHttp: true,
@@ -2645,6 +3139,41 @@ public static class DesignConversionBrowserPngEvidenceInspector
         IDesignConversionRemotePngHttpTransport? httpTransport = null,
         DesignConversionRemotePngFetchPolicy? fetchPolicy = null,
         CancellationToken cancellationToken = default)
+        => await InspectCoreAsync(
+            screenshotUri,
+            dnsResolver,
+            httpTransport,
+            fetchPolicy,
+            DefaultRemoteFetchOperationRateLimiter,
+            cancellationToken);
+
+    internal static async Task<OperationResult<DesignConversionBrowserPngEvidence>> InspectWithRemoteRateLimitForTestingAsync(
+        string screenshotUri,
+        IDesignConversionRemotePngDnsResolver? dnsResolver,
+        IDesignConversionRemotePngHttpTransport? httpTransport,
+        DesignConversionRemotePngFetchPolicy? fetchPolicy,
+        DesignConversionBrowserQaOperationRateLimiter remoteOperationRateLimiter,
+        CancellationToken cancellationToken = default)
+    {
+        if (remoteOperationRateLimiter is null)
+            throw new ArgumentNullException(nameof(remoteOperationRateLimiter));
+
+        return await InspectCoreAsync(
+            screenshotUri,
+            dnsResolver,
+            httpTransport,
+            fetchPolicy,
+            remoteOperationRateLimiter,
+            cancellationToken);
+    }
+
+    private static async Task<OperationResult<DesignConversionBrowserPngEvidence>> InspectCoreAsync(
+        string screenshotUri,
+        IDesignConversionRemotePngDnsResolver? dnsResolver,
+        IDesignConversionRemotePngHttpTransport? httpTransport,
+        DesignConversionRemotePngFetchPolicy? fetchPolicy,
+        DesignConversionBrowserQaOperationRateLimiter remoteOperationRateLimiter,
+        CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(screenshotUri))
             return OperationResult<DesignConversionBrowserPngEvidence>.Fail(
@@ -2659,6 +3188,7 @@ public static class DesignConversionBrowserPngEvidenceInspector
                 dnsResolver ?? DefaultDnsResolver,
                 httpTransport ?? DefaultHttpTransport,
                 fetchPolicy ?? DefaultRemoteFetchPolicy,
+                remoteOperationRateLimiter,
                 cancellationToken);
         }
 
@@ -2903,11 +3433,20 @@ public static class DesignConversionBrowserPngEvidenceInspector
         IDesignConversionRemotePngDnsResolver dnsResolver,
         IDesignConversionRemotePngHttpTransport httpTransport,
         DesignConversionRemotePngFetchPolicy policy,
+        DesignConversionBrowserQaOperationRateLimiter remoteOperationRateLimiter,
         CancellationToken cancellationToken)
     {
         var policyValidation = ValidateRemoteFetchPolicy(policy);
         if (!policyValidation.IsSuccess)
             return policyValidation.MapError<DesignConversionBrowserPngEvidence>();
+
+        var initialUriValidation = ValidateRemoteUri(initialUri, policy);
+        if (!initialUriValidation.IsSuccess)
+            return initialUriValidation.MapError<DesignConversionBrowserPngEvidence>();
+        if (cancellationToken.IsCancellationRequested)
+            return OperationResult<DesignConversionBrowserPngEvidence>.Fail("Remote PNG fetch cancelled.", "CANCELLED");
+        if (!remoteOperationRateLimiter.TryAcquire())
+            return RemotePngFetchRateLimited();
 
         var visited = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var current = initialUri;
@@ -3054,6 +3593,11 @@ public static class DesignConversionBrowserPngEvidenceInspector
             "Remote PNG fetch exceeded the redirect limit.",
             "PNG_REMOTE_REDIRECT_LIMIT");
     }
+
+    private static OperationResult<DesignConversionBrowserPngEvidence> RemotePngFetchRateLimited()
+        => OperationResult<DesignConversionBrowserPngEvidence>.Fail(
+            "Remote PNG fetch rate limit exceeded.",
+            RemoteFetchRateLimitedCode);
 
     private static OperationResult<DesignConversionRemotePngFetchPolicy> ValidateRemoteFetchPolicy(
         DesignConversionRemotePngFetchPolicy policy)
@@ -3612,6 +4156,8 @@ public static class DesignConversionBrowserPngEvidenceInspector
         var interlace = 0;
         var idatSegments = new List<PngIdatSegment>();
         var idatLength = 0L;
+        var seenIhdr = false;
+        var seenIend = false;
 
         while ((long)offset + 12L <= bytes.Length)
         {
@@ -3622,8 +4168,20 @@ public static class DesignConversionBrowserPngEvidenceInspector
             if (length < 0 || chunkEnd > bytes.Length)
                 return OperationResult<DecodedPngScanlines>.Fail("PNG chunk length is invalid.", "PNG_CHUNK_INVALID");
 
+            var storedCrc = BinaryPrimitives.ReadUInt32BigEndian(
+                bytes.AsSpan(dataStart + length, 4));
+            var computedCrc = ComputePngChunkCrc(
+                bytes.AsSpan(offset + 4, 4),
+                bytes.AsSpan(dataStart, length));
+            if (storedCrc != computedCrc)
+                return InvalidPngChunkCrc();
+
             if (type == "IHDR")
             {
+                if (seenIhdr || offset != PngSignature.Length || length != 13)
+                    return InvalidPngChunkSequence();
+
+                seenIhdr = true;
                 width = BinaryPrimitives.ReadInt32BigEndian(bytes.AsSpan(dataStart, 4));
                 height = BinaryPrimitives.ReadInt32BigEndian(bytes.AsSpan(dataStart + 4, 4));
                 bitDepth = bytes[dataStart + 8];
@@ -3632,6 +4190,9 @@ public static class DesignConversionBrowserPngEvidenceInspector
             }
             else if (type == "IDAT")
             {
+                if (!seenIhdr)
+                    return InvalidPngChunkSequence();
+
                 if (length > 0)
                 {
                     idatSegments.Add(new PngIdatSegment(dataStart, length));
@@ -3640,11 +4201,23 @@ public static class DesignConversionBrowserPngEvidenceInspector
             }
             else if (type == "IEND")
             {
+                if (!seenIhdr || seenIend || length != 0 || chunkEnd != bytes.Length)
+                    return InvalidPngChunkSequence();
+
+                seenIend = true;
+                offset = (int)chunkEnd;
                 break;
+            }
+            else if (!seenIhdr)
+            {
+                return InvalidPngChunkSequence();
             }
 
             offset = (int)chunkEnd;
         }
+
+        if (!seenIend || offset != bytes.Length)
+            return InvalidPngChunkSequence();
 
         if (width <= 0 || height <= 0)
             return OperationResult<DecodedPngScanlines>.Fail("PNG dimensions are missing.", "PNG_DIMENSIONS_MISSING");
@@ -3716,6 +4289,49 @@ public static class DesignConversionBrowserPngEvidenceInspector
         {
             pixelData?.Dispose();
         }
+    }
+
+    private static OperationResult<DecodedPngScanlines> InvalidPngChunkCrc()
+        => OperationResult<DecodedPngScanlines>.Fail(
+            "PNG chunk CRC is invalid.",
+            "PNG_CHUNK_CRC_INVALID");
+
+    private static OperationResult<DecodedPngScanlines> InvalidPngChunkSequence()
+        => OperationResult<DecodedPngScanlines>.Fail(
+            "PNG chunk sequence is invalid.",
+            "PNG_CHUNK_SEQUENCE_INVALID");
+
+    private static uint ComputePngChunkCrc(
+        ReadOnlySpan<byte> typeBytes,
+        ReadOnlySpan<byte> data)
+    {
+        var crc = uint.MaxValue;
+        crc = UpdatePngCrc32(crc, typeBytes);
+        crc = UpdatePngCrc32(crc, data);
+        return ~crc;
+    }
+
+    private static uint UpdatePngCrc32(uint crc, ReadOnlySpan<byte> bytes)
+    {
+        foreach (var value in bytes)
+            crc = PngCrc32Table[(int)((crc ^ value) & 0xff)] ^ (crc >> 8);
+
+        return crc;
+    }
+
+    private static uint[] BuildPngCrc32Table()
+    {
+        var table = new uint[256];
+        for (var index = 0; index < table.Length; index++)
+        {
+            var value = (uint)index;
+            for (var bit = 0; bit < 8; bit++)
+                value = (value & 1) == 1 ? 0xedb88320u ^ (value >> 1) : value >> 1;
+
+            table[index] = value;
+        }
+
+        return table;
     }
 
     private static OperationResult<PooledPngScanlineBuffer> ReadDecompressedPixelData(Stream zlib, int expectedLength)
@@ -3927,6 +4543,15 @@ public static class DesignConversionBrowserPngEvidenceInspector
             colors.Add((a << 24) | (r << 16) | (g << 8) | b);
     }
 
+    internal static int MinimumMeaningfulNonBlankPixels(int totalPixels)
+        => totalPixels <= 0
+            ? 0
+            : Math.Min(
+                totalPixels,
+                Math.Max(
+                    MinimumSparseNonWhitePixels,
+                    (totalPixels + SparseNonWhitePixelRatioDivisor - 1) / SparseNonWhitePixelRatioDivisor));
+
     private static bool HasMeaningfulNonBlankPixels(int nonWhitePixels, int totalPixels)
     {
         if (nonWhitePixels <= 0 || totalPixels <= 0)
@@ -3934,10 +4559,7 @@ public static class DesignConversionBrowserPngEvidenceInspector
         if (nonWhitePixels == totalPixels)
             return true;
 
-        var requiredSparsePixels = Math.Max(
-            MinimumSparseNonWhitePixels,
-            (totalPixels + SparseNonWhitePixelRatioDivisor - 1) / SparseNonWhitePixelRatioDivisor);
-        return nonWhitePixels >= requiredSparsePixels;
+        return nonWhitePixels >= MinimumMeaningfulNonBlankPixels(totalPixels);
     }
 
     private static (int R, int G, int B, int A) Rgba(ReadOnlySpan<byte> pixels, int offset, int colorType)
@@ -4148,6 +4770,22 @@ internal sealed record LocalChromiumBrowserProcessRunResult(
     string Stdout,
     string Stderr);
 
+internal sealed record LocalChromiumBrowserProcessBatchCaptureRequest(
+    string HtmlPath,
+    string ScreenshotPath,
+    RenderQaResolution Resolution,
+    int Ordinal);
+
+internal sealed record LocalChromiumBrowserProcessBatchCaptureResult(
+    long ElapsedMs,
+    string Stdout,
+    string Stderr,
+    int ObservedBrowserProcessId,
+    string BrowserSessionId,
+    int ProcessStartCount,
+    int BatchCaptureCount,
+    int BatchOrdinal);
+
 internal interface ILocalChromiumBrowserProcessRunner
 {
     Task<OperationResult<LocalChromiumBrowserProcessRunResult>> CaptureAsync(
@@ -4157,17 +4795,37 @@ internal interface ILocalChromiumBrowserProcessRunner
         string userDataPath,
         RenderQaResolution resolution,
         TimeSpan timeout,
+        LocalChromiumBrowserRssPolicy rssPolicy,
         CancellationToken cancellationToken);
 }
 
-public sealed class LocalChromiumBrowserProcessAdapter : IDesignConversionBrowserProcessAdapter
+internal interface ILocalChromiumBrowserBatchProcessRunner : ILocalChromiumBrowserProcessRunner
+{
+    Task<IReadOnlyList<OperationResult<LocalChromiumBrowserProcessBatchCaptureResult>>> CaptureBatchAsync(
+        string executablePath,
+        string userDataPath,
+        IReadOnlyList<LocalChromiumBrowserProcessBatchCaptureRequest> requests,
+        TimeSpan timeout,
+        LocalChromiumBrowserRssPolicy rssPolicy,
+        CancellationToken cancellationToken);
+}
+
+public sealed class LocalChromiumBrowserProcessAdapter :
+    IDesignConversionBrowserProcessAdapter,
+    IDesignConversionBatchBrowserProcessAdapter
 {
     internal const string SensitiveCleanupFailedCode = "BROWSER_CAPTURE_SENSITIVE_CLEANUP_FAILED";
     internal const string RuntimeUnavailableCode = "BROWSER_RUNTIME_UNAVAILABLE";
     internal const string RuntimeCrashedBeforeScreenshotCode = "BROWSER_RUNTIME_CRASHED_BEFORE_SCREENSHOT";
     internal const string ScreenshotFailedCode = "BROWSER_SCREENSHOT_FAILED";
+    internal const string DevToolsEndpointOwnershipUnverifiedCode = "BROWSER_DEVTOOLS_ENDPOINT_OWNERSHIP_UNVERIFIED";
+    internal const string BatchProcessRunnerRequiredCode = "BROWSER_BATCH_PROCESS_RUNNER_REQUIRED";
+    internal const string BatchResultEnvelopeNullCode = "BROWSER_CAPTURE_BATCH_RESULT_ENVELOPE_NULL";
+    internal const string CaptureRateLimitedCode = "BROWSER_CAPTURE_RATE_LIMITED";
     internal const long DefaultMaxRetainedCaptureBytes = 1L * 1024 * 1024 * 1024;
     internal const int DefaultMaxConcurrentBrowserCaptureProcesses = 2;
+    internal const int DefaultBrowserCaptureOperationLimitPerWindow = 30;
+    internal static readonly TimeSpan DefaultBrowserCaptureOperationRateLimitWindow = TimeSpan.FromSeconds(60);
     internal const string StrictOfflineDocumentCspContent =
         "default-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; child-src 'none'; object-src 'none'; script-src 'none'; connect-src 'none'; worker-src 'none'; manifest-src 'none'; prefetch-src 'none'; style-src 'unsafe-inline'; style-src-elem 'unsafe-inline'; style-src-attr 'unsafe-inline'; img-src data: blob:; font-src data:; media-src data: blob:";
     internal const string StrictOfflineDocumentCspMeta =
@@ -4197,12 +4855,15 @@ public sealed class LocalChromiumBrowserProcessAdapter : IDesignConversionBrowse
     private readonly LocalChromiumBrowserCaptureStorageBudget _storageBudget;
     private readonly ILocalChromiumBrowserProcessRunner _processRunner;
     private readonly IWorkspaceCleaner _workspaceCleaner;
+    private readonly DesignConversionBrowserQaOperationRateLimiter _operationRateLimiter;
+    private readonly LocalChromiumBrowserRssPolicy _rssPolicy;
 
     public LocalChromiumBrowserProcessAdapter(
         string? executablePath = null,
         TimeSpan? timeout = null,
         string? artifactRoot = null,
-        long? maxRetainedCaptureBytes = null)
+        long? maxRetainedCaptureBytes = null,
+        long? maxBrowserProcessRssBytes = null)
         : this(
             executablePath,
             timeout,
@@ -4211,6 +4872,8 @@ public sealed class LocalChromiumBrowserProcessAdapter : IDesignConversionBrowse
             maxRetainedCaptureBytes,
             processRunner: null,
             workspaceCleaner: null,
+            operationRateLimiter: null,
+            maxBrowserProcessRssBytes: maxBrowserProcessRssBytes,
             resolveDefaultExecutableWhenMissing: true,
             includeEnvironmentExecutableCandidates: true)
     {
@@ -4223,7 +4886,9 @@ public sealed class LocalChromiumBrowserProcessAdapter : IDesignConversionBrowse
         LocalChromiumBrowserCaptureConcurrencyGate captureConcurrencyGate,
         long? maxRetainedCaptureBytes = null,
         ILocalChromiumBrowserProcessRunner? processRunner = null,
-        IWorkspaceCleaner? workspaceCleaner = null)
+        IWorkspaceCleaner? workspaceCleaner = null,
+        DesignConversionBrowserQaOperationRateLimiter? operationRateLimiter = null,
+        long? maxBrowserProcessRssBytes = null)
         : this(
             executablePath,
             timeout,
@@ -4232,6 +4897,8 @@ public sealed class LocalChromiumBrowserProcessAdapter : IDesignConversionBrowse
             maxRetainedCaptureBytes,
             processRunner,
             workspaceCleaner,
+            operationRateLimiter,
+            maxBrowserProcessRssBytes,
             resolveDefaultExecutableWhenMissing: true,
             includeEnvironmentExecutableCandidates: true)
     {
@@ -4245,9 +4912,12 @@ public sealed class LocalChromiumBrowserProcessAdapter : IDesignConversionBrowse
         long? maxRetainedCaptureBytes,
         ILocalChromiumBrowserProcessRunner? processRunner,
         IWorkspaceCleaner? workspaceCleaner,
+        DesignConversionBrowserQaOperationRateLimiter? operationRateLimiter,
+        long? maxBrowserProcessRssBytes,
         bool resolveDefaultExecutableWhenMissing,
         bool includeEnvironmentExecutableCandidates)
     {
+        _rssPolicy = LocalChromiumBrowserRssPolicy.FromMaxBytes(maxBrowserProcessRssBytes);
         _executablePath = string.IsNullOrWhiteSpace(executablePath)
             ? resolveDefaultExecutableWhenMissing
                 ? TryResolveDefaultExecutablePath(includeEnvironmentExecutableCandidates)
@@ -4264,13 +4934,19 @@ public sealed class LocalChromiumBrowserProcessAdapter : IDesignConversionBrowse
             DesignConversionBrowserPngEvidenceInspector.MaxPngScreenshotBytes);
         _processRunner = processRunner ?? DefaultLocalChromiumBrowserProcessRunner.Instance;
         _workspaceCleaner = workspaceCleaner ?? RetryingWorkspaceCleaner.Instance;
+        _operationRateLimiter = operationRateLimiter ?? new DesignConversionBrowserQaOperationRateLimiter(
+            DefaultBrowserCaptureOperationLimitPerWindow,
+            DefaultBrowserCaptureOperationRateLimitWindow);
     }
 
     public static LocalChromiumBrowserProcessAdapter CreateServerOwnedDefault(
         TimeSpan? timeout = null,
         string? artifactRoot = null,
-        long? maxRetainedCaptureBytes = null)
-        => new(
+        long? maxRetainedCaptureBytes = null,
+        long? maxBrowserProcessRssBytes = null)
+    {
+        _ = LocalChromiumBrowserRssPolicy.FromMaxBytes(maxBrowserProcessRssBytes);
+        return new(
             executablePath: TryResolveServerOwnedDefaultExecutablePath(),
             timeout: timeout,
             artifactRoot: artifactRoot,
@@ -4278,8 +4954,11 @@ public sealed class LocalChromiumBrowserProcessAdapter : IDesignConversionBrowse
             maxRetainedCaptureBytes: maxRetainedCaptureBytes,
             processRunner: null,
             workspaceCleaner: null,
+            operationRateLimiter: null,
+            maxBrowserProcessRssBytes: maxBrowserProcessRssBytes,
             resolveDefaultExecutableWhenMissing: false,
             includeEnvironmentExecutableCandidates: false);
+    }
 
     public static string? TryResolveDefaultExecutablePath()
         => TryResolveDefaultExecutablePath(includeEnvironmentConfiguredCandidates: true);
@@ -4330,11 +5009,567 @@ public sealed class LocalChromiumBrowserProcessAdapter : IDesignConversionBrowse
             return OperationResult<DesignConversionBrowserCaptureResult>.Fail(
                 "No Chromium-family browser executable is available. Configure DESIGN_CONVERSION_BROWSER_EXECUTABLE, PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH, CHROME_PATH, or EDGE_PATH.",
                 RuntimeUnavailableCode);
+        if (!_operationRateLimiter.TryAcquire())
+            return BrowserCaptureRateLimited();
 
         return await _captureConcurrencyGate.ExecuteAsync(
             () => CaptureScreenshotWithBrowserProcessAsync(request, cancellationToken),
             () => OperationResult<DesignConversionBrowserCaptureResult>.Fail("Browser capture cancelled.", "CANCELLED"),
             cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<OperationResult<DesignConversionBrowserCaptureResult>>> CaptureScreenshotsAsync(
+        IReadOnlyList<DesignConversionBrowserCaptureRequest> requests,
+        CancellationToken cancellationToken = default)
+    {
+        if (requests is null || requests.Count == 0)
+            return [];
+
+        var results = new OperationResult<DesignConversionBrowserCaptureResult>[requests.Count];
+        if (cancellationToken.IsCancellationRequested)
+        {
+            FillBrowserCaptureResults(
+                results,
+                OperationResult<DesignConversionBrowserCaptureResult>.Fail("Browser capture cancelled.", "CANCELLED"));
+            return results;
+        }
+
+        var prepared = new List<(int Index, LocalChromiumPreparedBatchCapture Capture)>(requests.Count);
+        for (var index = 0; index < requests.Count; index++)
+        {
+            var capture = PrepareLocalChromiumBatchCapture(requests[index], index);
+            if (!capture.IsSuccess)
+            {
+                results[index] = capture.MapError<DesignConversionBrowserCaptureResult>();
+                continue;
+            }
+
+            prepared.Add((index, capture.Value!));
+        }
+
+        if (prepared.Count == 0)
+            return results;
+
+        if (string.IsNullOrWhiteSpace(_executablePath) || !File.Exists(_executablePath))
+        {
+            var unavailable = OperationResult<DesignConversionBrowserCaptureResult>.Fail(
+                "No Chromium-family browser executable is available. Configure DESIGN_CONVERSION_BROWSER_EXECUTABLE, PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH, CHROME_PATH, or EDGE_PATH.",
+                RuntimeUnavailableCode);
+            foreach (var item in prepared)
+                results[item.Index] = unavailable;
+            return results;
+        }
+
+        if (!_operationRateLimiter.TryAcquire())
+        {
+            var rateLimited = BrowserCaptureRateLimited();
+            foreach (var item in prepared)
+                results[item.Index] = rateLimited;
+            return results;
+        }
+
+        var captured = await _captureConcurrencyGate.ExecuteAsync(
+            () => CaptureScreenshotsWithBrowserProcessAsync(prepared.Select(item => item.Capture).ToArray(), cancellationToken),
+            () => CreateBrowserCaptureBatchFailureResults(prepared.Count, "Browser capture cancelled.", "CANCELLED"),
+            cancellationToken);
+
+        for (var index = 0; index < prepared.Count; index++)
+            results[prepared[index].Index] = captured[index];
+
+        FillBrowserCaptureResults(
+            results,
+            OperationResult<DesignConversionBrowserCaptureResult>.Fail("Browser capture failed before producing a result.", ScreenshotFailedCode));
+        return results;
+    }
+
+    private static OperationResult<LocalChromiumPreparedBatchCapture> PrepareLocalChromiumBatchCapture(
+        DesignConversionBrowserCaptureRequest request,
+        int ordinal)
+    {
+        if (request is null)
+            return OperationResult<LocalChromiumPreparedBatchCapture>.Fail(
+                "Browser capture request is required.",
+                "BROWSER_CAPTURE_REQUEST_REQUIRED");
+        if (request.Resolution is null)
+            return OperationResult<LocalChromiumPreparedBatchCapture>.Fail(
+                "Browser capture resolution is required.",
+                "BROWSER_CAPTURE_RESOLUTION_REQUIRED");
+
+        var physicalResolution = DesignConversionBrowserPhysicalScreenshotResolution.Resolve(
+            request.Resolution,
+            "BROWSER_CAPTURE_RESOLUTION_INVALID",
+            "Browser capture");
+        if (!physicalResolution.IsSuccess)
+            return physicalResolution.MapError<LocalChromiumPreparedBatchCapture>();
+
+        return OperationResult<LocalChromiumPreparedBatchCapture>.Ok(new LocalChromiumPreparedBatchCapture(
+            Request: request,
+            PhysicalResolution: physicalResolution.Value!,
+            Ordinal: ordinal));
+    }
+
+    private async Task<IReadOnlyList<OperationResult<DesignConversionBrowserCaptureResult>>> CaptureScreenshotsWithBrowserProcessAsync(
+        IReadOnlyList<LocalChromiumPreparedBatchCapture> captures,
+        CancellationToken cancellationToken)
+    {
+        var results = new OperationResult<DesignConversionBrowserCaptureResult>[captures.Count];
+        var storageReservations = new List<LocalChromiumBrowserCaptureStorageBudget.LocalChromiumBrowserCaptureStorageReservation>(captures.Count);
+        string? root = null;
+        string? userDataPath = null;
+        List<string>? htmlPaths = null;
+        List<LocalChromiumBrowserProcessBatchCaptureRequest>? batchRequests = null;
+        OperationResult<bool>? finalCleanup = null;
+        if (_processRunner is not ILocalChromiumBrowserBatchProcessRunner batchRunner)
+        {
+            FillBrowserCaptureResults(
+                results,
+                OperationResult<DesignConversionBrowserCaptureResult>.Fail(
+                    "Browser batch process runner is required for LocalChromium batch capture.",
+                    BatchProcessRunnerRequiredCode));
+            return results;
+        }
+
+        try
+        {
+            for (var index = 0; index < captures.Count; index++)
+            {
+                var reservation = _storageBudget.TryReserve();
+                if (!reservation.IsSuccess)
+                {
+                    ReplaceBrowserCaptureResults(
+                        results,
+                        OperationResult<DesignConversionBrowserCaptureResult>.Fail(
+                            "Browser capture retained PNG storage quota unavailable for the batch.",
+                            LocalChromiumBrowserCaptureStorageBudget.StorageQuotaExceededCode));
+                    return results;
+                }
+
+                storageReservations.Add(reservation.Value!);
+            }
+
+            root = Path.Combine(_baseRoot, Guid.NewGuid().ToString("N"));
+            userDataPath = Path.Combine(root, "profile");
+            htmlPaths = new List<string>(captures.Count);
+            batchRequests = new List<LocalChromiumBrowserProcessBatchCaptureRequest>(captures.Count);
+
+            Directory.CreateDirectory(root);
+            Directory.CreateDirectory(userDataPath);
+            for (var index = 0; index < captures.Count; index++)
+            {
+                var htmlPath = Path.Combine(root, index == 0 ? "index.html" : $"index-{index.ToString("D4", CultureInfo.InvariantCulture)}.html");
+                var screenshotPath = Path.Combine(root, $"screenshot-{index.ToString("D4", CultureInfo.InvariantCulture)}.png");
+                htmlPaths.Add(htmlPath);
+                await File.WriteAllTextAsync(
+                    htmlPath,
+                    BuildStrictOfflineCaptureDocument(captures[index].Request.DocumentHtml),
+                    Encoding.UTF8,
+                    cancellationToken);
+                batchRequests.Add(new LocalChromiumBrowserProcessBatchCaptureRequest(
+                    HtmlPath: htmlPath,
+                    ScreenshotPath: screenshotPath,
+                    Resolution: captures[index].Request.Resolution,
+                    Ordinal: captures[index].Ordinal));
+            }
+
+            IReadOnlyList<OperationResult<LocalChromiumBrowserProcessBatchCaptureResult>>? runResults;
+            try
+            {
+                runResults = await batchRunner.CaptureBatchAsync(
+                    _executablePath!,
+                    userDataPath,
+                    batchRequests,
+                    _timeout,
+                    _rssPolicy,
+                    cancellationToken);
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                FillBrowserCaptureResults(
+                    results,
+                    OperationResult<DesignConversionBrowserCaptureResult>.Fail("Browser capture cancelled.", "CANCELLED"));
+                runResults = [];
+            }
+            catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+            {
+                FillBrowserCaptureResults(
+                    results,
+                    OperationResult<DesignConversionBrowserCaptureResult>.Fail(
+                        $"Browser screenshot process timed out after {_timeout.TotalSeconds.ToString("0.###", CultureInfo.InvariantCulture)} seconds.",
+                        "BROWSER_SCREENSHOT_TIMEOUT"));
+                runResults = [];
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                FillBrowserCaptureResults(
+                    results,
+                    OperationResult<DesignConversionBrowserCaptureResult>.Fail(
+                        $"Browser screenshot process failed with sanitized exception type {ex.GetType().Name}.",
+                        ScreenshotFailedCode));
+                runResults = [];
+            }
+
+            if (runResults is null)
+            {
+                ReplaceBrowserCaptureResults(
+                    results,
+                    OperationResult<DesignConversionBrowserCaptureResult>.Fail(
+                        "Browser screenshot batch returned a null result envelope.",
+                        BatchResultEnvelopeNullCode));
+            }
+            else if (runResults.Count == 0 && results.All(result => result is not null))
+            {
+            }
+            else if (runResults.Count != captures.Count)
+            {
+                FillBrowserCaptureResults(
+                    results,
+                    OperationResult<DesignConversionBrowserCaptureResult>.Fail(
+                        "Browser screenshot batch returned an invalid result envelope.",
+                        "BROWSER_CAPTURE_BATCH_RESULT_COUNT_MISMATCH"));
+            }
+            else if (runResults.Any(run => run is null))
+            {
+                ReplaceBrowserCaptureResults(
+                    results,
+                    OperationResult<DesignConversionBrowserCaptureResult>.Fail(
+                        "Browser screenshot batch returned a null result envelope.",
+                        BatchResultEnvelopeNullCode));
+            }
+            else
+            {
+                for (var index = 0; index < captures.Count; index++)
+                {
+                    var run = runResults[index]!;
+                    if (!run.IsSuccess)
+                    {
+                        results[index] = SanitizeLocalChromiumBatchRunFailure(run);
+                        continue;
+                    }
+
+                    var screenshotPath = batchRequests[index].ScreenshotPath;
+                    var screenshotLength = ValidateCapturedScreenshotFileLengthBeforeRead(screenshotPath);
+                    if (!screenshotLength.IsSuccess)
+                    {
+                        results[index] = screenshotLength.MapError<DesignConversionBrowserCaptureResult>();
+                        continue;
+                    }
+
+                    cancellationToken.ThrowIfCancellationRequested();
+                    var screenshotBytes = await ReadCapturedScreenshotBytesAsync(
+                        screenshotPath,
+                        screenshotLength.Value,
+                        cancellationToken);
+                    if (!screenshotBytes.IsSuccess)
+                    {
+                        results[index] = screenshotBytes.MapError<DesignConversionBrowserCaptureResult>();
+                        continue;
+                    }
+
+                    cancellationToken.ThrowIfCancellationRequested();
+                    var sha = Convert.ToHexString(SHA256.HashData(screenshotBytes.Value!)).ToLowerInvariant();
+                    var metadata = new Dictionary<string, string>
+                    {
+                        ["browser_adapter_kind"] = "local_chromium_process",
+                        ["browser_capture_mode"] = "local_chromium_batch",
+                        ["browser_screenshot_png_retained"] = bool.TrueString,
+                        ["browser_capture_storage_quota_bytes"] = _storageBudget.MaxRetainedCaptureBytes.ToString(CultureInfo.InvariantCulture),
+                        ["browser_capture_storage_reservation_bytes"] = _storageBudget.ReservationBytes.ToString(CultureInfo.InvariantCulture),
+                        ["browser_capture_screenshot_byte_length"] = screenshotLength.Value.ToString(CultureInfo.InvariantCulture),
+                        ["browser_stdout_sha256"] = DeterministicDesignConversionRenderProvider.Sha256Text(run.Value!.Stdout),
+                        ["browser_stderr_sha256"] = DeterministicDesignConversionRenderProvider.Sha256Text(run.Value.Stderr),
+                        ["browser_session_id"] = run.Value.BrowserSessionId,
+                        ["browser_observed_process_id"] = run.Value.ObservedBrowserProcessId.ToString(CultureInfo.InvariantCulture),
+                        ["browser_process_start_count"] = run.Value.ProcessStartCount.ToString(CultureInfo.InvariantCulture),
+                        ["browser_batch_capture_count"] = run.Value.BatchCaptureCount.ToString(CultureInfo.InvariantCulture),
+                        ["browser_batch_ordinal"] = run.Value.BatchOrdinal.ToString(CultureInfo.InvariantCulture),
+                        ["browser_session_reused"] = (run.Value.BatchOrdinal > 0).ToString()
+                    };
+                    results[index] = OperationResult<DesignConversionBrowserCaptureResult>.Ok(
+                        new DesignConversionBrowserCaptureResult(
+                            ScreenshotUri: new Uri(screenshotPath).AbsoluteUri,
+                            ScreenshotSha256: sha,
+                            ElapsedMs: run.Value.ElapsedMs,
+                            Metadata: metadata,
+                            Warnings: []));
+                }
+            }
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            FillBrowserCaptureResults(
+                results,
+                OperationResult<DesignConversionBrowserCaptureResult>.Fail("Browser capture cancelled.", "CANCELLED"));
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            FillBrowserCaptureResults(
+                results,
+                OperationResult<DesignConversionBrowserCaptureResult>.Fail(
+                    $"Browser screenshot process timed out after {_timeout.TotalSeconds.ToString("0.###", CultureInfo.InvariantCulture)} seconds.",
+                    "BROWSER_SCREENSHOT_TIMEOUT"));
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            FillBrowserCaptureResults(
+                results,
+                OperationResult<DesignConversionBrowserCaptureResult>.Fail(
+                    $"Browser screenshot process failed with sanitized exception type {ex.GetType().Name}.",
+                    ScreenshotFailedCode));
+        }
+        finally
+        {
+            if (root is not null && userDataPath is not null)
+            {
+                var retainedScreenshotPaths = CollectRetainedBatchScreenshotPaths(results, batchRequests);
+                if (retainedScreenshotPaths.Count > 0 && htmlPaths is not null)
+                {
+                    finalCleanup = CleanupUnreferencedBatchScreenshots(_baseRoot, root, retainedScreenshotPaths);
+                    if (finalCleanup.IsSuccess)
+                        finalCleanup = _workspaceCleaner.CleanupSensitiveBrowserCaptureWorkspace(root, htmlPaths, userDataPath);
+
+                    if (!finalCleanup.IsSuccess)
+                    {
+                        try
+                        {
+                            _ = _workspaceCleaner.CleanupFailedBrowserCaptureWorkspace(_baseRoot, root);
+                        }
+                        catch (Exception)
+                        {
+                        }
+                    }
+                }
+                else
+                {
+                    finalCleanup = _workspaceCleaner.CleanupFailedBrowserCaptureWorkspace(_baseRoot, root);
+                }
+            }
+
+            foreach (var reservation in storageReservations)
+                reservation.Dispose();
+        }
+
+        if (finalCleanup is { IsSuccess: false })
+        {
+            ReplaceBrowserCaptureResults(
+                results,
+                finalCleanup.MapError<DesignConversionBrowserCaptureResult>());
+        }
+        else if (finalCleanup is { IsSuccess: true })
+        {
+            MarkBatchSensitiveWorkspaceRemoved(results);
+        }
+
+        FillBrowserCaptureResults(
+            results,
+            OperationResult<DesignConversionBrowserCaptureResult>.Fail(
+                "Browser screenshot process failed before producing a result.",
+                ScreenshotFailedCode));
+        return results;
+    }
+
+    private static OperationResult<DesignConversionBrowserCaptureResult> SanitizeLocalChromiumBatchRunFailure(
+        OperationResult<LocalChromiumBrowserProcessBatchCaptureResult> run)
+    {
+        var errorCode = string.IsNullOrWhiteSpace(run.ErrorCode)
+            ? ScreenshotFailedCode
+            : run.ErrorCode.Trim().ToUpperInvariant();
+        return errorCode switch
+        {
+            "CANCELLED" => OperationResult<DesignConversionBrowserCaptureResult>.Fail(
+                "Browser capture cancelled.",
+                "CANCELLED"),
+            "BROWSER_SCREENSHOT_TIMEOUT" => OperationResult<DesignConversionBrowserCaptureResult>.Fail(
+                "Browser screenshot process timed out.",
+                "BROWSER_SCREENSHOT_TIMEOUT"),
+            RuntimeUnavailableCode => OperationResult<DesignConversionBrowserCaptureResult>.Fail(
+                "No Chromium-family browser executable is available.",
+                RuntimeUnavailableCode),
+            RuntimeCrashedBeforeScreenshotCode => OperationResult<DesignConversionBrowserCaptureResult>.Fail(
+                "Chromium runtime exited before producing a screenshot.",
+                RuntimeCrashedBeforeScreenshotCode),
+            LocalChromiumBrowserRssGuard.LimitExceededCode => OperationResult<DesignConversionBrowserCaptureResult>.Fail(
+                LocalChromiumBrowserRssGuard.LimitExceededMessage,
+                LocalChromiumBrowserRssGuard.LimitExceededCode),
+            LocalChromiumBrowserRssGuard.InspectionFailedCode => OperationResult<DesignConversionBrowserCaptureResult>.Fail(
+                LocalChromiumBrowserRssGuard.InspectionFailedMessage,
+                LocalChromiumBrowserRssGuard.InspectionFailedCode),
+            _ => OperationResult<DesignConversionBrowserCaptureResult>.Fail(
+                "Browser screenshot process failed.",
+                errorCode)
+        };
+    }
+
+    private static OperationResult<DesignConversionBrowserCaptureResult>[] CreateBrowserCaptureBatchFailureResults(
+        int count,
+        string message,
+        string errorCode)
+    {
+        var results = new OperationResult<DesignConversionBrowserCaptureResult>[count];
+        FillBrowserCaptureResults(
+            results,
+            OperationResult<DesignConversionBrowserCaptureResult>.Fail(message, errorCode));
+        return results;
+    }
+
+    private static OperationResult<DesignConversionBrowserCaptureResult> BrowserCaptureRateLimited()
+        => OperationResult<DesignConversionBrowserCaptureResult>.Fail(
+            "Browser capture rate limit exceeded.",
+            CaptureRateLimitedCode);
+
+    private static void FillBrowserCaptureResults(
+        OperationResult<DesignConversionBrowserCaptureResult>[] results,
+        OperationResult<DesignConversionBrowserCaptureResult> result)
+        => FillBrowserCaptureResultsFrom(results, 0, result);
+
+    private static void ReplaceBrowserCaptureResults(
+        OperationResult<DesignConversionBrowserCaptureResult>[] results,
+        OperationResult<DesignConversionBrowserCaptureResult> result)
+    {
+        for (var index = 0; index < results.Length; index++)
+            results[index] = result;
+    }
+
+    private static void FillBrowserCaptureResultsFrom(
+        OperationResult<DesignConversionBrowserCaptureResult>[] results,
+        int startIndex,
+        OperationResult<DesignConversionBrowserCaptureResult> result)
+    {
+        for (var index = Math.Max(0, startIndex); index < results.Length; index++)
+            results[index] ??= result;
+    }
+
+    private static List<string> CollectRetainedBatchScreenshotPaths(
+        OperationResult<DesignConversionBrowserCaptureResult>[] results,
+        IReadOnlyList<LocalChromiumBrowserProcessBatchCaptureRequest>? batchRequests)
+    {
+        var retained = new List<string>();
+        if (batchRequests is null)
+            return retained;
+
+        for (var index = 0; index < results.Length && index < batchRequests.Count; index++)
+        {
+            if (results[index] is { IsSuccess: true })
+                retained.Add(batchRequests[index].ScreenshotPath);
+        }
+
+        return retained;
+    }
+
+    private static OperationResult<bool> CleanupUnreferencedBatchScreenshots(
+        string baseRoot,
+        string captureRoot,
+        IReadOnlyCollection<string> retainedScreenshotPaths)
+    {
+        try
+        {
+            var root = ValidateBrowserCaptureWorkspaceRoot(baseRoot, captureRoot);
+            if (!root.IsSuccess)
+                return root.MapError<bool>();
+
+            var pathComparison = OperatingSystem.IsWindows()
+                ? StringComparer.OrdinalIgnoreCase
+                : StringComparer.Ordinal;
+            var retained = new HashSet<string>(pathComparison);
+            foreach (var retainedPath in retainedScreenshotPaths)
+            {
+                var normalizedRetained = NormalizeBrowserCapturePath(retainedPath);
+                if (!IsBatchScreenshotPath(root.Value!, normalizedRetained))
+                    return SensitiveCleanupFailure();
+
+                retained.Add(normalizedRetained);
+            }
+
+            var rootInfo = new DirectoryInfo(root.Value!);
+            rootInfo.Refresh();
+            if (!rootInfo.Exists)
+                return OperationResult<bool>.Ok(true);
+            if ((rootInfo.Attributes & FileAttributes.ReparsePoint) != 0)
+                return SensitiveCleanupFailure();
+
+            var pngFiles = rootInfo
+                .EnumerateFiles("*", SearchOption.TopDirectoryOnly)
+                .Where(file => string.Equals(file.Extension, ".png", StringComparison.OrdinalIgnoreCase))
+                .ToArray();
+            foreach (var screenshot in pngFiles)
+            {
+                screenshot.Refresh();
+                if (!screenshot.Exists)
+                    continue;
+                if ((screenshot.Attributes & FileAttributes.ReparsePoint) != 0)
+                    return SensitiveCleanupFailure();
+
+                var screenshotPath = NormalizeBrowserCapturePath(screenshot.FullName);
+                var screenshotParent = Path.GetDirectoryName(screenshotPath);
+                if (string.IsNullOrWhiteSpace(screenshotParent) ||
+                    !SameBrowserCapturePath(screenshotParent, root.Value!))
+                {
+                    return SensitiveCleanupFailure();
+                }
+
+                if (retained.Contains(screenshotPath))
+                    continue;
+
+                screenshot.Delete();
+                screenshot.Refresh();
+                if (screenshot.Exists)
+                    return SensitiveCleanupFailure();
+            }
+
+            foreach (var retainedPath in retained)
+            {
+                var retainedInfo = new FileInfo(retainedPath);
+                retainedInfo.Refresh();
+                if (!retainedInfo.Exists ||
+                    (retainedInfo.Attributes & FileAttributes.ReparsePoint) != 0)
+                {
+                    return SensitiveCleanupFailure();
+                }
+            }
+
+            return OperationResult<bool>.Ok(true);
+        }
+        catch (Exception)
+        {
+            return SensitiveCleanupFailure();
+        }
+    }
+
+    private static bool IsBatchScreenshotPath(string root, string screenshotPath)
+    {
+        var parent = Path.GetDirectoryName(screenshotPath);
+        if (string.IsNullOrWhiteSpace(parent) || !SameBrowserCapturePath(parent, root))
+            return false;
+
+        var fileName = Path.GetFileName(screenshotPath);
+        if (!fileName.StartsWith("screenshot-", StringComparison.Ordinal) ||
+            !fileName.EndsWith(".png", StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        var ordinal = fileName.Substring(
+            "screenshot-".Length,
+            fileName.Length - "screenshot-".Length - ".png".Length);
+        return ordinal.Length == 4 && ordinal.All(char.IsDigit);
+    }
+
+    private static void MarkBatchSensitiveWorkspaceRemoved(
+        OperationResult<DesignConversionBrowserCaptureResult>[] results)
+    {
+        for (var index = 0; index < results.Length; index++)
+        {
+            if (results[index] is not { IsSuccess: true, Value: { } value })
+                continue;
+
+            var metadata = new Dictionary<string, string>(value.Metadata, StringComparer.Ordinal)
+            {
+                ["browser_sensitive_workspace_removed"] = bool.TrueString
+            };
+            results[index] = OperationResult<DesignConversionBrowserCaptureResult>.Ok(value with
+            {
+                Metadata = metadata
+            });
+        }
     }
 
     private async Task<OperationResult<DesignConversionBrowserCaptureResult>> CaptureScreenshotWithBrowserProcessAsync(
@@ -4377,6 +5612,7 @@ public sealed class LocalChromiumBrowserProcessAdapter : IDesignConversionBrowse
                 userDataPath,
                 request.Resolution,
                 _timeout,
+                _rssPolicy,
                 cancellationToken);
             if (!run.IsSuccess)
             {
@@ -4548,7 +5784,12 @@ public sealed class LocalChromiumBrowserProcessAdapter : IDesignConversionBrowse
         return bytes;
     }
 
-    private sealed class DefaultLocalChromiumBrowserProcessRunner : ILocalChromiumBrowserProcessRunner
+    private sealed record LocalChromiumPreparedBatchCapture(
+        DesignConversionBrowserCaptureRequest Request,
+        DesignConversionBrowserPhysicalScreenshotResolution PhysicalResolution,
+        int Ordinal);
+
+    private sealed class DefaultLocalChromiumBrowserProcessRunner : ILocalChromiumBrowserBatchProcessRunner
     {
         public static readonly DefaultLocalChromiumBrowserProcessRunner Instance = new();
 
@@ -4563,9 +5804,12 @@ public sealed class LocalChromiumBrowserProcessAdapter : IDesignConversionBrowse
             string userDataPath,
             RenderQaResolution resolution,
             TimeSpan timeout,
+            LocalChromiumBrowserRssPolicy rssPolicy,
             CancellationToken cancellationToken)
         {
             Process? process = null;
+            LocalChromiumBrowserRssMonitor? rssMonitor = null;
+            OperationResult<bool>? rssFailure = null;
             try
             {
                 var stopwatch = Stopwatch.StartNew();
@@ -4581,10 +5825,19 @@ public sealed class LocalChromiumBrowserProcessAdapter : IDesignConversionBrowse
                         "Browser screenshot process could not start.",
                         RuntimeUnavailableCode);
 
+                rssMonitor = StartBrowserRssMonitor(process, rssPolicy, timeoutCts.Token);
+                var initialRssFailure = await TryGetRssRunFailureAsync(drain: false).ConfigureAwait(false);
+                if (initialRssFailure is not null)
+                    return initialRssFailure;
+
                 var stdoutTask = process.StandardOutput.ReadToEndAsync(timeoutCts.Token);
                 var stderrTask = process.StandardError.ReadToEndAsync(timeoutCts.Token);
                 await process.WaitForExitAsync(timeoutCts.Token);
                 stopwatch.Stop();
+
+                var completedRssFailure = await TryGetRssRunFailureAsync(drain: true).ConfigureAwait(false);
+                if (completedRssFailure is not null)
+                    return completedRssFailure;
 
                 var stdout = await stdoutTask;
                 var stderr = await stderrTask;
@@ -4598,8 +5851,20 @@ public sealed class LocalChromiumBrowserProcessAdapter : IDesignConversionBrowse
                         Stdout: stdout,
                         Stderr: stderr));
             }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                var rssResult = await TryGetRssRunFailureAsync(drain: true).ConfigureAwait(false);
+                if (rssResult is not null)
+                    return rssResult;
+
+                throw;
+            }
             catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
             {
+                var rssResult = await TryGetRssRunFailureAsync(drain: true).ConfigureAwait(false);
+                if (rssResult is not null)
+                    return rssResult;
+
                 TryKillBrowserProcess(process);
                 return OperationResult<LocalChromiumBrowserProcessRunResult>.Fail(
                     $"Browser screenshot process timed out after {timeout.TotalSeconds.ToString("0.###", CultureInfo.InvariantCulture)} seconds.",
@@ -4607,16 +5872,1285 @@ public sealed class LocalChromiumBrowserProcessAdapter : IDesignConversionBrowse
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
+                var rssResult = await TryGetRssRunFailureAsync(drain: true).ConfigureAwait(false);
+                if (rssResult is not null)
+                    return rssResult;
+
                 return OperationResult<LocalChromiumBrowserProcessRunResult>.Fail(
                     $"Browser screenshot process failed with sanitized exception type {ex.GetType().Name}.",
                     ScreenshotFailedCode);
             }
             finally
             {
+                if (rssMonitor is not null)
+                    rssFailure ??= await rssMonitor.StopAndDrainAsync().ConfigureAwait(false);
                 TryKillBrowserProcess(process);
                 process?.Dispose();
             }
+
+            async Task<OperationResult<LocalChromiumBrowserProcessRunResult>?> TryGetRssRunFailureAsync(bool drain)
+            {
+                if (rssMonitor is null)
+                    return null;
+
+                if (drain)
+                    rssFailure ??= await rssMonitor.StopAndDrainAsync().ConfigureAwait(false);
+                else if (rssMonitor.Completion.IsCompleted)
+                    rssFailure ??= await rssMonitor.Completion.ConfigureAwait(false);
+
+                return rssFailure?.MapError<LocalChromiumBrowserProcessRunResult>();
+            }
         }
+
+        public async Task<IReadOnlyList<OperationResult<LocalChromiumBrowserProcessBatchCaptureResult>>> CaptureBatchAsync(
+            string executablePath,
+            string userDataPath,
+            IReadOnlyList<LocalChromiumBrowserProcessBatchCaptureRequest> requests,
+            TimeSpan timeout,
+            LocalChromiumBrowserRssPolicy rssPolicy,
+            CancellationToken cancellationToken)
+        {
+            if (requests is null || requests.Count == 0)
+                return [];
+
+            var results = new OperationResult<LocalChromiumBrowserProcessBatchCaptureResult>[requests.Count];
+            Process? process = null;
+            LocalChromiumBrowserRssMonitor? rssMonitor = null;
+            OperationResult<bool>? rssFailure = null;
+            var stdout = string.Empty;
+            var stderr = string.Empty;
+            var processId = -1;
+            var sessionId = string.Empty;
+            var stopwatch = Stopwatch.StartNew();
+            try
+            {
+                using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+                timeoutCts.CancelAfter(timeout);
+                PrepareDevToolsActivePortForLaunch(userDataPath);
+                process = new Process
+                {
+                    StartInfo = BuildBatchStartInfo(executablePath, userDataPath)
+                };
+                if (!TryStartBrowserProcess(process, out _))
+                {
+                    FillBatchProcessResults(
+                        results,
+                        OperationResult<LocalChromiumBrowserProcessBatchCaptureResult>.Fail(
+                            "Browser screenshot process could not start.",
+                            RuntimeUnavailableCode));
+                    return results;
+                }
+
+                rssMonitor = StartBrowserRssMonitor(process, rssPolicy, timeoutCts.Token);
+                var initialRssFailure = await TryGetRssBatchFailureAsync(drain: false).ConfigureAwait(false);
+                if (initialRssFailure is not null)
+                {
+                    FillBatchProcessResults(results, initialRssFailure);
+                    return results;
+                }
+
+                processId = process.Id;
+                var stdoutTask = process.StandardOutput.ReadToEndAsync(timeoutCts.Token);
+                var stderrTask = process.StandardError.ReadToEndAsync(timeoutCts.Token);
+                await using var client = await ChromiumDevToolsPageClient.ConnectAsync(
+                    userDataPath,
+                    processId,
+                    () => HasBrowserProcessExited(process),
+                    timeout,
+                    timeoutCts.Token);
+                sessionId = client.SessionId;
+
+                for (var index = 0; index < requests.Count; index++)
+                {
+                    var captureStopwatch = Stopwatch.StartNew();
+                    try
+                    {
+                        await client.CaptureScreenshotAsync(
+                            requests[index].HtmlPath,
+                            requests[index].ScreenshotPath,
+                            requests[index].Resolution,
+                            timeoutCts.Token);
+                        captureStopwatch.Stop();
+                        results[index] = OperationResult<LocalChromiumBrowserProcessBatchCaptureResult>.Ok(
+                            new LocalChromiumBrowserProcessBatchCaptureResult(
+                                ElapsedMs: captureStopwatch.ElapsedMilliseconds,
+                                Stdout: string.Empty,
+                                Stderr: string.Empty,
+                                ObservedBrowserProcessId: processId,
+                                BrowserSessionId: sessionId,
+                                ProcessStartCount: 1,
+                                BatchCaptureCount: requests.Count,
+                                BatchOrdinal: requests[index].Ordinal));
+                        var rssResult = await TryGetRssBatchFailureAsync(drain: false).ConfigureAwait(false);
+                        if (rssResult is not null)
+                        {
+                            ReplaceBatchProcessResultsFrom(results, index, rssResult);
+                            break;
+                        }
+                    }
+                    catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+                    {
+                        var rssResult = await TryGetRssBatchFailureAsync(drain: true).ConfigureAwait(false);
+                        if (rssResult is not null)
+                        {
+                            FillBatchProcessResultsFrom(results, index, rssResult);
+                            break;
+                        }
+
+                        FillBatchProcessResultsFrom(
+                            results,
+                            index,
+                            OperationResult<LocalChromiumBrowserProcessBatchCaptureResult>.Fail(
+                                $"Browser screenshot process timed out after {timeout.TotalSeconds.ToString("0.###", CultureInfo.InvariantCulture)} seconds.",
+                                "BROWSER_SCREENSHOT_TIMEOUT"));
+                        break;
+                    }
+                    catch (Exception ex) when (ex is not OperationCanceledException)
+                    {
+                        var rssResult = await TryGetRssBatchFailureAsync(drain: true).ConfigureAwait(false);
+                        if (rssResult is not null)
+                        {
+                            FillBatchProcessResultsFrom(results, index, rssResult);
+                            break;
+                        }
+
+                        FillBatchProcessResultsFrom(results, index, BuildBatchProcessFailure(ex, process));
+                        break;
+                    }
+                }
+
+                stopwatch.Stop();
+                var completedRssFailure = await TryGetRssBatchFailureAsync(drain: true).ConfigureAwait(false);
+                if (completedRssFailure is not null)
+                    ReplaceBatchProcessResultsFrom(results, 0, completedRssFailure);
+
+                TryKillBrowserProcess(process);
+                stdout = await ReadProcessTextOrEmptyAsync(stdoutTask);
+                stderr = await ReadProcessTextOrEmptyAsync(stderrTask);
+                for (var index = 0; index < results.Length; index++)
+                {
+                    if (!results[index]?.IsSuccess ?? true)
+                        continue;
+
+                    var value = results[index]!.Value!;
+                    results[index] = OperationResult<LocalChromiumBrowserProcessBatchCaptureResult>.Ok(value with
+                    {
+                        ElapsedMs = value.ElapsedMs <= 0 ? Math.Max(0, stopwatch.ElapsedMilliseconds) : value.ElapsedMs,
+                        Stdout = stdout,
+                        Stderr = stderr
+                    });
+                }
+
+                FillBatchProcessResults(
+                    results,
+                    OperationResult<LocalChromiumBrowserProcessBatchCaptureResult>.Fail(
+                        "Browser screenshot process failed before producing a result.",
+                        ScreenshotFailedCode));
+                return results;
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                var rssResult = await TryGetRssBatchFailureAsync(drain: true).ConfigureAwait(false);
+                if (rssResult is not null)
+                {
+                    FillBatchProcessResults(results, rssResult);
+                    return results;
+                }
+
+                FillBatchProcessResults(
+                    results,
+                    OperationResult<LocalChromiumBrowserProcessBatchCaptureResult>.Fail(
+                        "Browser capture cancelled.",
+                        "CANCELLED"));
+                return results;
+            }
+            catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+            {
+                var rssResult = await TryGetRssBatchFailureAsync(drain: true).ConfigureAwait(false);
+                if (rssResult is not null)
+                {
+                    FillBatchProcessResults(results, rssResult);
+                    return results;
+                }
+
+                FillBatchProcessResults(
+                    results,
+                    OperationResult<LocalChromiumBrowserProcessBatchCaptureResult>.Fail(
+                        $"Browser screenshot process timed out after {timeout.TotalSeconds.ToString("0.###", CultureInfo.InvariantCulture)} seconds.",
+                        "BROWSER_SCREENSHOT_TIMEOUT"));
+                return results;
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                var rssResult = await TryGetRssBatchFailureAsync(drain: true).ConfigureAwait(false);
+                if (rssResult is not null)
+                {
+                    FillBatchProcessResults(results, rssResult);
+                    return results;
+                }
+
+                FillBatchProcessResults(results, BuildBatchProcessFailure(ex, process));
+                return results;
+            }
+            finally
+            {
+                if (rssMonitor is not null)
+                    rssFailure ??= await rssMonitor.StopAndDrainAsync().ConfigureAwait(false);
+                TryKillBrowserProcess(process);
+                process?.Dispose();
+            }
+
+            async Task<OperationResult<LocalChromiumBrowserProcessBatchCaptureResult>?> TryGetRssBatchFailureAsync(bool drain)
+            {
+                if (rssMonitor is null)
+                    return null;
+
+                if (drain)
+                    rssFailure ??= await rssMonitor.StopAndDrainAsync().ConfigureAwait(false);
+                else if (rssMonitor.Completion.IsCompleted)
+                    rssFailure ??= await rssMonitor.Completion.ConfigureAwait(false);
+
+                return rssFailure?.MapError<LocalChromiumBrowserProcessBatchCaptureResult>();
+            }
+        }
+
+        private static async Task<string> ReadProcessTextOrEmptyAsync(Task<string> readTask)
+        {
+            try
+            {
+                return await readTask.ConfigureAwait(false);
+            }
+            catch (Exception ex) when (ex is OperationCanceledException or ObjectDisposedException or InvalidOperationException or IOException)
+            {
+                return string.Empty;
+            }
+        }
+
+        private static OperationResult<LocalChromiumBrowserProcessBatchCaptureResult> BuildBatchProcessFailure(
+            Exception exception,
+            Process? process)
+        {
+            if (process is { HasExited: true } && IsRecognizedBrowserRuntimeCrashExitCode(process.ExitCode))
+            {
+                return OperationResult<LocalChromiumBrowserProcessBatchCaptureResult>.Fail(
+                    "Chromium runtime exited before producing a screenshot with a recognized process crash code.",
+                    RuntimeCrashedBeforeScreenshotCode);
+            }
+
+            if (exception is ChromiumDevToolsEndpointOwnershipException ownership)
+            {
+                return OperationResult<LocalChromiumBrowserProcessBatchCaptureResult>.Fail(
+                    "Chromium DevTools endpoint ownership could not be verified.",
+                    ownership.ErrorCode);
+            }
+
+            return OperationResult<LocalChromiumBrowserProcessBatchCaptureResult>.Fail(
+                $"Browser screenshot process failed with sanitized exception type {exception.GetType().Name}.",
+                ScreenshotFailedCode);
+        }
+    }
+
+    private static void PrepareDevToolsActivePortForLaunch(string userDataPath)
+    {
+        var userDataFullPath = Path.TrimEndingDirectorySeparator(Path.GetFullPath(userDataPath));
+        if (Directory.Exists(userDataFullPath) &&
+            File.GetAttributes(userDataFullPath).HasFlag(FileAttributes.ReparsePoint))
+        {
+            throw new ChromiumDevToolsEndpointOwnershipException();
+        }
+
+        var activePortPath = BuildDevToolsActivePortPath(userDataFullPath);
+        if (!File.Exists(activePortPath))
+            return;
+
+        var attributes = File.GetAttributes(activePortPath);
+        if (attributes.HasFlag(FileAttributes.ReparsePoint) ||
+            attributes.HasFlag(FileAttributes.Directory))
+        {
+            throw new ChromiumDevToolsEndpointOwnershipException();
+        }
+
+        File.Delete(activePortPath);
+    }
+
+    private static string BuildDevToolsActivePortPath(string userDataPath)
+    {
+        var userDataFullPath = Path.TrimEndingDirectorySeparator(Path.GetFullPath(userDataPath));
+        var activePortPath = Path.GetFullPath(Path.Combine(userDataFullPath, "DevToolsActivePort"));
+        if (!IsPathUnderDirectory(activePortPath, userDataFullPath))
+            throw new ChromiumDevToolsEndpointOwnershipException();
+
+        return activePortPath;
+    }
+
+    private static bool IsPathUnderDirectory(string path, string directory)
+    {
+        var directoryWithSeparator = Path.TrimEndingDirectorySeparator(directory) + Path.DirectorySeparatorChar;
+        return path.StartsWith(directoryWithSeparator, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static bool HasBrowserProcessExited(Process process)
+    {
+        try
+        {
+            process.Refresh();
+            return process.HasExited;
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or NotSupportedException)
+        {
+            return true;
+        }
+    }
+
+    internal sealed class ChromiumDevToolsEndpointOwnershipException : InvalidOperationException
+    {
+        internal ChromiumDevToolsEndpointOwnershipException()
+            : base("Chromium DevTools endpoint ownership could not be verified.")
+        {
+        }
+
+        internal string ErrorCode => DevToolsEndpointOwnershipUnverifiedCode;
+    }
+
+    private static void FillBatchProcessResults(
+        OperationResult<LocalChromiumBrowserProcessBatchCaptureResult>[] results,
+        OperationResult<LocalChromiumBrowserProcessBatchCaptureResult> result)
+        => FillBatchProcessResultsFrom(results, 0, result);
+
+    private static void FillBatchProcessResultsFrom(
+        OperationResult<LocalChromiumBrowserProcessBatchCaptureResult>[] results,
+        int startIndex,
+        OperationResult<LocalChromiumBrowserProcessBatchCaptureResult> result)
+    {
+        for (var index = Math.Max(0, startIndex); index < results.Length; index++)
+            results[index] ??= result;
+    }
+
+    private static void ReplaceBatchProcessResultsFrom(
+        OperationResult<LocalChromiumBrowserProcessBatchCaptureResult>[] results,
+        int startIndex,
+        OperationResult<LocalChromiumBrowserProcessBatchCaptureResult> result)
+    {
+        for (var index = Math.Max(0, startIndex); index < results.Length; index++)
+            results[index] = result;
+    }
+
+    internal interface IChromiumDevToolsSocketTransport : IDisposable
+    {
+        WebSocketState State { get; }
+
+        Task ConnectAsync(Uri uri, CancellationToken cancellationToken);
+
+        Task SendAsync(
+            ArraySegment<byte> buffer,
+            WebSocketMessageType messageType,
+            bool endOfMessage,
+            CancellationToken cancellationToken);
+
+        Task<WebSocketReceiveResult> ReceiveAsync(
+            ArraySegment<byte> buffer,
+            CancellationToken cancellationToken);
+
+        Task CloseAsync(
+            WebSocketCloseStatus closeStatus,
+            string? statusDescription,
+            CancellationToken cancellationToken);
+
+        void Abort();
+    }
+
+    private sealed class ClientWebSocketTransport : IChromiumDevToolsSocketTransport
+    {
+        private readonly ClientWebSocket _socket = new();
+
+        public WebSocketState State => _socket.State;
+
+        public Task ConnectAsync(Uri uri, CancellationToken cancellationToken)
+            => _socket.ConnectAsync(uri, cancellationToken);
+
+        public Task SendAsync(
+            ArraySegment<byte> buffer,
+            WebSocketMessageType messageType,
+            bool endOfMessage,
+            CancellationToken cancellationToken)
+            => _socket.SendAsync(buffer, messageType, endOfMessage, cancellationToken);
+
+        public Task<WebSocketReceiveResult> ReceiveAsync(
+            ArraySegment<byte> buffer,
+            CancellationToken cancellationToken)
+            => _socket.ReceiveAsync(buffer, cancellationToken);
+
+        public Task CloseAsync(
+            WebSocketCloseStatus closeStatus,
+            string? statusDescription,
+            CancellationToken cancellationToken)
+            => _socket.CloseAsync(closeStatus, statusDescription, cancellationToken);
+
+        public void Abort()
+            => _socket.Abort();
+
+        public void Dispose()
+            => _socket.Dispose();
+    }
+
+    internal sealed class ChromiumDevToolsPageClient : IAsyncDisposable
+    {
+        private const int ReceiveBufferSize = 16384;
+        private const int MaxDevToolsActivePortBytes = 512;
+        private const int MaxDevToolsJsonBytes = 64 * 1024;
+        private const string DevToolsBrowserPathPrefix = "/devtools/browser/";
+        private const string DevToolsPagePathPrefix = "/devtools/page/";
+        private static readonly UTF8Encoding StrictDevToolsActivePortUtf8 = new(
+            encoderShouldEmitUTF8Identifier: false,
+            throwOnInvalidBytes: true);
+        private static readonly TimeSpan CloseHandshakeTimeout = TimeSpan.FromMilliseconds(250);
+        private static readonly TimeSpan ReceiveDrainTimeout = TimeSpan.FromMilliseconds(250);
+        private static readonly TimeSpan DefaultCommandResponseTimeout = TimeSpan.FromSeconds(10);
+        private static readonly int MaxDevToolsMessageBytes = checked((int)Math.Min(
+            DesignConversionBrowserPngEvidenceInspector.MaxPngScreenshotBytes * 2,
+            128L * 1024L * 1024L));
+
+        private readonly IChromiumDevToolsSocketTransport _socket;
+        private readonly CancellationTokenSource _disposeCts = new();
+        private readonly TimeSpan _commandResponseTimeout;
+        private readonly object _disposeSync = new();
+        private readonly object _sync = new();
+        private readonly Dictionary<int, TaskCompletionSource<JsonElement>> _pending = [];
+        private readonly Task _receiveTask;
+        private Task? _disposeTask;
+        private TaskCompletionSource<bool>? _loadEvent;
+        private bool _acceptingCommands = true;
+        private int _nextCommandId;
+        private int _abortRequested;
+
+        private ChromiumDevToolsPageClient(
+            IChromiumDevToolsSocketTransport socket,
+            string sessionId,
+            TimeSpan commandResponseTimeout)
+        {
+            _socket = socket;
+            SessionId = sessionId;
+            _commandResponseTimeout = commandResponseTimeout <= TimeSpan.Zero
+                ? DefaultCommandResponseTimeout
+                : commandResponseTimeout;
+            _receiveTask = Task.Run(ReceiveLoopAsync);
+        }
+
+        public string SessionId { get; }
+
+        internal int PendingCommandCountForTesting
+        {
+            get
+            {
+                lock (_sync)
+                    return _pending.Count;
+            }
+        }
+
+        internal bool HasLoadWaiterForTesting
+        {
+            get
+            {
+                lock (_sync)
+                    return _loadEvent is not null;
+            }
+        }
+
+        internal Task<JsonElement> SendCommandForTestingAsync(
+            string method,
+            CancellationToken cancellationToken = default)
+            => SendCommandAsync(method, null, cancellationToken);
+
+        internal TaskCompletionSource<bool> PrepareNextLoadWaiterForTesting()
+            => PrepareNextLoadWaiter();
+
+        public static async Task<ChromiumDevToolsPageClient> ConnectAsync(
+            string userDataPath,
+            int processId,
+            Func<bool> hasProcessExited,
+            TimeSpan timeout,
+            CancellationToken cancellationToken)
+        {
+            var pageSocketUri = await ResolvePageWebSocketUriAsync(
+                    userDataPath,
+                    hasProcessExited,
+                    timeout,
+                    cancellationToken)
+                .ConfigureAwait(false);
+            return await ConnectCoreAsync(
+                pageSocketUri,
+                processId,
+                static () => new ClientWebSocketTransport(),
+                cancellationToken).ConfigureAwait(false);
+        }
+
+        internal static Task<ChromiumDevToolsPageClient> ConnectForTestingAsync(
+            Uri pageSocketUri,
+            int processId,
+            Func<IChromiumDevToolsSocketTransport> transportFactory,
+            CancellationToken cancellationToken = default,
+            TimeSpan? commandResponseTimeout = null)
+            => ConnectCoreAsync(
+                pageSocketUri,
+                processId,
+                transportFactory,
+                cancellationToken,
+                commandResponseTimeout);
+
+        internal static Task<Uri> ResolvePageWebSocketUriForTestingAsync(
+            string userDataPath,
+            TimeSpan timeout,
+            CancellationToken cancellationToken = default)
+            => ResolvePageWebSocketUriAsync(
+                userDataPath,
+                static () => false,
+                timeout,
+                cancellationToken);
+
+        private static async Task<ChromiumDevToolsPageClient> ConnectCoreAsync(
+            Uri pageSocketUri,
+            int processId,
+            Func<IChromiumDevToolsSocketTransport> transportFactory,
+            CancellationToken cancellationToken,
+            TimeSpan? commandResponseTimeout = null)
+        {
+            var sessionId = "cdp-" + DeterministicDesignConversionRenderProvider
+                .Sha256Text($"{processId.ToString(CultureInfo.InvariantCulture)}|{pageSocketUri}")[..16];
+            IChromiumDevToolsSocketTransport? socket = null;
+            ChromiumDevToolsPageClient? client = null;
+            try
+            {
+                socket = transportFactory();
+                await socket.ConnectAsync(pageSocketUri, cancellationToken).ConfigureAwait(false);
+                client = new ChromiumDevToolsPageClient(
+                    socket,
+                    sessionId,
+                    commandResponseTimeout ?? DefaultCommandResponseTimeout);
+                socket = null;
+
+                await client.SendCommandAsync("Page.enable", null, cancellationToken).ConfigureAwait(false);
+                await client.SendCommandAsync("Runtime.enable", null, cancellationToken).ConfigureAwait(false);
+
+                var initializedClient = client;
+                client = null;
+                return initializedClient;
+            }
+            catch
+            {
+                if (client is not null)
+                {
+                    try
+                    {
+                        await client.DisposeAsync().ConfigureAwait(false);
+                    }
+                    catch (Exception)
+                    {
+                    }
+                }
+                else if (socket is not null)
+                {
+                    try
+                    {
+                        socket.Dispose();
+                    }
+                    catch (Exception)
+                    {
+                    }
+                }
+
+                throw;
+            }
+        }
+
+        public async Task CaptureScreenshotAsync(
+            string htmlPath,
+            string screenshotPath,
+            RenderQaResolution resolution,
+            CancellationToken cancellationToken)
+        {
+            await SendCommandAsync(
+                "Emulation.setDeviceMetricsOverride",
+                new Dictionary<string, object?>
+                {
+                    ["width"] = resolution.Width,
+                    ["height"] = resolution.Height,
+                    ["deviceScaleFactor"] = resolution.DeviceScaleFactor,
+                    ["mobile"] = false,
+                    ["screenWidth"] = resolution.Width,
+                    ["screenHeight"] = resolution.Height
+                },
+                cancellationToken).ConfigureAwait(false);
+
+            var loadEvent = PrepareNextLoadWaiter();
+            await SendCommandAsync(
+                "Page.navigate",
+                new Dictionary<string, object?>
+                {
+                    ["url"] = new Uri(htmlPath).AbsoluteUri
+                },
+                cancellationToken).ConfigureAwait(false);
+            await loadEvent.Task.WaitAsync(TimeSpan.FromSeconds(5), cancellationToken).ConfigureAwait(false);
+            await WaitForDocumentReadinessAsync(cancellationToken).ConfigureAwait(false);
+            var capture = await SendCommandAsync(
+                "Page.captureScreenshot",
+                new Dictionary<string, object?>
+                {
+                    ["format"] = "png",
+                    ["fromSurface"] = true,
+                    ["captureBeyondViewport"] = false
+                },
+                cancellationToken).ConfigureAwait(false);
+            if (!capture.TryGetProperty("data", out var dataElement) ||
+                dataElement.GetString() is not { Length: > 0 } base64)
+            {
+                throw new InvalidOperationException("CDP screenshot response omitted PNG bytes.");
+            }
+
+            var maxBase64Chars = checked((int)Math.Min(
+                DesignConversionBrowserPngEvidenceInspector.MaxPngScreenshotBytes * 2,
+                int.MaxValue));
+            if (base64.Length > maxBase64Chars)
+                throw new InvalidOperationException("CDP screenshot response exceeded the bounded PNG byte envelope.");
+
+            var bytes = Convert.FromBase64String(base64);
+            if (bytes.LongLength > DesignConversionBrowserPngEvidenceInspector.MaxPngScreenshotBytes)
+                throw new InvalidOperationException("CDP screenshot PNG exceeded the bounded byte envelope.");
+
+            await File.WriteAllBytesAsync(screenshotPath, bytes, cancellationToken).ConfigureAwait(false);
+        }
+
+        public ValueTask DisposeAsync()
+        {
+            Task disposeTask;
+            lock (_disposeSync)
+                disposeTask = _disposeTask ??= DisposeCoreAsync();
+            return new ValueTask(disposeTask);
+        }
+
+        private async Task DisposeCoreAsync()
+        {
+            StopAcceptingAndCancelPendingOperations();
+            var closeSucceeded = await TryCloseSocketAsync().ConfigureAwait(false);
+
+            try
+            {
+                _disposeCts.Cancel();
+            }
+            catch (Exception)
+            {
+            }
+
+            if (!closeSucceeded)
+                TryAbortSocket();
+
+            var receiveCompleted = await TryDrainTaskAsync(_receiveTask, ReceiveDrainTimeout).ConfigureAwait(false);
+            if (!receiveCompleted)
+                TryAbortSocket();
+
+            try
+            {
+                _socket.Dispose();
+            }
+            catch (Exception)
+            {
+            }
+
+            if (!receiveCompleted)
+                _ = await TryDrainTaskAsync(_receiveTask, ReceiveDrainTimeout).ConfigureAwait(false);
+
+            try
+            {
+                _disposeCts.Dispose();
+            }
+            catch (Exception)
+            {
+            }
+        }
+
+        private async Task<bool> TryCloseSocketAsync()
+        {
+            try
+            {
+                if (_socket.State != WebSocketState.Open)
+                    return true;
+
+                using var closeCts = new CancellationTokenSource(CloseHandshakeTimeout);
+                var closeTask = _socket.CloseAsync(
+                    WebSocketCloseStatus.NormalClosure,
+                    "done",
+                    closeCts.Token);
+                await closeTask.WaitAsync(CloseHandshakeTimeout).ConfigureAwait(false);
+                return true;
+            }
+            catch (Exception)
+            {
+                return false;
+            }
+        }
+
+        private static async Task<bool> TryDrainTaskAsync(Task task, TimeSpan timeout)
+        {
+            try
+            {
+                await task.WaitAsync(timeout).ConfigureAwait(false);
+                return true;
+            }
+            catch (Exception)
+            {
+                return task.IsCompleted;
+            }
+        }
+
+        private void TryAbortSocket()
+        {
+            if (Interlocked.Exchange(ref _abortRequested, 1) != 0)
+                return;
+
+            try
+            {
+                _socket.Abort();
+            }
+            catch (Exception)
+            {
+            }
+        }
+
+        private void StopAcceptingAndCancelPendingOperations()
+        {
+            var (pending, loadEvent) = StopAcceptingAndDetachPendingOperations();
+            foreach (var completion in pending)
+                completion.TrySetCanceled();
+            loadEvent?.TrySetCanceled();
+        }
+
+        private (TaskCompletionSource<JsonElement>[] Pending, TaskCompletionSource<bool>? LoadEvent)
+            StopAcceptingAndDetachPendingOperations()
+        {
+            lock (_sync)
+            {
+                _acceptingCommands = false;
+                var pending = _pending.Values.ToArray();
+                _pending.Clear();
+                var loadEvent = _loadEvent;
+                _loadEvent = null;
+                return (pending, loadEvent);
+            }
+        }
+
+        private async Task WaitForDocumentReadinessAsync(CancellationToken cancellationToken)
+        {
+            const string expression = """
+                new Promise(resolve => {
+                  const settle = () => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true)));
+                  const images = Array.from(document.images || []).map(img => img.complete ? true : new Promise(done => {
+                    img.addEventListener('load', done, { once: true });
+                    img.addEventListener('error', done, { once: true });
+                  }));
+                  const fonts = document.fonts && document.fonts.ready ? document.fonts.ready.catch(() => true) : Promise.resolve(true);
+                  Promise.race([
+                    Promise.all([Promise.all(images), fonts]).then(settle, settle),
+                    new Promise(done => setTimeout(() => { settle(); done(true); }, 1000))
+                  ]).then(() => true, () => true);
+                })
+                """;
+            await SendCommandAsync(
+                "Runtime.evaluate",
+                new Dictionary<string, object?>
+                {
+                    ["expression"] = expression,
+                    ["awaitPromise"] = true,
+                    ["returnByValue"] = true
+                },
+                cancellationToken).ConfigureAwait(false);
+        }
+
+        private TaskCompletionSource<bool> PrepareNextLoadWaiter()
+        {
+            var waiter = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            lock (_sync)
+            {
+                if (!_acceptingCommands)
+                    throw CreateClientShutdownException();
+
+                _loadEvent = waiter;
+            }
+
+            return waiter;
+        }
+
+        private async Task<JsonElement> SendCommandAsync(
+            string method,
+            IReadOnlyDictionary<string, object?>? parameters,
+            CancellationToken cancellationToken)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var id = Interlocked.Increment(ref _nextCommandId);
+            var completion = new TaskCompletionSource<JsonElement>(TaskCreationOptions.RunContinuationsAsynchronously);
+            using var commandCancellation = CreateCommandCancellationSource(cancellationToken);
+            RegisterPendingCommand(id, completion);
+
+            var payload = parameters is null
+                ? JsonSerializer.Serialize(new Dictionary<string, object?>
+                {
+                    ["id"] = id,
+                    ["method"] = method
+                })
+                : JsonSerializer.Serialize(new Dictionary<string, object?>
+                {
+                    ["id"] = id,
+                    ["method"] = method,
+                    ["params"] = parameters
+                });
+            var bytes = Encoding.UTF8.GetBytes(payload);
+            try
+            {
+                await _socket.SendAsync(
+                    new ArraySegment<byte>(bytes),
+                    WebSocketMessageType.Text,
+                    endOfMessage: true,
+                    commandCancellation.Token).ConfigureAwait(false);
+                var response = await completion.Task.WaitAsync(_commandResponseTimeout, commandCancellation.Token)
+                    .ConfigureAwait(false);
+                if (response.TryGetProperty("error", out _))
+                    throw new InvalidOperationException("CDP command failed.");
+
+                return response.TryGetProperty("result", out var result)
+                    ? result.Clone()
+                    : JsonDocument.Parse("{}").RootElement.Clone();
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                throw new OperationCanceledException(cancellationToken);
+            }
+            finally
+            {
+                UnregisterPendingCommand(id, completion);
+            }
+        }
+
+        private CancellationTokenSource CreateCommandCancellationSource(CancellationToken cancellationToken)
+        {
+            try
+            {
+                return CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _disposeCts.Token);
+            }
+            catch (ObjectDisposedException)
+            {
+                throw CreateClientShutdownException();
+            }
+        }
+
+        private void RegisterPendingCommand(int id, TaskCompletionSource<JsonElement> completion)
+        {
+            lock (_sync)
+            {
+                if (!_acceptingCommands)
+                    throw CreateClientShutdownException();
+
+                _pending[id] = completion;
+            }
+        }
+
+        private void UnregisterPendingCommand(int id, TaskCompletionSource<JsonElement> completion)
+        {
+            lock (_sync)
+            {
+                if (_pending.TryGetValue(id, out var current) && ReferenceEquals(current, completion))
+                    _pending.Remove(id);
+            }
+        }
+
+        private static ObjectDisposedException CreateClientShutdownException()
+            => new(
+                nameof(ChromiumDevToolsPageClient),
+                "CDP page client is no longer accepting commands.");
+
+        private async Task ReceiveLoopAsync()
+        {
+            var buffer = new byte[ReceiveBufferSize];
+            try
+            {
+                while (!_disposeCts.IsCancellationRequested && _socket.State is WebSocketState.Open or WebSocketState.CloseSent)
+                {
+                    using var message = new MemoryStream();
+                    WebSocketReceiveResult received;
+                    do
+                    {
+                        received = await _socket.ReceiveAsync(
+                            new ArraySegment<byte>(buffer),
+                            _disposeCts.Token).ConfigureAwait(false);
+                        if (received.MessageType == WebSocketMessageType.Close)
+                            return;
+                        message.Write(buffer, 0, received.Count);
+                        if (message.Length > MaxDevToolsMessageBytes)
+                            throw new InvalidOperationException("CDP message exceeded the bounded JSON envelope.");
+                    }
+                    while (!received.EndOfMessage);
+
+                    using var document = JsonDocument.Parse(message.ToArray());
+                    var root = document.RootElement.Clone();
+                    if (root.TryGetProperty("id", out var idElement) &&
+                        idElement.TryGetInt32(out var id))
+                    {
+                        TaskCompletionSource<JsonElement>? completion;
+                        lock (_sync)
+                        {
+                            _pending.TryGetValue(id, out completion);
+                            _pending.Remove(id);
+                        }
+
+                        completion?.TrySetResult(root);
+                        continue;
+                    }
+
+                    if (root.TryGetProperty("method", out var methodElement) &&
+                        string.Equals(methodElement.GetString(), "Page.loadEventFired", StringComparison.Ordinal))
+                    {
+                        TaskCompletionSource<bool>? loadEvent;
+                        lock (_sync)
+                        {
+                            loadEvent = _loadEvent;
+                            _loadEvent = null;
+                        }
+
+                        loadEvent?.TrySetResult(true);
+                    }
+                }
+            }
+            catch (OperationCanceledException) when (_disposeCts.IsCancellationRequested)
+            {
+            }
+            finally
+            {
+                StopAcceptingAndCancelPendingOperations();
+            }
+        }
+
+        private static async Task<Uri> ResolvePageWebSocketUriAsync(
+            string userDataPath,
+            Func<bool> hasProcessExited,
+            TimeSpan timeout,
+            CancellationToken cancellationToken)
+        {
+            if (hasProcessExited is null)
+                throw new ArgumentNullException(nameof(hasProcessExited));
+
+            using var handler = new SocketsHttpHandler
+            {
+                UseProxy = false
+            };
+            using var http = new HttpClient(handler)
+            {
+                Timeout = Timeout.InfiniteTimeSpan
+            };
+            var deadline = Stopwatch.StartNew();
+            Exception? lastException = null;
+            while (deadline.Elapsed < timeout)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                try
+                {
+                    if (hasProcessExited())
+                        throw new ChromiumDevToolsEndpointOwnershipException();
+
+                    var identity = await TryReadDevToolsActivePortAsync(userDataPath, cancellationToken)
+                        .ConfigureAwait(false);
+                    if (identity is null)
+                    {
+                        await Task.Delay(TimeSpan.FromMilliseconds(50), cancellationToken).ConfigureAwait(false);
+                        continue;
+                    }
+
+                    if (hasProcessExited())
+                        throw new ChromiumDevToolsEndpointOwnershipException();
+
+                    await VerifyBrowserEndpointOwnershipAsync(http, identity, cancellationToken)
+                        .ConfigureAwait(false);
+
+                    if (hasProcessExited())
+                        throw new ChromiumDevToolsEndpointOwnershipException();
+
+                    var created = await TryResolveCreatedPageWebSocketUriAsync(http, identity.Port, cancellationToken)
+                        .ConfigureAwait(false);
+                    if (created is not null)
+                        return created;
+
+                    var listed = await TryResolveListedPageWebSocketUriAsync(http, identity.Port, cancellationToken)
+                        .ConfigureAwait(false);
+                    if (listed is not null)
+                        return listed;
+                }
+                catch (ChromiumDevToolsEndpointOwnershipException)
+                {
+                    throw;
+                }
+                catch (Exception ex) when (ex is HttpRequestException or JsonException or InvalidOperationException or TaskCanceledException)
+                {
+                    lastException = ex;
+                }
+
+                await Task.Delay(TimeSpan.FromMilliseconds(50), cancellationToken).ConfigureAwait(false);
+            }
+
+            throw new InvalidOperationException(
+                lastException is null
+                    ? "Chromium DevTools endpoint did not become available."
+                    : "Chromium DevTools endpoint did not become available after transient failures.");
+        }
+
+        private static async Task<DevToolsActivePortIdentity?> TryReadDevToolsActivePortAsync(
+            string userDataPath,
+            CancellationToken cancellationToken)
+        {
+            var activePortPath = BuildDevToolsActivePortPath(userDataPath);
+            FileInfo fileInfo;
+            try
+            {
+                fileInfo = new FileInfo(activePortPath);
+                if (!fileInfo.Exists)
+                    return null;
+                if (fileInfo.Attributes.HasFlag(FileAttributes.ReparsePoint) ||
+                    fileInfo.Attributes.HasFlag(FileAttributes.Directory))
+                {
+                    throw new ChromiumDevToolsEndpointOwnershipException();
+                }
+                if (fileInfo.Length == 0)
+                    return null;
+                if (fileInfo.Length > MaxDevToolsActivePortBytes)
+                    throw new ChromiumDevToolsEndpointOwnershipException();
+            }
+            catch (Exception ex) when (ex is DirectoryNotFoundException or FileNotFoundException)
+            {
+                return null;
+            }
+            catch (Exception ex) when (ex is UnauthorizedAccessException or IOException)
+            {
+                return null;
+            }
+
+            var length = checked((int)fileInfo.Length);
+            var buffer = new byte[length];
+            try
+            {
+                await using var stream = new FileStream(
+                    activePortPath,
+                    FileMode.Open,
+                    FileAccess.Read,
+                    FileShare.ReadWrite | FileShare.Delete,
+                    bufferSize: length,
+                    FileOptions.Asynchronous | FileOptions.SequentialScan);
+                var offset = 0;
+                while (offset < buffer.Length)
+                {
+                    var read = await stream.ReadAsync(buffer.AsMemory(offset), cancellationToken).ConfigureAwait(false);
+                    if (read == 0)
+                        break;
+                    offset += read;
+                }
+
+                if (offset == 0)
+                    return null;
+                if (offset != buffer.Length)
+                    Array.Resize(ref buffer, offset);
+            }
+            catch (Exception ex) when (ex is DirectoryNotFoundException or FileNotFoundException)
+            {
+                return null;
+            }
+            catch (Exception ex) when (ex is UnauthorizedAccessException or IOException)
+            {
+                return null;
+            }
+
+            return ParseDevToolsActivePort(buffer);
+        }
+
+        private static DevToolsActivePortIdentity? ParseDevToolsActivePort(byte[] bytes)
+        {
+            if (bytes.Length == 0)
+                return null;
+            if (bytes.Length > MaxDevToolsActivePortBytes)
+                throw new ChromiumDevToolsEndpointOwnershipException();
+            if (Array.IndexOf(bytes, (byte)0) >= 0)
+                throw new ChromiumDevToolsEndpointOwnershipException();
+
+            var text = DecodeDevToolsActivePortText(bytes);
+            if (text.Length == 0)
+                return null;
+            if (text[0] == '\uFEFF')
+                text = text[1..];
+
+            text = text.Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n');
+            var lines = text.Split('\n');
+            if (lines.Length < 2 || string.IsNullOrEmpty(lines[0]) || string.IsNullOrEmpty(lines[1]))
+                return null;
+
+            for (var index = 2; index < lines.Length; index++)
+            {
+                if (lines[index].Length != 0)
+                    throw new ChromiumDevToolsEndpointOwnershipException();
+            }
+
+            if (!int.TryParse(lines[0], NumberStyles.None, CultureInfo.InvariantCulture, out var port) ||
+                port <= 0 ||
+                port > 65535)
+            {
+                throw new ChromiumDevToolsEndpointOwnershipException();
+            }
+
+            var browserPath = lines[1];
+            if (!IsStrictDevToolsPath(browserPath, DevToolsBrowserPathPrefix))
+                throw new ChromiumDevToolsEndpointOwnershipException();
+
+            return new DevToolsActivePortIdentity(port, browserPath);
+        }
+
+        private static string DecodeDevToolsActivePortText(byte[] bytes)
+        {
+            try
+            {
+                return StrictDevToolsActivePortUtf8.GetString(bytes);
+            }
+            catch (DecoderFallbackException)
+            {
+                throw new ChromiumDevToolsEndpointOwnershipException();
+            }
+        }
+
+        private static async Task VerifyBrowserEndpointOwnershipAsync(
+            HttpClient http,
+            DevToolsActivePortIdentity identity,
+            CancellationToken cancellationToken)
+        {
+            var versionUri = $"http://127.0.0.1:{identity.Port.ToString(CultureInfo.InvariantCulture)}/json/version";
+            using var response = await http.GetAsync(versionUri, cancellationToken).ConfigureAwait(false);
+            if (!response.IsSuccessStatusCode)
+                throw new ChromiumDevToolsEndpointOwnershipException();
+
+            var body = await ReadBoundedHttpContentAsync(response.Content, cancellationToken).ConfigureAwait(false);
+            using var document = JsonDocument.Parse(body);
+            if (!document.RootElement.TryGetProperty("webSocketDebuggerUrl", out var browserSocketElement) ||
+                browserSocketElement.GetString() is not { Length: > 0 } browserSocket ||
+                !IsExactBrowserWebSocket(browserSocket, identity))
+            {
+                throw new ChromiumDevToolsEndpointOwnershipException();
+            }
+        }
+
+        private static async Task<Uri?> TryResolveCreatedPageWebSocketUriAsync(
+            HttpClient http,
+            int port,
+            CancellationToken cancellationToken)
+        {
+            using var request = new HttpRequestMessage(
+                HttpMethod.Put,
+                $"http://127.0.0.1:{port.ToString(CultureInfo.InvariantCulture)}/json/new?about:blank");
+            using var response = await http.SendAsync(request, cancellationToken).ConfigureAwait(false);
+            if (!response.IsSuccessStatusCode)
+                return null;
+
+            var body = await ReadBoundedHttpContentAsync(response.Content, cancellationToken).ConfigureAwait(false);
+            using var document = JsonDocument.Parse(body);
+            return ExtractPageWebSocketUri(document.RootElement, port);
+        }
+
+        private static async Task<Uri?> TryResolveListedPageWebSocketUriAsync(
+            HttpClient http,
+            int port,
+            CancellationToken cancellationToken)
+        {
+            using var response = await http.GetAsync(
+                $"http://127.0.0.1:{port.ToString(CultureInfo.InvariantCulture)}/json/list",
+                cancellationToken).ConfigureAwait(false);
+            if (!response.IsSuccessStatusCode)
+                return null;
+
+            var body = await ReadBoundedHttpContentAsync(response.Content, cancellationToken).ConfigureAwait(false);
+            using var document = JsonDocument.Parse(body);
+            if (document.RootElement.ValueKind != JsonValueKind.Array)
+                return null;
+
+            foreach (var item in document.RootElement.EnumerateArray())
+            {
+                if (item.TryGetProperty("type", out var type) &&
+                    !string.Equals(type.GetString(), "page", StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                var uri = ExtractPageWebSocketUri(item, port);
+                if (uri is not null)
+                    return uri;
+            }
+
+            return null;
+        }
+
+        private static async Task<string> ReadBoundedHttpContentAsync(
+            HttpContent content,
+            CancellationToken cancellationToken)
+        {
+            await using var stream = await content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
+            using var memory = new MemoryStream();
+            var buffer = new byte[4096];
+            while (true)
+            {
+                var read = await stream.ReadAsync(buffer.AsMemory(0, buffer.Length), cancellationToken).ConfigureAwait(false);
+                if (read == 0)
+                    break;
+                if (memory.Length + read > MaxDevToolsJsonBytes)
+                    throw new ChromiumDevToolsEndpointOwnershipException();
+                memory.Write(buffer, 0, read);
+            }
+
+            return Encoding.UTF8.GetString(memory.ToArray());
+        }
+
+        private static bool IsExactBrowserWebSocket(string raw, DevToolsActivePortIdentity identity)
+            => Uri.TryCreate(raw, UriKind.Absolute, out var uri) &&
+                uri.Scheme.Equals("ws", StringComparison.Ordinal) &&
+                uri.Host.Equals("127.0.0.1", StringComparison.Ordinal) &&
+                uri.Port == identity.Port &&
+                string.Equals(uri.AbsolutePath, identity.BrowserPath, StringComparison.Ordinal) &&
+                string.IsNullOrEmpty(uri.Query) &&
+                string.IsNullOrEmpty(uri.Fragment) &&
+                string.Equals(
+                    raw,
+                    $"ws://127.0.0.1:{identity.Port.ToString(CultureInfo.InvariantCulture)}{identity.BrowserPath}",
+                    StringComparison.Ordinal);
+
+        private static Uri? ExtractPageWebSocketUri(JsonElement element, int expectedPort)
+            => element.TryGetProperty("webSocketDebuggerUrl", out var webSocketElement) &&
+                webSocketElement.GetString() is { Length: > 0 } raw &&
+                Uri.TryCreate(raw, UriKind.Absolute, out var uri) &&
+                uri.Scheme.Equals("ws", StringComparison.Ordinal) &&
+                uri.Host.Equals("127.0.0.1", StringComparison.Ordinal) &&
+                uri.Port == expectedPort &&
+                IsStrictDevToolsPath(uri.AbsolutePath, DevToolsPagePathPrefix) &&
+                string.IsNullOrEmpty(uri.Query) &&
+                string.IsNullOrEmpty(uri.Fragment)
+                ? uri
+                : null;
+
+        private static bool IsStrictDevToolsPath(string path, string prefix)
+        {
+            if (!path.StartsWith(prefix, StringComparison.Ordinal) || path.Length == prefix.Length)
+                return false;
+
+            for (var index = prefix.Length; index < path.Length; index++)
+            {
+                var ch = path[index];
+                if (!(IsAsciiLetterOrDigit(ch) || ch is '-' or '_' or '.'))
+                    return false;
+            }
+
+            return true;
+        }
+
+        private static bool IsAsciiLetterOrDigit(char ch)
+            => ch is >= 'a' and <= 'z' or >= 'A' and <= 'Z' or >= '0' and <= '9';
+
+        private sealed record DevToolsActivePortIdentity(int Port, string BrowserPath);
     }
 
     internal static OperationResult<LocalChromiumBrowserProcessRunResult> ClassifyCompletedBrowserProcessFailure(
@@ -4677,6 +7211,25 @@ public sealed class LocalChromiumBrowserProcessAdapter : IDesignConversionBrowse
         }
     }
 
+    private static LocalChromiumBrowserRssMonitor StartBrowserRssMonitor(
+        Process process,
+        LocalChromiumBrowserRssPolicy rssPolicy,
+        CancellationToken cancellationToken)
+    {
+        var guard = new LocalChromiumBrowserRssGuard(
+            rssPolicy,
+            sampleRss: () =>
+            {
+                process.Refresh();
+                return process.WorkingSet64;
+            },
+            hasExited: () => process.HasExited,
+            delayAsync: static (delay, token) => Task.Delay(delay, token),
+            killProcessTree: () => TryKillBrowserProcess(process));
+
+        return guard.Start(cancellationToken);
+    }
+
     internal static void TryKillBrowserProcess(Process? process)
     {
         if (process is null)
@@ -4697,6 +7250,11 @@ public sealed class LocalChromiumBrowserProcessAdapter : IDesignConversionBrowse
         OperationResult<bool> CleanupSensitiveBrowserCaptureWorkspace(
             string captureRoot,
             string htmlPath,
+            string userDataPath);
+
+        OperationResult<bool> CleanupSensitiveBrowserCaptureWorkspace(
+            string captureRoot,
+            IReadOnlyList<string> htmlPaths,
             string userDataPath);
 
         OperationResult<bool> CleanupFailedBrowserCaptureWorkspace(
@@ -4745,14 +7303,25 @@ public sealed class LocalChromiumBrowserProcessAdapter : IDesignConversionBrowse
             string captureRoot,
             string htmlPath,
             string userDataPath)
+            => CleanupSensitiveBrowserCaptureWorkspace(
+                captureRoot,
+                [htmlPath],
+                userDataPath);
+
+        public OperationResult<bool> CleanupSensitiveBrowserCaptureWorkspace(
+            string captureRoot,
+            IReadOnlyList<string> htmlPaths,
+            string userDataPath)
         {
             string root;
-            string html;
+            List<string> htmls;
             string profile;
             try
             {
                 root = NormalizeBrowserCapturePath(captureRoot);
-                html = NormalizeBrowserCapturePath(htmlPath);
+                htmls = (htmlPaths ?? Array.Empty<string>())
+                    .Select(NormalizeBrowserCapturePath)
+                    .ToList();
                 profile = NormalizeBrowserCapturePath(userDataPath);
             }
             catch (Exception)
@@ -4761,7 +7330,8 @@ public sealed class LocalChromiumBrowserProcessAdapter : IDesignConversionBrowse
             }
 
             if (!IsGuidCaptureRoot(root) ||
-                !SameBrowserCapturePath(html, Path.Combine(root, "index.html")) ||
+                htmls.Count == 0 ||
+                htmls.Any(html => !IsBatchHtmlPath(root, html)) ||
                 !SameBrowserCapturePath(profile, Path.Combine(root, "profile")))
             {
                 return SensitiveCleanupFailure();
@@ -4770,14 +7340,18 @@ public sealed class LocalChromiumBrowserProcessAdapter : IDesignConversionBrowse
             return ExecuteWithTransientCleanupRetry(
                 cleanup: () =>
                 {
-                    if (_fileSystem.FileExists(html))
-                        _fileSystem.DeleteFile(html);
+                    foreach (var html in htmls)
+                    {
+                        if (_fileSystem.FileExists(html))
+                            _fileSystem.DeleteFile(html);
+                    }
+
                     if (_fileSystem.DirectoryExists(profile))
                         _fileSystem.DeleteDirectory(profile, recursive: true);
 
-                    return InspectSensitiveWorkspace(html, profile);
+                    return InspectSensitiveWorkspace(htmls, profile);
                 },
-                observe: () => InspectSensitiveWorkspace(html, profile));
+                observe: () => InspectSensitiveWorkspace(htmls, profile));
         }
 
         public OperationResult<bool> CleanupFailedBrowserCaptureWorkspace(
@@ -4801,10 +7375,31 @@ public sealed class LocalChromiumBrowserProcessAdapter : IDesignConversionBrowse
                 observe: () => InspectFailedWorkspaceRoot(root.Value!));
         }
 
-        private CleanupObservation InspectSensitiveWorkspace(string htmlPath, string profilePath)
-            => _fileSystem.FileExists(htmlPath) || _fileSystem.DirectoryExists(profilePath)
+        private CleanupObservation InspectSensitiveWorkspace(IReadOnlyList<string> htmlPaths, string profilePath)
+            => htmlPaths.Any(_fileSystem.FileExists) || _fileSystem.DirectoryExists(profilePath)
                 ? CleanupObservation.Present
                 : CleanupObservation.Absent;
+
+        private static bool IsBatchHtmlPath(string root, string htmlPath)
+        {
+            var parent = Path.GetDirectoryName(htmlPath);
+            if (string.IsNullOrWhiteSpace(parent) || !SameBrowserCapturePath(parent, root))
+                return false;
+
+            var fileName = Path.GetFileName(htmlPath);
+            if (string.Equals(fileName, "index.html", StringComparison.Ordinal))
+                return true;
+            if (!fileName.StartsWith("index-", StringComparison.Ordinal) ||
+                !fileName.EndsWith(".html", StringComparison.Ordinal))
+            {
+                return false;
+            }
+
+            var ordinal = fileName.Substring(
+                "index-".Length,
+                fileName.Length - "index-".Length - ".html".Length);
+            return ordinal.Length == 4 && ordinal.All(char.IsDigit);
+        }
 
         private CleanupObservation InspectFailedWorkspaceRoot(string captureRoot)
         {
@@ -5032,6 +7627,7 @@ public sealed class LocalChromiumBrowserProcessAdapter : IDesignConversionBrowse
         startInfo.ArgumentList.Add("--headless=new");
         startInfo.ArgumentList.Add("--disable-gpu");
         startInfo.ArgumentList.Add("--disable-dev-shm-usage");
+        AddLinuxRootChromiumSandboxFlag(startInfo);
         startInfo.ArgumentList.Add("--disable-background-networking");
         startInfo.ArgumentList.Add("--disable-component-update");
         startInfo.ArgumentList.Add("--disable-extensions");
@@ -5051,6 +7647,54 @@ public sealed class LocalChromiumBrowserProcessAdapter : IDesignConversionBrowse
         startInfo.ArgumentList.Add(new Uri(htmlPath).AbsoluteUri);
         return startInfo;
     }
+
+    private static ProcessStartInfo BuildBatchStartInfo(
+        string executablePath,
+        string userDataPath)
+    {
+        var startInfo = new ProcessStartInfo
+        {
+            FileName = executablePath,
+            UseShellExecute = false,
+            RedirectStandardError = true,
+            RedirectStandardOutput = true,
+            CreateNoWindow = true
+        };
+
+        startInfo.ArgumentList.Add("--headless=new");
+        startInfo.ArgumentList.Add("--disable-gpu");
+        startInfo.ArgumentList.Add("--disable-dev-shm-usage");
+        AddLinuxRootChromiumSandboxFlag(startInfo);
+        startInfo.ArgumentList.Add("--disable-background-networking");
+        startInfo.ArgumentList.Add("--disable-component-update");
+        startInfo.ArgumentList.Add("--disable-extensions");
+        startInfo.ArgumentList.Add("--disable-sync");
+        startInfo.ArgumentList.Add("--metrics-recording-only");
+        startInfo.ArgumentList.Add("--no-pings");
+        startInfo.ArgumentList.Add("--safebrowsing-disable-auto-update");
+        startInfo.ArgumentList.Add("--disable-features=Translate,OptimizationHints,MediaRouter");
+        startInfo.ArgumentList.Add("--host-resolver-rules=MAP * ~NOTFOUND");
+        startInfo.ArgumentList.Add("--no-first-run");
+        startInfo.ArgumentList.Add("--no-default-browser-check");
+        startInfo.ArgumentList.Add("--hide-scrollbars");
+        startInfo.ArgumentList.Add($"--user-data-dir={userDataPath}");
+        startInfo.ArgumentList.Add("--remote-debugging-address=127.0.0.1");
+        startInfo.ArgumentList.Add("--remote-debugging-port=0");
+        startInfo.ArgumentList.Add("about:blank");
+        return startInfo;
+    }
+
+    private static void AddLinuxRootChromiumSandboxFlag(ProcessStartInfo startInfo)
+    {
+        // Otherwise the WSL/container root runner crashes before the PNG: Chromium itself requires
+        // this flag, and the local network is closed by the CSP and the host-resolver anyway.
+        if (IsLinuxRootUser())
+            startInfo.ArgumentList.Add("--no-sandbox");
+    }
+
+    private static bool IsLinuxRootUser()
+        => OperatingSystem.IsLinux() &&
+           string.Equals(Environment.UserName, "root", StringComparison.Ordinal);
 
     private static string SummarizeProcessText(string stderr, string stdout)
         => string.Join(
@@ -5155,14 +7799,20 @@ internal sealed class LocalChromiumBrowserCaptureStorageBudget
                 if ((child.Attributes & FileAttributes.ReparsePoint) != 0)
                     return UnsafeStorageState();
 
-                var screenshot = new FileInfo(Path.Combine(child.FullName, "screenshot.png"));
-                screenshot.Refresh();
-                if (!screenshot.Exists)
-                    continue;
-                if ((screenshot.Attributes & FileAttributes.ReparsePoint) != 0)
-                    return UnsafeStorageState();
+                var pngFiles = child
+                    .EnumerateFiles("*", SearchOption.TopDirectoryOnly)
+                    .Where(file => string.Equals(file.Extension, ".png", StringComparison.OrdinalIgnoreCase))
+                    .ToArray();
+                foreach (var screenshot in pngFiles)
+                {
+                    screenshot.Refresh();
+                    if (!screenshot.Exists)
+                        continue;
+                    if ((screenshot.Attributes & FileAttributes.ReparsePoint) != 0)
+                        return UnsafeStorageState();
 
-                retainedBytes = SaturatingAdd(retainedBytes, Math.Max(0, screenshot.Length));
+                    retainedBytes = SaturatingAdd(retainedBytes, Math.Max(0, screenshot.Length));
+                }
             }
 
             return OperationResult<long>.Ok(retainedBytes);

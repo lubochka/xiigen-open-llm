@@ -43,7 +43,8 @@ public sealed record DesignConversionDpoDisplayQuery(
     bool IncludeBlocked = true,
     double? MinimumUsefulnessScore = null,
     double? MaximumUsefulnessScore = null,
-    int? Limit = null);
+    int? Limit = null,
+    string? RequiredTenantIdRef = null);
 
 public sealed class DesignConversionDpoDisplayService
 {
@@ -101,8 +102,23 @@ public sealed class DesignConversionDpoDisplayBuilder
                 "DESIGN_CONVERSION_DPO_RECORDS_REQUIRED");
 
         var effectiveQuery = query ?? new DesignConversionDpoDisplayQuery();
-        var rows = records
-            .Where(record => record is not null)
+        if (effectiveQuery.RequiredTenantIdRef is not null &&
+            !DesignConversionThinClientJobRuntime.IsCanonicalRouteAdmissionTenantIdRef(
+                effectiveQuery.RequiredTenantIdRef))
+        {
+            return OperationResult<DesignConversionDpoDisplayResult>.Fail(
+                "DesignConversion DPO display tenant authority is invalid.",
+                "DESIGN_CONVERSION_DPO_DISPLAY_TENANT_ID_REF_INVALID");
+        }
+
+        var filteredRecords = records.Where(record => record is not null);
+        if (effectiveQuery.RequiredTenantIdRef is not null)
+        {
+            filteredRecords = filteredRecords.Where(record =>
+                MatchesRequiredTenant(record, effectiveQuery.RequiredTenantIdRef));
+        }
+
+        var rows = filteredRecords
             .Select(ToRow)
             .Where(row => MatchesQuery(row, effectiveQuery))
             .OrderByDescending(row => row.UsefulnessScore)
@@ -123,6 +139,28 @@ public sealed class DesignConversionDpoDisplayBuilder
                 "product_not_ready",
                 "privacy_redaction_applied"
             ]));
+    }
+
+    private static bool MatchesRequiredTenant(
+        DesignConversionDpoTrainingRecord record,
+        string requiredTenantIdRef)
+    {
+        var metadata = record.Provenance.Metadata;
+        return metadata.TryGetValue(
+                   DesignConversionThinClientJobRuntime.ServerOwnedRouteAdmissionTenantBoundMetadataKey,
+                   out var bound) &&
+               string.Equals(bound, bool.TrueString, StringComparison.Ordinal) &&
+               metadata.TryGetValue(
+                   DesignConversionThinClientJobRuntime.ServerOwnedRouteAdmissionTenantIdRefMetadataKey,
+                   out var tenantIdRef) &&
+               DesignConversionThinClientJobRuntime.IsCanonicalRouteAdmissionTenantIdRef(
+                   tenantIdRef) &&
+               string.Equals(tenantIdRef, requiredTenantIdRef, StringComparison.Ordinal) &&
+               metadata.TryGetValue(
+                   DesignConversionThinClientJobRuntime.ServerOwnedRouteAdmissionScopeRefMetadataKey,
+                   out var scopeRef) &&
+               DesignConversionThinClientJobRuntime.IsCanonicalRouteAdmissionScopeRef(
+                   scopeRef);
     }
 
     private static DesignConversionDpoDisplayRow ToRow(DesignConversionDpoTrainingRecord record)
@@ -354,8 +392,14 @@ public sealed class DesignConversionDpoDisplayBuilder
             || record.Provenance.Metadata.Values.Any(ContainsProviderMissing);
 
     private static bool IsHeldOut(DesignConversionDpoTrainingRecord record)
-        => record.Provenance.Metadata.Any(pair =>
-            ContainsHeldOut(pair.Key) || ContainsHeldOut(pair.Value));
+        => string.Equals(
+               ReadMetadata(record.Provenance.Metadata, HeldOutBoundary),
+               bool.TrueString,
+               StringComparison.OrdinalIgnoreCase)
+           || string.Equals(
+               ReadMetadata(record.Provenance.Metadata, "split"),
+               "held_out",
+               StringComparison.OrdinalIgnoreCase);
 
     private static bool IsTrainingGrade(DesignConversionDpoTrainingRecord record)
         => string.Equals(
@@ -375,17 +419,6 @@ public sealed class DesignConversionDpoDisplayBuilder
 
     private static string ReadMetadata(IReadOnlyDictionary<string, string>? metadata, string key)
         => metadata is not null && metadata.TryGetValue(key, out var value) ? value : string.Empty;
-
-    private static bool ContainsHeldOut(string? value)
-    {
-        if (string.IsNullOrWhiteSpace(value))
-            return false;
-
-        return value.Contains("held_out", StringComparison.OrdinalIgnoreCase)
-               || value.Contains("heldout", StringComparison.OrdinalIgnoreCase)
-               || string.Equals(value, "holdout", StringComparison.OrdinalIgnoreCase)
-               || string.Equals(value, "validation", StringComparison.OrdinalIgnoreCase);
-    }
 
     private static bool ContainsProviderMissing(string? value)
         => !string.IsNullOrWhiteSpace(value)

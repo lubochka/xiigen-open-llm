@@ -1,12 +1,12 @@
-# LlmInspector
+﻿# LlmInspector
 
 Documentation status: DInspector-B documented - parent review passed.
 
-## Quick map
+## A short map
 
-`LlmInspector` is a WPF application for viewing the traces that `LlmInspector.Core` collects. It opens a window with three zones: on the left a lightweight 2D topology scene, in the center a tree of station cards, on the right an inspector of the selected station with its input and output as a `PropertyNode` tree. The bottom panel builds simple topology commands and sends them through the `InspectorSession`.
+`LlmInspector` is a WPF application for viewing the traces that `LlmInspector.Core` gathers. It opens a window with three zones: on the left a light 2D scene of the topology, in the center a tree of station cards, on the right an inspector of the chosen station with the input and output as a `PropertyNode` tree. The lower panel builds simple topology commands and sends them through `InspectorSession`.
 
-Honest boundary: this is a UI shell over `LlmInspector.Core`, not an `ILearningMachine`, not trained logic, not proof of readiness of the product, plugin, or host runtime. A successful WPF render, a card tree, the RUN button, statuses, and XAML styles show observability and data shape, but not model quality, not checkpoint/manifest/locator, not fresh-load, and not IDE runtime integration.
+An honest boundary: this is a UI shell over `LlmInspector.Core` and not `ILearningMachine`, not trained logic, not a proof of the readiness of a product, a plugin or a host runtime. A successful WPF rendering, the tree of cards, the RUN button, statuses and XAML styles show observability and the form of data but not model quality, not checkpoint/manifest/locator, not a fresh-load and not a runtime integration of an IDE.
 
 ## UML
 
@@ -53,25 +53,25 @@ classDiagram
     TopologySceneObserver --> TopologyViewport : redraws Canvas
 ```
 
-## Connection simulations
+## Simulations of the links
 
-| Connection | Example input | What happens | Expected result | What must not be asserted |
+| Link | Example input | What happens | Expected result | What must not be claimed |
 |---|---|---|---|---|
-| `App -> MainWindow` | The user launches `LlmInspector.exe`. | WPF reads the `StartupUri` and merges the dictionaries of colors, typography, and controls. | A window with XAML markup and common styles opens. | This does not prove that all buttons work or a runtime host integration. |
-| `MainWindow -> MainViewModel` | The window constructor finishes `InitializeComponent()`. | A `MainViewModel` is created, the `DataContext` is assigned, `RunSampleAsync` is hooked to `Loaded`. | The panels get a common view model; after loading, a small sample command starts. | The startup smoke is not a product e2e test. |
-| `MainViewModel -> InspectorSession` | In the form `add domain` is selected, id `qa_automation`, RUN is pressed. | The ViewModel builds a typed command, creates a cancellation budget, and calls `RunTopologyCommandAsync`. | The core emits station traces; the status becomes `ok`, `error`, or `stopped`. | This is not training, not fresh-load, not a checkpoint, and not external AI integration. |
-| `InspectorSession -> MainViewModel.OnStationTraced` | The core sent a start/completion trace. | The ViewModel counts the trace budget, calls `Tree.Upsert(trace)`, and forwards the `StationTraced` event. | The tree updates in the center, the viewport gets the same trace. | The card tree does not prove the truth of the business result. |
-| `TraceTreePanel -> StationCard` | `Tree.Roots` contains a root orchestrator card. | The ItemsControl creates a recursive `StationCard`. | The user sees the chain of station cards. | The UI tree does not replace the tests of the source projects. |
-| `StationCard -> MainViewModel.SelectStation` | The user clicks a nested card. | The handler stops the bubbling, takes the `StationCardViewModel`, and calls `SelectStation`. | The right panel gets a new `SelectedStation`. | Selecting a card does not re-execute the unit. |
-| `StationInspector -> PropertyNodeView` | A completion station with input/output is selected. | XAML renders the station header and recursive property nodes. | The fields, values, and nested children are visible. | The property tree is not a semantic validator. |
-| `TopologyViewport -> TopologySceneObserver` | A completion trace carries output with a `LogicalDomainEntry`. | The viewport ignores start traces, the observer applies the output to `GeneratedTopologyState` and redraws the Canvas. | A topology node appears in the left panel. | This is a deterministic projection, not a trainable topology model. |
+| `App -> MainWindow` | The user launches `LlmInspector.exe`. | WPF reads `StartupUri` and connects the dictionaries of colours, typography and controls. | A window with XAML markup and common styles opens. | This does not prove the work of all buttons or a runtime host integration. |
+| `MainWindow -> MainViewModel` | The constructor of the window finishes `InitializeComponent()`. | `MainViewModel` is created, `DataContext` is assigned, `RunSampleAsync` is hung on `Loaded`. | The panels receive a common view model; after the load a small sample command starts. | A startup smoke is not a product e2e test. |
+| `MainViewModel -> InspectorSession` | `add domain` is chosen in the form, the id is `qa_automation`, RUN is pressed. | The ViewModel builds a typed command, creates a cancellation budget and calls `RunTopologyCommandAsync`. | Core emits station traces; the status becomes `ok`, `error` or `stopped`. | This is not training, not a fresh-load, not a checkpoint and not an external AI integration. |
+| `InspectorSession -> MainViewModel.OnStationTraced` | The core sent a start/completion trace. | The ViewModel counts the trace budget, calls `Tree.Upsert(trace)` and forwards the event `StationTraced`. | The tree in the center is updated, the viewport receives the same trace. | A tree of cards does not prove the truth of a business result. |
+| `TraceTreePanel -> StationCard` | `Tree.Roots` contains a root orchestrator card. | The ItemsControl creates a recursive `StationCard`. | The user sees a chain of station cards. | A UI tree does not replace the tests of the original projects. |
+| `StationCard -> MainViewModel.SelectStation` | The user clicks a nested card. | The handler stops the bubbling, takes `StationCardViewModel` and calls `SelectStation`. | The right panel receives a new `SelectedStation`. | Choosing a card does not perform the unit again. |
+| `StationInspector -> PropertyNodeView` | A completion station with input/output is chosen. | XAML displays the station header and recursive property nodes. | The fields, values and nested children are visible. | A property tree is not a semantic validator. |
+| `TopologyViewport -> TopologySceneObserver` | A completion trace carries an output with `LogicalDomainEntry`. | The viewport ignores start traces, the observer applies the output to `GeneratedTopologyState` and redraws the Canvas. | A topology node appears in the left panel. | This is a deterministic projection, not a trainable topology model. |
 | `Viewport buttons -> observer` | `OVERVIEW`, `OPEN ACTIVE`, `FIT` are pressed. | The buttons switch the detail mode or recompute the layout. | The Canvas is redrawn without a repeated core flow. | The buttons do not prove an interactive IDE plugin host. |
 
-## No-code algorithms
+## Algorithms without code
 
 ### `App.xaml`: startup/resource load
 
-Input: launching the WPF application. Output: `MainWindow` with attached resources. Algorithm: `Application` specifies `StartupUri="MainWindow.xaml"`, then merges three resource dictionaries: colors, typography, and control styles. This is a declarative XAML load, not a runtime UI check.
+Input: a launch of the WPF application. Output: `MainWindow` with connected resources. The algorithm: `Application` points to `StartupUri="MainWindow.xaml"`, then merges three resource dictionaries: colours, typography and control styles. This is a declarative load of XAML and not a runtime check of the UI.
 
 `LlmInspector/App.xaml:1-14`
 
@@ -94,7 +94,7 @@ Input: launching the WPF application. Output: `MainWindow` with attached resourc
 
 ### `MainWindow.MainWindow()`
 
-Input: creating the WPF window. Output: a window with `DataContext = MainViewModel` and a startup sample hook. Algorithm: load the XAML, create the view model, assign the DataContext, after `Loaded` call `RunSampleAsync`.
+Input: the creation of a WPF window. Output: a window with `DataContext = MainViewModel` and a startup sample hook. The algorithm: load the XAML, create the view model, assign the DataContext, call `RunSampleAsync` after `Loaded`.
 
 `LlmInspector/MainWindow.xaml.cs:14-26`
 
@@ -116,7 +116,7 @@ Input: creating the WPF window. Output: a window with `DataContext = MainViewMod
 
 ### `MainViewModel.MainViewModel()` and the bound surface
 
-Input: creating the view model. Output: the RUN/STOP commands, the trace tree, the list of command types, the event stream for the viewport. Algorithm: create `InspectorCommand`s for run and stop, subscribe to `_session.StationTraced`, expose `Tree` for binding, expose `StationTraced` as a secondary event.
+Input: the creation of the view model. Output: the RUN/STOP commands, the trace tree, the list of command types, an event stream for the viewport. The algorithm: create `InspectorCommand` for starting and stopping, subscribe to `_session.StationTraced`, expose `Tree` for binding, expose `StationTraced` as a secondary event.
 
 `LlmInspector/ViewModels/MainViewModel.cs:96-128`
 
@@ -158,7 +158,7 @@ Input: creating the view model. Output: the RUN/STOP commands, the trace tree, t
 
 ### `MainViewModel.RunSampleAsync()`
 
-Input: the window's `Loaded` event. Output: one bounded startup trace or the status `startup smoke stopped`. Algorithm: guard against a repeated run, create a deterministic `AddDomainCommand`, cancellation after 2 seconds, call `_session.RunTopologyCommandAsync`. This is a startup visual seed, not a full smoke gate.
+Input: the `Loaded` event of the window. Output: one bounded startup trace or the status `startup smoke stopped`. The algorithm: a protection against a repeated launch, the creation of a deterministic `AddDomainCommand`, a cancellation of 2 seconds, a call of `_session.RunTopologyCommandAsync`. This is a starting visual seed, not a full smoke gate.
 
 `LlmInspector/ViewModels/MainViewModel.cs:338-371`
 
@@ -201,7 +201,7 @@ Input: the window's `Loaded` event. Output: one bounded startup trace or the sta
 
 ### `MainViewModel.RunCommandBarAsync()`
 
-Input: the command bar fields and the RUN button. Output: trace events and `CommandStatus`. Algorithm: if a run is already in progress, exit; create a 3-second cancellation; reset the trace counter; set `IsRunning`; build a typed command; call the core session; select the status by trace budget, cancellation, success/error.
+Input: the fields of the command bar and the RUN button. Output: trace events and `CommandStatus`. The algorithm: if a run is already going, leave; create a 3-second cancellation; reset the trace counter; set `IsRunning`; build a typed command; call the core session; choose the status by the trace budget, cancellation, success/error.
 
 `LlmInspector/ViewModels/MainViewModel.cs:380-439`
 
@@ -270,7 +270,7 @@ Input: the command bar fields and the RUN button. Output: trace events and `Comm
 
 ### `MainViewModel.BuildCommandFromForm()`
 
-Input: `SelectedCommandType` and the form fields. Output: one `LogicalTopologyCommand`. Algorithm: explicit branches for `add phase`, `add sub-phase`, `add transition`; an unknown value safely falls into `BuildAddDomainCommand`.
+Input: `SelectedCommandType` and the fields of the form. Output: one `LogicalTopologyCommand`. The algorithm: explicit branches for `add phase`, `add sub-phase`, `add transition`; an unknown value safely goes to `BuildAddDomainCommand`.
 
 `LlmInspector/ViewModels/MainViewModel.cs:454-471`
 
@@ -297,7 +297,7 @@ Input: `SelectedCommandType` and the form fields. Output: one `LogicalTopologyCo
 
 ### `MainViewModel.OnStationTraced(object? sender, StationTrace trace)`
 
-Input: a station trace from `LlmInspector.Core`. Output: an updated tree and an event for the viewport. Algorithm: during an explicit run it counts events, and when `MaxTraceEventsPerRun` is reached it cancels the active run, then always does `Tree.Upsert(trace)` and forwards the trace outward.
+Input: a station trace from `LlmInspector.Core`. Output: an updated tree and an event for the viewport. The algorithm: during an explicit run counts the events, on reaching `MaxTraceEventsPerRun` cancels the active run, then always does `Tree.Upsert(trace)` and forwards the trace outside.
 
 `LlmInspector/ViewModels/MainViewModel.cs:540-565`
 
@@ -332,7 +332,7 @@ Input: a station trace from `LlmInspector.Core`. Output: an updated tree and an 
 
 ### `TraceTreePanel` and `StationCard`
 
-Input: `Tree.Roots` from the view model. Output: the center of the window with recursive station cards. `TraceTreePanel.xaml` builds an `ItemsControl` over the root cards, and `StationCard.xaml.cs` selects a station in `MainViewModel` and does not let a nested click bubble to the parents.
+Input: `Tree.Roots` from the view model. Output: the center of the window with recursive station cards. `TraceTreePanel.xaml` builds `ItemsControl` by the root cards, and `StationCard.xaml.cs` chooses a station in `MainViewModel` and does not let a nested click bubble up to the parents.
 
 `LlmInspector/Views/TraceTreePanel.xaml:6-17`
 
@@ -378,7 +378,7 @@ Input: `Tree.Roots` from the view model. Output: the center of the window with r
 
 ### `StationInspector` and `PropertyNodeView`
 
-Input: `SelectedStation`. Output: the right panel with the station header, runtime/resource text, input tree, and output tree. `StationInspector.xaml` binds the station properties and renders each input/output node through the recursive `PropertyNodeView`. `PropertyNodeView` itself only projects `Name`, `Value`, and `Children`.
+Input: `SelectedStation`. Output: the right panel with the station header, runtime/resource text, input tree and output tree. `StationInspector.xaml` binds station properties and renders each input/output node through recursive `PropertyNodeView`. `PropertyNodeView` itself only projects `Name`, `Value`, and `Children`.
 
 `LlmInspector/Views/StationInspector.xaml:43-70`
 
@@ -443,7 +443,7 @@ Input: `SelectedStation`. Output: the right panel with the station header, runti
 
 ### `TopologyViewport` and `TopologySceneObserver`
 
-Input: the raw station trace stream from `MainViewModel`. Output: Canvas shapes in the left panel. `TopologyViewport.AttachToViewModel()` subscribes to the view model, `OnStationTraced` lets only completed traces through, the observer applies them to `GeneratedTopologyState` and redraws the whole Canvas. The `OVERVIEW`, `OPEN ACTIVE`, `FIT` buttons switch detail visibility and layout without re-executing the core session.
+Input: a raw station trace stream from `MainViewModel`. Output: Canvas shapes on the left panel. `TopologyViewport.AttachToViewModel()` subscribes to the view model, `OnStationTraced` lets only completed traces through, the observer applies them to `GeneratedTopologyState` and redraws the whole Canvas. The buttons `OVERVIEW`, `OPEN ACTIVE`, `FIT` switch the visibility of details and the layout without performing the core session again.
 
 `LlmInspector/Views/TopologyViewport.xaml.cs:71-105`
 
@@ -530,18 +530,18 @@ Input: the raw station trace stream from `MainViewModel`. Output: Canvas shapes 
 
 ## QA/test mapping
 
-The tests were found and cross-referenced, but not run in this documentation phase.
+The tests were found and mapped but were not launched in this documentation phase.
 
 | Test file | What it confirms | Honest boundary |
 |---|---|---|
-| `Tests/LlmInspectorTracingTests.cs` | The core session emits orchestrator/flow/unit/storage traces and sample project 21/22/23 station roles. | This is core-level evidence, not WPF UI automation. |
-| `Tests/LlmInspectorTraceTreeTests.cs` | `StationTraceTree` builds a parent/child chain, completion events update cards, station badge text maps kinds. | Does not check XAML rendering, click behavior in WPF, window layout. |
+| `Tests/LlmInspectorTracingTests.cs` | Core session emits orchestrator/flow/unit/storage traces and sample project 21/22/23 station roles. | This is core-level evidence, not WPF UI automation. |
+| `Tests/LlmInspectorTraceTreeTests.cs` | `StationTraceTree` builds parent/child chain, completion events update cards, station badge text maps kinds. | Does not check XAML rendering, click behavior in WPF, window layout. |
 | `Tests/LlmInspectorGeneratedTopologyStateTests.cs` | Generated topology state attaches/buffers domain, phase, subphase, transition output. | Does not check Canvas rendering or user button clicks. |
-| `Tests/LlmInspectorDataLayerTests.cs` | `PropertyNodeSerialiser` emits nested fields shown by the inspector. | Does not prove the semantic correctness of every possible object. |
+| `Tests/LlmInspectorDataLayerTests.cs` | `PropertyNodeSerialiser` emits nested fields shown by inspector. | Does not prove semantic correctness of every possible object. |
 | `Tests/LlmInspectorParallelWaveTests.cs` | Parallel wave grouping in core view models. | Does not prove WPF performance or full runtime concurrency. |
 | `Tests/LlmInspectorTraceContextTests.cs` | Trace context isolation and restore. | Does not prove distributed tracing. |
 
-There is no direct WPF UI automation/e2e test for `MainWindow`, `TraceTreePanel`, `TopologyViewport`, `StationInspector`, `StationCard`, or `PropertyNodeView` in the found inspector tests. This is a documentation gap: the code can be read and statically checked, but in this phase the UI was not run and not visually checked.
+There is no direct WPF UI automation/e2e test for `MainWindow`, `TraceTreePanel`, `TopologyViewport`, `StationInspector`, `StationCard` or `PropertyNodeView` among the inspector tests found. This is a documentation gap: the code can be read and checked statically, but in this phase the UI was not launched and not checked visually.
 
 `Tests/LlmInspectorTraceTreeTests.cs:29-37`
 
@@ -565,15 +565,15 @@ There is no direct WPF UI automation/e2e test for `MainWindow`, `TraceTreePanel`
 | `App.xaml`/styles | Declarative startup and visual resource load. | Not a UI scenario pass. |
 | `MainWindow` | Three-panel shell plus command bar, bound to `MainViewModel`. | Not a plugin host or IDE integration. |
 | `MainViewModel` | UI state, command construction, trace event handling, bounded cancellation. | Not training, not a semantic authority, not product readiness. |
-| `TraceTreePanel`/`StationCard` | Recursive display and selection of station cards. | Not a re-execution of station logic. |
-| `StationInspector`/`PropertyNodeView` | Display of the selected station's input/output property trees. | Not validation of business correctness. |
+| `TraceTreePanel`/`StationCard` | Recursive display and selection of station cards. | Not a repeated execution of the station logic. |
+| `StationInspector`/`PropertyNodeView` | Display of selected station input/output property trees. | Not a validation of business correctness. |
 | `TopologyViewport`/`TopologySceneObserver` | Deterministic 2D Canvas projection from completed core traces. | Not a trainable graph model and not runtime topology learning. |
 
 ## Anti-false-done
 
-- The WPF window, XAML layout, styles, and station cards are inspector UI infrastructure only.
-- `LlmInspector` is not an `ILearningMachine`, not trained reasoning, not model readiness, and not product/plugin host runtime evidence.
+- WPF window, XAML layout, styles and station cards are inspector UI infrastructure only.
+- `LlmInspector` is not an `ILearningMachine`, not trained reasoning, not model readiness and not product/plugin host runtime evidence.
 - JSON/static docs/UI markup/Canvas rendering are not runtime completion by themselves.
-- The startup sample and command-bar runs are bounded inspection flows, not end-to-end product gates.
-- The `GeneratedTopologyState` projection and `TopologySceneObserver` drawing are deterministic helper logic; they must not be presented as semantic model training.
-- The existing tests mostly cover `LlmInspector.Core` data/tracing behavior. They were read/mapped, not run, and they do not substitute for WPF UI automation.
+- Startup sample and command-bar runs are bounded inspection flows, not end-to-end product gates.
+- `GeneratedTopologyState` projection and `TopologySceneObserver` drawing are deterministic helper logic; they must not be presented as semantic model training.
+- Existing tests mostly cover `LlmInspector.Core` data/tracing behavior. They were read/mapped, not run, and they do not substitute for WPF UI automation.

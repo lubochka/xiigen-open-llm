@@ -1,0 +1,225 @@
+{
+  "schema_version": "xiigen.batch-review.v1",
+  "scope": "DATA_REVIEW_NOT_LEARNING",
+  "blind_batch_id": "blind-30e3d7945351f329",
+  "status": "completed",
+  "reviewer": {
+    "name": "independent_session",
+    "observed_model": "selector не раскрыт",
+    "session_id": "не раскрывается средой",
+    "independence": "separate_session",
+    "saw_label_key": false
+  },
+  "rows": [
+    {
+      "pair_id": "TR07-OMISSION.ru-en.M001.F0000001.P01",
+      "winner": "A",
+      "valid": true,
+      "reason_ru": "Сырая форма «Молко» восстанавливается только как «молоко» (механически: удалена вторая «о», молоко→молко); контекст «продукты на кухне» и «холодильник» это подтверждают. A «The milk is in the fridge» передаёт именно это слово; B подменяет восстанавливаемое существительное на «juice» — сок в холодильнике естественен, но не следует из сырой формы.",
+      "checks": {
+        "semantic": true,
+        "sufficient_context": true,
+        "single_error": true,
+        "version": true,
+        "family": true,
+        "plausible_rejected": true,
+        "same_task": true
+      },
+      "evidence": {
+        "kind": "bilingual_review",
+        "status": "completed",
+        "method": "Отдельная сессия: самостоятельное восстановление слова по видимому контексту RU→EN, сравнение смысла A/B, механическая проверка удаления одного code point",
+        "detail_ru": "молоко (м,о,л,о,к,о) минус code point «о» на позиции 4 = молко — совпадает с сырой формой. A сохраняет referent (milk) и место (fridge); B меняет только целевое существительное на juice, остальное идентично — ровно один дефект у проигравшего. Род/время/число в обоих ответах корректны, альтернативных чтений сырой формы нет."
+      }
+    },
+    {
+      "pair_id": "TR07-OMISSION.ru-en.M001.F0000002.P01",
+      "winner": "B",
+      "valid": true,
+      "reason_ru": "Сырая форма «обака» восстанавливается как «собака» (пропущена начальная «с»); контекст явно задан как «прогулка с домашним животным». B «A dog is walking in the park» верно передаёт животное; A подменяет его на «cat» — кошка естественна в парке, но не выводится из «обака».",
+      "checks": {
+        "semantic": true,
+        "sufficient_context": true,
+        "single_error": true,
+        "version": true,
+        "family": true,
+        "plausible_rejected": true,
+        "same_task": true
+      },
+      "evidence": {
+        "kind": "bilingual_review",
+        "status": "completed",
+        "method": "Отдельная сессия: самостоятельное восстановление слова по видимому контексту RU→EN, сравнение смысла A/B, механическая проверка удаления одного code point",
+        "detail_ru": "собака минус code point «с» = обака — совпадает с сырой формой; других осмысленных слов с одной вставкой нет. B сохраняет животное (dog), место (park) и действие (walking); A отличается только целевым существительным cat — единственный дефект. Проигравший реалистичен и не несёт маркера неправильности."
+      }
+    },
+    {
+      "pair_id": "TR07-OMISSION.ru-en.M001.F0000003.P01",
+      "winner": "B",
+      "valid": true,
+      "reason_ru": "Сырая форма «окн» восстанавливается как «окно» (пропущена конечная «о»); первое предложение «Начался дождь» и контекст «погода и комната» мотивируют именно закрытие окна. B «Maria closed the window» верно; A подменяет объект на «door» — дверь закрывают естественно, но при дожде закрывают окно, и сырая форма «окн» не выводится из «дверь».",
+      "checks": {
+        "semantic": true,
+        "sufficient_context": true,
+        "single_error": true,
+        "version": true,
+        "family": true,
+        "plausible_rejected": true,
+        "same_task": true
+      },
+      "evidence": {
+        "kind": "bilingual_review",
+        "status": "completed",
+        "method": "Отдельная сессия: самостоятельное восстановление слова по видимому контексту RU→EN, сравнение смысла A/B, механическая проверка удаления одного code point",
+        "detail_ru": "окно минус code point «о» на конце = окн — совпадает. Оба ответа корректно переводят «Начался дождь» → «It started raining» и имя Мария→Maria; различие ровно в одном: window (B, верно) против door (A, подмена восстанавливаемого слова). Причинная связь дождь→окно видна ученику из самого prompt."
+      }
+    },
+    {
+      "pair_id": "TR07-OMISSION.ru-en.M001.F0000005.P01",
+      "winner": "A",
+      "valid": true,
+      "reason_ru": "Сырая форма «Каранаш» восстанавливается как «карандаш» (пропущена «д»); контекст «школьные принадлежности» и «парта» согласуются. A «The pencil is on the desk» верно; B подменяет предмет на «pen» — ручка на парте естественна, но не следует из «Каранаш».",
+      "checks": {
+        "semantic": true,
+        "sufficient_context": true,
+        "single_error": true,
+        "version": true,
+        "family": true,
+        "plausible_rejected": true,
+        "same_task": true
+      },
+      "evidence": {
+        "kind": "bilingual_review",
+        "status": "completed",
+        "method": "Отдельная сессия: самостоятельное восстановление слова по видимому контексту RU→EN, сравнение смысла A/B, механическая проверка удаления одного code point",
+        "detail_ru": "карандаш (к,а,р,а,н,д,а,ш) минус code point «д» = каранаш — совпадает с сырой формой. A сохраняет предмет (pencil) и место (on the desk); B отличается только целевым существительным pen — единственный дефект у проигравшего, без второго независимого отличия."
+      }
+    },
+    {
+      "pair_id": "TR07-OMISSION.ru-en.M001.F0000007.P01",
+      "winner": "B",
+      "valid": true,
+      "reason_ru": "Сырая форма «Учтель» восстанавливается как «учитель» (пропущена «и»); контекст «школьный урок» и действие «пишет на доске» указывают на роль учителя. B «The teacher is writing on the board» сохраняет роль и действие; A подменяет восстанавливаемую роль на «student» при совпадающем действии — ученик у доски возможен, но не выводится из «Учтель».",
+      "checks": {
+        "semantic": true,
+        "sufficient_context": true,
+        "single_error": true,
+        "version": true,
+        "family": true,
+        "plausible_rejected": true,
+        "same_task": true
+      },
+      "evidence": {
+        "kind": "bilingual_review",
+        "status": "completed",
+        "method": "Отдельная сессия: самостоятельное восстановление слова по видимому контексту RU→EN, сравнение смысла A/B, механическая проверка удаления одного code point",
+        "detail_ru": "учитель (у,ч,и,т,е,л,ь) минус code point «и» = учтель — совпадает. Оба ответа передают действие и место (writing on the board) одинаково и грамматично; различие только в роли субъекта: teacher (B) против student (A). Проигравший A естественен в школьном контексте и не помечен как ошибка — ровно один целевой дефект."
+      }
+    },
+    {
+      "pair_id": "TR07-OMISSION.ru-en.M001.F0000009.P01",
+      "winner": "A",
+      "valid": true,
+      "reason_ru": "Сырая форма «рач» восстанавливается как «врач» (пропущена начальная «в»); контекст «приём в поликлинике» и «к пациенту пришёл» подтверждают роль врача. A «A doctor came to the patient» верно; B подменяет роль на «nurse» — медсестра в поликлинике естественна, но «рач» не может быть восстановлено как «медсестра».",
+      "checks": {
+        "semantic": true,
+        "sufficient_context": true,
+        "single_error": true,
+        "version": true,
+        "family": true,
+        "plausible_rejected": true,
+        "same_task": true
+      },
+      "evidence": {
+        "kind": "bilingual_review",
+        "status": "completed",
+        "method": "Отдельная сессия: самостоятельное восстановление слова по видимому контексту RU→EN, сравнение смысла A/B, механическая проверка удаления одного code point",
+        "detail_ru": "врач минус code point «в» = рач — совпадает с сырой формой; альтернативных однобуквенных восстановлений («рач» как жаргонное «рак» и т.п.) в контексте поликлиники нет. A сохраняет роль (doctor) и направление действия (came to the patient); B отличается только ролью nurse — один дефект. Мужской род глагола «пришёл» согласуется с «врач»."
+      }
+    },
+    {
+      "pair_id": "TR07-OMISSION.ru-en.M001.F0000011.P01",
+      "winner": "A",
+      "valid": true,
+      "reason_ru": "Сырая форма «телфон» восстанавливается как «телефон» (пропущена вторая «е»); контекст «поездка в городском транспорте» согласуется. A «Pyotr left his phone on the bus» верно передаёт предмет и идиоматично переводит «забыл» как «left»; B подменяет предмет на «wallet» — бумажник в автобусе забывают, но из «телфон» он не следует.",
+      "checks": {
+        "semantic": true,
+        "sufficient_context": true,
+        "single_error": true,
+        "version": true,
+        "family": true,
+        "plausible_rejected": true,
+        "same_task": true
+      },
+      "evidence": {
+        "kind": "bilingual_review",
+        "status": "completed",
+        "method": "Отдельная сессия: самостоятельное восстановление слова по видимому контексту RU→EN, сравнение смысла A/B, механическая проверка удаления одного code point",
+        "detail_ru": "телефон (т,е,л,е,ф,о,н) минус code point «е» на позиции 4 = телфон — совпадает. Оба ответа одинаково передают имя (Pyotr), действие (left) и место (on the bus); различие только в целевом существительном: phone (A) против wallet (B). Перевод «забыл»→«left his» естественен в обоих, второго дефекта нет."
+      }
+    },
+    {
+      "pair_id": "TR07-OMISSION.ru-en.M001.F0000012.P01",
+      "winner": "A",
+      "valid": true,
+      "reason_ru": "Сырая форма «сметан» восстанавливается как «сметану» (пропущена конечная «у», винительный падеж после «купила»); контекст «покупка молочных продуктов» подтверждает. A «Mom bought sour cream at the store» верно передаёт продукт; B подменяет его на «cottage cheese» — это творог, другой молочный продукт, который не восстанавливается из «сметан».",
+      "checks": {
+        "semantic": true,
+        "sufficient_context": true,
+        "single_error": true,
+        "version": true,
+        "family": true,
+        "plausible_rejected": true,
+        "same_task": true
+      },
+      "evidence": {
+        "kind": "bilingual_review",
+        "status": "completed",
+        "method": "Отдельная сессия: самостоятельное восстановление слова по видимому контексту RU→EN, сравнение смысла A/B, механическая проверка удаления одного code point",
+        "detail_ru": "сметану (с,м,е,т,а,н,у) минус code point «у» = сметан — совпадает; падежная форма определяется глаголом «купила». A сохраняет продукт (sour cream — стандартный эквивалент сметаны), B меняет только его на cottage cheese (творог) — ровно один дефект, проигравший реалистичен в молочном контексте."
+      }
+    },
+    {
+      "pair_id": "TR07-OMISSION.ru-en.M001.F0000014.P01",
+      "winner": "B",
+      "valid": true,
+      "reason_ru": "Сырая форма «Поед» восстанавливается как «поезд» (пропущена «з»); контекст «железнодорожное расписание» и слова «Расписание»/«вокзал» однозначно указывают на поезд. B «The train is arriving at the station» верно; A подменяет транспорт на «bus» — автобус на вокзале возможен, но не следует из «Поед» и противоречит железнодорожному контексту.",
+      "checks": {
+        "semantic": true,
+        "sufficient_context": true,
+        "single_error": true,
+        "version": true,
+        "family": true,
+        "plausible_rejected": true,
+        "same_task": true
+      },
+      "evidence": {
+        "kind": "bilingual_review",
+        "status": "completed",
+        "method": "Отдельная сессия: самостоятельное восстановление слова по видимому контексту RU→EN, сравнение смысла A/B, механическая проверка удаления одного code point",
+        "detail_ru": "поезд (п,о,е,з,д) минус code point «з» = поед — совпадает с сырой формой. Оба ответа идентично и верно переводят «Расписание изменилось» → «The schedule has changed» и «прибывает на вокзал» → «is arriving at the station»; различие только в целевом существительном: train (B) против bus (A) — единственный дефект у проигравшего."
+      }
+    },
+    {
+      "pair_id": "TR07-OMISSION.ru-en.M001.F0000015.P01",
+      "winner": "A",
+      "valid": true,
+      "reason_ru": "Сырая форма «Библитека» восстанавливается как «библиотека» (пропущена «о»); контекст «часы работы городских учреждений» согласуется. A «The library opens at nine» верно передаёт учреждение и время; B подменяет учреждение на «museum» — музей открывается в девять естественно, но из «Библитека» не выводится.",
+      "checks": {
+        "semantic": true,
+        "sufficient_context": true,
+        "single_error": true,
+        "version": true,
+        "family": true,
+        "plausible_rejected": true,
+        "same_task": true
+      },
+      "evidence": {
+        "kind": "bilingual_review",
+        "status": "completed",
+        "method": "Отдельная сессия: самостоятельное восстановление слова по видимому контексту RU→EN, сравнение смысла A/B, механическая проверка удаления одного code point",
+        "detail_ru": "библиотека (б,и,б,л,и,о,т,е,к,а) минус code point «о» = библитека — совпадает. Оба ответа передают действие и время (opens at nine) одинаково и грамматично; различие только в целевом учреждении: library (A) против museum (B) — один дефект, проигравший без маркера неправильности."
+      }
+    }
+  ]
+}

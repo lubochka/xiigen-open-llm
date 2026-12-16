@@ -13,6 +13,8 @@ using ModelServer.DesignConversion;
 public sealed class DesignConversionImprovementLoopSemanticsTests
 {
     private const string SecretMarker = "PRIVATE_LOOP_SEMANTICS_SECRET";
+    private const string OwnedImageArtifactRootPrefix =
+        "xiigen-design-conversion-improvement-loop-semantics-";
 
     [Fact]
     public async Task RunAsync_MaxAttemptsAboveHardLimitFailsBeforeEvaluatorOrStrategy()
@@ -252,9 +254,10 @@ public sealed class DesignConversionImprovementLoopSemanticsTests
     }
 
     [Fact]
-    public async Task RunAsync_RuntimeFallbackDuplicateAfterAcceptedCandidateStopsBeforeThirdEvaluation()
+    public async Task RunAsync_UnchangedRuntimeOutputWithRetryFindingStopsBeforeSecondEvaluationWithoutFallback()
     {
-        var retryFinding = RuntimeFallbackFinding();
+        var initialRequest = CreateRequest();
+        var retryFinding = UnchangedRuntimeRetryFinding();
         var evaluator = new ScriptedEvaluator(
             SuccessWithFindings(0.72m, retryFinding),
             SuccessWithFindings(0.82m, retryFinding));
@@ -263,25 +266,29 @@ public sealed class DesignConversionImprovementLoopSemanticsTests
             new DesignConversionRuntimeImprovementCandidateStrategy());
 
         var result = await coordinator.RunAsync(new DesignConversionImprovementLoopRequest(
-            LoopId: "semantics-runtime-fallback-duplicate-stop",
-            InitialEvaluationRequest: CreateRequest(),
+            LoopId: "semantics-unchanged-runtime-no-fallback-stop",
+            InitialEvaluationRequest: initialRequest,
             MaxAttempts: 3,
             Metadata: new Dictionary<string, string>()));
 
         Assert.True(result.IsSuccess, result.ErrorMessage);
         Assert.Equal(DesignConversionImprovementLoopCoordinator.NoProgressStop, result.Value!.StopReason);
         Assert.False(result.Value.CandidateStrategyFailed);
-        Assert.Equal(2, result.Value.AttemptCount);
-        Assert.Equal(2, evaluator.Requests.Count);
-        Assert.Equal("0.02", result.Value.PublicMetadata["spent_budget_usd"]);
-        Assert.Equal("0.82", result.Value.PublicMetadata["final_measured_quality_score"]);
-        Assert.Equal(evaluator.Requests[1].RequestId, result.Value.FinalEvaluation!.SubmittedRequest.RequestId);
-        Assert.Equal(0.82, result.Value.FinalEvaluation.Verdict.Score, precision: 3);
-        Assert.Contains("dcm-loop-improved", result.Value.FinalEvaluation.SubmittedRequest.Html, StringComparison.Ordinal);
-        Assert.Contains(".dcm-loop-improved{gap:12px;padding:16px;}", result.Value.FinalEvaluation.SubmittedRequest.Css, StringComparison.Ordinal);
-        Assert.Equal(1, CountOccurrences(result.Value.FinalEvaluation.SubmittedRequest.Css, ".dcm-loop-improved{"));
+        Assert.Equal(1, result.Value.AttemptCount);
+        var evaluatedRequest = Assert.Single(evaluator.Requests);
+        Assert.Equal("0.01", result.Value.PublicMetadata["spent_budget_usd"]);
+        Assert.Equal("0.72", result.Value.PublicMetadata["final_measured_quality_score"]);
+        Assert.Equal(0.72, result.Value.FinalEvaluation!.Verdict.Score, precision: 3);
+        Assert.Equal(initialRequest.RequestId, evaluatedRequest.RequestId);
+        Assert.Equal(initialRequest.Html, evaluatedRequest.Html);
+        Assert.Equal(initialRequest.Css, evaluatedRequest.Css);
+        Assert.Equal(initialRequest.RequestId, result.Value.FinalEvaluation.SubmittedRequest.RequestId);
+        Assert.Equal(initialRequest.Html, result.Value.FinalEvaluation.SubmittedRequest.Html);
+        Assert.Equal(initialRequest.Css, result.Value.FinalEvaluation.SubmittedRequest.Css);
+        Assert.DoesNotContain("dcm-loop-improved", result.Value.FinalEvaluation.SubmittedRequest.Html, StringComparison.Ordinal);
+        Assert.DoesNotContain("dcm-loop-improved", result.Value.FinalEvaluation.SubmittedRequest.Css, StringComparison.Ordinal);
         Assert.Contains(
-            "IMPROVEMENT_LOOP_CANDIDATE_STRATEGY_NO_PROGRESS:RUNTIME_IMPROVEMENT_CANDIDATE_UNCHANGED",
+            $"IMPROVEMENT_LOOP_CANDIDATE_STRATEGY_NO_PROGRESS:{DesignConversionRuntimeImprovementCandidateStrategy.CandidateUnchangedErrorCode}",
             result.Value.Warnings);
     }
 
@@ -862,6 +869,304 @@ public sealed class DesignConversionImprovementLoopSemanticsTests
     }
 
     [Fact]
+    public async Task RunAsync_NonFatalEvaluatorExceptionAfterIncumbentStopsBoundedlyWithoutLeak()
+    {
+        var exceptionMarker = "PRIVATE_EVALUATOR_EXCEPTION_" + Guid.NewGuid().ToString("N");
+        var evaluator = new ScriptedEvaluator(
+            Success(0.81m),
+            new ScriptedThrow(new InvalidOperationException(exceptionMarker)));
+        var strategy = new ScriptedCandidateStrategy(CreateCandidate("evaluator-exception-002"));
+        var coordinator = CreateCoordinator(evaluator, strategy);
+
+        var result = await coordinator.RunAsync(new DesignConversionImprovementLoopRequest(
+            LoopId: "semantics-nonfatal-evaluator-exception",
+            InitialEvaluationRequest: CreateRequest(),
+            MaxAttempts: 3,
+            Metadata: new Dictionary<string, string>()));
+
+        Assert.True(result.IsSuccess, result.ErrorMessage);
+        Assert.Equal(
+            "IMPROVEMENT_LOOP_EVALUATOR_BOUNDARY_EXCEPTION",
+            DesignConversionImprovementLoopCoordinator.EvaluatorBoundaryExceptionCode);
+        Assert.Equal(DesignConversionImprovementLoopCoordinator.EvaluationFailed, result.Value!.StopReason);
+        Assert.False(result.Value.Completed);
+        Assert.Equal("semantics-request", result.Value.FinalEvaluation!.SubmittedRequest.RequestId);
+        Assert.Equal(2, result.Value.AttemptCount);
+        Assert.Equal(2, evaluator.Requests.Count);
+        Assert.Single(strategy.Requests);
+        var failedAttempt = result.Value.Attempts[1];
+        Assert.Equal("evaluation_failed", failedAttempt.PublicMetadata["candidate_rejection_reason"]);
+        Assert.Equal(
+            DesignConversionDpoLeakageGuard.HashRef(
+                "dcm-loop-evaluation-error",
+                DesignConversionImprovementLoopCoordinator.EvaluatorBoundaryExceptionCode),
+            failedAttempt.PublicMetadata["evaluation_error_code"]);
+        Assert.Contains(
+            $"IMPROVEMENT_LOOP_EVALUATION_FAILED:{DesignConversionImprovementLoopCoordinator.EvaluatorBoundaryExceptionCode}",
+            result.Value.Warnings);
+        var serialized = JsonSerializer.Serialize(result.Value);
+        Assert.DoesNotContain(exceptionMarker, serialized, StringComparison.Ordinal);
+        Assert.DoesNotContain(nameof(InvalidOperationException), serialized, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task RunAsync_NonFatalStrategyExceptionStopsBoundedlyAndRetainsIncumbentWithoutLeak()
+    {
+        var exceptionMarker = "PRIVATE_STRATEGY_EXCEPTION_" + Guid.NewGuid().ToString("N");
+        var evaluator = new ScriptedEvaluator(Success(0.81m));
+        var strategy = new ScriptedCandidateStrategy(
+            new ScriptedThrow(new InvalidOperationException(exceptionMarker)));
+        var coordinator = CreateCoordinator(evaluator, strategy);
+
+        var result = await coordinator.RunAsync(new DesignConversionImprovementLoopRequest(
+            LoopId: "semantics-nonfatal-strategy-exception",
+            InitialEvaluationRequest: CreateRequest(),
+            MaxAttempts: 3,
+            Metadata: new Dictionary<string, string>()));
+
+        Assert.True(result.IsSuccess, result.ErrorMessage);
+        Assert.Equal(
+            "IMPROVEMENT_LOOP_CANDIDATE_STRATEGY_BOUNDARY_EXCEPTION",
+            DesignConversionImprovementLoopCoordinator.CandidateStrategyBoundaryExceptionCode);
+        Assert.Equal(DesignConversionImprovementLoopCoordinator.CandidateStrategyFailed, result.Value!.StopReason);
+        Assert.True(result.Value.CandidateStrategyFailed);
+        Assert.False(result.Value.Completed);
+        Assert.Equal("semantics-request", result.Value.FinalEvaluation!.SubmittedRequest.RequestId);
+        Assert.Equal(1, result.Value.AttemptCount);
+        Assert.Single(evaluator.Requests);
+        Assert.Single(strategy.Requests);
+        Assert.Contains(
+            $"IMPROVEMENT_LOOP_CANDIDATE_STRATEGY_FAILED:{DesignConversionImprovementLoopCoordinator.CandidateStrategyBoundaryExceptionCode}",
+            result.Value.Warnings);
+        var serialized = JsonSerializer.Serialize(result.Value);
+        Assert.DoesNotContain(exceptionMarker, serialized, StringComparison.Ordinal);
+        Assert.DoesNotContain(nameof(InvalidOperationException), serialized, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task HandleAsync_NonFatalEvaluatorExceptionReturnsBoundedNonReadyInsteadOfGeneric500()
+    {
+        var exceptionMarker = "PRIVATE_HANDLER_EVALUATOR_EXCEPTION_" + Guid.NewGuid().ToString("N");
+        var evaluator = new ScriptedEvaluator(
+            Success(0.81m),
+            new ScriptedThrow(new IOException(exceptionMarker)));
+        var strategy = new ScriptedCandidateStrategy(CreateCandidate("handler-exception-002"));
+        var handler = new DesignConversionModelServerImprovementLoopHandler(
+            CreateCoordinator(evaluator, strategy));
+
+        var response = await handler.HandleAsync(CreateImprovementLoopHttpRequest(
+            "application/json; charset=utf-8",
+            loopId: "semantics-handler-nonfatal-evaluator-exception"));
+
+        Assert.Equal(200, response.StatusCode);
+        Assert.DoesNotContain(exceptionMarker, response.BodyJson, StringComparison.Ordinal);
+        Assert.DoesNotContain(nameof(IOException), response.BodyJson, StringComparison.Ordinal);
+        using var document = JsonDocument.Parse(response.BodyJson);
+        var root = document.RootElement;
+        Assert.Equal("bounded_non_ready", root.GetProperty("contractStatus").GetString());
+        Assert.Equal(
+            DesignConversionImprovementLoopCoordinator.EvaluationFailed,
+            root.GetProperty("stopReason").GetString());
+        Assert.False(root.GetProperty("completed").GetBoolean());
+        Assert.Equal(2, root.GetProperty("attemptCount").GetInt32());
+        Assert.Contains(
+            root.GetProperty("warnings").EnumerateArray(),
+            warning => string.Equals(
+                warning.GetString(),
+                $"IMPROVEMENT_LOOP_EVALUATION_FAILED:{DesignConversionImprovementLoopCoordinator.EvaluatorBoundaryExceptionCode}",
+                StringComparison.Ordinal));
+        Assert.Equal(
+            bool.FalseString,
+            root.GetProperty("boundaryMetadata").GetProperty("product_ready").GetString());
+    }
+
+    [Fact]
+    public async Task RunAsync_FatalEvaluatorExceptionGraphPropagatesUntouched()
+    {
+        var fatal = new AggregateException(
+            "fatal evaluator graph",
+            new IOException("ordinary inner"),
+            new OutOfMemoryException("fatal inner"));
+        var evaluator = new ScriptedEvaluator(
+            Success(0.81m),
+            new ScriptedThrow(fatal));
+        var coordinator = CreateCoordinator(
+            evaluator,
+            new ScriptedCandidateStrategy(CreateCandidate("fatal-evaluator-002")));
+
+        var thrown = await Assert.ThrowsAsync<AggregateException>(() => coordinator.RunAsync(
+            new DesignConversionImprovementLoopRequest(
+                LoopId: "semantics-fatal-evaluator-exception",
+                InitialEvaluationRequest: CreateRequest(),
+                MaxAttempts: 3,
+                Metadata: new Dictionary<string, string>())));
+
+        Assert.Same(fatal, thrown);
+    }
+
+    [Fact]
+    public async Task RunAsync_DirectFatalEvaluatorExceptionPropagatesUntouched()
+    {
+        var fatal = new OutOfMemoryException("direct fatal evaluator");
+        var coordinator = CreateCoordinator(
+            new ScriptedEvaluator(new ScriptedThrow(fatal)),
+            new ScriptedCandidateStrategy());
+
+        var thrown = await Assert.ThrowsAsync<OutOfMemoryException>(() => coordinator.RunAsync(
+            new DesignConversionImprovementLoopRequest(
+                LoopId: "semantics-direct-fatal-evaluator-exception",
+                InitialEvaluationRequest: CreateRequest(),
+                MaxAttempts: 3,
+                Metadata: new Dictionary<string, string>())));
+
+        Assert.Same(fatal, thrown);
+    }
+
+    [Fact]
+    public async Task RunAsync_FatalStrategyExceptionGraphPropagatesUntouched()
+    {
+        var fatal = new AggregateException(
+            "fatal strategy graph",
+            new IOException("ordinary inner"),
+            new AccessViolationException("fatal inner"));
+        var coordinator = CreateCoordinator(
+            new ScriptedEvaluator(Success(0.81m)),
+            new ScriptedCandidateStrategy(new ScriptedThrow(fatal)));
+
+        var thrown = await Assert.ThrowsAsync<AggregateException>(() => coordinator.RunAsync(
+            new DesignConversionImprovementLoopRequest(
+                LoopId: "semantics-fatal-strategy-exception",
+                InitialEvaluationRequest: CreateRequest(),
+                MaxAttempts: 3,
+                Metadata: new Dictionary<string, string>())));
+
+        Assert.Same(fatal, thrown);
+    }
+
+    [Fact]
+    public async Task RunAsync_CallerCancellationWinsRaceWithNonFatalEvaluatorException()
+    {
+        using var cancellation = new CancellationTokenSource();
+        var evaluator = new ScriptedEvaluator(
+            Success(0.81m),
+            new ScriptedThrow(
+                new InvalidOperationException("must be cancellation, not evaluation failure"),
+                cancellation.Cancel));
+        var coordinator = CreateCoordinator(
+            evaluator,
+            new ScriptedCandidateStrategy(CreateCandidate("cancel-evaluator-002")));
+
+        var result = await coordinator.RunAsync(
+            new DesignConversionImprovementLoopRequest(
+                LoopId: "semantics-cancel-race-evaluator-exception",
+                InitialEvaluationRequest: CreateRequest(),
+                MaxAttempts: 3,
+                Metadata: new Dictionary<string, string>()),
+            cancellation.Token);
+
+        Assert.True(result.IsSuccess, result.ErrorMessage);
+        Assert.Equal(DesignConversionImprovementLoopCoordinator.Cancelled, result.Value!.StopReason);
+        Assert.True(result.Value.Cancelled);
+        Assert.False(result.Value.DeadlineExceeded);
+        Assert.Equal(1, result.Value.AttemptCount);
+        Assert.DoesNotContain(
+            result.Value.Warnings,
+            warning => warning.Contains(
+                DesignConversionImprovementLoopCoordinator.EvaluatorBoundaryExceptionCode,
+                StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task RunAsync_CallerCancellationWinsRaceWithNonFatalStrategyException()
+    {
+        using var cancellation = new CancellationTokenSource();
+        var strategy = new ScriptedCandidateStrategy(
+            new ScriptedThrow(
+                new InvalidOperationException("must be cancellation, not strategy failure"),
+                cancellation.Cancel));
+        var coordinator = CreateCoordinator(new ScriptedEvaluator(Success(0.81m)), strategy);
+
+        var result = await coordinator.RunAsync(
+            new DesignConversionImprovementLoopRequest(
+                LoopId: "semantics-cancel-race-strategy-exception",
+                InitialEvaluationRequest: CreateRequest(),
+                MaxAttempts: 3,
+                Metadata: new Dictionary<string, string>()),
+            cancellation.Token);
+
+        Assert.True(result.IsSuccess, result.ErrorMessage);
+        Assert.Equal(DesignConversionImprovementLoopCoordinator.Cancelled, result.Value!.StopReason);
+        Assert.True(result.Value.Cancelled);
+        Assert.False(result.Value.DeadlineExceeded);
+        Assert.Equal(1, result.Value.AttemptCount);
+        Assert.DoesNotContain(
+            result.Value.Warnings,
+            warning => warning.Contains(
+                DesignConversionImprovementLoopCoordinator.CandidateStrategyBoundaryExceptionCode,
+                StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task RunAsync_InternalDeadlineWinsRaceWithNonFatalEvaluatorException()
+    {
+        var evaluator = new ScriptedEvaluator(
+            new ScriptedThrowAfterCancellation(
+                new IOException("must be deadline, not evaluation failure")));
+        var coordinator = CreateCoordinator(
+            evaluator,
+            new ScriptedCandidateStrategy(),
+            runDeadline: TimeSpan.FromMilliseconds(50));
+
+        var result = await coordinator.RunAsync(new DesignConversionImprovementLoopRequest(
+            LoopId: "semantics-deadline-race-evaluator-exception",
+            InitialEvaluationRequest: CreateRequest(),
+            MaxAttempts: 3,
+            Metadata: new Dictionary<string, string>()));
+
+        Assert.True(result.IsSuccess, result.ErrorMessage);
+        Assert.Equal(DesignConversionImprovementLoopCoordinator.DeadlineExceeded, result.Value!.StopReason);
+        Assert.True(result.Value.DeadlineExceeded);
+        Assert.False(result.Value.Cancelled);
+        Assert.Equal(0, result.Value.AttemptCount);
+        Assert.Single(evaluator.Requests);
+        Assert.DoesNotContain(
+            result.Value.Warnings,
+            warning => warning.Contains(
+                DesignConversionImprovementLoopCoordinator.EvaluatorBoundaryExceptionCode,
+                StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task RunAsync_InternalDeadlineWinsRaceWithNonFatalStrategyException()
+    {
+        var strategy = new ScriptedCandidateStrategy(
+            new ScriptedThrowAfterCancellation(
+                new IOException("must be deadline, not strategy failure")));
+        var coordinator = CreateCoordinator(
+            new ScriptedEvaluator(Success(0.81m)),
+            strategy,
+            runDeadline: TimeSpan.FromMilliseconds(50));
+
+        var result = await coordinator.RunAsync(new DesignConversionImprovementLoopRequest(
+            LoopId: "semantics-deadline-race-strategy-exception",
+            InitialEvaluationRequest: CreateRequest(),
+            MaxAttempts: 3,
+            Metadata: new Dictionary<string, string>()));
+
+        Assert.True(result.IsSuccess, result.ErrorMessage);
+        Assert.Equal(DesignConversionImprovementLoopCoordinator.DeadlineExceeded, result.Value!.StopReason);
+        Assert.True(result.Value.DeadlineExceeded);
+        Assert.False(result.Value.Cancelled);
+        Assert.Equal(1, result.Value.AttemptCount);
+        Assert.Single(strategy.Requests);
+        Assert.DoesNotContain(
+            result.Value.Warnings,
+            warning => warning.Contains(
+                DesignConversionImprovementLoopCoordinator.CandidateStrategyBoundaryExceptionCode,
+                StringComparison.Ordinal));
+    }
+
+    [Fact]
     public async Task RunAsync_CostOnlyCheaperLowerQualityCandidateRejected()
     {
         var evaluator = new ScriptedEvaluator(
@@ -891,7 +1196,7 @@ public sealed class DesignConversionImprovementLoopSemanticsTests
         var evaluator = new ScriptedEvaluator(Success(0.93m, costUsd: 0.03m));
         var coordinator = CreateCoordinator(evaluator, new ScriptedCandidateStrategy());
         var registry = new DesignConversionModelServerEndpointRegistry();
-        var registered = registry.RegisterDesignConversionImprovementLoop(
+        var registered = registry.RegisterDesignConversionImprovementLoopForLiveHostTesting(
             new DesignConversionModelServerImprovementLoopHandler(coordinator));
         Assert.True(registered.IsSuccess, registered.ErrorMessage);
         var adapter = new DesignConversionModelServerLocalCallerAdapter(registry);
@@ -1017,10 +1322,12 @@ public sealed class DesignConversionImprovementLoopSemanticsTests
         Assert.Equal(bool.FalseString, metadata.GetProperty("response_contains_raw_private_data").GetString());
     }
 
+
     private static DesignConversionImprovementLoopCoordinator CreateCoordinator(
         ScriptedEvaluator evaluator,
-        IDesignConversionImprovementCandidateStrategy strategy)
-        => new(evaluator, strategy);
+        IDesignConversionImprovementCandidateStrategy strategy,
+        TimeSpan? runDeadline = null)
+        => new(evaluator, strategy, runDeadline: runDeadline);
 
     private static ScriptedEvaluation Success(
         decimal score,
@@ -1232,6 +1539,76 @@ public sealed class DesignConversionImprovementLoopSemanticsTests
             ContentType: contentType);
     }
 
+    private static string CreateServerOwnedImageArtifactRoot()
+    {
+        var normalizedTempRoot = Path.TrimEndingDirectorySeparator(
+            Path.GetFullPath(Path.GetTempPath()));
+        var root = Path.Combine(
+            normalizedTempRoot,
+            OwnedImageArtifactRootPrefix + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        return root;
+    }
+
+    private static void DeleteOwnedServerOwnedImageArtifactRoot(string root)
+    {
+        if (string.IsNullOrWhiteSpace(root))
+            return;
+
+        string normalizedRoot;
+        string normalizedTempRoot;
+        try
+        {
+            normalizedRoot = Path.TrimEndingDirectorySeparator(Path.GetFullPath(root));
+            normalizedTempRoot = Path.TrimEndingDirectorySeparator(
+                Path.GetFullPath(Path.GetTempPath()));
+        }
+        catch (Exception exception) when (exception is ArgumentException or NotSupportedException or PathTooLongException)
+        {
+            return;
+        }
+
+        var pathComparison = OperatingSystem.IsWindows()
+            ? StringComparison.OrdinalIgnoreCase
+            : StringComparison.Ordinal;
+        if (!string.Equals(
+                Path.GetDirectoryName(normalizedRoot),
+                normalizedTempRoot,
+                pathComparison))
+        {
+            return;
+        }
+
+        var directoryName = Path.GetFileName(normalizedRoot);
+        if (!directoryName.StartsWith(OwnedImageArtifactRootPrefix, StringComparison.Ordinal))
+            return;
+
+        var uniqueSuffix = directoryName[OwnedImageArtifactRootPrefix.Length..];
+        if (uniqueSuffix.Length != 32 ||
+            !Guid.TryParseExact(uniqueSuffix, "N", out _))
+        {
+            return;
+        }
+
+        if (!Directory.Exists(normalizedRoot))
+            return;
+
+        FileAttributes attributes;
+        try
+        {
+            attributes = File.GetAttributes(normalizedRoot);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            return;
+        }
+
+        if ((attributes & FileAttributes.ReparsePoint) != 0)
+            return;
+
+        Directory.Delete(normalizedRoot, recursive: true);
+    }
+
     private sealed record ScriptedEvaluation(
         double Score,
         decimal CostUsd,
@@ -1272,6 +1649,28 @@ public sealed class DesignConversionImprovementLoopSemanticsTests
                 MetadataOnlyQaResults: false);
     }
 
+    private sealed record ScriptedThrow(
+        Exception Exception,
+        Action? BeforeThrow = null);
+
+    private sealed record ScriptedThrowAfterCancellation(Exception Exception);
+
+    private static async Task<OperationResult<T>> ThrowAfterCancellationAsync<T>(
+        CancellationToken cancellationToken,
+        Exception exception)
+    {
+        try
+        {
+            await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            // Convert the raced boundary failure to its scripted nonfatal exception.
+        }
+
+        throw exception;
+    }
+
     private sealed class ScriptedEvaluator(params object[] outcomes) : IDesignConversionThinClientJobEvaluator
     {
         private readonly Queue<object> _outcomes = new(outcomes);
@@ -1291,6 +1690,20 @@ public sealed class DesignConversionImprovementLoopSemanticsTests
             }
 
             var outcome = _outcomes.Dequeue();
+            if (outcome is ScriptedThrow scriptedThrow)
+            {
+                scriptedThrow.BeforeThrow?.Invoke();
+                return Task.FromException<OperationResult<DesignConversionInternalEvaluationResult>>(
+                    scriptedThrow.Exception);
+            }
+
+            if (outcome is ScriptedThrowAfterCancellation delayedThrow)
+            {
+                return ThrowAfterCancellationAsync<DesignConversionInternalEvaluationResult>(
+                    cancellationToken,
+                    delayedThrow.Exception);
+            }
+
             if (outcome is OperationResult<DesignConversionInternalEvaluationResult> failure)
                 return Task.FromResult(failure);
 
@@ -1300,10 +1713,10 @@ public sealed class DesignConversionImprovementLoopSemanticsTests
         }
     }
 
-    private sealed class ScriptedCandidateStrategy(params DesignConversionImprovementCandidate[] candidates)
+    private sealed class ScriptedCandidateStrategy(params object[] outcomes)
         : IDesignConversionImprovementCandidateStrategy
     {
-        private readonly Queue<DesignConversionImprovementCandidate> _candidates = new(candidates);
+        private readonly Queue<object> _outcomes = new(outcomes);
 
         public List<DesignConversionCandidateUpdateRequest> Requests { get; } = [];
 
@@ -1312,14 +1725,30 @@ public sealed class DesignConversionImprovementLoopSemanticsTests
             CancellationToken cancellationToken = default)
         {
             Requests.Add(request);
-            if (_candidates.Count == 0)
+            if (_outcomes.Count == 0)
             {
                 return Task.FromResult(OperationResult<DesignConversionImprovementCandidate>.Fail(
                     "No scripted candidate was configured.",
                     "SCRIPTED_CANDIDATE_MISSING"));
             }
 
-            return Task.FromResult(OperationResult<DesignConversionImprovementCandidate>.Ok(_candidates.Dequeue()));
+            var outcome = _outcomes.Dequeue();
+            if (outcome is ScriptedThrow scriptedThrow)
+            {
+                scriptedThrow.BeforeThrow?.Invoke();
+                return Task.FromException<OperationResult<DesignConversionImprovementCandidate>>(
+                    scriptedThrow.Exception);
+            }
+
+            if (outcome is ScriptedThrowAfterCancellation delayedThrow)
+            {
+                return ThrowAfterCancellationAsync<DesignConversionImprovementCandidate>(
+                    cancellationToken,
+                    delayedThrow.Exception);
+            }
+
+            return Task.FromResult(OperationResult<DesignConversionImprovementCandidate>.Ok(
+                Assert.IsType<DesignConversionImprovementCandidate>(outcome)));
         }
     }
 
@@ -1709,32 +2138,15 @@ public sealed class DesignConversionImprovementLoopSemanticsTests
         return [];
     }
 
-    private static DesignConversionVisualCorrectionFinding RuntimeFallbackFinding()
+    private static DesignConversionVisualCorrectionFinding UnchangedRuntimeRetryFinding()
         => new(
-            FindingId: "runtime-fallback-spacing",
+            FindingId: "unchanged-runtime-retry-spacing",
             Category: "spacing",
             Severity: "minor",
             Description: "Not enough padding; elements are too close.",
-            SuggestedAction: "Increase spacing with bounded fallback targets.",
+            SuggestedAction: "Increase spacing before the next runtime evaluation.",
             EvidenceImageIds: [],
             CanDriveRetry: true);
-
-    private static int CountOccurrences(string value, string marker)
-    {
-        var count = 0;
-        var start = 0;
-        while (start < value.Length)
-        {
-            var index = value.IndexOf(marker, start, StringComparison.Ordinal);
-            if (index < 0)
-                return count;
-
-            count++;
-            start = index + marker.Length;
-        }
-
-        return count;
-    }
 
     private static double ReadThreshold(DesignConversionBudgetMetadata budget)
         => budget.Metadata.TryGetValue("quality_threshold", out var value) &&

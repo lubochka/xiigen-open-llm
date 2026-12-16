@@ -25,6 +25,460 @@ public sealed class DesignConversionLocalArtifactDbTrainingLocalPromotionDurabil
     };
 
     [Fact]
+    public async Task PromoteLocalAsync_MissingMeasurementFailsBeforeReservationOrJournalMutation()
+    {
+        var root = CreateTempRoot("training-local-promotion-missing-measurement");
+        var output = Path.Combine(root, "promotion-output");
+        try
+        {
+            var db = new JsonlDesignConversionLocalArtifactDb(root);
+            var intake = await CreateBlockedIntakeAsync(db, "missing-measurement");
+            var beforeFiles = Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories)
+                .Order(StringComparer.Ordinal)
+                .ToArray();
+
+            var result = await RunPromoteLocalWithAdmissionAsync(
+                db,
+                intake.IntakeId,
+                output,
+                BuildPromotionOptions("missing-measurement") with
+                {
+                    MeasurementGateRequest = null
+                },
+                BuildAdmissionMetadata(
+                    "tenant:missing-measurement",
+                    "idempotency:missing-measurement"));
+
+            Assert.False(result.IsSuccess);
+            Assert.Equal(
+                "DESIGN_CONVERSION_CALLER_ADMISSION_MEASUREMENT_NOT_PASSED",
+                result.ErrorCode);
+            Assert.False(Directory.Exists(output));
+            Assert.False(File.Exists(Path.Combine(root, PromotionJournalFileName)));
+            Assert.Equal(
+                beforeFiles,
+                Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories)
+                    .Order(StringComparer.Ordinal)
+                    .ToArray());
+        }
+        finally
+        {
+            DeleteDirectoryIfExists(root);
+        }
+    }
+
+    [Theory]
+    [InlineData("below_score")]
+    [InlineData("runtime")]
+    [InlineData("cost")]
+    [InlineData("ram")]
+    [InlineData("leakage")]
+    [InlineData("hidden_determinism")]
+    [InlineData("ablation")]
+    [InlineData("source_disjoint")]
+    public async Task PromoteLocalAsync_PresentFailingMeasurementLeavesAllMutationSinksUntouched(
+        string failure)
+    {
+        var root = CreateTempRoot($"promotion-failing-measurement-{failure}");
+        var output = Path.Combine(root, "promotion-output");
+        var uploader = new MustNotBeCalledPromotionUploader();
+        try
+        {
+            var db = new JsonlDesignConversionLocalArtifactDb(
+                root,
+                promotionUploader: uploader);
+            var intake = await CreateBlockedIntakeAsync(db, failure);
+            var beforeFiles = Directory.EnumerateFiles(
+                    root,
+                    "*",
+                    SearchOption.AllDirectories)
+                .Order(StringComparer.Ordinal)
+                .ToArray();
+            var result = await RunPromoteLocalWithAdmissionAsync(
+                db,
+                intake.IntakeId,
+                output,
+                BuildPromotionOptions(failure) with
+                {
+                    MeasurementGateRequest = BuildFailingAdmissionMeasurement(
+                        failure)
+                },
+                BuildAdmissionMetadata(
+                    $"tenant:{failure}",
+                    $"idempotency:{failure}"));
+
+            Assert.False(result.IsSuccess);
+            Assert.Equal(
+                "DESIGN_CONVERSION_CALLER_ADMISSION_MEASUREMENT_NOT_PASSED",
+                result.ErrorCode);
+            Assert.Equal(0, uploader.PreflightCallCount);
+            Assert.Equal(0, uploader.UploadCallCount);
+            Assert.False(Directory.Exists(output));
+            Assert.False(File.Exists(Path.Combine(root, PromotionJournalFileName)));
+            Assert.False(Directory.Exists(Path.Combine(
+                root,
+                JsonlDesignConversionLocalArtifactDb
+                    .TrainingIntakeDpoPairStoreDirectoryName)));
+            Assert.Equal(
+                beforeFiles,
+                Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories)
+                    .Order(StringComparer.Ordinal)
+                    .ToArray());
+        }
+        finally
+        {
+            DeleteDirectoryIfExists(root);
+        }
+    }
+
+    [Fact]
+    public async Task PromoteLocalAsync_RejectedNewRequestDoesNotRecoverPendingPromotionJournal()
+    {
+        var root = CreateTempRoot("promotion-rejected-pending-recovery");
+        try
+        {
+            var db = new JsonlDesignConversionLocalArtifactDb(root);
+            var intake = await CreateBlockedIntakeAsync(db, "pending-recovery");
+            var pendingPath = Path.Combine(
+                root,
+                DesignConversionLocalPromotionJournalSet.AppendPendingFileName);
+            var pendingBytes = Encoding.UTF8.GetBytes(
+                "PRIVATE_PENDING_RECOVERY_FIXTURE_MUST_REMAIN_UNCHANGED");
+            await File.WriteAllBytesAsync(pendingPath, pendingBytes);
+
+            var result = await RunPromoteLocalWithAdmissionAsync(
+                db,
+                intake.IntakeId,
+                Path.Combine(root, "promotion-output"),
+                BuildPromotionOptions("pending-recovery") with
+                {
+                    MeasurementGateRequest = null
+                },
+                BuildAdmissionMetadata(
+                    "tenant:pending-recovery",
+                    "idempotency:pending-recovery"));
+
+            Assert.False(result.IsSuccess);
+            Assert.True(File.Exists(pendingPath));
+            Assert.Equal(pendingBytes, await File.ReadAllBytesAsync(pendingPath));
+            Assert.False(Directory.Exists(Path.Combine(root, "promotion-output")));
+        }
+        finally
+        {
+            DeleteDirectoryIfExists(root);
+        }
+    }
+
+    [Fact]
+    public async Task PromoteLocalAsync_SameKeyChangedMeasurementContractConflictsWithoutAppend()
+    {
+        var root = CreateTempRoot("training-local-promotion-measurement-conflict");
+        var output = Path.Combine(root, "promotion-output");
+        var journalPath = Path.Combine(root, PromotionJournalFileName);
+        try
+        {
+            var db = new JsonlDesignConversionLocalArtifactDb(root);
+            var intake = await CreateBlockedIntakeAsync(db, "measurement-conflict");
+            var admission = BuildAdmissionMetadata(
+                "tenant:measurement-conflict",
+                "idempotency:measurement-conflict");
+            var options = BuildPromotionOptions("measurement-conflict");
+            var first = await RunPromoteLocalWithAdmissionAsync(
+                db,
+                intake.IntakeId,
+                output,
+                options,
+                admission);
+            var firstPromotion = AssertBlockedPromotionSuccess(
+                first,
+                intake.IntakeId,
+                options.RunId);
+            Assert.True(IsCreatedSideEffect(firstPromotion));
+            var before = await File.ReadAllBytesAsync(journalPath);
+            var conflict = await RunPromoteLocalWithAdmissionAsync(
+                db,
+                intake.IntakeId,
+                output,
+                options with
+                {
+                    MeasurementGateRequest = options.MeasurementGateRequest! with
+                    {
+                        GateId = "admission:measurement-conflict:changed"
+                    }
+                },
+                admission);
+
+            Assert.False(conflict.IsSuccess);
+            Assert.Equal(
+                "DESIGN_CONVERSION_TRAINING_INTAKE_PROMOTE_LOCAL_IDEMPOTENCY_REPLAY_CONFLICT",
+                conflict.ErrorCode);
+            Assert.Equal(before, await File.ReadAllBytesAsync(journalPath));
+        }
+        finally
+        {
+            DeleteDirectoryIfExists(root);
+        }
+    }
+
+    [Fact]
+    public async Task PromoteLocalAsync_TrainablePassingMeasurementWithoutLegalTeacherFailsBeforeMutation()
+    {
+        var root = CreateTempRoot("training-local-promotion-trainable-no-legal");
+        var output = Path.Combine(root, "promotion-output");
+        var journalPath = Path.Combine(root, PromotionJournalFileName);
+        var provider = new DesignConversionDpoPolicyBaseTestProvider();
+        try
+        {
+            var db = new JsonlDesignConversionLocalArtifactDb(
+                root,
+                dpoPolicyBaseProvider: provider);
+            var intake = await CreateSourceDisjointTrainableIntakeAsync(
+                db,
+                "trainable-no-legal");
+            var beforeFiles = Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories)
+                .Order(StringComparer.Ordinal)
+                .ToArray();
+
+            var result = await RunPromoteLocalWithAdmissionAsync(
+                db,
+                intake.IntakeId,
+                output,
+                BuildPromotionOptions("trainable-no-legal"),
+                BuildAdmissionMetadata(
+                    "tenant:trainable-no-legal",
+                    "idempotency:trainable-no-legal"));
+
+            Assert.False(result.IsSuccess);
+            Assert.Equal(
+                "LEGAL_TEACHER_CONFIGURATION_REQUIRED",
+                result.ErrorCode);
+            Assert.Equal(0, provider.InvocationCount);
+            Assert.Equal(0, provider.ContinuationInvocationCount);
+            Assert.False(Directory.Exists(output));
+            Assert.False(File.Exists(journalPath));
+            Assert.Equal(
+                beforeFiles,
+                Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories)
+                    .Order(StringComparer.Ordinal)
+                    .ToArray());
+        }
+        finally
+        {
+            DeleteDirectoryIfExists(root);
+        }
+    }
+
+    [Fact]
+    public async Task PromoteLocalAsync_SameKeyReorderedMeasurementRefsReplaysWithoutAppend()
+    {
+        var root = CreateTempRoot("promotion-measurement-reordered-replay");
+        var output = Path.Combine(root, "promotion-output");
+        var journalPath = Path.Combine(root, PromotionJournalFileName);
+        try
+        {
+            var db = new JsonlDesignConversionLocalArtifactDb(
+                root,
+                DesignConversionLegalTeacherCapabilityTestFactory.CreateAdmitted());
+            var intake = await CreateBlockedIntakeAsync(db, "measurement-reordered");
+            var admission = BuildAdmissionMetadata(
+                "tenant:measurement-reordered",
+                "idempotency:measurement-reordered");
+            var options = BuildPromotionOptions("measurement-reordered");
+            var first = await RunPromoteLocalWithAdmissionAsync(
+                db,
+                intake.IntakeId,
+                output,
+                options,
+                admission);
+            var before = await File.ReadAllBytesAsync(journalPath);
+            var reordered = options with
+            {
+                MeasurementGateRequest = options.MeasurementGateRequest! with
+                {
+                    HeldOutMetrics = options.MeasurementGateRequest.HeldOutMetrics! with
+                    {
+                        EvidenceRefs = options.MeasurementGateRequest.HeldOutMetrics
+                            .EvidenceRefs.Reverse().ToArray()
+                    },
+                    IntegrityProof = options.MeasurementGateRequest.IntegrityProof! with
+                    {
+                        EvidenceRefs = options.MeasurementGateRequest.IntegrityProof
+                            .EvidenceRefs.Reverse().ToArray()
+                    }
+                }
+            };
+            var replay = await RunPromoteLocalWithAdmissionAsync(
+                db,
+                intake.IntakeId,
+                output,
+                reordered,
+                admission);
+
+            Assert.True(first.IsSuccess, first.ErrorMessage);
+            Assert.True(replay.IsSuccess, replay.ErrorMessage);
+            Assert.True(IsReplay(replay.Value!));
+            Assert.Equal(before, await File.ReadAllBytesAsync(journalPath));
+        }
+        finally
+        {
+            DeleteDirectoryIfExists(root);
+        }
+    }
+
+    [Fact]
+    public async Task ListTrainingIntakeLocalPromotionRecordsAsync_MarkedColdLineage_SurvivesColdJsonlReplay()
+    {
+        var root = CreateTempRoot("training-local-promotion-cycle-lineage-cold");
+        try
+        {
+            var lineage = BuildColdCycleAccuracyLineage(0.75d);
+            await WritePromotionJournalRecordsAsync(
+                Path.Combine(root, PromotionJournalFileName),
+                BuildMarkedReadyPromotionRecord("cycle-lineage-cold", string.Empty, lineage));
+
+            var cold = await new JsonlDesignConversionLocalArtifactDb(root)
+                .ListTrainingIntakeLocalPromotionRecordsAsync();
+            var replay = await new JsonlDesignConversionLocalArtifactDb(root)
+                .ListTrainingIntakeLocalPromotionRecordsAsync();
+
+            Assert.True(cold.IsSuccess, cold.ErrorMessage);
+            Assert.True(replay.IsSuccess, replay.ErrorMessage);
+            Assert.Equal(lineage, Assert.Single(cold.Value!).CycleAccuracyLineage);
+            Assert.Equal(lineage, Assert.Single(replay.Value!).CycleAccuracyLineage);
+        }
+        finally
+        {
+            DeleteDirectoryIfExists(root);
+        }
+    }
+
+    [Fact]
+    public async Task ListTrainingIntakeLocalPromotionRecordsAsync_MarkedContinuationLineage_PreservesExactDelta()
+    {
+        var root = CreateTempRoot("training-local-promotion-cycle-lineage-continuation");
+        try
+        {
+            var lineage = BuildContinuationCycleAccuracyLineage(
+                "cycle-lineage-continuation",
+                parentAccuracy: 0.625d,
+                currentAccuracy: 0.8125d);
+            await WritePromotionJournalRecordsAsync(
+                Path.Combine(root, PromotionJournalFileName),
+                BuildMarkedReadyPromotionRecord(
+                    "cycle-lineage-continuation",
+                    string.Empty,
+                    lineage));
+
+            var read = await new JsonlDesignConversionLocalArtifactDb(root)
+                .ListTrainingIntakeLocalPromotionRecordsAsync();
+
+            Assert.True(read.IsSuccess, read.ErrorMessage);
+            var persisted = Assert.Single(read.Value!).CycleAccuracyLineage;
+            Assert.NotNull(persisted);
+            Assert.Equal(lineage, persisted);
+            Assert.True(persisted!.ComparableHeldOut);
+            Assert.Equal(0.1875d, persisted.AccuracyDelta);
+        }
+        finally
+        {
+            DeleteDirectoryIfExists(root);
+        }
+    }
+
+    [Fact]
+    public async Task ListTrainingIntakeLocalPromotionRecordsAsync_MarkedInvalidLineageShapes_FailClosed()
+    {
+        var lineage = BuildColdCycleAccuracyLineage(0.75d);
+        var ready = BuildMarkedReadyPromotionRecord(
+            "cycle-lineage-invalid",
+            string.Empty,
+            lineage);
+        var cases = new[]
+        {
+            ready with { CycleAccuracyLineage = null },
+            ready with
+            {
+                CycleAccuracyLineage = lineage with { CurrentMeasuredAccuracy = 0.5d }
+            },
+            ready with
+            {
+                LocalPromotionReady = false,
+                PromotedLocalModel = null
+            },
+            BuildReadyPromotionRecord(
+                "cycle-lineage-unmarked-non-null",
+                string.Empty) with
+            {
+                CycleAccuracyLineage = lineage with { }
+            }
+        };
+
+        for (var index = 0; index < cases.Length; index++)
+        {
+            var root = CreateTempRoot($"training-local-promotion-cycle-lineage-invalid-{index}");
+            try
+            {
+                await WritePromotionJournalRecordsAsync(
+                    Path.Combine(root, PromotionJournalFileName),
+                    cases[index]);
+                var read = await new JsonlDesignConversionLocalArtifactDb(root)
+                    .ListTrainingIntakeLocalPromotionRecordsAsync();
+
+                Assert.False(read.IsSuccess);
+                Assert.Equal(
+                    "DESIGN_CONVERSION_TRAINING_INTAKE_LOCAL_PROMOTION_LINE_INVALID",
+                    read.ErrorCode);
+            }
+            finally
+            {
+                DeleteDirectoryIfExists(root);
+            }
+        }
+    }
+
+    [Fact]
+    public async Task LocalPromotionCycleAccuracyLineage_LegacyReadIsNullableAndRollbackCarrierClearsTypedLineage()
+    {
+        var root = CreateTempRoot("training-local-promotion-cycle-lineage-legacy");
+        try
+        {
+            var legacy = BuildReadyPromotionRecord("cycle-lineage-legacy", string.Empty);
+            await WritePromotionJournalRecordsAsync(
+                Path.Combine(root, PromotionJournalFileName),
+                legacy);
+            var read = await new JsonlDesignConversionLocalArtifactDb(root)
+                .ListTrainingIntakeLocalPromotionRecordsAsync();
+
+            Assert.True(read.IsSuccess, read.ErrorMessage);
+            Assert.Null(Assert.Single(read.Value!).CycleAccuracyLineage);
+
+            var marked = BuildMarkedReadyPromotionRecord(
+                "cycle-lineage-rollback",
+                string.Empty,
+                BuildColdCycleAccuracyLineage(0.75d));
+            var rollback = JsonlDesignConversionLocalArtifactDb.BuildLocalPromotionRollbackRecord(
+                marked,
+                "rollback-cycle-lineage",
+                ReadMetadata(marked, "local_promotion_active_local_model_ref"),
+                ReadMetadata(marked, "local_promotion_active_local_model_ref"),
+                "local://design-conversion/promoted-local-model/restored",
+                "restored-model",
+                HashValue("cycle-lineage-rollback", "restored-checkpoint"),
+                "reviewer:cycle-lineage",
+                "typed lineage must not survive on a rollback physical carrier",
+                DateTimeOffset.UnixEpoch);
+
+            Assert.False(rollback.LocalPromotionReady);
+            Assert.Null(rollback.CycleAccuracyLineage);
+            Assert.Null(rollback.PromotedLocalModel);
+        }
+        finally
+        {
+            DeleteDirectoryIfExists(root);
+        }
+    }
+
+    [Fact]
     public async Task RunTrainingIntakeAndPromoteLocalAsync_DifferentBlockedPromotionKeys_PersistStrictRowsAndReplayDoesNotAppend()
     {
         var root = CreateTempRoot("training-local-promotion-durable-two-rows");
@@ -32,7 +486,9 @@ public sealed class DesignConversionLocalArtifactDbTrainingLocalPromotionDurabil
 
         try
         {
-            var db = new JsonlDesignConversionLocalArtifactDb(root);
+            var db = new JsonlDesignConversionLocalArtifactDb(
+                root,
+                DesignConversionLegalTeacherCapabilityTestFactory.CreateAdmitted());
             var intake = await CreateBlockedIntakeAsync(db, "two-rows");
             var options = BuildPromotionOptions("r7-b3-two-rows-run");
             var firstAdmission = BuildAdmissionMetadata(
@@ -76,7 +532,9 @@ public sealed class DesignConversionLocalArtifactDbTrainingLocalPromotionDurabil
             var originalBytes = await File.ReadAllBytesAsync(journalPath);
 
             var replay = await RunPromoteWithAdmissionAsync(
-                new JsonlDesignConversionLocalArtifactDb(root),
+                new JsonlDesignConversionLocalArtifactDb(
+                    root,
+                    DesignConversionLegalTeacherCapabilityTestFactory.CreateAdmitted()),
                 intake.IntakeId,
                 promotionOutputDirectory,
                 options,
@@ -95,62 +553,83 @@ public sealed class DesignConversionLocalArtifactDbTrainingLocalPromotionDurabil
     }
 
     [Fact]
-    public async Task RunTrainingIntakeAndPromoteLocalAsync_LockedExistingPromotionJournal_FailsSafelyPreservesBytesAndRetryAppendsOnce()
+    public async Task RunTrainingIntakeAndPromoteLocalAsync_InjectedPendingJournalPublicationFailure_FailsSafelyPreservesBytesAndRetryAppendsOnce()
     {
-        var root = CreateTempRoot("training-local-promotion-durable-locked");
+        var root = CreateTempRoot("training-local-promotion-pending-publication-failure");
         var journalPath = Path.Combine(root, PromotionJournalFileName);
-        const string tenant = "tenant:r7-b3-locked";
-        const string idempotencyKey = "idempotency:r7-b3-locked-retry";
-        const string privateMarker = "PRIVATE_R7_B3_LOCAL_PROMOTION_LOCKED_MARKER";
+        const string tenant = "tenant:r7-b3-pending-publication-failure";
+        const string idempotencyKey = "idempotency:r7-b3-pending-publication-failure-retry";
+        const string privateMarker = "PRIVATE_R7_B3_LOCAL_PROMOTION_PENDING_PUBLICATION_FAILURE";
 
         try
         {
-            var db = new JsonlDesignConversionLocalArtifactDb(root);
-            var intake = await CreateBlockedIntakeAsync(db, "locked");
+            var setupDb = new JsonlDesignConversionLocalArtifactDb(
+                root,
+                DesignConversionLegalTeacherCapabilityTestFactory.CreateAdmitted());
+            var intake = await CreateBlockedIntakeAsync(setupDb, "pending-publication-failure");
             var seed = await RunPromoteWithAdmissionAsync(
-                db,
+                setupDb,
                 intake.IntakeId,
                 Path.Combine(root, "seed-output"),
-                BuildPromotionOptions("r7-b3-locked-seed"),
-                BuildAdmissionMetadata(tenant, "idempotency:r7-b3-locked-seed"));
-            AssertBlockedPromotionSuccess(seed, intake.IntakeId, "r7-b3-locked-seed");
+                BuildPromotionOptions("r7-b3-pending-publication-seed"),
+                BuildAdmissionMetadata(tenant, "idempotency:r7-b3-pending-publication-seed"));
+            AssertBlockedPromotionSuccess(seed, intake.IntakeId, "r7-b3-pending-publication-seed");
             var originalBytes = await File.ReadAllBytesAsync(journalPath);
+            var remainingFailures = 1;
+            var publicationCallbackCount = 0;
+            var faultingDb = new JsonlDesignConversionLocalArtifactDb(
+                root,
+                createTrainingIntakeJournalWaitTaskObserverForTesting: null,
+                createTrainingIntakeJournalGateAcquiredCallbackForTesting: null,
+                legalTeacherAdmissionAuthority:
+                    DesignConversionLegalTeacherCapabilityTestFactory.CreateAdmitted(),
+                localPromotionJournalAppendPendingPublicationStartedObserverForTesting: () =>
+                {
+                    Interlocked.Increment(ref publicationCallbackCount);
+                    // A one-time failure checks the real publication of the pending file identically on Windows and Linux.
+                    if (Interlocked.Exchange(ref remainingFailures, 0) == 1)
+                    {
+                        throw new IOException(
+                            $"Injected local-promotion pending publication failure: {root}|{journalPath}|{tenant}|{idempotencyKey}|{privateMarker}");
+                    }
+                });
 
-            OperationResult<DesignConversionTrainingIntakeLocalPromotionResult> lockedResult;
-            await using (var held = new FileStream(
-                journalPath,
-                FileMode.Open,
-                FileAccess.Read,
-                FileShare.ReadWrite))
-            {
-                lockedResult = await RunPromoteWithAdmissionAsync(
-                    new JsonlDesignConversionLocalArtifactDb(root),
-                    intake.IntakeId,
-                    Path.Combine(root, "retry-output"),
-                    BuildPromotionOptions($"r7-b3-locked-failed-{privateMarker}"),
-                    BuildAdmissionMetadata(tenant, idempotencyKey));
-
-                AssertWriteFailed(lockedResult);
-                AssertNoTempArtifacts(root);
-            }
-
-            Assert.Equal(originalBytes, await File.ReadAllBytesAsync(journalPath));
-
-            var retry = await RunPromoteWithAdmissionAsync(
-                new JsonlDesignConversionLocalArtifactDb(root),
+            var failed = await RunPromoteWithAdmissionAsync(
+                faultingDb,
                 intake.IntakeId,
                 Path.Combine(root, "retry-output"),
-                BuildPromotionOptions("r7-b3-locked-retry"),
+                BuildPromotionOptions($"r7-b3-pending-publication-failed-{privateMarker}"),
                 BuildAdmissionMetadata(tenant, idempotencyKey));
-            var retryPromotion = AssertBlockedPromotionSuccess(retry, intake.IntakeId, "r7-b3-locked-retry");
+
+            AssertWriteFailed(failed);
+            Assert.Equal(1, Volatile.Read(ref publicationCallbackCount));
+            Assert.Equal(originalBytes, await File.ReadAllBytesAsync(journalPath));
+            AssertNoPendingTempOrPublicationStageArtifacts(root);
+
+            // A repeat with the same instance proves that the gate is released after a safely classified failure.
+            var retry = await RunPromoteWithAdmissionAsync(
+                    faultingDb,
+                    intake.IntakeId,
+                    Path.Combine(root, "retry-output"),
+                    BuildPromotionOptions("r7-b3-pending-publication-retry"),
+                    BuildAdmissionMetadata(tenant, idempotencyKey))
+                .WaitAsync(TimeSpan.FromSeconds(10));
+            var retryPromotion = AssertBlockedPromotionSuccess(
+                retry,
+                intake.IntakeId,
+                "r7-b3-pending-publication-retry");
             var records = ReadPhysicalPromotionJournalRecords(journalPath);
 
             Assert.True(IsCreatedSideEffect(retryPromotion));
             Assert.Equal(2, records.Count);
-            Assert.Equal(1, records.Count(record => record.TrainingRun.RunId == "r7-b3-locked-retry"));
-            AssertNoTempArtifacts(root);
+            Assert.Equal(
+                1,
+                records.Count(record =>
+                    record.TrainingRun.RunId == "r7-b3-pending-publication-retry"));
+            Assert.Equal(2, Volatile.Read(ref publicationCallbackCount));
+            AssertNoPendingTempOrPublicationStageArtifacts(root);
 
-            var returnedErrorText = string.Join('|', lockedResult.ErrorCode, lockedResult.ErrorMessage);
+            var returnedErrorText = string.Join('|', failed.ErrorCode, failed.ErrorMessage);
             foreach (var forbidden in new[]
             {
                 root,
@@ -184,7 +663,9 @@ public sealed class DesignConversionLocalArtifactDbTrainingLocalPromotionDurabil
 
         try
         {
-            var setupDb = new JsonlDesignConversionLocalArtifactDb(root);
+            var setupDb = new JsonlDesignConversionLocalArtifactDb(
+                root,
+                DesignConversionLegalTeacherCapabilityTestFactory.CreateAdmitted());
             var intake = await CreateBlockedIntakeAsync(setupDb, "held-promotion-lease");
             var seed = await RunPromoteWithAdmissionAsync(
                 setupDb,
@@ -200,19 +681,15 @@ public sealed class DesignConversionLocalArtifactDbTrainingLocalPromotionDurabil
 
             OperationResult<DesignConversionTrainingIntakeLocalPromotionResult> cancelled;
             Directory.CreateDirectory(root);
-            await using (var held = new FileStream(
-                lockPath,
-                FileMode.OpenOrCreate,
-                FileAccess.ReadWrite,
-                FileShare.None,
-                bufferSize: 1,
-                FileOptions.Asynchronous))
+            await using (var held = DesignConversionDeterministicMutationLock.AcquireForTesting(lockPath))
             {
                 AssertPromotionMutationLockFileEmpty(lockPath);
                 AssertDeterministicMutationLockHeld(lockPath);
                 using var cts = new CancellationTokenSource();
                 var pending = RunPromoteWithAdmissionAsync(
-                    new JsonlDesignConversionLocalArtifactDb(root),
+                    new JsonlDesignConversionLocalArtifactDb(
+                        root,
+                        DesignConversionLegalTeacherCapabilityTestFactory.CreateAdmitted()),
                     intake.IntakeId,
                     blockedOutputDirectory,
                     options,
@@ -221,7 +698,7 @@ public sealed class DesignConversionLocalArtifactDbTrainingLocalPromotionDurabil
 
                 await AssertTaskStillPendingAsync(
                     pending,
-                    "Promote-local must remain pending while an external FileShare.None lease holds the deterministic mutation lock.");
+                    "Promote-local must remain pending while an external portable lease holds the deterministic mutation lock.");
                 cts.Cancel();
                 cancelled = await pending.WaitAsync(TimeSpan.FromSeconds(10));
 
@@ -239,7 +716,9 @@ public sealed class DesignConversionLocalArtifactDbTrainingLocalPromotionDurabil
             AssertPromotionMutationLockFileEmpty(lockPath);
 
             var retry = await RunPromoteWithAdmissionAsync(
-                new JsonlDesignConversionLocalArtifactDb(root),
+                new JsonlDesignConversionLocalArtifactDb(
+                    root,
+                    DesignConversionLegalTeacherCapabilityTestFactory.CreateAdmitted()),
                 intake.IntakeId,
                 blockedOutputDirectory,
                 options,
@@ -253,7 +732,9 @@ public sealed class DesignConversionLocalArtifactDbTrainingLocalPromotionDurabil
             AssertPromotionMutationLockFileEmpty(lockPath);
 
             var replay = await RunPromoteWithAdmissionAsync(
-                new JsonlDesignConversionLocalArtifactDb(root),
+                new JsonlDesignConversionLocalArtifactDb(
+                    root,
+                    DesignConversionLegalTeacherCapabilityTestFactory.CreateAdmitted()),
                 intake.IntakeId,
                 blockedOutputDirectory,
                 options,
@@ -279,7 +760,9 @@ public sealed class DesignConversionLocalArtifactDbTrainingLocalPromotionDurabil
 
         try
         {
-            var setupDb = new JsonlDesignConversionLocalArtifactDb(root);
+            var setupDb = new JsonlDesignConversionLocalArtifactDb(
+                root,
+                DesignConversionLegalTeacherCapabilityTestFactory.CreateAdmitted());
             var intake = await CreateBlockedIntakeAsync(setupDb, "same-key-gate");
             var options = BuildPromotionOptions("r7-b3-same-key-gate-run");
             var admission = BuildAdmissionMetadata(
@@ -301,7 +784,9 @@ public sealed class DesignConversionLocalArtifactDbTrainingLocalPromotionDurabil
                 {
                     firstGateAcquired.TrySetResult(true);
                     await releaseFirstGate.Task.WaitAsync(ct);
-                });
+                },
+                legalTeacherAdmissionAuthority:
+                    DesignConversionLegalTeacherCapabilityTestFactory.CreateAdmitted());
             var secondDb = new JsonlDesignConversionLocalArtifactDb(
                 root,
                 createTrainingIntakeJournalWaitTaskObserverForTesting: null,
@@ -313,7 +798,9 @@ public sealed class DesignConversionLocalArtifactDbTrainingLocalPromotionDurabil
                 {
                     secondWaitObserved.TrySetResult(waitCompletedSuccessfully);
                 },
-                runTrainingIntakeLocalPromotionGateAcquiredCallbackForTesting: null);
+                runTrainingIntakeLocalPromotionGateAcquiredCallbackForTesting: null,
+                legalTeacherAdmissionAuthority:
+                    DesignConversionLegalTeacherCapabilityTestFactory.CreateAdmitted());
             var firstTask = RunPromoteWithAdmissionAsync(
                 firstDb,
                 intake.IntakeId,
@@ -355,7 +842,9 @@ public sealed class DesignConversionLocalArtifactDbTrainingLocalPromotionDurabil
 
         try
         {
-            var setupDb = new JsonlDesignConversionLocalArtifactDb(root);
+            var setupDb = new JsonlDesignConversionLocalArtifactDb(
+                root,
+                DesignConversionLegalTeacherCapabilityTestFactory.CreateAdmitted());
             var intake = await CreateBlockedIntakeAsync(setupDb, "distinct-admissions-gate");
             var firstOptions = BuildPromotionOptions("r7-b3-distinct-admissions-first-run");
             var secondOptions = BuildPromotionOptions("r7-b3-distinct-admissions-second-run");
@@ -380,7 +869,9 @@ public sealed class DesignConversionLocalArtifactDbTrainingLocalPromotionDurabil
                 {
                     firstGateAcquired.TrySetResult(true);
                     await releaseFirstGate.Task.WaitAsync(ct);
-                });
+                },
+                legalTeacherAdmissionAuthority:
+                    DesignConversionLegalTeacherCapabilityTestFactory.CreateAdmitted());
             var secondDb = new JsonlDesignConversionLocalArtifactDb(
                 root,
                 createTrainingIntakeJournalWaitTaskObserverForTesting: null,
@@ -392,7 +883,9 @@ public sealed class DesignConversionLocalArtifactDbTrainingLocalPromotionDurabil
                 {
                     secondWaitObserved.TrySetResult(waitCompletedSuccessfully);
                 },
-                runTrainingIntakeLocalPromotionGateAcquiredCallbackForTesting: null);
+                runTrainingIntakeLocalPromotionGateAcquiredCallbackForTesting: null,
+                legalTeacherAdmissionAuthority:
+                    DesignConversionLegalTeacherCapabilityTestFactory.CreateAdmitted());
             var firstTask = RunPromoteWithAdmissionAsync(
                 firstDb,
                 intake.IntakeId,
@@ -444,7 +937,9 @@ public sealed class DesignConversionLocalArtifactDbTrainingLocalPromotionDurabil
 
         try
         {
-            var setupDb = new JsonlDesignConversionLocalArtifactDb(root);
+            var setupDb = new JsonlDesignConversionLocalArtifactDb(
+                root,
+                DesignConversionLegalTeacherCapabilityTestFactory.CreateAdmitted());
             var intake = await CreateBlockedIntakeAsync(setupDb, "acquired-callback-failure");
             var callbackFailure = new InvalidOperationException(
                 "R7-B3 unique promotion gate-acquired callback failure.");
@@ -456,7 +951,9 @@ public sealed class DesignConversionLocalArtifactDbTrainingLocalPromotionDurabil
                 runTrainingIntakeGateAcquiredCallbackForTesting: null,
                 promotionUploader: null,
                 runTrainingIntakeLocalPromotionGateWaitTaskObserverForTesting: null,
-                runTrainingIntakeLocalPromotionGateAcquiredCallbackForTesting: _ => throw callbackFailure);
+                runTrainingIntakeLocalPromotionGateAcquiredCallbackForTesting: _ => throw callbackFailure,
+                legalTeacherAdmissionAuthority:
+                    DesignConversionLegalTeacherCapabilityTestFactory.CreateAdmitted());
 
             var thrown = await Assert.ThrowsAsync<InvalidOperationException>(() =>
                 RunPromoteWithAdmissionAsync(
@@ -475,7 +972,9 @@ public sealed class DesignConversionLocalArtifactDbTrainingLocalPromotionDurabil
 
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
             var retry = await RunPromoteWithAdmissionAsync(
-                new JsonlDesignConversionLocalArtifactDb(root),
+                new JsonlDesignConversionLocalArtifactDb(
+                    root,
+                    DesignConversionLegalTeacherCapabilityTestFactory.CreateAdmitted()),
                 intake.IntakeId,
                 Path.Combine(root, "acquired-callback-failure-retry-output"),
                 BuildPromotionOptions("r7-b3-acquired-callback-failure-retry"),
@@ -509,7 +1008,9 @@ public sealed class DesignConversionLocalArtifactDbTrainingLocalPromotionDurabil
 
         try
         {
-            var setupDb = new JsonlDesignConversionLocalArtifactDb(root);
+            var setupDb = new JsonlDesignConversionLocalArtifactDb(
+                root,
+                DesignConversionLegalTeacherCapabilityTestFactory.CreateAdmitted());
             var intake = await CreateBlockedIntakeAsync(setupDb, "observer-failure");
             var observerFailure = new InvalidOperationException(
                 "R7-B3 unique immediate promotion wait observer failure.");
@@ -529,7 +1030,9 @@ public sealed class DesignConversionLocalArtifactDbTrainingLocalPromotionDurabil
                         "The first promotion must acquire the uncontended shared promotion gate synchronously.");
                     throw observerFailure;
                 },
-                runTrainingIntakeLocalPromotionGateAcquiredCallbackForTesting: null);
+                runTrainingIntakeLocalPromotionGateAcquiredCallbackForTesting: null,
+                legalTeacherAdmissionAuthority:
+                    DesignConversionLegalTeacherCapabilityTestFactory.CreateAdmitted());
 
             var thrown = await Assert.ThrowsAsync<InvalidOperationException>(() =>
                 RunPromoteWithAdmissionAsync(
@@ -547,7 +1050,9 @@ public sealed class DesignConversionLocalArtifactDbTrainingLocalPromotionDurabil
 
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
             var second = await RunPromoteWithAdmissionAsync(
-                new JsonlDesignConversionLocalArtifactDb(root),
+                new JsonlDesignConversionLocalArtifactDb(
+                    root,
+                    DesignConversionLegalTeacherCapabilityTestFactory.CreateAdmitted()),
                 intake.IntakeId,
                 Path.Combine(root, "observer-failure-retry-output"),
                 BuildPromotionOptions("r7-b3-observer-failure-retry"),
@@ -575,7 +1080,9 @@ public sealed class DesignConversionLocalArtifactDbTrainingLocalPromotionDurabil
 
         try
         {
-            var db = new JsonlDesignConversionLocalArtifactDb(root);
+            var db = new JsonlDesignConversionLocalArtifactDb(
+                root,
+                DesignConversionLegalTeacherCapabilityTestFactory.CreateAdmitted());
             var intake = await CreateBlockedIntakeAsync(db, "cancelled");
             var seed = await RunPromoteWithAdmissionAsync(
                 db,
@@ -591,7 +1098,9 @@ public sealed class DesignConversionLocalArtifactDbTrainingLocalPromotionDurabil
             cts.Cancel();
 
             var cancelled = await RunPromoteWithAdmissionAsync(
-                new JsonlDesignConversionLocalArtifactDb(root),
+                new JsonlDesignConversionLocalArtifactDb(
+                    root,
+                    DesignConversionLegalTeacherCapabilityTestFactory.CreateAdmitted()),
                 intake.IntakeId,
                 Path.Combine(root, "cancelled-second-output"),
                 BuildPromotionOptions("r7-b3-cancelled-second"),
@@ -617,17 +1126,18 @@ public sealed class DesignConversionLocalArtifactDbTrainingLocalPromotionDurabil
     {
         var root = CreateTempRoot("training-local-promotion-durable-rollback-quota");
         var journalPath = Path.Combine(root, PromotionJournalFileName);
-        const string privatePathMarker = "C:/Users/private-user/private/rollback-quota-marker.txt";
+        const string privatePathMarker = "C:/Users/usr01/private/rollback-quota-marker.txt";
         const string privateRequesterMarker = "PRIVATE_R7_B3_ROLLBACK_QUOTA_REQUESTER_MARKER";
         const string privateReasonMarker = "PRIVATE_R7_B3_ROLLBACK_QUOTA_REASON_MARKER";
 
         try
         {
             Directory.CreateDirectory(root);
-            var first = BuildReadyPromotionRecord("rollback-quota-first", priorRef: string.Empty);
+            var first = BuildReadyPromotionRecord(root, "rollback-quota-first", priorRef: string.Empty);
             var firstRef = ReadMetadata(first, "local_promotion_active_local_model_ref");
-            var second = BuildReadyPromotionRecord("rollback-quota-second", firstRef);
+            var second = BuildReadyPromotionRecord(root, "rollback-quota-second", firstRef);
             var secondRef = ReadMetadata(second, "local_promotion_active_local_model_ref");
+            AssertValidReadyPromotionChain(first, second, secondRef);
             await WritePromotionJournalRecordsAsync(journalPath, first, second);
 
             var originalBytes = await File.ReadAllBytesAsync(journalPath);
@@ -735,48 +1245,64 @@ public sealed class DesignConversionLocalArtifactDbTrainingLocalPromotionDurabil
     }
 
     [Fact]
-    public async Task RollbackTrainingIntakeLocalPromotionAsync_LockedJournal_FailsSafelyPreservesBytesAndRetryAppendsOnce()
+    public async Task RollbackTrainingIntakeLocalPromotionAsync_InjectedPendingJournalPublicationFailure_FailsSafelyPreservesBytesAndRetryAppendsOnce()
     {
-        var root = CreateTempRoot("training-local-promotion-durable-rollback-locked");
+        var root = CreateTempRoot("training-local-promotion-rollback-pending-publication-failure");
         var journalPath = Path.Combine(root, PromotionJournalFileName);
-        const string privateMarker = "PRIVATE_R7_B3_ROLLBACK_LOCKED_MARKER";
+        const string privateMarker = "PRIVATE_R7_B3_ROLLBACK_PENDING_PUBLICATION_FAILURE";
 
         try
         {
             Directory.CreateDirectory(root);
-            var first = BuildReadyPromotionRecord("rollback-locked-first", priorRef: string.Empty);
+            var first = BuildReadyPromotionRecord(
+                root,
+                "rollback-pending-publication-first",
+                priorRef: string.Empty);
             var firstRef = ReadMetadata(first, "local_promotion_active_local_model_ref");
-            var second = BuildReadyPromotionRecord("rollback-locked-second", firstRef);
+            var second = BuildReadyPromotionRecord(
+                root,
+                "rollback-pending-publication-second",
+                firstRef);
             var secondRef = ReadMetadata(second, "local_promotion_active_local_model_ref");
+            AssertValidReadyPromotionChain(first, second, secondRef);
             await WritePromotionJournalRecordsAsync(journalPath, first, second);
             var originalBytes = await File.ReadAllBytesAsync(journalPath);
+            var remainingFailures = 1;
+            var publicationCallbackCount = 0;
+            var faultingDb = new JsonlDesignConversionLocalArtifactDb(
+                root,
+                createTrainingIntakeJournalWaitTaskObserverForTesting: null,
+                createTrainingIntakeJournalGateAcquiredCallbackForTesting: null,
+                localPromotionJournalAppendPendingPublicationStartedObserverForTesting: () =>
+                {
+                    Interlocked.Increment(ref publicationCallbackCount);
+                    // The error deliberately contains private details: even so, they must not leak out.
+                    if (Interlocked.Exchange(ref remainingFailures, 0) == 1)
+                    {
+                        throw new IOException(
+                            $"Injected rollback pending publication failure: {root}|{journalPath}|{secondRef}|{privateMarker}");
+                    }
+                });
 
-            OperationResult<DesignConversionTrainingIntakeLocalPromotionRollbackResult> lockedResult;
-            await using (var held = new FileStream(
-                journalPath,
-                FileMode.Open,
-                FileAccess.Read,
-                FileShare.ReadWrite))
-            {
-                lockedResult = await new JsonlDesignConversionLocalArtifactDb(root)
-                    .RollbackTrainingIntakeLocalPromotionAsync(
-                        secondRef,
-                        "requester:r7-b3-rollback-locked",
-                        $"rollback while journal is locked {privateMarker}",
-                        DateTimeOffset.UnixEpoch.AddMinutes(400));
+            var failed = await faultingDb.RollbackTrainingIntakeLocalPromotionAsync(
+                secondRef,
+                "requester:r7-b3-rollback-pending-publication",
+                $"rollback during pending publication failure {privateMarker}",
+                DateTimeOffset.UnixEpoch.AddMinutes(400));
 
-                AssertWriteFailed(lockedResult);
-                AssertNoTempArtifacts(root);
-            }
-
+            AssertWriteFailed(failed);
+            Assert.Equal(1, Volatile.Read(ref publicationCallbackCount));
             Assert.Equal(originalBytes, await File.ReadAllBytesAsync(journalPath));
+            AssertNoPendingTempOrPublicationStageArtifacts(root);
 
-            var retry = await new JsonlDesignConversionLocalArtifactDb(root)
+            // The repeat uses the same database object: a stuck gate or a hidden pending would immediately turn into a timeout.
+            var retry = await faultingDb
                 .RollbackTrainingIntakeLocalPromotionAsync(
                     secondRef,
-                    "requester:r7-b3-rollback-locked",
-                    "rollback after journal unlock",
-                    DateTimeOffset.UnixEpoch.AddMinutes(401));
+                    "requester:r7-b3-rollback-pending-publication",
+                    "rollback after pending publication failure",
+                    DateTimeOffset.UnixEpoch.AddMinutes(401))
+                .WaitAsync(TimeSpan.FromSeconds(10));
             var records = ReadPhysicalPromotionJournalRecords(journalPath);
 
             Assert.True(retry.IsSuccess, retry.ErrorMessage);
@@ -784,11 +1310,12 @@ public sealed class DesignConversionLocalArtifactDbTrainingLocalPromotionDurabil
             Assert.Equal(firstRef, retry.Value.RestoredActiveLocalModelRef);
             Assert.Equal(3, records.Count);
             Assert.Equal(1, records.Count(record =>
-                string.Equals(ReadMetadata(record, "local_promotion_record_kind"), "rollback", StringComparison.Ordinal)));
+                    string.Equals(ReadMetadata(record, "local_promotion_record_kind"), "rollback", StringComparison.Ordinal)));
             Assert.Equal(firstRef, ResolvePhysicalActiveRef(records));
-            AssertNoTempArtifacts(root);
+            Assert.Equal(2, Volatile.Read(ref publicationCallbackCount));
+            AssertNoPendingTempOrPublicationStageArtifacts(root);
 
-            var returnedErrorText = string.Join('|', lockedResult.ErrorCode, lockedResult.ErrorMessage);
+            var returnedErrorText = string.Join('|', failed.ErrorCode, failed.ErrorMessage);
             foreach (var forbidden in new[]
             {
                 root,
@@ -820,21 +1347,16 @@ public sealed class DesignConversionLocalArtifactDbTrainingLocalPromotionDurabil
         try
         {
             Directory.CreateDirectory(root);
-            var first = BuildReadyPromotionRecord("rollback-held-lease-first", priorRef: string.Empty);
+            var first = BuildReadyPromotionRecord(root, "rollback-held-lease-first", priorRef: string.Empty);
             var firstRef = ReadMetadata(first, "local_promotion_active_local_model_ref");
-            var second = BuildReadyPromotionRecord("rollback-held-lease-second", firstRef);
+            var second = BuildReadyPromotionRecord(root, "rollback-held-lease-second", firstRef);
             var secondRef = ReadMetadata(second, "local_promotion_active_local_model_ref");
+            AssertValidReadyPromotionChain(first, second, secondRef);
             await WritePromotionJournalRecordsAsync(journalPath, first, second);
             var originalBytes = await File.ReadAllBytesAsync(journalPath);
 
             OperationResult<DesignConversionTrainingIntakeLocalPromotionRollbackResult> cancelled;
-            await using (var held = new FileStream(
-                lockPath,
-                FileMode.OpenOrCreate,
-                FileAccess.ReadWrite,
-                FileShare.None,
-                bufferSize: 1,
-                FileOptions.Asynchronous))
+            await using (var held = DesignConversionDeterministicMutationLock.AcquireForTesting(lockPath))
             {
                 AssertPromotionMutationLockFileEmpty(lockPath);
                 AssertDeterministicMutationLockHeld(lockPath);
@@ -849,7 +1371,7 @@ public sealed class DesignConversionLocalArtifactDbTrainingLocalPromotionDurabil
 
                 await AssertTaskStillPendingAsync(
                     pending,
-                    "Rollback must remain pending while an external FileShare.None lease holds the deterministic mutation lock.");
+                    "Rollback must remain pending while an external portable lease holds the deterministic mutation lock.");
                 cts.Cancel();
                 cancelled = await pending.WaitAsync(TimeSpan.FromSeconds(10));
 
@@ -898,12 +1420,18 @@ public sealed class DesignConversionLocalArtifactDbTrainingLocalPromotionDurabil
         try
         {
             Directory.CreateDirectory(root);
-            var first = BuildReadyPromotionRecord("rollback-ordering-first", priorRef: string.Empty);
+            var first = BuildReadyPromotionRecord(root, "rollback-ordering-first", priorRef: string.Empty);
             var firstRef = ReadMetadata(first, "local_promotion_active_local_model_ref");
-            var second = BuildReadyPromotionRecord("rollback-ordering-second", firstRef);
+            var second = await BuildPublishedReadyPromotionRecordAsync(
+                root,
+                "rollback-ordering-second",
+                firstRef);
             var secondRef = ReadMetadata(second, "local_promotion_active_local_model_ref");
+            AssertValidReadyPromotionChain(first, second, secondRef);
             await WritePromotionJournalRecordsAsync(journalPath, first, second);
-            var setupDb = new JsonlDesignConversionLocalArtifactDb(root);
+            var setupDb = new JsonlDesignConversionLocalArtifactDb(
+                root,
+                DesignConversionLegalTeacherCapabilityTestFactory.CreateAdmitted());
             var intake = await CreateBlockedIntakeAsync(setupDb, "rollback-ordering-third");
             var thirdGateAcquired = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
             var releaseThirdGate = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -920,7 +1448,9 @@ public sealed class DesignConversionLocalArtifactDbTrainingLocalPromotionDurabil
                 {
                     thirdGateAcquired.TrySetResult(true);
                     await releaseThirdGate.Task.WaitAsync(ct);
-                });
+                },
+                legalTeacherAdmissionAuthority:
+                    DesignConversionLegalTeacherCapabilityTestFactory.CreateAdmitted());
             var rollbackDb = new JsonlDesignConversionLocalArtifactDb(
                 root,
                 createTrainingIntakeJournalWaitTaskObserverForTesting: null,
@@ -1024,8 +1554,13 @@ public sealed class DesignConversionLocalArtifactDbTrainingLocalPromotionDurabil
         JsonlDesignConversionLocalArtifactDb db,
         string scope)
     {
+        var handoff =
+            await DesignConversionPostEvaluationEligibilityTestFixture
+                .SeedApprovedHandoffAsync(
+                    db,
+                    scope);
         var created = await db.CreateTrainingIntakeAsync(
-            BuildAcceptedMissingSourceProofHandoff(scope),
+            handoff,
             "requester:r7-b3-training-local-promotion-durability",
             $"blocked local promotion durability intake {scope}",
             DateTimeOffset.UnixEpoch.AddMinutes(300),
@@ -1037,8 +1572,51 @@ public sealed class DesignConversionLocalArtifactDbTrainingLocalPromotionDurabil
         var preflight = await db.RunTrainingIntakePreflightAsync(created.Value!.IntakeId);
         Assert.True(preflight.IsSuccess, preflight.ErrorMessage);
         Assert.False(preflight.Value!.MayStartTraining);
-        Assert.Equal("missing", preflight.Value.SourceManifestStatus);
-        Assert.Equal("missing", preflight.Value.SourceDisjointStatus);
+        Assert.Equal("proven", preflight.Value.SourceManifestStatus);
+        Assert.Equal(
+            "blocked_same_source",
+            preflight.Value.SourceDisjointStatus);
+
+        return created.Value;
+    }
+
+    private static async Task<DesignConversionTrainingIntakeRecord>
+        CreateSourceDisjointTrainableIntakeAsync(
+            JsonlDesignConversionLocalArtifactDb db,
+            string scope)
+    {
+        var first =
+            await DesignConversionPostEvaluationEligibilityTestFixture
+                .SeedApprovedHandoffAsync(db, $"{scope}-a");
+        var second =
+            await DesignConversionPostEvaluationEligibilityTestFixture
+                .SeedApprovedHandoffAsync(db, $"{scope}-b");
+        var rows = first.Rows.Concat(second.Rows).ToArray();
+        var handoff = first with
+        {
+            ArtifactId = $"approved-dpo-handoff-{scope}",
+            ArtifactRef = $"memory://r7-b3/{scope}/approved-dpo-handoff",
+            ApprovedCandidateCount = rows.Length,
+            Rows = rows,
+            BoundaryMetadata = BuildHandoffBoundaryMetadata(rows.Length)
+        };
+        var created = await db.CreateTrainingIntakeAsync(
+            handoff,
+            "requester:r7-b3-training-local-promotion-durability",
+            $"trainable local promotion durability intake {scope}",
+            DateTimeOffset.UnixEpoch.AddMinutes(301),
+            admissionBoundaryMetadata: BuildAdmissionMetadata(
+                $"tenant:r7-b3-create-{scope}",
+                $"idempotency:r7-b3-create-{scope}"));
+        Assert.True(created.IsSuccess, created.ErrorMessage);
+
+        var preflight = await db.RunTrainingIntakePreflightAsync(
+            created.Value!.IntakeId);
+        Assert.True(preflight.IsSuccess, preflight.ErrorMessage);
+        Assert.True(preflight.Value!.MayStartTraining);
+        Assert.Equal("proven", preflight.Value.SourceManifestStatus);
+        Assert.Equal("proven", preflight.Value.SourceDisjointStatus);
+        Assert.Empty(preflight.Value.BlockReasons);
 
         return created.Value;
     }
@@ -1057,6 +1635,21 @@ public sealed class DesignConversionLocalArtifactDbTrainingLocalPromotionDurabil
                 promotionOutputDirectory,
                 options,
                 ct));
+
+    private static Task<OperationResult<DesignConversionTrainingIntakeLocalPromotionResult>> RunPromoteLocalWithAdmissionAsync(
+        JsonlDesignConversionLocalArtifactDb db,
+        string intakeId,
+        string promotionOutputDirectory,
+        DesignConversionTrainingPipelineOptions options,
+        IReadOnlyDictionary<string, string> admission,
+        CancellationToken ct = default)
+        => RunPromoteWithAdmissionAsync(
+            db,
+            intakeId,
+            promotionOutputDirectory,
+            options,
+            admission,
+            ct);
 
     private static async Task<OperationResult<DesignConversionTrainingIntakeLocalPromotionResult>[]> ObserveSecondPromotionWaitsForSharedGateAndDrainAsync(
         Task<OperationResult<DesignConversionTrainingIntakeLocalPromotionResult>> firstTask,
@@ -1114,8 +1707,13 @@ public sealed class DesignConversionLocalArtifactDbTrainingLocalPromotionDurabil
         Assert.Equal(intakeId, promotion.TrainingRun.TrainingIntakeId);
         Assert.Equal(runId, promotion.TrainingRun.RunId);
         Assert.False(promotion.TrainingRun.MayStartTraining);
-        Assert.Equal("missing", promotion.TrainingRun.SourceManifestStatus);
-        Assert.Equal("missing", promotion.TrainingRun.SourceDisjointStatus);
+        Assert.Equal("proven", promotion.TrainingRun.SourceManifestStatus);
+        Assert.Equal(
+            "blocked_same_source",
+            promotion.TrainingRun.SourceDisjointStatus);
+        Assert.Contains(
+            "source_disjoint_blocked_same_source",
+            promotion.TrainingRun.BlockReasons);
         Assert.False(promotion.TrainingRun.TrainingRunnerInvoked);
         Assert.False(promotion.TrainingRun.ModelUploadReady);
         Assert.False(promotion.LocalPromotionReady);
@@ -1227,7 +1825,109 @@ public sealed class DesignConversionLocalArtifactDbTrainingLocalPromotionDurabil
     private static DesignConversionTrainingPipelineOptions BuildPromotionOptions(string runId)
         => new(
             RunId: runId,
-            BatchSize: 1);
+            BatchSize: 1,
+            MeasurementGateRequest: BuildPassingAdmissionMeasurement(runId));
+
+    private static DesignConversionMeasurementGateRequest
+        BuildPassingAdmissionMeasurement(string scope)
+        => new(
+            GateId: $"admission:{scope}",
+            UnitId: DesignConversionDpoUnits.CriticUnit,
+            HeldOutMetrics: new DesignConversionHeldOutMeasurementMetrics(
+                1,
+                0.95,
+                10,
+                0.01m,
+                64,
+                [
+                    $"artifact://measurement/{scope}/heldout-a.json",
+                    $"artifact://measurement/{scope}/heldout-b.json"
+                ]),
+            IntegrityProof: new DesignConversionMeasurementIntegrityProof(
+                true,
+                false,
+                false,
+                true,
+                [
+                    $"artifact://measurement/{scope}/integrity-a.json",
+                    $"artifact://measurement/{scope}/integrity-b.json"
+                ]),
+            Thresholds: new DesignConversionMeasurementGateThresholds(
+                0.90,
+                100,
+                1m,
+                512));
+
+    private static DesignConversionMeasurementGateRequest
+        BuildFailingAdmissionMeasurement(string failure)
+    {
+        var passing = BuildPassingAdmissionMeasurement(failure);
+        return failure switch
+        {
+            "below_score" => passing with
+            {
+                HeldOutMetrics = passing.HeldOutMetrics! with
+                {
+                    HeldOutQualityScore = 0.5
+                }
+            },
+            "runtime" => passing with
+            {
+                HeldOutMetrics = passing.HeldOutMetrics! with { RuntimeMs = 101 }
+            },
+            "cost" => passing with
+            {
+                HeldOutMetrics = passing.HeldOutMetrics! with { CostUsd = 1.01m }
+            },
+            "ram" => passing with
+            {
+                HeldOutMetrics = passing.HeldOutMetrics! with { PeakRamMb = 513 }
+            },
+            "leakage" => passing with
+            {
+                IntegrityProof = passing.IntegrityProof! with { LeakageDetected = true }
+            },
+            "hidden_determinism" => passing with
+            {
+                IntegrityProof = passing.IntegrityProof! with
+                {
+                    HiddenDeterminismDetected = true
+                }
+            },
+            "ablation" => passing with
+            {
+                IntegrityProof = passing.IntegrityProof! with { AblationPassed = false }
+            },
+            "source_disjoint" => passing with
+            {
+                IntegrityProof = passing.IntegrityProof! with { SourceDisjoint = false }
+            },
+            _ => throw new ArgumentOutOfRangeException(nameof(failure))
+        };
+    }
+
+    private sealed class MustNotBeCalledPromotionUploader :
+        IDesignConversionPromotionUploader,
+        IDesignConversionPromotionUploaderPreflight
+    {
+        public int PreflightCallCount { get; private set; }
+        public int UploadCallCount { get; private set; }
+
+        public OperationResult<string> PreflightConfigurationFingerprintSha256()
+        {
+            PreflightCallCount++;
+            return OperationResult<string>.Ok("sha256:" + new string('a', 64));
+        }
+
+        public Task<OperationResult<DesignConversionPromotionUploadReceipt>> UploadAsync(
+            DesignConversionTrainingManifest manifest,
+            DesignConversionPromotionGateReport gateReport,
+            CancellationToken ct = default)
+        {
+            UploadCallCount++;
+            throw new InvalidOperationException("Rejected caller admission reached uploader.");
+        }
+    }
 
     private static IReadOnlyDictionary<string, string> BuildAdmissionMetadata(
         string tenant,
@@ -1251,13 +1951,55 @@ public sealed class DesignConversionLocalArtifactDbTrainingLocalPromotionDurabil
     private static DesignConversionTrainingIntakeLocalPromotionResult BuildReadyPromotionRecord(
         string scope,
         string priorRef)
+        => BuildReadyPromotionRecord(
+            Path.Combine(
+                Path.GetTempPath(),
+                "design-conversion-local-promotion-ready-records"),
+            scope,
+            priorRef);
+
+    private static DesignConversionTrainingIntakeLocalPromotionResult BuildReadyPromotionRecord(
+        string root,
+        string scope,
+        string priorRef,
+        PublishedReadyPromotionArtifacts? publishedArtifacts = null)
     {
         var activeRef = $"local://design-conversion/promoted-local-model/{scope}";
         var modelId = $"{scope}-model";
-        var checkpointSha = HashRef(scope, "checkpoint");
         var manifestId = $"{scope}-manifest";
         var manifestRef = $"manifest://r7-b3/{scope}";
-        var checkpointPath = $"artifact://r7-b3/{scope}/checkpoint.json";
+        var runId = $"{scope}-run";
+        var outputDirectory = publishedArtifacts?.Paths.OutputDirectory ??
+                              Path.Combine(root, scope);
+        var checkpointPath = publishedArtifacts?.Paths.RuntimeCheckpointPath ??
+                             Path.Combine(
+                                 outputDirectory,
+                                 $"{runId}-promoted-checkpoint.json");
+        var tokenizerPath = publishedArtifacts?.Paths.TokenizerArtifactPath ??
+                            Path.Combine(
+                                outputDirectory,
+                                runId + DesignConversionDpoPromotionArtifactContractCodec.TokenizerArtifactSuffix);
+        var policyContractPath = publishedArtifacts?.Paths.PolicyCheckpointContractPath ??
+                                 Path.Combine(
+                                     outputDirectory,
+                                     runId + DesignConversionDpoPromotionArtifactContractCodec.PolicyCheckpointContractSuffix);
+        var checkpointSha = publishedArtifacts?.RuntimeCheckpointSha256 ??
+                            HashSha256(scope, "checkpoint");
+        var policyCheckpointFileName = publishedArtifacts?.Anchors.PolicyCheckpointFileName ??
+                                       DPO.DpoTrainer.BuildPolicyCheckpointFileName(1);
+        var policyCheckpointSha = publishedArtifacts?.PolicyCheckpointSha256 ??
+                                  HashSha256(scope, "policy-checkpoint");
+        var anchors = publishedArtifacts?.Anchors ??
+                      new DesignConversionDpoPromotionArtifactAnchors(
+                          ArtifactSetId: "dpo-promotion-set-" + HashSha256(scope, "artifact-set"),
+                          TokenizerArtifactFileName: Path.GetFileName(tokenizerPath),
+                          TokenizerArtifactSha256: HashSha256(scope, "tokenizer-artifact"),
+                          TokenizerArtifactByteLength: 80,
+                          SourceEncoderContractSha256: HashSha256(scope, "source-encoder-contract"),
+                          SourceEncoderContractByteLength: 100,
+                          PolicyCheckpointContractSha256: HashSha256(scope, "policy-checkpoint-contract"),
+                          PolicyCheckpointContractByteLength: 120,
+                          PolicyCheckpointFileName: policyCheckpointFileName);
         var model = new DesignConversionPromotedLocalModel(
             ModelId: modelId,
             ManifestId: manifestId,
@@ -1273,7 +2015,13 @@ public sealed class DesignConversionLocalArtifactDbTrainingLocalPromotionDurabil
             CheckpointContainsRealTrainedWeights: true,
             PromotionManifestClaimed: true,
             LocalOnly: true,
-            EvidenceRefs: [$"{scope}:local-model-evidence"]);
+            EvidenceRefs:
+            [
+                DesignConversionMachine.DpoTrainerPolicyCheckpointConvertedEvidence,
+                DesignConversionMachine.DpoTrainerPolicyCheckpointFreshLoadedEvidence,
+                $"dpo_policy_checkpoint_file:{policyCheckpointFileName}",
+                $"dpo_policy_checkpoint_sha256:{policyCheckpointSha}"
+            ]);
         var manifest = new DesignConversionTrainingManifest(
             ManifestId: manifestId,
             MachineId: $"{scope}-machine",
@@ -1305,8 +2053,8 @@ public sealed class DesignConversionLocalArtifactDbTrainingLocalPromotionDurabil
             PromotionReceiptKind = "local_receipt_only",
             PromotionArtifacts = new DesignConversionTrainingManifestArtifacts(
                 checkpointPath,
-                $"artifact://r7-b3/{scope}/tokenizer.json",
-                $"artifact://r7-b3/{scope}/policy.json")
+                tokenizerPath,
+                policyContractPath)
         };
         var publication = new DesignConversionPromotionPublicationResult(
             new DesignConversionPromotionDecision(
@@ -1331,7 +2079,7 @@ public sealed class DesignConversionLocalArtifactDbTrainingLocalPromotionDurabil
             PublicationStatus = DesignConversionPromotionPublicationStatus.NotUploaded
         };
         var run = new DesignConversionTrainingIntakeRunResult(
-            RunId: $"{scope}-run",
+            RunId: runId,
             TrainingIntakeId: $"{scope}-intake",
             PreflightId: $"{scope}-preflight",
             AcceptedCandidateCount: 1,
@@ -1368,13 +2116,39 @@ public sealed class DesignConversionLocalArtifactDbTrainingLocalPromotionDurabil
             : $"{PriorScopeFromRef(priorRef)}-model";
         var priorCheckpoint = string.IsNullOrWhiteSpace(priorRef)
             ? string.Empty
-            : HashRef(PriorScopeFromRef(priorRef), "checkpoint");
+            : HashSha256(PriorScopeFromRef(priorRef), "checkpoint");
+        var boundaryMetadata = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["schema_version"] = JsonlDesignConversionLocalArtifactDb.TrainingIntakeLocalPromotionSchemaVersion,
+            ["local_promotion_record_kind"] = "promotion",
+            ["local_promotion_ready"] = bool.TrueString,
+            ["local_promotion_not_ready"] = bool.FalseString,
+            ["local_promotion_active_local_model_ref"] = activeRef,
+            ["local_promotion_active_model_id"] = modelId,
+            ["local_promotion_active_checkpoint_sha256"] = checkpointSha,
+            ["local_promotion_prior_state_recorded"] = bool.TrueString,
+            ["local_promotion_prior_state_kind"] = string.IsNullOrWhiteSpace(priorRef) ? "none" : "local_promotion_ref",
+            ["local_promotion_prior_active_local_model_ref"] = priorRef,
+            ["local_promotion_prior_active_model_id"] = priorModelId,
+            ["local_promotion_prior_active_checkpoint_sha256"] = priorCheckpoint,
+            ["local_promotion_rollback_supported"] = (!string.IsNullOrWhiteSpace(priorRef)).ToString(),
+            ["promotion_upload_ref"] = activeRef,
+            ["local_promoted_model_id"] = modelId,
+            ["local_promoted_checkpoint_sha256"] = checkpointSha,
+            ["deployment_verified"] = bool.FalseString,
+            ["product_ready"] = bool.FalseString
+        };
+        boundaryMetadata = new Dictionary<string, string>(
+            DesignConversionDpoPromotionArtifactContractCodec.AddTrustedAnchorMetadata(
+                boundaryMetadata,
+                anchors),
+            StringComparer.Ordinal);
 
         return new DesignConversionTrainingIntakeLocalPromotionResult(
             TrainingRun: run,
             LocalPromotionReady: true,
             ExternalCloudUploadAttempted: false,
-            PromotionOutputDirectory: $"artifact://r7-b3/{scope}/output",
+            PromotionOutputDirectory: outputDirectory,
             PromotedCheckpointPath: checkpointPath,
             Publication: publication,
             PromotedLocalModel: model,
@@ -1385,28 +2159,261 @@ public sealed class DesignConversionLocalArtifactDbTrainingLocalPromotionDurabil
             ],
             Warnings: ["local_promotion_ready"],
             BlockReasons: [],
-            BoundaryMetadata: new Dictionary<string, string>(StringComparer.Ordinal)
-            {
-                ["schema_version"] = JsonlDesignConversionLocalArtifactDb.TrainingIntakeLocalPromotionSchemaVersion,
-                ["local_promotion_record_kind"] = "promotion",
-                ["local_promotion_ready"] = bool.TrueString,
-                ["local_promotion_not_ready"] = bool.FalseString,
-                ["local_promotion_active_local_model_ref"] = activeRef,
-                ["local_promotion_active_model_id"] = modelId,
-                ["local_promotion_active_checkpoint_sha256"] = checkpointSha,
-                ["local_promotion_prior_state_recorded"] = bool.TrueString,
-                ["local_promotion_prior_state_kind"] = string.IsNullOrWhiteSpace(priorRef) ? "none" : "local_promotion_ref",
-                ["local_promotion_prior_active_local_model_ref"] = priorRef,
-                ["local_promotion_prior_active_model_id"] = priorModelId,
-                ["local_promotion_prior_active_checkpoint_sha256"] = priorCheckpoint,
-                ["local_promotion_rollback_supported"] = (!string.IsNullOrWhiteSpace(priorRef)).ToString(),
-                ["promotion_upload_ref"] = activeRef,
-                ["local_promoted_model_id"] = modelId,
-                ["local_promoted_checkpoint_sha256"] = checkpointSha,
-                ["deployment_verified"] = bool.FalseString,
-                ["product_ready"] = bool.FalseString
-            });
+            BoundaryMetadata: boundaryMetadata);
     }
+
+    private static async Task<DesignConversionTrainingIntakeLocalPromotionResult>
+        BuildPublishedReadyPromotionRecordAsync(
+            string root,
+            string scope,
+            string priorRef)
+    {
+        var runId = $"{scope}-run";
+        var outputDirectory = Path.Combine(root, scope);
+        var resolvedPaths = DesignConversionDpoPromotionArtifactContractCodec.ResolvePaths(
+            root,
+            outputDirectory,
+            runId);
+        Assert.True(resolvedPaths.IsSuccess, resolvedPaths.ErrorMessage);
+
+        var generated = new DesignConversionDpoGenerator().BuildTrainReadyRecords(
+        [
+            DesignConversionDpoGeneratorTests.CreateExample(
+                $"{scope}-critic",
+                DesignConversionDpoUnits.CriticUnit,
+                0.98),
+            DesignConversionDpoGeneratorTests.CreateExample(
+                $"{scope}-improver",
+                DesignConversionDpoUnits.ImproverUnit,
+                0.97)
+        ]);
+        Assert.True(generated.IsSuccess, generated.ErrorMessage);
+        Assert.Empty(generated.Value!.QuarantinedRecords);
+
+        var bridge = await DesignConversionDpoPolicyCheckpointBridge.ExecuteAndConvertAsync(
+            DesignConversionLegalTeacherCapabilityTestFactory.CreateAdmitted(),
+            generated.Value.AcceptedRecords,
+            outputDirectory,
+            runId,
+            resolvedPaths.Value!.RuntimeCheckpointPath,
+            new DesignConversionDpoPolicyBaseTestProvider(),
+            new DesignConversionDpoPolicyCheckpointBridgeOptions(
+                MaxBridgePreferenceCount: 2,
+                DpoStepCount: 1),
+            CancellationToken.None);
+        Assert.True(bridge.IsSuccess, bridge.ErrorMessage);
+
+        var published = await DesignConversionDpoPromotionArtifactContractCodec.PublishAsync(
+            resolvedPaths.Value,
+            bridge.Value,
+            CancellationToken.None);
+        Assert.True(published.IsSuccess, published.ErrorMessage);
+        var publication = published.Value!;
+        var binding = publication.PolicyCheckpointContract.Binding;
+
+        return BuildReadyPromotionRecord(
+            root,
+            scope,
+            priorRef,
+            new PublishedReadyPromotionArtifacts(
+                resolvedPaths.Value,
+                publication.Anchors,
+                binding.RuntimeCheckpointSha256,
+                binding.PolicyCheckpointSha256));
+    }
+
+    private sealed record PublishedReadyPromotionArtifacts(
+        DesignConversionDpoPromotionArtifactPaths Paths,
+        DesignConversionDpoPromotionArtifactAnchors Anchors,
+        string RuntimeCheckpointSha256,
+        string PolicyCheckpointSha256);
+
+    private static void AssertValidReadyPromotionChain(
+        DesignConversionTrainingIntakeLocalPromotionResult first,
+        DesignConversionTrainingIntakeLocalPromotionResult second,
+        string expectedActiveRef)
+    {
+        foreach (var record in new[] { first, second })
+        {
+            Assert.True(
+                DesignConversionDpoPromotionArtifactContractCodec.TryReadTrustedAnchorMetadata(
+                    record.BoundaryMetadata,
+                    out var anchors));
+            Assert.NotNull(anchors);
+            Assert.NotNull(record.PromotedLocalModel);
+            Assert.NotNull(record.Publication);
+            Assert.NotNull(record.Publication!.Manifest.PromotionArtifacts);
+            var artifacts = record.Publication.Manifest.PromotionArtifacts!;
+
+            Assert.True(Path.IsPathFullyQualified(record.PromotionOutputDirectory));
+            Assert.True(Path.IsPathFullyQualified(artifacts.CheckpointPath));
+            Assert.True(Path.IsPathFullyQualified(artifacts.TokenizerPath));
+            Assert.True(Path.IsPathFullyQualified(artifacts.PolicyPath));
+            Assert.EndsWith(
+                DesignConversionDpoPromotionArtifactContractCodec.TokenizerArtifactSuffix,
+                artifacts.TokenizerPath,
+                StringComparison.Ordinal);
+            Assert.EndsWith(
+                DesignConversionDpoPromotionArtifactContractCodec.PolicyCheckpointContractSuffix,
+                artifacts.PolicyPath,
+                StringComparison.Ordinal);
+            Assert.Equal(
+                Path.GetFileName(artifacts.TokenizerPath),
+                anchors!.TokenizerArtifactFileName);
+            Assert.Equal(
+                $"dpo_policy_checkpoint_file:{anchors.PolicyCheckpointFileName}",
+                record.PromotedLocalModel!.DpoPolicyCheckpointFileRef);
+        }
+
+        var resolved = JsonlDesignConversionLocalArtifactDb
+            .ResolveCurrentLocalPromotionActiveState([first, second]);
+        Assert.Equal(DesignConversionLocalPromotionActiveStateKind.Active, resolved.Kind);
+        Assert.Equal(expectedActiveRef, resolved.Active!.ActiveLocalModelRef);
+    }
+
+    private static DesignConversionTrainingIntakeLocalPromotionResult BuildMarkedReadyPromotionRecord(
+        string scope,
+        string priorRef,
+        DesignConversionDpoHeldOutCycleAccuracyLineage lineage)
+    {
+        var record = BuildReadyPromotionRecord(scope, priorRef);
+        var currentPolicySha256 = HashValue(scope, "current-policy");
+        var referencePolicySha256 = lineage.HasParentMeasurement
+            ? lineage.ParentPolicyCheckpointSha256!
+            : HashValue(scope, "reference-policy");
+        var datasetId = lineage.HasParentMeasurement && lineage.ComparableHeldOut
+            ? lineage.ParentDatasetId!
+            : $"{scope}-dataset";
+        var heldOutRecordSetSha256 = lineage.HasParentMeasurement && lineage.ComparableHeldOut
+            ? lineage.ParentHeldOutRecordSetSha256!
+            : HashValue(scope, "heldout-records");
+        var heldOutSourceSetSha256 = lineage.HasParentMeasurement && lineage.ComparableHeldOut
+            ? lineage.ParentHeldOutSourceSetSha256!
+            : HashValue(scope, "heldout-sources");
+        var heldOutEvaluationInputSha256 = lineage.HasParentMeasurement && lineage.ComparableHeldOut
+            ? lineage.ParentHeldOutEvaluationInputSha256!
+            : HashValue(scope, "heldout-input");
+        var policyFileName = $"{scope}-policy.bin";
+        var artifacts = record.Publication!.Manifest.PromotionArtifacts! with
+        {
+            PolicyCheckpointArtifact = new DesignConversionTrainingManifestArtifactDescriptor(
+                DesignConversionDpoTrainerRouteBGate.PolicyCheckpointArtifactKind,
+                $"artifact://r7-b3/{scope}/{policyFileName}",
+                policyFileName,
+                currentPolicySha256,
+                64,
+                $"dpo-promotion-set-{HashValue(scope, "artifact-set")}",
+                HashValue(scope, "runtime-checkpoint"))
+        };
+        var publication = record.Publication with
+        {
+            Manifest = record.Publication.Manifest with
+            {
+                PromotionArtifacts = artifacts
+            }
+        };
+        var promotedModel = record.PromotedLocalModel! with
+        {
+            EvidenceRefs = record.PromotedLocalModel.EvidenceRefs
+                .Concat(
+                [
+                    DesignConversionMachine.DpoTrainerPolicyCheckpointConvertedEvidence,
+                    DesignConversionMachine.DpoTrainerPolicyCheckpointFreshLoadedEvidence,
+                    $"dpo_policy_checkpoint_sha256:{currentPolicySha256}",
+                    $"dpo_policy_checkpoint_file:{policyFileName}"
+                ])
+                .Distinct(StringComparer.Ordinal)
+                .Order(StringComparer.Ordinal)
+                .ToArray()
+        };
+        var metadata = new Dictionary<string, string>(record.BoundaryMetadata, StringComparer.Ordinal)
+        {
+            ["cycle_accuracy_lineage_contract"] =
+                JsonlDesignConversionLocalArtifactDb.TrainingIntakeLocalPromotionCycleAccuracyLineageContract,
+            ["cycle_accuracy_lineage_context_reference_mode"] = lineage.HasParentMeasurement
+                ? "immediate_parent"
+                : "provider_fresh_step_zero",
+            ["cycle_accuracy_lineage_context_current_measured_accuracy"] =
+                lineage.CurrentMeasuredAccuracy.ToString("R", System.Globalization.CultureInfo.InvariantCulture),
+            ["cycle_accuracy_lineage_context_current_policy_checkpoint_sha256"] = currentPolicySha256,
+            ["cycle_accuracy_lineage_context_reference_policy_checkpoint_sha256"] = referencePolicySha256,
+            ["cycle_accuracy_lineage_context_dataset_id"] = datasetId,
+            ["cycle_accuracy_lineage_context_heldout_record_set_sha256"] = heldOutRecordSetSha256,
+            ["cycle_accuracy_lineage_context_heldout_source_set_sha256"] = heldOutSourceSetSha256,
+            ["cycle_accuracy_lineage_context_heldout_evaluation_input_sha256"] = heldOutEvaluationInputSha256,
+            ["evaluated_dpo_cycle_ordinal"] = lineage.CycleOrdinal.ToString(),
+            ["evaluated_dpo_cycle_current_measured_accuracy"] =
+                lineage.CurrentMeasuredAccuracy.ToString("R", System.Globalization.CultureInfo.InvariantCulture),
+            ["evaluated_dpo_cycle_has_parent"] = lineage.HasParentMeasurement.ToString(),
+            ["evaluated_dpo_cycle_comparison_status"] = lineage.HasParentMeasurement
+                ? lineage.ComparableHeldOut
+                    ? "comparable_continuation"
+                    : "changed_heldout_not_comparable"
+                : "cold_baseline"
+        };
+        if (lineage.HasParentMeasurement)
+        {
+            metadata["evaluated_dpo_cycle_parent_ordinal"] = lineage.ParentCycleOrdinal!.Value.ToString();
+            metadata["evaluated_dpo_cycle_parent_measured_accuracy"] =
+                lineage.ParentMeasuredAccuracy!.Value.ToString("R", System.Globalization.CultureInfo.InvariantCulture);
+            metadata["evaluated_dpo_cycle_parent_policy_checkpoint_sha256"] =
+                lineage.ParentPolicyCheckpointSha256!;
+            metadata["evaluated_dpo_cycle_parent_dataset_id"] = lineage.ParentDatasetId!;
+            metadata["evaluated_dpo_cycle_parent_heldout_record_set_sha256"] =
+                lineage.ParentHeldOutRecordSetSha256!;
+            metadata["evaluated_dpo_cycle_parent_heldout_source_set_sha256"] =
+                lineage.ParentHeldOutSourceSetSha256!;
+            metadata["evaluated_dpo_cycle_parent_heldout_evaluation_input_sha256"] =
+                lineage.ParentHeldOutEvaluationInputSha256!;
+            if (lineage.AccuracyDelta.HasValue)
+            {
+                metadata["evaluated_dpo_cycle_accuracy_delta"] =
+                    lineage.AccuracyDelta.Value.ToString("R", System.Globalization.CultureInfo.InvariantCulture);
+            }
+        }
+
+        return record with
+        {
+            Publication = publication,
+            PromotedLocalModel = promotedModel,
+            BoundaryMetadata = metadata,
+            CycleAccuracyLineage = lineage with { }
+        };
+    }
+
+    private static DesignConversionDpoHeldOutCycleAccuracyLineage BuildColdCycleAccuracyLineage(
+        double currentAccuracy)
+        => new(
+            CycleOrdinal: 1,
+            CurrentMeasuredAccuracy: currentAccuracy,
+            HasParentMeasurement: false,
+            ParentCycleOrdinal: null,
+            ParentMeasuredAccuracy: null,
+            ParentPolicyCheckpointSha256: null,
+            ParentDatasetId: null,
+            ParentHeldOutRecordSetSha256: null,
+            ParentHeldOutSourceSetSha256: null,
+            ParentHeldOutEvaluationInputSha256: null,
+            ComparableHeldOut: false,
+            AccuracyDelta: null);
+
+    private static DesignConversionDpoHeldOutCycleAccuracyLineage BuildContinuationCycleAccuracyLineage(
+        string scope,
+        double parentAccuracy,
+        double currentAccuracy)
+        => new(
+            CycleOrdinal: 2,
+            CurrentMeasuredAccuracy: currentAccuracy,
+            HasParentMeasurement: true,
+            ParentCycleOrdinal: 1,
+            ParentMeasuredAccuracy: parentAccuracy,
+            ParentPolicyCheckpointSha256: HashValue(scope, "parent-policy"),
+            ParentDatasetId: $"{scope}-dataset",
+            ParentHeldOutRecordSetSha256: HashValue(scope, "heldout-records"),
+            ParentHeldOutSourceSetSha256: HashValue(scope, "heldout-sources"),
+            ParentHeldOutEvaluationInputSha256: HashValue(scope, "heldout-input"),
+            ComparableHeldOut: true,
+            AccuracyDelta: currentAccuracy - parentAccuracy);
 
     private static string PriorScopeFromRef(string priorRef)
         => priorRef.Split('/').Last();
@@ -1430,13 +2437,19 @@ public sealed class DesignConversionLocalArtifactDbTrainingLocalPromotionDurabil
         return active;
     }
 
-    private static string HashRef(string scope, string part)
-    {
-        var hash = Convert.ToHexString(
+    private static string HashSha256(string scope, string part)
+        => Convert.ToHexString(
             System.Security.Cryptography.SHA256.HashData(
                 Encoding.UTF8.GetBytes($"{scope}|{part}"))).ToLowerInvariant();
-        return $"sha256:{hash}";
-    }
+
+    private static string HashRef(string scope, string part)
+        => $"sha256:{HashSha256(scope, part)}";
+
+    private static string HashValue(string scope, string part)
+        => Convert.ToHexString(
+                System.Security.Cryptography.SHA256.HashData(
+                    Encoding.UTF8.GetBytes($"{scope}|{part}")))
+            .ToLowerInvariant();
 
     private static bool IsCreatedSideEffect(DesignConversionTrainingIntakeLocalPromotionResult result)
         => string.Equals(
@@ -1484,19 +2497,14 @@ public sealed class DesignConversionLocalArtifactDbTrainingLocalPromotionDurabil
 
     private static void AssertDeterministicMutationLockHeld(string lockPath)
     {
-        var ex = Assert.Throws<IOException>(() =>
-        {
-            using var blocked = new FileStream(
-                lockPath,
-                FileMode.OpenOrCreate,
-                FileAccess.ReadWrite,
-                FileShare.None,
-                bufferSize: 1);
-        });
-        var nativeErrorCode = ex.HResult & 0xFFFF;
-        Assert.True(
-            nativeErrorCode is 32 or 33,
-            $"Expected Windows sharing or lock violation 32/33, got {nativeErrorCode}.");
+        var blocked = DesignConversionDeterministicMutationLock.TryAcquire(
+            lockPath,
+            "held",
+            "HELD",
+            "FAILED");
+
+        Assert.False(blocked.IsSuccess);
+        Assert.Equal("HELD", blocked.ErrorCode);
     }
 
     private static void AssertPromotionMutationLockFileEmpty(string lockPath)
@@ -1513,6 +2521,33 @@ public sealed class DesignConversionLocalArtifactDbTrainingLocalPromotionDurabil
         Assert.DoesNotContain(
             Directory.EnumerateFiles(root),
             path => Path.GetFileName(path).Contains(TempSuffix, StringComparison.Ordinal));
+    }
+
+    private static void AssertNoPendingTempOrPublicationStageArtifacts(string root)
+    {
+        AssertNoTempArtifacts(root);
+        if (!Directory.Exists(root))
+            return;
+
+        // After the refusal neither a durable pending nor an intermediate file of the atomic publication must remain.
+        var traces = Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories)
+            .Where(path =>
+            {
+                var leaf = Path.GetFileName(path);
+                return string.Equals(
+                           leaf,
+                           DesignConversionLocalPromotionJournalSet.AppendPendingFileName,
+                           StringComparison.Ordinal) ||
+                       string.Equals(
+                           leaf,
+                           DesignConversionLocalPromotionJournalSet.PendingFileName,
+                           StringComparison.Ordinal) ||
+                       leaf.Contains(TempSuffix, StringComparison.Ordinal) ||
+                       leaf.EndsWith(".append-publication.tmp", StringComparison.Ordinal) ||
+                       leaf.EndsWith(".transaction-stage.tmp", StringComparison.Ordinal);
+            })
+            .ToArray();
+        Assert.Empty(traces);
     }
 
     private static string CreateTempRoot(string suffix)

@@ -24,7 +24,7 @@ public sealed class LogicalFlowContractTests
         Assert.True(flags.UseDomainScopedRetrieval);
 
         // The confidence floor is default-on because low-confidence retrieval must not look authoritative.
-        Assert.True(flags.UseConfidenceFloor);
+        Assert.True(flags.UseLowConfidenceLessonSignal);
 
         // Learned units may be used once they have passed their conformance gate.
         Assert.True(flags.UseLearnedUnitWhenAvailable);

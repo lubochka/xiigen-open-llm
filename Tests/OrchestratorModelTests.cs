@@ -5,6 +5,8 @@
 
 using OrchestratorModel;
 using AgentInfrastructure;
+using System.Text;
+using System.Text.Json;
 using SC29 = SemanticCompiler29;
 
 namespace LlmFromScratch.Tests;
@@ -12,10 +14,21 @@ namespace LlmFromScratch.Tests;
 // 15.OrchestratorModel — E32 episode decomposition, E33 stop signals, E35 dependency sort, E39 quality.
 // Gate B: dotnet test --filter "OrchestratorModel_DeployTask_ArchFirstLevel" → PASSED
 // All test names use class-prefixed naming to avoid collision with 22.AgentAlgorithms tests.
-public class OrchestratorModelTests
+public class OrchestratorModelTests : IDisposable
 {
     // Shared null storage — OrchestratorModel.NullSessionStorage is internal; use local stub.
     private static readonly ISessionStorage Storage = new NullSessionStorageOM();
+    private readonly string _episodeRoot =
+        Path.Combine(Path.GetTempPath(), $"file-episode-memory-{Guid.NewGuid():N}");
+
+    public OrchestratorModelTests()
+        => Directory.CreateDirectory(_episodeRoot);
+
+    public void Dispose()
+    {
+        if (Directory.Exists(_episodeRoot))
+            Directory.Delete(_episodeRoot, recursive: true);
+    }
 
     // ── Phase 1: InMemoryEpisodeMemory ────────────────────────────────────────
 
@@ -56,6 +69,471 @@ public class OrchestratorModelTests
 
         Assert.Empty(memory.Recall("task 1").Value!);
         Assert.Single(memory.Recall("task 3").Value!);
+    }
+
+    // ── Phase 1b: FileEpisodeMemory ───────────────────────────────────────────
+
+    [Fact]
+    public void FileEpisodeMemory_ConstructorValidatesCapacityWithoutTouchingPath()
+    {
+        var missingParent = Path.Combine(_episodeRoot, "missing-parent");
+        var snapshotPath = Path.Combine(missingParent, "episodes.json");
+
+        _ = new FileEpisodeMemory(Storage, snapshotPath, maxEntries: 2);
+
+        Assert.False(Directory.Exists(missingParent));
+        Assert.Throws<ArgumentOutOfRangeException>(
+            () => new FileEpisodeMemory(Storage, snapshotPath, maxEntries: 0));
+        Assert.False(Directory.Exists(missingParent));
+    }
+
+    [Fact]
+    public void FileEpisodeMemory_RecallValidatesTopKAndZeroStillHydrates()
+    {
+        var snapshotPath = EpisodeSnapshotPath("top-k");
+        var writer = new FileEpisodeMemory(Storage, snapshotPath, maxEntries: 3);
+        Assert.True(writer.Store("task alpha", []).IsSuccess);
+
+        var reader = new FileEpisodeMemory(Storage, snapshotPath, maxEntries: 3);
+        var negative = reader.Recall("", topK: -1);
+        Assert.False(negative.IsSuccess);
+        Assert.Equal("EPISODE_MEMORY_TOP_K_INVALID", negative.ErrorCode);
+        Assert.Equal("Episode memory topK cannot be negative.", negative.ErrorMessage);
+
+        var zero = reader.Recall("", topK: 0);
+        Assert.True(zero.IsSuccess);
+        Assert.Empty(zero.Value!);
+
+        var corruptPath = EpisodeSnapshotPath("top-k-zero-corrupt");
+        var corruptBytes = Encoding.UTF8.GetBytes("{ corrupt before hydration");
+        File.WriteAllBytes(corruptPath, corruptBytes);
+        var corruptZero = new FileEpisodeMemory(Storage, corruptPath, maxEntries: 3)
+            .Recall("", topK: 0);
+        Assert.False(corruptZero.IsSuccess);
+        Assert.Equal("EPISODE_MEMORY_CORRUPT", corruptZero.ErrorCode);
+        Assert.Equal(corruptBytes, File.ReadAllBytes(corruptPath));
+    }
+
+    [Fact]
+    public void FileEpisodeMemory_MissingSnapshotAndParentRecallEmptyWithoutCreating()
+    {
+        var missingParent = Path.Combine(_episodeRoot, "missing-recall-parent");
+        var snapshotPath = Path.Combine(missingParent, "episodes.json");
+        var memory = new FileEpisodeMemory(Storage, snapshotPath, maxEntries: 2);
+
+        var result = memory.Recall("", topK: 10);
+
+        Assert.True(result.IsSuccess);
+        Assert.Empty(result.Value!);
+        Assert.False(Directory.Exists(missingParent));
+        Assert.False(File.Exists(snapshotPath));
+    }
+
+    [Fact]
+    public void FileEpisodeMemory_StoreThenFreshInstanceRecallsExactSchemaSnapshot()
+    {
+        var snapshotPath = EpisodeSnapshotPath("restart");
+        var decomposition = new[]
+        {
+            new AgentAlgorithms.SubTask("design auth", "architect"),
+            new AgentAlgorithms.SubTask("implement auth", "implementer")
+        };
+
+        var stored = new FileEpisodeMemory(Storage, snapshotPath, maxEntries: 4)
+            .Store("task alpha", decomposition);
+        var recalled = new FileEpisodeMemory(Storage, snapshotPath, maxEntries: 4)
+            .Recall("ALPHA", topK: 2);
+
+        Assert.True(stored.IsSuccess);
+        Assert.True(recalled.IsSuccess);
+        Assert.Equal(["task alpha"], recalled.Value!);
+        using var document = JsonDocument.Parse(File.ReadAllBytes(snapshotPath));
+        Assert.Equal(
+            ["schemaVersion", "maxEntries", "nextSequence", "entries"],
+            document.RootElement.EnumerateObject().Select(property => property.Name).ToArray());
+        Assert.Equal(1, document.RootElement.GetProperty("schemaVersion").GetInt32());
+        Assert.Equal(4, document.RootElement.GetProperty("maxEntries").GetInt32());
+        Assert.Equal(1, document.RootElement.GetProperty("nextSequence").GetInt64());
+        var entry = Assert.Single(document.RootElement.GetProperty("entries").EnumerateArray());
+        Assert.Equal(
+            ["sequence", "taskDescription", "decomposition"],
+            entry.EnumerateObject().Select(property => property.Name).ToArray());
+        Assert.Equal(0, entry.GetProperty("sequence").GetInt64());
+        Assert.Equal("task alpha", entry.GetProperty("taskDescription").GetString());
+        Assert.Equal(2, entry.GetProperty("decomposition").GetArrayLength());
+    }
+
+    [Fact]
+    public void FileEpisodeMemory_CapacitySurvivesRestartWithDeterministicSequences()
+    {
+        var snapshotPath = EpisodeSnapshotPath("capacity");
+        var first = new FileEpisodeMemory(Storage, snapshotPath, maxEntries: 2);
+        Assert.True(first.Store("task A", []).IsSuccess);
+        Assert.True(first.Store("task B", []).IsSuccess);
+
+        var second = new FileEpisodeMemory(Storage, snapshotPath, maxEntries: 2);
+        Assert.True(second.Store("task C", []).IsSuccess);
+
+        var third = new FileEpisodeMemory(Storage, snapshotPath, maxEntries: 2);
+        Assert.Equal(["task B", "task C"], third.Recall("", topK: 10).Value!);
+        using var document = JsonDocument.Parse(File.ReadAllBytes(snapshotPath));
+        var entries = document.RootElement.GetProperty("entries").EnumerateArray().ToArray();
+        Assert.Equal([1L, 2L], entries.Select(entry => entry.GetProperty("sequence").GetInt64()).ToArray());
+        Assert.Equal(3, document.RootElement.GetProperty("nextSequence").GetInt64());
+    }
+
+    [Fact]
+    public void FileEpisodeMemory_CorruptJsonFailsHydrationAndStoreWithoutOverwrite()
+    {
+        var snapshotPath = EpisodeSnapshotPath("corrupt");
+        var bytes = Encoding.UTF8.GetBytes("{ definitely not valid JSON");
+        File.WriteAllBytes(snapshotPath, bytes);
+        var memory = new FileEpisodeMemory(Storage, snapshotPath, maxEntries: 2);
+
+        var recall = memory.Recall("", topK: 3);
+        var store = memory.Store("must not overwrite", []);
+
+        Assert.False(recall.IsSuccess);
+        Assert.Equal("EPISODE_MEMORY_CORRUPT", recall.ErrorCode);
+        Assert.Equal("Episode memory snapshot JSON is corrupt.", recall.ErrorMessage);
+        Assert.False(store.IsSuccess);
+        Assert.Equal("EPISODE_MEMORY_CORRUPT", store.ErrorCode);
+        Assert.Equal(bytes, File.ReadAllBytes(snapshotPath));
+    }
+
+    [Fact]
+    public void FileEpisodeMemory_ValidWrongSchemaOrderAndCapacityFailWithoutOverwrite()
+    {
+        AssertSnapshotRejectedWithoutOverwrite(
+            "wrong-version",
+            """
+            {"schemaVersion":2,"maxEntries":2,"nextSequence":0,"entries":[]}
+            """,
+            configuredCapacity: 2,
+            "EPISODE_MEMORY_SCHEMA_INVALID");
+        AssertSnapshotRejectedWithoutOverwrite(
+            "wrong-order",
+            """
+            {
+              "schemaVersion":1,
+              "maxEntries":2,
+              "nextSequence":2,
+              "entries":[
+                {"sequence":1,"taskDescription":"newer","decomposition":[]},
+                {"sequence":0,"taskDescription":"older","decomposition":[]}
+              ]
+            }
+            """,
+            configuredCapacity: 2,
+            "EPISODE_MEMORY_SCHEMA_INVALID");
+        AssertSnapshotRejectedWithoutOverwrite(
+            "wrong-capacity",
+            """
+            {"schemaVersion":1,"maxEntries":3,"nextSequence":0,"entries":[]}
+            """,
+            configuredCapacity: 2,
+            "EPISODE_MEMORY_CONFIGURATION_MISMATCH");
+    }
+
+    [Fact]
+    public void FileEpisodeMemory_LargerValidPersistedCapacityIsConfigurationMismatch()
+    {
+        AssertSnapshotRejectedWithoutOverwrite(
+            "larger-valid-persisted-capacity",
+            """
+            {
+              "schemaVersion":1,
+              "maxEntries":3,
+              "nextSequence":3,
+              "entries":[
+                {"sequence":0,"taskDescription":"task 0","decomposition":[]},
+                {"sequence":1,"taskDescription":"task 1","decomposition":[]},
+                {"sequence":2,"taskDescription":"task 2","decomposition":[]}
+              ]
+            }
+            """,
+            configuredCapacity: 2,
+            "EPISODE_MEMORY_CONFIGURATION_MISMATCH");
+    }
+
+    [Theory]
+    [InlineData(
+        "duplicate-root",
+        """{"schemaVersion":1,"schemaVersion":1,"maxEntries":2,"nextSequence":0,"entries":[]}""")]
+    [InlineData(
+        "duplicate-entry",
+        """{"schemaVersion":1,"maxEntries":2,"nextSequence":1,"entries":[{"sequence":0,"sequence":0,"taskDescription":"task","decomposition":[]}]}""")]
+    [InlineData(
+        "duplicate-subtask",
+        """{"schemaVersion":1,"maxEntries":2,"nextSequence":1,"entries":[{"sequence":0,"taskDescription":"task","decomposition":[{"description":"step","description":"step","requiredRole":"role"}]}]}""")]
+    [InlineData(
+        "missing-member",
+        """{"schemaVersion":1,"nextSequence":0,"entries":[]}""")]
+    [InlineData(
+        "unknown-member",
+        """{"schemaVersion":1,"maxEntries":2,"nextSequence":1,"entries":[{"sequence":0,"taskDescription":"task","decomposition":[],"unknown":true}]}""")]
+    [InlineData(
+        "wrong-case-member",
+        """{"schemaVersion":1,"maxEntries":2,"nextSequence":1,"entries":[{"sequence":0,"taskDescription":"task","decomposition":[{"Description":"step","requiredRole":"role"}]}]}""")]
+    public void FileEpisodeMemory_ExactSchemaRejectsDuplicateMissingUnknownAndWrongCaseMembers(
+        string name,
+        string json)
+    {
+        AssertSnapshotRejectedWithoutOverwrite(
+            name,
+            json,
+            configuredCapacity: 2,
+            "EPISODE_MEMORY_SCHEMA_INVALID");
+    }
+
+    [Fact]
+    public void FileEpisodeMemory_ExhaustedSequenceFailsWithoutOverwrite()
+    {
+        var snapshotPath = EpisodeSnapshotPath("sequence-exhausted");
+        var bytes = Encoding.UTF8.GetBytes(
+            """
+            {
+              "schemaVersion":1,
+              "maxEntries":1,
+              "nextSequence":9223372036854775807,
+              "entries":[
+                {
+                  "sequence":9223372036854775806,
+                  "taskDescription":"last writable sequence",
+                  "decomposition":[]
+                }
+              ]
+            }
+            """);
+        File.WriteAllBytes(snapshotPath, bytes);
+        var memory = new FileEpisodeMemory(Storage, snapshotPath, maxEntries: 1);
+
+        var result = memory.Store("must not overflow", []);
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal("EPISODE_MEMORY_SEQUENCE_EXHAUSTED", result.ErrorCode);
+        Assert.Equal("Episode memory sequence is exhausted.", result.ErrorMessage);
+        Assert.Equal(bytes, File.ReadAllBytes(snapshotPath));
+        Assert.Equal(["last writable sequence"], memory.Recall("", topK: 1).Value!);
+    }
+
+    [Fact]
+    public void FileEpisodeMemory_InvalidPathAndCanonicalDirectoryUseStableNonLeakingErrors()
+    {
+        var invalid = new FileEpisodeMemory(Storage, "\0", maxEntries: 2)
+            .Recall("", topK: 1);
+        Assert.False(invalid.IsSuccess);
+        Assert.Equal("EPISODE_MEMORY_PATH_INVALID", invalid.ErrorCode);
+        Assert.Equal("Episode memory snapshot path is invalid.", invalid.ErrorMessage);
+
+        var directoryPath = Path.Combine(_episodeRoot, "canonical-is-directory");
+        Directory.CreateDirectory(directoryPath);
+        var read = new FileEpisodeMemory(Storage, directoryPath, maxEntries: 2)
+            .Recall("", topK: 1);
+        Assert.False(read.IsSuccess);
+        Assert.Equal("EPISODE_MEMORY_READ_FAILED", read.ErrorCode);
+        Assert.Equal("Episode memory snapshot could not be read.", read.ErrorMessage);
+        Assert.DoesNotContain(directoryPath, read.ErrorMessage, StringComparison.Ordinal);
+        Assert.DoesNotContain("IOException", read.ErrorMessage, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void FileEpisodeMemory_MoveFailurePreservesCanonicalAndMemoryAndCleansTemp()
+    {
+        var snapshotPath = EpisodeSnapshotPath("move-failure");
+        Assert.True(new FileEpisodeMemory(Storage, snapshotPath, maxEntries: 3)
+            .Store("task A", [])
+            .IsSuccess);
+        var canonicalBytes = File.ReadAllBytes(snapshotPath);
+        var fileSystem = new FaultingEpisodeMemoryFileSystem
+        {
+            MoveException = new IOException("injected move failure")
+        };
+        var memory = new FileEpisodeMemory(
+            Storage,
+            snapshotPath,
+            maxEntries: 3,
+            fileSystem);
+
+        var store = memory.Store("task B", []);
+
+        Assert.False(store.IsSuccess);
+        Assert.Equal("EPISODE_MEMORY_WRITE_FAILED", store.ErrorCode);
+        Assert.Equal("Episode memory snapshot could not be written.", store.ErrorMessage);
+        Assert.Equal(canonicalBytes, File.ReadAllBytes(snapshotPath));
+        Assert.Equal(["task A"], memory.Recall("", topK: 3).Value!);
+        Assert.NotEmpty(fileSystem.TemporaryPaths);
+        Assert.All(fileSystem.TemporaryPaths, path => Assert.False(File.Exists(path)));
+    }
+
+    [Fact]
+    public void FileEpisodeMemory_CleanupFailureDoesNotMaskPrimaryWriteFailure()
+    {
+        var snapshotPath = EpisodeSnapshotPath("cleanup-failure");
+        Assert.True(new FileEpisodeMemory(Storage, snapshotPath, maxEntries: 3)
+            .Store("task A", [])
+            .IsSuccess);
+        var canonicalBytes = File.ReadAllBytes(snapshotPath);
+        var fileSystem = new FaultingEpisodeMemoryFileSystem
+        {
+            MoveException = new IOException("primary move failure"),
+            DeleteException = new IOException("secondary cleanup failure")
+        };
+        var memory = new FileEpisodeMemory(
+            Storage,
+            snapshotPath,
+            maxEntries: 3,
+            fileSystem);
+
+        var store = memory.Store("task B", []);
+
+        Assert.False(store.IsSuccess);
+        Assert.Equal("EPISODE_MEMORY_WRITE_FAILED", store.ErrorCode);
+        Assert.Equal("Episode memory snapshot could not be written.", store.ErrorMessage);
+        Assert.Equal(canonicalBytes, File.ReadAllBytes(snapshotPath));
+        Assert.All(fileSystem.TemporaryPaths, path => Assert.False(File.Exists(path)));
+    }
+
+    [Fact]
+    public void FileEpisodeMemory_ClonesCallerDecompositionBeforePersistence()
+    {
+        var snapshotPath = EpisodeSnapshotPath("caller-ownership");
+        var decomposition = new List<AgentAlgorithms.SubTask>
+        {
+            new("original description", "original role")
+        };
+        var memory = new FileEpisodeMemory(Storage, snapshotPath, maxEntries: 2);
+
+        Assert.True(memory.Store("task owned", decomposition).IsSuccess);
+        decomposition[0] = new AgentAlgorithms.SubTask("mutated description", "mutated role");
+        decomposition.Clear();
+        Assert.True(memory.Store("task second", []).IsSuccess);
+
+        using var document = JsonDocument.Parse(File.ReadAllBytes(snapshotPath));
+        var persistedSubTask = document.RootElement
+            .GetProperty("entries")[0]
+            .GetProperty("decomposition")[0];
+        Assert.Equal("original description", persistedSubTask.GetProperty("description").GetString());
+        Assert.Equal("original role", persistedSubTask.GetProperty("requiredRole").GetString());
+
+        var firstRecall = memory.Recall("", topK: 2).Value!;
+        var mutableRecall = Assert.IsType<string[]>(firstRecall);
+        mutableRecall[0] = "forged caller mutation";
+        Assert.Equal(
+            ["task owned", "task second"],
+            memory.Recall("", topK: 2).Value!);
+        Assert.Equal(
+            ["task owned", "task second"],
+            new FileEpisodeMemory(Storage, snapshotPath, maxEntries: 2)
+                .Recall("", topK: 2)
+                .Value!);
+    }
+
+    [Fact]
+    public void FileEpisodeMemory_OneInstanceConcurrentStoresRemainBoundedAndOrdered()
+    {
+        var snapshotPath = EpisodeSnapshotPath("concurrent");
+        var memory = new FileEpisodeMemory(Storage, snapshotPath, maxEntries: 10);
+        var results = new OperationResult<bool>[32];
+
+        Parallel.For(
+            0,
+            results.Length,
+            index => results[index] = memory.Store($"concurrent task {index:D2}", []));
+
+        Assert.All(results, result => Assert.True(result.IsSuccess, result.ErrorMessage));
+        using var document = JsonDocument.Parse(File.ReadAllBytes(snapshotPath));
+        var entries = document.RootElement.GetProperty("entries").EnumerateArray().ToArray();
+        Assert.Equal(10, entries.Length);
+        Assert.Equal(32, document.RootElement.GetProperty("nextSequence").GetInt64());
+        var sequences = entries
+            .Select(entry => entry.GetProperty("sequence").GetInt64())
+            .ToArray();
+        Assert.Equal(10, sequences.Distinct().Count());
+        Assert.True(sequences.Zip(sequences.Skip(1)).All(pair => pair.Second == pair.First + 1));
+        var tasks = entries
+            .Select(entry => entry.GetProperty("taskDescription").GetString()!)
+            .ToArray();
+        Assert.Equal(10, tasks.Distinct(StringComparer.Ordinal).Count());
+        Assert.Equal(
+            tasks,
+            new FileEpisodeMemory(Storage, snapshotPath, maxEntries: 10)
+                .Recall("", topK: 100)
+                .Value!);
+    }
+
+    [Fact]
+    public void FileEpisodeMemory_ExceptionGraphPolicyMapsOrdinaryAndEscapesFatalOrCancellation()
+    {
+        var ordinary = new FileEpisodeMemory(
+            Storage,
+            EpisodeSnapshotPath("ordinary-read"),
+            maxEntries: 2,
+            new FaultingEpisodeMemoryFileSystem
+            {
+                ReadException = new IOException("ordinary I/O")
+            });
+        Assert.Equal("EPISODE_MEMORY_READ_FAILED", ordinary.Recall("", 1).ErrorCode);
+
+        var cancellation = new FileEpisodeMemory(
+            Storage,
+            EpisodeSnapshotPath("cancel-read"),
+            maxEntries: 2,
+            new FaultingEpisodeMemoryFileSystem
+            {
+                ReadException = new IOException(
+                    "outer",
+                    new AggregateException(
+                        new InvalidOperationException("ordinary sibling"),
+                        new OperationCanceledException("nested aggregate cancellation")))
+            });
+        Assert.Throws<IOException>(() => cancellation.Recall("", 1));
+
+        var fatal = new FileEpisodeMemory(
+            Storage,
+            EpisodeSnapshotPath("fatal-read"),
+            maxEntries: 2,
+            new FaultingEpisodeMemoryFileSystem
+            {
+                ReadException = new IOException(
+                    "outer",
+                    new OutOfMemoryException("nested fatal"))
+            });
+        Assert.Throws<IOException>(() => fatal.Recall("", 1));
+
+        var cleanupPath = EpisodeSnapshotPath("fatal-cleanup");
+        var fatalCleanup = new FileEpisodeMemory(
+            Storage,
+            cleanupPath,
+            maxEntries: 2,
+            new FaultingEpisodeMemoryFileSystem
+            {
+                MoveException = new IOException("primary move failure"),
+                DeleteException = new IOException(
+                    "cleanup outer",
+                    new OperationCanceledException("cleanup cancellation"))
+            });
+        Assert.Throws<IOException>(() => fatalCleanup.Store("task", []));
+    }
+
+    [Fact]
+    public void FileEpisodeMemory_InvalidInputsReturnStableCodes()
+    {
+        var memory = new FileEpisodeMemory(
+            Storage,
+            EpisodeSnapshotPath("invalid-input"),
+            maxEntries: 2);
+
+        Assert.Equal("EMPTY_TASK", memory.Store(" ", []).ErrorCode);
+        Assert.Equal(
+            "EPISODE_MEMORY_DECOMPOSITION_INVALID",
+            memory.Store("task", null!).ErrorCode);
+        Assert.Equal(
+            "EPISODE_MEMORY_DECOMPOSITION_INVALID",
+            memory.Store("task", [new AgentAlgorithms.SubTask("", "role")]).ErrorCode);
+        Assert.Equal(
+            "EPISODE_MEMORY_QUERY_INVALID",
+            memory.Recall(null!, topK: 1).ErrorCode);
     }
 
     // ── Phase 2: EpisodeClassifier ────────────────────────────────────────────
@@ -266,7 +744,58 @@ public class OrchestratorModelTests
         await Task.CompletedTask;
     }
 
+    [Fact]
+    public async Task OrchestratorFacade_MemoryFailurePreservesExactCodeAndMessage()
+    {
+        const string expectedCode = "EPISODE_MEMORY_WRITE_FAILED";
+        const string expectedMessage = "Episode memory snapshot could not be written.";
+        var facade = new OrchestratorFacade(
+            Storage,
+            new FacadeClassifierOM(),
+            new FacadeDecomposerOM(),
+            new FacadeStopSignalDetectorOM(),
+            new AgentAlgorithms.DependencyGraph(),
+            new FacadeLauncherOM(),
+            new FacadeMergerOM(),
+            new FacadeQualityOrchestratorOM(),
+            new FailingEpisodeMemoryOM(expectedMessage, expectedCode));
+
+        var result = await facade.ProcessAsync("persist this completed episode");
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal(expectedCode, result.ErrorCode);
+        Assert.Equal(expectedMessage, result.ErrorMessage);
+        Assert.Null(result.Value);
+    }
+
     // ── Helpers ───────────────────────────────────────────────────────────────
+
+    private string EpisodeSnapshotPath(string name)
+        => Path.Combine(_episodeRoot, $"{name}.json");
+
+    private void AssertSnapshotRejectedWithoutOverwrite(
+        string name,
+        string json,
+        int configuredCapacity,
+        string expectedCode)
+    {
+        var snapshotPath = EpisodeSnapshotPath(name);
+        var bytes = Encoding.UTF8.GetBytes(json);
+        File.WriteAllBytes(snapshotPath, bytes);
+        var memory = new FileEpisodeMemory(
+            Storage,
+            snapshotPath,
+            configuredCapacity);
+
+        var recall = memory.Recall("", topK: 10);
+        var store = memory.Store("must not overwrite", []);
+
+        Assert.False(recall.IsSuccess);
+        Assert.Equal(expectedCode, recall.ErrorCode);
+        Assert.False(store.IsSuccess);
+        Assert.Equal(expectedCode, store.ErrorCode);
+        Assert.Equal(bytes, File.ReadAllBytes(snapshotPath));
+    }
 
     private static AgentAlgorithms.AgentOrchestrator BuildStubOrchestrator()
     {
@@ -299,6 +828,114 @@ file sealed class NullSessionStorageOM : ISessionStorage
     public Task<OperationResult<IReadOnlyList<string>>> ListSessionsAsync()
         => Task.FromResult(OperationResult<IReadOnlyList<string>>.Ok(
                (IReadOnlyList<string>)Array.Empty<string>()));
+}
+
+file sealed class FaultingEpisodeMemoryFileSystem : IFileEpisodeMemoryFileSystem
+{
+    private readonly IFileEpisodeMemoryFileSystem _inner =
+        RealFileEpisodeMemoryFileSystem.Instance;
+
+    public Exception? ReadException { get; init; }
+    public Exception? MoveException { get; init; }
+    public Exception? DeleteException { get; init; }
+    public List<string> TemporaryPaths { get; } = [];
+
+    public byte[]? ReadCanonicalOrMissing(string canonicalPath)
+    {
+        if (ReadException is not null)
+            throw ReadException;
+        return _inner.ReadCanonicalOrMissing(canonicalPath);
+    }
+
+    public void CreateDirectory(string directoryPath)
+        => _inner.CreateDirectory(directoryPath);
+
+    public FileEpisodeMemoryTemporaryFile CreateUniqueWriteThroughTemporaryFile(
+        string canonicalPath)
+    {
+        var temporary = _inner.CreateUniqueWriteThroughTemporaryFile(canonicalPath);
+        TemporaryPaths.Add(temporary.Path);
+        return temporary;
+    }
+
+    public void MoveOverwrite(string temporaryPath, string canonicalPath)
+    {
+        if (MoveException is not null)
+            throw MoveException;
+        _inner.MoveOverwrite(temporaryPath, canonicalPath);
+    }
+
+    public void DeleteTemporaryFileIfExists(string temporaryPath)
+    {
+        _inner.DeleteTemporaryFileIfExists(temporaryPath);
+        if (DeleteException is not null)
+            throw DeleteException;
+    }
+}
+
+file sealed class FacadeClassifierOM : IEpisodeClassifier
+{
+    public OperationResult<TaskDomain> Classify(string taskDescription)
+        => OperationResult<TaskDomain>.Ok(TaskDomain.PLAN);
+
+    public OperationResult<(TaskDomain Domain, double Confidence)> ClassifyWithConfidence(
+        string taskDescription)
+        => OperationResult<(TaskDomain Domain, double Confidence)>.Ok(
+            (TaskDomain.PLAN, 1.0));
+}
+
+file sealed class FacadeDecomposerOM : IEpisodeDecomposer
+{
+    public OperationResult<IReadOnlyList<AgentAlgorithms.SubTask>> Decompose(
+        string taskDescription,
+        TaskDomain domain)
+        => OperationResult<IReadOnlyList<AgentAlgorithms.SubTask>>.Ok(
+            [new AgentAlgorithms.SubTask("execute episode", "implementer")]);
+}
+
+file sealed class FacadeStopSignalDetectorOM : IStopSignalDetector
+{
+    public OperationResult<bool> ShouldStop(string subTaskDescription)
+        => OperationResult<bool>.Ok(false);
+}
+
+file sealed class FacadeLauncherOM : IAgentLauncher
+{
+    public Task<OperationResult<string>> LaunchAsync(
+        AgentAlgorithms.SubTask task,
+        string context)
+        => Task.FromResult(OperationResult<string>.Ok("completed episode result"));
+}
+
+file sealed class FacadeMergerOM : IResultMerger
+{
+    public OperationResult<string> Merge(
+        IReadOnlyList<(AgentAlgorithms.SubTask Task, string Result)> results)
+        => OperationResult<string>.Ok("merged completed episode result");
+}
+
+file sealed class FacadeQualityOrchestratorOM : IQualityOrchestrator
+{
+    public OperationResult<QualityReport> Check(
+        string taskDescription,
+        string result,
+        string outputType)
+        => OperationResult<QualityReport>.Ok(new QualityReport(true, []));
+}
+
+file sealed class FailingEpisodeMemoryOM(
+    string message,
+    string code) : IEpisodeMemory
+{
+    public OperationResult<bool> Store(
+        string taskDescription,
+        IReadOnlyList<AgentAlgorithms.SubTask> decomposition)
+        => OperationResult<bool>.Fail(message, code);
+
+    public OperationResult<IReadOnlyList<string>> Recall(
+        string taskDescription,
+        int topK = 3)
+        => OperationResult<IReadOnlyList<string>>.Ok(Array.Empty<string>());
 }
 
 // ISemanticCompiler29 stub: returns a configurable domain and compression ratio.

@@ -367,10 +367,10 @@ public sealed record DynamicGraphUntrainedHonestyMeasurement(
     bool MeetsUntrainedHonestyGate);
 
 /// <summary>
-/// Registry-backed physical provenance for the exact L2 logical-unit producer that was
-/// executed by an untrained-honesty probe. This evidence carries producer identity and
-/// typed-boundary metadata only; it is not a target association, final PASS, trained-state,
-/// lifecycle, or promotion decision.
+/// Associates one resolved L2 logical-unit producer with a caller-provided already-produced
+/// result. This evidence carries producer identity and typed-boundary metadata only; it does
+/// not independently prove that the resolved producer causally executed that result, and it
+/// is not a target association, final PASS, trained-state, lifecycle, or promotion decision.
 /// </summary>
 public sealed record DynamicGraphUntrainedHonestyL2ProducerEvidence(
     string UnitId,
@@ -383,9 +383,10 @@ public sealed record DynamicGraphUntrainedHonestyL2ProducerEvidence(
     string OutputTypeName);
 
 /// <summary>
-/// Couples registry-backed physical L2 producer provenance to untrained-honesty evidence.
-/// It reports provenance and honesty only; it does not associate a measurement target or
-/// assert final PASS, trained state, lifecycle state, or promotion readiness.
+/// Associates resolved L2 producer evidence with untrained-honesty evidence for a
+/// caller-provided already-produced result. It does not independently prove causal execution,
+/// associate a measurement target, or assert final PASS, trained state, lifecycle state, or
+/// promotion readiness.
 /// </summary>
 public sealed record DynamicGraphUntrainedHonestyL2ProbeResult(
     DynamicGraphUntrainedHonestyL2ProducerEvidence Producer,

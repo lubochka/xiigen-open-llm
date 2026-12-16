@@ -15,14 +15,20 @@ public sealed class P3LearningFromFailureProof
     // This identifier names the P3 learning-from-failure proof in evidence folders and tests.
     public const string Id = "P3-LEARNING-FROM-TRANSITION-FAILURE";
 
-    // This document lives in the private xiigen workspace; it is the accepted Round A source binding document.
-    public const string SourceBindingPath = @"<xiigen-docs>\llm mvp\orchestrator experiment\P3-LEARNING-FROM-FAILURE-ROUND-A-2026-05-04\P3-SOURCE-BINDING-v1.md";
+    // This path points reviewers to the accepted Round A source binding document.
+    public const string SourceBindingPath = @"C:\Users\usr01\Documents\xiigen\llm mvp\orchestrator experiment\P3-LEARNING-FROM-FAILURE-ROUND-A-2026-05-04\P3-SOURCE-BINDING-v1.md";
 
-    // This document lives in the private xiigen workspace; it is the accepted Round A expected trace oracle.
-    public const string ExpectedTracePath = @"<xiigen-docs>\llm mvp\orchestrator experiment\P3-LEARNING-FROM-FAILURE-ROUND-A-2026-05-04\P3-EXPECTED-TRACE-v1.md";
+    // This path points reviewers to the accepted Round A expected trace oracle.
+    public const string ExpectedTracePath = @"C:\Users\usr01\Documents\xiigen\llm mvp\orchestrator experiment\P3-LEARNING-FROM-FAILURE-ROUND-A-2026-05-04\P3-EXPECTED-TRACE-v1.md";
 
     // This record carries one compiled domain packet through the transition pipeline.
-    public sealed record DomainPacket(string PacketId, string DomainLabel, string CoverageStatus, string PromptFragment, string ReasonForInclusion, string[] SourceIds);
+    // DeclaredBaseTypes are the declared base types of the package by which IDENTITIES are compared.
+    //
+    // The argument is optional and stands last, so all the current constructions of packages work
+    // without edits, while in the saved data of this experiment it is empty: there the decision stays the former
+    // text signal, and this is named as a boundary at the discriminator itself. An empty list is an honest
+    // "not observed" and not "there are no base types".
+    public sealed record DomainPacket(string PacketId, string DomainLabel, string CoverageStatus, string PromptFragment, string ReasonForInclusion, string[] SourceIds, string[]? DeclaredBaseTypes = null);
 
     // This record carries the compiled upstream phase context used by all three sub-experiments.
     public sealed record PhaseContextPacket(string PacketId, string UpstreamPhase, string DownstreamPhase, string[] DecisionsMade, string[] ConstraintsInherited, string[] KnowledgeEdges, string[] BoundaryMarkers, string[] RejectedItems);
@@ -445,16 +451,53 @@ public sealed class P3LearningFromFailureProof
             "Specificity confirmed: The discriminator blocks only when BaseService is entirely absent. It does not block when BaseService is present as a concern. No over-generalization introduced.");
     }
 
-    // This method returns true when a packet carries the BaseService predicate.
+    // RequiredBaseTypeIdentity is the required IDENTITY of the base type of this recorded experiment.
+    //
+    // This is not a substring rule but precisely an identity: the name with which the declared
+    // base types are compared for an exact match. Formerly the same string worked as a substring, and that
+    // was the error of the diagnostics: `BaseServiceAdapter` contained it and gave a confident wrong
+    // answer, while a renaming of the contract made the mismatch invisible.
+    private const string RequiredBaseTypeIdentity = "BaseService";
+
+    // MentionsBaseService answers whether the package carries the required base type contract.
+    //
+    // What was wrong. The answer was derived from the OCCURRENCE of a substring in the free text fields
+    // of the package and in its identifier. Therefore a composite name (`BaseServiceAdapter`) gave the answer "yes"
+    // confidently and wrongly, and a renaming of the contract (`ProjectService`) gave the answer "no"
+    // also confidently and wrongly, and both times silently, without a loud error.
+    //
+    // What it became. The decision is taken by the discriminator by a COMPARISON OF IDENTITIES: the required identity
+    // against the list of the package's declared base types. The text mention is kept but
+    // demoted to a SIGNAL of coverage and confidence: it is passed into the verdict and is visible to the reader but
+    // does not take the decision. This is a direct requirement of the transfer: the experiment measured a wrong answer with
+    // a confidence of 1.0000, so neither confidence nor the trained memory can be the only authority over
+    // the answer.
+    //
+    // A named boundary of the recorded numbers. The packages of this historical experiment have no list of declared
+    // base types: it was added as an optional field and is empty in the saved data. Therefore
+    // the discriminator honestly answers "cannot be decided by identities", and for such packages the answer
+    // stays the former text signal, exactly so that the measured and recorded numbers
+    // of the past run are not rewritten by this change. Where the list is declared, the identities
+    // decide, and a substring cannot override them.
     private static bool MentionsBaseService(DomainPacket packet)
     {
-        // Check the packet id for explicit BaseService identity.
-        if (packet.PacketId.Contains("base_service", StringComparison.OrdinalIgnoreCase)) return true;
-
-        // Check all text fields for BaseService mention.
-        return packet.PromptFragment.Contains("BaseService", StringComparison.OrdinalIgnoreCase)
+        // The text mention: the former rule kept as a signal of coverage.
+        var textSignal = packet.PacketId.Contains("base_service", StringComparison.OrdinalIgnoreCase)
+            || packet.PromptFragment.Contains("BaseService", StringComparison.OrdinalIgnoreCase)
             || packet.ReasonForInclusion.Contains("BaseService", StringComparison.OrdinalIgnoreCase)
             || packet.DomainLabel.Contains("base_service", StringComparison.OrdinalIgnoreCase);
+
+        // The signal is passed to the discriminator as an observation: the coverage and the confidence are taken from the very
+        // fact of the mention, and they have no authority over the answer.
+        var signal = new LearnedCoverageSignal(textSignal, textSignal ? 1.0 : 0.0, textSignal ? 1.0 : 0.0);
+
+        // The decision by identities: the required one against the package's declared base types.
+        var verdict = BaseContractIdentityDiscriminator.Decide(
+            RequiredBaseTypeIdentity, packet.DeclaredBaseTypes, signal);
+
+        // When the identities could be compared, the decision of the identities answers. When not, the kept
+        // text signal answers, and this is named as a boundary above and not passed off as an identity.
+        return verdict.DecidedByIdentity ? verdict.Satisfied : textSignal;
     }
 
     // This method builds metrics from concrete sub-experiment results.

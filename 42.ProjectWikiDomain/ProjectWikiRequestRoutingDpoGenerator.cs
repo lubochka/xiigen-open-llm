@@ -986,7 +986,7 @@ public sealed class ProjectWikiRequestRoutingDpoGenerator
     private static readonly RequestRoutingSeed[] TrainingPrompts =
     [
         new("documentation_build", "Document this .NET legacy project and build the local wiki evidence graph.", ProjectWikiRequestRouteKind.DocumentationBuild, "route_to_static_script"),
-        new("documentation_build", "Make documentation for C:\\sandbox\\askapediaweb with architecture notes and wiki evidence.", ProjectWikiRequestRouteKind.DocumentationBuild, "route_to_static_script"),
+        new("documentation_build", "Make documentation for C:\\Projects\\askapediaweb with architecture notes and wiki evidence.", ProjectWikiRequestRouteKind.DocumentationBuild, "route_to_static_script"),
         new("documentation_build", "Create bottom-up documentation from methods to callers and persist project wiki artifacts.", ProjectWikiRequestRouteKind.DocumentationBuild, "route_to_static_script"),
         new("documentation_build", "Build local wiki for GenieDynamicServer and validate code trace coverage.", ProjectWikiRequestRouteKind.DocumentationBuild, "route_to_static_script"),
         new("documentation_build", "Document code and generate evidence-index for wizGameserver.", ProjectWikiRequestRouteKind.DocumentationBuild, "route_to_static_script"),

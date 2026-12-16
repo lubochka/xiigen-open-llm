@@ -24,7 +24,22 @@ public sealed class ContextualDictionary
 
     public ContextualDictionary(int k = 3) => _k = k;
 
-    public void AddEntry(DictionaryEntry entry) => _entries.Add(entry);
+    // Admit a lesson into dictionary memory. From this point the lesson material belongs to the dictionary:
+    // only a new AddEntry call, not the former owner, may change the meaning of an admitted lesson.
+    // Both contexts are therefore stored as owned copies of the array CONTENTS.
+    // The caller still owns its arrays and may continue changing them; without copying,
+    // such changes would silently alter the meaning of an already stored lesson.
+    // Copy once here, at admission, rather than on every read:
+    // this change does not affect the TranslateWithContext/ContextDistance read path.
+    // Input admission checks are absent here; they are a separate property of the material.
+    public void AddEntry(DictionaryEntry entry) =>
+        _entries.Add(entry with
+        {
+            // Owned copy of the left context: this dictionary array is no longer accessible externally.
+            ContextBefore = entry.ContextBefore.ToArray(),
+            // Owned copy of the right context: this dictionary array is no longer accessible externally.
+            ContextAfter = entry.ContextAfter.ToArray(),
+        });
 
     // Build default dictionary for common technical Russian words
     public static ContextualDictionary BuildDefault()
@@ -33,25 +48,25 @@ public sealed class ContextualDictionary
         // POS indices: DET=0, PREP=1, CONJ=2, PRON=3, AUX=4, PUNCT=5, NUM=6
         //              NOUN=7, VERB=8, ADJ=9, ADV=10, WORD=11
 
-        // "запис" (записать/запись) — log vs write vs record
+        // "zapis" (zapisat'/zapis') — log vs write vs record
         dict.AddEntry(new("запис", new[]{8},    new[]{7},    "log",        10));
         dict.AddEntry(new("запис", new[]{8},    new[]{11},   "write",       8));
         dict.AddEntry(new("запис", new[]{7},    new[]{7},    "record",      7));
-        // "обработ" (обработка) — processing vs handling
+        // "obrabot" (obrabotka) — processing vs handling
         dict.AddEntry(new("обработ", new[]{7,9}, Empty,      "processing", 10));
         dict.AddEntry(new("обработ", Empty,      new[]{7},   "handling",    9));
-        // "поток" — thread vs flow vs stream
+        // "potok" — thread vs flow vs stream
         dict.AddEntry(new("поток", new[]{8},    Empty,       "thread",     10));
         dict.AddEntry(new("поток", Empty,        new[]{7},   "flow",        9));
         dict.AddEntry(new("поток", new[]{9},    Empty,       "stream",      8));
-        // "запрос" — request vs query vs prompt
+        // "zapros" — request vs query vs prompt
         dict.AddEntry(new("запрос", Empty,       new[]{11},  "request",    10));
         dict.AddEntry(new("запрос", Empty,       new[]{7},   "query",       9));
         dict.AddEntry(new("запрос", new[]{7},    Empty,      "prompt",      8));
-        // "проверк" (проверку/проверка) — check vs validation
+        // "proverk" (proverku/proverka) — check vs validation
         dict.AddEntry(new("проверк", new[]{8},   Empty,      "check",      10));
         dict.AddEntry(new("проверк", Empty,      new[]{7,9}, "validation",  9));
-        // "верн" (вернуть) — return vs restore
+        // "vern" (vernut') — return vs restore
         dict.AddEntry(new("верн",   Empty,      new[]{7,3},  "return",     10));
         dict.AddEntry(new("верн",   Empty,      new[]{9,7},  "restore",     9));
         // Fallback entries (no context → first-entry priority)

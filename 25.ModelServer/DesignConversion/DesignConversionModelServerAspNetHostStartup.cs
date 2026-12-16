@@ -6,9 +6,11 @@
 namespace ModelServer.DesignConversion;
 
 using AgentInfrastructure;
+using ContinuousLearning;
 using DesignConversionDomain;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
+using ModelServer.Contracts;
 
 public sealed record DesignConversionModelServerAspNetHostStartupMetadata(
     string StartupSurface,
@@ -255,16 +257,47 @@ public sealed record DesignConversionFlow38PublicBoundarySnapshot(
     }
 }
 
+public sealed record DesignConversionModelServerRepositoryPromotionOptions(
+    IModelRepository Repository,
+    IRemoteUnitLocator Locator,
+    string ServerBaseUrl,
+    string TenantId)
+{
+    public override string ToString()
+        => $"{nameof(DesignConversionModelServerRepositoryPromotionOptions)} {{ " +
+           $"{nameof(Repository)}Configured = {(Repository is not null).ToString()}, " +
+           $"{nameof(Locator)}Configured = {(Locator is not null).ToString()}, " +
+           $"{nameof(ServerBaseUrl)}Configured = {(!string.IsNullOrWhiteSpace(ServerBaseUrl)).ToString()}, " +
+           $"{nameof(TenantId)}Configured = {(!string.IsNullOrWhiteSpace(TenantId)).ToString()}, " +
+           $"{nameof(TenantId)} = [REDACTED] }}";
+}
+
 public sealed record DesignConversionModelServerPromotionHostOptions(
     string ArtifactRootDirectory,
     HttpClient? PromotionHttpClient = null,
-    DesignConversionModelServerPromotionHttpUploaderOptions? PromotionHttpUploaderOptions = null)
+    DesignConversionModelServerPromotionHttpUploaderOptions? PromotionHttpUploaderOptions = null,
+    DesignConversionModelServerRepositoryPromotionOptions? RepositoryPromotionOptions = null,
+    IDesignConversionDpoPolicyBaseProvider? DpoPolicyBaseProvider = null,
+    DesignConversionModelServerRepositoryOwnedTrainingOptions?
+        RepositoryOwnedTrainingOptions = null,
+    // An explicit native state root is needed only for the narrow WSL `/mnt/c`
+    // pair-store path; ToString below does not expose this private path.
+    DesignConversionTrainingIntakeDpoPairStoreOptions?
+        TrainingIntakeDpoPairStoreOptions = null)
 {
     public override string ToString()
         => $"{nameof(DesignConversionModelServerPromotionHostOptions)} {{ " +
            $"{nameof(ArtifactRootDirectory)} = [REDACTED], " +
            $"{nameof(PromotionHttpClient)}Configured = {(PromotionHttpClient is not null).ToString()}, " +
-           $"{nameof(PromotionHttpUploaderOptions)} = {PromotionHttpUploaderOptions?.ToString() ?? string.Empty} }}";
+           $"{nameof(PromotionHttpUploaderOptions)}Configured = {(PromotionHttpUploaderOptions is not null).ToString()}, " +
+           $"{nameof(PromotionHttpUploaderOptions)} = [REDACTED], " +
+           $"{nameof(RepositoryPromotionOptions)}Configured = {(RepositoryPromotionOptions is not null).ToString()}, " +
+           $"{nameof(RepositoryPromotionOptions)} = {RepositoryPromotionOptions?.ToString() ?? string.Empty}, " +
+           $"{nameof(DpoPolicyBaseProvider)}Configured = {(DpoPolicyBaseProvider is not null).ToString()}, " +
+           $"{nameof(RepositoryOwnedTrainingOptions)}Configured = {(RepositoryOwnedTrainingOptions is not null).ToString()}, " +
+           $"{nameof(RepositoryOwnedTrainingOptions)} = [REDACTED], " +
+           $"{nameof(TrainingIntakeDpoPairStoreOptions)}Configured = {(TrainingIntakeDpoPairStoreOptions is not null).ToString()}, " +
+           $"{nameof(TrainingIntakeDpoPairStoreOptions)} = [REDACTED] }}";
 }
 
 public static class DesignConversionModelServerAspNetHostStartup
@@ -280,7 +313,23 @@ public static class DesignConversionModelServerAspNetHostStartup
         if (app is null)
             throw new ArgumentNullException(nameof(app));
 
+        RegisterRegistryLifetime(app, registry);
         return ConfigureDesignConversionModelServerCore(app, registry);
+    }
+
+    public static IEndpointConventionBuilder ConfigureDesignConversionModelServer(
+        this WebApplication app,
+        DesignConversionModelServerEndpointRegistry registry,
+        DesignConversionModelServerArtifactUploadHttpHandler artifactUploadHandler)
+    {
+        ArgumentNullException.ThrowIfNull(app);
+        ArgumentNullException.ThrowIfNull(artifactUploadHandler);
+
+        RegisterRegistryLifetime(app, registry);
+        return ConfigureDesignConversionModelServerCore(
+            app,
+            registry,
+            artifactUploadHandler: artifactUploadHandler);
     }
 
     public static IEndpointConventionBuilder ConfigureDesignConversionModelServer(
@@ -288,18 +337,35 @@ public static class DesignConversionModelServerAspNetHostStartup
         DesignConversionModelServerEndpointRegistry registry)
         => ConfigureDesignConversionModelServerCore(endpoints, registry);
 
+    public static IEndpointConventionBuilder ConfigureDesignConversionModelServer(
+        this IEndpointRouteBuilder endpoints,
+        DesignConversionModelServerEndpointRegistry registry,
+        DesignConversionModelServerArtifactUploadHttpHandler artifactUploadHandler)
+    {
+        ArgumentNullException.ThrowIfNull(endpoints);
+        ArgumentNullException.ThrowIfNull(artifactUploadHandler);
+
+        return ConfigureDesignConversionModelServerCore(
+            endpoints,
+            registry,
+            artifactUploadHandler: artifactUploadHandler);
+    }
+
     private static IEndpointConventionBuilder ConfigureDesignConversionModelServerCore(
         IEndpointRouteBuilder endpoints,
         DesignConversionModelServerEndpointRegistry registry,
-        PromotionHostArtifactDbSetup? promotionHostSetup = null)
+        PromotionHostArtifactDbSetup? promotionHostSetup = null,
+        DesignConversionModelServerArtifactUploadHttpHandler? artifactUploadHandler = null)
     {
         if (endpoints is null)
             throw new ArgumentNullException(nameof(endpoints));
         if (registry is null)
             throw new ArgumentNullException(nameof(registry));
+        DesignConversionModelServerEndpointRegistry
+            .ThrowIfServerOwnedLocalImprovementLoopRegistrationAuthorityMissing(registry);
 
-        var mappedRoutes = FullLocalRouteSet();
-        var builders = new IEndpointConventionBuilder[]
+        var mappedRoutes = FullLocalRouteSet(artifactUploadHandler);
+        var builders = new List<IEndpointConventionBuilder>
         {
             endpoints
                 .MapDesignConversionModelServerEvaluate(registry)
@@ -369,7 +435,28 @@ public static class DesignConversionModelServerAspNetHostStartup
                     promotionHostSetup))
         };
 
+        if (artifactUploadHandler is not null)
+        {
+            builders.Add(
+                endpoints
+                    .MapDesignConversionModelServerArtifactUpload(artifactUploadHandler)
+                    .WithMetadata(CreateStartupMetadata(
+                        DesignConversionModelServerArtifactUploadHttpHandler.EndpointPath,
+                        mappedRoutes,
+                        promotionHostSetup)));
+        }
+
         return new DesignConversionModelServerCompositeEndpointConventionBuilder(builders);
+    }
+
+    private static void RegisterRegistryLifetime(
+        WebApplication app,
+        DesignConversionModelServerEndpointRegistry registry)
+    {
+        ArgumentNullException.ThrowIfNull(registry);
+        DesignConversionModelServerEndpointRegistry
+            .ThrowIfServerOwnedLocalImprovementLoopRegistrationAuthorityMissing(registry);
+        app.Lifetime.ApplicationStopping.Register(registry.Dispose);
     }
 
     public static IEndpointConventionBuilder ConfigureNonTrainingDesignConversionModelServer(
@@ -386,6 +473,8 @@ public static class DesignConversionModelServerAspNetHostStartup
     {
         ArgumentNullException.ThrowIfNull(endpoints);
         ArgumentNullException.ThrowIfNull(registry);
+        DesignConversionModelServerEndpointRegistry
+            .ThrowIfServerOwnedLocalImprovementLoopRegistrationAuthorityMissing(registry);
 
         var mappedRoutes = NonTrainingLocalRouteSet();
         var builders = new IEndpointConventionBuilder[]
@@ -416,14 +505,49 @@ public static class DesignConversionModelServerAspNetHostStartup
     }
 
     public static IEndpointConventionBuilder ConfigureNonDurableDesignConversionModelServer(
+        this WebApplication app,
+        DesignConversionModelServerEndpointRegistry registry,
+        DesignConversionModelServerArtifactUploadHttpHandler artifactUploadHandler)
+    {
+        ArgumentNullException.ThrowIfNull(app);
+        ArgumentNullException.ThrowIfNull(artifactUploadHandler);
+        return ((IEndpointRouteBuilder)app).ConfigureNonDurableDesignConversionModelServer(
+            registry,
+            artifactUploadHandler);
+    }
+
+    public static IEndpointConventionBuilder ConfigureNonDurableDesignConversionModelServer(
         this IEndpointRouteBuilder endpoints,
         DesignConversionModelServerEndpointRegistry registry)
+        => ConfigureNonDurableDesignConversionModelServerCore(
+            endpoints,
+            registry,
+            artifactUploadHandler: null);
+
+    public static IEndpointConventionBuilder ConfigureNonDurableDesignConversionModelServer(
+        this IEndpointRouteBuilder endpoints,
+        DesignConversionModelServerEndpointRegistry registry,
+        DesignConversionModelServerArtifactUploadHttpHandler artifactUploadHandler)
+    {
+        ArgumentNullException.ThrowIfNull(artifactUploadHandler);
+        return ConfigureNonDurableDesignConversionModelServerCore(
+            endpoints,
+            registry,
+            artifactUploadHandler);
+    }
+
+    private static IEndpointConventionBuilder ConfigureNonDurableDesignConversionModelServerCore(
+        IEndpointRouteBuilder endpoints,
+        DesignConversionModelServerEndpointRegistry registry,
+        DesignConversionModelServerArtifactUploadHttpHandler? artifactUploadHandler)
     {
         ArgumentNullException.ThrowIfNull(endpoints);
         ArgumentNullException.ThrowIfNull(registry);
+        DesignConversionModelServerEndpointRegistry
+            .ThrowIfServerOwnedLocalImprovementLoopRegistrationAuthorityMissing(registry);
 
-        var mappedRoutes = NonDurableLocalRouteSet();
-        var builders = new IEndpointConventionBuilder[]
+        var mappedRoutes = NonDurableLocalRouteSet(artifactUploadHandler);
+        var builders = new List<IEndpointConventionBuilder>
         {
             endpoints
                 .MapDesignConversionModelServerEvaluate(registry)
@@ -481,6 +605,17 @@ public static class DesignConversionModelServerAspNetHostStartup
                     promotionHostSetup: null))
         };
 
+        if (artifactUploadHandler is not null)
+        {
+            builders.Add(
+                endpoints
+                    .MapDesignConversionModelServerArtifactUpload(artifactUploadHandler)
+                    .WithMetadata(CreateStartupMetadata(
+                        DesignConversionModelServerArtifactUploadHttpHandler.EndpointPath,
+                        mappedRoutes,
+                        promotionHostSetup: null)));
+        }
+
         return new DesignConversionModelServerCompositeEndpointConventionBuilder(builders);
     }
 
@@ -490,6 +625,8 @@ public static class DesignConversionModelServerAspNetHostStartup
     {
         if (composition is null)
             throw new ArgumentNullException(nameof(composition));
+        DesignConversionModelServerEndpointRegistry
+            .ThrowIfServerOwnedLocalCompositionAuthorityMissing(composition);
         if (candidateStrategy is null)
             throw new ArgumentNullException(nameof(candidateStrategy));
 
@@ -525,37 +662,32 @@ public static class DesignConversionModelServerAspNetHostStartup
         return registry;
     }
 
-    public static DesignConversionModelServerEndpointRegistry CreateNonTrainingLocalRouteRegistryWithRequestScopedExternalVisualProvider(
-        DesignConversionLocalServiceComposition composition,
-        IDesignConversionImprovementCandidateStrategy candidateStrategy,
-        HttpClient sharedHttpClient,
-        IDesignConversionFlow38QuarantineStore flow38QuarantineStore,
-        string? flow38QuarantineBearerToken)
-    {
-        ArgumentNullException.ThrowIfNull(flow38QuarantineStore);
-
-        var registry = CreateImprovementLoopRegistryWithRequestScopedExternalVisualProvider(
-            composition,
-            candidateStrategy,
-            sharedHttpClient);
-        ThrowIfRegistrationFailed(
-            registry.RegisterDesignConversionFlow38Quarantine(
-                new DesignConversionModelServerFlow38QuarantineHandler(
-                    flow38QuarantineStore,
-                    flow38QuarantineBearerToken)),
-            "DesignConversion FLOW-38 quarantine non-training request-scoped visual provider host startup registration failed.");
-        return registry;
-    }
-
     public static DesignConversionModelServerEndpointRegistry CreateImprovementLoopRegistry(
         DesignConversionLocalServiceComposition composition,
         IDesignConversionImprovementCandidateStrategy candidateStrategy,
         IDesignConversionLocalArtifactDb artifactDb,
         Func<DateTimeOffset>? utcNow = null,
         DesignConversionModelServerRouteAdmissionOptions? routeAdmissionOptions = null)
+        => CreateImprovementLoopRegistry(
+            composition,
+            candidateStrategy,
+            artifactDb,
+            DesignConversionTrainingIntakePreflightCoordinatorOptions.Disabled,
+            utcNow,
+            routeAdmissionOptions);
+
+    public static DesignConversionModelServerEndpointRegistry CreateImprovementLoopRegistry(
+        DesignConversionLocalServiceComposition composition,
+        IDesignConversionImprovementCandidateStrategy candidateStrategy,
+        IDesignConversionLocalArtifactDb artifactDb,
+        DesignConversionTrainingIntakePreflightCoordinatorOptions trainingIntakePreflightOptions,
+        Func<DateTimeOffset>? utcNow = null,
+        DesignConversionModelServerRouteAdmissionOptions? routeAdmissionOptions = null)
     {
         if (composition is null)
             throw new ArgumentNullException(nameof(composition));
+        DesignConversionModelServerEndpointRegistry
+            .ThrowIfServerOwnedLocalCompositionAuthorityMissing(composition);
         if (candidateStrategy is null)
             throw new ArgumentNullException(nameof(candidateStrategy));
         if (artifactDb is null)
@@ -566,6 +698,7 @@ public static class DesignConversionModelServerAspNetHostStartup
             composition,
             candidateStrategy,
             artifactDb,
+            trainingIntakePreflightOptions,
             utcNow,
             DesignConversionModelServerRouteAdmission.Create(routeAdmissionOptions, utcNow));
         if (!registered.IsSuccess)
@@ -574,63 +707,6 @@ public static class DesignConversionModelServerAspNetHostStartup
                 registered.ErrorMessage ??
                 "DesignConversion improvement-loop host startup registration with local artifact DB failed.");
         }
-
-        return registry;
-    }
-
-    public static DesignConversionModelServerEndpointRegistry CreateImprovementLoopRegistryWithRequestScopedExternalVisualProvider(
-        DesignConversionLocalServiceComposition composition,
-        IDesignConversionImprovementCandidateStrategy candidateStrategy,
-        HttpClient sharedHttpClient,
-        Func<DateTimeOffset>? utcNow = null,
-        DesignConversionModelServerRouteAdmissionOptions? routeAdmissionOptions = null)
-    {
-        if (composition is null)
-            throw new ArgumentNullException(nameof(composition));
-        if (candidateStrategy is null)
-            throw new ArgumentNullException(nameof(candidateStrategy));
-        if (sharedHttpClient is null)
-            throw new ArgumentNullException(nameof(sharedHttpClient));
-
-        var registry = new DesignConversionModelServerEndpointRegistry();
-        ThrowIfRegistrationFailed(
-            registry.RegisterDesignConversionImprovementLoopFromCompositionWithRequestScopedExternalVisualProvider(
-                composition,
-                candidateStrategy,
-                sharedHttpClient,
-                DesignConversionModelServerRouteAdmission.Create(routeAdmissionOptions, utcNow)),
-            "DesignConversion improvement-loop host startup registration with request-scoped external visual provider failed.");
-
-        return registry;
-    }
-
-    public static DesignConversionModelServerEndpointRegistry CreateImprovementLoopRegistryWithRequestScopedExternalVisualProvider(
-        DesignConversionLocalServiceComposition composition,
-        IDesignConversionImprovementCandidateStrategy candidateStrategy,
-        IDesignConversionLocalArtifactDb artifactDb,
-        HttpClient sharedHttpClient,
-        Func<DateTimeOffset>? utcNow = null,
-        DesignConversionModelServerRouteAdmissionOptions? routeAdmissionOptions = null)
-    {
-        if (composition is null)
-            throw new ArgumentNullException(nameof(composition));
-        if (candidateStrategy is null)
-            throw new ArgumentNullException(nameof(candidateStrategy));
-        if (artifactDb is null)
-            throw new ArgumentNullException(nameof(artifactDb));
-        if (sharedHttpClient is null)
-            throw new ArgumentNullException(nameof(sharedHttpClient));
-
-        var registry = new DesignConversionModelServerEndpointRegistry();
-        ThrowIfRegistrationFailed(
-            registry.RegisterDesignConversionImprovementLoopFromCompositionWithRequestScopedExternalVisualProvider(
-                composition,
-                candidateStrategy,
-                artifactDb,
-                sharedHttpClient,
-                utcNow,
-                DesignConversionModelServerRouteAdmission.Create(routeAdmissionOptions, utcNow)),
-            "DesignConversion improvement-loop host startup registration with local artifact DB and request-scoped external visual provider failed.");
 
         return registry;
     }
@@ -650,7 +726,57 @@ public static class DesignConversionModelServerAspNetHostStartup
         IDesignConversionVisualCostLedger? visualCostLedger = null,
         IDesignConversionVisualCostBudgetStore? visualCostBudgetStore = null,
         IDesignConversionFlow38QuarantineStore? flow38QuarantineStore = null,
-        string? flow38QuarantineBearerToken = null)
+        string? flow38QuarantineBearerToken = null,
+        DesignConversionModelServerRepositoryOwnedTrainingOptions?
+            repositoryOwnedTrainingOptions = null,
+        ContinuousLearningTp1DpoConfiguration?
+            repositoryOwnedDpoTeacherConfiguration = null,
+        DesignConversionModelServerMeasurementGateThresholdConfiguration?
+            measurementGateThresholdConfiguration = null)
+        => CreateLocalRouteRegistry(
+            composition,
+            candidateStrategy,
+            artifactDb,
+            DesignConversionTrainingIntakePreflightCoordinatorOptions.Disabled,
+            utcNow,
+            promotedLocalModel,
+            activationStateRootDirectory,
+            modelLifecycleAuthToken,
+            modelLifecycleTokenKeyRing,
+            humanApprovalStateRootDirectory,
+            artifactRefResolver,
+            routeAdmissionOptions,
+            visualCostLedger,
+            visualCostBudgetStore,
+            flow38QuarantineStore,
+            flow38QuarantineBearerToken,
+            repositoryOwnedTrainingOptions,
+            repositoryOwnedDpoTeacherConfiguration,
+            measurementGateThresholdConfiguration);
+
+    public static DesignConversionModelServerEndpointRegistry CreateLocalRouteRegistry(
+        DesignConversionLocalServiceComposition composition,
+        IDesignConversionImprovementCandidateStrategy candidateStrategy,
+        IDesignConversionLocalArtifactDb? artifactDb,
+        DesignConversionTrainingIntakePreflightCoordinatorOptions trainingIntakePreflightOptions,
+        Func<DateTimeOffset>? utcNow = null,
+        DesignConversionPromotedLocalModel? promotedLocalModel = null,
+        string? activationStateRootDirectory = null,
+        string? modelLifecycleAuthToken = null,
+        DesignConversionModelServerModelLifecycleTokenKeyRingOptions? modelLifecycleTokenKeyRing = null,
+        string? humanApprovalStateRootDirectory = null,
+        IDesignConversionModelServerArtifactRefResolver? artifactRefResolver = null,
+        DesignConversionModelServerRouteAdmissionOptions? routeAdmissionOptions = null,
+        IDesignConversionVisualCostLedger? visualCostLedger = null,
+        IDesignConversionVisualCostBudgetStore? visualCostBudgetStore = null,
+        IDesignConversionFlow38QuarantineStore? flow38QuarantineStore = null,
+        string? flow38QuarantineBearerToken = null,
+        DesignConversionModelServerRepositoryOwnedTrainingOptions?
+            repositoryOwnedTrainingOptions = null,
+        ContinuousLearningTp1DpoConfiguration?
+            repositoryOwnedDpoTeacherConfiguration = null,
+        DesignConversionModelServerMeasurementGateThresholdConfiguration?
+            measurementGateThresholdConfiguration = null)
         => CreateLocalRouteRegistryCore(
             composition,
             candidateStrategy,
@@ -664,51 +790,51 @@ public static class DesignConversionModelServerAspNetHostStartup
             artifactRefResolver,
             routeAdmissionOptions,
             promotionHostSetup: null,
-            externalVisualProviderSharedHttpClient: null,
             visualCostLedger: visualCostLedger,
             visualCostBudgetStore: visualCostBudgetStore,
             flow38QuarantineStore: flow38QuarantineStore,
-            flow38QuarantineBearerToken: flow38QuarantineBearerToken);
+            flow38QuarantineBearerToken: flow38QuarantineBearerToken,
+            repositoryOwnedTrainingOptions: repositoryOwnedTrainingOptions,
+            repositoryOwnedDpoTeacherConfiguration:
+                repositoryOwnedDpoTeacherConfiguration,
+            measurementGateThresholdConfiguration: measurementGateThresholdConfiguration,
+            trainingIntakePreflightOptions: trainingIntakePreflightOptions);
 
-    public static DesignConversionModelServerEndpointRegistry CreateLocalRouteRegistryWithRequestScopedExternalVisualProvider(
-        DesignConversionLocalServiceComposition composition,
-        IDesignConversionImprovementCandidateStrategy candidateStrategy,
-        IDesignConversionLocalArtifactDb? artifactDb,
-        HttpClient sharedHttpClient,
-        Func<DateTimeOffset>? utcNow = null,
-        DesignConversionPromotedLocalModel? promotedLocalModel = null,
-        string? activationStateRootDirectory = null,
-        string? modelLifecycleAuthToken = null,
-        DesignConversionModelServerModelLifecycleTokenKeyRingOptions? modelLifecycleTokenKeyRing = null,
-        string? humanApprovalStateRootDirectory = null,
-        IDesignConversionModelServerArtifactRefResolver? artifactRefResolver = null,
-        DesignConversionModelServerRouteAdmissionOptions? routeAdmissionOptions = null,
-        IDesignConversionVisualCostLedger? visualCostLedger = null,
-        IDesignConversionVisualCostBudgetStore? visualCostBudgetStore = null,
-        IDesignConversionFlow38QuarantineStore? flow38QuarantineStore = null,
-        string? flow38QuarantineBearerToken = null)
+    internal static DesignConversionModelServerEndpointRegistry
+        CreateLocalRouteRegistryWithLocalIndependentPreferenceEvaluator(
+            DesignConversionLocalServiceComposition composition,
+            IDesignConversionImprovementCandidateStrategy candidateStrategy,
+            IDesignConversionLocalArtifactDb artifactDb,
+            ContinuousLearningTp1DpoConfiguration
+                localIndependentPreferenceEvaluatorConfiguration,
+            DesignConversionModelServerMeasurementGateThresholdConfiguration?
+                measurementGateThresholdConfiguration = null,
+            IDesignConversionModelServerArtifactRefResolver?
+                artifactRefResolver = null,
+            DesignConversionModelServerRepositoryOwnedTrainingOptions?
+                repositoryOwnedTrainingOptions = null,
+            ContinuousLearningTp1DpoConfiguration?
+                repositoryOwnedDpoTeacherConfiguration = null)
     {
-        if (sharedHttpClient is null)
-            throw new ArgumentNullException(nameof(sharedHttpClient));
-
+        ArgumentNullException.ThrowIfNull(artifactDb);
+        ArgumentNullException.ThrowIfNull(
+            localIndependentPreferenceEvaluatorConfiguration);
         return CreateLocalRouteRegistryCore(
             composition,
             candidateStrategy,
             artifactDb,
-            utcNow,
-            promotedLocalModel,
-            activationStateRootDirectory,
-            modelLifecycleAuthToken,
-            modelLifecycleTokenKeyRing,
-            humanApprovalStateRootDirectory,
-            artifactRefResolver,
-            routeAdmissionOptions,
-            promotionHostSetup: null,
-            externalVisualProviderSharedHttpClient: sharedHttpClient,
-            visualCostLedger: visualCostLedger,
-            visualCostBudgetStore: visualCostBudgetStore,
-            flow38QuarantineStore: flow38QuarantineStore,
-            flow38QuarantineBearerToken: flow38QuarantineBearerToken);
+            measurementGateThresholdConfiguration:
+                measurementGateThresholdConfiguration,
+            artifactRefResolver: artifactRefResolver,
+            repositoryOwnedTrainingOptions: repositoryOwnedTrainingOptions,
+            repositoryOwnedDpoTeacherConfiguration:
+                repositoryOwnedDpoTeacherConfiguration ??
+                localIndependentPreferenceEvaluatorConfiguration,
+            trainingIntakePreflightOptions:
+                DesignConversionTrainingIntakePreflightCoordinatorOptions
+                    .Disabled,
+            localIndependentPreferenceEvaluatorConfiguration:
+                localIndependentPreferenceEvaluatorConfiguration);
     }
 
     private static DesignConversionModelServerEndpointRegistry CreateLocalRouteRegistryCore(
@@ -724,14 +850,25 @@ public static class DesignConversionModelServerAspNetHostStartup
         IDesignConversionModelServerArtifactRefResolver? artifactRefResolver = null,
         DesignConversionModelServerRouteAdmissionOptions? routeAdmissionOptions = null,
         PromotionHostArtifactDbSetup? promotionHostSetup = null,
-        HttpClient? externalVisualProviderSharedHttpClient = null,
         IDesignConversionVisualCostLedger? visualCostLedger = null,
         IDesignConversionVisualCostBudgetStore? visualCostBudgetStore = null,
         IDesignConversionFlow38QuarantineStore? flow38QuarantineStore = null,
-        string? flow38QuarantineBearerToken = null)
+        string? flow38QuarantineBearerToken = null,
+        DesignConversionModelServerRepositoryOwnedTrainingOptions?
+            repositoryOwnedTrainingOptions = null,
+        DesignConversionModelServerMeasurementGateThresholdConfiguration?
+            measurementGateThresholdConfiguration = null,
+        ContinuousLearningTp1DpoConfiguration?
+            repositoryOwnedDpoTeacherConfiguration = null,
+        DesignConversionTrainingIntakePreflightCoordinatorOptions?
+            trainingIntakePreflightOptions = null,
+        ContinuousLearningTp1DpoConfiguration?
+            localIndependentPreferenceEvaluatorConfiguration = null)
     {
         if (composition is null)
             throw new ArgumentNullException(nameof(composition));
+        DesignConversionModelServerEndpointRegistry
+            .ThrowIfServerOwnedLocalCompositionAuthorityMissing(composition);
         if (candidateStrategy is null)
             throw new ArgumentNullException(nameof(candidateStrategy));
         var registry = new DesignConversionModelServerEndpointRegistry();
@@ -741,10 +878,13 @@ public static class DesignConversionModelServerAspNetHostStartup
         var routeAdmission = DesignConversionModelServerRouteAdmission.Create(
             routeAdmissionOptions,
             utcNow);
-        var activationSetup = CreateModelActivationSetup(
-            activationStateRootDirectory,
+        var lifecycleTokenKeyRingSetup = CreateModelLifecycleTokenKeyRingSetup(
             modelLifecycleAuthToken,
             modelLifecycleTokenKeyRing,
+            utcNow);
+        var activationSetup = CreateModelActivationSetup(
+            activationStateRootDirectory,
+            lifecycleTokenKeyRingSetup,
             utcNow,
             artifactDb as IDesignConversionLocalPromotionActivationAuthority);
         var humanApprovalSetup = CreateHumanApprovalSetup(humanApprovalStateRootDirectory);
@@ -752,60 +892,61 @@ public static class DesignConversionModelServerAspNetHostStartup
             visualCostBudgetStore ?? JsonlDesignConversionVisualCostBudgetStore.CreateDefault();
         var fallbackEvaluator = new DesignConversionInternalServiceThinClientJobEvaluator(composition.Service);
         IDesignConversionThinClientJobEvaluator evaluator = fallbackEvaluator;
-        IDesignConversionActivatedModelRuntimeReadback? activatedRuntimeReadback = null;
-        if (activationSetup.Registry is not null)
+        DesignConversionActivatedModelRuntimeEvaluator? activatedEvaluator = null;
+        if (activationSetup.Registry is not null || routeAdmissionOptions?.Enabled == true)
         {
-            var activatedEvaluator = new DesignConversionActivatedModelRuntimeEvaluator(
-                fallbackEvaluator,
+            activatedEvaluator = new DesignConversionActivatedModelRuntimeEvaluator(
                 activationSetup.Registry,
                 composition.RenderProvider,
                 composition.ComparisonProvider,
-                composition.VisualJudge);
+                composition.VisualJudge,
+                promotionHostSetup?.ActivatedModelCheckpointLoader);
             evaluator = activatedEvaluator;
-            activatedRuntimeReadback = activatedEvaluator;
         }
 
-        var modelServerApi = new DesignConversionModelServerApi(
-            evaluator,
-            utcNow,
-            artifactDb,
-            dpoUsefulnessApi,
-            promotedLocalModel,
-            artifactRefResolver,
-            activatedModelRuntimeReadback: activatedRuntimeReadback,
-            humanApprovalStore: humanApprovalSetup.Store,
-            visualCostLedger: visualCostLedger,
-            visualCostBudgetStore: effectiveVisualCostBudgetStore);
+        var modelServerApi = activatedEvaluator is null
+            ? new DesignConversionModelServerApi(
+                evaluator,
+                utcNow,
+                artifactDb,
+                dpoUsefulnessApi,
+                promotedLocalModel,
+                artifactRefResolver,
+                activatedModelRuntimeReadback: null,
+                humanApprovalStore: humanApprovalSetup.Store,
+                visualCostLedger: visualCostLedger,
+                visualCostBudgetStore: effectiveVisualCostBudgetStore)
+            : DesignConversionModelServerApi.CreateForProductionActivatedRuntime(
+                activatedEvaluator,
+                utcNow,
+                artifactDb,
+                dpoUsefulnessApi,
+                promotedLocalModel,
+                artifactRefResolver,
+                humanApprovalSetup.Store,
+                visualCostLedger,
+                effectiveVisualCostBudgetStore);
 
         ThrowIfRegistrationFailed(
             registry.RegisterDesignConversionEvaluate(
                 new DesignConversionModelServerHttpHandler(modelServerApi, routeAdmission)),
             "DesignConversion evaluate full local host startup registration failed.");
-        var improvementLoopRegistration = externalVisualProviderSharedHttpClient is null
-            ? artifactDb is null
-                ? registry.RegisterDesignConversionImprovementLoopFromComposition(
-                    composition,
-                    candidateStrategy,
-                    routeAdmission)
-                : registry.RegisterDesignConversionImprovementLoopFromComposition(
-                    composition,
-                    candidateStrategy,
-                    artifactDb,
-                    utcNow,
-                    routeAdmission)
-            : artifactDb is null
-                ? registry.RegisterDesignConversionImprovementLoopFromCompositionWithRequestScopedExternalVisualProvider(
-                    composition,
-                    candidateStrategy,
-                    externalVisualProviderSharedHttpClient,
-                    routeAdmission)
-                : registry.RegisterDesignConversionImprovementLoopFromCompositionWithRequestScopedExternalVisualProvider(
-                    composition,
-                    candidateStrategy,
-                    artifactDb,
-                    externalVisualProviderSharedHttpClient,
-                    utcNow,
-                    routeAdmission);
+        var improvementLoopRegistration = artifactDb is null
+            ? registry.RegisterDesignConversionImprovementLoopFromComposition(
+                composition,
+                candidateStrategy,
+                routeAdmission)
+            : registry.RegisterDesignConversionImprovementLoopFromComposition(
+                composition,
+                candidateStrategy,
+                artifactDb,
+                trainingIntakePreflightOptions ??
+                    DesignConversionTrainingIntakePreflightCoordinatorOptions.Disabled,
+                utcNow,
+                routeAdmission,
+                repositoryOwnedTrainingOptions,
+                repositoryOwnedDpoTeacherConfiguration ??
+                    localIndependentPreferenceEvaluatorConfiguration);
         ThrowIfRegistrationFailed(
             improvementLoopRegistration,
             artifactDb is null
@@ -822,14 +963,23 @@ public static class DesignConversionModelServerAspNetHostStartup
         if (dpoUsefulnessApi is not null)
         {
             var trainingIntakeHandler = promotionHostSetup is null
-                ? new DesignConversionModelServerTrainingIntakeHandler(dpoUsefulnessApi)
+                ? DesignConversionModelServerTrainingIntakeHandler.CreateForProductionHost(
+                    dpoUsefulnessApi,
+                    measurementGateThresholdConfiguration,
+                    lifecycleTokenKeyRingSetup.TokenKeyRing,
+                    repositoryOwnedTrainingOptions:
+                        repositoryOwnedTrainingOptions)
                 : DesignConversionModelServerTrainingIntakeHandler.CreateForValidatedPromotionHost(
                     dpoUsefulnessApi,
                     promotionHostSetup.ExpectedTenantId,
-                    promotionHostSetup.RemotePromotionConfigured);
+                    promotionHostSetup.RemotePromotionConfigured,
+                    measurementGateThresholdConfiguration,
+                    lifecycleTokenKeyRingSetup.TokenKeyRing,
+                    repositoryOwnedTrainingOptions:
+                        promotionHostSetup.RepositoryOwnedTrainingOptions);
             ThrowIfRegistrationFailed(
                 registry.RegisterDesignConversionDpoUsefulness(
-                    new DesignConversionModelServerDpoUsefulnessHandler(dpoUsefulnessApi)),
+                    new DesignConversionModelServerDpoUsefulnessHandler(dpoUsefulnessApi, routeAdmission)),
                 "DesignConversion DPO usefulness full local host startup registration failed.");
             ThrowIfRegistrationFailed(
                 registry.RegisterDesignConversionTrainingIntake(
@@ -850,6 +1000,10 @@ public static class DesignConversionModelServerAspNetHostStartup
             registry.RegisterDesignConversionHumanApproval(humanApprovalSetup.CreateHandler(modelServerApi)),
             "DesignConversion human approval full local host startup registration failed.");
 
+        registry.ConfigureLocalIndependentPreferenceEvaluator(
+            artifactDb,
+            localIndependentPreferenceEvaluatorConfiguration);
+
         return registry;
     }
 
@@ -866,7 +1020,43 @@ public static class DesignConversionModelServerAspNetHostStartup
         IDesignConversionModelServerArtifactRefResolver? artifactRefResolver = null,
         DesignConversionModelServerRouteAdmissionOptions? routeAdmissionOptions = null,
         IDesignConversionFlow38QuarantineStore? flow38QuarantineStore = null,
-        string? flow38QuarantineBearerToken = null)
+        string? flow38QuarantineBearerToken = null,
+        DesignConversionModelServerMeasurementGateThresholdConfiguration?
+            measurementGateThresholdConfiguration = null)
+        => CreateLocalRouteRegistry(
+            composition,
+            candidateStrategy,
+            promotionHostOptions,
+            DesignConversionTrainingIntakePreflightCoordinatorOptions.Disabled,
+            utcNow,
+            promotedLocalModel,
+            activationStateRootDirectory,
+            modelLifecycleAuthToken,
+            modelLifecycleTokenKeyRing,
+            humanApprovalStateRootDirectory,
+            artifactRefResolver,
+            routeAdmissionOptions,
+            flow38QuarantineStore,
+            flow38QuarantineBearerToken,
+            measurementGateThresholdConfiguration);
+
+    public static DesignConversionModelServerEndpointRegistry CreateLocalRouteRegistry(
+        DesignConversionLocalServiceComposition composition,
+        IDesignConversionImprovementCandidateStrategy candidateStrategy,
+        DesignConversionModelServerPromotionHostOptions promotionHostOptions,
+        DesignConversionTrainingIntakePreflightCoordinatorOptions trainingIntakePreflightOptions,
+        Func<DateTimeOffset>? utcNow = null,
+        DesignConversionPromotedLocalModel? promotedLocalModel = null,
+        string? activationStateRootDirectory = null,
+        string? modelLifecycleAuthToken = null,
+        DesignConversionModelServerModelLifecycleTokenKeyRingOptions? modelLifecycleTokenKeyRing = null,
+        string? humanApprovalStateRootDirectory = null,
+        IDesignConversionModelServerArtifactRefResolver? artifactRefResolver = null,
+        DesignConversionModelServerRouteAdmissionOptions? routeAdmissionOptions = null,
+        IDesignConversionFlow38QuarantineStore? flow38QuarantineStore = null,
+        string? flow38QuarantineBearerToken = null,
+        DesignConversionModelServerMeasurementGateThresholdConfiguration?
+            measurementGateThresholdConfiguration = null)
         => CreatePromotionHostRouteRegistrySetup(
             composition,
             candidateStrategy,
@@ -880,7 +1070,9 @@ public static class DesignConversionModelServerAspNetHostStartup
             artifactRefResolver,
             routeAdmissionOptions,
             flow38QuarantineStore: flow38QuarantineStore,
-            flow38QuarantineBearerToken: flow38QuarantineBearerToken)
+            flow38QuarantineBearerToken: flow38QuarantineBearerToken,
+            measurementGateThresholdConfiguration: measurementGateThresholdConfiguration,
+            trainingIntakePreflightOptions: trainingIntakePreflightOptions)
             .Registry;
 
     public static IEndpointConventionBuilder ConfigureDesignConversionModelServer(
@@ -897,28 +1089,6 @@ public static class DesignConversionModelServerAspNetHostStartup
         => endpoints.ConfigureDesignConversionModelServer(
             CreateImprovementLoopRegistry(composition, candidateStrategy));
 
-    public static IEndpointConventionBuilder ConfigureDesignConversionModelServerWithRequestScopedExternalVisualProvider(
-        this WebApplication app,
-        DesignConversionLocalServiceComposition composition,
-        IDesignConversionImprovementCandidateStrategy candidateStrategy,
-        HttpClient sharedHttpClient)
-        => app.ConfigureDesignConversionModelServer(
-            CreateImprovementLoopRegistryWithRequestScopedExternalVisualProvider(
-                composition,
-                candidateStrategy,
-                sharedHttpClient));
-
-    public static IEndpointConventionBuilder ConfigureDesignConversionModelServerWithRequestScopedExternalVisualProvider(
-        this IEndpointRouteBuilder endpoints,
-        DesignConversionLocalServiceComposition composition,
-        IDesignConversionImprovementCandidateStrategy candidateStrategy,
-        HttpClient sharedHttpClient)
-        => endpoints.ConfigureDesignConversionModelServer(
-            CreateImprovementLoopRegistryWithRequestScopedExternalVisualProvider(
-                composition,
-                candidateStrategy,
-                sharedHttpClient));
-
     public static IEndpointConventionBuilder ConfigureDesignConversionModelServer(
         this WebApplication app,
         DesignConversionLocalServiceComposition composition,
@@ -933,29 +1103,33 @@ public static class DesignConversionModelServerAspNetHostStartup
         IDesignConversionModelServerArtifactRefResolver? artifactRefResolver = null,
         DesignConversionModelServerRouteAdmissionOptions? routeAdmissionOptions = null,
         IDesignConversionFlow38QuarantineStore? flow38QuarantineStore = null,
-        string? flow38QuarantineBearerToken = null)
-        => app.ConfigureDesignConversionModelServer(
-            CreateLocalRouteRegistry(
-                composition,
-                candidateStrategy,
-                artifactDb,
-                utcNow,
-                promotedLocalModel,
-                activationStateRootDirectory,
-                modelLifecycleAuthToken,
-                modelLifecycleTokenKeyRing,
-                humanApprovalStateRootDirectory,
-                artifactRefResolver,
-                routeAdmissionOptions,
-                flow38QuarantineStore: flow38QuarantineStore,
-                flow38QuarantineBearerToken: flow38QuarantineBearerToken));
+        string? flow38QuarantineBearerToken = null,
+        DesignConversionModelServerMeasurementGateThresholdConfiguration?
+            measurementGateThresholdConfiguration = null)
+        => ConfigureDesignConversionModelServer(
+            app,
+            composition,
+            candidateStrategy,
+            artifactDb,
+            DesignConversionTrainingIntakePreflightCoordinatorOptions.Disabled,
+            utcNow,
+            promotedLocalModel,
+            activationStateRootDirectory,
+            modelLifecycleAuthToken,
+            modelLifecycleTokenKeyRing,
+            humanApprovalStateRootDirectory,
+            artifactRefResolver,
+            routeAdmissionOptions,
+            flow38QuarantineStore,
+            flow38QuarantineBearerToken,
+            measurementGateThresholdConfiguration);
 
-    public static IEndpointConventionBuilder ConfigureDesignConversionModelServerWithRequestScopedExternalVisualProvider(
+    public static IEndpointConventionBuilder ConfigureDesignConversionModelServer(
         this WebApplication app,
         DesignConversionLocalServiceComposition composition,
         IDesignConversionImprovementCandidateStrategy candidateStrategy,
         IDesignConversionLocalArtifactDb? artifactDb,
-        HttpClient sharedHttpClient,
+        DesignConversionTrainingIntakePreflightCoordinatorOptions trainingIntakePreflightOptions,
         Func<DateTimeOffset>? utcNow = null,
         DesignConversionPromotedLocalModel? promotedLocalModel = null,
         string? activationStateRootDirectory = null,
@@ -965,13 +1139,15 @@ public static class DesignConversionModelServerAspNetHostStartup
         IDesignConversionModelServerArtifactRefResolver? artifactRefResolver = null,
         DesignConversionModelServerRouteAdmissionOptions? routeAdmissionOptions = null,
         IDesignConversionFlow38QuarantineStore? flow38QuarantineStore = null,
-        string? flow38QuarantineBearerToken = null)
+        string? flow38QuarantineBearerToken = null,
+        DesignConversionModelServerMeasurementGateThresholdConfiguration?
+            measurementGateThresholdConfiguration = null)
         => app.ConfigureDesignConversionModelServer(
-            CreateLocalRouteRegistryWithRequestScopedExternalVisualProvider(
+            CreateLocalRouteRegistry(
                 composition,
                 candidateStrategy,
                 artifactDb,
-                sharedHttpClient,
+                trainingIntakePreflightOptions,
                 utcNow,
                 promotedLocalModel,
                 activationStateRootDirectory,
@@ -981,7 +1157,8 @@ public static class DesignConversionModelServerAspNetHostStartup
                 artifactRefResolver,
                 routeAdmissionOptions,
                 flow38QuarantineStore: flow38QuarantineStore,
-                flow38QuarantineBearerToken: flow38QuarantineBearerToken));
+                flow38QuarantineBearerToken: flow38QuarantineBearerToken,
+                measurementGateThresholdConfiguration: measurementGateThresholdConfiguration));
 
     public static IEndpointConventionBuilder ConfigureDesignConversionModelServer(
         this WebApplication app,
@@ -997,7 +1174,45 @@ public static class DesignConversionModelServerAspNetHostStartup
         IDesignConversionModelServerArtifactRefResolver? artifactRefResolver = null,
         DesignConversionModelServerRouteAdmissionOptions? routeAdmissionOptions = null,
         IDesignConversionFlow38QuarantineStore? flow38QuarantineStore = null,
-        string? flow38QuarantineBearerToken = null)
+        string? flow38QuarantineBearerToken = null,
+        DesignConversionModelServerMeasurementGateThresholdConfiguration?
+            measurementGateThresholdConfiguration = null)
+        => ConfigureDesignConversionModelServer(
+            app,
+            composition,
+            candidateStrategy,
+            promotionHostOptions,
+            DesignConversionTrainingIntakePreflightCoordinatorOptions.Disabled,
+            utcNow,
+            promotedLocalModel,
+            activationStateRootDirectory,
+            modelLifecycleAuthToken,
+            modelLifecycleTokenKeyRing,
+            humanApprovalStateRootDirectory,
+            artifactRefResolver,
+            routeAdmissionOptions,
+            flow38QuarantineStore,
+            flow38QuarantineBearerToken,
+            measurementGateThresholdConfiguration);
+
+    public static IEndpointConventionBuilder ConfigureDesignConversionModelServer(
+        this WebApplication app,
+        DesignConversionLocalServiceComposition composition,
+        IDesignConversionImprovementCandidateStrategy candidateStrategy,
+        DesignConversionModelServerPromotionHostOptions promotionHostOptions,
+        DesignConversionTrainingIntakePreflightCoordinatorOptions trainingIntakePreflightOptions,
+        Func<DateTimeOffset>? utcNow = null,
+        DesignConversionPromotedLocalModel? promotedLocalModel = null,
+        string? activationStateRootDirectory = null,
+        string? modelLifecycleAuthToken = null,
+        DesignConversionModelServerModelLifecycleTokenKeyRingOptions? modelLifecycleTokenKeyRing = null,
+        string? humanApprovalStateRootDirectory = null,
+        IDesignConversionModelServerArtifactRefResolver? artifactRefResolver = null,
+        DesignConversionModelServerRouteAdmissionOptions? routeAdmissionOptions = null,
+        IDesignConversionFlow38QuarantineStore? flow38QuarantineStore = null,
+        string? flow38QuarantineBearerToken = null,
+        DesignConversionModelServerMeasurementGateThresholdConfiguration?
+            measurementGateThresholdConfiguration = null)
     {
         if (app is null)
             throw new ArgumentNullException(nameof(app));
@@ -1015,7 +1230,9 @@ public static class DesignConversionModelServerAspNetHostStartup
             artifactRefResolver,
             routeAdmissionOptions,
             flow38QuarantineStore: flow38QuarantineStore,
-            flow38QuarantineBearerToken: flow38QuarantineBearerToken);
+            flow38QuarantineBearerToken: flow38QuarantineBearerToken,
+            measurementGateThresholdConfiguration: measurementGateThresholdConfiguration,
+            trainingIntakePreflightOptions: trainingIntakePreflightOptions);
         return ConfigureDesignConversionModelServerCore(
             app,
             startup.Registry,
@@ -1036,29 +1253,33 @@ public static class DesignConversionModelServerAspNetHostStartup
         IDesignConversionModelServerArtifactRefResolver? artifactRefResolver = null,
         DesignConversionModelServerRouteAdmissionOptions? routeAdmissionOptions = null,
         IDesignConversionFlow38QuarantineStore? flow38QuarantineStore = null,
-        string? flow38QuarantineBearerToken = null)
-        => endpoints.ConfigureDesignConversionModelServer(
-            CreateLocalRouteRegistry(
-                composition,
-                candidateStrategy,
-                artifactDb,
-                utcNow,
-                promotedLocalModel,
-                activationStateRootDirectory,
-                modelLifecycleAuthToken,
-                modelLifecycleTokenKeyRing,
-                humanApprovalStateRootDirectory,
-                artifactRefResolver,
-                routeAdmissionOptions,
-                flow38QuarantineStore: flow38QuarantineStore,
-                flow38QuarantineBearerToken: flow38QuarantineBearerToken));
+        string? flow38QuarantineBearerToken = null,
+        DesignConversionModelServerMeasurementGateThresholdConfiguration?
+            measurementGateThresholdConfiguration = null)
+        => ConfigureDesignConversionModelServer(
+            endpoints,
+            composition,
+            candidateStrategy,
+            artifactDb,
+            DesignConversionTrainingIntakePreflightCoordinatorOptions.Disabled,
+            utcNow,
+            promotedLocalModel,
+            activationStateRootDirectory,
+            modelLifecycleAuthToken,
+            modelLifecycleTokenKeyRing,
+            humanApprovalStateRootDirectory,
+            artifactRefResolver,
+            routeAdmissionOptions,
+            flow38QuarantineStore,
+            flow38QuarantineBearerToken,
+            measurementGateThresholdConfiguration);
 
-    public static IEndpointConventionBuilder ConfigureDesignConversionModelServerWithRequestScopedExternalVisualProvider(
+    public static IEndpointConventionBuilder ConfigureDesignConversionModelServer(
         this IEndpointRouteBuilder endpoints,
         DesignConversionLocalServiceComposition composition,
         IDesignConversionImprovementCandidateStrategy candidateStrategy,
         IDesignConversionLocalArtifactDb? artifactDb,
-        HttpClient sharedHttpClient,
+        DesignConversionTrainingIntakePreflightCoordinatorOptions trainingIntakePreflightOptions,
         Func<DateTimeOffset>? utcNow = null,
         DesignConversionPromotedLocalModel? promotedLocalModel = null,
         string? activationStateRootDirectory = null,
@@ -1068,13 +1289,15 @@ public static class DesignConversionModelServerAspNetHostStartup
         IDesignConversionModelServerArtifactRefResolver? artifactRefResolver = null,
         DesignConversionModelServerRouteAdmissionOptions? routeAdmissionOptions = null,
         IDesignConversionFlow38QuarantineStore? flow38QuarantineStore = null,
-        string? flow38QuarantineBearerToken = null)
+        string? flow38QuarantineBearerToken = null,
+        DesignConversionModelServerMeasurementGateThresholdConfiguration?
+            measurementGateThresholdConfiguration = null)
         => endpoints.ConfigureDesignConversionModelServer(
-            CreateLocalRouteRegistryWithRequestScopedExternalVisualProvider(
+            CreateLocalRouteRegistry(
                 composition,
                 candidateStrategy,
                 artifactDb,
-                sharedHttpClient,
+                trainingIntakePreflightOptions,
                 utcNow,
                 promotedLocalModel,
                 activationStateRootDirectory,
@@ -1084,7 +1307,8 @@ public static class DesignConversionModelServerAspNetHostStartup
                 artifactRefResolver,
                 routeAdmissionOptions,
                 flow38QuarantineStore: flow38QuarantineStore,
-                flow38QuarantineBearerToken: flow38QuarantineBearerToken));
+                flow38QuarantineBearerToken: flow38QuarantineBearerToken,
+                measurementGateThresholdConfiguration: measurementGateThresholdConfiguration));
 
     public static IEndpointConventionBuilder ConfigureDesignConversionModelServer(
         this IEndpointRouteBuilder endpoints,
@@ -1100,7 +1324,45 @@ public static class DesignConversionModelServerAspNetHostStartup
         IDesignConversionModelServerArtifactRefResolver? artifactRefResolver = null,
         DesignConversionModelServerRouteAdmissionOptions? routeAdmissionOptions = null,
         IDesignConversionFlow38QuarantineStore? flow38QuarantineStore = null,
-        string? flow38QuarantineBearerToken = null)
+        string? flow38QuarantineBearerToken = null,
+        DesignConversionModelServerMeasurementGateThresholdConfiguration?
+            measurementGateThresholdConfiguration = null)
+        => ConfigureDesignConversionModelServer(
+            endpoints,
+            composition,
+            candidateStrategy,
+            promotionHostOptions,
+            DesignConversionTrainingIntakePreflightCoordinatorOptions.Disabled,
+            utcNow,
+            promotedLocalModel,
+            activationStateRootDirectory,
+            modelLifecycleAuthToken,
+            modelLifecycleTokenKeyRing,
+            humanApprovalStateRootDirectory,
+            artifactRefResolver,
+            routeAdmissionOptions,
+            flow38QuarantineStore,
+            flow38QuarantineBearerToken,
+            measurementGateThresholdConfiguration);
+
+    public static IEndpointConventionBuilder ConfigureDesignConversionModelServer(
+        this IEndpointRouteBuilder endpoints,
+        DesignConversionLocalServiceComposition composition,
+        IDesignConversionImprovementCandidateStrategy candidateStrategy,
+        DesignConversionModelServerPromotionHostOptions promotionHostOptions,
+        DesignConversionTrainingIntakePreflightCoordinatorOptions trainingIntakePreflightOptions,
+        Func<DateTimeOffset>? utcNow = null,
+        DesignConversionPromotedLocalModel? promotedLocalModel = null,
+        string? activationStateRootDirectory = null,
+        string? modelLifecycleAuthToken = null,
+        DesignConversionModelServerModelLifecycleTokenKeyRingOptions? modelLifecycleTokenKeyRing = null,
+        string? humanApprovalStateRootDirectory = null,
+        IDesignConversionModelServerArtifactRefResolver? artifactRefResolver = null,
+        DesignConversionModelServerRouteAdmissionOptions? routeAdmissionOptions = null,
+        IDesignConversionFlow38QuarantineStore? flow38QuarantineStore = null,
+        string? flow38QuarantineBearerToken = null,
+        DesignConversionModelServerMeasurementGateThresholdConfiguration?
+            measurementGateThresholdConfiguration = null)
     {
         var startup = CreatePromotionHostRouteRegistrySetup(
             composition,
@@ -1115,7 +1377,9 @@ public static class DesignConversionModelServerAspNetHostStartup
             artifactRefResolver,
             routeAdmissionOptions,
             flow38QuarantineStore: flow38QuarantineStore,
-            flow38QuarantineBearerToken: flow38QuarantineBearerToken);
+            flow38QuarantineBearerToken: flow38QuarantineBearerToken,
+            measurementGateThresholdConfiguration: measurementGateThresholdConfiguration,
+            trainingIntakePreflightOptions: trainingIntakePreflightOptions);
         return ConfigureDesignConversionModelServerCore(
             endpoints,
             startup.Registry,
@@ -1146,6 +1410,16 @@ public static class DesignConversionModelServerAspNetHostStartup
             ProductReady: false);
     }
 
+    private static IReadOnlyList<string> FullLocalRouteSet(
+        DesignConversionModelServerArtifactUploadHttpHandler? artifactUploadHandler)
+        => artifactUploadHandler is null
+            ? FullLocalRouteSet()
+            :
+            [
+                ..FullLocalRouteSet(),
+                DesignConversionModelServerArtifactUploadHttpHandler.EndpointPath
+            ];
+
     public static IReadOnlyList<string> FullLocalRouteSet()
         =>
         [
@@ -1168,6 +1442,16 @@ public static class DesignConversionModelServerAspNetHostStartup
             DesignConversionModelServerEndpointRegistry.ImprovementLoopEndpointPath,
             DesignConversionModelServerEndpointRegistry.Flow38QuarantineEndpointPath
         ];
+
+    private static IReadOnlyList<string> NonDurableLocalRouteSet(
+        DesignConversionModelServerArtifactUploadHttpHandler? artifactUploadHandler)
+        => artifactUploadHandler is null
+            ? NonDurableLocalRouteSet()
+            :
+            [
+                ..NonDurableLocalRouteSet(),
+                DesignConversionModelServerArtifactUploadHttpHandler.EndpointPath
+            ];
 
     public static IReadOnlyList<string> NonDurableLocalRouteSet()
         =>
@@ -1196,14 +1480,27 @@ public static class DesignConversionModelServerAspNetHostStartup
         IDesignConversionModelServerArtifactRefResolver? artifactRefResolver,
         DesignConversionModelServerRouteAdmissionOptions? routeAdmissionOptions,
         IDesignConversionFlow38QuarantineStore? flow38QuarantineStore,
-        string? flow38QuarantineBearerToken)
+        string? flow38QuarantineBearerToken,
+        DesignConversionModelServerMeasurementGateThresholdConfiguration?
+            measurementGateThresholdConfiguration = null,
+        DesignConversionTrainingIntakePreflightCoordinatorOptions?
+            trainingIntakePreflightOptions = null)
     {
+        if (composition is null)
+            throw new ArgumentNullException(nameof(composition));
+        DesignConversionModelServerEndpointRegistry
+            .ThrowIfServerOwnedLocalCompositionAuthorityMissing(composition);
         if (promotionHostOptions is null)
             throw new ArgumentNullException(nameof(promotionHostOptions));
 
+        var legalTeacherAdmissionAuthority =
+            DesignConversionRetainedDpoPolicyBaseActivation
+                .ResolveLegalTeacherAdmissionAuthority(
+                    promotionHostOptions.DpoPolicyBaseProvider);
         var promotionSetup = CreatePromotionHostArtifactDbSetup(
             promotionHostOptions,
-            routeAdmissionOptions);
+            routeAdmissionOptions,
+            legalTeacherAdmissionAuthority);
         var registry = CreateLocalRouteRegistryCore(
             composition,
             candidateStrategy,
@@ -1218,29 +1515,90 @@ public static class DesignConversionModelServerAspNetHostStartup
             routeAdmissionOptions,
             promotionHostSetup: promotionSetup,
             flow38QuarantineStore: flow38QuarantineStore,
-            flow38QuarantineBearerToken: flow38QuarantineBearerToken);
+            flow38QuarantineBearerToken: flow38QuarantineBearerToken,
+            measurementGateThresholdConfiguration: measurementGateThresholdConfiguration,
+            trainingIntakePreflightOptions: trainingIntakePreflightOptions);
         return new PromotionHostRouteRegistrySetup(registry, promotionSetup);
     }
 
     private static PromotionHostArtifactDbSetup CreatePromotionHostArtifactDbSetup(
         DesignConversionModelServerPromotionHostOptions options,
-        DesignConversionModelServerRouteAdmissionOptions? routeAdmissionOptions)
+        DesignConversionModelServerRouteAdmissionOptions? routeAdmissionOptions,
+        ServerOwnedLegalTrainingTeacherAdmissionAuthority?
+            legalTeacherAdmissionAuthority)
     {
         var artifactRoot = NormalizeAndCreatePromotionArtifactRoot(options.ArtifactRootDirectory);
         var hasHttpClient = options.PromotionHttpClient is not null;
         var hasUploaderOptions = options.PromotionHttpUploaderOptions is not null;
-        if (!hasHttpClient && !hasUploaderOptions)
+        var hasHttpConfig = hasHttpClient || hasUploaderOptions;
+        var hasRepositoryConfig = options.RepositoryPromotionOptions is not null;
+        if (!hasHttpConfig && !hasRepositoryConfig)
         {
             return new PromotionHostArtifactDbSetup(
-                new JsonlDesignConversionLocalArtifactDb(artifactRoot),
+                new JsonlDesignConversionLocalArtifactDb(
+                    artifactRoot,
+                    legalTeacherAdmissionAuthority,
+                    dpoPolicyBaseProvider: options.DpoPolicyBaseProvider,
+                    // Startup must pass the explicit pair-store root to the same
+                    // production database constructor without bypassing the resolver through test injection.
+                    trainingIntakeDpoPairStoreOptions:
+                        options.TrainingIntakeDpoPairStoreOptions),
                 RemotePromotionConfigured: false,
-                ExpectedTenantId: null);
+                ExpectedTenantId: null,
+                ActivatedModelCheckpointLoader: null,
+                RepositoryOwnedTrainingOptions:
+                    options.RepositoryOwnedTrainingOptions);
+        }
+
+        if (hasHttpConfig && hasRepositoryConfig)
+        {
+            throw PromotionHostConfigurationException(
+                "DESIGN_CONVERSION_PROMOTION_HOST_REMOTE_MODE_EXCLUSIVE_REQUIRED");
         }
 
         if (hasHttpClient != hasUploaderOptions)
         {
             throw PromotionHostConfigurationException(
                 "DESIGN_CONVERSION_PROMOTION_HOST_REMOTE_CONFIG_ATOMIC_REQUIRED");
+        }
+
+        if (hasRepositoryConfig)
+        {
+            var repositoryConfig = ValidateRepositoryPromotionHostConfiguration(
+                options.RepositoryPromotionOptions!,
+                routeAdmissionOptions);
+            var repositoryUploader = new DesignConversionModelRepositoryPromotionUploader(
+                repositoryConfig.Repository,
+                repositoryConfig.Locator,
+                repositoryConfig.ServerBaseUrl);
+            var repositoryUploadAuthority =
+                TryIssueServerOwnedConfiguredRemotePromotionUploadAuthority(
+                    repositoryUploader,
+                    legalTeacherAdmissionAuthority,
+                    repositoryConfig.TenantId,
+                    routeAdmissionOptions);
+            var repositoryCheckpointLoader = new DesignConversionRepositoryActivatedModelCheckpointLoader(
+                repositoryConfig.Repository,
+                repositoryConfig.Locator,
+                Path.Combine(artifactRoot, "repository-promotion-active-checkpoint-cache"));
+            return new PromotionHostArtifactDbSetup(
+                new JsonlDesignConversionLocalArtifactDb(
+                    artifactRoot,
+                    legalTeacherAdmissionAuthority,
+                    dpoPolicyBaseProvider: options.DpoPolicyBaseProvider,
+                    promotionUploader: repositoryUploader,
+                    localReceiptOnlyPromotionAuthority: null,
+                    serverOwnedConfiguredRemotePromotionAuthority:
+                        repositoryUploadAuthority,
+                    // Promotion through the repository does not change the storage boundary: DPO pairs
+                    // still select the native WSL root through the shared resolver.
+                    trainingIntakeDpoPairStoreOptions:
+                        options.TrainingIntakeDpoPairStoreOptions),
+                RemotePromotionConfigured: true,
+                ExpectedTenantId: repositoryConfig.TenantId,
+                ActivatedModelCheckpointLoader: repositoryCheckpointLoader,
+                RepositoryOwnedTrainingOptions:
+                    options.RepositoryOwnedTrainingOptions);
         }
 
         var remoteConfig = ValidateRemotePromotionHostConfiguration(
@@ -1255,11 +1613,267 @@ public static class DesignConversionModelServerAspNetHostStartup
         var uploader = new DesignConversionModelServerPromotionHttpUploader(
             options.PromotionHttpClient!,
             uploaderOptions);
+        var uploadAuthority =
+            TryIssueServerOwnedConfiguredRemotePromotionUploadAuthority(
+                uploader,
+                legalTeacherAdmissionAuthority,
+                remoteConfig.TenantId,
+                routeAdmissionOptions);
         return new PromotionHostArtifactDbSetup(
-            new JsonlDesignConversionLocalArtifactDb(artifactRoot, uploader),
+            new JsonlDesignConversionLocalArtifactDb(
+                artifactRoot,
+                legalTeacherAdmissionAuthority,
+                dpoPolicyBaseProvider: options.DpoPolicyBaseProvider,
+                promotionUploader: uploader,
+                localReceiptOnlyPromotionAuthority: null,
+                serverOwnedConfiguredRemotePromotionAuthority:
+                    uploadAuthority,
+                // The remote uploader must not move pairs back to `/mnt/c`; the explicit
+                // override remains a private setting of the local artifact DB.
+                trainingIntakeDpoPairStoreOptions:
+                    options.TrainingIntakeDpoPairStoreOptions),
             RemotePromotionConfigured: true,
-            ExpectedTenantId: remoteConfig.TenantId);
+            ExpectedTenantId: remoteConfig.TenantId,
+            ActivatedModelCheckpointLoader: null,
+            RepositoryOwnedTrainingOptions:
+                options.RepositoryOwnedTrainingOptions);
     }
+
+    private static DesignConversionServerOwnedConfiguredRemotePromotionUploadAuthority?
+        TryIssueServerOwnedConfiguredRemotePromotionUploadAuthority(
+            IDesignConversionPromotionUploader uploader,
+            ServerOwnedLegalTrainingTeacherAdmissionAuthority?
+                legalTeacherAdmissionAuthority,
+            string tenantId,
+            DesignConversionModelServerRouteAdmissionOptions? routeAdmissionOptions)
+    {
+        if (legalTeacherAdmissionAuthority is null ||
+            !legalTeacherAdmissionAuthority.IsAvailable ||
+            routeAdmissionOptions is not { Enabled: true })
+        {
+            return null;
+        }
+
+        var routeTenant = DesignConversionModelActivationRegistry
+            .TryBuildTenantIdentity(routeAdmissionOptions.TenantId);
+        if (!routeTenant.IsSuccess ||
+            !string.Equals(routeTenant.Value!.TenantId, tenantId, StringComparison.Ordinal))
+        {
+            return null;
+        }
+
+        var routeBindingFingerprintSha256 =
+            BuildConfiguredRemotePromotionRouteBindingFingerprintSha256(
+                tenantId,
+                routeAdmissionOptions.RouteScope ?? string.Empty);
+        var issued =
+            DesignConversionServerOwnedConfiguredRemotePromotionUploadAuthority
+                .Issue(
+                    uploader,
+                    legalTeacherAdmissionAuthority,
+                    routeBindingFingerprintSha256,
+                    "DESIGN_CONVERSION_MODEL_SERVER_CONFIGURED_REMOTE_PROMOTION_AUTHORITY_ISSUED");
+        if (!issued.IsSuccess)
+        {
+            throw PromotionHostConfigurationException(
+                issued.ErrorCode ??
+                "DESIGN_CONVERSION_SERVER_OWNED_CONFIGURED_REMOTE_UPLOAD_AUTHORITY_INVALID");
+        }
+
+        return issued.Value;
+    }
+
+    private static string BuildConfiguredRemotePromotionRouteBindingFingerprintSha256(
+        string tenantId,
+        string routeScope)
+        => "sha256:" + Convert.ToHexString(
+                System.Security.Cryptography.SHA256.HashData(
+                    System.Text.Encoding.UTF8.GetBytes(string.Join("|",
+                    [
+                        "design-conversion-model-server-configured-remote-promotion-route-binding-v1",
+                        tenantId,
+                        routeScope
+                    ]))))
+            .ToLowerInvariant();
+
+    private static ValidatedRepositoryPromotionHostConfiguration ValidateRepositoryPromotionHostConfiguration(
+        DesignConversionModelServerRepositoryPromotionOptions options,
+        DesignConversionModelServerRouteAdmissionOptions? routeAdmissionOptions)
+    {
+        if (options.Repository is null || options.Locator is null)
+        {
+            throw PromotionHostConfigurationException(
+                "DESIGN_CONVERSION_PROMOTION_HOST_REPOSITORY_CONFIG_ATOMIC_REQUIRED");
+        }
+
+        var serverBaseUrl = ValidateRepositoryPromotionServerBaseUrl(options.ServerBaseUrl);
+        var tenant = DesignConversionModelActivationRegistry.TryBuildTenantIdentity(options.TenantId);
+        if (!tenant.IsSuccess)
+        {
+            throw PromotionHostConfigurationException(
+                "DESIGN_CONVERSION_PROMOTION_HOST_TENANT_INVALID");
+        }
+
+        if (routeAdmissionOptions is { Enabled: true })
+        {
+            var routeTenant = DesignConversionModelActivationRegistry.TryBuildTenantIdentity(routeAdmissionOptions.TenantId);
+            if (!routeTenant.IsSuccess)
+            {
+                throw PromotionHostConfigurationException(
+                    "DESIGN_CONVERSION_PROMOTION_HOST_ROUTE_ADMISSION_TENANT_INVALID");
+            }
+
+            if (!string.Equals(routeTenant.Value!.TenantId, tenant.Value!.TenantId, StringComparison.Ordinal))
+            {
+                throw PromotionHostConfigurationException(
+                    "DESIGN_CONVERSION_PROMOTION_HOST_ROUTE_ADMISSION_TENANT_MISMATCH");
+            }
+        }
+
+        return new ValidatedRepositoryPromotionHostConfiguration(
+            options.Repository,
+            options.Locator,
+            serverBaseUrl,
+            tenant.Value!.TenantId);
+    }
+
+    private static string ValidateRepositoryPromotionServerBaseUrl(string? serverBaseUrl)
+    {
+        var trimmedServerBaseUrl = serverBaseUrl?.Trim() ?? string.Empty;
+        if (trimmedServerBaseUrl.Length == 0 ||
+            !HasSafeRawRepositoryPromotionAbsoluteUrlPath(trimmedServerBaseUrl) ||
+            !Uri.TryCreate(trimmedServerBaseUrl, UriKind.Absolute, out var uri) ||
+            !string.Equals(uri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase) ||
+            !HasSafePromotionHost(uri) ||
+            !HasSafePromotionUrlPath(uri.AbsolutePath) ||
+            !string.IsNullOrEmpty(uri.UserInfo) ||
+            !string.IsNullOrEmpty(uri.Query) ||
+            !string.IsNullOrEmpty(uri.Fragment))
+        {
+            throw PromotionHostConfigurationException(
+                "DESIGN_CONVERSION_PROMOTION_HOST_REPOSITORY_SERVER_BASE_URL_HTTPS_REQUIRED");
+        }
+
+        return uri.AbsoluteUri.TrimEnd('/');
+    }
+
+    private static bool HasSafeRawRepositoryPromotionAbsoluteUrlPath(string absoluteUrl)
+    {
+        if (absoluteUrl.Any(ch => char.IsControl(ch) || char.IsWhiteSpace(ch) || ch == '\\'))
+            return false;
+
+        var schemeDelimiterIndex = absoluteUrl.IndexOf("://", StringComparison.Ordinal);
+        if (schemeDelimiterIndex <= 0)
+            return false;
+
+        var authorityStartIndex = schemeDelimiterIndex + 3;
+        var componentStartIndex = absoluteUrl.IndexOfAny(['/', '?', '#'], authorityStartIndex);
+        if (componentStartIndex < 0 || absoluteUrl[componentStartIndex] != '/')
+            return HasSafePromotionUrlPath("/");
+
+        var pathEndIndex = absoluteUrl.IndexOfAny(['?', '#'], componentStartIndex);
+        var rawPath = pathEndIndex < 0
+            ? absoluteUrl[componentStartIndex..]
+            : absoluteUrl[componentStartIndex..pathEndIndex];
+        return HasSafePromotionUrlPath(rawPath);
+    }
+
+    private static bool HasSafePromotionHost(Uri uri)
+    {
+        var host = uri.IdnHost;
+        if (string.IsNullOrWhiteSpace(host) || host.Length > 253)
+            return false;
+
+        return uri.HostNameType switch
+        {
+            UriHostNameType.Dns => host
+                .Split('.', StringSplitOptions.None)
+                .All(label => label.Length is > 0 and <= 63 &&
+                              char.IsAsciiLetterOrDigit(label[0]) &&
+                              char.IsAsciiLetterOrDigit(label[^1]) &&
+                              label.All(ch => char.IsAsciiLetterOrDigit(ch) || ch == '-')),
+            UriHostNameType.IPv4 => host.All(ch => char.IsAsciiDigit(ch) || ch == '.'),
+            UriHostNameType.IPv6 => host.All(ch => char.IsAsciiHexDigit(ch) || ch is ':' or '.'),
+            _ => false
+        };
+    }
+
+    private static bool HasSafePromotionUrlPath(string rawPath)
+    {
+        const int maxDecodeLayers = 8;
+        var currentLayer = string.IsNullOrEmpty(rawPath) ? "/" : rawPath;
+
+        for (var decodeCount = 0; ; decodeCount++)
+        {
+            if (!TryValidatePromotionUrlPathLayer(currentLayer, out var hasPercentEscapes))
+                return false;
+            if (!hasPercentEscapes)
+                return true;
+            if (decodeCount >= maxDecodeLayers)
+                return false;
+
+            string decodedLayer;
+            try
+            {
+                decodedLayer = Uri.UnescapeDataString(currentLayer);
+            }
+            catch (UriFormatException)
+            {
+                return false;
+            }
+
+            if (string.Equals(decodedLayer, currentLayer, StringComparison.Ordinal))
+                return false;
+
+            currentLayer = decodedLayer;
+        }
+    }
+
+    private static bool TryValidatePromotionUrlPathLayer(string path, out bool hasPercentEscapes)
+    {
+        hasPercentEscapes = false;
+        if (path.Any(ch => char.IsControl(ch) || char.IsWhiteSpace(ch) || ch == '\\') ||
+            path.Split('/', StringSplitOptions.None).Any(segment => segment is "." or ".."))
+        {
+            return false;
+        }
+
+        for (var index = 0; index < path.Length; index++)
+        {
+            if (path[index] != '%')
+                continue;
+
+            hasPercentEscapes = true;
+            if (index > path.Length - 3)
+                return false;
+
+            var high = HexDigitValue(path[index + 1]);
+            var low = HexDigitValue(path[index + 2]);
+            if (high < 0 || low < 0)
+                return false;
+
+            var decodedByte = (high << 4) | low;
+            if (decodedByte <= 0x20 ||
+                decodedByte == 0x7f ||
+                decodedByte is 0x2f or 0x5c)
+            {
+                return false;
+            }
+
+            index += 2;
+        }
+
+        return true;
+    }
+
+    private static int HexDigitValue(char value)
+        => value switch
+        {
+            >= '0' and <= '9' => value - '0',
+            >= 'a' and <= 'f' => value - 'a' + 10,
+            >= 'A' and <= 'F' => value - 'A' + 10,
+            _ => -1
+        };
 
     private static ValidatedRemotePromotionHostConfiguration ValidateRemotePromotionHostConfiguration(
         string artifactRoot,
@@ -1435,24 +2049,15 @@ public static class DesignConversionModelServerAspNetHostStartup
         }
     }
 
-    private static ModelActivationSetup CreateModelActivationSetup(
-        string? activationStateRootDirectory,
+    private static ModelLifecycleTokenKeyRingSetup CreateModelLifecycleTokenKeyRingSetup(
         string? modelLifecycleAuthToken,
         DesignConversionModelServerModelLifecycleTokenKeyRingOptions? modelLifecycleTokenKeyRing,
-        Func<DateTimeOffset>? utcNow,
-        IDesignConversionLocalPromotionActivationAuthority? localPromotionAuthority)
+        Func<DateTimeOffset>? utcNow)
     {
-        if (string.IsNullOrWhiteSpace(activationStateRootDirectory))
-        {
-            return ModelActivationSetup.NotReady(
-                "DESIGN_CONVERSION_MODEL_ACTIVATION_STATE_ROOT_NOT_CONFIGURED",
-                "activation_state_root_missing");
-        }
-
         if (modelLifecycleTokenKeyRing is null &&
             string.IsNullOrWhiteSpace(modelLifecycleAuthToken))
         {
-            return ModelActivationSetup.NotReady(
+            return ModelLifecycleTokenKeyRingSetup.NotReady(
                 "DESIGN_CONVERSION_MODEL_ACTIVATION_AUTH_TOKEN_NOT_CONFIGURED",
                 "activation_auth_token_missing");
         }
@@ -1463,9 +2068,33 @@ public static class DesignConversionModelServerAspNetHostStartup
             utcNow);
         if (!tokenKeyRing.IsSuccess)
         {
-            return ModelActivationSetup.NotReady(
+            return ModelLifecycleTokenKeyRingSetup.NotReady(
                 tokenKeyRing.ErrorCode ?? "DESIGN_CONVERSION_MODEL_ACTIVATION_AUTH_TOKEN_KEY_RING_INVALID",
                 StartupAuthTokenFailureReason(tokenKeyRing.ErrorCode));
+        }
+
+        return ModelLifecycleTokenKeyRingSetup.Ready(tokenKeyRing.Value!);
+    }
+
+    private static ModelActivationSetup CreateModelActivationSetup(
+        string? activationStateRootDirectory,
+        ModelLifecycleTokenKeyRingSetup lifecycleTokenKeyRingSetup,
+        Func<DateTimeOffset>? utcNow,
+        IDesignConversionLocalPromotionActivationAuthority? localPromotionAuthority)
+    {
+        if (string.IsNullOrWhiteSpace(activationStateRootDirectory))
+        {
+            return ModelActivationSetup.NotReady(
+                "DESIGN_CONVERSION_MODEL_ACTIVATION_STATE_ROOT_NOT_CONFIGURED",
+                "activation_state_root_missing");
+        }
+
+        if (lifecycleTokenKeyRingSetup.TokenKeyRing is null)
+        {
+            return ModelActivationSetup.NotReady(
+                lifecycleTokenKeyRingSetup.ErrorCode ??
+                    "DESIGN_CONVERSION_MODEL_ACTIVATION_AUTH_TOKEN_KEY_RING_INVALID",
+                lifecycleTokenKeyRingSetup.Reason ?? "activation_auth_token_key_ring_invalid");
         }
 
         try
@@ -1478,7 +2107,7 @@ public static class DesignConversionModelServerAspNetHostStartup
                 allowedArtifactRootDirectory: localPromotionAuthority?.AllowedArtifactRootDirectory);
             var api = new DesignConversionModelServerModelActivationApi(
                 registry,
-                tokenKeyRing.Value!,
+                lifecycleTokenKeyRingSetup.TokenKeyRing,
                 localPromotionAuthority);
             return new ModelActivationSetup(
                 registry,
@@ -1563,6 +2192,19 @@ public static class DesignConversionModelServerAspNetHostStartup
                 DesignConversionModelServerModelActivationHandler.CreateNotReady(errorCode, reason));
     }
 
+    private sealed record ModelLifecycleTokenKeyRingSetup(
+        DesignConversionModelServerModelLifecycleTokenKeyRing? TokenKeyRing,
+        string? ErrorCode,
+        string? Reason)
+    {
+        public static ModelLifecycleTokenKeyRingSetup Ready(
+            DesignConversionModelServerModelLifecycleTokenKeyRing tokenKeyRing)
+            => new(tokenKeyRing, null, null);
+
+        public static ModelLifecycleTokenKeyRingSetup NotReady(string errorCode, string reason)
+            => new(null, errorCode, reason);
+    }
+
     private sealed record PromotionHostRouteRegistrySetup(
         DesignConversionModelServerEndpointRegistry Registry,
         PromotionHostArtifactDbSetup PromotionHostSetup);
@@ -1570,7 +2212,16 @@ public static class DesignConversionModelServerAspNetHostStartup
     private sealed record PromotionHostArtifactDbSetup(
         IDesignConversionLocalArtifactDb ArtifactDb,
         bool RemotePromotionConfigured,
-        string? ExpectedTenantId);
+        string? ExpectedTenantId,
+        IDesignConversionActivatedModelCheckpointLoader? ActivatedModelCheckpointLoader,
+        DesignConversionModelServerRepositoryOwnedTrainingOptions?
+            RepositoryOwnedTrainingOptions);
 
     private sealed record ValidatedRemotePromotionHostConfiguration(string TenantId);
+
+    private sealed record ValidatedRepositoryPromotionHostConfiguration(
+        IModelRepository Repository,
+        IRemoteUnitLocator Locator,
+        string ServerBaseUrl,
+        string TenantId);
 }

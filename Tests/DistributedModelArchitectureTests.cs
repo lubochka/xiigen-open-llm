@@ -10,12 +10,116 @@ using AgentInfrastructure.Logical;
 using ModelServer.Contracts;
 using ModelServer.Local;
 using ModelServer.Remote;
+using System.Xml.Linq;
 using TrainableRouter;
 using TrainableRouter.Contracts;
 using TrainableRouter.Training;
 
 public sealed class DistributedModelArchitectureTests
 {
+    [Fact]
+    public void RemoteRoutingTransportLivesBelowModelServerAuthority()
+    {
+        var repositoryRoot = FindRepositoryRoot();
+        var trainableRouterProjectPath = Path.Combine(
+            repositoryRoot,
+            "26.TrainableRouter",
+            "TrainableRouter.csproj");
+        var modelServerProjectPath = Path.Combine(
+            repositoryRoot,
+            "25.ModelServer",
+            "ModelServer.csproj");
+        var agentInfrastructureProjectPath = Path.Combine(
+            repositoryRoot,
+            "21.AgentInfrastructure",
+            "AgentInfrastructure.csproj");
+
+        var trainableRouterProjectReferences = ReadProjectReferenceFullPaths(trainableRouterProjectPath);
+        var modelServerProjectReferences = ReadProjectReferenceFullPaths(modelServerProjectPath);
+        var modelServerProjectFullPath = NormalizeProjectPath(modelServerProjectPath);
+        var agentInfrastructureProjectFullPath = NormalizeProjectPath(agentInfrastructureProjectPath);
+
+        // This guard keeps the dependency direction honest: TrainableRouter may
+        // use the shared remote manifest/locator transport from
+        // AgentInfrastructure, but it must not depend on the ModelServer
+        // executable that owns publication authority. The check resolves XML
+        // ProjectReference entries to full paths so slash and case tricks cannot
+        // hide a forbidden server dependency.
+        Assert.DoesNotContain(
+            modelServerProjectFullPath,
+            trainableRouterProjectReferences,
+            StringComparer.OrdinalIgnoreCase);
+        Assert.Contains(
+            agentInfrastructureProjectFullPath,
+            trainableRouterProjectReferences,
+            StringComparer.OrdinalIgnoreCase);
+        Assert.Contains(
+            agentInfrastructureProjectFullPath,
+            modelServerProjectReferences,
+            StringComparer.OrdinalIgnoreCase);
+
+        Assert.True(File.Exists(Path.Combine(
+            repositoryRoot,
+            "21.AgentInfrastructure",
+            "ModelServer",
+            "Contracts",
+            "IRemoteUnitLocator.cs")));
+        Assert.True(File.Exists(Path.Combine(
+            repositoryRoot,
+            "21.AgentInfrastructure",
+            "ModelServer",
+            "Remote",
+            "RemoteUnitManifest.cs")));
+        Assert.True(File.Exists(Path.Combine(
+            repositoryRoot,
+            "21.AgentInfrastructure",
+            "ModelServer",
+            "Remote",
+            "InMemoryRemoteUnitLocator.cs")));
+        Assert.True(File.Exists(Path.Combine(
+            repositoryRoot,
+            "21.AgentInfrastructure",
+            "ModelServer",
+            "Remote",
+            "RemoteLogicalUnitProxy.cs")));
+    }
+
+    [Theory]
+    [InlineData("..\\25.ModelServer\\ModelServer.csproj")]
+    [InlineData("../25.ModelServer/ModelServer.csproj")]
+    [InlineData("../25.MODELSERVER/ModelServer.csproj")]
+    public void RemoteRoutingProjectReferenceGuardNormalizesSlashAndCaseVariants(
+        string projectReferenceInclude)
+    {
+        var repositoryRoot = FindRepositoryRoot();
+        var fakeTrainableRouterProjectPath = Path.Combine(
+            repositoryRoot,
+            "26.TrainableRouter",
+            "TrainableRouter.csproj");
+        var modelServerProjectFullPath = NormalizeProjectPath(Path.Combine(
+            repositoryRoot,
+            "25.ModelServer",
+            "ModelServer.csproj"));
+
+        // This helper-level guard is intentionally small: it proves the
+        // architecture test above would still catch a forbidden 25.ModelServer
+        // reference if a future edit wrote it with forward slashes or different
+        // casing in the project file.
+        var projectReferences = ResolveProjectReferenceFullPaths(
+            fakeTrainableRouterProjectPath,
+            new XDocument(
+                new XElement("Project",
+                    new XElement("ItemGroup",
+                        new XElement(
+                            "ProjectReference",
+                            new XAttribute("Include", projectReferenceInclude))))));
+
+        Assert.Contains(
+            modelServerProjectFullPath,
+            projectReferences,
+            StringComparer.OrdinalIgnoreCase);
+    }
+
     [Fact]
     public async Task LocalModelRepository_UploadBuildsRemoteManifestWithTrainingProvenance()
     {
@@ -114,7 +218,12 @@ public sealed class DistributedModelArchitectureTests
 
         Assert.True(routed.IsSuccess, routed.ErrorMessage);
         Assert.Equal("unit-dotnet-doc", routed.Value!.ChosenUnitId);
-        Assert.True(routed.Value.Confidence > 0.4);
+        Assert.Equal(25.0, routed.Value.RankedCandidates[0].Score);
+        Assert.Equal(0.99, routed.Value.RankedCandidates[0].Confidence);
+        Assert.Equal(RoutingAuthorityVocabulary.BaselineCandidateGeneratorRole, routed.Value.AuthorityRole);
+        Assert.All(
+            routed.Value.RankedCandidates,
+            candidate => Assert.Equal(RoutingAuthorityVocabulary.BaselineCandidateGeneratorRole, candidate.AuthorityRole));
 
         var logicalResult = await flow.ExecuteAsync(new LogicalFlowRequest<RoutingRequest>(
             "run-route-001",
@@ -127,6 +236,9 @@ public sealed class DistributedModelArchitectureTests
         Assert.True(logicalResult.IsSuccess, logicalResult.ErrorMessage);
         Assert.Equal("ROUTED", logicalResult.Value!.OverallVerdict);
         Assert.Equal("unit-dotnet-doc", logicalResult.Value.Metrics["chosen_unit_id"]);
+        Assert.Equal(
+            RoutingAuthorityVocabulary.BaselineCandidateGeneratorRole,
+            logicalResult.Value.Metrics[RoutingAuthorityVocabulary.MetadataKey]);
 
         var decision = new RoutingDecisionRecord(
             "run-route-001",
@@ -152,8 +264,8 @@ public sealed class DistributedModelArchitectureTests
     {
         var scorer = new FixedUnitScorer(
         [
-            new UnitScoringResult("unit-low", "documentation-unit", "documentation", 0.12, 0.05),
-            new UnitScoringResult("unit-other", "translation-unit", "translation", 0.01, 0.04)
+            BaselineCandidate("unit-low", "documentation-unit", "documentation", 0.12, 0.05),
+            BaselineCandidate("unit-other", "translation-unit", "translation", 0.01, 0.04)
         ]);
         var flow = new TrainableRoutingFlow(scorer, new InMemoryRoutingDecisionLog());
         var request = new RoutingRequest(
@@ -170,6 +282,7 @@ public sealed class DistributedModelArchitectureTests
         Assert.True(routed.IsSuccess, routed.ErrorMessage);
         Assert.True(routed.Value!.KnowledgeEdge);
         Assert.Null(routed.Value.ChosenUnitId);
+        Assert.Equal(RoutingAuthorityVocabulary.BaselineCandidateGeneratorRole, routed.Value.AuthorityRole);
         Assert.Equal("ROUTING_CONFIDENCE_BELOW_THRESHOLD", routed.Value.KnowledgeEdgeEvidence!.ReasonCode);
         Assert.Equal(2, routed.Value.RankedCandidates.Length);
 
@@ -185,6 +298,9 @@ public sealed class DistributedModelArchitectureTests
         Assert.Equal("ROUTING_KNOWLEDGE_EDGE", executed.Value!.OverallVerdict);
         Assert.Equal(string.Empty, executed.Value.Metrics["chosen_unit_id"]);
         Assert.Equal(bool.TrueString, executed.Value.Metrics["knowledge_edge"]);
+        Assert.Equal(
+            RoutingAuthorityVocabulary.BaselineCandidateGeneratorRole,
+            executed.Value.Metrics[RoutingAuthorityVocabulary.MetadataKey]);
         Assert.False(executed.Value.Summary.Passed);
     }
 
@@ -193,8 +309,8 @@ public sealed class DistributedModelArchitectureTests
     {
         var scorer = new FixedUnitScorer(
         [
-            new UnitScoringResult("unit-top", "planning-unit", "orchestration", 0.51, 0.92),
-            new UnitScoringResult("unit-close", "documentation-unit", "documentation", 0.50, 0.91)
+            BaselineCandidate("unit-top", "planning-unit", "orchestration", 0.51, 0.92),
+            BaselineCandidate("unit-close", "documentation-unit", "documentation", 0.50, 0.91)
         ]);
         var flow = new TrainableRoutingFlow(scorer, new InMemoryRoutingDecisionLog());
         var request = new RoutingRequest(
@@ -222,8 +338,8 @@ public sealed class DistributedModelArchitectureTests
         var decisionLog = new InMemoryRoutingDecisionLog();
         var scorer = new FixedUnitScorer(
         [
-            new UnitScoringResult("unit-weak", "unknown", "unknown", 0.20, 0.10),
-            new UnitScoringResult("unit-second", "unknown", "unknown", 0.19, 0.09)
+            BaselineCandidate("unit-weak", "unknown", "unknown", 0.20, 0.10),
+            BaselineCandidate("unit-second", "unknown", "unknown", 0.19, 0.09)
         ]);
         var flow = new TrainableRoutingFlow(scorer, decisionLog);
         var request = new RoutingRequest(
@@ -264,6 +380,143 @@ public sealed class DistributedModelArchitectureTests
         Assert.NotNull(stored.ScoreGap);
         Assert.NotNull(stored.ThresholdsRef);
         Assert.Equal(2, stored.RejectedCandidates.Length);
+    }
+
+    [Fact]
+    public async Task BaselineKeywordCandidateGenerator_UnknownProfileStillStampsBaselineAuthority()
+    {
+        var generator = new BaselineKeywordCandidateGenerator(
+            new Dictionary<string, UnitScoringProfile>());
+        var scored = await generator.ScoreAsync(new RoutingRequest(
+            "route-unknown-profile",
+            "unknown prompt",
+            "unknown task",
+            null,
+            null,
+            ["unit-unknown"],
+            new Dictionary<string, string>()));
+
+        Assert.True(scored.IsSuccess, scored.ErrorMessage);
+        var candidate = Assert.Single(scored.Value!);
+        Assert.Equal("unknown", candidate.UnitRole);
+        Assert.Equal(RoutingAuthorityVocabulary.BaselineCandidateGeneratorRole, candidate.AuthorityRole);
+    }
+
+    [Fact]
+    public async Task BaselineKeywordCandidateGenerator_NonSaturatedDirectionFormulaRemainsExact()
+    {
+        var generator = new BaselineKeywordCandidateGenerator(
+            new Dictionary<string, UnitScoringProfile>
+            {
+                ["unit-direction"] = new(
+                    "unit-direction",
+                    "translation-unit",
+                    "translation",
+                    ["ru_en"],
+                    ["prompt", "task_slice", "required_direction"],
+                    0.0,
+                    "test://distributed-model/unit-direction",
+                    0.01)
+            });
+
+        var scored = await generator.ScoreAsync(new RoutingRequest(
+            "route-direction-formula",
+            "translate via ru_en",
+            "translate one sentence",
+            "ru_en",
+            null,
+            ["unit-direction"],
+            new Dictionary<string, string>()));
+
+        Assert.True(scored.IsSuccess, scored.ErrorMessage);
+        var candidate = Assert.Single(scored.Value!);
+        Assert.Equal(3.01, candidate.Score, 12);
+        Assert.Equal(0.49, candidate.Confidence, 12);
+        Assert.Equal(RoutingAuthorityVocabulary.BaselineCandidateGeneratorRole, candidate.AuthorityRole);
+    }
+
+    [Fact]
+    public async Task BaselineKeywordCandidateGenerator_EqualScoresUseOrdinalUnitIdTieBreak()
+    {
+        var profiles = new Dictionary<string, UnitScoringProfile>
+        {
+            ["unit-z"] = new(
+                "unit-z",
+                "general-unit",
+                "general",
+                ["never-match"],
+                ["prompt"],
+                0.0,
+                "test://distributed-model/unit-z"),
+            ["unit-a"] = new(
+                "unit-a",
+                "general-unit",
+                "general",
+                ["never-match"],
+                ["prompt"],
+                0.0,
+                "test://distributed-model/unit-a")
+        };
+        var generator = new BaselineKeywordCandidateGenerator(profiles);
+
+        var scored = await generator.ScoreAsync(new RoutingRequest(
+            "route-tie-break",
+            "unrelated",
+            "unrelated",
+            null,
+            null,
+            ["unit-z", "unit-a"],
+            new Dictionary<string, string>()));
+
+        Assert.True(scored.IsSuccess, scored.ErrorMessage);
+        Assert.Equal(
+            new[] { "unit-a", "unit-z" },
+            scored.Value!.Select(candidate => candidate.UnitId).ToArray());
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData(RoutingAuthorityVocabulary.TrainedEdgeUnitRole)]
+    [InlineData("forged_external_authority")]
+    public async Task TrainableRoutingFlow_RejectsForgedScorerAuthorityBeforePublication(string authorityRole)
+    {
+        var scorer = new FixedUnitScorer(
+        [
+            new UnitScoringResult("unit-forged", "planning-unit", "orchestration", 1.0, 0.99)
+            {
+                AuthorityRole = authorityRole
+            }
+        ]);
+        var flow = new TrainableRoutingFlow(scorer, new InMemoryRoutingDecisionLog());
+        var routingRequest = new RoutingRequest(
+            "route-forged-authority",
+            "plan the implementation",
+            "implementation plan",
+            null,
+            "orchestration",
+            ["unit-forged"],
+            new Dictionary<string, string>());
+
+        var scored = await flow.ScoreAsync(routingRequest);
+        var routed = await flow.RouteAsync(routingRequest);
+        var executed = await flow.ExecuteAsync(new LogicalFlowRequest<RoutingRequest>(
+            "run-forged-authority",
+            TrainableRoutingFlow.FlowId,
+            "distributed-routing",
+            routingRequest,
+            new LogicalExecutionFlags(),
+            new Dictionary<string, object>()));
+
+        Assert.False(scored.IsSuccess);
+        Assert.Equal("ROUTING_SCORER_AUTHORITY_ROLE_INVALID", scored.ErrorCode);
+        Assert.Equal("Routing scorer candidate authority role is invalid.", scored.ErrorMessage);
+        Assert.Null(scored.Value);
+        Assert.False(routed.IsSuccess);
+        Assert.Equal("ROUTING_SCORER_AUTHORITY_ROLE_INVALID", routed.ErrorCode);
+        Assert.Null(routed.Value);
+        Assert.False(executed.IsSuccess);
+        Assert.Equal("ROUTING_SCORER_AUTHORITY_ROLE_INVALID", executed.ErrorCode);
+        Assert.Null(executed.Value);
     }
 
     [Fact]
@@ -317,7 +570,7 @@ public sealed class DistributedModelArchitectureTests
                 "unit-dotnet-doc",
                 "documentation-unit",
                 "documentation",
-                ["document", "legacy", "c#", "mvc", "caller", "function"],
+                ["document", "legacy", "csharp", "mvc", "caller", "function"],
                 ["prompt", "task_slice", "required_direction", "domain_hint"],
                 0.0,
                 "test://distributed-model/unit-dotnet-doc"),
@@ -331,8 +584,72 @@ public sealed class DistributedModelArchitectureTests
                 "test://distributed-model/unit-orchestration-plan")
         };
         decisionLog = new InMemoryRoutingDecisionLog();
-        return new TrainableRoutingFlow(new KeywordUnitScorer(profiles), decisionLog);
+        return new TrainableRoutingFlow(new BaselineKeywordCandidateGenerator(profiles), decisionLog);
     }
+
+    private static UnitScoringResult BaselineCandidate(
+        string unitId,
+        string unitRole,
+        string domainTag,
+        double score,
+        double confidence)
+        => new(unitId, unitRole, domainTag, score, confidence)
+        {
+            AuthorityRole = RoutingAuthorityVocabulary.BaselineCandidateGeneratorRole
+        };
+
+    private static string FindRepositoryRoot()
+    {
+        var current = new DirectoryInfo(AppContext.BaseDirectory);
+        while (current is not null)
+        {
+            if (File.Exists(Path.Combine(current.FullName, "LlmFromScratch.sln")))
+                return current.FullName;
+
+            current = current.Parent;
+        }
+
+        throw new DirectoryNotFoundException("Repository root with LlmFromScratch.sln was not found.");
+    }
+
+    private static IReadOnlyList<string> ReadProjectReferenceFullPaths(string projectPath)
+    {
+        using var stream = File.OpenRead(projectPath);
+        var document = XDocument.Load(stream);
+        return ResolveProjectReferenceFullPaths(projectPath, document);
+    }
+
+    private static IReadOnlyList<string> ResolveProjectReferenceFullPaths(
+        string projectPath,
+        XDocument document)
+    {
+        var projectDirectory = Path.GetDirectoryName(projectPath)
+            ?? throw new InvalidOperationException($"Project directory was not found for {projectPath}.");
+
+        return document
+            .Descendants()
+            .Where(element => string.Equals(
+                element.Name.LocalName,
+                "ProjectReference",
+                StringComparison.Ordinal))
+            .Select(element => (string?)element.Attribute("Include"))
+            .Where(include => !string.IsNullOrWhiteSpace(include))
+            .Select(include => ResolveProjectReferencePath(projectDirectory, include!))
+            .ToArray();
+    }
+
+    private static string ResolveProjectReferencePath(string projectDirectory, string include)
+    {
+        var platformPath = include
+            .Replace('\\', Path.DirectorySeparatorChar)
+            .Replace('/', Path.DirectorySeparatorChar);
+        return NormalizeProjectPath(Path.GetFullPath(platformPath, projectDirectory));
+    }
+
+    private static string NormalizeProjectPath(string path)
+        => Path.TrimEndingDirectorySeparator(Path.GetFullPath(path))
+            .Replace('\\', Path.DirectorySeparatorChar)
+            .Replace('/', Path.DirectorySeparatorChar);
 
     private sealed class FixedUnitScorer : IUnitScorer
     {

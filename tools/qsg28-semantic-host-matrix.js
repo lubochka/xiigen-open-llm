@@ -63,11 +63,10 @@ const outputs = {
   evidenceJsonl: path.join(artifactRoot, "quality-semantic-gates-28-evidence.jsonl")
 };
 
-const siblingRoot = path.dirname(coreRoot);
-const claudeRoot = path.join(siblingRoot, "claude-xiigen-smart-skills");
-const cursorRoot = path.join(siblingRoot, "cursor-xiigen-smart-skills");
-const codexRoot = path.join(siblingRoot, "codex-xiigen-smart-skills");
-const cursorExe = path.join(process.env.LOCALAPPDATA ?? path.join(os.homedir(), "AppData", "Local"), "Programs", "cursor", "resources", "app", "bin", "cursor.cmd");
+const claudeRoot = "C:\\Projects\\claude-xiigen-smart-skills";
+const cursorRoot = "C:\\Projects\\cursor-xiigen-smart-skills";
+const codexRoot = "C:\\Projects\\codex-xiigen-smart-skills";
+const cursorExe = require("os").homedir() + "\\AppData\\Local\\Programs\\cursor\\resources\\app\\bin\\cursor.cmd";
 
 function ensureDir(dir) {
   fs.mkdirSync(dir, { recursive: true });
@@ -1030,33 +1029,33 @@ function buildMatrix(sourceEvidence, hostRows, locator) {
 function markdown(matrix) {
   const cursor = matrix.extension_matrix.find((item) => item.host === "Cursor");
   const cursorLine = cursor?.qsg28_staged_prompt_to_task_root_loaded
-    ? "The Cursor Extension Host confirmed the staged target locator/root load, but a meaningful SkillSelection row still requires an AvailableSkills binding."
-    : "The Cursor QSG-28 Extension Host runner did not create a report; the staged target locator/root load for Cursor in QSG-28 is not proven and is deferred to the next binding step.";
+    ? "Cursor Extension Host подтвердил staged target locator/root load, но meaningful SkillSelection row все равно требует AvailableSkills binding."
+    : "Cursor QSG-28 Extension Host runner не создал report; staged target locator/root load для Cursor в QSG-28 не доказан и вынесен в next binding step.";
   const lines = [
     "# QUALITY-SEMANTIC-GATES-28 - semantic quality / host matrix",
     "",
-    "## Summary",
+    "## Итог",
     "",
-    "QSG-28 collected a matrix across three extensions and two trainable units. Narrow staged learnability is now opened for PromptToTask from QSG-27 and SkillSelection from QSG-26. This is not product final readiness and not broad semantic quality.",
+    "QSG-28 собрал матрицу по трем расширениям и двум trainable units. Узкое staged learnability теперь открыто для PromptToTask из QSG-27 и SkillSelection из QSG-26. Это не product final readiness и не broad semantic quality.",
     "",
-    "## What is proven",
+    "## Что доказано",
     "",
-    "- QSG-21: Claude, Cursor and Codex already have target-bound host evidence, but without full live UI/chat and without final readiness.",
-    "- QSG-26: SkillSelectionMachine passed source-disjoint held-out + common-only ablation as narrow staged learnability.",
-    "- QSG-27: PromptToTaskMachine passed strict source-disjoint held-out + common-only ablation as narrow staged learnability.",
-    "- QSG-28: a test-only combined locator/root was created: PromptToTask from QSG-27 and SkillSelection from QSG-26; production locators/checkpoints were not changed.",
-    `- QSG-28: the Claude and Codex direct adapter/core paths ran PromptToTask and SkillSelection through the staged root. ${cursorLine}`,
-    "- QSG-28: the staged target root contains an explicitly recorded test-only/deterministic risk if the checkpoint contains deterministic_shortcut/test_only_fixture; this limitation does not close broad semantic quality and is not production readiness.",
+    "- QSG-21: Claude, Cursor и Codex уже имеют target-bound host evidence, но без full live UI/chat и без final readiness.",
+    "- QSG-26: SkillSelectionMachine прошел source-disjoint held-out + common-only ablation как narrow staged learnability.",
+    "- QSG-27: PromptToTaskMachine прошел strict source-disjoint held-out + common-only ablation как narrow staged learnability.",
+    "- QSG-28: создан test-only combined locator/root: PromptToTask из QSG-27 и SkillSelection из QSG-26; production locator/checkpoints не менялись.",
+    `- QSG-28: Claude и Codex direct adapter/core paths прогнали PromptToTask и SkillSelection через staged root. ${cursorLine}`,
+    "- QSG-28: staged target root содержит явно зафиксированный test-only/deterministic risk, если checkpoint содержит deterministic_shortcut/test_only_fixture; это ограничение не закрывает broad semantic quality и не является production readiness.",
     "",
-    "## What is not proven",
+    "## Что не доказано",
     "",
     "- Product final readiness.",
     "- Common readiness.",
     "- Production promotion / locator update / production rollback closure.",
-    "- Token savings and quality improvement.",
+    "- Token savings и quality improvement.",
     "- Broad semantic quality.",
-    "- A clean no-hidden-deterministic-shortcut claim for the staged target root.",
-    "- A Cursor task/plan->skills source-disjoint semantic row via a host command, because the current Cursor command does not pass AvailableSkills.",
+    "- Clean no-hidden-deterministic-shortcut claim для staged target root.",
+    "- Cursor task/plan->skills source-disjoint semantic row через host command, потому текущий Cursor command не передает AvailableSkills.",
     "",
     "## Matrix",
     "",

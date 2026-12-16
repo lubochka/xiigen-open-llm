@@ -2,7 +2,7 @@
 
 ## Luba Why / Loophole Repair-First Rule
 
-When Luba asks "why" (in any language), challenges an answer, or says a failure came
+When Luba asks "why", "почему", challenges an answer, or says a failure came
 from a loophole in plans, guides, skills, agent files, prompts, or governance
 rules, this is an answer-first repair trigger, not a normal status question and
 not permission to continue product work first.
@@ -40,6 +40,9 @@ comparison, plan choice, status, executor work order, or implementation.
 
 ## Purpose
 
+The documentation examples below are translated into English. Render the actual
+report in the operator's requested language; the Russian default for Luba is unchanged.
+
 Every implementation documentation section must begin with two UML subsections:
 - **§0 Class diagram** — technical reference for programmers (draw.io importable)
 - **§1 Human-language flowcharts** — explain what happens in plain language, not method names
@@ -50,22 +53,26 @@ Every implementation documentation section must begin with two UML subsections:
    - For Human-Readable Architecture Artifact Gate audit reports, PlantUML is
      also acceptable when it is importable to draw.io and carries the same
      class responsibilities, relationship legend, and simulations.
-2. Every class must have a `note for ClassName "..."` annotation in the operator's language explaining in 1-3 lines:
+2. Every class must have a `note for ClassName "..."` annotation in Russian explaining in 1-3 lines:
    - What this class does (not its method names)
-   - Its status: FULLY IMPLEMENTED / PARTIAL / STUB / SKELETON
-3. All relationship arrows must be present: inheritance (`--|>`), implementation (`<|..`), composition (`-->`), dependency (`..>`)
+   - Its status: FULLY IMPLEMENTED / PARTIAL / STUB / SKELETON (render these meanings in the operator's language)
+3. All factual relationships in the current code/design must be present, using
+   the correct arrow type for that relationship: inheritance (`--|>`),
+   implementation (`<|..`), composition (`*--`), association (`-->`),
+   dependency (`..>`). Do not add arrow types that do not exist in this
+   code/design just to satisfy a checklist.
 4. **Legend table** immediately after the mermaid block with columns: Class | What it does | Status
 
-**What the note for must say (example):**
+**What the note for must say (illustrative form, not a current status claim about this real class):**
 ```
 note for OrchestrationPlanMachine "FULLY IMPLEMENTED\nAccepts a prompt →\nselects 1 of 3 modes →\nreturns a textual orchestration plan"
 ```
 
 5. **Per-connection simulation table (REQUIRED).** For EVERY relationship arrow (connection) in the diagram, give at least one example simulation: a concrete sample input that flows across that connection AND the expected result/output on that path. Use this table immediately after the legend:
 
-| Connection (A → B) | Example input (simulation) | Expected result on this branch |
+| Connection (A → B) | Sample input (simulation) | Expected result on this branch |
 |---|---|---|
-| OrchestrationPlanMachine → SkillSelectionMachine | prompt="add a column to the table", confidence=0.82 | skill `sql-migration` selected, second_pass=false |
+| OrchestrationPlanMachine → SkillSelectionMachine | Illustration: a programmer asks "add OAuth sign-in and verify that it works" | The machine recognizes the sign-in setup task, selects the authorization flow, and adds a result check; code references (`FLOW-05`, `SkillSelectionMachine`) follow the explanation |
 
 A connection without an example simulation and expected result is an incomplete §0.
 
@@ -81,16 +88,22 @@ A connection without an example simulation and expected result is an incomplete 
 
 1. Use `flowchart TD` (not `sequenceDiagram` for the primary human diagram)
 2. Every decision node `{...}` must state the human question, not a method name:
-   - ✅ `{Confidence ≥ 75%\nAND flow not forbidden?}`
+   - ✅ `{Does the request indicate OAuth sign-in?\nAnd is this flow allowed?}`
    - ❌ `{grounding.Confidence >= 0.75}`
 3. Every action node must explain the business meaning:
-   - ✅ `["🎯 Specific-flow mode (Mode1)\nUse the trained example for exactly FLOW-05"]`
+   - ✅ `["🎯 Use a verified OAuth sign-in plan\nCode reference: FLOW-05"]`
    - ❌ `["RenderLearnedFlowPlan(pair, grounding, contract, prompt)"]`
 4. Label arrows with the condition in human language:
-   - ✅ `-->|"YES\nConfident this is, e.g., FLOW-05"|`
+   - ✅ `-->|"YES\nThis resembles an OAuth sign-in task"|`
    - ❌ `-->|true|`
 5. Include emoji status indicators: ✅⚠️🔶 on skeleton/partial components
-6. **Per-branch simulation (REQUIRED).** For EVERY decision branch (each outcome of each `{...}` node), give a concrete simulation input + the expected result for that branch. Example: `Input: prompt X, Confidence 0.82 → YES branch → result: FLOW-05 plan`; `Input: prompt Y, Confidence 0.40 → NO branch → result: second-pass request`. Every branch of every decision node must show one simulated input and its expected output.
+6. **Per-branch simulation (REQUIRED).** For EVERY decision branch (each outcome of each `{...}` node), give a concrete simulation input + the expected result for that branch. Example: `Input: "add OAuth sign-in and verify the result" → YES branch → result: a sign-in setup plan with verification`; `Input: "improve security" without details → NO branch → result: clarify the task or perform further analysis`. Every branch of every decision node must show one simulated input and its expected output.
+
+All Mermaid/PlantUML notes, labels, legends, branch names, and expected-result
+tables are human explanations even when they live inside a code fence. Exact
+class names and flow ids may stay as secondary code references after the
+operator-language meaning. Use the central two-layer contract and semantic probe
+in `output-readability-gate-SKILL.md`.
 
 **What NOT to do (branches):** a decision branch without a simulated input example and expected result — a violation of OP-54 / FC-14 / FAIL-33.
 
@@ -103,7 +116,9 @@ Before submitting a UML section, verify:
 - [ ] Legend table present after class diagram
 - [ ] Flowcharts use human-language labels (no raw method names as primary labels)
 - [ ] Decision nodes ask human questions
-- [ ] All diagrams open in draw.io without parse errors (test by reading the mermaid syntax)
+- [ ] Mermaid/PlantUML syntax was checked by an actual parser/render/open step
+  when claiming "opens in draw.io"; reading the text is only a syntax precheck
+  and must be reported as not-render-verified
 - [ ] PlantUML audit diagrams, when used, are importable to draw.io and have the same simulation coverage
 - [ ] Every connection (relationship arrow) in §0 has ≥1 example simulation + expected result (per-connection table present)
 - [ ] Every flowchart branch in §1 has a simulation input + expected result

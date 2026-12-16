@@ -13,6 +13,9 @@ using System.Text.Json.Nodes;
 
 public sealed class DesignConversionVisualCostBudgetStoreTests
 {
+    private const string CurrentBudgetAtomicityScope = "single_process_per_path_lock_in_place_append_stable_intent";
+    private const string LegacyBudgetAtomicityScope = "single_process_per_path_lock_copy_on_write";
+
     public static IEnumerable<object[]> InvalidUtf8JournalOperationCases()
     {
         yield return new object[] { "ReadPeriodAsync" };
@@ -320,9 +323,7 @@ public sealed class DesignConversionVisualCostBudgetStoreTests
         Assert.DoesNotContain(JsonlDesignConversionVisualCostBudgetStore.RecordsFileName, outcome.ErrorMessage, StringComparison.Ordinal);
         Assert.DoesNotContain(privateMarker, outcome.ErrorMessage, StringComparison.Ordinal);
         Assert.Equal(bytesBefore, bytesAfter);
-        Assert.Empty(Directory.EnumerateFiles(
-            root,
-            $"{JsonlDesignConversionVisualCostBudgetStore.RecordsFileName}.*.append.tmp"));
+        AssertNoBudgetAppendArtifacts(root);
     }
 
     [Fact]
@@ -478,13 +479,12 @@ public sealed class DesignConversionVisualCostBudgetStoreTests
     }
 
     [Fact]
-    public async Task TryReserveAsync_ExactJournalCapSucceedsButNextAppendFailsWithoutMutationOrLeakage()
+    public async Task TryReserveAsync_DistinctEventAtConfiguredLimit_RollsActiveSegmentAndPreservesBudgetState()
     {
-        const string privateMarker = "n25-7c2-private-quota-marker";
-        var userRef = UserRef("quota-user");
+        var userRef = UserRef("quota-roll-user");
         var period = Period();
-        var firstRequest = Reserve("quota-first", userRef, period, 1.00m, 0.01m);
-        var nextRequest = Reserve(privateMarker, userRef, period, 1.00m, 0.01m);
+        var firstRequest = Reserve("quota-roll-a", userRef, period, 1.00m, 0.01m);
+        var nextRequest = Reserve("quota-roll-b", userRef, period, 1.00m, 0.01m);
         var measuredRoot = NewRoot("visual-cost-budget-quota-measure");
         var measuredStore = new JsonlDesignConversionVisualCostBudgetStore(measuredRoot);
         var measuredFirst = await measuredStore.TryReserveAsync(firstRequest);
@@ -501,7 +501,7 @@ public sealed class DesignConversionVisualCostBudgetStoreTests
         Assert.True(controlNext.IsSuccess, controlNext.ErrorMessage);
         Assert.True(controlNext.Value!.Reserved);
 
-        var cappedRoot = NewRoot($"visual-cost-budget-quota-{privateMarker}");
+        var cappedRoot = NewRoot("visual-cost-budget-quota-roll");
         var cappedStore = new JsonlDesignConversionVisualCostBudgetStore(
             cappedRoot,
             maxJournalBytes: measuredFirstBytes);
@@ -509,32 +509,53 @@ public sealed class DesignConversionVisualCostBudgetStoreTests
         Assert.True(exact.IsSuccess, exact.ErrorMessage);
         Assert.True(exact.Value!.Reserved);
         Assert.Equal(measuredFirstBytes, new FileInfo(cappedStore.RecordsPath).Length);
-        var bytesBeforeRejection = await File.ReadAllBytesAsync(cappedStore.RecordsPath);
+        var archivedBytes = await File.ReadAllBytesAsync(cappedStore.RecordsPath);
 
-        var rejected = await cappedStore.TryReserveAsync(nextRequest);
-        var bytesAfterRejection = await File.ReadAllBytesAsync(cappedStore.RecordsPath);
-        var freshRead = await new JsonlDesignConversionVisualCostBudgetStore(cappedRoot)
+        var rolled = await cappedStore.TryReserveAsync(nextRequest);
+        var activeBytes = await File.ReadAllBytesAsync(cappedStore.RecordsPath);
+        var segmentFiles = Directory
+            .EnumerateFiles(cappedRoot, JsonlDesignConversionVisualCostBudgetStore.SegmentFileNamePrefix + "*")
+            .OrderBy(path => path, StringComparer.Ordinal)
+            .ToArray();
+        var freshRead = await new JsonlDesignConversionVisualCostBudgetStore(cappedRoot, measuredFirstBytes)
             .ReadPeriodAsync(Query(userRef, period));
 
-        Assert.False(rejected.IsSuccess);
-        Assert.Equal(JsonlDesignConversionVisualCostBudgetStore.JournalQuotaExceededErrorCode, rejected.ErrorCode);
+        Assert.True(rolled.IsSuccess, rolled.ErrorMessage);
+        Assert.True(rolled.Value!.Reserved);
+        var segmentPath = Assert.Single(segmentFiles);
         Assert.Equal(
-            JsonlDesignConversionVisualCostBudgetStore.JournalQuotaExceededSafeMessage,
-            rejected.ErrorMessage);
-        Assert.DoesNotContain(cappedRoot, rejected.ErrorMessage, StringComparison.Ordinal);
-        Assert.DoesNotContain(privateMarker, rejected.ErrorMessage, StringComparison.Ordinal);
-        Assert.Equal(bytesBeforeRejection, bytesAfterRejection);
+            JsonlDesignConversionVisualCostBudgetStore.RecordsFileName + ".segment-000001",
+            Path.GetFileName(segmentPath));
+        Assert.Equal(archivedBytes, await File.ReadAllBytesAsync(segmentPath));
+        Assert.Single(File.ReadAllLines(cappedStore.RecordsPath));
+        Assert.NotEqual(archivedBytes, activeBytes);
         Assert.True(freshRead.IsSuccess, freshRead.ErrorMessage);
-        Assert.Equal(1, freshRead.Value!.ReservationCount);
-        Assert.Equal(1, freshRead.Value.ActiveReservationCount);
+        Assert.Equal(2, freshRead.Value!.ReservationCount);
+        Assert.Equal(2, freshRead.Value.ActiveReservationCount);
         Assert.Equal(0, freshRead.Value.DeniedReservationCount);
-        Assert.Empty(Directory.EnumerateFiles(
-            cappedRoot,
-            $"{JsonlDesignConversionVisualCostBudgetStore.RecordsFileName}.*.append.tmp"));
+        Assert.Equal(0.02m, freshRead.Value.ActiveReservedUsd);
+        Assert.Equal(0.98m, freshRead.Value.RemainingBudgetUsd);
+
+        var settledFirst = await new JsonlDesignConversionVisualCostBudgetStore(cappedRoot)
+            .SettleAsync(Settle("quota-roll-a", userRef, period, 0.01m));
+        var releasedSecond = await new JsonlDesignConversionVisualCostBudgetStore(cappedRoot)
+            .ReleaseAsync(Release("quota-roll-b", userRef, period));
+        var finalRead = await new JsonlDesignConversionVisualCostBudgetStore(cappedRoot)
+            .ReadPeriodAsync(Query(userRef, period));
+
+        Assert.True(settledFirst.IsSuccess, settledFirst.ErrorMessage);
+        Assert.True(releasedSecond.IsSuccess, releasedSecond.ErrorMessage);
+        Assert.True(finalRead.IsSuccess, finalRead.ErrorMessage);
+        Assert.Equal(2, finalRead.Value!.ReservationCount);
+        Assert.Equal(1, finalRead.Value.SettledReservationCount);
+        Assert.Equal(1, finalRead.Value.ReleasedReservationCount);
+        Assert.Equal(0m, finalRead.Value.ActiveReservedUsd);
+        Assert.Equal(0.01m, finalRead.Value.FinalizedSpendUsd);
+        AssertNoBudgetAppendArtifacts(cappedRoot);
     }
 
     [Fact]
-    public async Task TryReserveAsync_ReplaySucceedsUnderSmallerJournalCapWithoutAppending()
+    public async Task TryReserveAsync_IdenticalReplayAtConfiguredLimit_SucceedsAndPreservesBytes()
     {
         var root = NewRoot("visual-cost-budget-quota-replay");
         var userRef = UserRef("quota-replay-user");
@@ -545,20 +566,613 @@ public sealed class DesignConversionVisualCostBudgetStoreTests
         Assert.True(first.IsSuccess, first.ErrorMessage);
         Assert.True(first.Value!.Reserved);
         var bytesBeforeReplay = await File.ReadAllBytesAsync(writer.RecordsPath);
-        var smallerCap = Math.Max(1L, bytesBeforeReplay.LongLength - 1L);
 
-        var cappedReader = new JsonlDesignConversionVisualCostBudgetStore(root, smallerCap);
+        var cappedReader = new JsonlDesignConversionVisualCostBudgetStore(root, bytesBeforeReplay.LongLength);
         var replay = await cappedReader.TryReserveAsync(request);
         var bytesAfterReplay = await File.ReadAllBytesAsync(cappedReader.RecordsPath);
 
         Assert.True(replay.IsSuccess, replay.ErrorMessage);
         Assert.True(replay.Value!.Replayed);
         Assert.Equal(JsonlDesignConversionVisualCostBudgetStore.StatusReplayed, replay.Value.Status);
-        Assert.True(bytesBeforeReplay.LongLength > cappedReader.MaxJournalBytes);
+        Assert.Equal(bytesBeforeReplay.LongLength, cappedReader.MaxJournalBytes);
         Assert.Equal(bytesBeforeReplay, bytesAfterReplay);
-        Assert.Empty(Directory.EnumerateFiles(
+        Assert.Empty(Directory.EnumerateFiles(root, JsonlDesignConversionVisualCostBudgetStore.SegmentFileNamePrefix + "*"));
+        AssertNoBudgetAppendArtifacts(root);
+    }
+
+    [Fact]
+    public async Task TryReserveAsync_SingleEventLargerThanConfiguredLimit_FailsQuotaWithoutPartialFiles()
+    {
+        var root = NewRoot("visual-cost-budget-single-line-quota");
+        var sourceRoot = NewRoot("visual-cost-budget-single-line-source");
+        var recordsPath = Path.Combine(root, JsonlDesignConversionVisualCostBudgetStore.RecordsFileName);
+        var userRef = UserRef("single-line-quota-user");
+        var period = Period();
+        var request = Reserve("single-line-quota", userRef, period, 0.10m, 0.01m);
+
+        try
+        {
+            var candidate = await new JsonlDesignConversionVisualCostBudgetStore(sourceRoot)
+                .TryReserveAsync(request);
+            Assert.True(candidate.IsSuccess, candidate.ErrorMessage);
+            var candidateLineBytes = await File.ReadAllBytesAsync(
+                Path.Combine(sourceRoot, JsonlDesignConversionVisualCostBudgetStore.RecordsFileName));
+
+            var result = await new JsonlDesignConversionVisualCostBudgetStore(root, candidateLineBytes.LongLength - 1L)
+                .TryReserveAsync(request);
+
+            AssertBudgetQuotaFailure(result, root);
+            Assert.False(File.Exists(recordsPath));
+            Assert.Empty(Directory.EnumerateFiles(root, JsonlDesignConversionVisualCostBudgetStore.SegmentFileNamePrefix + "*"));
+            AssertNoBudgetAppendArtifacts(root);
+        }
+        finally
+        {
+            DeleteTempRoot(root);
+            DeleteTempRoot(sourceRoot);
+        }
+    }
+
+    [Fact]
+    public async Task ReadPeriodAsync_ActiveJournalOverConfiguredLimit_FailsQuotaWithoutReadingOrMutation()
+    {
+        var root = NewRoot("visual-cost-budget-active-over-quota");
+        var store = new JsonlDesignConversionVisualCostBudgetStore(root);
+        var userRef = UserRef("active-over-quota-user");
+        var period = Period();
+        var first = await store.TryReserveAsync(Reserve("active-over-quota", userRef, period, 0.10m, 0.01m));
+        Assert.True(first.IsSuccess, first.ErrorMessage);
+        var bytesBefore = await File.ReadAllBytesAsync(store.RecordsPath);
+
+        var result = await new JsonlDesignConversionVisualCostBudgetStore(root, bytesBefore.LongLength - 1L)
+            .ReadPeriodAsync(Query(userRef, period));
+        var bytesAfter = await File.ReadAllBytesAsync(store.RecordsPath);
+
+        AssertBudgetQuotaFailure(result, root);
+        Assert.Equal(bytesBefore, bytesAfter);
+        AssertNoBudgetAppendArtifacts(root);
+    }
+
+    [Fact]
+    public async Task ReadPeriodAsync_DuplicateEventIdAcrossSegmentAndActiveFailsClosed()
+    {
+        var root = NewRoot("visual-cost-budget-segment-duplicate");
+        var recordsPath = Path.Combine(root, JsonlDesignConversionVisualCostBudgetStore.RecordsFileName);
+        var userRef = UserRef("segment-duplicate-user");
+        var period = Period();
+
+        try
+        {
+            var seed = new JsonlDesignConversionVisualCostBudgetStore(root);
+            var first = await seed.TryReserveAsync(Reserve("segment-duplicate-a", userRef, period, 0.10m, 0.01m));
+            Assert.True(first.IsSuccess, first.ErrorMessage);
+            var firstBytes = await File.ReadAllBytesAsync(recordsPath);
+            var second = await new JsonlDesignConversionVisualCostBudgetStore(root, firstBytes.LongLength)
+                .TryReserveAsync(Reserve("segment-duplicate-b", userRef, period, 0.10m, 0.02m));
+            Assert.True(second.IsSuccess, second.ErrorMessage);
+            var segmentPath = Assert.Single(Directory.EnumerateFiles(
+                root,
+                JsonlDesignConversionVisualCostBudgetStore.SegmentFileNamePrefix + "*"));
+            var segmentBytes = await File.ReadAllBytesAsync(segmentPath);
+            await File.WriteAllBytesAsync(recordsPath, segmentBytes);
+
+            var result = await new JsonlDesignConversionVisualCostBudgetStore(root, firstBytes.LongLength)
+                .ReadPeriodAsync(Query(userRef, period));
+            var activeBytes = await File.ReadAllBytesAsync(recordsPath);
+
+            AssertBudgetReadFailure(
+                result,
+                root,
+                recordsPath,
+                "PRIVATE_MARKER_C:/Users/usr01/private/visual-cost-budget-reservations.jsonl#duplicate");
+            Assert.Equal(segmentBytes, activeBytes);
+            AssertNoBudgetAppendArtifacts(root);
+        }
+        finally
+        {
+            DeleteTempRoot(root);
+        }
+    }
+
+    [Fact]
+    public async Task ReadPeriodAsync_MalformedSegmentFailsClosedAndPreservesActiveJournal()
+    {
+        var root = NewRoot("visual-cost-budget-malformed-segment");
+        var recordsPath = Path.Combine(root, JsonlDesignConversionVisualCostBudgetStore.RecordsFileName);
+        var segmentPath = Path.Combine(root, JsonlDesignConversionVisualCostBudgetStore.SegmentFileNamePrefix + "000001");
+        var userRef = UserRef("malformed-segment-user");
+        var period = Period();
+
+        try
+        {
+            var store = new JsonlDesignConversionVisualCostBudgetStore(root);
+            var active = await store.TryReserveAsync(Reserve("malformed-segment-active", userRef, period, 0.10m, 0.01m));
+            Assert.True(active.IsSuccess, active.ErrorMessage);
+            var activeBytes = await File.ReadAllBytesAsync(recordsPath);
+            await File.WriteAllTextAsync(segmentPath, "{\"not\":\"a valid budget event\"}" + Environment.NewLine);
+
+            var result = await new JsonlDesignConversionVisualCostBudgetStore(root).ReadPeriodAsync(Query(userRef, period));
+            var afterBytes = await File.ReadAllBytesAsync(recordsPath);
+
+            AssertBudgetReadFailure(
+                result,
+                root,
+                recordsPath,
+                "PRIVATE_MARKER_C:/Users/usr01/private/visual-cost-budget-reservations.jsonl#malformed-segment");
+            Assert.Equal(activeBytes, afterBytes);
+            AssertNoBudgetAppendArtifacts(root);
+        }
+        finally
+        {
+            DeleteTempRoot(root);
+        }
+    }
+
+    [Fact]
+    public async Task ReadPeriodAsync_SegmentDirectoryFailsClosedAndPreservesActiveJournal()
+    {
+        var root = NewRoot("visual-cost-budget-segment-directory");
+        var recordsPath = Path.Combine(root, JsonlDesignConversionVisualCostBudgetStore.RecordsFileName);
+        var segmentDirectoryPath = Path.Combine(
             root,
-            $"{JsonlDesignConversionVisualCostBudgetStore.RecordsFileName}.*.append.tmp"));
+            JsonlDesignConversionVisualCostBudgetStore.SegmentFileNamePrefix + "000001");
+        var userRef = UserRef("segment-directory-user");
+        var period = Period();
+
+        try
+        {
+            var store = new JsonlDesignConversionVisualCostBudgetStore(root);
+            var active = await store.TryReserveAsync(Reserve("segment-directory-active", userRef, period, 0.10m, 0.01m));
+            Assert.True(active.IsSuccess, active.ErrorMessage);
+            var activeBytes = await File.ReadAllBytesAsync(recordsPath);
+            Directory.CreateDirectory(segmentDirectoryPath);
+
+            var result = await new JsonlDesignConversionVisualCostBudgetStore(root).ReadPeriodAsync(Query(userRef, period));
+            var afterBytes = await File.ReadAllBytesAsync(recordsPath);
+
+            AssertBudgetReadFailure(
+                result,
+                root,
+                recordsPath,
+                "PRIVATE_MARKER_C:/Users/usr01/private/visual-cost-budget-reservations.jsonl#segment-directory");
+            Assert.Equal(activeBytes, afterBytes);
+            AssertNoBudgetAppendArtifacts(root);
+        }
+        finally
+        {
+            DeleteTempRoot(root);
+        }
+    }
+
+    [Fact]
+    public async Task ReadPeriodAsync_NonCanonicalSegmentAliasFailsClosedAndPreservesActiveJournal()
+    {
+        var root = NewRoot("visual-cost-budget-segment-1-alias");
+        var sourceRoot = NewRoot("visual-cost-budget-segment-1-alias-source");
+        var recordsPath = Path.Combine(root, JsonlDesignConversionVisualCostBudgetStore.RecordsFileName);
+        var sourceRecordsPath = Path.Combine(sourceRoot, JsonlDesignConversionVisualCostBudgetStore.RecordsFileName);
+        var segmentAliasPath = Path.Combine(root, JsonlDesignConversionVisualCostBudgetStore.SegmentFileNamePrefix + "1");
+        var userRef = UserRef("segment-alias-user");
+        var sourceUserRef = UserRef("segment-alias-source-user");
+        var period = Period();
+
+        try
+        {
+            var store = new JsonlDesignConversionVisualCostBudgetStore(root);
+            var active = await store.TryReserveAsync(Reserve("segment-alias-active", userRef, period, 0.10m, 0.01m));
+            Assert.True(active.IsSuccess, active.ErrorMessage);
+            var activeBytes = await File.ReadAllBytesAsync(recordsPath);
+
+            var source = await new JsonlDesignConversionVisualCostBudgetStore(sourceRoot)
+                .TryReserveAsync(Reserve("segment-alias-source", sourceUserRef, period, 0.10m, 0.01m));
+            Assert.True(source.IsSuccess, source.ErrorMessage);
+            await File.WriteAllBytesAsync(segmentAliasPath, await File.ReadAllBytesAsync(sourceRecordsPath));
+
+            var result = await new JsonlDesignConversionVisualCostBudgetStore(root).ReadPeriodAsync(Query(userRef, period));
+            var afterBytes = await File.ReadAllBytesAsync(recordsPath);
+
+            AssertBudgetReadFailure(
+                result,
+                root,
+                recordsPath,
+                "PRIVATE_MARKER_C:/Users/usr01/private/visual-cost-budget-reservations.jsonl#segment-1-alias");
+            Assert.Equal(activeBytes, afterBytes);
+            AssertNoBudgetAppendArtifacts(root);
+        }
+        finally
+        {
+            DeleteTempRoot(root);
+            DeleteTempRoot(sourceRoot);
+        }
+    }
+
+    [DesignConversionJournalReparsePointFact]
+    public async Task ReadPeriodAsync_RootDirectoryReparsePointFailsClosedWithoutFollowingExternalJournal()
+    {
+        var targetRoot = NewRoot("visual-cost-budget-root-reparse-target");
+        var linkRoot = NewRoot("visual-cost-budget-root-reparse-link");
+        var targetRecordsPath = Path.Combine(
+            targetRoot,
+            JsonlDesignConversionVisualCostBudgetStore.RecordsFileName);
+        var userRef = UserRef("budget-root-reparse-user");
+        var period = Period();
+
+        try
+        {
+            var target = await new JsonlDesignConversionVisualCostBudgetStore(targetRoot)
+                .TryReserveAsync(Reserve("budget-root-reparse", userRef, period, 0.10m, 0.01m));
+            Assert.True(target.IsSuccess, target.ErrorMessage);
+            var targetBytes = await File.ReadAllBytesAsync(targetRecordsPath);
+            Directory.CreateDirectory(Path.GetDirectoryName(linkRoot)!);
+            Directory.CreateSymbolicLink(linkRoot, targetRoot);
+            Assert.NotEqual(FileAttributes.None, File.GetAttributes(linkRoot) & FileAttributes.ReparsePoint);
+
+            var result = await new JsonlDesignConversionVisualCostBudgetStore(linkRoot)
+                .ReadPeriodAsync(Query(userRef, period));
+
+            AssertBudgetReadFailure(
+                result,
+                linkRoot,
+                Path.Combine(linkRoot, JsonlDesignConversionVisualCostBudgetStore.RecordsFileName),
+                targetRoot);
+            Assert.Equal(targetBytes, await File.ReadAllBytesAsync(targetRecordsPath));
+            AssertNoBudgetAppendArtifacts(targetRoot);
+        }
+        finally
+        {
+            if (Directory.Exists(linkRoot))
+                Directory.Delete(linkRoot);
+            DeleteTempRoot(Path.GetDirectoryName(linkRoot)!);
+            DeleteTempRoot(targetRoot);
+        }
+    }
+
+    [DesignConversionJournalReparsePointFact]
+    public async Task ReadPeriodAsync_ActiveJournalFileReparsePointFailsClosedWithoutFollowingExternalJournal()
+    {
+        var root = NewRoot("visual-cost-budget-active-reparse");
+        var sourceRoot = NewRoot("visual-cost-budget-active-reparse-source");
+        var recordsPath = Path.Combine(root, JsonlDesignConversionVisualCostBudgetStore.RecordsFileName);
+        var sourceRecordsPath = Path.Combine(
+            sourceRoot,
+            JsonlDesignConversionVisualCostBudgetStore.RecordsFileName);
+        var userRef = UserRef("budget-active-reparse-user");
+        var period = Period();
+
+        try
+        {
+            var source = await new JsonlDesignConversionVisualCostBudgetStore(sourceRoot)
+                .TryReserveAsync(Reserve("budget-active-reparse", userRef, period, 0.10m, 0.01m));
+            Assert.True(source.IsSuccess, source.ErrorMessage);
+            var sourceBytes = await File.ReadAllBytesAsync(sourceRecordsPath);
+            Directory.CreateDirectory(root);
+            File.CreateSymbolicLink(recordsPath, sourceRecordsPath);
+            Assert.NotEqual(FileAttributes.None, File.GetAttributes(recordsPath) & FileAttributes.ReparsePoint);
+
+            var result = await new JsonlDesignConversionVisualCostBudgetStore(root)
+                .ReadPeriodAsync(Query(userRef, period));
+
+            AssertBudgetReadFailure(result, root, recordsPath, sourceRecordsPath);
+            Assert.Equal(sourceBytes, await File.ReadAllBytesAsync(sourceRecordsPath));
+            AssertNoBudgetAppendArtifacts(root);
+        }
+        finally
+        {
+            if (File.Exists(recordsPath))
+                File.Delete(recordsPath);
+            DeleteTempRoot(root);
+            DeleteTempRoot(sourceRoot);
+        }
+    }
+
+    [DesignConversionJournalReparsePointFact]
+    public async Task ReadPeriodAsync_CanonicalSegmentFileReparsePointFailsClosedWithoutFollowingExternalJournal()
+    {
+        var root = NewRoot("visual-cost-budget-segment-reparse");
+        var sourceRoot = NewRoot("visual-cost-budget-segment-reparse-source");
+        var recordsPath = Path.Combine(root, JsonlDesignConversionVisualCostBudgetStore.RecordsFileName);
+        var sourceRecordsPath = Path.Combine(
+            sourceRoot,
+            JsonlDesignConversionVisualCostBudgetStore.RecordsFileName);
+        var segmentPath = Path.Combine(
+            root,
+            JsonlDesignConversionVisualCostBudgetStore.SegmentFileNamePrefix + "000001");
+        var userRef = UserRef("budget-segment-reparse-user");
+        var period = Period();
+
+        try
+        {
+            var active = await new JsonlDesignConversionVisualCostBudgetStore(root)
+                .TryReserveAsync(Reserve("budget-segment-reparse-active", userRef, period, 0.10m, 0.01m));
+            var source = await new JsonlDesignConversionVisualCostBudgetStore(sourceRoot)
+                .TryReserveAsync(Reserve("budget-segment-reparse-source", userRef, period, 0.10m, 0.02m));
+            Assert.True(active.IsSuccess, active.ErrorMessage);
+            Assert.True(source.IsSuccess, source.ErrorMessage);
+            var activeBytes = await File.ReadAllBytesAsync(recordsPath);
+            var sourceBytes = await File.ReadAllBytesAsync(sourceRecordsPath);
+            File.CreateSymbolicLink(segmentPath, sourceRecordsPath);
+            Assert.NotEqual(FileAttributes.None, File.GetAttributes(segmentPath) & FileAttributes.ReparsePoint);
+
+            var result = await new JsonlDesignConversionVisualCostBudgetStore(root)
+                .ReadPeriodAsync(Query(userRef, period));
+
+            AssertBudgetReadFailure(result, root, recordsPath, sourceRecordsPath);
+            Assert.Equal(activeBytes, await File.ReadAllBytesAsync(recordsPath));
+            Assert.Equal(sourceBytes, await File.ReadAllBytesAsync(sourceRecordsPath));
+            AssertNoBudgetAppendArtifacts(root);
+        }
+        finally
+        {
+            if (File.Exists(segmentPath))
+                File.Delete(segmentPath);
+            DeleteTempRoot(root);
+            DeleteTempRoot(sourceRoot);
+        }
+    }
+
+    [Fact]
+    public async Task ReadPeriodAsync_LegacyAtomicityScopeReplaysAndMixedJournalKeepsOriginalEventId()
+    {
+        var root = NewRoot("visual-cost-budget-legacy-mixed-replay");
+        try
+        {
+            var store = new JsonlDesignConversionVisualCostBudgetStore(root);
+            var userRef = UserRef("legacy-mixed-user");
+            var period = Period();
+            var first = await store.TryReserveAsync(Reserve("legacy-mixed-a", userRef, period, 0.10m, 0.01m));
+            Assert.True(first.IsSuccess, first.ErrorMessage);
+            Assert.True(first.Value!.Reserved);
+
+            var originalLine = Assert.Single(File.ReadAllLines(store.RecordsPath));
+            var originalEventId = RequiredString(JsonNode.Parse(originalLine)!.AsObject(), "eventId");
+            var legacyLine = RewriteBudgetMetadataPreservingEventId(originalLine, metadata =>
+            {
+                metadata["atomicity_scope"] = LegacyBudgetAtomicityScope;
+            });
+            Assert.Equal(originalEventId, RequiredString(JsonNode.Parse(legacyLine)!.AsObject(), "eventId"));
+            await File.WriteAllTextAsync(store.RecordsPath, legacyLine + Environment.NewLine, Encoding.UTF8);
+
+            var legacyRead = await new JsonlDesignConversionVisualCostBudgetStore(root).ReadPeriodAsync(Query(userRef, period));
+            var second = await new JsonlDesignConversionVisualCostBudgetStore(root)
+                .TryReserveAsync(Reserve("legacy-mixed-b", userRef, period, 0.10m, 0.02m));
+            var lines = File.ReadAllLines(store.RecordsPath);
+            var mixedRead = await new JsonlDesignConversionVisualCostBudgetStore(root).ReadPeriodAsync(Query(userRef, period));
+
+            Assert.True(legacyRead.IsSuccess, legacyRead.ErrorMessage);
+            Assert.Equal(1, legacyRead.Value!.ReservationCount);
+            Assert.Equal(1, legacyRead.Value.ActiveReservationCount);
+            Assert.Equal(0.01m, legacyRead.Value.ActiveReservedUsd);
+            Assert.Equal(0.09m, legacyRead.Value.RemainingBudgetUsd);
+
+            Assert.True(second.IsSuccess, second.ErrorMessage);
+            Assert.True(second.Value!.Reserved);
+            Assert.Equal(2, lines.Length);
+            Assert.Equal(originalEventId, RequiredString(JsonNode.Parse(lines[0])!.AsObject(), "eventId"));
+            Assert.Equal(
+                [LegacyBudgetAtomicityScope, CurrentBudgetAtomicityScope],
+                lines.Select(ReadBudgetAtomicityScope).ToArray());
+            Assert.All(lines, line => Assert.Equal(7, ReadBudgetMetadataCount(line)));
+
+            Assert.True(mixedRead.IsSuccess, mixedRead.ErrorMessage);
+            Assert.Equal(2, mixedRead.Value!.ReservationCount);
+            Assert.Equal(2, mixedRead.Value.ActiveReservationCount);
+            Assert.Equal(0, mixedRead.Value.DeniedReservationCount);
+            Assert.Equal(0.03m, mixedRead.Value.ActiveReservedUsd);
+            Assert.Equal(0.07m, mixedRead.Value.RemainingBudgetUsd);
+            AssertNoBudgetAppendArtifacts(root);
+        }
+        finally
+        {
+            DeleteTempRoot(root);
+        }
+    }
+
+    [Theory]
+    [InlineData("unknown_atomicity_scope")]
+    [InlineData("extra_metadata_key")]
+    public async Task ReadPeriodAsync_UnexpectedJournalMetadataFailsClosedAndPreservesBytes(string tamperKind)
+    {
+        var root = NewRoot($"visual-cost-budget-metadata-{tamperKind}");
+        try
+        {
+            var store = new JsonlDesignConversionVisualCostBudgetStore(root);
+            var userRef = UserRef($"metadata-{tamperKind}-user");
+            var period = Period();
+            var first = await store.TryReserveAsync(Reserve($"metadata-{tamperKind}-a", userRef, period, 0.10m, 0.01m));
+            Assert.True(first.IsSuccess, first.ErrorMessage);
+            Assert.True(first.Value!.Reserved);
+            var originalLine = Assert.Single(File.ReadAllLines(store.RecordsPath));
+            var originalEventId = RequiredString(JsonNode.Parse(originalLine)!.AsObject(), "eventId");
+            var tamperedLine = RewriteBudgetMetadataPreservingEventId(originalLine, metadata =>
+            {
+                if (string.Equals(tamperKind, "unknown_atomicity_scope", StringComparison.Ordinal))
+                {
+                    metadata["atomicity_scope"] = "single_process_per_path_lock_unknown";
+                }
+                else
+                {
+                    metadata["unexpected_metadata_key"] = "unexpected";
+                }
+            });
+            Assert.Equal(originalEventId, RequiredString(JsonNode.Parse(tamperedLine)!.AsObject(), "eventId"));
+            Assert.NotEqual(originalLine, tamperedLine);
+            await File.WriteAllTextAsync(store.RecordsPath, tamperedLine + Environment.NewLine, Encoding.UTF8);
+            var bytesBefore = await File.ReadAllBytesAsync(store.RecordsPath);
+            var expectedReadFailedMessage = await ExistingReadFailedMessageAsync("ReadPeriodAsync", userRef, period);
+
+            var read = await new JsonlDesignConversionVisualCostBudgetStore(root).ReadPeriodAsync(Query(userRef, period));
+            var mutation = await new JsonlDesignConversionVisualCostBudgetStore(root)
+                .TryReserveAsync(Reserve($"metadata-{tamperKind}-b", userRef, period, 0.10m, 0.01m));
+            var bytesAfter = await File.ReadAllBytesAsync(store.RecordsPath);
+
+            Assert.False(read.IsSuccess);
+            Assert.Equal(JsonlDesignConversionVisualCostBudgetStore.ReadFailedErrorCode, read.ErrorCode);
+            Assert.Equal(expectedReadFailedMessage, read.ErrorMessage);
+            Assert.False(mutation.IsSuccess);
+            Assert.Equal(JsonlDesignConversionVisualCostBudgetStore.ReadFailedErrorCode, mutation.ErrorCode);
+            Assert.Equal(bytesBefore, bytesAfter);
+            AssertNoBudgetAppendArtifacts(root);
+        }
+        finally
+        {
+            DeleteTempRoot(root);
+        }
+    }
+
+    [Fact]
+    public async Task TryReserveAsync_JournalOpenWithoutDeleteShare_AppendsInPlaceAndPreservesPrefix()
+    {
+        var root = NewRoot("visual-cost-budget-shared-open-append");
+        try
+        {
+            var store = new JsonlDesignConversionVisualCostBudgetStore(root);
+            var userRef = UserRef("shared-open-budget-user");
+            var period = Period();
+            var first = await store.TryReserveAsync(Reserve("shared-open-budget-prefix", userRef, period, 0.10m, 0.01m));
+            Assert.True(first.IsSuccess, first.ErrorMessage);
+            var prefixBytes = await File.ReadAllBytesAsync(store.RecordsPath);
+            byte[] appendedViaHeldOpen;
+
+            await using (var heldOpen = new FileStream(
+                store.RecordsPath,
+                FileMode.Open,
+                FileAccess.Read,
+                FileShare.ReadWrite))
+            {
+                var initialLength = heldOpen.Length;
+                var initialPosition = heldOpen.Position;
+                var append = await new JsonlDesignConversionVisualCostBudgetStore(root)
+                    .TryReserveAsync(Reserve("shared-open-budget-appended", userRef, period, 0.10m, 0.02m));
+
+                Assert.True(append.IsSuccess, append.ErrorMessage);
+                Assert.True(append.Value!.Reserved);
+                Assert.Equal(prefixBytes.LongLength, initialLength);
+                Assert.Equal(0L, initialPosition);
+                Assert.True(heldOpen.Length > initialLength);
+                heldOpen.Position = initialLength;
+                appendedViaHeldOpen = new byte[checked((int)(heldOpen.Length - initialLength))];
+                await heldOpen.ReadExactlyAsync(appendedViaHeldOpen);
+            }
+
+            var afterBytes = await File.ReadAllBytesAsync(store.RecordsPath);
+            var readback = await new JsonlDesignConversionVisualCostBudgetStore(root).ReadPeriodAsync(Query(userRef, period));
+
+            Assert.Equal(prefixBytes, afterBytes.Take(prefixBytes.Length).ToArray());
+            Assert.Equal(appendedViaHeldOpen, afterBytes.Skip(prefixBytes.Length).ToArray());
+            Assert.Equal(2, File.ReadAllLines(store.RecordsPath).Length);
+            Assert.True(readback.IsSuccess, readback.ErrorMessage);
+            Assert.Equal(2, readback.Value!.ReservationCount);
+            Assert.Equal(2, readback.Value.ActiveReservationCount);
+            Assert.Equal(0.03m, readback.Value.ActiveReservedUsd);
+            AssertNoBudgetAppendArtifacts(root);
+        }
+        finally
+        {
+            DeleteTempRoot(root);
+        }
+    }
+
+    [Fact]
+    public async Task ReadPeriodAsync_ProtocolOwnedInterruptedFinalAppend_RecoversExactlyOneBudgetRecord()
+    {
+        var root = NewRoot("visual-cost-budget-recover-owned-partial");
+        var sourceRoot = NewRoot("visual-cost-budget-recover-owned-partial-source");
+        var recordsPath = Path.Combine(root, JsonlDesignConversionVisualCostBudgetStore.RecordsFileName);
+        var userRef = UserRef("recover-owned-budget-user");
+        var period = Period();
+
+        try
+        {
+            var seed = new JsonlDesignConversionVisualCostBudgetStore(root);
+            var first = await seed.TryReserveAsync(Reserve("recover-owned-budget-existing", userRef, period, 0.10m, 0.01m));
+            Assert.True(first.IsSuccess, first.ErrorMessage);
+            var prefixBytes = await File.ReadAllBytesAsync(recordsPath);
+
+            var source = new JsonlDesignConversionVisualCostBudgetStore(sourceRoot);
+            var candidate = await source.TryReserveAsync(Reserve("recover-owned-budget-appended", userRef, period, 0.10m, 0.02m));
+            Assert.True(candidate.IsSuccess, candidate.ErrorMessage);
+            var candidateLineBytes = await File.ReadAllBytesAsync(source.RecordsPath);
+            var interruptedByteCount = Math.Max(1, candidateLineBytes.Length / 2);
+            await DesignConversionBoundedJsonlAppendJournal.PublishInterruptedAppendForTestingAsync(
+                root,
+                recordsPath,
+                JsonlDesignConversionVisualCostBudgetStore.RecordsFileName,
+                candidateLineBytes,
+                prefixBytes.LongLength,
+                interruptedByteCount);
+
+            var recovered = await new JsonlDesignConversionVisualCostBudgetStore(root).ReadPeriodAsync(Query(userRef, period));
+            var secondRead = await new JsonlDesignConversionVisualCostBudgetStore(root).ReadPeriodAsync(Query(userRef, period));
+            var afterBytes = await File.ReadAllBytesAsync(recordsPath);
+
+            Assert.True(recovered.IsSuccess, recovered.ErrorMessage);
+            Assert.Equal(2, recovered.Value!.ReservationCount);
+            Assert.Equal(2, recovered.Value.ActiveReservationCount);
+            Assert.Equal(0.03m, recovered.Value.ActiveReservedUsd);
+            Assert.True(secondRead.IsSuccess, secondRead.ErrorMessage);
+            Assert.Equal(2, secondRead.Value!.ReservationCount);
+            Assert.Equal(2, File.ReadAllLines(recordsPath).Length);
+            Assert.Equal(prefixBytes, afterBytes.Take(prefixBytes.Length).ToArray());
+            Assert.Equal(candidateLineBytes, afterBytes.Skip(prefixBytes.Length).ToArray());
+            AssertNoBudgetAppendArtifacts(root);
+        }
+        finally
+        {
+            DeleteTempRoot(root);
+            DeleteTempRoot(sourceRoot);
+        }
+    }
+
+    [Fact]
+    public async Task ReadPeriodAsync_ProtocolOwnedAppendBeyondConfiguredQuota_FailsClosedAndPreservesIntent()
+    {
+        var root = NewRoot("visual-cost-budget-recover-over-quota");
+        var sourceRoot = NewRoot("visual-cost-budget-recover-over-quota-source");
+        var recordsPath = Path.Combine(root, JsonlDesignConversionVisualCostBudgetStore.RecordsFileName);
+        var intentPath = recordsPath + ".bounded-append.intent";
+        var userRef = UserRef("recover-over-quota-budget-user");
+        var period = Period();
+
+        try
+        {
+            var seed = new JsonlDesignConversionVisualCostBudgetStore(root);
+            var first = await seed.TryReserveAsync(Reserve("recover-over-quota-budget-existing", userRef, period, 0.10m, 0.01m));
+            Assert.True(first.IsSuccess, first.ErrorMessage);
+            var prefixBytes = await File.ReadAllBytesAsync(recordsPath);
+
+            var source = new JsonlDesignConversionVisualCostBudgetStore(sourceRoot);
+            var candidate = await source.TryReserveAsync(Reserve("recover-over-quota-budget-appended", userRef, period, 0.10m, 0.02m));
+            Assert.True(candidate.IsSuccess, candidate.ErrorMessage);
+            var candidateLineBytes = await File.ReadAllBytesAsync(source.RecordsPath);
+            var maxJournalBytes = checked(prefixBytes.LongLength + candidateLineBytes.LongLength - 1L);
+            await DesignConversionBoundedJsonlAppendJournal.PublishInterruptedAppendForTestingAsync(
+                root,
+                recordsPath,
+                JsonlDesignConversionVisualCostBudgetStore.RecordsFileName,
+                candidateLineBytes,
+                prefixBytes.LongLength,
+                appendedByteCount: 1);
+            var expectedJournalBytes = await File.ReadAllBytesAsync(recordsPath);
+            var expectedIntentBytes = await File.ReadAllBytesAsync(intentPath);
+            var expectedReadFailedMessage = await ExistingReadFailedMessageAsync("ReadPeriodAsync", userRef, period);
+
+            var result = await new JsonlDesignConversionVisualCostBudgetStore(root, maxJournalBytes)
+                .ReadPeriodAsync(Query(userRef, period));
+            var afterJournalBytes = await File.ReadAllBytesAsync(recordsPath);
+            var afterIntentBytes = await File.ReadAllBytesAsync(intentPath);
+
+            Assert.False(result.IsSuccess);
+            Assert.Equal(JsonlDesignConversionVisualCostBudgetStore.ReadFailedErrorCode, result.ErrorCode);
+            Assert.Equal(expectedReadFailedMessage, result.ErrorMessage);
+            Assert.Equal(expectedJournalBytes, afterJournalBytes);
+            Assert.Equal(expectedIntentBytes, afterIntentBytes);
+            Assert.True(File.Exists(intentPath));
+        }
+        finally
+        {
+            DeleteTempRoot(root);
+            DeleteTempRoot(sourceRoot);
+        }
     }
 
     [Fact]
@@ -603,6 +1217,53 @@ public sealed class DesignConversionVisualCostBudgetStoreTests
     private static string NewRoot(string suffix)
         => Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"), suffix);
 
+    private static void DeleteTempRoot(string root)
+    {
+        if (Directory.Exists(root))
+            Directory.Delete(root, recursive: true);
+    }
+
+    private static void AssertNoBudgetAppendArtifacts(string root)
+    {
+        Assert.Empty(Directory.EnumerateFiles(
+            root,
+            $"{JsonlDesignConversionVisualCostBudgetStore.RecordsFileName}.*.append.tmp"));
+        Assert.Empty(Directory.EnumerateFiles(
+            root,
+            $"{JsonlDesignConversionVisualCostBudgetStore.RecordsFileName}*.bounded-append.intent*"));
+    }
+
+    private static void AssertBudgetQuotaFailure<T>(OperationResult<T> result, string root)
+    {
+        Assert.False(result.IsSuccess);
+        Assert.Equal(JsonlDesignConversionVisualCostBudgetStore.JournalQuotaExceededErrorCode, result.ErrorCode);
+        Assert.Equal(
+            JsonlDesignConversionVisualCostBudgetStore.JournalQuotaExceededSafeMessage,
+            result.ErrorMessage);
+        Assert.DoesNotContain(root, result.ErrorMessage, StringComparison.Ordinal);
+        Assert.DoesNotContain(
+            JsonlDesignConversionVisualCostBudgetStore.RecordsFileName,
+            result.ErrorMessage,
+            StringComparison.Ordinal);
+    }
+
+    private static void AssertBudgetReadFailure<T>(
+        OperationResult<T> result,
+        string root,
+        string recordsPath,
+        string privateMarker)
+    {
+        Assert.False(result.IsSuccess);
+        Assert.Equal(JsonlDesignConversionVisualCostBudgetStore.ReadFailedErrorCode, result.ErrorCode);
+        Assert.DoesNotContain(root, result.ErrorMessage, StringComparison.Ordinal);
+        Assert.DoesNotContain(recordsPath, result.ErrorMessage, StringComparison.Ordinal);
+        Assert.DoesNotContain(
+            JsonlDesignConversionVisualCostBudgetStore.RecordsFileName,
+            result.ErrorMessage,
+            StringComparison.Ordinal);
+        Assert.DoesNotContain(privateMarker, result.ErrorMessage, StringComparison.Ordinal);
+    }
+
     private static string UserRef(string source)
         => JsonlDesignConversionVisualCostLedger.BuildPseudonymousUserRef(source).Value!;
 
@@ -634,21 +1295,28 @@ public sealed class DesignConversionVisualCostBudgetStoreTests
         (DateTimeOffset StartUtc, DateTimeOffset EndExclusiveUtc) period)
     {
         var root = NewRoot($"visual-cost-budget-existing-read-failed-message-{operation}");
-        Directory.CreateDirectory(root);
-        var recordsPath = Path.Combine(root, JsonlDesignConversionVisualCostBudgetStore.RecordsFileName);
-        await File.WriteAllTextAsync(recordsPath, "{ not-json", Encoding.UTF8);
-        var outcome = await InvokeBudgetOperationAsync(
-            new JsonlDesignConversionVisualCostBudgetStore(root),
-            operation,
-            userRef,
-            period);
+        try
+        {
+            Directory.CreateDirectory(root);
+            var recordsPath = Path.Combine(root, JsonlDesignConversionVisualCostBudgetStore.RecordsFileName);
+            await File.WriteAllTextAsync(recordsPath, "{ not-json", Encoding.UTF8);
+            var outcome = await InvokeBudgetOperationAsync(
+                new JsonlDesignConversionVisualCostBudgetStore(root),
+                operation,
+                userRef,
+                period);
 
-        Assert.False(outcome.IsSuccess);
-        Assert.Equal(JsonlDesignConversionVisualCostBudgetStore.ReadFailedErrorCode, outcome.ErrorCode);
-        Assert.DoesNotContain(root, outcome.ErrorMessage, StringComparison.Ordinal);
-        Assert.DoesNotContain(recordsPath, outcome.ErrorMessage, StringComparison.Ordinal);
-        Assert.DoesNotContain(JsonlDesignConversionVisualCostBudgetStore.RecordsFileName, outcome.ErrorMessage, StringComparison.Ordinal);
-        return outcome.ErrorMessage;
+            Assert.False(outcome.IsSuccess);
+            Assert.Equal(JsonlDesignConversionVisualCostBudgetStore.ReadFailedErrorCode, outcome.ErrorCode);
+            Assert.DoesNotContain(root, outcome.ErrorMessage, StringComparison.Ordinal);
+            Assert.DoesNotContain(recordsPath, outcome.ErrorMessage, StringComparison.Ordinal);
+            Assert.DoesNotContain(JsonlDesignConversionVisualCostBudgetStore.RecordsFileName, outcome.ErrorMessage, StringComparison.Ordinal);
+            return outcome.ErrorMessage;
+        }
+        finally
+        {
+            DeleteTempRoot(root);
+        }
     }
 
     private static BudgetOperationOutcome ToOutcome<T>(OperationResult<T> result)
@@ -729,6 +1397,23 @@ public sealed class DesignConversionVisualCostBudgetStoreTests
         json["eventId"] = BuildBudgetEventId(json);
         return json.ToJsonString(new JsonSerializerOptions { WriteIndented = false });
     }
+
+    private static string RewriteBudgetMetadataPreservingEventId(
+        string jsonLine,
+        Action<JsonObject> mutateMetadata)
+    {
+        var json = JsonNode.Parse(jsonLine)!.AsObject();
+        var originalEventId = RequiredString(json, "eventId");
+        mutateMetadata(json["metadata"]!.AsObject());
+        Assert.Equal(originalEventId, RequiredString(json, "eventId"));
+        return json.ToJsonString(new JsonSerializerOptions { WriteIndented = false });
+    }
+
+    private static string ReadBudgetAtomicityScope(string jsonLine)
+        => JsonNode.Parse(jsonLine)!.AsObject()["metadata"]!.AsObject()["atomicity_scope"]!.GetValue<string>();
+
+    private static int ReadBudgetMetadataCount(string jsonLine)
+        => JsonNode.Parse(jsonLine)!.AsObject()["metadata"]!.AsObject().Count;
 
     private static string BuildBudgetEventId(JsonObject json)
     {

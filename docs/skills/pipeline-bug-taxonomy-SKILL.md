@@ -2,7 +2,7 @@
 
 ## Luba Why / Loophole Repair-First Rule
 
-When Luba asks "why" (or the equivalent in the operator's language), challenges an answer, or says a failure came
+When Luba asks "why", "почему", challenges an answer, or says a failure came
 from a loophole in plans, guides, skills, agent files, prompts, or governance
 rules, this is an answer-first repair trigger, not a normal status question and
 not permission to continue product work first.
@@ -174,7 +174,7 @@ TESTS: unit (IncrementalTrainer returns expected confidence) + integration (full
 
 ## Integration
 
-- bug-to-tests-SKILL.md requires a classified BUG-ENGINE-NN entry before writing the 3 failing tests
+- bug-to-tests-SKILL.md requires a classified defect and discriminating regression coverage with appropriate controls; no fixed quota of three failing tests
 - three-level-verification-SKILL.md verifies the fix at unit + integration + suite levels
 - dna-compliance-guard-SKILL.md is the Class C detection tool
 - root-cause-tracing-SKILL.md produces the ROOT CAUSE and WRONG ASSUMPTION fields

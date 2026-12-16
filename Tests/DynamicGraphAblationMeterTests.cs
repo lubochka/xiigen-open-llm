@@ -16,6 +16,10 @@ public sealed class DynamicGraphAblationMeterTests
     private const string InvalidMessage = "Dynamic graph ablation measurement is invalid.";
     private const string MismatchCode = "ABLATION_EVALUATION_MISMATCH";
     private const string MismatchMessage = "Dynamic graph ablation measurements do not describe the same held-out evaluation.";
+    private const string InvalidSelectionCode =
+        "EDGE_AUTHORITY_ABLATION_EVALUATION_RESULT_INVALID";
+    private const string InvalidSelectionMessage =
+        "Dynamic graph edge authority ablation evaluation result is invalid.";
 
     [Fact]
     public void Contract_ContainsExactlyTheSevenNumericEvidenceFields()
@@ -41,12 +45,22 @@ public sealed class DynamicGraphAblationMeterTests
     }
 
     [Fact]
-    public void Meter_PublicSurfaceIsOneMethodAndLockedThresholdOnly()
+    public void Meter_PublicSurfacePreservesOneMeasureAndAddsExactDistinctSelectionProjection()
     {
         var methods = typeof(DynamicGraphAblationMeter)
             .GetMethods(BindingFlags.Public | BindingFlags.Static | BindingFlags.DeclaredOnly);
-        var method = Assert.Single(methods);
-        Assert.Equal("Measure", method.Name);
+        Assert.Equal(2, methods.Length);
+        var method = Assert.Single(methods, candidate => candidate.Name == "Measure");
+        var selection = Assert.Single(
+            methods,
+            candidate => candidate.Name == "MeasureEdgeAuthoritySelection");
+        Assert.Equal(
+            [typeof(DynamicGraphAccuracyMeasurement), typeof(DynamicGraphAccuracyMeasurement)],
+            method.GetParameters().Select(parameter => parameter.ParameterType));
+        Assert.Equal(
+            [typeof(DynamicGraphEdgeAuthorityAblationEvaluationResult)],
+            selection.GetParameters().Select(parameter => parameter.ParameterType));
+        Assert.Equal(method.ReturnType, selection.ReturnType);
         Assert.Equal(0.02d, DynamicGraphAblationMeter.MinimumAccuracyDrop);
         Assert.Empty(method.GetMethodBody()!.ExceptionHandlingClauses);
     }
@@ -445,6 +459,119 @@ public sealed class DynamicGraphAblationMeterTests
         AssertReadOnly(value.SplitProof.SourceHashes);
     }
 
+    [Theory]
+    [InlineData(95, 93, 0.95d, 0.93d, true)]
+    [InlineData(94, 93, 0.94d, 0.93d, false)]
+    public void MeasureEdgeAuthoritySelection_ProjectsOnlyValidatedPairedSelection(
+        int learnedCorrect,
+        int baselineCorrect,
+        double expectedLearnedAccuracy,
+        double expectedBaselineAccuracy,
+        bool expectedGate)
+    {
+        var carrier = SelectionCarrier(100, learnedCorrect, baselineCorrect);
+
+        var result = DynamicGraphAblationMeter.MeasureEdgeAuthoritySelection(carrier);
+
+        Assert.True(result.IsSuccess, result.ErrorMessage);
+        Assert.Equal("edge-selection-eval", result.Value!.EvaluationId);
+        Assert.Equal(100, result.Value.RowsEvaluated);
+        Assert.Equal(expectedLearnedAccuracy, result.Value.SubjectHeldOutAccuracy);
+        Assert.Equal(expectedBaselineAccuracy, result.Value.AblatedHeldOutAccuracy);
+        Assert.Equal(expectedLearnedAccuracy - expectedBaselineAccuracy, result.Value.AccuracyDrop);
+        Assert.Equal(expectedGate, result.Value.MeetsQ11NumericalGate);
+        Assert.Equal(["eval-a"], result.Value.SplitProof.EvalSourceRoots);
+        Assert.Equal(["hash-a"], result.Value.SplitProof.SourceHashes);
+        AssertReadOnly(result.Value.SplitProof.EvalSourceRoots);
+        AssertReadOnly(result.Value.SplitProof.SourceHashes);
+    }
+
+    [Fact]
+    public void MeasureEdgeAuthoritySelection_DriftProneExactThresholdUsesLockedNormalization()
+    {
+        var result = DynamicGraphAblationMeter.MeasureEdgeAuthoritySelection(
+            SelectionCarrier(100, learnedCorrect: 95, baselineCorrect: 93));
+
+        Assert.True(result.IsSuccess, result.ErrorMessage);
+        Assert.True(result.Value!.AccuracyDrop < 0.02d);
+        Assert.Equal(0.95d - 0.93d, result.Value.AccuracyDrop);
+        Assert.True(result.Value.MeetsQ11NumericalGate);
+    }
+
+    [Fact]
+    public void MeasureEdgeAuthoritySelection_NullFailsWithLockedResultError()
+    {
+        var result = DynamicGraphAblationMeter.MeasureEdgeAuthoritySelection(null);
+
+        AssertSelectionInvalid(result);
+    }
+
+    [Theory]
+    [InlineData("learned-count")]
+    [InlineData("baseline-count")]
+    [InlineData("learned-accuracy")]
+    [InlineData("baseline-accuracy")]
+    [InlineData("raw-drop")]
+    [InlineData("normalized-drop")]
+    [InlineData("gate")]
+    [InlineData("row-boolean")]
+    public void MeasureEdgeAuthoritySelection_StaleCarrierFailsWithLockedResultError(
+        string dimension)
+    {
+        var valid = SelectionCarrier(10, learnedCorrect: 8, baselineCorrect: 5);
+        var stale = StaleSelectionCarrier(valid, dimension);
+
+        var result = DynamicGraphAblationMeter.MeasureEdgeAuthoritySelection(stale);
+
+        AssertSelectionInvalid(result);
+    }
+
+    [Theory]
+    [InlineData("invalid", "INVALID_SPLIT_PROOF", "Dynamic graph measurement split proof is invalid.")]
+    [InlineData("overlap", "TRAIN_HELDOUT_OVERLAP", "Training and held-out source roots overlap.")]
+    [InlineData("near", "TRAIN_HELDOUT_NEAR_DUPLICATE", "Training and held-out sources contain near-duplicates.")]
+    public void MeasureEdgeAuthoritySelection_SplitFailurePrecedesStaleNumericCarrier(
+        string splitFailure,
+        string expectedCode,
+        string expectedMessage)
+    {
+        var split = splitFailure switch
+        {
+            "overlap" => SelectionProof(train: ["shared"], eval: ["shared"]),
+            "near" => SelectionProof(nearDuplicateCount: 1),
+            _ => SelectionProof(method: "SimHash")
+        };
+        var stale = SelectionCarrier(
+            10,
+            learnedCorrect: 8,
+            baselineCorrect: 5,
+            split: split,
+            storedRawDrop: 0.99d);
+
+        var result = DynamicGraphAblationMeter.MeasureEdgeAuthoritySelection(stale);
+
+        AssertFailure(result, expectedCode, expectedMessage);
+    }
+
+    [Fact]
+    public void MeasureEdgeAuthoritySelection_ReturnsOwnedAdmittedSplit()
+    {
+        var train = new List<string> { "train-a" };
+        var eval = new List<string> { "eval-a" };
+        var hashes = new List<string> { "hash-a" };
+        var split = SelectionProof(train, eval, hashes);
+        var result = DynamicGraphAblationMeter.MeasureEdgeAuthoritySelection(
+            SelectionCarrier(10, 8, 5, split));
+
+        Assert.True(result.IsSuccess, result.ErrorMessage);
+        train[0] = "mutated-train";
+        eval[0] = "mutated-eval";
+        hashes[0] = "mutated-hash";
+        Assert.Equal(["train-a"], result.Value!.SplitProof.TrainSourceRoots);
+        Assert.Equal(["eval-a"], result.Value.SplitProof.EvalSourceRoots);
+        Assert.Equal(["hash-a"], result.Value.SplitProof.SourceHashes);
+    }
+
     public static TheoryData<string, string> InvalidShapeCases()
     {
         var cases = new TheoryData<string, string>();
@@ -535,6 +662,139 @@ public sealed class DynamicGraphAblationMeterTests
             }
         };
 
+    private static DynamicGraphEdgeAuthorityAblationEvaluationResult SelectionCarrier(
+        int rowCount,
+        int learnedCorrect,
+        int baselineCorrect,
+        DynamicGraphMeasurementSplitProof? split = null,
+        double? storedRawDrop = null)
+    {
+        var rows = Enumerable.Range(0, rowCount)
+            .Select(index =>
+            {
+                var learnedMatches = index < learnedCorrect;
+                var baselineMatches = index < baselineCorrect;
+                return new DynamicGraphEdgeAuthorityAblationRowEvidence(
+                    $"row-{index:D3}",
+                    "eval-a",
+                    "hash-a",
+                    "document-a",
+                    "repo://eval/a",
+                    $"label-attestation-{index:D3}",
+                    "target-a",
+                    learnedMatches ? "target-a" : "target-b",
+                    baselineMatches ? "target-a" : "target-b",
+                    learnedMatches,
+                    baselineMatches);
+            })
+            .ToArray();
+        var learnedAccuracy = (double)learnedCorrect / rowCount;
+        var baselineAccuracy = (double)baselineCorrect / rowCount;
+        var rawDrop = storedRawDrop ?? learnedAccuracy - baselineAccuracy;
+        var normalizedDrop = Math.Round(rawDrop, 12, MidpointRounding.AwayFromZero);
+        return ConstructSelectionCarrier(
+            "edge-selection-eval",
+            "edge-selection-edge",
+            "edge-selection-authority",
+            split ?? SelectionProof(),
+            rows,
+            learnedCorrect,
+            learnedAccuracy,
+            baselineCorrect,
+            baselineAccuracy,
+            rawDrop,
+            normalizedDrop,
+            normalizedDrop >= 0.02d);
+    }
+
+    private static DynamicGraphEdgeAuthorityAblationEvaluationResult StaleSelectionCarrier(
+        DynamicGraphEdgeAuthorityAblationEvaluationResult source,
+        string dimension)
+    {
+        var rows = source.Rows.ToArray();
+        if (dimension == "row-boolean")
+        {
+            rows[0] = rows[0] with
+            {
+                LearnedTopMatchesExpected = !rows[0].LearnedTopMatchesExpected
+            };
+        }
+
+        return ConstructSelectionCarrier(
+            source.EvaluationId,
+            source.EdgeId,
+            source.AuthorityUnitId,
+            source.SplitProof,
+            rows,
+            dimension == "learned-count"
+                ? source.LearnedCorrectCount - 1
+                : source.LearnedCorrectCount,
+            dimension == "learned-accuracy"
+                ? source.LearnedSelectionAccuracy - 0.01d
+                : source.LearnedSelectionAccuracy,
+            dimension == "baseline-count"
+                ? source.BaselineCorrectCount - 1
+                : source.BaselineCorrectCount,
+            dimension == "baseline-accuracy"
+                ? source.BaselineSelectionAccuracy - 0.01d
+                : source.BaselineSelectionAccuracy,
+            dimension == "raw-drop" ? source.AccuracyDrop + 0.01d : source.AccuracyDrop,
+            dimension == "normalized-drop"
+                ? source.NormalizedAccuracyDrop + 0.01d
+                : source.NormalizedAccuracyDrop,
+            dimension == "gate" ? !source.MeetsQ11NumericalGate : source.MeetsQ11NumericalGate);
+    }
+
+    private static DynamicGraphEdgeAuthorityAblationEvaluationResult ConstructSelectionCarrier(
+        string evaluationId,
+        string edgeId,
+        string authorityUnitId,
+        DynamicGraphMeasurementSplitProof split,
+        IReadOnlyList<DynamicGraphEdgeAuthorityAblationRowEvidence> rows,
+        int learnedCorrectCount,
+        double learnedAccuracy,
+        int baselineCorrectCount,
+        double baselineAccuracy,
+        double accuracyDrop,
+        double normalizedAccuracyDrop,
+        bool meetsGate)
+    {
+        var constructor = Assert.Single(
+            typeof(DynamicGraphEdgeAuthorityAblationEvaluationResult)
+                .GetConstructors(BindingFlags.NonPublic | BindingFlags.Instance),
+            candidate => candidate.GetParameters().Length == 12);
+        return Assert.IsType<DynamicGraphEdgeAuthorityAblationEvaluationResult>(
+            constructor.Invoke(
+            [
+                evaluationId,
+                edgeId,
+                authorityUnitId,
+                split,
+                rows,
+                learnedCorrectCount,
+                learnedAccuracy,
+                baselineCorrectCount,
+                baselineAccuracy,
+                accuracyDrop,
+                normalizedAccuracyDrop,
+                meetsGate
+            ]));
+    }
+
+    private static DynamicGraphMeasurementSplitProof SelectionProof(
+        IReadOnlyList<string>? train = null,
+        IReadOnlyList<string>? eval = null,
+        IReadOnlyList<string>? hashes = null,
+        int nearDuplicateCount = 0,
+        string method = "simhash")
+        => new(
+            train ?? ["train-a"],
+            eval ?? ["eval-a"],
+            hashes ?? ["hash-a"],
+            nearDuplicateCount,
+            method,
+            0.85d);
+
     private static DynamicGraphAccuracyMeasurement Measurement(
         string evaluationId = "eval-1",
         int rowsEvaluated = 50,
@@ -585,6 +845,10 @@ public sealed class DynamicGraphAblationMeterTests
 
     private static void AssertInvalid(OperationResult<DynamicGraphAblationMeasurement> result)
         => AssertFailure(result, InvalidCode, InvalidMessage);
+
+    private static void AssertSelectionInvalid(
+        OperationResult<DynamicGraphAblationMeasurement> result)
+        => AssertFailure(result, InvalidSelectionCode, InvalidSelectionMessage);
 
     private static void AssertMismatch(OperationResult<DynamicGraphAblationMeasurement> result)
         => AssertFailure(result, MismatchCode, MismatchMessage);

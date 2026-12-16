@@ -14,63 +14,39 @@ public sealed class DynamicFlowT35Tests
     [Fact]
     public async Task T35_Run_WritesJsonMarkdownAndMermaidEvidence()
     {
-        // Build the experiment through the public writer so artifact paths use the production evidence path.
-        var experiment = new T35LogicalUnitReplacementProof();
-
-        // Write evidence into the shared experiment folder.
-        var result = await experiment.WriteEvidenceAsync(Path.Combine(Environment.CurrentDirectory, "..", "..", "..", "..", "experiments-v2"));
-
-        // Prove the writer succeeded before checking individual files.
-        Assert.True(result.IsSuccess, result.ErrorMessage);
-
-        // Keep JSON as the anchor artifact.
-        string json = result.Value!;
-
-        // The Markdown artifact must share the same run id.
-        string md = Path.ChangeExtension(json, ".md");
-
-        // The Mermaid artifact must share the same run id.
-        string mmd = Path.ChangeExtension(json, ".mmd");
-
-        // The machine-readable artifact must exist.
-        Assert.True(File.Exists(json), json);
-
-        // The human-readable artifact must exist.
-        Assert.True(File.Exists(md), md);
-
-        // The topology artifact must exist.
-        Assert.True(File.Exists(mmd), mmd);
+        await TestOwnedOutputRoot.RunAsync(async output =>
+        {
+            // Exercise the public writer while keeping all generated artifacts test-owned.
+            var experiment = new T35LogicalUnitReplacementProof();
+            var result = await experiment.WriteEvidenceAsync(output.RootPath);
+            Assert.True(result.IsSuccess, result.ErrorMessage);
+            string json = output.RequireOwnedPath(result.Value!);
+            string md = output.RequireOwnedPath(Path.ChangeExtension(json, ".md"));
+            string mmd = output.RequireOwnedPath(Path.ChangeExtension(json, ".mmd"));
+            Assert.True(File.Exists(json), json);
+            Assert.True(File.Exists(md), md);
+            Assert.True(File.Exists(mmd), mmd);
+        });
     }
 
     [Fact]
     public async Task T35_EvidenceJson_UsesRequiredMetricKeys()
     {
-        // Write evidence so the JSON serialization path is under test.
-        var experiment = new T35LogicalUnitReplacementProof();
-
-        // Place evidence in the shared experiment folder.
-        var result = await experiment.WriteEvidenceAsync(Path.Combine(Environment.CurrentDirectory, "..", "..", "..", "..", "experiments-v2"));
-
-        // Stop on writer failure so the JSON assertion reports the real cause.
-        Assert.True(result.IsSuccess, result.ErrorMessage);
-
-        // Parse the emitted JSON exactly as artifact reviewers will read it.
-        using var document = JsonDocument.Parse(File.ReadAllText(result.Value!));
-
-        // Metrics must be present as a machine gate collection.
-        var metrics = document.RootElement.GetProperty("metrics");
-
-        // The replacement-success key must use the canonical spelling.
-        Assert.True(metrics.TryGetProperty("logical_unit_replacement_success", out var success), "Missing logical_unit_replacement_success");
-
-        // The replacement proof must report success after all gates pass.
-        Assert.True(success.GetBoolean());
-
-        // Confidence must be visible as a machine-readable gate.
-        Assert.True(metrics.TryGetProperty("unit_min_confidence", out var confidence), "Missing unit_min_confidence");
-
-        // The unit confidence must meet the T35 threshold.
-        Assert.True(confidence.GetDouble() >= 0.70);
+        await TestOwnedOutputRoot.RunAsync(async output =>
+        {
+            var experiment = new T35LogicalUnitReplacementProof();
+            var result = await experiment.WriteEvidenceAsync(output.RootPath);
+            Assert.True(result.IsSuccess, result.ErrorMessage);
+            var json = output.RequireOwnedPath(result.Value!);
+            output.RequireOwnedPath(Path.ChangeExtension(json, ".md"));
+            output.RequireOwnedPath(Path.ChangeExtension(json, ".mmd"));
+            using var document = JsonDocument.Parse(File.ReadAllText(json));
+            var metrics = document.RootElement.GetProperty("metrics");
+            Assert.True(metrics.TryGetProperty("logical_unit_replacement_success", out var success), "Missing logical_unit_replacement_success");
+            Assert.True(success.GetBoolean());
+            Assert.True(metrics.TryGetProperty("unit_min_confidence", out var confidence), "Missing unit_min_confidence");
+            Assert.True(confidence.GetDouble() >= 0.70);
+        });
     }
 
     [Fact]

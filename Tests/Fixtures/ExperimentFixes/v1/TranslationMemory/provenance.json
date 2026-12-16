@@ -1,0 +1,54 @@
+{
+  "fixture_id": "TranslationMemory",
+  "topic": "перевод с английского на русский, тема «технический»",
+  "direction": "EN_RU",
+  "learner": "TranslationDomain.TranslationMachine, память ближайших соседей исполнителя направления EN_RU",
+  "what_this_fixture_is": "Замороженная панель из 24 запросов и 8 учебных уроков опыта «память EN→RU» (P125). Панель и её отдельный оценщик перенесены в репозиторий побайтовыми копиями; уроки перенесены по полям из внешнего исходного набора, потому что сгенерированный прогонщиком train.json в репозиторий не попал.",
+  "frozen_panel": {
+    "file": "eval-inputs.json",
+    "case_count": 24,
+    "buckets": { "exact": 8, "near": 3, "composition": 8, "edge": 5 },
+    "copy_is_byte_exact_of": "docs/plans/replanning-possible-diffs/experimets/results/2026-10-18/P125-enru-memory-01/eval-inputs.json",
+    "sha256": "0a44c8ecdb5fb2a1ad8d83fbe4da21dc5d2f54bb1ef270f2586fc96b5af9f880",
+    "bytes": 2540,
+    "contains_gold": false
+  },
+  "frozen_scorer_gold": {
+    "file": "panel-gold.json",
+    "case_count": 24,
+    "copy_is_byte_exact_of": "docs/plans/replanning-possible-diffs/experimets/results/2026-10-18/P125-enru-memory-01/panel-gold.json",
+    "sha256": "cc6b122dc8aa42fad9e30cd90a277dbcfb48926213e028a326d55e1648a36614",
+    "bytes": 4941,
+    "read_by": "только оценщиком проверки, после того как все ответы модели уже сохранены",
+    "scorer_rule_source": "docs/plans/replanning-possible-diffs/experimets/results/2026-10-18/P125-enru-memory-01/score.cjs (перенесены ровно normalize и assess)"
+  },
+  "lessons": {
+    "file": "train.json",
+    "lesson_count": 8,
+    "sha256": "68d455b418272d9085cc5470df9117f48c6c4a29d614c2f067a13545eb255f22",
+    "bytes": 2578,
+    "external_source_path": "C:/Users/usr01/Documents/xiigen/llm mvp/design to code session/replanning/possibleDifs/11-QUICK-CAUSAL-PILOT-FIXTURE.json",
+    "external_source_sha256": "5713d49d26b6bbeb0b2ed60764a10033b25bef2aaa154a7b734e01c342cb5feb",
+    "external_source_section": "train[]",
+    "transfer_kind": "field_by_field_copy_not_byte_copy",
+    "transfer_verified": "каждый из восьми уроков сверен по полям id, source, chosen и по списку отображений фраз с внешним исходным набором; расхождений нет",
+    "why_not_byte_copy": "Прогонщик опыта создавал train.json из внешнего набора сценарием prepare-inputs.ps1, и созданный файл в репозиторий не попал. Канонической копией уроков назначается этот файл внутри репозитория."
+  },
+  "causal_control": {
+    "what_is_swapped": "в учебном материале меняются местами целевые слова двух действий: «проверь» и «удали»",
+    "where_applied": "и в выбранном переводе урока, и в целевых словах его отображений фраз",
+    "source_of_rule": "negativeControl во внешнем исходном наборе и Train(swap: true) в прогонщике опыта P125",
+    "purpose": "контроль зависимости ответа от учебного материала, не кандидат улучшения"
+  },
+  "historical_observations": {
+    "panel_before_training": "0 из 24",
+    "panel_after_one_batch_of_eight": "19 из 24; точных 8 из 8, близких 3 из 3, составных 8 из 8, краевых 0 из 5",
+    "panel_with_swapped_actions": "13 из 24; шесть ранее правильных ответов меняются: x01, x02, n01, n02, ev01, ev02",
+    "source": "docs/plans/replanning-possible-diffs/experimets/results/2026-10-18/P125-enru-memory-01/score-summary.json"
+  },
+  "observed_limitations": [
+    "Это память точных фраз и ближайших соседей для направления EN→RU и темы «технический». Это не обобщение на независимые семейства и не общее качество переводчика.",
+    "Краевые случаи остаются провалом: отрицание, количество, два объекта и вопрос не превращаются в правильный перевод. Исторические 0 из 5 на краевых сохраняются как наблюдение, а не как желаемый эталон.",
+    "Готовый исторический снимок P25 (docs/plans/replanning-possible-diffs/experimets/results/2026-10-18/P25-enru-cold-01/input-checkpoint.json) НЕ является входом этой проверки: он несёт старую карту точной памяти, адресованную только текстом источника, и действующая загрузка контрольной точки отказывает ему намеренно. Поэтому холодная загрузка здесь читает снимок, сохранённый той же минимальной партией."
+  ]
+}

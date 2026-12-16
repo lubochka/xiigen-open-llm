@@ -452,7 +452,6 @@ public sealed class ExtensionQuality03ProofContractRunnerTests
         foreach (var argument in new[]
         {
             "run",
-            "--no-restore",
             "--project",
             "43.SmartSkillsDomain.Tools/Quality03ProofContractRunner/Quality03ProofContractRunner.csproj",
             "--",

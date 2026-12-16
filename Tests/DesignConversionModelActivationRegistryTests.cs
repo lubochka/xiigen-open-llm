@@ -18,6 +18,8 @@ public sealed class DesignConversionModelActivationRegistryTests
     private const string TenantA = "tenant-design-conversion-alpha";
     private const string TenantB = "tenant-design-conversion-beta";
     private const string LocalToken = "model-lifecycle-local-token";
+    private const string EvaluatedDpoPromotionEvidence =
+        "DESIGN_CONVERSION_PROMOTION_GATE_FROM_VALIDATED_EVALUATED_DPO_CONTRACT";
     private const long ExpectedMaxStoreBytes = 16L * 1024 * 1024;
     private static readonly UTF8Encoding ReplacementUtf8 = new(
         encoderShouldEmitUTF8Identifier: false,
@@ -574,43 +576,94 @@ public sealed class DesignConversionModelActivationRegistryTests
     }
 
     [Fact]
-    public async Task ActivateAsync_FailedSaveDoesNotMutateCachedSnapshot()
+    public async Task ActivateAsync_InjectedPublicationFailureAfterTempFlush_PreservesCachedAndDurableSnapshotAndRetryPublishesOnce()
     {
         var root = NewRoot();
         var first = await BuildActivationRecordAsync(root, TenantA, "snapshot-first", batchCount: 1);
         var second = await BuildActivationRecordAsync(root, TenantA, "snapshot-second", batchCount: 2);
-        var counting = CreateRegistryWithReadCounter(root);
-        var api = CreateApi(root, counting.Registry);
-        Assert.True((await api.ActivatePublishedModelAsync(Auth(TenantA, "activate:snapshot-first", 0), first)).IsSuccess);
+        const string privateMarker = "PRIVATE_MODEL_ACTIVATION_PUBLICATION_FAILURE";
+        var initial = await CreateRegistry(root).ActivateAsync(
+            ActivationCommand(TenantA, "activate:snapshot-first", 0, first));
+        Assert.True(initial.IsSuccess, initial.ErrorMessage);
         var statePath = ActivationStatePath(root);
-        File.SetAttributes(statePath, File.GetAttributes(statePath) | FileAttributes.ReadOnly);
+        var originalBytes = await File.ReadAllBytesAsync(statePath);
+        Assert.Single(await ReadStoredOperationsAsync(root));
 
-        try
-        {
-            var failed = await api.ActivatePublishedModelAsync(Auth(TenantA, "activate:snapshot-second", 1), second);
-            Assert.False(failed.IsSuccess);
-            Assert.Equal("DESIGN_CONVERSION_MODEL_ACTIVATION_STORE_MUTATION_FAILED", failed.ErrorCode);
-            Assert.Equal(
-                "DesignConversion model activation durable store could not be mutated safely.",
-                failed.ErrorMessage);
-        }
-        finally
-        {
-            File.SetAttributes(statePath, File.GetAttributes(statePath) & ~FileAttributes.ReadOnly);
-        }
+        var remainingFailures = 1;
+        var publicationCallbackCount = 0;
+        var counting = CreateRegistryWithReadCounter(
+            root,
+            beforeStorePublicationCallbackForTesting: () =>
+            {
+                Interlocked.Increment(ref publicationCallbackCount);
+                // A one-time refusal checks precisely the publication and does not depend on the platform's FileShare rules.
+                if (Interlocked.Exchange(ref remainingFailures, 0) == 1)
+                {
+                    throw new IOException(
+                        $"Injected activation store publication failure: {root}|{statePath}|{TenantA}|{privateMarker}");
+                }
+            });
+        var warmed = await counting.Registry.ReadActiveAsync(TenantA);
+        Assert.True(warmed.IsSuccess, warmed.ErrorMessage);
+        Assert.Equal(1, warmed.Value!.Generation);
+        Assert.Equal(first.Model.ModelId, warmed.Value.ActiveVersion.ModelId);
+        Assert.Equal(1, counting.ReadCount());
 
-        var readCountAfterFailedMutation = counting.ReadCount();
-        var active = await counting.Registry.ReadActiveAsync(TenantA);
-        var durable = await new DesignConversionModelActivationRegistry(root).ReadActiveAsync(TenantA);
+        var failed = await counting.Registry.ActivateAsync(
+            ActivationCommand(TenantA, "activate:snapshot-second", 1, second));
 
-        Assert.True(active.IsSuccess, active.ErrorMessage);
-        Assert.True(durable.IsSuccess, durable.ErrorMessage);
-        Assert.Equal(1, active.Value!.Generation);
-        Assert.Equal(first.Model.ModelId, active.Value.ActiveVersion.ModelId);
-        Assert.Equal(1, durable.Value!.Generation);
-        Assert.Equal(first.Model.ModelId, durable.Value.ActiveVersion.ModelId);
-        Assert.Equal(1, readCountAfterFailedMutation);
-        Assert.Equal(readCountAfterFailedMutation, counting.ReadCount());
+        Assert.False(failed.IsSuccess);
+        Assert.Equal("DESIGN_CONVERSION_MODEL_ACTIVATION_STORE_MUTATION_FAILED", failed.ErrorCode);
+        Assert.Equal(
+            "DesignConversion model activation durable store could not be mutated safely.",
+            failed.ErrorMessage);
+        AssertNoPathLeak(
+            failed,
+            root,
+            statePath,
+            TenantA,
+            "activate:snapshot-second",
+            privateMarker,
+            "IOException",
+            "System.IO");
+        Assert.Equal(1, Volatile.Read(ref publicationCallbackCount));
+        Assert.Equal(originalBytes, await File.ReadAllBytesAsync(statePath));
+        Assert.Single(await ReadStoredOperationsAsync(root));
+        AssertNoActivationTempFiles(root);
+
+        var readCountAfterFailure = counting.ReadCount();
+        var warmAfterFailure = await counting.Registry.ReadActiveAsync(TenantA);
+        var freshAfterFailure = await CreateRegistry(root).ReadActiveAsync(TenantA);
+
+        Assert.True(warmAfterFailure.IsSuccess, warmAfterFailure.ErrorMessage);
+        Assert.True(freshAfterFailure.IsSuccess, freshAfterFailure.ErrorMessage);
+        Assert.Equal(1, warmAfterFailure.Value!.Generation);
+        Assert.Equal(first.Model.ModelId, warmAfterFailure.Value.ActiveVersion.ModelId);
+        Assert.Equal(1, freshAfterFailure.Value!.Generation);
+        Assert.Equal(first.Model.ModelId, freshAfterFailure.Value.ActiveVersion.ModelId);
+        Assert.Equal(2, readCountAfterFailure);
+        Assert.Equal(readCountAfterFailure, counting.ReadCount());
+
+        var retry = await counting.Registry.ActivateAsync(
+                ActivationCommand(TenantA, "activate:snapshot-second", 1, second))
+            .WaitAsync(TimeSpan.FromSeconds(10));
+        var warmAfterRetry = await counting.Registry.ReadActiveAsync(TenantA);
+        var freshAfterRetry = await CreateRegistry(root).ReadActiveAsync(TenantA);
+
+        Assert.True(retry.IsSuccess, retry.ErrorMessage);
+        Assert.True(retry.Value!.Applied);
+        Assert.False(retry.Value.Replay);
+        Assert.Equal(2, retry.Value.Generation);
+        Assert.Equal(2, Volatile.Read(ref publicationCallbackCount));
+        Assert.Equal(3, counting.ReadCount());
+        Assert.Equal(2, (await ReadStoredOperationsAsync(root)).Count);
+        Assert.True(warmAfterRetry.IsSuccess, warmAfterRetry.ErrorMessage);
+        Assert.True(freshAfterRetry.IsSuccess, freshAfterRetry.ErrorMessage);
+        Assert.Equal(2, warmAfterRetry.Value!.Generation);
+        Assert.Equal(second.Model.ModelId, warmAfterRetry.Value.ActiveVersion.ModelId);
+        Assert.Equal(2, freshAfterRetry.Value!.Generation);
+        Assert.Equal(second.Model.ModelId, freshAfterRetry.Value.ActiveVersion.ModelId);
+        AssertNoActivationTempFiles(root);
     }
 
     [Fact]
@@ -851,6 +904,54 @@ public sealed class DesignConversionModelActivationRegistryTests
     }
 
     [Fact]
+    public async Task ActivateAsync_EvaluatedPromotionMissingSourceEncoderFailsClosedWithoutMutatingState()
+    {
+        var root = NewRoot();
+        var candidate = await BuildActivationRecordAsync(
+            root,
+            TenantA,
+            "missing-evaluated-source",
+            batchCount: 1,
+            evaluatedDpoPromotion: true);
+        var malformed = WithSourceEncoderPath(candidate, null);
+        var registry = CreateRegistry(root, allowedArtifactRootDirectory: root);
+
+        var result = await registry.ActivateAsync(
+            ActivationCommand(TenantA, "activate:missing-evaluated-source", 0, malformed));
+        var active = await new DesignConversionModelActivationRegistry(root).ReadActiveAsync(TenantA);
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal("DESIGN_CONVERSION_MODEL_ACTIVATION_SOURCE_ENCODER_ARTIFACT_REQUIRED", result.ErrorCode);
+        Assert.False(active.IsSuccess);
+        Assert.Equal("DESIGN_CONVERSION_MODEL_ACTIVATION_ACTIVE_VERSION_NOT_FOUND", active.ErrorCode);
+    }
+
+    [Fact]
+    public async Task ActivateAsync_EvaluatedPromotionDeletedSourceEncoderFailsClosedWithoutMutatingState()
+    {
+        var root = NewRoot();
+        var candidate = await BuildActivationRecordAsync(
+            root,
+            TenantA,
+            "deleted-evaluated-source",
+            batchCount: 1,
+            evaluatedDpoPromotion: true);
+        var sourceEncoderPath = candidate.Publication.Manifest.PromotionArtifacts!.SourceEncoderPath!;
+        File.Delete(sourceEncoderPath);
+        var registry = CreateRegistry(root, allowedArtifactRootDirectory: root);
+
+        var result = await registry.ActivateAsync(
+            ActivationCommand(TenantA, "activate:deleted-evaluated-source", 0, candidate));
+        var active = await new DesignConversionModelActivationRegistry(root).ReadActiveAsync(TenantA);
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal("DESIGN_CONVERSION_MODEL_ACTIVATION_SUPPORTING_ARTIFACTS_NOT_FOUND", result.ErrorCode);
+        AssertNoPathLeak(result, sourceEncoderPath);
+        Assert.False(active.IsSuccess);
+        Assert.Equal("DESIGN_CONVERSION_MODEL_ACTIVATION_ACTIVE_VERSION_NOT_FOUND", active.ErrorCode);
+    }
+
+    [Fact]
     public async Task ActivateAsync_RejectsExistingRelativeCheckpointInputWithoutLeakingPath()
     {
         var root = NewRoot();
@@ -1020,14 +1121,13 @@ public sealed class DesignConversionModelActivationRegistryTests
         var root = NewRoot();
         var first = await BuildActivationRecordAsync(root, TenantA, "first", batchCount: 1);
         var second = await BuildActivationRecordAsync(root, TenantA, "second", batchCount: 2);
-        var third = await BuildActivationRecordAsync(root, TenantA, "third", batchCount: 3);
         var api = CreateApi(root);
         var activated = await api.ActivatePublishedModelAsync(Auth(TenantA, "activate:first", 0), first);
         Assert.True(activated.IsSuccess, activated.ErrorMessage);
 
         var attempts = await Task.WhenAll(
-            api.ActivatePublishedModelAsync(Auth(TenantA, "activate:second", 1), second),
-            api.ActivatePublishedModelAsync(Auth(TenantA, "activate:third", 1), third));
+            api.ActivatePublishedModelAsync(Auth(TenantA, "activate:second-a", 1), second),
+            api.ActivatePublishedModelAsync(Auth(TenantA, "activate:second-b", 1), second));
         var active = await new DesignConversionModelActivationRegistry(root).ReadActiveAsync(TenantA);
 
         Assert.Equal(1, attempts.Count(result => result.IsSuccess));
@@ -1036,9 +1136,7 @@ public sealed class DesignConversionModelActivationRegistryTests
             string.Equals(result.ErrorCode, "DESIGN_CONVERSION_MODEL_ACTIVATION_GENERATION_CONFLICT", StringComparison.Ordinal)));
         Assert.True(active.IsSuccess, active.ErrorMessage);
         Assert.Equal(2, active.Value!.Generation);
-        Assert.Contains(
-            active.Value.ActiveVersion.ModelId,
-            new[] { second.Model.ModelId, third.Model.ModelId });
+        Assert.Equal(second.Model.ModelId, active.Value.ActiveVersion.ModelId);
         Assert.NotEqual(first.Model.ModelId, active.Value.ActiveVersion.ModelId);
     }
 
@@ -1543,6 +1641,28 @@ public sealed class DesignConversionModelActivationRegistryTests
         };
     }
 
+    private static DesignConversionPromotedModelActivationRecord WithSourceEncoderPath(
+        DesignConversionPromotedModelActivationRecord record,
+        string? sourceEncoderPath)
+    {
+        Assert.NotNull(record.Publication.Manifest.PromotionArtifacts);
+        var nextArtifacts = record.Publication.Manifest.PromotionArtifacts! with
+        {
+            SourceEncoderPath = sourceEncoderPath
+        };
+
+        return record with
+        {
+            Publication = record.Publication with
+            {
+                Manifest = record.Publication.Manifest with
+                {
+                    PromotionArtifacts = nextArtifacts
+                }
+            }
+        };
+    }
+
     private static async Task RewriteStoredPreviousCheckpointPathAsync(string root, string checkpointPath)
     {
         var fullPath = Path.GetFullPath(checkpointPath);
@@ -1564,7 +1684,8 @@ public sealed class DesignConversionModelActivationRegistryTests
 
     private static (DesignConversionModelActivationRegistry Registry, Func<int> ReadCount) CreateRegistryWithReadCounter(
         string root,
-        SemaphoreSlim? gate = null)
+        SemaphoreSlim? gate = null,
+        Action? beforeStorePublicationCallbackForTesting = null)
     {
         var readCount = 0;
         var registry = new DesignConversionModelActivationRegistry(
@@ -1575,7 +1696,8 @@ public sealed class DesignConversionModelActivationRegistryTests
                 Interlocked.Increment(ref readCount);
                 return await File.ReadAllTextAsync(path, encoding, ct);
             },
-            gate: gate);
+            gate: gate,
+            beforeStorePublicationCallbackForTesting: beforeStorePublicationCallbackForTesting);
         return (registry, () => Volatile.Read(ref readCount));
     }
 
@@ -1734,14 +1856,16 @@ public sealed class DesignConversionModelActivationRegistryTests
         string root,
         string tenantId,
         string name,
-        int batchCount)
+        int batchCount,
+        bool evaluatedDpoPromotion = false)
     {
         var outputDirectory = Path.Combine(root, "models", name);
         Directory.CreateDirectory(outputDirectory);
         var machine = new DesignConversionMachine();
         for (var index = 0; index < batchCount; index++)
         {
-            var trained = await machine.TrainBatchAsync(new LearningBatch<DesignDomain>(
+            var trained = await DesignConversionLegalTeacherCapabilityTestFactory
+                .TrainMachineStrictAsync(machine, new LearningBatch<DesignDomain>(
                 BatchId: $"{name}-batch-{index}",
                 DomainTag: DesignConversionMachine.DomainTag,
                 TrainingItems:
@@ -1754,19 +1878,10 @@ public sealed class DesignConversionModelActivationRegistryTests
                             ["source_kind"] = "Figma",
                             ["source_manifest_hash"] = $"{name}-manifest-source-{index}",
                             ["source_identity_hash"] = $"{name}-identity-{index}",
-                            ["source_structure_hash"] = $"{name}-structure-{index}",
-                            ["pair_family"] = "visual"
+                            ["source_structure_hash"] = $"{name}-structure-{index}"
                         }),
-                        ChosenResponse: JsonSerializer.Serialize(new Dictionary<string, object>
-                        {
-                            ["visual_score"] = 0.96,
-                            ["accepted"] = true
-                        }),
-                        RejectedResponse: JsonSerializer.Serialize(new Dictionary<string, object>
-                        {
-                            ["visual_score"] = 0.12,
-                            ["accepted"] = false
-                        }))
+                        ChosenResponse: "{\"html\":\"<main class=\\\"layout-a\\\"></main>\",\"css\":\".layout-a{display:grid;gap:16px}\"}",
+                        RejectedResponse: "{\"html\":\"<main class=\\\"layout-b\\\"></main>\",\"css\":\".layout-b{display:block;gap:2px}\"}")
                 ],
                 SourceIds: [$"{name}-source-{index}"]));
             Assert.True(trained.IsSuccess, trained.ErrorMessage);
@@ -1781,8 +1896,11 @@ public sealed class DesignConversionModelActivationRegistryTests
 
         var tokenizerPath = Path.Combine(outputDirectory, $"{name}-tokenizer.json");
         var policyPath = Path.Combine(outputDirectory, $"{name}-policy.json");
+        var sourceEncoderPath = Path.Combine(outputDirectory, $"{name}-source-encoder.json");
         await File.WriteAllTextAsync(tokenizerPath, "{\"kind\":\"activation-test-tokenizer\"}");
         await File.WriteAllTextAsync(policyPath, "{\"kind\":\"activation-test-policy\"}");
+        if (evaluatedDpoPromotion)
+            await File.WriteAllTextAsync(sourceEncoderPath, "{\"kind\":\"activation-test-source-encoder\"}");
 
         var checkpointFullPath = Path.GetFullPath(checkpointPath);
         var checkpointSha = await ReadSha256Async(checkpointFullPath);
@@ -1793,7 +1911,12 @@ public sealed class DesignConversionModelActivationRegistryTests
         var artifacts = new DesignConversionTrainingManifestArtifacts(
             checkpointFullPath,
             Path.GetFullPath(tokenizerPath),
-            Path.GetFullPath(policyPath));
+            Path.GetFullPath(policyPath))
+        {
+            SourceEncoderPath = evaluatedDpoPromotion
+                ? Path.GetFullPath(sourceEncoderPath)
+                : null
+        };
         var manifest = new DesignConversionTrainingManifest(
             ManifestId: manifestId,
             MachineId: load.Value.Checkpoint.MachineId,
@@ -1814,12 +1937,7 @@ public sealed class DesignConversionModelActivationRegistryTests
                     RecordIds: Enumerable.Range(0, batchCount).Select(index => $"{name}-record-{index}").ToArray(),
                     SourceIds: Enumerable.Range(0, batchCount).Select(index => $"{name}-source-{index}").ToArray())
             ],
-            EvidenceRefs:
-            [
-                "DESIGN_CONVERSION_LOCAL_PROMOTION_RECEIPT_WRITTEN",
-                "MODEL_SERVER_UPLOAD_NOT_ATTEMPTED_LOCAL_RECEIPT",
-                $"CHECKPOINT_PATH:{checkpointFullPath}"
-            ],
+            EvidenceRefs: BuildManifestEvidenceRefs(checkpointFullPath, evaluatedDpoPromotion),
             ModelServerUploadAttempted: false,
             ModelServerPromotionClaimed: false,
             DeterministicLogicClaimedAsLearning: false)
@@ -1872,6 +1990,21 @@ public sealed class DesignConversionModelActivationRegistryTests
         return record;
     }
 
+    private static string[] BuildManifestEvidenceRefs(
+        string checkpointFullPath,
+        bool evaluatedDpoPromotion)
+    {
+        var evidence = new List<string>
+        {
+            "DESIGN_CONVERSION_LOCAL_PROMOTION_RECEIPT_WRITTEN",
+            "MODEL_SERVER_UPLOAD_NOT_ATTEMPTED_LOCAL_RECEIPT",
+            $"CHECKPOINT_PATH:{checkpointFullPath}"
+        };
+        if (evaluatedDpoPromotion)
+            evidence.Add(EvaluatedDpoPromotionEvidence);
+        return evidence.ToArray();
+    }
+
     private static async Task PersistPromotionAuthorityRecordAsync(
         string root,
         string tenantId,
@@ -1882,6 +2015,39 @@ public sealed class DesignConversionModelActivationRegistryTests
         var promotion = BuildPromotionAuthorityRecord(tenantId, name, record, batchCount);
         var journalPath = PromotionJournalPath(root);
         Directory.CreateDirectory(Path.GetDirectoryName(journalPath)!);
+        if (File.Exists(journalPath))
+        {
+            var existing = (await File.ReadAllLinesAsync(journalPath, StrictUtf8))
+                .Where(line => !string.IsNullOrWhiteSpace(line))
+                .Select(line => JsonSerializer.Deserialize<
+                    DesignConversionTrainingIntakeLocalPromotionResult>(
+                    line,
+                    PromotionJournalJsonOptions)!)
+                .ToArray();
+            var current = JsonlDesignConversionLocalArtifactDb
+                .ResolveCurrentLocalPromotionActiveState(existing);
+            Assert.NotEqual(
+                DesignConversionLocalPromotionActiveStateKind.Invalid,
+                current.Kind);
+            if (current.Kind == DesignConversionLocalPromotionActiveStateKind.Active)
+            {
+                var metadata = new Dictionary<string, string>(
+                    promotion.BoundaryMetadata,
+                    StringComparer.Ordinal)
+                {
+                    ["local_promotion_prior_state_recorded"] = bool.TrueString,
+                    ["local_promotion_prior_state_kind"] = "local_promotion_ref",
+                    ["local_promotion_prior_active_local_model_ref"] =
+                        current.Active!.ActiveLocalModelRef,
+                    ["local_promotion_prior_active_model_id"] =
+                        current.Active.ActiveModelId,
+                    ["local_promotion_prior_active_checkpoint_sha256"] =
+                        current.Active.ActiveCheckpointSha256
+                };
+                promotion = promotion with { BoundaryMetadata = metadata };
+            }
+        }
+
         await File.AppendAllTextAsync(
             journalPath,
             JsonSerializer.Serialize(promotion, PromotionJournalJsonOptions) + Environment.NewLine,
@@ -1959,6 +2125,11 @@ public sealed class DesignConversionModelActivationRegistryTests
                 ["local_promotion_active_local_model_ref"] = record.Publication.Manifest.PromotionUploadRef ?? string.Empty,
                 ["local_promotion_active_model_id"] = record.Model.ModelId,
                 ["local_promotion_active_checkpoint_sha256"] = record.Model.CheckpointSha256,
+                ["local_promotion_prior_state_recorded"] = bool.TrueString,
+                ["local_promotion_prior_state_kind"] = "none",
+                ["local_promotion_prior_active_local_model_ref"] = string.Empty,
+                ["local_promotion_prior_active_model_id"] = string.Empty,
+                ["local_promotion_prior_active_checkpoint_sha256"] = string.Empty,
                 ["promotion_upload_ref"] = record.Publication.Manifest.PromotionUploadRef ?? string.Empty,
                 ["local_promoted_model_id"] = record.Model.ModelId,
                 ["local_promoted_checkpoint_sha256"] = record.Model.CheckpointSha256,
@@ -1976,17 +2147,10 @@ public sealed class DesignConversionModelActivationRegistryTests
     private static string ActivationMutationLockPath(string root)
         => Path.Combine(Path.GetFullPath(root), DesignConversionModelActivationRegistry.MutationLockFileName);
 
-    private static FileStream HoldActivationMutationLease(string root)
+    private static DesignConversionDeterministicMutationLease HoldActivationMutationLease(string root)
     {
         var lockPath = ActivationMutationLockPath(root);
-        Directory.CreateDirectory(Path.GetDirectoryName(lockPath)!);
-        return new FileStream(
-            lockPath,
-            FileMode.OpenOrCreate,
-            FileAccess.ReadWrite,
-            FileShare.None,
-            bufferSize: 1,
-            FileOptions.None);
+        return DesignConversionDeterministicMutationLock.AcquireForTesting(lockPath);
     }
 
     private static async Task<string> ReadSha256Async(string path)

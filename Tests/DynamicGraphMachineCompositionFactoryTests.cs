@@ -44,6 +44,7 @@ public sealed class DynamicGraphMachineCompositionFactoryTests
         var storage = new CountingSessionStorage();
         var callerProfile = CreateProfile();
         DynamicGraphLogicalOrchestratorBootstrapProfile? receivedProfile = null;
+        DynamicGraphLogicalOrchestratorCompositionCoreResult? exactCore = null;
         var compositionCalls = 0;
 
         var result = DynamicGraphMachineCompositionFactory.CreateHonestUntrainedCore(
@@ -86,13 +87,18 @@ public sealed class DynamicGraphMachineCompositionFactoryTests
                 Assert.Equal("candidate_index", snapshot.EdgeBindings[0].ExcludedLeakageSignals[0]);
                 Assert.False(snapshot.EdgeBindings[0].DeterministicFinalAuthority);
 
-                return DynamicGraphLogicalOrchestratorComposition.Create(
+                var composed = DynamicGraphLogicalOrchestratorComposition.CreateCore(
                     receivedStorage,
                     snapshot,
                     adapter);
+                if (composed.IsSuccess)
+                    exactCore = composed.Value;
+
+                return composed;
             });
 
-        var machine = AssertSuccess(result);
+        var owned = AssertSuccess(result);
+        var machine = owned.Machine;
         var calls = await Task.WhenAll(
             machine.GetOrchestratorAsync(),
             machine.GetOrchestratorAsync(),
@@ -100,17 +106,80 @@ public sealed class DynamicGraphMachineCompositionFactoryTests
 
         Assert.Equal(1, compositionCalls);
         Assert.NotNull(receivedProfile);
+        Assert.NotNull(exactCore);
+        Assert.Same(exactCore!.Descriptor, owned.Descriptor);
+        Assert.Same(exactCore.Runtime, owned.Runtime);
         Assert.All(calls, call => Assert.True(call.IsSuccess, $"{call.ErrorCode}: {call.ErrorMessage}"));
         Assert.Same(calls[0], calls[1]);
         Assert.Same(calls[0], calls[2]);
         Assert.Same(calls[0].Value, calls[1].Value);
         Assert.Same(calls[0].Value, calls[2].Value);
+        Assert.Same(
+            AssertSuccess(owned.Runtime.Assistant.ReadConfiguredOrchestrator()),
+            calls[0].Value);
 
         // Mutation after creation also cannot change what the composition function received.
         callerProfile.EdgeBindings[1] = null!;
         Assert.Equal("3.4", receivedProfile!.NodeDefinitions[0].Descriptor.NodeId);
         Assert.NotNull(receivedProfile.EdgeBindings[1]);
         Assert.Equal((0, 0, 0), storage.CallCounts);
+    }
+
+    [Fact]
+    public void CreateHonestUntrainedCore_PreservesExactDirectCoreFailureAfterOneCall()
+    {
+        var calls = 0;
+
+        var result = DynamicGraphMachineCompositionFactory.CreateHonestUntrainedCore(
+            new CountingSessionStorage(),
+            CreateProfile(),
+            null,
+            (_, _, _) =>
+            {
+                calls++;
+                return OperationResult<DynamicGraphLogicalOrchestratorCompositionCoreResult>.Fail(
+                    "exact upstream failure",
+                    "EXACT_UPSTREAM_FAILURE");
+            });
+
+        Assert.Equal(1, calls);
+        AssertFailure(result, "EXACT_UPSTREAM_FAILURE", "exact upstream failure");
+    }
+
+    [Fact]
+    public void CreateHonestUntrainedCore_RejectsNullableOwnedCoreMembersWithStableCodes()
+    {
+        var exactCore = AssertSuccess(DynamicGraphLogicalOrchestratorComposition.CreateCore(
+            new CountingSessionStorage(),
+            CreateProfile()));
+
+        var missingDescriptor = DynamicGraphMachineCompositionFactory.CreateHonestUntrainedCore(
+            new CountingSessionStorage(),
+            CreateProfile(),
+            null,
+            (_, _, _) =>
+                OperationResult<DynamicGraphLogicalOrchestratorCompositionCoreResult>.Ok(
+                    new DynamicGraphLogicalOrchestratorCompositionCoreResult(
+                        null!,
+                        exactCore.Runtime)));
+        var missingRuntime = DynamicGraphMachineCompositionFactory.CreateHonestUntrainedCore(
+            new CountingSessionStorage(),
+            CreateProfile(),
+            null,
+            (_, _, _) =>
+                OperationResult<DynamicGraphLogicalOrchestratorCompositionCoreResult>.Ok(
+                    new DynamicGraphLogicalOrchestratorCompositionCoreResult(
+                        exactCore.Descriptor,
+                        null!)));
+
+        AssertFailure(
+            missingDescriptor,
+            DynamicGraphMachineCompositionFactory.CompositionResultRequiredCode,
+            "Dynamic graph logical orchestrator composition result is required.");
+        AssertFailure(
+            missingRuntime,
+            DynamicGraphMachineCompositionFactory.RuntimeRequiredCode,
+            "A composed dynamic graph logical orchestrator runtime is required.");
     }
 
     [Fact]
@@ -409,7 +478,11 @@ public sealed class DynamicGraphMachineCompositionFactoryTests
         Assert.NotNull(coreMethod);
         Assert.True(coreMethod!.IsAssembly);
         Assert.False(coreMethod.IsPublic);
-        Assert.True(typeof(DynamicGraphLogicalOrchestratorCompositionFunction).IsNotPublic);
+        Assert.Equal(
+            typeof(OperationResult<DynamicGraphMachineCompositionOwnedResult>),
+            coreMethod.ReturnType);
+        Assert.True(typeof(DynamicGraphLogicalOrchestratorCoreCompositionFunction).IsNotPublic);
+        Assert.True(typeof(DynamicGraphMachineCompositionOwnedResult).IsNotPublic);
     }
 
     private static DynamicGraphLogicalOrchestratorBootstrapProfile CreateProfile()

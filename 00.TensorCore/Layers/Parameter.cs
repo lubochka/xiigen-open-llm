@@ -7,11 +7,11 @@ using TensorCore.Core;
 
 namespace TensorCore.Layers;
 
-// Trainable network parameter — a tensor for which the gradient is always computed.
+// Trainable neural network parameter — a tensor whose gradient is always computed.
 // Analogous to torch.nn.Parameter.
 public sealed class Parameter
 {
-    // Numeric values of the parameter (neural-network weights)
+    // Numeric parameter values (neural network weights)
     public Tensor Value { get; }
 
     // Always set RequiresGrad = true — a parameter is trainable by definition
@@ -21,9 +21,9 @@ public sealed class Parameter
         Value.RequiresGrad = true;
     }
 
-    // Gradient of the parameter — filled in during backward()
+    // Parameter gradient — populated during backward()
     public Tensor? Grad => Value.Grad;
 
-    // Zero the gradient before a new iteration
+    // Clear the gradient before a new iteration
     public void ZeroGrad() => Value.ZeroGrad();
 }

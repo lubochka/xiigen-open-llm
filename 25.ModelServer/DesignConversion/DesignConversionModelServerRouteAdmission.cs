@@ -10,6 +10,7 @@ using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using AgentInfrastructure.Logical;
 using DesignConversionDomain;
 
 public sealed class DesignConversionModelServerRouteAdmissionOptions
@@ -537,21 +538,12 @@ public sealed class DesignConversionModelServerRouteAdmission
         {
             return await execute(cancellationToken);
         }
-        catch (OperationCanceledException ex) when (!IsSuppliedCancellation(ex, cancellationToken))
-        {
-            return BuildHandlerFailedClosedResponse(
-                admission,
-                operationName,
-                HandlerCancellationStatusCode,
-                DesignConversionModelServerEndpointRegistry.EndpointCancelledErrorCode,
-                HandlerCancellationFailedClosedErrorRef,
-                DesignConversionModelServerEndpointRegistry.EndpointCancelledErrorMessage);
-        }
-        catch (OperationCanceledException)
+        catch (OperationCanceledException ex) when (IsSuppliedCancellation(ex, cancellationToken))
         {
             throw;
         }
-        catch (Exception)
+        catch (Exception exception)
+            when (SnapshotExceptionGraphClassifier.IsNonFatal(exception))
         {
             return BuildHandlerFailedClosedResponse(
                 admission,
@@ -643,17 +635,8 @@ public sealed class DesignConversionModelServerRouteAdmission
                 }
             }
         }
-        catch (OperationCanceledException)
-        {
-            handlerFailureResponse = BuildHandlerFailedClosedResponse(
-                admission,
-                operationName,
-                HandlerCancellationStatusCode,
-                DesignConversionModelServerEndpointRegistry.EndpointCancelledErrorCode,
-                HandlerCancellationFailedClosedErrorRef,
-                DesignConversionModelServerEndpointRegistry.EndpointCancelledErrorMessage);
-        }
-        catch (Exception)
+        catch (Exception exception)
+            when (SnapshotExceptionGraphClassifier.IsNonFatal(exception))
         {
             handlerFailureResponse = BuildHandlerFailedClosedResponse(
                 admission,
@@ -662,6 +645,11 @@ public sealed class DesignConversionModelServerRouteAdmission
                 DesignConversionModelServerEndpointRegistry.EndpointUnhandledErrorCode,
                 HandlerExceptionFailedClosedErrorRef,
                 DesignConversionModelServerEndpointRegistry.EndpointUnhandledErrorMessage);
+        }
+        catch (Exception exception)
+        {
+            RemoveFailedIdempotencyEntry(cacheKey, entry);
+            entry.Completion.TrySetException(exception);
         }
         finally
         {

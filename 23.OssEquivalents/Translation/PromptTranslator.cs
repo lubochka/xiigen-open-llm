@@ -118,10 +118,10 @@ public sealed class PromptTranslator : IPromptTranslator
     private static int AssignRussianPos(string w)
     {
         string lower = w.ToLowerInvariant();
-        // Imperative/infinitive: ends in -й, -ть, -ти, or a soft sign following a consonant pattern
+        // Imperative/infinitive: ends in -y, -t', -ti, or a soft sign following a consonant pattern
         if (lower.EndsWith("й") || lower.EndsWith("ть") || lower.EndsWith("ти"))
             return PosTags.VERB;
-        // Soft sign after common verb stems (добавь, проверь, верни)
+        // Soft sign after common verb stems (dobav', prover', verni)
         if (lower.EndsWith("ь") && lower.Length > 3)
             return PosTags.VERB;
         return PosTags.NOUN;

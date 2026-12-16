@@ -8,6 +8,7 @@ namespace DesignConversionDomain;
 using System.Security.Cryptography;
 using System.Text;
 using AgentInfrastructure;
+using ContinuousLearning;
 
 public static class DesignConversionTrainingMeasurementGateStatus
 {
@@ -18,6 +19,30 @@ public static class DesignConversionTrainingMeasurementGateStatus
 
 public static class DesignConversionTrainingMeasurementGatePolicy
 {
+    private static readonly IReadOnlyList<string>
+        IrreversibleDataQualityBlockMarkers =
+        [
+            "synthetic_negative",
+            "scaffold_negative",
+            "high_quality_negative_pair_not_proven",
+            "forbidden_self_label"
+        ];
+
+    private static readonly IReadOnlyDictionary<string, string>
+        NonTrainableLegalVerdictReasons =
+            new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                ["evalonly"] = "eval_only_legal_verdict",
+                ["quarantine"] = "non_trainable_legal_verdict",
+                ["quarantined"] = "non_trainable_legal_verdict",
+                ["quarantineonly"] = "non_trainable_legal_verdict",
+                ["block"] = "non_trainable_legal_verdict",
+                ["blocked"] = "non_trainable_legal_verdict",
+                ["datasetrebuildrequired"] = "non_trainable_legal_verdict",
+                ["blockforcommon"] = "non_trainable_legal_verdict",
+                ["blockforhosted"] = "non_trainable_legal_verdict"
+            };
+
     public const string TrainingMeasurementGateMarker = "training_measurement_gate";
     public const string SourceDisjointMarker = "source_disjoint";
     public const string HeldOutRequiredMarker = "heldout_required";
@@ -57,9 +82,8 @@ public static class DesignConversionTrainingMeasurementGatePolicy
             reasons.Add("approval_missing");
         }
 
+        reasons.AddRange(GetLegalVerdictBlockReasons(record));
         var approvedLocalTrainingCandidateOnly = IsApprovedLocalTrainingCandidateOnly(record);
-        var approvedRuntimeTrainingCandidateOnly = approvedLocalTrainingCandidateOnly &&
-            HasTrueMetadata(record, "runtime_created_dpo_candidate");
         if (!approvedLocalTrainingCandidateOnly &&
             (HasTrueMetadata(record, "not_training_grade") ||
              HasFalseMetadata(record, "training_grade")))
@@ -67,14 +91,7 @@ public static class DesignConversionTrainingMeasurementGatePolicy
             reasons.Add("not_training_grade");
         }
 
-        if (!approvedRuntimeTrainingCandidateOnly && HasTrueMetadata(record, "synthetic_negative"))
-            reasons.Add("synthetic_negative");
-
-        if (!approvedRuntimeTrainingCandidateOnly && HasTrueMetadata(record, "scaffold_negative"))
-            reasons.Add("scaffold_negative");
-
-        if (!approvedRuntimeTrainingCandidateOnly && HasTrueMetadata(record, "high_quality_negative_pair_not_proven"))
-            reasons.Add("high_quality_negative_pair_not_proven");
+        reasons.AddRange(GetIrreversibleDataQualityBlockReasons(record));
 
         if (ContainsProviderMissingStatus(record))
             reasons.Add("provider_missing");
@@ -102,6 +119,25 @@ public static class DesignConversionTrainingMeasurementGatePolicy
 
     public static bool IsRecordAllowedForTrainingCandidate(DesignConversionDpoTrainingRecord? record)
         => GetRecordBlockReasons(record).Count == 0;
+
+    public static IReadOnlyList<string>
+        GetIrreversibleDataQualityBlockReasons(
+            DesignConversionDpoTrainingRecord? record)
+    {
+        if (record is null)
+            return [];
+
+        var reasons = IrreversibleDataQualityBlockMarkers
+            .Where(marker => HasTrueMetadata(record, marker))
+            .ToList();
+        if (HasTrueMetadata(record, "runtime_teacher_selected_preference"))
+            reasons.Add("forbidden_self_label");
+
+        return reasons
+            .Distinct(StringComparer.Ordinal)
+            .Order(StringComparer.Ordinal)
+            .ToArray();
+    }
 
     public static bool ContainsProviderMissingStatus(DesignConversionDpoTrainingRecord record)
     {
@@ -151,6 +187,64 @@ public static class DesignConversionTrainingMeasurementGatePolicy
 
     private static bool HasFalseMetadata(DesignConversionDpoTrainingRecord record, string key)
         => MetadataValueMatches(record, key, IsFalseText);
+
+    private static IReadOnlyList<string> GetLegalVerdictBlockReasons(
+        DesignConversionDpoTrainingRecord record)
+    {
+        var reasons = new List<string>();
+        foreach (var pair in ReadMetadataPairs(record))
+        {
+            var normalizedKey = NormalizeLegalVerdictToken(pair.Key);
+            if (IsEvalOnlyFlagKey(normalizedKey) && IsTrueText(pair.Value))
+            {
+                reasons.Add("eval_only_legal_verdict");
+                continue;
+            }
+
+            if (!IsLegalVerdictCarrierKey(normalizedKey))
+                continue;
+
+            var normalizedValue = NormalizeLegalVerdictToken(pair.Value);
+            if (NonTrainableLegalVerdictReasons.TryGetValue(normalizedValue, out var reason))
+                reasons.Add(reason);
+        }
+
+        return reasons
+            .Distinct(StringComparer.Ordinal)
+            .Order(StringComparer.Ordinal)
+            .ToArray();
+    }
+
+    private static IEnumerable<KeyValuePair<string, string>> ReadMetadataPairs(
+        DesignConversionDpoTrainingRecord record)
+    {
+        foreach (var pair in record.Provenance.Metadata ?? new Dictionary<string, string>())
+            yield return pair;
+        foreach (var pair in record.License.Metadata ?? new Dictionary<string, string>())
+            yield return pair;
+    }
+
+    private static bool IsLegalVerdictCarrierKey(string normalizedKey)
+        => normalizedKey == "legalverdict" ||
+           normalizedKey.EndsWith("legalverdict", StringComparison.Ordinal);
+
+    private static bool IsEvalOnlyFlagKey(string normalizedKey)
+        => normalizedKey == "evalonly";
+
+    private static string NormalizeLegalVerdictToken(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            return string.Empty;
+
+        var builder = new StringBuilder(value.Length);
+        foreach (var ch in value)
+        {
+            if (char.IsLetterOrDigit(ch))
+                builder.Append(char.ToLowerInvariant(ch));
+        }
+
+        return builder.ToString();
+    }
 
     private static bool IsApprovedLocalTrainingCandidateOnly(DesignConversionDpoTrainingRecord record)
     {
@@ -290,7 +384,12 @@ public sealed record DesignConversionTrainingMeasurementGateResult(
     string GateReason,
     DesignConversionTrainingBatchArtifact? TrainingBatchArtifact,
     IReadOnlyList<string> Reasons,
-    IReadOnlyList<string> EvidenceRefs);
+    IReadOnlyList<string> EvidenceRefs)
+{
+    public double? MeasurementNoiseFloor { get; init; }
+    public string MeasurementNoiseStatus { get; init; } =
+        MeasurementNoisePolicy.DifferenceNotProvenNoCalibrationStatus;
+}
 
 public sealed class DesignConversionTrainingMeasurementGate
 {
@@ -343,13 +442,24 @@ public sealed class DesignConversionTrainingMeasurementGate
                 "DesignConversion local artifact DB is required.",
                 "DESIGN_CONVERSION_LOCAL_ARTIFACT_DB_REQUIRED");
 
-        var records = await artifactDb.ListRecordsAsync(query, ct);
-        if (!records.IsSuccess)
-            return records.MapError<DesignConversionTrainingMeasurementGateResult>();
+        var snapshot =
+            await artifactDb
+                .ListRecordsWithPostEvaluationTrainingEligibilityAsync(
+                    query,
+                    ct);
+        if (!snapshot.IsSuccess)
+        {
+            return snapshot.MapError<
+                DesignConversionTrainingMeasurementGateResult>();
+        }
 
-        var trainingRecords = records.Value!
-            .SelectMany(record => record.DpoCandidates ?? [])
-            .Select(candidate => candidate.TrainingRecord)
+        var trainingRecords = snapshot.Value!.Records
+            .Where((_, index) =>
+                index < snapshot.Value.Eligibility.Count &&
+                snapshot.Value.Eligibility[index].IsEligible)
+            .SelectMany(record =>
+                (record.DpoCandidates ?? [])
+                .Select(candidate => candidate.TrainingRecord))
             .ToArray();
 
         return EvaluateRecords(trainingRecords, options);
@@ -480,7 +590,12 @@ public sealed class DesignConversionTrainingMeasurementGate
                     .Distinct(StringComparer.Ordinal)
                     .Order(StringComparer.Ordinal)
                     .ToArray(),
-                EvidenceRefs: evidenceRefs));
+                EvidenceRefs: evidenceRefs)
+            {
+                MeasurementNoiseFloor = measurementResult?.MeasurementNoiseFloor,
+                MeasurementNoiseStatus = measurementResult?.MeasurementNoiseStatus ??
+                    MeasurementNoisePolicy.DifferenceNotProvenNoCalibrationStatus
+            });
     }
 
     private static DesignConversionTrainingCandidateDecision BuildCandidateDecision(

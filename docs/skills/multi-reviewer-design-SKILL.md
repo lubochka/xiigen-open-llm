@@ -1,8 +1,12 @@
 # Multi-Reviewer Design
 
+<!-- AGENT-MODEL-PREFERENCE-20261126 -->
+**Current model policy:** prefer **Astra 6 Extra High / Opus 5 Extra High**, with the already-authorized available-model fallback in [Agent model policy](../AGENT-MODEL-POLICY.md). The `gpt-6-astra` / `xhigh` fields below are the default available example; use the actual supported model ID and effort resolved by that policy. This policy supersedes older fixed-model and downgrade-stop clauses for this assignment. Record a fallback instead of blocking for renewed permission; preserve historical execution identities.
+<!-- /AGENT-MODEL-PREFERENCE-20261126 -->
+
 ## Luba Why / Loophole Repair-First Rule
 
-When Luba asks "why" (in any language), challenges an answer, or says a failure came
+When Luba asks "why", "почему", challenges an answer, or says a failure came
 from a loophole in plans, guides, skills, agent files, prompts, or governance
 rules, this is an answer-first repair trigger, not a normal status question and
 not permission to continue product work first.
@@ -173,7 +177,7 @@ After 3 cycles without full approval: escalate. Three cycles of BLOCK without re
 When Luba requests 10 reviews of an execution plan, this skill supplies reviewer
 independence but does not reduce the count. The required output is 10 real
 review/fix packets visible as records 1..10, each with reviewer role,
-reviewer/sub-agent id or nickname, `requested_model=gpt-5.5`,
+reviewer/sub-agent id or nickname, `requested_model=gpt-6-astra`,
 `requested_reasoning_effort=xhigh`, visible runtime/request metadata or
 `mode_verified_from_work_order=true` when runtime metadata is unavailable and no
 concrete contradiction is visible, exact plan section reviewed, verdict,

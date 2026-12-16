@@ -36,9 +36,40 @@ public sealed record ResolvedLogicalUnitRegistryEntry<TInput, TOutput>(
     LogicalUnitDescriptor Descriptor,
     ILogicalUnit<TInput, TOutput> Unit);
 
+// Opaque exact-tuple token used only for compensating a registration owned by one publisher.
+public sealed class LogicalUnitRegistrationToken
+{
+    internal LogicalUnitRegistrationToken(
+        InMemoryLogicalUnitRegistry registry,
+        LogicalUnitDescriptor descriptor,
+        object unit)
+    {
+        Registry = registry;
+        Descriptor = descriptor;
+        Unit = unit;
+    }
+
+    internal InMemoryLogicalUnitRegistry Registry { get; }
+    internal LogicalUnitDescriptor Descriptor { get; }
+    internal object Unit { get; }
+}
+
+public sealed record LogicalUnitCompensatableRegistration(
+    LogicalUnitDescriptor Descriptor,
+    LogicalUnitRegistrationToken Token);
+
 // This registry is the first local storage surface for logical units.
 public sealed class InMemoryLogicalUnitRegistry
 {
+    private readonly CrossThreadRegistryGate _gate = new();
+    private static readonly AsyncLocal<Action?> BeforeCompensatableMutation = new();
+
+    internal static Action? BeforeCompensatableMutationForTesting
+    {
+        get => BeforeCompensatableMutation.Value;
+        set => BeforeCompensatableMutation.Value = value;
+    }
+
     // The unit table stores descriptors and executable unit objects together.
     private readonly List<(LogicalUnitDescriptor Descriptor, object Unit)> _entries = [];
 
@@ -55,83 +86,150 @@ public sealed class InMemoryLogicalUnitRegistry
         bool isLearned,
         ILogicalUnit<TInput, TOutput> unit)
     {
-        // Reject non-canonical unit ids because they cannot be referenced safely by flows or evidence.
-        if (!IsCanonicalIdentity(unitId))
-            return OperationResult<LogicalUnitDescriptor>.Fail(
-                "Logical unit id is invalid.",
-                "LOGICAL_UNIT_REGISTRATION_UNIT_ID_INVALID");
-
-        // Reject non-canonical roles because role is the slot the unit fills.
-        if (!IsCanonicalIdentity(unitRole))
-            return OperationResult<LogicalUnitDescriptor>.Fail(
-                "Logical unit role is invalid.",
-                "LOGICAL_UNIT_REGISTRATION_UNIT_ROLE_INVALID");
-
-        // Reject non-canonical domain tags because domain is part of unit scoping.
-        if (!IsCanonicalIdentity(domainTag))
-            return OperationResult<LogicalUnitDescriptor>.Fail(
-                "Logical unit domain tag is invalid.",
-                "LOGICAL_UNIT_REGISTRATION_DOMAIN_TAG_INVALID");
-
-        // Reject non-canonical versions because swappability and rollback need version identity.
-        if (!IsCanonicalIdentity(version))
-            return OperationResult<LogicalUnitDescriptor>.Fail(
-                "Logical unit version is invalid.",
-                "LOGICAL_UNIT_REGISTRATION_VERSION_INVALID");
-
-        // Reject undefined trust values before accepting an executable unit.
-        if (!Enum.IsDefined(typeof(LogicalUnitTrustState), trustState))
-            return OperationResult<LogicalUnitDescriptor>.Fail(
-                "Logical unit trust state is invalid.",
-                "LOGICAL_UNIT_REGISTRATION_TRUST_STATE_INVALID");
-
-        // A missing executable unit is never a valid registry entry.
-        if (unit is null)
-            return OperationResult<LogicalUnitDescriptor>.Fail(
-                "Logical unit is required.",
-                "LOGICAL_UNIT_REGISTRATION_UNIT_REQUIRED");
-
-        // Reserve long.MaxValue and reject counters that cannot allocate another positive order safely.
-        if (_nextRegistrationOrder >= long.MaxValue - 1)
-            return OperationResult<LogicalUnitDescriptor>.Fail(
-                "Logical unit registration order is exhausted.",
-                "LOGICAL_UNIT_REGISTRATION_ORDER_EXHAUSTED");
-
-        // Calculate the next identity locally so a failed list insertion cannot advance the counter.
-        var nextRegistrationOrder = _nextRegistrationOrder + 1;
-
-        // Build a descriptor that records both identity and generic type boundaries.
-        var descriptor = new LogicalUnitDescriptor(
+        var registration = RegisterCompensatable(
             unitId,
             unitRole,
             domainTag,
             version,
             trustState,
             isLearned,
-            typeof(TInput),
-            typeof(TOutput),
-            nextRegistrationOrder);
+            unit);
+        return registration.IsSuccess
+            ? OperationResult<LogicalUnitDescriptor>.Ok(
+                registration.Value!.Descriptor)
+            : registration.MapError<LogicalUnitDescriptor>();
+    }
 
-        // Store the descriptor and executable unit together.
-        _entries.Add((descriptor, unit));
+    // Register one tuple and return an opaque token that can remove only that exact tuple.
+    public OperationResult<LogicalUnitCompensatableRegistration>
+        RegisterCompensatable<TInput, TOutput>(
+            string unitId,
+            string unitRole,
+            string domainTag,
+            string version,
+            LogicalUnitTrustState trustState,
+            bool isLearned,
+            ILogicalUnit<TInput, TOutput> unit)
+    {
+        // Reject non-canonical unit ids because they cannot be referenced safely by flows or evidence.
+        if (!IsCanonicalIdentity(unitId))
+            return OperationResult<LogicalUnitCompensatableRegistration>.Fail(
+                "Logical unit id is invalid.",
+                "LOGICAL_UNIT_REGISTRATION_UNIT_ID_INVALID");
 
-        // Publish the matching counter only after the tuple has been stored successfully.
-        _nextRegistrationOrder = nextRegistrationOrder;
+        // Reject non-canonical roles because role is the slot the unit fills.
+        if (!IsCanonicalIdentity(unitRole))
+            return OperationResult<LogicalUnitCompensatableRegistration>.Fail(
+                "Logical unit role is invalid.",
+                "LOGICAL_UNIT_REGISTRATION_UNIT_ROLE_INVALID");
 
-        // Return the descriptor for tests and future evidence.
-        return OperationResult<LogicalUnitDescriptor>.Ok(descriptor);
+        // Reject non-canonical domain tags because domain is part of unit scoping.
+        if (!IsCanonicalIdentity(domainTag))
+            return OperationResult<LogicalUnitCompensatableRegistration>.Fail(
+                "Logical unit domain tag is invalid.",
+                "LOGICAL_UNIT_REGISTRATION_DOMAIN_TAG_INVALID");
+
+        // Reject non-canonical versions because swappability and rollback need version identity.
+        if (!IsCanonicalIdentity(version))
+            return OperationResult<LogicalUnitCompensatableRegistration>.Fail(
+                "Logical unit version is invalid.",
+                "LOGICAL_UNIT_REGISTRATION_VERSION_INVALID");
+
+        // Reject undefined trust values before accepting an executable unit.
+        if (!Enum.IsDefined(typeof(LogicalUnitTrustState), trustState))
+            return OperationResult<LogicalUnitCompensatableRegistration>.Fail(
+                "Logical unit trust state is invalid.",
+                "LOGICAL_UNIT_REGISTRATION_TRUST_STATE_INVALID");
+
+        // A missing executable unit is never a valid registry entry.
+        if (unit is null)
+            return OperationResult<LogicalUnitCompensatableRegistration>.Fail(
+                "Logical unit is required.",
+                "LOGICAL_UNIT_REGISTRATION_UNIT_REQUIRED");
+
+        using (_gate.Enter())
+        {
+            // Reserve long.MaxValue and reject counters that cannot allocate another positive order safely.
+            if (_nextRegistrationOrder >= long.MaxValue - 1)
+                return OperationResult<LogicalUnitCompensatableRegistration>.Fail(
+                    "Logical unit registration order is exhausted.",
+                    "LOGICAL_UNIT_REGISTRATION_ORDER_EXHAUSTED");
+
+            var nextRegistrationOrder = _nextRegistrationOrder + 1;
+            _entries.EnsureCapacity(checked(_entries.Count + 1));
+            var descriptor = new LogicalUnitDescriptor(
+                unitId,
+                unitRole,
+                domainTag,
+                version,
+                trustState,
+                isLearned,
+                typeof(TInput),
+                typeof(TOutput),
+                nextRegistrationOrder);
+            var token = new LogicalUnitRegistrationToken(
+                this,
+                descriptor,
+                unit);
+            var registration = new LogicalUnitCompensatableRegistration(
+                descriptor,
+                token);
+            var result = OperationResult<
+                LogicalUnitCompensatableRegistration>.Ok(registration);
+            BeforeCompensatableMutation.Value?.Invoke();
+            _entries.Add((descriptor, unit));
+            _nextRegistrationOrder = nextRegistrationOrder;
+            return result;
+        }
+    }
+
+    // Remove only the exact descriptor/object tuple represented by this registry's token.
+    public bool Rollback(LogicalUnitRegistrationToken? token)
+    {
+        if (token is null || !ReferenceEquals(token.Registry, this))
+            return false;
+
+        using (_gate.Enter())
+        {
+            var index = _entries.FindIndex(candidate =>
+                candidate.Descriptor == token.Descriptor &&
+                ReferenceEquals(candidate.Unit, token.Unit));
+            if (index < 0)
+                return false;
+            _entries.RemoveAt(index);
+            return true;
+        }
+    }
+
+    // Serialize one multi-entry publisher against every public read/write path.
+    internal IDisposable AcquirePublicationLease()
+        => _gate.Enter();
+
+    internal OperationResult<IDisposable> TryAcquirePublicationLease(
+        TimeSpan timeout)
+    {
+        var timedOut = OperationResult<IDisposable>.Fail(
+            "Logical unit registry publication lease acquisition timed out.",
+            "LOGICAL_UNIT_REGISTRY_PUBLICATION_LEASE_TIMEOUT");
+        return _gate.TryEnter(timeout, out var lease)
+            ? OperationResult<IDisposable>.Ok(lease!)
+            : timedOut;
     }
 
     // Resolve a specific unit by id, role, domain, and generic type.
     public OperationResult<ILogicalUnit<TInput, TOutput>> Resolve<TInput, TOutput>(string unitId, string unitRole, string domainTag)
     {
         // Find the matching entry with exact identity, role, domain, and type boundaries.
-        var entry = _entries.LastOrDefault(candidate =>
-            candidate.Descriptor.UnitId == unitId &&
-            candidate.Descriptor.UnitRole == unitRole &&
-            candidate.Descriptor.DomainTag == domainTag &&
-            candidate.Descriptor.InputType == typeof(TInput) &&
-            candidate.Descriptor.OutputType == typeof(TOutput));
+        (LogicalUnitDescriptor Descriptor, object Unit) entry;
+        using (_gate.Enter())
+        {
+            entry = _entries.LastOrDefault(candidate =>
+                candidate.Descriptor.UnitId == unitId &&
+                candidate.Descriptor.UnitRole == unitRole &&
+                candidate.Descriptor.DomainTag == domainTag &&
+                candidate.Descriptor.InputType == typeof(TInput) &&
+                candidate.Descriptor.OutputType == typeof(TOutput));
+        }
 
         // Return a clean failure when no unit matches.
         if (entry.Unit is null)
@@ -165,16 +263,20 @@ public sealed class InMemoryLogicalUnitRegistry
         }
 
         // Find the newest unit whose trust state meets the caller's minimum.
-        var entry = _entries
-            .Where(candidate =>
-                candidate.Descriptor.UnitRole == unitRole &&
-                candidate.Descriptor.DomainTag == domainTag &&
-                candidate.Descriptor.InputType == typeof(TInput) &&
-                candidate.Descriptor.OutputType == typeof(TOutput) &&
-                candidate.Descriptor.TrustState >= minimumTrustState &&
-                candidate.Descriptor.TrustState != LogicalUnitTrustState.Rejected)
-            .OrderByDescending(candidate => candidate.Descriptor.RegistrationOrder)
-            .FirstOrDefault();
+        (LogicalUnitDescriptor Descriptor, object Unit) entry;
+        using (_gate.Enter())
+        {
+            entry = _entries
+                .Where(candidate =>
+                    candidate.Descriptor.UnitRole == unitRole &&
+                    candidate.Descriptor.DomainTag == domainTag &&
+                    candidate.Descriptor.InputType == typeof(TInput) &&
+                    candidate.Descriptor.OutputType == typeof(TOutput) &&
+                    candidate.Descriptor.TrustState >= minimumTrustState &&
+                    candidate.Descriptor.TrustState != LogicalUnitTrustState.Rejected)
+                .OrderByDescending(candidate => candidate.Descriptor.RegistrationOrder)
+                .FirstOrDefault();
+        }
 
         // Return a clean failure when no trusted-enough unit is available.
         if (entry.Unit is null)
@@ -202,16 +304,20 @@ public sealed class InMemoryLogicalUnitRegistry
         }
 
         // Materialize every usable learned tuple before selecting its sole newest registration order.
-        var usableEntries = _entries
-            .Where(candidate =>
-                StringComparer.Ordinal.Equals(candidate.Descriptor.UnitRole, unitRole) &&
-                StringComparer.Ordinal.Equals(candidate.Descriptor.DomainTag, domainTag) &&
-                candidate.Descriptor.InputType == typeof(TInput) &&
-                candidate.Descriptor.OutputType == typeof(TOutput) &&
-                candidate.Descriptor.IsLearned &&
-                candidate.Descriptor.TrustState >= minimumTrustState &&
-                candidate.Descriptor.TrustState != LogicalUnitTrustState.Rejected)
-            .ToArray();
+        (LogicalUnitDescriptor Descriptor, object Unit)[] usableEntries;
+        using (_gate.Enter())
+        {
+            usableEntries = _entries
+                .Where(candidate =>
+                    StringComparer.Ordinal.Equals(candidate.Descriptor.UnitRole, unitRole) &&
+                    StringComparer.Ordinal.Equals(candidate.Descriptor.DomainTag, domainTag) &&
+                    candidate.Descriptor.InputType == typeof(TInput) &&
+                    candidate.Descriptor.OutputType == typeof(TOutput) &&
+                    candidate.Descriptor.IsLearned &&
+                    candidate.Descriptor.TrustState >= minimumTrustState &&
+                    candidate.Descriptor.TrustState != LogicalUnitTrustState.Rejected)
+                .ToArray();
+        }
 
         if (usableEntries.Length == 0)
         {
@@ -257,9 +363,13 @@ public sealed class InMemoryLogicalUnitRegistry
                 "LOGICAL_UNIT_ID_REQUIRED");
 
         // Materialize every exact-id tuple before considering role, domain, type, trust, or learned state.
-        var exactIdEntries = _entries
-            .Where(candidate => StringComparer.Ordinal.Equals(candidate.Descriptor.UnitId, unitId))
-            .ToArray();
+        (LogicalUnitDescriptor Descriptor, object Unit)[] exactIdEntries;
+        using (_gate.Enter())
+        {
+            exactIdEntries = _entries
+                .Where(candidate => StringComparer.Ordinal.Equals(candidate.Descriptor.UnitId, unitId))
+                .ToArray();
+        }
 
         if (exactIdEntries.Length == 0)
             return OperationResult<ResolvedLogicalUnitRegistryEntry<TInput, TOutput>>.Fail(
@@ -294,17 +404,154 @@ public sealed class InMemoryLogicalUnitRegistry
             new ResolvedLogicalUnitRegistryEntry<TInput, TOutput>(selected.Descriptor, typedUnit));
     }
 
+    // Replace one exact registration with its successor under the same unit id.
+    //
+    // A generated retrieval bundle has one manifest binding. Leaving the retired
+    // registration beside the successor makes that binding ambiguous, so the
+    // successor takes the next order and the retired tuple is removed together.
+    public OperationResult<LogicalUnitDescriptor> PublishReplacingRegistration<TInput, TOutput>(
+        string unitId,
+        long replacedRegistrationOrder,
+        long expectedRegistrationOrder,
+        string unitRole,
+        string domainTag,
+        string version,
+        LogicalUnitTrustState trustState,
+        bool isLearned,
+        ILogicalUnit<TInput, TOutput> unit)
+    {
+        // Reject a non-canonical unit id before any registry mutation.
+        if (!IsCanonicalIdentity(unitId))
+            return OperationResult<LogicalUnitDescriptor>.Fail(
+                "Logical unit id is invalid.",
+                "LOGICAL_UNIT_REGISTRATION_UNIT_ID_INVALID");
+
+        // Reject a non-canonical role before any registry mutation.
+        if (!IsCanonicalIdentity(unitRole))
+            return OperationResult<LogicalUnitDescriptor>.Fail(
+                "Logical unit role is invalid.",
+                "LOGICAL_UNIT_REGISTRATION_UNIT_ROLE_INVALID");
+
+        // Reject a non-canonical domain before any registry mutation.
+        if (!IsCanonicalIdentity(domainTag))
+            return OperationResult<LogicalUnitDescriptor>.Fail(
+                "Logical unit domain tag is invalid.",
+                "LOGICAL_UNIT_REGISTRATION_DOMAIN_TAG_INVALID");
+
+        // Reject a non-canonical version before any registry mutation.
+        if (!IsCanonicalIdentity(version))
+            return OperationResult<LogicalUnitDescriptor>.Fail(
+                "Logical unit version is invalid.",
+                "LOGICAL_UNIT_REGISTRATION_VERSION_INVALID");
+
+        // Reject an undefined trust value before accepting the successor.
+        if (!Enum.IsDefined(typeof(LogicalUnitTrustState), trustState))
+            return OperationResult<LogicalUnitDescriptor>.Fail(
+                "Logical unit trust state is invalid.",
+                "LOGICAL_UNIT_REGISTRATION_TRUST_STATE_INVALID");
+
+        // A missing executable unit is never a valid successor.
+        if (unit is null)
+            return OperationResult<LogicalUnitDescriptor>.Fail(
+                "Logical unit is required.",
+                "LOGICAL_UNIT_REGISTRATION_UNIT_REQUIRED");
+
+        // The retired order has to name an existing tuple.
+        if (replacedRegistrationOrder <= 0)
+            return OperationResult<LogicalUnitDescriptor>.Fail(
+                "Replaced logical unit registration order is invalid.",
+                "LOGICAL_UNIT_REPLACEMENT_ORDER_INVALID");
+
+        // The successor order is the one already sealed into the corrected manifest.
+        if (expectedRegistrationOrder <= replacedRegistrationOrder)
+            return OperationResult<LogicalUnitDescriptor>.Fail(
+                "Successor logical unit registration order is invalid.",
+                "LOGICAL_UNIT_REPLACEMENT_ORDER_INVALID");
+
+        using (_gate.Enter())
+        {
+            // The counter cannot advance past the last legal order.
+            if (_nextRegistrationOrder >= long.MaxValue - 1)
+                return OperationResult<LogicalUnitDescriptor>.Fail(
+                    "Logical unit successor order is exhausted.",
+                    "LOGICAL_UNIT_REPLACEMENT_ORDER_INVALID");
+
+            // The sealed manifest named this order. A raced registration must not publish a different one.
+            if (_nextRegistrationOrder + 1 != expectedRegistrationOrder)
+                return OperationResult<LogicalUnitDescriptor>.Fail(
+                    "Logical unit successor order no longer matches the sealed manifest.",
+                    "LOGICAL_UNIT_REPLACEMENT_ORDER_MISMATCH");
+
+            // Find the exact tuple the correction is retiring.
+            var replacedIndex = _entries.FindIndex(candidate =>
+                StringComparer.Ordinal.Equals(candidate.Descriptor.UnitId, unitId) &&
+                candidate.Descriptor.RegistrationOrder == replacedRegistrationOrder);
+
+            // A missing retired tuple is a refusal, not a second registration.
+            if (replacedIndex < 0)
+                return OperationResult<LogicalUnitDescriptor>.Fail(
+                    "The registration being replaced was not found.",
+                    "LOGICAL_UNIT_REPLACEMENT_NOT_FOUND");
+
+            // Build the successor descriptor with the sealed order.
+            var descriptor = new LogicalUnitDescriptor(
+                unitId,
+                unitRole,
+                domainTag,
+                version,
+                trustState,
+                isLearned,
+                typeof(TInput),
+                typeof(TOutput),
+                expectedRegistrationOrder);
+
+            // Remove the retired tuple before inserting the successor so only one binding remains.
+            _entries.RemoveAt(replacedIndex);
+
+            // Insert the successor that the corrected manifest names.
+            _entries.Add((descriptor, unit));
+
+            // Future registrations continue after this successor.
+            _nextRegistrationOrder = expectedRegistrationOrder;
+
+            // Return the published descriptor.
+            return OperationResult<LogicalUnitDescriptor>.Ok(descriptor);
+        }
+    }
+
     // Return descriptors for audit and tests without exposing executable unit instances.
     public IReadOnlyList<LogicalUnitDescriptor> ListDescriptors()
     {
         // Project the stored descriptors into a read-only list.
-        return _entries.Select(entry => entry.Descriptor).ToArray();
+        using (_gate.Enter())
+            return _entries.Select(entry => entry.Descriptor).ToArray();
+    }
+
+    internal OperationResult<long> PeekNextRegistrationOrderForPublication()
+    {
+        using (_gate.Enter())
+        {
+            return _nextRegistrationOrder >= long.MaxValue - 1
+                ? OperationResult<long>.Fail(
+                    "Logical unit registration order is exhausted.",
+                    "LOGICAL_UNIT_REGISTRATION_ORDER_EXHAUSTED")
+                : OperationResult<long>.Ok(_nextRegistrationOrder + 1);
+        }
     }
 
     // Load persisted registry entries directly without re-registering or changing their registration order.
     public OperationResult<int> LoadEntries(
         IReadOnlyList<LogicalUnitRegistryLoadedEntry> entries,
-        bool replaceExisting = true)
+        // A caller that omits this argument must never lose live registrations, so the safe default merges the loaded entries into the live table instead of clearing it.
+        bool replaceExisting = false)
+    {
+        using (_gate.Enter())
+            return LoadEntriesUnderGate(entries, replaceExisting);
+    }
+
+    private OperationResult<int> LoadEntriesUnderGate(
+        IReadOnlyList<LogicalUnitRegistryLoadedEntry> entries,
+        bool replaceExisting)
     {
         // Reject a missing load list before touching current state.
         if (entries is null)
@@ -495,4 +742,5 @@ public sealed class InMemoryLogicalUnitRegistry
                    exception.GetType().FullName,
                    "System.Threading.ThreadAbortException");
     }
+
 }

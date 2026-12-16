@@ -5,9 +5,11 @@
 
 using System.Buffers.Binary;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO.Compression;
 using System.Net;
 using System.Net.Sockets;
+using System.Net.WebSockets;
 using System.Reflection;
 using AgentInfrastructure;
 using DesignConversionDomain;
@@ -85,6 +87,119 @@ public sealed class DesignConversionBrowserQaProviderTests
         Assert.DoesNotContain("http:", csp, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("https:", csp, StringComparison.OrdinalIgnoreCase);
         Assert.Empty(desktopResult.Value.Warnings);
+    }
+
+    [Fact]
+    public async Task RenderBatchAsync_PreservesOrderAndCapsDirectBrowserCaptures()
+    {
+        var adapter = new OverlapRecordingBrowserAdapter(releaseAfterStartedCount: 2);
+        var provider = new BrowserBackedDesignConversionRenderProvider(adapter);
+        Assert.Equal(2, provider.MaxConcurrentRenderOperations);
+        using var guard = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        var requests = new[]
+        {
+            CreateRenderRequest("batch-render-desktop", new RenderQaResolution("desktop", 320, 200, 1.0)),
+            CreateRenderRequest("batch-render-mobile", new RenderQaResolution("mobile", 120, 240, 2.0)),
+            CreateRenderRequest("batch-render-tablet", new RenderQaResolution("tablet", 240, 180, 1.0))
+        };
+        var expectedRenderRequestIds = requests.Select(request => request.RenderRequestId).ToArray();
+
+        var results = await provider.RenderBatchAsync(requests, guard.Token);
+
+        Assert.Equal(requests.Length, results.Count);
+        Assert.Equal(requests.Length, adapter.StartedCount);
+        Assert.Equal(expectedRenderRequestIds, adapter.StartOrder);
+        Assert.Equal(expectedRenderRequestIds, adapter.Requests.Select(request => request.CaptureRequestId).ToArray());
+        Assert.Equal(requests.Length, adapter.CompletionOrder.Count);
+        Assert.All(results, result => Assert.True(result.IsSuccess, result.ErrorMessage));
+        Assert.Equal(expectedRenderRequestIds, results.Select(result => result.Value!.RenderRequestId).ToArray());
+        Assert.Equal(["desktop", "mobile", "tablet"], results.Select(result => result.Value!.Image.Resolution.ResolutionId).ToArray());
+        Assert.True(adapter.MaxObservedActive <= provider.MaxConcurrentRenderOperations);
+        Assert.Equal(provider.MaxConcurrentRenderOperations, adapter.MaxObservedActive);
+
+        foreach (var result in results)
+        {
+            Assert.StartsWith("file:///", result.Value!.Image.Uri, StringComparison.Ordinal);
+            Assert.True(File.Exists(new Uri(result.Value.Image.Uri).LocalPath));
+            var png = DesignConversionBrowserPngEvidenceInspector.Inspect(result.Value.Image.Uri);
+            Assert.True(png.IsSuccess, png.ErrorMessage);
+            Assert.True(png.Value!.HasNonBlankPixels, png.Value.LocalPath);
+        }
+    }
+
+    [Fact]
+    public async Task RenderBatchAsync_UsesBatchBrowserAdapterOnceWithoutIndividualCaptures()
+    {
+        var adapter = new BatchRecordingBrowserAdapter();
+        var provider = new BrowserBackedDesignConversionRenderProvider(adapter);
+        var requests = new[]
+        {
+            CreateRenderRequest("batch-adapter-desktop", new RenderQaResolution("desktop", 96, 64, 1.0)),
+            CreateRenderRequest("batch-adapter-mobile", new RenderQaResolution("mobile", 54, 72, 2.0)),
+            CreateRenderRequest("batch-adapter-tablet", new RenderQaResolution("tablet", 72, 48, 1.5))
+        };
+
+        var results = await provider.RenderBatchAsync(requests);
+
+        Assert.Equal(1, adapter.BatchCaptureCalls);
+        Assert.Equal(0, adapter.IndividualCaptureCalls);
+        Assert.Equal(
+            requests.Select(request => request.RenderRequestId).ToArray(),
+            adapter.BatchRequests.Select(request => request.CaptureRequestId).ToArray());
+        Assert.All(results, result => Assert.True(result.IsSuccess, result.ErrorMessage));
+        Assert.Equal(
+            requests.Select(request => request.RenderRequestId).ToArray(),
+            results.Select(result => result.Value!.RenderRequestId).ToArray());
+        Assert.All(results, result => Assert.Equal("batch_recording_browser_process", result.Value!.Image.Metadata["browser_adapter_kind"]));
+    }
+
+    [Theory]
+    [InlineData("null-list")]
+    [InlineData("null-item")]
+    public async Task RenderBatchAsync_MalformedBatchAdapterEnvelopeReturnsOrderedSanitizedResults(string mode)
+    {
+        var adapter = new BatchRecordingBrowserAdapter(
+            returnNullList: mode == "null-list",
+            nullItemIndex: mode == "null-item" ? 1 : null);
+        var provider = new BrowserBackedDesignConversionRenderProvider(adapter);
+        var requests = new[]
+        {
+            CreateRenderRequest($"batch-envelope-{mode}-desktop", new RenderQaResolution("desktop", 96, 64, 1.0)),
+            CreateRenderRequest($"batch-envelope-{mode}-mobile", new RenderQaResolution("mobile", 54, 72, 2.0)),
+            CreateRenderRequest($"batch-envelope-{mode}-tablet", new RenderQaResolution("tablet", 72, 48, 1.5))
+        };
+        IReadOnlyList<OperationResult<DesignConversionRenderResult>>? results = null;
+
+        var exception = await Record.ExceptionAsync(async () => results = await provider.RenderBatchAsync(requests));
+
+        Assert.Null(exception);
+        Assert.NotNull(results);
+        Assert.Equal(requests.Length, results.Count);
+        Assert.Equal(1, adapter.BatchCaptureCalls);
+        Assert.Equal(0, adapter.IndividualCaptureCalls);
+        Assert.Equal(
+            requests.Select(request => request.RenderRequestId).ToArray(),
+            adapter.BatchRequests.Select(request => request.CaptureRequestId).ToArray());
+
+        if (mode == "null-list")
+        {
+            Assert.All(results, AssertNullEnvelopeFailure);
+            return;
+        }
+
+        Assert.True(results[0].IsSuccess, results[0].ErrorMessage);
+        Assert.Equal(requests[0].RenderRequestId, results[0].Value!.RenderRequestId);
+        AssertNullEnvelopeFailure(results[1]);
+        Assert.True(results[2].IsSuccess, results[2].ErrorMessage);
+        Assert.Equal(requests[2].RenderRequestId, results[2].Value!.RenderRequestId);
+
+        static void AssertNullEnvelopeFailure(OperationResult<DesignConversionRenderResult> result)
+        {
+            Assert.NotNull(result);
+            Assert.False(result.IsSuccess);
+            Assert.Equal("BROWSER_CAPTURE_BATCH_RESULT_ENVELOPE_NULL", result.ErrorCode);
+            Assert.Equal("DesignConversion browser render batch returned a null result envelope.", result.ErrorMessage);
+        }
     }
 
     [Fact]
@@ -171,26 +286,30 @@ public sealed class DesignConversionBrowserQaProviderTests
         Assert.Equal(51, result.Value.BrowserRenderProofReceipt.ViewportHeight);
     }
 
-    [Fact]
-    public async Task LocalPngComparisonProvider_AcceptsIdenticalServerOwnedPngRefsAndWritesVerifiedDiff()
+    [Theory]
+    [InlineData(24, 18)]
+    [InlineData(1920, 1080)]
+    public async Task LocalPngComparisonProvider_AcceptsIdenticalServerOwnedPngRefsAndWritesVerifiedDiff(
+        int width,
+        int height)
     {
         var artifactRoot = NewQuotaTestRoot("design-conversion-local-png-comparison-identical");
         try
         {
-            var resolution = new RenderQaResolution("comparison-identical", 24, 18, 1.0);
+            var resolution = new RenderQaResolution("comparison-identical", width, height, 1.0);
             var expected = WriteComparisonImage(
                 artifactRoot,
                 "expected",
                 "expected-identical",
                 resolution,
-                SolidRgbaPng(24, 18, red: 40, green: 120, blue: 200, alpha: 255),
+                SolidRgbaPng(width, height, red: 40, green: 120, blue: 200, alpha: 255),
                 useContentRef: true);
             var actual = WriteComparisonImage(
                 artifactRoot,
                 "actual",
                 "actual-identical",
                 resolution,
-                SolidRgbaPng(24, 18, red: 40, green: 120, blue: 200, alpha: 255),
+                SolidRgbaPng(width, height, red: 40, green: 120, blue: 200, alpha: 255),
                 useContentRef: false);
             var provider = new ServerOwnedLocalPngComparisonProvider(artifactRoot);
 
@@ -207,8 +326,8 @@ public sealed class DesignConversionBrowserQaProviderTests
             Assert.Equal("server_owned_local_png_pixel_comparison", artifact.Metadata["hidden_determinism_boundary"]);
             Assert.Equal(bool.FalseString, artifact.Metadata["external_ai_visual_judge_executed"]);
             Assert.Equal("image/png", artifact.Metadata["media_type"]);
-            Assert.Equal("24", artifact.Metadata["png_width"]);
-            Assert.Equal("18", artifact.Metadata["png_height"]);
+            Assert.Equal(width.ToString(System.Globalization.CultureInfo.InvariantCulture), artifact.Metadata["png_width"]);
+            Assert.Equal(height.ToString(System.Globalization.CultureInfo.InvariantCulture), artifact.Metadata["png_height"]);
             Assert.StartsWith("local-png-ref:sha256:", artifact.DiffImageUri, StringComparison.Ordinal);
             Assert.Equal(1.0, artifact.Verdict.Score);
             Assert.True(artifact.Verdict.Passed);
@@ -222,8 +341,8 @@ public sealed class DesignConversionBrowserQaProviderTests
             var diff = DesignConversionBrowserPngEvidenceInspector.Inspect(diffPath);
             Assert.True(diff.IsSuccess, diff.ErrorMessage);
             Assert.True(diff.Value!.HasNonBlankPixels);
-            Assert.Equal(24, diff.Value.PngWidth);
-            Assert.Equal(18, diff.Value.PngHeight);
+            Assert.Equal(width, diff.Value.PngWidth);
+            Assert.Equal(height, diff.Value.PngHeight);
             Assert.Equal("sha256:" + Sha256FileRaw(diffPath), artifact.DiffImageSha256);
         }
         finally
@@ -2024,6 +2143,142 @@ public sealed class DesignConversionBrowserQaProviderTests
     }
 
     [Fact]
+    public async Task PngEvidenceInspector_RemoteRateLimitFailsBeforeDnsOrHttpAndLocalDoesNotConsume()
+    {
+        var clock = new ManualRateLimitClock(DateTimeOffset.Parse(
+            "2026-07-28T10:00:00Z",
+            CultureInfo.InvariantCulture,
+            DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal));
+        var limiter = new DesignConversionBrowserQaOperationRateLimiter(1, TimeSpan.FromSeconds(60), clock.UtcNow);
+        var resolver = FakeRemotePngDnsResolver.PublicOnly("public.test");
+        var transport = new FakeRemotePngHttpTransport(
+            _ => FakeRemotePngHttpResponse(200, ValidPng()),
+            _ => FakeRemotePngHttpResponse(200, ValidPng()));
+        var localPath = Path.Combine(Path.GetTempPath(), $"rate-limit-local-png-{Guid.NewGuid():N}.png");
+        try
+        {
+            await File.WriteAllBytesAsync(localPath, ValidPng());
+
+            var first = await DesignConversionBrowserPngEvidenceInspector.InspectWithRemoteRateLimitForTestingAsync(
+                "https://public.test/proof.png?private_token=SHOULD_NOT_LEAK",
+                resolver,
+                transport,
+                RemotePolicy(),
+                limiter);
+            Assert.True(first.IsSuccess, first.ErrorMessage);
+            first.Value!.Dispose();
+            Assert.Single(resolver.Queries);
+            Assert.Single(transport.Requests);
+
+            var local = await DesignConversionBrowserPngEvidenceInspector.InspectWithRemoteRateLimitForTestingAsync(
+                localPath,
+                resolver,
+                transport,
+                RemotePolicy(),
+                limiter);
+            Assert.True(local.IsSuccess, local.ErrorMessage);
+            local.Value!.Dispose();
+            Assert.Single(resolver.Queries);
+            Assert.Single(transport.Requests);
+
+            var blocked = await DesignConversionBrowserPngEvidenceInspector.InspectWithRemoteRateLimitForTestingAsync(
+                "https://public.test/proof.png?private_token=SHOULD_NOT_LEAK",
+                resolver,
+                transport,
+                RemotePolicy(),
+                limiter);
+
+            Assert.False(blocked.IsSuccess);
+            Assert.Equal("PNG_REMOTE_RATE_LIMITED", blocked.ErrorCode);
+            Assert.Equal("Remote PNG fetch rate limit exceeded.", blocked.ErrorMessage);
+            AssertPngInspectionResultDoesNotLeak(
+                blocked,
+                ["public.test", "proof.png", "SHOULD_NOT_LEAK"]);
+            Assert.Single(resolver.Queries);
+            Assert.Single(transport.Requests);
+
+            clock.Advance(TimeSpan.FromSeconds(61));
+            var third = await DesignConversionBrowserPngEvidenceInspector.InspectWithRemoteRateLimitForTestingAsync(
+                "https://public.test/proof.png",
+                resolver,
+                transport,
+                RemotePolicy(),
+                limiter);
+
+            Assert.True(third.IsSuccess, third.ErrorMessage);
+            third.Value!.Dispose();
+            Assert.Equal(2, resolver.Queries.Count);
+            Assert.Equal(2, transport.Requests.Count);
+        }
+        finally
+        {
+            if (File.Exists(localPath))
+                File.Delete(localPath);
+        }
+    }
+
+    [Fact]
+    public async Task PngEvidenceInspector_RemoteRateLimitCancelledCallDoesNotConsumePermit()
+    {
+        var baseline = RemoteEvidenceTempFileCount();
+        var clock = new ManualRateLimitClock(DateTimeOffset.Parse(
+            "2026-07-28T10:05:00Z",
+            CultureInfo.InvariantCulture,
+            DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal));
+        var limiter = new DesignConversionBrowserQaOperationRateLimiter(1, TimeSpan.FromSeconds(60), clock.UtcNow);
+        var resolver = FakeRemotePngDnsResolver.PublicOnly("public.test");
+        var transport = new FakeRemotePngHttpTransport(_ => FakeRemotePngHttpResponse(200, ValidPng()));
+        const string privateToken = "CANCELLED_RATE_LIMIT_TOKEN_SHOULD_NOT_LEAK";
+        var privateUri = $"https://public.test/proof.png?private_token={privateToken}";
+        using var cancellation = new CancellationTokenSource();
+        cancellation.Cancel();
+
+        var cancelled = await DesignConversionBrowserPngEvidenceInspector.InspectWithRemoteRateLimitForTestingAsync(
+            privateUri,
+            resolver,
+            transport,
+            RemotePolicy(),
+            limiter,
+            cancellation.Token);
+
+        Assert.False(cancelled.IsSuccess);
+        Assert.Equal("CANCELLED", cancelled.ErrorCode);
+        Assert.Equal("Remote PNG fetch cancelled.", cancelled.ErrorMessage);
+        AssertPngInspectionResultDoesNotLeak(cancelled, ["public.test", "proof.png", privateToken, privateUri]);
+        Assert.Empty(resolver.Queries);
+        Assert.Empty(transport.Requests);
+        Assert.Equal(baseline, RemoteEvidenceTempFileCount());
+
+        var allowed = await DesignConversionBrowserPngEvidenceInspector.InspectWithRemoteRateLimitForTestingAsync(
+            "https://public.test/proof.png",
+            resolver,
+            transport,
+            RemotePolicy(),
+            limiter);
+
+        Assert.True(allowed.IsSuccess, allowed.ErrorMessage);
+        allowed.Value!.Dispose();
+        Assert.Single(resolver.Queries);
+        Assert.Single(transport.Requests);
+        Assert.Equal(baseline, RemoteEvidenceTempFileCount());
+
+        var blocked = await DesignConversionBrowserPngEvidenceInspector.InspectWithRemoteRateLimitForTestingAsync(
+            privateUri,
+            resolver,
+            transport,
+            RemotePolicy(),
+            limiter);
+
+        Assert.False(blocked.IsSuccess);
+        Assert.Equal("PNG_REMOTE_RATE_LIMITED", blocked.ErrorCode);
+        Assert.Equal("Remote PNG fetch rate limit exceeded.", blocked.ErrorMessage);
+        AssertPngInspectionResultDoesNotLeak(blocked, ["public.test", "proof.png", privateToken, privateUri]);
+        Assert.Single(resolver.Queries);
+        Assert.Single(transport.Requests);
+        Assert.Equal(baseline, RemoteEvidenceTempFileCount());
+    }
+
+    [Fact]
     public async Task PngEvidenceInspector_RemoteFailureAndCancellationRestoreTempBaseline()
     {
         var baseline = RemoteEvidenceTempFileCount();
@@ -2497,6 +2752,50 @@ public sealed class DesignConversionBrowserQaProviderTests
         }
     }
 
+    [Theory]
+    [InlineData("IHDR")]
+    [InlineData("IDAT")]
+    [InlineData("IEND")]
+    public void PngEvidenceInspector_RejectsChunkCrcCorruptionAcrossInspectionAndComparison(
+        string chunkType)
+    {
+        var png = RgbaPng(5, 4, TwoColorRgbaScanlines(5, 4));
+        var corrupt = CorruptStoredPngChunkCrc(png, chunkType);
+
+        AssertPngRejectedAcrossInspectionAndComparison(
+            corrupt,
+            $"crc-{chunkType.ToLowerInvariant()}",
+            "PNG_CHUNK_CRC_INVALID",
+            "PNG chunk CRC is invalid.");
+    }
+
+    [Fact]
+    public void PngEvidenceInspector_RejectsDuplicateIhdrMissingIendAndNonTerminalIend()
+    {
+        var valid = RgbaPng(5, 4, TwoColorRgbaScanlines(5, 4));
+        var terminalIendOffset = valid.Length - 12;
+        using var nonzeroIend = new MemoryStream();
+        nonzeroIend.Write(valid.AsSpan(0, terminalIendOffset));
+        WritePngChunk(nonzeroIend, "IEND", [1]);
+
+        var cases = new (string Name, byte[] Bytes)[]
+        {
+            ("duplicate-ihdr", DuplicateFirstPngChunk(valid)),
+            ("missing-iend", valid.AsSpan(0, terminalIendOffset).ToArray()),
+            ("nonzero-iend", nonzeroIend.ToArray()),
+            ("trailing-bytes", [.. valid, 0x7f])
+        };
+
+        foreach (var item in cases)
+        {
+            AssertPngRejectedAcrossInspectionAndComparison(
+                item.Bytes,
+                item.Name,
+                "PNG_CHUNK_SEQUENCE_INVALID",
+                "PNG chunk sequence is invalid.");
+        }
+    }
+
     [Fact]
     public void PngEvidenceInspector_ReturnsOperationResultForTruncatedMultiIdatCompressedData()
     {
@@ -2697,6 +2996,398 @@ public sealed class DesignConversionBrowserQaProviderTests
     }
 
     [Fact]
+    public async Task LocalChromiumBrowserRssGuard_AllowsBoundaryThenFailsClosedAndKillsTreeOnce()
+    {
+        var policy = new LocalChromiumBrowserRssPolicy(1024, TimeSpan.FromMilliseconds(1));
+        var sampleCalls = 0;
+        var delayCalls = 0;
+        var killCalls = 0;
+        var guard = new LocalChromiumBrowserRssGuard(
+            policy,
+            sampleRss: () => Interlocked.Increment(ref sampleCalls) == 1 ? 1024 : 1025,
+            hasExited: () => false,
+            delayAsync: (delay, cancellationToken) =>
+            {
+                Assert.Equal(policy.PollingInterval, delay);
+                Assert.Equal(1, Volatile.Read(ref sampleCalls));
+                Interlocked.Increment(ref delayCalls);
+                return Task.CompletedTask;
+            },
+            killProcessTree: () => Interlocked.Increment(ref killCalls));
+
+        var monitor = guard.Start();
+        var failure = await monitor.Completion.WaitAsync(TimeSpan.FromSeconds(2));
+        var drained = await monitor.StopAndDrainAsync();
+
+        Assert.NotNull(failure);
+        Assert.Equal(LocalChromiumBrowserRssGuard.LimitExceededCode, failure!.ErrorCode);
+        Assert.Equal(LocalChromiumBrowserRssGuard.LimitExceededMessage, failure.ErrorMessage);
+        Assert.Same(failure, drained);
+        Assert.Equal(2, Volatile.Read(ref sampleCalls));
+        Assert.Equal(1, Volatile.Read(ref delayCalls));
+        Assert.Equal(1, Volatile.Read(ref killCalls));
+    }
+
+    [Fact]
+    public async Task LocalChromiumBrowserRssGuard_InspectionFailureFailsClosedWithoutLeakingDetails()
+    {
+        const string SecretPath = @"C:\private\chromium\memory-secret-profile";
+        var killCalls = 0;
+        var guard = new LocalChromiumBrowserRssGuard(
+            LocalChromiumBrowserRssPolicy.Default,
+            sampleRss: () => throw new InvalidOperationException($"secret path {SecretPath}"),
+            hasExited: () => false,
+            delayAsync: (_, _) => Task.CompletedTask,
+            killProcessTree: () => Interlocked.Increment(ref killCalls));
+
+        var monitor = guard.Start();
+        var failure = await monitor.Completion.WaitAsync(TimeSpan.FromSeconds(2));
+
+        Assert.NotNull(failure);
+        Assert.Equal(LocalChromiumBrowserRssGuard.InspectionFailedCode, failure!.ErrorCode);
+        Assert.Equal(LocalChromiumBrowserRssGuard.InspectionFailedMessage, failure.ErrorMessage);
+        Assert.DoesNotContain(SecretPath, failure.ErrorMessage, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(nameof(InvalidOperationException), failure.ErrorMessage, StringComparison.Ordinal);
+        Assert.Equal(1, Volatile.Read(ref killCalls));
+    }
+
+    [Fact]
+    public async Task LocalChromiumBrowserRssGuard_ProcessExitAndCancellationDoNotKillOrCreateRssFailure()
+    {
+        var exitedKillCalls = 0;
+        var exitedSampleCalls = 0;
+        var exitedGuard = new LocalChromiumBrowserRssGuard(
+            LocalChromiumBrowserRssPolicy.Default,
+            sampleRss: () =>
+            {
+                Interlocked.Increment(ref exitedSampleCalls);
+                return 1;
+            },
+            hasExited: () => true,
+            delayAsync: (_, _) => Task.CompletedTask,
+            killProcessTree: () => Interlocked.Increment(ref exitedKillCalls));
+
+        var exitedMonitor = exitedGuard.Start();
+        var exitedOutcome = await exitedMonitor.Completion.WaitAsync(TimeSpan.FromSeconds(2));
+
+        Assert.Null(exitedOutcome);
+        Assert.Equal(0, Volatile.Read(ref exitedSampleCalls));
+        Assert.Equal(0, Volatile.Read(ref exitedKillCalls));
+
+        var cancellationKillCalls = 0;
+        var cancellationGuard = new LocalChromiumBrowserRssGuard(
+            new LocalChromiumBrowserRssPolicy(4096, TimeSpan.FromMilliseconds(1)),
+            sampleRss: () => 1024,
+            hasExited: () => false,
+            delayAsync: (_, cancellationToken) => Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken),
+            killProcessTree: () => Interlocked.Increment(ref cancellationKillCalls));
+        var cancellationMonitor = cancellationGuard.Start();
+
+        var cancellationOutcome = await cancellationMonitor.StopAndDrainAsync();
+
+        Assert.Null(cancellationOutcome);
+        Assert.Equal(0, Volatile.Read(ref cancellationKillCalls));
+    }
+
+    [Fact]
+    public async Task LocalChromiumProcessAdapter_ForwardsFiniteRssPolicyToSingleAndBatchRunnersAndRejectsInvalidLimit()
+    {
+        var singleRoot = NewQuotaTestRoot("design-conversion-browser-rss-policy-single");
+        var batchRoot = NewQuotaTestRoot("design-conversion-browser-rss-policy-batch");
+        try
+        {
+            var singleRunner = new FakeLocalChromiumBrowserProcessRunner(WriteSuccessfulFakeBrowserScreenshotAsync);
+            var singleAdapter = CreateQuotaTestAdapter(
+                singleRoot,
+                singleRunner,
+                LocalChromiumBrowserProcessAdapter.DefaultMaxRetainedCaptureBytes,
+                maxBrowserProcessRssBytes: 123_456_789);
+
+            var single = await singleAdapter.CaptureScreenshotAsync(BrowserCaptureRequest("rss-policy-single"));
+
+            Assert.True(single.IsSuccess, single.ErrorMessage);
+            var singleRequest = Assert.Single(singleRunner.Requests);
+            Assert.Equal(123_456_789, singleRequest.RssPolicy.MaxBrowserProcessRssBytes);
+            Assert.Equal(LocalChromiumBrowserRssPolicy.Default.PollingInterval, singleRequest.RssPolicy.PollingInterval);
+
+            var batchRunner = new FakeLocalChromiumBrowserBatchProcessRunner(WriteSuccessfulFakeBrowserBatchScreenshotsAsync);
+            var batchAdapter = CreateBatchQuotaTestAdapter(
+                batchRoot,
+                batchRunner,
+                LocalChromiumBrowserProcessAdapter.DefaultMaxRetainedCaptureBytes);
+
+            var batch = await batchAdapter.CaptureScreenshotsAsync(BrowserBatchCaptureRequests("rss-policy-batch"));
+
+            Assert.All(batch, result => Assert.True(result.IsSuccess, result.ErrorMessage));
+            var batchRun = Assert.Single(batchRunner.BatchRuns);
+            Assert.Equal(LocalChromiumBrowserRssPolicy.Default.MaxBrowserProcessRssBytes, batchRun.RssPolicy.MaxBrowserProcessRssBytes);
+            Assert.Equal(LocalChromiumBrowserRssPolicy.Default.PollingInterval, batchRun.RssPolicy.PollingInterval);
+
+            Assert.Throws<ArgumentOutOfRangeException>(() => new LocalChromiumBrowserProcessAdapter(maxBrowserProcessRssBytes: 0));
+            Assert.Throws<ArgumentOutOfRangeException>(() => LocalChromiumBrowserProcessAdapter.CreateServerOwnedDefault(maxBrowserProcessRssBytes: -1));
+        }
+        finally
+        {
+            DeleteDirectoryIfExists(singleRoot);
+            DeleteDirectoryIfExists(batchRoot);
+        }
+    }
+
+    [Fact]
+    public async Task LocalChromiumProcessAdapter_SingleRssFailurePreservesCodeCleansWorkspaceAndReleasesReservation()
+    {
+        const string PrivateMarker = "RSS_SINGLE_PRIVATE_HTML_MARKER";
+        var artifactRoot = NewQuotaTestRoot("design-conversion-browser-rss-single-failure");
+        try
+        {
+            var runner = new FakeLocalChromiumBrowserProcessRunner(
+                (request, _) => Task.FromResult(OperationResult<LocalChromiumBrowserProcessRunResult>.Fail(
+                    LocalChromiumBrowserRssGuard.LimitExceededMessage,
+                    LocalChromiumBrowserRssGuard.LimitExceededCode)),
+                WriteSuccessfulFakeBrowserScreenshotAsync);
+            var adapter = CreateQuotaTestAdapter(
+                artifactRoot,
+                runner,
+                maxRetainedCaptureBytes: DesignConversionBrowserPngEvidenceInspector.MaxPngScreenshotBytes);
+
+            var failed = await adapter.CaptureScreenshotAsync(
+                BrowserCaptureRequest("rss-single-failed") with
+                {
+                    DocumentHtml = $"<main data-secret=\"{PrivateMarker}\">private rss single</main>"
+                });
+            var later = await adapter.CaptureScreenshotAsync(BrowserCaptureRequest("rss-single-later"));
+
+            Assert.False(failed.IsSuccess);
+            Assert.Equal(LocalChromiumBrowserRssGuard.LimitExceededCode, failed.ErrorCode);
+            Assert.Equal(LocalChromiumBrowserRssGuard.LimitExceededMessage, failed.ErrorMessage);
+            AssertBrowserCaptureResultDoesNotLeakSecrets(failed, artifactRoot, PrivateMarker);
+            Assert.True(later.IsSuccess, later.ErrorMessage);
+            Assert.Equal(2, runner.Requests.Count);
+            AssertCaptureRootContainsOnlyRetainedScreenshots(artifactRoot, expectedScreenshotCount: 1);
+        }
+        finally
+        {
+            DeleteDirectoryIfExists(artifactRoot);
+        }
+    }
+
+    [Theory]
+    [InlineData(LocalChromiumBrowserRssGuard.LimitExceededCode, LocalChromiumBrowserRssGuard.LimitExceededMessage)]
+    [InlineData(LocalChromiumBrowserRssGuard.InspectionFailedCode, LocalChromiumBrowserRssGuard.InspectionFailedMessage)]
+    public async Task LocalChromiumProcessAdapter_BatchRssFailurePreservesCodeCleansWorkspaceAndReleasesReservations(
+        string errorCode,
+        string errorMessage)
+    {
+        const string PrivateMarker = "RSS_BATCH_PRIVATE_HTML_MARKER";
+        var artifactRoot = NewQuotaTestRoot($"design-conversion-browser-rss-batch-{errorCode.ToLowerInvariant()}");
+        try
+        {
+            var runner = new FakeLocalChromiumBrowserBatchProcessRunner((run, _) =>
+            {
+                IReadOnlyList<OperationResult<LocalChromiumBrowserProcessBatchCaptureResult>> failures = run.Requests
+                    .Select(_ => OperationResult<LocalChromiumBrowserProcessBatchCaptureResult>.Fail(errorMessage, errorCode))
+                    .ToArray();
+                return Task.FromResult(failures);
+            });
+            var adapter = CreateBatchQuotaTestAdapter(
+                artifactRoot,
+                runner,
+                maxRetainedCaptureBytes: DesignConversionBrowserPngEvidenceInspector.MaxPngScreenshotBytes * 3);
+            var requests = BrowserBatchCaptureRequests("rss-batch-failed")
+                .Select(request => request with
+                {
+                    DocumentHtml = $"<main data-secret=\"{PrivateMarker}\">{request.CaptureRequestId}</main>"
+                })
+                .ToArray();
+
+            var results = await adapter.CaptureScreenshotsAsync(requests);
+            AssertNoGuidCaptureWorkspacesRemain(artifactRoot);
+
+            var laterRunner = new FakeLocalChromiumBrowserProcessRunner(WriteSuccessfulFakeBrowserScreenshotAsync);
+            var laterAdapter = CreateQuotaTestAdapter(
+                artifactRoot,
+                laterRunner,
+                maxRetainedCaptureBytes: DesignConversionBrowserPngEvidenceInspector.MaxPngScreenshotBytes * 3);
+            var later = await laterAdapter.CaptureScreenshotAsync(BrowserCaptureRequest("rss-batch-later"));
+
+            Assert.Equal(1, runner.BatchCaptureCalls);
+            Assert.All(results, result =>
+            {
+                Assert.False(result.IsSuccess);
+                Assert.Equal(errorCode, result.ErrorCode);
+                Assert.Equal(errorMessage, result.ErrorMessage);
+                AssertBrowserCaptureResultDoesNotLeakSecrets(result, artifactRoot, PrivateMarker);
+            });
+            Assert.True(later.IsSuccess, later.ErrorMessage);
+            Assert.Single(laterRunner.Requests);
+            AssertCaptureRootContainsOnlyRetainedScreenshots(artifactRoot, expectedScreenshotCount: 1);
+        }
+        finally
+        {
+            DeleteDirectoryIfExists(artifactRoot);
+        }
+    }
+
+    [Fact]
+    public async Task LocalChromiumProcessAdapter_SingleRateLimitFailsBeforeProcessOrStorageAndWindowAdvanceRestores()
+    {
+        var artifactRoot = NewQuotaTestRoot("design-conversion-browser-rate-limit-single");
+        try
+        {
+            var clock = new ManualRateLimitClock(DateTimeOffset.Parse(
+                "2026-07-28T10:15:00Z",
+                CultureInfo.InvariantCulture,
+                DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal));
+            var limiter = new DesignConversionBrowserQaOperationRateLimiter(1, TimeSpan.FromSeconds(60), clock.UtcNow);
+            var runner = new FakeLocalChromiumBrowserProcessRunner(
+                WriteSuccessfulFakeBrowserScreenshotAsync,
+                WriteSuccessfulFakeBrowserScreenshotAsync);
+            var adapter = CreateQuotaTestAdapter(
+                artifactRoot,
+                runner,
+                maxRetainedCaptureBytes: LocalChromiumBrowserProcessAdapter.DefaultMaxRetainedCaptureBytes,
+                operationRateLimiter: limiter);
+
+            var first = await adapter.CaptureScreenshotAsync(BrowserCaptureRequest("rate-limit-single-first"));
+            Assert.True(first.IsSuccess, first.ErrorMessage);
+            Assert.Single(runner.Requests);
+            var rootsAfterFirst = DirectGuidCaptureDirectories(artifactRoot);
+
+            var blocked = await adapter.CaptureScreenshotAsync(BrowserCaptureRequest("rate-limit-single-blocked"));
+
+            Assert.False(blocked.IsSuccess);
+            Assert.Equal(LocalChromiumBrowserProcessAdapter.CaptureRateLimitedCode, blocked.ErrorCode);
+            Assert.Equal("Browser capture rate limit exceeded.", blocked.ErrorMessage);
+            AssertBrowserCaptureResultDoesNotLeakSecrets(
+                blocked,
+                artifactRoot,
+                "rate-limit-single-blocked",
+                "<main>quota browser capture</main>");
+            Assert.Single(runner.Requests);
+            Assert.Equal(rootsAfterFirst, DirectGuidCaptureDirectories(artifactRoot));
+
+            clock.Advance(TimeSpan.FromSeconds(61));
+            var third = await adapter.CaptureScreenshotAsync(BrowserCaptureRequest("rate-limit-single-third"));
+
+            Assert.True(third.IsSuccess, third.ErrorMessage);
+            Assert.Equal(2, runner.Requests.Count);
+        }
+        finally
+        {
+            DeleteDirectoryIfExists(artifactRoot);
+        }
+    }
+
+    [Fact]
+    public async Task LocalChromiumProcessAdapter_RateLimitDoesNotConsumePermitForCancelledOrInvalidSingleRequests()
+    {
+        var artifactRoot = NewQuotaTestRoot("design-conversion-browser-rate-limit-single-validation-order");
+        try
+        {
+            var limiter = new DesignConversionBrowserQaOperationRateLimiter(1, TimeSpan.FromSeconds(60));
+            var runner = new FakeLocalChromiumBrowserProcessRunner(WriteSuccessfulFakeBrowserScreenshotAsync);
+            var adapter = CreateQuotaTestAdapter(
+                artifactRoot,
+                runner,
+                LocalChromiumBrowserProcessAdapter.DefaultMaxRetainedCaptureBytes,
+                operationRateLimiter: limiter);
+            using var cancellation = new CancellationTokenSource();
+            cancellation.Cancel();
+
+            var cancelled = await adapter.CaptureScreenshotAsync(
+                BrowserCaptureRequest("rate-limit-validation-cancelled"),
+                cancellation.Token);
+            var missingRequest = await adapter.CaptureScreenshotAsync(null!);
+            var missingResolution = await adapter.CaptureScreenshotAsync(
+                BrowserCaptureRequest("rate-limit-validation-missing-resolution") with { Resolution = null! });
+            var invalidResolution = await adapter.CaptureScreenshotAsync(
+                BrowserCaptureRequest("rate-limit-validation-invalid-resolution") with
+                {
+                    Resolution = new RenderQaResolution("invalid-rate-limit", 16, 16, double.PositiveInfinity)
+                });
+
+            Assert.False(cancelled.IsSuccess);
+            Assert.Equal("CANCELLED", cancelled.ErrorCode);
+            Assert.Equal("Browser capture cancelled.", cancelled.ErrorMessage);
+            Assert.False(missingRequest.IsSuccess);
+            Assert.Equal("BROWSER_CAPTURE_REQUEST_REQUIRED", missingRequest.ErrorCode);
+            Assert.Equal("Browser capture request is required.", missingRequest.ErrorMessage);
+            Assert.False(missingResolution.IsSuccess);
+            Assert.Equal("BROWSER_CAPTURE_RESOLUTION_REQUIRED", missingResolution.ErrorCode);
+            Assert.Equal("Browser capture resolution is required.", missingResolution.ErrorMessage);
+            Assert.False(invalidResolution.IsSuccess);
+            Assert.Equal("BROWSER_CAPTURE_RESOLUTION_INVALID", invalidResolution.ErrorCode);
+            Assert.StartsWith(
+                "Browser capture resolution is invalid for Chromium screenshot capture.",
+                invalidResolution.ErrorMessage,
+                StringComparison.Ordinal);
+            Assert.Empty(runner.Requests);
+            Assert.False(Directory.Exists(artifactRoot), artifactRoot);
+
+            var allowed = await adapter.CaptureScreenshotAsync(BrowserCaptureRequest("rate-limit-validation-allowed"));
+            Assert.True(allowed.IsSuccess, allowed.ErrorMessage);
+            Assert.Single(runner.Requests);
+            var rootsAfterAllowed = DirectGuidCaptureDirectories(artifactRoot);
+
+            var blocked = await adapter.CaptureScreenshotAsync(BrowserCaptureRequest("rate-limit-validation-blocked"));
+            Assert.False(blocked.IsSuccess);
+            Assert.Equal(LocalChromiumBrowserProcessAdapter.CaptureRateLimitedCode, blocked.ErrorCode);
+            Assert.Equal("Browser capture rate limit exceeded.", blocked.ErrorMessage);
+            Assert.Single(runner.Requests);
+            Assert.Equal(rootsAfterAllowed, DirectGuidCaptureDirectories(artifactRoot));
+        }
+        finally
+        {
+            DeleteDirectoryIfExists(artifactRoot);
+        }
+    }
+
+    [Fact]
+    public async Task LocalChromiumProcessAdapter_RateLimitDoesNotConsumePermitWhenExecutableUnavailable()
+    {
+        var artifactRoot = NewQuotaTestRoot("design-conversion-browser-rate-limit-runtime-order");
+        var missingExecutable = Path.Combine(artifactRoot, "definitely-missing-chromium.exe");
+        try
+        {
+            var limiter = new DesignConversionBrowserQaOperationRateLimiter(1, TimeSpan.FromSeconds(60));
+            var unavailableRunner = new FakeLocalChromiumBrowserProcessRunner();
+            var unavailableAdapter = new LocalChromiumBrowserProcessAdapter(
+                executablePath: missingExecutable,
+                timeout: TimeSpan.FromSeconds(5),
+                artifactRoot: artifactRoot,
+                captureConcurrencyGate: new LocalChromiumBrowserCaptureConcurrencyGate(1),
+                maxRetainedCaptureBytes: LocalChromiumBrowserProcessAdapter.DefaultMaxRetainedCaptureBytes,
+                processRunner: unavailableRunner,
+                operationRateLimiter: limiter);
+            var availableRunner = new FakeLocalChromiumBrowserProcessRunner(WriteSuccessfulFakeBrowserScreenshotAsync);
+            var availableAdapter = CreateQuotaTestAdapter(
+                artifactRoot,
+                availableRunner,
+                LocalChromiumBrowserProcessAdapter.DefaultMaxRetainedCaptureBytes,
+                operationRateLimiter: limiter);
+
+            var unavailable = await unavailableAdapter.CaptureScreenshotAsync(
+                BrowserCaptureRequest("rate-limit-runtime-unavailable"));
+
+            Assert.False(unavailable.IsSuccess);
+            Assert.Equal("BROWSER_RUNTIME_UNAVAILABLE", unavailable.ErrorCode);
+            Assert.Contains("No Chromium-family browser executable is available.", unavailable.ErrorMessage, StringComparison.Ordinal);
+            Assert.Empty(unavailableRunner.Requests);
+            Assert.False(Directory.Exists(artifactRoot), artifactRoot);
+
+            var allowed = await availableAdapter.CaptureScreenshotAsync(
+                BrowserCaptureRequest("rate-limit-runtime-allowed"));
+
+            Assert.True(allowed.IsSuccess, allowed.ErrorMessage);
+            Assert.Single(availableRunner.Requests);
+        }
+        finally
+        {
+            DeleteDirectoryIfExists(artifactRoot);
+        }
+    }
+
+    [Fact]
     public async Task LocalChromiumProcessAdapter_RetainedGuidPngBytesBlockLaterCaptureBeforeWorkspaceOrProcessSideEffects()
     {
         var artifactRoot = NewQuotaTestRoot("design-conversion-browser-quota-retained-blocks");
@@ -2757,6 +3448,38 @@ public sealed class DesignConversionBrowserQaProviderTests
             Assert.Equal(LocalChromiumBrowserCaptureStorageBudget.StorageQuotaExceededCode, blocked.ErrorCode);
             Assert.Empty(freshRunner.Requests);
             Assert.Single(DirectGuidCaptureDirectories(artifactRoot));
+        }
+        finally
+        {
+            DeleteDirectoryIfExists(artifactRoot);
+        }
+    }
+
+    [Fact]
+    public void LocalChromiumBrowserCaptureStorageBudget_CountsAllTopLevelPngFilesCaseInsensitively()
+    {
+        var artifactRoot = NewQuotaTestRoot("design-conversion-browser-quota-all-png-files");
+        try
+        {
+            var captureRoot = Path.Combine(artifactRoot, Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(captureRoot);
+            File.WriteAllBytes(Path.Combine(captureRoot, "screenshot-0000.png"), new byte[5]);
+            File.WriteAllBytes(Path.Combine(captureRoot, "screenshot.png"), new byte[7]);
+            File.WriteAllBytes(Path.Combine(captureRoot, "other.png"), new byte[11]);
+            File.WriteAllBytes(Path.Combine(captureRoot, "orphan.PNG"), new byte[13]);
+            File.WriteAllBytes(Path.Combine(captureRoot, "not-png.txt"), new byte[17]);
+            var nestedRoot = Path.Combine(captureRoot, "nested");
+            Directory.CreateDirectory(nestedRoot);
+            File.WriteAllBytes(Path.Combine(nestedRoot, "nested.png"), new byte[19]);
+            var budget = new LocalChromiumBrowserCaptureStorageBudget(
+                artifactRoot,
+                maxRetainedCaptureBytes: 1024,
+                reservationBytes: 1);
+
+            var measured = budget.MeasureRetainedCaptureBytesForTesting();
+
+            Assert.True(measured.IsSuccess, measured.ErrorMessage);
+            Assert.Equal(36L, measured.Value);
         }
         finally
         {
@@ -3011,7 +3734,7 @@ public sealed class DesignConversionBrowserQaProviderTests
         }
     }
 
-    [Fact]
+    [DesignConversionDirectoryReparsePointFact]
     public async Task LocalChromiumProcessAdapter_GuidReparseStorageStateFailsClosedWithoutTraversingOrDeletingTarget()
     {
         const string SecretMarker = "BROWSER_QUOTA_REPARSE_TARGET_SECRET";
@@ -3663,6 +4386,537 @@ public sealed class DesignConversionBrowserQaProviderTests
     }
 
     [Fact]
+    public async Task LocalChromiumProcessAdapter_BatchRunnerCapturesOrderedPngsInSingleProcessSession()
+    {
+        var artifactRoot = NewQuotaTestRoot("design-conversion-browser-batch-one-process");
+        try
+        {
+            var runner = new FakeLocalChromiumBrowserBatchProcessRunner(WriteSuccessfulFakeBrowserBatchScreenshotsAsync);
+            var adapter = CreateBatchQuotaTestAdapter(
+                artifactRoot,
+                runner,
+                LocalChromiumBrowserProcessAdapter.DefaultMaxRetainedCaptureBytes);
+            var requests = BrowserBatchCaptureRequests("batch-one-process");
+
+            var results = await adapter.CaptureScreenshotsAsync(requests);
+
+            Assert.Equal(1, runner.BatchCaptureCalls);
+            Assert.Equal(0, runner.IndividualCaptureCalls);
+            var run = Assert.Single(runner.BatchRuns);
+            Assert.Equal([0, 1, 2], run.Requests.Select(request => request.Ordinal).ToArray());
+            Assert.Equal(requests.Select(request => request.Resolution.ResolutionId).ToArray(), run.Requests.Select(request => request.Resolution.ResolutionId).ToArray());
+            Assert.Equal(requests.Length, results.Count);
+            Assert.All(results, result => Assert.True(result.IsSuccess, result.ErrorMessage));
+            Assert.Equal(["0", "1", "2"], results.Select(result => result.Value!.Metadata["browser_batch_ordinal"]).ToArray());
+            Assert.Single(results.Select(result => result.Value!.Metadata["browser_session_id"]).Distinct(StringComparer.Ordinal));
+            Assert.Single(results.Select(result => result.Value!.Metadata["browser_observed_process_id"]).Distinct(StringComparer.Ordinal));
+            Assert.All(results, result =>
+            {
+                Assert.Equal("local_chromium_batch", result.Value!.Metadata["browser_capture_mode"]);
+                Assert.Equal("1", result.Value.Metadata["browser_process_start_count"]);
+                Assert.Equal("3", result.Value.Metadata["browser_batch_capture_count"]);
+                Assert.Equal(bool.TrueString, result.Value.Metadata["browser_sensitive_workspace_removed"]);
+                Assert.Equal(bool.TrueString, result.Value.Metadata["browser_screenshot_png_retained"]);
+                Assert.False(result.Value.Metadata.ContainsKey("browser_executable"));
+                Assert.False(result.Value.Metadata.ContainsKey("browser_screenshot_path"));
+            });
+
+            for (var index = 0; index < requests.Length; index++)
+            {
+                var expected = DesignConversionBrowserPhysicalScreenshotResolution.Resolve(
+                    requests[index].Resolution,
+                    "TEST_RESOLUTION_INVALID",
+                    "test");
+                Assert.True(expected.IsSuccess, expected.ErrorMessage);
+                var png = DesignConversionBrowserPngEvidenceInspector.Inspect(results[index].Value!.ScreenshotUri);
+                Assert.True(png.IsSuccess, png.ErrorMessage);
+                Assert.Equal(expected.Value!.PhysicalWidth, png.Value!.PngWidth);
+                Assert.Equal(expected.Value.PhysicalHeight, png.Value.PngHeight);
+            }
+        }
+        finally
+        {
+            DeleteDirectoryIfExists(artifactRoot);
+        }
+    }
+
+    [Fact]
+    public async Task LocalChromiumProcessAdapter_BatchRateLimitFailsPreparedResultsBeforeBatchRunnerOrStorage()
+    {
+        var artifactRoot = NewQuotaTestRoot("design-conversion-browser-rate-limit-batch");
+        try
+        {
+            var clock = new ManualRateLimitClock(DateTimeOffset.Parse(
+                "2026-07-28T10:30:00Z",
+                CultureInfo.InvariantCulture,
+                DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal));
+            var limiter = new DesignConversionBrowserQaOperationRateLimiter(1, TimeSpan.FromSeconds(60), clock.UtcNow);
+            var runner = new FakeLocalChromiumBrowserBatchProcessRunner(
+                WriteSuccessfulFakeBrowserBatchScreenshotsAsync,
+                WriteSuccessfulFakeBrowserBatchScreenshotsAsync);
+            var adapter = CreateBatchQuotaTestAdapter(
+                artifactRoot,
+                runner,
+                LocalChromiumBrowserProcessAdapter.DefaultMaxRetainedCaptureBytes,
+                operationRateLimiter: limiter);
+            var requests = BrowserBatchCaptureRequests("batch-rate-limit");
+
+            var first = await adapter.CaptureScreenshotsAsync(requests);
+            Assert.All(first, result => Assert.True(result.IsSuccess, result.ErrorMessage));
+            Assert.Equal(1, runner.BatchCaptureCalls);
+            var rootsAfterFirst = DirectGuidCaptureDirectories(artifactRoot);
+
+            var blocked = await adapter.CaptureScreenshotsAsync(requests);
+
+            Assert.Equal(requests.Length, blocked.Count);
+            Assert.All(blocked, result =>
+            {
+                Assert.NotNull(result);
+                Assert.False(result.IsSuccess);
+                Assert.Equal(LocalChromiumBrowserProcessAdapter.CaptureRateLimitedCode, result.ErrorCode);
+                Assert.Equal("Browser capture rate limit exceeded.", result.ErrorMessage);
+                AssertBrowserCaptureResultDoesNotLeakSecrets(
+                    result,
+                    artifactRoot,
+                    "batch-rate-limit",
+                    "<main");
+            });
+            Assert.Equal(1, runner.BatchCaptureCalls);
+            Assert.Equal(0, runner.IndividualCaptureCalls);
+            Assert.Single(runner.BatchRuns);
+            Assert.Equal(rootsAfterFirst, DirectGuidCaptureDirectories(artifactRoot));
+
+            clock.Advance(TimeSpan.FromSeconds(61));
+            var third = await adapter.CaptureScreenshotsAsync(requests);
+
+            Assert.All(third, result => Assert.True(result.IsSuccess, result.ErrorMessage));
+            Assert.Equal(2, runner.BatchCaptureCalls);
+        }
+        finally
+        {
+            DeleteDirectoryIfExists(artifactRoot);
+        }
+    }
+
+    [Fact]
+    public async Task LocalChromiumProcessAdapter_RateLimitPreservesMixedBatchValidationWhenExhausted()
+    {
+        var artifactRoot = NewQuotaTestRoot("design-conversion-browser-rate-limit-mixed-batch");
+        try
+        {
+            var limiter = new DesignConversionBrowserQaOperationRateLimiter(1, TimeSpan.FromSeconds(60));
+            var runner = new FakeLocalChromiumBrowserBatchProcessRunner(WriteSuccessfulFakeBrowserBatchScreenshotsAsync);
+            var adapter = CreateBatchQuotaTestAdapter(
+                artifactRoot,
+                runner,
+                LocalChromiumBrowserProcessAdapter.DefaultMaxRetainedCaptureBytes,
+                operationRateLimiter: limiter);
+
+            var first = await adapter.CaptureScreenshotsAsync(BrowserBatchCaptureRequests("mixed-rate-limit-first"));
+            Assert.All(first, result => Assert.True(result.IsSuccess, result.ErrorMessage));
+            Assert.Equal(1, runner.BatchCaptureCalls);
+            var rootsAfterFirst = DirectGuidCaptureDirectories(artifactRoot);
+            var fileCountAfterFirst = Directory.EnumerateFiles(artifactRoot, "*", SearchOption.AllDirectories).Count();
+            var retainedBytesAfterFirst = Directory
+                .EnumerateFiles(artifactRoot, "*", SearchOption.AllDirectories)
+                .Sum(path => new FileInfo(path).Length);
+            DesignConversionBrowserCaptureRequest[] mixedRequests =
+            [
+                BrowserCaptureRequest("mixed-rate-limit-invalid") with { Resolution = null! },
+                BrowserCaptureRequest("mixed-rate-limit-valid")
+            ];
+
+            var mixed = await adapter.CaptureScreenshotsAsync(mixedRequests);
+
+            Assert.Equal(2, mixed.Count);
+            Assert.False(mixed[0].IsSuccess);
+            Assert.Equal("BROWSER_CAPTURE_RESOLUTION_REQUIRED", mixed[0].ErrorCode);
+            Assert.Equal("Browser capture resolution is required.", mixed[0].ErrorMessage);
+            Assert.False(mixed[1].IsSuccess);
+            Assert.Equal(LocalChromiumBrowserProcessAdapter.CaptureRateLimitedCode, mixed[1].ErrorCode);
+            Assert.Equal("Browser capture rate limit exceeded.", mixed[1].ErrorMessage);
+            Assert.Equal(1, runner.BatchCaptureCalls);
+            Assert.Equal(0, runner.IndividualCaptureCalls);
+            Assert.Single(runner.BatchRuns);
+            Assert.Equal(rootsAfterFirst, DirectGuidCaptureDirectories(artifactRoot));
+            Assert.Equal(
+                fileCountAfterFirst,
+                Directory.EnumerateFiles(artifactRoot, "*", SearchOption.AllDirectories).Count());
+            Assert.Equal(
+                retainedBytesAfterFirst,
+                Directory.EnumerateFiles(artifactRoot, "*", SearchOption.AllDirectories)
+                    .Sum(path => new FileInfo(path).Length));
+        }
+        finally
+        {
+            DeleteDirectoryIfExists(artifactRoot);
+        }
+    }
+
+    [Fact]
+    public async Task BrowserQaOperationRateLimiter_RateLimitWindowRollbackAndConcurrentAcquireAreSafe()
+    {
+        var clock = new ManualRateLimitClock(DateTimeOffset.Parse(
+            "2026-07-28T10:45:00Z",
+            CultureInfo.InvariantCulture,
+            DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal));
+        var limiter = new DesignConversionBrowserQaOperationRateLimiter(1, TimeSpan.FromSeconds(60), clock.UtcNow);
+
+        Assert.True(limiter.TryAcquire());
+        Assert.False(limiter.TryAcquire());
+
+        clock.MoveBackward(TimeSpan.FromSeconds(1));
+        Assert.True(limiter.TryAcquire());
+        Assert.False(limiter.TryAcquire());
+
+        clock.Advance(TimeSpan.FromSeconds(60));
+        Assert.True(limiter.TryAcquire());
+
+        var concurrentLimiter = new DesignConversionBrowserQaOperationRateLimiter(
+            1,
+            TimeSpan.FromSeconds(60),
+            () => DateTimeOffset.UnixEpoch);
+        var attempts = await Task.WhenAll(Enumerable.Range(0, 32).Select(_ => Task.Run(() => concurrentLimiter.TryAcquire())));
+
+        Assert.Single(attempts, acquired => acquired);
+    }
+
+    [Fact]
+    public async Task LocalChromiumProcessAdapter_BatchQuotaPreflightFailsAtomicallyWithoutRunnerOrWorkspace()
+    {
+        var artifactRoot = NewQuotaTestRoot("design-conversion-browser-batch-quota-preflight");
+        try
+        {
+            var runner = new FakeLocalChromiumBrowserBatchProcessRunner(WriteSuccessfulFakeBrowserBatchScreenshotsAsync);
+            var adapter = CreateBatchQuotaTestAdapter(
+                artifactRoot,
+                runner,
+                checked(DesignConversionBrowserPngEvidenceInspector.MaxPngScreenshotBytes * 2));
+            var requests = BrowserBatchCaptureRequests("batch-quota-preflight");
+
+            var results = await adapter.CaptureScreenshotsAsync(requests);
+
+            Assert.Equal(requests.Length, results.Count);
+            Assert.All(results, result =>
+            {
+                Assert.NotNull(result);
+                Assert.False(result.IsSuccess);
+                Assert.Equal(LocalChromiumBrowserCaptureStorageBudget.StorageQuotaExceededCode, result.ErrorCode);
+                Assert.Equal("Browser capture retained PNG storage quota unavailable for the batch.", result.ErrorMessage);
+            });
+            Assert.Equal(0, runner.BatchCaptureCalls);
+            Assert.Equal(0, runner.IndividualCaptureCalls);
+            Assert.Empty(runner.BatchRuns);
+            AssertNoGuidCaptureWorkspacesRemain(artifactRoot);
+        }
+        finally
+        {
+            DeleteDirectoryIfExists(artifactRoot);
+        }
+    }
+
+    [Theory]
+    [InlineData("null-list")]
+    [InlineData("null-item")]
+    public async Task LocalChromiumProcessAdapter_MalformedBatchRunnerEnvelopeFailsClosedAndCleansWorkspace(string mode)
+    {
+        var artifactRoot = NewQuotaTestRoot($"design-conversion-browser-batch-runner-{mode}");
+        try
+        {
+            var runner = new FakeLocalChromiumBrowserBatchProcessRunner(async (run, cancellationToken) =>
+            {
+                if (mode == "null-list")
+                    return null!;
+
+                var malformed = new OperationResult<LocalChromiumBrowserProcessBatchCaptureResult>[run.Requests.Count];
+                for (var index = 0; index < run.Requests.Count; index++)
+                {
+                    if (index == 1)
+                    {
+                        malformed[index] = null!;
+                        continue;
+                    }
+
+                    await WriteFakeBatchScreenshotAsync(run.Requests[index], red: (byte)(48 + index), cancellationToken);
+                    malformed[index] = SuccessfulFakeBatchCapture(run.Requests[index], run.Requests.Count);
+                }
+
+                return malformed;
+            });
+            var adapter = CreateBatchQuotaTestAdapter(
+                artifactRoot,
+                runner,
+                LocalChromiumBrowserProcessAdapter.DefaultMaxRetainedCaptureBytes);
+            var requests = BrowserBatchCaptureRequests($"batch-runner-{mode}");
+            IReadOnlyList<OperationResult<DesignConversionBrowserCaptureResult>>? results = null;
+
+            var exception = await Record.ExceptionAsync(async () => results = await adapter.CaptureScreenshotsAsync(requests));
+
+            Assert.Null(exception);
+            Assert.NotNull(results);
+            Assert.Equal(requests.Length, results.Count);
+            Assert.Equal(1, runner.BatchCaptureCalls);
+            Assert.Equal(0, runner.IndividualCaptureCalls);
+            var run = Assert.Single(runner.BatchRuns);
+            Assert.Equal([0, 1, 2], run.Requests.Select(request => request.Ordinal).ToArray());
+            Assert.Equal(
+                requests.Select(request => request.Resolution.ResolutionId).ToArray(),
+                run.Requests.Select(request => request.Resolution.ResolutionId).ToArray());
+            Assert.All(results, result =>
+            {
+                Assert.NotNull(result);
+                Assert.False(result.IsSuccess);
+                Assert.Equal(LocalChromiumBrowserProcessAdapter.BatchResultEnvelopeNullCode, result.ErrorCode);
+                Assert.Equal("Browser screenshot batch returned a null result envelope.", result.ErrorMessage);
+            });
+            AssertNoGuidCaptureWorkspacesRemain(artifactRoot);
+        }
+        finally
+        {
+            DeleteDirectoryIfExists(artifactRoot);
+        }
+    }
+
+    [Fact]
+    public async Task LocalChromiumProcessAdapter_BatchRequiresBatchProcessRunnerWithoutIndividualFallback()
+    {
+        var artifactRoot = NewQuotaTestRoot("design-conversion-browser-batch-runner-required");
+        try
+        {
+            var runner = new FakeLocalChromiumBrowserProcessRunner(WriteSuccessfulFakeBrowserScreenshotAsync);
+            var adapter = CreateQuotaTestAdapter(
+                artifactRoot,
+                runner,
+                LocalChromiumBrowserProcessAdapter.DefaultMaxRetainedCaptureBytes);
+
+            var results = await adapter.CaptureScreenshotsAsync(BrowserBatchCaptureRequests("batch-runner-required"));
+
+            Assert.All(results, result =>
+            {
+                Assert.False(result.IsSuccess);
+                Assert.Equal(LocalChromiumBrowserProcessAdapter.BatchProcessRunnerRequiredCode, result.ErrorCode);
+                Assert.Equal("Browser batch process runner is required for LocalChromium batch capture.", result.ErrorMessage);
+            });
+            Assert.Empty(runner.Requests);
+            AssertNoGuidCaptureWorkspacesRemain(artifactRoot);
+        }
+        finally
+        {
+            DeleteDirectoryIfExists(artifactRoot);
+        }
+    }
+
+    [Fact]
+    public async Task LocalChromiumProcessAdapter_BatchFinalCleanupFailureOverridesPriorSuccesses()
+    {
+        var artifactRoot = NewQuotaTestRoot("design-conversion-browser-batch-cleanup-override");
+        try
+        {
+            var runner = new FakeLocalChromiumBrowserBatchProcessRunner(WriteSuccessfulFakeBrowserBatchScreenshotsAsync);
+            var cleaner = new AlwaysFailingWorkspaceCleaner();
+            var adapter = CreateBatchQuotaTestAdapter(
+                artifactRoot,
+                runner,
+                LocalChromiumBrowserProcessAdapter.DefaultMaxRetainedCaptureBytes,
+                workspaceCleaner: cleaner);
+
+            var results = await adapter.CaptureScreenshotsAsync(BrowserBatchCaptureRequests("batch-cleanup-override"));
+
+            Assert.Equal(1, runner.BatchCaptureCalls);
+            Assert.Equal(0, runner.IndividualCaptureCalls);
+            Assert.All(results, result =>
+            {
+                Assert.False(result.IsSuccess);
+                Assert.Equal(LocalChromiumBrowserProcessAdapter.SensitiveCleanupFailedCode, result.ErrorCode);
+                Assert.Equal("Browser capture sensitive workspace cleanup failed.", result.ErrorMessage);
+                Assert.DoesNotContain("browser_sensitive_workspace_removed", result.ErrorMessage, StringComparison.Ordinal);
+                Assert.Null(result.Value);
+            });
+            Assert.Equal(1, cleaner.FailedWorkspaceCleanupCalls);
+            var captureRoot = Path.GetDirectoryName(Assert.Single(runner.BatchRuns).Requests[0].ScreenshotPath)!;
+            Assert.True(Directory.Exists(captureRoot));
+            Assert.Contains(
+                Directory.EnumerateFiles(captureRoot, "*", SearchOption.TopDirectoryOnly),
+                path => string.Equals(Path.GetExtension(path), ".png", StringComparison.OrdinalIgnoreCase));
+        }
+        finally
+        {
+            DeleteDirectoryIfExists(artifactRoot);
+        }
+    }
+
+    [Fact]
+    public async Task LocalChromiumProcessAdapter_BatchSensitiveCleanupFailureFailCleansEntireRetainedWorkspace()
+    {
+        var artifactRoot = NewQuotaTestRoot("design-conversion-browser-batch-cleanup-fallback");
+        try
+        {
+            var runner = new FakeLocalChromiumBrowserBatchProcessRunner(WriteSuccessfulFakeBrowserBatchScreenshotsAsync);
+            var cleaner = new SensitiveFailureWithSuccessfulFailedWorkspaceCleaner();
+            var adapter = CreateBatchQuotaTestAdapter(
+                artifactRoot,
+                runner,
+                LocalChromiumBrowserProcessAdapter.DefaultMaxRetainedCaptureBytes,
+                workspaceCleaner: cleaner);
+
+            var results = await adapter.CaptureScreenshotsAsync(BrowserBatchCaptureRequests("batch-cleanup-fallback"));
+
+            Assert.Equal(1, runner.BatchCaptureCalls);
+            Assert.Equal(0, runner.IndividualCaptureCalls);
+            Assert.All(results, result =>
+            {
+                Assert.False(result.IsSuccess);
+                Assert.Equal(LocalChromiumBrowserProcessAdapter.SensitiveCleanupFailedCode, result.ErrorCode);
+                Assert.Equal("Browser capture sensitive workspace cleanup failed.", result.ErrorMessage);
+                Assert.DoesNotContain("browser_sensitive_workspace_removed", result.ErrorMessage, StringComparison.Ordinal);
+                Assert.Null(result.Value);
+            });
+            Assert.Equal(1, cleaner.FailedWorkspaceCleanupCalls);
+            var captureRoot = Path.GetDirectoryName(Assert.Single(runner.BatchRuns).Requests[0].ScreenshotPath)!;
+            Assert.False(Directory.Exists(captureRoot));
+            Assert.Empty(DirectGuidCaptureDirectories(artifactRoot));
+            var remainingPngs = Directory.Exists(artifactRoot)
+                ? Directory
+                    .EnumerateFiles(artifactRoot, "*", SearchOption.AllDirectories)
+                    .Where(path => string.Equals(Path.GetExtension(path), ".png", StringComparison.OrdinalIgnoreCase))
+                    .ToArray()
+                : [];
+            Assert.Empty(remainingPngs);
+        }
+        finally
+        {
+            DeleteDirectoryIfExists(artifactRoot);
+        }
+    }
+
+    [Fact]
+    public async Task LocalChromiumProcessAdapter_BatchPartialFailureRetainsOnlySuccessfulReferencedScreenshots()
+    {
+        var artifactRoot = NewQuotaTestRoot("design-conversion-browser-batch-partial-retention");
+        try
+        {
+            var runner = new FakeLocalChromiumBrowserBatchProcessRunner(async (run, cancellationToken) =>
+            {
+                var results = new OperationResult<LocalChromiumBrowserProcessBatchCaptureResult>[run.Requests.Count];
+                for (var index = 0; index < run.Requests.Count; index++)
+                {
+                    await WriteFakeBatchScreenshotAsync(run.Requests[index], red: (byte)(32 + index), cancellationToken);
+                    if (index == 1)
+                    {
+                        results[index] = OperationResult<LocalChromiumBrowserProcessBatchCaptureResult>.Fail(
+                            "Fake batch screenshot failed after writing an unreferenced PNG.",
+                            LocalChromiumBrowserProcessAdapter.ScreenshotFailedCode);
+                        continue;
+                    }
+
+                    results[index] = SuccessfulFakeBatchCapture(run.Requests[index], run.Requests.Count);
+                }
+
+                var root = Path.GetDirectoryName(run.Requests[0].ScreenshotPath)!;
+                await File.WriteAllBytesAsync(
+                    Path.Combine(root, "screenshot-extra.png"),
+                    SolidRgbaPng(3, 3, 120, 40, 80, 255),
+                    cancellationToken);
+                await File.WriteAllBytesAsync(
+                    Path.Combine(root, "screenshot.png"),
+                    SolidRgbaPng(3, 3, 121, 41, 81, 255),
+                    cancellationToken);
+                await File.WriteAllBytesAsync(
+                    Path.Combine(root, "other.png"),
+                    SolidRgbaPng(3, 3, 122, 42, 82, 255),
+                    cancellationToken);
+                await File.WriteAllBytesAsync(
+                    Path.Combine(root, "orphan.PNG"),
+                    SolidRgbaPng(3, 3, 123, 43, 83, 255),
+                    cancellationToken);
+                return results;
+            });
+            var adapter = CreateBatchQuotaTestAdapter(
+                artifactRoot,
+                runner,
+                LocalChromiumBrowserProcessAdapter.DefaultMaxRetainedCaptureBytes);
+
+            var results = await adapter.CaptureScreenshotsAsync(BrowserBatchCaptureRequests("batch-partial-retention"));
+
+            Assert.True(results[0].IsSuccess, results[0].ErrorMessage);
+            Assert.False(results[1].IsSuccess);
+            Assert.Equal(LocalChromiumBrowserProcessAdapter.ScreenshotFailedCode, results[1].ErrorCode);
+            Assert.True(results[2].IsSuccess, results[2].ErrorMessage);
+
+            var retainedPaths = new[]
+            {
+                new Uri(results[0].Value!.ScreenshotUri).LocalPath,
+                new Uri(results[2].Value!.ScreenshotUri).LocalPath
+            };
+            var retainedRoot = Path.GetDirectoryName(retainedPaths[0])!;
+            Assert.Equal(retainedRoot, Path.GetDirectoryName(retainedPaths[1]));
+            var retainedNames = Directory
+                .EnumerateFiles(retainedRoot, "*", SearchOption.TopDirectoryOnly)
+                .Where(path => string.Equals(Path.GetExtension(path), ".png", StringComparison.OrdinalIgnoreCase))
+                .Select(path => Path.GetFileName(path)!)
+                .OrderBy(name => name, StringComparer.Ordinal)
+                .ToArray();
+            Assert.Equal(["screenshot-0000.png", "screenshot-0002.png"], retainedNames);
+
+            var expectedBytes = retainedPaths.Sum(path => new FileInfo(path).Length);
+            var measured = new LocalChromiumBrowserCaptureStorageBudget(
+                    artifactRoot,
+                    LocalChromiumBrowserProcessAdapter.DefaultMaxRetainedCaptureBytes,
+                    DesignConversionBrowserPngEvidenceInspector.MaxPngScreenshotBytes)
+                .MeasureRetainedCaptureBytesForTesting();
+            Assert.True(measured.IsSuccess, measured.ErrorMessage);
+            Assert.Equal(expectedBytes, measured.Value);
+        }
+        finally
+        {
+            DeleteDirectoryIfExists(artifactRoot);
+        }
+    }
+
+    [Theory]
+    [InlineData("cancellation")]
+    [InlineData("timeout")]
+    public async Task LocalChromiumProcessAdapter_BatchCancellationOrTimeoutCleansWorkspace(string mode)
+    {
+        var artifactRoot = NewQuotaTestRoot($"design-conversion-browser-batch-{mode}-cleanup");
+        using var cancellation = new CancellationTokenSource();
+        try
+        {
+            var runner = new FakeLocalChromiumBrowserBatchProcessRunner((_, token) =>
+            {
+                if (mode == "cancellation")
+                {
+                    cancellation.Cancel();
+                    token.ThrowIfCancellationRequested();
+                }
+
+                throw new OperationCanceledException();
+            });
+            var adapter = CreateBatchQuotaTestAdapter(
+                artifactRoot,
+                runner,
+                LocalChromiumBrowserProcessAdapter.DefaultMaxRetainedCaptureBytes);
+
+            var results = await adapter.CaptureScreenshotsAsync(
+                BrowserBatchCaptureRequests($"batch-{mode}-cleanup"),
+                cancellation.Token);
+
+            Assert.Equal(1, runner.BatchCaptureCalls);
+            Assert.Equal(0, runner.IndividualCaptureCalls);
+            Assert.All(results, result =>
+            {
+                Assert.False(result.IsSuccess);
+                Assert.Equal(mode == "cancellation" ? "CANCELLED" : "BROWSER_SCREENSHOT_TIMEOUT", result.ErrorCode);
+            });
+            AssertNoGuidCaptureWorkspacesRemain(artifactRoot);
+        }
+        finally
+        {
+            DeleteDirectoryIfExists(artifactRoot);
+        }
+    }
+
+    [Fact]
     public async Task LocalChromiumCaptureGate_DoesNotRunMoreThanConfiguredMaximumWorkBodiesConcurrently()
     {
         var gate = new LocalChromiumBrowserCaptureConcurrencyGate(
@@ -4092,6 +5346,543 @@ public sealed class DesignConversionBrowserQaProviderTests
     }
 
     [Fact]
+    public void LocalChromiumProcessAdapter_BuildStartInfoAddsNoSandboxOnlyForLinuxRootRunner()
+    {
+        var htmlPath = Path.Combine(Path.GetTempPath(), "design-conversion-root-browser", "index.html");
+        var screenshotPath = Path.Combine(Path.GetTempPath(), "design-conversion-root-browser", "screenshot.png");
+        var userDataPath = Path.Combine(Path.GetTempPath(), "design-conversion-root-browser", "profile");
+        var expectedNoSandbox = OperatingSystem.IsLinux() &&
+            string.Equals(Environment.UserName, "root", StringComparison.Ordinal);
+
+        var single = InvokeLocalChromiumBuildStartInfo(
+            executablePath: "/usr/bin/google-chrome",
+            htmlPath: htmlPath,
+            screenshotPath: screenshotPath,
+            userDataPath: userDataPath,
+            resolution: new RenderQaResolution("root-launch", 320, 240, 1.0));
+        var batch = InvokeLocalChromiumBuildBatchStartInfo(
+            executablePath: "/usr/bin/google-chrome",
+            userDataPath: userDataPath);
+
+        Assert.Equal(
+            expectedNoSandbox,
+            single.ArgumentList.Contains("--no-sandbox"));
+        Assert.Equal(
+            expectedNoSandbox,
+            batch.ArgumentList.Contains("--no-sandbox"));
+        Assert.True(single.ArgumentList.Count(arg => arg == "--no-sandbox") <= 1);
+        Assert.True(batch.ArgumentList.Count(arg => arg == "--no-sandbox") <= 1);
+        Assert.Contains("--host-resolver-rules=MAP * ~NOTFOUND", single.ArgumentList);
+        Assert.Contains("--host-resolver-rules=MAP * ~NOTFOUND", batch.ArgumentList);
+    }
+
+    [Fact]
+    public void LocalChromiumProcessAdapter_BuildBatchStartInfoUsesDynamicDevToolsPort()
+    {
+        var userDataPath = Path.Combine(Path.GetTempPath(), "design-conversion-batch-launch-identity", "profile");
+
+        var startInfo = InvokeLocalChromiumBuildBatchStartInfo(
+            executablePath: @"C:\browser\chrome.exe",
+            userDataPath: userDataPath);
+
+        var args = startInfo.ArgumentList.ToArray();
+        Assert.Contains("--remote-debugging-address=127.0.0.1", args);
+        var debuggingPorts = args
+            .Where(arg => arg.StartsWith("--remote-debugging-port=", StringComparison.Ordinal))
+            .ToArray();
+        var debuggingPort = Assert.Single(debuggingPorts);
+        Assert.Equal("--remote-debugging-port=0", debuggingPort);
+        Assert.DoesNotContain(args, arg =>
+            arg.StartsWith("--remote-debugging-port=", StringComparison.Ordinal) &&
+            !string.Equals(arg, "--remote-debugging-port=0", StringComparison.Ordinal));
+        Assert.Contains($"--user-data-dir={userDataPath}", args);
+    }
+
+    [Fact]
+    public async Task ChromiumDevToolsPageClient_DevToolsActivePortMismatchRejectsBeforePageEndpoints()
+    {
+        const string BrowserPathFromFile = "/devtools/browser/owned-profile";
+        const string ForeignBrowserPath = "/devtools/browser/foreign-profile";
+        var testRoot = CreateDevToolsIdentityTestRoot();
+        var userDataPath = Path.Combine(testRoot, "profile-secret-root");
+        try
+        {
+            await using var endpoint = await FakeChromiumDevToolsHttpEndpoint.StartAsync(
+                versionBrowserPath: ForeignBrowserPath,
+                pagePath: "/devtools/page/should-not-be-reached");
+            WriteDevToolsActivePort(userDataPath, endpoint.Port, BrowserPathFromFile);
+
+            var exception = await Assert.ThrowsAsync<LocalChromiumBrowserProcessAdapter.ChromiumDevToolsEndpointOwnershipException>(
+                async () => await LocalChromiumBrowserProcessAdapter.ChromiumDevToolsPageClient
+                    .ResolvePageWebSocketUriForTestingAsync(userDataPath, TimeSpan.FromSeconds(2)));
+
+            Assert.Equal(
+                LocalChromiumBrowserProcessAdapter.DevToolsEndpointOwnershipUnverifiedCode,
+                exception.ErrorCode);
+            Assert.Equal(1, endpoint.VersionRequestCount);
+            Assert.Equal(0, endpoint.NewRequestCount);
+            Assert.Equal(0, endpoint.ListRequestCount);
+            Assert.DoesNotContain(userDataPath, exception.Message, StringComparison.Ordinal);
+            Assert.DoesNotContain(BrowserPathFromFile, exception.Message, StringComparison.Ordinal);
+            Assert.DoesNotContain(ForeignBrowserPath, exception.Message, StringComparison.Ordinal);
+            Assert.DoesNotContain(endpoint.Port.ToString(CultureInfo.InvariantCulture), exception.Message, StringComparison.Ordinal);
+        }
+        finally
+        {
+            DeleteDirectoryIfExists(testRoot);
+        }
+    }
+
+    [Fact]
+    public async Task ChromiumDevToolsPageClient_DevToolsActivePortExactIdentityAllowsPageResolution()
+    {
+        const string BrowserPath = "/devtools/browser/owned-profile";
+        const string PagePath = "/devtools/page/created-page";
+        var testRoot = CreateDevToolsIdentityTestRoot();
+        var userDataPath = Path.Combine(testRoot, "profile");
+        try
+        {
+            await using var endpoint = await FakeChromiumDevToolsHttpEndpoint.StartAsync(
+                versionBrowserPath: BrowserPath,
+                pagePath: PagePath);
+            WriteDevToolsActivePort(userDataPath, endpoint.Port, BrowserPath);
+
+            var uri = await LocalChromiumBrowserProcessAdapter.ChromiumDevToolsPageClient
+                .ResolvePageWebSocketUriForTestingAsync(userDataPath, TimeSpan.FromSeconds(2));
+
+            Assert.Equal(new Uri($"ws://127.0.0.1:{endpoint.Port.ToString(CultureInfo.InvariantCulture)}{PagePath}"), uri);
+            Assert.Equal(1, endpoint.VersionRequestCount);
+            Assert.Equal(1, endpoint.NewRequestCount);
+            Assert.Equal(0, endpoint.ListRequestCount);
+        }
+        finally
+        {
+            DeleteDirectoryIfExists(testRoot);
+        }
+    }
+
+    [Theory]
+    [InlineData("not-a-port\n/devtools/browser/owned-profile\n")]
+    [InlineData("9222\n/devtools/browser/../escape\n")]
+    public async Task ChromiumDevToolsPageClient_UnsafeDevToolsActivePortInputFailsClosed(string activePortContents)
+    {
+        var testRoot = CreateDevToolsIdentityTestRoot();
+        var userDataPath = Path.Combine(testRoot, "profile-secret-root");
+        try
+        {
+            WriteRawDevToolsActivePort(userDataPath, activePortContents);
+
+            var exception = await Assert.ThrowsAsync<LocalChromiumBrowserProcessAdapter.ChromiumDevToolsEndpointOwnershipException>(
+                async () => await LocalChromiumBrowserProcessAdapter.ChromiumDevToolsPageClient
+                    .ResolvePageWebSocketUriForTestingAsync(userDataPath, TimeSpan.FromMilliseconds(250)));
+
+            Assert.Equal(
+                LocalChromiumBrowserProcessAdapter.DevToolsEndpointOwnershipUnverifiedCode,
+                exception.ErrorCode);
+            Assert.DoesNotContain(userDataPath, exception.Message, StringComparison.Ordinal);
+            Assert.DoesNotContain(activePortContents, exception.Message, StringComparison.Ordinal);
+        }
+        finally
+        {
+            DeleteDirectoryIfExists(testRoot);
+        }
+    }
+
+    [Fact]
+    public async Task ChromiumDevToolsPageClient_InvalidUtf8DevToolsActivePortInputFailsClosedWithoutLeaking()
+    {
+        const string ByteDerivedSecret = "invalid-utf8-secret";
+        var invalidBytes = BuildInvalidUtf8DevToolsActivePortBytes(ByteDerivedSecret);
+        var testRoot = CreateDevToolsIdentityTestRoot();
+        var userDataPath = Path.Combine(testRoot, "profile-secret-root");
+        try
+        {
+            WriteRawDevToolsActivePortBytes(userDataPath, invalidBytes);
+
+            var reflected = Assert.Throws<TargetInvocationException>(() =>
+                InvokeDevToolsActivePortDecoder(invalidBytes));
+            var decodeException = Assert.IsType<LocalChromiumBrowserProcessAdapter.ChromiumDevToolsEndpointOwnershipException>(
+                reflected.InnerException);
+            Assert.Equal(
+                LocalChromiumBrowserProcessAdapter.DevToolsEndpointOwnershipUnverifiedCode,
+                decodeException.ErrorCode);
+
+            var exception = await Assert.ThrowsAsync<LocalChromiumBrowserProcessAdapter.ChromiumDevToolsEndpointOwnershipException>(
+                async () => await LocalChromiumBrowserProcessAdapter.ChromiumDevToolsPageClient
+                    .ResolvePageWebSocketUriForTestingAsync(userDataPath, TimeSpan.FromMilliseconds(250)));
+
+            Assert.Equal(
+                LocalChromiumBrowserProcessAdapter.DevToolsEndpointOwnershipUnverifiedCode,
+                exception.ErrorCode);
+            Assert.DoesNotContain(userDataPath, exception.Message, StringComparison.Ordinal);
+            Assert.DoesNotContain(ByteDerivedSecret, exception.Message, StringComparison.Ordinal);
+            Assert.DoesNotContain("\uFFFD", exception.Message, StringComparison.Ordinal);
+            Assert.DoesNotContain("C3", exception.Message, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("28", exception.Message, StringComparison.OrdinalIgnoreCase);
+        }
+        finally
+        {
+            DeleteDirectoryIfExists(testRoot);
+        }
+    }
+
+    [Fact]
+    public async Task ChromiumDevToolsPageClient_OversizedDevToolsActivePortInputFailsClosed()
+    {
+        var testRoot = CreateDevToolsIdentityTestRoot();
+        var userDataPath = Path.Combine(testRoot, "profile-secret-root");
+        try
+        {
+            WriteRawDevToolsActivePort(userDataPath, new string('9', 513));
+
+            var exception = await Assert.ThrowsAsync<LocalChromiumBrowserProcessAdapter.ChromiumDevToolsEndpointOwnershipException>(
+                async () => await LocalChromiumBrowserProcessAdapter.ChromiumDevToolsPageClient
+                    .ResolvePageWebSocketUriForTestingAsync(userDataPath, TimeSpan.FromMilliseconds(250)));
+
+            Assert.Equal(
+                LocalChromiumBrowserProcessAdapter.DevToolsEndpointOwnershipUnverifiedCode,
+                exception.ErrorCode);
+            Assert.DoesNotContain(userDataPath, exception.Message, StringComparison.Ordinal);
+        }
+        finally
+        {
+            DeleteDirectoryIfExists(testRoot);
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ChromiumDevToolsPageClient_ConnectFailureDisposesUnownedTransportAndPreservesOriginal(bool cancellation)
+    {
+        using var cancellationSource = new CancellationTokenSource();
+        var expected = new ChromiumDevToolsLifecycleTestException("connect-initialization-failure");
+        var transport = new FakeChromiumDevToolsSocketTransport(
+            connectException: cancellation ? null : expected,
+            throwOnDispose: true);
+        if (cancellation)
+            cancellationSource.Cancel();
+
+        var exception = await Record.ExceptionAsync(async () =>
+            await LocalChromiumBrowserProcessAdapter.ChromiumDevToolsPageClient.ConnectForTestingAsync(
+                new Uri("ws://127.0.0.1:9222/devtools/page/lifecycle-connect"),
+                processId: 1001,
+                () => transport,
+                cancellationSource.Token));
+
+        if (cancellation)
+        {
+            var cancelled = Assert.IsAssignableFrom<OperationCanceledException>(exception);
+            Assert.Equal(cancellationSource.Token, cancelled.CancellationToken);
+        }
+        else
+        {
+            Assert.Same(expected, exception);
+        }
+
+        Assert.Equal(1, transport.ConnectCalls);
+        Assert.Equal(1, transport.DisposeCalls);
+        Assert.Equal(0, transport.ReceiveCalls);
+        Assert.Equal(0, transport.ActiveReceiveCount);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ChromiumDevToolsPageClient_InitializationFailureDisposesOwnedTransportAndPreservesOriginal(bool cancellation)
+    {
+        using var cancellationSource = new CancellationTokenSource();
+        var expected = new ChromiumDevToolsLifecycleTestException("runtime-enable-initialization-failure");
+        var transport = new FakeChromiumDevToolsSocketTransport(
+            initializationFailureMethod: "Runtime.enable",
+            initializationException: cancellation ? null : expected,
+            initializationCancellationSource: cancellation ? cancellationSource : null,
+            throwOnClose: true,
+            throwOnDispose: true);
+
+        var exception = await Record.ExceptionAsync(async () =>
+            await LocalChromiumBrowserProcessAdapter.ChromiumDevToolsPageClient.ConnectForTestingAsync(
+                new Uri("ws://127.0.0.1:9222/devtools/page/lifecycle-initialize"),
+                processId: 1002,
+                () => transport,
+                cancellationSource.Token));
+
+        if (cancellation)
+        {
+            var cancelled = Assert.IsType<OperationCanceledException>(exception);
+            Assert.Equal(cancellationSource.Token, cancelled.CancellationToken);
+        }
+        else
+        {
+            Assert.Same(expected, exception);
+        }
+
+        Assert.Equal(["Page.enable", "Runtime.enable"], transport.SentMethods);
+        Assert.Equal(1, transport.CloseCalls);
+        Assert.Equal(1, transport.AbortCalls);
+        Assert.Equal(1, transport.DisposeCalls);
+        Assert.Equal(1, transport.ReceiveCancellationCalls);
+        Assert.Equal(0, transport.ActiveReceiveCount);
+    }
+
+    [Fact]
+    public async Task ChromiumDevToolsPageClient_SuccessTransfersOwnershipUntilCallerDisposes()
+    {
+        var transport = new FakeChromiumDevToolsSocketTransport();
+        var client = await LocalChromiumBrowserProcessAdapter.ChromiumDevToolsPageClient.ConnectForTestingAsync(
+            new Uri("ws://127.0.0.1:9222/devtools/page/lifecycle-success"),
+            processId: 1003,
+            () => transport);
+        try
+        {
+            await transport.ThirdReceiveStarted.Task.WaitAsync(TimeSpan.FromSeconds(2));
+            Assert.Equal(["Page.enable", "Runtime.enable"], transport.SentMethods);
+            Assert.Equal(0, transport.CloseCalls);
+            Assert.Equal(0, transport.AbortCalls);
+            Assert.Equal(0, transport.DisposeCalls);
+            Assert.Equal(1, transport.ActiveReceiveCount);
+        }
+        finally
+        {
+            await client.DisposeAsync();
+        }
+
+        await client.DisposeAsync();
+
+        Assert.Equal(1, transport.CloseCalls);
+        Assert.Equal(0, transport.AbortCalls);
+        Assert.Equal(1, transport.DisposeCalls);
+        Assert.Equal(1, transport.ReceiveCancellationCalls);
+        Assert.Equal(0, transport.ActiveReceiveCount);
+    }
+
+    [Theory]
+    [InlineData("close")]
+    [InlineData("fault")]
+    [InlineData("json")]
+    public async Task ChromiumDevToolsPageClient_PendingCommandReceiveTerminationCompletesAndRejectsLaterCommand(
+        string terminationMode)
+    {
+        var transport = new FakeChromiumDevToolsSocketTransport(
+            noResponseMethods: ["Runtime.evaluate"]);
+        await using var client = await ConnectFakeChromiumDevToolsPageClientAsync(
+            transport,
+            processId: 1010);
+
+        var pendingCommand = client.SendCommandForTestingAsync("Runtime.evaluate");
+        await WaitForPendingCommandCountAsync(client, expectedCount: 1);
+
+        switch (terminationMode)
+        {
+            case "close":
+                transport.QueueIncomingClose();
+                break;
+            case "fault":
+                transport.QueueReceiveException(new IOException("fake CDP receive fault"));
+                break;
+            case "json":
+                transport.QueueIncomingText("{");
+                break;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(terminationMode), terminationMode, "Unknown test mode.");
+        }
+
+        var pendingException = await Record.ExceptionAsync(async () =>
+            await pendingCommand.WaitAsync(TimeSpan.FromSeconds(2)));
+        Assert.IsAssignableFrom<OperationCanceledException>(pendingException);
+        Assert.Equal(0, client.PendingCommandCountForTesting);
+
+        var rejectedException = await Record.ExceptionAsync(async () =>
+            await client.SendCommandForTestingAsync("Runtime.evaluate"));
+        Assert.IsType<ObjectDisposedException>(rejectedException);
+        Assert.Equal(0, client.PendingCommandCountForTesting);
+    }
+
+    [Fact]
+    public async Task ChromiumDevToolsPageClient_CommandSendRacingDisposeCompletesAndUnregisters()
+    {
+        var transport = new FakeChromiumDevToolsSocketTransport(
+            blockingSendMethods: ["Runtime.evaluate"]);
+        var client = await ConnectFakeChromiumDevToolsPageClientAsync(
+            transport,
+            processId: 1011);
+        try
+        {
+            var pendingCommand = client.SendCommandForTestingAsync("Runtime.evaluate");
+            await transport.BlockingSendStarted.Task.WaitAsync(TimeSpan.FromSeconds(2));
+            await WaitForPendingCommandCountAsync(client, expectedCount: 1);
+
+            var disposeTask = client.DisposeAsync().AsTask();
+            var commandException = await Record.ExceptionAsync(async () =>
+                await pendingCommand.WaitAsync(TimeSpan.FromSeconds(2)));
+            await disposeTask.WaitAsync(TimeSpan.FromSeconds(2));
+
+            Assert.IsAssignableFrom<OperationCanceledException>(commandException);
+            Assert.Equal(0, client.PendingCommandCountForTesting);
+            Assert.Equal(1, transport.CloseCalls);
+            Assert.Equal(0, transport.AbortCalls);
+            Assert.Equal(1, transport.DisposeCalls);
+            Assert.Equal(0, transport.ActiveReceiveCount);
+        }
+        finally
+        {
+            await client.DisposeAsync();
+        }
+    }
+
+    [Fact]
+    public async Task ChromiumDevToolsPageClient_SimultaneousDisposeCallsRunSingleCloseAbortDisposeSequence()
+    {
+        const int disposeCallerCount = 8;
+        var transport = new FakeChromiumDevToolsSocketTransport(
+            blockCloseUntilReleased: true,
+            throwOnClose: true);
+        var client = await ConnectFakeChromiumDevToolsPageClientAsync(
+            transport,
+            processId: 1012);
+        using var callersReady = new CountdownEvent(disposeCallerCount);
+        using var startGate = new ManualResetEventSlim(initialState: false);
+        Task[] disposeTasks = [];
+
+        try
+        {
+            disposeTasks = Enumerable
+                .Range(0, disposeCallerCount)
+                .Select(_ => Task.Factory.StartNew(
+                    () =>
+                    {
+                        callersReady.Signal();
+                        if (!startGate.Wait(TimeSpan.FromSeconds(2)))
+                            throw new TimeoutException("Dispose caller start gate was not released.");
+                        return client.DisposeAsync().AsTask();
+                    },
+                    CancellationToken.None,
+                    TaskCreationOptions.LongRunning,
+                    TaskScheduler.Default).Unwrap())
+                .ToArray();
+
+            Assert.True(
+                callersReady.Wait(TimeSpan.FromSeconds(2)),
+                "Dispose callers did not all reach the common start gate.");
+            startGate.Set();
+            await transport.CloseStarted.Task.WaitAsync(TimeSpan.FromSeconds(2));
+
+            await Task.Delay(TimeSpan.FromMilliseconds(250));
+            transport.ReleaseBlockedClose();
+            await Task.WhenAll(disposeTasks).WaitAsync(TimeSpan.FromSeconds(2));
+
+            Assert.Equal(1, transport.CloseCalls);
+            Assert.Equal(1, transport.AbortCalls);
+            Assert.Equal(1, transport.DisposeCalls);
+            Assert.Equal(0, transport.PendingReceiveActionCount);
+            Assert.Equal(0, transport.ActiveReceiveCount);
+            Assert.Equal(0, client.PendingCommandCountForTesting);
+            Assert.False(client.HasLoadWaiterForTesting);
+        }
+        finally
+        {
+            startGate.Set();
+            transport.ReleaseBlockedClose();
+            try
+            {
+                await Task.WhenAll(disposeTasks).WaitAsync(TimeSpan.FromSeconds(2));
+            }
+            catch (Exception)
+            {
+            }
+        }
+    }
+
+    [Fact]
+    public async Task ChromiumDevToolsPageClient_HungCloseAndReceiveIgnoringCancellationStillDisposeBoundedOnce()
+    {
+        var transport = new FakeChromiumDevToolsSocketTransport(
+            hangClose: true,
+            receiveIgnoresCancellationUntilAbortOrDispose: true);
+        var client = await ConnectFakeChromiumDevToolsPageClientAsync(
+            transport,
+            processId: 1013);
+        await transport.ThirdReceiveStarted.Task.WaitAsync(TimeSpan.FromSeconds(2));
+        var loadWaiter = client.PrepareNextLoadWaiterForTesting();
+        Assert.True(client.HasLoadWaiterForTesting);
+
+        await client.DisposeAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(2));
+
+        Assert.True(loadWaiter.Task.IsCanceled);
+        var shutdownException = Assert.Throws<ObjectDisposedException>(
+            () => client.PrepareNextLoadWaiterForTesting());
+        Assert.Equal("ChromiumDevToolsPageClient", shutdownException.ObjectName);
+        Assert.False(client.HasLoadWaiterForTesting);
+        Assert.Equal(0, client.PendingCommandCountForTesting);
+        Assert.Equal(1, transport.CloseCalls);
+        Assert.Equal(1, transport.AbortCalls);
+        Assert.Equal(1, transport.DisposeCalls);
+        Assert.Equal(0, transport.ReceiveCancellationCalls);
+        Assert.Equal(1, transport.ReceiveReleasedByAbortOrDisposeCalls);
+        Assert.Equal(0, transport.ActiveReceiveCount);
+    }
+
+    [Fact]
+    public async Task ChromiumDevToolsPageClient_SendFailureUnregistersAndPreservesException()
+    {
+        var expected = new ChromiumDevToolsLifecycleTestException("configured-send-failure");
+        var transport = new FakeChromiumDevToolsSocketTransport(
+            sendFailures: new Dictionary<string, Exception>(StringComparer.Ordinal)
+            {
+                ["Runtime.evaluate"] = expected
+            });
+        await using var client = await ConnectFakeChromiumDevToolsPageClientAsync(
+            transport,
+            processId: 1014);
+
+        var exception = await Record.ExceptionAsync(async () =>
+            await client.SendCommandForTestingAsync("Runtime.evaluate"));
+
+        Assert.Same(expected, exception);
+        Assert.Equal(0, client.PendingCommandCountForTesting);
+    }
+
+    [Fact]
+    public async Task ChromiumDevToolsPageClient_CommandTimeoutUnregistersAndPreservesTimeout()
+    {
+        var transport = new FakeChromiumDevToolsSocketTransport(
+            noResponseMethods: ["Runtime.evaluate"]);
+        await using var client = await ConnectFakeChromiumDevToolsPageClientAsync(
+            transport,
+            processId: 1015,
+            commandResponseTimeout: TimeSpan.FromMilliseconds(50));
+
+        var exception = await Record.ExceptionAsync(async () =>
+            await client.SendCommandForTestingAsync("Runtime.evaluate"));
+
+        Assert.IsType<TimeoutException>(exception);
+        Assert.Equal(0, client.PendingCommandCountForTesting);
+    }
+
+    [Fact]
+    public async Task ChromiumDevToolsPageClient_CallerCancellationUnregistersAndPreservesCancellation()
+    {
+        using var cancellationSource = new CancellationTokenSource();
+        var transport = new FakeChromiumDevToolsSocketTransport(
+            blockingSendMethods: ["Runtime.evaluate"]);
+        await using var client = await ConnectFakeChromiumDevToolsPageClientAsync(
+            transport,
+            processId: 1016);
+
+        var command = client.SendCommandForTestingAsync("Runtime.evaluate", cancellationSource.Token);
+        await transport.BlockingSendStarted.Task.WaitAsync(TimeSpan.FromSeconds(2));
+        await WaitForPendingCommandCountAsync(client, expectedCount: 1);
+        cancellationSource.Cancel();
+
+        var exception = await Record.ExceptionAsync(async () =>
+            await command.WaitAsync(TimeSpan.FromSeconds(2)));
+
+        var cancelled = Assert.IsType<OperationCanceledException>(exception);
+        Assert.Equal(cancellationSource.Token, cancelled.CancellationToken);
+        Assert.Equal(0, client.PendingCommandCountForTesting);
+    }
+
+    [Fact]
     public async Task LocalChromiumProcessAdapter_CapturesRealScreenshotWhenRuntimeIsAvailableOrReportsBlocker()
     {
         var executable = LocalChromiumBrowserProcessAdapter.TryResolveDefaultExecutablePath();
@@ -4146,6 +5937,79 @@ public sealed class DesignConversionBrowserQaProviderTests
         Assert.Equal(
             result.Value.ScreenshotSha256,
             Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(png.Value.LocalPath))).ToLowerInvariant());
+    }
+
+    [Fact]
+    public async Task LocalChromiumProcessAdapter_BatchCapturesRealBrowserWithOneProcessSessionWhenAvailableOrReportsBlocker()
+    {
+        var executable = LocalChromiumBrowserProcessAdapter.TryResolveDefaultExecutablePath();
+        if (string.IsNullOrWhiteSpace(executable))
+        {
+            var missingProvider = new BrowserBackedDesignConversionRenderProvider(new LocalChromiumBrowserProcessAdapter(
+                executablePath: @"C:\definitely-not-installed\missing-browser.exe",
+                timeout: TimeSpan.FromSeconds(1)));
+            var missing = await missingProvider.RenderBatchAsync(
+                CreateRealBrowserBatchRenderRequests("missing-real-browser-batch"));
+
+            Assert.All(missing, result =>
+            {
+                Assert.False(result.IsSuccess);
+                Assert.Equal(LocalChromiumBrowserProcessAdapter.RuntimeUnavailableCode, result.ErrorCode);
+            });
+            return;
+        }
+
+        var artifactRoot = NewQuotaTestRoot("design-conversion-browser-real-batch-route");
+        try
+        {
+            var provider = new BrowserBackedDesignConversionRenderProvider(
+                new LocalChromiumBrowserProcessAdapter(executable, TimeSpan.FromSeconds(25), artifactRoot));
+            var requests = CreateRealBrowserBatchRenderRequests("real-browser-batch");
+
+            var results = await provider.RenderBatchAsync(requests);
+
+            if (results.Any(result => !result.IsSuccess))
+            {
+                var firstFailure = results.First(result => !result.IsSuccess);
+                AssertBrowserRuntimeUnavailableOrSlowBlocker(firstFailure);
+                return;
+            }
+
+            Assert.Equal(
+                requests.Select(request => request.RenderRequestId).ToArray(),
+                results.Select(result => result.Value!.RenderRequestId).ToArray());
+            Assert.Single(results.Select(result => result.Value!.Image.Metadata["browser_session_id"]).Distinct(StringComparer.Ordinal));
+            Assert.Single(results.Select(result => result.Value!.Image.Metadata["browser_observed_process_id"]).Distinct(StringComparer.Ordinal));
+            Assert.All(results, result =>
+            {
+                Assert.Equal("local_chromium_batch", result.Value!.Image.Metadata["browser_capture_mode"]);
+                Assert.Equal("1", result.Value.Image.Metadata["browser_process_start_count"]);
+                Assert.Equal("3", result.Value.Image.Metadata["browser_batch_capture_count"]);
+                Assert.Equal(bool.TrueString, result.Value.Image.Metadata["browser_sensitive_workspace_removed"]);
+            });
+            Assert.Equal(["0", "1", "2"], results.Select(result => result.Value!.Image.Metadata["browser_batch_ordinal"]).ToArray());
+
+            for (var index = 0; index < requests.Length; index++)
+            {
+                var expected = DesignConversionBrowserPhysicalScreenshotResolution.Resolve(
+                    requests[index].Resolution,
+                    "TEST_RESOLUTION_INVALID",
+                    "test");
+                Assert.True(expected.IsSuccess, expected.ErrorMessage);
+                Assert.Equal(
+                    expected.Value!.PhysicalWidth.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                    results[index].Value!.Image.Metadata["browser_screenshot_png_width"]);
+                Assert.Equal(
+                    expected.Value.PhysicalHeight.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                    results[index].Value!.Image.Metadata["browser_screenshot_png_height"]);
+                Assert.Equal(expected.Value.PhysicalWidth, results[index].Value!.BrowserRenderProofReceipt!.PngWidth);
+                Assert.Equal(expected.Value.PhysicalHeight, results[index].Value!.BrowserRenderProofReceipt!.PngHeight);
+            }
+        }
+        finally
+        {
+            DeleteDirectoryIfExists(artifactRoot);
+        }
     }
 
     [Fact]
@@ -4532,7 +6396,7 @@ public sealed class DesignConversionBrowserQaProviderTests
                 </main>
                 """,
             Css: """
-                .private-screen{min-height:100vh;display:grid;place-items:center;background:url('C:/Users/private-user/private.png')}
+                .private-screen{min-height:100vh;display:grid;place-items:center;background:url('C:/Users/usr01/private.png')}
                 h1{color:#123456}
                 """,
             RequiredResolutions: viewports,
@@ -4540,7 +6404,7 @@ public sealed class DesignConversionBrowserQaProviderTests
             {
                 ["pass"] = "codex-pass159",
                 ["qa_data_role"] = "deterministic_local_png_artifact_evidence_only",
-                ["source_manifest_ref"] = "file:///C:/Users/private-user/private-pass159.fig"
+                ["source_manifest_ref"] = "file:///C:/Users/usr01/private-pass159.fig"
             }));
         var second = await provider.RenderManifestAsync(new DesignConversionBrowserRenderManifestRequest(
             RenderRunId: "codex-pass159-run-b",
@@ -4552,7 +6416,7 @@ public sealed class DesignConversionBrowserQaProviderTests
                 </main>
                 """,
             Css: """
-                .private-screen{min-height:100vh;display:grid;place-items:center;background:url('C:/Users/private-user/private.png')}
+                .private-screen{min-height:100vh;display:grid;place-items:center;background:url('C:/Users/usr01/private.png')}
                 h1{color:#123456}
                 """,
             RequiredResolutions: viewports,
@@ -4560,7 +6424,7 @@ public sealed class DesignConversionBrowserQaProviderTests
             {
                 ["pass"] = "codex-pass159",
                 ["qa_data_role"] = "deterministic_local_png_artifact_evidence_only",
-                ["source_manifest_ref"] = "file:///C:/Users/private-user/private-pass159.fig"
+                ["source_manifest_ref"] = "file:///C:/Users/usr01/private-pass159.fig"
             }));
 
         Assert.True(first.IsSuccess, first.ErrorMessage);
@@ -4591,14 +6455,14 @@ public sealed class DesignConversionBrowserQaProviderTests
             Assert.Equal(bool.FalseString, entry.Metadata["browser_or_playwright_used"]);
             Assert.Equal(bool.FalseString, entry.Metadata["external_ai_used"]);
             Assert.True(int.Parse(entry.Metadata["input_metadata_redaction_count"]) > 0);
-            Assert.DoesNotContain("C:/Users/", entry.Metadata["source_manifest_ref"], StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("C:/Users/usr01", entry.Metadata["source_manifest_ref"], StringComparison.OrdinalIgnoreCase);
             Assert.StartsWith("local-png://design-conversion/", entry.Metadata["artifact_path_ref"], StringComparison.Ordinal);
         });
 
         var serialized = JsonSerializer.Serialize(first.Value);
         Assert.DoesNotContain("PRIVATE_PASS159_SECRET", serialized, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("private-screen", serialized, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("C:/Users/", serialized, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("C:/Users/usr01", serialized, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("background:url", serialized, StringComparison.OrdinalIgnoreCase);
     }
 
@@ -4731,203 +6595,439 @@ public sealed class DesignConversionBrowserQaProviderTests
     }
 
     [Fact]
-    public async Task RuntimePath_WithRealBrowserAndUntrustedInjectedComparisonPersistsFourBrowserRenderRefsAndRetries()
+    public async Task BrowserRenderManifest_UsesBatchRenderProviderOnceForMultipleViewports()
     {
-        var executable = LocalChromiumBrowserProcessAdapter.TryResolveDefaultExecutablePath();
-        Assert.False(string.IsNullOrWhiteSpace(executable));
-        Assert.True(File.Exists(executable), executable);
-
-        var artifactRoot = Path.GetFullPath(Path.Combine(
-            "TestResults",
-            "codex-pass166-browser-backed-render-qa",
-            Guid.NewGuid().ToString("N")));
-        var dbRoot = Path.Combine(
+        var artifactRoot = Path.Combine(
             Path.GetTempPath(),
-            Guid.NewGuid().ToString("N"),
-            "pass166-browser-backed-runtime-artifact-db");
-        var comparisonProvider = new Pass166LocalComparisonProvider(score: 0.97);
-        var evaluator = new RecordingEvaluator(new DesignConversionInternalServiceThinClientJobEvaluator(
-            new DesignConversionInternalService(
-                new BrowserBackedDesignConversionRenderProvider(
-                    new LocalChromiumBrowserProcessAdapter(executable, TimeSpan.FromSeconds(25), artifactRoot)),
-                comparisonProvider)));
-        var db = new JsonlDesignConversionLocalArtifactDb(dbRoot);
-        var runtime = new DesignConversionThinClientJobRuntime(evaluator, FixedClock(), db);
-        var submitted = runtime.Submit(CreatePass166SubmittedRequest());
-        Assert.True(submitted.IsSuccess, submitted.ErrorMessage);
-
-        var result = await runtime.RunAsync(submitted.Value!.JobId);
-        var proofPath = Path.Combine(artifactRoot, "codex-pass166-browser-runtime-proof.json");
-
-        if (!result.IsSuccess)
+            "llm_mvp_core",
+            "manifest-batch-render-provider",
+            Guid.NewGuid().ToString("N"));
+        var renderer = new ManifestBatchRecordingRenderProvider(artifactRoot);
+        var provider = new DesignConversionBrowserRenderManifestProvider(renderer);
+        var viewports = new[]
         {
-            AssertBrowserRuntimeUnavailableOrSlowBlocker(result);
-            Assert.False(File.Exists(proofPath), proofPath);
-            return;
-        }
+            new RenderQaResolution("desktop-first", 96, 64, 1.0),
+            new RenderQaResolution("mobile-second", 54, 72, 2.0),
+            new RenderQaResolution("tablet-third", 72, 48, 1.5)
+        };
 
-        Assert.True(result.IsSuccess, result.ErrorMessage);
-        if (string.Equals(result.Value!.ContractStatus, DesignConversionThinClientStatus.Failed, StringComparison.Ordinal))
+        var manifest = await provider.RenderManifestAsync(new DesignConversionBrowserRenderManifestRequest(
+            RenderRunId: "manifest-batch-render-provider",
+            RequestId: "manifest-batch-request",
+            Html: "<main>batch render manifest proof</main>",
+            Css: "main{min-height:100vh;background:#155e75;color:#fff}",
+            RequiredResolutions: viewports,
+            Metadata: new Dictionary<string, string>
+            {
+                ["qa_data_role"] = "manifest_batch_render_provider_evidence_only"
+            }));
+
+        Assert.True(manifest.IsSuccess, manifest.ErrorMessage);
+        Assert.Equal(1, renderer.BatchCalls);
+        Assert.Equal(0, renderer.ScalarCalls);
+        Assert.Equal(
+            ["manifest-batch-render-provider:render:1", "manifest-batch-render-provider:render:2", "manifest-batch-render-provider:render:3"],
+            renderer.BatchRequestIds);
+        Assert.Equal(
+            viewports.Select(viewport => viewport.ResolutionId).ToArray(),
+            renderer.BatchResolutionIds);
+        Assert.Equal(
+            viewports.Select(viewport => viewport.ResolutionId).ToArray(),
+            manifest.Value!.Entries.Select(entry => entry.ViewportId).ToArray());
+        Assert.All(manifest.Value.Entries, entry =>
         {
-            AssertBrowserRuntimeBlockerStatus(result.Value);
-            var runtimeErrorCode = result.Value.Job.Metadata["error_code"];
+            Assert.True(File.Exists(entry.LocalPath), entry.LocalPath);
+            Assert.Equal("manifest_batch_recording_render_provider", entry.Metadata["provider_kind"]);
+            Assert.Equal("batch", entry.Metadata["manifest_render_call_kind"]);
+            Assert.Equal(bool.TrueString, entry.Metadata["browser_or_playwright_used"]);
+            Assert.True(entry.HasNonBlankPixels, entry.LocalPath);
+            Assert.True(entry.NonWhitePixelCount > 0, entry.LocalPath);
+        });
+        Assert.Contains("manifest_batch_source:batch", manifest.Value.Warnings);
+        Assert.DoesNotContain("manifest_batch_source:scalar", manifest.Value.Warnings);
+        Assert.Contains("browser_or_playwright_used:true", manifest.Value.EvidenceRefs);
+    }
+
+    [Theory]
+    [InlineData("count", "BROWSER_RENDER_BATCH_RESULT_COUNT_MISMATCH", "invalid result count")]
+    [InlineData("null-item", "BROWSER_RENDER_BATCH_RESULT_REQUIRED", "missing viewport result")]
+    [InlineData("null-result", "BROWSER_RENDER_BATCH_RESULT_ENVELOPE_NULL", "null result envelope")]
+    public async Task BrowserRenderManifest_FailsClosedForMalformedBatchProviderEnvelope(
+        string malformedMode,
+        string expectedCode,
+        string expectedMessageFragment)
+    {
+        const string privateHtmlMarker = "PRIVATE_MANIFEST_BATCH_HTML_SHOULD_NOT_LEAK";
+        var artifactRoot = Path.Combine(
+            Path.GetTempPath(),
+            "llm_mvp_core",
+            "manifest-batch-render-provider-malformed",
+            Guid.NewGuid().ToString("N"));
+        var renderer = new ManifestBatchRecordingRenderProvider(artifactRoot, malformedMode);
+        var provider = new DesignConversionBrowserRenderManifestProvider(renderer);
+        var viewports = new[]
+        {
+            new RenderQaResolution("malformed-first", 64, 48, 1.0),
+            new RenderQaResolution("malformed-second", 48, 64, 1.0)
+        };
+
+        var manifest = await provider.RenderManifestAsync(new DesignConversionBrowserRenderManifestRequest(
+            RenderRunId: $"manifest-batch-malformed-{malformedMode}",
+            RequestId: "manifest-batch-malformed-request",
+            Html: $"<main>{privateHtmlMarker}</main>",
+            Css: ".private-selector-should-not-leak{color:red}",
+            RequiredResolutions: viewports,
+            Metadata: new Dictionary<string, string>
+            {
+                ["qa_data_role"] = "manifest_batch_render_provider_malformed_evidence_only"
+            }));
+
+        Assert.False(manifest.IsSuccess);
+        Assert.Equal(expectedCode, manifest.ErrorCode);
+        Assert.Contains(expectedMessageFragment, manifest.ErrorMessage, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(privateHtmlMarker, manifest.ErrorMessage, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("private-selector-should-not-leak", manifest.ErrorMessage, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(artifactRoot, manifest.ErrorMessage, StringComparison.OrdinalIgnoreCase);
+        Assert.Null(manifest.Value);
+        Assert.Equal(1, renderer.BatchCalls);
+        Assert.Equal(0, renderer.ScalarCalls);
+    }
+
+    [Fact]
+    public async Task BrowserRenderManifest_FailsClosedWhenBatchProviderThrowsWithoutLeakingPrivateInput()
+    {
+        const string privateHtmlMarker = "PRIVATE_MANIFEST_BATCH_EXCEPTION_HTML_SHOULD_NOT_LEAK";
+        const string privateCssMarker = "private-manifest-batch-exception-css-should-not-leak";
+        var artifactRoot = Path.Combine(
+            Path.GetTempPath(),
+            "llm_mvp_core",
+            "manifest-batch-render-provider-exception",
+            Guid.NewGuid().ToString("N"));
+        var renderer = new ManifestBatchRecordingRenderProvider(artifactRoot, "exception");
+        var provider = new DesignConversionBrowserRenderManifestProvider(renderer);
+
+        var manifest = await provider.RenderManifestAsync(new DesignConversionBrowserRenderManifestRequest(
+            RenderRunId: "manifest-batch-provider-exception",
+            RequestId: "manifest-batch-provider-exception-request",
+            Html: $"<main>{privateHtmlMarker}</main>",
+            Css: $".{privateCssMarker}{{color:red}}",
+            RequiredResolutions:
+            [
+                new RenderQaResolution("exception-first", 64, 48, 1.0),
+                new RenderQaResolution("exception-second", 48, 64, 1.0)
+            ],
+            Metadata: new Dictionary<string, string>
+            {
+                ["qa_data_role"] = "manifest_batch_render_provider_exception_evidence_only"
+            }));
+
+        Assert.False(manifest.IsSuccess);
+        Assert.Equal("BROWSER_RENDER_BATCH_PROVIDER_EXCEPTION", manifest.ErrorCode);
+        Assert.Equal(
+            "DesignConversion browser render manifest batch render provider failed.",
+            manifest.ErrorMessage);
+        Assert.DoesNotContain(privateHtmlMarker, manifest.ErrorMessage, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(privateCssMarker, manifest.ErrorMessage, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(artifactRoot, manifest.ErrorMessage, StringComparison.OrdinalIgnoreCase);
+        Assert.Null(manifest.Value);
+        Assert.Equal(1, renderer.BatchCalls);
+        Assert.Equal(0, renderer.ScalarCalls);
+    }
+
+    [Fact]
+    public async Task BrowserRenderManifest_PropagatesCallerCancellationAfterBatchResult()
+    {
+        var artifactRoot = Path.Combine(
+            Path.GetTempPath(),
+            "llm_mvp_core",
+            "manifest-batch-render-provider-cancellation",
+            Guid.NewGuid().ToString("N"));
+        using var cancellation = new CancellationTokenSource();
+        var renderer = new ManifestBatchRecordingRenderProvider(
+            artifactRoot,
+            "cancel-caller-after-result",
+            cancellation);
+        var provider = new DesignConversionBrowserRenderManifestProvider(renderer);
+        var request = new DesignConversionBrowserRenderManifestRequest(
+            RenderRunId: "manifest-batch-caller-cancellation",
+            RequestId: "manifest-batch-caller-cancellation-request",
+            Html: "<main>caller cancellation must propagate</main>",
+            Css: "main{min-height:100vh;background:#164e63;color:#fff}",
+            RequiredResolutions:
+            [
+                new RenderQaResolution("cancel-first", 64, 48, 1.0),
+                new RenderQaResolution("cancel-second", 48, 64, 1.0)
+            ],
+            Metadata: new Dictionary<string, string>
+            {
+                ["qa_data_role"] = "manifest_batch_render_provider_cancellation_evidence_only"
+            });
+
+        var exception = await Assert.ThrowsAnyAsync<OperationCanceledException>(
+            () => provider.RenderManifestAsync(request, cancellation.Token));
+
+        Assert.True(cancellation.IsCancellationRequested);
+        Assert.Equal(cancellation.Token, exception.CancellationToken);
+        Assert.Equal(1, renderer.BatchCalls);
+        Assert.Equal(0, renderer.ScalarCalls);
+    }
+
+    [Fact]
+    public async Task BrowserRenderManifest_UsesScalarRenderOnceForSingleViewportOnBatchCapableProvider()
+    {
+        var artifactRoot = Path.Combine(
+            Path.GetTempPath(),
+            "llm_mvp_core",
+            "manifest-single-render-provider",
+            Guid.NewGuid().ToString("N"));
+        var renderer = new ManifestBatchRecordingRenderProvider(artifactRoot);
+        var provider = new DesignConversionBrowserRenderManifestProvider(renderer);
+        var viewport = new RenderQaResolution("single-viewport", 64, 48, 1.0);
+
+        var manifest = await provider.RenderManifestAsync(new DesignConversionBrowserRenderManifestRequest(
+            RenderRunId: "manifest-single-render-provider",
+            RequestId: "manifest-single-render-request",
+            Html: "<main>single render manifest proof</main>",
+            Css: "main{min-height:100vh;background:#14532d;color:#fff}",
+            RequiredResolutions: [viewport],
+            Metadata: new Dictionary<string, string>
+            {
+                ["qa_data_role"] = "manifest_single_render_provider_evidence_only"
+            }));
+
+        Assert.True(manifest.IsSuccess, manifest.ErrorMessage);
+        Assert.Equal(1, renderer.ScalarCalls);
+        Assert.Equal(0, renderer.BatchCalls);
+        var entry = Assert.Single(manifest.Value!.Entries);
+        Assert.Equal(viewport.ResolutionId, entry.ViewportId);
+        Assert.True(File.Exists(entry.LocalPath), entry.LocalPath);
+        Assert.Equal("manifest_batch_recording_render_provider", entry.Metadata["provider_kind"]);
+        Assert.Equal("scalar", entry.Metadata["manifest_render_call_kind"]);
+        Assert.Equal(bool.TrueString, entry.Metadata["browser_or_playwright_used"]);
+        Assert.True(entry.HasNonBlankPixels, entry.LocalPath);
+        Assert.True(entry.NonWhitePixelCount > 0, entry.LocalPath);
+        Assert.Contains("manifest_batch_source:scalar", manifest.Value.Warnings);
+        Assert.DoesNotContain("manifest_batch_source:batch", manifest.Value.Warnings);
+        Assert.Contains("browser_or_playwright_used:true", manifest.Value.EvidenceRefs);
+    }
+
+    [Fact]
+    public async Task RuntimePath_WithRealBrowserAndUntrustedInjectedComparisonPersistsFourBrowserRenderRefsAndBlocks()
+    {
+        var testRoot = Path.Combine(
+            Path.GetTempPath(),
+            "llm-mvp-core-pass166-browser-backed-render-qa-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var executable = LocalChromiumBrowserProcessAdapter.TryResolveDefaultExecutablePath();
+            Assert.False(string.IsNullOrWhiteSpace(executable));
+            Assert.True(File.Exists(executable), executable);
+
+            var artifactRoot = Path.Combine(testRoot, "browser-render-artifacts");
+            var dbRoot = Path.Combine(testRoot, "pass166-browser-backed-runtime-artifact-db");
+            var comparisonProvider = new Pass166LocalComparisonProvider(score: 0.97);
+            var evaluator = new RecordingEvaluator(new DesignConversionInternalServiceThinClientJobEvaluator(
+                new DesignConversionInternalService(
+                    new BrowserBackedDesignConversionRenderProvider(
+                        new LocalChromiumBrowserProcessAdapter(executable, TimeSpan.FromSeconds(25), artifactRoot)),
+                    comparisonProvider)));
+            var db = new JsonlDesignConversionLocalArtifactDb(dbRoot);
+            var runtime = new DesignConversionThinClientJobRuntime(evaluator, FixedClock(), db);
+            var submitted = runtime.Submit(CreatePass166SubmittedRequest());
+            Assert.True(submitted.IsSuccess, submitted.ErrorMessage);
+
+            var result = await runtime.RunAsync(submitted.Value!.JobId);
+            var proofPath = Path.Combine(artifactRoot, "codex-pass166-browser-runtime-proof.json");
+
+            if (!result.IsSuccess)
+            {
+                AssertBrowserRuntimeUnavailableOrSlowBlocker(result);
+                Assert.False(File.Exists(proofPath), proofPath);
+                return;
+            }
+
+            Assert.True(result.IsSuccess, result.ErrorMessage);
+            if (string.Equals(result.Value!.ContractStatus, DesignConversionThinClientStatus.Failed, StringComparison.Ordinal))
+            {
+                AssertBrowserRuntimeBlockerStatus(result.Value);
+                var runtimeErrorCode = result.Value.Job.Metadata["error_code"];
+                Assert.Single(evaluator.Requests);
+                var failedEvaluation = Assert.Single(evaluator.Responses);
+                if (failedEvaluation.IsSuccess)
+                {
+                    Assert.NotEmpty(failedEvaluation.Value!.ViewportFailures);
+                    Assert.All(
+                        failedEvaluation.Value.ViewportFailures,
+                        failure => Assert.Equal(runtimeErrorCode, failure.ErrorCode));
+                    Assert.Empty(failedEvaluation.Value.RenderResults);
+                }
+                else
+                {
+                    Assert.Equal(runtimeErrorCode, failedEvaluation.ErrorCode);
+                }
+
+                Assert.Contains(runtimeErrorCode, BrowserRuntimeBlockerErrorCodes);
+                Assert.False(File.Exists(proofPath), proofPath);
+
+                var blockedListed = await db.ListRecordsAsync(new DesignConversionLocalArtifactDbQuery(JobId: submitted.Value.JobId));
+                Assert.True(blockedListed.IsSuccess, blockedListed.ErrorMessage);
+                Assert.Empty(blockedListed.Value!);
+                return;
+            }
+
+            Assert.Equal(DesignConversionThinClientStatus.NotReady, result.Value!.ContractStatus);
+            Assert.Contains("local_artifact_db_persistence_verified=true", result.Value.Warnings);
+            Assert.Contains("approved_for_training=false", result.Value.Warnings);
+            Assert.Contains("production_dpo=false", result.Value.Warnings);
+            Assert.Contains("product_not_ready=true", result.Value.Warnings);
+            Assert.Contains("trained_model_ready=false", result.Value.Warnings);
+            Assert.Equal("false", result.Value.Job.Metadata["approved_for_training"]);
+            Assert.Equal("false", result.Value.Job.Metadata["production_dpo"]);
+            Assert.Equal("true", result.Value.Job.Metadata["product_not_ready"]);
+            Assert.Equal("false", result.Value.Job.Metadata["trained_model_ready"]);
             Assert.Single(evaluator.Requests);
-            var failedEvaluation = Assert.Single(evaluator.Responses);
-            if (failedEvaluation.IsSuccess)
-            {
-                Assert.NotEmpty(failedEvaluation.Value!.ViewportFailures);
-                Assert.All(
-                    failedEvaluation.Value.ViewportFailures,
-                    failure => Assert.Equal(runtimeErrorCode, failure.ErrorCode));
-                Assert.Empty(failedEvaluation.Value.RenderResults);
-            }
-            else
-            {
-                Assert.Equal(runtimeErrorCode, failedEvaluation.ErrorCode);
-            }
+            Assert.Equal(4, evaluator.Requests[0].RenderResolutions.Count);
+            Assert.Equal(4, comparisonProvider.Requests.Count);
 
-            Assert.Contains(runtimeErrorCode, BrowserRuntimeBlockerErrorCodes);
-            Assert.False(File.Exists(proofPath), proofPath);
+            var evaluation = Assert.Single(evaluator.Responses).Value!;
+            Assert.Equal(4, evaluation.RenderResults.Count);
+            Assert.Equal(4, evaluation.ComparisonArtifacts.Count);
+            Assert.Equal(4, evaluation.VisualJudgeResults.Count);
+            Assert.True(evaluation.VisualQaBoundaryTrace.MultiResolutionRender.IsComplete);
+            Assert.Equal(4, evaluation.VisualQaBoundaryTrace.MultiResolutionRender.RequiredViewportIds.Count);
+            Assert.Equal(4, evaluation.VisualQaBoundaryTrace.MultiResolutionRender.ObservedViewportIds.Count);
+            Assert.Equal(DesignConversionVisualQaBoundaryPolicy.ProviderRequired, evaluation.VisualQaBoundaryTrace.VisualJudgeProviderBoundary);
+            Assert.False(evaluation.VisualQaBoundaryTrace.ExternalAiVisualJudgeExecuted);
+            Assert.Equal(DesignConversionVisualQaBoundaryPolicy.ProviderRequired, evaluation.VisualQaBoundaryTrace.TierPolicy.StopReason);
+            Assert.Equal(DesignConversionVisualQaBoundaryPolicy.DecisionBlocked, evaluation.VisualQaBoundaryTrace.VisualDecision.Decision);
+            Assert.False(evaluation.VisualQaBoundaryTrace.VisualDecision.QualityThresholdMet);
+            Assert.False(evaluation.VisualQaBoundaryTrace.ProductReady);
+            Assert.All(evaluation.ComparisonArtifacts, artifact =>
+            {
+                Assert.Equal(
+                    bool.TrueString,
+                    artifact.Metadata[DesignConversionComparisonEvidenceTrustBoundary.ServerCanonicalizedKey]);
+                Assert.Equal(
+                    DesignConversionComparisonEvidenceTrustBoundary.UntrustedInjectedClassification,
+                    artifact.Metadata[DesignConversionComparisonEvidenceTrustBoundary.TrustClassificationKey]);
+                Assert.Equal(
+                    bool.FalseString,
+                    artifact.Metadata[DesignConversionRenderEvidenceTrustBoundary.ProductionTrustedKey]);
+                Assert.Equal(
+                    bool.FalseString,
+                    artifact.Metadata[DesignConversionRenderEvidenceTrustBoundary.ApprovalEvidenceAllowedKey]);
+                Assert.Equal(bool.FalseString, artifact.Metadata["visual_comparison_proven"]);
+            });
+            Assert.All(evaluation.VisualJudgeResults, judge =>
+            {
+                Assert.True(judge.IsBlocked);
+                Assert.Equal(NoConfiguredVisualJudge.Status, judge.Status);
+                Assert.False(judge.Verdict.Passed);
+                Assert.Equal(0.0, judge.Verdict.Score);
+                Assert.Contains(judge.Verdict.Defects, defect =>
+                    string.Equals(defect.Category, "external_visual_judge", StringComparison.Ordinal) &&
+                    string.Equals(defect.Severity, "blocker", StringComparison.Ordinal));
+            });
+            Assert.All(evaluation.RenderResults, render =>
+            {
+                Assert.Equal(BrowserBackedDesignConversionRenderProvider.ProviderKind, render.Image.Metadata["provider_kind"]);
+                Assert.Equal(bool.TrueString, render.Image.Metadata["browser_or_playwright_used"]);
+                Assert.Equal(bool.TrueString, render.Image.Metadata["visual_fidelity_claimed"]);
+                Assert.Equal(bool.FalseString, render.Image.Metadata["external_ai_used"]);
+                Assert.Equal("local_chromium_process", render.Image.Metadata["browser_adapter_kind"]);
+                Assert.Equal("local_chromium_batch", render.Image.Metadata["browser_capture_mode"]);
+                Assert.Equal("1", render.Image.Metadata["browser_process_start_count"]);
+                Assert.Equal("4", render.Image.Metadata["browser_batch_capture_count"]);
+                Assert.Equal(bool.TrueString, render.Image.Metadata["browser_sensitive_workspace_removed"]);
+                Assert.False(render.Image.Metadata.ContainsKey("browser_executable"));
+                Assert.False(render.Image.Metadata.ContainsKey("browser_screenshot_path"));
 
-            var blockedListed = await db.ListRecordsAsync(new DesignConversionLocalArtifactDbQuery(JobId: submitted.Value.JobId));
-            Assert.True(blockedListed.IsSuccess, blockedListed.ErrorMessage);
-            Assert.Empty(blockedListed.Value!);
-            return;
+                var png = DesignConversionBrowserPngEvidenceInspector.Inspect(render.Image.Uri);
+                Assert.True(png.IsSuccess, png.ErrorMessage);
+                Assert.True(File.Exists(png.Value!.LocalPath), png.Value.LocalPath);
+                Assert.True(png.Value.ByteLength > 1000, png.Value.LocalPath);
+                Assert.Equal(render.Image.Resolution.Width, png.Value.PngWidth);
+                Assert.Equal(render.Image.Resolution.Height, png.Value.PngHeight);
+                Assert.True(png.Value.HasNonBlankPixels, png.Value.LocalPath);
+                Assert.True(png.Value.NonWhitePixelCount > 0, png.Value.LocalPath);
+                Assert.True(png.Value.DistinctColorCount > 1, png.Value.LocalPath);
+            });
+
+            var listed = await db.ListRecordsAsync(new DesignConversionLocalArtifactDbQuery(JobId: submitted.Value.JobId));
+            Assert.True(listed.IsSuccess, listed.ErrorMessage);
+            var stored = Assert.Single(listed.Value!);
+            Assert.Equal(4, stored.RenderArtifactRefs.Count);
+            Assert.Equal(DesignConversionVisualQaBoundaryPolicy.ProviderRequired, stored.VisualJudgeStatus.ProviderBoundary);
+            Assert.False(stored.VisualJudgeStatus.ExternalCallExecuted);
+            Assert.Equal(DesignConversionVisualQaBoundaryPolicy.ProviderRequired, stored.VisualJudgeStatus.TierDecision);
+            Assert.Equal(DesignConversionVisualQaBoundaryPolicy.DecisionBlocked, stored.VisualJudgeStatus.Metadata["visual_decision"]);
+            Assert.Equal("5", stored.VisualJudgeStatus.Metadata["visual_decision_correction_count"]);
+            Assert.Equal(bool.TrueString, stored.VisualJudgeStatus.Metadata["product_not_ready"]);
+            Assert.All(stored.RenderArtifactRefs, artifact =>
+            {
+                Assert.Equal("browser-render-screenshot", artifact.Kind);
+                Assert.StartsWith("sha256:", artifact.Sha256, StringComparison.Ordinal);
+                Assert.NotEmpty(artifact.UriRef);
+                Assert.DoesNotContain("PRIVATE_PASS166_SECRET", artifact.UriRef, StringComparison.OrdinalIgnoreCase);
+                Assert.DoesNotContain(".pass166-private", artifact.UriRef, StringComparison.OrdinalIgnoreCase);
+                Assert.Equal(BrowserBackedDesignConversionRenderProvider.ProviderKind, artifact.Metadata["provider_kind"]);
+                Assert.Equal(bool.TrueString, artifact.Metadata["browser_or_playwright_used"]);
+                Assert.Equal(bool.FalseString, artifact.Metadata["external_ai_used"]);
+                Assert.Contains(evaluation.RenderResults, render =>
+                    string.Equals(render.Image.Sha256, artifact.Sha256, StringComparison.Ordinal) &&
+                    render.Image.Resolution.Width == artifact.Width &&
+                    render.Image.Resolution.Height == artifact.Height);
+            });
+
+            var persistedText = await File.ReadAllTextAsync(Path.Combine(dbRoot, "conversion-results.jsonl"));
+            Assert.Contains("render_artifact_refs", persistedText, StringComparison.Ordinal);
+            Assert.Contains("visual_decision", persistedText, StringComparison.Ordinal);
+            Assert.Contains(BrowserBackedDesignConversionRenderProvider.ProviderKind, persistedText, StringComparison.Ordinal);
+            Assert.DoesNotContain("PRIVATE_PASS166_SECRET", persistedText, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("<main", persistedText, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain(".pass166-private", persistedText, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("external-provider-payload", persistedText, StringComparison.OrdinalIgnoreCase);
+
+            await File.WriteAllTextAsync(
+                proofPath,
+                JsonSerializer.Serialize(new
+                {
+                    schema = "codex-pass166-browser-backed-untrusted-comparison-blocked-proof-v1",
+                    browser_executable = executable,
+                    artifact_root = artifactRoot,
+                    local_artifact_db_root = dbRoot,
+                    viewport_count = evaluation.RenderResults.Count,
+                    browser_render_executed = true,
+                    external_ai_visual_judge_executed = false,
+                    visual_decision = evaluation.VisualQaBoundaryTrace.VisualDecision.Decision,
+                    tier_stop_reason = evaluation.VisualQaBoundaryTrace.TierPolicy.StopReason,
+                    comparison_trust_artifacts = evaluation.ComparisonArtifacts.Select(artifact => new
+                    {
+                        artifact.ArtifactId,
+                        server_canonicalized = artifact.Metadata[DesignConversionComparisonEvidenceTrustBoundary.ServerCanonicalizedKey],
+                        trust_classification = artifact.Metadata[DesignConversionComparisonEvidenceTrustBoundary.TrustClassificationKey],
+                        production_trusted = artifact.Metadata[DesignConversionRenderEvidenceTrustBoundary.ProductionTrustedKey],
+                        approval_evidence_allowed = artifact.Metadata[DesignConversionRenderEvidenceTrustBoundary.ApprovalEvidenceAllowedKey],
+                        visual_comparison_proven = artifact.Metadata["visual_comparison_proven"]
+                    }).ToArray(),
+                    render_artifacts = stored.RenderArtifactRefs.Select(artifact => new
+                    {
+                        artifact.ViewportId,
+                        artifact.Width,
+                        artifact.Height,
+                        artifact.UriRef,
+                        artifact.Sha256,
+                        provider_kind = artifact.Metadata["provider_kind"],
+                        browser_or_playwright_used = artifact.Metadata["browser_or_playwright_used"]
+                    }).ToArray()
+                }, new JsonSerializerOptions { WriteIndented = true }),
+                Encoding.UTF8);
+            Assert.True(File.Exists(proofPath), proofPath);
         }
-
-        Assert.Equal(DesignConversionThinClientStatus.Completed, result.Value!.ContractStatus);
-        Assert.Contains("local_artifact_db_persistence_verified=true", result.Value.Warnings);
-        Assert.Single(evaluator.Requests);
-        Assert.Equal(4, evaluator.Requests[0].RenderResolutions.Count);
-        Assert.Equal(4, comparisonProvider.Requests.Count);
-
-        var evaluation = Assert.Single(evaluator.Responses).Value!;
-        Assert.Equal(4, evaluation.RenderResults.Count);
-        Assert.Equal(4, evaluation.ComparisonArtifacts.Count);
-        Assert.Equal(4, evaluation.VisualJudgeResults.Count);
-        Assert.True(evaluation.VisualQaBoundaryTrace.MultiResolutionRender.IsComplete);
-        Assert.Equal(4, evaluation.VisualQaBoundaryTrace.MultiResolutionRender.RequiredViewportIds.Count);
-        Assert.Equal(4, evaluation.VisualQaBoundaryTrace.MultiResolutionRender.ObservedViewportIds.Count);
-        Assert.Equal(DesignConversionVisualQaBoundaryPolicy.LocalVisualLabelerMarker, evaluation.VisualQaBoundaryTrace.VisualJudgeProviderBoundary);
-        Assert.False(evaluation.VisualQaBoundaryTrace.ExternalAiVisualJudgeExecuted);
-        Assert.Equal(DesignConversionVisualQaBoundaryPolicy.ContinueImprovement, evaluation.VisualQaBoundaryTrace.TierPolicy.StopReason);
-        Assert.Equal(DesignConversionVisualQaBoundaryPolicy.DecisionRetry, evaluation.VisualQaBoundaryTrace.VisualDecision.Decision);
-        Assert.False(evaluation.VisualQaBoundaryTrace.VisualDecision.QualityThresholdMet);
-        Assert.False(evaluation.VisualQaBoundaryTrace.ProductReady);
-        Assert.All(evaluation.ComparisonArtifacts, artifact =>
+        finally
         {
-            Assert.Equal(
-                bool.TrueString,
-                artifact.Metadata[DesignConversionComparisonEvidenceTrustBoundary.ServerCanonicalizedKey]);
-            Assert.Equal(
-                DesignConversionComparisonEvidenceTrustBoundary.UntrustedInjectedClassification,
-                artifact.Metadata[DesignConversionComparisonEvidenceTrustBoundary.TrustClassificationKey]);
-            Assert.Equal(
-                bool.FalseString,
-                artifact.Metadata[DesignConversionRenderEvidenceTrustBoundary.ProductionTrustedKey]);
-            Assert.Equal(
-                bool.FalseString,
-                artifact.Metadata[DesignConversionRenderEvidenceTrustBoundary.ApprovalEvidenceAllowedKey]);
-            Assert.Equal(bool.FalseString, artifact.Metadata["visual_comparison_proven"]);
-        });
-        Assert.All(evaluation.VisualJudgeResults, judge =>
-        {
-            Assert.False(judge.Verdict.Passed);
-            Assert.Equal(0.0, judge.Verdict.Score);
-            Assert.Contains(judge.Verdict.Defects, defect =>
-                string.Equals(defect.Category, "comparison_visual_comparison_not_proven", StringComparison.Ordinal) &&
-                string.Equals(defect.Severity, "major", StringComparison.Ordinal));
-        });
-        Assert.All(evaluation.RenderResults, render =>
-        {
-            Assert.Equal(BrowserBackedDesignConversionRenderProvider.ProviderKind, render.Image.Metadata["provider_kind"]);
-            Assert.Equal(bool.TrueString, render.Image.Metadata["browser_or_playwright_used"]);
-            Assert.Equal(bool.TrueString, render.Image.Metadata["visual_fidelity_claimed"]);
-            Assert.Equal(bool.FalseString, render.Image.Metadata["external_ai_used"]);
-            Assert.Equal("local_chromium_process", render.Image.Metadata["browser_adapter_kind"]);
-            Assert.Equal(executable, render.Image.Metadata["browser_executable"]);
-
-            var png = DesignConversionBrowserPngEvidenceInspector.Inspect(render.Image.Uri);
-            Assert.True(png.IsSuccess, png.ErrorMessage);
-            Assert.True(File.Exists(png.Value!.LocalPath), png.Value.LocalPath);
-            Assert.True(png.Value.ByteLength > 1000, png.Value.LocalPath);
-            Assert.Equal(render.Image.Resolution.Width, png.Value.PngWidth);
-            Assert.Equal(render.Image.Resolution.Height, png.Value.PngHeight);
-            Assert.True(png.Value.HasNonBlankPixels, png.Value.LocalPath);
-            Assert.True(png.Value.NonWhitePixelCount > 0, png.Value.LocalPath);
-            Assert.True(png.Value.DistinctColorCount > 1, png.Value.LocalPath);
-        });
-
-        var listed = await db.ListRecordsAsync(new DesignConversionLocalArtifactDbQuery(JobId: submitted.Value.JobId));
-        Assert.True(listed.IsSuccess, listed.ErrorMessage);
-        var stored = Assert.Single(listed.Value!);
-        Assert.Equal(4, stored.RenderArtifactRefs.Count);
-        Assert.Equal(DesignConversionVisualQaBoundaryPolicy.LocalVisualLabelerMarker, stored.VisualJudgeStatus.ProviderBoundary);
-        Assert.False(stored.VisualJudgeStatus.ExternalCallExecuted);
-        Assert.Equal(DesignConversionVisualQaBoundaryPolicy.ContinueImprovement, stored.VisualJudgeStatus.TierDecision);
-        Assert.Equal(DesignConversionVisualQaBoundaryPolicy.DecisionRetry, stored.VisualJudgeStatus.Metadata["visual_decision"]);
-        Assert.Equal("4", stored.VisualJudgeStatus.Metadata["visual_decision_correction_count"]);
-        Assert.Equal(bool.TrueString, stored.VisualJudgeStatus.Metadata["product_not_ready"]);
-        Assert.All(stored.RenderArtifactRefs, artifact =>
-        {
-            Assert.Equal("browser-render-screenshot", artifact.Kind);
-            Assert.StartsWith("sha256:", artifact.Sha256, StringComparison.Ordinal);
-            Assert.NotEmpty(artifact.UriRef);
-            Assert.DoesNotContain("PRIVATE_PASS166_SECRET", artifact.UriRef, StringComparison.OrdinalIgnoreCase);
-            Assert.DoesNotContain(".pass166-private", artifact.UriRef, StringComparison.OrdinalIgnoreCase);
-            Assert.Equal(BrowserBackedDesignConversionRenderProvider.ProviderKind, artifact.Metadata["provider_kind"]);
-            Assert.Equal(bool.TrueString, artifact.Metadata["browser_or_playwright_used"]);
-            Assert.Equal(bool.FalseString, artifact.Metadata["external_ai_used"]);
-            Assert.Contains(evaluation.RenderResults, render =>
-                string.Equals(render.Image.Sha256, artifact.Sha256, StringComparison.Ordinal) &&
-                render.Image.Resolution.Width == artifact.Width &&
-                render.Image.Resolution.Height == artifact.Height);
-        });
-
-        var persistedText = await File.ReadAllTextAsync(Path.Combine(dbRoot, "conversion-results.jsonl"));
-        Assert.Contains("render_artifact_refs", persistedText, StringComparison.Ordinal);
-        Assert.Contains("visual_decision", persistedText, StringComparison.Ordinal);
-        Assert.Contains(BrowserBackedDesignConversionRenderProvider.ProviderKind, persistedText, StringComparison.Ordinal);
-        Assert.DoesNotContain("PRIVATE_PASS166_SECRET", persistedText, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("<main", persistedText, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain(".pass166-private", persistedText, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("external-provider-payload", persistedText, StringComparison.OrdinalIgnoreCase);
-
-        await File.WriteAllTextAsync(
-            proofPath,
-            JsonSerializer.Serialize(new
-            {
-                schema = "codex-pass166-browser-backed-untrusted-comparison-retry-proof-v1",
-                browser_executable = executable,
-                artifact_root = artifactRoot,
-                local_artifact_db_root = dbRoot,
-                viewport_count = evaluation.RenderResults.Count,
-                browser_render_executed = true,
-                external_ai_visual_judge_executed = false,
-                visual_decision = evaluation.VisualQaBoundaryTrace.VisualDecision.Decision,
-                tier_stop_reason = evaluation.VisualQaBoundaryTrace.TierPolicy.StopReason,
-                comparison_trust_artifacts = evaluation.ComparisonArtifacts.Select(artifact => new
-                {
-                    artifact.ArtifactId,
-                    server_canonicalized = artifact.Metadata[DesignConversionComparisonEvidenceTrustBoundary.ServerCanonicalizedKey],
-                    trust_classification = artifact.Metadata[DesignConversionComparisonEvidenceTrustBoundary.TrustClassificationKey],
-                    production_trusted = artifact.Metadata[DesignConversionRenderEvidenceTrustBoundary.ProductionTrustedKey],
-                    approval_evidence_allowed = artifact.Metadata[DesignConversionRenderEvidenceTrustBoundary.ApprovalEvidenceAllowedKey],
-                    visual_comparison_proven = artifact.Metadata["visual_comparison_proven"]
-                }).ToArray(),
-                render_artifacts = stored.RenderArtifactRefs.Select(artifact => new
-                {
-                    artifact.ViewportId,
-                    artifact.Width,
-                    artifact.Height,
-                    artifact.UriRef,
-                    artifact.Sha256,
-                    provider_kind = artifact.Metadata["provider_kind"],
-                    browser_or_playwright_used = artifact.Metadata["browser_or_playwright_used"]
-                }).ToArray()
-            }, new JsonSerializerOptions { WriteIndented = true }),
-            Encoding.UTF8);
-        Assert.True(File.Exists(proofPath), proofPath);
+            DeleteDirectoryIfExists(testRoot);
+        }
     }
 
     [Theory]
@@ -4936,23 +7036,57 @@ public sealed class DesignConversionBrowserQaProviderTests
     public async Task RuntimePath_WithBrowserRuntimeBlockerEvaluatorFailurePreservesSanitizedRuntimeBoundaryCode(
         string browserErrorCode)
     {
-        var evaluator = new FixedFailureEvaluator(
-            "DesignConversion thin-client job failed after browser process failure.",
-            browserErrorCode);
-        var runtime = new DesignConversionThinClientJobRuntime(evaluator, FixedClock());
-        var submitted = runtime.Submit(CreatePass166SubmittedRequest());
-        Assert.True(submitted.IsSuccess, submitted.ErrorMessage);
+        var privateRoot = Path.GetFullPath(Path.Combine(
+            Path.GetTempPath(),
+            "llm-mvp-core-browser-qa-runtime-path",
+            nameof(RuntimePath_WithBrowserRuntimeBlockerEvaluatorFailurePreservesSanitizedRuntimeBoundaryCode),
+            browserErrorCode,
+            Guid.NewGuid().ToString("N")));
+        var artifactDbRoot = Path.Combine(privateRoot, "artifact-db");
+        var visualCostLedgerRoot = Path.Combine(privateRoot, "visual-cost-ledger");
+        var postEvaluationStateRoot = Path.Combine(privateRoot, "post-evaluation-state");
+        Assert.True(Guid.TryParseExact(Path.GetFileName(privateRoot), "N", out _));
+        try
+        {
+            var evaluator = new FixedFailureEvaluator(
+                "DesignConversion thin-client job failed after browser process failure.",
+                browserErrorCode);
+            var artifactDb = new JsonlDesignConversionLocalArtifactDb(artifactDbRoot);
+            var visualCostLedger = new JsonlDesignConversionVisualCostLedger(visualCostLedgerRoot);
+            var postEvaluationStateStore = new JsonDesignConversionPostEvaluationStateStore(
+                postEvaluationStateRoot);
+            var runtime = new DesignConversionThinClientJobRuntime(
+                evaluator,
+                FixedClock(),
+                artifactDb: artifactDb,
+                visualCostLedger: visualCostLedger,
+                postEvaluationStateStore: postEvaluationStateStore);
+            Assert.Same(artifactDb, runtime.LocalArtifactDb);
+            Assert.Same(visualCostLedger, runtime.VisualCostLedger);
+            Assert.Same(postEvaluationStateStore, runtime.PostEvaluationStateStore);
+            Assert.Equal(artifactDbRoot, artifactDb.AllowedArtifactRootDirectory);
+            Assert.Equal(visualCostLedgerRoot, visualCostLedger.RootDirectory);
+            Assert.Equal(postEvaluationStateRoot, postEvaluationStateStore.RootDirectory);
 
-        var result = await runtime.RunAsync(submitted.Value!.JobId);
+            var submitted = runtime.Submit(CreatePass166SubmittedRequest());
+            Assert.True(submitted.IsSuccess, submitted.ErrorMessage);
 
-        Assert.True(result.IsSuccess, result.ErrorMessage);
-        var status = result.Value!;
-        AssertBrowserRuntimeBlockerStatus(status);
-        Assert.Equal(browserErrorCode, status.Job.Metadata["error_code"]);
-        Assert.Equal(
-            $"{DesignConversionThinClientJobRuntime.BrowserRuntimeBlockerSafeMessage} error_code={browserErrorCode}.",
-            status.Message);
-        Assert.Single(evaluator.Requests);
+            var result = await runtime.RunAsync(submitted.Value!.JobId);
+
+            Assert.True(result.IsSuccess, result.ErrorMessage);
+            var status = result.Value!;
+            AssertBrowserRuntimeBlockerStatus(status);
+            Assert.Equal(browserErrorCode, status.Job.Metadata["error_code"]);
+            Assert.Equal(
+                $"{DesignConversionThinClientJobRuntime.BrowserRuntimeBlockerSafeMessage} error_code={browserErrorCode}.",
+                status.Message);
+            Assert.Single(evaluator.Requests);
+            Assert.Empty(Directory.EnumerateFiles(privateRoot, "*.write.tmp", SearchOption.AllDirectories));
+        }
+        finally
+        {
+            DeleteDirectoryIfExists(privateRoot);
+        }
     }
 
     [Theory]
@@ -5007,25 +7141,58 @@ public sealed class DesignConversionBrowserQaProviderTests
     {
         const string unrelatedErrorCode = "COMPARISON_PROVIDER_UNAVAILABLE";
         const string unrelatedMessage = "Comparison provider failed before visual scoring.";
-        var evaluator = new FixedFailureEvaluator(unrelatedMessage, unrelatedErrorCode);
-        var runtime = new DesignConversionThinClientJobRuntime(evaluator, FixedClock());
-        var submitted = runtime.Submit(CreatePass166SubmittedRequest());
-        Assert.True(submitted.IsSuccess, submitted.ErrorMessage);
+        var privateRoot = Path.GetFullPath(Path.Combine(
+            Path.GetTempPath(),
+            "llm-mvp-core-browser-qa-runtime-path",
+            nameof(RuntimePath_WithUnrelatedEvaluatorFailureDoesNotRelabelAsBrowserBlocker),
+            Guid.NewGuid().ToString("N")));
+        var artifactDbRoot = Path.Combine(privateRoot, "artifact-db");
+        var visualCostLedgerRoot = Path.Combine(privateRoot, "visual-cost-ledger");
+        var postEvaluationStateRoot = Path.Combine(privateRoot, "post-evaluation-state");
+        Assert.True(Guid.TryParseExact(Path.GetFileName(privateRoot), "N", out _));
+        try
+        {
+            var evaluator = new FixedFailureEvaluator(unrelatedMessage, unrelatedErrorCode);
+            var artifactDb = new JsonlDesignConversionLocalArtifactDb(artifactDbRoot);
+            var visualCostLedger = new JsonlDesignConversionVisualCostLedger(visualCostLedgerRoot);
+            var postEvaluationStateStore = new JsonDesignConversionPostEvaluationStateStore(
+                postEvaluationStateRoot);
+            var runtime = new DesignConversionThinClientJobRuntime(
+                evaluator,
+                FixedClock(),
+                artifactDb: artifactDb,
+                visualCostLedger: visualCostLedger,
+                postEvaluationStateStore: postEvaluationStateStore);
+            Assert.Same(artifactDb, runtime.LocalArtifactDb);
+            Assert.Same(visualCostLedger, runtime.VisualCostLedger);
+            Assert.Same(postEvaluationStateStore, runtime.PostEvaluationStateStore);
+            Assert.Equal(artifactDbRoot, artifactDb.AllowedArtifactRootDirectory);
+            Assert.Equal(visualCostLedgerRoot, visualCostLedger.RootDirectory);
+            Assert.Equal(postEvaluationStateRoot, postEvaluationStateStore.RootDirectory);
 
-        var result = await runtime.RunAsync(submitted.Value!.JobId);
+            var submitted = runtime.Submit(CreatePass166SubmittedRequest());
+            Assert.True(submitted.IsSuccess, submitted.ErrorMessage);
 
-        Assert.True(result.IsSuccess, result.ErrorMessage);
-        var status = result.Value!;
-        Assert.Equal(DesignConversionThinClientStatus.Failed, status.ContractStatus);
-        Assert.Equal(unrelatedMessage, status.Message);
-        Assert.Equal(unrelatedErrorCode, status.Job.Metadata["error_code"]);
-        Assert.Contains($"internal_evaluator_error_code={unrelatedErrorCode}", status.Warnings);
-        Assert.DoesNotContain(
-            $"{DesignConversionThinClientJobRuntime.BrowserRuntimeBlockerProvenanceKey}=true",
-            status.Warnings);
-        Assert.False(status.Provenance.ContainsKey(DesignConversionThinClientJobRuntime.BrowserRuntimeBlockerProvenanceKey));
-        Assert.False(status.Provenance.ContainsKey(DesignConversionThinClientJobRuntime.BrowserRuntimeBlockerErrorCodeProvenanceKey));
-        Assert.Single(evaluator.Requests);
+            var result = await runtime.RunAsync(submitted.Value!.JobId);
+
+            Assert.True(result.IsSuccess, result.ErrorMessage);
+            var status = result.Value!;
+            Assert.Equal(DesignConversionThinClientStatus.Failed, status.ContractStatus);
+            Assert.Equal(unrelatedMessage, status.Message);
+            Assert.Equal(unrelatedErrorCode, status.Job.Metadata["error_code"]);
+            Assert.Contains($"internal_evaluator_error_code={unrelatedErrorCode}", status.Warnings);
+            Assert.DoesNotContain(
+                $"{DesignConversionThinClientJobRuntime.BrowserRuntimeBlockerProvenanceKey}=true",
+                status.Warnings);
+            Assert.False(status.Provenance.ContainsKey(DesignConversionThinClientJobRuntime.BrowserRuntimeBlockerProvenanceKey));
+            Assert.False(status.Provenance.ContainsKey(DesignConversionThinClientJobRuntime.BrowserRuntimeBlockerErrorCodeProvenanceKey));
+            Assert.Single(evaluator.Requests);
+            Assert.Empty(Directory.EnumerateFiles(privateRoot, "*.write.tmp", SearchOption.AllDirectories));
+        }
+        finally
+        {
+            DeleteDirectoryIfExists(privateRoot);
+        }
     }
 
     [Fact]
@@ -5034,20 +7201,53 @@ public sealed class DesignConversionBrowserQaProviderTests
         const string secretMarker = "PRIVATE_BROWSER_RUNTIME_SECRET";
         const string secretPath = @"C:\private\browser\profile\chrome.exe";
         const string rawHtmlMarker = "<main data-secret=\"PRIVATE_BROWSER_RUNTIME_SECRET\">";
-        var evaluator = new FixedFailureEvaluator(
-            $"Browser stderr contained {secretMarker} at {secretPath} and {rawHtmlMarker}.",
-            LocalChromiumBrowserProcessAdapter.RuntimeCrashedBeforeScreenshotCode);
-        var runtime = new DesignConversionThinClientJobRuntime(evaluator, FixedClock());
-        var submitted = runtime.Submit(CreatePass166SubmittedRequest());
-        Assert.True(submitted.IsSuccess, submitted.ErrorMessage);
+        var privateRoot = Path.GetFullPath(Path.Combine(
+            Path.GetTempPath(),
+            "llm-mvp-core-browser-qa-runtime-path",
+            nameof(RuntimePath_WithBrowserRuntimeBlockerDoesNotLeakRawProcessText),
+            Guid.NewGuid().ToString("N")));
+        var artifactDbRoot = Path.Combine(privateRoot, "artifact-db");
+        var visualCostLedgerRoot = Path.Combine(privateRoot, "visual-cost-ledger");
+        var postEvaluationStateRoot = Path.Combine(privateRoot, "post-evaluation-state");
+        Assert.True(Guid.TryParseExact(Path.GetFileName(privateRoot), "N", out _));
+        try
+        {
+            var evaluator = new FixedFailureEvaluator(
+                $"Browser stderr contained {secretMarker} at {secretPath} and {rawHtmlMarker}.",
+                LocalChromiumBrowserProcessAdapter.RuntimeCrashedBeforeScreenshotCode);
+            var artifactDb = new JsonlDesignConversionLocalArtifactDb(artifactDbRoot);
+            var visualCostLedger = new JsonlDesignConversionVisualCostLedger(visualCostLedgerRoot);
+            var postEvaluationStateStore = new JsonDesignConversionPostEvaluationStateStore(
+                postEvaluationStateRoot);
+            var runtime = new DesignConversionThinClientJobRuntime(
+                evaluator,
+                FixedClock(),
+                artifactDb: artifactDb,
+                visualCostLedger: visualCostLedger,
+                postEvaluationStateStore: postEvaluationStateStore);
+            Assert.Same(artifactDb, runtime.LocalArtifactDb);
+            Assert.Same(visualCostLedger, runtime.VisualCostLedger);
+            Assert.Same(postEvaluationStateStore, runtime.PostEvaluationStateStore);
+            Assert.Equal(artifactDbRoot, artifactDb.AllowedArtifactRootDirectory);
+            Assert.Equal(visualCostLedgerRoot, visualCostLedger.RootDirectory);
+            Assert.Equal(postEvaluationStateRoot, postEvaluationStateStore.RootDirectory);
 
-        var result = await runtime.RunAsync(submitted.Value!.JobId);
+            var submitted = runtime.Submit(CreatePass166SubmittedRequest());
+            Assert.True(submitted.IsSuccess, submitted.ErrorMessage);
 
-        Assert.True(result.IsSuccess, result.ErrorMessage);
-        var status = result.Value!;
-        AssertBrowserRuntimeBlockerStatus(status);
-        AssertThinClientStatusDoesNotContain(status, secretMarker, secretPath, rawHtmlMarker);
-        Assert.Single(evaluator.Requests);
+            var result = await runtime.RunAsync(submitted.Value!.JobId);
+
+            Assert.True(result.IsSuccess, result.ErrorMessage);
+            var status = result.Value!;
+            AssertBrowserRuntimeBlockerStatus(status);
+            AssertThinClientStatusDoesNotContain(status, secretMarker, secretPath, rawHtmlMarker);
+            Assert.Single(evaluator.Requests);
+            Assert.Empty(Directory.EnumerateFiles(privateRoot, "*.write.tmp", SearchOption.AllDirectories));
+        }
+        finally
+        {
+            DeleteDirectoryIfExists(privateRoot);
+        }
     }
 
     [Fact]
@@ -5055,20 +7255,53 @@ public sealed class DesignConversionBrowserQaProviderTests
     {
         const string secretMarker = "PRIVATE_BROWSER_SCREENSHOT_SECRET";
         const string secretPath = @"C:\private\browser\profile\screenshot.png";
-        var evaluator = new FixedFailureEvaluator(
-            $"Browser screenshot failed with {secretMarker} at {secretPath}.",
-            LocalChromiumBrowserProcessAdapter.ScreenshotFailedCode);
-        var runtime = new DesignConversionThinClientJobRuntime(evaluator, FixedClock());
-        var submitted = runtime.Submit(CreatePass166SubmittedRequest());
-        Assert.True(submitted.IsSuccess, submitted.ErrorMessage);
+        var privateRoot = Path.GetFullPath(Path.Combine(
+            Path.GetTempPath(),
+            "llm-mvp-core-browser-qa-runtime-path",
+            nameof(RuntimePath_WithGenericBrowserScreenshotFailureSanitizesWithoutRuntimeBlockerProvenance),
+            Guid.NewGuid().ToString("N")));
+        var artifactDbRoot = Path.Combine(privateRoot, "artifact-db");
+        var visualCostLedgerRoot = Path.Combine(privateRoot, "visual-cost-ledger");
+        var postEvaluationStateRoot = Path.Combine(privateRoot, "post-evaluation-state");
+        Assert.True(Guid.TryParseExact(Path.GetFileName(privateRoot), "N", out _));
+        try
+        {
+            var evaluator = new FixedFailureEvaluator(
+                $"Browser screenshot failed with {secretMarker} at {secretPath}.",
+                LocalChromiumBrowserProcessAdapter.ScreenshotFailedCode);
+            var artifactDb = new JsonlDesignConversionLocalArtifactDb(artifactDbRoot);
+            var visualCostLedger = new JsonlDesignConversionVisualCostLedger(visualCostLedgerRoot);
+            var postEvaluationStateStore = new JsonDesignConversionPostEvaluationStateStore(
+                postEvaluationStateRoot);
+            var runtime = new DesignConversionThinClientJobRuntime(
+                evaluator,
+                FixedClock(),
+                artifactDb: artifactDb,
+                visualCostLedger: visualCostLedger,
+                postEvaluationStateStore: postEvaluationStateStore);
+            Assert.Same(artifactDb, runtime.LocalArtifactDb);
+            Assert.Same(visualCostLedger, runtime.VisualCostLedger);
+            Assert.Same(postEvaluationStateStore, runtime.PostEvaluationStateStore);
+            Assert.Equal(artifactDbRoot, artifactDb.AllowedArtifactRootDirectory);
+            Assert.Equal(visualCostLedgerRoot, visualCostLedger.RootDirectory);
+            Assert.Equal(postEvaluationStateRoot, postEvaluationStateStore.RootDirectory);
 
-        var result = await runtime.RunAsync(submitted.Value!.JobId);
+            var submitted = runtime.Submit(CreatePass166SubmittedRequest());
+            Assert.True(submitted.IsSuccess, submitted.ErrorMessage);
 
-        Assert.True(result.IsSuccess, result.ErrorMessage);
-        var status = result.Value!;
-        AssertBrowserScreenshotFailureStatus(status);
-        AssertThinClientStatusDoesNotContain(status, secretMarker, secretPath);
-        Assert.Single(evaluator.Requests);
+            var result = await runtime.RunAsync(submitted.Value!.JobId);
+
+            Assert.True(result.IsSuccess, result.ErrorMessage);
+            var status = result.Value!;
+            AssertBrowserScreenshotFailureStatus(status);
+            AssertThinClientStatusDoesNotContain(status, secretMarker, secretPath);
+            Assert.Single(evaluator.Requests);
+            Assert.Empty(Directory.EnumerateFiles(privateRoot, "*.write.tmp", SearchOption.AllDirectories));
+        }
+        finally
+        {
+            DeleteDirectoryIfExists(privateRoot);
+        }
     }
 
     [Fact]
@@ -5548,12 +7781,45 @@ public sealed class DesignConversionBrowserQaProviderTests
             Resolution: new RenderQaResolution("quota-test", 16, 16, 1.0),
             Metadata: new Dictionary<string, string>());
 
+    private static DesignConversionBrowserCaptureRequest[] BrowserBatchCaptureRequests(string prefix)
+        =>
+        [
+            new(
+                CaptureRequestId: $"{prefix}-0",
+                RequestId: $"request-{prefix}-0",
+                DocumentHtml: "<main style=\"width:100%;height:100%;background:#205375;color:white\">batch zero</main>",
+                Resolution: new RenderQaResolution("batch-0", 32, 20, 1.0),
+                Metadata: new Dictionary<string, string>()),
+            new(
+                CaptureRequestId: $"{prefix}-1",
+                RequestId: $"request-{prefix}-1",
+                DocumentHtml: "<main style=\"width:100%;height:100%;background:#ef476f;color:white\">batch one</main>",
+                Resolution: new RenderQaResolution("batch-1", 24, 18, 2.0),
+                Metadata: new Dictionary<string, string>()),
+            new(
+                CaptureRequestId: $"{prefix}-2",
+                RequestId: $"request-{prefix}-2",
+                DocumentHtml: "<main style=\"width:100%;height:100%;background:#06d6a0;color:#102033\">batch two</main>",
+                Resolution: new RenderQaResolution("batch-2", 28, 22, 1.5),
+                Metadata: new Dictionary<string, string>())
+        ];
+
+    private static DesignConversionRenderRequest[] CreateRealBrowserBatchRenderRequests(string prefix)
+        =>
+        [
+            CreateRenderRequest($"{prefix}-desktop", new RenderQaResolution("desktop", 160, 100, 1.0)),
+            CreateRenderRequest($"{prefix}-mobile", new RenderQaResolution("mobile", 80, 120, 2.0)),
+            CreateRenderRequest($"{prefix}-tablet", new RenderQaResolution("tablet", 120, 80, 1.5))
+        ];
+
     private static LocalChromiumBrowserProcessAdapter CreateQuotaTestAdapter(
         string artifactRoot,
         FakeLocalChromiumBrowserProcessRunner processRunner,
         long maxRetainedCaptureBytes,
         int maxConcurrency = 1,
-        LocalChromiumBrowserProcessAdapter.IWorkspaceCleaner? workspaceCleaner = null)
+        LocalChromiumBrowserProcessAdapter.IWorkspaceCleaner? workspaceCleaner = null,
+        DesignConversionBrowserQaOperationRateLimiter? operationRateLimiter = null,
+        long? maxBrowserProcessRssBytes = null)
     {
         var dummyExecutablePath = typeof(DesignConversionBrowserQaProviderTests).Assembly.Location;
         Assert.True(File.Exists(dummyExecutablePath), $"Test assembly must exist at {dummyExecutablePath}.");
@@ -5564,7 +7830,32 @@ public sealed class DesignConversionBrowserQaProviderTests
             captureConcurrencyGate: new LocalChromiumBrowserCaptureConcurrencyGate(maxConcurrency),
             maxRetainedCaptureBytes: maxRetainedCaptureBytes,
             processRunner: processRunner,
-            workspaceCleaner: workspaceCleaner);
+            workspaceCleaner: workspaceCleaner,
+            operationRateLimiter: operationRateLimiter,
+            maxBrowserProcessRssBytes: maxBrowserProcessRssBytes);
+    }
+
+    private static LocalChromiumBrowserProcessAdapter CreateBatchQuotaTestAdapter(
+        string artifactRoot,
+        FakeLocalChromiumBrowserBatchProcessRunner processRunner,
+        long maxRetainedCaptureBytes,
+        int maxConcurrency = 1,
+        LocalChromiumBrowserProcessAdapter.IWorkspaceCleaner? workspaceCleaner = null,
+        DesignConversionBrowserQaOperationRateLimiter? operationRateLimiter = null,
+        long? maxBrowserProcessRssBytes = null)
+    {
+        var dummyExecutablePath = typeof(DesignConversionBrowserQaProviderTests).Assembly.Location;
+        Assert.True(File.Exists(dummyExecutablePath), $"Test assembly must exist at {dummyExecutablePath}.");
+        return new LocalChromiumBrowserProcessAdapter(
+            executablePath: dummyExecutablePath,
+            timeout: TimeSpan.FromSeconds(5),
+            artifactRoot: artifactRoot,
+            captureConcurrencyGate: new LocalChromiumBrowserCaptureConcurrencyGate(maxConcurrency),
+            maxRetainedCaptureBytes: maxRetainedCaptureBytes,
+            processRunner: processRunner,
+            workspaceCleaner: workspaceCleaner,
+            operationRateLimiter: operationRateLimiter,
+            maxBrowserProcessRssBytes: maxBrowserProcessRssBytes);
     }
 
     private static Task<OperationResult<LocalChromiumBrowserProcessRunResult>> WriteSuccessfulFakeBrowserScreenshotAsync(
@@ -5591,6 +7882,57 @@ public sealed class DesignConversionBrowserQaProviderTests
         return Task.FromResult(OperationResult<LocalChromiumBrowserProcessRunResult>.Ok(
             new LocalChromiumBrowserProcessRunResult(ElapsedMs: 2, Stdout: "", Stderr: "")));
     }
+
+    private static async Task<IReadOnlyList<OperationResult<LocalChromiumBrowserProcessBatchCaptureResult>>> WriteSuccessfulFakeBrowserBatchScreenshotsAsync(
+        FakeLocalChromiumBrowserProcessBatchRunRequest run,
+        CancellationToken cancellationToken)
+    {
+        var results = new OperationResult<LocalChromiumBrowserProcessBatchCaptureResult>[run.Requests.Count];
+        for (var index = 0; index < run.Requests.Count; index++)
+        {
+            await WriteFakeBatchScreenshotAsync(run.Requests[index], red: (byte)(32 + index), cancellationToken);
+            results[index] = SuccessfulFakeBatchCapture(run.Requests[index], run.Requests.Count);
+        }
+
+        return results;
+    }
+
+    private static async Task WriteFakeBatchScreenshotAsync(
+        LocalChromiumBrowserProcessBatchCaptureRequest request,
+        byte red,
+        CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var physicalResolution = DesignConversionBrowserPhysicalScreenshotResolution.Resolve(
+            request.Resolution,
+            "FAKE_BROWSER_CAPTURE_RESOLUTION_INVALID",
+            "Fake browser batch capture");
+        Assert.True(physicalResolution.IsSuccess, physicalResolution.ErrorMessage);
+        await File.WriteAllBytesAsync(
+            request.ScreenshotPath,
+            SolidRgbaPng(
+                physicalResolution.Value!.PhysicalWidth,
+                physicalResolution.Value.PhysicalHeight,
+                red: red,
+                green: 96,
+                blue: 160,
+                alpha: 255),
+            cancellationToken);
+    }
+
+    private static OperationResult<LocalChromiumBrowserProcessBatchCaptureResult> SuccessfulFakeBatchCapture(
+        LocalChromiumBrowserProcessBatchCaptureRequest request,
+        int batchCount)
+        => OperationResult<LocalChromiumBrowserProcessBatchCaptureResult>.Ok(
+            new LocalChromiumBrowserProcessBatchCaptureResult(
+                ElapsedMs: 3,
+                Stdout: "fake stdout",
+                Stderr: "fake stderr",
+                ObservedBrowserProcessId: 4242,
+                BrowserSessionId: "fake-cdp-session-1",
+                ProcessStartCount: 1,
+                BatchCaptureCount: batchCount,
+                BatchOrdinal: request.Ordinal));
 
     private static void WriteFakeBrowserProfileCache(string userDataPath, string privateMarker)
     {
@@ -5626,6 +7968,18 @@ public sealed class DesignConversionBrowserQaProviderTests
         Assert.All(directories, path => Assert.True(
             Guid.TryParseExact(Path.GetFileName(path), "N", out _),
             $"Only retained GUID screenshot roots may remain, but found {path}."));
+    }
+
+    private static void AssertNoGuidCaptureWorkspacesRemain(string artifactRoot)
+    {
+        if (!Directory.Exists(artifactRoot))
+            return;
+
+        var guidDirectories = Directory
+            .EnumerateDirectories(artifactRoot, "*", SearchOption.TopDirectoryOnly)
+            .Where(path => Guid.TryParseExact(Path.GetFileName(path), "N", out _))
+            .ToArray();
+        Assert.Empty(guidDirectories);
     }
 
     private static void AssertNoSensitiveBrowserWorkspaceArtifactsRemain(
@@ -6046,6 +8400,72 @@ public sealed class DesignConversionBrowserQaProviderTests
     private static byte[] RgbaPng(int width, int height, byte[] filteredScanlines)
         => Png(width, height, colorType: 6, filteredScanlines);
 
+    private static byte[] CorruptStoredPngChunkCrc(byte[] png, string chunkType)
+    {
+        var corrupt = png.ToArray();
+        var offset = 8;
+        while ((long)offset + 12L <= corrupt.Length)
+        {
+            var length = BinaryPrimitives.ReadInt32BigEndian(corrupt.AsSpan(offset, 4));
+            var chunkEnd = (long)offset + 12L + length;
+            if (length < 0 || chunkEnd > corrupt.Length)
+                break;
+
+            var type = Encoding.ASCII.GetString(corrupt, offset + 4, 4);
+            if (string.Equals(type, chunkType, StringComparison.Ordinal))
+            {
+                corrupt[offset + 8 + length] ^= 0x01;
+                return corrupt;
+            }
+
+            offset = (int)chunkEnd;
+        }
+
+        throw new InvalidOperationException("Requested PNG chunk was not found in the test fixture.");
+    }
+
+    private static byte[] DuplicateFirstPngChunk(byte[] png)
+    {
+        const int signatureLength = 8;
+        var firstChunkLength = BinaryPrimitives.ReadInt32BigEndian(png.AsSpan(signatureLength, 4));
+        var firstChunkEnd = checked(signatureLength + 12 + firstChunkLength);
+        using var duplicated = new MemoryStream();
+        duplicated.Write(png.AsSpan(0, firstChunkEnd));
+        duplicated.Write(png.AsSpan(signatureLength, firstChunkEnd - signatureLength));
+        duplicated.Write(png.AsSpan(firstChunkEnd));
+        return duplicated.ToArray();
+    }
+
+    private static void AssertPngRejectedAcrossInspectionAndComparison(
+        byte[] png,
+        string caseName,
+        string expectedErrorCode,
+        string expectedErrorMessage)
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"png-chunk-{caseName}-{Guid.NewGuid():N}.png");
+        try
+        {
+            File.WriteAllBytes(path, png);
+
+            var inspection = DesignConversionBrowserPngEvidenceInspector.Inspect(path);
+            var comparison = DesignConversionBrowserPngEvidenceInspector.DecodePngBytesForComparison(png, path);
+
+            Assert.False(inspection.IsSuccess);
+            Assert.Equal(expectedErrorCode, inspection.ErrorCode);
+            Assert.Equal(expectedErrorMessage, inspection.ErrorMessage);
+            Assert.False(comparison.IsSuccess);
+            Assert.Equal(expectedErrorCode, comparison.ErrorCode);
+            Assert.Equal(expectedErrorMessage, comparison.ErrorMessage);
+            Assert.DoesNotContain(path, inspection.ErrorMessage, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain(path, comparison.ErrorMessage, StringComparison.OrdinalIgnoreCase);
+        }
+        finally
+        {
+            if (File.Exists(path))
+                File.Delete(path);
+        }
+    }
+
     private static byte[] Png(int width, int height, byte colorType, byte[] filteredScanlines)
     {
         using var png = new MemoryStream();
@@ -6398,6 +8818,20 @@ public sealed class DesignConversionBrowserQaProviderTests
         return () => DateTimeOffset.UnixEpoch.AddSeconds(ticks++);
     }
 
+    private sealed class ManualRateLimitClock(DateTimeOffset utcNow)
+    {
+        private DateTimeOffset _utcNow = utcNow;
+
+        public DateTimeOffset UtcNow()
+            => _utcNow;
+
+        public void Advance(TimeSpan duration)
+            => _utcNow += duration;
+
+        public void MoveBackward(TimeSpan duration)
+            => _utcNow -= duration;
+    }
+
     private static void AssertBrowserRuntimeUnavailableOrSlowBlocker<T>(OperationResult<T> result)
     {
         Assert.False(result.IsSuccess);
@@ -6602,6 +9036,19 @@ public sealed class DesignConversionBrowserQaProviderTests
         return Assert.IsType<ProcessStartInfo>(startInfo);
     }
 
+    private static ProcessStartInfo InvokeLocalChromiumBuildBatchStartInfo(
+        string executablePath,
+        string userDataPath)
+    {
+        var method = typeof(LocalChromiumBrowserProcessAdapter).GetMethod(
+            "BuildBatchStartInfo",
+            BindingFlags.NonPublic | BindingFlags.Static);
+        Assert.NotNull(method);
+
+        var startInfo = method.Invoke(null, [executablePath, userDataPath]);
+        return Assert.IsType<ProcessStartInfo>(startInfo);
+    }
+
     private static string InvokeLocalChromiumBuildStrictOfflineCaptureDocument(string documentHtml)
     {
         var method = typeof(LocalChromiumBrowserProcessAdapter).GetMethod(
@@ -6677,6 +9124,85 @@ public sealed class DesignConversionBrowserQaProviderTests
         return completed == connectionTask && await connectionTask;
     }
 
+    private static string CreateDevToolsIdentityTestRoot()
+        => Path.GetFullPath(Path.Combine(
+            Path.GetTempPath(),
+            "llm_mvp_core",
+            "design-conversion-devtools-identity",
+            Guid.NewGuid().ToString("N")));
+
+    private static void WriteDevToolsActivePort(string userDataPath, int port, string browserPath)
+        => WriteRawDevToolsActivePort(
+            userDataPath,
+            string.Concat(
+                port.ToString(CultureInfo.InvariantCulture),
+                "\n",
+                browserPath,
+                "\n"));
+
+    private static void WriteRawDevToolsActivePort(string userDataPath, string contents)
+    {
+        Directory.CreateDirectory(userDataPath);
+        File.WriteAllText(
+            Path.Combine(userDataPath, "DevToolsActivePort"),
+            contents,
+            new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
+    }
+
+    private static void WriteRawDevToolsActivePortBytes(string userDataPath, byte[] contents)
+    {
+        Directory.CreateDirectory(userDataPath);
+        File.WriteAllBytes(Path.Combine(userDataPath, "DevToolsActivePort"), contents);
+    }
+
+    private static byte[] BuildInvalidUtf8DevToolsActivePortBytes(string byteDerivedSecret)
+    {
+        var prefix = Encoding.ASCII.GetBytes("9222\n/devtools/browser/" + byteDerivedSecret);
+        var bytes = new byte[prefix.Length + 3];
+        Buffer.BlockCopy(prefix, 0, bytes, 0, prefix.Length);
+        bytes[^3] = 0xC3;
+        bytes[^2] = 0x28;
+        bytes[^1] = 0x0A;
+        return bytes;
+    }
+
+    private static object? InvokeDevToolsActivePortDecoder(byte[] bytes)
+    {
+        var method = typeof(LocalChromiumBrowserProcessAdapter.ChromiumDevToolsPageClient).GetMethod(
+            "DecodeDevToolsActivePortText",
+            BindingFlags.NonPublic | BindingFlags.Static);
+        Assert.NotNull(method);
+
+        return method.Invoke(null, [bytes]);
+    }
+
+    private static Task<LocalChromiumBrowserProcessAdapter.ChromiumDevToolsPageClient>
+        ConnectFakeChromiumDevToolsPageClientAsync(
+            FakeChromiumDevToolsSocketTransport transport,
+            int processId,
+            TimeSpan? commandResponseTimeout = null)
+        => LocalChromiumBrowserProcessAdapter.ChromiumDevToolsPageClient.ConnectForTestingAsync(
+            new Uri($"ws://127.0.0.1:9222/devtools/page/lifecycle-{processId.ToString(System.Globalization.CultureInfo.InvariantCulture)}"),
+            processId,
+            () => transport,
+            commandResponseTimeout: commandResponseTimeout);
+
+    private static async Task WaitForPendingCommandCountAsync(
+        LocalChromiumBrowserProcessAdapter.ChromiumDevToolsPageClient client,
+        int expectedCount)
+    {
+        var deadline = Stopwatch.StartNew();
+        while (deadline.Elapsed < TimeSpan.FromSeconds(2))
+        {
+            if (client.PendingCommandCountForTesting == expectedCount)
+                return;
+
+            await Task.Delay(TimeSpan.FromMilliseconds(10));
+        }
+
+        Assert.Equal(expectedCount, client.PendingCommandCountForTesting);
+    }
+
     private static readonly string[] BrowserRuntimeBlockerErrorCodes =
     [
         "BROWSER_RUNTIME_UNAVAILABLE",
@@ -6690,7 +9216,8 @@ public sealed class DesignConversionBrowserQaProviderTests
         string ScreenshotPath,
         string UserDataPath,
         RenderQaResolution Resolution,
-        TimeSpan Timeout);
+        TimeSpan Timeout,
+        LocalChromiumBrowserRssPolicy RssPolicy);
 
     private sealed class FakeLocalChromiumBrowserProcessRunner : ILocalChromiumBrowserProcessRunner
     {
@@ -6729,6 +9256,7 @@ public sealed class DesignConversionBrowserQaProviderTests
             string userDataPath,
             RenderQaResolution resolution,
             TimeSpan timeout,
+            LocalChromiumBrowserRssPolicy rssPolicy,
             CancellationToken cancellationToken)
         {
             var request = new FakeLocalChromiumBrowserProcessRunRequest(
@@ -6737,7 +9265,8 @@ public sealed class DesignConversionBrowserQaProviderTests
                 screenshotPath,
                 userDataPath,
                 resolution,
-                timeout);
+                timeout,
+                rssPolicy);
             Func<
                 FakeLocalChromiumBrowserProcessRunRequest,
                 CancellationToken,
@@ -6760,6 +9289,547 @@ public sealed class DesignConversionBrowserQaProviderTests
         }
     }
 
+    private sealed record FakeLocalChromiumBrowserProcessBatchRunRequest(
+        string ExecutablePath,
+        string UserDataPath,
+        IReadOnlyList<LocalChromiumBrowserProcessBatchCaptureRequest> Requests,
+        TimeSpan Timeout,
+        LocalChromiumBrowserRssPolicy RssPolicy);
+
+    private sealed class FakeChromiumDevToolsHttpEndpoint : IAsyncDisposable
+    {
+        private readonly TcpListener _listener;
+        private readonly CancellationTokenSource _stop = new();
+        private readonly Task _acceptLoop;
+        private readonly string _versionBrowserPath;
+        private readonly string _pagePath;
+        private int _versionRequestCount;
+        private int _newRequestCount;
+        private int _listRequestCount;
+
+        private FakeChromiumDevToolsHttpEndpoint(
+            TcpListener listener,
+            string versionBrowserPath,
+            string pagePath)
+        {
+            _listener = listener;
+            _versionBrowserPath = versionBrowserPath;
+            _pagePath = pagePath;
+            Port = ((IPEndPoint)_listener.LocalEndpoint).Port;
+            _acceptLoop = Task.Run(AcceptLoopAsync);
+        }
+
+        public int Port { get; }
+
+        public int VersionRequestCount => Volatile.Read(ref _versionRequestCount);
+
+        public int NewRequestCount => Volatile.Read(ref _newRequestCount);
+
+        public int ListRequestCount => Volatile.Read(ref _listRequestCount);
+
+        public static Task<FakeChromiumDevToolsHttpEndpoint> StartAsync(
+            string versionBrowserPath,
+            string pagePath)
+        {
+            var listener = new TcpListener(IPAddress.Loopback, 0);
+            listener.Start(backlog: 4);
+            return Task.FromResult(new FakeChromiumDevToolsHttpEndpoint(listener, versionBrowserPath, pagePath));
+        }
+
+        public async ValueTask DisposeAsync()
+        {
+            _stop.Cancel();
+            _listener.Stop();
+            try
+            {
+                await _acceptLoop.WaitAsync(TimeSpan.FromSeconds(2));
+            }
+            catch (Exception ex) when (ex is OperationCanceledException or ObjectDisposedException or SocketException or TimeoutException)
+            {
+            }
+
+            _stop.Dispose();
+        }
+
+        private async Task AcceptLoopAsync()
+        {
+            while (!_stop.IsCancellationRequested)
+            {
+                TcpClient client;
+                try
+                {
+                    client = await _listener.AcceptTcpClientAsync(_stop.Token);
+                }
+                catch (Exception ex) when (ex is OperationCanceledException or ObjectDisposedException or SocketException)
+                {
+                    break;
+                }
+
+                await HandleClientAsync(client, _stop.Token);
+            }
+        }
+
+        private async Task HandleClientAsync(TcpClient client, CancellationToken cancellationToken)
+        {
+            using (client)
+            {
+                var stream = client.GetStream();
+                var buffer = new byte[4096];
+                var total = 0;
+                while (total < buffer.Length)
+                {
+                    var read = await stream.ReadAsync(buffer.AsMemory(total, buffer.Length - total), cancellationToken);
+                    if (read == 0)
+                        break;
+                    total += read;
+                    if (Encoding.ASCII.GetString(buffer, 0, total).Contains("\r\n\r\n", StringComparison.Ordinal))
+                        break;
+                }
+
+                var request = Encoding.ASCII.GetString(buffer, 0, total);
+                var requestLineEnd = request.IndexOf("\r\n", StringComparison.Ordinal);
+                var requestLine = requestLineEnd >= 0 ? request[..requestLineEnd] : request;
+                var status = "200 OK";
+                string body;
+
+                if (requestLine.StartsWith("GET /json/version ", StringComparison.Ordinal))
+                {
+                    Interlocked.Increment(ref _versionRequestCount);
+                    body = $$"""{"webSocketDebuggerUrl":"ws://127.0.0.1:{{Port.ToString(CultureInfo.InvariantCulture)}}{{_versionBrowserPath}}"}""";
+                }
+                else if (requestLine.StartsWith("PUT /json/new?about:blank ", StringComparison.Ordinal))
+                {
+                    Interlocked.Increment(ref _newRequestCount);
+                    body = $$"""{"type":"page","webSocketDebuggerUrl":"ws://127.0.0.1:{{Port.ToString(CultureInfo.InvariantCulture)}}{{_pagePath}}"}""";
+                }
+                else if (requestLine.StartsWith("GET /json/list ", StringComparison.Ordinal))
+                {
+                    Interlocked.Increment(ref _listRequestCount);
+                    body = $$"""[{"type":"page","webSocketDebuggerUrl":"ws://127.0.0.1:{{Port.ToString(CultureInfo.InvariantCulture)}}{{_pagePath}}"}]""";
+                }
+                else
+                {
+                    status = "404 Not Found";
+                    body = "{}";
+                }
+
+                var bodyBytes = Encoding.UTF8.GetBytes(body);
+                var header = string.Concat(
+                    "HTTP/1.1 ",
+                    status,
+                    "\r\nContent-Type: application/json\r\nConnection: close\r\nContent-Length: ",
+                    bodyBytes.Length.ToString(CultureInfo.InvariantCulture),
+                    "\r\n\r\n");
+                var headerBytes = Encoding.ASCII.GetBytes(header);
+                await stream.WriteAsync(headerBytes.AsMemory(0, headerBytes.Length), cancellationToken);
+                await stream.WriteAsync(bodyBytes.AsMemory(0, bodyBytes.Length), cancellationToken);
+            }
+        }
+    }
+
+    private sealed class ChromiumDevToolsLifecycleTestException(string message) : Exception(message);
+
+    private sealed record FakeChromiumDevToolsReceiveAction(
+        byte[] Payload,
+        WebSocketMessageType MessageType,
+        Exception? Exception)
+    {
+        public static FakeChromiumDevToolsReceiveAction Text(string json)
+            => new(Encoding.UTF8.GetBytes(json), WebSocketMessageType.Text, null);
+
+        public static FakeChromiumDevToolsReceiveAction Close()
+            => new([], WebSocketMessageType.Close, null);
+
+        public static FakeChromiumDevToolsReceiveAction Fault(Exception exception)
+            => new([], WebSocketMessageType.Text, exception);
+    }
+
+    private sealed class FakeChromiumDevToolsSocketTransport :
+        LocalChromiumBrowserProcessAdapter.IChromiumDevToolsSocketTransport
+    {
+        private readonly object _sync = new();
+        private readonly Queue<FakeChromiumDevToolsReceiveAction> _receiveActions = [];
+        private readonly SemaphoreSlim _responseAvailable = new(0);
+        private readonly List<string> _sentMethods = [];
+        private readonly HashSet<string> _noResponseMethods;
+        private readonly Dictionary<string, Exception> _sendFailures;
+        private readonly HashSet<string> _blockingSendMethods;
+        private readonly bool _blockCloseUntilReleased;
+        private readonly ManualResetEventSlim _blockedCloseRelease = new(initialState: false);
+        private readonly bool _hangClose;
+        private readonly bool _receiveIgnoresCancellationUntilAbortOrDispose;
+        private readonly TaskCompletionSource<bool> _abortOrDisposeObserved =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private readonly Exception? _connectException;
+        private readonly string? _initializationFailureMethod;
+        private readonly Exception? _initializationException;
+        private readonly CancellationTokenSource? _initializationCancellationSource;
+        private readonly bool _throwOnClose;
+        private readonly bool _throwOnDispose;
+        private int _state = (int)WebSocketState.None;
+        private int _connectCalls;
+        private int _closeCalls;
+        private int _abortCalls;
+        private int _disposeCalls;
+        private int _receiveCalls;
+        private int _receiveCancellationCalls;
+        private int _receiveReleasedByAbortOrDisposeCalls;
+        private int _activeReceiveCount;
+
+        public FakeChromiumDevToolsSocketTransport(
+            Exception? connectException = null,
+            string? initializationFailureMethod = null,
+            Exception? initializationException = null,
+            CancellationTokenSource? initializationCancellationSource = null,
+            IReadOnlyCollection<string>? noResponseMethods = null,
+            IReadOnlyDictionary<string, Exception>? sendFailures = null,
+            IReadOnlyCollection<string>? blockingSendMethods = null,
+            bool blockCloseUntilReleased = false,
+            bool hangClose = false,
+            bool receiveIgnoresCancellationUntilAbortOrDispose = false,
+            bool throwOnClose = false,
+            bool throwOnDispose = false)
+        {
+            _connectException = connectException;
+            _initializationFailureMethod = initializationFailureMethod;
+            _initializationException = initializationException;
+            _initializationCancellationSource = initializationCancellationSource;
+            _noResponseMethods = noResponseMethods is null
+                ? []
+                : new HashSet<string>(noResponseMethods, StringComparer.Ordinal);
+            _sendFailures = sendFailures is null
+                ? new Dictionary<string, Exception>(StringComparer.Ordinal)
+                : new Dictionary<string, Exception>(sendFailures, StringComparer.Ordinal);
+            _blockingSendMethods = blockingSendMethods is null
+                ? []
+                : new HashSet<string>(blockingSendMethods, StringComparer.Ordinal);
+            _blockCloseUntilReleased = blockCloseUntilReleased;
+            _hangClose = hangClose;
+            _receiveIgnoresCancellationUntilAbortOrDispose = receiveIgnoresCancellationUntilAbortOrDispose;
+            _throwOnClose = throwOnClose;
+            _throwOnDispose = throwOnDispose;
+        }
+
+        public TaskCompletionSource<bool> SecondReceiveStarted { get; } =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public TaskCompletionSource<bool> ThirdReceiveStarted { get; } =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public TaskCompletionSource<bool> BlockingSendStarted { get; } =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public TaskCompletionSource<bool> CloseStarted { get; } =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public WebSocketState State => (WebSocketState)Volatile.Read(ref _state);
+
+        public int ConnectCalls => Volatile.Read(ref _connectCalls);
+
+        public int CloseCalls => Volatile.Read(ref _closeCalls);
+
+        public int AbortCalls => Volatile.Read(ref _abortCalls);
+
+        public int DisposeCalls => Volatile.Read(ref _disposeCalls);
+
+        public int ReceiveCalls => Volatile.Read(ref _receiveCalls);
+
+        public int ReceiveCancellationCalls => Volatile.Read(ref _receiveCancellationCalls);
+
+        public int ReceiveReleasedByAbortOrDisposeCalls => Volatile.Read(ref _receiveReleasedByAbortOrDisposeCalls);
+
+        public int ActiveReceiveCount => Volatile.Read(ref _activeReceiveCount);
+
+        public int PendingReceiveActionCount
+        {
+            get
+            {
+                lock (_sync)
+                    return _receiveActions.Count;
+            }
+        }
+
+        public IReadOnlyList<string> SentMethods
+        {
+            get
+            {
+                lock (_sync)
+                    return _sentMethods.ToArray();
+            }
+        }
+
+        public void QueueIncomingText(string json)
+            => EnqueueReceiveAction(FakeChromiumDevToolsReceiveAction.Text(json));
+
+        public void QueueIncomingClose()
+            => EnqueueReceiveAction(FakeChromiumDevToolsReceiveAction.Close());
+
+        public void QueueReceiveException(Exception exception)
+            => EnqueueReceiveAction(FakeChromiumDevToolsReceiveAction.Fault(exception));
+
+        public void ReleaseBlockedClose()
+            => _blockedCloseRelease.Set();
+
+        private void EnqueueReceiveAction(FakeChromiumDevToolsReceiveAction action)
+        {
+            lock (_sync)
+                _receiveActions.Enqueue(action);
+            _responseAvailable.Release();
+        }
+
+        public Task ConnectAsync(Uri uri, CancellationToken cancellationToken)
+        {
+            Interlocked.Increment(ref _connectCalls);
+            if (cancellationToken.IsCancellationRequested)
+                return Task.FromCanceled(cancellationToken);
+            if (_connectException is not null)
+                return Task.FromException(_connectException);
+
+            Volatile.Write(ref _state, (int)WebSocketState.Open);
+            return Task.CompletedTask;
+        }
+
+        public async Task SendAsync(
+            ArraySegment<byte> buffer,
+            WebSocketMessageType messageType,
+            bool endOfMessage,
+            CancellationToken cancellationToken)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            Assert.Equal(WebSocketMessageType.Text, messageType);
+            Assert.True(endOfMessage);
+            var payload = Encoding.UTF8.GetString(buffer.Array!, buffer.Offset, buffer.Count);
+            using var document = JsonDocument.Parse(payload);
+            var id = document.RootElement.GetProperty("id").GetInt32();
+            var method = document.RootElement.GetProperty("method").GetString()!;
+            lock (_sync)
+                _sentMethods.Add(method);
+
+            if (string.Equals(method, _initializationFailureMethod, StringComparison.Ordinal))
+            {
+                await SecondReceiveStarted.Task.WaitAsync(TimeSpan.FromSeconds(2)).ConfigureAwait(false);
+                if (_initializationCancellationSource is not null)
+                {
+                    _initializationCancellationSource.Cancel();
+                    cancellationToken.ThrowIfCancellationRequested();
+                }
+
+                throw _initializationException ??
+                    new ChromiumDevToolsLifecycleTestException("configured-initialization-failure");
+            }
+
+            if (_sendFailures.TryGetValue(method, out var sendFailure))
+                throw sendFailure;
+
+            if (_blockingSendMethods.Contains(method))
+            {
+                BlockingSendStarted.TrySetResult(true);
+                await Task.Delay(System.Threading.Timeout.InfiniteTimeSpan, cancellationToken).ConfigureAwait(false);
+            }
+
+            if (_noResponseMethods.Contains(method))
+                return;
+
+            EnqueueReceiveAction(FakeChromiumDevToolsReceiveAction.Text($"{{\"id\":{id},\"result\":{{}}}}"));
+        }
+
+        public async Task<WebSocketReceiveResult> ReceiveAsync(
+            ArraySegment<byte> buffer,
+            CancellationToken cancellationToken)
+        {
+            var call = Interlocked.Increment(ref _receiveCalls);
+            Interlocked.Increment(ref _activeReceiveCount);
+            if (call == 2)
+                SecondReceiveStarted.TrySetResult(true);
+            if (call == 3)
+                ThirdReceiveStarted.TrySetResult(true);
+
+            try
+            {
+                if (_receiveIgnoresCancellationUntilAbortOrDispose)
+                {
+                    var responseTask = _responseAvailable.WaitAsync(CancellationToken.None);
+                    var completed = await Task.WhenAny(responseTask, _abortOrDisposeObserved.Task)
+                        .ConfigureAwait(false);
+                    if (completed == _abortOrDisposeObserved.Task)
+                    {
+                        Interlocked.Increment(ref _receiveReleasedByAbortOrDisposeCalls);
+                        return new WebSocketReceiveResult(
+                            0,
+                            WebSocketMessageType.Close,
+                            endOfMessage: true);
+                    }
+
+                    await responseTask.ConfigureAwait(false);
+                }
+                else
+                {
+                    await _responseAvailable.WaitAsync(cancellationToken).ConfigureAwait(false);
+                }
+
+                FakeChromiumDevToolsReceiveAction action;
+                lock (_sync)
+                    action = _receiveActions.Dequeue();
+
+                if (action.Exception is not null)
+                    throw action.Exception;
+
+                if (action.Payload.Length > buffer.Count)
+                    throw new InvalidOperationException("Fake CDP response exceeded the receive buffer.");
+
+                Buffer.BlockCopy(action.Payload, 0, buffer.Array!, buffer.Offset, action.Payload.Length);
+                return new WebSocketReceiveResult(
+                    action.Payload.Length,
+                    action.MessageType,
+                    endOfMessage: true);
+            }
+            catch (OperationCanceledException)
+            {
+                Interlocked.Increment(ref _receiveCancellationCalls);
+                throw;
+            }
+            finally
+            {
+                Interlocked.Decrement(ref _activeReceiveCount);
+            }
+        }
+
+        public Task CloseAsync(
+            WebSocketCloseStatus closeStatus,
+            string? statusDescription,
+            CancellationToken cancellationToken)
+        {
+            Interlocked.Increment(ref _closeCalls);
+            CloseStarted.TrySetResult(true);
+            if (_blockCloseUntilReleased &&
+                !_blockedCloseRelease.Wait(TimeSpan.FromSeconds(2)))
+            {
+                return Task.FromException(
+                    new TimeoutException("Fake CDP close entry was not released."));
+            }
+            if (_throwOnClose)
+            {
+                return Task.FromException(
+                    new InvalidOperationException("Fake CDP close cleanup failure."));
+            }
+            if (_hangClose)
+                return new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously).Task;
+            if (cancellationToken.IsCancellationRequested)
+                return Task.FromCanceled(cancellationToken);
+
+            Volatile.Write(ref _state, (int)WebSocketState.Closed);
+            return Task.CompletedTask;
+        }
+
+        public void Abort()
+        {
+            Interlocked.Increment(ref _abortCalls);
+            Volatile.Write(ref _state, (int)WebSocketState.Aborted);
+            _abortOrDisposeObserved.TrySetResult(true);
+        }
+
+        public void Dispose()
+        {
+            Interlocked.Increment(ref _disposeCalls);
+            Volatile.Write(ref _state, (int)WebSocketState.Closed);
+            _abortOrDisposeObserved.TrySetResult(true);
+            if (_throwOnDispose)
+                throw new InvalidOperationException("Fake CDP transport dispose failure.");
+        }
+    }
+
+    private sealed class FakeLocalChromiumBrowserBatchProcessRunner : ILocalChromiumBrowserBatchProcessRunner
+    {
+        private readonly object _sync = new();
+        private readonly Queue<Func<
+            FakeLocalChromiumBrowserProcessBatchRunRequest,
+            CancellationToken,
+            Task<IReadOnlyList<OperationResult<LocalChromiumBrowserProcessBatchCaptureResult>>>>> _handlers;
+        private readonly List<FakeLocalChromiumBrowserProcessBatchRunRequest> _batchRuns = [];
+        private int _batchCaptureCalls;
+        private int _individualCaptureCalls;
+
+        public FakeLocalChromiumBrowserBatchProcessRunner(
+            params Func<
+                FakeLocalChromiumBrowserProcessBatchRunRequest,
+                CancellationToken,
+                Task<IReadOnlyList<OperationResult<LocalChromiumBrowserProcessBatchCaptureResult>>>>[] handlers)
+        {
+            _handlers = new Queue<Func<
+                FakeLocalChromiumBrowserProcessBatchRunRequest,
+                CancellationToken,
+                Task<IReadOnlyList<OperationResult<LocalChromiumBrowserProcessBatchCaptureResult>>>>>(handlers);
+        }
+
+        public int BatchCaptureCalls => Volatile.Read(ref _batchCaptureCalls);
+
+        public int IndividualCaptureCalls => Volatile.Read(ref _individualCaptureCalls);
+
+        public IReadOnlyList<FakeLocalChromiumBrowserProcessBatchRunRequest> BatchRuns
+        {
+            get
+            {
+                lock (_sync)
+                    return _batchRuns.ToArray();
+            }
+        }
+
+        public Task<OperationResult<LocalChromiumBrowserProcessRunResult>> CaptureAsync(
+            string executablePath,
+            string htmlPath,
+            string screenshotPath,
+            string userDataPath,
+            RenderQaResolution resolution,
+            TimeSpan timeout,
+            LocalChromiumBrowserRssPolicy rssPolicy,
+            CancellationToken cancellationToken)
+        {
+            Interlocked.Increment(ref _individualCaptureCalls);
+            return Task.FromResult(OperationResult<LocalChromiumBrowserProcessRunResult>.Fail(
+                "Fake batch process runner must not receive individual capture calls.",
+                "FAKE_INDIVIDUAL_CAPTURE_NOT_EXPECTED"));
+        }
+
+        public Task<IReadOnlyList<OperationResult<LocalChromiumBrowserProcessBatchCaptureResult>>> CaptureBatchAsync(
+            string executablePath,
+            string userDataPath,
+            IReadOnlyList<LocalChromiumBrowserProcessBatchCaptureRequest> requests,
+            TimeSpan timeout,
+            LocalChromiumBrowserRssPolicy rssPolicy,
+            CancellationToken cancellationToken)
+        {
+            Interlocked.Increment(ref _batchCaptureCalls);
+            var run = new FakeLocalChromiumBrowserProcessBatchRunRequest(
+                executablePath,
+                userDataPath,
+                requests.ToArray(),
+                timeout,
+                rssPolicy);
+            Func<
+                FakeLocalChromiumBrowserProcessBatchRunRequest,
+                CancellationToken,
+                Task<IReadOnlyList<OperationResult<LocalChromiumBrowserProcessBatchCaptureResult>>>> handler;
+
+            lock (_sync)
+            {
+                _batchRuns.Add(run);
+                if (_handlers.Count == 0)
+                {
+                    IReadOnlyList<OperationResult<LocalChromiumBrowserProcessBatchCaptureResult>> failures = requests
+                        .Select(_ => OperationResult<LocalChromiumBrowserProcessBatchCaptureResult>.Fail(
+                            "Fake browser batch process handler was not configured.",
+                            "FAKE_BROWSER_BATCH_PROCESS_HANDLER_MISSING"))
+                        .ToArray();
+                    return Task.FromResult(failures);
+                }
+
+                handler = _handlers.Dequeue();
+            }
+
+            return handler(run, cancellationToken);
+        }
+    }
+
     private sealed class AlwaysFailingWorkspaceCleaner : LocalChromiumBrowserProcessAdapter.IWorkspaceCleaner
     {
         public int FailedWorkspaceCleanupCalls { get; private set; }
@@ -6770,12 +9840,44 @@ public sealed class DesignConversionBrowserQaProviderTests
             string userDataPath)
             => SensitiveCleanupFailureForTest();
 
+        public OperationResult<bool> CleanupSensitiveBrowserCaptureWorkspace(
+            string captureRoot,
+            IReadOnlyList<string> htmlPaths,
+            string userDataPath)
+            => SensitiveCleanupFailureForTest();
+
         public OperationResult<bool> CleanupFailedBrowserCaptureWorkspace(
             string baseRoot,
             string captureRoot)
         {
             FailedWorkspaceCleanupCalls++;
             return SensitiveCleanupFailureForTest();
+        }
+    }
+
+    private sealed class SensitiveFailureWithSuccessfulFailedWorkspaceCleaner : LocalChromiumBrowserProcessAdapter.IWorkspaceCleaner
+    {
+        public int FailedWorkspaceCleanupCalls { get; private set; }
+
+        public OperationResult<bool> CleanupSensitiveBrowserCaptureWorkspace(
+            string captureRoot,
+            string htmlPath,
+            string userDataPath)
+            => SensitiveCleanupFailureForTest();
+
+        public OperationResult<bool> CleanupSensitiveBrowserCaptureWorkspace(
+            string captureRoot,
+            IReadOnlyList<string> htmlPaths,
+            string userDataPath)
+            => SensitiveCleanupFailureForTest();
+
+        public OperationResult<bool> CleanupFailedBrowserCaptureWorkspace(
+            string baseRoot,
+            string captureRoot)
+        {
+            FailedWorkspaceCleanupCalls++;
+            return LocalChromiumBrowserProcessAdapter.RetryingWorkspaceCleaner.Instance
+                .CleanupFailedBrowserCaptureWorkspace(baseRoot, captureRoot);
         }
     }
 
@@ -7083,6 +10185,160 @@ public sealed class DesignConversionBrowserQaProviderTests
         }
     }
 
+    private sealed class BatchRecordingBrowserAdapter : IDesignConversionBatchBrowserProcessAdapter
+    {
+        private readonly RecordingBrowserAdapter _inner = new();
+        private readonly bool _returnNullList;
+        private readonly int? _nullItemIndex;
+        private int _batchCaptureCalls;
+        private int _individualCaptureCalls;
+
+        public BatchRecordingBrowserAdapter(bool returnNullList = false, int? nullItemIndex = null)
+        {
+            _returnNullList = returnNullList;
+            _nullItemIndex = nullItemIndex;
+        }
+
+        public int BatchCaptureCalls => Volatile.Read(ref _batchCaptureCalls);
+
+        public int IndividualCaptureCalls => Volatile.Read(ref _individualCaptureCalls);
+
+        public IReadOnlyList<DesignConversionBrowserCaptureRequest> BatchRequests { get; private set; } = [];
+
+        public Task<OperationResult<DesignConversionBrowserCaptureResult>> CaptureScreenshotAsync(
+            DesignConversionBrowserCaptureRequest request,
+            CancellationToken cancellationToken = default)
+        {
+            Interlocked.Increment(ref _individualCaptureCalls);
+            return Task.FromResult(OperationResult<DesignConversionBrowserCaptureResult>.Fail(
+                "Batch recording browser adapter must not receive individual capture calls.",
+                "FAKE_INDIVIDUAL_CAPTURE_NOT_EXPECTED"));
+        }
+
+        public async Task<IReadOnlyList<OperationResult<DesignConversionBrowserCaptureResult>>> CaptureScreenshotsAsync(
+            IReadOnlyList<DesignConversionBrowserCaptureRequest> requests,
+            CancellationToken cancellationToken = default)
+        {
+            Interlocked.Increment(ref _batchCaptureCalls);
+            BatchRequests = requests.ToArray();
+            if (_returnNullList)
+                return null!;
+
+            var results = new OperationResult<DesignConversionBrowserCaptureResult>[requests.Count];
+            for (var index = 0; index < requests.Count; index++)
+            {
+                var result = await _inner.CaptureScreenshotAsync(requests[index], cancellationToken);
+                if (!result.IsSuccess)
+                {
+                    results[index] = result;
+                    continue;
+                }
+
+                var metadata = new Dictionary<string, string>(result.Value!.Metadata, StringComparer.Ordinal)
+                {
+                    ["browser_adapter_kind"] = "batch_recording_browser_process",
+                    ["browser_batch_adapter_selected"] = bool.TrueString,
+                    ["browser_batch_ordinal"] = index.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                };
+                results[index] = OperationResult<DesignConversionBrowserCaptureResult>.Ok(result.Value with
+                {
+                    Metadata = metadata
+                });
+            }
+
+            if (_nullItemIndex is { } nullItemIndex && nullItemIndex >= 0 && nullItemIndex < results.Length)
+                results[nullItemIndex] = null!;
+
+            return results;
+        }
+    }
+
+    private sealed class OverlapRecordingBrowserAdapter(int releaseAfterStartedCount) : IDesignConversionBrowserProcessAdapter
+    {
+        private readonly object _sync = new();
+        private readonly List<DesignConversionBrowserCaptureRequest> _requests = [];
+        private readonly List<string> _startOrder = [];
+        private readonly List<string> _completionOrder = [];
+        private readonly TaskCompletionSource<bool> _releaseCaptures = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private int _active;
+        private int _maxObservedActive;
+        private int _startedCount;
+
+        public int StartedCount => Volatile.Read(ref _startedCount);
+
+        public int MaxObservedActive => Volatile.Read(ref _maxObservedActive);
+
+        public IReadOnlyList<DesignConversionBrowserCaptureRequest> Requests
+        {
+            get
+            {
+                lock (_sync)
+                    return _requests.ToArray();
+            }
+        }
+
+        public IReadOnlyList<string> StartOrder
+        {
+            get
+            {
+                lock (_sync)
+                    return _startOrder.ToArray();
+            }
+        }
+
+        public IReadOnlyList<string> CompletionOrder
+        {
+            get
+            {
+                lock (_sync)
+                    return _completionOrder.ToArray();
+            }
+        }
+
+        public async Task<OperationResult<DesignConversionBrowserCaptureResult>> CaptureScreenshotAsync(
+            DesignConversionBrowserCaptureRequest request,
+            CancellationToken cancellationToken = default)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var active = Interlocked.Increment(ref _active);
+            TrackMax(ref _maxObservedActive, active);
+            var started = Interlocked.Increment(ref _startedCount);
+            lock (_sync)
+            {
+                _requests.Add(request);
+                _startOrder.Add(request.CaptureRequestId);
+            }
+
+            try
+            {
+                if (started >= releaseAfterStartedCount)
+                    _releaseCaptures.TrySetResult(true);
+
+                await _releaseCaptures.Task.WaitAsync(TimeSpan.FromSeconds(5), cancellationToken);
+                return await new RecordingBrowserAdapter().CaptureScreenshotAsync(request, cancellationToken);
+            }
+            finally
+            {
+                lock (_sync)
+                    _completionOrder.Add(request.CaptureRequestId);
+                Interlocked.Decrement(ref _active);
+            }
+        }
+
+        private static void TrackMax(ref int maximum, int value)
+        {
+            while (true)
+            {
+                var snapshot = Volatile.Read(ref maximum);
+                if (value <= snapshot)
+                    return;
+
+                if (Interlocked.CompareExchange(ref maximum, value, snapshot) == snapshot)
+                    return;
+            }
+        }
+    }
+
     private sealed class ScriptedBrowserAdapter(
         params Func<DesignConversionBrowserCaptureRequest, CancellationToken, Task<OperationResult<DesignConversionBrowserCaptureResult>>>[] steps)
         : IDesignConversionBrowserProcessAdapter
@@ -7266,6 +10522,115 @@ public sealed class DesignConversionBrowserQaProviderTests
                 Image: image,
                 ElapsedMs: 3,
                 Warnings: [])));
+        }
+    }
+
+    private sealed class ManifestBatchRecordingRenderProvider(
+        string artifactRoot,
+        string behaviorMode = "",
+        CancellationTokenSource? callerCancellation = null) : IDesignConversionRenderProvider, IDesignConversionBatchRenderProvider
+    {
+        public int ScalarCalls { get; private set; }
+        public int BatchCalls { get; private set; }
+        public List<string> BatchRequestIds { get; } = [];
+        public List<string> BatchResolutionIds { get; } = [];
+
+        public Task<OperationResult<DesignConversionRenderResult>> RenderAsync(
+            DesignConversionRenderRequest request,
+            CancellationToken cancellationToken = default)
+        {
+            ScalarCalls++;
+            return Task.FromResult(OperationResult<DesignConversionRenderResult>.Ok(
+                CreateResult(request, callKind: "scalar")));
+        }
+
+        public Task<IReadOnlyList<OperationResult<DesignConversionRenderResult>>> RenderBatchAsync(
+            IReadOnlyList<DesignConversionRenderRequest> requests,
+            CancellationToken cancellationToken = default)
+        {
+            BatchCalls++;
+            BatchRequestIds.AddRange(requests.Select(request => request.RenderRequestId));
+            BatchResolutionIds.AddRange(requests.Select(request => request.Resolution.ResolutionId));
+
+            if (string.Equals(behaviorMode, "exception", StringComparison.Ordinal))
+            {
+                throw new InvalidOperationException(string.Join(
+                    "|",
+                    "batch-provider-private-exception",
+                    requests[0].Html,
+                    requests[0].Css,
+                    artifactRoot));
+            }
+
+            if (string.Equals(behaviorMode, "null-result", StringComparison.Ordinal))
+                return Task.FromResult<IReadOnlyList<OperationResult<DesignConversionRenderResult>>>(null!);
+
+            var results = requests
+                .Select(request => OperationResult<DesignConversionRenderResult>.Ok(
+                    CreateResult(request, callKind: "batch")))
+                .ToArray();
+
+            if (string.Equals(behaviorMode, "count", StringComparison.Ordinal))
+            {
+                return Task.FromResult<IReadOnlyList<OperationResult<DesignConversionRenderResult>>>(
+                    results.Take(Math.Max(0, results.Length - 1)).ToArray());
+            }
+
+            if (string.Equals(behaviorMode, "null-item", StringComparison.Ordinal) &&
+                results.Length > 1)
+            {
+                results[1] = null!;
+            }
+
+            if (string.Equals(behaviorMode, "cancel-caller-after-result", StringComparison.Ordinal))
+            {
+                callerCancellation!.Cancel();
+            }
+
+            return Task.FromResult<IReadOnlyList<OperationResult<DesignConversionRenderResult>>>(results);
+        }
+
+        private DesignConversionRenderResult CreateResult(
+            DesignConversionRenderRequest request,
+            string callKind)
+        {
+            Directory.CreateDirectory(artifactRoot);
+            var bytes = TwoColorRgbaPng(
+                request.Resolution.Width,
+                request.Resolution.Height);
+            var sha = Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
+            var fileName = Sha256Text(string.Join(
+                "|",
+                callKind,
+                request.RenderRequestId,
+                request.Resolution.ResolutionId)) + ".png";
+            var path = Path.Combine(artifactRoot, fileName);
+            File.WriteAllBytes(path, bytes);
+
+            var image = new RenderQaImageRecord(
+                ImageId: $"{request.RenderRequestId}:{callKind}:image:{sha[..12]}",
+                Label: "browser-render-screenshot",
+                Resolution: request.Resolution,
+                Uri: new Uri(path).AbsoluteUri,
+                Sha256: $"sha256:{sha}",
+                Metadata: new Dictionary<string, string>
+                {
+                    ["provider_kind"] = "manifest_batch_recording_render_provider",
+                    ["manifest_render_call_kind"] = callKind,
+                    ["render_artifact_kind"] = "browser_screenshot",
+                    ["visual_fidelity_claimed"] = bool.TrueString,
+                    ["browser_or_playwright_used"] = bool.TrueString,
+                    ["external_ai_used"] = bool.FalseString,
+                    ["hidden_determinism_boundary"] = "manifest_batch_render_provider_fake",
+                    ["viewport_id"] = request.Resolution.ResolutionId
+                });
+
+            return new DesignConversionRenderResult(
+                RenderResultId: $"{request.RenderRequestId}:{callKind}:render:{sha[..12]}",
+                RenderRequestId: request.RenderRequestId,
+                Image: image,
+                ElapsedMs: 7,
+                Warnings: [$"manifest_batch_source:{callKind}"]);
         }
     }
 
@@ -7506,6 +10871,54 @@ public sealed class DesignConversionBrowserQaProviderTests
                         ["provider_payload_included"] = bool.FalseString
                     }
                 }));
+        }
+    }
+}
+
+file sealed class DesignConversionDirectoryReparsePointFactAttribute : FactAttribute
+{
+    public DesignConversionDirectoryReparsePointFactAttribute()
+        => Skip = DesignConversionDirectoryReparsePointTestSupport.GetCapabilitySkipReason();
+}
+
+file static class DesignConversionDirectoryReparsePointTestSupport
+{
+    // HRESULT_FROM_WIN32(ERROR_PRIVILEGE_NOT_HELD).
+    private const int HResultPrivilegeNotHeld = unchecked((int)0x80070522);
+
+    public static string? GetCapabilitySkipReason()
+    {
+        if (!OperatingSystem.IsWindows())
+            return null;
+
+        var root = Path.Combine(
+            Path.GetTempPath(),
+            $"design-conversion-directory-reparse-capability-{Guid.NewGuid():N}");
+        var targetPath = Path.Combine(root, "target");
+        var linkPath = Path.Combine(root, "link");
+        try
+        {
+            Directory.CreateDirectory(targetPath);
+            try
+            {
+                Directory.CreateSymbolicLink(linkPath, targetPath);
+                return null;
+            }
+            catch (Exception exception)
+                when (exception is IOException or UnauthorizedAccessException
+                    && exception.HResult == HResultPrivilegeNotHeld)
+            {
+                return "REPARSE_TEST_PLATFORM_LIMITATION: " +
+                    $"{exception.GetType().FullName}, HResult=0x{exception.HResult:X8}: " +
+                    exception.Message;
+            }
+        }
+        finally
+        {
+            if (Directory.Exists(linkPath))
+                Directory.Delete(linkPath);
+            if (Directory.Exists(root))
+                Directory.Delete(root, recursive: true);
         }
     }
 }

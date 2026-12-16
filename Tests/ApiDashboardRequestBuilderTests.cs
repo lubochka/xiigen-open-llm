@@ -21,7 +21,7 @@ public sealed class ApiDashboardRequestBuilderTests
             correlationId: "corr-test-001",
             hostFacts: new Dictionary<string, string>
             {
-                ["workspace"] = "C:/sandbox/llm_mvp_core",
+                ["workspace"] = "C:/Projects/llm_mvp_core",
                 ["external_ai"] = "true"
             },
             requestedSkills: ["api-shape-verification"],
@@ -43,7 +43,7 @@ public sealed class ApiDashboardRequestBuilderTests
         Assert.Equal("Build a dashboard request", request.UserPromptOrTaskText);
         Assert.True(request.DebugEnabled);
         Assert.Equal("corr-test-001", request.CorrelationId);
-        Assert.Equal("C:/sandbox/llm_mvp_core", request.HostFacts["workspace"]);
+        Assert.Equal("C:/Projects/llm_mvp_core", request.HostFacts["workspace"]);
         Assert.Equal("false", request.HostFacts["external_ai"]);
         Assert.Equal("false", request.HostFacts["host_semantic_ranking"]);
         Assert.Equal("false", request.HostFacts["host_training"]);

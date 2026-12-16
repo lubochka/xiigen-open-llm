@@ -292,17 +292,16 @@ public sealed class ExtensionQualitySemanticGates15PromotionReadinessTests
             training_started = false,
             checkpoint_mutation_started = false,
             missing_evidence_for_promotion = missingPromotionArtifacts.Select(artifact => artifact.MissingReason).ToArray(),
-            output_files = new[]
-            {
-                Path.GetFullPath(targetPromotionReviewPath),
-                Path.GetFullPath(targetPromotionReviewMdPath),
-                Path.GetFullPath(locatorRollbackRowsPath),
-                Path.GetFullPath(finalReadinessRowsPath),
-                Path.GetFullPath(reportPath),
-                Path.GetFullPath(reportMdPath),
-                Path.GetFullPath(validationPath),
-                Path.GetFullPath(statePatchPath)
-            }
+            output_files = ExtensionRuntimeTokenQualityArtifactPaths.ToCanonicalWindowsRepoRefs(
+                "QUALITY-SEMANTIC-GATES-15 output artifact",
+                targetPromotionReviewPath,
+                targetPromotionReviewMdPath,
+                locatorRollbackRowsPath,
+                finalReadinessRowsPath,
+                reportPath,
+                reportMdPath,
+                validationPath,
+                statePatchPath)
         };
 
         WriteJson(targetPromotionReviewPath, targetPromotionReview);

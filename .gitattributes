@@ -1,0 +1,1209 @@
+43.LearningLocalWikiData/**/*.bin binary
+training-artifacts/models/**/weights.bin binary
+training-artifacts/models/**/attempts/**/*.bin binary
+training-artifacts/models/**/manifest.json text eol=lf
+# Repository-owned DPO JSON hashes exact bytes, so Windows and Linux must store the same LF-normalized text.
+training-data/dpo/**/manifest.json text eol=lf
+training-data/dpo/**/pairs/*.dpo-pair.json text eol=lf
+training-data/reference-corpora/**/manifest.json text eol=lf
+docs/plans/EXTENSION-RUNTIME-TOKEN-QUALITY-LEARNABILITY-EXECUTION-STATE.json -text
+*.dmp binary
+.gitattributes text eol=lf
+Tests/OrchestrationReasoningExpandedV1ScenarioGeneralizationTests.cs text eol=lf
+Tests/OrchestrationReasoningR17CommandBoundaryTests.cs text eol=lf
+Tests/OrchestrationReasoningR17SourceAdmissionTests.cs text eol=lf
+tools/orchestration-reasoning-r17-rebuild.js text eol=lf
+tools/orchestration-reasoning-r17-rebuild.test.js text eol=lf
+tools/quality-product-orchestration-expanded-v1-training-authorization-eval.js text eol=lf
+tools/quality-product-orchestration-expanded-v1-training-authorization-eval.test.js text eol=lf
+training-data/orchestration-reasoning/or-01u-universalization-candidates.jsonl text eol=lf
+training-data/orchestration-reasoning/orchestration-reasoning-common-corpus-manifest.json text eol=lf
+training-data/orchestration-reasoning/orchestration-reasoning-common-corpus.jsonl text eol=lf
+training-data/orchestration-reasoning/orchestration-reasoning-dpo-bindings-manifest.json text eol=lf
+training-data/orchestration-reasoning/orchestration-reasoning-dpo-bindings.jsonl text eol=lf
+training-data/orchestration-reasoning/orchestration-reasoning-dpo-continue-delta-payloads-manifest.json text eol=lf
+training-data/orchestration-reasoning/orchestration-reasoning-dpo-continue-delta-payloads.jsonl text eol=lf
+training-data/orchestration-reasoning/orchestration-reasoning-dpo-pairs-manifest.json text eol=lf
+training-data/orchestration-reasoning/orchestration-reasoning-dpo-pairs.jsonl text eol=lf
+training-data/orchestration-reasoning/orchestration-reasoning-dpo-trainer-payloads-manifest.json text eol=lf
+training-data/orchestration-reasoning/orchestration-reasoning-dpo-trainer-payloads.jsonl text eol=lf
+training-data/orchestration-reasoning/orchestration-reasoning-held-out-guide-pattern-fixtures-manifest.json text eol=lf
+training-data/orchestration-reasoning/orchestration-reasoning-held-out-guide-pattern-fixtures.jsonl text eol=lf
+training-data/orchestration-reasoning/quarantine/r17/manifest.json text eol=lf
+training-data/orchestration-reasoning/quarantine/r17/source-rows.jsonl text eol=lf
+training-data/orchestration-reasoning/source-admission-ledger.json text eol=lf
+training-data/smart-skills/semantic-quality/orchestration-reasoning-expanded-v1/dataset-card.json text eol=lf
+training-data/smart-skills/semantic-quality/orchestration-reasoning-expanded-v1/orchestration-reasoning-expanded-dpo.jsonl text eol=lf
+training-data/smart-skills/semantic-quality/orchestration-reasoning-expanded-v1/schema.json text eol=lf
+training-data/smart-skills/semantic-quality/orchestration-reasoning-expanded-v1/split.json text eol=lf
+.kiro/xiigen-slices/work/results/S04-passive-curriculum-implementation-sol-20261007/wsl-build.log -text
+.kiro/xiigen-slices/work/results/S04-ordinary-original-exclusion-Endpoint-published-independent-CODE-sol-20261007/native-build.log -text
+.kiro/xiigen-slices/work/results/S04-warm-prepared-trial-published-code-review-sol-20261007/published-candidate.patch -text
+*.bin binary
+staged-check.log -text
+diff-check-all.txt -text
+staged.patch -text
+*ollama*.log -text
+qwen-astra-runtime-20261014-141454-ollama-stderr.log -text
+qwen-astra-runtime-20261014-141454-ollama-stdout.log -text
+comparison.json -text
+# Experiment IDENTITY-TRAIN-INDEX-01: these files are byte-fixed. The inputs are compared by
+# object names, the warm-up checkpoint stores the recorded fingerprint, and
+# the difference between the arms is a ready unified diff. Normalising line endings or
+# comparing these artifacts line by line would break their purpose, so the bytes
+# are kept as they are.
+experiments-v2/RP01-MICRO/IDX01/a001/inputs/** -text -diff
+experiments-v2/RP01-MICRO/IDX01/a001/results/eval-inputs.json -text -diff
+experiments-v2/RP01-MICRO/IDX01/a001/results/panel-gold.json -text -diff
+experiments-v2/RP01-MICRO/IDX01/a001/results/score.cjs -text -diff
+experiments-v2/RP01-MICRO/IDX01/a001/results/W/warm.checkpoint.json -text -diff
+experiments-v2/RP01-MICRO/IDX01/a001/results/one-factor.diff -text -diff
+# The comparison summary of this experiment is read by eye, so it does not go to large
+# file storage under the unanchored rule above.
+experiments-v2/RP01-MICRO/IDX01/a001/results/comparison.json !filter !diff !merge text eol=lf
+# Experiment 46 (SILU-SIGMOID-REUSE-01): the sha256 fingerprints and the lengths of the listed files
+# are recorded inside bundle.json of the shared trained start, so their bytes must
+# remain exactly as the single permitted run wrote them. The raw
+# readings, the process logs and the ready diff of the single factor are kept
+# as they are for the same reason: normalising line endings or comparing line by line
+# would break their purpose.
+experiments-v2/RP01-MICRO/_shared-learned-starts/h64-silu/v1/*.json -text -diff
+experiments-v2/RP01-MICRO/SILU01/s0/SILU01-R1/*.json -text -diff
+experiments-v2/RP01-MICRO/SILU01/results/SILU01-R1/raw.json -text -diff
+experiments-v2/RP01-MICRO/SILU01/results/SILU01-R1/status.json -text -diff
+experiments-v2/RP01-MICRO/SILU01/logs/** -text -diff
+experiments-v2/RP01-MICRO/SILU01/factor.patch -text -diff
+# Experiment 47 (HNSW-QUERY-NORM-REUSE-01): the raw readings of the two arms, the launch logs
+# and the owner's claims are kept exactly as the single permitted run
+# wrote them; their fingerprints are listed inside provenance.json, so
+# normalising line endings or comparing line by line would break their purpose.
+experiments-v2/RP01-MICRO/HNQ01/execution.claim -text -diff
+experiments-v2/RP01-MICRO/HNQ01/logs/** -text -diff
+experiments-v2/RP01-MICRO/HNQ01/results/study.claim -text -diff
+experiments-v2/RP01-MICRO/HNQ01/results/metrics.json -text -diff
+experiments-v2/RP01-MICRO/HNQ01/results/provenance.json -text -diff
+experiments-v2/RP01-MICRO/HNQ01/results/A/** -text -diff
+experiments-v2/RP01-MICRO/HNQ01/results/B/** -text -diff
+# The copies of sources and data sets are taken byte for byte from the pinned snapshot and
+# checked by object fingerprint; their bytes are not normalised under any settings.
+experiments-v2/RP01-MICRO/HNQ01/work/input/** -text -diff
+experiments-v2/RP01-MICRO/HNQ01/work/original/** -text -diff
+experiments-v2/RP01-MICRO/HNQ01/work/A/src/** -text -diff
+experiments-v2/RP01-MICRO/HNQ01/work/B/src/** -text -diff
+# Experiment 48 (IDENTITY-M1-01): the raw readings of the two arms, the build logs and the process
+# output are kept exactly as the single permitted run of the card
+# wrote them; the neighbouring arm of this same set is stored in the same way, so
+# normalising line endings or comparing line by line would break their purpose.
+docs/plans/replanning-possible-diffs/experimets/results/2026-10-20/IDENTITY-M1-01/A/** -text -diff
+docs/plans/replanning-possible-diffs/experimets/results/2026-10-20/IDENTITY-M1-01/B/** -text -diff
+docs/plans/replanning-possible-diffs/experimets/results/2026-10-20/IDENTITY-M1-01/*.stdout.txt -text -diff
+docs/plans/replanning-possible-diffs/experimets/results/2026-10-20/IDENTITY-M1-01/*.stderr.txt -text -diff
+# Experiment 49 (KN-ROUTER-LEARNED-KEY-01): the nine source copies in each arm are taken
+# byte for byte from product files and differ between the arms by exactly one edit, while the
+# raw readings and logs were written by the single permitted run. Normalising
+# line endings or comparing line by line would break their purpose.
+experiments-v2/RP01-MICRO/KR01/A/src/** -text -diff
+experiments-v2/RP01-MICRO/KR01/B/src/** -text -diff
+experiments-v2/RP01-MICRO/KR01/results/*.json -text -diff
+experiments-v2/RP01-MICRO/KR01/results/*.log -text -diff
+# Experiment 50 (POS-QUERY-SET-ONCE-01): the sample, the raw readings, the logs and the single
+# factor were written by the single permitted run and are stored byte for byte as
+# .NET and the wrapper wrote them. Normalising line endings or comparing line by line
+# would break their purpose.
+experiments-v2/RP01-MICRO/PQ01/in/fixture.json -text -diff
+experiments-v2/RP01-MICRO/PQ01/results/attempt-0001/A/*.json -text -diff
+experiments-v2/RP01-MICRO/PQ01/results/attempt-0001/B/*.json -text -diff
+experiments-v2/RP01-MICRO/PQ01/results/attempt-0001/fixture.json -text -diff
+experiments-v2/RP01-MICRO/PQ01/results/attempt-0001/one-factor.diff -text -diff
+experiments-v2/RP01-MICRO/PQ01/results/attempt-0001/*.log -text -diff
+# Experiment 51 (HIERARCHICAL-LOCAL-HISTORY-01): the copies in Native are taken byte for byte from the product
+# files of 34.Experiments/Core and prove identity by the Git fingerprint; the assigned sets
+# and the raw readings were written by the single permitted run. Normalising line
+# endings or comparing line by line would break their purpose.
+experiments-v2/RP01-MICRO/HCL01/Native/*.cs -text -diff
+experiments-v2/RP01-MICRO/HCL01/train.json -text -diff
+experiments-v2/RP01-MICRO/HCL01/exam.json -text -diff
+experiments-v2/RP01-MICRO/HCL01/results/attempt-0001/*.json -text -diff
+experiments-v2/RP01-MICRO/HCL01/results/attempt-0001/*.jsonl -text -diff
+# Acceptance fixture of the same experiment 51 (HIERARCHICAL-LOCAL-HISTORY-01): the training set
+# and the exam are copied byte for byte from the experiment files above, and acceptance compares the fingerprint of the very
+# bytes of the file on disk. Therefore normalising line endings is forbidden here: if Git
+# converts the line ends to its own form when writing to the repository or when checking out into the working
+# directory, the bytes on another machine become different and the fingerprint check fails for a reason that has
+# nothing to do with the property being checked. These data do not need line-by-line comparison either.
+Tests/Fixtures/ExperimentFixes/v1/HierarchicalLocalHistory01/train.json -text -diff
+Tests/Fixtures/ExperimentFixes/v1/HierarchicalLocalHistory01/exam.json -text -diff
+# Experiment 52 (SVD-DIRECTED-TARGET-01): the copies in Native are taken byte for byte from the product files
+# of 34.Experiments/Core and prove identity by the Git fingerprint; the assigned sets, the raw
+# readings and the recorded difference of the laboratory copy were written by the single permitted
+# run. Normalising line endings or comparing line by line would break their purpose.
+experiments-v2/RP01-MICRO/SVD01/Native/*.cs -text -diff
+experiments-v2/RP01-MICRO/SVD01/train.json -text -diff
+experiments-v2/RP01-MICRO/SVD01/exam.json -text -diff
+experiments-v2/RP01-MICRO/SVD01/results/attempt-0001/*.json -text -diff
+experiments-v2/RP01-MICRO/SVD01/results/attempt-0001/*.jsonl -text -diff
+experiments-v2/RP01-MICRO/SVD01/results/attempt-0001/*.diff -text -diff
+# Experiment 53 (ATTN-CAUSAL-SCORES-01): the whole directory of attempt a001 and the whole saved shared start
+# of the family h64-causal-scores are byte-exact evidence of the single permitted
+# run: weights, optimizer state, random state, full logits, step logs
+# and the recorded single difference of the laboratory copy. Normalising line endings
+# or comparing line by line would break their purpose.
+experiments-v2/RP01-MICRO/CS01/a001/** -text -diff
+experiments-v2/RP01-MICRO/CS01/one-factor.diff -text -diff
+experiments-v2/RP01-MICRO/_shared-learned-starts/h64-causal-scores/v1/** -text -diff
+# Experiment 54 (FILE-STATIC-RECEIVER-01): the byte-exact copies of the pinned product source,
+# the unchanged assigned set, the recorded single difference between the arms and the whole directory
+# of attempt a001 are byte evidence of the single permitted run: the memory of the trainable
+# unit, the arm states, readings, receipts and step logs. Normalising line endings or
+# comparing line by line would break their purpose.
+experiments-v2/RP01-MICRO/FSR01/native/**/*.cs -text -diff
+experiments-v2/RP01-MICRO/FSR01/fixtures/** -text -diff
+experiments-v2/RP01-MICRO/FSR01/source-copy-manifest.json -text -diff
+experiments-v2/RP01-MICRO/FSR01/one-factor.diff -text -diff
+experiments-v2/RP01-MICRO/FSR01/a001/** -text -diff
+# Experiment 55 (RMS-MEAN-BACKWARD-01): 36 byte-exact copies of the pinned core, the recorded
+# single difference and the whole directory of attempt a001 are byte evidence of the single
+# permitted run: weights and states of both arms, panel readings, ownership receipts and
+# step logs. Normalising line endings or comparing line by line would break their purpose.
+experiments-v2/RP01-MICRO/MB01/a001/src/** -text -diff
+experiments-v2/RP01-MICRO/MB01/a001/source-copy-manifest.json -text -diff
+experiments-v2/RP01-MICRO/MB01/a001/one-factor.diff -text -diff
+experiments-v2/RP01-MICRO/MB01/a001/results/** -text -diff
+experiments-v2/RP01-MICRO/MB01/a001/logs/** -text -diff
+experiments-v2/RP01-MICRO/MB01/a001/claims/** -text -diff
+experiments-v2/RP01-MICRO/MB01/a001/execution.claim -text -diff
+# Experiment 56 (ATTN-SOFTMAX-COPY-01): 36 byte-exact copies of the pinned core, the recorded
+# single difference and the whole directory of attempt a001 are byte evidence of the single
+# permitted run. Normalising line endings would break their purpose.
+experiments-v2/RP01-MICRO/AC01/a001/src/** -text -diff
+experiments-v2/RP01-MICRO/AC01/a001/source-copy-manifest.json -text -diff
+experiments-v2/RP01-MICRO/AC01/a001/one-factor.diff -text -diff
+experiments-v2/RP01-MICRO/AC01/a001/results/** -text -diff
+experiments-v2/RP01-MICRO/AC01/a001/logs/** -text -diff
+experiments-v2/RP01-MICRO/AC01/a001/claims/** -text -diff
+experiments-v2/RP01-MICRO/AC01/a001/execution.claim -text -diff
+# Experiment 45 (repeated exponent in the backward pass) and the precondition produced for
+# it: the bytes of the nodes are evidence; Git does not normalise them.
+/experiments-v2/RP01-MICRO/PA01/** -text -diff
+/experiments-v2/RP01-MICRO/SEXP01/** -text -diff
+# Experiment 11 (screening out a line that does not fit before the trainer): the source copies and
+# the readings are evidence; Git does not normalise them.
+/experiments-v2/RP01-MICRO/N63IL/** -text -diff
+# The analysis of edits that follow from the experiments is written by another session with Windows tools:
+# the bytes are kept as they are; Git does not normalise the line endings.
+/docs/plans/replanning-possible-diffs/fixes-based-on-experimentsperiments/** -text -diff
+# Row 12 (collision of a correction and a stale lesson): the instrument readings are
+# evidence; Git does not normalise them.
+/experiments-v2/RP01-MICRO/N63C-PROBE/** -text -diff
+# The instrument routinely regenerates the compilation list of the row 12 node with Windows
+# tools: its bytes are also kept as they are.
+/experiments-v2/RP01-MICRO/N63C/Sources.ContinuousLearning.props -text -diff
+# Repeat of row 01: the run readings are evidence; Git does not normalise them.
+/experiments-v2/RP01-MICRO/N-KU-01/results-repeat-20261023/** -text -diff
+# Experiment 57 (after how many stale lessons the correction flips):
+# the run readings are evidence; Git does not normalise them.
+/experiments-v2/RP01-MICRO/CDR01/** -text -diff
+# Experiment 58 (does mixing in the corrected text help): the run readings are
+# evidence; Git does not normalise them.
+/experiments-v2/RP01-MICRO/CDI01/** -text -diff
+# The execution index is edited by a parallel session with Windows tools:
+# its bytes are kept as they are.
+/docs/plans/replanning-possible-diffs/experimets/cards/00-execution-index.md -text -diff
+# Experiment 59 (can a preference that has already flipped be repaired):
+# the run readings are evidence; Git does not normalise them.
+/experiments-v2/RP01-MICRO/CDB01/** -text -diff
+# Repeat of experiment 02 on a trained start:
+# the run readings are evidence; Git does not normalise them.
+/experiments-v2/RP01-MICRO/FTR01/** -text -diff
+# Panel over the saved states of experiments 04-07:
+# the run readings are evidence; Git does not normalise them.
+/experiments-v2/RP01-MICRO/PNL0407/** -text -diff
+# Balanced setup of experiment 14:
+# the run readings are evidence; Git does not normalise them.
+/experiments-v2/RP01-MICRO/WM02/** -text -diff
+# Corrected setup of experiment 43:
+# the run readings are evidence; Git does not normalise them.
+/experiments-v2/RP01-MICRO/SC02/** -text -diff
+# Experiment 60 (the cost of checking the frozen base on a trained start):
+# the run readings are evidence; Git does not normalise them.
+/experiments-v2/RP01-MICRO/FBQ01/** -text -diff
+# Experiment 61 (order check):
+# the run readings are evidence; Git does not normalise them.
+/experiments-v2/RP01-MICRO/FBQ02/** -text -diff
+# Experiment 62 (the share of the check itself):
+# the run readings are evidence; Git does not normalise them.
+/experiments-v2/RP01-MICRO/FBQ03/** -text -diff
+# Experiment 63 (repeats of the measurement):
+# the run readings are evidence; Git does not normalise them.
+/experiments-v2/RP01-MICRO/FBQ04/** -text -diff
+# Experiment 64 (reading the step number without copying the estimates):
+# the run readings are evidence; Git does not normalise them.
+/experiments-v2/RP01-MICRO/OPT01/** -text -diff
+# Experiment 65 (one temporary array per call):
+# the run readings are evidence; Git does not normalise them.
+/experiments-v2/RP01-MICRO/BWS01/** -text -diff
+# Experiment 66 (an extra copy of the initial gradient):
+# the run readings are evidence; Git does not normalise them.
+/experiments-v2/RP01-MICRO/LFG01/** -text -diff
+# Experiment 67 (fragility after a repair):
+# the run readings are evidence; Git does not normalise them.
+/experiments-v2/RP01-MICRO/CDF01/** -text -diff
+# Experiment 68 (three cycles of corruption and repair):
+# the run readings are evidence; Git does not normalise them.
+/experiments-v2/RP01-MICRO/CDC01/** -text -diff
+# Experiment 69 (five cycles, searching for the limit):
+# the run readings are evidence; Git does not normalise them.
+/experiments-v2/RP01-MICRO/CDL01/** -text -diff
+# Experiment 70 (can the fading be cured with preference steps):
+# the run readings are evidence; Git does not normalise them.
+/experiments-v2/RP01-MICRO/CDR02/** -text -diff
+# Experiment 71 (why the model goes deaf):
+# the run readings are evidence; Git does not normalise them.
+/experiments-v2/RP01-MICRO/CDN01/** -text -diff
+# Experiment 72 (prevention of the fading):
+# the run readings are evidence; Git does not normalise them.
+/experiments-v2/RP01-MICRO/CDP01/** -text -diff
+# Experiment 73 (blast radius):
+# the run readings are evidence; Git does not normalise them.
+/experiments-v2/RP01-MICRO/CDB02/** -text -diff
+# Experiment 74 (control for ordinary forgetting):
+# the run readings are evidence; Git does not normalise them.
+/experiments-v2/RP01-MICRO/CDF02/** -text -diff
+# Experiment 75 (repair with the check set):
+# the run readings are evidence; Git does not normalise them.
+/experiments-v2/RP01-MICRO/CDG01/** -text -diff
+# Experiment 76 (growing the repair budget instead of splitting it):
+# the run readings are evidence; Git does not normalise them.
+/experiments-v2/RP01-MICRO/CDG02/** -text -diff
+# Experiment 77 (limit of the damage by distance):
+# the run readings are evidence; Git does not normalise them.
+/experiments-v2/RP01-MICRO/CDG03/** -text -diff
+# Experiment 78 (the reason why the unrepaired line gains):
+# the run readings are evidence; Git does not normalise them.
+/experiments-v2/RP01-MICRO/CDG04/** -text -diff
+# Experiment 79 (switching off the corrupted source):
+# the run readings are evidence; Git does not normalise them.
+/experiments-v2/RP01-MICRO/CDG05/** -text -diff
+# Experiment 80 (separating the contributions of switching off the source):
+# the run readings are evidence; Git does not normalise them.
+/experiments-v2/RP01-MICRO/CDG06/** -text -diff
+# Experiment 81 (the cost of late detection):
+# the run readings are evidence; Git does not normalise them.
+/experiments-v2/RP01-MICRO/CDG07/** -text -diff
+# Experiment 82 (shape of the cliff and the late recovery budget):
+# the run readings are evidence; Git does not normalise them.
+/experiments-v2/RP01-MICRO/CDG08/** -text -diff
+# Experiment 83 (wide repair after late detection):
+# the run readings are evidence; Git does not normalise them.
+/experiments-v2/RP01-MICRO/CDG09/** -text -diff
+# Experiment 84 (timeliness against width at an equal budget):
+# the run readings are evidence; Git does not normalise them.
+/experiments-v2/RP01-MICRO/CDG10/** -text -diff
+# Experiment 85 (weighted layout of the repair):
+# the run readings are evidence; Git does not normalise them.
+/experiments-v2/RP01-MICRO/CDG11/** -text -diff
+# Experiment 86 (repetition on another corrupted line):
+# the run readings are evidence; Git does not normalise them.
+/experiments-v2/RP01-MICRO/CDG12/** -text -diff
+# Experiment 87 (a third corrupted line):
+# the run readings are evidence; Git does not normalise them.
+/experiments-v2/RP01-MICRO/CDG13/** -text -diff
+# Experiment 88 (share of contamination):
+# the run readings are evidence; Git does not normalise them.
+/experiments-v2/RP01-MICRO/CDG14/** -text -diff
+# Experiment 89 (one corrupted lesson):
+# the run readings are evidence; Git does not normalise them.
+/experiments-v2/RP01-MICRO/CDG15/** -text -diff
+# Experiment 90 (position of the single bad lesson):
+# the run readings are evidence; Git does not normalise them.
+/experiments-v2/RP01-MICRO/CDG16/** -text -diff
+# Experiment 91 (a corrupted portion before the rollout):
+# the run readings are evidence; Git does not normalise them.
+/experiments-v2/RP01-MICRO/CDG17/** -text -diff
+# Experiment 92 (continued training after a corrupted portion):
+# the run readings are evidence; Git does not normalise them.
+/experiments-v2/RP01-MICRO/CDG18/** -text -diff
+# Experiment 93 (width of the recovery after a portion):
+# the run readings are evidence; Git does not normalise them.
+/experiments-v2/RP01-MICRO/CDG19/** -text -diff
+# Experiment 94 (a preference step against lessons as a means of recovery):
+# the run readings are evidence; Git does not normalise them.
+/experiments-v2/RP01-MICRO/CDG20/** -text -diff
+# Experiment 95 (ten preference steps against ten lessons):
+# the run readings are evidence; Git does not normalise them.
+/experiments-v2/RP01-MICRO/CDG21/** -text -diff
+# Experiment 96 (curve of preference steps up to fifty):
+# the run readings are evidence; Git does not normalise them.
+/experiments-v2/RP01-MICRO/CDG22/** -text -diff
+# Experiment 97 (dependence of this thread's conclusions on the learning rate):
+# the run readings are evidence; Git does not normalise them.
+/experiments-v2/RP01-MICRO/CDG23/** -text -diff
+# Experiment 98 (the card's learning rate 1e-5):
+# the run readings are evidence; Git does not normalise them.
+/experiments-v2/RP01-MICRO/CDG24/** -text -diff
+# Experiment 99 (saturation of the damage at the card's rate: a portion of 10 against 40 lessons):
+# the run readings are evidence; Git does not normalise them.
+/experiments-v2/RP01-MICRO/CDG25/** -text -diff
+# Experiment 100 (does training the neighbours heal the damaged line):
+# the run readings are evidence; Git does not normalise them.
+/experiments-v2/RP01-MICRO/CDG26/** -text -diff
+# Experiment 101 (does the loss on the correct text predict the quality of the answer):
+# the run readings are evidence; Git does not normalise them.
+/experiments-v2/RP01-MICRO/CDG27/** -text -diff
+# Experiment 102 (populate the alarming loss region; density of the portion):
+# the run readings are evidence; Git does not normalise them.
+/experiments-v2/RP01-MICRO/CDG28/** -text -diff
+# Experiment 103 (can diluted corruption be repaired on a long repair horizon):
+# the run readings are evidence; Git does not normalise them.
+/experiments-v2/RP01-MICRO/CDG29/** -text -diff
+# Experiment 104 (can diluted corruption be repaired with what was not in the mixture):
+# the run readings are evidence; Git does not normalise them.
+/experiments-v2/RP01-MICRO/CDG30/** -text -diff
+# Experiment 105 (do the two repair mechanisms add up):
+# the run readings are evidence; Git does not normalise them.
+/experiments-v2/RP01-MICRO/CDG31/** -text -diff
+# Experiment 106 (where to switch from lessons to steps, and do the steps repair the answer itself):
+# the run readings are evidence; Git does not normalise them.
+/experiments-v2/RP01-MICRO/CDG32/** -text -diff
+# Experiment 107 (do the preference steps have a repair ceiling):
+# the run readings are evidence; Git does not normalise them.
+/experiments-v2/RP01-MICRO/CDG33/** -text -diff
+# Experiment 108 (do the repair mechanisms carry over to another affected line):
+# the run readings are evidence; Git does not normalise them.
+/experiments-v2/RP01-MICRO/CDG34/** -text -diff
+# Experiment 109 (two damaged lines: repair one or both):
+# the run readings are evidence; Git does not normalise them.
+/experiments-v2/RP01-MICRO/CDG35/** -text -diff
+# Experiment 110 (does it depend on similarity that an abandoned line repairs itself):
+# the run readings are evidence; Git does not normalise them.
+/experiments-v2/RP01-MICRO/CDG36/** -text -diff
+# Experiment 111 (is any damaged line pulled up, or only one corrupted in the same way):
+# the run readings are evidence; Git does not normalise them.
+/experiments-v2/RP01-MICRO/CDG37/** -text -diff
+# Experiment 112 (correction of experiment 111: is damage of another form pulled up):
+# the run readings are evidence; Git does not normalise them.
+/experiments-v2/RP01-MICRO/CDG38/** -text -diff
+# Experiment 113 (does the recovered share depend on the depth of the pit):
+# the run readings are evidence; Git does not normalise them.
+/experiments-v2/RP01-MICRO/CDG39/** -text -diff
+# Experiment 114 (correction of experiment 113: does the recovered share depend on the depth of the pit):
+# the run readings are evidence; Git does not normalise them.
+/experiments-v2/RP01-MICRO/CDG40/** -text -diff
+# Experiment 115 (last attempt: does the recovered share depend on the depth of the pit):
+# the run readings are evidence; Git does not normalise them.
+/experiments-v2/RP01-MICRO/CDG41/** -text -diff
+# Experiment 116 (where the line ends up if the alternation of corruption and correction does not
+# stop): the run readings are evidence; Git does not normalise them.
+/experiments-v2/RP01-MICRO/CDG42/** -text -diff
+# Experiment 117 (what makes the repair stronger: the amount of training before the corruption or the length
+# of the alternation window): the run readings are evidence; Git does not normalise them.
+/experiments-v2/RP01-MICRO/CDG43/** -text -diff
+# Experiment 118 (is the repair helped by the total amount of training or by practice of exactly the
+# line used for the repair): the run readings are evidence; Git does not normalise them.
+/experiments-v2/RP01-MICRO/CDG44/** -text -diff
+# Experiment 119 (what cuts the transfer of the repair: the mere fact of foreign lessons or their cost):
+# the run readings are evidence; Git does not normalise them.
+/experiments-v2/RP01-MICRO/CDG45/** -text -diff
+# Experiment 120 (does it matter that the foreign lessons stand right before the corruption, or
+# is it enough that they were there): the run readings are evidence;
+# Git does not normalise them.
+/experiments-v2/RP01-MICRO/CDG46/** -text -diff
+# Experiment 121 (how many lessons of its own line are needed after a hundred foreign ones to remove
+# the harm): the run readings are evidence; Git does not normalise them.
+/experiments-v2/RP01-MICRO/CDG47/** -text -diff
+# Experiment 122 (whose practice exactly must be last before the corruption):
+# the run readings are evidence; Git does not normalise them.
+/experiments-v2/RP01-MICRO/CDG48/** -text -diff
+# Experiment 123 (how sharply a foreign lesson must not be the last one before the corruption):
+# the run readings are evidence; Git does not normalise them.
+/experiments-v2/RP01-MICRO/CDG49/** -text -diff
+# Experiment 124 (where between ten and a hundred lessons the transfer of the repair breaks):
+# the run readings are evidence; Git does not normalise them.
+/experiments-v2/RP01-MICRO/CDG50/** -text -diff
+# Experiment 125 (where inside the interval 10...40 the transfer of the repair stops):
+# the run readings are evidence; Git does not normalise them.
+/experiments-v2/RP01-MICRO/CDG51/** -text -diff
+# Experiment 126 (what the transfer depends on: the distance to the corruption or the place of the practice):
+# the run readings are evidence; Git does not normalise them.
+/experiments-v2/RP01-MICRO/CDG52/** -text -diff
+# Experiment 127 (does the length of the gap between the practice and the corruption matter, or only that
+# something foreign stands in it): the run readings are evidence; Git does not normalise them.
+/experiments-v2/RP01-MICRO/CDG53/** -text -diff
+# Experiment 128 (is the gap a number of updates or a movement of the weights):
+# the run readings are evidence; Git does not normalise them.
+/experiments-v2/RP01-MICRO/CDG54/** -text -diff
+# Experiment 129 (where the peak of the curve "movement of the weights before the corruption against transfer of the repair" lies):
+# the run readings are evidence; Git does not normalise them.
+/experiments-v2/RP01-MICRO/CDG55/** -text -diff
+# Experiment 130 (at a short gap length, what decides: the number of lessons or their rate):
+# the run readings are evidence; Git does not normalise them.
+/experiments-v2/RP01-MICRO/CDG56/** -text -diff
+# Experiment 131 (the pit at the medium length of the slow gap: an outlier or the shape):
+# the run readings are evidence; Git does not normalise them.
+/experiments-v2/RP01-MICRO/CDG57/** -text -diff
+# Experiment 132 (qualification of the donor: does the parent model master the last character):
+# the run readings are evidence; Git does not normalise them.
+/experiments-v2/RP01-MICRO/DQ01/** -text -diff
+# Experiment 133 (is the divergence of the separator enough to explain the miss):
+# the run readings are evidence; Git does not normalise them.
+/experiments-v2/RP01-MICRO/SEP01/** -text -diff
+# Experiment 134 (is the full-rate series smooth over the gap length):
+# the run readings are evidence; Git does not normalise them.
+/experiments-v2/RP01-MICRO/CDG58/** -text -diff
+# Experiment 135 (multiples of five or round tens):
+# the run readings are evidence; Git does not normalise them.
+/experiments-v2/RP01-MICRO/CDG59/** -text -diff
+# Experiment 136 (does a longer repair close the gap):
+# the run readings are evidence; Git does not normalise them.
+/experiments-v2/RP01-MICRO/CDG60/** -text -diff
+# Experiment 137 (dense against spaced repair):
+# the run readings are evidence; Git does not normalise them.
+/experiments-v2/RP01-MICRO/CDG61/** -text -diff
+# Experiment 138 (coarseness of the repair alternation):
+# the run readings are evidence; Git does not normalise them.
+/experiments-v2/RP01-MICRO/CDG62/** -text -diff
+# Experiment 139 (stability of the measure across the stopping point):
+# the run readings are evidence; Git does not normalise them.
+/experiments-v2/RP01-MICRO/CDG63/** -text -diff
+# Experiment 140 (a measure over five held-out pairs):
+# the run readings are evidence; Git does not normalise them.
+/experiments-v2/RP01-MICRO/CDG64/** -text -diff
+# Experiment 141 (the share of correct tokens as a measured quantity):
+# the run readings are evidence; Git does not normalise them.
+/experiments-v2/RP01-MICRO/CDG65/** -text -diff
+# Experiment 142 (checking the measure on a known answer):
+# the run readings are evidence; Git does not normalise them.
+/experiments-v2/RP01-MICRO/CDG66/** -text -diff
+# Experiment 143 (a name against a rule):
+# the run readings are evidence; Git does not normalise them.
+/experiments-v2/RP01-MICRO/CDG67/** -text -diff
+# Experiment 144 (the dose of lessons and the trial of the measures):
+# the run readings are evidence; Git does not normalise them.
+/experiments-v2/RP01-MICRO/CDG68/** -text -diff
+# Experiment KNN-DOMAIN-PRINCIPLES-01 (domain functions of KNN):
+# the run readings and the saved states are evidence; Git does not normalise them.
+/experiments-v2/RP01-MICRO/KDP01/** -text -diff
+# Experiment KNN-DOMAIN-CONSTRUCTOR-ROUTE-01 (the domain chooses the model and the functions):
+# the run readings and the saved states are evidence; Git does not normalise them.
+/experiments-v2/RP01-MICRO/KDR01/** -text -diff
+# N62-PANEL-01: the evidence bytes are written by the product measuring tool and must not be
+# reformatted: we pin them as they are, otherwise the whitespace gate catches CR in its output.
+experiments-v2/RP01-MICRO/N62-PANEL-01/results/** -text -diff
+training-artifacts/experiments/code-documentation-simulation/n62-panel-01-*/** -text -diff
+# Machine logs of the test launchers: this is the raw output of the build and the test run.
+# Their content is not edited, because an edit would make the evidence of the actual
+# run unreliable; therefore the trailing-whitespace check does not apply to them.
+experiments-v2/_runners/*.log -whitespace
+# Experiment "is the new lesson visible after the memory is reloaded" (experiment number 59, subcase 59.1):
+# the raw answers of the translation machine, the saved points of its memory and the run logs are
+# evidence bytes. They must not be reformatted, otherwise the edit would make the evidence
+# unreliable, and the trailing-whitespace check catches CR in the output of the product code.
+/experiments-v2/RP01-MICRO/P5901/results/attempt-0001/** -text -diff
+# The Russian report about the same experiment is ordinary readable text; it stays comparable line by line.
+/experiments-v2/RP01-MICRO/P5901/results/attempt-0001/report.md text eol=lf diff
+# Experiment "who wrote the translation last: a stale lesson or a verified correction"
+# (experiment number 67, subcase 67.1): the run readings are evidence bytes. Inside
+# the file that compares the arms and the file of the initial measurement, sha256 fingerprints are recorded,
+# computed from the bytes of the state files together with the carriage return and the byte order
+# mark; normalisation would make all eleven fingerprints false. In addition, the launch script
+# of this experiment itself requires a carriage return in the build description and in the experiment program
+# and exits with code 10 on a single line feed, so the whole directory
+# of the experiment is pinned, not only the directory of readings.
+/experiments-v2/RP01-MICRO/P6701/** -text -diff
+# Three human documents of the same experiment stay comparable line by line, but their bytes are not
+# rewritten: the experiment report and the record of the transfer candidate are written with a carriage return,
+# the report on the check of line ends is written with a single line feed. A carriage return at the end
+# of a line is not an error for them.
+/experiments-v2/RP01-MICRO/P6701/results/attempt-0001/*.md -text diff whitespace=cr-at-eol
+# Experiment "step of advancing the position in the pre-training data loader" (experiment number 68,
+# subcase 68.1): the run readings are evidence bytes. The weights and moments of both arms,
+# the shards of the training and exam streams and the states of the random number generator are
+# binary; the files of measurements, the comparison of the arms and the logs are written by the experiment program itself with
+# a carriage return. Reformatting would make the evidence worthless.
+/experiments-v2/RP01-MICRO/P6801/results/attempt-0001/** -text -diff
+# Two human documents of the same experiment are written with a single line feed and
+# stay comparable line by line; the bytes are not rewritten.
+/experiments-v2/RP01-MICRO/P6801/results/attempt-0001/*.md -text diff
+# Experiment "context of the graph search: truncation of a long document and the learned answer"
+# (experiment number 69, subcase 69.1): the run readings are evidence bytes. Four
+# weight files are binary; the files of measurements, comparison of the arms, states, indexes, the build
+# log, the run log and the back-substitution file are written by the shell and by the experiment
+# program itself with a carriage return. Inside the readings, sha256 fingerprints are recorded, computed from
+# the bytes; normalisation would make them false.
+/experiments-v2/RP01-MICRO/P6901/results/attempt-0001/** -text -diff
+# Two human documents of the same experiment, the report and the frozen prediction,
+# are written with a single line feed and stay comparable line by line; the bytes are not
+# rewritten.
+/experiments-v2/RP01-MICRO/P6901/results/attempt-0001/*.md -text diff
+# Transfer "configurable step of advancing the reading position in the pre-training
+# data loader" (from the result of experiment number 68): the check readings are evidence
+# bytes. Thirteen step logs and thirteen return code files
+# are written by the PowerShell shell with a carriage return; inside the report, byte
+# facts are recorded, computed from these bytes, and normalisation would make them false.
+/experiments-v2/_runners/TRANSFER-DATALOADER-STRIDE-attempt-0001/** -text -diff
+# Two human documents of the same transfer, the report and the frozen
+# prediction, are written with a single line feed and stay comparable
+# line by line; the bytes are not rewritten.
+/experiments-v2/_runners/TRANSFER-DATALOADER-STRIDE-attempt-0001/*.md -text diff
+# Experiment "the original trace against a template of the error type" (experiment number 70, subcase
+# 70.1): the run readings are evidence bytes. The states before and after, the comparison
+# of the arms, the measurements, the summary, the step log and the build and run logs are written by the
+# experiment program itself with a carriage return; inside the readings, sha256 fingerprints are recorded,
+# computed from these bytes, and normalisation would make them false.
+/experiments-v2/RP01-MICRO/P7001/results/attempt-0001/** -text -diff
+# Two human documents of the same experiment, the report and the frozen prediction,
+# are written with a single line feed and stay comparable line by line; the bytes are not
+# rewritten.
+/experiments-v2/RP01-MICRO/P7001/results/attempt-0001/*.md -text diff
+# Recheck of the repair plan after the late audit (reconciliation of the transfer queues,
+# file 103): the readings are evidence bytes. Two run logs, two return
+# code files and two machine receipts are written by the PowerShell shell with a carriage
+# return; inside the receipts, fingerprints computed from these bytes are recorded.
+/experiments-v2/_runners/TRANSFER-PLAN102-RECHECK-attempt-0001/** -text -diff
+# Two human documents of the same work, the report and the frozen prediction,
+# are written with a single line feed and stay comparable line by line.
+/experiments-v2/_runners/TRANSFER-PLAN102-RECHECK-attempt-0001/*.md -text diff
+# Experiment 71 ("the model's difficulty on different event alphabets"): the readings are evidence
+# bytes. The states before and after, the comparison of the arms, the measurements, the summary, the step
+# log and the build and run logs are written by the experiment program itself with a carriage
+# return, and inside the readings fingerprints computed from these bytes are recorded.
+# The bytes of two files before the restoration of the lost decision record
+# are also kept here: they must not be normalised either, otherwise the check "the numbers did not change"
+# will no longer add up.
+/experiments-v2/RP01-MICRO/P7101/results/** -text -diff
+# The human report of the same experiment is written with a single line feed and
+# stays comparable line by line; the bytes are not rewritten.
+/experiments-v2/RP01-MICRO/P7101/results/attempt-0001/*.md -text diff
+# Experiment 72 ("the project condition in the transition memory"): the readings are evidence
+# bytes. The states before and after, the comparison of the arms with a line-by-line check
+# of the copies, the measurements, the summary, the step log and the build and run logs are written by the
+# experiment program itself with a carriage return, and inside the readings the native
+# serialisations of the memory and the fingerprints computed from these bytes are recorded.
+/experiments-v2/RP01-MICRO/P7201/results/** -text -diff
+# The human report of the same experiment is written with a single line feed and
+# stays comparable line by line; the bytes are not rewritten.
+/experiments-v2/RP01-MICRO/P7201/results/attempt-0001/*.md -text diff
+# Transfer "three meaningful fields of the training pair reach the measurement row"
+# (the trace summary pipeline of the project wiki): the readings are evidence bytes.
+# Ten run logs, nine return code files and three machine receipts
+# are written by the PowerShell shell with a carriage return, and inside the receipts file
+# fingerprints computed from these bytes are recorded. Normalising the line endings
+# would break the check "the fingerprint in the log equals the fingerprint on disk".
+/experiments-v2/_runners/FIX-WIKI-TRACE-PAIR-FIELDS-attempt-0001/** -text -diff
+# The launch script of the same work itself is written with a single line feed and
+# stays comparable line by line: it is read by eye, not checked by fingerprint.
+/experiments-v2/_runners/FIX-WIKI-TRACE-PAIR-FIELDS-attempt-0001/*.ps1 -text diff
+# Experiment 73 ("the project is part of the input of the trainable network"): the readings are evidence
+# bytes. The states before and after, the comparison of the arms with a line-by-line check
+# of the copies, the measurements with the full output values on a tie, the summary, the stage log and
+# the build and run logs are written by the experiment program itself with a carriage return, and
+# inside the readings the fingerprints of the states and the bitwise slices of the rows of the embedding
+# table, computed from these bytes, are recorded.
+/experiments-v2/RP01-MICRO/P7301/results/** -text -diff
+# The executor's report of this experiment, unlike experiments 71 and 72, is written with a carriage
+# return, so it does NOT get an exception for line-by-line comparison: the exception would turn
+# every line of it into trailing whitespace for the check before a commit, and
+# the bytes of the readings must not be normalised. The report stays under the pin above.
+# Only the architect's frozen prediction, written before the
+# run with a single line feed, gets an exception: it stays comparable line by line.
+/experiments-v2/RP01-MICRO/P7301/results/attempt-0001/prediction-architect-before-run.md -text diff
+# Readings of the transfer of the per-project transition memory (experiment 72 -> product). The run
+# logs and the return code files are written with a carriage return, so the directory is
+# pinned as evidence bytes: otherwise the trailing-whitespace check before
+# a commit would count every carriage return as an error, and the bytes of the readings must not be
+# normalised, because fingerprints computed from these bytes are recorded inside them.
+# Only the launch script gets an exception: it is written with a single line
+# feed (measured byte by byte, 0 bytes 0x0D), so it stays comparable line by line.
+/experiments-v2/_runners/FIX-E28-PROJECT-KEYED-TRANSITION-MEMORY-attempt-0001/** -text -diff
+/experiments-v2/_runners/FIX-E28-PROJECT-KEYED-TRANSITION-MEMORY-attempt-0001/Run-Step.ps1 -text diff
+# Readings of experiment 74 "marker coverage against the accessible correct law".
+# The derived readings, the logs, the claim and the saved states are written
+# with a carriage return (measured byte by byte), so the directory of readings is pinned
+# as evidence bytes: otherwise the trailing-whitespace check before a commit
+# would count every carriage return as an error, and the bytes must not be normalised, because inside
+# the readings the fingerprints of the states, computed from these bytes, are recorded.
+# Two files with a single line feed (measured, 0 bytes
+# 0x0D) get exceptions: the executor's Russian report and the architect's frozen prediction,
+# recorded 19 minutes before the run. They stay comparable line by line.
+/experiments-v2/RP01-MICRO/P7401/results/** -text -diff
+/experiments-v2/RP01-MICRO/P7401/results/attempt-0001/report.md -text diff
+/experiments-v2/RP01-MICRO/P7401/results/attempt-0001/prediction-architect-before-run.md -text diff
+# Readings of the transfer "the current predicate in the address of the transition memory" (experiment 47 ->
+# experimental consumer). The logs of the four runs and the return code
+# files are written with a carriage return (measured byte by byte), so the directory is
+# pinned as evidence bytes: otherwise the trailing-whitespace check before
+# a commit would count every carriage return as an error, and the bytes must not be normalised, because
+# the log headers record the fingerprints of the files, computed from these bytes.
+# Only the launch script gets an exception: 0 bytes 0x0D, it stays comparable
+# line by line. The product file and the test file lie outside the directory and also have
+# a single line feed; they do not need pinning.
+/experiments-v2/_runners/FIX-E30-PREDICATE-ADDRESS-attempt-0001/** -text -diff
+/experiments-v2/_runners/FIX-E30-PREDICATE-ADDRESS-attempt-0001/Run-PredicateTransitionAddressTests.ps1 -text diff
+# Readings of experiment 75 "remainder of the protective return in the sign selector".
+# The derived readings, the logs, the claim and the saved state contain
+# a carriage return (measured byte by byte), so the directory of readings is pinned as
+# evidence bytes: otherwise the trailing-whitespace check before a commit would count
+# every carriage return as an error, and the bytes must not be normalised, because inside
+# the readings the fingerprints of the states and bitwise checks of the logits are recorded.
+# For the binary files of the trained state the large file storage rule is
+# restored: pinning the bytes must not cancel it, otherwise the weight would go into the history
+# as a whole instead of as a pointer.
+# Exceptions for line-by-line comparison are given only to files with a measured zero
+# of 0x0D bytes: the Russian report, the architect's frozen prediction, the machine
+# check of the single factor, the pinning of the sources, the byte facts,
+# the run log, the claim and the seven return code files of the stages.
+/experiments-v2/RP01-MICRO/P7501/results/** -text -diff
+/experiments-v2/RP01-MICRO/P7501/results/attempt-0001/*.bin binary
+/experiments-v2/RP01-MICRO/P7501/results/attempt-0001/report.md -text diff
+/experiments-v2/RP01-MICRO/P7501/results/attempt-0001/prediction-architect-before-run.md -text diff
+/experiments-v2/RP01-MICRO/P7501/results/attempt-0001/one-factor.diff -text diff
+/experiments-v2/RP01-MICRO/P7501/results/attempt-0001/source-pins.txt -text diff
+/experiments-v2/RP01-MICRO/P7501/results/attempt-0001/byte-facts.txt -text diff
+/experiments-v2/RP01-MICRO/P7501/results/attempt-0001/run.log -text diff
+/experiments-v2/RP01-MICRO/P7501/results/attempt-0001/execution.claim -text diff
+/experiments-v2/RP01-MICRO/P7501/results/attempt-0001/*.exit -text diff
+# Readings of the transfer "early refusal of an unreadable batch before training": the logs
+# of the four runs (measured 1331, 1352, 1467 and 1352 bytes 0x0D), the four return
+# code files (1 each) and the readings of the candidate checkpoint (172) are written
+# with a carriage return, so the directory is pinned as evidence bytes: otherwise
+# the trailing-whitespace check before a commit would count every carriage return
+# as an error, and the bytes must not be normalised, because the log headers record
+# the fingerprints of the files, computed from exactly these bytes. There are no binary files in this
+# directory, so the large storage rule is not restored here.
+# Exceptions for line-by-line comparison are given only to files with a measured zero
+# of 0x0D bytes: the launch script and the six readings of the arms before and after the edit.
+/experiments-v2/_runners/FIX-P53-BATCH-JSON-attempt-0001/** -text -diff
+/experiments-v2/_runners/FIX-P53-BATCH-JSON-attempt-0001/Run-TranslationBatchJsonTests.ps1 -text diff
+/experiments-v2/_runners/FIX-P53-BATCH-JSON-attempt-0001/receipts/arm-A-receipt.json -text diff
+/experiments-v2/_runners/FIX-P53-BATCH-JSON-attempt-0001/receipts/arm-B-receipt.json -text diff
+/experiments-v2/_runners/FIX-P53-BATCH-JSON-attempt-0001/receipts/01-before-fix/arm-A-receipt.json -text diff
+/experiments-v2/_runners/FIX-P53-BATCH-JSON-attempt-0001/receipts/01-before-fix/arm-B-receipt.json -text diff
+/experiments-v2/_runners/FIX-P53-BATCH-JSON-attempt-0001/receipts/03-after-fix/arm-A-receipt.json -text diff
+/experiments-v2/_runners/FIX-P53-BATCH-JSON-attempt-0001/receipts/03-after-fix/arm-B-receipt.json -text diff
+# Readings of the experiment about the UTF-8 boundary (cutting off an unfinished tail after real
+# training on a Russian sign label): the machine readings, the build log and the standard
+# output log are written with a carriage return (measured byte by byte: arm
+# readings 274, measurement before 261, measurement after 147, training 184, environment 161, reference
+# 144, tokenizer adapter 260, metrics 60, state 21, generator
+# state 22, build log 19, output log 40). Therefore the directory is pinned
+# as evidence bytes: otherwise the trailing-whitespace check before a commit
+# would count every carriage return as an error, and the bytes must not be normalised, because
+# the pinning of the sources records the fingerprints computed from exactly these bytes.
+# For the binary files of the trained state a SEPARATE line restores the
+# large file storage rule: pinning the bytes must not cancel it, otherwise
+# the weight of 320 620 bytes would go into the history as a whole instead of as a pointer.
+# Exceptions for line-by-line comparison are given only to files with a measured zero
+# of 0x0D bytes: the Russian report, the architect's frozen prediction, the pinning
+# of the sources, the byte facts, the machine check of the single factor, the run
+# log, the error log, the claim and the eight return code files of the stages.
+/experiments-v2/RP01-MICRO/P7601/results/** -text -diff
+/experiments-v2/RP01-MICRO/P7601/results/attempt-0001/*.bin binary
+/experiments-v2/RP01-MICRO/P7601/results/attempt-0001/report.md -text diff
+/experiments-v2/RP01-MICRO/P7601/results/attempt-0001/prediction-architect-before-run.md -text diff
+/experiments-v2/RP01-MICRO/P7601/results/attempt-0001/source-pins.txt -text diff
+/experiments-v2/RP01-MICRO/P7601/results/attempt-0001/byte-facts.txt -text diff
+/experiments-v2/RP01-MICRO/P7601/results/attempt-0001/one-factor.diff -text diff
+/experiments-v2/RP01-MICRO/P7601/results/attempt-0001/run.log -text diff
+/experiments-v2/RP01-MICRO/P7601/results/attempt-0001/run-stderr.log -text diff
+/experiments-v2/RP01-MICRO/P7601/results/attempt-0001/execution.claim -text diff
+/experiments-v2/RP01-MICRO/P7601/results/attempt-0001/*.exit -text diff
+# Readings of the transfer "narrow veto by the sign of the English statement": four
+# run logs (measured 1354, 1022, 1043 and 1355 bytes 0x0D), four return
+# code files (1 each) and two files of the candidate checkpoint (197 each)
+# are written with a carriage return, so the directory is pinned as evidence
+# bytes: otherwise the trailing-whitespace check before a commit would count
+# every carriage return as an error, and the bytes must not be normalised, because the log
+# headers record the fingerprints of the files, computed from exactly these bytes.
+# There are no binary files in the directory, so the large storage rule does not apply.
+# Exceptions for line-by-line comparison are given only to files with a measured zero
+# of 0x0D bytes: the launch script and the eight readings of the arms and of the law checks.
+/experiments-v2/_runners/FIX-P55-SOURCE-POLARITY-attempt-0001/** -text -diff
+/experiments-v2/_runners/FIX-P55-SOURCE-POLARITY-attempt-0001/Run-TranslationSourcePolarityTests.ps1 -text diff
+/experiments-v2/_runners/FIX-P55-SOURCE-POLARITY-attempt-0001/receipts/arm-A-receipt.json -text diff
+/experiments-v2/_runners/FIX-P55-SOURCE-POLARITY-attempt-0001/receipts/arm-B-receipt.json -text diff
+/experiments-v2/_runners/FIX-P55-SOURCE-POLARITY-attempt-0001/receipts/law-probes-receipt.json -text diff
+/experiments-v2/_runners/FIX-P55-SOURCE-POLARITY-attempt-0001/receipts/01-before-fix/arm-A-receipt.json -text diff
+/experiments-v2/_runners/FIX-P55-SOURCE-POLARITY-attempt-0001/receipts/01-before-fix/arm-B-receipt.json -text diff
+/experiments-v2/_runners/FIX-P55-SOURCE-POLARITY-attempt-0001/receipts/01-before-fix/law-probes-receipt.json -text diff
+/experiments-v2/_runners/FIX-P55-SOURCE-POLARITY-attempt-0001/receipts/03-after-fix/arm-A-receipt.json -text diff
+/experiments-v2/_runners/FIX-P55-SOURCE-POLARITY-attempt-0001/receipts/03-after-fix/arm-B-receipt.json -text diff
+/experiments-v2/_runners/FIX-P55-SOURCE-POLARITY-attempt-0001/receipts/03-after-fix/law-probes-receipt.json -text diff
+# Readings of the experiment about a rare class and the denominator of the score: the machine readings,
+# the build log and the standard output log are written with a carriage return
+# (measured byte by byte: predictions 363, findings about features 266, training
+# pass 258, reference 235, arm readings 188, metrics 109, split 54,
+# pinning of the sources in machine form 34, output log 24, state 15,
+# environment 15, measurement after 12, measurement before 11, build log 9). Therefore the directory
+# is pinned as evidence bytes: otherwise the trailing-whitespace check before
+# a commit would count every carriage return as an error, and the bytes must not be normalised, because
+# the pinning of the sources records the fingerprints computed from exactly those bytes.
+# There are no binary files of a trained state here: the trainable unit is a table
+# of vectors and labels, not a neural network, so the large storage rule does not
+# apply. Exceptions for line-by-line comparison are given only to files with
+# a measured zero of 0x0D bytes: the Russian report, the architect's frozen
+# prediction, the pinning of the sources, the byte facts, the machine check
+# of the single factor, the error log, the claim and the eleven return
+# code files of the stages.
+/experiments-v2/RP01-MICRO/P7701/results/** -text -diff
+/experiments-v2/RP01-MICRO/P7701/results/attempt-0001/report.md -text diff
+/experiments-v2/RP01-MICRO/P7701/results/attempt-0001/prediction-architect-before-run.md -text diff
+/experiments-v2/RP01-MICRO/P7701/results/attempt-0001/source-pins.txt -text diff
+/experiments-v2/RP01-MICRO/P7701/results/attempt-0001/byte-facts.txt -text diff
+/experiments-v2/RP01-MICRO/P7701/results/attempt-0001/one-factor.diff -text diff
+/experiments-v2/RP01-MICRO/P7701/results/attempt-0001/run-stderr.log -text diff
+/experiments-v2/RP01-MICRO/P7701/results/attempt-0001/execution.claim -text diff
+/experiments-v2/RP01-MICRO/P7701/results/attempt-0001/*.exit -text diff
+# Readings of the experiment about the window of the convergence monitor: the machine readings of the arms, the logs
+# of the builds and of the run are written with a carriage return, so the directory is pinned as
+# evidence bytes: the pinning of the sources records fingerprints
+# computed from exactly these bytes. For the twelve binary files of the trained
+# state (policy snapshots by step, optimizer moments and the weights after
+# training in the two arms) a SEPARATE line restores the large storage
+# rule: pinning the bytes must not cancel it. Exceptions for
+# line-by-line comparison are given only to files with a measured zero of 0x0D bytes:
+# the Russian report, the architect's frozen prediction, the input and run claims,
+# the history tip, the empty error logs of the builds and of the run, and the receipts of the preference
+# training steps in the directories of both arms.
+/experiments-v2/RP01-MICRO/P7801/results/** -text -diff
+/experiments-v2/RP01-MICRO/P7801/results/attempt-0001/**/*.bin binary
+/experiments-v2/RP01-MICRO/P7801/results/attempt-0001/report.md -text diff
+/experiments-v2/RP01-MICRO/P7801/results/attempt-0001/prediction-architect-before-run.md -text diff
+/experiments-v2/RP01-MICRO/P7801/results/attempt-0001/entry.claim -text diff
+/experiments-v2/RP01-MICRO/P7801/results/attempt-0001/runtime.claim -text diff
+/experiments-v2/RP01-MICRO/P7801/results/attempt-0001/head.txt -text diff
+/experiments-v2/RP01-MICRO/P7801/results/attempt-0001/build-1.stderr.log -text diff
+/experiments-v2/RP01-MICRO/P7801/results/attempt-0001/build-2.stderr.log -text diff
+/experiments-v2/RP01-MICRO/P7801/results/attempt-0001/runtime.stderr.log -text diff
+/experiments-v2/RP01-MICRO/P7801/results/attempt-0001/*/checkpoints/dpo_step_*.json -text diff
+# The loadable vocabulary of the experiment about the convergence window: a byte-exact copy of the verified
+# vocabulary, 260 bytes 0x0D over 261 lines, measured byte by byte. The bytes are kept
+# deliberately, so that the vocabulary loads byte-identically to the verified one;
+# therefore normalisation is forbidden and the file is pinned as evidence bytes.
+/experiments-v2/RP01-MICRO/P7801/src/byte-identity-tokenizer.json -text -diff
+# Readings of the transfer "topic key of the exact translation memory": five run
+# logs (measured 1789, 1428, 1474, 1327 and 1325 bytes 0x0D) and five return
+# code files (1 each) are written with a carriage return, so the directory is pinned
+# as evidence bytes: the log headers record the fingerprints of the files,
+# computed from exactly these bytes. There are no binary files. Exceptions for
+# line-by-line comparison are given only to files with a measured zero of 0x0D bytes:
+# the launch script and the eight files of readings of the panel, the topic change control,
+# the non-destructive import refusal, the refusal of an old save and the four cheap
+# checks of the form.
+/experiments-v2/_runners/FIX-P51-TOPIC-attempt-0001/** -text -diff
+/experiments-v2/_runners/FIX-P51-TOPIC-attempt-0001/Run-TranslationExactTopicMemoryTests.ps1 -text diff
+/experiments-v2/_runners/FIX-P51-TOPIC-attempt-0001/receipts/*.json -text diff
+# Readings of the experiment about the grammar leak: the machine readings and the logs are written
+# with a carriage return (measured byte by byte: positions 2191, training state 390,
+# controls 65, measurement before 54, metrics 50, measurement after 33, arm readings 27,
+# state 23, receipts 7-12 each). There are no binary files: the trainable unit is
+# a grammar table, not a neural network, so the large storage rule
+# does not apply. Exceptions for line-by-line comparison are given only to files with
+# a measured zero of 0x0D bytes: the Russian report, the architect's frozen
+# prediction, the input and run claims, the history tip and the empty error logs.
+/experiments-v2/RP01-MICRO/P7901/results/** -text -diff
+/experiments-v2/RP01-MICRO/P7901/results/attempt-0001/report.md -text diff
+/experiments-v2/RP01-MICRO/P7901/results/attempt-0001/prediction-architect-before-run.md -text diff
+/experiments-v2/RP01-MICRO/P7901/results/attempt-0001/entry.claim -text diff
+/experiments-v2/RP01-MICRO/P7901/results/attempt-0001/runtime.claim -text diff
+/experiments-v2/RP01-MICRO/P7901/results/attempt-0001/head.txt -text diff
+/experiments-v2/RP01-MICRO/P7901/results/attempt-0001/build-1.stderr.log -text diff
+/experiments-v2/RP01-MICRO/P7901/results/attempt-0001/runtime.stderr.log -text diff
+# Readings of the experiment about the denominator of marker preservation: the machine readings and
+# logs are written with a carriage return, so the directory is pinned as evidence
+# bytes. Binary files of a trained state are not expected here:
+# the trainable unit is a stack detector on nearest neighbours, not a neural
+# network. Exceptions for line-by-line comparison are given to files with zero 0x0D bytes:
+# the Russian report, the architect's frozen prediction, the claims and the empty error
+# logs; the actual zero of bytes is checked byte by byte before a commit.
+/experiments-v2/RP01-MICRO/P8001/results/** -text -diff
+/experiments-v2/RP01-MICRO/P8001/results/attempt-0001/report.md -text diff
+/experiments-v2/RP01-MICRO/P8001/results/attempt-0001/prediction-architect-before-run.md -text diff
+/experiments-v2/RP01-MICRO/P8001/results/attempt-0001/execution.claim -text diff
+# Readings of the experiment about the dependence of the preference sign on the original prompt:
+# the machine readings and logs are written with a carriage return, so the directory is
+# pinned as evidence bytes. For the binary files of the trained state,
+# if they appear, a separate line restores the large storage rule.
+# Exceptions for line-by-line comparison are assigned to the Russian report and to the architect's
+# frozen prediction; their actual zero of 0x0D bytes is checked
+# byte by byte before a commit; the other files remain evidence bytes.
+/experiments-v2/RP01-MICRO/P8101/results/** -text -diff
+/experiments-v2/RP01-MICRO/P8101/results/attempt-0001/**/*.bin binary
+/experiments-v2/RP01-MICRO/P8101/results/attempt-0001/report.md -text diff
+/experiments-v2/RP01-MICRO/P8101/results/attempt-0001/prediction-architect-before-run.md -text diff
+/experiments-v2/RP01-MICRO/P8601/results/attempt-0001/** -text -diff
+/experiments-v2/RP01-MICRO/P8601/results/attempt-0002/** -text -diff
+/experiments-v2/RP01-MICRO/P8601/results/attempt-0002/report.md -text diff
+/experiments-v2/RP01-MICRO/P8801/results/attempt-0001/** -text -diff
+/experiments-v2/RP01-MICRO/P8801/results/attempt-0001/report.md -text diff
+/experiments-v2/RP01-MICRO/P8901/results/attempt-0001/build-1.stdout.log -text -diff
+/experiments-v2/RP01-MICRO/P8901/results/attempt-0001/runtime.stdout.log -text -diff
+/experiments-v2/RP01-MICRO/P9001/results/attempt-0001/build-1.stdout.log -text -diff
+/experiments-v2/RP01-MICRO/P9101/results/attempt-0001/build-1.stdout.log -text -diff
+/experiments-v2/RP01-MICRO/P9101/results/attempt-0001/runtime.stdout.log -text -diff
+/experiments-v2/RP01-MICRO/P9201/results/attempt-0001/build-1.stdout.log -text -diff
+/experiments-v2/RP01-MICRO/P9201/results/attempt-0001/runtime.stdout.log -text -diff
+/experiments-v2/RP01-MICRO/P9201/results/attempt-0001/frozen-model.bin -text -diff
+/experiments-v2/RP01-MICRO/P9201/results/attempt-0001/frozen-model-after.bin -text -diff
+/experiments-v2/RP01-MICRO/P9301/results/attempt-0001/build-1.stdout.log -text -diff
+/experiments-v2/RP01-MICRO/P9301/results/attempt-0001/runtime.stdout.log -text -diff
+/experiments-v2/RP01-MICRO/P9401/results/attempt-0001/build-1.stdout.log -text -diff
+/experiments-v2/RP01-MICRO/P9401/results/attempt-0001/runtime.stdout.log -text -diff
+/experiments-v2/RP01-MICRO/P9501/results/attempt-0001/build-1.stdout.log -text -diff
+/experiments-v2/RP01-MICRO/P9501/results/attempt-0001/build-2.stdout.log -text -diff
+/experiments-v2/RP01-MICRO/P9501/results/attempt-0001/runtime.stdout.log -text -diff
+/experiments-v2/RP01-MICRO/P9601/results/attempt-0001/build-1.stdout.log -text -diff
+/experiments-v2/RP01-MICRO/P9601/results/attempt-0001/runtime.stdout.log -text -diff
+/experiments-v2/RP01-MICRO/P9701/results/attempt-0001/build-1.stdout.log -text -diff
+/experiments-v2/RP01-MICRO/P9701/results/attempt-0001/runtime.stdout.log -text -diff
+/experiments-v2/RP01-MICRO/P9801/results/attempt-0001/build-1.stdout.log -text -diff
+/experiments-v2/RP01-MICRO/P9801/results/attempt-0001/build-2.stdout.log -text -diff
+/experiments-v2/RP01-MICRO/P9801/results/attempt-0001/runtime.stdout.log -text -diff
+/experiments-v2/RP01-MICRO/P9901/results/attempt-0001/build-1.stdout.log -text -diff
+/experiments-v2/RP01-MICRO/P9901/results/attempt-0001/runtime.stdout.log -text -diff
+# Experiment 102 (P102-PRIMARY-01): the build and run logs are captured output
+# of the builder and of the runtime; it arrives with trailing spaces that the author
+# did not write. The attempt receipts are written by the product itself
+# (14.ContinuousLearning/Training/RepositoryOwnedTrainingArtifactLayout.cs), and it
+# writes them with a carriage return, exactly like the already published receipts of past
+# experiments. Normalising the line endings would forge a product artifact and
+# would diverge from the published one, so the bytes are kept as they are. The other
+# evidence of the experiment (JSON, reports, prediction, invariants, programs)
+# consists of normal text files and does not fall under this declaration.
+experiments-v2/RP01-MICRO/P10201/results/attempt-0001/*.log -text -diff
+experiments-v2/RP01-MICRO/P10201/results/attempt-0001/*.claim -text -diff
+# Experiment 103 (P103-PRIMARY-01): the attempt receipt is written by the same product
+# layer as in the one hundred and second experiment, and it writes it with a carriage return: this
+# file has five of them. Normalising the line endings would forge a product
+# artifact, so its bytes are kept as they are. The declaration is narrow: the logs
+# and the other evidence of the one hundred and third experiment carry no trailing spaces or carriage
+# returns (checked over all 136 files of the experiment owner); they are ordinary
+# text files and do not fall under this declaration.
+experiments-v2/RP01-MICRO/P10301/results/attempt-0001/*.claim -text -diff
+# Experiment 105 (P105-PRIMARY-01): the evidence of this experiment is written by the product
+# layer and by the experiment's own owner, and they write with a carriage return: in
+# sixteen text files there are from 7 to 1579 of them (arm readings, metrics,
+# alias control, input manifest, stages, state, attempt log,
+# receipt, claim, build and run logs, random state snapshots and
+# fingerprints of the reference model of both arms, the byte-identity dictionary).
+# Normalising the line endings would forge the very bytes by which this experiment is
+# checked, so they are kept as they are. The report is declared separately: it
+# is written with LF line endings, carries no trailing spaces or carriage returns
+# (checked: 0 carriage return bytes), and a human needs it to be readable in a
+# comparison.
+/experiments-v2/RP01-MICRO/P10501/results/attempt-0001/** -text -diff
+/experiments-v2/RP01-MICRO/P10501/results/attempt-0001/report.md text eol=lf diff
+/experiments-v2/RP01-MICRO/P10501/src/byte-identity-tokenizer.json -text -diff
+# Experiment 106 (P106-PRIMARY-01): the evidence of this experiment is written by its own
+# program, and it writes with a carriage return: in seventeen text files there are from
+# 2 to 207 of them (experiment input, calibration of the scorer, cold readings, training
+# rows and readings of both arms, reload, negative controls, panel and
+# budget, build and run logs, five state snapshots). Normalising
+# the line endings would forge the bytes by which this experiment is checked,
+# so they are kept as they are. The report is declared separately: it is written
+# with LF line endings and carries no carriage returns, and a human needs it to be
+# readable in a comparison.
+/experiments-v2/RP01-MICRO/P10601/results/attempt-0001/** -text -diff
+/experiments-v2/RP01-MICRO/P10601/results/attempt-0001/report.md text eol=lf diff
+# Experiment 107 (P107-PRIMARY-01): the readings of this experiment are written with line feeds
+# without a carriage return and do not need a declaration. There are carriage returns only
+# in two logs, of the build and of the run: they are written by the shell and by the builder itself, so
+# the bytes are kept as they are. The declaration is narrow: the other 26 files of the experiment
+# carry no trailing spaces or carriage returns (checked over all files of the
+# experiment owner).
+/experiments-v2/RP01-MICRO/P10701/results/attempt-0001/*.log -text -diff
+# Evidence of the check of the experiment launcher (transfer queue, row
+# "The launcher distinguishes a build, a run and their results"). The files *.stdout.log and
+# *.stderr.log are raw captured output of foreign processes: the shell
+# redirected their stream into a file, and the carriage returns in them were put by
+# Windows itself during the redirection. Rewriting these bytes would mean forging
+# the evidence: the report states that it shows the verbatim output of the child
+# process, not text edited by a human. Therefore the captured output is
+# declared non-text and leaves the whitespace check, while its bytes are kept
+# as they are. The declaration is narrow: it covers only the captured output inside
+# the evidence directory and touches neither the sources nor the hand-marked
+# documents, reports and readings: they remain ordinary text and are checked
+# as before.
+/qa-results/**/*.stdout.log -text -diff
+/qa-results/**/*.stderr.log -text -diff
+/qa-results/**/harness.console*.log -text -diff
+# Test run result files (*.trx) in the evidence directory of the transfers
+# made from the results of the experiments. Such a file is written entirely by the test launcher itself,
+# and it ends every line with a carriage return, because that is the native
+# Windows line ending. Real trailing spaces and tabs in these files:
+# zero, checked by counting before this declaration: the whitespace gate complained
+# exactly and only about the carriage return. Rewriting these bytes would mean forging
+# the evidence: the report states that it shows the verbatim output of the launcher,
+# not text edited by a human. Therefore the carriage return at the end of a line is
+# declared not to be an error for them, by the same technique that this file has already
+# applied above to the report of one of the experiments. The marking is deliberately narrow: it
+# covers only the run result files inside the evidence directory
+# of the transfers and touches neither the sources, nor the documents, nor result files in
+# other directories: they remain ordinary text and are checked as before.
+# Diffing is preserved: unlike the captured output of processes,
+# a result file is read line by line, and it is useful to see a check change its outcome.
+/artifacts/fbe/**/*.trx -text diff whitespace=cr-at-eol
+# Run logs (*.log) in the same evidence directory of the transfers. This is raw
+# captured output of the test launcher: the shell redirected its stream into
+# a file, and the carriage returns in them were put by Windows itself during the redirection.
+# Real trailing spaces and tabs in them: zero, checked by counting
+# before this declaration: the whitespace gate complained exactly and only about the carriage
+# return, 3064 remarks and not one of another kind. Rewriting these bytes would mean
+# forging the evidence: the report states that it shows the verbatim output
+# of the run, not text edited by a human. Therefore the captured output is
+# declared non-text and leaves the whitespace check, by the same technique that
+# this file has already applied above to the captured output of processes in the directory
+# of quality check results. The marking is narrow: it covers only the logs
+# inside the evidence directory of the transfers and touches neither the sources nor
+# the hand-marked documents, reports and readings.
+/artifacts/fbe/**/*.log -text -diff
+# Text outputs of the runs (*.txt) in the evidence directory of the transfers: snapshots
+# of the tree state before the work, outputs of builds, of discovery, of targeted and red
+# runs, the sensitivity summary. All of this is verbatim captured output
+# of commands: the shell redirected the stream into a file. All remarks of the whitespace gate about
+# them are of one kind (1492 remarks, zero of other kinds). An honest limitation:
+# unlike the declarations above, here I have NOT established that the number of real trailing
+# spaces is zero: the count gave three, while a direct look at the bytes of the named lines
+# showed an ending without a space, and the contradiction is not resolved. The conclusion does not
+# change because of this: it is a verbatim record of what the run printed, and rewriting its
+# bytes would mean forging the evidence: if the launcher printed
+# a space, the evidence must keep it. Therefore the captured output is declared
+# non-text and leaves the whitespace check, by the same technique as the logs above.
+# The marking is narrow: only the evidence directory of the transfers.
+/artifacts/fbe/**/*.txt -text -diff
+# Machine summaries of the runs (*.json) in the evidence directory of the transfers:
+# the summary of sensitivity to corruptions and its repeat. They are written by the launcher, which
+# writes a carriage return at the end of every line, so the whitespace gate
+# counts the carriage return as a trailing space and complains about EVERY line,
+# including lines made of one opening brace, where there can be no trailing space
+# by construction. Checked directly: of 137 lines, a carriage return is carried by
+# 136: the last one ends with a single line feed without a return, while REAL trailing spaces and tabs, after removing the carriage
+# return, number exactly ZERO, and all remarks of the gate are of one kind. In this the declaration
+# differs from the declaration for the text outputs below, where I could not honestly establish
+# zero real spaces. Rewriting the bytes would mean
+# forging the evidence: the summary states that it shows the verbatim
+# result of the corruption run. Therefore the lines are declared non-text and leave
+# the whitespace check, but version comparison is KEPT (diff): the sensitivity
+# summary is readable by a human and its changes must be visible in
+# review, by the same technique that is applied above to the test run result
+# files. The marking is narrow: only the evidence directory of the transfers; it touches neither
+# the sources nor the hand-marked documents.
+/artifacts/fbe/**/*.json -text diff whitespace=cr-at-eol
+# Machine receipts and row sets (*.json, *.jsonl) in the directory of check
+# results: composition receipts, snapshots of the launcher and of the candidate, readings
+# of the reader, lost candidates. They are written by the launcher, with a carriage return at
+# the end of every line, so the whitespace gate counts the carriage return as a trailing
+# space and complains about EVERY line, including lines made of one opening
+# brace, where there can be no trailing space by construction. Checked BY
+# THE RAW BYTES, not through grep: of 1081 lines in eighteen files, a carriage
+# return is carried by 1069, while REAL trailing spaces and tabs, after removing
+# the carriage return, number exactly ZERO. I note the method separately: grep in the shell of this
+# environment strips the carriage return and gives a false zero, so the count of returns
+# is reliable only by bytes.
+# Files of the same kind with a carriage return are ALREADY published in this directory (twelve
+# run directories), so the declaration brings the marking into line with the order already
+# accepted in the tree and does not introduce a new one.
+# Rewriting the bytes would mean forging the evidence: the receipt states that
+# it shows the verbatim result of the run. Therefore the lines are declared non-text and leave
+# the whitespace check, but version comparison is KEPT (diff): the receipts
+# are readable by a human and their changes must be visible in review. The marking is narrow:
+# only the directory of check results; the output logs there are already declared above.
+/qa-results/**/*.json -text diff whitespace=cr-at-eol
+/qa-results/**/*.jsonl -text diff whitespace=cr-at-eol
+# Experiment "weight and order of presenting the lessons without changing the references", second attempt
+# (owner P4801, subcase P48.1): the verbatim captured output of the build and of the run is
+# evidence; Git does not normalise it and takes it out of the whitespace check,
+# but version comparison is kept (diff) so that the receipts stay readable.
+# The marking is narrow: only the three logs of the second attempt; the first attempt and other
+# experiments are not affected by this line.
+/experiments-v2/RP01-MICRO/P4801/results/attempt-0002/build.log -text diff whitespace=cr-at-eol
+/experiments-v2/RP01-MICRO/P4801/results/attempt-0002/run-stdout.log -text diff whitespace=cr-at-eol
+/experiments-v2/RP01-MICRO/P4801/results/attempt-0002/run-stderr.log -text diff whitespace=cr-at-eol
+# Experiment "warm start of the probe", second attempt (owner P4901,
+# subcase P49.1): the verbatim captured output of the build and of three runs is
+# evidence; Git does not normalise it and takes it out of the whitespace check,
+# but version comparison is kept (diff) so that the receipts stay readable.
+# The marking is narrow: only the logs of the second attempt of this experiment; the first attempt
+# and other experiments are not affected by this line. Checked by the raw bytes:
+# zero real trailing spaces, 102 carriage returns.
+/experiments-v2/RP01-MICRO/P4901/results/attempt-0002/**/*.log -text diff whitespace=cr-at-eol
+/experiments-v2/RP01-MICRO/P4901/results/attempt-0002/**/*.json -text diff whitespace=cr-at-eol
+# Experiment "graph heuristics and stability", second attempt (owner P5001,
+# subcase P50.1): the machine readings and the verbatim captured output of two
+# runs are written with a carriage return: this is evidence; Git does not
+# normalise it and takes it out of the whitespace check, but version comparison is kept
+# (diff) so that the receipts stay readable. A separate reason to remove
+# normalisation: two files of the saved memory state are written by the product
+# save methods and have no final line feed, and rewriting their
+# bytes would mean breaking the byte-exact loading on which the proof
+# of a fresh read without training stands. The marking is narrow: only the second attempt of this
+# experiment; the first attempt and other experiments are not affected by this line. Checked by
+# the raw bytes: zero real trailing spaces, 1415 carriage returns
+# (1390 in the machine readings, 25 in the captured output), no byte order
+# mark, no encoding damage.
+/experiments-v2/RP01-MICRO/P5001/results/attempt-0002/**/*.json -text diff whitespace=cr-at-eol
+/experiments-v2/RP01-MICRO/P5001/results/attempt-0002/raw/*.txt -text diff whitespace=cr-at-eol
+# The trials directory in the project root. By direct instruction of the project owner,
+# trials and evidence are stored in the repository and not deleted. Its
+# content is written by the checks of the design-to-code translation domain themselves: record
+# indexes, line-by-line logs of conversion results, logs of claims for
+# admission to training and zero-length mutation locks. They are written by product code
+# with a two-character line ending and with a byte order mark, so the whitespace
+# check counts the carriage return as a trailing space and complains about EVERY
+# line, including lines made of one opening brace, where there can be no trailing
+# space by construction. Checked by the raw bytes, not by searching the
+# text: 561 two-character line endings, 24 byte order marks, REAL
+# trailing spaces and tabs after removing the carriage return: exactly ZERO,
+# encoding damage: zero. Rewriting the bytes would mean forging the evidence
+# of the run. Therefore the lines are declared non-text and leave the whitespace check,
+# but version comparison is KEPT (diff): these indexes and logs are readable
+# by a human, and their changes must be visible in review. The marking is narrow:
+# only the trials directory; it affects nothing else.
+/.codex-test-temp/** -text diff whitespace=cr-at-eol
+# A rules file for the experiments that the project owner writes by hand in Windows.
+# Checked by the raw bytes: all eighteen lines end with a two-character line
+# ending, the last line has a real space, there is no final line
+# feed. This is her text, and rewriting its bytes for the sake of passing a check is
+# forbidden: the instruction of the owner and of the card is above any format check. Therefore
+# the file is taken out of the whitespace check entirely, by the same technique by which this
+# file already takes out the logs of the test launchers, while version comparison is
+# KEPT (diff), because her rules are read by eye and their changes
+# must be visible in review. The marking is narrow: only the rules files for the experiments in
+# this directory; it affects nothing else.
+/docs/plans/replanning-possible-diffs/fixes-based-on-experiments/prompt*.txt -text diff -whitespace
+# The saved re-measurement of 9 November next to attempts number one of the experiments "analysis of a training
+# batch" and "source polarity". The copies are made byte for byte from what the run of the full
+# suite wrote over the published receipts; the published receipts themselves
+# are restored, and the copies are kept so that no evidence is lost. In these two
+# copies 187 and 212 bytes 0x0D are measured: they are inherited from the files of attempt number one,
+# which are protected by the same rule above. Without this rule the pre-commit whitespace
+# check reads every carriage return as a trailing space and prints an error, and when the
+# gate reports an error, a commit is forbidden by the project rule. The rule is narrow: exactly two files in
+# which the carriage return is measured; the other files of these directories have a measured zero of such
+# bytes, so they remain ordinary text with a visible line-by-line comparison.
+/experiments-v2/_runners/FIX-P53-BATCH-JSON-attempt-0002/receipts/candidate-checkpoint.json -text -diff
+/experiments-v2/_runners/FIX-P55-SOURCE-POLARITY-attempt-0002/receipts/candidate-checkpoint.json -text -diff
+# Saved dumps of source differences are machine evidence of the checks of drift in the source
+# code (for example in CODEX-NOV12-RECHECK). In such a dump an empty context line
+# legitimately looks like a line with one space: these are the bytes of the evidence itself,
+# and cutting them off would mean forging someone else's evidence.
+#
+# What the rule does: it switches off TWO of the three kinds of check that belong to the default
+# set: whitespace at the end of a line (blank-at-eol, the remark "trailing
+# whitespace") and an empty line at the end of a file (blank-at-eof, the remark "new blank
+# line at EOF"). The third kind of the default set, a space before a tab
+# (space-before-tab), STAYS ON, and this is verified by a control: the gate caught a file under
+# this same rule with a "space before tab" line.
+#
+# The value of the attribute ADDS TO the default set and does not replace it, so
+# the switch-off is written with explicit minus signs. What exactly was observed by running the gate
+# `git diff --cached --check` over the index with the default configuration: on these
+# three dumps, with the value cr-at-eol the gate gave 163 remarks, with the value with
+# explicit minus signs it gave 0; a live control outside the rule in the same run caught both
+# suppressed kinds.
+#
+# HOW THIS RULE DIFFERS FROM THE TWO NEIGHBOURING PATTERNS, which must NOT be copied as
+# an exception from the check:
+#  - the files of check results and experiment readings have the value
+#    whitespace=cr-at-eol. It does NOT suppress the whitespace check: the set is extended, that
+#    is, the carriage return check is added, while the trailing space and the empty
+#    line at the end stay on. The silence of the gate on those files
+#    is explained by their content (they have no lines made only of spaces), not
+#    by the rule;
+#  - the run logs and raw observations have -text -diff. That is a DIFFERENT
+#    mechanism: the file stops being text for comparison, Git treats it as
+#    binary, and the whitespace gate does not look at it at all, together with the loss of
+#    line-by-line comparison;
+#  - this rule is like neither the one nor the other: it suppresses the two named kinds
+#    and KEEPS line-by-line comparison with the diff key.
+#
+# What the rule does NOT do: it does not switch off the whitespace check for sources, does not
+# switch off the space before a tab, does not make files binary, and touches neither
+# other extensions nor other checks. The rule deliberately does NOT add the carriage return
+# check: in a verbatim dump of a difference, a carriage return may be
+# legitimate content of the file being checked.
+/artifacts/fbe/**/*.diff -text diff whitespace=-blank-at-eol,-blank-at-eof
+qa-results/sft-ordinary-host-20261126-r01/*.log -text
+# Exact raw evidence for SFT ingress; bytes and hashes are preserved.
+/qa-results/sft-ingress-20261206-409dc018/build-continuous-learning/stdout.log -text
+/qa-results/sft-ingress-20261206-409dc018/build-continuous-learning.binlog -text
+/qa-results/sft-ingress-20261206-409dc018/build-model-server/stdout.log -text
+/qa-results/sft-ingress-20261206-409dc018/build-model-server.binlog -text
+/qa-results/sft-ingress-20261206-409dc018/build-tests/stdout.log -text
+/qa-results/sft-ingress-20261206-409dc018/build-tests.binlog -text
+/qa-results/sft-ingress-20261206-409dc018/discovery/discovery.console.txt -text
+/qa-results/sft-ingress-20261206-409dc018/discovery/discovery.diag.host.26-12-06_23-30-35_79451_5.log -text
+/qa-results/sft-ingress-20261206-409dc018/discovery/discovery.diag.log -text
+/qa-results/sft-ingress-20261206-409dc018/discovery/discovery.exit.txt -text
+/qa-results/sft-ingress-20261206-409dc018/targeted-tests/stdout.log -text
+/qa-results/sft-ingress-20261206-409dc018/test-results/targeted.trx -text
+/qa-results/sft-ingress-20261206-409dc018/test.diag.host.26-12-06_23-31-11_59924_5.log -text
+/qa-results/sft-ingress-20261206-409dc018/test.diag.log -text
+/qa-results/sft-ingress-batch-20261206-b731f295/build-continuous-learning/stdout.log -text
+/qa-results/sft-ingress-batch-20261206-b731f295/build-continuous-learning.binlog -text
+# Exact raw evidence for SFT ingress; bytes and hashes are preserved.
+/qa-results/sft-ingress-batch-20261206-b731f295/build-model-server/stdout.log -text
+/qa-results/sft-ingress-batch-20261206-b731f295/build-model-server.binlog -text
+/qa-results/sft-ingress-batch-20261206-b731f295/build-tests/stdout.log -text
+/qa-results/sft-ingress-batch-20261206-b731f295/build-tests.binlog -text
+/qa-results/sft-ingress-batch-20261206-b731f295/discovery/discovery.console.txt -text
+/qa-results/sft-ingress-batch-20261206-b731f295/discovery/discovery.diag.host.26-12-07_00-15-19_20740_5.log -text
+/qa-results/sft-ingress-batch-20261206-b731f295/discovery/discovery.diag.log -text
+/qa-results/sft-ingress-batch-20261206-b731f295/discovery/discovery.exit.txt -text
+/qa-results/sft-ingress-batch-20261206-b731f295/targeted-tests/stdout.log -text
+/qa-results/sft-ingress-batch-20261206-b731f295/test-results/targeted.trx -text
+/qa-results/sft-ingress-batch-20261206-b731f295/test.diag.host.26-12-07_00-15-45_26302_5.log -text
+/qa-results/sft-ingress-batch-20261206-b731f295/test.diag.log -text
+/qa-results/sft-ingress-native-20261206-8c1e4a76/build-tests/stderr.log -text
+/qa-results/sft-ingress-native-20261206-8c1e4a76/build-tests/stdout.log -text
+/qa-results/sft-ingress-native-20261206-8c1e4a76/build-tests.binlog -text
+/qa-results/sft-ingress-native-20261206-8c1e4a76/discovery/discovery.console.txt -text
+/qa-results/sft-ingress-native-20261206-8c1e4a76/discovery/discovery.diag.host.26-12-07_00-46-27_25369_5.log -text
+/qa-results/sft-ingress-native-20261206-8c1e4a76/discovery/discovery.diag.log -text
+/qa-results/sft-ingress-native-20261206-8c1e4a76/discovery/discovery.exit.txt -text
+/qa-results/sft-ingress-native-20261206-8c1e4a76/fixture-f12f0d28d3384e9f91251ae7afe9b006/adapter/.continuous-learning.adapter-owner.lock -text
+/qa-results/sft-ingress-native-20261206-8c1e4a76/fixture-f12f0d28d3384e9f91251ae7afe9b006/catalog-0/grant.json -text
+/qa-results/sft-ingress-native-20261206-8c1e4a76/fixture-f12f0d28d3384e9f91251ae7afe9b006/config/code-documentation/generation-v1.json -text
+/qa-results/sft-ingress-native-20261206-8c1e4a76/fixture-f12f0d28d3384e9f91251ae7afe9b006/config/code-documentation/tokenizer.json -text
+/qa-results/sft-ingress-native-20261206-8c1e4a76/fixture-f12f0d28d3384e9f91251ae7afe9b006/LlmFromScratch.sln -text
+/qa-results/sft-ingress-native-20261206-8c1e4a76/fixture-f12f0d28d3384e9f91251ae7afe9b006/registry/.continuous-learning.registry-owner.lock -text
+/qa-results/sft-ingress-native-20261206-8c1e4a76/fixture-f12f0d28d3384e9f91251ae7afe9b006/training-artifacts/models/.code-documentation-certification-v1/.owner.lock -text
+/qa-results/sft-ingress-native-20261206-8c1e4a76/fixture-f12f0d28d3384e9f91251ae7afe9b006/training-artifacts/models/.code-documentation-certification-v1/history-anchor/commitments.jsonl -text
+/qa-results/sft-ingress-native-20261206-8c1e4a76/fixture-f12f0d28d3384e9f91251ae7afe9b006/training-artifacts/models/.code-documentation-certification-v1/store.json -text
+/qa-results/sft-ingress-native-20261206-8c1e4a76/fixture-f12f0d28d3384e9f91251ae7afe9b006/training-artifacts/models/.code-documentation-certification-v1-state/initialized.json -text
+/qa-results/sft-ingress-native-20261206-8c1e4a76/fixture-f12f0d28d3384e9f91251ae7afe9b006/training-artifacts/models/csharp-code-documentation/ilearning-unit/rp01-csharp-small/v1/checkpoints/000001/.model-checkpoint-seal.lock -text
+/qa-results/sft-ingress-native-20261206-8c1e4a76/fixture-f12f0d28d3384e9f91251ae7afe9b006/training-artifacts/models/csharp-code-documentation/ilearning-unit/rp01-csharp-small/v1/checkpoints/000001/manifest.json -text
+/qa-results/sft-ingress-native-20261206-8c1e4a76/fixture-f12f0d28d3384e9f91251ae7afe9b006/training-artifacts/models/csharp-code-documentation/ilearning-unit/rp01-csharp-small/v1/checkpoints/000001/weights.bin binary
+/qa-results/sft-ingress-native-20261206-8c1e4a76/fixture-f12f0d28d3384e9f91251ae7afe9b006/training-artifacts/models/csharp-code-documentation/ilearning-unit/rp01-csharp-small/v1/checkpoints/000002/manifest.json -text
+/qa-results/sft-ingress-native-20261206-8c1e4a76/fixture-f12f0d28d3384e9f91251ae7afe9b006/training-artifacts/models/csharp-code-documentation/ilearning-unit/rp01-csharp-small/v1/checkpoints/000002/sft-continuation.json -text
+/qa-results/sft-ingress-native-20261206-8c1e4a76/fixture-f12f0d28d3384e9f91251ae7afe9b006/training-artifacts/models/csharp-code-documentation/ilearning-unit/rp01-csharp-small/v1/checkpoints/000002/sft-optimizer.bin binary
+/qa-results/sft-ingress-native-20261206-8c1e4a76/fixture-f12f0d28d3384e9f91251ae7afe9b006/training-artifacts/models/csharp-code-documentation/ilearning-unit/rp01-csharp-small/v1/checkpoints/000002/sft-rng.json -text
+/qa-results/sft-ingress-native-20261206-8c1e4a76/fixture-f12f0d28d3384e9f91251ae7afe9b006/training-artifacts/models/csharp-code-documentation/ilearning-unit/rp01-csharp-small/v1/checkpoints/000002/weights.bin binary
+/qa-results/sft-ingress-native-20261206-8c1e4a76/fixture-f12f0d28d3384e9f91251ae7afe9b006/training-artifacts/models/csharp-code-documentation/ilearning-unit/rp01-csharp-small/v1/sft-transactions/tiny-sft-tx-0/candidate.lora binary
+/qa-results/sft-ingress-native-20261206-8c1e4a76/fixture-f12f0d28d3384e9f91251ae7afe9b006/training-artifacts/models/csharp-code-documentation/ilearning-unit/rp01-csharp-small/v1/sft-transactions/tiny-sft-tx-0/continuation.json -text
+/qa-results/sft-ingress-native-20261206-8c1e4a76/fixture-f12f0d28d3384e9f91251ae7afe9b006/training-artifacts/models/csharp-code-documentation/ilearning-unit/rp01-csharp-small/v1/sft-transactions/tiny-sft-tx-0/optimizer.bin binary
+/qa-results/sft-ingress-native-20261206-8c1e4a76/fixture-f12f0d28d3384e9f91251ae7afe9b006/training-artifacts/models/csharp-code-documentation/ilearning-unit/rp01-csharp-small/v1/sft-transactions/tiny-sft-tx-0/reservation.json -text
+/qa-results/sft-ingress-native-20261206-8c1e4a76/fixture-f12f0d28d3384e9f91251ae7afe9b006/training-artifacts/models/csharp-code-documentation/ilearning-unit/rp01-csharp-small/v1/sft-transactions/tiny-sft-tx-0/rng.json -text
+/qa-results/sft-ingress-native-20261206-8c1e4a76/fixture-f12f0d28d3384e9f91251ae7afe9b006/training-data/dpo/csharp-code-documentation/ilearning-unit/v1-parent/.dpo-dataset-seal.lock -text
+/qa-results/sft-ingress-native-20261206-8c1e4a76/fixture-f12f0d28d3384e9f91251ae7afe9b006/training-data/dpo/csharp-code-documentation/ilearning-unit/v1-parent/manifest.json -text
+/qa-results/sft-ingress-native-20261206-8c1e4a76/fixture-f12f0d28d3384e9f91251ae7afe9b006/training-data/dpo/csharp-code-documentation/ilearning-unit/v1-parent/pairs/.dpo-pair-store.lock -text
+/qa-results/sft-ingress-native-20261206-8c1e4a76/fixture-f12f0d28d3384e9f91251ae7afe9b006/training-data/dpo/csharp-code-documentation/ilearning-unit/v1-parent/pairs/4f42e127a97e9b5838b00e96fd69cee73f7fa87ccc751b40c262e0b488e0d195.dpo-pair.json -text
+/qa-results/sft-ingress-native-20261206-8c1e4a76/fixture-f12f0d28d3384e9f91251ae7afe9b006/training-data/sft/csharp-code-documentation/ilearning-unit/v1/lessons.jsonl -text
+/qa-results/sft-ingress-native-20261206-8c1e4a76/fixture-f12f0d28d3384e9f91251ae7afe9b006/training-data/sft/csharp-code-documentation/ilearning-unit/v1/manifest.json -text
+/qa-results/sft-ingress-native-20261206-8c1e4a76/targeted-test/stderr.log -text
+/qa-results/sft-ingress-native-20261206-8c1e4a76/targeted-test/stdout.log -text
+/qa-results/sft-ingress-native-20261206-8c1e4a76/test-results/native.trx -text
+
+# Check of the restoration of the directory and the native graph: we keep the raw bytes
+# of the compilation lists and the test results, including the native Windows line endings.
+# Line-by-line comparison stays on; normalising line endings is forbidden.
+/qa-results/q12-catalogue-restore-20261207-a1/compile.*.txt -text diff whitespace=cr-at-eol
+/qa-results/q12-catalogue-restore-20261207-a1/*.trx -text diff whitespace=cr-at-eol
+/qa-results/q12-catalogue-restore-20261207-a1/native-65a2125af0254d3c8c17fbc6925017fc/child.trx -text diff whitespace=cr-at-eol
+# Eight raw testhost diagnostic logs contain real trailing
+# spaces in the regular trace of the extension paths. We do not cut them off: only for these logs
+# is blank-at-eol switched off. The blank-at-eof and space-before-tab checks stay on;
+# the rules for sources and documentation do not change, and the readable diff is kept.
+/qa-results/q12-catalogue-restore-20261207-a1/*.diag*.log -text diff whitespace=cr-at-eol,-blank-at-eol
+# Two captured command outputs that only look like model weights: ordinary Git storage.
+/.kiro/xiigen-slices/work/results/RP01.01A-raw-csharp-lesson-source-20261015/publication/079-stdout.bin !filter !diff !merge -text
+/.kiro/xiigen-slices/work/results/RP01.03A-b0-lora-materialization-bridge-20261015/repair02/publication/12-planning-root.stdout.bin !filter !diff !merge -text

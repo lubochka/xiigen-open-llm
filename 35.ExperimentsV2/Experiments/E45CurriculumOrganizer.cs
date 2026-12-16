@@ -73,7 +73,7 @@ public sealed class E45CurriculumOrganizer
             PrimaryMetricName = "final_security_accuracy",
             LowerIsBetter     = false,
             ScalingSignal     = slopeGain,
-            ScalingSignalNote = "slope_gain (reaches good security accuracy faster)",
+            ScalingSignalNote = "slope_gain (быстрее выходит на хорошую security-точность)",
             ShouldScaleUp     = hardVal.Count < 3,
             BaselineTimeMs    = baselineMs,
             EnhancedTimeMs    = enhancedMs,

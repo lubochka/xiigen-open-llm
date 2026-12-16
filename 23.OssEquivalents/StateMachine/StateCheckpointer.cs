@@ -17,7 +17,7 @@ public sealed class StateCheckpointer : IAsyncDisposable
 
     public StateCheckpointer(string dbPath)
     {
-        _connectionString = $"Data Source={dbPath}";
+        _connectionString = new SqliteConnectionStringBuilder { DataSource = dbPath }.ToString();
         EnsureSchema();
     }
 

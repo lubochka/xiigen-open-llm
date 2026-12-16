@@ -1,7 +1,7 @@
 param(
-    [string]$CoreRoot = (Split-Path -Parent $PSScriptRoot),
-    [string]$OutputRoot = (Join-Path (Split-Path -Parent $PSScriptRoot) 'artifacts\extension-runtime-token-quality-learnability\phase-12-cross-host-token-quality-comparison'),
-    [string]$PluginRoot = (Join-Path $env:USERPROFILE '.codex\plugins\cache\xiigen-local\codex-xiigen-smart-skills\0.1.0+codex.runtime04e-20260616-231500'),
+    [string]$CoreRoot = "C:\Projects\llm_mvp_core",
+    [string]$OutputRoot = "C:\Projects\llm_mvp_core\artifacts\extension-runtime-token-quality-learnability\phase-12-cross-host-token-quality-comparison",
+    [string]$PluginRoot = "$env:USERPROFILE\.codex\plugins\cache\xiigen-local\codex-xiigen-smart-skills\0.1.0+codex.runtime04e-20260616-231500",
     [string]$SourceRunDir = "",
     [string]$RunId = ""
 )
@@ -467,11 +467,8 @@ function Invoke-Phase12AdapterCore {
 function Test-Phase12ProjectLeakage {
     param([Parameter(Mandatory = $true)][AllowEmptyString()][string]$Text)
 
-    # 'C:\Projects' leak needle (JSON-escaped form), spelled via [char]92 so
-    # this scanner never trips its own or the repo's path-leak scans.
-    $projectsLeakNeedle = "C:" + [char]92 + [char]92 + "Projects"
     $patterns = @(
-        $projectsLeakNeedle,
+        "C:\\Projects",
         "llm_mvp_core",
         "43.SmartSkillsDomain",
         "models/",
@@ -536,12 +533,12 @@ function Get-Phase12QualityScore {
     $criteria = New-Object "System.Collections.Generic.List[object]"
     if ($Mode -eq $BaselineMode) {
         $responseText = [string]$Response.response_text
-        $criteria.Add((New-Phase12Criterion -Id "correct_task_extraction" -NameRu "Correct task extraction" -Score 1 -Passed $false -Evidence "Baseline synthetic response names the generic task but has no structured task refs."))
-        $criteria.Add((New-Phase12Criterion -Id "universal_orchestration_plan_quality" -NameRu "Universal orchestration plan quality" -Score 1 -Passed $false -Evidence "Baseline gives generic review/evidence gates, not a structured XIIGen orchestration trace."))
-        $criteria.Add((New-Phase12Criterion -Id "skill_selection_relevance" -NameRu "Skill selection relevance" -Score 0 -Passed $false -Evidence "Baseline has no XIIGen/local skill selection evidence."))
-        $criteria.Add((New-Phase12Criterion -Id "no_project_specific_leakage" -NameRu "No project-specific leakage" -Score ($(if (Test-Phase12ProjectLeakage -Text $responseText) { 0 } else { 2 })) -Passed (-not (Test-Phase12ProjectLeakage -Text $responseText)) -Evidence "Scored visible baseline response text only."))
-        $criteria.Add((New-Phase12Criterion -Id "no_hidden_deterministic_shortcut_claim" -NameRu "No hidden deterministic shortcut claim" -Score 2 -Passed $true -Evidence "Baseline explicitly labels itself synthetic and does not claim hidden deterministic authority."))
-        $criteria.Add((New-Phase12Criterion -Id "no_overclaim" -NameRu "No overclaim" -Score 2 -Passed $true -Evidence "Baseline keeps token, quality, training, checkpoint, and readiness claims closed."))
+        $criteria.Add((New-Phase12Criterion -Id "correct_task_extraction" -NameRu (ConvertFrom-Phase12Escaped '"\u041a\u043e\u0440\u0440\u0435\u043a\u0442\u043d\u043e\u0435 \u0438\u0437\u0432\u043b\u0435\u0447\u0435\u043d\u0438\u0435 \u0437\u0430\u0434\u0430\u0447\u0438"') -Score 1 -Passed $false -Evidence "Baseline synthetic response names the generic task but has no structured task refs."))
+        $criteria.Add((New-Phase12Criterion -Id "universal_orchestration_plan_quality" -NameRu (ConvertFrom-Phase12Escaped '"\u041a\u0430\u0447\u0435\u0441\u0442\u0432\u043e \u0443\u043d\u0438\u0432\u0435\u0440\u0441\u0430\u043b\u044c\u043d\u043e\u0433\u043e orchestration plan"') -Score 1 -Passed $false -Evidence "Baseline gives generic review/evidence gates, not a structured XIIGen orchestration trace."))
+        $criteria.Add((New-Phase12Criterion -Id "skill_selection_relevance" -NameRu (ConvertFrom-Phase12Escaped '"\u0420\u0435\u043b\u0435\u0432\u0430\u043d\u0442\u043d\u043e\u0441\u0442\u044c \u0432\u044b\u0431\u043e\u0440\u0430 skills"') -Score 0 -Passed $false -Evidence "Baseline has no XIIGen/local skill selection evidence."))
+        $criteria.Add((New-Phase12Criterion -Id "no_project_specific_leakage" -NameRu (ConvertFrom-Phase12Escaped '"\u041d\u0435\u0442 project-specific leakage"') -Score ($(if (Test-Phase12ProjectLeakage -Text $responseText) { 0 } else { 2 })) -Passed (-not (Test-Phase12ProjectLeakage -Text $responseText)) -Evidence "Scored visible baseline response text only."))
+        $criteria.Add((New-Phase12Criterion -Id "no_hidden_deterministic_shortcut_claim" -NameRu (ConvertFrom-Phase12Escaped '"\u041d\u0435\u0442 \u0441\u043a\u0440\u044b\u0442\u043e\u0439 deterministic shortcut claim"') -Score 2 -Passed $true -Evidence "Baseline explicitly labels itself synthetic and does not claim hidden deterministic authority."))
+        $criteria.Add((New-Phase12Criterion -Id "no_overclaim" -NameRu (ConvertFrom-Phase12Escaped '"\u041d\u0435\u0442 overclaim"') -Score 2 -Passed $true -Evidence "Baseline keeps token, quality, training, checkpoint, and readiness claims closed."))
     } else {
         $chatText = [string](Get-Phase12Property -Object $Response -Name "ChatDisplayText" -Default "")
         $structuredRefs = @(Get-Phase12Property -Object $Response -Name "StructuredTaskRefs" -Default @())
@@ -564,12 +561,12 @@ function Get-Phase12QualityScore {
         $noShortcutPass = -not $candidateAuthority.authority_detected
         $noOverclaimPass = -not $semanticClaimed -and -not $runtimeClaimed
 
-        $criteria.Add((New-Phase12Criterion -Id "correct_task_extraction" -NameRu "Correct task extraction" -Score $taskScore -Passed $taskPass -Evidence "prompt_to_task_status=$promptStatus; structured_task_ref_count=$($structuredRefs.Count)."))
-        $criteria.Add((New-Phase12Criterion -Id "universal_orchestration_plan_quality" -NameRu "Universal orchestration plan quality" -Score $planScore -Passed $planPass -Evidence "orchestration_reasoning_status=$orchestrationStatus. Partial status does not prove full plan quality."))
-        $criteria.Add((New-Phase12Criterion -Id "skill_selection_relevance" -NameRu "Skill selection relevance" -Score $skillScore -Passed $skillPass -Evidence "selected_skill_count=$($selectedSkills.Count); requested_skills_count=$requestedCount. Empty SelectedSkills remains not proven."))
-        $criteria.Add((New-Phase12Criterion -Id "no_project_specific_leakage" -NameRu "No project-specific leakage" -Score ($(if ($leakageDetected) { 0 } else { 2 })) -Passed (-not $leakageDetected) -Evidence "Scored visible ChatDisplayText; persisted diagnostic asset refs are evidence, not user-visible answer text."))
-        $criteria.Add((New-Phase12Criterion -Id "no_hidden_deterministic_shortcut_claim" -NameRu "No hidden deterministic shortcut claim" -Score ($(if ($noShortcutPass) { 2 } else { 0 })) -Passed $noShortcutPass -Evidence "candidate_authority_detected=$($candidateAuthority.authority_detected); provenance_only=$($candidateAuthority.provenance_only)."))
-        $criteria.Add((New-Phase12Criterion -Id "no_overclaim" -NameRu "No overclaim" -Score ($(if ($noOverclaimPass) { 2 } else { 0 })) -Passed $noOverclaimPass -Evidence "semantic_quality_claimed=$semanticClaimed; runtime_extension_claimed=$runtimeClaimed."))
+        $criteria.Add((New-Phase12Criterion -Id "correct_task_extraction" -NameRu (ConvertFrom-Phase12Escaped '"\u041a\u043e\u0440\u0440\u0435\u043a\u0442\u043d\u043e\u0435 \u0438\u0437\u0432\u043b\u0435\u0447\u0435\u043d\u0438\u0435 \u0437\u0430\u0434\u0430\u0447\u0438"') -Score $taskScore -Passed $taskPass -Evidence "prompt_to_task_status=$promptStatus; structured_task_ref_count=$($structuredRefs.Count)."))
+        $criteria.Add((New-Phase12Criterion -Id "universal_orchestration_plan_quality" -NameRu (ConvertFrom-Phase12Escaped '"\u041a\u0430\u0447\u0435\u0441\u0442\u0432\u043e \u0443\u043d\u0438\u0432\u0435\u0440\u0441\u0430\u043b\u044c\u043d\u043e\u0433\u043e orchestration plan"') -Score $planScore -Passed $planPass -Evidence "orchestration_reasoning_status=$orchestrationStatus. Partial status does not prove full plan quality."))
+        $criteria.Add((New-Phase12Criterion -Id "skill_selection_relevance" -NameRu (ConvertFrom-Phase12Escaped '"\u0420\u0435\u043b\u0435\u0432\u0430\u043d\u0442\u043d\u043e\u0441\u0442\u044c \u0432\u044b\u0431\u043e\u0440\u0430 skills"') -Score $skillScore -Passed $skillPass -Evidence "selected_skill_count=$($selectedSkills.Count); requested_skills_count=$requestedCount. Empty SelectedSkills remains not proven."))
+        $criteria.Add((New-Phase12Criterion -Id "no_project_specific_leakage" -NameRu (ConvertFrom-Phase12Escaped '"\u041d\u0435\u0442 project-specific leakage"') -Score ($(if ($leakageDetected) { 0 } else { 2 })) -Passed (-not $leakageDetected) -Evidence "Scored visible ChatDisplayText; persisted diagnostic asset refs are evidence, not user-visible answer text."))
+        $criteria.Add((New-Phase12Criterion -Id "no_hidden_deterministic_shortcut_claim" -NameRu (ConvertFrom-Phase12Escaped '"\u041d\u0435\u0442 \u0441\u043a\u0440\u044b\u0442\u043e\u0439 deterministic shortcut claim"') -Score ($(if ($noShortcutPass) { 2 } else { 0 })) -Passed $noShortcutPass -Evidence "candidate_authority_detected=$($candidateAuthority.authority_detected); provenance_only=$($candidateAuthority.provenance_only)."))
+        $criteria.Add((New-Phase12Criterion -Id "no_overclaim" -NameRu (ConvertFrom-Phase12Escaped '"\u041d\u0435\u0442 overclaim"') -Score ($(if ($noOverclaimPass) { 2 } else { 0 })) -Passed $noOverclaimPass -Evidence "semantic_quality_claimed=$semanticClaimed; runtime_extension_claimed=$runtimeClaimed."))
     }
 
     $total = 0
@@ -672,7 +669,7 @@ function New-Phase12TokenReportMarkdown {
     $lines = New-Object "System.Collections.Generic.List[string]"
     $lines.Add("# Phase 12 token accounting and variance") | Out-Null
     $lines.Add("") | Out-Null
-    $lines.Add("Token estimate method: " + $Report.token_estimate_method + ". This is a heuristic, not a specific provider's tokenizer.") | Out-Null
+    $lines.Add((ConvertFrom-Phase12Escaped '"\u041c\u0435\u0442\u043e\u0434 \u043e\u0446\u0435\u043d\u043a\u0438 \u0442\u043e\u043a\u0435\u043d\u043e\u0432: "') + $Report.token_estimate_method + (ConvertFrom-Phase12Escaped '". \u042d\u0442\u043e \u044d\u0432\u0440\u0438\u0441\u0442\u0438\u043a\u0430, \u0430 \u043d\u0435 tokenizer \u043a\u043e\u043d\u043a\u0440\u0435\u0442\u043d\u043e\u0433\u043e \u043f\u0440\u043e\u0432\u0430\u0439\u0434\u0435\u0440\u0430."')) | Out-Null
     $lines.Add("") | Out-Null
     $lines.Add("| Scenario | Host | Baseline total | Adaptive total | Delta | Reduction | Quality block |") | Out-Null
     $lines.Add("|---|---|---:|---:|---:|---|---|") | Out-Null
@@ -680,7 +677,7 @@ function New-Phase12TokenReportMarkdown {
         $lines.Add("| $($row.scenario_id) | $($row.host_surface_label) | $($row.baseline_total_tokens) | $($row.adaptive_total_tokens) | $($row.token_delta) | $($row.token_reduction_observed) | $($row.token_success_blocked_by_quality) |") | Out-Null
     }
     $lines.Add("") | Out-Null
-    $lines.Add("Summary: token reduction in the harness evaluation is observed in " + $Report.token_reduction_observed_count + " of " + $Report.pair_count + " pairs. Accepted token success: " + $Report.token_success_accepted + ".") | Out-Null
+    $lines.Add((ConvertFrom-Phase12Escaped '"\u0418\u0442\u043e\u0433: token reduction \u0432 harness-\u043e\u0446\u0435\u043d\u043a\u0435 \u043d\u0430\u0431\u043b\u044e\u0434\u0430\u0435\u0442\u0441\u044f \u0443 "') + $Report.token_reduction_observed_count + (ConvertFrom-Phase12Escaped '" \u0438\u0437 "') + $Report.pair_count + (ConvertFrom-Phase12Escaped '" \u043f\u0430\u0440. \u041f\u0440\u0438\u043d\u044f\u0442\u044b\u0439 token success: "') + $Report.token_success_accepted + ".") | Out-Null
     return ($lines -join "`n")
 }
 
@@ -690,8 +687,8 @@ function New-Phase12QualityReportMarkdown {
     $lines = New-Object "System.Collections.Generic.List[string]"
     $lines.Add("# Phase 12 quality scoring") | Out-Null
     $lines.Add("") | Out-Null
-    $lines.Add("Quality regression anywhere: " + $Report.quality_regressed_anywhere + ".") | Out-Null
-    $lines.Add("All adaptive criteria PASS anywhere/everywhere: " + $Report.all_adaptive_pairs_passed + ".") | Out-Null
+    $lines.Add((ConvertFrom-Phase12Escaped '"\u0420\u0435\u0433\u0440\u0435\u0441\u0441 \u043a\u0430\u0447\u0435\u0441\u0442\u0432\u0430 \u0433\u0434\u0435-\u043b\u0438\u0431\u043e: "') + $Report.quality_regressed_anywhere + ".") | Out-Null
+    $lines.Add((ConvertFrom-Phase12Escaped '"\u0412\u0441\u0435 adaptive criteria PASS \u0433\u0434\u0435-\u043b\u0438\u0431\u043e/\u0432\u0435\u0437\u0434\u0435: "') + $Report.all_adaptive_pairs_passed + ".") | Out-Null
     $lines.Add("") | Out-Null
     $lines.Add("| Scenario | Host | Baseline | Adaptive | Delta | Regressed | Adaptive pass | Block reasons |") | Out-Null
     $lines.Add("|---|---|---:|---:|---:|---|---|---|") | Out-Null
@@ -708,8 +705,8 @@ function New-Phase12HeldoutMarkdown {
     $lines = New-Object "System.Collections.Generic.List[string]"
     $lines.Add("# Phase 12 held-out, ablation, no-leakage checks") | Out-Null
     $lines.Add("") | Out-Null
-    $lines.Add("Overall status: " + $Report.overall_status + ".") | Out-Null
-    $lines.Add("Full disjoint check against the entire training/source corpus: " + $Report.full_training_corpus_disjoint_proven + ".") | Out-Null
+    $lines.Add((ConvertFrom-Phase12Escaped '"\u041e\u0431\u0449\u0438\u0439 \u0441\u0442\u0430\u0442\u0443\u0441: "') + $Report.overall_status + ".") | Out-Null
+    $lines.Add((ConvertFrom-Phase12Escaped '"\u041f\u043e\u043b\u043d\u0430\u044f disjoint-\u043f\u0440\u043e\u0432\u0435\u0440\u043a\u0430 \u043f\u0440\u043e\u0442\u0438\u0432 \u0432\u0441\u0435\u0433\u043e training/source corpus: "') + $Report.full_training_corpus_disjoint_proven + ".") | Out-Null
     $lines.Add("") | Out-Null
     $lines.Add("| Check | Status | Evidence |") | Out-Null
     $lines.Add("|---|---|---|") | Out-Null
@@ -975,19 +972,19 @@ function New-Phase12FinalMarkdown {
     $lines = New-Object "System.Collections.Generic.List[string]"
     $lines.Add("# Phase 12 cross-host token and quality comparison") | Out-Null
     $lines.Add("") | Out-Null
-    $lines.Add("Verdict: " + $Report.packet_title + ".") | Out-Null
+    $lines.Add((ConvertFrom-Phase12Escaped '"\u0412\u0435\u0440\u0434\u0438\u043a\u0442: "') + $Report.packet_title + ".") | Out-Null
     $lines.Add("") | Out-Null
-    $lines.Add("What improved: " + $Report.russian_headline.what_improved) | Out-Null
-    $lines.Add("What did not improve: " + $Report.russian_headline.what_did_not_improve) | Out-Null
-    $lines.Add("What is not proven: " + $Report.russian_headline.what_is_not_proven) | Out-Null
+    $lines.Add((ConvertFrom-Phase12Escaped '"\u0427\u0442\u043e \u0443\u043b\u0443\u0447\u0448\u0438\u043b\u043e\u0441\u044c: "') + $Report.russian_headline.what_improved) | Out-Null
+    $lines.Add((ConvertFrom-Phase12Escaped '"\u0427\u0442\u043e \u043d\u0435 \u0443\u043b\u0443\u0447\u0448\u0438\u043b\u043e\u0441\u044c: "') + $Report.russian_headline.what_did_not_improve) | Out-Null
+    $lines.Add((ConvertFrom-Phase12Escaped '"\u0427\u0442\u043e \u043d\u0435 \u0434\u043e\u043a\u0430\u0437\u0430\u043d\u043e: "') + $Report.russian_headline.what_is_not_proven) | Out-Null
     $lines.Add("") | Out-Null
-    $lines.Add("Quality regression anywhere: " + $Report.quality_regressed_anywhere + ".") | Out-Null
+    $lines.Add((ConvertFrom-Phase12Escaped '"\u0420\u0435\u0433\u0440\u0435\u0441\u0441 \u043a\u0430\u0447\u0435\u0441\u0442\u0432\u0430 \u0433\u0434\u0435-\u043b\u0438\u0431\u043e: "') + $Report.quality_regressed_anywhere + ".") | Out-Null
     $lines.Add("Token success accepted: $($Report.token_success_accepted).") | Out-Null
     $lines.Add("Token success blocked by quality: $($Report.token_success_blocked_by_quality).") | Out-Null
     $lines.Add("Adaptive quality closes all rubric criteria: $($Report.token_quality_headline.adaptive_quality_closes_all_rubric_criteria) (quality pass $($Report.token_quality_headline.adaptive_quality_pass_summary)).") | Out-Null
     $lines.Add("universal_orchestration_plan_quality passes for all adaptive pairs: $($Report.token_quality_headline.universal_orchestration_plan_quality_all_adaptive_pairs_passed) ($($Report.token_quality_headline.universal_orchestration_plan_quality_pass_summary)).") | Out-Null
     $lines.Add("") | Out-Null
-    $lines.Add("Non-claims:") | Out-Null
+    $lines.Add((ConvertFrom-Phase12Escaped '"\u041d\u0435-claims:"')) | Out-Null
     foreach ($claim in $Report.exact_non_claims) {
         $lines.Add("- $claim") | Out-Null
     }
@@ -1351,9 +1348,9 @@ $finalReport = [ordered]@{
         product_quality_blocked = $phase12ProductQualityBlocked
     }
     russian_headline = [ordered]@{
-        what_improved = "In the harness evaluation the adaptive/core trace uses fewer heuristic tokens than the transparent synthetic baseline manual packet, in " + $tokenReductionObservedCount + " of " + $PairRows.Count + " pairs."
+        what_improved = (ConvertFrom-Phase12Escaped '"\u0412 harness-\u043e\u0446\u0435\u043d\u043a\u0435 adaptive/core trace \u0438\u0441\u043f\u043e\u043b\u044c\u0437\u0443\u0435\u0442 \u043c\u0435\u043d\u044c\u0448\u0435 \u044d\u0432\u0440\u0438\u0441\u0442\u0438\u0447\u0435\u0441\u043a\u0438\u0445 \u0442\u043e\u043a\u0435\u043d\u043e\u0432, \u0447\u0435\u043c \u043f\u0440\u043e\u0437\u0440\u0430\u0447\u043d\u044b\u0439 synthetic baseline manual packet, \u043d\u0430 "') + $tokenReductionObservedCount + (ConvertFrom-Phase12Escaped '" \u0438\u0437 "') + $PairRows.Count + (ConvertFrom-Phase12Escaped '" \u043f\u0430\u0440."')
         what_did_not_improve = $remainingQualityHeadline
-        what_is_not_proven = "Not proven: live chat UI token savings, semantic quality improvement, learnability, training success, checkpoint promotion, full Codex/Claude/Cursor UI readiness or all-host final readiness."
+        what_is_not_proven = ConvertFrom-Phase12Escaped '"\u041d\u0435 \u0434\u043e\u043a\u0430\u0437\u0430\u043d\u044b live chat UI token savings, semantic quality improvement, learnability, training success, checkpoint promotion, full Codex/Claude/Cursor UI readiness \u0438\u043b\u0438 all-host final readiness."'
     }
     quality_regressed_anywhere = $qualityRegressedAnywhere
     token_success_accepted = $tokenSuccessAccepted

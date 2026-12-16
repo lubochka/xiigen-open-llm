@@ -176,6 +176,91 @@ public sealed class LogicalUnitRegistryTests
         Assert.Contains("unit id", result.ErrorMessage, StringComparison.OrdinalIgnoreCase);
     }
 
+    [Fact]
+    public void LogicalUnitRegistry_FatalBeforeCompensatableMutationLeavesNoEntry()
+    {
+        var registry = new InMemoryLogicalUnitRegistry();
+        var prior = InMemoryLogicalUnitRegistry
+            .BeforeCompensatableMutationForTesting;
+        try
+        {
+            InMemoryLogicalUnitRegistry.BeforeCompensatableMutationForTesting =
+                static () => throw new OutOfMemoryException(
+                    "injected pre-mutation fatal failure");
+
+            Assert.Throws<OutOfMemoryException>(() =>
+                registry.RegisterCompensatable(
+                    "fatal-unit",
+                    T34TransitionDomainSplitterUnit.Role,
+                    T34TransitionDomainSplitterUnit.DomainTag,
+                    "1.0.0",
+                    LogicalUnitTrustState.Probationary,
+                    isLearned: true,
+                    new T34TransitionDomainSplitterUnit()));
+
+            Assert.Empty(registry.ListDescriptors());
+        }
+        finally
+        {
+            InMemoryLogicalUnitRegistry.BeforeCompensatableMutationForTesting =
+                prior;
+        }
+    }
+
+    [Fact]
+    public void LogicalUnitRegistry_PublicationLeaseCanMoveThreadsAndPreservesTimeouts()
+    {
+        var registry = new InMemoryLogicalUnitRegistry();
+        var lease = registry.AcquirePublicationLease();
+
+        var nested = registry.TryAcquirePublicationLease(TimeSpan.Zero);
+        Assert.True(nested.IsSuccess, nested.ErrorMessage);
+        nested.Value!.Dispose();
+
+        AgentInfrastructure.OperationResult<IDisposable>? timedOut = null;
+        RunOnDedicatedThread(() =>
+            timedOut = registry.TryAcquirePublicationLease(
+                TimeSpan.FromMilliseconds(25)));
+        Assert.NotNull(timedOut);
+        Assert.False(timedOut.IsSuccess);
+        Assert.Equal(
+            "LOGICAL_UNIT_REGISTRY_PUBLICATION_LEASE_TIMEOUT",
+            timedOut.ErrorCode);
+
+        RunOnDedicatedThread(lease.Dispose);
+
+        using var reacquired = registry.AcquirePublicationLease();
+        var registered = RegisterT34Splitter(
+            registry,
+            "1.0.0",
+            LogicalUnitTrustState.Trusted,
+            isLearned: false);
+        Assert.True(registered.IsSuccess, registered.ErrorMessage);
+        Assert.Single(registry.ListDescriptors());
+    }
+
+    private static void RunOnDedicatedThread(Action action)
+    {
+        Exception? failure = null;
+        var thread = new Thread(() =>
+        {
+            try
+            {
+                action();
+            }
+            catch (Exception exception)
+            {
+                failure = exception;
+            }
+        });
+        thread.Start();
+        Assert.True(thread.Join(TimeSpan.FromSeconds(5)));
+        if (failure is not null)
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo
+                .Capture(failure)
+                .Throw();
+    }
+
     private static AgentInfrastructure.OperationResult<LogicalUnitDescriptor> RegisterT34Splitter(InMemoryLogicalUnitRegistry registry, string version, LogicalUnitTrustState trustState, bool isLearned)
     {
         // Register the T34 splitter in the registry slot used by Phase 29.

@@ -15,7 +15,7 @@ public sealed class SkillSelectionP16CFocusedBoundaryTests
     {
         var request = new SkillSelectionRequest(
             Prompt: "Select the review skill for a bounded phase.",
-            ProjectRoot: "C:/sandbox/llm_mvp_core",
+            ProjectRoot: "C:/Projects/llm_mvp_core",
             AvailableSkillIds: ["plan-review", "image-generation", "documentation-sync"],
             HostFacts: new Dictionary<string, string>(),
             UserPromptSourceEntryId: "P16C-CANDIDATE-GUARD");
@@ -51,13 +51,13 @@ public sealed class SkillSelectionP16CFocusedBoundaryTests
     {
         var trainingRequest = new SkillSelectionRequest(
             Prompt: "Review plan coverage before accepting an execution phase.",
-            ProjectRoot: "C:/sandbox/llm_mvp_core",
+            ProjectRoot: "C:/Projects/llm_mvp_core",
             AvailableSkillIds: ["planning-session-startup", "plan-review"],
             HostFacts: new Dictionary<string, string>(),
             UserPromptSourceEntryId: "P16C-PROMPT-TRAIN");
         var heldOutRequest = new SkillSelectionRequest(
             Prompt: "Review the source-ref title marker and plan coverage before the executor starts.",
-            ProjectRoot: "C:/sandbox/llm_mvp_core",
+            ProjectRoot: "C:/Projects/llm_mvp_core",
             AvailableSkillIds: ["planning-session-startup", "plan-review"],
             HostFacts: new Dictionary<string, string>(),
             UserPromptSourceEntryId: "P16C-PROMPT-HELDOUT");
@@ -98,7 +98,7 @@ public sealed class SkillSelectionP16CFocusedBoundaryTests
     {
         var request = new SkillSelectionRequest(
             Prompt: "Classify the task boundary and select the plan review skill.",
-            ProjectRoot: "C:/sandbox/llm_mvp_core",
+            ProjectRoot: "C:/Projects/llm_mvp_core",
             AvailableSkillIds: ["image-generation", "plan-review"],
             HostFacts: new Dictionary<string, string>(),
             UserPromptSourceEntryId: "P16C-TASK-HELDOUT");
@@ -137,7 +137,7 @@ public sealed class SkillSelectionP16CFocusedBoundaryTests
     {
         var trainingRequest = new SkillSelectionRequest(
             Prompt: "Use redacted host facts to choose the context audit skill.",
-            ProjectRoot: "C:/sandbox/llm_mvp_core",
+            ProjectRoot: "C:/Projects/llm_mvp_core",
             AvailableSkillIds: ["context-audit", "image-generation"],
             HostFacts: new Dictionary<string, string>
             {
@@ -147,7 +147,7 @@ public sealed class SkillSelectionP16CFocusedBoundaryTests
             UserPromptSourceEntryId: "P16C-CONTEXT-TRAIN");
         var heldOutRequest = new SkillSelectionRequest(
             Prompt: "Choose the context audit skill using redacted host facts for this session.",
-            ProjectRoot: "C:/sandbox/llm_mvp_core",
+            ProjectRoot: "C:/Projects/llm_mvp_core",
             AvailableSkillIds: ["image-generation", "context-audit"],
             HostFacts: new Dictionary<string, string>
             {
@@ -192,13 +192,13 @@ public sealed class SkillSelectionP16CFocusedBoundaryTests
     {
         var trainingRequest = new SkillSelectionRequest(
             Prompt: "Run an intermediate check before continuing so the next step stays aligned with evidence.",
-            ProjectRoot: "C:/sandbox/llm_mvp_core",
+            ProjectRoot: "C:/Projects/llm_mvp_core",
             AvailableSkillIds: ["intermediate-checks", "image-generation"],
             HostFacts: new Dictionary<string, string>(),
             UserPromptSourceEntryId: "P16C-INTERMEDIATE-TRAIN");
         var heldOutRequest = new SkillSelectionRequest(
             Prompt: "Pause for an evidence checkpoint before continuing to the next step.",
-            ProjectRoot: "C:/sandbox/llm_mvp_core",
+            ProjectRoot: "C:/Projects/llm_mvp_core",
             AvailableSkillIds: ["image-generation", "intermediate-checks"],
             HostFacts: new Dictionary<string, string>(),
             UserPromptSourceEntryId: "P16C-INTERMEDIATE-HELDOUT");
@@ -247,7 +247,7 @@ public sealed class SkillSelectionP16CFocusedBoundaryTests
         var flow = new SkillSelectionLogicalFlow(new SkillSelectionMachine());
         var request = new SkillSelectionRequest(
             Prompt: "Select review skills for a bounded work order.",
-            ProjectRoot: "C:/sandbox/llm_mvp_core",
+            ProjectRoot: "C:/Projects/llm_mvp_core",
             AvailableSkillIds: ["planning-session-startup", "plan-review"],
             HostFacts: new Dictionary<string, string>(),
             UserPromptSourceEntryId: "P16C-FLOW");

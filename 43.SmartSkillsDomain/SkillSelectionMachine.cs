@@ -59,6 +59,8 @@ public sealed class SkillSelectionMachine :
 
     private const string CheckpointFileName = "skill-selection-checkpoint.json";
     private const string ManifestFileName = "skill-selection-manifest.json";
+    private const string ExtensionCheckpointFileName = "skill-selection-v1-checkpoint.json";
+    private const string ExtensionManifestFileName = "manifest.json";
     private const string RouteMode = "candidate_position_scaffold_not_final_semantic_authority";
     private const double EvaluationAccuracyGateThreshold = 0.8;
 
@@ -220,7 +222,7 @@ public sealed class SkillSelectionMachine :
         return TryDecideWithPromptUnderstanding(request);
     }
 
-    public SkillSelectionCheckpoint ExportCheckpoint()
+    public SkillSelectionCheckpoint ExportCheckpoint(DateTimeOffset? savedAtUtc = null)
         => new(
             SchemaVersion: 1,
             CandidatePositionWeights: _candidatePositionWeights
@@ -236,7 +238,10 @@ public sealed class SkillSelectionMachine :
             SkillSelection: ExportSkillSelectionState(),
             PromptContext: ExportPromptContextState(),
             RouteMode: RouteMode,
-            SavedAtUtc: DateTimeOffset.UtcNow)
+            // In production, this is the actual export time. A test package
+            // can supply a fixed instant so that the committed checkpoint
+            // does not change with every genuine rerun.
+            SavedAtUtc: savedAtUtc ?? DateTimeOffset.UtcNow)
         {
             ResultGap = ExportResultGapState(),
             OutputValidation = ExportOutputValidationState(),
@@ -440,7 +445,7 @@ public sealed class SkillSelectionMachine :
         if (!manifestResult.IsSuccess)
             return OperationResult<bool>.Fail(manifestResult.ErrorMessage, manifestResult.ErrorCode);
 
-        var manifestValidation = ValidateManifest(manifestResult.Value!, export, checkpointPath, manifestPath);
+        var manifestValidation = await ValidateManifestAsync(manifestResult.Value!, export, checkpointPath, manifestPath, ct);
         if (!manifestValidation.IsSuccess)
             return manifestValidation;
 
@@ -455,7 +460,8 @@ public sealed class SkillSelectionMachine :
     public async Task<OperationResult<LearningMachineExport>> SaveCheckpointAsync(
         string checkpointPath,
         string? manifestPath = null,
-        CancellationToken ct = default)
+        CancellationToken ct = default,
+        DateTimeOffset? savedAtUtc = null)
     {
         if (ct.IsCancellationRequested)
             return OperationResult<LearningMachineExport>.Fail("Save cancelled.", "CANCELLED");
@@ -469,8 +475,8 @@ public sealed class SkillSelectionMachine :
         if (string.Equals(fullCheckpointPath, fullManifestPath, StringComparison.OrdinalIgnoreCase))
             return OperationResult<LearningMachineExport>.Fail("Manifest path must be separate from checkpoint path.", "MANIFEST_PATH_MUST_BE_SEPARATE");
 
-        var exportedAtUtc = DateTimeOffset.UtcNow;
-        var checkpoint = ExportCheckpoint();
+        var exportedAtUtc = savedAtUtc ?? DateTimeOffset.UtcNow;
+        var checkpoint = ExportCheckpoint(exportedAtUtc);
         var accuracyAtExport = _lastEvaluationAccuracy;
         var manifestDirectory = Path.GetDirectoryName(fullManifestPath) ?? string.Empty;
         var export = new LearningMachineExport(
@@ -481,25 +487,26 @@ public sealed class SkillSelectionMachine :
             fullManifestPath,
             accuracyAtExport,
             exportedAtUtc);
-        var manifest = new SkillSelectionCheckpointManifest(
-            SchemaVersion: 1,
-            MachineId: MachineId,
-            DomainTag: DomainTag,
-            Version: Version,
-            CheckpointRef: CreatePortableManifestReference(manifestDirectory, fullCheckpointPath),
-            ManifestRef: CreatePortableManifestReference(manifestDirectory, fullManifestPath),
-            CheckpointSchemaVersion: checkpoint.SchemaVersion,
-            RouteMode: checkpoint.RouteMode,
-            AccuracyAtExport: accuracyAtExport,
-            SemanticQualityClaimed: false,
-            ExportedAtUtc: exportedAtUtc);
-
         try
         {
             EnsureDirectoryFor(fullCheckpointPath);
             EnsureDirectoryFor(fullManifestPath);
             await WriteJsonAtomicallyAsync(fullCheckpointPath, checkpoint, ct);
-            await WriteJsonAtomicallyAsync(fullManifestPath, manifest, ct);
+            var checkpointSha = await HashFileAsync(fullCheckpointPath, ct);
+            var manifest = new SkillSelectionCheckpointManifest(
+                SchemaVersion: 1,
+                MachineId: MachineId,
+                DomainTag: DomainTag,
+                Version: Version,
+                CheckpointRef: CreatePortableManifestReference(manifestDirectory, fullCheckpointPath),
+                ManifestRef: CreatePortableManifestReference(manifestDirectory, fullManifestPath),
+                CheckpointSha256: checkpointSha,
+                CheckpointSchemaVersion: checkpoint.SchemaVersion,
+                RouteMode: checkpoint.RouteMode,
+                AccuracyAtExport: accuracyAtExport,
+                SemanticQualityClaimed: false,
+                ExportedAtUtc: exportedAtUtc);
+            await WriteCheckpointManifestAtomicallyAsync(fullManifestPath, manifest, ct);
         }
         catch (Exception ex)
         {
@@ -513,6 +520,20 @@ public sealed class SkillSelectionMachine :
         string checkpointPath,
         CancellationToken ct = default)
     {
+        var extensionManifestPath = ResolveExtensionManifestPath(checkpointPath);
+        if (extensionManifestPath is not null)
+        {
+            var manifestValidation = SkillSelectionCommonManifestGuard.ValidateCheckpointManifest(
+                checkpointPath,
+                extensionManifestPath);
+            if (!manifestValidation.IsSuccess)
+            {
+                return OperationResult<SkillSelectionMachineLoadResult>.Fail(
+                    manifestValidation.ErrorMessage,
+                    manifestValidation.ErrorCode);
+            }
+        }
+
         var checkpointResult = await ReadCheckpointAsync(checkpointPath, ct);
         if (!checkpointResult.IsSuccess)
             return OperationResult<SkillSelectionMachineLoadResult>.Fail(checkpointResult.ErrorMessage, checkpointResult.ErrorCode);
@@ -523,6 +544,29 @@ public sealed class SkillSelectionMachine :
             machine,
             checkpointResult.Value!,
             Path.GetFullPath(checkpointPath)));
+    }
+
+    private static string? ResolveExtensionManifestPath(string checkpointPath)
+    {
+        if (string.IsNullOrWhiteSpace(checkpointPath))
+            return null;
+
+        var fullCheckpointPath = Path.GetFullPath(checkpointPath);
+        if (!string.Equals(Path.GetFileName(fullCheckpointPath), ExtensionCheckpointFileName, StringComparison.OrdinalIgnoreCase))
+            return null;
+
+        var checkpointDirectory = Path.GetDirectoryName(fullCheckpointPath);
+        if (string.IsNullOrWhiteSpace(checkpointDirectory)
+            || !string.Equals(Path.GetFileName(checkpointDirectory), "skill-selection-v1", StringComparison.OrdinalIgnoreCase))
+        {
+            return null;
+        }
+
+        var parentDirectory = Directory.GetParent(checkpointDirectory);
+        if (!string.Equals(parentDirectory?.Name, "skill-selection", StringComparison.OrdinalIgnoreCase))
+            return null;
+
+        return Path.Combine(checkpointDirectory, ExtensionManifestFileName);
     }
 
     public Task<OperationResult<ILogicalOrchestrator>> GetOrchestratorAsync(CancellationToken ct = default)
@@ -2826,14 +2870,39 @@ public sealed class SkillSelectionMachine :
         {
             var json = await File.ReadAllTextAsync(manifestPath, System.Text.Encoding.UTF8, ct);
             var manifest = JsonSerializer.Deserialize<SkillSelectionCheckpointManifest>(json, JsonOptions);
-            return manifest is null
-                ? OperationResult<SkillSelectionCheckpointManifest>.Fail("Manifest deserialized null.", "MANIFEST_DESERIALIZE_FAILED")
-                : OperationResult<SkillSelectionCheckpointManifest>.Ok(manifest);
+            if (manifest is null)
+                return OperationResult<SkillSelectionCheckpointManifest>.Fail("Manifest deserialized null.", "MANIFEST_DESERIALIZE_FAILED");
+
+            var checkpointSha256 = ReadManifestStringProperty(json, "checkpointSha256", "checkpoint_sha256");
+            if (!string.IsNullOrWhiteSpace(checkpointSha256)
+                && !string.Equals(manifest.CheckpointSha256, checkpointSha256, StringComparison.Ordinal))
+            {
+                manifest = manifest with { CheckpointSha256 = checkpointSha256 };
+            }
+
+            return OperationResult<SkillSelectionCheckpointManifest>.Ok(manifest);
         }
         catch (Exception ex)
         {
             return OperationResult<SkillSelectionCheckpointManifest>.Fail(ex.Message, "SKILL_SELECTION_MANIFEST_READ_FAILED");
         }
+    }
+
+    private static string? ReadManifestStringProperty(string json, params string[] propertyNames)
+    {
+        using var document = JsonDocument.Parse(json);
+        foreach (var propertyName in propertyNames)
+        {
+            if (document.RootElement.TryGetProperty(propertyName, out var value)
+                && value.ValueKind == JsonValueKind.String)
+            {
+                var propertyValue = value.GetString();
+                if (!string.IsNullOrWhiteSpace(propertyValue))
+                    return propertyValue;
+            }
+        }
+
+        return null;
     }
 
     private static OperationResult<bool> ValidateCheckpoint(SkillSelectionCheckpoint? checkpoint)
@@ -2918,11 +2987,12 @@ public sealed class SkillSelectionMachine :
         return OperationResult<bool>.Ok(true);
     }
 
-    private static OperationResult<bool> ValidateManifest(
+    private static async Task<OperationResult<bool>> ValidateManifestAsync(
         SkillSelectionCheckpointManifest manifest,
         LearningMachineExport export,
         string checkpointPath,
-        string manifestPath)
+        string manifestPath,
+        CancellationToken ct)
     {
         if (manifest.SchemaVersion != 1)
             return OperationResult<bool>.Fail("Manifest schema is unsupported.", "MANIFEST_SCHEMA_UNSUPPORTED");
@@ -2940,6 +3010,8 @@ public sealed class SkillSelectionMachine :
             return OperationResult<bool>.Fail("Manifest checkpoint ref is required.", "MANIFEST_CHECKPOINT_REF_REQUIRED");
         if (string.IsNullOrWhiteSpace(manifest.ManifestRef))
             return OperationResult<bool>.Fail("Manifest ref is required.", "MANIFEST_REF_REQUIRED");
+        if (string.IsNullOrWhiteSpace(manifest.CheckpointSha256))
+            return OperationResult<bool>.Fail("Manifest checkpoint hash is required.", "MANIFEST_CHECKPOINT_SHA256_REQUIRED");
         var manifestDirectory = Path.GetDirectoryName(manifestPath) ?? string.Empty;
         var resolvedCheckpointRef = ResolveManifestReference(manifestDirectory, manifest.CheckpointRef);
         var resolvedManifestRef = ResolveManifestReference(manifestDirectory, manifest.ManifestRef);
@@ -2949,6 +3021,9 @@ public sealed class SkillSelectionMachine :
             return OperationResult<bool>.Fail("Manifest ref mismatch.", "MANIFEST_REF_MISMATCH");
         if (manifest.SemanticQualityClaimed)
             return OperationResult<bool>.Fail("SkillSelection persistence import must not claim full semantic quality.", "SEMANTIC_QUALITY_CLAIM_UNSUPPORTED");
+        var checkpointSha = await HashFileAsync(checkpointPath, ct);
+        if (!string.Equals(manifest.CheckpointSha256, checkpointSha, StringComparison.Ordinal))
+            return OperationResult<bool>.Fail("Manifest checkpoint hash mismatch.", "MANIFEST_CHECKPOINT_HASH_MISMATCH");
 
         return OperationResult<bool>.Ok(true);
     }
@@ -2971,6 +3046,13 @@ public sealed class SkillSelectionMachine :
             Directory.CreateDirectory(directory);
     }
 
+    private static async Task<string> HashFileAsync(string path, CancellationToken ct)
+    {
+        await using var stream = File.OpenRead(path);
+        var hash = await SHA256.HashDataAsync(stream, ct);
+        return Convert.ToHexString(hash).ToLowerInvariant();
+    }
+
     private static async Task WriteJsonAtomicallyAsync<T>(
         string path,
         T value,
@@ -2979,6 +3061,38 @@ public sealed class SkillSelectionMachine :
         var json = JsonSerializer.Serialize(value, JsonOptions)
             .Replace("\r\n", "\n", StringComparison.Ordinal)
             .Replace("\r", "\n", StringComparison.Ordinal);
+        await WriteTextAtomicallyAsync(path, json, ct);
+    }
+
+    private static async Task WriteCheckpointManifestAtomicallyAsync(
+        string path,
+        SkillSelectionCheckpointManifest manifest,
+        CancellationToken ct)
+    {
+        var manifestJson = JsonSerializer.SerializeToUtf8Bytes(manifest, JsonOptions);
+        using var manifestDocument = JsonDocument.Parse(manifestJson);
+        using var stream = new MemoryStream();
+        using (var writer = new Utf8JsonWriter(stream, new JsonWriterOptions { Indented = JsonOptions.WriteIndented }))
+        {
+            writer.WriteStartObject();
+            foreach (var property in manifestDocument.RootElement.EnumerateObject())
+                property.WriteTo(writer);
+
+            writer.WriteString("checkpoint_sha256", manifest.CheckpointSha256);
+            writer.WriteEndObject();
+        }
+
+        var json = Encoding.UTF8.GetString(stream.ToArray())
+            .Replace("\r\n", "\n", StringComparison.Ordinal)
+            .Replace("\r", "\n", StringComparison.Ordinal);
+        await WriteTextAtomicallyAsync(path, json, ct);
+    }
+
+    private static async Task WriteTextAtomicallyAsync(
+        string path,
+        string json,
+        CancellationToken ct)
+    {
         var tmpPath = path + ".tmp";
         await File.WriteAllTextAsync(tmpPath, json, Utf8NoBom, ct);
         File.Move(tmpPath, path, overwrite: true);

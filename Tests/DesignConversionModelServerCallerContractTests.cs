@@ -8,8 +8,10 @@ using AgentInfrastructure;
 using DesignConversionDomain;
 using ModelServer.DesignConversion;
 
-public sealed class DesignConversionModelServerCallerContractTests
+public sealed class DesignConversionModelServerCallerContractTests : IDisposable
 {
+    private readonly List<string> _artifactDbRoots = [];
+
     [Fact]
     public void Describe_DocumentsEndpointRequestResponseValidationExamplesAndBoundaries()
     {
@@ -96,7 +98,7 @@ public sealed class DesignConversionModelServerCallerContractTests
 
         Assert.True(invoked.IsSuccess, invoked.ErrorMessage);
         var response = invoked.Value!;
-        Assert.Equal(200, response.StatusCode);
+        Assert.True(response.StatusCode == 200, response.BodyJson);
         Assert.Equal("application/json; charset=utf-8", response.ContentType);
         Assert.NotEmpty(renderProvider.Requests);
         Assert.NotEmpty(comparisonProvider.Requests);
@@ -113,7 +115,12 @@ public sealed class DesignConversionModelServerCallerContractTests
         Assert.Equal(DesignConversionModelServerHttpHandler.LocalHttpSeam, root.GetProperty("httpSeam").GetString());
         Assert.Equal(DesignConversionModelServerApi.ApiShape, root.GetProperty("apiShape").GetString());
         Assert.Equal(DesignConversionModelServerApi.RuntimeSurface, root.GetProperty("runtimeSurface").GetString());
-        Assert.Equal(DesignConversionThinClientStatus.Completed, root.GetProperty("contractStatus").GetString());
+        Assert.True(
+            string.Equals(
+                DesignConversionThinClientStatus.Completed,
+                root.GetProperty("contractStatus").GetString(),
+                StringComparison.Ordinal),
+            response.BodyJson);
         Assert.Equal(request.RequestId, root.GetProperty("requestId").GetString());
         Assert.Equal(JsonValueKind.Object, root.GetProperty("runtimeStatus").ValueKind);
         Assert.Equal(JsonValueKind.Object, root.GetProperty("trainingReadiness").ValueKind);
@@ -224,6 +231,30 @@ public sealed class DesignConversionModelServerCallerContractTests
             },
             Html = $"<main data-secret=\"{privateMarker}\">Contract fixture</main>",
             Css = $".screen{{background-image:url('{privateMarker}');}}",
+            Screenshots =
+            [
+                .. request.Screenshots!,
+                request.Screenshots![0] with
+                {
+                    ArtifactId = $"{request.Screenshots[0].ArtifactId}:mobile",
+                    Width = 390,
+                    Height = 844,
+                    Uri = $"{request.Screenshots[0].Uri}:mobile",
+                    Sha256 = $"{request.Screenshots[0].Sha256}:mobile"
+                }
+            ],
+            DesignRenders =
+            [
+                .. request.DesignRenders!,
+                request.DesignRenders![0] with
+                {
+                    ArtifactId = $"{request.DesignRenders[0].ArtifactId}:mobile",
+                    Width = 390,
+                    Height = 844,
+                    Uri = $"{request.DesignRenders[0].Uri}:mobile",
+                    Sha256 = $"{request.DesignRenders[0].Sha256}:mobile"
+                }
+            ],
             Budget = request.Budget! with
             {
                 Metadata = new Dictionary<string, string>
@@ -238,15 +269,21 @@ public sealed class DesignConversionModelServerCallerContractTests
             }
         };
 
-    private static (
+    private (
         DesignConversionModelServerEndpointRegistry Registry,
         RecordingRenderProvider RenderProvider,
         RecordingComparisonProvider ComparisonProvider) CreateRegisteredRegistry()
     {
         var renderProvider = new RecordingRenderProvider();
         var comparisonProvider = new RecordingComparisonProvider(CreateVerdict("pass124-caller-contract-verdict", 0.94, passed: true));
-        var service = new DesignConversionInternalService(renderProvider, comparisonProvider, routingFlow: null);
-        var api = new DesignConversionModelServerApi(service, () => DateTimeOffset.Parse("2026-07-03T12:00:00Z"));
+        var service = new DesignConversionInternalService(
+            renderProvider,
+            comparisonProvider,
+            new RecordingVisualJudge(CreateVerdict("pass124-caller-contract-visual-verdict", 0.94, passed: true)));
+        var api = new DesignConversionModelServerApi(
+            new DesignConversionInternalServiceThinClientJobEvaluator(service),
+            () => DateTimeOffset.Parse("2026-07-03T12:00:00Z"),
+            artifactDb: CreateArtifactDb());
         var handler = new DesignConversionModelServerHttpHandler(api);
         var registry = new DesignConversionModelServerEndpointRegistry();
         var registered = registry.RegisterDesignConversionEvaluate(handler);
@@ -254,13 +291,70 @@ public sealed class DesignConversionModelServerCallerContractTests
         return (registry, renderProvider, comparisonProvider);
     }
 
-    private static DesignConversionModelServerApi CreateApi()
+    private DesignConversionModelServerApi CreateApi()
     {
         var service = new DesignConversionInternalService(
             new RecordingRenderProvider(),
             new RecordingComparisonProvider(CreateVerdict("pass124-descriptor-verdict", 0.90, passed: true)),
-            routingFlow: null);
-        return new DesignConversionModelServerApi(service, () => DateTimeOffset.Parse("2026-07-03T12:00:00Z"));
+            new RecordingVisualJudge(CreateVerdict("pass124-descriptor-visual-verdict", 0.90, passed: true)));
+        return new DesignConversionModelServerApi(
+            new DesignConversionInternalServiceThinClientJobEvaluator(service),
+            () => DateTimeOffset.Parse("2026-07-03T12:00:00Z"),
+            artifactDb: CreateArtifactDb());
+    }
+
+    private JsonlDesignConversionLocalArtifactDb CreateArtifactDb()
+    {
+        var root = Path.Combine(
+            ArtifactDbClassRoot(),
+            Guid.NewGuid().ToString("N"));
+        _artifactDbRoots.Add(root);
+        return new JsonlDesignConversionLocalArtifactDb(root);
+    }
+
+    public void Dispose()
+    {
+        foreach (var root in _artifactDbRoots)
+        {
+            try
+            {
+                if (Directory.Exists(root))
+                    Directory.Delete(root, recursive: true);
+            }
+            catch (IOException)
+            {
+                // Best-effort cleanup must not hide the contract assertion result.
+            }
+            catch (UnauthorizedAccessException)
+            {
+                // Best-effort cleanup must not hide the contract assertion result.
+            }
+        }
+
+        DeleteDirectoryIfEmpty(ArtifactDbClassRoot());
+    }
+
+    private static string ArtifactDbClassRoot()
+        => Path.Combine(
+            Path.GetTempPath(),
+            "llm_mvp_core-tests",
+            nameof(DesignConversionModelServerCallerContractTests));
+
+    private static void DeleteDirectoryIfEmpty(string path)
+    {
+        try
+        {
+            if (Directory.Exists(path) && !Directory.EnumerateFileSystemEntries(path).Any())
+                Directory.Delete(path);
+        }
+        catch (IOException)
+        {
+            // Best-effort cleanup must not hide the contract assertion result.
+        }
+        catch (UnauthorizedAccessException)
+        {
+            // Best-effort cleanup must not hide the contract assertion result.
+        }
     }
 
     private static VisualVerdict CreateVerdict(string verdictId, double score, bool passed)
@@ -331,5 +425,36 @@ public sealed class DesignConversionModelServerCallerContractTests
                 Metrics: new Dictionary<string, double> { ["visual_distance"] = 1.0 - verdict.Score },
                 EvidenceRefs: ["pass124-comparison-provider"])));
         }
+    }
+
+    private sealed class RecordingVisualJudge(VisualVerdict verdict) : IDesignConversionVisualJudge
+    {
+        public Task<OperationResult<DesignConversionVisualJudgeResult>> JudgeAsync(
+            DesignConversionVisualJudgeRequest request,
+            CancellationToken cancellationToken = default)
+            => Task.FromResult(OperationResult<DesignConversionVisualJudgeResult>.Ok(
+                new DesignConversionVisualJudgeResult(
+                    JudgeResultId: $"{request.JudgeRequestId}:test-result",
+                    JudgeRequestId: request.JudgeRequestId,
+                    Status: "TEST_VISUAL_JUDGE_VERDICT_RECEIVED",
+                    IsBlocked: false,
+                    Verdict: verdict,
+                    Provider: new DesignConversionVisualJudgeProviderMetadata(
+                        ProviderName: "caller-contract-test-visual-judge",
+                        EndpointHost: "none",
+                        ModelId: "test-double",
+                        ExternalCallExecuted: false,
+                        Metadata: new Dictionary<string, string>
+                        {
+                            ["test_double"] = bool.TrueString
+                        }),
+                    EstimatedCostUsd: 0m,
+                    TokenMetadata: new Dictionary<string, double>(),
+                    EvidenceRefs: ["caller-contract:test-visual-judge", .. verdict.EvidenceRefs],
+                    Metadata: new Dictionary<string, string>
+                    {
+                        ["external_ai_visual_judge_executed"] = bool.FalseString,
+                        ["test_double"] = bool.TrueString
+                    })));
     }
 }

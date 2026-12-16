@@ -19,20 +19,21 @@ public sealed class ExtensionAdaptiveLearnability01Tests
     [Fact]
     public async Task ExtensionApi_LoadsUserAdaptiveAssetsFirst_AndProvesPortableContinueTrainingLifecycle()
     {
-        var repoRoot = FindRepoRoot();
-        var artifactRoot = Path.Combine(repoRoot, "artifacts", "extension-runtime-token-quality-learnability", "adaptive-learnability-01");
-        if (Directory.Exists(artifactRoot))
-            Directory.Delete(artifactRoot, recursive: true);
+        var artifactRoot = Path.Combine(
+            Path.GetTempPath(),
+            $"xiigen-adaptive-learnability-01-{Guid.NewGuid():N}");
         Directory.CreateDirectory(artifactRoot);
 
-        var commonRoot = Path.Combine(artifactRoot, "repo-common");
-        var userRoot = Path.Combine(artifactRoot, "user-cache");
-        var shareRoot = Path.Combine(artifactRoot, "share-import");
-        var backupRoot = Path.Combine(artifactRoot, "backup");
-        var rollbackRoot = Path.Combine(artifactRoot, "rollback");
+        try
+        {
+            var commonRoot = Path.Combine(artifactRoot, "repo-common");
+            var userRoot = Path.Combine(artifactRoot, "user-cache");
+            var shareRoot = Path.Combine(artifactRoot, "share-import");
+            var backupRoot = Path.Combine(artifactRoot, "backup");
+            var rollbackRoot = Path.Combine(artifactRoot, "rollback");
 
-        await WriteAssetSetAsync(Path.Combine(commonRoot, "models"), BuildCommonPromptToTaskMachine(), BuildCommonOrchestrationMachine(), BuildCommonSkillSelectionMachine());
-        await WriteAssetSetAsync(userRoot, BuildUserPromptToTaskMachine(), BuildUserOrchestrationMachine(), BuildUserSkillSelectionMachine());
+            await WriteAssetSetAsync(Path.Combine(commonRoot, "models"), BuildCommonPromptToTaskMachine(), BuildCommonOrchestrationMachine(), BuildCommonSkillSelectionMachine());
+            await WriteAssetSetAsync(userRoot, BuildUserPromptToTaskMachine(), BuildUserOrchestrationMachine(), BuildUserSkillSelectionMachine());
 
         var adaptivePrompt = "Please create portable backup adaptive learnability workflow for local model continuation.";
         var baseline = new XiigenExtensionApiService(commonRoot).ProcessHostExtensionRequest(CreateRequest(adaptivePrompt, "adl-001"));
@@ -116,19 +117,25 @@ public sealed class ExtensionAdaptiveLearnability01Tests
         var validationJson = Path.Combine(artifactRoot, "adaptive-learnability-01.validation.json");
         await File.WriteAllTextAsync(reportJson, JsonSerializer.Serialize(report, JsonOptions));
         await File.WriteAllTextAsync(reportMd, BuildMarkdownReport(report));
-        await File.WriteAllTextAsync(validationJson, JsonSerializer.Serialize(new
+            await File.WriteAllTextAsync(validationJson, JsonSerializer.Serialize(new
+            {
+                schema = "xiigen.adaptive_learnability_01.validation.v1",
+                passed = true,
+                row_count = 1,
+                user_cache_load_first = true,
+                repo_common_fallback_available = true,
+                backup_export_import_share = true,
+                fresh_load_behavior_changed = true,
+                continue_training_behavior_changed = true,
+                semantic_quality_claimed = false,
+                token_savings_claim_allowed = false
+            }, JsonOptions));
+        }
+        finally
         {
-            schema = "xiigen.adaptive_learnability_01.validation.v1",
-            passed = true,
-            row_count = 1,
-            user_cache_load_first = true,
-            repo_common_fallback_available = true,
-            backup_export_import_share = true,
-            fresh_load_behavior_changed = true,
-            continue_training_behavior_changed = true,
-            semantic_quality_claimed = false,
-            token_savings_claim_allowed = false
-        }, JsonOptions));
+            if (Directory.Exists(artifactRoot))
+                Directory.Delete(artifactRoot, recursive: true);
+        }
     }
 
     private static async Task WriteAssetSetAsync(
@@ -150,9 +157,7 @@ public sealed class ExtensionAdaptiveLearnability01Tests
 
         var orSave = await orchestration.SaveCheckpointAsync(
             Path.Combine(orDir, "checkpoint.json"),
-            Path.Combine(orDir, "manifest.json"),
-            "adaptive-learnability-01-source-manifest",
-            ["adl-or-accepted"]);
+            Path.Combine(orDir, "manifest.json"));
         Assert.True(orSave.IsSuccess, orSave.ErrorMessage);
 
         var skillSave = await skillSelection.SaveCheckpointAsync(
@@ -256,24 +261,11 @@ public sealed class ExtensionAdaptiveLearnability01Tests
     private static OrchestrationReasoningMachine ImportOrchestration(string stateId, OrchestrationReasoningLearnedPattern pattern)
     {
         var machine = new OrchestrationReasoningMachine();
-        var imported = machine.ImportLearnedState(new OrchestrationReasoningCheckpoint(
-            SchemaVersion: 1,
-            LearnedState: new OrchestrationReasoningLearnedGuideStateDescriptor(
-                StateId: stateId,
-                GuideStateRef: $"{stateId}-guide",
-                ManifestId: $"{stateId}-manifest",
-                ManifestSha256: $"sha256:{stateId}-manifest",
-                MachineType: nameof(OrchestrationReasoningMachine),
-                SchemaVersion: "orchestration-reasoning-state-v1",
-                SourceBaseCommit: "test-local",
-                StateSha256: $"sha256:{stateId}",
-                LearnedPatterns: [pattern]),
-            AcceptedRefIds: [$"{stateId}-accepted"],
-            SourceManifestRef: $"{stateId}-source",
-            SemanticQualityClaimed: false,
-            ContinueTrainingClaimed: false,
-            HostRuntimeClaimed: false,
-            SavedAtUtc: DateTimeOffset.UtcNow));
+        var admitted = OrchestrationReasoningSourceAdmissionTestFixture.Admit(
+            [pattern],
+            stateId,
+            stateId);
+        var imported = machine.ImportAdmittedState(admitted);
         Assert.True(imported.IsSuccess, imported.ErrorMessage);
         return machine;
     }
@@ -294,7 +286,7 @@ public sealed class ExtensionAdaptiveLearnability01Tests
                 PairId: pairId,
                 Request: new SkillSelectionRequest(
                     Prompt: prompt,
-                    ProjectRoot: "C:/sandbox/llm_mvp_core",
+                    ProjectRoot: "C:/Projects/llm_mvp_core",
                     AvailableSkillIds: available,
                     HostFacts: new Dictionary<string, string> { ["host"] = "codex", ["method"] = "skill-selection" },
                     UserPromptSourceEntryId: pairId),
@@ -348,7 +340,7 @@ public sealed class ExtensionAdaptiveLearnability01Tests
         var orManifest = Path.Combine(continuedRoot, "orchestration-reasoning", "orchestration-reasoning-v1", "manifest.json");
         var orLoad = await OrchestrationReasoningMachine.LoadCheckpointAsync(orPath, orManifest);
         Assert.True(orLoad.IsSuccess, orLoad.ErrorMessage);
-        var orContinue = orLoad.Value!.Machine.ContinueTrainingFromLearnedState(
+        var orDelta = global::OrchestrationReasoningSourceAdmissionTestFixture.Admit(
             new OrchestrationReasoningLearnedGuideStateDescriptor(
                 StateId: "continued-or-dpo-authoring",
                 GuideStateRef: "continued-or-dpo-authoring-guide",
@@ -376,9 +368,19 @@ public sealed class ExtensionAdaptiveLearnability01Tests
                         NextGranularizationActions: ["keep semantic quality false"],
                         Confidence: 0.95)
                 ]),
-            ["adl-or-continued-accepted"]);
+            "continued-or-dpo-authoring");
+        var orContinue = orLoad.Value!.Machine.ContinueTrainingFromLearnedState(
+            orDelta,
+            orDelta.Receipt.PairIds);
         Assert.True(orContinue.IsSuccess, orContinue.ErrorMessage);
-        var orSave = await orLoad.Value.Machine.SaveCheckpointAsync(orPath, orManifest, "adaptive-learnability-01-continued-source", orContinue.Value!.MergedAcceptedRefIds);
+        var continuedOrPath = Path.Combine(
+            continuedRoot,
+            "orchestration-reasoning",
+            "orchestration-reasoning-v1",
+            "continued-checkpoint.json");
+        var orSave = await orLoad.Value.Machine.SaveCheckpointAsync(
+            continuedOrPath,
+            orManifest);
         Assert.True(orSave.IsSuccess, orSave.ErrorMessage);
 
         var skillPath = Path.Combine(continuedRoot, "skill-selection", "skill-selection-v1", "skill-selection-v1-checkpoint.json");
@@ -400,7 +402,7 @@ public sealed class ExtensionAdaptiveLearnability01Tests
                 PairId: "continued-skill-pair",
                 Request: new SkillSelectionRequest(
                     Prompt: "local model correction DPO backup share continue training",
-                    ProjectRoot: "C:/sandbox/llm_mvp_core",
+                    ProjectRoot: "C:/Projects/llm_mvp_core",
                     AvailableSkillIds: available,
                     HostFacts: new Dictionary<string, string> { ["host"] = "codex", ["method"] = "skill-selection" },
                     UserPromptSourceEntryId: "continued-skill-pair"),
@@ -433,7 +435,7 @@ public sealed class ExtensionAdaptiveLearnability01Tests
             HostType: "cli-agent",
             Method: XiigenExtensionApiContract.SkillSelectionMethod,
             UserPromptOrTaskText: prompt,
-            HostFacts: new Dictionary<string, string> { ["workspace"] = "workspace:C:/sandbox/llm_mvp_core", ["host_client"] = "thin" },
+            HostFacts: new Dictionary<string, string> { ["workspace"] = "workspace:C:/Projects/llm_mvp_core", ["host_client"] = "thin" },
             DebugEnabled: true,
             RequestedSkills: ["adaptive-model", "dpo-authoring"],
             AvailableSkills: ["adaptive-model", "dpo-authoring", "plan-review", "runtime-qa"],
@@ -487,23 +489,6 @@ public sealed class ExtensionAdaptiveLearnability01Tests
            - target promotion done: {report.Claims.TargetPromotionDone}
            - locator updated: {report.Claims.LocatorUpdated}
            """;
-
-    private static string FindRepoRoot()
-    {
-        var current = new DirectoryInfo(Directory.GetCurrentDirectory());
-        while (current is not null)
-        {
-            if (Directory.Exists(Path.Combine(current.FullName, "43.SmartSkillsDomain"))
-                && Directory.Exists(Path.Combine(current.FullName, "artifacts")))
-            {
-                return current.FullName;
-            }
-
-            current = current.Parent;
-        }
-
-        return Directory.GetCurrentDirectory();
-    }
 
     private sealed record AdaptiveLearnabilityReport(
         string Schema,

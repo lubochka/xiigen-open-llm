@@ -203,33 +203,32 @@ public sealed class ExpressionCompletionTests
         Assert.Equal(1.0, result.Confidence);
     }
 
+    // The contract of not knowing is changed by the transfer "a native memory of formulas and an explicit 'I do not
+    // know'": formerly an unfamiliar formula came as a successful envelope with an empty
+    // answer value, now it comes as a typed refusal. The expected learned
+    // strings of the other tests are not affected by this.
     [Fact]
-    public async Task ExpressionCompletionUnit_UnseenPartial_AbstainsWithoutWarning()
-    {
-        var result = await ExecuteAsync("Signal + Threshold =");
-
-        Assert.Null(result.Output);
-        Assert.Equal(0.0, result.Confidence);
-        Assert.Empty(result.Warnings);
-    }
-
-    [Fact]
-    public async Task ExpressionCompletionUnit_EmptyInput_ReturnsNoEffectResult()
+    public async Task ExpressionCompletionUnit_UnseenPartial_RefusesWithTypedCode()
     {
         var unit = ExpressionCompletionUnit.Train(Corpus).Value!;
 
-        var result = await unit.ExecuteAsync(new LogicalUnitRequest<string>(
-            "test-run",
-            ExpressionCompletionUnit.Id,
-            ExpressionCompletionUnit.Role,
-            ExpressionCompletionUnit.DomainTag,
-            "   ",
-            new LogicalExecutionFlags(),
-            new Dictionary<string, object>()));
+        var result = await unit.ExecuteAsync(Request("Signal + Threshold ="));
 
-        Assert.True(result.IsSuccess, result.ErrorMessage);
-        Assert.Null(result.Value!.Output);
-        Assert.Equal(0.0, result.Value.Confidence);
+        Assert.False(result.IsSuccess);
+        Assert.Equal("EXPRESSION_NOT_IN_MEMORY", result.ErrorCode);
+        Assert.Null(result.Value);
+    }
+
+    [Fact]
+    public async Task ExpressionCompletionUnit_EmptyInput_RefusesWithTypedCode()
+    {
+        var unit = ExpressionCompletionUnit.Train(Corpus).Value!;
+
+        var result = await unit.ExecuteAsync(Request("   "));
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal("EXPRESSION_NOT_IN_MEMORY", result.ErrorCode);
+        Assert.Null(result.Value);
     }
 
     [Fact]

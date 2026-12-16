@@ -22,18 +22,23 @@ public sealed class OrchestrationReasoningTrainerTests
     [Fact]
     public async Task OrchestrationReasoningTrainer_MaterializesLearnedPatternsFromPayloadContracts()
     {
-        var result = await new OrchestrationReasoningTrainer().MaterializeAsync(PayloadPath, ManifestPath);
+        using var corpus = OrchestrationReasoningSourceAdmissionTestFixture.CreateCorpus();
+        var result = await new OrchestrationReasoningTrainer().MaterializeAsync(
+            corpus.PayloadPath,
+            corpus.ManifestPath,
+            corpus.LedgerPath,
+            corpus.EvidencePath);
 
         Assert.True(result.IsSuccess, result.ErrorMessage);
-        Assert.Equal(3, result.Value!.RowCount);
-        Assert.Equal(3, result.Value.LearnedPatternCount);
-        Assert.Equal(3, result.Value.LearnedState.LearnedPatterns!.Count);
+        Assert.Equal(1, result.Value!.RowCount);
+        Assert.Equal(1, result.Value.LearnedPatternCount);
+        Assert.Single(result.Value.LearnedState.LearnedPatterns!);
         Assert.False(result.Value.TrainingStarted);
         Assert.False(result.Value.ModelAssetCreated);
         Assert.False(result.Value.CheckpointCreated);
         Assert.False(result.Value.SemanticQualityClaimed);
         Assert.False(result.Value.ExcludedTechnicalRefsTrainable);
-        Assert.Contains("or-dpo-pair:or01u-sonnet-clinerules-001", result.Value.AcceptedPairIds);
+        Assert.Contains("fixture-pair-001", result.Value.AcceptedPairIds);
 
         var trainableSignals = result.Value.LearnedState.LearnedPatterns!
             .SelectMany(pattern => pattern.RequiredTaskTypes
@@ -46,17 +51,116 @@ public sealed class OrchestrationReasoningTrainerTests
     }
 
     [Fact]
+    public async Task OrchestrationReasoningTrainer_PersistsBundleLocalLearnedStateManifestRef()
+    {
+        using var corpus = OrchestrationReasoningSourceAdmissionTestFixture.CreateCorpus();
+        const string bundleLocalManifestRef = "source-admission/pattern-01/manifest.json";
+
+        var result = await new OrchestrationReasoningTrainer().MaterializeAsync(
+            corpus.PayloadPath,
+            corpus.ManifestPath,
+            corpus.LedgerPath,
+            corpus.EvidencePath,
+            learnedStateManifestRef: bundleLocalManifestRef);
+
+        Assert.True(result.IsSuccess, result.ErrorMessage);
+        Assert.Equal(bundleLocalManifestRef, result.Value!.LearnedState.ManifestId); // The learned state stores the portable path that survives moving the checkpoint bundle.
+        Assert.Equal(bundleLocalManifestRef, result.Value.AdmittedState.State.ManifestId);
+    }
+
+    [Theory]
+    [InlineData("/abs")]
+    [InlineData("C:/x")]
+    [InlineData(@"C:\x")]
+    [InlineData("C:foo")]
+    [InlineData("file:manifest")]
+    [InlineData("../x")]
+    [InlineData("source/../x")]
+    [InlineData("x;delta:y")]
+    public async Task OrchestrationReasoningTrainer_RejectsUnsafeLearnedStateManifestRefs(string unsafeManifestRef)
+    {
+        using var corpus = OrchestrationReasoningSourceAdmissionTestFixture.CreateCorpus();
+
+        var result = await new OrchestrationReasoningTrainer().MaterializeAsync(
+            corpus.PayloadPath,
+            corpus.ManifestPath,
+            corpus.LedgerPath,
+            corpus.EvidencePath,
+            learnedStateManifestRef: unsafeManifestRef);
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal("ORCHESTRATION_REASONING_TRAINER_PORTABLE_MANIFEST_REF_INVALID", result.ErrorCode); // Unsafe refs fail before they can turn into host-specific proof paths.
+    }
+
+    [Fact]
+    public async Task OrchestrationReasoningTrainer_ContinueTrainingPersistsOrderedBundleLocalManifestRefs()
+    {
+        using var firstCorpus = OrchestrationReasoningSourceAdmissionTestFixture.CreateCorpus(
+            pairId: "fixture-pair-merge-001",
+            sourceRowId: "fixture-row-merge-001",
+            sourceId: "fixture-source-merge-001");
+        using var secondCorpus = OrchestrationReasoningSourceAdmissionTestFixture.CreateCorpus(
+            pairId: "fixture-pair-merge-002",
+            sourceRowId: "fixture-row-merge-002",
+            sourceId: "fixture-source-merge-002");
+
+        var first = await new OrchestrationReasoningTrainer().MaterializeAsync(
+            firstCorpus.PayloadPath,
+            firstCorpus.ManifestPath,
+            firstCorpus.LedgerPath,
+            firstCorpus.EvidencePath,
+            learnedStateManifestRef: "source-admission/pattern-01/manifest.json");
+        var second = await new OrchestrationReasoningTrainer().MaterializeAsync(
+            secondCorpus.PayloadPath,
+            secondCorpus.ManifestPath,
+            secondCorpus.LedgerPath,
+            secondCorpus.EvidencePath,
+            learnedStateManifestRef: "source-admission/pattern-02/manifest.json");
+        Assert.True(first.IsSuccess, first.ErrorMessage);
+        Assert.True(second.IsSuccess, second.ErrorMessage);
+
+        var machine = new OrchestrationReasoningMachine();
+        Assert.True(machine.ImportAdmittedState(first.Value!.AdmittedState).IsSuccess);
+        var continued = machine.ContinueTrainingFromLearnedState(
+            second.Value!.AdmittedState,
+            second.Value.AdmittedState.Receipt.PairIds);
+
+        Assert.True(continued.IsSuccess, continued.ErrorMessage);
+        Assert.Equal(2, continued.Value!.MergedLearnedState.LearnedPatterns!.Count);
+        Assert.Equal(
+            "source-admission/pattern-01/manifest.json;delta:source-admission/pattern-02/manifest.json",
+            continued.Value.MergedLearnedState.ManifestId);
+        var manifestRefs = continued.Value.MergedLearnedState.ManifestId.Split(";delta:", StringSplitOptions.None);
+        Assert.Equal(
+            ["source-admission/pattern-01/manifest.json", "source-admission/pattern-02/manifest.json"],
+            manifestRefs);
+        Assert.All(manifestRefs, manifestRef =>
+        {
+            Assert.False(Path.IsPathRooted(manifestRef), manifestRef);
+            Assert.DoesNotContain('\\', manifestRef);
+            Assert.DoesNotContain("..", manifestRef, StringComparison.Ordinal);
+        }); // Each merged part remains a plain checkpoint-bundle ref, so load can re-open only the proof-bound source files.
+    }
+
+    [Fact]
     public async Task OrchestrationReasoningTrainer_RejectsExcludedTechnicalRefsInTrainableFeatures()
     {
         var root = NewTempRoot();
         try
         {
-            var row = ReadFirstPayloadRow();
+            using var corpus = OrchestrationReasoningSourceAdmissionTestFixture.CreateCorpus(root);
+            var row = JsonNode.Parse(await File.ReadAllTextAsync(corpus.PayloadPath))!;
             var intentSignals = row["chosen_scenario_plan_features"]!["intent_signals"]!.AsArray();
             intentSignals.Add("exact_repo_paths");
-            var (payloadPath, manifestPath) = await WritePayloadFixtureAsync(root, [row]);
+            row["excluded_technical_execution_refs"]!.AsArray().Add("exact_repo_paths");
+            await File.WriteAllTextAsync(corpus.PayloadPath, row.ToJsonString(JsonLineOptions));
+            OrchestrationReasoningSourceAdmissionTestFixture.RefreshBindings(corpus);
 
-            var result = await new OrchestrationReasoningTrainer().MaterializeAsync(payloadPath, manifestPath);
+            var result = await new OrchestrationReasoningTrainer().MaterializeAsync(
+                corpus.PayloadPath,
+                corpus.ManifestPath,
+                corpus.LedgerPath,
+                corpus.EvidencePath);
 
             Assert.False(result.IsSuccess);
             Assert.Equal("ORCHESTRATION_REASONING_TRAINER_EXCLUDED_REF_LEAK", result.ErrorCode);
@@ -73,20 +177,32 @@ public sealed class OrchestrationReasoningTrainerTests
         var root = NewTempRoot();
         try
         {
-            var emptyPayloadPath = Path.Combine(root, "empty-payloads.jsonl");
-            await File.WriteAllTextAsync(emptyPayloadPath, string.Empty);
-            var emptyManifestPath = await WriteManifestForPayloadAsync(root, emptyPayloadPath, rowCount: 0);
+            using var emptyCorpus = OrchestrationReasoningSourceAdmissionTestFixture.CreateCorpus(
+                Path.Combine(root, "empty"));
+            await File.WriteAllTextAsync(emptyCorpus.PayloadPath, string.Empty);
+            OrchestrationReasoningSourceAdmissionTestFixture.RefreshBindings(emptyCorpus);
 
-            var emptyResult = await new OrchestrationReasoningTrainer().MaterializeAsync(emptyPayloadPath, emptyManifestPath);
+            var emptyResult = await new OrchestrationReasoningTrainer().MaterializeAsync(
+                emptyCorpus.PayloadPath,
+                emptyCorpus.ManifestPath,
+                emptyCorpus.LedgerPath,
+                emptyCorpus.EvidencePath);
 
             Assert.False(emptyResult.IsSuccess);
-            Assert.Equal("ORCHESTRATION_REASONING_TRAINER_PAYLOAD_ROWS_REQUIRED", emptyResult.ErrorCode);
+            Assert.Equal("ORCHESTRATION_REASONING_SOURCE_ADMISSION_REJECTED", emptyResult.ErrorCode);
 
-            var row = ReadFirstPayloadRow();
+            using var missingCorpus = OrchestrationReasoningSourceAdmissionTestFixture.CreateCorpus(
+                Path.Combine(root, "missing"));
+            var row = JsonNode.Parse(await File.ReadAllTextAsync(missingCorpus.PayloadPath))!;
             row.AsObject().Remove("chosen_scenario_plan_features");
-            var (missingPayloadPath, missingManifestPath) = await WritePayloadFixtureAsync(root, [row], "missing-field-payloads.jsonl");
+            await File.WriteAllTextAsync(missingCorpus.PayloadPath, row.ToJsonString(JsonLineOptions));
+            OrchestrationReasoningSourceAdmissionTestFixture.RefreshBindings(missingCorpus);
 
-            var missingResult = await new OrchestrationReasoningTrainer().MaterializeAsync(missingPayloadPath, missingManifestPath);
+            var missingResult = await new OrchestrationReasoningTrainer().MaterializeAsync(
+                missingCorpus.PayloadPath,
+                missingCorpus.ManifestPath,
+                missingCorpus.LedgerPath,
+                missingCorpus.EvidencePath);
 
             Assert.False(missingResult.IsSuccess);
             Assert.Equal("ORCHESTRATION_REASONING_TRAINER_JSON_INVALID", missingResult.ErrorCode);
@@ -103,20 +219,34 @@ public sealed class OrchestrationReasoningTrainerTests
         var root = NewTempRoot();
         try
         {
-            var notAuthored = ReadFirstPayloadRow();
+            using var notAuthoredCorpus = OrchestrationReasoningSourceAdmissionTestFixture.CreateCorpus(
+                Path.Combine(root, "not-authored"));
+            var notAuthored = JsonNode.Parse(await File.ReadAllTextAsync(notAuthoredCorpus.PayloadPath))!;
             notAuthored["dpo_payload_authored"] = false;
-            var (notAuthoredPayloadPath, notAuthoredManifestPath) = await WritePayloadFixtureAsync(root, [notAuthored], "not-authored-payloads.jsonl");
+            await File.WriteAllTextAsync(notAuthoredCorpus.PayloadPath, notAuthored.ToJsonString(JsonLineOptions));
+            OrchestrationReasoningSourceAdmissionTestFixture.RefreshBindings(notAuthoredCorpus);
 
-            var notAuthoredResult = await new OrchestrationReasoningTrainer().MaterializeAsync(notAuthoredPayloadPath, notAuthoredManifestPath);
+            var notAuthoredResult = await new OrchestrationReasoningTrainer().MaterializeAsync(
+                notAuthoredCorpus.PayloadPath,
+                notAuthoredCorpus.ManifestPath,
+                notAuthoredCorpus.LedgerPath,
+                notAuthoredCorpus.EvidencePath);
 
             Assert.False(notAuthoredResult.IsSuccess);
             Assert.Equal("ORCHESTRATION_REASONING_TRAINER_PAYLOAD_NOT_AUTHORED", notAuthoredResult.ErrorCode);
 
-            var trainReady = ReadFirstPayloadRow();
+            using var trainReadyCorpus = OrchestrationReasoningSourceAdmissionTestFixture.CreateCorpus(
+                Path.Combine(root, "train-ready"));
+            var trainReady = JsonNode.Parse(await File.ReadAllTextAsync(trainReadyCorpus.PayloadPath))!;
             trainReady["dpo_train_ready"] = true;
-            var (trainReadyPayloadPath, trainReadyManifestPath) = await WritePayloadFixtureAsync(root, [trainReady], "train-ready-payloads.jsonl");
+            await File.WriteAllTextAsync(trainReadyCorpus.PayloadPath, trainReady.ToJsonString(JsonLineOptions));
+            OrchestrationReasoningSourceAdmissionTestFixture.RefreshBindings(trainReadyCorpus);
 
-            var trainReadyResult = await new OrchestrationReasoningTrainer().MaterializeAsync(trainReadyPayloadPath, trainReadyManifestPath);
+            var trainReadyResult = await new OrchestrationReasoningTrainer().MaterializeAsync(
+                trainReadyCorpus.PayloadPath,
+                trainReadyCorpus.ManifestPath,
+                trainReadyCorpus.LedgerPath,
+                trainReadyCorpus.EvidencePath);
 
             Assert.False(trainReadyResult.IsSuccess);
             Assert.Equal("ORCHESTRATION_REASONING_TRAINER_TRAIN_READY_REJECTED", trainReadyResult.ErrorCode);
@@ -130,12 +260,18 @@ public sealed class OrchestrationReasoningTrainerTests
     [Fact]
     public async Task OrchestrationReasoningTrainer_LearnedStateCanDriveRuntimePlanWithoutRawPromptMemory()
     {
-        var materialized = await new OrchestrationReasoningTrainer().MaterializeAsync(PayloadPath, ManifestPath);
+        using var corpus = OrchestrationReasoningSourceAdmissionTestFixture.CreateCorpus();
+        var materialized = await new OrchestrationReasoningTrainer().MaterializeAsync(
+            corpus.PayloadPath,
+            corpus.ManifestPath,
+            corpus.LedgerPath,
+            corpus.EvidencePath);
         Assert.True(materialized.IsSuccess, materialized.ErrorMessage);
 
         var learnedState = materialized.Value!.LearnedState;
         var pattern = learnedState.LearnedPatterns![0];
-        var machine = new OrchestrationReasoningMachine(new StaticLoader(learnedState));
+        var machine = new OrchestrationReasoningMachine(
+            new StaticLoader(materialized.Value.AdmittedState));
 
         var first = machine.Plan(CreateRuntimeRequest(pattern, "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"));
         var second = machine.Plan(CreateRuntimeRequest(pattern, "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"));
@@ -240,10 +376,10 @@ public sealed class OrchestrationReasoningTrainerTests
     private static async Task<string> HashFileAsync(string path)
         => Convert.ToHexString(SHA256.HashData(await File.ReadAllBytesAsync(path))).ToLowerInvariant();
 
-    private sealed class StaticLoader(OrchestrationReasoningLearnedGuideStateDescriptor descriptor)
+    private sealed class StaticLoader(OrchestrationReasoningAdmittedLearnedState admittedState)
         : IOrchestrationReasoningLearnedGuideStateLoader
     {
-        public OperationResult<OrchestrationReasoningLearnedGuideStateDescriptor> Load()
-            => OperationResult<OrchestrationReasoningLearnedGuideStateDescriptor>.Ok(descriptor);
+        public OperationResult<OrchestrationReasoningAdmittedLearnedState> Load()
+            => OperationResult<OrchestrationReasoningAdmittedLearnedState>.Ok(admittedState);
     }
 }

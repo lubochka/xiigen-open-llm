@@ -5,6 +5,7 @@
 
 namespace DesignConversionDomain;
 
+using System.Text.Json.Serialization;
 using AgentInfrastructure;
 using AgentInfrastructure.Logical;
 
@@ -35,10 +36,47 @@ public sealed partial record DesignConversionTrainingManifest(
 public sealed record DesignConversionTrainingManifestArtifacts(
     string CheckpointPath,
     string TokenizerPath,
-    string PolicyPath);
+    string PolicyPath)
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? SourceEncoderPath { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? CanonicalBpeTokenizerPath { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DesignConversionTrainingManifestArtifactDescriptor? RuntimeCheckpointArtifact { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DesignConversionTrainingManifestArtifactDescriptor? TokenizerArtifact { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DesignConversionTrainingManifestArtifactDescriptor? CanonicalBpeTokenizerArtifact { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DesignConversionTrainingManifestArtifactDescriptor? SourceEncoderContractArtifact { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DesignConversionTrainingManifestArtifactDescriptor? PolicyCheckpointContractArtifact { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DesignConversionTrainingManifestArtifactDescriptor? PolicyCheckpointArtifact { get; init; }
+}
+
+public sealed record DesignConversionTrainingManifestArtifactDescriptor(
+    string ArtifactKind,
+    string CanonicalPath,
+    string FileName,
+    string Sha256,
+    long ByteLength,
+    string ArtifactSetId,
+    string RuntimeCheckpointSha256);
 
 public sealed class DesignConversionManifestPublisher
 {
+    private const string DefaultManifestId = "design-conversion-training-manifest";
+    private const string NonUploadVersion = "0.0.0-non-upload";
+
     public async Task<OperationResult<DesignConversionTrainingManifest>> PublishManifestMetadataAsync(
         DesignConversionMachine machine,
         DesignConversionTrainingPipelineResult pipelineResult,
@@ -67,9 +105,61 @@ public sealed class DesignConversionManifestPublisher
         return BuildManifest(
             export.Value!,
             pipelineResult,
-            string.IsNullOrWhiteSpace(manifestId)
-                ? $"design-conversion-training-manifest-{DateTimeOffset.UtcNow:yyyyMMddHHmmss}"
-                : manifestId);
+            ResolveManifestId(manifestId));
+    }
+
+    public OperationResult<DesignConversionTrainingManifest> BuildNonUploadManifestMetadata(
+        DesignConversionTrainingPipelineResult pipelineResult,
+        string manifestId,
+        DesignConversionTrainingManifestArtifacts? artifacts = null,
+        IReadOnlyList<string>? extraEvidenceRefs = null)
+    {
+        if (pipelineResult is null)
+            return OperationResult<DesignConversionTrainingManifest>.Fail(
+                "DesignConversion training pipeline result is required.",
+                "DESIGN_CONVERSION_PIPELINE_RESULT_REQUIRED");
+
+        var effectiveManifestId = ResolveManifestId(manifestId);
+        var evidenceRefs = new[]
+            {
+                "DESIGN_CONVERSION_MANIFEST_METADATA_ONLY",
+                "DESIGN_CONVERSION_NON_UPLOAD_PUBLICATION_MANIFEST",
+                "DESIGN_CONVERSION_MACHINE_EXPORT_NOT_ATTEMPTED_NON_UPLOAD_DECISION",
+                "MODEL_SERVER_UPLOAD_NOT_ATTEMPTED",
+                "MODEL_SERVER_PROMOTION_NOT_CLAIMED",
+                "DETERMINISTIC_LOGIC_CLAIMED_AS_LEARNING_FALSE",
+                pipelineResult.DatasetCountGate.Passed
+                    ? "DESIGN_CONVERSION_MANIFEST_DATASET_COUNT_GATE_PASSED"
+                    : "DESIGN_CONVERSION_MANIFEST_DATASET_COUNT_GATE_NOT_PASSED"
+            }
+            .Concat(pipelineResult.DatasetManifest.EvidenceRefs)
+            .Concat(pipelineResult.BoundaryDecision.EvidenceRefs)
+            .Concat(pipelineResult.LifecycleEvidence.EvidenceRefs)
+            .Concat(extraEvidenceRefs ?? [])
+            .Distinct(StringComparer.Ordinal)
+            .ToArray();
+
+        var manifest = new DesignConversionTrainingManifest(
+            ManifestId: effectiveManifestId,
+            MachineId: DesignConversionMachine.MachineId,
+            DomainTag: DesignConversionMachine.DomainTag,
+            Version: NonUploadVersion,
+            CheckpointRef: BuildNonUploadCheckpointRef(artifacts),
+            ManifestRef: $"manifest://{DesignConversionMachine.MachineId}/{effectiveManifestId}/non-upload",
+            CreatedAtUtc: DateTimeOffset.UtcNow,
+            AcceptedRecordCount: pipelineResult.AcceptedRecordCount,
+            QuarantinedRecordCount: pipelineResult.QuarantinedRecordCount,
+            UnitIds: BuildUnitIds(pipelineResult),
+            Batches: BuildManifestBatches(pipelineResult),
+            EvidenceRefs: evidenceRefs,
+            ModelServerUploadAttempted: false,
+            ModelServerPromotionClaimed: false,
+            DeterministicLogicClaimedAsLearning: false)
+        {
+            PromotionArtifacts = artifacts
+        };
+
+        return OperationResult<DesignConversionTrainingManifest>.Ok(manifest);
     }
 
     public OperationResult<DesignConversionTrainingManifest> BuildManifest(
@@ -88,15 +178,6 @@ public sealed class DesignConversionManifestPublisher
             return OperationResult<DesignConversionTrainingManifest>.Fail(
                 "DesignConversion training pipeline result is required.",
                 "DESIGN_CONVERSION_PIPELINE_RESULT_REQUIRED");
-
-        var batches = pipelineResult.Batches
-            .Select(batch => new DesignConversionTrainingManifestBatch(
-                BatchId: batch.BatchId,
-                UnitId: batch.UnitId,
-                RecordCount: batch.Records.Count,
-                RecordIds: batch.Records.Select(record => record.RecordId).ToArray(),
-                SourceIds: batch.SourceIds))
-            .ToArray();
 
         var evidenceRefs = new[]
             {
@@ -125,12 +206,8 @@ public sealed class DesignConversionManifestPublisher
             CreatedAtUtc: DateTimeOffset.UtcNow,
             AcceptedRecordCount: pipelineResult.AcceptedRecordCount,
             QuarantinedRecordCount: pipelineResult.QuarantinedRecordCount,
-            UnitIds: pipelineResult.Batches
-                .Select(batch => batch.UnitId)
-                .Distinct(StringComparer.Ordinal)
-                .OrderBy(unitId => unitId, StringComparer.Ordinal)
-                .ToArray(),
-            Batches: batches,
+            UnitIds: BuildUnitIds(pipelineResult),
+            Batches: BuildManifestBatches(pipelineResult),
             EvidenceRefs: evidenceRefs,
             ModelServerUploadAttempted: false,
             ModelServerPromotionClaimed: false,
@@ -141,6 +218,34 @@ public sealed class DesignConversionManifestPublisher
 
         return OperationResult<DesignConversionTrainingManifest>.Ok(manifest);
     }
+
+    private static string ResolveManifestId(string manifestId)
+        => string.IsNullOrWhiteSpace(manifestId)
+            ? $"{DefaultManifestId}-{DateTimeOffset.UtcNow:yyyyMMddHHmmss}"
+            : manifestId;
+
+    private static string BuildNonUploadCheckpointRef(DesignConversionTrainingManifestArtifacts? artifacts)
+        => artifacts is null || string.IsNullOrWhiteSpace(artifacts.CheckpointPath)
+            ? $"not-exported://{DesignConversionMachine.MachineId}/non-upload"
+            : $"not-exported://{DesignConversionMachine.MachineId}/checkpoint-path/{DesignConversionDpoLeakageGuard.HashRef("design-conversion-promotion-checkpoint-path", artifacts.CheckpointPath)}";
+
+    private static IReadOnlyList<string> BuildUnitIds(DesignConversionTrainingPipelineResult pipelineResult)
+        => pipelineResult.Batches
+            .Select(batch => batch.UnitId)
+            .Distinct(StringComparer.Ordinal)
+            .OrderBy(unitId => unitId, StringComparer.Ordinal)
+            .ToArray();
+
+    private static IReadOnlyList<DesignConversionTrainingManifestBatch> BuildManifestBatches(
+        DesignConversionTrainingPipelineResult pipelineResult)
+        => pipelineResult.Batches
+            .Select(batch => new DesignConversionTrainingManifestBatch(
+                BatchId: batch.BatchId,
+                UnitId: batch.UnitId,
+                RecordCount: batch.Records.Count,
+                RecordIds: batch.Records.Select(record => record.RecordId).ToArray(),
+                SourceIds: batch.SourceIds))
+            .ToArray();
 }
 
 public partial record DesignConversionTrainingManifest

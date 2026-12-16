@@ -430,6 +430,60 @@ public static class DynamicGraphMeasurementCoordinator
     }
 
     /// <summary>
+    /// Admits an L3 logical-flow target before composing and binding the atomic edge-authority
+    /// selection quality evidence for that target edge.
+    /// </summary>
+    public static OperationResult<
+        DynamicGraphTargetEdgeAuthoritySelectionQualityEvidenceMeasurement>
+        MeasureEdgeAuthoritySelectionQualityEvidence(
+            DynamicGraphMeasurementTarget? target,
+            EdgeAuthorityExecutionResult? authorityResult,
+            DynamicGraphEdgeAuthorityNoveltyEvaluationRequest? noveltyRequest)
+    {
+        var targetValidation = DynamicGraphMeasurementTargetGuard.Validate(target);
+        if (!targetValidation.IsSuccess)
+        {
+            return targetValidation.MapError<
+                DynamicGraphTargetEdgeAuthoritySelectionQualityEvidenceMeasurement>();
+        }
+
+        var ownedTarget = targetValidation.Value!;
+        if (ownedTarget.Level != DynamicGraphMeasurementTargetLevel.L3LogicalFlow)
+        {
+            return OperationResult<
+                DynamicGraphTargetEdgeAuthoritySelectionQualityEvidenceMeasurement>.Fail(
+                InvalidEdgeQualityEvidenceTargetLevelMessage,
+                InvalidEdgeQualityEvidenceTargetLevelCode);
+        }
+
+        var selectionQualityEvidence =
+            DynamicGraphEdgeQualityEvidenceMeter.MeasureEdgeAuthoritySelection(
+                authorityResult,
+                noveltyRequest);
+        if (!selectionQualityEvidence.IsSuccess)
+        {
+            return selectionQualityEvidence.MapError<
+                DynamicGraphTargetEdgeAuthoritySelectionQualityEvidenceMeasurement>();
+        }
+
+        if (!StringComparer.Ordinal.Equals(
+                ownedTarget.TargetId,
+                selectionQualityEvidence.Value!.EdgeAuthorityControl.AuthorityEvidence.EdgeId))
+        {
+            return OperationResult<
+                DynamicGraphTargetEdgeAuthoritySelectionQualityEvidenceMeasurement>.Fail(
+                EdgeQualityEvidenceTargetMismatchMessage,
+                EdgeQualityEvidenceTargetMismatchCode);
+        }
+
+        return OperationResult<
+            DynamicGraphTargetEdgeAuthoritySelectionQualityEvidenceMeasurement>.Ok(
+            new DynamicGraphTargetEdgeAuthoritySelectionQualityEvidenceMeasurement(
+                ownedTarget,
+                selectionQualityEvidence.Value));
+    }
+
+    /// <summary>
     /// Admits an L3 logical-flow target before measuring and binding edge-identity evidence.
     /// </summary>
     public static OperationResult<DynamicGraphTargetEdgeIdentityQualityMeasurement> MeasureEdgeIdentityQuality(

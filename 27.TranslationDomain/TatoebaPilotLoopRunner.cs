@@ -22,7 +22,8 @@ public sealed record TatoebaPilotLoopRunOptions(
     string? CheckpointPath = null,           // absolute path where checkpoint is saved/loaded
     bool RequireCheckpointResume = false,    // when true: fail if no checkpoint found, never start fresh
     bool StartNewSourceFromCheckpoint = false, // explicit source rollover; load machine weights, reset source loop only
-    TranslationCheckpointCache? Cache = null); // in-memory cache layer (null = no cache, always disk)
+    TranslationCheckpointCache? Cache = null, // in-memory cache layer (null = no cache, always disk)
+    string? LostCandidateDirectory = null); // Explicit output; the input corpus is not a write directory.
 
 public sealed record TatoebaPilotLoopReport(
     string PrivatePairsPath,
@@ -134,6 +135,14 @@ public static partial class TatoebaPilotLoopRunner
         "not", "no", "never", "none", "n't", "не", "нет", "никогда"
     };
 
+    // Selecting output performs no file writes and is never derived from the input corpus.
+    internal static string? ResolveLostCandidateDirectory(TatoebaPilotLoopRunOptions options)
+        => !string.IsNullOrWhiteSpace(options.LostCandidateDirectory)
+            ? Path.GetFullPath(options.LostCandidateDirectory)
+            : options.CheckpointPath is not null
+                ? Path.Combine(Path.GetDirectoryName(Path.GetFullPath(options.CheckpointPath))!, "lost-candidates")
+                : null;
+
     public static async Task<TatoebaPilotLoopReport> RunAsync(
         TatoebaPilotLoopRunOptions options,
         Action<TatoebaPilotLoopCycleReport>? onCycleCompleted = null,
@@ -154,6 +163,9 @@ public static partial class TatoebaPilotLoopRunner
         var absoluteCheckpointPath = options.CheckpointPath is null
             ? null
             : Path.GetFullPath(options.CheckpointPath);
+
+        // Without explicitly assigned output, retain the truthful mode without a store.
+        var candidateDirectory = ResolveLostCandidateDirectory(options);
 
         // Resolve the machine from cache, disk checkpoint, or fresh start.
         TranslationMachine machine;
@@ -208,6 +220,9 @@ public static partial class TatoebaPilotLoopRunner
         {
             checkpointLoaded = true;
             machine = loadedCheckpoint.Machine;
+            // Attach both disk-load and cache-hit paths BEFORE any source-rollover training.
+            if (candidateDirectory is not null)
+                machine.UseLostCandidateStore(new TranslationFileLostCandidateStore(candidateDirectory));
             checkpointExactSourceMemory = BuildCheckpointExactSourceMemory(machine);
             var loopState = RequireLoopState(loadedCheckpoint.TatoebaLoop, absoluteCheckpointPath!);
             bestObservedRuntimeProductAccuracy = loopState.BestRuntimeProductAccuracy ?? DefaultPromotionMaxAccuracy;
@@ -228,6 +243,8 @@ public static partial class TatoebaPilotLoopRunner
                     initialTrainingRows,
                     initialTrainingRows,
                     "tatoeba-pilot-source-rollover-initial-train",
+                    options.Cache,
+                    absoluteCheckpointPath,
                     ct);
                 trainingRows = initialTrainingRows;
                 acceptedTrainingRefs = initialTrainingRows.Select(ToPairRef).ToList();
@@ -272,9 +289,12 @@ public static partial class TatoebaPilotLoopRunner
 
             // No checkpoint configured or found: start fresh.
             machine = new TranslationMachine();
+            // The first Train must also preserve its candidate on late refusal.
+            if (candidateDirectory is not null)
+                machine.UseLostCandidateStore(new TranslationFileLostCandidateStore(candidateDirectory));
             var initialTrainingRows = rows.Take(options.TrainSetSize).ToList();
             cursor = initialTrainingRows.Count;
-            await TrainRowsAsync(machine, initialTrainingRows, initialTrainingRows, "tatoeba-pilot-initial-train", ct);
+            await TrainRowsAsync(machine, initialTrainingRows, initialTrainingRows, "tatoeba-pilot-initial-train", options.Cache, absoluteCheckpointPath, ct);
             trainingRows = initialTrainingRows;
             acceptedTrainingRefs = initialTrainingRows.Select(ToPairRef).ToList();
             skippedRowRefs = new List<TatoebaPilotPairRefCheckpoint>();
@@ -328,6 +348,8 @@ public static partial class TatoebaPilotLoopRunner
                         replaySelection.Rows,
                         cumulativeForLexicon,
                         $"tatoeba-pilot-cycle-{cycleNumber:D2}-resume-promote-test",
+                        options.Cache,
+                        absoluteCheckpointPath,
                         ct);
                     trainingRows.AddRange(replaySelection.Rows);
                     acceptedTrainingRefs.AddRange(replaySelection.Rows.Select(ToPairRef));
@@ -449,6 +471,8 @@ public static partial class TatoebaPilotLoopRunner
                     testSelection.Rows,
                     cumulativeForLexicon,
                     $"tatoeba-pilot-cycle-{cycleNumber:D2}-promote-test",
+                    options.Cache,
+                    absoluteCheckpointPath,
                     ct);
                 trainingRows.AddRange(testSelection.Rows);
                 acceptedTrainingRefs.AddRange(testSelection.Rows.Select(ToPairRef));
@@ -749,6 +773,8 @@ public static partial class TatoebaPilotLoopRunner
         IReadOnlyList<TatoebaPrivateSentencePair> rows,
         IReadOnlyList<TatoebaPrivateSentencePair> lexiconRows,
         string batchId,
+        TranslationCheckpointCache? cache,
+        string? absoluteCheckpointPath,
         CancellationToken ct)
     {
         if (rows.Count == 0)
@@ -765,6 +791,9 @@ public static partial class TatoebaPilotLoopRunner
             heldOut: false,
             signatureMode: TranslationSignatureMode.Structural);
 
+        // Training changes the machine: the old cursor is valid in the cache only until this boundary.
+        if (absoluteCheckpointPath is not null)
+            cache?.Invalidate(absoluteCheckpointPath); // A successful Save will store a consistent pair again.
         var trainResult = await machine.TrainStructuredBatchAsync(trainBatch, ct);
         if (!trainResult.IsSuccess)
             throw new InvalidOperationException(trainResult.ErrorMessage);
@@ -1018,10 +1047,23 @@ public static partial class TatoebaPilotLoopRunner
                 memory[direction] = exactKeys;
             }
 
+            // Legacy saved content addressed the exact memory by source text alone. It is still
+            // read here so an old checkpoint keeps its known-source set.
             foreach (var entry in executor.ExactSourceMap)
             {
                 if (!string.IsNullOrWhiteSpace(entry.Key))
                     exactKeys.Add(entry.Key);
+            }
+
+            // Current content addresses the exact memory by the pair (topic, source). This loop
+            // collects the source half of every cell, because this set answers only "is this
+            // source text already known at all" for candidate de-duplication; without it the
+            // pilot loop would treat every already-learned sentence as new after the exact
+            // memory moved to its topic-aware address.
+            foreach (var entry in executor.TopicSourceMap ?? [])
+            {
+                if (!string.IsNullOrWhiteSpace(entry.Source))
+                    exactKeys.Add(entry.Source);
             }
         }
 

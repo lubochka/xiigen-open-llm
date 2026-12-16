@@ -89,7 +89,10 @@ public sealed class OrchestrationTaskDecompositionFlow : ILogicalFlow<Orchestrat
             routed.Value.Manifest.SourceDatasetSha256,
             phaseTags,
             phases,
-            routed.Value.Decision.Confidence);
+            routed.Value.Decision.Confidence)
+        {
+            AuthorityRole = routed.Value.Decision.AuthorityRole
+        };
 
         return OperationResult<OrchestrationTaskDecompositionResult>.Ok(result);
     }
@@ -114,7 +117,8 @@ public sealed class OrchestrationTaskDecompositionFlow : ILogicalFlow<Orchestrat
             ["phase_count"] = value.Phases.Length.ToString(System.Globalization.CultureInfo.InvariantCulture),
             ["step_count"] = value.Phases.Sum(phase => phase.Steps.Length).ToString(System.Globalization.CultureInfo.InvariantCulture),
             ["phase_tags"] = string.Join(";", value.PhaseTags),
-            ["routing_confidence"] = value.RoutingConfidence.ToString("0.######", System.Globalization.CultureInfo.InvariantCulture)
+            ["routing_confidence"] = value.RoutingConfidence.ToString("0.######", System.Globalization.CultureInfo.InvariantCulture),
+            [RoutingAuthorityVocabulary.MetadataKey] = value.AuthorityRole
         };
 
         var summary = new LogicalFlowSummary(
@@ -220,7 +224,10 @@ public sealed record OrchestrationTaskDecompositionResult(
     string SourceDatasetSha256,
     string[] PhaseTags,
     OrchestrationTaskPhase[] Phases,
-    double RoutingConfidence);
+    double RoutingConfidence)
+{
+    public string AuthorityRole { get; init; } = string.Empty;
+}
 
 public sealed record OrchestrationTaskPhase(
     string PhaseTag,

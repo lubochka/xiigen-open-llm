@@ -15,15 +15,16 @@ public sealed class OrchestrationReasoningMachineContinueTrainingTests
         var deltaPattern = Pattern("delta-pattern", "delta-scenario", "delta_constraint");
         var machine = MachineWithState(State("existing-state", existingPattern), ["accepted:existing"]);
 
-        var result = machine.ContinueTrainingFromLearnedState(State("delta-state", deltaPattern), ["accepted:delta"]);
+        var delta = AdmittedState("delta-state", deltaPattern);
+        var result = machine.ContinueTrainingFromLearnedState(delta, delta.Receipt.PairIds);
 
         Assert.True(result.IsSuccess, result.ErrorMessage);
         Assert.Equal(2, result.Value!.MergedLearnedState.LearnedPatterns!.Count);
         Assert.Contains(result.Value.MergedLearnedState.LearnedPatterns, pattern => pattern.PatternId == existingPattern.PatternId);
         Assert.Contains(result.Value.MergedLearnedState.LearnedPatterns, pattern => pattern.PatternId == deltaPattern.PatternId);
         Assert.Equal([deltaPattern.PatternId], result.Value.AddedPatternIds);
-        Assert.Contains("accepted:existing", result.Value.MergedAcceptedRefIds);
-        Assert.Contains("accepted:delta", result.Value.MergedAcceptedRefIds);
+        Assert.Contains("pair:existing-state-0", result.Value.MergedAcceptedRefIds);
+        Assert.Contains("pair:delta-state-0", result.Value.MergedAcceptedRefIds);
         Assert.NotEqual(State("existing-state", existingPattern).StateSha256, result.Value.MergedLearnedState.StateSha256);
         Assert.False(result.Value.ContinueTrainingRunClaimed);
         Assert.False(result.Value.CheckpointRewritten);
@@ -38,7 +39,8 @@ public sealed class OrchestrationReasoningMachineContinueTrainingTests
         var deltaPattern = Pattern("same-pattern", "delta-scenario", "delta_constraint");
         var machine = MachineWithState(State("existing-state", existingPattern), ["accepted:existing"]);
 
-        var result = machine.ContinueTrainingFromLearnedState(State("delta-state", deltaPattern), ["accepted:delta"]);
+        var delta = AdmittedState("delta-state", deltaPattern);
+        var result = machine.ContinueTrainingFromLearnedState(delta, delta.Receipt.PairIds);
 
         Assert.False(result.IsSuccess);
         Assert.Equal("ORCHESTRATION_REASONING_CONTINUE_DUPLICATE_PATTERN_ID", result.ErrorCode);
@@ -49,7 +51,8 @@ public sealed class OrchestrationReasoningMachineContinueTrainingTests
     {
         var machine = new OrchestrationReasoningMachine();
 
-        var result = machine.ContinueTrainingFromLearnedState(State("delta-state", Pattern("delta-pattern", "delta-scenario", "delta_constraint")), ["accepted:delta"]);
+        var delta = AdmittedState("delta-state", Pattern("delta-pattern", "delta-scenario", "delta_constraint"));
+        var result = machine.ContinueTrainingFromLearnedState(delta, delta.Receipt.PairIds);
 
         Assert.False(result.IsSuccess);
         Assert.Equal("ORCHESTRATION_REASONING_CONTINUE_IMPORTED_CHECKPOINT_STATE_REQUIRED", result.ErrorCode);
@@ -62,7 +65,8 @@ public sealed class OrchestrationReasoningMachineContinueTrainingTests
         var deltaPattern = Pattern("delta-pattern", "delta-scenario", "delta_constraint");
         var machine = new OrchestrationReasoningMachine(new StaticLoader(State("loader-state", existingPattern)));
 
-        var result = machine.ContinueTrainingFromLearnedState(State("delta-state", deltaPattern), ["accepted:delta"]);
+        var delta = AdmittedState("delta-state", deltaPattern);
+        var result = machine.ContinueTrainingFromLearnedState(delta, delta.Receipt.PairIds);
 
         Assert.False(result.IsSuccess);
         Assert.Equal("ORCHESTRATION_REASONING_CONTINUE_IMPORTED_CHECKPOINT_STATE_REQUIRED", result.ErrorCode);
@@ -74,7 +78,8 @@ public sealed class OrchestrationReasoningMachineContinueTrainingTests
         var existingPattern = Pattern("existing-pattern", "existing-scenario", "existing_constraint");
         var deltaPattern = Pattern("delta-pattern", "delta-scenario", "delta_constraint");
         var machine = MachineWithState(State("existing-state", existingPattern), ["accepted:existing"]);
-        var merge = machine.ContinueTrainingFromLearnedState(State("delta-state", deltaPattern), ["accepted:delta"]);
+        var delta = AdmittedState("delta-state", deltaPattern);
+        var merge = machine.ContinueTrainingFromLearnedState(delta, delta.Receipt.PairIds);
         Assert.True(merge.IsSuccess, merge.ErrorMessage);
 
         var oldPlan = machine.Plan(RequestFor(existingPattern, "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"));
@@ -95,16 +100,11 @@ public sealed class OrchestrationReasoningMachineContinueTrainingTests
         IReadOnlyList<string> acceptedRefs)
     {
         var machine = new OrchestrationReasoningMachine();
-        var checkpoint = new OrchestrationReasoningCheckpoint(
-            SchemaVersion: 1,
-            LearnedState: state,
-            AcceptedRefIds: acceptedRefs,
-            SourceManifestRef: "training-data/orchestration-reasoning/orchestration-reasoning-dpo-trainer-payloads-manifest.json",
-            SemanticQualityClaimed: false,
-            ContinueTrainingClaimed: false,
-            HostRuntimeClaimed: false,
-            SavedAtUtc: DateTimeOffset.UnixEpoch);
-        var import = machine.ImportLearnedState(checkpoint);
+        var admittedState = OrchestrationReasoningSourceAdmissionTestFixture.Admit(
+            state,
+            state.StateId);
+        _ = acceptedRefs;
+        var import = machine.ImportAdmittedState(admittedState);
         Assert.True(import.IsSuccess, import.ErrorMessage);
         return machine;
     }
@@ -122,6 +122,13 @@ public sealed class OrchestrationReasoningMachineContinueTrainingTests
             SourceBaseCommit: $"source:{stateId}",
             StateSha256: $"state-sha:{stateId}",
             LearnedPatterns: [pattern]);
+
+    private static OrchestrationReasoningAdmittedLearnedState AdmittedState(
+        string stateId,
+        OrchestrationReasoningLearnedPattern pattern)
+        => OrchestrationReasoningSourceAdmissionTestFixture.Admit(
+            State(stateId, pattern),
+            stateId);
 
     private static OrchestrationReasoningLearnedPattern Pattern(
         string patternId,
@@ -176,7 +183,8 @@ public sealed class OrchestrationReasoningMachineContinueTrainingTests
     private sealed class StaticLoader(OrchestrationReasoningLearnedGuideStateDescriptor descriptor)
         : IOrchestrationReasoningLearnedGuideStateLoader
     {
-        public OperationResult<OrchestrationReasoningLearnedGuideStateDescriptor> Load()
-            => OperationResult<OrchestrationReasoningLearnedGuideStateDescriptor>.Ok(descriptor);
+        public OperationResult<OrchestrationReasoningAdmittedLearnedState> Load()
+            => OperationResult<OrchestrationReasoningAdmittedLearnedState>.Ok(
+                OrchestrationReasoningSourceAdmissionTestFixture.Admit(descriptor, descriptor.StateId));
     }
 }

@@ -6,7 +6,7 @@
 namespace MachineLearning;
 
 // Ordinary Least Squares linear regression: Y = slope*X + intercept
-// Closed-form solution: slope = Sum((xi - xMean)(yi - yMean)) / Sum((xi - xMean)^2)
+// Closed-form solution: slope = Σ(xi-x̄)(yi-ȳ) / Σ(xi-x̄)²
 public sealed class LinearRegressionAlgorithm
 {
     private double _slope;

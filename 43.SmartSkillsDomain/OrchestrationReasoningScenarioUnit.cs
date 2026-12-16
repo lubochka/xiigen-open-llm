@@ -103,8 +103,8 @@ public sealed record OrchestrationReasoningScenarioEvaluationReport(
     string EvaluationMode = "exact_pattern_and_scenario_ref");
 
 public sealed class OrchestrationReasoningScenarioUnit(
-    Func<OrchestrationReasoningScenarioUnitState?> loadUserState,
-    Func<OrchestrationReasoningScenarioUnitState?> loadCommonState)
+    Func<OrchestrationReasoningAdmittedLearnedState?> loadUserState,
+    Func<OrchestrationReasoningAdmittedLearnedState?> loadCommonState)
     : ILogicalUnit<OrchestrationReasoningRequest, OrchestrationReasoningScenarioDecision>
 {
     public const string UnitId = "orchestration_reasoning_scenario_unit";
@@ -113,6 +113,8 @@ public sealed class OrchestrationReasoningScenarioUnit(
     private const double MinimumEvaluationAccuracy = 0.8;
     private const string ExactSignalMatchKind = "exact_signal_contract";
     private const string TransferableStructureMatchKind = "transferable_decision_structure_overlap_baseline";
+
+    private string? _admissionBlockReason;
 
     private static readonly HashSet<string> TransferableTokenStopWords = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -216,19 +218,21 @@ public sealed class OrchestrationReasoningScenarioUnit(
         "work"
     };
 
-    public OrchestrationReasoningScenarioUnit(OrchestrationReasoningScenarioUnitState state)
-        : this(() => state, () => null)
+    public OrchestrationReasoningScenarioUnit(OrchestrationReasoningAdmittedLearnedState admittedState)
+        : this(() => admittedState, () => null)
     {
     }
 
-    public static OrchestrationReasoningScenarioUnitState FromLearnedState(
-        OrchestrationReasoningLearnedGuideStateDescriptor learnedState,
-        IReadOnlyList<string>? acceptedPairRefs = null,
-        IReadOnlyList<string>? quarantinedPairRefs = null,
-        double minimumConfidence = 0.01,
-        double minimumTopTwoMargin = 0.01)
-        => new(
-            SchemaVersion: 1,
+    public static OrchestrationReasoningAdmittedLearnedState FromLearnedState(
+        OrchestrationReasoningAdmittedLearnedState admittedState)
+        => admittedState;
+
+    private static OrchestrationReasoningScenarioUnitState BuildState(
+        OrchestrationReasoningAdmittedLearnedState admittedState)
+    {
+        var learnedState = admittedState.State;
+        return new(
+            SchemaVersion: 2,
             StateId: learnedState.StateId,
             CheckpointRef: learnedState.GuideStateRef,
             ManifestRef: learnedState.ManifestId,
@@ -249,14 +253,15 @@ public sealed class OrchestrationReasoningScenarioUnit(
                     NextGranularizationActions: pattern.NextGranularizationActions,
                     Confidence: pattern.Confidence))
                 .ToArray(),
-            AcceptedPairRefs: acceptedPairRefs ?? [],
-            QuarantinedPairRefs: quarantinedPairRefs ?? [],
-            MinimumConfidence: minimumConfidence,
-            MinimumTopTwoMargin: minimumTopTwoMargin,
+            AcceptedPairRefs: admittedState.Receipt.PairIds,
+            QuarantinedPairRefs: [],
+            MinimumConfidence: 0.01,
+            MinimumTopTwoMargin: 0.01,
             ContinueTrainingRunClaimed: false,
             CheckpointRewritten: false,
             HostRuntimeClaimed: false,
             SemanticQualityClaimed: false);
+    }
 
     public Task<OperationResult<LogicalUnitResult<OrchestrationReasoningScenarioDecision>>> ExecuteAsync(
         LogicalUnitRequest<OrchestrationReasoningRequest> request,
@@ -291,7 +296,8 @@ public sealed class OrchestrationReasoningScenarioUnit(
         var state = LoadState();
         if (state is null)
             return OperationResult<OrchestrationReasoningScenarioDecision>.Ok(NotReady(
-                "OrchestrationReasoningScenarioUnit state is not loaded.",
+                _admissionBlockReason
+                    ?? "OrchestrationReasoningScenarioUnit admitted state is not loaded.",
                 [],
                 0.0,
                 0.0));
@@ -489,7 +495,25 @@ public sealed class OrchestrationReasoningScenarioUnit(
     }
 
     private OrchestrationReasoningScenarioUnitState? LoadState()
-        => loadUserState() ?? loadCommonState();
+    {
+        var admittedState = loadUserState() ?? loadCommonState();
+        if (admittedState is null)
+        {
+            _admissionBlockReason = "ORCHESTRATION_REASONING_SOURCE_ADMISSION_REQUIRED";
+            return null;
+        }
+
+        var validation = OrchestrationReasoningSourceAdmission.Validate(admittedState);
+        if (!validation.IsSuccess)
+        {
+            _admissionBlockReason =
+                $"{validation.ErrorCode}:{validation.ErrorMessage}";
+            return null;
+        }
+
+        _admissionBlockReason = null;
+        return BuildState(admittedState);
+    }
 
     private static OrchestrationReasoningScenarioDecision NotReady(
         string blockReason,

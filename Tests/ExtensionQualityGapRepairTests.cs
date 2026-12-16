@@ -31,7 +31,7 @@ public sealed class ExtensionQualityGapRepairTests
     }
 
     [Fact]
-    public void XiigenExtensionApiService_LoadsManifestOwnedOrchestrationReasoningCheckpoint()
+    public void XiigenExtensionApiService_ReportsLegacyOrchestrationReasoningAssetNotLoaded()
     {
         var service = new XiigenExtensionApiService(FindRepoRoot());
         var request = CreateRequest(
@@ -44,11 +44,15 @@ public sealed class ExtensionQualityGapRepairTests
         Assert.True(result.IsSuccess, result.ErrorMessage);
         var response = result.Value!;
         Assert.True(response.Success);
-        Assert.Equal("true", response.CheckSetResults["orchestration_reasoning_asset_loaded"]);
-        Assert.DoesNotContain(
+        Assert.Equal("false", response.CheckSetResults["orchestration_reasoning_asset_loaded"]);
+        Assert.Contains(
             response.Warnings,
-            warning => warning.Contains("ORCHESTRATION_REASONING_MANIFEST_CHECKPOINT_REF_MISMATCH", StringComparison.Ordinal));
-        Assert.NotEqual(OrchestrationReasoningMachine.NotTrainedStatus, response.CheckSetResults["orchestration_reasoning_status"]);
+            warning => warning.Contains(
+                "ORCHESTRATION_REASONING_CHECKPOINT_SOURCE_PROVENANCE_REBUILD_REQUIRED",
+                StringComparison.Ordinal));
+        Assert.Equal(
+            OrchestrationReasoningMachine.NotTrainedStatus,
+            response.CheckSetResults["orchestration_reasoning_status"]);
         Assert.Equal("false", response.CheckSetResults["semantic_quality_claimed"]);
     }
 
@@ -90,7 +94,7 @@ public sealed class ExtensionQualityGapRepairTests
         Assert.True(
             response.CheckSetResults["skill_selection_asset_loaded"] == "true",
             string.Join(Environment.NewLine, response.Warnings));
-        Assert.Equal("true", response.CheckSetResults["all_common_assets_loaded"]);
+        Assert.Equal("false", response.CheckSetResults["all_common_assets_loaded"]);
         Assert.NotEmpty(response.SelectedSkills);
         Assert.Equal("false", response.CheckSetResults["skill_selection_requires_second_pass"]);
         Assert.DoesNotContain("SKILL_SELECTION_COMMON_CHECKPOINT_READ_FAILED", response.Warnings);
@@ -277,7 +281,7 @@ public sealed class ExtensionQualityGapRepairTests
                         PhaseFamilies: ["extension-runtime-quality"],
                         GateFamilies: ["no-overclaim", "host-runtime-proof-required"],
                         AssetFamilies: ["llm_mvp_core-test-local"],
-                        HostCheckSets: ["claude", "cursor", "codex"],
+                        HostCheckSets: ["host-boundary-from-request"],
                         RiskFlags: ["baseline_not_semantic_quality"],
                         NextGranularizationActions: ["rerun TOKEN-04 scoring before any readiness claim"],
                         Confidence: 0.9)
@@ -289,7 +293,11 @@ public sealed class ExtensionQualityGapRepairTests
             HostRuntimeClaimed: false,
             SavedAtUtc: DateTimeOffset.UtcNow);
 
-        var imported = machine.ImportLearnedState(checkpoint);
+        var admitted = OrchestrationReasoningSourceAdmissionTestFixture.Admit(
+            checkpoint.LearnedState.LearnedPatterns!,
+            checkpoint.LearnedState.StateId,
+            checkpoint.LearnedState.StateId);
+        var imported = machine.ImportAdmittedState(admitted);
         Assert.True(imported.IsSuccess, imported.ErrorMessage);
         return machine;
     }

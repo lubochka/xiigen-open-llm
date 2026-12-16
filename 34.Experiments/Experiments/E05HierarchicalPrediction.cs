@@ -50,8 +50,8 @@ public sealed class E05HierarchicalPrediction
         int seenCount = new HashSet<int>(train).Count;
         if (seenCount < 50)
             return OperationResult<ExperimentResult>.Fail(
-                $"E05 needs ≥50 unique tokens, found {seenCount}. " +
-                "With a BPE tokenizer this guard will not trigger.");
+                $"E05 нужно ≥50 уникальных токенов, нашли {seenCount}. " +
+                "С BPE токенизатором этот guard не будет срабатывать.");
 
         // ── Enhanced: two-level hierarchical Markov ───────────────────────────────
         long enhMemStart = GC.GetAllocatedBytesForCurrentThread();
@@ -90,62 +90,26 @@ public sealed class E05HierarchicalPrediction
         for (int i = 0; i < seenTokens.Count; i++)
             tokenToCluster[seenTokens[i]] = assignments[i];
 
-        var trainClusters = train.Select(t => tokenToCluster.GetValueOrDefault(t, 0)).ToList();
-
-        var clusterBigram = new BigramMarkov();
-        clusterBigram.Train(trainClusters);
-
         var clusterMembers = new Dictionary<int, List<int>>();
         for (int c = 0; c < k; c++) clusterMembers[c] = [];
         foreach (var t in seenTokens)
             clusterMembers[tokenToCluster[t]].Add(t);
 
-        var tokenToLocal = new Dictionary<int, int>();
-        foreach (var (c, members) in clusterMembers)
-            for (int idx = 0; idx < members.Count; idx++)
-                tokenToLocal[members[idx]] = idx;
-
-        var withinBigrams = new BigramMarkov?[k];
-        for (int c = 0; c < k; c++)
-        {
-            var localSeq = new List<int>();
-            for (int i = 0; i < train.Count; i++)
-            {
-                if (tokenToCluster.GetValueOrDefault(train[i], -1) == c)
-                    localSeq.Add(tokenToLocal[train[i]]);
-            }
-            if (localSeq.Count >= 2)
-            {
-                var wb = new BigramMarkov();
-                wb.Train(localSeq);
-                withinBigrams[c] = wb;
-            }
-        }
+        // FIX-HCL: the same training as before, lifted into one named seam so the
+        // reader can be exercised directly; cluster sequence, per-cluster filter,
+        // local numbering and the >= 2 threshold are unchanged.
+        var hierarchy = E05LocalHierarchy.Fit(train, tokenToCluster, clusterMembers, k);
 
         int enhCorrect = 0, enhTotal = val.Count - 1;
+        // One observed sequence, so history starts empty and never crosses runs.
+        var reader = new E05HierarchyReader(hierarchy);
+        reader.Reset();
         for (int i = 0; i < enhTotal; i++)
         {
-            int curToken   = val[i];
-            int curCluster = tokenToCluster.GetValueOrDefault(curToken, 0);
-
-            var clusterPred = clusterBigram.Predict(curCluster);
-            if (!clusterPred.IsSuccess) continue;
-            int predCluster = clusterPred.Value;
-
-            var wb = predCluster < withinBigrams.Length ? withinBigrams[predCluster] : null;
-            int predLocal = 0;
-            if (wb is not null)
-            {
-                int curLocal = tokenToLocal.GetValueOrDefault(curToken, 0);
-                var localPred = wb.Predict(curLocal);
-                if (localPred.IsSuccess) predLocal = localPred.Value;
-            }
-
-            if (!clusterMembers.TryGetValue(predCluster, out var mems)) continue;
-            if (predLocal >= 0 && predLocal < mems.Count)
-            {
-                if (mems[predLocal] == val[i + 1]) enhCorrect++;
-            }
+            reader.Observe(val[i]);
+            var read = reader.PredictNext();
+            if (!read.IsSuccess) continue;
+            if (read.Value!.HasGlobal && read.Value.Global == val[i + 1]) enhCorrect++;
         }
 
         double enhancedAcc = enhTotal > 0 ? enhCorrect / (double)enhTotal : 0.0;

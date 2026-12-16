@@ -12,8 +12,10 @@ using Xunit;
 
 namespace LlmFromScratch.Tests;
 
+[Collection(global::ExtensionRuntimeTokenQualityArtifactPaths.CollectionName)]
 public sealed class SmartSkillsSemanticQualityP24RuntimeHoldoutRowsTests
 {
+    private const string FailpointMessage = "P24_AFTER_OWNED_ARTIFACT_EXISTS";
     private static readonly Encoding Utf8NoBom = new UTF8Encoding(false);
     private static readonly JsonSerializerOptions WebJson = new(JsonSerializerDefaults.Web)
     {
@@ -26,14 +28,84 @@ public sealed class SmartSkillsSemanticQualityP24RuntimeHoldoutRowsTests
         WriteIndented = false
     };
     private static readonly string RepoRoot = FindRepoRoot();
+    private static readonly string ProtectedP24Directory = RepoPath(
+        "artifacts",
+        "smart-skills-semantic-quality-completion",
+        "p24-skillselection-runtime-holdout-rows");
 
     [Fact]
     public void P24CreatesApprovedRedactedRuntimeHoldoutRowsWithoutComparisonOrModelMutation()
     {
-        var artifactDir = RepoPath(
+        var before = CaptureProtectedRepositorySnapshot();
+        string? ownedRoot = null;
+
+        TestOwnedOutputRoot.Run(output =>
+        {
+            ownedRoot = output.RootPath;
+            Assert.Equal(Path.GetFullPath(RepoRoot), Path.GetFullPath(output.RepositoryRootPath));
+            ExecuteP24(output);
+        });
+
+        Assert.NotNull(ownedRoot);
+        Assert.False(Directory.Exists(ownedRoot));
+        Assert.Equal(before, CaptureProtectedRepositorySnapshot());
+    }
+
+    [Fact]
+    public void P24FailureAfterOwnedArtifactExistsCleansOutputAndPreservesCommittedInputs()
+    {
+        var before = CaptureProtectedRepositorySnapshot();
+        string? ownedRoot = null;
+        var failpointCalls = 0;
+
+        var failure = Assert.Throws<P24OwnedArtifactFailpointException>(() =>
+            TestOwnedOutputRoot.Run(output =>
+            {
+                ownedRoot = output.RootPath;
+                Assert.Equal(Path.GetFullPath(RepoRoot), Path.GetFullPath(output.RepositoryRootPath));
+
+                var immediatelyBeforeRejectedWrite = CaptureProtectedRepositorySnapshot();
+                Assert.Throws<InvalidOperationException>(() =>
+                    output.RequireOwnedPath(Path.Combine(ProtectedP24Directory, "p24-runtime-holdout-rows.jsonl")));
+                Assert.Equal(immediatelyBeforeRejectedWrite, CaptureProtectedRepositorySnapshot());
+
+                var expectedFirstArtifactPath = output.RequireOwnedPath(Path.Combine(
+                    output.RootPath,
+                    "artifacts",
+                    "smart-skills-semantic-quality-completion",
+                    "p24-skillselection-runtime-holdout-rows",
+                    "p24-runtime-holdout-rows.jsonl"));
+                Assert.False(File.Exists(expectedFirstArtifactPath));
+
+                ExecuteP24(output, firstArtifactPath =>
+                {
+                    Assert.Equal(
+                        Path.GetFullPath(expectedFirstArtifactPath),
+                        Path.GetFullPath(firstArtifactPath));
+                    Assert.Equal(firstArtifactPath, output.RequireOwnedPath(firstArtifactPath));
+                    Assert.True(File.Exists(firstArtifactPath));
+                    failpointCalls++;
+                    ThrowAfterOwnedArtifactFailpoint();
+                });
+            }));
+
+        Assert.Equal(FailpointMessage, failure.Message);
+        Assert.Contains(nameof(ThrowAfterOwnedArtifactFailpoint), failure.StackTrace, StringComparison.Ordinal);
+        Assert.Equal(1, failpointCalls);
+        Assert.NotNull(ownedRoot);
+        Assert.False(Directory.Exists(ownedRoot));
+        Assert.Equal(before, CaptureProtectedRepositorySnapshot());
+    }
+
+    private static void ExecuteP24(
+        TestOwnedOutputRoot output,
+        Action<string>? afterOwnedArtifactExists = null)
+    {
+        var artifactDir = output.RequireOwnedPath(Path.Combine(
+            output.RootPath,
             "artifacts",
             "smart-skills-semantic-quality-completion",
-            "p24-skillselection-runtime-holdout-rows");
+            "p24-skillselection-runtime-holdout-rows"));
         var commonManifestPath = RepoPath("models", "skill-selection", "skill-selection-v1", "manifest.json");
         var commonCheckpointPath = RepoPath("models", "skill-selection", "skill-selection-v1", "skill-selection-v1-checkpoint.json");
         var candidateManifestPath = RepoPath(
@@ -49,7 +121,7 @@ public sealed class SmartSkillsSemanticQualityP24RuntimeHoldoutRowsTests
             "production-export",
             "skill-selection-checkpoint.json");
 
-        Directory.CreateDirectory(artifactDir);
+        Directory.CreateDirectory(output.RequireOwnedPath(artifactDir));
 
         var commonManifestHashBefore = Sha256(commonManifestPath);
         var commonCheckpointHashBefore = Sha256(commonCheckpointPath);
@@ -64,6 +136,7 @@ public sealed class SmartSkillsSemanticQualityP24RuntimeHoldoutRowsTests
             && candidateCheckpointHashBefore == Sha256(candidateCheckpointPath);
 
         WriteArtifacts(
+            output,
             artifactDir,
             commonManifestPath,
             commonCheckpointPath,
@@ -74,13 +147,14 @@ public sealed class SmartSkillsSemanticQualityP24RuntimeHoldoutRowsTests
             checkpointIdentity,
             acceptedRows,
             rejectedRows,
-            modelsUnchanged);
+            modelsUnchanged,
+            afterOwnedArtifactExists);
 
-        var acceptedLedgerPath = Path.Combine(artifactDir, "p24-runtime-holdout-rows.jsonl");
-        var gapLedgerPath = Path.Combine(artifactDir, "p24-runtime-holdout-gap-ledger.jsonl");
-        var reportPath = Path.Combine(artifactDir, "p24-runtime-holdout-report.json");
-        var reviewPath = Path.Combine(artifactDir, "p24-review-cycles.jsonl");
-        var selfCheckPath = Path.Combine(artifactDir, "p24-self-check.json");
+        var acceptedLedgerPath = OwnedArtifactPath(output, artifactDir, "p24-runtime-holdout-rows.jsonl");
+        var gapLedgerPath = OwnedArtifactPath(output, artifactDir, "p24-runtime-holdout-gap-ledger.jsonl");
+        var reportPath = OwnedArtifactPath(output, artifactDir, "p24-runtime-holdout-report.json");
+        var reviewPath = OwnedArtifactPath(output, artifactDir, "p24-review-cycles.jsonl");
+        var selfCheckPath = OwnedArtifactPath(output, artifactDir, "p24-self-check.json");
         var acceptedLedgerRows = ReadJsonLineDocuments(acceptedLedgerPath);
         var gapLedgerRows = ReadJsonLineDocuments(gapLedgerPath);
         var reviewRows = ReadJsonLineDocuments(reviewPath);
@@ -120,11 +194,15 @@ public sealed class SmartSkillsSemanticQualityP24RuntimeHoldoutRowsTests
         {
             var text = File.ReadAllText(path, Encoding.UTF8);
             AssertNoEncodingDamage(text);
+            AssertStableEvidenceText(output, text);
         }
 
         foreach (var row in acceptedLedgerRows.Concat(gapLedgerRows).Concat(reviewRows))
             row.Dispose();
     }
+
+    private static void ThrowAfterOwnedArtifactFailpoint()
+        => throw new P24OwnedArtifactFailpointException(FailpointMessage);
 
     private static CheckpointIdentity ReadCheckpointIdentity(string commonCheckpointPath, string candidateCheckpointPath)
     {
@@ -273,6 +351,7 @@ public sealed class SmartSkillsSemanticQualityP24RuntimeHoldoutRowsTests
     }
 
     private static void WriteArtifacts(
+        TestOwnedOutputRoot output,
         string artifactDir,
         string commonManifestPath,
         string commonCheckpointPath,
@@ -283,13 +362,21 @@ public sealed class SmartSkillsSemanticQualityP24RuntimeHoldoutRowsTests
         CheckpointIdentity checkpointIdentity,
         IReadOnlyList<P24AcceptedHoldoutRow> acceptedRows,
         IReadOnlyList<P24GapLedgerRow> rejectedRows,
-        bool modelsUnchanged)
+        bool modelsUnchanged,
+        Action<string>? afterOwnedArtifactExists)
     {
+        var acceptedLedgerPath = OwnedArtifactPath(
+            output,
+            artifactDir,
+            "p24-runtime-holdout-rows.jsonl");
         WriteUtf8Lf(
-            Path.Combine(artifactDir, "p24-runtime-holdout-rows.jsonl"),
+            output,
+            acceptedLedgerPath,
             string.Join("\n", acceptedRows.Select(row => JsonSerializer.Serialize(row, WebJsonLine))) + "\n");
+        afterOwnedArtifactExists?.Invoke(acceptedLedgerPath);
         WriteUtf8Lf(
-            Path.Combine(artifactDir, "p24-runtime-holdout-gap-ledger.jsonl"),
+            output,
+            OwnedArtifactPath(output, artifactDir, "p24-runtime-holdout-gap-ledger.jsonl"),
             string.Join("\n", rejectedRows.Select(row => JsonSerializer.Serialize(row, WebJsonLine))) + "\n");
 
         var report = new
@@ -302,10 +389,10 @@ public sealed class SmartSkillsSemanticQualityP24RuntimeHoldoutRowsTests
             GapLedgerRowCount = rejectedRows.Count,
             SideBySideComparisonAllowedInThisSlice = false,
             SideBySideComparisonRan = false,
-            CommonManifestPath = RelativePath(commonManifestPath),
-            CommonCheckpointPath = RelativePath(commonCheckpointPath),
-            CandidateManifestPath = RelativePath(candidateManifestPath),
-            CandidateCheckpointPath = RelativePath(candidateCheckpointPath),
+            CommonManifestPath = output.ToStableReference(commonManifestPath),
+            CommonCheckpointPath = output.ToStableReference(commonCheckpointPath),
+            CandidateManifestPath = output.ToStableReference(candidateManifestPath),
+            CandidateCheckpointPath = output.ToStableReference(candidateCheckpointPath),
             CommonCheckpointSha256 = commonCheckpointSha256,
             CandidateCheckpointSha256 = candidateCheckpointSha256,
             CommonCheckpointPairIdCount = checkpointIdentity.CommonPairIds.Count,
@@ -338,16 +425,20 @@ public sealed class SmartSkillsSemanticQualityP24RuntimeHoldoutRowsTests
             ReviewCyclesRef = "p24-review-cycles.jsonl"
         };
         WriteUtf8Lf(
-            Path.Combine(artifactDir, "p24-runtime-holdout-report.json"),
+            output,
+            OwnedArtifactPath(output, artifactDir, "p24-runtime-holdout-report.json"),
             JsonSerializer.Serialize(report, WebJson) + "\n");
         WriteUtf8Lf(
-            Path.Combine(artifactDir, "p24-runtime-holdout-report.md"),
+            output,
+            OwnedArtifactPath(output, artifactDir, "p24-runtime-holdout-report.md"),
             BuildHumanReport(acceptedRows.Count, rejectedRows.Count));
         WriteUtf8Lf(
-            Path.Combine(artifactDir, "p24-review-cycles.jsonl"),
+            output,
+            OwnedArtifactPath(output, artifactDir, "p24-review-cycles.jsonl"),
             BuildReviewCycles());
         WriteUtf8Lf(
-            Path.Combine(artifactDir, "p24-self-check.json"),
+            output,
+            OwnedArtifactPath(output, artifactDir, "p24-self-check.json"),
             JsonSerializer.Serialize(new
             {
                 Phase = "P24",
@@ -368,7 +459,8 @@ public sealed class SmartSkillsSemanticQualityP24RuntimeHoldoutRowsTests
                 FocusedTest = "SmartSkillsSemanticQualityP24RuntimeHoldoutRowsTests"
             }, WebJson) + "\n");
         WriteUtf8Lf(
-            Path.Combine(artifactDir, "p24-evidence-card.md"),
+            output,
+            OwnedArtifactPath(output, artifactDir, "p24-evidence-card.md"),
             BuildEvidenceCard(acceptedRows.Count, rejectedRows.Count));
     }
 
@@ -575,12 +667,13 @@ public sealed class SmartSkillsSemanticQualityP24RuntimeHoldoutRowsTests
     private static bool TryGetProperty(JsonElement element, string snakeName, string camelName, out JsonElement value)
         => element.TryGetProperty(snakeName, out value) || element.TryGetProperty(camelName, out value);
 
-    private static void WriteUtf8Lf(string path, string text)
+    private static void WriteUtf8Lf(TestOwnedOutputRoot output, string path, string text)
     {
+        var ownedPath = output.RequireOwnedPath(path);
         var normalized = text.Replace("\r\n", "\n").Replace("\r", "\n");
         if (!normalized.EndsWith('\n'))
             normalized += "\n";
-        File.WriteAllText(path, normalized, Utf8NoBom);
+        File.WriteAllText(ownedPath, normalized, Utf8NoBom);
     }
 
     private static void AssertNoEncodingDamage(string text)
@@ -595,7 +688,80 @@ public sealed class SmartSkillsSemanticQualityP24RuntimeHoldoutRowsTests
         Assert.DoesNotContain("\r\n", text, StringComparison.Ordinal);
     }
 
-    private static string RelativePath(string path)
+    private static void AssertStableEvidenceText(TestOwnedOutputRoot output, string text)
+    {
+        Assert.DoesNotContain(Path.GetFullPath(RepoRoot), text, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(Path.GetFullPath(output.RootPath), text, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(Path.GetFullPath(Path.GetTempPath()), text, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotMatch(new Regex(@"llm-from-scratch-test-output-[0-9a-fA-F]{32}"), text);
+    }
+
+    private static string OwnedArtifactPath(TestOwnedOutputRoot output, string artifactDir, string fileName)
+        => output.RequireOwnedPath(Path.Combine(output.RequireOwnedPath(artifactDir), fileName));
+
+    private static ProtectedRepositoryEntry[] CaptureProtectedRepositorySnapshot()
+    {
+        var entries = new List<ProtectedRepositoryEntry>();
+        AddDirectorySnapshot(ProtectedP24Directory, entries);
+        foreach (var path in ProtectedInputPaths())
+            AddFileSnapshot(path, entries);
+
+        return entries
+            .OrderBy(entry => entry.RelativePath, StringComparer.Ordinal)
+            .ToArray();
+    }
+
+    private static IReadOnlyList<string> ProtectedInputPaths()
+        =>
+        [
+            RepoPath("models", "skill-selection", "skill-selection-v1", "manifest.json"),
+            RepoPath("models", "skill-selection", "skill-selection-v1", "skill-selection-v1-checkpoint.json"),
+            RepoPath("artifacts", "smart-skills-semantic-quality-completion", "p17e-skillselection-lifecycle-import-export", "production-export", "skill-selection-manifest.json"),
+            RepoPath("artifacts", "smart-skills-semantic-quality-completion", "p17e-skillselection-lifecycle-import-export", "production-export", "skill-selection-checkpoint.json"),
+            RepoPath("docs", "skills", "e2e-test-matrix-SKILL.md"),
+            RepoPath("docs", "skills", "no-product-decisions-SKILL.md"),
+            RepoPath("docs", "skills", "output-skepticism-SKILL.md"),
+            RepoPath("docs", "skills", "self-verification-SKILL.md")
+        ];
+
+    private static void AddDirectorySnapshot(
+        string directory,
+        ICollection<ProtectedRepositoryEntry> entries)
+    {
+        Assert.True(Directory.Exists(directory), $"Missing protected repository directory: {directory}");
+        entries.Add(new ProtectedRepositoryEntry(
+            StableRepositoryPath(directory),
+            "directory",
+            0,
+            ""));
+
+        foreach (var childDirectory in Directory.EnumerateDirectories(directory, "*", SearchOption.AllDirectories))
+        {
+            entries.Add(new ProtectedRepositoryEntry(
+                StableRepositoryPath(childDirectory),
+                "directory",
+                0,
+                ""));
+        }
+
+        foreach (var file in Directory.EnumerateFiles(directory, "*", SearchOption.AllDirectories))
+            AddFileSnapshot(file, entries);
+    }
+
+    private static void AddFileSnapshot(
+        string path,
+        ICollection<ProtectedRepositoryEntry> entries)
+    {
+        Assert.True(File.Exists(path), $"Missing protected repository file: {path}");
+        var info = new FileInfo(path);
+        entries.Add(new ProtectedRepositoryEntry(
+            StableRepositoryPath(path),
+            "file",
+            info.Length,
+            Sha256(path)));
+    }
+
+    private static string StableRepositoryPath(string path)
         => Path.GetRelativePath(RepoRoot, path).Replace('\\', '/');
 
     private static string RepoPath(params string[] segments)
@@ -701,4 +867,18 @@ public sealed class SmartSkillsSemanticQualityP24RuntimeHoldoutRowsTests
         bool RuntimeInvocationReady,
         string RejectionReason,
         IReadOnlyList<string> MissingConditions);
+
+    private sealed record ProtectedRepositoryEntry(
+        string RelativePath,
+        string EntryType,
+        long Length,
+        string Sha256);
+
+    private sealed class P24OwnedArtifactFailpointException : Exception
+    {
+        public P24OwnedArtifactFailpointException(string message)
+            : base(message)
+        {
+        }
+    }
 }

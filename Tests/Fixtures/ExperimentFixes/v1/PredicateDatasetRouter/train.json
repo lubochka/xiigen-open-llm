@@ -1,0 +1,44 @@
+{
+  "fixture_id": "predicate-dataset-router-native-v1",
+  "section": "TRAIN",
+  "purpose": "Шесть обучающих строк одной темы с авторской разметкой корзин. Разметка задана автором карточки и проверяется на равенство с родной разметкой маршрутизатора; она не выводится из экзаменационных ответов.",
+  "bucket_order": ["Generic", "CSharp", "TypeScript", "BugFix", "Orchestration", "Tests"],
+  "rows": [
+    {
+      "id": "tr-b01",
+      "family": "guard",
+      "author_label": [true, true, false, true, false, false],
+      "source": "using System;\nnamespace Corpus;\npublic static class GuardAlpha\n{\n    public static object Keep(object value)\n    {\n        if (value is null) throw new ArgumentNullException(nameof(value));\n        return value;\n    }\n}\n"
+    },
+    {
+      "id": "tr-b02",
+      "family": "guard",
+      "author_label": [true, true, false, true, false, false],
+      "source": "using System;\nnamespace Corpus;\npublic static class GuardBeta\n{\n    public static object Keep(object value)\n    {\n        if (value == null) throw new ArgumentNullException(nameof(value));\n        return value;\n    }\n}\n"
+    },
+    {
+      "id": "tr-b03",
+      "family": "guard",
+      "author_label": [true, true, false, true, false, false],
+      "source": "using System;\nnamespace Corpus;\npublic static class GuardGamma\n{\n    public static object Keep(object value)\n    {\n        if (null == value) throw new ArgumentNullException(nameof(value));\n        return value;\n    }\n}\n"
+    },
+    {
+      "id": "tr-o01",
+      "family": "pipeline",
+      "author_label": [true, true, false, false, true, false],
+      "source": "using System;\nnamespace Corpus;\npublic static class PipelineAlpha\n{\n    public static int Process(int[] values)\n    {\n        if (values is null) return 0;\n        var total = 0;\n        foreach (var value in values) total += value;\n        return total;\n    }\n}\n"
+    },
+    {
+      "id": "tr-o02",
+      "family": "pipeline",
+      "author_label": [true, true, false, false, true, false],
+      "source": "using System;\nnamespace Corpus;\npublic static class PipelineBeta\n{\n    public static int Handle(int[] values)\n    {\n        if (values == null) return 0;\n        var total = 0;\n        foreach (var value in values) total += value;\n        return total;\n    }\n}\n"
+    },
+    {
+      "id": "tr-o03",
+      "family": "pipeline",
+      "author_label": [true, true, false, false, true, false],
+      "source": "using System;\nnamespace Corpus;\npublic static class PipelineGamma\n{\n    public static int Execute(int[] values)\n    {\n        if (null == values) return 0;\n        var total = 0;\n        foreach (var value in values) total += value;\n        return total;\n    }\n}\n"
+    }
+  ]
+}

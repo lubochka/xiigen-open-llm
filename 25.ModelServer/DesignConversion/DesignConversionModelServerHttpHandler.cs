@@ -79,6 +79,9 @@ public sealed class DesignConversionModelServerHttpHandler
 
     public DesignConversionModelServerRouteAdmission RouteAdmission { get; }
 
+    public DesignConversionThinClientJobRuntime AccountingReconciliationRuntime =>
+        _api.AccountingReconciliationRuntime;
+
     public async Task<DesignConversionModelServerHttpResponse> HandleAsync(
         DesignConversionModelServerHttpRequest request,
         CancellationToken cancellationToken = default)
@@ -204,7 +207,11 @@ public sealed class DesignConversionModelServerHttpHandler
                 StatusCodeForApiError(result.ErrorCode),
                 result.ErrorCode ?? "DESIGN_CONVERSION_HTTP_EVALUATE_FAILED",
                 result.ErrorMessage ?? "DesignConversion evaluate endpoint rejected the request.",
-                admissionMetadata);
+                boundaryMetadata: admissionMetadata,
+                runtimeInvoked: string.Equals(
+                    result.ErrorCode,
+                    DesignConversionActivatedModelRuntimeEvaluator.ActiveModelNotReadyErrorCode,
+                    StringComparison.Ordinal));
         }
 
         var value = result.Value!;
@@ -249,7 +256,8 @@ public sealed class DesignConversionModelServerHttpHandler
         int statusCode,
         string errorCode,
         string errorMessage,
-        IReadOnlyDictionary<string, string>? boundaryMetadata = null)
+        IReadOnlyDictionary<string, string>? boundaryMetadata = null,
+        bool runtimeInvoked = false)
     {
         var body = new DesignConversionModelServerHttpErrorResponse(
             Endpoint: path,
@@ -262,7 +270,7 @@ public sealed class DesignConversionModelServerHttpHandler
                 method,
                 path,
                 statusCode,
-                runtimeInvoked: false,
+                runtimeInvoked,
                 apiMetadata: boundaryMetadata));
 
         return Json(statusCode, method, path, body);
@@ -336,6 +344,7 @@ public sealed class DesignConversionModelServerHttpHandler
         foreach (var pair in apiMetadata ?? new Dictionary<string, string>())
             metadata[pair.Key] = pair.Value;
 
+        var modelAuthority = DesignConversionModelAuthorityBoundary.FromTrustedBoundaryMetadata(apiMetadata);
         metadata["caller_contract_schema_version"] = DesignConversionModelServerCallerContract.SchemaVersion;
         metadata["caller_contract_boundary"] = DesignConversionModelServerCallerContract.Boundary;
         metadata["caller_contract_required_fields"] = string.Join(",", DesignConversionModelServerCallerContract.RequiredRequestFieldNames());
@@ -351,6 +360,7 @@ public sealed class DesignConversionModelServerHttpHandler
             DesignConversionModelAuthorityBoundary.TrainedModelAuthorityValue;
         metadata[DesignConversionModelAuthorityBoundary.NotTrainedModelAuthorityKey] =
             DesignConversionModelAuthorityBoundary.NotTrainedModelAuthorityValue;
+        DesignConversionModelAuthorityBoundary.ApplyTrustedSnapshot(metadata, modelAuthority);
 
         return metadata;
     }
@@ -420,6 +430,8 @@ public sealed class DesignConversionModelServerHttpHandler
     private static int StatusCodeForApiError(string? errorCode)
         => errorCode switch
         {
+            DesignConversionModelServerApi.UnexpectedRequestFailureErrorCode => 500,
+            DesignConversionActivatedModelRuntimeEvaluator.ActiveModelNotReadyErrorCode => 503,
             "DESIGN_CONVERSION_ACTIVE_MODEL_TENANT_CONTEXT_MISMATCH" => 403,
             "DESIGN_CONVERSION_ACTIVE_MODEL_TRUSTED_TENANT_CONTEXT_INVALID" => 403,
             _ => 400

@@ -35,10 +35,32 @@ public class SwiGLUFeedForward : Module
     }
 
     public Tensor Forward(Tensor x)
+        => Forward(x, CancellationToken.None);
+
+    // The previous overload keeps the previous path: the training flag is disabled,
+    // so the smooth gate's denominator is not cached.
+    public Tensor Forward(Tensor x, CancellationToken cancellationToken)
+        => Forward(x, training: false, cancellationToken);
+
+    // FIX-SSR transfer, plan 47-silu-sigmoid-reuse.md, from SILU01.
+    // The training call passes the existing training flag to the smooth gate,
+    // so its backward pass uses the cached denominator instead of a second
+    // exponential. This overload changes nothing else.
+    public Tensor Forward(Tensor x, bool training, CancellationToken cancellationToken)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         // gate is activated by SiLU, up passes without activation, multiplied element-wise
-        var gate = TensorOps.Silu(_gateProj.Forward(x));
-        var up   = _upProj.Forward(x);
-        return _downProj.Forward(TensorOps.Multiply(gate, up));
+        var gate = TensorOps.Silu(
+            _gateProj.Forward(x, cancellationToken),
+            // Denominator caching is enabled exactly on the training pass: the input
+            // here is a fresh gate-projection tensor, and it does not change
+            // before the backward pass.
+            cacheBackwardDenominator: training,
+            cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
+        var up   = _upProj.Forward(x, cancellationToken);
+        return _downProj.Forward(
+            TensorOps.Multiply(gate, up, cancellationToken),
+            cancellationToken);
     }
 }

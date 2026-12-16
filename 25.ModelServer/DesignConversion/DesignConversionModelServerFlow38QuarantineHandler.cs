@@ -39,6 +39,93 @@ public sealed record DesignConversionFlow38QuarantinedSourceRow(
     bool SemanticQualityClaimed,
     bool DpoTrainReady);
 
+internal enum DesignConversionFlow38SourceCategory
+{
+    Local,
+    Human,
+    OpenWeight,
+    Hosted,
+    DeterministicBaseline,
+    SelfJudge,
+    ClientUnverified,
+    ThirdParty
+}
+
+internal static class DesignConversionFlow38SourceCategoryCanon
+{
+    internal const string Local = "local";
+    internal const string Human = "human";
+    internal const string OpenWeight = "open_weight";
+    internal const string Hosted = "hosted";
+    internal const string DeterministicBaseline = "deterministic_baseline";
+    internal const string SelfJudge = "self_judge";
+    internal const string ClientUnverified = "client_unverified";
+    internal const string ThirdParty = "third_party";
+
+    private static readonly string[] Values =
+    [
+        Local,
+        Human,
+        OpenWeight,
+    Hosted,
+    DeterministicBaseline,
+    SelfJudge,
+    ClientUnverified,
+    ThirdParty
+];
+
+    internal static IReadOnlyList<string> CanonicalValues => Values;
+
+    internal static DesignConversionFlow38SourceCategory ParseExact(string? value)
+    {
+        if (TryParseExact(value, out var category))
+            return category;
+
+        throw new ArgumentOutOfRangeException(nameof(value), value, "Unknown Flow38 source category.");
+    }
+
+    internal static bool TryParseExact(
+        string? value,
+        out DesignConversionFlow38SourceCategory category)
+    {
+        category = default;
+        switch (value)
+        {
+            case Local:
+                category = DesignConversionFlow38SourceCategory.Local;
+                return true;
+            case Human:
+                category = DesignConversionFlow38SourceCategory.Human;
+                return true;
+            case OpenWeight:
+                category = DesignConversionFlow38SourceCategory.OpenWeight;
+                return true;
+            case Hosted:
+                category = DesignConversionFlow38SourceCategory.Hosted;
+                return true;
+            case DeterministicBaseline:
+                category = DesignConversionFlow38SourceCategory.DeterministicBaseline;
+                return true;
+            case SelfJudge:
+                category = DesignConversionFlow38SourceCategory.SelfJudge;
+                return true;
+            case ClientUnverified:
+                category = DesignConversionFlow38SourceCategory.ClientUnverified;
+                return true;
+            case ThirdParty:
+                category = DesignConversionFlow38SourceCategory.ThirdParty;
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    internal static bool IsQuarantineIntakeEligible(
+        DesignConversionFlow38SourceCategory category)
+        => category is DesignConversionFlow38SourceCategory.ClientUnverified or
+            DesignConversionFlow38SourceCategory.ThirdParty;
+}
+
 public sealed record DesignConversionFlow38QuarantineStoreResult(
     string EventId,
     string RecordRef,
@@ -1408,8 +1495,10 @@ public sealed class DesignConversionModelServerFlow38QuarantineHandler
         }
         if (row.ProvenanceRefs is null || row.ProvenanceRefs.Count is < 1 or > 16 || row.ProvenanceRefs.Any(value => !IsSafeReference(value)))
             return ("FLOW38_PROVENANCE_INVALID", "provenanceRefs must contain between one and sixteen safe references.");
-        if (!string.Equals(row.SourceCategory, "client_unverified", StringComparison.Ordinal) &&
-            !string.Equals(row.SourceCategory, "third_party", StringComparison.Ordinal))
+        if (!DesignConversionFlow38SourceCategoryCanon.TryParseExact(
+                row.SourceCategory,
+                out var sourceCategory) ||
+            !DesignConversionFlow38SourceCategoryCanon.IsQuarantineIntakeEligible(sourceCategory))
         {
             return ("FLOW38_SOURCE_CATEGORY_INVALID", "sourceCategory is not eligible for the quarantine-only intake.");
         }

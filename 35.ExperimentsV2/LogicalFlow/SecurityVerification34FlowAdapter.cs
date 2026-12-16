@@ -1022,6 +1022,19 @@ public sealed class SecurityVerification34FlowAdapter : ILogicalFlow<string>
         // Build machine-checkable metrics for the assistant-level test and round evidence.
         var metrics = BuildMetrics(scenario, stableSplitterResult, stableSelectorResult, stableDomainTranslatorResult, stablePlannerResult, stableProcessorResult, stableArbiterResult, stableApplierResult, stableTranslatorResult, stableFormatterResult);
 
+        // Preserve the first occurrence of every exact evidence identity across the existing node sequence.
+        var evidenceIds = BuildOrderedDistinctEvidenceIds(
+            $"CB4-STAGE-5-{scenario}",
+            domainPacket.SourcePairId,
+            selection.SourcePairId,
+            domainTranslation.SourcePairId,
+            plan.SourcePairId,
+            processorFinding.SourcePairId,
+            arbiterVerdict.SourcePairId,
+            appliedResult.SourcePairId,
+            translatedResult.SourcePairId,
+            stableFormatterResult.Output.SourcePairId);
+
         // Build the normalized flow result expected by the logical orchestrator.
         var result = new LogicalFlowResult(
             FlowId,
@@ -1030,7 +1043,7 @@ public sealed class SecurityVerification34FlowAdapter : ILogicalFlow<string>
             stableFormatterResult.Output.HumanResult,
             summary,
             metrics,
-            [$"CB4-STAGE-5-{scenario}", domainPacket.SourcePairId, selection.SourcePairId, domainTranslation.SourcePairId, plan.SourcePairId, processorFinding.SourcePairId, arbiterVerdict.SourcePairId, appliedResult.SourcePairId, translatedResult.SourcePairId, stableFormatterResult.Output.SourcePairId],
+            evidenceIds,
             stableFormatterResult.Warnings);
 
         // Return the normalized logical-flow result through the shared envelope.
@@ -2324,6 +2337,20 @@ public sealed class SecurityVerification34FlowAdapter : ILogicalFlow<string>
 
     // This private carrier owns only the deterministic node-09 semantic not already covered by traceability admission.
     private sealed record FormatterRouteAuthority(string HumanResult);
+
+    // Preserve exact evidence identity and source order while removing later ordinal duplicates.
+    private static string[] BuildOrderedDistinctEvidenceIds(params string[] source)
+    {
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        var ordered = new List<string>(source.Length);
+        foreach (var evidenceId in source)
+        {
+            if (seen.Add(evidenceId))
+                ordered.Add(evidenceId);
+        }
+
+        return ordered.ToArray();
+    }
 
     // Build the machine-checkable metric dictionary for one oracle scenario.
     private static IReadOnlyDictionary<string, string> BuildMetrics(

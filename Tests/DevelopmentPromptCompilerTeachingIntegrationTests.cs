@@ -101,13 +101,16 @@ public sealed class DevelopmentPromptCompilerTeachingIntegrationTests
     public async Task DefaultLogicalCapabilityTrainer_NullCompiledPromptCompilesOnDemandBeforeManifest()
     {
         var topology = new InMemoryLogicalTopologyRegistry();
-        var subPhase = topology.AddOrUpdateSubPhase(BuildSubPhase("3.4", "Security and Authorization Model", ["SECURITY", "AUTHORIZATION", "IMPLEMENT"]));
+        var subPhaseDefinition = BuildSubPhase("3.4", "Security and Authorization Model", ["SECURITY", "AUTHORIZATION", "IMPLEMENT"]);
+        var subPhase = topology.AddOrUpdateSubPhase(subPhaseDefinition);
         Assert.True(subPhase.IsSuccess, subPhase.ErrorMessage);
 
         var checkpointRoot = Path.Combine(Path.GetTempPath(), $"dpc-teaching-integration-{Guid.NewGuid():N}");
         var flows = new InMemoryLogicalFlowRegistry();
         var units = new InMemoryLogicalUnitRegistry();
-        var trainer = new DefaultLogicalCapabilityTrainer(checkpointRoot);
+        var trainer = new DefaultLogicalCapabilityTrainer(
+            checkpointRoot,
+            admissionAuthority: new RecordingLogicalCapabilityTrainingAdmissionAuthority());
 
         try
         {
@@ -119,7 +122,9 @@ public sealed class DevelopmentPromptCompilerTeachingIntegrationTests
                     "add authentication to the controller",
                     new LogicalExecutionFlags(),
                     new Dictionary<string, object>()),
-                [BuildKnowledgeEdgeBranch("3.4")],
+                [Attest(BuildKnowledgeEdgeBranch("3.4"),
+                    "add authentication to the controller", Domain.ARCH,
+                    subPhaseDefinition)],
                 topology,
                 flows,
                 units)
@@ -153,15 +158,10 @@ public sealed class DevelopmentPromptCompilerTeachingIntegrationTests
         LogicalFlowResult branch,
         LogicalSubPhase subPhase)
     {
-        var method = typeof(DefaultLogicalCapabilityTrainer).GetMethod(
-            "BuildTrainingText",
-            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
-        Assert.NotNull(method);
-        var value = method.Invoke(null, [compiledPrompt, branch, subPhase]);
-        Assert.NotNull(value);
-        var text = (string)value.GetType().GetProperty("Text")!.GetValue(value)!;
-        var vector = (float[])value.GetType().GetProperty("TeachingVector")!.GetValue(value)!;
-        return (text, vector);
+        var value = LogicalCapabilityTrainingPreferenceProjector
+            .ProjectCurrent(compiledPrompt.RawText, branch, subPhase);
+        Assert.True(value.IsSuccess, value.ErrorMessage);
+        return (value.Value!.Prompt, value.Value.TeachingVector);
     }
 
     private static Tokenizer.BpeTokenizer InvokeBuildTokenizer(SemanticTeachingPromptRepresentation compiledPrompt, string trainingText)
@@ -213,6 +213,18 @@ public sealed class DevelopmentPromptCompilerTeachingIntegrationTests
             [],
             []);
     }
+
+    private static LogicalFlowResult Attest(LogicalFlowResult branch,
+        string userRequest, Domain domain, LogicalSubPhase subPhase)
+        => branch with
+        {
+            TrainingContentProvenance = LogicalCapabilityTrainingAuthorityTestFactory
+                .IssueSingle(branch,
+                    new LogicalTrainingContentDeterministicInputs(userRequest,
+                        domain.ToString(), subPhase.PhaseId, subPhase.SubPhaseId,
+                        subPhase.Name, subPhase.Purpose, subPhase.PredicateIds,
+                        subPhase.DomainIds))
+        };
 
     private sealed class CapturingLogicalUnit : ILogicalUnit<string, string>
     {

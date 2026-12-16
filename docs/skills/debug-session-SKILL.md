@@ -2,7 +2,7 @@
 
 ## Luba Why / Loophole Repair-First Rule
 
-When Luba asks "why" (or its operator-language equivalent, e.g. "почему"), challenges an answer, or says a failure came
+When Luba asks "why", "почему", challenges an answer, or says a failure came
 from a loophole in plans, guides, skills, agent files, prompts, or governance
 rules, this is an answer-first repair trigger, not a normal status question and
 not permission to continue product work first.
@@ -39,6 +39,8 @@ If the stack is not loaded, say "not loaded yet" and load it before plan
 comparison, plan choice, status, executor work order, or implementation.
 
 ## Core Problem
+
+For assigned code QA/transfer/test repair use [QA46](../plans/replanning-possible-diffs/experimets/46-qa-execution-test-repair-and-fresh-results-2026-11-03.md): builds, tests and justified test edits are included. Record the original task/session handle and await terminal; repeated launches or a filesystem monitor are not substitutes. Bind confirmed facts to source SHA/dirty delta and run identity. A historical permission denial is not a current denial after its rule changes; check the specific policy without bypassing an active restriction.
 
 When a fix attempt fails during execution and the investigation must span
 multiple sessions, starting the next session from scratch re-investigates

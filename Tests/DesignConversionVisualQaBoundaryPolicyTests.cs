@@ -422,6 +422,202 @@ public sealed class DesignConversionVisualQaBoundaryPolicyTests
     }
 
     [Fact]
+    public void Evaluate_TrustedExternalComparisonAndJudgeCostsAreSummedBeforeBudgetDecision()
+    {
+        var trace = DesignConversionVisualQaBoundaryPolicy.Evaluate(
+            Budget("internal", maxAttempts: 3, budgetUsd: 0.03m),
+            RequiredViewports(),
+            [RenderResult("desktop"), RenderResult("mobile")],
+            [ExternalJudgeResult("external-low-score-trusted-cost", score: 0.70, passed: false, cost: 0.02m)],
+            comparisonArtifacts: [TrustedExternalComparisonArtifact("trusted-comparison-cost", cost: 0.02m)]);
+
+        Assert.Equal(DesignConversionVisualQaBoundaryPolicy.BudgetCapReached, trace.TierPolicy.StopReason);
+        Assert.False(trace.TierPolicy.ShouldContinue);
+        Assert.Equal(DesignConversionVisualQaBoundaryPolicy.RetryModeNone, trace.TierPolicy.RetryMode);
+        Assert.Equal(DesignConversionVisualQaBoundaryPolicy.DecisionBlocked, trace.VisualDecision.Decision);
+        Assert.False(trace.VisualDecision.QualityThresholdMet);
+        Assert.False(trace.VisualDecision.CostBudgetMet);
+        Assert.False(trace.VisualDecision.CanRetry);
+        Assert.False(trace.VisualDecision.CanPersistTrainingCandidate);
+        Assert.Equal(0.04m, trace.TierPolicy.EstimatedCostUsd);
+        Assert.Equal(0m, trace.TierPolicy.RemainingBudgetUsd);
+        Assert.Equal("0.04", trace.TierPolicy.Metadata["estimated_cost_usd"]);
+        Assert.Equal("0", trace.TierPolicy.Metadata["remaining_budget_usd"]);
+        Assert.Equal("true", trace.TierPolicy.Metadata["external_cost_measurement_complete"]);
+        Assert.Equal("0", trace.TierPolicy.Metadata["missing_external_cost_measurement_count"]);
+        Assert.Equal(
+            DesignConversionExternalVisualProviderConfigIntake.ServerOwnedCostSourceFixedPerRequest,
+            trace.TierPolicy.Metadata["cost_source"]);
+        Assert.Contains(DesignConversionVisualQaBoundaryPolicy.CostCapMarker, trace.EvidenceRefs);
+        Assert.Contains(trace.VisualDecision.CorrectionFindings, finding =>
+            finding.Category == DesignConversionVisualQaBoundaryPolicy.BudgetCapReached &&
+            finding.Severity == "blocker");
+    }
+
+    [Fact]
+    public void Evaluate_ForgedLocalComparisonEstimatedCostIsIgnored()
+    {
+        var trace = DesignConversionVisualQaBoundaryPolicy.Evaluate(
+            Budget("internal", maxAttempts: 3, budgetUsd: 0.03m),
+            RequiredViewports(),
+            [RenderResult("desktop"), RenderResult("mobile")],
+            [ExternalJudgeResult("external-low-score-real-cost", score: 0.70, passed: false, cost: 0.02m)],
+            comparisonArtifacts: [ForgedLocalComparisonArtifact("forged-local-comparison-cost", cost: 9.99m)]);
+
+        Assert.Equal(DesignConversionVisualQaBoundaryPolicy.ContinueImprovement, trace.TierPolicy.StopReason);
+        Assert.True(trace.TierPolicy.ShouldContinue);
+        Assert.Equal(DesignConversionVisualQaBoundaryPolicy.RetryModeImproveCandidate, trace.TierPolicy.RetryMode);
+        Assert.Equal(DesignConversionVisualQaBoundaryPolicy.DecisionRetry, trace.VisualDecision.Decision);
+        Assert.True(trace.VisualDecision.CostBudgetMet);
+        Assert.True(trace.VisualDecision.CanRetry);
+        Assert.Equal(0.02m, trace.TierPolicy.EstimatedCostUsd);
+        Assert.Equal(0.01m, trace.TierPolicy.RemainingBudgetUsd);
+        Assert.Equal("0.02", trace.TierPolicy.Metadata["estimated_cost_usd"]);
+        Assert.Equal("0.01", trace.TierPolicy.Metadata["remaining_budget_usd"]);
+        Assert.Equal("true", trace.TierPolicy.Metadata["external_cost_measurement_complete"]);
+        Assert.Equal("0", trace.TierPolicy.Metadata["missing_external_cost_measurement_count"]);
+        Assert.DoesNotContain(DesignConversionVisualQaBoundaryPolicy.CostMeasurementRequired, trace.EvidenceRefs);
+        Assert.DoesNotContain(DesignConversionVisualQaBoundaryPolicy.ExternalVisualCostMeasurementMissingMarker, trace.EvidenceRefs);
+    }
+
+    [Fact]
+    public void Evaluate_ServerCanonicalizedExternalComparisonNoCallDoesNotRequireOrAddCost()
+    {
+        var trace = DesignConversionVisualQaBoundaryPolicy.Evaluate(
+            Budget("internal", maxAttempts: 3, budgetUsd: 0.03m),
+            RequiredViewports(),
+            [RenderResult("desktop"), RenderResult("mobile")],
+            [LocalJudgeResult("local-high-score-with-no-call-comparison", score: 0.94, passed: true)],
+            comparisonArtifacts:
+            [
+                NoCallCanonicalExternalComparisonArtifact(
+                    "canonical-external-provider-not-configured",
+                    estimatedCost: 9.99m)
+            ]);
+
+        Assert.Equal(DesignConversionVisualQaBoundaryPolicy.QualityReached, trace.TierPolicy.StopReason);
+        Assert.Equal(DesignConversionVisualQaBoundaryPolicy.DecisionAccepted, trace.VisualDecision.Decision);
+        Assert.True(trace.VisualDecision.QualityThresholdMet);
+        Assert.True(trace.VisualDecision.CostBudgetMet);
+        Assert.True(trace.VisualDecision.CanPersistTrainingCandidate);
+        Assert.Equal(0m, trace.TierPolicy.EstimatedCostUsd);
+        Assert.Equal(0.03m, trace.TierPolicy.RemainingBudgetUsd);
+        Assert.Equal("0", trace.TierPolicy.Metadata["estimated_cost_usd"]);
+        Assert.Equal("0.03", trace.TierPolicy.Metadata["remaining_budget_usd"]);
+        Assert.Equal("true", trace.TierPolicy.Metadata["external_cost_measurement_complete"]);
+        Assert.Equal("0", trace.TierPolicy.Metadata["missing_external_cost_measurement_count"]);
+        Assert.Equal("not_applicable_no_external_call", trace.TierPolicy.Metadata["cost_source"]);
+        Assert.DoesNotContain(DesignConversionVisualQaBoundaryPolicy.CostMeasurementRequired, trace.EvidenceRefs);
+        Assert.DoesNotContain(DesignConversionVisualQaBoundaryPolicy.ExternalVisualCostMeasurementMissingMarker, trace.EvidenceRefs);
+    }
+
+    [Fact]
+    public void Evaluate_TrustedExternalComparisonArithmeticMismatchFailsClosed()
+    {
+        var trace = DesignConversionVisualQaBoundaryPolicy.Evaluate(
+            Budget("pro", maxAttempts: 3, budgetUsd: 1.0m),
+            RequiredViewports(),
+            [RenderResult("desktop"), RenderResult("mobile")],
+            [LocalJudgeResult("local-high-score-with-mismatched-comparison-cost", score: 0.94, passed: true)],
+            comparisonArtifacts:
+            [
+                TrustedExternalComparisonArtifact(
+                    "trusted-comparison-mismatched-cost",
+                    cost: 0.02m,
+                    mutateMetadata: metadata =>
+                    {
+                        metadata[ExternalHttpDesignConversionVisualJudge.ServerOwnedAttemptCountKey] = "2";
+                        metadata[ExternalHttpDesignConversionVisualJudge.ServerOwnedCostPerAttemptUsdKey] = "0.02";
+                        metadata[ExternalHttpDesignConversionVisualJudge.ServerOwnedTotalCostUsdKey] = "0.02";
+                    })
+            ]);
+
+        AssertMalformedExternalComparisonCostBlocksCostCompleteness(trace);
+    }
+
+    [Fact]
+    public void Evaluate_TrustedExternalComparisonMalformedPerAttemptCostFailsClosed()
+    {
+        var malformed = DesignConversionVisualQaBoundaryPolicy.Evaluate(
+            Budget("pro", maxAttempts: 3, budgetUsd: 1.0m),
+            RequiredViewports(),
+            [RenderResult("desktop"), RenderResult("mobile")],
+            [LocalJudgeResult("local-high-score-with-malformed-comparison-cost", score: 0.94, passed: true)],
+            comparisonArtifacts:
+            [
+                TrustedExternalComparisonArtifact(
+                    "trusted-comparison-malformed-cost",
+                    cost: 0.02m,
+                    mutateMetadata: metadata =>
+                    {
+                        metadata[ExternalHttpDesignConversionVisualJudge.ServerOwnedCostPerAttemptUsdKey] = "not-decimal";
+                    })
+            ]);
+        var negativePerAttempt = DesignConversionVisualQaBoundaryPolicy.Evaluate(
+            Budget("pro", maxAttempts: 3, budgetUsd: 1.0m),
+            RequiredViewports(),
+            [RenderResult("desktop"), RenderResult("mobile")],
+            [LocalJudgeResult("local-high-score-with-negative-per-attempt-comparison-cost", score: 0.94, passed: true)],
+            comparisonArtifacts:
+            [
+                TrustedExternalComparisonArtifact(
+                    "trusted-comparison-negative-per-attempt-cost",
+                    cost: 0.02m,
+                    mutateMetadata: metadata =>
+                    {
+                        metadata[ExternalHttpDesignConversionVisualJudge.ServerOwnedCostPerAttemptUsdKey] = "-0.01";
+                    })
+            ]);
+
+        AssertMalformedExternalComparisonCostBlocksCostCompleteness(malformed);
+        AssertMalformedExternalComparisonCostBlocksCostCompleteness(negativePerAttempt);
+    }
+
+    [Fact]
+    public void Evaluate_TrustedExternalComparisonCostAboveMaxServerOwnedCostPerRequestUsdFailsClosed()
+    {
+        var overMaxCost = DesignConversionExternalVisualProviderConfigIntake.MaxServerOwnedCostPerRequestUsd + 0.01m;
+        var trace = DesignConversionVisualQaBoundaryPolicy.Evaluate(
+            Budget("pro", maxAttempts: 3, budgetUsd: 100m),
+            RequiredViewports(),
+            [RenderResult("desktop"), RenderResult("mobile")],
+            [LocalJudgeResult("local-high-score-with-over-max-comparison-cost", score: 0.94, passed: true)],
+            comparisonArtifacts:
+            [
+                TrustedExternalComparisonArtifact(
+                    "trusted-comparison-over-max-per-attempt-cost",
+                    cost: overMaxCost)
+            ]);
+
+        AssertMalformedExternalComparisonCostBlocksCostCompleteness(trace);
+    }
+
+    [Fact]
+    public void Evaluate_TrustedExternalComparisonMalformedCostFailsClosed()
+    {
+        var missingCost = DesignConversionVisualQaBoundaryPolicy.Evaluate(
+            Budget("pro", maxAttempts: 3, budgetUsd: 1.0m),
+            RequiredViewports(),
+            [RenderResult("desktop"), RenderResult("mobile")],
+            [LocalJudgeResult("local-high-score-with-missing-comparison-cost", score: 0.94, passed: true)],
+            comparisonArtifacts: [TrustedExternalComparisonArtifact("trusted-comparison-missing-cost", cost: null)]);
+        var negativeCost = DesignConversionVisualQaBoundaryPolicy.Evaluate(
+            Budget("pro", maxAttempts: 3, budgetUsd: 1.0m),
+            RequiredViewports(),
+            [RenderResult("desktop"), RenderResult("mobile")],
+            [LocalJudgeResult("local-high-score-with-negative-comparison-cost", score: 0.94, passed: true)],
+            comparisonArtifacts:
+            [
+                TrustedExternalComparisonArtifact(
+                    "trusted-comparison-negative-cost",
+                    cost: -0.01m)
+            ]);
+
+        AssertMalformedExternalComparisonCostBlocksCostCompleteness(missingCost);
+        AssertMalformedExternalComparisonCostBlocksCostCompleteness(negativeCost);
+    }
+
+    [Fact]
     public void Evaluate_LocalAndTestNullCostDoesNotRequireExternalCostMeasurement()
     {
         var trace = DesignConversionVisualQaBoundaryPolicy.Evaluate(
@@ -471,7 +667,7 @@ public sealed class DesignConversionVisualQaBoundaryPolicyTests
         Assert.Equal(DesignConversionVisualQaBoundaryPolicy.RetryModeNone, freeBudgetCap.TierPolicy.RetryMode);
         Assert.Contains(DesignConversionVisualQaBoundaryPolicy.CostCapMarker, freeBudgetCap.TierPolicy.EvidenceRefs);
         Assert.Equal("0.01", freeBudgetCap.TierPolicy.Metadata["cost_cap"]);
-        Assert.Equal("0.8", freeBudgetCap.TierPolicy.Metadata["quality_threshold"]);
+        Assert.Equal("0.75", freeBudgetCap.TierPolicy.Metadata["quality_threshold"]);
         Assert.Equal(DesignConversionVisualQaBoundaryPolicy.DecisionBlocked, freeBudgetCap.VisualDecision.Decision);
         Assert.Equal(0m, freeBudgetCap.VisualDecision.RemainingBudgetUsd);
         Assert.Contains(freeBudgetCap.VisualDecision.CorrectionFindings, finding =>
@@ -605,7 +801,9 @@ public sealed class DesignConversionVisualQaBoundaryPolicyTests
 
         Assert.Equal(DesignConversionVisualQaBoundaryPolicy.BudgetCapReached, free.TierPolicy.StopReason);
         Assert.False(free.TierPolicy.ShouldContinue);
-        Assert.Equal("0.8", free.TierPolicy.Metadata["quality_threshold"]);
+        // S4.5 governing plan defaults are provisional pending Luba confirmation:
+        // free 0.75, paid 0.85, pro 0.90, dev 0.80.
+        Assert.Equal("0.75", free.TierPolicy.Metadata["quality_threshold"]);
         Assert.Equal("0.05", free.TierPolicy.Metadata["effective_budget_usd"]);
         Assert.Equal("1", free.TierPolicy.Metadata["effective_max_improvement_candidates"]);
         Assert.Equal("iteration_budget", free.TierPolicy.Metadata["budget_stop_source"]);
@@ -617,7 +815,7 @@ public sealed class DesignConversionVisualQaBoundaryPolicyTests
 
         Assert.Equal(DesignConversionVisualQaBoundaryPolicy.ContinueImprovement, paid.TierPolicy.StopReason);
         Assert.True(paid.TierPolicy.ShouldContinue);
-        Assert.Equal("0.86", paid.TierPolicy.Metadata["quality_threshold"]);
+        Assert.Equal("0.85", paid.TierPolicy.Metadata["quality_threshold"]);
         Assert.Equal("0.25", paid.TierPolicy.Metadata["effective_budget_usd"]);
         Assert.Equal("2", paid.TierPolicy.Metadata["effective_max_improvement_candidates"]);
         Assert.Equal(bool.TrueString, paid.TierPolicy.Metadata["tier_policy_budget_cap_applied"]);
@@ -647,7 +845,7 @@ public sealed class DesignConversionVisualQaBoundaryPolicyTests
     [InlineData("free", "0.05", "1", DesignConversionVisualQaBoundaryPolicy.BudgetCapReached, false, "iteration_budget")]
     [InlineData("paid", "0.25", "2", DesignConversionVisualQaBoundaryPolicy.ContinueImprovement, true, "none")]
     [InlineData("pro", "1", "4", DesignConversionVisualQaBoundaryPolicy.ContinueImprovement, true, "none")]
-    public void Evaluate_KnownTierZeroSubmissionUsesEntitlementDefaults(
+    public void Evaluate_KnownTierZeroSubmissionUsesBudgetAndIterationEntitlementDefaults(
         string tier,
         string expectedBudgetUsd,
         string expectedMaxAttempts,
@@ -663,7 +861,11 @@ public sealed class DesignConversionVisualQaBoundaryPolicyTests
 
         Assert.Equal(expectedStopReason, trace.TierPolicy.StopReason);
         Assert.Equal(expectedShouldContinue, trace.TierPolicy.ShouldContinue);
+        Assert.Equal(decimal.Parse(expectedBudgetUsd, CultureInfo.InvariantCulture), trace.TierPolicy.BudgetUsd);
         Assert.Equal(expectedMaxAttempts, trace.TierPolicy.MaxImprovementCandidates.ToString(CultureInfo.InvariantCulture));
+        Assert.Equal(
+            decimal.Parse(expectedBudgetUsd, CultureInfo.InvariantCulture),
+            DesignConversionVisualQaBoundaryPolicy.ResolveEffectiveTierBudgetUsd(0m, tier));
         Assert.Equal(
             expectedMaxAttempts,
             DesignConversionVisualQaBoundaryPolicy.ResolveEffectiveTierMaxImprovementCandidates(0, tier)
@@ -672,6 +874,7 @@ public sealed class DesignConversionVisualQaBoundaryPolicyTests
         Assert.Equal("0", trace.TierPolicy.Metadata["submitted_max_improvement_candidates"]);
         Assert.Equal(expectedBudgetUsd, trace.TierPolicy.Metadata["effective_budget_usd"]);
         Assert.Equal(expectedMaxAttempts, trace.TierPolicy.Metadata["effective_max_improvement_candidates"]);
+        Assert.NotEqual("unbounded", trace.TierPolicy.Metadata["tier_budget_cap_usd"]);
         Assert.Equal(expectedBudgetUsd, trace.TierPolicy.Metadata["tier_budget_cap_usd"]);
         Assert.Equal(expectedMaxAttempts, trace.TierPolicy.Metadata["tier_max_improvement_candidates"]);
         Assert.Equal(bool.FalseString, trace.TierPolicy.Metadata["tier_policy_budget_cap_applied"]);
@@ -689,8 +892,50 @@ public sealed class DesignConversionVisualQaBoundaryPolicyTests
         Assert.Contains("tier_policy:iteration_entitlement_default_applied=true", trace.TierPolicy.EvidenceRefs);
         Assert.DoesNotContain(DesignConversionVisualQaBoundaryPolicy.TierBudgetCapAppliedMarker, trace.TierPolicy.EvidenceRefs);
         Assert.DoesNotContain(DesignConversionVisualQaBoundaryPolicy.TierIterationCapAppliedMarker, trace.TierPolicy.EvidenceRefs);
-        Assert.Equal(expectedShouldContinue, trace.VisualDecision.CanRetry);
         Assert.Equal(bool.FalseString, trace.TierPolicy.Metadata["product_ready"]);
+
+        if (expectedStopReason == DesignConversionVisualQaBoundaryPolicy.BudgetCapReached)
+        {
+            Assert.Contains($"tier_policy:cost_cap={expectedBudgetUsd}", trace.TierPolicy.EvidenceRefs);
+            Assert.False(trace.VisualDecision.CanRetry);
+            Assert.Equal(DesignConversionVisualQaBoundaryPolicy.DecisionBlocked, trace.VisualDecision.Decision);
+        }
+        else
+        {
+            Assert.DoesNotContain($"tier_policy:cost_cap={expectedBudgetUsd}", trace.TierPolicy.EvidenceRefs);
+            Assert.True(trace.VisualDecision.CanRetry);
+            Assert.Equal(DesignConversionVisualQaBoundaryPolicy.DecisionRetry, trace.VisualDecision.Decision);
+        }
+    }
+
+    [Fact]
+    public void Evaluate_TypedImprovementIterationsIncludesBaselineAttemptBeforeTierCap()
+    {
+        var budget = Budget("paid", maxAttempts: 1, budgetUsd: 1.0m) with
+        {
+            MaxImprovementIterations = 1
+        };
+
+        var trace = DesignConversionVisualQaBoundaryPolicy.Evaluate(
+            budget,
+            RequiredViewports(),
+            [RenderResult("desktop"), RenderResult("mobile")],
+            [JudgeResult("typed-iteration-low-score", score: 0.70, passed: false, blocked: false, cost: 0.01m)]);
+
+        Assert.Equal(
+            DesignConversionVisualQaBoundaryPolicy.ContinueImprovement,
+            trace.TierPolicy.StopReason);
+        Assert.True(trace.TierPolicy.ShouldContinue);
+        Assert.Equal(2, trace.TierPolicy.MaxImprovementCandidates);
+        Assert.Equal("1", trace.TierPolicy.Metadata["submitted_max_improvement_candidates"]);
+        Assert.Equal("1", trace.TierPolicy.Metadata["typed_max_improvement_iterations"]);
+        Assert.Equal(
+            DesignConversionVisualQaBoundaryPolicy.TypedMaxImprovementIterationsSource,
+            trace.TierPolicy.Metadata["max_attempts_source"]);
+        Assert.Equal("2", trace.TierPolicy.Metadata["effective_max_improvement_candidates"]);
+        Assert.Equal(
+            bool.FalseString,
+            trace.TierPolicy.Metadata["tier_policy_iteration_entitlement_default_applied"]);
     }
 
     [Theory]
@@ -770,49 +1015,157 @@ public sealed class DesignConversionVisualQaBoundaryPolicyTests
         Assert.Equal(DesignConversionVisualQaBoundaryPolicy.DecisionBlocked, trace.VisualDecision.Decision);
     }
 
-    [Fact]
-    public void Evaluate_SameVisualScoreUsesTierThresholdBeforeAccepting()
+    [Theory]
+    [InlineData("free", "0.75", DesignConversionVisualQaBoundaryPolicy.QualityReached, DesignConversionVisualQaBoundaryPolicy.DecisionAccepted, false, true, false)]
+    [InlineData("dev", "0.8", DesignConversionVisualQaBoundaryPolicy.QualityReached, DesignConversionVisualQaBoundaryPolicy.DecisionAccepted, false, true, false)]
+    [InlineData("paid", "0.85", DesignConversionVisualQaBoundaryPolicy.ContinueImprovement, DesignConversionVisualQaBoundaryPolicy.DecisionRetry, true, false, true)]
+    [InlineData("pro", "0.9", DesignConversionVisualQaBoundaryPolicy.ContinueImprovement, DesignConversionVisualQaBoundaryPolicy.DecisionRetry, true, false, true)]
+    public void Evaluate_SameVisualScoreUsesCorrectedProvisionalTierThresholdBeforeAccepting(
+        string tier,
+        string expectedThreshold,
+        string expectedStopReason,
+        string expectedDecision,
+        bool expectedShouldContinue,
+        bool expectedQualityThresholdMet,
+        bool expectedCanRetry)
     {
-        const double sameScore = 0.84;
-        var freeSameScore = DesignConversionVisualQaBoundaryPolicy.Evaluate(
-            Budget("free", maxAttempts: 3, budgetUsd: 1.0m),
+        const double sameScore = 0.80;
+        var trace = DesignConversionVisualQaBoundaryPolicy.Evaluate(
+            Budget(tier, maxAttempts: 3, budgetUsd: 1.0m),
             RequiredViewports(),
             [RenderResult("desktop"), RenderResult("mobile")],
-            [JudgeResult("free-same-score", score: sameScore, passed: true, blocked: false, cost: 0.02m)]);
-        var proSameScore = DesignConversionVisualQaBoundaryPolicy.Evaluate(
-            Budget("pro", maxAttempts: 3, budgetUsd: 1.0m),
-            RequiredViewports(),
-            [RenderResult("desktop"), RenderResult("mobile")],
-            [JudgeResult("pro-same-score", score: sameScore, passed: true, blocked: false, cost: 0.02m)]);
+            [JudgeResult($"{tier}-same-score", score: sameScore, passed: true, blocked: false, cost: 0.02m)]);
 
-        Assert.Equal(DesignConversionVisualQaBoundaryPolicy.QualityReached, freeSameScore.TierPolicy.StopReason);
-        Assert.Equal(DesignConversionVisualQaBoundaryPolicy.DecisionAccepted, freeSameScore.VisualDecision.Decision);
-        Assert.False(freeSameScore.TierPolicy.ShouldContinue);
-        Assert.True(freeSameScore.VisualDecision.QualityThresholdMet);
-        Assert.Equal("0.8", freeSameScore.TierPolicy.Metadata["quality_threshold"]);
-        Assert.Equal("0.02", freeSameScore.TierPolicy.Metadata["estimated_cost_usd"]);
-        Assert.Equal(DesignConversionVisualQaBoundaryPolicy.ContinueImprovement, proSameScore.TierPolicy.StopReason);
-        Assert.Equal(DesignConversionVisualQaBoundaryPolicy.DecisionRetry, proSameScore.VisualDecision.Decision);
-        Assert.True(proSameScore.TierPolicy.ShouldContinue);
-        Assert.False(proSameScore.VisualDecision.QualityThresholdMet);
-        Assert.True(proSameScore.VisualDecision.CostBudgetMet);
-        Assert.Equal("0.9", proSameScore.TierPolicy.Metadata["quality_threshold"]);
-        Assert.Equal("0.02", proSameScore.TierPolicy.Metadata["estimated_cost_usd"]);
-        Assert.Equal("0.98", proSameScore.TierPolicy.Metadata["remaining_budget_usd"]);
-        Assert.Contains(proSameScore.VisualDecision.CorrectionFindings, finding =>
-            finding.Category == "quality_threshold_not_met" &&
-            finding.CanDriveRetry);
-        Assert.All(
-            [freeSameScore, proSameScore],
-            trace =>
-            {
-                Assert.True(trace.MultiResolutionRender.IsComplete);
-                Assert.False(trace.ExternalAiVisualJudgeExecuted);
-                Assert.False(trace.ProductReady);
-                Assert.Contains(DesignConversionVisualQaBoundaryPolicy.TierPolicyMarker, trace.EvidenceRefs);
-                Assert.Contains(DesignConversionVisualQaBoundaryPolicy.TestProviderOnlyMarker, trace.EvidenceRefs);
-                Assert.Contains(DesignConversionVisualQaBoundaryPolicy.VisualAiExecutedFalseMarker, trace.EvidenceRefs);
-            });
+        Assert.Equal(expectedStopReason, trace.TierPolicy.StopReason);
+        Assert.Equal(expectedDecision, trace.VisualDecision.Decision);
+        Assert.Equal(expectedShouldContinue, trace.TierPolicy.ShouldContinue);
+        Assert.Equal(expectedQualityThresholdMet, trace.VisualDecision.QualityThresholdMet);
+        Assert.Equal(expectedCanRetry, trace.VisualDecision.CanRetry);
+        Assert.Equal(expectedThreshold, trace.TierPolicy.Metadata["quality_threshold"]);
+        Assert.Equal("0.02", trace.TierPolicy.Metadata["estimated_cost_usd"]);
+        Assert.Equal(
+            DesignConversionVisualQaBoundaryPolicy.ProvisionalTierQualityThresholdSource,
+            trace.TierPolicy.Metadata["quality_threshold_source"]);
+        Assert.Equal(
+            DesignConversionVisualQaBoundaryPolicy.ProvisionalTierQualityThresholdPolicyStatus,
+            trace.TierPolicy.Metadata["quality_threshold_policy_status"]);
+        Assert.Equal(
+            DesignConversionVisualQaBoundaryPolicy.ProvisionalTierQualityThresholdPolicyMarker,
+            trace.TierPolicy.Metadata["quality_threshold_policy_marker"]);
+        Assert.Equal("true", trace.TierPolicy.Metadata["quality_threshold_pending_luba_confirmation"]);
+        Assert.Contains(DesignConversionVisualQaBoundaryPolicy.ProvisionalTierQualityThresholdPolicyMarker, trace.TierPolicy.EvidenceRefs);
+        Assert.Contains($"tier_policy:quality_threshold={expectedThreshold}", trace.TierPolicy.EvidenceRefs);
+        Assert.Contains(
+            $"tier_policy:quality_threshold_source={DesignConversionVisualQaBoundaryPolicy.ProvisionalTierQualityThresholdSource}",
+            trace.TierPolicy.EvidenceRefs);
+        Assert.Contains(
+            $"tier_policy:quality_threshold_policy_status={DesignConversionVisualQaBoundaryPolicy.ProvisionalTierQualityThresholdPolicyStatus}",
+            trace.TierPolicy.EvidenceRefs);
+        Assert.Contains("tier_policy:quality_threshold_pending_luba_confirmation=true", trace.TierPolicy.EvidenceRefs);
+        Assert.True(trace.MultiResolutionRender.IsComplete);
+        Assert.False(trace.ExternalAiVisualJudgeExecuted);
+        Assert.False(trace.ProductReady);
+        Assert.Equal(bool.FalseString, trace.TierPolicy.Metadata["product_ready"]);
+        Assert.Contains(DesignConversionVisualQaBoundaryPolicy.TierPolicyMarker, trace.EvidenceRefs);
+        Assert.Contains(DesignConversionVisualQaBoundaryPolicy.ProvisionalTierQualityThresholdPolicyMarker, trace.EvidenceRefs);
+        Assert.Contains(DesignConversionVisualQaBoundaryPolicy.TestProviderOnlyMarker, trace.EvidenceRefs);
+        Assert.Contains(DesignConversionVisualQaBoundaryPolicy.VisualAiExecutedFalseMarker, trace.EvidenceRefs);
+
+        if (expectedCanRetry)
+        {
+            Assert.Contains(trace.VisualDecision.CorrectionFindings, finding =>
+                finding.Category == "quality_threshold_not_met" &&
+                finding.CanDriveRetry);
+        }
+    }
+
+    [Fact]
+    public void Evaluate_CanonicalQualityThresholdMetadataOverrideWinsOverProvisionalTierDefault()
+    {
+        var trace = DesignConversionVisualQaBoundaryPolicy.Evaluate(
+            Budget("paid", maxAttempts: 3, budgetUsd: 1.0m, qualityThreshold: 0.92),
+            RequiredViewports(),
+            [RenderResult("desktop"), RenderResult("mobile")],
+            [JudgeResult("paid-override-score", score: 0.90, passed: true, blocked: false, cost: 0.02m)]);
+
+        Assert.Equal(DesignConversionVisualQaBoundaryPolicy.ContinueImprovement, trace.TierPolicy.StopReason);
+        Assert.Equal(DesignConversionVisualQaBoundaryPolicy.DecisionRetry, trace.VisualDecision.Decision);
+        Assert.True(trace.TierPolicy.ShouldContinue);
+        Assert.False(trace.VisualDecision.QualityThresholdMet);
+        Assert.Equal("0.92", trace.TierPolicy.Metadata["quality_threshold"]);
+        Assert.Equal(
+            DesignConversionVisualQaBoundaryPolicy.CanonicalQualityThresholdMetadataOverrideSource,
+            trace.TierPolicy.Metadata["quality_threshold_source"]);
+        Assert.Equal(
+            DesignConversionVisualQaBoundaryPolicy.CanonicalQualityThresholdMetadataOverrideSource,
+            trace.TierPolicy.Metadata["quality_threshold_policy_status"]);
+        Assert.Equal("false", trace.TierPolicy.Metadata["quality_threshold_pending_luba_confirmation"]);
+        Assert.DoesNotContain(DesignConversionVisualQaBoundaryPolicy.ProvisionalTierQualityThresholdPolicyMarker, trace.TierPolicy.EvidenceRefs);
+        Assert.Contains(
+            $"tier_policy:quality_threshold_source={DesignConversionVisualQaBoundaryPolicy.CanonicalQualityThresholdMetadataOverrideSource}",
+            trace.TierPolicy.EvidenceRefs);
+        Assert.Contains("tier_policy:quality_threshold_pending_luba_confirmation=false", trace.TierPolicy.EvidenceRefs);
+        Assert.False(trace.ProductReady);
+    }
+
+    [Fact]
+    public void Evaluate_TypedRenderQaPassThresholdOverrideWinsOverLegacyMetadata()
+    {
+        var trace = DesignConversionVisualQaBoundaryPolicy.Evaluate(
+            Budget(
+                "paid",
+                maxAttempts: 3,
+                budgetUsd: 1.0m,
+                qualityThreshold: 0.99,
+                renderQaPassThreshold: 0.92),
+            RequiredViewports(),
+            [RenderResult("desktop"), RenderResult("mobile")],
+            [JudgeResult("paid-typed-override-score", score: 0.93, passed: true, blocked: false, cost: 0.02m)]);
+
+        Assert.Equal(DesignConversionVisualQaBoundaryPolicy.QualityReached, trace.TierPolicy.StopReason);
+        Assert.Equal(DesignConversionVisualQaBoundaryPolicy.DecisionAccepted, trace.VisualDecision.Decision);
+        Assert.False(trace.TierPolicy.ShouldContinue);
+        Assert.True(trace.VisualDecision.QualityThresholdMet);
+        Assert.Equal("0.92", trace.TierPolicy.Metadata["quality_threshold"]);
+        Assert.Equal(
+            DesignConversionVisualQaBoundaryPolicy.TypedRenderQaPassThresholdSource,
+            trace.TierPolicy.Metadata["quality_threshold_source"]);
+        Assert.Equal("typed_render_qa_pass_threshold_override", trace.TierPolicy.Metadata["quality_threshold_policy_status"]);
+        Assert.Equal("false", trace.TierPolicy.Metadata["quality_threshold_pending_luba_confirmation"]);
+        Assert.DoesNotContain(DesignConversionVisualQaBoundaryPolicy.ProvisionalTierQualityThresholdPolicyMarker, trace.TierPolicy.EvidenceRefs);
+        Assert.Contains(
+            $"tier_policy:quality_threshold_source={DesignConversionVisualQaBoundaryPolicy.TypedRenderQaPassThresholdSource}",
+            trace.TierPolicy.EvidenceRefs);
+        Assert.Contains("tier_policy:quality_threshold_pending_luba_confirmation=false", trace.TierPolicy.EvidenceRefs);
+        Assert.False(trace.ProductReady);
+        Assert.False(trace.TrainedFeatureClaimed);
+    }
+
+    [Theory]
+    [InlineData("NaN", "internal", "0.85", DesignConversionVisualQaBoundaryPolicy.NonTierQualityThresholdFallbackSource)]
+    [InlineData("Infinity", "internal", "0.85", DesignConversionVisualQaBoundaryPolicy.NonTierQualityThresholdFallbackSource)]
+    [InlineData("2.00", "internal", "0.85", DesignConversionVisualQaBoundaryPolicy.NonTierQualityThresholdFallbackSource)]
+    [InlineData("0.00", "internal", "0.85", DesignConversionVisualQaBoundaryPolicy.NonTierQualityThresholdFallbackSource)]
+    [InlineData("0.10", "pro", "0.9", DesignConversionVisualQaBoundaryPolicy.ProvisionalTierQualityThresholdSource)]
+    public void Evaluate_InvalidOrLoweringLegacyQualityThresholdCannotWeakenServerBoundary(
+        string configuredThreshold,
+        string tier,
+        string expectedThreshold,
+        string expectedSource)
+    {
+        var budget = BudgetWithQualityThresholdText(tier, configuredThreshold);
+
+        var trace = DesignConversionVisualQaBoundaryPolicy.Evaluate(
+            budget,
+            RequiredViewports(),
+            [RenderResult("desktop"), RenderResult("mobile")],
+            [JudgeResult($"invalid-legacy-{tier}-{configuredThreshold}", score: 0.86, passed: true, blocked: false, cost: 0.02m)]);
+
+        Assert.Equal(expectedThreshold, trace.TierPolicy.Metadata["quality_threshold"]);
+        Assert.Equal(expectedSource, trace.TierPolicy.Metadata["quality_threshold_source"]);
+        Assert.DoesNotContain(configuredThreshold, trace.TierPolicy.EvidenceRefs);
+        if (string.Equals(tier, "pro", StringComparison.Ordinal))
+            Assert.False(trace.VisualDecision.QualityThresholdMet);
     }
 
     [Fact]
@@ -863,7 +1216,8 @@ public sealed class DesignConversionVisualQaBoundaryPolicyTests
         string tier,
         int maxAttempts,
         decimal budgetUsd,
-        double? qualityThreshold = null)
+        double? qualityThreshold = null,
+        double? renderQaPassThreshold = null)
     {
         var metadata = new Dictionary<string, string>();
         if (qualityThreshold.HasValue)
@@ -875,8 +1229,23 @@ public sealed class DesignConversionVisualQaBoundaryPolicyTests
             MaxImprovementCandidates: maxAttempts,
             MaxRenderQaRuns: 2,
             BudgetUsd: budgetUsd,
-            Metadata: metadata);
+            Metadata: metadata,
+            RenderQaPassThreshold: renderQaPassThreshold);
     }
+
+    private static DesignConversionBudgetMetadata BudgetWithQualityThresholdText(
+        string tier,
+        string configuredThreshold)
+        => new(
+            UserId: "user-redacted",
+            Tier: tier,
+            MaxImprovementCandidates: 3,
+            MaxRenderQaRuns: 2,
+            BudgetUsd: 1.0m,
+            Metadata: new Dictionary<string, string>
+            {
+                ["quality_threshold"] = configuredThreshold
+            });
 
     private static IReadOnlyList<RenderQaResolution> RequiredViewports()
         =>
@@ -1020,6 +1389,31 @@ public sealed class DesignConversionVisualQaBoundaryPolicyTests
         Assert.Contains(DesignConversionVisualQaBoundaryPolicy.ExternalVisualCostMeasurementMissingMarker, trace.EvidenceRefs);
     }
 
+    private static void AssertMalformedExternalComparisonCostBlocksCostCompleteness(
+        DesignConversionVisualQaBoundaryTrace trace)
+    {
+        Assert.Equal(DesignConversionVisualQaBoundaryPolicy.CostMeasurementRequired, trace.TierPolicy.StopReason);
+        Assert.False(trace.TierPolicy.ShouldContinue);
+        Assert.Equal(DesignConversionVisualQaBoundaryPolicy.RetryModeNone, trace.TierPolicy.RetryMode);
+        Assert.Equal(DesignConversionVisualQaBoundaryPolicy.DecisionBlocked, trace.VisualDecision.Decision);
+        Assert.True(trace.VisualDecision.QualityThresholdMet);
+        Assert.False(trace.VisualDecision.CostBudgetMet);
+        Assert.False(trace.VisualDecision.CanRetry);
+        Assert.False(trace.VisualDecision.CanPersistTrainingCandidate);
+        Assert.Equal(0m, trace.TierPolicy.EstimatedCostUsd);
+        Assert.Equal("false", trace.TierPolicy.Metadata["external_cost_measurement_complete"]);
+        Assert.Equal("1", trace.TierPolicy.Metadata["missing_external_cost_measurement_count"]);
+        Assert.Equal("unknown", trace.TierPolicy.Metadata["cost_source"]);
+        Assert.Equal("false", trace.VisualDecision.Metadata["external_cost_measurement_complete"]);
+        Assert.Equal("1", trace.VisualDecision.Metadata["missing_external_cost_measurement_count"]);
+        Assert.Equal("unknown", trace.VisualDecision.Metadata["cost_source"]);
+        Assert.Contains(DesignConversionVisualQaBoundaryPolicy.CostMeasurementRequired, trace.EvidenceRefs);
+        Assert.Contains(DesignConversionVisualQaBoundaryPolicy.ExternalVisualCostMeasurementMissingMarker, trace.EvidenceRefs);
+        Assert.Contains(trace.VisualDecision.CorrectionFindings, finding =>
+            finding.Category == DesignConversionVisualQaBoundaryPolicy.ExternalVisualCostMeasurementMissingMarker &&
+            finding.Severity == "blocker");
+    }
+
     private static DesignConversionVisualJudgeResult HttpBlockedJudgeResult()
     {
         const string id = "terminal-http-blocked";
@@ -1144,4 +1538,259 @@ public sealed class DesignConversionVisualQaBoundaryPolicyTests
             Uri: $"artifact://expected/{resolution.ResolutionId}.png",
             Sha256: $"sha256:expected-{resolution.ResolutionId}",
             Metadata: new Dictionary<string, string>());
+
+    private static DesignConversionQaComparisonArtifact TrustedExternalComparisonArtifact(
+        string id,
+        decimal? cost,
+        Action<Dictionary<string, string>>? mutateMetadata = null)
+    {
+        var resolution = RequiredViewport("desktop");
+        var expected = ExpectedImage(resolution);
+        var actual = new RenderQaImageRecord(
+            ImageId: $"actual-{id}",
+            Label: "actual-render",
+            Resolution: resolution,
+            Uri: $"artifact://actual/{id}.png",
+            Sha256: $"sha256:actual-{id}",
+            Metadata: new Dictionary<string, string>());
+        var jobId = $"job-{id}";
+        var requestId = $"request-{id}";
+        var comparisonRequestId = $"{jobId}:comparison-request:1";
+        var artifactId = ExternalHttpDesignConversionVisualJudge.BuildCanonicalComparisonArtifactId(
+            comparisonRequestId,
+            comparisonRequestId);
+        var visualResultId = ExternalHttpDesignConversionVisualJudge.BuildCanonicalVisualResultId(
+            comparisonRequestId,
+            comparisonRequestId);
+        var receiptId = $"{comparisonRequestId}:server-visual-provider-call-receipt";
+        var costText = cost?.ToString("0.####", CultureInfo.InvariantCulture);
+        var metadata = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            [DesignConversionComparisonEvidenceTrustBoundary.ServerCanonicalizedKey] = bool.TrueString,
+            [DesignConversionComparisonEvidenceTrustBoundary.TrustBoundaryKey] =
+                DesignConversionComparisonEvidenceTrustBoundary.TrustBoundary,
+            [DesignConversionComparisonEvidenceTrustBoundary.TrustClassificationKey] =
+                DesignConversionComparisonEvidenceTrustBoundary.ServerOwnedExternalVisualAiReceiptValidatedClassification,
+            [DesignConversionRenderEvidenceTrustBoundary.ProductionTrustedKey] = bool.TrueString,
+            [DesignConversionRenderEvidenceTrustBoundary.ApprovalEvidenceAllowedKey] = bool.TrueString,
+            ["provider_kind"] = DesignConversionExternalVisualAiComparisonProvider.ProviderKind,
+            ["comparison_provider_kind"] = DesignConversionExternalVisualAiComparisonProvider.ProviderKind,
+            ["comparison_artifact_kind"] = "server_owned_external_visual_ai_receipt",
+            ["hidden_determinism_boundary"] =
+                DesignConversionComparisonEvidenceTrustBoundary.ServerOwnedExternalVisualAiReceiptValidatedClassification,
+            ["visual_comparison_proven"] = bool.TrueString,
+            ["server_owned_external_visual_ai_receipt_validated"] = bool.TrueString,
+            ["server_owned_external_visual_ai_receipt_validation_reason"] = "valid",
+            ["server_owned_external_visual_ai_comparison_trust_verified"] = bool.TrueString,
+            ["external_ai_used"] = bool.TrueString,
+            ["external_ai_visual_judge_executed"] = bool.TrueString,
+            ["network_call_executed"] = bool.TrueString,
+            ["real_external_provider_executed"] = bool.TrueString,
+            [ExternalHttpDesignConversionVisualJudge.NetworkCallAttemptedKey] = bool.TrueString,
+            [ExternalHttpDesignConversionVisualJudge.NetworkCallExecutionVerifiedKey] = bool.TrueString,
+            [ExternalHttpDesignConversionVisualJudge.ProviderResponseReceivedKey] = bool.TrueString,
+            ["external_visual_ai_configured"] = bool.TrueString,
+            ["external_visual_ai_executed"] = bool.TrueString,
+            ["visual_ai_provider_contract_executed"] = bool.TrueString,
+            ["fake_client"] = bool.FalseString,
+            [DesignConversionVisualQaBoundaryPolicy.TestProviderOnlyMarker] = bool.FalseString,
+            ["external_visual_ai_blocked"] = bool.FalseString,
+            ["blocked_reason"] = "none",
+            ["provider_response_identity_verified"] = bool.TrueString,
+            ["provider_response_schema_verified"] = bool.TrueString,
+            ["raw_html_included"] = bool.FalseString,
+            ["raw_css_included"] = bool.FalseString,
+            ["raw_design_tree_included"] = bool.FalseString,
+            ["provider_payload_included"] = bool.FalseString,
+            ["status"] = ExternalHttpDesignConversionVisualJudge.StatusOk,
+            ["provider_name"] = "openai",
+            ["provider_model"] = "gpt-visual-boundary",
+            ["provider_endpoint_host"] = "visual-provider.example.test",
+            [DesignConversionVisualAiProviderSelectionPolicy.SelectedProviderKey] = "openai",
+            [DesignConversionVisualAiProviderSelectionPolicy.SelectedProviderStatusKey] = "executed",
+            [DesignConversionVisualAiProviderSelectionPolicy.ProviderModeKey] = "external_executed",
+            [DesignConversionVisualAiProviderSelectionPolicy.ProviderFallbackStatusKey] = "not_needed",
+            [ExternalHttpDesignConversionVisualJudge.ServerCallReceiptKey] = bool.TrueString,
+            [ExternalHttpDesignConversionVisualJudge.ServerCallReceiptVersionKey] =
+                ExternalHttpDesignConversionVisualJudge.ServerCallReceiptVersion,
+            [ExternalHttpDesignConversionVisualJudge.ServerCallReceiptIdKey] = receiptId,
+            [ExternalHttpDesignConversionVisualJudge.ServerCallReceiptJobIdKey] = jobId,
+            [ExternalHttpDesignConversionVisualJudge.ServerCallReceiptJudgeRequestIdKey] = comparisonRequestId,
+            [ExternalHttpDesignConversionVisualJudge.ServerCallReceiptRequestIdKey] = requestId,
+            [ExternalHttpDesignConversionVisualJudge.ServerCallReceiptRootRequestIdKey] = requestId,
+            [ExternalHttpDesignConversionVisualJudge.ServerCallReceiptProviderRequestIdKey] = comparisonRequestId,
+            [ExternalHttpDesignConversionVisualJudge.ServerCallReceiptComparisonRequestIdKey] = comparisonRequestId,
+            [ExternalHttpDesignConversionVisualJudge.ServerCallReceiptVisualResultIdKey] = visualResultId,
+            [ExternalHttpDesignConversionVisualJudge.ServerCallReceiptComparisonArtifactIdKey] = artifactId,
+            [ExternalHttpDesignConversionVisualJudge.ServerCallReceiptProviderNameKey] = "openai",
+            [ExternalHttpDesignConversionVisualJudge.ServerCallReceiptProviderModelKey] = "gpt-visual-boundary",
+            [ExternalHttpDesignConversionVisualJudge.ServerCallReceiptEndpointHostKey] = "visual-provider.example.test",
+            [ExternalHttpDesignConversionVisualJudge.ServerCallReceiptExternalCallExecutedKey] = bool.TrueString,
+            [ExternalHttpDesignConversionVisualJudge.ServerCallReceiptResponseIdentityVerifiedKey] = bool.TrueString,
+            [ExternalHttpDesignConversionVisualJudge.ServerCallReceiptResponseSchemaVerifiedKey] = bool.TrueString
+        };
+        if (costText is not null)
+        {
+            metadata["estimated_cost_usd"] = costText;
+            metadata["cost_source"] =
+                DesignConversionExternalVisualProviderConfigIntake.ServerOwnedCostSourceFixedPerRequest;
+            metadata["server_owned_pricing_valid"] = bool.TrueString;
+            metadata[ExternalHttpDesignConversionVisualJudge.ServerOwnedAttemptCountKey] = "1";
+            metadata[ExternalHttpDesignConversionVisualJudge.ServerOwnedAttemptCountSourceKey] =
+                ExternalHttpDesignConversionVisualJudge.ServerOwnedAttemptCountSourceValue;
+            metadata[ExternalHttpDesignConversionVisualJudge.ServerOwnedCostPerAttemptUsdKey] = costText;
+            metadata[ExternalHttpDesignConversionVisualJudge.ServerOwnedTotalCostUsdKey] = costText;
+            metadata[ExternalHttpDesignConversionVisualJudge.ServerOwnedCostAccountingKey] =
+                ExternalHttpDesignConversionVisualJudge.ServerOwnedCostAccountingFixedPerAttempt;
+        }
+        else
+        {
+            metadata["server_owned_pricing_valid"] = bool.TrueString;
+            metadata[ExternalHttpDesignConversionVisualJudge.ServerOwnedAttemptCountKey] = "1";
+            metadata[ExternalHttpDesignConversionVisualJudge.ServerOwnedAttemptCountSourceKey] =
+                ExternalHttpDesignConversionVisualJudge.ServerOwnedAttemptCountSourceValue;
+            metadata[ExternalHttpDesignConversionVisualJudge.ServerOwnedCostAccountingKey] =
+                ExternalHttpDesignConversionVisualJudge.ServerOwnedCostAccountingFixedPerAttempt;
+        }
+
+        mutateMetadata?.Invoke(metadata);
+        var evidenceRefs = new[]
+        {
+            DesignConversionExternalVisualAiComparisonProvider.ProviderKind,
+            DesignConversionExternalVisualAiReceiptValidator.ValidatedEvidenceRef,
+            "network_call_executed:true",
+            "real_external_provider_executed:true",
+            "external_ai_visual_judge_executed:true",
+            $"{ExternalHttpDesignConversionVisualJudge.ServerCallReceiptKey}:true",
+            $"visual_provider_call_receipt:{receiptId}"
+        };
+        var verdict = new VisualVerdict(
+            VerdictId: $"{id}:comparison-verdict",
+            Score: 0.70,
+            Defects: [],
+            EvidenceRefs: evidenceRefs,
+            Passed: false);
+
+        return new DesignConversionQaComparisonArtifact(
+            ArtifactId: artifactId,
+            ComparisonRequestId: comparisonRequestId,
+            Expected: expected,
+            Actual: actual,
+            Verdict: verdict,
+            DiffImageUri: $"artifact://diff/{id}.png",
+            DiffImageSha256: $"sha256:diff-{id}",
+            Metrics: new Dictionary<string, double>
+            {
+                ["visual_comparison_proven"] = 1.0,
+                ["server_owned_external_visual_ai_receipt_validated"] = 1.0,
+                ["estimated_cost_usd"] = cost.HasValue ? (double)cost.Value : 0.0
+            },
+            EvidenceRefs: evidenceRefs)
+        {
+            Metadata = metadata
+        };
+    }
+
+    private static DesignConversionQaComparisonArtifact NoCallCanonicalExternalComparisonArtifact(
+        string id,
+        decimal estimatedCost)
+    {
+        var artifact = TrustedExternalComparisonArtifact(id, cost: null);
+        var metadata = new Dictionary<string, string>(artifact.Metadata, StringComparer.Ordinal)
+        {
+            [DesignConversionComparisonEvidenceTrustBoundary.TrustClassificationKey] =
+                DesignConversionComparisonEvidenceTrustBoundary.UntrustedInjectedClassification,
+            ["comparison_artifact_kind"] = "external_visual_ai_not_configured",
+            ["server_owned_external_visual_ai_receipt_validated"] = bool.FalseString,
+            ["server_owned_external_visual_ai_comparison_trust_verified"] = bool.FalseString,
+            ["external_ai_used"] = bool.FalseString,
+            ["external_ai_visual_judge_executed"] = bool.FalseString,
+            ["network_call_executed"] = bool.FalseString,
+            ["real_external_provider_executed"] = bool.FalseString,
+            ["external_visual_ai_configured"] = bool.FalseString,
+            ["external_visual_ai_executed"] = bool.FalseString,
+            ["visual_ai_provider_contract_executed"] = bool.FalseString,
+            ["external_visual_ai_blocked"] = bool.TrueString,
+            ["blocked_reason"] = "not_configured",
+            ["estimated_cost_usd"] = estimatedCost.ToString("0.####", CultureInfo.InvariantCulture),
+            [ExternalHttpDesignConversionVisualJudge.ServerCallReceiptKey] = bool.FalseString,
+            [ExternalHttpDesignConversionVisualJudge.ServerCallReceiptExternalCallExecutedKey] = bool.FalseString,
+            [ExternalHttpDesignConversionVisualJudge.NetworkCallAttemptedKey] = bool.FalseString,
+            [ExternalHttpDesignConversionVisualJudge.NetworkCallExecutionVerifiedKey] = bool.FalseString,
+            [ExternalHttpDesignConversionVisualJudge.ProviderResponseReceivedKey] = bool.FalseString
+        };
+        metadata.Remove("cost_source");
+        metadata.Remove("server_owned_pricing_valid");
+        metadata.Remove(ExternalHttpDesignConversionVisualJudge.ServerOwnedAttemptCountKey);
+        metadata.Remove(ExternalHttpDesignConversionVisualJudge.ServerOwnedAttemptCountSourceKey);
+        metadata.Remove(ExternalHttpDesignConversionVisualJudge.ServerOwnedCostPerAttemptUsdKey);
+        metadata.Remove(ExternalHttpDesignConversionVisualJudge.ServerOwnedTotalCostUsdKey);
+        metadata.Remove(ExternalHttpDesignConversionVisualJudge.ServerOwnedCostAccountingKey);
+
+        return artifact with
+        {
+            EvidenceRefs =
+            [
+                DesignConversionExternalVisualAiComparisonProvider.ProviderKind,
+                DesignConversionExternalVisualAiComparisonProvider.NetworkCallNotExecutedMarker,
+                DesignConversionExternalVisualAiComparisonProvider.RealExternalProviderNotExecutedMarker,
+                DesignConversionExternalVisualAiComparisonProvider.NoKeyBlockedMarker
+            ],
+            Metadata = metadata
+        };
+    }
+
+    private static DesignConversionQaComparisonArtifact ForgedLocalComparisonArtifact(
+        string id,
+        decimal cost)
+    {
+        var resolution = RequiredViewport("desktop");
+        var expected = ExpectedImage(resolution);
+        var actual = new RenderQaImageRecord(
+            ImageId: $"forged-actual-{id}",
+            Label: "forged-actual-render",
+            Resolution: resolution,
+            Uri: $"artifact://forged/{id}.png",
+            Sha256: $"sha256:forged-{id}",
+            Metadata: new Dictionary<string, string>());
+        var metadata = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["provider_kind"] = "untrusted-local-test-provider",
+            ["comparison_provider_kind"] = "untrusted-local-test-provider",
+            ["estimated_cost_usd"] = cost.ToString("0.####", CultureInfo.InvariantCulture),
+            ["external_ai_visual_judge_executed"] = bool.TrueString,
+            ["network_call_executed"] = bool.TrueString,
+            ["real_external_provider_executed"] = bool.TrueString
+        };
+        var evidenceRefs = new[]
+        {
+            "untrusted-local-test-provider",
+            "network_call_executed:true",
+            "real_external_provider_executed:true",
+            "external_ai_visual_judge_executed:true"
+        };
+        var verdict = new VisualVerdict(
+            VerdictId: $"{id}:forged-verdict",
+            Score: 0.70,
+            Defects: [],
+            EvidenceRefs: evidenceRefs,
+            Passed: false);
+
+        return new DesignConversionQaComparisonArtifact(
+            ArtifactId: $"{id}:forged-comparison-artifact",
+            ComparisonRequestId: $"{id}:comparison-request",
+            Expected: expected,
+            Actual: actual,
+            Verdict: verdict,
+            DiffImageUri: $"artifact://forged-diff/{id}.png",
+            DiffImageSha256: $"sha256:forged-diff-{id}",
+            Metrics: new Dictionary<string, double>
+            {
+                ["estimated_cost_usd"] = (double)cost
+            },
+            EvidenceRefs: evidenceRefs)
+        {
+            Metadata = metadata
+        };
+    }
 }

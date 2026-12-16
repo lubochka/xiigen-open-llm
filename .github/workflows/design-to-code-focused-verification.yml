@@ -1,0 +1,526 @@
+name: Design-to-Code Focused Verification
+
+on:
+  push:
+    branches:
+      - DesignToCode-clean
+      - codex/dpo-implementation
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+    inputs:
+      stage:
+        description: 'Verification stage: pre_merge or post_merge'
+        required: true
+        type: choice
+        options:
+          - pre_merge
+          - post_merge
+      candidate_sha:
+        description: 'Exact pre-merge candidate, or expected second parent for post-merge'
+        required: false
+        type: string
+      main_sha:
+        description: 'Exact base B for pre-merge, or merge result M for post-merge'
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  resolve-context:
+    name: resolve verification context
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      stage: ${{ steps.resolve.outputs.stage }}
+      base_sha: ${{ steps.resolve.outputs.base_sha }}
+      candidate_sha: ${{ steps.resolve.outputs.candidate_sha }}
+      target_sha: ${{ steps.resolve.outputs.target_sha }}
+      workflow_sha: ${{ steps.resolve.outputs.workflow_sha }}
+
+    steps:
+      - name: Checkout workflow revision
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+
+      - name: Resolve stage and exact target
+        id: resolve
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          EVENT_REF: ${{ github.ref }}
+          EVENT_SHA: ${{ github.sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          DISPATCH_STAGE: ${{ inputs.stage }}
+          DISPATCH_CANDIDATE_SHA: ${{ inputs.candidate_sha }}
+          DISPATCH_MAIN_SHA: ${{ inputs.main_sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin main codex/dpo-implementation
+          current_main_sha="$(git rev-parse origin/main)"
+          stage=''
+          base_sha=''
+          candidate_sha=''
+          target_sha=''
+
+          if [[ "${EVENT_NAME}" == 'pull_request' ]]; then
+            stage='pre_merge'
+            if [[ "${PR_BASE_SHA}" != "${current_main_sha}" ]]; then
+              echo "STALE_BASE_OR_HEAD: PR base ${PR_BASE_SHA} differs from current main ${current_main_sha}." >&2
+              exit 1
+            fi
+            base_sha="${PR_BASE_SHA}"
+            candidate_sha="${PR_HEAD_SHA}"
+            target_sha="${candidate_sha}"
+          elif [[ "${EVENT_NAME}" == 'workflow_dispatch' ]]; then
+            stage="${DISPATCH_STAGE}"
+            if [[ "${stage}" == 'pre_merge' ]]; then
+              if [[ -z "${DISPATCH_CANDIDATE_SHA}" ]]; then
+                echo 'GIT_ERROR: candidate_sha is required for pre_merge dispatch.' >&2
+                exit 1
+              fi
+              base_sha="${DISPATCH_MAIN_SHA:-${current_main_sha}}"
+              if [[ "${base_sha}" != "${current_main_sha}" ]]; then
+                echo "STALE_BASE_OR_HEAD: dispatch base ${base_sha} differs from current main ${current_main_sha}." >&2
+                exit 1
+              fi
+              candidate_sha="${DISPATCH_CANDIDATE_SHA}"
+              target_sha="${candidate_sha}"
+            elif [[ "${stage}" == 'post_merge' ]]; then
+              if [[ -z "${DISPATCH_MAIN_SHA}" ]]; then
+                echo 'GIT_ERROR: main_sha is required for post_merge dispatch.' >&2
+                exit 1
+              fi
+              target_sha="${DISPATCH_MAIN_SHA}"
+              parents=( $(git rev-list --parents -n 1 "${target_sha}") )
+              if [[ "${#parents[@]}" -ne 3 ]]; then
+                echo "GIT_ERROR: post_merge target ${target_sha} is not a two-parent merge commit." >&2
+                exit 1
+              fi
+              base_sha="${parents[1]}"
+              candidate_sha="${parents[2]}"
+              if [[ -n "${DISPATCH_CANDIDATE_SHA}" && "${DISPATCH_CANDIDATE_SHA}" != "${candidate_sha}" ]]; then
+                echo "GIT_ERROR: candidate_sha ${DISPATCH_CANDIDATE_SHA} is not the second parent ${candidate_sha} of ${target_sha}." >&2
+                exit 1
+              fi
+            else
+              echo "GIT_ERROR: unsupported dispatch stage '${stage}'." >&2
+              exit 1
+            fi
+          elif [[ "${EVENT_NAME}" == 'push' && "${EVENT_REF}" == 'refs/heads/main' ]]; then
+            stage='post_merge'
+            target_sha="${EVENT_SHA}"
+            parents=( $(git rev-list --parents -n 1 "${target_sha}") )
+            if [[ "${#parents[@]}" -ne 3 ]]; then
+              echo "GIT_ERROR: main push ${target_sha} is not a two-parent merge commit; post-merge candidate cannot be derived." >&2
+              exit 1
+            fi
+            base_sha="${parents[1]}"
+            candidate_sha="${parents[2]}"
+          else
+            stage='pre_merge'
+            base_sha="${current_main_sha}"
+            candidate_sha="${EVENT_SHA}"
+            target_sha="${candidate_sha}"
+          fi
+
+          for sha in "${base_sha}" "${candidate_sha}" "${target_sha}"; do
+            git cat-file -e "${sha}^{commit}"
+          done
+
+          {
+            printf 'stage=%s\n' "${stage}"
+            printf 'base_sha=%s\n' "${base_sha}"
+            printf 'candidate_sha=%s\n' "${candidate_sha}"
+            printf 'target_sha=%s\n' "${target_sha}"
+            printf 'workflow_sha=%s\n' "${EVENT_SHA}"
+          } >> "${GITHUB_OUTPUT}"
+          printf 'stage=%s base_sha=%s candidate_sha=%s target_sha=%s workflow_sha=%s\n' \
+            "${stage}" "${base_sha}" "${candidate_sha}" "${target_sha}" "${EVENT_SHA}"
+
+  main-compatibility:
+    name: main-compatibility
+    needs: resolve-context
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout full history
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.resolve-context.outputs.workflow_sha }}
+          fetch-depth: 0
+
+      - name: Check current main compatibility
+        env:
+          STAGE: ${{ needs.resolve-context.outputs.stage }}
+          BASE_SHA: ${{ needs.resolve-context.outputs.base_sha }}
+          CANDIDATE_SHA: ${{ needs.resolve-context.outputs.candidate_sha }}
+          TARGET_SHA: ${{ needs.resolve-context.outputs.target_sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "${STAGE}" == 'pre_merge' ]]; then
+            set +e
+            git merge-base --is-ancestor "${BASE_SHA}" "${CANDIDATE_SHA}"
+            ancestor_exit=$?
+            set -e
+            if [[ "${ancestor_exit}" -eq 1 ]]; then
+              echo "main-compatibility: PRE_MERGE base ${BASE_SHA} is not an ancestor of candidate ${CANDIDATE_SHA}." >&2
+              exit 1
+            elif [[ "${ancestor_exit}" -ne 0 ]]; then
+              echo "main-compatibility: PRE_MERGE git ancestry check failed with exit ${ancestor_exit}." >&2
+              exit "${ancestor_exit}"
+            fi
+            merge_tree_output=''
+            set +e
+            merge_tree_output="$(git merge-tree --write-tree "${BASE_SHA}" "${CANDIDATE_SHA}" 2>&1)"
+            merge_tree_exit=$?
+            set -e
+            if [[ "${merge_tree_exit}" -ne 0 ]]; then
+              echo "main-compatibility: PRE_MERGE merge-tree failed for base ${BASE_SHA} and candidate ${CANDIDATE_SHA} (exit ${merge_tree_exit})." >&2
+              printf '%s\n' "${merge_tree_output}" >&2
+              exit "${merge_tree_exit}"
+            fi
+            expected_tree="$(printf '%s\n' "${merge_tree_output}" | head -n 1)"
+            candidate_tree="$(git rev-parse "${CANDIDATE_SHA}^{tree}")"
+            if [[ "${expected_tree}" != "${candidate_tree}" ]]; then
+              echo "main-compatibility: PRE_MERGE clean merge tree ${expected_tree} differs from candidate tree ${candidate_tree}." >&2
+              exit 1
+            fi
+            printf 'main-compatibility: PRE_MERGE ready (base=%s candidate=%s tree=%s)\n' \
+              "${BASE_SHA}" "${CANDIDATE_SHA}" "${candidate_tree}"
+            exit 0
+          fi
+
+          if [[ "${STAGE}" != 'post_merge' ]]; then
+            echo "main-compatibility: unsupported stage ${STAGE}." >&2
+            exit 1
+          fi
+          set +e
+          git merge-base --is-ancestor "${CANDIDATE_SHA}" "${TARGET_SHA}"
+          ancestor_exit=$?
+          set -e
+          if [[ "${ancestor_exit}" -eq 1 ]]; then
+            echo "main-compatibility: POST_MERGE candidate ${CANDIDATE_SHA} is not contained in result ${TARGET_SHA}." >&2
+            exit 1
+          elif [[ "${ancestor_exit}" -ne 0 ]]; then
+            echo "main-compatibility: POST_MERGE git ancestry check failed with exit ${ancestor_exit}." >&2
+            exit "${ancestor_exit}"
+          fi
+          merge_tree_output=''
+          set +e
+          merge_tree_output="$(git merge-tree --write-tree "${BASE_SHA}" "${CANDIDATE_SHA}" 2>&1)"
+          merge_tree_exit=$?
+          set -e
+          if [[ "${merge_tree_exit}" -ne 0 ]]; then
+            echo "main-compatibility: POST_MERGE merge-tree failed for base ${BASE_SHA} and candidate ${CANDIDATE_SHA} (exit ${merge_tree_exit})." >&2
+            printf '%s\n' "${merge_tree_output}" >&2
+            exit "${merge_tree_exit}"
+          fi
+          merge_tree_sha="$(printf '%s\n' "${merge_tree_output}" | head -n 1)"
+          target_tree="$(git rev-parse "${TARGET_SHA}^{tree}")"
+          if [[ "${merge_tree_sha}" != "${target_tree}" ]]; then
+            echo "main-compatibility: POST_MERGE expected tree ${merge_tree_sha} differs from result ${TARGET_SHA} tree ${target_tree}." >&2
+            exit 1
+          fi
+          printf 'main-compatibility: POST_MERGE verified (base=%s candidate=%s result=%s tree=%s)\n' \
+            "${BASE_SHA}" "${CANDIDATE_SHA}" "${TARGET_SHA}" "${target_tree}"
+
+  focused-verification:
+    name: Focused verification
+    needs: resolve-context
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.resolve-context.outputs.target_sha }}
+          fetch-depth: 0
+
+      - name: Record selected verification context
+        shell: bash
+        env:
+          STAGE: ${{ needs.resolve-context.outputs.stage }}
+          BASE_SHA: ${{ needs.resolve-context.outputs.base_sha }}
+          CANDIDATE_SHA: ${{ needs.resolve-context.outputs.candidate_sha }}
+          TARGET_SHA: ${{ needs.resolve-context.outputs.target_sha }}
+          WORKFLOW_SHA: ${{ needs.resolve-context.outputs.workflow_sha }}
+        run: |
+          set -euo pipefail
+          result_dir="TestResults/focused-verification/00-infrastructure/verification-context"
+          mkdir -p "$result_dir"
+          actual_sha="$(git rev-parse HEAD)"
+          printf 'stage=%s\nbase_sha=%s\ncandidate_sha=%s\ntarget_sha=%s\nworkflow_sha=%s\nactual_head=%s\n' \
+            "$STAGE" "$BASE_SHA" "$CANDIDATE_SHA" "$TARGET_SHA" "$WORKFLOW_SHA" "$actual_sha" \
+            | tee "$result_dir/context.txt"
+          test "$actual_sha" = "$TARGET_SHA"
+
+      - name: Setup .NET 9
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 9.0.318
+
+      - name: Select and record .NET SDK
+        continue-on-error: true
+        working-directory: ${{ github.workspace }}
+        shell: bash
+        run: |
+          set -o pipefail
+          result_dir="TestResults/focused-verification/00-infrastructure/sdk-selection"
+          mkdir -p "$result_dir"
+          if [ -f global.json ]; then
+            printf 'Using repository global.json\n' | tee "$result_dir/output.log"
+            cat global.json | tee -a "$result_dir/output.log"
+          else
+            # 9.0.318 is the SDK installed by the latest review run; keep the
+            # resolver from selecting a newer SDK already present on the runner.
+            printf '%s\n' '{"sdk":{"version":"9.0.318","rollForward":"latestPatch","allowPrerelease":false}}' > global.json
+            printf 'Created ephemeral global.json from the workflow-pinned SDK.\n' | tee "$result_dir/output.log"
+            cat global.json | tee -a "$result_dir/output.log"
+          fi
+          printf 'Resolved SDK version:\n' | tee -a "$result_dir/output.log"
+          dotnet --version 2>&1 | tee -a "$result_dir/output.log"
+          exit_code="${PIPESTATUS[0]}"
+          printf '%s\n' "$exit_code" > "$result_dir/exit.txt"
+          exit "$exit_code"
+
+      - name: Restore focused test project
+        continue-on-error: true
+        working-directory: ${{ github.workspace }}
+        shell: bash
+        run: |
+          set -o pipefail
+          result_dir="TestResults/focused-verification/00-infrastructure/restore"
+          mkdir -p "$result_dir"
+          dotnet restore Tests/LlmFromScratch.Tests.csproj -p:EnableWindowsTargeting=true 2>&1 | tee "$result_dir/output.log"
+          exit_code="${PIPESTATUS[0]}"
+          printf '%s\n' "$exit_code" > "$result_dir/exit.txt"
+          exit "$exit_code"
+
+      - name: Build DesignConversion domain
+        continue-on-error: true
+        working-directory: ${{ github.workspace }}
+        shell: bash
+        run: |
+          set -o pipefail
+          result_dir="TestResults/focused-verification/00-infrastructure/build-domain"
+          mkdir -p "$result_dir"
+          dotnet build 44.DesignConversionDomain/44.DesignConversionDomain.csproj --configuration Release --no-restore -p:EnableWindowsTargeting=true 2>&1 | tee "$result_dir/output.log"
+          exit_code="${PIPESTATUS[0]}"
+          printf '%s\n' "$exit_code" > "$result_dir/exit.txt"
+          exit "$exit_code"
+
+      - name: Build focused test project
+        continue-on-error: true
+        working-directory: ${{ github.workspace }}
+        shell: bash
+        run: |
+          set -o pipefail
+          result_dir="TestResults/focused-verification/00-infrastructure/build-focused-tests"
+          mkdir -p "$result_dir"
+          dotnet build Tests/LlmFromScratch.Tests.csproj --configuration Release --no-restore -p:EnableWindowsTargeting=true 2>&1 | tee "$result_dir/output.log"
+          exit_code="${PIPESTATUS[0]}"
+          printf '%s\n' "$exit_code" > "$result_dir/exit.txt"
+          exit "$exit_code"
+
+      - name: Reject mismatched canonical parent snapshot
+        timeout-minutes: 5
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -o pipefail
+          result_dir="TestResults/focused-verification/01-reject-mismatched-canonical-parent-snapshot"
+          mkdir -p "$result_dir"
+          # RUNNING is written before launch: if GitHub cuts the step off by timeout,
+          # upload-artifact will still show exactly which test did not close.
+          printf 'RUNNING\n' > "$result_dir/state.txt"
+          dotnet test Tests/LlmFromScratch.Tests.csproj --configuration Release --no-restore --no-build --filter "FullyQualifiedName~CreateContinuedModelSetAsync_CanonicalBindingRejectsNonNullMismatchedParentSnapshot" --logger "trx;LogFileName=result.trx" --results-directory "$result_dir" --blame-hang --blame-hang-timeout 10m --blame-hang-dump-type none -- RunConfiguration.TestSessionTimeout=600000 2>&1 | tee "$result_dir/output.log"
+          exit_code="${PIPESTATUS[0]}"
+          printf '%s\n' "$exit_code" > "$result_dir/exit.txt"
+          if [ "$exit_code" -eq 0 ]; then printf 'COMPLETED_GREEN\n' > "$result_dir/state.txt"; else printf 'COMPLETED_RED\n' > "$result_dir/state.txt"; fi
+          exit "$exit_code"
+
+      - name: Reopen configured canonical snapshot without parent
+        timeout-minutes: 5
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -o pipefail
+          result_dir="TestResults/focused-verification/02-reopen-configured-canonical-snapshot-without-parent"
+          mkdir -p "$result_dir"
+          # A separate folder is needed so that a red test does not overwrite the TRX of a neighbouring
+          # test and so that the artifact is useful without reading GitHub UI logs.
+          printf 'RUNNING\n' > "$result_dir/state.txt"
+          dotnet test Tests/LlmFromScratch.Tests.csproj --configuration Release --no-restore --no-build --filter "FullyQualifiedName~CreateContinuedModelSetAsync_CanonicalBindingWithoutParentReopensMatchingConfiguredSnapshot" --logger "trx;LogFileName=result.trx" --results-directory "$result_dir" --blame-hang --blame-hang-timeout 10m --blame-hang-dump-type none -- RunConfiguration.TestSessionTimeout=600000 2>&1 | tee "$result_dir/output.log"
+          exit_code="${PIPESTATUS[0]}"
+          printf '%s\n' "$exit_code" > "$result_dir/exit.txt"
+          if [ "$exit_code" -eq 0 ]; then printf 'COMPLETED_GREEN\n' > "$result_dir/state.txt"; else printf 'COMPLETED_RED\n' > "$result_dir/state.txt"; fi
+          exit "$exit_code"
+
+      - name: Verify continuation canonical BPE binding
+        timeout-minutes: 5
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -o pipefail
+          result_dir="TestResults/focused-verification/03-verify-continuation-canonical-bpe-binding"
+          mkdir -p "$result_dir"
+          # The state and exit code are written next to the TRX because the
+          # Actions log alone is not portable evidence for review.
+          printf 'RUNNING\n' > "$result_dir/state.txt"
+          dotnet test Tests/LlmFromScratch.Tests.csproj --configuration Release --no-restore --no-build --filter "FullyQualifiedName~ContinuationCanonicalBpeBindingReopensConfiguredSnapshotWithoutParentReference" --logger "trx;LogFileName=result.trx" --results-directory "$result_dir" --blame-hang --blame-hang-timeout 10m --blame-hang-dump-type none -- RunConfiguration.TestSessionTimeout=600000 2>&1 | tee "$result_dir/output.log"
+          exit_code="${PIPESTATUS[0]}"
+          printf '%s\n' "$exit_code" > "$result_dir/exit.txt"
+          if [ "$exit_code" -eq 0 ]; then printf 'COMPLETED_GREEN\n' > "$result_dir/state.txt"; else printf 'COMPLETED_RED\n' > "$result_dir/state.txt"; fi
+          exit "$exit_code"
+
+      - name: Verify continuation runtime bridge binding
+        timeout-minutes: 5
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -o pipefail
+          result_dir="TestResults/focused-verification/04-verify-continuation-runtime-bridge-binding"
+          mkdir -p "$result_dir"
+          # If this step fails, the job must stay red; the upload below will still
+          # attach the TRX/log/state for analysing the cause.
+          printf 'RUNNING\n' > "$result_dir/state.txt"
+          dotnet test Tests/LlmFromScratch.Tests.csproj --configuration Release --no-restore --no-build --filter "FullyQualifiedName~ContinuationRuntimeEncodingBindingReachesBridgeAndAllowsNewDatasetDescriptor" --logger "trx;LogFileName=result.trx" --results-directory "$result_dir" --blame-hang --blame-hang-timeout 10m --blame-hang-dump-type none -- RunConfiguration.TestSessionTimeout=600000 2>&1 | tee "$result_dir/output.log"
+          exit_code="${PIPESTATUS[0]}"
+          printf '%s\n' "$exit_code" > "$result_dir/exit.txt"
+          if [ "$exit_code" -eq 0 ]; then printf 'COMPLETED_GREEN\n' > "$result_dir/state.txt"; else printf 'COMPLETED_RED\n' > "$result_dir/state.txt"; fi
+          exit "$exit_code"
+
+      - name: Verify legal teacher admission commitments
+        timeout-minutes: 10
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -o pipefail
+          result_dir="TestResults/focused-verification/05-verify-legal-teacher-admission-commitments"
+          mkdir -p "$result_dir"
+          # This set is longer than the others, so its timeout and session
+          # limit are larger; the evidence format stays the same.
+          printf 'RUNNING\n' > "$result_dir/state.txt"
+          dotnet test Tests/LlmFromScratch.Tests.csproj --configuration Release --no-restore --no-build --filter "FullyQualifiedName~DesignConversionDpoLegalTeacherAdmissionCommitmentTests" --logger "trx;LogFileName=result.trx" --results-directory "$result_dir" --blame-hang --blame-hang-timeout 10m --blame-hang-dump-type none -- RunConfiguration.TestSessionTimeout=1200000 2>&1 | tee "$result_dir/output.log"
+          exit_code="${PIPESTATUS[0]}"
+          printf '%s\n' "$exit_code" > "$result_dir/exit.txt"
+          if [ "$exit_code" -eq 0 ]; then printf 'COMPLETED_GREEN\n' > "$result_dir/state.txt"; else printf 'COMPLETED_RED\n' > "$result_dir/state.txt"; fi
+          exit "$exit_code"
+
+      - name: Verify direct serializer artifact ownership
+        timeout-minutes: 5
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -o pipefail
+          result_dir="TestResults/focused-verification/06-verify-direct-serializer-artifact-ownership"
+          mkdir -p "$result_dir"
+          # The last focused test also writes a separate TRX; the shared directory
+          # TestResults/focused-verification is then collected as one artifact.
+          printf 'RUNNING\n' > "$result_dir/state.txt"
+          dotnet test Tests/LlmFromScratch.Tests.csproj --configuration Release --no-restore --no-build --filter "FullyQualifiedName~DpoTrainer_DirectSerializerRetainsTargetAndCreatesNoInnerTemporaryArtifact" --logger "trx;LogFileName=result.trx" --results-directory "$result_dir" --blame-hang --blame-hang-timeout 10m --blame-hang-dump-type none -- RunConfiguration.TestSessionTimeout=600000 2>&1 | tee "$result_dir/output.log"
+          exit_code="${PIPESTATUS[0]}"
+          printf '%s\n' "$exit_code" > "$result_dir/exit.txt"
+          if [ "$exit_code" -eq 0 ]; then printf 'COMPLETED_GREEN\n' > "$result_dir/state.txt"; else printf 'COMPLETED_RED\n' > "$result_dir/state.txt"; fi
+          exit "$exit_code"
+
+      - name: Upload focused verification evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: focused-verification-evidence
+          path: |
+            TestResults/focused-verification/**/*.trx
+            TestResults/focused-verification/**/*.log
+            TestResults/focused-verification/**/state.txt
+            TestResults/focused-verification/**/exit.txt
+          if-no-files-found: warn
+
+      - name: Fail job if focused verification failed
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          failures=0
+          infrastructure_dirs=(
+            "TestResults/focused-verification/00-infrastructure/sdk-selection"
+            "TestResults/focused-verification/00-infrastructure/restore"
+            "TestResults/focused-verification/00-infrastructure/build-domain"
+            "TestResults/focused-verification/00-infrastructure/build-focused-tests"
+          )
+
+          for result_dir in "${infrastructure_dirs[@]}"; do
+            exit_file="$result_dir/exit.txt"
+            if [ ! -s "$exit_file" ]; then
+              echo "Нет exit.txt: $result_dir"
+              failures=$((failures + 1))
+              continue
+            fi
+
+            exit_code="$(tr -d '\r' < "$exit_file")"
+            if [ "$exit_code" != "0" ]; then
+              echo "Focused infrastructure command failed: $result_dir exit=$exit_code"
+              failures=$((failures + 1))
+            fi
+          done
+
+          expected_dirs=(
+            "TestResults/focused-verification/01-reject-mismatched-canonical-parent-snapshot"
+            "TestResults/focused-verification/02-reopen-configured-canonical-snapshot-without-parent"
+            "TestResults/focused-verification/03-verify-continuation-canonical-bpe-binding"
+            "TestResults/focused-verification/04-verify-continuation-runtime-bridge-binding"
+            "TestResults/focused-verification/05-verify-legal-teacher-admission-commitments"
+            "TestResults/focused-verification/06-verify-direct-serializer-artifact-ownership"
+          )
+
+          # This step stands after upload-artifact: first we save the evidence
+          # of a red outcome, and only then make the whole job red.
+          for result_dir in "${expected_dirs[@]}"; do
+            state_file="$result_dir/state.txt"
+            exit_file="$result_dir/exit.txt"
+            trx_file="$result_dir/result.trx"
+
+            if [ ! -s "$state_file" ]; then
+              echo "Нет state.txt: $result_dir"
+              failures=$((failures + 1))
+              continue
+            fi
+
+            if [ ! -s "$exit_file" ]; then
+              echo "Нет exit.txt: $result_dir"
+              failures=$((failures + 1))
+              continue
+            fi
+
+            state="$(tr -d '\r' < "$state_file")"
+            exit_code="$(tr -d '\r' < "$exit_file")"
+            if [ "$state" != "COMPLETED_GREEN" ] || [ "$exit_code" != "0" ]; then
+              echo "Focused test не зелёный: $result_dir state=$state exit=$exit_code"
+              failures=$((failures + 1))
+            fi
+
+            if [ ! -s "$trx_file" ]; then
+              echo "Нет непустого TRX: $result_dir"
+              failures=$((failures + 1))
+            fi
+          done
+
+          if [ "$failures" -ne 0 ]; then
+            echo "Focused verification failed after evidence upload: $failures problem(s)."
+            exit 1
+          fi

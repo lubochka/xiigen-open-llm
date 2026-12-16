@@ -29,7 +29,7 @@ public sealed class E14ContextActionKnn
     {
         if (files.Count < 4)
             return OperationResult<ExperimentV2Result>.Fail(
-                $"Too few files: {files.Count}. Need ≥ 4.");
+                $"Слишком мало файлов: {files.Count}. Нужно ≥ 4.");
 
         var labeled = files
             .Select(f => (
@@ -43,7 +43,7 @@ public sealed class E14ContextActionKnn
         var valSet   = labeled.Skip(split).ToList();
 
         if (valSet.Count == 0)
-            return OperationResult<ExperimentV2Result>.Fail("Empty validation set");
+            return OperationResult<ExperimentV2Result>.Fail("Пустой validation set");
 
         // ── Baseline: majority-class classifier ───────────────────────────────
         var t0 = Stopwatch();

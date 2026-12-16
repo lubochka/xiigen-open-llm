@@ -22,7 +22,8 @@ public sealed record DesignConversionModelServerPromotionHttpUploaderOptions(
     string BearerToken,
     string AllowedArtifactRoot)
 {
-    public const int HardMaxArtifactCount = 3;
+    public const int MinimumLegacyArtifactCount = 3;
+    public const int HardMaxArtifactCount = 5;
     public const long HardMaxArtifactBytes = 512L * 1024L * 1024L;
     public const long HardMaxTotalArtifactBytes = 1024L * 1024L * 1024L;
 
@@ -45,7 +46,9 @@ public sealed record DesignConversionModelServerPromotionHttpUploaderOptions(
            $"{nameof(MaxArtifactCount)} = {MaxArtifactCount.ToString(CultureInfo.InvariantCulture)} }}";
 }
 
-public sealed class DesignConversionModelServerPromotionHttpUploader : IDesignConversionPromotionUploader
+public sealed class DesignConversionModelServerPromotionHttpUploader :
+    IDesignConversionBoundedPromotionUploader,
+    IDesignConversionPromotionUploaderPreflight
 {
     public const string ContractVersion = "design_conversion_model_server_promotion_upload_http_v1";
     public const string IdempotencyHeaderName = "Idempotency-Key";
@@ -57,6 +60,51 @@ public sealed class DesignConversionModelServerPromotionHttpUploader : IDesignCo
 
     private readonly HttpClient _httpClient;
     private readonly DesignConversionModelServerPromotionHttpUploaderOptions _options;
+
+    public int MaximumSerializedReceiptUtf8Bytes => 64 * 1024;
+
+    public OperationResult<string> PreflightConfigurationFingerprintSha256()
+    {
+        var validated = ValidateConfiguration();
+        if (!validated.IsSuccess)
+            return validated.MapError<string>();
+        string canonicalRoot;
+        try
+        {
+            canonicalRoot = Path.TrimEndingDirectorySeparator(
+                Path.GetFullPath(_options.AllowedArtifactRoot));
+        }
+        catch (Exception exception) when (exception is
+            ArgumentException or NotSupportedException or PathTooLongException)
+        {
+            return OperationResult<string>.Fail(
+                "DesignConversion promotion upload allowed artifact root is invalid.",
+                "DESIGN_CONVERSION_PROMOTION_UPLOAD_ARTIFACT_ROOT_INVALID");
+        }
+        var credentialDigest = Convert.ToHexString(SHA256.HashData(
+                Encoding.UTF8.GetBytes(_options.BearerToken.Trim())))
+            .ToLowerInvariant();
+        var material = string.Join("\n",
+        [
+            ContractVersion,
+            _options.Endpoint.GetComponents(
+                UriComponents.AbsoluteUri,
+                UriFormat.UriEscaped),
+            _options.TenantId.Trim(),
+            $"credential-sha256:{credentialDigest}",
+            canonicalRoot,
+            _options.Timeout.Ticks.ToString(CultureInfo.InvariantCulture),
+            _options.MaxArtifactBytes.ToString(CultureInfo.InvariantCulture),
+            _options.MaxTotalArtifactBytes.ToString(CultureInfo.InvariantCulture),
+            _options.MaxResponseBodyBytes.ToString(CultureInfo.InvariantCulture),
+            _options.MaxArtifactCount.ToString(CultureInfo.InvariantCulture),
+            MaximumSerializedReceiptUtf8Bytes.ToString(CultureInfo.InvariantCulture)
+        ]);
+        return OperationResult<string>.Ok(
+            "sha256:" + Convert.ToHexString(SHA256.HashData(
+                    Encoding.UTF8.GetBytes(material)))
+                .ToLowerInvariant());
+    }
 
     public DesignConversionModelServerPromotionHttpUploader(
         HttpClient httpClient,
@@ -98,6 +146,9 @@ public sealed class DesignConversionModelServerPromotionHttpUploader : IDesignCo
             return artifactSet.MapError<DesignConversionPromotionUploadReceipt>();
 
         using var artifacts = artifactSet.Value!;
+        if (!artifacts.Revalidate())
+            return EvaluatedArtifactPublicationChanged();
+
         var idempotencyKey = BuildIdempotencyKey(manifest, artifacts);
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
         timeout.CancelAfter(_options.Timeout);
@@ -115,10 +166,18 @@ public sealed class DesignConversionModelServerPromotionHttpUploader : IDesignCo
             request.Headers.TryAddWithoutValidation(IdempotencyHeaderName, idempotencyKey);
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _options.BearerToken.Trim());
 
+            if (!artifacts.Revalidate())
+                return EvaluatedArtifactPublicationChanged();
+
             response = await _httpClient.SendAsync(
                 request,
                 HttpCompletionOption.ResponseHeadersRead,
                 timeout.Token);
+            if (!artifacts.Revalidate())
+            {
+                response.Dispose();
+                return EvaluatedArtifactPublicationChanged();
+            }
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
@@ -158,9 +217,18 @@ public sealed class DesignConversionModelServerPromotionHttpUploader : IDesignCo
             if (!body.IsSuccess)
                 return body.MapError<DesignConversionPromotionUploadReceipt>();
 
-            return ParseReceipt(body.Value!, manifest, artifacts, idempotencyKey);
+            var receipt = ParseReceipt(body.Value!, manifest, artifacts, idempotencyKey);
+            if (!artifacts.Revalidate())
+                return EvaluatedArtifactPublicationChanged();
+
+            return receipt;
         }
     }
+
+    private static OperationResult<DesignConversionPromotionUploadReceipt> EvaluatedArtifactPublicationChanged()
+        => OperationResult<DesignConversionPromotionUploadReceipt>.Fail(
+            "DesignConversion promotion upload evaluated DPO artifact publication changed during upload.",
+            "DESIGN_CONVERSION_PROMOTION_UPLOAD_EVALUATED_DPO_ARTIFACT_REVALIDATION_FAILED");
 
     private OperationResult<bool> ValidateConfiguration()
     {
@@ -215,7 +283,8 @@ public sealed class DesignConversionModelServerPromotionHttpUploader : IDesignCo
                 "DESIGN_CONVERSION_PROMOTION_UPLOAD_RESPONSE_LIMIT_INVALID");
         }
 
-        if (_options.MaxArtifactCount != DesignConversionModelServerPromotionHttpUploaderOptions.HardMaxArtifactCount ||
+        if (_options.MaxArtifactCount < DesignConversionModelServerPromotionHttpUploaderOptions.MinimumLegacyArtifactCount ||
+            _options.MaxArtifactCount > DesignConversionModelServerPromotionHttpUploaderOptions.HardMaxArtifactCount ||
             _options.MaxArtifactBytes <= 0 ||
             _options.MaxArtifactBytes > DesignConversionModelServerPromotionHttpUploaderOptions.HardMaxArtifactBytes ||
             _options.MaxTotalArtifactBytes <= 0 ||
@@ -326,26 +395,75 @@ public sealed class DesignConversionModelServerPromotionHttpUploader : IDesignCo
         if (!rootValidation.IsSuccess)
             return rootValidation.MapError<PromotionArtifactSet>();
 
-        var artifactInputs = new[]
-        {
-            new ArtifactInput("checkpoint", "checkpoint.bin", manifest.PromotionArtifacts.CheckpointPath),
-            new ArtifactInput("tokenizer", "tokenizer.json", manifest.PromotionArtifacts.TokenizerPath),
-            new ArtifactInput("policy", "policy.json", manifest.PromotionArtifacts.PolicyPath)
-        };
-
-        if (artifactInputs.Length > _options.MaxArtifactCount)
-        {
-            return OperationResult<PromotionArtifactSet>.Fail(
-                "DesignConversion promotion upload artifact count exceeded the configured limit.",
-                "DESIGN_CONVERSION_PROMOTION_UPLOAD_ARTIFACT_COUNT_EXCEEDED");
-        }
-
+        DesignConversionDpoEvaluatedArtifactUploadLease? evaluatedLease = null;
         var artifacts = new List<PromotionArtifact>();
         var seenFullPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         long totalBytes = 0;
         var ownershipTransferred = false;
         try
         {
+            List<ArtifactInput> artifactInputs;
+            if (HasEvaluatedDpoArtifactDescriptors(manifest.PromotionArtifacts))
+            {
+                var acquired = DesignConversionDpoPromotionArtifactContractCodec
+                    .AcquireValidatedEvaluatedArtifactUpload(manifest.PromotionArtifacts);
+                if (!acquired.IsSuccess || acquired.Value is null)
+                {
+                    return OperationResult<PromotionArtifactSet>.Fail(
+                        "DesignConversion promotion upload evaluated DPO artifact publication is invalid.",
+                        "DESIGN_CONVERSION_PROMOTION_UPLOAD_EVALUATED_DPO_ARTIFACT_CONTRACT_INVALID");
+                }
+
+                evaluatedLease = acquired.Value;
+                artifactInputs =
+                [
+                    new ArtifactInput(
+                        "runtime-checkpoint",
+                        Path.GetFileName(evaluatedLease.RuntimeCheckpointPath),
+                        evaluatedLease.RuntimeCheckpointPath),
+                    new ArtifactInput(
+                        "tokenizer",
+                        Path.GetFileName(evaluatedLease.TokenizerPath),
+                        evaluatedLease.TokenizerPath),
+                    new ArtifactInput(
+                        "source-encoder-contract",
+                        Path.GetFileName(manifest.PromotionArtifacts.SourceEncoderPath!),
+                        manifest.PromotionArtifacts.SourceEncoderPath!),
+                    new ArtifactInput(
+                        "policy-checkpoint-contract",
+                        Path.GetFileName(manifest.PromotionArtifacts.PolicyPath),
+                        manifest.PromotionArtifacts.PolicyPath),
+                    new ArtifactInput(
+                        "policy-checkpoint",
+                        Path.GetFileName(evaluatedLease.PolicyCheckpointPath),
+                        evaluatedLease.PolicyCheckpointPath)
+                ];
+            }
+            else
+            {
+                artifactInputs =
+                [
+                    new ArtifactInput("checkpoint", "checkpoint.bin", manifest.PromotionArtifacts.CheckpointPath),
+                    new ArtifactInput("tokenizer", "tokenizer.json", manifest.PromotionArtifacts.TokenizerPath),
+                    new ArtifactInput("policy", "policy.json", manifest.PromotionArtifacts.PolicyPath)
+                ];
+
+                if (!string.IsNullOrWhiteSpace(manifest.PromotionArtifacts.SourceEncoderPath))
+                {
+                    artifactInputs.Add(new ArtifactInput(
+                        "source-encoder",
+                        "source-encoder.json",
+                        manifest.PromotionArtifacts.SourceEncoderPath!));
+                }
+            }
+
+            if (artifactInputs.Count > _options.MaxArtifactCount)
+            {
+                return OperationResult<PromotionArtifactSet>.Fail(
+                    "DesignConversion promotion upload artifact count exceeded the configured limit.",
+                    "DESIGN_CONVERSION_PROMOTION_UPLOAD_ARTIFACT_COUNT_EXCEEDED");
+            }
+
             foreach (var input in artifactInputs)
             {
                 var prepared = await PrepareArtifactAsync(root, input, ct);
@@ -371,16 +489,35 @@ public sealed class DesignConversionModelServerPromotionHttpUploader : IDesignCo
                 totalBytes += artifact.Length;
             }
 
-            var result = new PromotionArtifactSet(root, artifacts.ToArray());
+            if (evaluatedLease is not null && !evaluatedLease.Revalidate())
+            {
+                return OperationResult<PromotionArtifactSet>.Fail(
+                    "DesignConversion promotion upload evaluated DPO artifact publication changed while artifacts were prepared.",
+                    "DESIGN_CONVERSION_PROMOTION_UPLOAD_EVALUATED_DPO_ARTIFACT_REVALIDATION_FAILED");
+            }
+
+            var result = new PromotionArtifactSet(root, artifacts.ToArray(), evaluatedLease);
+            evaluatedLease = null;
             ownershipTransferred = true;
             return OperationResult<PromotionArtifactSet>.Ok(result);
         }
         finally
         {
             if (!ownershipTransferred)
+            {
                 DisposeArtifacts(artifacts);
+                evaluatedLease?.Dispose();
+            }
         }
     }
+
+    private static bool HasEvaluatedDpoArtifactDescriptors(
+        DesignConversionTrainingManifestArtifacts artifacts)
+        => artifacts.RuntimeCheckpointArtifact is not null ||
+           artifacts.TokenizerArtifact is not null ||
+           artifacts.SourceEncoderContractArtifact is not null ||
+           artifacts.PolicyCheckpointContractArtifact is not null ||
+           artifacts.PolicyCheckpointArtifact is not null;
 
     private async Task<OperationResult<PromotionArtifact>> PrepareArtifactAsync(
         string root,
@@ -670,6 +807,7 @@ public sealed class DesignConversionModelServerPromotionHttpUploader : IDesignCo
             {
                 PublicationKind = DesignConversionPromotionPublicationKind.VerifiedModelServerUpload,
                 UploadAttempted = true,
+                ExternalCloudUploadAttempted = true,
                 UploadSucceeded = true,
                 VerificationSucceeded = true,
                 PublicationStatus = DesignConversionPromotionPublicationStatus.UploadedVerified,
@@ -1189,9 +1327,15 @@ public sealed class DesignConversionModelServerPromotionHttpUploader : IDesignCo
 
     private sealed record ArtifactInput(string Role, string WireFileName, string Path);
 
-    private sealed record PromotionArtifactSet(string Root, IReadOnlyList<PromotionArtifact> Items) : IDisposable
+    private sealed record PromotionArtifactSet(
+        string Root,
+        IReadOnlyList<PromotionArtifact> Items,
+        DesignConversionDpoEvaluatedArtifactUploadLease? EvaluatedLease) : IDisposable
     {
         private bool _disposed;
+
+        public bool Revalidate()
+            => EvaluatedLease?.Revalidate() ?? true;
 
         public void Dispose()
         {
@@ -1200,6 +1344,7 @@ public sealed class DesignConversionModelServerPromotionHttpUploader : IDesignCo
 
             _disposed = true;
             DisposeArtifacts(Items);
+            EvaluatedLease?.Dispose();
         }
     }
 

@@ -78,12 +78,20 @@ public class TokenizerEdgeCaseTests
     }
 
     [Fact]
-    public void EosToken_IsWithinVocabRange()
+    public void EosToken_IsAbsentBecauseTheVocabularyDeclaresNoMarker()
     {
+        // FIX-EOS-MARKER-01: formerly it was pinned here that the end marker lies
+        // inside the range of the vocabulary, and this was true exactly because it
+        // was computed as the last entry, that is, as an ordinary piece of a word.
+        // Now the vocabulary says directly: it does not declare an end marker, and
+        // a consumer must not take the number of any entry for it.
         var bpe = new BpeTokenizer();
         bpe.Train("some text here", vocabSize: 270);
 
-        Assert.InRange(bpe.EosToken, 0, bpe.VocabSize - 1);
+        Assert.Null(bpe.EosToken);
+
+        // The vocabulary is still not empty: the absence of a marker is not the absence of a vocabulary.
+        Assert.True(bpe.VocabSize >= 256);
     }
 
     [Fact]

@@ -13,8 +13,10 @@ using Xunit;
 
 namespace LlmFromScratch.Tests;
 
+[Collection(global::ExtensionRuntimeTokenQualityArtifactPaths.CollectionName)]
 public sealed class SmartSkillsSemanticQualityP25RuntimeHoldoutComparisonTests
 {
+    private const string FailpointMessage = "P25_AFTER_FIRST_OWNED_ARTIFACT_EXISTS";
     private static readonly Encoding Utf8NoBom = new UTF8Encoding(false);
 
     private static readonly JsonSerializerOptions WebJson = new(JsonSerializerDefaults.Web)
@@ -37,45 +39,104 @@ public sealed class SmartSkillsSemanticQualityP25RuntimeHoldoutComparisonTests
     };
 
     private static readonly string RepoRoot = FindRepoRoot();
+    private static readonly string ProtectedP25Directory = RepoPath(
+        "artifacts",
+        "smart-skills-semantic-quality-completion",
+        "p25-skillselection-runtime-holdout-comparison");
+    private static readonly string ProtectedP24Directory = RepoPath(
+        "artifacts",
+        "smart-skills-semantic-quality-completion",
+        "p24-skillselection-runtime-holdout-rows");
+    private static readonly string CommonModelDirectory = RepoPath(
+        "models",
+        "skill-selection",
+        "skill-selection-v1");
+    private static readonly string CandidateModelDirectory = RepoPath(
+        "artifacts",
+        "smart-skills-semantic-quality-completion",
+        "p17e-skillselection-lifecycle-import-export",
+        "production-export");
 
     [Fact]
     public async Task P25ComparesCommonAndCandidateOnlyOnAcceptedP24RuntimeHoldoutRows()
     {
-        var artifactDir = RepoPath(
-            "artifacts",
-            "smart-skills-semantic-quality-completion",
-            "p25-skillselection-runtime-holdout-comparison");
-        var p24RowsPath = RepoPath(
-            "artifacts",
-            "smart-skills-semantic-quality-completion",
-            "p24-skillselection-runtime-holdout-rows",
-            "p24-runtime-holdout-rows.jsonl");
-        var sourceCommonManifestPath = RepoPath("models", "skill-selection", "skill-selection-v1", "manifest.json");
-        var sourceCommonCheckpointPath = RepoPath("models", "skill-selection", "skill-selection-v1", "skill-selection-v1-checkpoint.json");
-        var sourceCandidateManifestPath = RepoPath(
-            "artifacts",
-            "smart-skills-semantic-quality-completion",
-            "p17e-skillselection-lifecycle-import-export",
-            "production-export",
-            "skill-selection-manifest.json");
-        var sourceCandidateCheckpointPath = RepoPath(
-            "artifacts",
-            "smart-skills-semantic-quality-completion",
-            "p17e-skillselection-lifecycle-import-export",
-            "production-export",
-            "skill-selection-checkpoint.json");
+        var before = CaptureProtectedRepositorySnapshot();
+        string? ownedRoot = null;
 
-        Directory.CreateDirectory(artifactDir);
-        var isolatedModelDir = Path.Combine(artifactDir, "isolated-model-inputs");
-        Directory.CreateDirectory(isolatedModelDir);
-        var commonManifestPath = Path.Combine(isolatedModelDir, "common-manifest.json");
-        var commonCheckpointPath = Path.Combine(isolatedModelDir, "common-checkpoint.json");
-        var candidateManifestPath = Path.Combine(isolatedModelDir, "candidate-manifest.json");
-        var candidateCheckpointPath = Path.Combine(isolatedModelDir, "candidate-checkpoint.json");
-        File.Copy(sourceCommonManifestPath, commonManifestPath, overwrite: true);
-        File.Copy(sourceCommonCheckpointPath, commonCheckpointPath, overwrite: true);
-        File.Copy(sourceCandidateManifestPath, candidateManifestPath, overwrite: true);
-        File.Copy(sourceCandidateCheckpointPath, candidateCheckpointPath, overwrite: true);
+        await TestOwnedOutputRoot.RunAsync(async output =>
+        {
+            ownedRoot = output.RootPath;
+            Assert.Equal(Path.GetFullPath(RepoRoot), Path.GetFullPath(output.RepositoryRootPath));
+            await ExecuteP25Async(output);
+        });
+
+        Assert.NotNull(ownedRoot);
+        Assert.False(Directory.Exists(ownedRoot));
+        Assert.Equal(before, CaptureProtectedRepositorySnapshot());
+    }
+
+    [Fact]
+    public async Task P25FailureAfterFirstOwnedArtifactExistsCleansOutputAndPreservesCommittedInputs()
+    {
+        var before = CaptureProtectedRepositorySnapshot();
+        string? ownedRoot = null;
+        var failpointCalls = 0;
+
+        var failure = await Assert.ThrowsAsync<P25OwnedArtifactFailpointException>(() =>
+            TestOwnedOutputRoot.RunAsync(async output =>
+            {
+                ownedRoot = output.RootPath;
+                Assert.Equal(Path.GetFullPath(RepoRoot), Path.GetFullPath(output.RepositoryRootPath));
+
+                var immediatelyBeforeRejectedWrite = CaptureProtectedRepositorySnapshot();
+                Assert.Throws<InvalidOperationException>(() => WriteUtf8Lf(
+                    output,
+                    Path.Combine(ProtectedP25Directory, "forbidden-write.json"),
+                    "forbidden"));
+                Assert.Equal(immediatelyBeforeRejectedWrite, CaptureProtectedRepositorySnapshot());
+
+                var expectedFirstArtifactPath = output.RequireOwnedPath(Path.Combine(
+                    output.RootPath,
+                    "artifacts",
+                    "smart-skills-semantic-quality-completion",
+                    "p25-skillselection-runtime-holdout-comparison",
+                    "p25-scenario-results.jsonl"));
+                Assert.False(File.Exists(expectedFirstArtifactPath));
+
+                await ExecuteP25Async(output, firstArtifactPath =>
+                {
+                    Assert.Equal(Path.GetFullPath(expectedFirstArtifactPath), Path.GetFullPath(firstArtifactPath));
+                    Assert.Equal(firstArtifactPath, output.RequireOwnedPath(firstArtifactPath));
+                    Assert.True(File.Exists(firstArtifactPath));
+                    failpointCalls++;
+                    ThrowAfterOwnedArtifactFailpoint();
+                });
+            }));
+
+        Assert.Equal(FailpointMessage, failure.Message);
+        Assert.Contains(nameof(ThrowAfterOwnedArtifactFailpoint), failure.StackTrace, StringComparison.Ordinal);
+        Assert.Equal(1, failpointCalls);
+        Assert.NotNull(ownedRoot);
+        Assert.False(Directory.Exists(ownedRoot));
+        Assert.Equal(before, CaptureProtectedRepositorySnapshot());
+    }
+
+    private static async Task ExecuteP25Async(
+        TestOwnedOutputRoot output,
+        Action<string>? afterFirstOwnedArtifactExists = null)
+    {
+        var artifactDir = output.RequireOwnedPath(Path.Combine(
+            output.RootPath,
+            "artifacts",
+            "smart-skills-semantic-quality-completion",
+            "p25-skillselection-runtime-holdout-comparison"));
+        var p24RowsPath = RequireCommittedInputPath(Path.Combine(ProtectedP24Directory, "p24-runtime-holdout-rows.jsonl"));
+        var commonManifestPath = RequireCommittedInputPath(Path.Combine(CommonModelDirectory, "manifest.json"));
+        var commonCheckpointPath = RequireCommittedInputPath(Path.Combine(CommonModelDirectory, "skill-selection-v1-checkpoint.json"));
+        var candidateManifestPath = RequireCommittedInputPath(Path.Combine(CandidateModelDirectory, "skill-selection-manifest.json"));
+        var candidateCheckpointPath = RequireCommittedInputPath(Path.Combine(CandidateModelDirectory, "skill-selection-checkpoint.json"));
+
+        Directory.CreateDirectory(output.RequireOwnedPath(artifactDir));
 
         var commonManifestHashBefore = Sha256(commonManifestPath);
         var commonCheckpointHashBefore = Sha256(commonCheckpointPath);
@@ -104,6 +165,7 @@ public sealed class SmartSkillsSemanticQualityP25RuntimeHoldoutComparisonTests
             && candidateCheckpointHashBefore == Sha256(candidateCheckpointPath);
 
         var report = BuildReport(
+            output,
             commonManifestPath,
             commonCheckpointPath,
             candidateManifestPath,
@@ -117,12 +179,12 @@ public sealed class SmartSkillsSemanticQualityP25RuntimeHoldoutComparisonTests
             candidateModelUnchanged,
             scenarioResults);
 
-        WriteArtifacts(artifactDir, report, scenarioResults);
+        WriteArtifacts(output, artifactDir, report, scenarioResults, afterFirstOwnedArtifactExists);
 
-        var scenarioPath = Path.Combine(artifactDir, "p25-scenario-results.jsonl");
-        var reviewCyclesPath = Path.Combine(artifactDir, "p25-review-cycles.jsonl");
-        var reportPath = Path.Combine(artifactDir, "p25-runtime-holdout-comparison-report.json");
-        var selfCheckPath = Path.Combine(artifactDir, "p25-self-check.json");
+        var scenarioPath = OwnedArtifactPath(output, artifactDir, "p25-scenario-results.jsonl");
+        var reviewCyclesPath = OwnedArtifactPath(output, artifactDir, "p25-review-cycles.jsonl");
+        var reportPath = OwnedArtifactPath(output, artifactDir, "p25-runtime-holdout-comparison-report.json");
+        var selfCheckPath = OwnedArtifactPath(output, artifactDir, "p25-self-check.json");
         using var parsedReport = JsonDocument.Parse(File.ReadAllText(reportPath, Encoding.UTF8));
         using var selfCheck = JsonDocument.Parse(File.ReadAllText(selfCheckPath, Encoding.UTF8));
         var parsedScenarioRows = ReadJsonLineDocuments(scenarioPath);
@@ -167,6 +229,7 @@ public sealed class SmartSkillsSemanticQualityP25RuntimeHoldoutComparisonTests
             var text = File.ReadAllText(path, Encoding.UTF8);
             AssertNoEncodingDamage(text);
             AssertNoForbiddenCompletionClaim(text);
+            AssertStableEvidenceText(output, text);
         }
 
         foreach (var row in parsedScenarioRows.Concat(reviewRows))
@@ -280,6 +343,7 @@ public sealed class SmartSkillsSemanticQualityP25RuntimeHoldoutComparisonTests
         => $"Expected [{string.Join(", ", row.ExpectedSelectedSkillIds)}]; common selected [{string.Join(", ", commonDecision.SelectedSkillIds)}] pass={commonPass}; candidate selected [{string.Join(", ", candidateDecision.SelectedSkillIds)}] pass={candidatePass}. Runtime input used redacted summary and available skill ids only.";
 
     private static P25Report BuildReport(
+        TestOwnedOutputRoot output,
         string commonManifestPath,
         string commonCheckpointPath,
         string candidateManifestPath,
@@ -317,11 +381,11 @@ public sealed class SmartSkillsSemanticQualityP25RuntimeHoldoutComparisonTests
             CommonPassRate: scenarioResults.Count == 0 ? 0.0 : (double)commonPassCount / scenarioResults.Count,
             CandidatePassRate: scenarioResults.Count == 0 ? 0.0 : (double)candidatePassCount / scenarioResults.Count,
             P25ThresholdPassed: thresholdPassed,
-            P24RowsRef: RelativePath(p24RowsPath),
-            CommonManifestPath: RelativePath(commonManifestPath),
-            CommonCheckpointPath: RelativePath(commonCheckpointPath),
-            CandidateManifestPath: RelativePath(candidateManifestPath),
-            CandidateCheckpointPath: RelativePath(candidateCheckpointPath),
+            P24RowsRef: output.ToStableReference(p24RowsPath),
+            CommonManifestPath: output.ToStableReference(commonManifestPath),
+            CommonCheckpointPath: output.ToStableReference(commonCheckpointPath),
+            CandidateManifestPath: output.ToStableReference(candidateManifestPath),
+            CandidateCheckpointPath: output.ToStableReference(candidateCheckpointPath),
             CommonManifestSha256Before: commonManifestHash,
             CommonManifestSha256After: Sha256(commonManifestPath),
             CommonCheckpointSha256Before: commonCheckpointHash,
@@ -360,27 +424,37 @@ public sealed class SmartSkillsSemanticQualityP25RuntimeHoldoutComparisonTests
     }
 
     private static void WriteArtifacts(
+        TestOwnedOutputRoot output,
         string artifactDir,
         P25Report report,
-        IReadOnlyList<P25ScenarioResult> scenarioResults)
+        IReadOnlyList<P25ScenarioResult> scenarioResults,
+        Action<string>? afterFirstOwnedArtifactExists)
     {
+        var firstArtifactPath = OwnedArtifactPath(output, artifactDir, "p25-scenario-results.jsonl");
         WriteUtf8Lf(
-            Path.Combine(artifactDir, "p25-scenario-results.jsonl"),
+            output,
+            firstArtifactPath,
             string.Join("\n", scenarioResults.Select(row => JsonSerializer.Serialize(row, WebJsonLine))) + "\n");
+        afterFirstOwnedArtifactExists?.Invoke(firstArtifactPath);
         WriteUtf8Lf(
-            Path.Combine(artifactDir, "p25-runtime-holdout-comparison-report.json"),
+            output,
+            OwnedArtifactPath(output, artifactDir, "p25-runtime-holdout-comparison-report.json"),
             JsonSerializer.Serialize(report, WebJson) + "\n");
         WriteUtf8Lf(
-            Path.Combine(artifactDir, "p25-runtime-holdout-comparison-report.md"),
+            output,
+            OwnedArtifactPath(output, artifactDir, "p25-runtime-holdout-comparison-report.md"),
             BuildHumanReport(report, scenarioResults));
         WriteUtf8Lf(
-            Path.Combine(artifactDir, "p25-review-cycles.jsonl"),
+            output,
+            OwnedArtifactPath(output, artifactDir, "p25-review-cycles.jsonl"),
             BuildReviewCycles(report));
         WriteUtf8Lf(
-            Path.Combine(artifactDir, "p25-self-check.json"),
+            output,
+            OwnedArtifactPath(output, artifactDir, "p25-self-check.json"),
             JsonSerializer.Serialize(BuildSelfCheck(report, scenarioResults), WebJson) + "\n");
         WriteUtf8Lf(
-            Path.Combine(artifactDir, "p25-evidence-card.md"),
+            output,
+            OwnedArtifactPath(output, artifactDir, "p25-evidence-card.md"),
             BuildEvidenceCard(report, scenarioResults));
     }
 
@@ -533,12 +607,13 @@ public sealed class SmartSkillsSemanticQualityP25RuntimeHoldoutComparisonTests
             .Select(line => JsonDocument.Parse(line))
             .ToArray();
 
-    private static void WriteUtf8Lf(string path, string text)
+    private static void WriteUtf8Lf(TestOwnedOutputRoot output, string path, string text)
     {
+        var ownedPath = output.RequireOwnedPath(path);
         var normalized = text.Replace("\r\n", "\n").Replace("\r", "\n");
         if (!normalized.EndsWith('\n'))
             normalized += "\n";
-        File.WriteAllText(path, normalized, Utf8NoBom);
+        File.WriteAllText(ownedPath, normalized, Utf8NoBom);
     }
 
     private static void AssertNoEncodingDamage(string text)
@@ -568,8 +643,104 @@ public sealed class SmartSkillsSemanticQualityP25RuntimeHoldoutComparisonTests
             Assert.DoesNotContain(phrase, text, StringComparison.OrdinalIgnoreCase);
     }
 
-    private static string RelativePath(string path)
+    private static void AssertStableEvidenceText(TestOwnedOutputRoot output, string text)
+    {
+        Assert.DoesNotContain(Path.GetFullPath(RepoRoot), text, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(Path.GetFullPath(output.RootPath), text, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(Path.GetFullPath(Path.GetTempPath()), text, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotMatch(new Regex(@"llm-from-scratch-test-output-[0-9a-fA-F]{32}"), text);
+    }
+
+    private static string OwnedArtifactPath(TestOwnedOutputRoot output, string artifactDir, string fileName)
+        => output.RequireOwnedPath(Path.Combine(output.RequireOwnedPath(artifactDir), fileName));
+
+    private static string RequireCommittedInputPath(string path)
+    {
+        if (!Path.IsPathFullyQualified(path))
+            throw new InvalidOperationException($"Committed P25 input must be fully qualified: {path}");
+
+        var fullPath = Path.GetFullPath(path);
+        var allowed = IsSameOrDescendant(fullPath, ProtectedP24Directory)
+            || IsSameOrDescendant(fullPath, CommonModelDirectory)
+            || IsSameOrDescendant(fullPath, CandidateModelDirectory);
+        if (!allowed || !IsSameOrDescendant(fullPath, RepoRoot))
+            throw new InvalidOperationException($"Path is not an approved committed P25 input: {path}");
+
+        RejectExistingRepositoryReparseSegments(fullPath);
+        if (!File.Exists(fullPath))
+            throw new FileNotFoundException($"Missing committed P25 input: {fullPath}", fullPath);
+        if ((File.GetAttributes(fullPath) & FileAttributes.ReparsePoint) != 0)
+            throw new InvalidOperationException($"Committed P25 input must not be a reparse point: {fullPath}");
+        return fullPath;
+    }
+
+    private static void RejectExistingRepositoryReparseSegments(string path)
+    {
+        var current = Path.GetFullPath(RepoRoot);
+        foreach (var segment in Path.GetRelativePath(current, path)
+                     .Split([Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar], StringSplitOptions.RemoveEmptyEntries))
+        {
+            current = Path.Combine(current, segment);
+            if (!File.Exists(current) && !Directory.Exists(current))
+                break;
+            if ((File.GetAttributes(current) & FileAttributes.ReparsePoint) != 0)
+                throw new InvalidOperationException($"Committed P25 input traverses a reparse point: {current}");
+        }
+    }
+
+    private static ProtectedRepositoryEntry[] CaptureProtectedRepositorySnapshot()
+    {
+        var entries = new List<ProtectedRepositoryEntry>();
+        AddDirectorySnapshot(ProtectedP25Directory, entries);
+        AddDirectorySnapshot(ProtectedP24Directory, entries);
+        AddDirectorySnapshot(CommonModelDirectory, entries);
+        AddDirectorySnapshot(CandidateModelDirectory, entries);
+
+        return entries
+            .OrderBy(entry => entry.RelativePath, StringComparer.Ordinal)
+            .ToArray();
+    }
+
+    private static void AddDirectorySnapshot(
+        string directory,
+        ICollection<ProtectedRepositoryEntry> entries)
+    {
+        Assert.True(Directory.Exists(directory), $"Missing protected repository directory: {directory}");
+        entries.Add(new ProtectedRepositoryEntry(StableRepositoryPath(directory), "directory", 0, ""));
+
+        foreach (var childDirectory in Directory.EnumerateDirectories(directory, "*", SearchOption.AllDirectories))
+        {
+            entries.Add(new ProtectedRepositoryEntry(
+                StableRepositoryPath(childDirectory),
+                "directory",
+                0,
+                ""));
+        }
+
+        foreach (var file in Directory.EnumerateFiles(directory, "*", SearchOption.AllDirectories))
+        {
+            var info = new FileInfo(file);
+            entries.Add(new ProtectedRepositoryEntry(
+                StableRepositoryPath(file),
+                "file",
+                info.Length,
+                Sha256(file)));
+        }
+    }
+
+    private static string StableRepositoryPath(string path)
         => Path.GetRelativePath(RepoRoot, path).Replace('\\', '/');
+
+    private static bool IsSameOrDescendant(string candidate, string root)
+    {
+        var fullCandidate = Path.TrimEndingDirectorySeparator(Path.GetFullPath(candidate));
+        var fullRoot = Path.TrimEndingDirectorySeparator(Path.GetFullPath(root));
+        return string.Equals(fullCandidate, fullRoot, StringComparison.OrdinalIgnoreCase)
+            || fullCandidate.StartsWith(fullRoot + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static void ThrowAfterOwnedArtifactFailpoint()
+        => throw new P25OwnedArtifactFailpointException(FailpointMessage);
 
     private static string RepoPath(params string[] segments)
         => Path.Combine(new[] { RepoRoot }.Concat(segments).ToArray());
@@ -761,4 +932,18 @@ public sealed class SmartSkillsSemanticQualityP25RuntimeHoldoutComparisonTests
         string ReviewCyclesRef,
         string SelfCheckRef,
         string EvidenceCardRef);
+
+    private sealed record ProtectedRepositoryEntry(
+        string RelativePath,
+        string EntryType,
+        long Length,
+        string Sha256);
+
+    private sealed class P25OwnedArtifactFailpointException : Exception
+    {
+        public P25OwnedArtifactFailpointException(string message)
+            : base(message)
+        {
+        }
+    }
 }

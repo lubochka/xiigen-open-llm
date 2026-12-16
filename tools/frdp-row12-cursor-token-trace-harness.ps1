@@ -1,5 +1,5 @@
 param(
-    [string]$CoreRoot = (Split-Path -Parent $PSScriptRoot),
+    [string]$CoreRoot = "C:\Projects\llm_mvp_core",
     [string]$SpecPath = "docs\plans\evidence\extension-full-readiness-dual-path\scenario-execution\frdp-p01-cursor-token-savings-baseline\row12-workload-spec.json",
     [string]$MeasurementRoot,
     [switch]$NoRun

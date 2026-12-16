@@ -18,6 +18,36 @@ public sealed class DesignConversionOrchestratorIntegrationTests
     private const string PromptSentinelTree = "{\"private\":\"prompt-tree-sentinel\"}";
 
     [Fact]
+    public void AssistantResolvesDesignConversionRuntimeFlow()
+    {
+        var assistantResult = LogicalOrchestratorAssistant.CreateDefault(new DesignConversionAssistantNullSessionStorage());
+
+        Assert.True(assistantResult.IsSuccess, assistantResult.ErrorMessage);
+        var assistant = assistantResult.Value!;
+
+        var typedFlow = assistant.ResolveRegisteredFlowByScenario<DesignConversionRuntimeFlowInput>(
+            DesignConversionRoutingFlow.ScenarioId);
+        var stringFlow = assistant.ResolveRegisteredFlowByScenario<string>(
+            DesignConversionRoutingFlow.ScenarioId);
+
+        Assert.True(stringFlow.IsSuccess, stringFlow.ErrorMessage);
+        Assert.IsType<DesignConversionOrchestrationFlowAdapter>(stringFlow.Value);
+        Assert.True(
+            typedFlow.IsSuccess,
+            $"Typed resolution failed while string flow success={stringFlow.IsSuccess}: {typedFlow.ErrorMessage}");
+        Assert.IsType<DesignConversionRoutingFlow>(typedFlow.Value);
+
+        var manuallyBuiltAssistant = new LogicalOrchestratorAssistant(
+            new DesignConversionAssistantNullSessionStorage(),
+            orchestrator: null);
+        var unconfiguredFlow = manuallyBuiltAssistant.ResolveRegisteredFlowByScenario<DesignConversionRuntimeFlowInput>(
+            DesignConversionRoutingFlow.ScenarioId);
+
+        Assert.False(unconfiguredFlow.IsSuccess);
+        Assert.Equal("FLOW_REGISTRY_NOT_CONFIGURED", unconfiguredFlow.ErrorCode);
+    }
+
+    [Fact]
     public async Task AssistantExplicitDesignConversionScenario_UsesTypedMetadataAndPreservesRuntimeEvidence()
     {
         var assistant = LogicalOrchestratorAssistant.CreateDefault(new DesignConversionAssistantNullSessionStorage()).Value!;

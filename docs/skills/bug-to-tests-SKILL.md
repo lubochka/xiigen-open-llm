@@ -2,7 +2,7 @@
 
 ## Luba Why / Loophole Repair-First Rule
 
-When Luba asks "why" (in any language), challenges an answer, or says a failure came
+When Luba asks "why", "почему", challenges an answer, or says a failure came
 from a loophole in plans, guides, skills, agent files, prompts, or governance
 rules, this is an answer-first repair trigger, not a normal status question and
 not permission to continue product work first.
@@ -40,10 +40,11 @@ comparison, plan choice, status, executor work order, or implementation.
 
 ## The Iron Rule
 
-**Test assertion change = Luba approval required.**
+When transferring a learning result, first apply [contract 45](../plans/replanning-possible-diffs/experimets/45-learning-claim-and-native-acceptance-contract-2026-11-03.md): check the contract and whether the necessary training exists, then build the product/test project and run the assigned checks. A construction that was never presented does not prove an inability to learn it. Do not create a product exception to repair such a claim. Do not close implementation with UNRUN; on failure, escalate the actual log to the architect.
 
-If you change a test to make it pass instead of fixing the engine, that is not a fix.
-Changing the assertion, relaxing a comparison, removing a test — all require explicit written approval.
+**Preserve approved behavior; repair incorrect tests against independent authority.**
+
+Assigned transfer/code QA/test repair includes builds, test execution and justified test adaptation. Correct a type, fixture or assertion against an independently approved contract without renewed permission; record its source, old/new expectation and preserved discriminating control. Changing the user's requirement, accepting broken actual output, dropping coverage or adding Skip is not adaptation. Use [QA46](../plans/replanning-possible-diffs/experimets/46-qa-execution-test-repair-and-fresh-results-2026-11-03.md).
 
 ## Bug ID Format
 
@@ -76,8 +77,8 @@ Hypothesis: normalisation step missing before combining BM25 and vector scores
 ### Step 1 — Assign Bug ID
 Write `BUG-NN` to docs/STATE-P[N].json (or a dedicated BUG-LOG.md if volume warrants).
 
-### Step 2 — Write 3 FAILING Tests
-Write tests at all three levels before touching any production code.
+### Step 2 — Write discriminating regression coverage and preserve positive controls
+Choose the needed unit/integration coverage from the actual contract. The counterexample must expose the defect; valid positive controls may already pass. A suite execution receipt is evidence of running a suite, not a fake test with Assert.True(true).
 
 ```csharp
 // Unit test — pure logic, no I/O
@@ -118,28 +119,22 @@ public async Task HybridRetriever_HighBm25Score_DoesNotReturnNaN()
     Assert.All(result.Value, r => Assert.False(double.IsNaN(r.Score)));
 }
 
-// Full-suite smoke test — ensures no regression at suite level
-[Fact]
-public void AllVectorSearchTests_PassAfterFix()
-{
-    // This test documents that the fix must not break other VectorSearch tests.
-    // Gate B: dotnet test --filter "FullyQualifiedName~VectorSearch" shows Failed: 0
-    Assert.True(true); // Placeholder — the gate is the dotnet test run, not this assertion
-}
+// The regression suite is executed separately and produces a real test-runner
+// receipt with discovered/executed counts. No always-true placeholder test.
 ```
 
-### Step 3 — Confirm All Tests FAIL
+### Step 3 — Confirm the counterexample fails for the intended reason
 Run before any fix:
 
 ```
-dotnet test --filter "FullyQualifiedName~BruteForceIndex_ZeroVector OR FullyQualifiedName~HybridRetriever_HighBm25"
-→ Must show: Failed: 2, Passed: 0
+dotnet test Tests/LlmFromScratch.Tests.csproj -c Release --filter "FullyQualifiedName~BruteForceIndex_ZeroVector|FullyQualifiedName~HybridRetriever_HighBm25"
+→ Verify matched names and the intended counterexample assertion failure; lawful controls may already pass. No fixed two-failure quota.
 ```
 
-**If tests pass before the fix: the tests are wrong. Rewrite them.**
+**If the counterexample already passes, inspect whether the defect is already fixed or the path is not exercised. Do not force valid positive controls to fail. A compile/setup failure is not the expected behavioral red.**
 
-### Step 4 — Fix the Engine, Not the Tests
-Fix the production class. Never change the test assertions to make them pass.
+### Step 4 — Fix the diagnosed layer
+When the independent contract proves the product wrong, fix the product and preserve the assertion. When it proves the test wrong or stale, adapt the test within the assigned repair and preserve meaningful coverage. Actual output alone is never the oracle; a disputed change to the user's requirement goes to the architect/owner.
 
 ```
 Fix location: Src/09.VectorSearch/BruteForceIndex.cs
@@ -151,20 +146,20 @@ Fix: handle zero-magnitude vector in cosine distance calculation
 Run after the fix:
 
 ```
-dotnet test --filter "FullyQualifiedName~BruteForceIndex_ZeroVector OR FullyQualifiedName~HybridRetriever_HighBm25"
-→ Must show: Passed: 2, Failed: 0
+dotnet test Tests/LlmFromScratch.Tests.csproj -c Release --filter "FullyQualifiedName~BruteForceIndex_ZeroVector|FullyQualifiedName~HybridRetriever_HighBm25"
+→ All assigned discovered cases pass, Failed:0; use actual names/counts, not an invented two-test total.
 ```
 
 ### Step 6 — Zero-Regression Gate
 Run the full test suite:
 
 ```
-dotnet test --no-build 2>&1 | tail -10
+dotnet test Tests/LlmFromScratch.Tests.csproj -c Release
 → Failed: 0
-→ Total count ≥ session start baseline
+→ Reconcile actual names/cases with the measured start baseline; if unknown, report UNKNOWN rather than substitute an old total.
 ```
 
-**If total count is LOWER than baseline: a test was accidentally deleted. Find it.**
+Preserve the full log and original exit; for recorded TRX use the unique run directory from QA46. --no-build requires a verified matching fresh build. **If the total is lower, reconcile discovered names, Theory cases, filters, frameworks and skips against the measured baseline.** A lower count does not prove accidental deletion; an old number such as1488 is not a fresh baseline.
 
 ---
 
@@ -188,14 +183,14 @@ Fix the class that produces the wrong output, not the code that consumes it.
 ✅ Right: Fix the distance calculation in BruteForceIndex itself
 ```
 
-If fixing the engine would require changing a test assertion (because the original assertion was wrong), that requires Luba's written approval before proceeding.
+Correct an assertion that contradicts an independently approved contract within the assigned repair. An owner decision is needed for a change to the requirement itself, not routine test adaptation.
 
 ---
 
 ## Anti-Patterns
 
 1. **Fix first, write tests after** — tests written after a fix are post-hoc justifications, not regression guards
-2. **Write tests that already pass** — Step 3 must show FAIL; if tests pass immediately, they are wrong
+2. **Treat a passing positive control as an invalid test** — only the intended counterexample must distinguish the defect; keep lawful cases green
 3. **Change the assertion to match broken output** — this documents the bug, it does not fix it
 4. **One test for a bug** — bugs need unit + integration coverage minimum
 5. **Skip zero-regression gate** — a fix that introduces a new failure is not a fix

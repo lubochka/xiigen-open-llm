@@ -62,7 +62,7 @@ public sealed class E41IdleDetector
             PrimaryMetricName = "idle_accuracy",
             LowerIsBetter     = false,
             ScalingSignal     = baseFSR - enhFSR,
-            ScalingSignalNote = "false_start_reduction (battery not drained needlessly)",
+            ScalingSignalNote = "false_start_reduction (батарея не садится зря)",
             ShouldScaleUp     = val.Count < 20,
             BaselineTimeMs    = baselineMs,
             EnhancedTimeMs    = enhancedMs,

@@ -654,7 +654,7 @@ public sealed class DesignConversionHumanApprovalService
             return OperationResult<DesignConversionHumanApprovalSnapshot>.Fail("DesignConversion job id is required.", "JOB_ID_REQUIRED");
         if (status is null)
             return OperationResult<DesignConversionHumanApprovalSnapshot>.Fail("DesignConversion runtime status is required.", "DESIGN_CONVERSION_APPROVAL_STATUS_REQUIRED");
-        if (!string.Equals(status.ContractStatus, DesignConversionThinClientStatus.Completed, StringComparison.Ordinal))
+        if (!HasCompletedRuntimeEvaluation(status.ContractStatus))
         {
             return OperationResult<DesignConversionHumanApprovalSnapshot>.Fail(
                 "DesignConversion human approval requires a completed runtime evaluation snapshot.",
@@ -746,6 +746,11 @@ public sealed class DesignConversionHumanApprovalService
             VisualJudgeRefs: visualJudgeRefs.Value!,
             BoundaryMetadata: metadata));
     }
+
+    private static bool HasCompletedRuntimeEvaluation(string? contractStatus)
+        => string.Equals(contractStatus, DesignConversionThinClientStatus.Completed, StringComparison.Ordinal) ||
+           string.Equals(contractStatus, DesignConversionThinClientStatus.Quarantined, StringComparison.Ordinal) ||
+           string.Equals(contractStatus, DesignConversionThinClientStatus.NotReady, StringComparison.Ordinal);
 
     private static OperationResult<IReadOnlyList<DesignConversionHumanApprovalSnapshotRef>> BuildTargetRefs(
         DesignConversionInternalEvaluationResult evaluation,
@@ -1110,6 +1115,8 @@ public sealed class DesignConversionHumanApprovalService
     private static bool IsSyntheticOrScaffoldApprovalProof(DesignConversionHumanApprovalSnapshotRef reference)
         => MetadataTruthy(reference.Metadata, DesignConversionRenderEvidenceTrustBoundary.SyntheticOrScaffoldKey) ||
            MetadataTruthy(reference.Metadata, DesignConversionRenderEvidenceTrustBoundary.ScaffoldOrSyntheticRenderKey) ||
+           (string.Equals(reference.RefKind, "comparison", StringComparison.Ordinal) &&
+            !IsApprovedComparisonProvider(reference.Metadata)) ||
            !MetadataTruthy(reference.Metadata, DesignConversionRenderEvidenceTrustBoundary.ProductionTrustedKey) ||
            !MetadataTruthy(reference.Metadata, DesignConversionRenderEvidenceTrustBoundary.ApprovalEvidenceAllowedKey) ||
            MetadataTruthy(reference.Metadata, DeterministicDesignConversionComparisonProvider.VisualComparisonNotProvenMarker) ||
@@ -1122,6 +1129,12 @@ public sealed class DesignConversionHumanApprovalService
            MetadataEquals(reference.Metadata, "provider_kind", DeterministicDesignConversionRenderProvider.ProviderKind) ||
            MetadataEquals(reference.Metadata, "provider_kind", DeterministicLocalDesignConversionPngRenderProvider.ProviderKind) ||
            MetadataEquals(reference.Metadata, "provider_kind", DeterministicDesignConversionComparisonProvider.ProviderKind);
+
+    private static bool IsApprovedComparisonProvider(IReadOnlyDictionary<string, string> metadata)
+        => (MetadataEquals(metadata, "provider_kind", ServerOwnedLocalPngComparisonProvider.ProviderKind) &&
+            MetadataEquals(metadata, "comparison_provider_kind", ServerOwnedLocalPngComparisonProvider.ProviderKind)) ||
+           (MetadataEquals(metadata, "provider_kind", DesignConversionExternalVisualAiComparisonProvider.ProviderKind) &&
+            MetadataEquals(metadata, "comparison_provider_kind", DesignConversionExternalVisualAiComparisonProvider.ProviderKind));
 
     private static bool HasValidExternalVisualAiHumanReviewRef(DesignConversionHumanApprovalSnapshotRef reference)
         => reference.Width > 0 &&

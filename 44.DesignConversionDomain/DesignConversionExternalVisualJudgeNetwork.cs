@@ -15,6 +15,8 @@ public static class DesignConversionExternalVisualJudgeNetwork
     public const string DnsEmptyErrorCode = "EXTERNAL_VISUAL_JUDGE_DNS_EMPTY";
     public const string DestinationBlockedErrorCode = "EXTERNAL_VISUAL_JUDGE_DNS_DESTINATION_BLOCKED";
     public const string SocketConnectFailedErrorCode = "EXTERNAL_VISUAL_JUDGE_PINNED_CONNECT_FAILED";
+    // Four covers common IPv4/IPv6 primary+secondary DNS answers without unbounded socket fan-out.
+    public const int MaxPinnedAddressAttempts = 4;
 
     private static readonly TimeSpan DefaultTimeout = TimeSpan.FromSeconds(15);
 
@@ -104,9 +106,7 @@ public static class DesignConversionExternalVisualJudgeNetwork
                 DnsResolutionFailedErrorCode);
         }
 
-        var addresses = (resolved.Value ?? Array.Empty<IPAddress>())
-            .Where(address => address is not null)
-            .ToArray();
+        var addresses = NormalizeResolvedAddresses(resolved.Value);
         if (addresses.Length == 0)
         {
             return OperationResult<Stream>.Fail(
@@ -122,28 +122,67 @@ public static class DesignConversionExternalVisualJudgeNetwork
         }
 
         var connector = connectSocketAsync ?? ConnectSocketAsync;
-        try
+        var attemptedCount = 0;
+        var lastFailureKind = "none";
+        foreach (var address in addresses.Take(MaxPinnedAddressAttempts))
         {
-            var stream = await connector(addresses[0], endPoint.Port, cancellationToken);
-            if (stream is null)
+            cancellationToken.ThrowIfCancellationRequested();
+            attemptedCount++;
+            try
             {
-                return OperationResult<Stream>.Fail(
-                    "External visual judge pinned connection failed.",
-                    SocketConnectFailedErrorCode);
-            }
+                var stream = await connector(address, endPoint.Port, cancellationToken);
+                if (cancellationToken.IsCancellationRequested)
+                {
+                    stream?.Dispose();
+                    cancellationToken.ThrowIfCancellationRequested();
+                }
 
-            return OperationResult<Stream>.Ok(stream);
+                if (stream is not null)
+                    return OperationResult<Stream>.Ok(stream);
+
+                lastFailureKind = "null_stream";
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (Exception exception)
+            {
+                lastFailureKind = ClassifyPinnedConnectFailure(exception);
+            }
         }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+
+        return OperationResult<Stream>.Fail(
+            $"External visual judge pinned connection failed. attempted_count={attemptedCount}; last_failure_kind={lastFailureKind}.",
+            SocketConnectFailedErrorCode);
+    }
+
+    private static string ClassifyPinnedConnectFailure(Exception exception)
+        => exception switch
         {
-            throw;
-        }
-        catch
+            SocketException => "socket_exception",
+            IOException => "io_exception",
+            TimeoutException => "timeout_exception",
+            OperationCanceledException => "timeout_exception",
+            _ => "connector_exception"
+        };
+
+    private static IPAddress[] NormalizeResolvedAddresses(IReadOnlyList<IPAddress>? resolvedAddresses)
+    {
+        if (resolvedAddresses is null)
+            return [];
+
+        var addresses = new List<IPAddress>(resolvedAddresses.Count);
+        var seen = new HashSet<IPAddress>();
+        foreach (var address in resolvedAddresses)
         {
-            return OperationResult<Stream>.Fail(
-                "External visual judge pinned connection failed.",
-                SocketConnectFailedErrorCode);
+            if (address is null || !seen.Add(address))
+                continue;
+
+            addresses.Add(address);
         }
+
+        return addresses.ToArray();
     }
 
     private static async Task<OperationResult<IReadOnlyList<IPAddress>>> ResolveWithSystemDnsAsync(

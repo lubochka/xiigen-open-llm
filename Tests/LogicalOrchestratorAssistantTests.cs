@@ -26,6 +26,36 @@ public sealed class LogicalOrchestratorAssistantTests
     }
 
     [Fact]
+    public void LogicalOrchestratorAssistant_CreateDefaultWithAuthorityComposesExactTrainerAuthority()
+    {
+        var authority = new RecordingLogicalCapabilityTrainingAdmissionAuthority();
+
+        var assistant = LogicalOrchestratorAssistant
+            .CreateDefaultWithCapabilityTrainingAuthority(
+            new AssistantNullSessionStorage(),
+            authority);
+
+        Assert.True(assistant.IsSuccess, assistant.ErrorMessage);
+        var configured = assistant.Value!.ReadConfiguredOrchestrator();
+        Assert.True(configured.IsSuccess, configured.ErrorMessage);
+        var adaptive = Assert.IsType<AdaptiveLogicalOrchestrator>(configured.Value);
+        var trainerField = typeof(AdaptiveLogicalOrchestrator).GetField(
+            "_capabilityTrainer",
+            System.Reflection.BindingFlags.NonPublic |
+            System.Reflection.BindingFlags.Instance);
+        Assert.NotNull(trainerField);
+        var trainer = Assert.IsType<DefaultLogicalCapabilityTrainer>(
+            trainerField.GetValue(adaptive));
+        var authorityField = typeof(DefaultLogicalCapabilityTrainer).GetField(
+            "_admissionAuthority",
+            System.Reflection.BindingFlags.NonPublic |
+            System.Reflection.BindingFlags.Instance);
+        Assert.NotNull(authorityField);
+        Assert.Same(authority, authorityField.GetValue(trainer));
+        Assert.Equal(0, authority.LeaseCount);
+    }
+
+    [Fact]
     public async Task LogicalOrchestratorAssistant_RunT34Request_ReturnsPassWithGaps()
     {
         // Build the default assistant with the T34 flow registered.
@@ -62,8 +92,17 @@ public sealed class LogicalOrchestratorAssistantTests
         // S1 must succeed through the assistant envelope.
         Assert.True(s1.IsSuccess, s1.ErrorMessage);
 
+        // S1 must expose the stage marker followed by one exact shared CB4 source identity.
+        Assert.Equal(
+            ["CB4-STAGE-5-S1", "CB4-3.4-001"],
+            s1.Value!.EvidenceIds);
+        Assert.NotEmpty(s1.Value.EvidenceIds);
+        Assert.Equal(
+            s1.Value.EvidenceIds.Length,
+            new HashSet<string>(s1.Value.EvidenceIds, StringComparer.Ordinal).Count);
+
         // S1 must select the registered security-verification flow.
-        Assert.Equal(SecurityVerification34FlowAdapter.FlowId, s1.Value!.SelectedFlowId);
+        Assert.Equal(SecurityVerification34FlowAdapter.FlowId, s1.Value.SelectedFlowId);
 
         // S1 must return the pass verdict required by the OWASP oracle.
         Assert.Equal("PASS", s1.Value.OverallVerdict);
@@ -235,6 +274,28 @@ public sealed class LogicalOrchestratorAssistantTests
 
         // All three scenarios must report source attribution as visible.
         Assert.All(new[] { s1.Value, s2.Value, s3.Value }, result => Assert.Equal("True", result.Metrics["attribution_visible"]));
+    }
+
+    [Fact]
+    public void SecurityVerification34FlowAdapter_EvidenceDeduplicationUsesOrdinalFirstOccurrence()
+    {
+        var method = Assert.IsAssignableFrom<System.Reflection.MethodInfo>(
+            typeof(SecurityVerification34FlowAdapter).GetMethod(
+                "BuildOrderedDistinctEvidenceIds",
+                System.Reflection.BindingFlags.NonPublic
+                | System.Reflection.BindingFlags.Static
+                | System.Reflection.BindingFlags.DeclaredOnly));
+        Assert.True(method.IsPrivate);
+        Assert.True(method.IsStatic);
+        Assert.Equal(typeof(string[]), method.ReturnType);
+        var parameter = Assert.Single(method.GetParameters());
+        Assert.Equal(typeof(string[]), parameter.ParameterType);
+        Assert.True(parameter.IsDefined(typeof(ParamArrayAttribute), inherit: false));
+        var source = new[] { "stage-marker", "Pair", "pair", "Pair", "source" };
+
+        var result = Assert.IsType<string[]>(method.Invoke(null, [source]));
+
+        Assert.Equal(["stage-marker", "Pair", "pair", "source"], result);
     }
 
     [Fact]

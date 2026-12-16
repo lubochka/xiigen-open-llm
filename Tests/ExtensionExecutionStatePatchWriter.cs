@@ -29,7 +29,8 @@ public static class ExtensionExecutionStatePatchWriter
         IReadOnlyDictionary<string, object?> patchFields,
         object? report,
         object? validation,
-        JsonSerializerOptions? jsonOptions = null)
+        JsonSerializerOptions? jsonOptions = null,
+        string? sourceStateRef = null)
     {
         Directory.CreateDirectory(Path.Combine(artifactDir, "execution-state-patches"));
         var patchPath = DefaultPatchPath(artifactDir, phaseId);
@@ -38,7 +39,7 @@ public static class ExtensionExecutionStatePatchWriter
         {
             schema = "xiigen.extension_execution_state_patch.v1",
             phase_id = phaseId,
-            source_state_ref = Path.GetFullPath(statePath),
+            source_state_ref = sourceStateRef ?? StableRepoRefIfOwned(statePath, "extension execution source-state file"),
             source_state_file_bytes = stateFile.Exists ? stateFile.Length : 0,
             state_file_read_strategy = "metadata_only_no_json_parse",
             state_file_write_strategy = "compact_patch_artifact_no_giant_rewrite",
@@ -61,4 +62,7 @@ public static class ExtensionExecutionStatePatchWriter
 
     private static string ToFileName(string phaseId)
         => phaseId.ToLowerInvariant().Replace('_', '-').Replace(':', '-');
+
+    private static string StableRepoRefIfOwned(string path, string context)
+        => ExtensionRuntimeTokenQualityArtifactPaths.ToCanonicalWindowsRepoRefIfOwned(path, context);
 }

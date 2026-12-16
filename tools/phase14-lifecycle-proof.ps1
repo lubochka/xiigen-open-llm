@@ -322,7 +322,7 @@ async Task<MachineProof> ProvePromptToTaskAsync(string root, string baseRunDir)
         Pass("held-out/ablation/no-leakage checks remain passing", "Held-out base and delta requests passed after lifecycle; ablation without work_order did not match learned pattern; raw prompt/no-leakage scan had zero hits."),
         Pass("rollback restores previous checkpoint/state", "Rollback load from backup checkpoint+manifest preserved base state and removed the continue delta."),
         Pass("no common model/checkpoint/locator mutation outside staged artifacts", "All PromptToTask writes were under the Phase 14 lifecycle-proof artifact directory; common hashes are checked at report level."),
-        Pass("operator-language report states proven and not proven", "phase14-lifecycle-proof.md is written in the operator's language (plain language; Russian for the original author) and separates proof from non-claims.")
+        Pass("Russian-first report states proven and not proven", "phase14-lifecycle-proof.md is Russian-first and separates proof from non-claims.")
     };
 
     WriteJson(Path.Combine(machineDir, "prompt-to-task-proof-details.json"), new
@@ -552,7 +552,7 @@ async Task<MachineProof> ProveSkillSelectionAsync(string root, string baseRunDir
         Pass("held-out/ablation/no-leakage checks remain passing", "EvaluateAsync accuracy=1.0 after lifecycle; context/provenance ablation lowered confidence; candidate-order leakage guard was invariant; raw prompt/held-out id scan had zero hits."),
         Pass("rollback restores previous checkpoint/state", "Rollback ImportAsync from backup manifest/checkpoint preserved base state and removed delta pair/decision."),
         Pass("no common model/checkpoint/locator mutation outside staged artifacts", "All SkillSelection writes were under the Phase 14 lifecycle-proof artifact directory; common hashes are checked at report level."),
-        Pass("operator-language report states proven and not proven", "phase14-lifecycle-proof.md is written in the operator's language (plain language; Russian for the original author) and separates proof from non-claims.")
+        Pass("Russian-first report states proven and not proven", "phase14-lifecycle-proof.md is Russian-first and separates proof from non-claims.")
     };
 
     WriteJson(Path.Combine(machineDir, "skill-selection-proof-details.json"), new

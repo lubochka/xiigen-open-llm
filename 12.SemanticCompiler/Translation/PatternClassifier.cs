@@ -43,11 +43,24 @@ public sealed class PatternClassifier
     }
 
     // Enhanced: K-NN on POS bigrams (Jaccard distance)
+    //
+    // FIX-PQ transfer, plan 51-pos-query-bigram-reuse.md, from PQ01.
+    //
+    // Reading the learned memory compares one query against every remembered
+    // row. The pairs of neighbouring tags of the query are the same for all of
+    // them, yet they used to be collected again for each row: with 128 rows
+    // and 32 questions that is 4096 collections where 32 are enough. They are
+    // now collected once here, after the empty-memory answer, and handed to
+    // every comparison. The distances, their order, the k nearest and the vote
+    // are untouched.
     public int Predict(int[] posSequence)
     {
         if (_train.Count == 0) return PredictByRules(posSequence);
+        var queryBigrams = new HashSet<(int, int)>();
+        for (int i = 0; i < posSequence.Length - 1; i++)
+            queryBigrams.Add((posSequence[i], posSequence[i + 1]));
         return _train
-            .OrderBy(t => SequenceDistance(posSequence, t.PosSeq))
+            .OrderBy(t => SequenceDistance(queryBigrams, t.PosSeq))
             .Take(_k)
             .GroupBy(t => t.Pattern)
             .OrderByDescending(g => g.Count())
@@ -74,12 +87,12 @@ public sealed class PatternClassifier
         return SVO;
     }
 
-    // Jaccard distance on POS bigrams
-    private static double SequenceDistance(int[] a, int[] b)
+    // Jaccard distance on POS bigrams. The query side arrives already
+    // collected and is only read here; the raw query is deliberately no longer
+    // passed in, so it cannot be collected again per remembered row.
+    private static double SequenceDistance(HashSet<(int, int)> bigramsA, int[] b)
     {
-        var bigramsA = new HashSet<(int, int)>();
         var bigramsB = new HashSet<(int, int)>();
-        for (int i = 0; i < a.Length - 1; i++) bigramsA.Add((a[i], a[i + 1]));
         for (int i = 0; i < b.Length - 1; i++) bigramsB.Add((b[i], b[i + 1]));
         int inter = bigramsA.Count(x => bigramsB.Contains(x));
         int union = bigramsA.Count + bigramsB.Count - inter;

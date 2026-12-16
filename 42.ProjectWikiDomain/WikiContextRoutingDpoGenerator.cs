@@ -45,7 +45,7 @@ public sealed class WikiContextRoutingDpoGenerator
             var question = new ProjectWikiUserQuestion(
                 $"{batchId}-question-{index + 1:000}",
                 seed.ProjectId,
-                WikiFixtureRoots.ProjectRoot(seed.ProjectId),
+                $@"C:\Projects\{seed.ProjectId}",
                 "generic-pretrain-v1",
                 seed.Question);
             var planned = await _planner.PlanAsync(question, ct);
@@ -56,7 +56,7 @@ public sealed class WikiContextRoutingDpoGenerator
             var request = new ProjectWikiQuestionRequest(
                 seed.ProjectId,
                 seed.Question,
-                WikiFixtureRoots.WikiDomainRoot(seed.ProjectId),
+                $@"C:\Projects\{seed.ProjectId}\.xiigen\wiki-domain",
                 "generic-pretrain-v1",
                 TopK: 5,
                 AllowSemantic: seed.AllowSemantic);

@@ -29,15 +29,27 @@ public sealed class DesignConversionModelLifecycleTests
             Assert.True(dataset.Value!.Manifest.CountGate.Passed);
 
             var machine = new DesignConversionMachine();
-            var pipeline = await new DesignConversionTrainingPipeline().RunAsync(machine, records, options);
+            var pipeline = await DesignConversionLegalTeacherCapabilityTestFactory
+                .RunStrictPipelineAsync(
+                    new DesignConversionTrainingPipeline(),
+                    machine,
+                    records,
+                    options);
             Assert.True(pipeline.IsSuccess, pipeline.ErrorMessage);
             Assert.True(pipeline.Value!.DatasetCountGate.Passed);
             Assert.True(pipeline.Value.LifecycleEvidence.CheckpointCandidateCreated);
             Assert.True(pipeline.Value.LifecycleEvidence.CheckpointContainsRealTrainedWeights);
             Assert.Equal(DesignConversionLocalFreshLoadProbe.VerifiedStatus, pipeline.Value.LifecycleEvidence.FreshLoadStatus);
             Assert.Equal(DesignConversionLocalContinueTrainingProbe.VerifiedStatus, pipeline.Value.LifecycleEvidence.ContinueTrainingStatus);
-            Assert.Equal(DesignConversionMeasurementGateStatus.Passed, pipeline.Value.LifecycleEvidence.MeasurementGateStatus);
-            Assert.True(pipeline.Value.LifecycleEvidence.PromotionUploadAllowed);
+            Assert.Equal(DesignConversionMeasurementGateStatus.Failed, pipeline.Value.LifecycleEvidence.MeasurementGateStatus);
+            Assert.False(pipeline.Value.LifecycleEvidence.PromotionUploadAllowed);
+            Assert.Contains(
+                "DESIGN_CONVERSION_CHILD_DPO_MEASUREMENT_NOT_AVAILABLE_IN_TRAINING_PIPELINE",
+                pipeline.Value.LifecycleEvidence.FailureReasons);
+
+            var promotionPipeline = BuildSyntheticChildDpoMeasuredPromotionFixture(
+                pipeline.Value,
+                "pass144-local-model-lifecycle");
 
             var checkpointPath = Path.Combine(root, "pass144-promoted-checkpoint.json");
             var checkpointSave = await machine.SaveCheckpointAsync(checkpointPath);
@@ -56,7 +68,7 @@ public sealed class DesignConversionModelLifecycleTests
                 BatchId = "pass144-local-model-lifecycle:manual-continue-proof"
             };
             var continuedCheckpointPath = Path.Combine(root, "pass144-continued-checkpoint.json");
-            var continueProof = await DesignConversionLocalContinueTrainingProbe.VerifyFreshLoadedCheckpointAsync(
+            var continueProof = await DesignConversionLegalTeacherCapabilityTestFactory.ContinueTrainingStrictAsync(
                 freshLoad.Value,
                 continuationBatch,
                 dataset.Value.HeldOutRows.Select(row => row.RecordIdentityHash).ToArray(),
@@ -72,7 +84,7 @@ public sealed class DesignConversionModelLifecycleTests
             var artifacts = await WritePromotionArtifactsAsync(root, checkpointPath);
             var publication = await new DesignConversionPromotionPublisher(new LocalOnlyPromotionUploader()).PublishAsync(
                 machine,
-                pipeline.Value,
+                promotionPipeline,
                 "pass144-local-model-manifest",
                 artifacts,
                 BuildPassingPromotionGate(artifacts));
@@ -105,24 +117,31 @@ public sealed class DesignConversionModelLifecycleTests
             var api = new DesignConversionModelServerApi(
                 service,
                 () => DateTimeOffset.Parse("2026-07-03T12:00:00Z"),
-                promotedLocalModel: promoted.Value.Model);
+                promotedLocalModel: promoted.Value.Model,
+                postEvaluationStateStore: new JsonDesignConversionPostEvaluationStateStore(
+                    Path.Combine(root, "pass144-post-evaluation-state")));
 
             var response = await api.SubmitAndEvaluateAsync(CreateRequest("pass144-promoted-modelserver-request"));
             Assert.True(response.IsSuccess, response.ErrorMessage);
             Assert.True(response.Value!.LearnedInferenceApplied);
             Assert.False(response.Value.TrainedModelAuthority);
             Assert.True(response.Value.NotTrainedModelAuthority);
-            Assert.True(response.Value.ModelTrainingVerified);
+            Assert.False(response.Value.ModelTrainingVerified);
             Assert.False(response.Value.ModelUploadReady);
             Assert.False(response.Value.DeploymentVerified);
             Assert.False(response.Value.ProductReady);
-            Assert.Equal("promoted_local_checkpoint_loaded", response.Value.TrainingReadiness.Status);
-            Assert.Equal("local_promoted_checkpoint_loaded", response.Value.TrainingReadiness.PromotionStatus);
+            Assert.Equal(
+                "promoted_local_model_informational_verification_not_proven",
+                response.Value.TrainingReadiness.Status);
+            Assert.Equal(
+                "local_promoted_model_informational_verification_not_proven",
+                response.Value.TrainingReadiness.PromotionStatus);
             Assert.Equal(promoted.Value.Model.ModelId, response.Value.PromotedLocalModel!.ModelId);
             Assert.Equal(promoted.Value.Model.ModelId, response.Value.BoundaryMetadata["local_promoted_model_id"]);
-            Assert.Equal(bool.TrueString, response.Value.BoundaryMetadata["local_model_promotion_verified"]);
-            Assert.Equal(bool.TrueString, response.Value.BoundaryMetadata["local_promoted_checkpoint_loaded"]);
-            Assert.Equal(bool.TrueString, response.Value.BoundaryMetadata["local_promoted_checkpoint_real_weights"]);
+            Assert.Equal(bool.FalseString, response.Value.BoundaryMetadata["local_model_promotion_verified"]);
+            Assert.Equal(bool.FalseString, response.Value.BoundaryMetadata["local_promoted_checkpoint_loaded"]);
+            Assert.Equal(bool.FalseString, response.Value.BoundaryMetadata["local_promoted_checkpoint_real_weights"]);
+            Assert.Equal("not_proven", response.Value.BoundaryMetadata["local_model_verification_authority"]);
             Assert.Equal(bool.FalseString, response.Value.BoundaryMetadata["cloud_model_upload_attempted"]);
             Assert.Equal(
                 "critic_local_checkpoint_feature_adjusted_score",
@@ -161,6 +180,112 @@ public sealed class DesignConversionModelLifecycleTests
             Assert.Contains(DesignConversionMachine.RuntimeScaffoldNotTrainedModelWarning, status.Value.RuntimeStatus.Warnings);
             Assert.False(status.Value.DeploymentVerified);
             Assert.False(status.Value.ProductReady);
+        }
+        finally
+        {
+            if (Directory.Exists(root))
+                Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task Pass145_PromotedLocalModelLoaderRejectsManifestMatchedCheckpointWithoutRealLearnedWeights()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "llm_mvp_core", "pass145", Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        try
+        {
+            var records = BuildSourceDisjointRecords(100);
+            var options = new DesignConversionTrainingPipelineOptions(
+                "pass145-local-promoted-loader-real-weights-required",
+                BatchSize: 25,
+                MeasurementGateRequest: BuildPassingMeasurementGate(),
+                DatasetOptions: LocalDatasetOptions());
+            var dataset = new DesignConversionDpoDatasetBuilder().BuildDataset(records, options.DatasetOptions);
+            Assert.True(dataset.IsSuccess, dataset.ErrorMessage);
+            Assert.True(dataset.Value!.Manifest.CountGate.Passed);
+
+            var trainedMachine = new DesignConversionMachine();
+            var pipeline = await DesignConversionLegalTeacherCapabilityTestFactory
+                .RunStrictPipelineAsync(
+                    new DesignConversionTrainingPipeline(),
+                    trainedMachine,
+                    records,
+                    options);
+            Assert.True(pipeline.IsSuccess, pipeline.ErrorMessage);
+            Assert.True(pipeline.Value!.LifecycleEvidence.CheckpointCandidateCreated);
+            Assert.True(pipeline.Value.LifecycleEvidence.CheckpointContainsRealTrainedWeights);
+            Assert.Equal(DesignConversionMeasurementGateStatus.Failed, pipeline.Value.LifecycleEvidence.MeasurementGateStatus);
+            Assert.False(pipeline.Value.LifecycleEvidence.PromotionUploadAllowed);
+
+            var promotionPipeline = BuildSyntheticChildDpoMeasuredPromotionFixture(
+                pipeline.Value,
+                "pass145-local-promoted-loader-real-weights-required");
+
+            var checkpointPath = Path.Combine(root, "pass145-promoted-checkpoint.json");
+            var checkpointSave = await trainedMachine.SaveCheckpointAsync(checkpointPath);
+            Assert.True(checkpointSave.IsSuccess, checkpointSave.ErrorMessage);
+            Assert.True(File.Exists(checkpointPath));
+
+            var trainedLoad = await DesignConversionMachine.LoadCheckpointAsync(checkpointPath);
+            Assert.True(trainedLoad.IsSuccess, trainedLoad.ErrorMessage);
+            Assert.True(DesignConversionMachine.CheckpointHasRealLearnedWeights(trainedLoad.Value!.Checkpoint));
+
+            var artifacts = await WritePromotionArtifactsAsync(root, checkpointPath);
+            var publication = await new DesignConversionPromotionPublisher(new LocalOnlyPromotionUploader()).PublishAsync(
+                trainedMachine,
+                promotionPipeline,
+                "pass145-local-model-manifest",
+                artifacts,
+                BuildPassingPromotionGate(artifacts));
+            Assert.True(publication.IsSuccess, publication.ErrorMessage);
+            Assert.Equal(DesignConversionPromotionDecisionKind.Promote, publication.Value!.Decision.Kind);
+            Assert.True(publication.Value.Manifest.LocalPromotionReceiptWritten);
+            Assert.Equal("local_receipt_only", publication.Value.Manifest.PromotionReceiptKind);
+            Assert.False(publication.Value.Manifest.ModelServerUploadAttempted);
+            Assert.False(publication.Value.Manifest.ModelServerPromotionClaimed);
+            Assert.Equal(Path.GetFullPath(checkpointPath), Path.GetFullPath(publication.Value.Manifest.PromotionArtifacts!.CheckpointPath));
+
+            var pristineCheckpointPath = Path.Combine(root, "pass145-pristine-checkpoint.json");
+            var pristineSave = await new DesignConversionMachine().SaveCheckpointAsync(pristineCheckpointPath);
+            Assert.True(pristineSave.IsSuccess, pristineSave.ErrorMessage);
+            Assert.True(File.Exists(pristineCheckpointPath));
+
+            var pristineLoad = await DesignConversionMachine.LoadCheckpointAsync(pristineCheckpointPath);
+            Assert.True(pristineLoad.IsSuccess, pristineLoad.ErrorMessage);
+            Assert.Equal(publication.Value.Manifest.MachineId, pristineLoad.Value!.Checkpoint.MachineId);
+            Assert.Equal(publication.Value.Manifest.DomainTag, pristineLoad.Value.Checkpoint.DomainTag);
+            Assert.False(DesignConversionMachine.CheckpointHasRealLearnedWeights(pristineLoad.Value.Checkpoint));
+
+            var manifestMatchedPristineCheckpoint = pristineLoad.Value.Checkpoint with
+            {
+                Version = publication.Value.Manifest.Version
+            };
+            Assert.Equal(publication.Value.Manifest.MachineId, manifestMatchedPristineCheckpoint.MachineId);
+            Assert.Equal(publication.Value.Manifest.DomainTag, manifestMatchedPristineCheckpoint.DomainTag);
+            Assert.Equal(publication.Value.Manifest.Version, manifestMatchedPristineCheckpoint.Version);
+            Assert.False(DesignConversionMachine.CheckpointHasRealLearnedWeights(manifestMatchedPristineCheckpoint));
+            await File.WriteAllTextAsync(
+                pristineCheckpointPath,
+                JsonSerializer.Serialize(manifestMatchedPristineCheckpoint, DesignConversionCheckpointJsonOptions.Standard));
+
+            File.Copy(pristineCheckpointPath, checkpointPath, overwrite: true);
+            var replacementLoad = await DesignConversionMachine.LoadCheckpointAsync(checkpointPath);
+            Assert.True(replacementLoad.IsSuccess, replacementLoad.ErrorMessage);
+            Assert.Equal(publication.Value.Manifest.MachineId, replacementLoad.Value!.Checkpoint.MachineId);
+            Assert.Equal(publication.Value.Manifest.DomainTag, replacementLoad.Value.Checkpoint.DomainTag);
+            Assert.Equal(publication.Value.Manifest.Version, replacementLoad.Value.Checkpoint.Version);
+            Assert.False(DesignConversionMachine.CheckpointHasRealLearnedWeights(replacementLoad.Value.Checkpoint));
+
+            var promoted = await DesignConversionPromotedLocalModelLoader.LoadAsync(
+                publication.Value,
+                checkpointPath);
+            Assert.False(promoted.IsSuccess);
+            Assert.Equal("DESIGN_CONVERSION_PROMOTED_CHECKPOINT_REAL_WEIGHTS_REQUIRED", promoted.ErrorCode);
+            Assert.Null(promoted.Value);
+            Assert.False(
+                (promoted.ErrorMessage ?? string.Empty).Contains(root, StringComparison.OrdinalIgnoreCase),
+                promoted.ErrorMessage);
         }
         finally
         {
@@ -221,18 +346,217 @@ public sealed class DesignConversionModelLifecycleTests
                 RuntimeMs: 320,
                 CostUsd: 0m,
                 PeakRamMb: 256,
-                EvidenceRefs: ["pass144-local-heldout-metric:deterministic-fixture"]),
+                EvidenceRefs:
+                ["artifact://caller-measurement/pass144/heldout.json"]),
             IntegrityProof: new DesignConversionMeasurementIntegrityProof(
                 SourceDisjoint: true,
                 LeakageDetected: false,
                 HiddenDeterminismDetected: false,
                 AblationPassed: true,
-                EvidenceRefs: ["pass144-local-ablation:deterministic-fixture"]),
+                EvidenceRefs:
+                ["artifact://caller-measurement/pass144/integrity.json"]),
             Thresholds: new DesignConversionMeasurementGateThresholds(
                 RequiredHeldOutQualityScore: 0.90,
                 MaxRuntimeMs: 800,
                 MaxCostUsd: 1.00m,
                 MaxPeakRamMb: 512));
+
+    private static DesignConversionTrainingPipelineResult BuildSyntheticChildDpoMeasuredPromotionFixture(
+        DesignConversionTrainingPipelineResult result,
+        string scope)
+    {
+        AssertRawPipelineRequiresChildDpoMeasurement(result);
+
+        var measurementGate = new DesignConversionMeasurementGateResult(
+            GateId: $"{scope}:child-dpo-measurement-gate",
+            UnitId: DesignConversionDpoUnits.CriticUnit,
+            Status: DesignConversionMeasurementGateStatus.Passed,
+            Passed: true,
+            RequiredHeldOutQualityScore: 0.90,
+            HeldOutQualityScore: 0.94,
+            SourceDisjoint: true,
+            AblationPassed: true,
+            BudgetPassed: true,
+            Reasons: ["ALL_MEASUREMENT_GATES_PASSED"],
+            EvidenceRefs:
+            [
+                "DESIGN_CONVERSION_MEASUREMENT_GATE_PASSED",
+                DesignConversionTrainingPipeline.SourceDisjointHeldOutReadinessGatePassedEvidence,
+                "DESIGN_CONVERSION_TEST_ONLY_CHILD_DPO_MEASUREMENT_FIXTURE",
+                $"artifact://child-dpo-measurement/{scope}/heldout.json",
+                $"artifact://child-dpo-measurement/{scope}/integrity.json"
+            ]);
+
+        var lifecycleEvidenceRefs = result.LifecycleEvidence.EvidenceRefs
+            .Where(reference => !IsRawChildDpoMeasurementBlockedEvidence(reference))
+            .Concat(measurementGate.EvidenceRefs)
+            .Distinct(StringComparer.Ordinal)
+            .Order(StringComparer.Ordinal)
+            .ToArray();
+        var notProvenFields = result.LifecycleEvidence.NotProvenFields
+            .Where(field => !string.Equals(field, "held_out_measurement_gate", StringComparison.Ordinal))
+            .Where(field => !string.Equals(field, "promotion_upload", StringComparison.Ordinal))
+            .Distinct(StringComparer.Ordinal)
+            .Order(StringComparer.Ordinal)
+            .ToArray();
+
+        var synthetic = result with
+        {
+            LifecycleEvidence = result.LifecycleEvidence with
+            {
+                MeasurementGate = measurementGate,
+                MeasurementGateStatus = DesignConversionMeasurementGateStatus.Passed,
+                PromotionStatus = "PROMOTION_ALLOWED_BY_MEASUREMENT_GATE_AND_REAL_WEIGHTS",
+                PromotionUploadAllowed = true,
+                NotProvenFields = notProvenFields,
+                EvidenceRefs = lifecycleEvidenceRefs,
+                FailureReasons = []
+            }
+        };
+
+        AssertSyntheticChildDpoMeasuredPromotionFixture(synthetic);
+        return synthetic;
+    }
+
+    private static void AssertRawPipelineRequiresChildDpoMeasurement(
+        DesignConversionTrainingPipelineResult result)
+    {
+        Assert.True(result.LifecycleEvidence.CheckpointCandidateCreated);
+        Assert.True(result.LifecycleEvidence.CheckpointContainsRealTrainedWeights);
+        Assert.Equal(
+            DesignConversionLocalFreshLoadProbe.VerifiedStatus,
+            result.LifecycleEvidence.FreshLoadStatus);
+        Assert.Equal(
+            DesignConversionLocalContinueTrainingProbe.VerifiedStatus,
+            result.LifecycleEvidence.ContinueTrainingStatus);
+        Assert.NotNull(result.LifecycleEvidence.LocalFreshLoadProbe);
+        Assert.NotNull(result.LifecycleEvidence.LocalContinueTrainingProbe);
+        Assert.True(result.LifecycleEvidence.LocalFreshLoadProbe!.CheckpointContainsRealTrainedWeights);
+        Assert.True(result.LifecycleEvidence.LocalContinueTrainingProbe!.RealTrainedWeightsContinued);
+        Assert.Equal(0, result.LifecycleEvidence.LocalContinueTrainingProbe.HeldOutRecordUsageCount);
+        Assert.NotNull(result.LifecycleEvidence.MeasurementGate);
+        Assert.Equal(
+            DesignConversionMeasurementGateStatus.Failed,
+            result.LifecycleEvidence.MeasurementGate!.Status);
+        Assert.False(result.LifecycleEvidence.MeasurementGate.Passed);
+        Assert.Equal(
+            DesignConversionMeasurementGateStatus.Failed,
+            result.LifecycleEvidence.MeasurementGateStatus);
+        Assert.Equal(
+            "PROMOTION_BLOCKED_MEASUREMENT_GATE_NOT_PASSED",
+            result.LifecycleEvidence.PromotionStatus);
+        Assert.False(result.LifecycleEvidence.PromotionUploadAllowed);
+        Assert.Contains("held_out_measurement_gate", result.LifecycleEvidence.NotProvenFields);
+        Assert.Contains("promotion_upload", result.LifecycleEvidence.NotProvenFields);
+        Assert.Contains("trained_feature_fresh_load_metrics", result.LifecycleEvidence.NotProvenFields);
+        Assert.Equal(
+            ChildDpoMeasurementAuthorityFailureReasons,
+            result.LifecycleEvidence.MeasurementGate.Reasons.Order(StringComparer.Ordinal).ToArray());
+        Assert.Equal(
+            ChildDpoMeasurementAuthorityFailureReasons,
+            result.LifecycleEvidence.FailureReasons.Order(StringComparer.Ordinal).ToArray());
+        Assert.Contains("CALLER_ADMISSION_MEASUREMENT_ADVISORY_ONLY", result.LifecycleEvidence.EvidenceRefs);
+        Assert.Contains(
+            "CALLER_ADMISSION_MEASUREMENT_IS_NOT_CHILD_DPO_ACCURACY",
+            result.LifecycleEvidence.EvidenceRefs);
+        Assert.Contains(
+            "DESIGN_CONVERSION_CHILD_DPO_PROMOTION_AUTHORITY_NOT_AVAILABLE_IN_PIPELINE",
+            result.LifecycleEvidence.EvidenceRefs);
+        Assert.Contains("DESIGN_CONVERSION_MEASUREMENT_GATE_FAILED", result.LifecycleEvidence.EvidenceRefs);
+        Assert.DoesNotContain(
+            "DESIGN_CONVERSION_MEASUREMENT_GATE_PASSED",
+            result.LifecycleEvidence.EvidenceRefs);
+        Assert.DoesNotContain(
+            DesignConversionTrainingPipeline.SourceDisjointHeldOutReadinessGatePassedEvidence,
+            result.LifecycleEvidence.EvidenceRefs);
+    }
+
+    private static void AssertSyntheticChildDpoMeasuredPromotionFixture(
+        DesignConversionTrainingPipelineResult result)
+    {
+        Assert.True(result.LifecycleEvidence.CheckpointCandidateCreated);
+        Assert.True(result.LifecycleEvidence.CheckpointContainsRealTrainedWeights);
+        Assert.Equal(
+            DesignConversionLocalFreshLoadProbe.VerifiedStatus,
+            result.LifecycleEvidence.FreshLoadStatus);
+        Assert.Equal(
+            DesignConversionLocalContinueTrainingProbe.VerifiedStatus,
+            result.LifecycleEvidence.ContinueTrainingStatus);
+        Assert.True(result.LifecycleEvidence.LocalFreshLoadProbe!.CheckpointContainsRealTrainedWeights);
+        Assert.True(result.LifecycleEvidence.LocalContinueTrainingProbe!.RealTrainedWeightsContinued);
+        Assert.Equal(0, result.LifecycleEvidence.LocalContinueTrainingProbe.HeldOutRecordUsageCount);
+        Assert.NotNull(result.LifecycleEvidence.MeasurementGate);
+        Assert.Equal(
+            DesignConversionMeasurementGateStatus.Passed,
+            result.LifecycleEvidence.MeasurementGate!.Status);
+        Assert.True(result.LifecycleEvidence.MeasurementGate.Passed);
+        Assert.Equal(0.90, result.LifecycleEvidence.MeasurementGate.RequiredHeldOutQualityScore);
+        Assert.Equal(0.94, result.LifecycleEvidence.MeasurementGate.HeldOutQualityScore);
+        Assert.True(result.LifecycleEvidence.MeasurementGate.SourceDisjoint);
+        Assert.True(result.LifecycleEvidence.MeasurementGate.AblationPassed);
+        Assert.True(result.LifecycleEvidence.MeasurementGate.BudgetPassed);
+        Assert.Equal(
+            DesignConversionMeasurementGateStatus.Passed,
+            result.LifecycleEvidence.MeasurementGateStatus);
+        Assert.Equal(
+            "PROMOTION_ALLOWED_BY_MEASUREMENT_GATE_AND_REAL_WEIGHTS",
+            result.LifecycleEvidence.PromotionStatus);
+        Assert.True(result.LifecycleEvidence.PromotionUploadAllowed);
+        Assert.Empty(result.LifecycleEvidence.FailureReasons);
+        Assert.Contains("trained_feature_fresh_load_metrics", result.LifecycleEvidence.NotProvenFields);
+        Assert.DoesNotContain("held_out_measurement_gate", result.LifecycleEvidence.NotProvenFields);
+        Assert.DoesNotContain("promotion_upload", result.LifecycleEvidence.NotProvenFields);
+        Assert.DoesNotContain("real_trained_weights", result.LifecycleEvidence.NotProvenFields);
+        Assert.Contains(
+            "DESIGN_CONVERSION_MEASUREMENT_GATE_PASSED",
+            result.LifecycleEvidence.MeasurementGate.EvidenceRefs);
+        Assert.Contains(
+            DesignConversionTrainingPipeline.SourceDisjointHeldOutReadinessGatePassedEvidence,
+            result.LifecycleEvidence.MeasurementGate.EvidenceRefs);
+        Assert.Contains(
+            "DESIGN_CONVERSION_TEST_ONLY_CHILD_DPO_MEASUREMENT_FIXTURE",
+            result.LifecycleEvidence.MeasurementGate.EvidenceRefs);
+        Assert.Contains(
+            "DESIGN_CONVERSION_MEASUREMENT_GATE_PASSED",
+            result.LifecycleEvidence.EvidenceRefs);
+        Assert.Contains(
+            DesignConversionTrainingPipeline.SourceDisjointHeldOutReadinessGatePassedEvidence,
+            result.LifecycleEvidence.EvidenceRefs);
+        Assert.Contains(
+            "DESIGN_CONVERSION_TEST_ONLY_CHILD_DPO_MEASUREMENT_FIXTURE",
+            result.LifecycleEvidence.EvidenceRefs);
+        Assert.All(
+            result.LifecycleEvidence.EvidenceRefs,
+            reference => Assert.False(
+                IsRawChildDpoMeasurementBlockedEvidence(reference),
+                reference));
+        Assert.All(
+            result.LifecycleEvidence.MeasurementGate.EvidenceRefs,
+            reference => Assert.False(
+                IsRawChildDpoMeasurementBlockedEvidence(reference),
+                reference));
+    }
+
+    private static bool IsRawChildDpoMeasurementBlockedEvidence(string reference)
+        => string.Equals(reference, "CALLER_ADMISSION_MEASUREMENT_ADVISORY_ONLY", StringComparison.Ordinal) ||
+           string.Equals(reference, "CALLER_ADMISSION_MEASUREMENT_IS_NOT_CHILD_DPO_ACCURACY", StringComparison.Ordinal) ||
+           string.Equals(reference, "DESIGN_CONVERSION_CHILD_DPO_PROMOTION_AUTHORITY_NOT_AVAILABLE_IN_PIPELINE", StringComparison.Ordinal) ||
+           string.Equals(reference, "DESIGN_CONVERSION_MEASUREMENT_GATE_FAILED", StringComparison.Ordinal) ||
+           string.Equals(
+               reference,
+               "DESIGN_CONVERSION_PROMOTION_UPLOAD_BLOCKED_WITHOUT_MEASUREMENT_GATE",
+               StringComparison.Ordinal) ||
+           string.Equals(
+               reference,
+               DesignConversionTrainingPipeline.SourceDisjointHeldOutReadinessGateBlockedEvidence,
+               StringComparison.Ordinal);
+
+    private static readonly string[] ChildDpoMeasurementAuthorityFailureReasons =
+    [
+        "DESIGN_CONVERSION_CHILD_DPO_MEASUREMENT_NOT_AVAILABLE_IN_TRAINING_PIPELINE",
+        "DESIGN_CONVERSION_SERVER_OWNED_PROMOTION_BUDGET_AUTHORITY_REQUIRED",
+        "DESIGN_CONVERSION_SERVER_OWNED_PROMOTION_INTEGRITY_AUTHORITY_REQUIRED"
+    ];
 
     private static async Task<DesignConversionTrainingManifestArtifacts> WritePromotionArtifactsAsync(
         string root,
@@ -354,8 +678,13 @@ public sealed class DesignConversionModelLifecycleTests
             EvidenceRefs: [$"verdict:{verdictId}"],
             Passed: passed);
 
-    private sealed class LocalOnlyPromotionUploader : IDesignConversionPromotionUploader
+    private sealed class LocalOnlyPromotionUploader : IDesignConversionBoundedPromotionUploader,
+        IDesignConversionPromotionUploaderPreflight
     {
+        public int MaximumSerializedReceiptUtf8Bytes => 64 * 1024;
+        public OperationResult<string> PreflightConfigurationFingerprintSha256()
+            => OperationResult<string>.Ok("sha256:" + new string('a', 64));
+
         public Task<OperationResult<DesignConversionPromotionUploadReceipt>> UploadAsync(
             DesignConversionTrainingManifest manifest,
             DesignConversionPromotionGateReport gateReport,

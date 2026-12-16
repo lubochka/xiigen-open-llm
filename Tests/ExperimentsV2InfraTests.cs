@@ -21,7 +21,7 @@ public sealed class ExperimentsV2InfraTests
     {
         var r = DatasetLoader.Load(1, @"C:\nonexistent_path_xyz_abc");
         Assert.False(r.IsSuccess);
-        Assert.Contains("not found", r.ErrorMessage);
+        Assert.Contains("не найдена", r.ErrorMessage);
     }
 
     [Fact]

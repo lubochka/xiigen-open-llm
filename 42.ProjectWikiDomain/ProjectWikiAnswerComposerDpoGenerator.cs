@@ -97,7 +97,7 @@ public sealed class ProjectWikiAnswerComposerDpoGenerator
         var request = new ProjectWikiQuestionRequest(
             evidence.ProjectId,
             question,
-            WikiFixtureRoots.WikiDomainRoot(evidence.ProjectId),
+            $@"C:\Projects\{evidence.ProjectId}\.xiigen\wiki-domain",
             evidence.DocumentationVersion,
             TopK: 5,
             AllowSemantic: false);
@@ -130,7 +130,7 @@ public sealed class ProjectWikiAnswerComposerDpoGenerator
         var request = new ProjectWikiQuestionRequest(
             "askapediaweb",
             question,
-            WikiFixtureRoots.WikiDomainRoot("askapediaweb"),
+            @"C:\Projects\askapediaweb\.xiigen\wiki-domain",
             "generic-pretrain-v1",
             TopK: 5,
             AllowSemantic: false);

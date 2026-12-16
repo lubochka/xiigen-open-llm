@@ -15,7 +15,7 @@ public sealed class SkillSelectionLogicalHierarchyTests
         var flow = new SkillSelectionLogicalFlow(machine);
         var request = new SkillSelectionRequest(
             Prompt: "Review a plan and select the planning skills.",
-            ProjectRoot: "C:/sandbox/llm_mvp_core",
+            ProjectRoot: "C:/Projects/llm_mvp_core",
             AvailableSkillIds: ["planning-session-startup", "plan-review"],
             HostFacts: new Dictionary<string, string> { ["host"] = "codex" },
             UserPromptSourceEntryId: "UPS-CM26D-001");
@@ -55,7 +55,7 @@ public sealed class SkillSelectionLogicalHierarchyTests
             Metadata: new Dictionary<string, object>()));
         var request = new SkillSelectionRequest(
             Prompt: "Select review skills for a bounded work order.",
-            ProjectRoot: "C:/sandbox/llm_mvp_core",
+            ProjectRoot: "C:/Projects/llm_mvp_core",
             AvailableSkillIds: ["planning-session-startup", "plan-review"],
             HostFacts: new Dictionary<string, string>(),
             UserPromptSourceEntryId: "UPS-CM26D-002");
@@ -84,7 +84,7 @@ public sealed class SkillSelectionLogicalHierarchyTests
         var flow = new SkillSelectionLogicalFlow(machine);
         var request = new SkillSelectionRequest(
             Prompt: "Select skills for architecture review.",
-            ProjectRoot: "C:/sandbox/llm_mvp_core",
+            ProjectRoot: "C:/Projects/llm_mvp_core",
             AvailableSkillIds: ["planning-session-startup", "plan-review"],
             HostFacts: new Dictionary<string, string>(),
             UserPromptSourceEntryId: "UPS-CM26D-003");
@@ -113,7 +113,7 @@ public sealed class SkillSelectionLogicalHierarchyTests
         var logical = await machine.GetOrchestratorAsync();
         var request = new SkillSelectionRequest(
             Prompt: "Select review skills for a trained logical hierarchy.",
-            ProjectRoot: "C:/sandbox/llm_mvp_core",
+            ProjectRoot: "C:/Projects/llm_mvp_core",
             AvailableSkillIds: ["planning-session-startup", "plan-review"],
             HostFacts: new Dictionary<string, string>(),
             UserPromptSourceEntryId: "UPS-CM26D-004");

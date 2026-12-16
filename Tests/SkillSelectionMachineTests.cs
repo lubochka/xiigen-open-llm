@@ -44,7 +44,7 @@ public sealed class SkillSelectionMachineTests
         {
             var request = new SkillSelectionRequest(
                 Prompt: "Load planning and plan-review skills for a bounded review.",
-                ProjectRoot: "C:/sandbox/llm_mvp_core",
+                ProjectRoot: "C:/Projects/llm_mvp_core",
                 AvailableSkillIds: ["planning-session-startup", "plan-review"],
                 HostFacts: new Dictionary<string, string> { ["host"] = "codex" },
                 UserPromptSourceEntryId: "UPS-SKILL-PERSIST-001");
@@ -113,6 +113,7 @@ public sealed class SkillSelectionMachineTests
             Assert.Equal("skill-selection-manifest.json", manifest.ManifestRef);
             Assert.Equal(export.CheckpointRef, Path.GetFullPath(Path.Combine(manifestDirectory, manifest.CheckpointRef)));
             Assert.Equal(export.ManifestRef, Path.GetFullPath(Path.Combine(manifestDirectory, manifest.ManifestRef)));
+            Assert.Equal(Sha256(export.CheckpointRef), manifest.CheckpointSha256);
             Assert.False(manifest.SemanticQualityClaimed);
 
             var fresh = new SkillSelectionMachine();
@@ -140,17 +141,53 @@ public sealed class SkillSelectionMachineTests
     }
 
     [Fact]
+    public async Task SkillSelectionMachine_ImportAsyncRejectsCheckpointWhenManifestHashIsStale()
+    {
+        var persistenceDirectory = Path.Combine(
+            Path.GetTempPath(),
+            $"skill-selection-stale-manifest-{Guid.NewGuid():N}");
+        try
+        {
+            Directory.CreateDirectory(persistenceDirectory);
+            var machine = new SkillSelectionMachine(persistenceDirectory);
+            var exportResult = await machine.ExportAsync();
+
+            Assert.True(exportResult.IsSuccess, exportResult.ErrorMessage);
+            var export = exportResult.Value!;
+            var manifest = JsonSerializer.Deserialize<SkillSelectionCheckpointManifest>(
+                await File.ReadAllTextAsync(export.ManifestRef),
+                new JsonSerializerOptions(JsonSerializerDefaults.Web));
+            Assert.NotNull(manifest);
+            Assert.Equal(Sha256(export.CheckpointRef), manifest!.CheckpointSha256);
+
+            await File.AppendAllTextAsync(export.CheckpointRef, "\n ");
+            Assert.NotEqual(manifest.CheckpointSha256, Sha256(export.CheckpointRef));
+
+            var fresh = new SkillSelectionMachine();
+            var importResult = await fresh.ImportAsync(export);
+
+            Assert.False(importResult.IsSuccess);
+            Assert.Equal("MANIFEST_CHECKPOINT_HASH_MISMATCH", importResult.ErrorCode);
+        }
+        finally
+        {
+            if (Directory.Exists(persistenceDirectory))
+                Directory.Delete(persistenceDirectory, recursive: true);
+        }
+    }
+
+    [Fact]
     public async Task SkillSelectionMachine_CandidatePositionWeightsAreScaffoldOnly()
     {
         var trainingRequest = new SkillSelectionRequest(
             Prompt: "Review planning requirements for a bounded work order.",
-            ProjectRoot: "C:/sandbox/llm_mvp_core",
+            ProjectRoot: "C:/Projects/llm_mvp_core",
             AvailableSkillIds: ["planning-session-startup", "plan-review"],
             HostFacts: new Dictionary<string, string> { ["host"] = "codex" },
             UserPromptSourceEntryId: "UPS-SKILL-BOUNDARY-001");
         var request = new SkillSelectionRequest(
             Prompt: "Draw interface colors for a visual asset.",
-            ProjectRoot: "C:/sandbox/llm_mvp_core",
+            ProjectRoot: "C:/Projects/llm_mvp_core",
             AvailableSkillIds: ["planning-session-startup", "plan-review"],
             HostFacts: new Dictionary<string, string> { ["host"] = "codex" },
             UserPromptSourceEntryId: "UPS-SKILL-BOUNDARY-HELDOUT-001");
@@ -206,13 +243,13 @@ public sealed class SkillSelectionMachineTests
     {
         var trainingRequest = new SkillSelectionRequest(
             Prompt: "Review planning requirements for a bounded work order.",
-            ProjectRoot: "C:/sandbox/llm_mvp_core",
+            ProjectRoot: "C:/Projects/llm_mvp_core",
             AvailableSkillIds: ["planning-session-startup", "plan-review"],
             HostFacts: new Dictionary<string, string> { ["host"] = "codex" },
             UserPromptSourceEntryId: "UPS-SKILL-ORDER-TRAIN-001");
         var firstOrderRequest = new SkillSelectionRequest(
             Prompt: "Draw interface colors for a visual asset.",
-            ProjectRoot: "C:/sandbox/llm_mvp_core",
+            ProjectRoot: "C:/Projects/llm_mvp_core",
             AvailableSkillIds: ["alpha-skill", "beta-skill"],
             HostFacts: new Dictionary<string, string> { ["host"] = "codex" },
             UserPromptSourceEntryId: "UPS-SKILL-ORDER-HELDOUT-001");
@@ -319,13 +356,13 @@ public sealed class SkillSelectionMachineTests
     {
         var trainingRequest = new SkillSelectionRequest(
             Prompt: "Review planning coverage before accepting an execution plan.",
-            ProjectRoot: "C:/sandbox/llm_mvp_core",
+            ProjectRoot: "C:/Projects/llm_mvp_core",
             AvailableSkillIds: ["planning-session-startup", "plan-review"],
             HostFacts: new Dictionary<string, string>(),
             UserPromptSourceEntryId: "UPS-CANDIDATE-ORDER-SEMANTIC-TRAIN-001");
         var heldOutRequest = new SkillSelectionRequest(
             Prompt: "Please review the plan coverage before the next executor starts.",
-            ProjectRoot: "C:/sandbox/llm_mvp_core",
+            ProjectRoot: "C:/Projects/llm_mvp_core",
             AvailableSkillIds: ["planning-session-startup", "plan-review"],
             HostFacts: new Dictionary<string, string>(),
             UserPromptSourceEntryId: "UPS-CANDIDATE-ORDER-SEMANTIC-HELDOUT-001");
@@ -390,13 +427,13 @@ public sealed class SkillSelectionMachineTests
     {
         var trainingRequest = new SkillSelectionRequest(
             Prompt: "Review planning coverage before accepting an execution plan.",
-            ProjectRoot: "C:/sandbox/llm_mvp_core",
+            ProjectRoot: "C:/Projects/llm_mvp_core",
             AvailableSkillIds: ["planning-session-startup", "plan-review"],
             HostFacts: new Dictionary<string, string>(),
             UserPromptSourceEntryId: "UPS-SS02-TRAIN-001");
         var heldOutRequest = new SkillSelectionRequest(
             Prompt: "Please review the plan coverage before the next executor starts.",
-            ProjectRoot: "C:/sandbox/llm_mvp_core",
+            ProjectRoot: "C:/Projects/llm_mvp_core",
             AvailableSkillIds: ["planning-session-startup", "plan-review"],
             HostFacts: new Dictionary<string, string>(),
             UserPromptSourceEntryId: "UPS-SS02-HELDOUT-001");
@@ -490,13 +527,13 @@ public sealed class SkillSelectionMachineTests
     {
         var trainingRequest = new SkillSelectionRequest(
             Prompt: "Validate plan deliverables and coverage constraints before marking the task done.",
-            ProjectRoot: "C:/sandbox/llm_mvp_core",
+            ProjectRoot: "C:/Projects/llm_mvp_core",
             AvailableSkillIds: ["task-completion", "claim-verification"],
             HostFacts: new Dictionary<string, string>(),
             UserPromptSourceEntryId: "UPS-SS03-TRAIN-001");
         var heldOutRequest = new SkillSelectionRequest(
             Prompt: "Check completion constraints and review deliverables before saying the task is done.",
-            ProjectRoot: "C:/sandbox/llm_mvp_core",
+            ProjectRoot: "C:/Projects/llm_mvp_core",
             AvailableSkillIds: ["task-completion", "claim-verification"],
             HostFacts: new Dictionary<string, string>(),
             UserPromptSourceEntryId: "UPS-SS03-HELDOUT-001");
@@ -588,7 +625,7 @@ public sealed class SkillSelectionMachineTests
     {
         var request = new SkillSelectionRequest(
             Prompt: "Check completion constraints and review deliverables before saying the task is done.",
-            ProjectRoot: "C:/sandbox/llm_mvp_core",
+            ProjectRoot: "C:/Projects/llm_mvp_core",
             AvailableSkillIds: ["task-completion", "claim-verification"],
             HostFacts: new Dictionary<string, string>(),
             UserPromptSourceEntryId: "UPS-SS03-ABLATION-001");
@@ -623,13 +660,13 @@ public sealed class SkillSelectionMachineTests
     {
         var trainingRequest = new SkillSelectionRequest(
             Prompt: "Classify this work as review evidence triage rather than implementation.",
-            ProjectRoot: "C:/sandbox/llm_mvp_core",
+            ProjectRoot: "C:/Projects/llm_mvp_core",
             AvailableSkillIds: ["review-work", "implementation-work"],
             HostFacts: new Dictionary<string, string>(),
             UserPromptSourceEntryId: "UPS-SS04-TRAIN-001");
         var heldOutRequest = new SkillSelectionRequest(
             Prompt: "Classify this request as review evidence work before changing code.",
-            ProjectRoot: "C:/sandbox/llm_mvp_core",
+            ProjectRoot: "C:/Projects/llm_mvp_core",
             AvailableSkillIds: ["implementation-work", "review-work"],
             HostFacts: new Dictionary<string, string>(),
             UserPromptSourceEntryId: "UPS-SS04-HELDOUT-001");
@@ -695,9 +732,9 @@ public sealed class SkillSelectionMachineTests
             Assert.Equal("review-work", example.ChosenSkillId);
             Assert.DoesNotContain("UPS-SS04", example.ExampleId, StringComparison.Ordinal);
             Assert.DoesNotContain("ss04-task-type-pair", example.ExampleId, StringComparison.Ordinal);
-            Assert.DoesNotContain("C:/sandbox", example.ExampleId, StringComparison.Ordinal);
+            Assert.DoesNotContain("C:/Projects", example.ExampleId, StringComparison.Ordinal);
             Assert.DoesNotContain(example.TaskTypeFeatures, feature => feature.Contains("UPS-SS04", StringComparison.Ordinal));
-            Assert.DoesNotContain(example.TaskTypeFeatures, feature => feature.Contains("C:/sandbox", StringComparison.Ordinal));
+            Assert.DoesNotContain(example.TaskTypeFeatures, feature => feature.Contains("C:/Projects", StringComparison.Ordinal));
         });
         Assert.True(reviewSupport.SupportScore > 0.0);
         Assert.True(reviewSupport.MatchedFeatureCount > 0);
@@ -722,7 +759,7 @@ public sealed class SkillSelectionMachineTests
         Assert.DoesNotContain(decision.Value.EvidenceFeatures, evidence => evidence.Contains("source_pair_count", StringComparison.Ordinal));
         Assert.DoesNotContain(decision.Value.EvidenceFeatures, evidence => evidence.Contains("UPS-SS04", StringComparison.Ordinal));
         Assert.DoesNotContain(decision.Value.EvidenceFeatures, evidence => evidence.Contains("ss04-task-type-pair", StringComparison.Ordinal));
-        Assert.DoesNotContain(decision.Value.EvidenceFeatures, evidence => evidence.Contains("C:/sandbox", StringComparison.Ordinal));
+        Assert.DoesNotContain(decision.Value.EvidenceFeatures, evidence => evidence.Contains("C:/Projects", StringComparison.Ordinal));
         Assert.DoesNotContain(decision.Value.EvidenceFeatures, evidence => evidence.Contains(trainingRequest.Prompt, StringComparison.Ordinal));
         Assert.DoesNotContain(decision.Value.EvidenceFeatures, evidence => evidence.Contains("candidate_position", StringComparison.Ordinal));
         Assert.DoesNotContain(decision.Value.EvidenceFeatures, evidence => evidence.Contains("candidate_order", StringComparison.Ordinal));
@@ -735,7 +772,7 @@ public sealed class SkillSelectionMachineTests
     {
         var request = new SkillSelectionRequest(
             Prompt: "Classify this request as review evidence work before changing code.",
-            ProjectRoot: "C:/sandbox/llm_mvp_core",
+            ProjectRoot: "C:/Projects/llm_mvp_core",
             AvailableSkillIds: ["implementation-work", "review-work"],
             HostFacts: new Dictionary<string, string>(),
             UserPromptSourceEntryId: "UPS-SS04-ABLATION-001");
@@ -770,13 +807,13 @@ public sealed class SkillSelectionMachineTests
     {
         var trainingRequest = new SkillSelectionRequest(
             Prompt: "Route this request through prompt-to-task before reasoning because the task contract is missing.",
-            ProjectRoot: "C:/sandbox/llm_mvp_core",
+            ProjectRoot: "C:/Projects/llm_mvp_core",
             AvailableSkillIds: ["prompt-to-task-route", "result-gap-route"],
             HostFacts: new Dictionary<string, string>(),
             UserPromptSourceEntryId: "UPS-SS05-TRAIN-001");
         var heldOutRequest = new SkillSelectionRequest(
             Prompt: "Route this request to prompt-to-task first because structured task details are absent.",
-            ProjectRoot: "C:/sandbox/llm_mvp_core",
+            ProjectRoot: "C:/Projects/llm_mvp_core",
             AvailableSkillIds: ["result-gap-route", "prompt-to-task-route"],
             HostFacts: new Dictionary<string, string>(),
             UserPromptSourceEntryId: "UPS-SS05-HELDOUT-001");
@@ -841,9 +878,9 @@ public sealed class SkillSelectionMachineTests
             Assert.Equal("prompt-to-task-route", example.ChosenSkillId);
             Assert.DoesNotContain("UPS-SS05", example.ExampleId, StringComparison.Ordinal);
             Assert.DoesNotContain("ss05-routing-pair", example.ExampleId, StringComparison.Ordinal);
-            Assert.DoesNotContain("C:/sandbox", example.ExampleId, StringComparison.Ordinal);
+            Assert.DoesNotContain("C:/Projects", example.ExampleId, StringComparison.Ordinal);
             Assert.DoesNotContain(example.RoutingFeatures, feature => feature.Contains("UPS-SS05", StringComparison.Ordinal));
-            Assert.DoesNotContain(example.RoutingFeatures, feature => feature.Contains("C:/sandbox", StringComparison.Ordinal));
+            Assert.DoesNotContain(example.RoutingFeatures, feature => feature.Contains("C:/Projects", StringComparison.Ordinal));
         });
         Assert.True(promptToTaskSupport.SupportScore > 0.0);
         Assert.True(promptToTaskSupport.MatchedFeatureCount > 0);
@@ -868,7 +905,7 @@ public sealed class SkillSelectionMachineTests
         Assert.DoesNotContain(decision.Value.EvidenceFeatures, evidence => evidence.Contains("source_pair_count", StringComparison.Ordinal));
         Assert.DoesNotContain(decision.Value.EvidenceFeatures, evidence => evidence.Contains("UPS-SS05", StringComparison.Ordinal));
         Assert.DoesNotContain(decision.Value.EvidenceFeatures, evidence => evidence.Contains("ss05-routing-pair", StringComparison.Ordinal));
-        Assert.DoesNotContain(decision.Value.EvidenceFeatures, evidence => evidence.Contains("C:/sandbox", StringComparison.Ordinal));
+        Assert.DoesNotContain(decision.Value.EvidenceFeatures, evidence => evidence.Contains("C:/Projects", StringComparison.Ordinal));
         Assert.DoesNotContain(decision.Value.EvidenceFeatures, evidence => evidence.Contains(trainingRequest.Prompt, StringComparison.Ordinal));
         Assert.DoesNotContain(decision.Value.EvidenceFeatures, evidence => evidence.Contains("candidate_position", StringComparison.Ordinal));
         Assert.DoesNotContain(decision.Value.EvidenceFeatures, evidence => evidence.Contains("candidate_order", StringComparison.Ordinal));
@@ -881,7 +918,7 @@ public sealed class SkillSelectionMachineTests
     {
         var request = new SkillSelectionRequest(
             Prompt: "Route this request to prompt-to-task first because structured task details are absent.",
-            ProjectRoot: "C:/sandbox/llm_mvp_core",
+            ProjectRoot: "C:/Projects/llm_mvp_core",
             AvailableSkillIds: ["result-gap-route", "prompt-to-task-route"],
             HostFacts: new Dictionary<string, string>(),
             UserPromptSourceEntryId: "UPS-SS05-ABLATION-001");
@@ -916,13 +953,13 @@ public sealed class SkillSelectionMachineTests
     {
         var trainingRequest = new SkillSelectionRequest(
             Prompt: "Find candidate skills for coverage review before accepting the plan.",
-            ProjectRoot: "C:/sandbox/llm_mvp_core",
+            ProjectRoot: "C:/Projects/llm_mvp_core",
             AvailableSkillIds: ["coverage-completeness-gate", "image-generation"],
             HostFacts: new Dictionary<string, string>(),
             UserPromptSourceEntryId: "UPS-SS06-TRAIN-001");
         var heldOutRequest = new SkillSelectionRequest(
             Prompt: "Find candidate skills for coverage validation before plan acceptance.",
-            ProjectRoot: "C:/sandbox/llm_mvp_core",
+            ProjectRoot: "C:/Projects/llm_mvp_core",
             AvailableSkillIds: ["image-generation", "coverage-completeness-gate"],
             HostFacts: new Dictionary<string, string>(),
             UserPromptSourceEntryId: "UPS-SS06-HELDOUT-001");
@@ -989,7 +1026,7 @@ public sealed class SkillSelectionMachineTests
         {
             Assert.DoesNotContain("ss06-skill-candidates-pair-001", example.ExampleId, StringComparison.Ordinal);
             Assert.DoesNotContain("UPS-SS06", example.ExampleId, StringComparison.Ordinal);
-            Assert.DoesNotContain("C:/sandbox", example.ExampleId, StringComparison.Ordinal);
+            Assert.DoesNotContain("C:/Projects", example.ExampleId, StringComparison.Ordinal);
         });
         Assert.True(coverageSupport.SupportScore > 0.0);
         Assert.True(coverageSupport.MatchedFeatureCount > 0);
@@ -1009,7 +1046,7 @@ public sealed class SkillSelectionMachineTests
         Assert.DoesNotContain("ss06-skill-candidates-pair-001", runtimeEvidence, StringComparison.Ordinal);
         Assert.DoesNotContain("UPS-SS06", runtimeEvidence, StringComparison.Ordinal);
         Assert.DoesNotContain(trainingRequest.Prompt, runtimeEvidence, StringComparison.Ordinal);
-        Assert.DoesNotContain("C:/sandbox", runtimeEvidence, StringComparison.Ordinal);
+        Assert.DoesNotContain("C:/Projects", runtimeEvidence, StringComparison.Ordinal);
         Assert.DoesNotContain("candidate_position", runtimeEvidence, StringComparison.Ordinal);
         Assert.DoesNotContain("candidate_order", runtimeEvidence, StringComparison.Ordinal);
         Assert.DoesNotContain("candidate_index", runtimeEvidence, StringComparison.Ordinal);
@@ -1021,7 +1058,7 @@ public sealed class SkillSelectionMachineTests
     {
         var request = new SkillSelectionRequest(
             Prompt: "Find candidate skills for coverage validation before plan acceptance.",
-            ProjectRoot: "C:/sandbox/llm_mvp_core",
+            ProjectRoot: "C:/Projects/llm_mvp_core",
             AvailableSkillIds: ["image-generation", "coverage-completeness-gate"],
             HostFacts: new Dictionary<string, string>(),
             UserPromptSourceEntryId: "UPS-SS06-ABLATION-001");
@@ -1056,13 +1093,13 @@ public sealed class SkillSelectionMachineTests
     {
         var trainingRequest = new SkillSelectionRequest(
             Prompt: "Choose the final skill for claim verification after reviewing candidate coverage evidence.",
-            ProjectRoot: "C:/sandbox/llm_mvp_core",
+            ProjectRoot: "C:/Projects/llm_mvp_core",
             AvailableSkillIds: ["claim-verification", "image-generation"],
             HostFacts: new Dictionary<string, string>(),
             UserPromptSourceEntryId: "UPS-SS07-TRAIN-001");
         var heldOutRequest = new SkillSelectionRequest(
             Prompt: "Select the final skill for verifying claims after checking coverage evidence.",
-            ProjectRoot: "C:/sandbox/llm_mvp_core",
+            ProjectRoot: "C:/Projects/llm_mvp_core",
             AvailableSkillIds: ["image-generation", "claim-verification"],
             HostFacts: new Dictionary<string, string>(),
             UserPromptSourceEntryId: "UPS-SS07-HELDOUT-001");
@@ -1130,7 +1167,7 @@ public sealed class SkillSelectionMachineTests
         {
             Assert.DoesNotContain("ss07-skill-selection-pair-001", example.ExampleId, StringComparison.Ordinal);
             Assert.DoesNotContain("UPS-SS07", example.ExampleId, StringComparison.Ordinal);
-            Assert.DoesNotContain("C:/sandbox", example.ExampleId, StringComparison.Ordinal);
+            Assert.DoesNotContain("C:/Projects", example.ExampleId, StringComparison.Ordinal);
         });
         Assert.True(claimSupport.SupportScore > 0.0);
         Assert.True(claimSupport.MatchedFeatureCount > 0);
@@ -1151,7 +1188,7 @@ public sealed class SkillSelectionMachineTests
         Assert.DoesNotContain("ss07-skill-selection-pair-001", runtimeEvidence, StringComparison.Ordinal);
         Assert.DoesNotContain("UPS-SS07", runtimeEvidence, StringComparison.Ordinal);
         Assert.DoesNotContain(trainingRequest.Prompt, runtimeEvidence, StringComparison.Ordinal);
-        Assert.DoesNotContain("C:/sandbox", runtimeEvidence, StringComparison.Ordinal);
+        Assert.DoesNotContain("C:/Projects", runtimeEvidence, StringComparison.Ordinal);
         Assert.DoesNotContain("candidate_position", runtimeEvidence, StringComparison.Ordinal);
         Assert.DoesNotContain("candidate_order", runtimeEvidence, StringComparison.Ordinal);
         Assert.DoesNotContain("candidate_index", runtimeEvidence, StringComparison.Ordinal);
@@ -1163,7 +1200,7 @@ public sealed class SkillSelectionMachineTests
     {
         var request = new SkillSelectionRequest(
             Prompt: "Select the final skill for verifying claims after checking coverage evidence.",
-            ProjectRoot: "C:/sandbox/llm_mvp_core",
+            ProjectRoot: "C:/Projects/llm_mvp_core",
             AvailableSkillIds: ["image-generation", "claim-verification"],
             HostFacts: new Dictionary<string, string>(),
             UserPromptSourceEntryId: "UPS-SS07-ABLATION-001");
@@ -1198,7 +1235,7 @@ public sealed class SkillSelectionMachineTests
     {
         var request = new SkillSelectionRequest(
             Prompt: "Choose the final adaptive repair skill using redacted host facts and provenance details.",
-            ProjectRoot: "C:/sandbox/llm_mvp_core",
+            ProjectRoot: "C:/Projects/llm_mvp_core",
             AvailableSkillIds: ["context-audit", "adaptive-repair"],
             HostFacts: new Dictionary<string, string>
             {
@@ -1251,7 +1288,7 @@ public sealed class SkillSelectionMachineTests
     {
         var request = new SkillSelectionRequest(
             Prompt: "Select final plan review and claim verification skills after evidence coverage review.",
-            ProjectRoot: "C:/sandbox/llm_mvp_core",
+            ProjectRoot: "C:/Projects/llm_mvp_core",
             AvailableSkillIds: ["image-generation", "coverage-audit", "plan-review", "claim-verification"],
             HostFacts: new Dictionary<string, string>(),
             UserPromptSourceEntryId: "UPS-SS07-QSG26-MULTI-HELDOUT");
@@ -1329,7 +1366,7 @@ public sealed class SkillSelectionMachineTests
         {
             var request = new SkillSelectionRequest(
                 Prompt: $"Choose the final adaptive repair skill after reviewing {shadowCase.UnitName} evidence and remaining quality gates.",
-                ProjectRoot: "C:/sandbox/llm_mvp_core",
+                ProjectRoot: "C:/Projects/llm_mvp_core",
                 AvailableSkillIds: [shadowCase.ShadowSkillId, "adaptive-repair"],
                 HostFacts: new Dictionary<string, string>(),
                 UserPromptSourceEntryId: $"UPS-SS07-QSG26-{shadowCase.UnitName.ToUpperInvariant()}-HELDOUT");
@@ -1378,7 +1415,7 @@ public sealed class SkillSelectionMachineTests
     {
         var trainingRequest = new SkillSelectionRequest(
             Prompt: "Use redacted host facts and provenance context to choose the context audit skill for a safe session.",
-            ProjectRoot: "C:/sandbox/llm_mvp_core",
+            ProjectRoot: "C:/Projects/llm_mvp_core",
             AvailableSkillIds: ["context-audit", "image-generation"],
             HostFacts: new Dictionary<string, string>
             {
@@ -1388,7 +1425,7 @@ public sealed class SkillSelectionMachineTests
             UserPromptSourceEntryId: "UPS-SS08-TRAIN-001");
         var heldOutRequest = new SkillSelectionRequest(
             Prompt: "Choose the context audit skill using redacted host facts and provenance details for this session.",
-            ProjectRoot: "C:/sandbox/llm_mvp_core",
+            ProjectRoot: "C:/Projects/llm_mvp_core",
             AvailableSkillIds: ["image-generation", "context-audit"],
             HostFacts: new Dictionary<string, string>
             {
@@ -1499,7 +1536,7 @@ public sealed class SkillSelectionMachineTests
         Assert.Contains(decision.Value.EvidenceFeatures, evidence => evidence.StartsWith("prompt_context:source_profile_count=", StringComparison.Ordinal));
         Assert.DoesNotContain(decision.Value.EvidenceFeatures, evidence => evidence.Contains("UPS-SS08", StringComparison.Ordinal));
         Assert.DoesNotContain(decision.Value.EvidenceFeatures, evidence => evidence.Contains("ss08-prompt-context-pair", StringComparison.Ordinal));
-        Assert.DoesNotContain(decision.Value.EvidenceFeatures, evidence => evidence.Contains("C:/sandbox", StringComparison.Ordinal));
+        Assert.DoesNotContain(decision.Value.EvidenceFeatures, evidence => evidence.Contains("C:/Projects", StringComparison.Ordinal));
         Assert.DoesNotContain(decision.Value.EvidenceFeatures, evidence => evidence.Contains(trainingRequest.Prompt, StringComparison.Ordinal));
         Assert.DoesNotContain(SkillSelectionMachine.SkillSelectionCheckpointEvidence, decision.Value.EvidenceFeatures);
         Assert.DoesNotContain(SkillSelectionMachine.CandidatePositionScaffoldEvidence, decision.Value.EvidenceFeatures);
@@ -1513,7 +1550,7 @@ public sealed class SkillSelectionMachineTests
     {
         var request = new SkillSelectionRequest(
             Prompt: "Choose the context audit skill using redacted host facts and provenance details for this session.",
-            ProjectRoot: "C:/sandbox/llm_mvp_core",
+            ProjectRoot: "C:/Projects/llm_mvp_core",
             AvailableSkillIds: ["image-generation", "context-audit"],
             HostFacts: new Dictionary<string, string>
             {
@@ -1560,13 +1597,13 @@ public sealed class SkillSelectionMachineTests
     {
         var trainingRequest = new SkillSelectionRequest(
             Prompt: "After the answer, detect the missing review skill and require a second pass before completion.",
-            ProjectRoot: "C:/sandbox/llm_mvp_core",
+            ProjectRoot: "C:/Projects/llm_mvp_core",
             AvailableSkillIds: ["plan-review", "image-generation"],
             HostFacts: new Dictionary<string, string>(),
             UserPromptSourceEntryId: "UPS-SS09-TRAIN-001");
         var heldOutRequest = new SkillSelectionRequest(
             Prompt: "Inspect the output for a missing review skill before marking the work complete.",
-            ProjectRoot: "C:/sandbox/llm_mvp_core",
+            ProjectRoot: "C:/Projects/llm_mvp_core",
             AvailableSkillIds: ["image-generation", "plan-review"],
             HostFacts: new Dictionary<string, string>(),
             UserPromptSourceEntryId: "UPS-SS09-HELDOUT-001");
@@ -1636,7 +1673,7 @@ public sealed class SkillSelectionMachineTests
         {
             Assert.DoesNotContain("ss09-result-gap-pair-001", example.ExampleId, StringComparison.Ordinal);
             Assert.DoesNotContain("UPS-SS09", example.ExampleId, StringComparison.Ordinal);
-            Assert.DoesNotContain("C:/sandbox", example.ExampleId, StringComparison.Ordinal);
+            Assert.DoesNotContain("C:/Projects", example.ExampleId, StringComparison.Ordinal);
         });
         Assert.True(planReviewSupport.SupportScore > 0.0);
         Assert.True(planReviewSupport.MatchedFeatureCount > 0);
@@ -1657,7 +1694,7 @@ public sealed class SkillSelectionMachineTests
         Assert.DoesNotContain("ss09-result-gap-pair-001", runtimeEvidence, StringComparison.Ordinal);
         Assert.DoesNotContain("UPS-SS09", runtimeEvidence, StringComparison.Ordinal);
         Assert.DoesNotContain(trainingRequest.Prompt, runtimeEvidence, StringComparison.Ordinal);
-        Assert.DoesNotContain("C:/sandbox", runtimeEvidence, StringComparison.Ordinal);
+        Assert.DoesNotContain("C:/Projects", runtimeEvidence, StringComparison.Ordinal);
         Assert.DoesNotContain("candidate_position", runtimeEvidence, StringComparison.Ordinal);
         Assert.DoesNotContain("candidate_order", runtimeEvidence, StringComparison.Ordinal);
         Assert.DoesNotContain("candidate_index", runtimeEvidence, StringComparison.Ordinal);
@@ -1669,7 +1706,7 @@ public sealed class SkillSelectionMachineTests
     {
         var request = new SkillSelectionRequest(
             Prompt: "Inspect the output for a missing review skill before marking the work complete.",
-            ProjectRoot: "C:/sandbox/llm_mvp_core",
+            ProjectRoot: "C:/Projects/llm_mvp_core",
             AvailableSkillIds: ["image-generation", "plan-review"],
             HostFacts: new Dictionary<string, string>(),
             UserPromptSourceEntryId: "UPS-SS09-ABLATION-001");
@@ -1704,13 +1741,13 @@ public sealed class SkillSelectionMachineTests
     {
         var trainingRequest = new SkillSelectionRequest(
             Prompt: "Validate whether the answer satisfies task constraints and required evidence before acceptance.",
-            ProjectRoot: "C:/sandbox/llm_mvp_core",
+            ProjectRoot: "C:/Projects/llm_mvp_core",
             AvailableSkillIds: ["output-validation", "image-generation"],
             HostFacts: new Dictionary<string, string>(),
             UserPromptSourceEntryId: "UPS-SS10-TRAIN-001");
         var heldOutRequest = new SkillSelectionRequest(
             Prompt: "Check the response against the requested constraints and evidence before accepting it.",
-            ProjectRoot: "C:/sandbox/llm_mvp_core",
+            ProjectRoot: "C:/Projects/llm_mvp_core",
             AvailableSkillIds: ["image-generation", "output-validation"],
             HostFacts: new Dictionary<string, string>(),
             UserPromptSourceEntryId: "UPS-SS10-HELDOUT-001");
@@ -1781,7 +1818,7 @@ public sealed class SkillSelectionMachineTests
         {
             Assert.DoesNotContain("ss10-output-validation-pair-001", example.ExampleId, StringComparison.Ordinal);
             Assert.DoesNotContain("UPS-SS10", example.ExampleId, StringComparison.Ordinal);
-            Assert.DoesNotContain("C:/sandbox", example.ExampleId, StringComparison.Ordinal);
+            Assert.DoesNotContain("C:/Projects", example.ExampleId, StringComparison.Ordinal);
         });
         Assert.True(validationSupport.SupportScore > 0.0);
         Assert.True(validationSupport.MatchedFeatureCount > 0);
@@ -1802,7 +1839,7 @@ public sealed class SkillSelectionMachineTests
         Assert.DoesNotContain("ss10-output-validation-pair-001", runtimeEvidence, StringComparison.Ordinal);
         Assert.DoesNotContain("UPS-SS10", runtimeEvidence, StringComparison.Ordinal);
         Assert.DoesNotContain(trainingRequest.Prompt, runtimeEvidence, StringComparison.Ordinal);
-        Assert.DoesNotContain("C:/sandbox", runtimeEvidence, StringComparison.Ordinal);
+        Assert.DoesNotContain("C:/Projects", runtimeEvidence, StringComparison.Ordinal);
         Assert.DoesNotContain("candidate_position", runtimeEvidence, StringComparison.Ordinal);
         Assert.DoesNotContain("candidate_order", runtimeEvidence, StringComparison.Ordinal);
         Assert.DoesNotContain("candidate_index", runtimeEvidence, StringComparison.Ordinal);
@@ -1814,7 +1851,7 @@ public sealed class SkillSelectionMachineTests
     {
         var request = new SkillSelectionRequest(
             Prompt: "Check the response against the requested constraints and evidence before accepting it.",
-            ProjectRoot: "C:/sandbox/llm_mvp_core",
+            ProjectRoot: "C:/Projects/llm_mvp_core",
             AvailableSkillIds: ["image-generation", "output-validation"],
             HostFacts: new Dictionary<string, string>(),
             UserPromptSourceEntryId: "UPS-SS10-ABLATION-001");
@@ -1849,13 +1886,13 @@ public sealed class SkillSelectionMachineTests
     {
         var trainingRequest = new SkillSelectionRequest(
             Prompt: "Decide whether the task is truly complete after checking gaps and remaining work.",
-            ProjectRoot: "C:/sandbox/llm_mvp_core",
+            ProjectRoot: "C:/Projects/llm_mvp_core",
             AvailableSkillIds: ["task-completion", "image-generation"],
             HostFacts: new Dictionary<string, string>(),
             UserPromptSourceEntryId: "UPS-SS11-TRAIN-001");
         var heldOutRequest = new SkillSelectionRequest(
             Prompt: "Determine if the work can be called complete after reviewing remaining gaps.",
-            ProjectRoot: "C:/sandbox/llm_mvp_core",
+            ProjectRoot: "C:/Projects/llm_mvp_core",
             AvailableSkillIds: ["image-generation", "task-completion"],
             HostFacts: new Dictionary<string, string>(),
             UserPromptSourceEntryId: "UPS-SS11-HELDOUT-001");
@@ -1927,7 +1964,7 @@ public sealed class SkillSelectionMachineTests
         {
             Assert.DoesNotContain("ss11-task-completion-pair-001", example.ExampleId, StringComparison.Ordinal);
             Assert.DoesNotContain("UPS-SS11", example.ExampleId, StringComparison.Ordinal);
-            Assert.DoesNotContain("C:/sandbox", example.ExampleId, StringComparison.Ordinal);
+            Assert.DoesNotContain("C:/Projects", example.ExampleId, StringComparison.Ordinal);
         });
         Assert.True(completionSupport.SupportScore > 0.0);
         Assert.True(completionSupport.MatchedFeatureCount > 0);
@@ -1948,7 +1985,7 @@ public sealed class SkillSelectionMachineTests
         Assert.DoesNotContain("ss11-task-completion-pair-001", runtimeEvidence, StringComparison.Ordinal);
         Assert.DoesNotContain("UPS-SS11", runtimeEvidence, StringComparison.Ordinal);
         Assert.DoesNotContain(trainingRequest.Prompt, runtimeEvidence, StringComparison.Ordinal);
-        Assert.DoesNotContain("C:/sandbox", runtimeEvidence, StringComparison.Ordinal);
+        Assert.DoesNotContain("C:/Projects", runtimeEvidence, StringComparison.Ordinal);
         Assert.DoesNotContain("candidate_position", runtimeEvidence, StringComparison.Ordinal);
         Assert.DoesNotContain("candidate_order", runtimeEvidence, StringComparison.Ordinal);
         Assert.DoesNotContain("candidate_index", runtimeEvidence, StringComparison.Ordinal);
@@ -1960,7 +1997,7 @@ public sealed class SkillSelectionMachineTests
     {
         var request = new SkillSelectionRequest(
             Prompt: "Determine if the work can be called complete after reviewing remaining gaps.",
-            ProjectRoot: "C:/sandbox/llm_mvp_core",
+            ProjectRoot: "C:/Projects/llm_mvp_core",
             AvailableSkillIds: ["image-generation", "task-completion"],
             HostFacts: new Dictionary<string, string>(),
             UserPromptSourceEntryId: "UPS-SS11-ABLATION-001");
@@ -1995,13 +2032,13 @@ public sealed class SkillSelectionMachineTests
     {
         var trainingRequest = new SkillSelectionRequest(
             Prompt: "Run an intermediate check before continuing so the next step stays aligned with evidence.",
-            ProjectRoot: "C:/sandbox/llm_mvp_core",
+            ProjectRoot: "C:/Projects/llm_mvp_core",
             AvailableSkillIds: ["intermediate-checks", "image-generation"],
             HostFacts: new Dictionary<string, string>(),
             UserPromptSourceEntryId: "UPS-SS12-TRAIN-001");
         var heldOutRequest = new SkillSelectionRequest(
             Prompt: "Pause for an evidence checkpoint before continuing to the next step.",
-            ProjectRoot: "C:/sandbox/llm_mvp_core",
+            ProjectRoot: "C:/Projects/llm_mvp_core",
             AvailableSkillIds: ["image-generation", "intermediate-checks"],
             HostFacts: new Dictionary<string, string>(),
             UserPromptSourceEntryId: "UPS-SS12-HELDOUT-001");
@@ -2070,9 +2107,9 @@ public sealed class SkillSelectionMachineTests
             Assert.Equal("intermediate-checks", example.ChosenSkillId);
             Assert.DoesNotContain("UPS-SS12", example.ExampleId, StringComparison.Ordinal);
             Assert.DoesNotContain("ss12-intermediate-checks-pair", example.ExampleId, StringComparison.Ordinal);
-            Assert.DoesNotContain("C:/sandbox", example.ExampleId, StringComparison.Ordinal);
+            Assert.DoesNotContain("C:/Projects", example.ExampleId, StringComparison.Ordinal);
             Assert.DoesNotContain(example.CheckFeatures, feature => feature.Contains("UPS-SS12", StringComparison.Ordinal));
-            Assert.DoesNotContain(example.CheckFeatures, feature => feature.Contains("C:/sandbox", StringComparison.Ordinal));
+            Assert.DoesNotContain(example.CheckFeatures, feature => feature.Contains("C:/Projects", StringComparison.Ordinal));
         });
         Assert.True(intermediateSupport.SupportScore > 0.0);
         Assert.True(intermediateSupport.MatchedFeatureCount > 0);
@@ -2096,7 +2133,7 @@ public sealed class SkillSelectionMachineTests
         Assert.DoesNotContain(decision.Value.EvidenceFeatures, evidence => evidence.Contains("source_pair_count", StringComparison.Ordinal));
         Assert.DoesNotContain(decision.Value.EvidenceFeatures, evidence => evidence.Contains("UPS-SS12", StringComparison.Ordinal));
         Assert.DoesNotContain(decision.Value.EvidenceFeatures, evidence => evidence.Contains("ss12-intermediate-checks-pair", StringComparison.Ordinal));
-        Assert.DoesNotContain(decision.Value.EvidenceFeatures, evidence => evidence.Contains("C:/sandbox", StringComparison.Ordinal));
+        Assert.DoesNotContain(decision.Value.EvidenceFeatures, evidence => evidence.Contains("C:/Projects", StringComparison.Ordinal));
         Assert.DoesNotContain(decision.Value.EvidenceFeatures, evidence => evidence.Contains(trainingRequest.Prompt, StringComparison.Ordinal));
         Assert.DoesNotContain(decision.Value.EvidenceFeatures, evidence => evidence.Contains("candidate_position", StringComparison.Ordinal));
         Assert.DoesNotContain(decision.Value.EvidenceFeatures, evidence => evidence.Contains("candidate_order", StringComparison.Ordinal));
@@ -2110,7 +2147,7 @@ public sealed class SkillSelectionMachineTests
     {
         var request = new SkillSelectionRequest(
             Prompt: "Pause for an evidence checkpoint before continuing to the next step.",
-            ProjectRoot: "C:/sandbox/llm_mvp_core",
+            ProjectRoot: "C:/Projects/llm_mvp_core",
             AvailableSkillIds: ["image-generation", "intermediate-checks"],
             HostFacts: new Dictionary<string, string>(),
             UserPromptSourceEntryId: "UPS-SS12-ABLATION-001");
@@ -2145,7 +2182,7 @@ public sealed class SkillSelectionMachineTests
     {
         var request = new SkillSelectionRequest(
             Prompt: "Please review the plan coverage before the next executor starts.",
-            ProjectRoot: "C:/sandbox/llm_mvp_core",
+            ProjectRoot: "C:/Projects/llm_mvp_core",
             AvailableSkillIds: ["planning-session-startup", "plan-review"],
             HostFacts: new Dictionary<string, string>(),
             UserPromptSourceEntryId: "UPS-SS02-ABLATION-001");
@@ -2181,7 +2218,7 @@ public sealed class SkillSelectionMachineTests
         var orchestrator = new SkillSelectionOrchestrator();
         var request = new SkillSelectionRequest(
             Prompt: "Load planning and plan-review skills for a bounded work order.",
-            ProjectRoot: "C:/sandbox/llm_mvp_core",
+            ProjectRoot: "C:/Projects/llm_mvp_core",
             AvailableSkillIds: ["planning-session-startup", "plan-review"],
             HostFacts: new Dictionary<string, string> { ["host"] = "codex" },
             UserPromptSourceEntryId: "UPS-S1-001");
@@ -2202,7 +2239,7 @@ public sealed class SkillSelectionMachineTests
     {
         var request = new SkillSelectionRequest(
             Prompt: "Choose skills for OP-45 anti-masquerade review.",
-            ProjectRoot: "C:/sandbox/llm_mvp_core",
+            ProjectRoot: "C:/Projects/llm_mvp_core",
             AvailableSkillIds: ["planning-session-startup", "plan-review"],
             HostFacts: new Dictionary<string, string> { ["host"] = "codex", ["phase"] = "39" },
             UserPromptSourceEntryId: "UPS-S1-002");

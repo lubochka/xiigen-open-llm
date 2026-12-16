@@ -23,6 +23,9 @@ public sealed class CodeDocumentationRoutingFlowTests
 
         Assert.True(routed.IsSuccess, routed.ErrorMessage);
         Assert.Equal(OrchestrationRoutingCurriculum.DocumentationDotNetUnitId, routed.Value!.ChosenUnitId);
+        Assert.Equal(
+            RoutingAuthorityVocabulary.BaselineCandidateGeneratorRole,
+            routed.Value.AuthorityRole);
         Assert.Equal("netcoreapp3.1", routed.Value.TargetFramework);
         Assert.Equal("CSharp8", routed.Value.CSharpLanguageVersion);
         Assert.Equal("NETCORE_WEBAPI", routed.Value.StackLabel);
@@ -63,6 +66,9 @@ public sealed class CodeDocumentationRoutingFlowTests
         Assert.Equal("1", executed.Value.Metrics["version_routing_accuracy"]);
         Assert.Equal("1", executed.Value.Metrics["source_selection_accuracy"]);
         Assert.Equal("1", executed.Value.Metrics["callee_summary_transit_accuracy"]);
+        Assert.Equal(
+            RoutingAuthorityVocabulary.BaselineCandidateGeneratorRole,
+            executed.Value.Metrics[RoutingAuthorityVocabulary.MetadataKey]);
     }
 
     [Fact]
@@ -215,7 +221,7 @@ public sealed class CodeDocumentationRoutingFlowTests
         => new(
             "code-doc-wiz-dynamic-store",
             "local-wizGameserver-static-eval",
-            @"C:\sandbox\wizGameserver",
+            @"C:\Projects\wizGameserver",
             "local",
             @"WebApplication2\Controllers\DynamicController.cs",
             "WebApplication2.Controllers.DynamicController.StoreDocument(string,string,object)",
@@ -253,7 +259,7 @@ public sealed class CodeDocumentationRoutingFlowTests
         => new(
             "code-doc-genietasks-auth",
             "local-genietasks-static-eval",
-            @"C:\sandbox\genietasks",
+            @"C:\Projects\genietasks",
             "local",
             @"A1ProjectManagement\AuthController.cs",
             "A1ProjectManagement.AuthController.Authenticate(LoginDetails)",
@@ -295,7 +301,7 @@ public sealed class CodeDocumentationRoutingFlowTests
         => new(
             "code-doc-geniesoft-program-main",
             "local-geniesoft-template-lifecycle-eval",
-            @"C:\sandbox\geniesoftGameMVPServer",
+            @"C:\Projects\geniesoftGameMVPServer",
             "local",
             @"geniesoftGameMVPServer\geniesoftGameMVPServer\Program.cs",
             "geniesoftGameMVPServer::Program.Main",

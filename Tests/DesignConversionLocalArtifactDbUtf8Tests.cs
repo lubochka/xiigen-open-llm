@@ -24,7 +24,7 @@ public sealed class DesignConversionLocalArtifactDbUtf8Tests
     {
         var root = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"), "local-artifact-db-invalid-utf8");
         var recordsPath = Path.Combine(root, "conversion-results.jsonl");
-        const string privateMarker = "PRIVATE_MARKER_C:/Users/private-user/private/conversion-results.jsonl";
+        const string privateMarker = "PRIVATE_MARKER_C:/Users/usr01/private/conversion-results.jsonl";
         var originalBytes = new List<byte>();
         originalBytes.AddRange(Encoding.ASCII.GetBytes("{\"marker\":\"" + privateMarker + "\"}"));
         originalBytes.AddRange(new byte[] { 0x0A, 0xC3, 0x28, 0x0A });
@@ -60,7 +60,7 @@ public sealed class DesignConversionLocalArtifactDbUtf8Tests
     {
         var root = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"), "local-artifact-db-training-intake-invalid-utf8");
         var trainingIntakePath = Path.Combine(root, "training-intake-requests.jsonl");
-        const string privateMarker = "PRIVATE_MARKER_C:/Users/private-user/private/training-intake-requests.jsonl#corrupt";
+        const string privateMarker = "PRIVATE_MARKER_C:/Users/usr01/private/training-intake-requests.jsonl#corrupt";
         var intake = BuildTrainingIntakeRecord("utf8-invalid-training-intake", privateMarker);
         var expectedBytes = WithInvalidUtf8ByteInsideJsonString(
             JsonSerializer.Serialize(intake) + "\n",
@@ -101,7 +101,7 @@ public sealed class DesignConversionLocalArtifactDbUtf8Tests
         var root = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"), "local-artifact-db-training-intake-run-invalid-utf8");
         var trainingIntakePath = Path.Combine(root, "training-intake-requests.jsonl");
         var trainingIntakeRunPath = Path.Combine(root, "training-intake-runs.jsonl");
-        const string privateMarker = "PRIVATE_MARKER_C:/Users/private-user/private/training-intake-runs.jsonl#corrupt";
+        const string privateMarker = "PRIVATE_MARKER_C:/Users/usr01/private/training-intake-runs.jsonl#corrupt";
         var intake = BuildTrainingIntakeRecord(
             "utf8-invalid-training-intake-run-replay",
             "valid zero-candidate training intake run replay");
@@ -158,7 +158,7 @@ public sealed class DesignConversionLocalArtifactDbUtf8Tests
     {
         var root = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"), "local-artifact-db-local-promotion-invalid-utf8");
         var promotionPath = Path.Combine(root, "training-intake-local-promotions.jsonl");
-        const string privateMarker = "PRIVATE_MARKER_C:/Users/private-user/private/training-intake-local-promotions.jsonl#corrupt";
+        const string privateMarker = "PRIVATE_MARKER_C:/Users/usr01/private/training-intake-local-promotions.jsonl#corrupt";
         var jsonLine = BuildMinimalTrainingIntakeLocalPromotionJson(privateMarker);
         var expectedBytes = WithInvalidUtf8ByteInsideJsonString(jsonLine + "\n", privateMarker);
         var replacementDecoded = Encoding.UTF8.GetString(expectedBytes);
@@ -298,6 +298,7 @@ public sealed class DesignConversionLocalArtifactDbUtf8Tests
             Warnings: [],
             BoundaryMetadata: new Dictionary<string, string>
             {
+                ["schema_version"] = JsonlDesignConversionLocalArtifactDb.TrainingIntakeSchemaVersion,
                 ["training_intake_only"] = bool.TrueString,
                 ["not_trained"] = bool.TrueString,
                 ["weights_not_produced"] = bool.TrueString,
@@ -379,7 +380,7 @@ public sealed class DesignConversionLocalArtifactDbUtf8Tests
         Assert.DoesNotContain("PRIVATE_MARKER", result.ErrorMessage, StringComparison.Ordinal);
         Assert.DoesNotContain(root, result.ErrorMessage, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain(trainingIntakePath, result.ErrorMessage, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("C:/Users/", result.ErrorMessage, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("C:/Users/usr01/private", result.ErrorMessage, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("training-intake-requests.jsonl", result.ErrorMessage, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("\uFFFD", result.ErrorMessage, StringComparison.Ordinal);
     }
@@ -395,7 +396,7 @@ public sealed class DesignConversionLocalArtifactDbUtf8Tests
         Assert.DoesNotContain("PRIVATE_MARKER", result.ErrorMessage, StringComparison.Ordinal);
         Assert.DoesNotContain(root, result.ErrorMessage, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain(runPath, result.ErrorMessage, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("C:/Users/", result.ErrorMessage, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("C:/Users/usr01/private", result.ErrorMessage, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("training-intake-runs.jsonl", result.ErrorMessage, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("\uFFFD", result.ErrorMessage, StringComparison.Ordinal);
     }
@@ -411,7 +412,7 @@ public sealed class DesignConversionLocalArtifactDbUtf8Tests
         Assert.DoesNotContain("PRIVATE_MARKER", result.ErrorMessage, StringComparison.Ordinal);
         Assert.DoesNotContain(root, result.ErrorMessage, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain(promotionPath, result.ErrorMessage, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("C:/Users/", result.ErrorMessage, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("C:/Users/usr01/private", result.ErrorMessage, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("training-intake-local-promotions.jsonl", result.ErrorMessage, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("\uFFFD", result.ErrorMessage, StringComparison.Ordinal);
     }

@@ -1,0 +1,55 @@
+#!/bin/sh
+set -eu
+
+remote_name=${1:-origin}
+input_file=$(mktemp "${TMPDIR:-/tmp}/llm-mvp-pre-push.XXXXXX")
+trap 'rm -f "$input_file"' EXIT HUP INT TERM
+cat > "$input_file"
+
+development_ref='refs/heads/codex/dpo-implementation'
+development_push=''
+development_oid=''
+while read -r local_ref local_oid remote_ref remote_oid; do
+  if [ "$remote_ref" = "$development_ref" ]; then
+    development_push='yes'
+    development_oid=$local_oid
+  fi
+done < "$input_file"
+
+if [ -n "$development_push" ] && [ "$development_oid" != "0000000000000000000000000000000000000000" ]; then
+  if ! git fetch --no-tags "$remote_name" main >/dev/null 2>&1; then
+    printf '%s\n' 'main-compatibility: unable to refresh the current remote main; push rejected.' >&2
+    exit 1
+  fi
+  main_sha=$(git rev-parse "$remote_name/main")
+  set +e
+  git merge-base --is-ancestor "$main_sha" "$development_oid"
+  ancestor_exit=$?
+  set -e
+  if [ "$ancestor_exit" -eq 1 ]; then
+    printf 'main-compatibility: PRE_MERGE base %s is not an ancestor of candidate %s; reconcile main into development.\n' "$main_sha" "$development_oid" >&2
+    exit 1
+  elif [ "$ancestor_exit" -ne 0 ]; then
+    printf 'main-compatibility: PRE_MERGE git ancestry check failed with exit %s for base %s and candidate %s.\n' "$ancestor_exit" "$main_sha" "$development_oid" >&2
+    exit "$ancestor_exit"
+  fi
+  merge_tree_output=''
+  set +e
+  merge_tree_output=$(git merge-tree --write-tree "$main_sha" "$development_oid" 2>&1)
+  merge_tree_exit=$?
+  set -e
+  if [ "$merge_tree_exit" -eq 1 ]; then
+    printf 'main-compatibility: PRE_MERGE merge-tree found conflicts for base %s and candidate %s.\n' "$main_sha" "$development_oid" >&2
+    printf '%s\n' "$merge_tree_output" >&2
+    exit 1
+  elif [ "$merge_tree_exit" -ne 0 ]; then
+    printf 'main-compatibility: PRE_MERGE merge-tree failed with exit %s for base %s and candidate %s.\n' "$merge_tree_exit" "$main_sha" "$development_oid" >&2
+    printf '%s\n' "$merge_tree_output" >&2
+    exit "$merge_tree_exit"
+  fi
+  printf 'main-compatibility: clean into main (main=%s candidate=%s merge-tree=%s).\n' \
+    "$main_sha" "$development_oid" "$(printf '%s\n' "$merge_tree_output" | head -n 1)"
+fi
+
+# Preserve Git LFS pre-push enforcement from the repository's existing hook.
+git lfs pre-push "$@" < "$input_file"

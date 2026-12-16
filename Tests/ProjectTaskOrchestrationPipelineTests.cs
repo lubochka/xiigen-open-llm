@@ -25,14 +25,14 @@ public sealed class ProjectTaskOrchestrationPipelineTests
         Assert.True(result.IsSuccess, result.ErrorMessage);
         var response = result.Value!;
         Assert.Equal("ORCHESTRATED", response.Status);
-        Assert.Contains("Final XIIGen answer:", response.HumanRoute.UserAnswer);
-        Assert.Contains("I understood the task as follows:", response.HumanRoute.UserAnswer);
-        Assert.Contains("What I see in the project:", response.HumanRoute.UserAnswer);
-        Assert.Contains("How to proceed with the work:", response.HumanRoute.UserAnswer);
-        Assert.Contains("For part \"intake text or audio\"", response.HumanRoute.UserAnswer);
-        Assert.Contains("For part \"convert audio to text\"", response.HumanRoute.UserAnswer);
-        Assert.Contains("What questions XIIGen should ask the project wiki/RAG:", response.HumanRoute.UserAnswer);
-        Assert.Contains("What must not be glossed over:", response.HumanRoute.UserAnswer);
+        Assert.Contains("Конечный ответ XIIGen:", response.HumanRoute.UserAnswer);
+        Assert.Contains("Я понял задачу так:", response.HumanRoute.UserAnswer);
+        Assert.Contains("Что я вижу в проекте:", response.HumanRoute.UserAnswer);
+        Assert.Contains("Как вести работу:", response.HumanRoute.UserAnswer);
+        Assert.Contains("Для части \"intake text or audio\"", response.HumanRoute.UserAnswer);
+        Assert.Contains("Для части \"convert audio to text\"", response.HumanRoute.UserAnswer);
+        Assert.Contains("Какие вопросы XIIGen должен задать project wiki/RAG:", response.HumanRoute.UserAnswer);
+        Assert.Contains("Что нельзя замазывать:", response.HumanRoute.UserAnswer);
         Assert.Contains("TaskOrchestrationUnit", response.HumanRoute.UserAnswer);
         Assert.Contains("ProjectUnderstandingUnit", response.HumanRoute.UserAnswer);
         Assert.Contains("HumanRouteComposer", response.HumanRoute.UserAnswer);
@@ -67,8 +67,8 @@ public sealed class ProjectTaskOrchestrationPipelineTests
         var response = result.Value!;
         Assert.Equal("ORCHESTRATED", response.Status);
         Assert.Equal("linked_repository_group", response.RepoScopeClass);
-        Assert.Contains("Final XIIGen answer:", response.AnswerPreviewOrPlanSummary);
-        Assert.Contains("For part \"intake text or audio\"", response.AnswerPreviewOrPlanSummary);
+        Assert.Contains("Конечный ответ XIIGen:", response.AnswerPreviewOrPlanSummary);
+        Assert.Contains("Для части \"intake text or audio\"", response.AnswerPreviewOrPlanSummary);
         Assert.Contains("TaskOrchestrationUnit", response.AnswerPreviewOrPlanSummary);
         Assert.Contains("What project evidence is needed before planning: intake text or audio?", response.EvidenceRequirements);
         Assert.Contains("What project evidence is needed before planning: convert audio to text?", response.EvidenceRequirements);
@@ -125,7 +125,7 @@ public sealed class PluginBoundaryTests
     [Fact]
     public void VsCodePlugin_DoesNotBuildClosedOrchestrationRequest()
     {
-        var pluginRoot = Path.Combine(TestMachineRoots.SiblingRoot("xiigen_visual_code"), "src");
+        var pluginRoot = @"C:\Projects\xiigen_visual_code\src";
         if (!Directory.Exists(pluginRoot))
             return;
 

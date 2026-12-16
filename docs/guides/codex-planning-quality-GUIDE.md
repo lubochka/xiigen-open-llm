@@ -6,7 +6,7 @@ ILearningDynamicGraph DPO planning repair chain.
 Canonical guide:
 
 ```text
-docs\skills\codex-planning-quality-GUIDE.md
+C:\Projects\llm_mvp_core\docs\skills\codex-planning-quality-GUIDE.md
 ```
 
 Required behavior:
@@ -20,7 +20,7 @@ Required behavior:
 Reason:
 
 Some governed work orders require
-`docs\guides\codex-planning-quality-GUIDE.md`, while
+`C:\Projects\llm_mvp_core\docs\guides\codex-planning-quality-GUIDE.md`, while
 the maintained full guide lives under `docs\skills`. A missing guide path makes
 otherwise valid work orders look partially loaded. This shim preserves the
 expected guide path and keeps the full guide authoritative.

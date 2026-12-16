@@ -455,7 +455,7 @@ public sealed class ExtensionEvalOnlyQualityRunner
             Verdict: null,
             AverageAdaptiveScore: null,
             QualityRegression: false,
-            FailureCodes: scoreStatus is ScoreStatusEvidenceOnly ? ["NON_RUNNABLE_EVIDENCE_ONLY"] : ["COMMON_BLOCKED_NO_PERMISSIVE_SOURCE"],
+            FailureCodes: scoreStatus is ScoreStatusEvidenceOnly ? new[] { "NON_RUNNABLE_EVIDENCE_ONLY" } : new[] { "COMMON_BLOCKED_NO_PERMISSIVE_SOURCE" },
             HumanReviewerNote: note,
             DeterministicScorerLabel: DeterministicScorerLabel,
             ClaimLocks: new ExtensionEvalOnlyQualityRunnerClaimLocks(),
@@ -510,15 +510,15 @@ public sealed class ExtensionEvalOnlyQualityRunner
         int outputRowCount)
         => string.Join(
             Environment.NewLine,
-            "Total: 1 bounded code slice for the QUALITY-02 eval-only runner.",
-            "Done: runner validation, all-route shared-output privacy helper validation, provenance/scope gates, USER_ADAPTIVE_EVAL_ONLY scoring path, exclusion counts, JSON/JSONL/Markdown reports, and claim locks.",
-            "In progress now: bounded code worker evidence packet for parent review.",
-            $"Remaining: parent review plus commit/push boundary; actual product eval remains separately approved. Scored rows now: {outputRowCount}.",
-            "Type of current result: code and eval-only evidence, not product readiness.",
-            $"Accepted evidence: evidence_scope={LocalPrivateEvalOnlyEvidenceScope}; input rows {rows.Count}; evidence-only excluded {rows.Count(row => string.Equals(row.Route, EvidenceOnlyRoute, StringComparison.Ordinal))}; common-blocked excluded {rows.Count(row => string.Equals(row.Route, CommonBlockedRoute, StringComparison.Ordinal))}.",
-            "Closed claims and why: token savings, quality improvement, semantic readiness, learnability, live host readiness, common readiness, training, target promotion, locator update and final readiness remain false because this runner writes eval-only helper evidence only.",
-            "Open gaps: no live host runtime, no training, no checkpoint mutation, no common promotion, no final readiness review.",
-            "Next action: parent reviews this slice and handles the commit/push boundary.",
+            "Vsego: 1 bounded code slice for the QUALITY-02 eval-only runner.",
+            "Sdelano: runner validation, all-route shared-output privacy helper validation, provenance/scope gates, USER_ADAPTIVE_EVAL_ONLY scoring path, exclusion counts, JSON/JSONL/Markdown reports, and claim locks.",
+            "Seichas vypolnyaetsya: bounded code worker evidence packet for parent review.",
+            $"Ostalos: parent review plus commit/push boundary; actual product eval remains separately approved. Scored rows now: {outputRowCount}.",
+            "Tip tekushchego rezultata: code and eval-only evidence, not product readiness.",
+            $"Prinyatye dokazatelstva: evidence_scope={LocalPrivateEvalOnlyEvidenceScope}; input rows {rows.Count}; evidence-only excluded {rows.Count(row => string.Equals(row.Route, EvidenceOnlyRoute, StringComparison.Ordinal))}; common-blocked excluded {rows.Count(row => string.Equals(row.Route, CommonBlockedRoute, StringComparison.Ordinal))}.",
+            "Zakrytye claims i pochemu: token savings, quality improvement, semantic readiness, learnability, live host readiness, common readiness, training, target promotion, locator update and final readiness remain false because this runner writes eval-only helper evidence only.",
+            "Otkrytye razryvy: no live host runtime, no training, no checkpoint mutation, no common promotion, no final readiness review.",
+            "Sleduyushchee deystvie: parent reviews this slice and handles the commit/push boundary.",
             "Execution paused for plan-review visibility: no.");
 
     private static string BuildMarkdown(ExtensionEvalOnlyQualityRunnerReport report)

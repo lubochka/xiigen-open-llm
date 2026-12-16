@@ -64,7 +64,7 @@ public sealed class E31ContinuousLoop
             PrimaryMetricName = "learning_slope",
             LowerIsBetter     = false,
             ScalingSignal     = slopeGain,
-            ScalingSignalNote = "slope_gain% (improves faster — better)",
+            ScalingSignalNote = "slope_gain% (быстрее улучшается — лучше)",
             ShouldScaleUp     = valPairs.Count < 10,
             BaselineTimeMs    = baselineMs,
             EnhancedTimeMs    = enhancedMs,

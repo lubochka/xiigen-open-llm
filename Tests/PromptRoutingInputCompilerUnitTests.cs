@@ -431,16 +431,8 @@ public sealed class PromptRoutingInputCompilerUnitTests
     {
         var repositoryRoot = FindRepositoryRoot();
         var quotedLiteral = $"\"{literal}\"";
-        var excludedSegments = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-        {
-            ".git", ".tmp", ".clone", "artifacts", "bin", "docs", "evidence", "obj",
-            "Results", "TestResults", "Tests", "Tests.ApiDashboardWpf"
-        };
-        var owners = Directory
-            .EnumerateFiles(repositoryRoot, "*.cs", SearchOption.AllDirectories)
-            .Where(path => !Path.GetRelativePath(repositoryRoot, path)
-                .Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
-                .Any(excludedSegments.Contains))
+        var owners = RepositorySourceScanner
+            .EnumerateCSharpFiles(repositoryRoot, ["docs", "Tests", "Tests.ApiDashboardWpf"])
             .Where(path => File.ReadAllText(path).Contains(quotedLiteral, StringComparison.Ordinal))
             .Select(path => Path.GetRelativePath(repositoryRoot, path).Replace('\\', '/'))
             .ToArray();

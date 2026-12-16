@@ -1,10 +1,10 @@
 # 21.AgentInfrastructure.Desktop — implementation documentation
 
-## 1. Human explanation
+## 1. A human explanation
 
-`21.AgentInfrastructure.Desktop` is a small WinForms explorer application for the `21.AgentInfrastructure` subproject. It opens a window, shows a list of seven demonstration stages and, on a button click, runs a pre-prepared scenario so that Luba can see what the configuration, code indexing, context assembly, agent loop, permission gate, patch application and session storage look like.
+`21.AgentInfrastructure.Desktop` is a small WinForms explorer application for the subproject `21.AgentInfrastructure`. It opens a window, shows a list of seven demonstration stages and on a button press launches a scenario prepared in advance, so that Luba could see what the configuration, code indexing, context gathering, agent loop, permission gate, applying a patch and session storage look like.
 
-Important: this is a demo/stage explorer, not a production host. It is not an IDE extension runtime, does not prove external AI integration with approval from Luba, does not train a model and does not prove a trainable asset lifecycle. Mock/in-memory helpers are used inside, so the result is useful as an explanation of the wiring and the UX surface, but not as end-to-end runtime evidence.
+Important: this is a demo/stage explorer and not a production host. It is not an IDE extension runtime, does not prove an external AI integration with Luba's approval, does not train a model and does not prove the life cycle of a trainable asset. mock/in-memory helpers are used inside, therefore the result is useful as an explanation of the wiring and the UX surface but not as end-to-end runtime evidence.
 
 ## 2. UML for draw.io
 
@@ -21,76 +21,76 @@ flowchart LR
     Form --> Status["_statusLabel"]
 ```
 
-### Connection simulations
+### Simulations of the links
 
-| Connection | Example input | What happens | Expected result | What must not be considered proven |
+| Link | Example input | What happens | Expected result | What must not be considered proven |
 |---|---|---|---|---|
-| `Program.Main` -> `Application.Run(new MainForm())` | The user launches the exe | WinForms is initialized, then `MainForm` is created and shown | The stage explorer window is open | This does not prove production host integration or a plugin runtime |
-| `MainForm` -> the demo list | The form constructor | `_demos` receives seven names and run functions | Stages 01..07 are visible in the left list | The presence of menu items does not prove algorithm quality |
-| Button -> `RunSelectedAsync()` | Stage 04 selected, the button pressed | The button is disabled, the status changes, the runner executes, the result is written into the textbox | The user sees the demo's text log | This does not prove work with a real LLM: Stage 04 uses `MockLlmClient` |
-| Demo runner -> `21.AgentInfrastructure` | Stage 03 passes chunks to `ContextAssembler` | The demo code calls the core class library | The sorted context within the token budget is displayed on screen | This is not a UI automation test and not runtime evidence for the whole product |
-| Demo runner -> in-memory helpers | Stage 06 uses `InMemoryCodeReader`/`InMemoryCodeWriter` | The patch is applied to a dictionary in memory | The changed text is displayed on screen | This does not prove disk writing or an approval workflow |
+| `Program.Main` -> `Application.Run(new MainForm())` | The user launches the exe | WinForms is initialized, then `MainForm` is created and shown | The stage explorer window is open | This does not prove a production host integration or a plugin runtime |
+| `MainForm` -> the list of demos | The constructor of the form | `_demos` receives seven names and launch functions | Stage 01..07 are visible in the left list | The presence of menu items does not prove the quality of the algorithms |
+| Button -> `RunSelectedAsync()` | Stage 04 is chosen, the button is pressed | The button is blocked, the status changes, the runner is executed, the result is written into the textbox | The user sees the text log of the demo | This does not prove work with a real LLM: Stage 04 uses `MockLlmClient` |
+| Demo runner -> `21.AgentInfrastructure` | Stage 03 passes chunks into `ContextAssembler` | The demonstration code calls the core class library | The sorted context within the token budget is put on the screen | This is not a UI automation test and not runtime evidence for the whole product |
+| Demo runner -> in-memory helpers | Stage 06 uses `InMemoryCodeReader`/`InMemoryCodeWriter` | The patch is applied to a dictionary in memory | The changed text is put on the screen | This does not prove a record to disk or an approval workflow |
 
-## 3. No-code algorithms
+## 3. Algorithms without code
 
 ### Algorithm A: launching the desktop application
 
 - Where the logic is: `Program.Main()` in `21.AgentInfrastructure.Desktop/Program.cs:13-20`.
-- Input parameters: no explicit parameters; the method is started by the application process.
-- Output: no returned DTO; the side effect is the WinForms message loop and the `MainForm` window.
-- Current flow:
-  1. The method is marked `[STAThread]`, because the WinForms UI must run in a single-threaded apartment.
-  2. `ApplicationConfiguration.Initialize()` enables the standard WinForms/high-DPI settings.
+- Input parameters: there are no explicit parameters; the method is launched by the application process.
+- Output: there is no returned DTO; the side result is a WinForms message loop and the window `MainForm`.
+- The current course:
+  1. The method is marked `[STAThread]`, because a WinForms UI must work in a single-threaded apartment.
+  2. `ApplicationConfiguration.Initialize()` switches on the standard settings WinForms/high-DPI.
   3. `Application.Run(new MainForm())` creates the main window and holds the message loop until it is closed.
-- Branches and limitations: if the `MainForm` constructor throws, there is no separate recovery logic in `Program.Main`. The method does not run an agent runtime, an external AI host or training.
+- Branches and limits: if the constructor `MainForm` throws an exception, there is no separate recovery logic in `Program.Main`. The method does not launch an agent runtime, an external AI host or training.
 
-### Algorithm B: creating `MainForm` and the stage list
+### Algorithm B: creating `MainForm` and the list of stages
 
 - Where the logic is: `MainForm.MainForm()` in `21.AgentInfrastructure.Desktop/MainForm.cs:36-58`.
 - Input parameters: none.
-- Output: a `MainForm` object with a filled `_demos` and an assembled layout.
-- Current flow:
-  1. A `_demos` list of seven `(Name, Run)` pairs is created.
-  2. Each pair links a human-readable name Stage 01..07 to a specific async demo method.
-  3. `InitializeLayout()` is called, which builds the split container, listbox, button, output textbox and status strip.
-- What it does not do: does not scan plugins, does not load external models, does not check production permissions.
+- Output: the object `MainForm` with a filled `_demos` and an assembled layout.
+- The current course:
+  1. The list `_demos` of seven pairs `(Name, Run)` is created.
+  2. Every pair links the human-readable name Stage 01..07 with a concrete async demo method.
+  3. `InitializeLayout()` is called, which builds the split container, the listbox, the button, the output textbox and the status strip.
+- What it does not do: it does not scan plugins, does not load external models, does not check production permissions.
 
-### Algorithm C: selecting a stage and showing the result
+### Algorithm C: choosing a stage and showing the result
 
 - Where the logic is: `MainForm.RunSelectedAsync()` in `21.AgentInfrastructure.Desktop/MainForm.cs:112-139`.
-- Input parameters: no explicit DTO; the input is the current `_stageList.SelectedIndex`.
-- Output: text in `_outputBox`, status in `_statusLabel`.
-- Current flow:
-  1. Checks the index of the selected stage; on an invalid index it silently exits.
+- Input parameters: there is no explicit DTO; the input is the current `_stageList.SelectedIndex`.
+- Output: text in `_outputBox`, the status in `_statusLabel`.
+- The current course:
+  1. Checks the index of the chosen stage; exits silently with an invalid index.
   2. Takes `(name, runner)` from `_demos`.
-  3. Disables the button, writes a header into the output and the status `Running ...`.
-  4. Executes the selected `Func<Task<string>>`.
+  3. Blocks the button, writes the header into the output and the status `Running ...`.
+  4. Executes the chosen `Func<Task<string>>`.
   5. On success adds the result to the textbox and sets the status `Done.`.
   6. On an exception prints the exception into the textbox and sets the status `Failed.`.
-  7. In `finally` re-enables the button.
-- What it does not do: does not save a report, does not create a runtime QA artifact, does not turn the demo output into proof of product quality.
+  7. Switches the button on again in `finally`.
+- What it does not do: it does not save a report, does not create a runtime QA artifact, does not turn a demo output into proof of product quality.
 
 ### Algorithm D: the seven demonstration scenarios
 
-| Stage | Method | Input | Output | Real behavior | Limitation |
+| Stage | Method | Input | Output | Real behaviour | Limit |
 |---|---|---|---|---|---|
 | 01 | `RunConfigurationLoaderDemoAsync()` | Synthetic JSON/text in `InMemoryConfigurationProvider` | A string with merged keys | Calls `ConfigurationLoader.LoadAsync(_projectRoot)` | Does not read real user config files |
-| 02 | `RunCodebaseIndexerDemoAsync()` | Two in-memory `.cs` files | A string with a nodes/PageRank sample | Calls `CodebaseIndexer.IndexDirectoryAsync(_projectRoot)` via the demo reader | Does not index a real repository |
-| 03 | `RunContextAssemblerDemoAsync()` | A list of `ContextChunk` and a token budget of 50 | A string with the selected chunks | Calls `ContextAssembler.Assemble(chunks)` | Does not prove prompt context quality in an IDE |
-| 04 | `RunAgentLoopDemoAsync()` | A queue of `MockLlmClient` responses | A conversation log | Runs `AgentLoop` with a mock LLM and a fake `read_file` tool | Does not prove real LLM/AI integration |
-| 05 | `RunToolSystemDemoAsync()` | A set of sample probes | Permission decisions | Checks `PermissionGate.Check(...)` | A permission check is not equal to approval from Luba |
+| 02 | `RunCodebaseIndexerDemoAsync()` | Two in-memory `.cs` files | A string with a nodes/PageRank sample | Calls `CodebaseIndexer.IndexDirectoryAsync(_projectRoot)` through a demo reader | Does not index a real repository |
+| 03 | `RunContextAssemblerDemoAsync()` | A list of `ContextChunk` and a token budget of 50 | A string with the chosen chunks | Calls `ContextAssembler.Assemble(chunks)` | Does not prove the quality of the prompt context in an IDE |
+| 04 | `RunAgentLoopDemoAsync()` | A queue of `MockLlmClient` responses | Conversation log | Launches `AgentLoop` with a mock LLM and a fake `read_file` tool | Does not prove a real LLM/AI integration |
+| 05 | `RunToolSystemDemoAsync()` | A set of sample probes | Permission decisions | Checks `PermissionGate.Check(...)` | A permission check is not equal to Luba's approval |
 | 06 | `RunFileChangeApplierDemoAsync()` | `greet.cs` in memory, search/replace | New in-memory content | Calls `FileChangeApplier.ApplyPatchAsync(...)` | Does not write to disk and does not prove a production edit workflow |
-| 07 | `RunSessionStateStoreDemoAsync()` | An `AgentState` in memory | Loaded task/session ids | Saves and loads via `InMemorySessionStorage` | Does not prove SQLite/session persistence |
+| 07 | `RunSessionStateStoreDemoAsync()` | `AgentState` in memory | Loaded task/session ids | Saves and loads through `InMemorySessionStorage` | Does not prove SQLite/session persistence |
 
 ### Algorithm E: mock/in-memory demo helpers
 
 - Where the logic is: `InMemoryConfigurationProvider`, `MockLlmClient`, `InMemoryCodeReader`, `InMemoryCodeWriter`, `InMemorySessionStorage` in `21.AgentInfrastructure.Desktop/MainForm.cs:377-496`.
-- Input: path/content/session id or the next LLM request.
-- Output: `OperationResult<T>` or a stored value in a dictionary.
-- Current flow: the helpers keep the data in a `Dictionary`/`Queue`, return `Ok(...)` when a value is found and `Fail(...)` on a missing path/session.
-- What it does not do: these helpers are not production storage, a real LLM gateway, an approval system, a model lifecycle or a plugin host.
+- Input: a path/content/session id or the next LLM request.
+- Output: `OperationResult<T>` or the saved value in the dictionary.
+- The current course: the helpers hold the data in `Dictionary`/`Queue`, return `Ok(...)` with a found value and `Fail(...)` with an absent path/session.
+- What it does not do: these helpers are not a production storage, a real LLM gateway, an approval system, a model lifecycle or a plugin host.
 
-## 4. Short code quotes
+## 4. Short quotes from the code
 
 ### The desktop project depends on the core library
 
@@ -103,7 +103,7 @@ flowchart LR
   </ItemGroup>
 ```
 
-Why it matters: the desktop project does not implement the agent algorithms itself; it references the core library and shows a demo surface on top of it. This proves a compile-time dependency, but not production runtime integration.
+Why it matters: the desktop project itself does not implement agent algorithms; it refers to the core library and shows a demo surface on top of it. This proves a compile-time dependency but not a production runtime integration.
 
 ### The entry point opens `MainForm`
 
@@ -120,9 +120,9 @@ Why it matters: the desktop project does not implement the agent algorithms itse
         Application.Run(new MainForm());
 ```
 
-Why it matters: the quote shows the actual WinForms start. There are no input DTOs, the output is the window and the message loop. It does not prove that the stage demos work before a button is pressed.
+Why it matters: the quote shows the actual start of WinForms. There are no input DTOs, the output is the window and the message loop. It does not prove the work of the stage demos before the button is pressed.
 
-### The stage list is created in the constructor
+### The list of stages is created in the constructor
 
 `21.AgentInfrastructure.Desktop/MainForm.cs:36-58`
 
@@ -152,9 +152,9 @@ Why it matters: the quote shows the actual WinForms start. There are no input DT
     }
 ```
 
-Why it matters: this proves exactly which seven scenarios are available to the user. The text directly shows `mock LLM` and `in-memory ISessionStorage`, so this UI must not be presented as production integration.
+Why it matters: this proves which seven scenarios are available to the user. `mock LLM` and `in-memory ISessionStorage` are directly visible in the text, therefore this UI must not be passed off as a production integration.
 
-### The button runs the selected runner and shows the text
+### The button launches the chosen runner and shows the text
 
 `21.AgentInfrastructure.Desktop/MainForm.cs:112-139`
 
@@ -189,7 +189,7 @@ Why it matters: this proves exactly which seven scenarios are available to the u
         }
 ```
 
-Why it matters: this proves the UI branch behavior: an invalid selection does nothing, success writes the result, an exception writes the stack text, the button re-enables. This does not prove that the result is a QA report.
+Why it matters: this proves the branch behavior of the UI: an invalid choice does nothing, success writes the result, an exception writes the stack text, the button is switched back on. This does not prove that the result is a QA report.
 
 ### Stage 04 uses a mock LLM
 
@@ -226,9 +226,9 @@ Why it matters: this proves the UI branch behavior: an invalid selection does no
         var result = await loop.RunAsync(initialState);
 ```
 
-Why it matters: the quote proves that the demo agent loop does not call an external LLM and even `read_file` returns fake content. Therefore the Stage 04 output is not evidence of an external AI runtime.
+Why it matters: the quote proves that the demo agent loop does not call an external LLM and even `read_file` returns fake content. Therefore the output of Stage 04 is not evidence of an external AI runtime.
 
-### The in-memory helpers do not touch real infrastructure
+### In-memory helpers do not go into real infrastructure
 
 `21.AgentInfrastructure.Desktop/MainForm.cs:423-443`
 
@@ -256,7 +256,7 @@ internal sealed class MockLlmClient : ILlmClient
     }
 ```
 
-Why it matters: `MockLlmClient` returns a queue of pre-defined responses. It is useful for demonstrating the loop shape, but does not prove the quality of an external LLM, approval, latency, model access or product behavior.
+Why it matters: `MockLlmClient` returns a queue of answers given in advance. It is useful for demonstrating the loop shape but does not prove the quality of an external LLM, approval, latency, model access or product behavior.
 
 `21.AgentInfrastructure.Desktop/MainForm.cs:446-461`
 
@@ -297,40 +297,40 @@ internal sealed class InMemoryCodeWriter : ICodeWriter
 }
 ```
 
-Why it matters: the reader/writer work through a dictionary. This proves demo isolation, but does not prove a real filesystem edit path.
+Why it matters: reader/writer work through a dictionary. This proves demo isolation but does not prove a real filesystem edit path.
 
 ## 5. QA / test mapping
 
-No direct UI automation tests for `21.AgentInfrastructure.Desktop`, `MainForm`, `Program.Main`, the `Run selected stage` button or the WinForms layout were found in a focused `rg`. This is an honest D4D gap: the desktop documentation describes source behavior, but has no separate UI runtime test evidence.
+No direct UI automation tests for `21.AgentInfrastructure.Desktop`, `MainForm`, `Program.Main`, the button `Run selected stage` or the WinForms layout were found by a focused `rg`. This is an honest D4D gap: the desktop documentation describes source behavior but has no separate UI runtime test evidence.
 
-The related core tests were read, but not run in this documentation subphase:
+The linked core tests were read but not launched in this documentation subphase:
 
-| Related block | Test anchor | What it covers | What it does not prove |
+| Linked block | Test anchor | What it covers | What it does not prove |
 |---|---|---|---|
 | Context assembly | `Tests/AgentInfrastructureTests.cs:163-235` | `ContextAssembler` empty/ranking/token-budget behavior | Does not prove WinForms textbox display |
-| Permission/tool system | `Tests/AgentInfrastructureTests.cs:237-475` | `PermissionGate` and `ToolRegistry` decisions | Does not prove approval from Luba or a production tool UI |
+| Permission/tool system | `Tests/AgentInfrastructureTests.cs:237-475` | `PermissionGate` and `ToolRegistry` decisions | Does not prove Luba's approval or a production tool UI |
 | File patches | `Tests/AgentInfrastructureTests.cs:478-704` | `FileChangeApplier` replacement/fuzzy/multi-patch behavior | Does not prove the desktop Stage 06 click path |
 | Agent loop | `Tests/AgentInfrastructureTests.cs:709-812` | `AgentLoop` completion/tool/max-iteration branches | Does not prove a real LLM runtime |
 | Codebase indexer | `Tests/AgentInfrastructureTests.cs:813-925` | symbol extraction/PageRank behavior | Does not prove the desktop Stage 02 UI |
-| Session store | `Tests/AgentInfrastructureTests.cs:927-1004` | SQLite `SessionStateStore` save/load/list/failure | The desktop Stage 07 uses an in-memory helper, not SQLite |
+| Session store | `Tests/AgentInfrastructureTests.cs:927-1004` | SQLite `SessionStateStore` save/load/list/failure | Desktop Stage 07 uses an in-memory helper and not SQLite |
 
-The tests were not run in D4D, because the work order allows only static/doc checks.
+No tests were launched in D4D, because the work order permits only static/doc checks.
 
 ## 6. Status and boundaries
 
 | Area | Status | Honest boundary |
 |---|---|---|
-| WinForms shell | Actually implemented: `Program.Main` opens `MainForm` | Not production host integration |
-| Stage explorer UI | Actually implemented: listbox, button, output textbox, status strip | Not a runtime QA harness |
-| Core library demos | Actually call the `21.AgentInfrastructure` classes | The data is mostly synthetic/in-memory |
-| Mock LLM | Actually implemented as a queue of canned responses | Not external AI approval and not model quality evidence |
-| In-memory readers/writers/storage | Actually implemented as demo doubles | Not filesystem/session production persistence |
+| WinForms shell | Really implemented: `Program.Main` opens `MainForm` | Not a production host integration |
+| Stage explorer UI | Really implemented: listbox, button, output textbox, status strip | Not a runtime QA harness |
+| Core library demos | Really call the classes `21.AgentInfrastructure` | The data are mostly synthetic/in-memory |
+| Mock LLM | Really implemented as a queue of canned responses | Not an external AI approval and not model quality evidence |
+| In-memory readers/writers/storage | Really implemented as demo doubles | Not filesystem/session production persistence |
 | Direct UI tests | Not found | A separate future UI automation work order is needed if the desktop UI becomes a quality gate |
 
 ## 7. Anti-false-done
 
-- A screenshot of the window, the presence of a button or the text output of a stage demo do not replace production plugin/host runtime evidence.
-- `MockLlmClient` is not an external AI gateway and does not prove that an external AI can be used without explicit approval from Luba.
+- A screenshot of the window, the presence of a button or the text output of a Stage demo do not replace production plugin/host runtime evidence.
+- `MockLlmClient` is not an external AI gateway and does not prove that an external AI can be used without Luba's explicit approval.
 - An in-memory helper is not an asset lifecycle, real filesystem persistence or a runtime service.
-- The core tests can confirm the library algorithms, but do not prove the desktop UI click flow.
-- This project is not an `ILearningMachine`, does not train a model, does not export/import a checkpoint and does not prove semantic agent intelligence.
+- Core tests can confirm the library algorithms but do not prove the desktop UI click flow.
+- This project is not `ILearningMachine`, does not train a model, does not export/import a checkpoint and does not prove semantic agent intelligence.

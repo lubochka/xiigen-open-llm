@@ -7,6 +7,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using AgentInfrastructure;
 using SmartSkillsDomain;
 
 [Collection(ExtensionRuntimeTokenQualityArtifactPaths.CollectionName)]
@@ -58,23 +59,27 @@ public sealed class ExtensionQualitySemanticGates17ProductRuntimeVerificationTes
         var locatorCandidateId = qsg16Locator.GetProperty("locator_candidate_id").GetString()!;
         var rollbackCandidateId = qsg16Locator.GetProperty("rollback_candidate_id").GetString()!;
         var rawLocatorRefs = ReadLocatorRefs(qsg16Locator).ToArray();
-        var targetAssetRoot = ResolveTargetAssetRoot(rawLocatorRefs);
+        var locatorShapeValidation = ValidateLocatorRefShape(rawLocatorRefs);
+        Assert.True(locatorShapeValidation.IsValid, FormatLocatorEvidenceDiagnostics(locatorShapeValidation.Diagnostics));
+
+        var targetAssetRoot = locatorShapeValidation.TargetAssetRoot;
         var targetAssetRootMaterialized = EnsureTargetAssetRootFromUserCache(targetAssetRoot);
-        var rollbackAssetRoot = ResolveRollbackAssetRoot(rawLocatorRefs);
+        var rollbackAssetRoot = locatorShapeValidation.RollbackAssetRoot;
         var rollbackAssetRootMaterialized = EnsureRollbackAssetRootFromRepoCommon(rollbackAssetRoot);
-        var locatorRefs = CompleteLocatorRefs(rawLocatorRefs).ToArray();
-        var rollbackHashMatches = locatorRefs.All(locator =>
-            File.Exists(RepoPath(locator.RollbackRef))
-            && string.Equals(Sha256File(RepoPath(locator.RollbackRef)), locator.RollbackSha256, StringComparison.Ordinal));
-        var targetHashMatches = locatorRefs.All(locator =>
-            File.Exists(RepoPath(locator.ProposedTargetRef))
-            && string.Equals(Sha256File(RepoPath(locator.ProposedTargetRef)), locator.TargetSha256, StringComparison.Ordinal));
-        var targetManifestsExist = locatorRefs.All(locator => File.Exists(RepoPath(locator.ProposedManifestRef)));
+        var locatorEvidenceValidation = ValidateLocatorEvidenceForTestOnlyActivation(rawLocatorRefs);
+        Assert.True(locatorEvidenceValidation.IsValid, FormatLocatorEvidenceDiagnostics(locatorEvidenceValidation.Diagnostics));
+
+        var locatorRefs = locatorEvidenceValidation.LocatorRefs.ToArray();
+        var rollbackHashMatches = locatorEvidenceValidation.RollbackHashMatches;
+        var targetHashMatches = locatorEvidenceValidation.TargetHashMatches;
+        var targetManifestsExist = locatorEvidenceValidation.TargetManifestsExist;
+        var targetLoadCompatibility = ExtensionAdaptiveCandidateAssetCompatibility.VerifyTargetAssetsWithProductionLoaders(targetAssetRoot);
         var targetRootExists = Directory.Exists(targetAssetRoot);
         var safeToActivateTestOnly = targetHashMatches
             && rollbackHashMatches
             && targetManifestsExist
             && targetRootExists
+            && targetLoadCompatibility.AllLoadersAccepted
             && !qsg16Locator.GetProperty("locator_update_done").GetBoolean()
             && !qsg16Locator.GetProperty("product_runtime_binding_done").GetBoolean();
 
@@ -110,6 +115,10 @@ public sealed class ExtensionQualitySemanticGates17ProductRuntimeVerificationTes
             rollback_refs_verified_before_activation = rollbackHashMatches,
             target_hashes_verified_before_activation = targetHashMatches,
             target_manifests_exist = targetManifestsExist,
+            target_production_loaders_accept = targetLoadCompatibility.AllLoadersAccepted,
+            target_production_loader_loaded_count = targetLoadCompatibility.LoadedCount,
+            target_production_loader_expected_count = targetLoadCompatibility.ExpectedLoaderCount,
+            target_production_loader_diagnostics = targetLoadCompatibility.Diagnostics,
             target_asset_root_materialized_from_user_cache = targetAssetRootMaterialized,
             rollback_asset_root_materialized_from_repo_common = rollbackAssetRootMaterialized,
             safe_to_activate_test_only = safeToActivateTestOnly,
@@ -286,6 +295,10 @@ public sealed class ExtensionQualitySemanticGates17ProductRuntimeVerificationTes
             source_qsg16_locator_candidate_seen = true,
             rollback_refs_verified_before_activation = rollbackHashMatches,
             target_hashes_verified_before_activation = targetHashMatches,
+            target_production_loaders_accept = targetLoadCompatibility.AllLoadersAccepted,
+            target_production_loader_loaded_count = targetLoadCompatibility.LoadedCount,
+            target_production_loader_expected_count = targetLoadCompatibility.ExpectedLoaderCount,
+            target_production_loader_diagnostics = targetLoadCompatibility.Diagnostics,
             test_only_locator_binding_applied = safeToActivateTestOnly,
             production_locator_update_done = false,
             irreversible_production_promotion_done = false,
@@ -308,17 +321,16 @@ public sealed class ExtensionQualitySemanticGates17ProductRuntimeVerificationTes
             training_started = false,
             checkpoint_mutation_started = false,
             remaining_blockers = remainingBlockers,
-            output_files = new[]
-            {
-                Path.GetFullPath(activeLocatorPath),
-                Path.GetFullPath(hostRowsPath),
-                Path.GetFullPath(productRuntimeProbePath),
-                Path.GetFullPath(finalReadinessRowsPath),
-                Path.GetFullPath(reportPath),
-                Path.GetFullPath(reportMdPath),
-                Path.GetFullPath(validationPath),
-                Path.GetFullPath(statePatchPath)
-            }
+            output_files = ExtensionRuntimeTokenQualityArtifactPaths.ToCanonicalWindowsRepoRefs(
+                "QUALITY-SEMANTIC-GATES-17 output artifact",
+                activeLocatorPath,
+                hostRowsPath,
+                productRuntimeProbePath,
+                finalReadinessRowsPath,
+                reportPath,
+                reportMdPath,
+                validationPath,
+                statePatchPath)
         };
 
         WriteJson(activeLocatorPath, activeLocator);
@@ -332,6 +344,11 @@ public sealed class ExtensionQualitySemanticGates17ProductRuntimeVerificationTes
 
         Assert.True(targetHashMatches);
         Assert.True(rollbackHashMatches);
+        Assert.Equal(ExpectedLocatorRefs().Select(expected => expected.MachineId), locatorRefs.Select(locator => locator.MachineId));
+        Assert.True(
+            targetLoadCompatibility.AllLoadersAccepted,
+            string.Join(Environment.NewLine, targetLoadCompatibility.Diagnostics.Select(diagnostic => diagnostic.HumanDiagnostic)));
+        Assert.Equal(3, targetLoadCompatibility.LoadedCount);
         Assert.True(safeToActivateTestOnly);
         Assert.Equal(3, hostRows.Length);
         Assert.Equal(3, targetBoundHostProbePasses);
@@ -369,6 +386,66 @@ public sealed class ExtensionQualitySemanticGates17ProductRuntimeVerificationTes
         Assert.StartsWith("QUALITY-SEMANTIC-GATES-18:", stateRoot.GetProperty("next_action").GetString());
     }
 
+    [Fact]
+    public void QualitySemanticGates17LocatorEvidenceValidation_FailsClosedForMissingHashAndUnsafeRefs()
+    {
+        var validRefs = WellFormedLocatorRefsForValidationTests();
+
+        AssertInvalidLocatorShape(
+            "missing target hash",
+            MutateLocatorRef(validRefs, "PromptToTaskMachine", locator => locator with { TargetSha256 = string.Empty }),
+            "missing target_sha256");
+
+        AssertInvalidLocatorShape(
+            "rooted Windows path",
+            MutateLocatorRef(validRefs, "PromptToTaskMachine", locator => locator with
+            {
+                ProposedTargetRef = @"C:\Projects\llm_mvp_core\artifacts\extension-runtime-token-quality-learnability\adaptive-learnability-01\user-cache-continued\prompt-to-task\prompt-to-task-v1\prompt-to-task-v1-checkpoint.json"
+            }),
+            "rooted paths are rejected");
+
+        AssertInvalidLocatorShape(
+            "../ escape",
+            MutateLocatorRef(validRefs, "OrchestrationReasoningMachine", locator => locator with
+            {
+                ProposedManifestRef = "artifacts/extension-runtime-token-quality-learnability/adaptive-learnability-01/user-cache-continued/orchestration-reasoning/../orchestration-reasoning-v1/manifest.json"
+            }),
+            "must not contain '..' traversal");
+
+        AssertInvalidLocatorShape(
+            "wrong machine file",
+            MutateLocatorRef(validRefs, "SkillSelectionMachine", locator => locator with
+            {
+                ProposedTargetRef = ExpectedLocatorRefs().Single(expected => expected.MachineId == "PromptToTaskMachine").ProposedTargetRef
+            }),
+            "must equal exact QSG-16 BuildMachineAssets ref");
+    }
+
+    [Fact]
+    public void QualitySemanticGates17HostProbeRow_FailedProductApiResultRecordsDiagnosticWithoutNullDereference()
+    {
+        var host = new HostCase("codex", "codex-desktop", "synthetic failed product API probe");
+        var request = BuildHostProbeRequest(host, "qsg17-target-candidate", "qsg17-locator-candidate");
+        var failedResult = OperationResult<XiigenExtensionResponse>.Fail(
+            "Synthetic product API result failure for QSG-17 host row proof.",
+            "SYNTHETIC_PRODUCT_API_FAILURE");
+
+        var row = BuildHostRuntimeRow(
+            ExpectedTargetAssetRootFullPath(),
+            "qsg17-target-candidate",
+            "qsg17-locator-candidate",
+            host,
+            request,
+            failedResult);
+
+        Assert.True(row.TargetBoundProductApiProbeExecuted);
+        Assert.False(row.TargetBoundProductApiProbePassed);
+        Assert.False(row.ResponseSuccess);
+        Assert.Equal(XiigenExtensionApiService.ErrorStatus, row.ResponseStatus);
+        Assert.Equal("SYNTHETIC_PRODUCT_API_FAILURE", row.PromptToTaskUserLoadError);
+        Assert.Contains("Synthetic product API result failure", row.WhatRemains, StringComparison.Ordinal);
+    }
+
     private static HostRuntimeRow[] RunHostShapedProductApiProbe(
         string targetAssetRoot,
         string targetCandidateId,
@@ -378,88 +455,158 @@ public sealed class ExtensionQualitySemanticGates17ProductRuntimeVerificationTes
         return HostCases()
             .Select(host =>
             {
-                var request = new XiigenExtensionRequest(
-                    HostName: host.HostName,
-                    HostType: host.HostType,
-                    Method: XiigenExtensionApiContract.PromptToTaskMethod,
-                    UserPromptOrTaskText: host.Prompt,
-                    HostFacts: new Dictionary<string, string>
-                    {
-                        ["workspace"] = RepoRoot,
-                        ["host_client"] = host.HostName,
-                        ["qsg_phase"] = PhaseId,
-                        ["locator_candidate_id"] = locatorCandidateId,
-                        ["target_candidate_id"] = targetCandidateId,
-                        ["product_runtime_probe_scope"] = "test_only_candidate_scoped"
-                    },
-                    DebugEnabled: true,
-                    RequestedSkills: ["plan-review", "orchestration", "code-review"],
-                    AvailableSkills: ["plan-review", "orchestration", "code-review", "skill-selection", "prompt-to-task"],
-                    CheckSetInputs: new Dictionary<string, string>
-                    {
-                        ["scope"] = "qsg17-target-bound-product-api",
-                        ["external_ai"] = "forbidden_without_approval",
-                        ["locator_candidate_id"] = locatorCandidateId,
-                        ["target_candidate_id"] = targetCandidateId
-                    },
-                    Provenance: new Dictionary<string, string>
-                    {
-                        ["source"] = "QUALITY-SEMANTIC-GATES-17",
-                        ["qsg16_locator_candidate"] = locatorCandidateId
-                    },
-                    CorrelationId: $"qsg17-{host.HostName}");
+                var request = BuildHostProbeRequest(host, targetCandidateId, locatorCandidateId);
                 var result = service.ProcessHostExtensionRequest(request);
-                var response = result.Value!;
-                var checkSet = response.CheckSetResults;
-                var promptLoaded = ReadCheckSet(checkSet, "prompt_to_task_user_asset_loaded_first") == "true";
-                var orchestrationLoaded = ReadCheckSet(checkSet, "orchestration_reasoning_user_asset_loaded_first") == "true";
-                var skillLoaded = ReadCheckSet(checkSet, "skill_selection_user_asset_loaded_first") == "true";
-                var targetBoundProbePassed = result.IsSuccess
-                    && response.Success
-                    && response.Status == XiigenExtensionApiService.PartialBoundaryStatus
-                    && promptLoaded
-                    && orchestrationLoaded
-                    && skillLoaded
-                    && ReadCheckSet(checkSet, "user_adaptive_any_asset_loaded") == "true"
-                    && ReadCheckSet(checkSet, "semantic_quality_claimed") == "false"
-                    && ReadCheckSet(checkSet, "runtime_extension_claimed") == "false";
-
-                return new HostRuntimeRow(
-                    Schema: "xiigen.quality_semantic_gates_17.host_target_bound_runtime_row.v1",
-                    PhaseId: PhaseId,
-                    HostName: host.HostName,
-                    HostType: host.HostType,
-                    CorrelationId: request.CorrelationId,
-                    TargetCandidateId: targetCandidateId,
-                    LocatorCandidateId: locatorCandidateId,
-                    ActivationScope: "test_only_candidate_scoped_xiigen_extension_api_service_user_adaptive_asset_root",
-                    TargetAssetRoot: Rel(targetAssetRoot),
-                    TargetBoundProductApiProbeExecuted: true,
-                    TargetBoundProductApiProbePassed: targetBoundProbePassed,
-                    ResponseSuccess: response.Success,
-                    ResponseStatus: response.Status,
-                    PromptToTaskUserAssetLoadedFirst: promptLoaded,
-                    OrchestrationReasoningUserAssetLoadedFirst: orchestrationLoaded,
-                    SkillSelectionUserAssetLoadedFirst: skillLoaded,
-                    UserAdaptiveAnyAssetLoaded: ReadCheckSet(checkSet, "user_adaptive_any_asset_loaded"),
-                    PromptToTaskUserCheckpointRef: ReadCheckSet(checkSet, "prompt_to_task_user_checkpoint_ref"),
-                    OrchestrationReasoningUserCheckpointRef: ReadCheckSet(checkSet, "orchestration_reasoning_user_checkpoint_ref"),
-                    SkillSelectionUserCheckpointRef: ReadCheckSet(checkSet, "skill_selection_user_checkpoint_ref"),
-                    SemanticQualityClaimed: ReadCheckSet(checkSet, "semantic_quality_claimed"),
-                    RuntimeExtensionClaimed: ReadCheckSet(checkSet, "runtime_extension_claimed"),
-                    SelectedSkillCount: response.SelectedSkills.Count,
-                    WarningCount: response.Warnings.Count,
-                    ErrorCount: response.Errors.Count,
-                    HostSideLogicChanged: false,
-                    ExternalAiUsed: false,
-                    ProductReadinessClaimed: false,
-                    ExactReadinessPass: false,
-                    WhatPassed: targetBoundProbePassed
-                        ? "Candidate-scoped product API request loaded the QSG-16 target assets and returned a no-overclaim response."
-                        : "Candidate-scoped product API request did not satisfy every target-bound load/no-overclaim check.",
-                    WhatRemains: "This is not a fresh live host invocation and does not prove product semantic quality or final readiness.");
+                return BuildHostRuntimeRow(targetAssetRoot, targetCandidateId, locatorCandidateId, host, request, result);
             })
             .ToArray();
+    }
+
+    private static XiigenExtensionRequest BuildHostProbeRequest(
+        HostCase host,
+        string targetCandidateId,
+        string locatorCandidateId)
+        => new(
+            HostName: host.HostName,
+            HostType: host.HostType,
+            Method: XiigenExtensionApiContract.PromptToTaskMethod,
+            UserPromptOrTaskText: host.Prompt,
+            HostFacts: new Dictionary<string, string>
+            {
+                ["workspace"] = RepoRoot,
+                ["host_client"] = host.HostName,
+                ["qsg_phase"] = PhaseId,
+                ["locator_candidate_id"] = locatorCandidateId,
+                ["target_candidate_id"] = targetCandidateId,
+                ["product_runtime_probe_scope"] = "test_only_candidate_scoped"
+            },
+            DebugEnabled: true,
+            RequestedSkills: ["plan-review", "orchestration", "code-review"],
+            AvailableSkills: ["plan-review", "orchestration", "code-review", "skill-selection", "prompt-to-task"],
+            CheckSetInputs: new Dictionary<string, string>
+            {
+                ["scope"] = "qsg17-target-bound-product-api",
+                ["external_ai"] = "forbidden_without_approval",
+                ["locator_candidate_id"] = locatorCandidateId,
+                ["target_candidate_id"] = targetCandidateId
+            },
+            Provenance: new Dictionary<string, string>
+            {
+                ["source"] = "QUALITY-SEMANTIC-GATES-17",
+                ["qsg16_locator_candidate"] = locatorCandidateId
+            },
+            CorrelationId: $"qsg17-{host.HostName}");
+
+    private static HostRuntimeRow BuildHostRuntimeRow(
+        string targetAssetRoot,
+        string targetCandidateId,
+        string locatorCandidateId,
+        HostCase host,
+        XiigenExtensionRequest request,
+        OperationResult<XiigenExtensionResponse> result)
+    {
+        if (!result.IsSuccess || result.Value is null)
+        {
+            var errorCode = string.IsNullOrWhiteSpace(result.ErrorCode)
+                ? "PRODUCT_API_RESULT_VALUE_MISSING"
+                : result.ErrorCode;
+            var errorMessage = string.IsNullOrWhiteSpace(result.ErrorMessage)
+                ? "XiigenExtensionApiService returned no response value for the QSG-17 host-shaped product API probe."
+                : result.ErrorMessage;
+
+            // Fail closed with an inspectable row. A failed product API result is evidence of a gap,
+            // not permission to dereference a null response or claim target-bound runtime success.
+            return new HostRuntimeRow(
+                Schema: "xiigen.quality_semantic_gates_17.host_target_bound_runtime_row.v1",
+                PhaseId: PhaseId,
+                HostName: host.HostName,
+                HostType: host.HostType,
+                CorrelationId: request.CorrelationId,
+                TargetCandidateId: targetCandidateId,
+                LocatorCandidateId: locatorCandidateId,
+                ActivationScope: "test_only_candidate_scoped_xiigen_extension_api_service_user_adaptive_asset_root",
+                TargetAssetRoot: Rel(targetAssetRoot),
+                TargetBoundProductApiProbeExecuted: true,
+                TargetBoundProductApiProbePassed: false,
+                ResponseSuccess: false,
+                ResponseStatus: XiigenExtensionApiService.ErrorStatus,
+                PromptToTaskUserAssetLoadedFirst: false,
+                OrchestrationReasoningUserAssetLoadedFirst: false,
+                SkillSelectionUserAssetLoadedFirst: false,
+                UserAdaptiveAnyAssetLoaded: "false",
+                PromptToTaskUserCheckpointRef: string.Empty,
+                OrchestrationReasoningUserCheckpointRef: string.Empty,
+                SkillSelectionUserCheckpointRef: string.Empty,
+                PromptToTaskUserLoadError: errorCode,
+                OrchestrationReasoningUserLoadError: errorCode,
+                SkillSelectionUserLoadError: errorCode,
+                SemanticQualityClaimed: "false",
+                RuntimeExtensionClaimed: "false",
+                SelectedSkillCount: 0,
+                WarningCount: 0,
+                ErrorCount: 1,
+                HostSideLogicChanged: false,
+                ExternalAiUsed: false,
+                ProductReadinessClaimed: false,
+                ExactReadinessPass: false,
+                WhatPassed: "No target-bound product API runtime evidence passed for this host-shaped probe.",
+                WhatRemains: $"QSG-17 host-shaped product API probe failed closed before response inspection. ErrorCode={errorCode}; ErrorMessage={errorMessage}");
+        }
+
+        var response = result.Value;
+        var checkSet = response.CheckSetResults;
+        var promptLoaded = ReadCheckSet(checkSet, "prompt_to_task_user_asset_loaded_first") == "true";
+        var orchestrationLoaded = ReadCheckSet(checkSet, "orchestration_reasoning_user_asset_loaded_first") == "true";
+        var skillLoaded = ReadCheckSet(checkSet, "skill_selection_user_asset_loaded_first") == "true";
+        var promptLoadError = ReadCheckSet(checkSet, "prompt_to_task_user_load_error");
+        var orchestrationLoadError = ReadCheckSet(checkSet, "orchestration_reasoning_user_load_error");
+        var skillLoadError = ReadCheckSet(checkSet, "skill_selection_user_load_error");
+        var targetBoundProbePassed = response.Success
+            && response.Status == XiigenExtensionApiService.PartialBoundaryStatus
+            && promptLoaded
+            && orchestrationLoaded
+            && skillLoaded
+            && ReadCheckSet(checkSet, "user_adaptive_any_asset_loaded") == "true"
+            && ReadCheckSet(checkSet, "semantic_quality_claimed") == "false"
+            && ReadCheckSet(checkSet, "runtime_extension_claimed") == "false";
+
+        return new HostRuntimeRow(
+            Schema: "xiigen.quality_semantic_gates_17.host_target_bound_runtime_row.v1",
+            PhaseId: PhaseId,
+            HostName: host.HostName,
+            HostType: host.HostType,
+            CorrelationId: request.CorrelationId,
+            TargetCandidateId: targetCandidateId,
+            LocatorCandidateId: locatorCandidateId,
+            ActivationScope: "test_only_candidate_scoped_xiigen_extension_api_service_user_adaptive_asset_root",
+            TargetAssetRoot: Rel(targetAssetRoot),
+            TargetBoundProductApiProbeExecuted: true,
+            TargetBoundProductApiProbePassed: targetBoundProbePassed,
+            ResponseSuccess: response.Success,
+            ResponseStatus: response.Status,
+            PromptToTaskUserAssetLoadedFirst: promptLoaded,
+            OrchestrationReasoningUserAssetLoadedFirst: orchestrationLoaded,
+            SkillSelectionUserAssetLoadedFirst: skillLoaded,
+            UserAdaptiveAnyAssetLoaded: ReadCheckSet(checkSet, "user_adaptive_any_asset_loaded"),
+            PromptToTaskUserCheckpointRef: ReadCheckSet(checkSet, "prompt_to_task_user_checkpoint_ref"),
+            OrchestrationReasoningUserCheckpointRef: ReadCheckSet(checkSet, "orchestration_reasoning_user_checkpoint_ref"),
+            SkillSelectionUserCheckpointRef: ReadCheckSet(checkSet, "skill_selection_user_checkpoint_ref"),
+            PromptToTaskUserLoadError: promptLoadError,
+            OrchestrationReasoningUserLoadError: orchestrationLoadError,
+            SkillSelectionUserLoadError: skillLoadError,
+            SemanticQualityClaimed: ReadCheckSet(checkSet, "semantic_quality_claimed"),
+            RuntimeExtensionClaimed: ReadCheckSet(checkSet, "runtime_extension_claimed"),
+            SelectedSkillCount: response.SelectedSkills.Count,
+            WarningCount: response.Warnings.Count,
+            ErrorCount: response.Errors.Count,
+            HostSideLogicChanged: false,
+            ExternalAiUsed: false,
+            ProductReadinessClaimed: false,
+            ExactReadinessPass: false,
+            WhatPassed: targetBoundProbePassed
+                ? "Candidate-scoped product API request loaded the QSG-16 target assets and returned a no-overclaim response."
+                : $"Candidate-scoped product API request did not satisfy every target-bound load/no-overclaim check. Loader errors: PromptToTask={promptLoadError}; OrchestrationReasoning={orchestrationLoadError}; SkillSelection={skillLoadError}.",
+            WhatRemains: "This is not a fresh live host invocation and does not prove product semantic quality or final readiness.");
     }
 
     private static FinalReadinessRow[] BuildFinalReadinessRows(
@@ -553,66 +700,302 @@ public sealed class ExtensionQualitySemanticGates17ProductRuntimeVerificationTes
                 RollbackSha256: ReadOptionalString(item, "rollback_sha256")))
             .ToArray();
 
-    private static IReadOnlyList<LocatorRef> CompleteLocatorRefs(IReadOnlyList<LocatorRef> locatorRefs)
-        => locatorRefs
-            .Select(locator => locator with
-            {
-                ProposedManifestRef = string.IsNullOrWhiteSpace(locator.ProposedManifestRef)
-                    ? InferManifestRef(locator.ProposedTargetRef)
-                    : locator.ProposedManifestRef,
-                TargetSha256 = string.IsNullOrWhiteSpace(locator.TargetSha256)
-                    ? Sha256RepoFileOrEmpty(locator.ProposedTargetRef)
-                    : locator.TargetSha256,
-                RollbackSha256 = string.IsNullOrWhiteSpace(locator.RollbackSha256)
-                    ? Sha256RepoFileOrEmpty(locator.RollbackRef)
-                    : locator.RollbackSha256
-            })
-            .ToArray();
-
     private static string ReadOptionalString(JsonElement item, string propertyName)
         => item.TryGetProperty(propertyName, out var property) && property.ValueKind == JsonValueKind.String
             ? property.GetString() ?? string.Empty
             : string.Empty;
 
-    private static string InferManifestRef(string proposedTargetRef)
+    private static LocatorEvidenceValidation ValidateLocatorEvidenceForTestOnlyActivation(IReadOnlyList<LocatorRef> locatorRefs)
     {
-        if (string.IsNullOrWhiteSpace(proposedTargetRef))
-            return string.Empty;
+        var shapeValidation = ValidateLocatorRefShape(locatorRefs);
+        var diagnostics = shapeValidation.Diagnostics.ToList();
+        var targetHashMatches = shapeValidation.IsValid;
+        var rollbackHashMatches = shapeValidation.IsValid;
+        var targetManifestsExist = shapeValidation.IsValid;
 
-        var normalized = proposedTargetRef.Replace('\\', '/');
-        var lastSlash = normalized.LastIndexOf('/');
-        return lastSlash < 0
-            ? string.Empty
-            : normalized[..(lastSlash + 1)] + "manifest.json";
+        if (shapeValidation.IsValid)
+        {
+            foreach (var locator in shapeValidation.LocatorRefs)
+            {
+                if (!File.Exists(RepoPath(locator.ProposedManifestRef)))
+                {
+                    targetManifestsExist = false;
+                    diagnostics.Add($"{locator.MachineId}: proposed_manifest_ref file is missing before QSG-17 activation: {locator.ProposedManifestRef}.");
+                }
+
+                if (!File.Exists(RepoPath(locator.ProposedTargetRef)))
+                {
+                    targetHashMatches = false;
+                    diagnostics.Add($"{locator.MachineId}: proposed_target_ref file is missing before QSG-17 activation: {locator.ProposedTargetRef}.");
+                }
+                else
+                {
+                    var actualTargetSha256 = Sha256File(RepoPath(locator.ProposedTargetRef));
+                    if (!string.Equals(actualTargetSha256, locator.TargetSha256, StringComparison.Ordinal))
+                    {
+                        targetHashMatches = false;
+                        diagnostics.Add($"{locator.MachineId}: persisted target_sha256 does not match the proposed_target_ref file before QSG-17 activation. Persisted={locator.TargetSha256}; actual={actualTargetSha256}; ref={locator.ProposedTargetRef}.");
+                    }
+                }
+
+                if (!File.Exists(RepoPath(locator.RollbackRef)))
+                {
+                    rollbackHashMatches = false;
+                    diagnostics.Add($"{locator.MachineId}: rollback_ref file is missing before QSG-17 activation: {locator.RollbackRef}.");
+                }
+                else
+                {
+                    var actualRollbackSha256 = Sha256File(RepoPath(locator.RollbackRef));
+                    if (!string.Equals(actualRollbackSha256, locator.RollbackSha256, StringComparison.Ordinal))
+                    {
+                        rollbackHashMatches = false;
+                        diagnostics.Add($"{locator.MachineId}: persisted rollback_sha256 does not match the rollback_ref file before QSG-17 activation. Persisted={locator.RollbackSha256}; actual={actualRollbackSha256}; ref={locator.RollbackRef}.");
+                    }
+                }
+            }
+        }
+
+        return new LocatorEvidenceValidation(
+            IsValid: diagnostics.Count == 0,
+            Diagnostics: diagnostics.ToArray(),
+            LocatorRefs: shapeValidation.LocatorRefs,
+            TargetAssetRoot: shapeValidation.TargetAssetRoot,
+            RollbackAssetRoot: shapeValidation.RollbackAssetRoot,
+            TargetHashMatches: targetHashMatches,
+            RollbackHashMatches: rollbackHashMatches,
+            TargetManifestsExist: targetManifestsExist);
     }
 
-    private static string Sha256RepoFileOrEmpty(string relativePath)
-        => !string.IsNullOrWhiteSpace(relativePath) && File.Exists(RepoPath(relativePath))
-            ? Sha256File(RepoPath(relativePath))
-            : string.Empty;
-
-    private static string ResolveTargetAssetRoot(IReadOnlyList<LocatorRef> locatorRefs)
+    private static LocatorRefShapeValidation ValidateLocatorRefShape(IReadOnlyList<LocatorRef> locatorRefs)
     {
-        var promptToTask = locatorRefs.Single(item => item.MachineId == "PromptToTaskMachine");
-        var normalized = promptToTask.ProposedTargetRef.Replace('\\', '/');
-        const string marker = "/prompt-to-task/";
-        var markerIndex = normalized.IndexOf(marker, StringComparison.Ordinal);
-        if (markerIndex < 0)
-            throw new InvalidOperationException("PromptToTask target ref did not contain the expected machine folder.");
+        var expectedRefs = ExpectedLocatorRefs();
+        var diagnostics = new List<string>();
 
-        return RepoPath(normalized[..markerIndex]);
+        if (locatorRefs.Count != expectedRefs.Length)
+        {
+            diagnostics.Add($"QSG-17 locator evidence must contain exactly {expectedRefs.Length} refs for PromptToTask, OrchestrationReasoning, and SkillSelection; got {locatorRefs.Count}.");
+        }
+
+        foreach (var group in locatorRefs.GroupBy(locator => locator.MachineId, StringComparer.Ordinal))
+        {
+            if (group.Count() > 1)
+            {
+                var machineId = string.IsNullOrWhiteSpace(group.Key) ? "<missing>" : group.Key;
+                diagnostics.Add($"QSG-17 locator evidence contains duplicate machine_id '{machineId}'. Persisted locator refs must be unique.");
+            }
+        }
+
+        var expectedMachineIds = expectedRefs.Select(expected => expected.MachineId).ToArray();
+        var actualMachineIds = locatorRefs.Select(locator => locator.MachineId).Where(machineId => !string.IsNullOrWhiteSpace(machineId)).ToArray();
+        foreach (var missingMachineId in expectedMachineIds.Except(actualMachineIds, StringComparer.Ordinal))
+        {
+            diagnostics.Add($"QSG-17 locator evidence is missing machine_id '{missingMachineId}'.");
+        }
+
+        foreach (var unknownMachineId in actualMachineIds.Except(expectedMachineIds, StringComparer.Ordinal))
+        {
+            diagnostics.Add($"QSG-17 locator evidence contains unknown machine_id '{unknownMachineId}'.");
+        }
+
+        var singleRefsByMachine = locatorRefs
+            .GroupBy(locator => locator.MachineId, StringComparer.Ordinal)
+            .Where(group => group.Count() == 1)
+            .ToDictionary(group => group.Key, group => group.Single(), StringComparer.Ordinal);
+
+        foreach (var expected in expectedRefs)
+        {
+            if (!singleRefsByMachine.TryGetValue(expected.MachineId, out var locator))
+                continue;
+
+            ValidateRequiredSha256(locator.MachineId, "target_sha256", locator.TargetSha256, diagnostics);
+            ValidateRequiredSha256(locator.MachineId, "rollback_sha256", locator.RollbackSha256, diagnostics);
+            ValidateExpectedRelativeRef(locator.MachineId, "proposed_target_ref", locator.ProposedTargetRef, expected.ProposedTargetRef, ExpectedTargetAssetRootRelative(), diagnostics);
+            ValidateExpectedRelativeRef(locator.MachineId, "proposed_manifest_ref", locator.ProposedManifestRef, expected.ProposedManifestRef, ExpectedTargetAssetRootRelative(), diagnostics);
+            ValidateExpectedRelativeRef(locator.MachineId, "rollback_ref", locator.RollbackRef, expected.RollbackRef, ExpectedRollbackAssetRootRelative(), diagnostics);
+        }
+
+        return new LocatorRefShapeValidation(
+            IsValid: diagnostics.Count == 0,
+            Diagnostics: diagnostics.ToArray(),
+            LocatorRefs: expectedRefs
+                .Select(expected => singleRefsByMachine.TryGetValue(expected.MachineId, out var locator) ? locator : null)
+                .Where(locator => locator is not null)
+                .Select(locator => locator!)
+                .ToArray(),
+            TargetAssetRoot: RepoPath(ExpectedTargetAssetRootRelative()),
+            RollbackAssetRoot: RepoPath(ExpectedRollbackAssetRootRelative()));
     }
 
-    private static string ResolveRollbackAssetRoot(IReadOnlyList<LocatorRef> locatorRefs)
+    private static void ValidateRequiredSha256(
+        string machineId,
+        string propertyName,
+        string value,
+        List<string> diagnostics)
     {
-        var promptToTask = locatorRefs.Single(item => item.MachineId == "PromptToTaskMachine");
-        var normalized = promptToTask.RollbackRef.Replace('\\', '/');
-        const string marker = "/prompt-to-task/";
-        var markerIndex = normalized.IndexOf(marker, StringComparison.Ordinal);
-        if (markerIndex < 0)
-            throw new InvalidOperationException("PromptToTask rollback ref did not contain the expected machine folder.");
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            diagnostics.Add($"{machineId}: missing {propertyName}; QSG-17 refuses to synthesize locator hashes from current files before test-only activation.");
+            return;
+        }
 
-        return RepoPath(normalized[..markerIndex]);
+        if (!IsSha256Hex(value))
+        {
+            diagnostics.Add($"{machineId}: {propertyName} must be a 64-character lowercase-or-uppercase hex SHA-256 value; got '{value}'.");
+        }
+    }
+
+    private static void ValidateExpectedRelativeRef(
+        string machineId,
+        string propertyName,
+        string value,
+        string expectedRelative,
+        string expectedRootRelative,
+        List<string> diagnostics)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            diagnostics.Add($"{machineId}: missing {propertyName}; QSG-17 refuses to infer locator refs before test-only activation.");
+            return;
+        }
+
+        var trimmed = value.Trim();
+        if (!string.Equals(value, trimmed, StringComparison.Ordinal))
+        {
+            diagnostics.Add($"{machineId}: {propertyName} must not contain leading or trailing whitespace.");
+        }
+
+        if (LooksRootedPath(trimmed))
+        {
+            diagnostics.Add($"{machineId}: {propertyName} must be a repo-relative ref; rooted paths are rejected: {value}.");
+        }
+
+        var normalized = trimmed.Replace('\\', '/');
+        if (normalized.Split('/').Any(segment => string.Equals(segment, "..", StringComparison.Ordinal)))
+        {
+            diagnostics.Add($"{machineId}: {propertyName} must not contain '..' traversal: {value}.");
+        }
+
+        string fullPath;
+        try
+        {
+            fullPath = Path.GetFullPath(Path.Combine(RepoRoot, normalized.Replace('/', Path.DirectorySeparatorChar)));
+        }
+        catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
+        {
+            diagnostics.Add($"{machineId}: {propertyName} could not be resolved safely: {ex.Message}");
+            return;
+        }
+
+        var expectedRoot = RepoPath(expectedRootRelative);
+        if (!IsSameOrUnderDirectory(fullPath, expectedRoot))
+        {
+            diagnostics.Add($"{machineId}: {propertyName} resolves outside expected artifact root '{expectedRootRelative}': {value}.");
+        }
+
+        if (!string.Equals(trimmed, expectedRelative, StringComparison.Ordinal))
+        {
+            diagnostics.Add($"{machineId}: {propertyName} must equal exact QSG-16 BuildMachineAssets ref '{expectedRelative}', got '{value}'.");
+        }
+    }
+
+    private static bool LooksRootedPath(string value)
+        => Path.IsPathRooted(value)
+            || value.StartsWith("/", StringComparison.Ordinal)
+            || value.StartsWith("\\", StringComparison.Ordinal)
+            || value.StartsWith("//", StringComparison.Ordinal)
+            || value.StartsWith(@"\\", StringComparison.Ordinal)
+            || (value.Length >= 2 && char.IsLetter(value[0]) && value[1] == ':');
+
+    private static bool IsSameOrUnderDirectory(string candidatePath, string rootPath)
+    {
+        var comparison = Path.DirectorySeparatorChar == '\\'
+            ? StringComparison.OrdinalIgnoreCase
+            : StringComparison.Ordinal;
+        var normalizedRoot = Path.GetFullPath(rootPath).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        var normalizedCandidate = Path.GetFullPath(candidatePath).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        return string.Equals(normalizedCandidate, normalizedRoot, comparison)
+            || normalizedCandidate.StartsWith(normalizedRoot + Path.DirectorySeparatorChar, comparison);
+    }
+
+    private static bool IsSha256Hex(string value)
+        => value.Length == 64 && value.All(character =>
+            character is >= '0' and <= '9'
+                or >= 'a' and <= 'f'
+                or >= 'A' and <= 'F');
+
+    private static string FormatLocatorEvidenceDiagnostics(IEnumerable<string> diagnostics)
+        => "QSG-17 locator evidence rejected before production loader/host probes:"
+            + Environment.NewLine
+            + string.Join(Environment.NewLine, diagnostics);
+
+    private static ExpectedLocatorRef[] ExpectedLocatorRefs()
+    {
+        var targetRoot = Path.Combine(ArtifactDir, "adaptive-learnability-01", "user-cache-continued");
+        var rollbackRoot = Path.Combine(ArtifactDir, "adaptive-learnability-01", "rollback");
+        return
+        [
+            new(
+                "PromptToTaskMachine",
+                Rel(Path.Combine(targetRoot, "prompt-to-task", "prompt-to-task-v1", "prompt-to-task-v1-checkpoint.json")),
+                Rel(Path.Combine(targetRoot, "prompt-to-task", "prompt-to-task-v1", "manifest.json")),
+                Rel(Path.Combine(rollbackRoot, "prompt-to-task", "prompt-to-task-v1", "prompt-to-task-v1-checkpoint.json"))),
+            new(
+                "OrchestrationReasoningMachine",
+                Rel(Path.Combine(targetRoot, "orchestration-reasoning", "orchestration-reasoning-v1", "checkpoint.json")),
+                Rel(Path.Combine(targetRoot, "orchestration-reasoning", "orchestration-reasoning-v1", "manifest.json")),
+                Rel(Path.Combine(rollbackRoot, "orchestration-reasoning", "orchestration-reasoning-v1", "checkpoint.json"))),
+            new(
+                "SkillSelectionMachine",
+                Rel(Path.Combine(targetRoot, "skill-selection", "skill-selection-v1", "skill-selection-v1-checkpoint.json")),
+                Rel(Path.Combine(targetRoot, "skill-selection", "skill-selection-v1", "manifest.json")),
+                Rel(Path.Combine(rollbackRoot, "skill-selection", "skill-selection-v1", "skill-selection-v1-checkpoint.json")))
+        ];
+    }
+
+    private static string ExpectedTargetAssetRootRelative()
+        => Rel(Path.Combine(ArtifactDir, "adaptive-learnability-01", "user-cache-continued"));
+
+    private static string ExpectedTargetAssetRootFullPath()
+        => RepoPath(ExpectedTargetAssetRootRelative());
+
+    private static string ExpectedRollbackAssetRootRelative()
+        => Rel(Path.Combine(ArtifactDir, "adaptive-learnability-01", "rollback"));
+
+    private static LocatorRef[] WellFormedLocatorRefsForValidationTests()
+        => ExpectedLocatorRefs()
+            .Select((expected, index) => new LocatorRef(
+                MachineId: expected.MachineId,
+                ProposedTargetRef: expected.ProposedTargetRef,
+                ProposedManifestRef: expected.ProposedManifestRef,
+                TargetSha256: RepeatedHex((char)('a' + index)),
+                RollbackRef: expected.RollbackRef,
+                RollbackSha256: RepeatedHex((char)('d' + index))))
+            .ToArray();
+
+    private static LocatorRef[] MutateLocatorRef(
+        IReadOnlyList<LocatorRef> locatorRefs,
+        string machineId,
+        Func<LocatorRef, LocatorRef> mutate)
+        => locatorRefs
+            .Select(locator => string.Equals(locator.MachineId, machineId, StringComparison.Ordinal) ? mutate(locator) : locator)
+            .ToArray();
+
+    private static void AssertInvalidLocatorShape(
+        string scenario,
+        IReadOnlyList<LocatorRef> locatorRefs,
+        string expectedDiagnosticFragment)
+    {
+        var validation = ValidateLocatorRefShape(locatorRefs);
+        Assert.False(validation.IsValid);
+        Assert.Contains(
+            validation.Diagnostics,
+            diagnostic => diagnostic.Contains(expectedDiagnosticFragment, StringComparison.Ordinal));
+    }
+
+    private static string RepeatedHex(char character)
+    {
+        Assert.True(character is >= '0' and <= '9' or >= 'a' and <= 'f' or >= 'A' and <= 'F');
+        return new string(character, 64);
     }
 
     private static bool EnsureTargetAssetRootFromUserCache(string targetAssetRoot)
@@ -723,6 +1106,12 @@ public sealed class ExtensionQualitySemanticGates17ProductRuntimeVerificationTes
             }
             .Concat(validationOutputFiles)
             .Concat([statePatchPath])
+            // The parent session reads this field as a list of files ready for publication.
+            // We write repo-owned paths the same way for Windows and WSL, so that a repeated launch
+            // does not change the evidence only because of the environment where the JSON was created.
+            .Select(path => ExtensionRuntimeTokenQualityArtifactPaths.ToCanonicalWindowsRepoRefIfOwned(
+                path,
+                "QUALITY-SEMANTIC-GATES-17 pending commit files"))
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToArray();
 
@@ -811,6 +1200,29 @@ public sealed class ExtensionQualitySemanticGates17ProductRuntimeVerificationTes
         string RollbackRef,
         string RollbackSha256);
 
+    private sealed record ExpectedLocatorRef(
+        string MachineId,
+        string ProposedTargetRef,
+        string ProposedManifestRef,
+        string RollbackRef);
+
+    private sealed record LocatorRefShapeValidation(
+        bool IsValid,
+        string[] Diagnostics,
+        LocatorRef[] LocatorRefs,
+        string TargetAssetRoot,
+        string RollbackAssetRoot);
+
+    private sealed record LocatorEvidenceValidation(
+        bool IsValid,
+        string[] Diagnostics,
+        LocatorRef[] LocatorRefs,
+        string TargetAssetRoot,
+        string RollbackAssetRoot,
+        bool TargetHashMatches,
+        bool RollbackHashMatches,
+        bool TargetManifestsExist);
+
     private sealed record HostRuntimeRow(
         string Schema,
         string PhaseId,
@@ -832,6 +1244,9 @@ public sealed class ExtensionQualitySemanticGates17ProductRuntimeVerificationTes
         string PromptToTaskUserCheckpointRef,
         string OrchestrationReasoningUserCheckpointRef,
         string SkillSelectionUserCheckpointRef,
+        string PromptToTaskUserLoadError,
+        string OrchestrationReasoningUserLoadError,
+        string SkillSelectionUserLoadError,
         string SemanticQualityClaimed,
         string RuntimeExtensionClaimed,
         int SelectedSkillCount,

@@ -34,14 +34,17 @@ public sealed class BackupExportImportSharePortabilityProbeTests
         var stagingRoot = Path.Combine(Path.GetTempPath(), "xiigen-portability-01", Guid.NewGuid().ToString("N"));
         var exportRoot = Path.Combine(stagingRoot, "export-packets");
         var importRoot = Path.Combine(stagingRoot, "import-packets");
+        var sourceRoot = Path.Combine(stagingRoot, "source-assets");
         Directory.CreateDirectory(exportRoot);
         Directory.CreateDirectory(importRoot);
+        Directory.CreateDirectory(sourceRoot);
+        var sourceAssets = await PreparePortableSourceAssetsAsync(sourceRoot);
 
         var tracks = new[]
         {
-            ProbePromptToTask(exportRoot, importRoot),
-            await ProbeOrchestrationReasoningAsync(exportRoot, importRoot),
-            ProbeSkillSelection(exportRoot, importRoot)
+            ProbePromptToTask(exportRoot, importRoot, sourceAssets.PromptToTask),
+            await ProbeOrchestrationReasoningAsync(exportRoot, importRoot, sourceAssets.OrchestrationReasoning),
+            ProbeSkillSelection(exportRoot, importRoot, sourceAssets.SkillSelection)
         };
         var accepted = tracks.All(track => track.ExportPacketCreated)
             && tracks.All(track => track.ImportLoadSucceeded)
@@ -88,7 +91,7 @@ public sealed class BackupExportImportSharePortabilityProbeTests
             WhatThisProves:
             [
                 "Each track can be copied from local target/backup assets into an export packet, staged into an import path, hash-verified, and loaded through the available public loader boundary.",
-                "OrchestrationReasoning target import uses OrchestrationReasoningMachine.LoadCheckpointAsync from an imported checkpoint and manifest, plus a separate test-only deterministic machine Plan probe.",
+                "OrchestrationReasoning target import uses OrchestrationReasoningMachine.LoadCheckpointAsync from an imported checkpoint, manifest, and admission proof, plus a separate test-only deterministic machine Plan probe.",
                 "PromptToTask and SkillSelection target imports are overlay-only proofs through public adaptive/correction loaders.",
                 "The redacted share manifests contain hashes, file roles, sizes, and local-private path markers only; no raw private prompt text is included."
             ],
@@ -142,7 +145,7 @@ public sealed class BackupExportImportSharePortabilityProbeTests
             Findings:
             [
                 "Backup/export/import/share portability probe is now executed and evidenced by a focused test command.",
-                "OrchestrationReasoning passes imported checkpoint and manifest load through LoadCheckpointAsync; the Plan call is recorded separately as a test-only deterministic machine probe, not host/production runtime.",
+                "OrchestrationReasoning passes imported checkpoint, manifest, and admission proof load through LoadCheckpointAsync; the Plan call is recorded separately as a test-only deterministic machine probe, not host/production runtime.",
                 "The OrchestrationReasoning Plan request is synthetic/pattern-derived from imported learned pattern Required* signals and is not semantic/generalization quality evidence.",
                 "PromptToTask and SkillSelection are accepted only as PARTIAL_OVERLAY_PORTABILITY_ONLY through public adaptive overlay loaders.",
                 "Share packet manifests are redacted and path evidence is marked local-private/not shareable."
@@ -151,25 +154,175 @@ public sealed class BackupExportImportSharePortabilityProbeTests
             Commands: report.Commands,
             NextPhase: "FINAL-REVIEW-05");
 
-        WriteJson(Path.Combine(artifactDir, "backup-export-import-share-report.json"), report);
-        WriteMarkdown(Path.Combine(artifactDir, "backup-export-import-share-report.md"), report);
-        WriteJson(Path.Combine(artifactDir, "backup-export-import-share-validation.json"), validation);
-        WriteJson(Path.Combine(artifactDir, "parent-review-PORTABILITY-01.json"), parentReview);
-        WriteParentReviewMarkdown(Path.Combine(artifactDir, "parent-review-PORTABILITY-01.md"), parentReview);
+        var reportPath = Path.Combine(artifactDir, "backup-export-import-share-report.json");
+        var reportMarkdownPath = Path.Combine(artifactDir, "backup-export-import-share-report.md");
+        var validationPath = Path.Combine(artifactDir, "backup-export-import-share-validation.json");
+        var parentReviewPath = Path.Combine(artifactDir, "parent-review-PORTABILITY-01.json");
+        var parentReviewMarkdownPath = Path.Combine(artifactDir, "parent-review-PORTABILITY-01.md");
+        WriteJson(reportPath, report);
+        WriteMarkdown(reportMarkdownPath, report);
+        WriteJson(validationPath, validation);
+        WriteJson(parentReviewPath, parentReview);
+        WriteParentReviewMarkdown(parentReviewMarkdownPath, parentReview);
         var statePatchPath = UpdateExecutionState(repoRoot, tracks, accepted);
 
         Assert.True(accepted, "PORTABILITY-01 did not reach accepted-for-parent-review with limitations.");
         AssertExecutionStatePatch(statePatchPath, PhaseId);
+        AssertNoPrivatePathLeaks(
+        [
+            reportPath,
+            reportMarkdownPath,
+            validationPath,
+            parentReviewPath,
+            parentReviewMarkdownPath,
+            statePatchPath
+        ]);
         Assert.All(tracks, track => Assert.True(track.ShareManifestRedacted));
         Assert.All(tracks.SelectMany(track => track.ShareManifestEntries), entry => Assert.False(entry.ShareablePath));
     }
 
-    private static PortabilityTrack ProbePromptToTask(string exportRoot, string importRoot)
+    private static async Task<PortableSourceAssets> PreparePortableSourceAssetsAsync(string sourceRoot)
+    {
+        var promptToTaskTarget = PreparePromptToTaskCheckpoint(sourceRoot, "target");
+        var promptToTaskBackup = PreparePromptToTaskCheckpoint(sourceRoot, "backup");
+        var orchestrationReasoning = await PrepareOrchestrationReasoningAssetsAsync(sourceRoot);
+        var skillSelectionTarget = PrepareSkillSelectionCheckpoint(sourceRoot, "target");
+        var skillSelectionBackup = PrepareSkillSelectionCheckpoint(sourceRoot, "backup");
+
+        return new PortableSourceAssets(
+            new OverlayCheckpointSourceAssets(promptToTaskTarget, promptToTaskBackup),
+            orchestrationReasoning,
+            new OverlayCheckpointSourceAssets(skillSelectionTarget, skillSelectionBackup));
+    }
+
+    private static string PreparePromptToTaskCheckpoint(string sourceRoot, string role)
+    {
+        var userLocalRoot = Path.Combine(sourceRoot, "prompt-to-task", role);
+        var signal = new PromptToTaskAdaptiveDpoSignalWriter().Write(
+            new PromptToTaskAdaptiveDpoSignalWriteRequest(
+                UserLocalRoot: userLocalRoot,
+                SignalId: $"portability-01-prompt-to-task-{role}",
+                SourcePromptLedgerId: $"portability-01-prompt-to-task-ledger-{role}",
+                RawPromptSha256: Sha256Text($"portability-01-prompt-to-task-redacted-prompt-{role}"),
+                ChosenStructuredTaskRef: $"structured-task-ref:portability-01:chosen:{role}",
+                RejectedStructuredTaskRef: $"structured-task-ref:portability-01:rejected:{role}",
+                FeedbackClass: "portability_probe_fixture",
+                ProvenanceRefs: new Dictionary<string, string>
+                {
+                    ["fixture_scope"] = "test-local",
+                    ["raw_prompt_text"] = "redacted"
+                }));
+        Assert.True(signal.IsSuccess, signal.ErrorMessage);
+
+        var trained = new PromptToTaskAdaptiveTrainer().TrainUserLocal(
+            new PromptToTaskAdaptiveTrainingRequest(userLocalRoot));
+        Assert.True(trained.IsSuccess, trained.ErrorMessage);
+        return trained.Value!.Report.CheckpointPath;
+    }
+
+    private static async Task<OrchestrationReasoningCheckpointSourceAssets> PrepareOrchestrationReasoningAssetsAsync(
+        string sourceRoot)
+    {
+        var target = await PrepareOrchestrationReasoningCheckpointAsync(
+            sourceRoot,
+            "target",
+            "checkpoint.json",
+            "manifest.json");
+        var backup = await PrepareOrchestrationReasoningCheckpointAsync(
+            sourceRoot,
+            "backup",
+            "backup-checkpoint.json",
+            "backup-manifest.json");
+
+        return new OrchestrationReasoningCheckpointSourceAssets(
+            target.CheckpointPath,
+            target.ManifestPath,
+            target.ProofPath,
+            backup.CheckpointPath,
+            backup.ManifestPath,
+            backup.ProofPath);
+    }
+
+    private static async Task<OrchestrationReasoningCheckpointFiles> PrepareOrchestrationReasoningCheckpointAsync(
+        string sourceRoot,
+        string role,
+        string checkpointFileName,
+        string manifestFileName)
+    {
+        var checkpointDirectory = Path.Combine(sourceRoot, "orchestration-reasoning", role);
+        Directory.CreateDirectory(checkpointDirectory);
+        var pattern = new OrchestrationReasoningLearnedPattern(
+            PatternId: OrchestrationPatternId,
+            ScenarioRef: $"scenario:portability-01-orchestration-{role}",
+            RequiredTaskTypes: ["portability_probe_task"],
+            RequiredConstraintSignals: ["local_private_paths_not_shareable"],
+            RequiredRequirementSignals: ["imported_checkpoint_load_required"],
+            RequiredDeliverableSignals: ["redacted_share_manifest"],
+            RequiredEvidenceSignals: ["hash_verified"],
+            PhaseFamilies: ["portability"],
+            GateFamilies: ["backup-export-import-share"],
+            AssetFamilies: ["smart-skills"],
+            HostCheckSets: ["codex"],
+            RiskFlags: ["no_semantic_quality_claim"],
+            NextGranularizationActions: ["report_portability_limitations"],
+            Confidence: 0.91);
+        var admitted = OrchestrationReasoningSourceAdmissionTestFixture.Admit(
+            [pattern],
+            $"state:portability-01-orchestration-{role}",
+            $"portability-01-orchestration-{role}");
+        var machine = new OrchestrationReasoningMachine();
+        var imported = machine.ImportAdmittedState(admitted);
+        Assert.True(imported.IsSuccess, imported.ErrorMessage);
+
+        var checkpointPath = Path.Combine(checkpointDirectory, checkpointFileName);
+        var manifestPath = Path.Combine(checkpointDirectory, manifestFileName);
+        var saved = await machine.SaveCheckpointAsync(
+            checkpointPath,
+            manifestPath,
+            admitted.State.ManifestId,
+            admitted.Receipt.PairIds);
+        Assert.True(saved.IsSuccess, saved.ErrorMessage);
+        var proofPath = OrchestrationReasoningSourceAdmission.GetProofPath(checkpointPath);
+        Assert.True(File.Exists(proofPath), $"Expected source-admission proof at {proofPath}.");
+        return new OrchestrationReasoningCheckpointFiles(checkpointPath, manifestPath, proofPath);
+    }
+
+    private static string PrepareSkillSelectionCheckpoint(string sourceRoot, string role)
+    {
+        var userLocalRoot = Path.Combine(sourceRoot, "skill-selection", role);
+        var signal = new SkillSelectionCorrectionDpoSignalWriter().WriteUserLocalSignal(
+            new SkillSelectionCorrectionDpoSignalWriteRequest(
+                UserLocalRoot: userLocalRoot,
+                CorrectionId: $"portability-01-{role}",
+                ChosenSkillIds: ["planning-session-startup"],
+                RejectedSkillIds: ["status-only"],
+                CorrectionClass: "portability_probe_fixture",
+                PromptRef: $"prompt-ref:portability-01-{role}",
+                OutputRef: $"output-ref:portability-01-{role}",
+                AiResponseRef: $"ai-response-ref:portability-01-{role}",
+                SourcePromptLedgerId: $"portability-01-skill-selection-ledger-{role}",
+                ProvenanceRefs: new Dictionary<string, string>
+                {
+                    ["fixture_scope"] = "test-local",
+                    ["raw_prompt_text"] = "redacted"
+                }));
+        Assert.True(signal.IsSuccess, signal.ErrorMessage);
+
+        var trained = new SkillSelectionCorrectionAdaptiveTrainer().TrainUserLocalAsync(
+            new SkillSelectionCorrectionAdaptiveTrainingRequest(userLocalRoot, signal.Value!.SignalPath));
+        Assert.True(trained.IsSuccess, trained.ErrorMessage);
+        return trained.Value!.Report.CheckpointPath;
+    }
+
+    private static PortabilityTrack ProbePromptToTask(
+        string exportRoot,
+        string importRoot,
+        OverlayCheckpointSourceAssets sourceAssets)
     {
         var assets = new[]
         {
-            new SourceAsset("target", Path.Combine(TestMachineRoots.AdaptiveModelsRoot, "prompt-to-task", "checkpoints", "targets", "learn-04-prompt-to-task-local-v1", "adaptive-checkpoint.json"), "adaptive-checkpoint.json"),
-            new SourceAsset("backup", Path.Combine(TestMachineRoots.AdaptiveModelsRoot, "prompt-to-task", "backups", "pre-learn-04", "adaptive-checkpoint.json"), "backup-adaptive-checkpoint.json")
+            new SourceAsset("target", sourceAssets.TargetCheckpointPath, "adaptive-checkpoint.json"),
+            new SourceAsset("backup", sourceAssets.BackupCheckpointPath, "backup-adaptive-checkpoint.json")
         };
         var files = StageFiles("prompt-to-task", assets, exportRoot, importRoot);
         var targetImport = files.Single(file => file.Role == "target").ImportPath;
@@ -189,14 +342,19 @@ public sealed class BackupExportImportSharePortabilityProbeTests
             semanticQualityClaimed: checkpoint?.SemanticQualityClaimed ?? false);
     }
 
-    private static async Task<PortabilityTrack> ProbeOrchestrationReasoningAsync(string exportRoot, string importRoot)
+    private static async Task<PortabilityTrack> ProbeOrchestrationReasoningAsync(
+        string exportRoot,
+        string importRoot,
+        OrchestrationReasoningCheckpointSourceAssets sourceAssets)
     {
         var assets = new[]
         {
-            new SourceAsset("target-checkpoint", Path.Combine(TestMachineRoots.AdaptiveModelsRoot, "orchestration-reasoning", "checkpoints", "targets", "learn-04-orchestration-reasoning-local-v1", "checkpoint.json"), "checkpoint.json"),
-            new SourceAsset("target-manifest", Path.Combine(TestMachineRoots.AdaptiveModelsRoot, "orchestration-reasoning", "checkpoints", "targets", "learn-04-orchestration-reasoning-local-v1", "manifest.json"), "manifest.json"),
-            new SourceAsset("backup-checkpoint", Path.Combine(TestMachineRoots.AdaptiveModelsRoot, "orchestration-reasoning", "backups", "pre-learn-04", "checkpoint.json"), "backup-checkpoint.json"),
-            new SourceAsset("backup-manifest", Path.Combine(TestMachineRoots.AdaptiveModelsRoot, "orchestration-reasoning", "backups", "pre-learn-04", "manifest.json"), "backup-manifest.json")
+            new SourceAsset("target-checkpoint", sourceAssets.TargetCheckpointPath, "checkpoint.json"),
+            new SourceAsset("target-manifest", sourceAssets.TargetManifestPath, "manifest.json"),
+            new SourceAsset("target-proof", sourceAssets.TargetProofPath, Path.GetFileName(sourceAssets.TargetProofPath)),
+            new SourceAsset("backup-checkpoint", sourceAssets.BackupCheckpointPath, "backup-checkpoint.json"),
+            new SourceAsset("backup-manifest", sourceAssets.BackupManifestPath, "backup-manifest.json"),
+            new SourceAsset("backup-proof", sourceAssets.BackupProofPath, Path.GetFileName(sourceAssets.BackupProofPath))
         };
         var files = StageFiles("orchestration-reasoning", assets, exportRoot, importRoot);
         var targetCheckpoint = files.Single(file => file.Role == "target-checkpoint").ImportPath;
@@ -230,7 +388,7 @@ public sealed class BackupExportImportSharePortabilityProbeTests
         return BuildMachineTrack(
             "OrchestrationReasoningMachine",
             planSucceeded ? "PASS_PUBLIC_MACHINE_BOUNDARY_PORTABILITY" : "FAIL",
-            "OrchestrationReasoningMachine.LoadCheckpointAsync imported checkpoint+manifest; test-only Plan probe recorded separately",
+            "OrchestrationReasoningMachine.LoadCheckpointAsync imported checkpoint+manifest+proof; test-only Plan probe recorded separately",
             load.IsSuccess,
             runtimeInvocationSucceeded: false,
             response.IsSuccess
@@ -245,12 +403,15 @@ public sealed class BackupExportImportSharePortabilityProbeTests
             probeRequestScope: "synthetic_pattern_derived_from_imported_learned_pattern_required_signals");
     }
 
-    private static PortabilityTrack ProbeSkillSelection(string exportRoot, string importRoot)
+    private static PortabilityTrack ProbeSkillSelection(
+        string exportRoot,
+        string importRoot,
+        OverlayCheckpointSourceAssets sourceAssets)
     {
         var assets = new[]
         {
-            new SourceAsset("target", Path.Combine(TestMachineRoots.AdaptiveModelsRoot, "skill-selection", "checkpoints", "targets", "learn-04-skill-selection-local-v1", "adaptive-checkpoint.json"), "adaptive-checkpoint.json"),
-            new SourceAsset("backup", Path.Combine(TestMachineRoots.AdaptiveModelsRoot, "skill-selection", "backups", "pre-learn-04", "adaptive-checkpoint.json"), "backup-adaptive-checkpoint.json")
+            new SourceAsset("target", sourceAssets.TargetCheckpointPath, "adaptive-checkpoint.json"),
+            new SourceAsset("backup", sourceAssets.BackupCheckpointPath, "backup-adaptive-checkpoint.json")
         };
         var files = StageFiles("skill-selection", assets, exportRoot, importRoot);
         var targetImport = files.Single(file => file.Role == "target").ImportPath;
@@ -647,7 +808,45 @@ public sealed class BackupExportImportSharePortabilityProbeTests
         => value.Replace("\r\n", "\n", StringComparison.Ordinal);
 
     private static string MarkLocalPrivate(string path)
-        => $"local-private:not-shareable:{Path.GetFullPath(path)}";
+        => $"local-private:not-shareable:{RedactTestTempPath(path)}";
+
+    private static string RedactTestTempPath(string path)
+    {
+        var normalized = Path.GetFullPath(path).Replace('\\', '/');
+        foreach (var marker in new[] { "xiigen-portability-01", "xiigen-learn-06-held-out-ablation" })
+        {
+            var token = "/" + marker + "/";
+            var markerIndex = normalized.IndexOf(token, StringComparison.OrdinalIgnoreCase);
+            if (markerIndex < 0)
+            {
+                continue;
+            }
+
+            var guidStart = markerIndex + token.Length;
+            var tailStart = normalized.IndexOf('/', guidStart);
+            if (tailStart < 0 || tailStart + 1 >= normalized.Length)
+            {
+                return "<test-temp-root>";
+            }
+
+            return "<test-temp-root>/" + normalized[(tailStart + 1)..];
+        }
+
+        return "<local-private-path>/" + Path.GetFileName(path);
+    }
+
+    private static void AssertNoPrivatePathLeaks(IEnumerable<string> artifactPaths)
+    {
+        foreach (var artifactPath in artifactPaths)
+        {
+            var text = File.ReadAllText(artifactPath, Encoding.UTF8);
+            Assert.DoesNotContain(@"C:\Users\usr01", text, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain(@"C:\\Users\\usr01", text, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain(@"AppData\Local\Temp", text, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain(@"AppData\\Local\\Temp", text, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain(Path.GetTempPath(), text, StringComparison.OrdinalIgnoreCase);
+        }
+    }
 
     private static string Sha256File(string path)
         => Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(path))).ToLowerInvariant();
@@ -671,6 +870,28 @@ public sealed class BackupExportImportSharePortabilityProbeTests
 
         throw new InvalidOperationException("Could not locate repository root.");
     }
+
+    private sealed record PortableSourceAssets(
+        OverlayCheckpointSourceAssets PromptToTask,
+        OrchestrationReasoningCheckpointSourceAssets OrchestrationReasoning,
+        OverlayCheckpointSourceAssets SkillSelection);
+
+    private sealed record OverlayCheckpointSourceAssets(
+        string TargetCheckpointPath,
+        string BackupCheckpointPath);
+
+    private sealed record OrchestrationReasoningCheckpointSourceAssets(
+        string TargetCheckpointPath,
+        string TargetManifestPath,
+        string TargetProofPath,
+        string BackupCheckpointPath,
+        string BackupManifestPath,
+        string BackupProofPath);
+
+    private sealed record OrchestrationReasoningCheckpointFiles(
+        string CheckpointPath,
+        string ManifestPath,
+        string ProofPath);
 
     private sealed record SourceAsset(string Role, string SourcePath, string FileName);
 

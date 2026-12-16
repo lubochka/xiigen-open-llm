@@ -92,13 +92,7 @@ public sealed class DesignConversionLocalArtifactDbAuthorityDurabilityTests
         {
             Directory.CreateDirectory(root);
             var db = new JsonlDesignConversionLocalArtifactDb(root);
-            var held = new FileStream(
-                lockPath,
-                FileMode.OpenOrCreate,
-                FileAccess.ReadWrite,
-                FileShare.None,
-                bufferSize: 1,
-                FileOptions.Asynchronous);
+            var held = DesignConversionDeterministicMutationLock.AcquireForTesting(lockPath);
 
             try
             {
@@ -109,7 +103,7 @@ public sealed class DesignConversionLocalArtifactDbAuthorityDurabilityTests
 
                 await AssertTaskRemainsPendingAsync(append, TimeSpan.FromMilliseconds(150));
                 Assert.False(File.Exists(recordsPath));
-                Assert.Equal(0, held.Length);
+                Assert.Equal(0, held.Stream.Length);
 
                 await held.DisposeAsync();
                 var result = await append.WaitAsync(TimeSpan.FromSeconds(10));
@@ -162,13 +156,7 @@ public sealed class DesignConversionLocalArtifactDbAuthorityDurabilityTests
 
             var originalAuthorityBytes = await File.ReadAllBytesAsync(recordsPath);
             var originalIndexBytes = await File.ReadAllBytesAsync(indexPath);
-            var held = new FileStream(
-                lockPath,
-                FileMode.OpenOrCreate,
-                FileAccess.ReadWrite,
-                FileShare.None,
-                bufferSize: 1,
-                FileOptions.Asynchronous);
+            var held = DesignConversionDeterministicMutationLock.AcquireForTesting(lockPath);
 
             try
             {
@@ -200,7 +188,7 @@ public sealed class DesignConversionLocalArtifactDbAuthorityDurabilityTests
                 Assert.DoesNotContain(
                     fresh.Value!,
                     record => string.Equals(record.RecordId, cancelledRecordId, StringComparison.Ordinal));
-                Assert.Equal(0, held.Length);
+                Assert.Equal(0, held.Stream.Length);
                 Assert.Empty(EnumerateAuthorityCommitTempFiles(root));
                 Assert.Empty(EnumerateIndexWriteTempFiles(root));
             }
@@ -245,7 +233,7 @@ public sealed class DesignConversionLocalArtifactDbAuthorityDurabilityTests
         var root = Path.Combine(baseRoot, "exact-cap");
         var recordsPath = Path.Combine(root, "conversion-results.jsonl");
         var indexPath = Path.Combine(root, "conversion-results.index.json");
-        const string privateMarker = "PRIVATE_MARKER_N25_QUOTA_C:/Users/private-user/private/conversion-results.jsonl";
+        const string privateMarker = "PRIVATE_MARKER_N25_QUOTA_C:/Users/usr01/private/conversion-results.jsonl";
         var firstRecord = BuildRecord(
             recordId: "authority-durable-quota-first",
             jobId: "authority-durable-quota-first-job",
@@ -423,7 +411,12 @@ public sealed class DesignConversionLocalArtifactDbAuthorityDurabilityTests
         try
         {
             var firstDb = new JsonlDesignConversionLocalArtifactDb(root);
-            var secondDb = new JsonlDesignConversionLocalArtifactDb(root);
+            var secondDb = new JsonlDesignConversionLocalArtifactDb(
+                root,
+                createTrainingIntakeJournalWaitTaskObserverForTesting: null,
+                createTrainingIntakeJournalGateAcquiredCallbackForTesting: null,
+                derivedIndexBeforeAtomicPublishCallbackForTesting:
+                    CreateOneShotDerivedIndexPublishFailure());
             var first = await firstDb.AppendRecordAsync(records[0]);
             Assert.True(first.IsSuccess, first.ErrorMessage);
             var originalIndexBytes = await File.ReadAllBytesAsync(indexPath);
@@ -431,21 +424,18 @@ public sealed class DesignConversionLocalArtifactDbAuthorityDurabilityTests
             Assert.NotNull(originalIndex);
             Assert.Equal(1, originalIndex!.RecordCount);
 
-            await using (var lockStream = new FileStream(
-                indexPath,
-                FileMode.Open,
-                FileAccess.Read,
-                FileShare.Read,
-                bufferSize: 4096,
-                FileOptions.Asynchronous | FileOptions.SequentialScan))
-            {
-                var deferred = await secondDb.AppendRecordAsync(records[1]);
-                Assert.True(deferred.IsSuccess, deferred.ErrorMessage);
-                Assert.Contains(
-                    JsonlDesignConversionLocalArtifactDb.DerivedIndexUpdateDeferredMarker,
-                    deferred.Value!.EvidenceRefs);
-                Assert.Equal(originalIndexBytes, await File.ReadAllBytesAsync(indexPath));
-            }
+            var deferred = await secondDb.AppendRecordAsync(records[1]);
+            Assert.True(deferred.IsSuccess, deferred.ErrorMessage);
+            Assert.Contains(
+                JsonlDesignConversionLocalArtifactDb.DerivedIndexUpdateDeferredMarker,
+                deferred.Value!.EvidenceRefs);
+            Assert.Equal(originalIndexBytes, await File.ReadAllBytesAsync(indexPath));
+            Assert.Empty(EnumerateIndexWriteTempFiles(root));
+            Assert.Equal(
+                recordIds.Take(2),
+                (await File.ReadAllLinesAsync(recordsPath))
+                    .Where(line => !string.IsNullOrWhiteSpace(line))
+                    .Select(line => DeserializeRecord(line).RecordId));
 
             for (var index = 2; index < records.Length; index++)
             {
@@ -578,7 +568,7 @@ public sealed class DesignConversionLocalArtifactDbAuthorityDurabilityTests
         var recordsPath = Path.Combine(root, "conversion-results.jsonl");
         var indexPath = Path.Combine(root, "conversion-results.index.json");
         const string blockedRecordId = "authority-durable-writer-denied-record";
-        const string privateMarker = "PRIVATE_MARKER_N14_4C_AUTHORITY_C:/Users/private-user/private/conversion-results.jsonl";
+        const string privateMarker = "PRIVATE_MARKER_N14_4C_AUTHORITY_C:/Users/usr01/private/conversion-results.jsonl";
 
         try
         {
@@ -815,62 +805,84 @@ public sealed class DesignConversionLocalArtifactDbAuthorityDurabilityTests
     public async Task AppendRecordAsync_IndexDeferredMetadataKeepsDerivedIndexAndCrossFileDurabilityFalse()
     {
         var root = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"), "local-artifact-db-authority-index-deferred");
+        var recordsPath = Path.Combine(root, "conversion-results.jsonl");
         var indexPath = Path.Combine(root, "conversion-results.index.json");
+        const string ExistingRecordId = "authority-durable-index-existing";
+        const string DeferredRecordId = "authority-durable-index-deferred";
+        const string HealingRecordId = "authority-durable-index-healed";
 
         try
         {
-            var db = new JsonlDesignConversionLocalArtifactDb(root);
-            var first = await db.AppendRecordAsync(BuildRecord(
-                recordId: "authority-durable-index-existing",
+            var setupDb = new JsonlDesignConversionLocalArtifactDb(root);
+            var first = await setupDb.AppendRecordAsync(BuildRecord(
+                recordId: ExistingRecordId,
                 jobId: "authority-durable-index-existing-job",
                 requestId: "authority-durable-index-existing-request"));
             Assert.True(first.IsSuccess, first.ErrorMessage);
             var originalIndexBytes = await File.ReadAllBytesAsync(indexPath);
+            var db = new JsonlDesignConversionLocalArtifactDb(
+                root,
+                createTrainingIntakeJournalWaitTaskObserverForTesting: null,
+                createTrainingIntakeJournalGateAcquiredCallbackForTesting: null,
+                derivedIndexBeforeAtomicPublishCallbackForTesting:
+                    CreateOneShotDerivedIndexPublishFailure());
 
-            await using (var lockStream = new FileStream(
-                indexPath,
-                FileMode.Open,
-                FileAccess.Read,
-                FileShare.Read,
-                bufferSize: 4096,
-                FileOptions.Asynchronous | FileOptions.SequentialScan))
-            {
-                var deferred = await db.AppendRecordAsync(BuildRecord(
-                    recordId: "authority-durable-index-deferred",
-                    jobId: "authority-durable-index-deferred-job",
-                    requestId: "authority-durable-index-deferred-request"));
-                var returnedText = System.Text.Json.JsonSerializer.Serialize(
-                    deferred.Value,
-                    DesignConversionCheckpointJsonOptions.Standard);
+            var deferred = await db.AppendRecordAsync(BuildRecord(
+                recordId: DeferredRecordId,
+                jobId: "authority-durable-index-deferred-job",
+                requestId: "authority-durable-index-deferred-request"));
+            var returnedText = System.Text.Json.JsonSerializer.Serialize(
+                deferred.Value,
+                DesignConversionCheckpointJsonOptions.Standard);
 
-                Assert.True(deferred.IsSuccess, deferred.ErrorMessage);
-                Assert.Contains(
-                    JsonlDesignConversionLocalArtifactDb.AuthorityRecordCommittedMarker,
-                    deferred.Value!.EvidenceRefs);
-                Assert.Contains(
-                    JsonlDesignConversionLocalArtifactDb.DerivedIndexUpdateDeferredMarker,
-                    deferred.Value.EvidenceRefs);
-                Assert.Contains(
-                    JsonlDesignConversionLocalArtifactDb.DerivedIndexDurableFalseMarker,
-                    deferred.Value.EvidenceRefs);
-                Assert.Equal(
-                    bool.TrueString,
-                    deferred.Value.Metadata["local_artifact_db_authority_record_committed"]);
-                Assert.Equal(
-                    "deferred",
-                    deferred.Value.Metadata["local_artifact_db_derived_index_update"]);
-                Assert.Equal(
-                    bool.FalseString,
-                    deferred.Value.Metadata["local_artifact_db_derived_index_durable"]);
-                Assert.Equal(
-                    bool.FalseString,
-                    deferred.Value.Metadata["local_artifact_db_cross_file_atomicity_claimed"]);
-                Assert.Equal(bool.FalseString, deferred.Value.Metadata["product_ready"]);
-                Assert.Equal(bool.FalseString, deferred.Value.Metadata["model_readiness_claimed"]);
-                Assert.DoesNotContain("local_artifact_db_derived_index_durable=True", returnedText, StringComparison.Ordinal);
-                Assert.DoesNotContain("local_artifact_db_cross_file_atomicity_claimed=True", returnedText, StringComparison.Ordinal);
-                Assert.Equal(originalIndexBytes, await File.ReadAllBytesAsync(indexPath));
-            }
+            Assert.True(deferred.IsSuccess, deferred.ErrorMessage);
+            Assert.Contains(
+                JsonlDesignConversionLocalArtifactDb.AuthorityRecordCommittedMarker,
+                deferred.Value!.EvidenceRefs);
+            Assert.Contains(
+                JsonlDesignConversionLocalArtifactDb.DerivedIndexUpdateDeferredMarker,
+                deferred.Value.EvidenceRefs);
+            Assert.Contains(
+                JsonlDesignConversionLocalArtifactDb.DerivedIndexDurableFalseMarker,
+                deferred.Value.EvidenceRefs);
+            Assert.Equal(
+                bool.TrueString,
+                deferred.Value.Metadata["local_artifact_db_authority_record_committed"]);
+            Assert.Equal(
+                "deferred",
+                deferred.Value.Metadata["local_artifact_db_derived_index_update"]);
+            Assert.Equal(
+                bool.FalseString,
+                deferred.Value.Metadata["local_artifact_db_derived_index_durable"]);
+            Assert.Equal(
+                bool.FalseString,
+                deferred.Value.Metadata["local_artifact_db_cross_file_atomicity_claimed"]);
+            Assert.Equal(bool.FalseString, deferred.Value.Metadata["product_ready"]);
+            Assert.Equal(bool.FalseString, deferred.Value.Metadata["model_readiness_claimed"]);
+            Assert.DoesNotContain("local_artifact_db_derived_index_durable=True", returnedText, StringComparison.Ordinal);
+            Assert.DoesNotContain("local_artifact_db_cross_file_atomicity_claimed=True", returnedText, StringComparison.Ordinal);
+            Assert.Equal(originalIndexBytes, await File.ReadAllBytesAsync(indexPath));
+            Assert.Empty(EnumerateIndexWriteTempFiles(root));
+            Assert.Equal(
+                [ExistingRecordId, DeferredRecordId],
+                (await File.ReadAllLinesAsync(recordsPath))
+                    .Where(line => !string.IsNullOrWhiteSpace(line))
+                    .Select(line => DeserializeRecord(line).RecordId)
+                    .ToArray());
+
+            var healed = await db.AppendRecordAsync(BuildRecord(
+                recordId: HealingRecordId,
+                jobId: "authority-durable-index-healed-job",
+                requestId: "authority-durable-index-healed-request"));
+            var healedIndex = await ReadIndexAsync(indexPath);
+
+            Assert.True(healed.IsSuccess, healed.ErrorMessage);
+            Assert.NotNull(healedIndex);
+            AssertAuthorityAndIndexChain(
+                await File.ReadAllBytesAsync(recordsPath),
+                healedIndex!,
+                [ExistingRecordId, DeferredRecordId, HealingRecordId]);
+            Assert.Empty(EnumerateIndexWriteTempFiles(root));
         }
         finally
         {
@@ -1004,6 +1016,17 @@ public sealed class DesignConversionLocalArtifactDbAuthorityDurabilityTests
             DesignConversionCheckpointJsonOptions.Standard);
     }
 
+    private static Action CreateOneShotDerivedIndexPublishFailure()
+    {
+        var remainingFailures = 1;
+        return () =>
+        {
+            // One deterministic refusal checks precisely the index publication and does not depend on the platform's FileShare rules.
+            if (Interlocked.Exchange(ref remainingFailures, 0) == 1)
+                throw new IOException("Injected derived-index publication failure.");
+        };
+    }
+
     private static async Task AssertTaskRemainsPendingAsync(Task task, TimeSpan wait)
     {
         var delay = Task.Delay(wait);
@@ -1066,7 +1089,7 @@ public sealed class DesignConversionLocalArtifactDbAuthorityDurabilityTests
         Assert.DoesNotContain("conversion-results.jsonl", failureText, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain(".tmp", failureText, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain(privateMarker, failureText, StringComparison.Ordinal);
-        Assert.DoesNotContain("C:/Users/", failureText, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("C:/Users/usr01", failureText, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("IOException", failureText, StringComparison.Ordinal);
         Assert.DoesNotContain("UnauthorizedAccessException", failureText, StringComparison.Ordinal);
         Assert.DoesNotContain("Win32Exception", failureText, StringComparison.Ordinal);

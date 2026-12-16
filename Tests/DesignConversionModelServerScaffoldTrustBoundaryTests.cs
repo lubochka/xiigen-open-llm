@@ -5,6 +5,7 @@
 
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
 using AgentInfrastructure;
 using DesignConversionDomain;
 using ModelServer.DesignConversion;
@@ -27,7 +28,12 @@ public sealed class DesignConversionModelServerScaffoldTrustBoundaryTests
         var submit = await api.SubmitAndEvaluateAsync(CreateRequest("marker-loss-synthetic"));
 
         Assert.True(submit.IsSuccess, submit.ErrorMessage);
-        Assert.False(submit.Value!.ProductReady);
+        Assert.Equal(DesignConversionThinClientStatus.NotReady, submit.Value!.ContractStatus);
+        Assert.Equal(bool.FalseString, submit.Value.BoundaryMetadata["browser_e2e_verified"]);
+        Assert.Equal(
+            "runtime_not_completed",
+            submit.Value.BoundaryMetadata["browser_e2e_failure_reason"]);
+        Assert.False(submit.Value.ProductReady);
         Assert.False(submit.Value.TrainingReadiness.ProductReady);
         Assert.False(submit.Value.ModelUploadReady);
         Assert.Equal("promotion_not_run", submit.Value.TrainingReadiness.PromotionStatus);
@@ -78,6 +84,7 @@ public sealed class DesignConversionModelServerScaffoldTrustBoundaryTests
         var submit = await api.SubmitAndEvaluateAsync(request);
 
         Assert.True(submit.IsSuccess, submit.ErrorMessage);
+        Assert.Equal(DesignConversionThinClientStatus.NotReady, submit.Value!.ContractStatus);
         foreach (var comparisonRequest in comparisonProvider.Requests)
         {
             var expectedMetadata = comparisonRequest.Expected.Metadata;
@@ -88,13 +95,13 @@ public sealed class DesignConversionModelServerScaffoldTrustBoundaryTests
             Assert.DoesNotContain("product_ready", expectedMetadata.Keys);
             Assert.Equal(bool.TrueString, expectedMetadata["caller_artifact_trust_metadata_quarantined"]);
         }
-        Assert.False(submit.Value!.ProductReady);
+        Assert.False(submit.Value.ProductReady);
         Assert.False(submit.Value.LearnedInferenceApplied);
         Assert.False(submit.Value.BoundaryMetadata.ContainsKey("local_promoted_model_id"));
         Assert.Equal(bool.FalseString, submit.Value.BoundaryMetadata["browser_render_executed"]);
         Assert.Equal(bool.FalseString, submit.Value.BoundaryMetadata["browser_e2e_verified"]);
         Assert.Equal(
-            "server_owned_browser_render_artifact_receipts_incomplete",
+            "runtime_not_completed",
             submit.Value.BoundaryMetadata["browser_e2e_failure_reason"]);
     }
 
@@ -178,6 +185,75 @@ public sealed class DesignConversionModelServerScaffoldTrustBoundaryTests
     }
 
     [Fact]
+    public async Task SubmitHttpRoute_UnrecognizedCallerMetadataNeverCrossesPublicRuntimeStatus()
+    {
+        const string requestMarkerValue = "amber-widget-alpha";
+        const string budgetMarkerValue = "blue-river-budget";
+        var api = CreateApi(
+            new MarkerLossSyntheticPngRenderProvider(),
+            new PassingPngComparisonProvider(),
+            utcNow: () => DateTimeOffset.Parse("2026-07-10T08:02:30Z"));
+        var handler = new DesignConversionModelServerHttpHandler(api);
+        var baseRequest = CreateRequest(
+            "caller-metadata-egress",
+            requestMetadata: new Dictionary<string, string>
+            {
+                ["friendly_marker"] = requestMarkerValue,
+                ["caller_note"] = "ordinary-status-note"
+            });
+        var request = baseRequest with
+        {
+            Budget = baseRequest.Budget! with
+            {
+                Metadata = new Dictionary<string, string>
+                {
+                    ["spend_marker"] = budgetMarkerValue,
+                    ["budget_note"] = "ordinary-budget-note"
+                }
+            }
+        };
+        var bodyJson = JsonSerializer.Serialize(
+            request,
+            DesignConversionModelServerHttpHandler.JsonOptions);
+
+        var http = await handler.HandleAsync(new DesignConversionModelServerHttpRequest(
+            "POST",
+            DesignConversionModelServerHttpHandler.EndpointPath,
+            bodyJson,
+            "application/json"));
+
+        Assert.Equal(200, http.StatusCode);
+        var parsed = JsonSerializer.Deserialize<DesignConversionModelServerHttpEvaluateResponse>(
+            http.BodyJson,
+            DesignConversionModelServerHttpHandler.JsonOptions);
+        Assert.NotNull(parsed);
+        AssertPublicRuntimeStatusCallerMetadataAbsent(
+            parsed!.RuntimeStatus,
+            requestMarkerValue,
+            budgetMarkerValue);
+        Assert.Equal(
+            DesignConversionModelServerApi.ApiShape,
+            parsed.RuntimeStatus.Provenance["api_shape"]);
+        Assert.Equal(
+            DesignConversionModelServerApi.RuntimeSurface,
+            parsed.RuntimeStatus.Provenance["runtime_surface"]);
+
+        var status = await api.GetJobResultAsync(parsed.JobId);
+
+        Assert.True(status.IsSuccess, status.ErrorMessage);
+        AssertPublicRuntimeStatusCallerMetadataAbsent(
+            status.Value!.RuntimeStatus,
+            requestMarkerValue,
+            budgetMarkerValue);
+        Assert.Equal(
+            DesignConversionModelServerApi.ApiShape,
+            status.Value.RuntimeStatus.Provenance["api_shape"]);
+        Assert.Equal(
+            DesignConversionModelServerApi.RuntimeSurface,
+            status.Value.RuntimeStatus.Provenance["runtime_surface"]);
+    }
+
+    [Fact]
     public async Task SubmitRoute_BrowserBackedRenderCanApproveForUserWithoutReadinessPromotionClaims()
     {
         var root = NewRoot("browser-backed-legitimate");
@@ -191,10 +267,11 @@ public sealed class DesignConversionModelServerScaffoldTrustBoundaryTests
             artifactRoot: root));
 
         Assert.True(submit.IsSuccess, submit.ErrorMessage);
-        Assert.Equal(bool.TrueString, submit.Value!.BoundaryMetadata["browser_render_executed"]);
-        Assert.Equal(bool.TrueString, submit.Value.BoundaryMetadata["browser_e2e_verified"]);
+        Assert.Equal(DesignConversionThinClientStatus.NotReady, submit.Value!.ContractStatus);
+        Assert.Equal(bool.TrueString, submit.Value.BoundaryMetadata["browser_render_executed"]);
+        Assert.Equal(bool.FalseString, submit.Value.BoundaryMetadata["browser_e2e_verified"]);
         Assert.Equal(
-            "verified_by_server_owned_browser_render_receipts",
+            "not_verified_by_server_owned_browser_render_receipts",
             submit.Value.BoundaryMetadata["browser_e2e_verification_state"]);
         Assert.Equal(
             "server_owned_model_server_browser_render_receipts",
@@ -209,7 +286,7 @@ public sealed class DesignConversionModelServerScaffoldTrustBoundaryTests
         Assert.Equal("2", submit.Value.BoundaryMetadata["browser_e2e_browser_provenance_count"]);
         Assert.Equal(BrowserBackedDesignConversionRenderProvider.ProviderKind, submit.Value.BoundaryMetadata["browser_e2e_provider_kind"]);
         Assert.Equal("browser_screenshot", submit.Value.BoundaryMetadata["browser_e2e_artifact_kind"]);
-        Assert.Equal("none", submit.Value.BoundaryMetadata["browser_e2e_failure_reason"]);
+        Assert.Equal("runtime_not_completed", submit.Value.BoundaryMetadata["browser_e2e_failure_reason"]);
         Assert.Equal(bool.FalseString, submit.Value.BoundaryMetadata["runtime_ready_verified"]);
         Assert.Equal(bool.FalseString, submit.Value.BoundaryMetadata["host_readiness_verified"]);
         Assert.Equal(bool.FalseString, submit.Value.BoundaryMetadata["visual_fidelity_verified"]);
@@ -244,11 +321,38 @@ public sealed class DesignConversionModelServerScaffoldTrustBoundaryTests
 
         var status = api.GetJobResult(submit.Value.JobId);
         Assert.True(status.IsSuccess, status.ErrorMessage);
-        Assert.Equal(bool.TrueString, status.Value!.BoundaryMetadata["browser_e2e_verified"]);
+        Assert.Equal(bool.FalseString, status.Value!.BoundaryMetadata["browser_e2e_verified"]);
         Assert.Equal(
-            "verified_by_server_owned_browser_render_receipts",
+            "not_verified_by_server_owned_browser_render_receipts",
             status.Value.BoundaryMetadata["browser_e2e_verification_state"]);
+        Assert.Equal("runtime_not_completed", status.Value.BoundaryMetadata["browser_e2e_failure_reason"]);
         Assert.False(status.Value.ProductReady);
+    }
+
+    private static void AssertPublicRuntimeStatusCallerMetadataAbsent(
+        DesignConversionThinClientStatusResult runtimeStatus,
+        string requestMarkerValue,
+        string budgetMarkerValue)
+    {
+        var runtimeStatusJson = JsonSerializer.Serialize(
+            runtimeStatus,
+            DesignConversionModelServerHttpHandler.JsonOptions);
+        Assert.DoesNotContain(requestMarkerValue, runtimeStatusJson, StringComparison.Ordinal);
+        Assert.DoesNotContain(budgetMarkerValue, runtimeStatusJson, StringComparison.Ordinal);
+        Assert.DoesNotContain("request_metadata:", runtimeStatusJson, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("budget_metadata:", runtimeStatusJson, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(
+            runtimeStatus.Provenance.Keys,
+            key => key.StartsWith("request_metadata:", StringComparison.OrdinalIgnoreCase));
+        Assert.DoesNotContain(
+            runtimeStatus.Provenance.Keys,
+            key => key.StartsWith("budget_metadata:", StringComparison.OrdinalIgnoreCase));
+        Assert.DoesNotContain(
+            runtimeStatus.Job.Metadata.Keys,
+            key => key.StartsWith("request_metadata:", StringComparison.OrdinalIgnoreCase));
+        Assert.DoesNotContain(
+            runtimeStatus.Job.Metadata.Keys,
+            key => key.StartsWith("budget_metadata:", StringComparison.OrdinalIgnoreCase));
     }
 
     [Fact]
@@ -267,16 +371,250 @@ public sealed class DesignConversionModelServerScaffoldTrustBoundaryTests
         });
 
         Assert.True(submit.IsSuccess, submit.ErrorMessage);
-        Assert.Equal(bool.TrueString, submit.Value!.BoundaryMetadata["browser_render_executed"]);
+        Assert.Equal(DesignConversionThinClientStatus.Quarantined, submit.Value!.ContractStatus);
+        Assert.Equal(bool.TrueString, submit.Value.BoundaryMetadata["browser_render_executed"]);
         Assert.Equal(bool.FalseString, submit.Value.BoundaryMetadata["multi_viewport_complete"]);
         Assert.Equal(bool.FalseString, submit.Value.BoundaryMetadata["browser_e2e_verified"]);
         Assert.Equal("2", submit.Value.BoundaryMetadata["browser_e2e_required_viewport_count"]);
         Assert.Equal("1", submit.Value.BoundaryMetadata["browser_e2e_observed_viewport_count"]);
         Assert.Equal("1", submit.Value.BoundaryMetadata["browser_e2e_verified_render_artifact_count"]);
         Assert.Equal(
-            "required_viewport_coverage_incomplete",
+            "runtime_not_completed",
             submit.Value.BoundaryMetadata["browser_e2e_failure_reason"]);
         Assert.False(submit.Value.ProductReady);
+    }
+
+    [Fact]
+    public async Task BrowserE2eStatusMatrix_OnlyCompletedServerOwnedRuntimeCanUseTrustedReceipts()
+    {
+        var root = NewRoot("browser-e2e-status-matrix");
+        var capture = new CapturingEvaluator(new DesignConversionInternalServiceThinClientJobEvaluator(
+            new DesignConversionInternalService(
+                new BrowserBackedDesignConversionRenderProvider(new LocalPngBrowserAdapter(root)),
+                new ServerOwnedLocalPngComparisonProvider(root),
+                new DefaultLocalDesignConversionVisualJudge(),
+                routingFlow: null)));
+        var api = CreateApi(
+            capture,
+            utcNow: () => DateTimeOffset.Parse("2026-07-10T08:05:00Z"));
+
+        var submit = await api.SubmitAndEvaluateAsync(CreateRequest(
+            "browser-e2e-status-matrix",
+            artifactRoot: root));
+
+        Assert.True(submit.IsSuccess, submit.ErrorMessage);
+        Assert.NotNull(capture.Evaluation);
+        var completed = BuildCompletedBrowserRuntimeContext(
+            submit.Value!,
+            capture.Evaluation!);
+        var matrix = new[]
+        {
+            (DesignConversionThinClientStatus.NotReady, false),
+            (DesignConversionThinClientStatus.Completed, true),
+            (DesignConversionThinClientStatus.Quarantined, false),
+            (DesignConversionThinClientStatus.Submitted, false),
+            (DesignConversionThinClientStatus.Running, false),
+            (DesignConversionThinClientStatus.Failed, false),
+            (DesignConversionThinClientStatus.Cancelled, false)
+        };
+        foreach (var (status, expectedVerified) in matrix)
+        {
+            var runtimeStatus = completed.Status with
+            {
+                Job = completed.Status.Job with { Status = status },
+                ContractStatus = status
+            };
+            var readiness = DesignConversionModelServerApi.EvaluateBrowserE2eReadinessForTesting(
+                runtimeStatus,
+                completed.Evaluation);
+            Assert.Equal(expectedVerified.ToString(), readiness["verified"]);
+            Assert.Equal(
+                expectedVerified ? "none" : "runtime_not_completed",
+                readiness["failure_reason"]);
+            Assert.Equal(
+                expectedVerified
+                    ? "verified_by_server_owned_browser_render_receipts"
+                    : "not_verified_by_server_owned_browser_render_receipts",
+                readiness["state"]);
+        }
+
+        var noEvaluation = DesignConversionModelServerApi.EvaluateBrowserE2eReadinessForTesting(
+            completed.Status,
+            evaluation: null);
+        Assert.Equal(bool.FalseString, noEvaluation["verified"]);
+        Assert.Equal("not_evaluated_no_internal_evaluation_receipt", noEvaluation["failure_reason"]);
+        Assert.Equal(
+            "not_verified_by_server_owned_browser_render_receipts",
+            noEvaluation["state"]);
+    }
+
+    [Theory]
+    [InlineData(BrowserE2eEvidenceTamperMode.RequestBinding, "server_owned_browser_render_artifact_receipts_incomplete")]
+    [InlineData(BrowserE2eEvidenceTamperMode.RunBinding, "server_owned_browser_render_artifact_receipts_incomplete")]
+    [InlineData(BrowserE2eEvidenceTamperMode.ProviderBinding, "server_owned_browser_render_artifact_receipts_incomplete")]
+    [InlineData(BrowserE2eEvidenceTamperMode.MissingReceipt, "server_owned_browser_render_artifact_receipts_incomplete")]
+    [InlineData(BrowserE2eEvidenceTamperMode.DuplicateReceipt, "server_owned_browser_render_artifact_receipts_not_unique")]
+    [InlineData(BrowserE2eEvidenceTamperMode.MissingCompletionEvidence, "runtime_not_completed")]
+    [InlineData(BrowserE2eEvidenceTamperMode.TamperedCompletionEvidence, "runtime_not_completed")]
+    public async Task BrowserE2eCompletedRuntime_RequestRunProviderAndCompletionEvidenceFailClosed(
+        BrowserE2eEvidenceTamperMode mode,
+        string expectedFailureReason)
+    {
+        var root = NewRoot($"browser-e2e-evidence-{mode}");
+        var capture = new CapturingEvaluator(new DesignConversionInternalServiceThinClientJobEvaluator(
+            new DesignConversionInternalService(
+                new BrowserBackedDesignConversionRenderProvider(new LocalPngBrowserAdapter(root)),
+                new ServerOwnedLocalPngComparisonProvider(root),
+                new DefaultLocalDesignConversionVisualJudge(),
+                routingFlow: null)));
+        var api = CreateApi(
+            capture,
+            utcNow: () => DateTimeOffset.Parse("2026-07-10T08:06:00Z"));
+
+        var submit = await api.SubmitAndEvaluateAsync(CreateRequest(
+            $"browser-e2e-evidence-{mode}",
+            artifactRoot: root));
+
+        Assert.True(submit.IsSuccess, submit.ErrorMessage);
+        Assert.NotNull(capture.Evaluation);
+        var completed = BuildCompletedBrowserRuntimeContext(submit.Value!, capture.Evaluation!);
+        var tampered = TamperCompletedBrowserRuntimeContext(completed, mode);
+
+        var readiness = DesignConversionModelServerApi.EvaluateBrowserE2eReadinessForTesting(
+            tampered.Status,
+            tampered.Evaluation);
+
+        Assert.Equal(bool.FalseString, readiness["verified"]);
+        Assert.Equal(expectedFailureReason, readiness["failure_reason"]);
+        Assert.Equal(
+            "not_verified_by_server_owned_browser_render_receipts",
+            readiness["state"]);
+    }
+
+    private static BrowserRuntimeContext BuildCompletedBrowserRuntimeContext(
+        DesignConversionModelServerApiResult submit,
+        DesignConversionInternalEvaluationResult evaluation)
+    {
+        var trace = evaluation.VisualQaBoundaryTrace;
+        var acceptedScore = Math.Max(trace.TierPolicy.RequiredScore, 0.99);
+        var completedEvaluation = evaluation with
+        {
+            VisualQaBoundaryTrace = trace with
+            {
+                TierPolicy = trace.TierPolicy with
+                {
+                    BestScore = acceptedScore,
+                    StopReason = DesignConversionVisualQaBoundaryPolicy.QualityReached,
+                    ShouldContinue = false,
+                    AcceptanceScore = acceptedScore
+                },
+                VisualDecision = trace.VisualDecision with
+                {
+                    Decision = DesignConversionVisualQaBoundaryPolicy.DecisionAccepted,
+                    QualityScore = acceptedScore,
+                    QualityThresholdMet = true
+                }
+            }
+        };
+        var provenance = new Dictionary<string, string>(submit.RuntimeStatus.Provenance, StringComparer.Ordinal)
+        {
+            ["internal_evaluation_job_id"] = completedEvaluation.JobId,
+            ["thin_client_terminal_status"] = DesignConversionThinClientStatus.Completed
+        };
+        var completedStatus = submit.RuntimeStatus with
+        {
+            Job = submit.RuntimeStatus.Job with { Status = DesignConversionThinClientStatus.Completed },
+            ContractStatus = DesignConversionThinClientStatus.Completed,
+            Provenance = provenance
+        };
+        var readiness = DesignConversionModelServerApi.EvaluateBrowserE2eReadinessForTesting(
+            completedStatus,
+            completedEvaluation);
+        Assert.Equal(bool.TrueString, readiness["verified"]);
+        Assert.Equal("none", readiness["failure_reason"]);
+        return new BrowserRuntimeContext(completedStatus, completedEvaluation);
+    }
+
+    private static BrowserRuntimeContext TamperCompletedBrowserRuntimeContext(
+        BrowserRuntimeContext context,
+        BrowserE2eEvidenceTamperMode mode)
+    {
+        var status = context.Status;
+        var evaluation = context.Evaluation;
+        var renderResults = evaluation.RenderResults.ToArray();
+        var first = renderResults[0];
+        var receipt = first.BrowserRenderProofReceipt!;
+
+        switch (mode)
+        {
+            case BrowserE2eEvidenceTamperMode.RequestBinding:
+                renderResults[0] = first with
+                {
+                    BrowserRenderProofReceipt = receipt with { RequestId = "other-request" }
+                };
+                evaluation = evaluation with { RenderResults = renderResults };
+                break;
+            case BrowserE2eEvidenceTamperMode.RunBinding:
+                renderResults[0] = first with
+                {
+                    Image = first.Image with
+                    {
+                        Metadata = ReplaceMetadata(first.Image.Metadata, "server_bound_job_id", "other-job")
+                    }
+                };
+                evaluation = evaluation with { RenderResults = renderResults };
+                break;
+            case BrowserE2eEvidenceTamperMode.ProviderBinding:
+                renderResults[0] = first with
+                {
+                    BrowserRenderProofReceipt = receipt with { IssuerKind = "untrusted-browser-provider" }
+                };
+                evaluation = evaluation with { RenderResults = renderResults };
+                break;
+            case BrowserE2eEvidenceTamperMode.MissingReceipt:
+                renderResults[0] = first with { BrowserRenderProofReceipt = null };
+                evaluation = evaluation with { RenderResults = renderResults };
+                break;
+            case BrowserE2eEvidenceTamperMode.DuplicateReceipt:
+                evaluation = evaluation with
+                {
+                    RenderResults = evaluation.RenderResults.Concat([first]).ToArray()
+                };
+                break;
+            case BrowserE2eEvidenceTamperMode.MissingCompletionEvidence:
+                var missingProvenance = new Dictionary<string, string>(status.Provenance, StringComparer.Ordinal);
+                missingProvenance.Remove("internal_evaluation_job_id");
+                status = status with { Provenance = missingProvenance };
+                break;
+            case BrowserE2eEvidenceTamperMode.TamperedCompletionEvidence:
+                evaluation = evaluation with
+                {
+                    VisualQaBoundaryTrace = evaluation.VisualQaBoundaryTrace with
+                    {
+                        TierPolicy = evaluation.VisualQaBoundaryTrace.TierPolicy with
+                        {
+                            StopReason = DesignConversionVisualQaBoundaryPolicy.ViewportOperationFailed
+                        }
+                    }
+                };
+                break;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(mode), mode, null);
+        }
+
+        return new BrowserRuntimeContext(status, evaluation);
+    }
+
+    private static IReadOnlyDictionary<string, string> ReplaceMetadata(
+        IReadOnlyDictionary<string, string> source,
+        string key,
+        string value)
+    {
+        var result = new Dictionary<string, string>(source, StringComparer.Ordinal)
+        {
+            [key] = value
+        };
+        return result;
     }
 
     private static DesignConversionModelServerApi CreateApi(
@@ -289,10 +627,21 @@ public sealed class DesignConversionModelServerScaffoldTrustBoundaryTests
             comparisonProvider,
             new DefaultLocalDesignConversionVisualJudge(),
             routingFlow: null);
+        return CreateApi(
+            new DesignConversionInternalServiceThinClientJobEvaluator(service),
+            utcNow);
+    }
+
+    private static DesignConversionModelServerApi CreateApi(
+        IDesignConversionThinClientJobEvaluator evaluator,
+        Func<DateTimeOffset> utcNow)
+    {
         return new DesignConversionModelServerApi(
-            service,
+            evaluator,
             utcNow,
-            humanApprovalStore: new InMemoryDesignConversionHumanApprovalStore());
+            humanApprovalStore: new InMemoryDesignConversionHumanApprovalStore(),
+            visualCostBudgetStore: new JsonlDesignConversionVisualCostBudgetStore(
+                NewRoot("visual-cost-budget")));
     }
 
     private static DesignConversionModelServerApiRequest CreateRequest(
@@ -520,4 +869,38 @@ public sealed class DesignConversionModelServerScaffoldTrustBoundaryTests
             return Task.FromResult(OperationResult<DesignConversionQaComparisonArtifact>.Ok(artifact));
         }
     }
+
+    private sealed class CapturingEvaluator(IDesignConversionThinClientJobEvaluator inner)
+        : IDesignConversionThinClientJobEvaluator
+    {
+        private readonly IDesignConversionThinClientJobEvaluator _inner =
+            inner ?? throw new ArgumentNullException(nameof(inner));
+
+        public DesignConversionInternalEvaluationResult? Evaluation { get; private set; }
+
+        public async Task<OperationResult<DesignConversionInternalEvaluationResult>> EvaluateAsync(
+            DesignConversionInternalEvaluateRequest request,
+            CancellationToken cancellationToken = default)
+        {
+            var result = await _inner.EvaluateAsync(request, cancellationToken);
+            if (result.IsSuccess)
+                Evaluation = result.Value;
+            return result;
+        }
+    }
+
+    public enum BrowserE2eEvidenceTamperMode
+    {
+        RequestBinding,
+        RunBinding,
+        ProviderBinding,
+        MissingReceipt,
+        DuplicateReceipt,
+        MissingCompletionEvidence,
+        TamperedCompletionEvidence
+    }
+
+    private sealed record BrowserRuntimeContext(
+        DesignConversionThinClientStatusResult Status,
+        DesignConversionInternalEvaluationResult Evaluation);
 }

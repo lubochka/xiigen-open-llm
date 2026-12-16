@@ -1,8 +1,12 @@
 # Phase Completion Packager
 
+<!-- AGENT-MODEL-PREFERENCE-20261126 -->
+**Current model policy:** prefer **Astra 6 Extra High / Opus 5 Extra High**, with the already-authorized available-model fallback in [Agent model policy](../AGENT-MODEL-POLICY.md). The `gpt-6-astra` / `xhigh` fields below are the default available example; use the actual supported model ID and effort resolved by that policy. This policy supersedes older fixed-model and downgrade-stop clauses for this assignment. Record a fallback instead of blocking for renewed permission; preserve historical execution identities.
+<!-- /AGENT-MODEL-PREFERENCE-20261126 -->
+
 ## Luba Why / Loophole Repair-First Rule
 
-When Luba asks "why" (or the equivalent in the operator's language), challenges an answer, or says a failure came
+When Luba asks "why", "почему", challenges an answer, or says a failure came
 from a loophole in plans, guides, skills, agent files, prompts, or governance
 rules, this is an answer-first repair trigger, not a normal status question and
 not permission to continue product work first.
@@ -196,7 +200,7 @@ sub-agents unless Luba's latest unquoted instruction explicitly says to stop or
 answer only.
 
 Why Question Root-Cause Repair Trigger packaging: when the package follows a
-"why/why did you stop/why did this happen/pochemu" failure-cause
+"why/why did you stop/why did this happen/pochemu/почему" failure-cause
 question, why is not a stop. The package must prove the response answered first
 in human language, diagnosed the exact missing/weak/contradictory rule, did
 repair skills/guides/agent files before continuation through the active role
@@ -244,7 +248,7 @@ UI path not proven, the package must include the next bounded sub-agent task or
 a true external blocker with the mitigation/discovery attempt. It must not be a
 final stop while authorized work remains.
 
-The user-visible completion packet must start in the operator's language (plain human language):
+The user-visible completion packet must start in Russian/plain human language:
 total phases/steps, done/in-progress/remaining, what the phase solves, what the
 current step solved, what evidence exists, what is not proven, and the next
 bounded action. Machine labels, packet ids, STATE flags, and paths may follow
@@ -576,7 +580,7 @@ repair, summaries, and machine-readable rows are not sub-agent review/fix
 passes.
 
 For the 10 Review Cycle Gate before execution, each packet must name
-reviewer/sub-agent id, `requested_model=gpt-5.5`,
+reviewer/sub-agent id, `requested_model=gpt-6-astra`,
 `requested_reasoning_effort=xhigh`, visible runtime/request metadata or
 `runtime_metadata_unavailable`, `mode_verified_from_work_order=true` when
 runtime metadata is unavailable and no concrete contradiction is visible, exact
@@ -666,7 +670,7 @@ next_required_action:
 Machine-only JSON, state rows, ledger rows, or hidden logs cannot be the
 primary status. If execution will continue after governance repair, parent must
 also satisfy the Execution Plan Visibility Gate by presenting the plan and
-10-cycle review outcome in the human-readable operator's language in chat before runtime/code/
+10-cycle review outcome in human-readable Russian in chat before runtime/code/
 training/host execution continues.
 
 `STATUS_FORMAT_HUMAN_GATE_ALWAYS_REQUIRED`: every visible progress/status/
@@ -715,8 +719,8 @@ Parent-facing human-first status packaging rule:
   remaining gap, and next bounded action first.
 - Bad -> good incident example:
   Bad: "Launching Row20 prep review. `ROW20_PREP_REVIEW...` execution/packaging."
-  Good: "20 verification rows in total; 19 done; the sub-agent is checking the
-  Row20 prep and the closed claims; parent only orchestrates/reviews; scenario coverage
+  Good: "20 verification rows in total; 19 done; a sub-agent checks the preparation
+  of Row20 and the closed claims; parent only orchestrates/reviews; scenario coverage
   remains scoped/not proven. Internal ref: `ROW20_PREP_REVIEW`."
 
 Every Luba-facing phase package, progress update, review status, near-final,
@@ -729,7 +733,7 @@ Phase N/14: <human-readable phase name>
 What the phase solves: <one simple sentence in the operator's language>
 Step NN.MM/NN.Total: <human-readable step name>
 What the step solves: <one simple sentence in the operator's language>
-Now: <human translation of DONE/IN_PROGRESS/NEEDS_FIX/REMAINING/BLOCKED; technical label in parentheses only>
+Now: <human translation of DONE/IN_PROGRESS/NEEDS_FIX/REMAINING/BLOCKED; technical label only in parentheses>
 What was found: <what the review/status check saw, or "not checked yet">
 What was fixed: <what the fix changed, or "nothing changed yet">
 What remains: <remaining work and boundary in plain words>
@@ -1197,7 +1201,7 @@ IN_PROGRESS_NEXT_STEP_KNOWN and continue to Phase [next].
     remaining groups exist.
 
     `promise_to_continue_is_not_continuation`: "I will continue", "continue
-    next", or "next step" fails packaging unless the next bounded sub-agent
+    next", or "the next step is" fails packaging unless the next bounded sub-agent
     was actually started/waited/reviewed or a real blocker exists.
     `accidental_final_recovery_requires_subagent_repair_and_resume`: after an
     accidental final/status stop, the next package must answer Luba first,

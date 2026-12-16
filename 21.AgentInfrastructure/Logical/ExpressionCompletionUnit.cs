@@ -41,14 +41,25 @@ public sealed class ExpressionCompletionUnit : ILogicalUnit<string, string>
             return Task.FromResult(OperationResult<LogicalUnitResult<string>>.Fail("Cancelled.", "CANCELLED"));
 
         var (matched, completion) = _core.Lookup(request.Input ?? string.Empty);
-        var confidence = matched ? 1.0 : 0.0;
+
+        // A trained-memory miss is a typed refusal, not a successful answer
+        // with an empty value: the match flag comes from the memory itself rather than
+        // being guessed by the caller from an empty answer field.
+        if (!matched || completion is null)
+            return Task.FromResult(OperationResult<LogicalUnitResult<string>>.Fail(
+                "Expression partial is not present in learned memory.",
+                "EXPRESSION_NOT_IN_MEMORY"));
 
         var result = new LogicalUnitResult<string>(
             request.UnitId,
             request.UnitRole,
             request.DomainTag,
-            completion!,
-            confidence,
+            // Only a learned value reaches this point, so suppressing
+            // the compiler warning about possible nullness is no longer needed.
+            completion,
+            // The miss branch returned above, so a match was found: confidence
+            // remains one, as it was before this change.
+            1.0,
             [],
             [DomainTag],
             [],

@@ -23,7 +23,7 @@ public sealed class E08TextSyntax
         int tier = 1)
     {
         if (dataset.SentenceCount < 10)
-            return OperationResult<ExperimentV2Result>.Fail("Too few sentences");
+            return OperationResult<ExperimentV2Result>.Fail("Слишком мало предложений");
 
         // Baseline: BPE on the whole text
         var t0     = Stopwatch();
@@ -66,7 +66,7 @@ public sealed class E08TextSyntax
 
         if (posTokens.Count < 10)
             return OperationResult<ExperimentV2Result>.Fail(
-                "SpaCy returned too few tags. Check that Python and SpaCy are installed.");
+                "SpaCy вернул слишком мало тегов. Проверить что Python и SpaCy установлены.");
 
         int posSplit  = (int)(posTokens.Count * 0.8);
         var posTrain  = posTokens.Take(posSplit).ToList();
@@ -92,7 +92,7 @@ public sealed class E08TextSyntax
             PrimaryMetricName = "perplexity",
             LowerIsBetter     = true,
             ScalingSignal     = vocabRatio,
-            ScalingSignalNote = "pos_vocab_ratio (POS types / BPE types — lower = more compact)",
+            ScalingSignalNote = "pos_vocab_ratio (POS типов / BPE типов — меньше = компактнее)",
             BaselineTimeMs    = baselineMs,
             EnhancedTimeMs    = enhancedMs,
             Notes             = $"sentences={dataset.SentenceCount}, " +

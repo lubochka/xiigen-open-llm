@@ -2,11 +2,11 @@
 
 Documentation status: D12B documented - parent review passed.
 
-## 1. Quick map for Luba
+## 1. A short map for Luba
 
-`12.SemanticCompiler` is an old, historical semantic compiler pipeline. It takes text or C# source, detects the stack, normalizes words, collapses them into semantic operations, extracts logical predicates, splits the prompt into segments, classifies route/domain, adds K-NN (K-Nearest Neighbours) and n-gram hints, and then does readable beautification. This is useful laboratory and legacy infrastructure, but not the active product path `29.SemanticCompiler`.
+`12.SemanticCompiler` is an old, historical semantic compiler pipeline. It takes text or C# source, determines the stack, normalizes words, folds them into semantic operations, extracts logical predicates, cuts the prompt into segments, classifies route/domain, adds K-NN (K-Nearest Neighbours) and n-gram hints, and then does readable beautification. This is useful laboratory and legacy infrastructure but not the active product path `29.SemanticCompiler`.
 
-The main honest boundary: there are many deterministic/heuristic pieces here - regex preprocessing, marker voting, keyword routing, rule tables, static templates, in-memory K-NN predictors. They can help analysis and experiments, but they are not an `ILearningMachine`, have no export/import/checkpoint/locator lifecycle and do not prove trained semantic reasoning.
+The main honest boundary: there are many deterministic/heuristic pieces here: regex preprocessing, marker voting, keyword routing, rule tables, static templates, in-memory K-NN predictors. They can help analysis and experiments, but they are not `ILearningMachine`, have no export/import/checkpoint/locator lifecycle and do not prove trained semantic reasoning.
 
 ## 2. UML for draw.io
 
@@ -30,29 +30,29 @@ flowchart TD
 | Node | What it does | Status |
 |---|---|---|
 | `SemanticCompilerFacade` | assembles the old pipeline and optional predictors | legacy facade |
-| `StackDetector` | detects CSharp/TypeScript/Python/Generic before normalization | deterministic/K-NN fallback |
-| `RegexPreprocessor` | cleans C# comments/strings before normalization | deterministic helper |
+| `StackDetector` | determines CSharp/TypeScript/Python/Generic before the normalization | deterministic/K-NN fallback |
+| `RegexPreprocessor` | cleans C# comments/strings before the normalization | deterministic helper |
 | `SemanticNormalizer` / `FamilyCollapser` | turn text into stemmed words and op families | deterministic compression |
-| `LogicExtractor` | extracts integer predicates from AST and text patterns | deterministic/Roslyn helper |
-| `Decomposer` / `DependencyGraph` / `StopSignalDetector` | split the prompt, sort roles and decide stop/continue | heuristic planning |
+| `LogicExtractor` | extracts integer predicates from the AST and text patterns | deterministic/Roslyn helper |
+| `Decomposer` / `DependencyGraph` / `StopSignalDetector` | divide the prompt, sort the roles and decide stop/continue | heuristic planning |
 | `Prediction/*Knn` / `GrammarMaskFilter` | optional in-memory predictors | local predictor infrastructure, not asset lifecycle |
 | `Translation/*` | POS pattern, contextual dictionary, reorder rules | heuristic translation helpers |
-| `Beautification/*` | template retrieval or readable comment block | deterministic/template output |
+| `Beautification/*` | template retrieval or a readable comment block | deterministic/template output |
 
-### Connection simulations
+### Simulations of the links
 
-| Connection | Example input | Expected result | What this does NOT prove |
+| Link | Example input | Expected result | What this does NOT prove |
 |---|---|---|---|
-| `Input -> Facade` | `public async Task Run(){...}` | `Compile` runs the legacy pipeline and returns a `CompilationResult` | does not prove the readiness of the active `29.SemanticCompiler` |
-| `Facade -> StackDetector` | source contains `Task`, `namespace`, `IEnumerable` | stack `CSharp` before regex/normalization | marker voting is not a semantic model |
-| `StackDetector -> RegexPreprocessor` | a C# file with XML docs/comments | comments/strings may be removed only for C# | regex cleanup does not prove understanding of the code |
-| `Normalize -> Collapse -> LogicExtractor` | `if (x is null) return Fail(...)` | words are normalized, ops are collapsed, predicates get `NULL_GUARD`/`FAIL` | deterministic predicates are not trained reasoning |
-| `Facade -> Decomposer` | "read config then update code" | the prompt is split into segments by a change threshold | the segmentation heuristic does not prove task planning |
-| `Facade -> Predict` | after several C# compilations | optional predictions can appear if the predictor was trained in-memory | this is not a checkpoint/export/import trained asset |
-| `Logic -> Beautify` | predicates `[NULL_GUARD, FAIL]` | a template or comment block describes the method structure | template output is not applied code generation |
-| `Normalize -> Translation` | POS sequence `[7,7,8]` | the classifier/reorderer can turn SOV into SVO | a rule table is not neural translation |
+| `Input -> Facade` | `public async Task Run(){...}` | `Compile` launches the legacy pipeline and returns `CompilationResult` | does not prove the readiness of the active `29.SemanticCompiler` |
+| `Facade -> StackDetector` | the source contains `Task`, `namespace`, `IEnumerable` | the stack `CSharp` before regex/normalization | marker voting is not a semantic model |
+| `StackDetector -> RegexPreprocessor` | a C# file with XML docs/comments | comments/strings can be removed only for C# | a regex cleanup does not prove an understanding of code |
+| `Normalize -> Collapse -> LogicExtractor` | `if (x is null) return Fail(...)` | the words are normalized, the ops are folded, the predicates receive `NULL_GUARD`/`FAIL` | deterministic predicates are not trained reasoning |
+| `Facade -> Decomposer` | "read config then update code" | the prompt is divided into segments by a change threshold | a segmentation heuristic does not prove planning of a task |
+| `Facade -> Predict` | after several C# compilations | optional predictions can appear if the predictor is trained in-memory | this is not a checkpoint/export/import trained asset |
+| `Logic -> Beautify` | predicates `[NULL_GUARD, FAIL]` | a template or a comment block describes the structure of the method | template output is not applied code generation |
+| `Normalize -> Translation` | POS sequence `[7,7,8]` | classifier/reorderer can bring SOV to SVO | a rule table is not neural translation |
 
-## 3. No-code algorithms
+## 3. Algorithms without code
 
 ### Algorithm A: the full legacy compile pipeline
 
@@ -60,8 +60,8 @@ flowchart TD
 - Method: `Compile(string source)`.
 - Input: `source`, for example C# text.
 - Output: `OperationResult<CompilationResult>`.
-- Steps: checks for empty source; detects the stack on raw text; for C# with the flag enabled applies `RegexPreprocessor`; normalizes words; collapses them into op families; extracts predicates; splits the input into prompt segments; classifies the domain via keyword route; remembers the C# source for lazy predictors; adds optional prediction fields; returns a `CompilationResult`.
-- Does not do: does not save a trained model, does not export a checkpoint, does not prove an active product semantic compiler.
+- Steps: checks an empty source; determines the stack on the raw text; for C# with the flag switched on applies `RegexPreprocessor`; normalizes the words; folds them into op families; extracts the predicates; cuts the input into prompt segments; classifies the domain through the keyword route; remembers the C# source for lazy predictors; adds optional prediction fields; returns `CompilationResult`.
+- Does not do: it does not save a trained model, does not export a checkpoint, does not prove the active product semantic compiler.
 
 ### Algorithm B: stack detection
 
@@ -69,8 +69,8 @@ flowchart TD
 - Method: `Detect(string source)`.
 - Input: raw source text.
 - Output: `OperationResult<StackLabel>`.
-- Steps: empty input -> `Generic`; if the training set is empty -> marker voting; if there is training -> builds a frequency vector, takes the nearest examples by cosine distance and the majority stack.
-- Does not do: does not perform language parser validation and is not a trained project asset.
+- Steps: an empty input -> `Generic`; if the training set is empty -> marker voting; if there is training -> builds a frequency vector, takes the nearest examples by cosine distance and the majority stack.
+- Does not do: it does not perform language parser validation and is not a trained project asset.
 
 ### Algorithm C: compression/tokenization
 
@@ -79,7 +79,7 @@ flowchart TD
 - Input: C# source or prompt text.
 - Output: a list of tokens/ops or `OperationResult<IReadOnlyList<int>>`.
 - Steps: identifiers split by camel/snake; stopwords removed; words stemmed; synonyms collapsed to op families; AST roles and text-level checks converted to integer predicates.
-- Does not do: does not understand meaning as a model; this is deterministic compression.
+- Does not do: it does not understand meaning like a model; this is deterministic compression.
 
 ### Algorithm D: planning helpers
 
@@ -87,8 +87,8 @@ flowchart TD
 - Methods: `Split(string prompt)`, `Sort(IReadOnlyList<PromptSegment> segments)`, `Detect(string taskDescription, bool hasIterations, bool hasTechTerms)`.
 - Input: prompt/segments/flags.
 - Output: segments, BFS (Breadth-First Search) levels or a stop signal id.
-- Steps: `Decomposer` normalizes the prompt, compares op profiles on the left/right and sets boundaries; `DependencyGraph` groups segments by inferred role and topologically sorts the roles; `StopSignalDetector` applies priority rules.
-- Does not do: does not run agent orchestration and does not prove a trainable planner.
+- Steps: `Decomposer` normalizes the prompt, compares the op profiles on the left/right and puts boundaries; `DependencyGraph` groups the segments by inferred role and topologically sorts the roles; `StopSignalDetector` applies priority rules.
+- Does not do: it does not launch agent orchestration and does not prove a trainable planner.
 
 ### Algorithm E: prediction helpers
 
@@ -96,16 +96,50 @@ flowchart TD
 - Methods: `Train(...)`, `Predict(...)`, `BuildVocabulary(...)`, `RankMethods(...)`.
 - Input: in-memory C# sources, AST kind tokens, method examples or syntax feature vectors.
 - Output: next kind ids, next token ids, canonical method type, file action label, ranked candidates.
-- Steps: predictors train only from the currently provided sources/session memory; untrained or disabled predictors return empty/null/default fallback.
+- Steps: predictors train only from the currently provided sources/session memory; untrained or disabled predictors return the empty/null/default fallback.
 - Does not do: no persisted lifecycle: no manifest, locator, fresh-load, continue-training evidence.
+
+> A note of 01.11.2026 (the executor of the transfer), the predictor of the kind of the next
+> method `MethodKnnPredictor`. The set of features of a method now reads an expression body.
+> **What it was.** The features were taken only from a block body in curly braces, and a
+> method written in one line through an arrow had not a single feature.
+> An empty set gave two recognition errors at once: such a method turned out to be
+> perfectly similar (a distance of zero) to any declaration without a body at all,
+> abstract, in an interface, external, and maximally far (a distance of one) from
+> its own block-bodied semantic twin; the kind of a method with an empty set
+> was declared "simple".
+> **What it became.** When there is no block body but there is an expression body, its
+> subtree is read together with the expression itself. When there is neither a block nor an expression, the set
+> is still empty: a real declaration without a body really has no features.
+> **The load-bearing detail for future edits.** For a block body the subtree is read WITHOUT the
+> node itself, for an expression body TOGETHER with the expression itself. These two lines
+> must not be aligned with each other: otherwise an asynchronous one-liner collapses into the
+> same set as an ordinary one, and the ordinary one returns to an empty set, and the edit
+> loses its meaning entirely. The warning is duplicated by a comment next to the code.
+> **Measured** by an oracle with a verbatim transfer of the former, the new and the aligned logic
+> (`Tests/ExperimentFixes/oracle-method-knn-expression-body.ps1`, the readings are nearby
+> in a file with the same name and the ending `-output.txt`), on the actual training
+> data of the experiment on the one-line method (experiment eighty-three). With the product
+> number of neighbours of five and a volume of twenty-four pairs: the answers to training questions went from
+> 18 of 24 to 24 of 24, the exam from 3 of 4 to 4 of 4, the empty feature sets among
+> twelve methods from 4 to 0, the lost cases are 0.
+> **The boundaries.** Not a single product
+> line calls the training of this predictor, only checks do, therefore the measured gain refers to the boundary of the
+> unit itself and not to the working product. The rule "both sets are empty, the distance is zero"
+> is not touched by the transfer, therefore real declarations without a body still lie
+> at a zero distance from each other. The neighbouring packing of the signature for a human and the
+> neighbouring projection of the outer body of a separate training input keep the former
+> reading. Time and memory were not measured. The details and the remainder are in the registry of
+> necessary changes (`docs/plans/replanning-possible-diffs/required-changes.md`,
+> the section on the transfer of reading an expression body).
 
 ### Algorithm F: routing and translation helpers
 
 - Classes: `RouteClassifier`, `PatternClassifier`, `ContextualDictionary`, `PatternReorderer`.
 - Methods: `Classify(int[] predicates)`, `ClassifyByKeywords(string prompt)`, `Predict(int[] posSequence)`, `TranslateWithContext(string,int[],int[])`, `Reorder(List<TaggedWord>, int)`.
-- Input: predicates, prompt string, POS (Part-Of-Speech) sequences, tagged words.
-- Output: domain enum, pattern id, translated word, reordered words.
-- Steps: the route wrapper can call the canonical `29.SemanticCompiler` K-NN classifier, but the facade fast-path uses keyword classification; the pattern classifier uses K-NN when trained else rules; the dictionary ranks candidates by context distance; the reorderer uses static transformations.
+- Input: predicates, a prompt string, POS (Part-Of-Speech) sequences, tagged words.
+- Output: a domain enum, a pattern id, a translated word, reordered words.
+- Steps: the route wrapper can call the canonical `29.SemanticCompiler` K-NN classifier, but the facade fast path uses keyword classification; the pattern classifier uses K-NN when trained, else rules; the dictionary ranks candidates by context distance; the reorderer uses static transformations.
 - Does not do: translation/routing helpers are not a trained product model.
 
 ### Algorithm G: beautification
@@ -113,9 +147,9 @@ flowchart TD
 - Classes: `TemplateBeautifier`, `CSharpBeautifier`, `MergeAssembler`.
 - Methods: `FindBest(...)`, `Beautify(IReadOnlyList<int>, StackLabel)`, `Assemble(...)`.
 - Input: predicates, stack, segment responses.
-- Output: template code string, readable comment block, merged text.
-- Steps: tries static templates by predicate set/stack; fallback renders predicate phrases; merge joins segment responses in order.
-- Does not do: does not apply changes to files and does not prove generated code quality.
+- Output: a template code string, a readable comment block, merged text.
+- Steps: tries static templates by predicate set/stack; the fallback renders predicate phrases; merge joins the segment responses in order.
+- Does not do: it does not apply changes to files and does not prove generated code quality.
 
 ## 4. Short code quotes
 
@@ -184,7 +218,7 @@ flowchart TD
         return OperationResult<CompilationResult>.Ok(result);
 ```
 
-Why it matters: this shows the real pipeline order. Stack detection goes before normalization; regex is applied only for C#. It does not prove a trained semantic model.
+Why it matters: this shows the real order of the pipeline. Stack detection goes before normalization; the regex is applied only for C#. It does not prove a trained semantic model.
 
 `12.SemanticCompiler/Compression/LogicExtractor.cs:53-82`
 
@@ -221,7 +255,7 @@ Why it matters: this shows the real pipeline order. Stack detection goes before 
         return OperationResult<IReadOnlyList<int>>.Ok(result.AsReadOnly());
 ```
 
-Why it matters: predicates are built from deterministic AST/text rules. This is useful, but not equal to trained reasoning.
+Why it matters: the predicates are built from deterministic AST/text rules. This is useful but not equal to trained reasoning.
 
 `12.SemanticCompiler/Routing/StackDetector.cs:45-65`
 
@@ -273,7 +307,7 @@ Why it matters: there is a K-NN path, but in the absence of training data the co
     public static SemanticCompiler29.Domain AutoLabel(string prompt) => ClassifyByKeywords(prompt);
 ```
 
-Why it matters: the legacy project already wraps the canonical `29.SemanticCompiler`, but the facade uses the keyword fast-path. This is a relationship to the active path, not standalone readiness of a legacy model.
+Why it matters: the legacy project already wraps the canonical `29.SemanticCompiler`, but the facade uses the keyword fast path. This is a relationship to the active path and not an independent readiness of the legacy model.
 
 `12.SemanticCompiler/Planning/Decomposer.cs:20-57`
 
@@ -318,7 +352,7 @@ Why it matters: the legacy project already wraps the canonical `29.SemanticCompi
 
 ```
 
-Why it matters: segmentation is built by profile distance, not by a trained planner.
+Why it matters: the segmentation is built by profile distance and not by a trained planner.
 
 `12.SemanticCompiler/Translation/PatternClassifier.cs:40-60`
 
@@ -377,7 +411,7 @@ Why it matters: beautification relies on static templates. It does not apply edi
 
 ## 5. QA / test mapping
 
-The tests were not run in this documentation subphase.
+No tests were launched in this documentation subphase.
 
 | Anchor | What it covers | What it does not prove |
 |---|---|---|
@@ -385,19 +419,19 @@ The tests were not run in this documentation subphase.
 | `Tests/E09E10FeatureFlagTests.cs` | regex feature flag, structural K-NN enabled/disabled behavior | does not prove a persisted K-NN model lifecycle |
 | `Tests/E13E14FeatureFlagTests.cs` | method/file-action K-NN training gates and opt-in predictors | does not prove model asset export/import |
 | `Tests/E02E03E05E11IntegrationTests.cs` | grammar mask filter and facade completion ranking | is not runtime product evidence |
-| `Tests/ExperimentsV2Tests.cs` | experiment-level coverage for tokenizer, normalizer, K-NN, translation helpers | experiment evidence, not the current active product path |
+| `Tests/ExperimentsV2Tests.cs` | experiment-level coverage for tokenizer, normalizer, K-NN, translation helpers | experiment evidence, not current active product path |
 
-## 6. Component status
+## 6. The status of the components
 
-| Component | File | Status | What actually works now |
+| Component | File | Status | What really works now |
 |---|---|---|---|
 | `SemanticCompilerFacade` | `12.SemanticCompiler/SemanticCompilerFacade.cs` | Legacy/partial | `Compile`, feature flags, optional in-memory predictors |
-| `SemanticCompilerOptions` | `12.SemanticCompiler/SemanticCompilerOptions.cs` | Legacy helper | enables/disables regex, structural K-NN, method K-NN, file action K-NN |
+| `SemanticCompilerOptions` | `12.SemanticCompiler/SemanticCompilerOptions.cs` | Legacy helper | switches regex, structural K-NN, method K-NN, file action K-NN on/off |
 | `SemanticTokenizerPipeline` | `12.SemanticCompiler/Compression/SemanticTokenizerPipeline.cs` | deterministic infrastructure | Level0-Level3 tokens and encode |
 | `SemanticNormalizer` / `FamilyCollapser` | `12.SemanticCompiler/Compression/*` | deterministic infrastructure | stopword/stem/collapse |
 | `LogicExtractor` | `12.SemanticCompiler/Compression/LogicExtractor.cs` | deterministic infrastructure | predicates from AST/text checks |
 | `StackDetector` | `12.SemanticCompiler/Routing/StackDetector.cs` | heuristic/K-NN infrastructure | marker fallback or in-memory nearest neighbours |
-| `RouteClassifier` | `12.SemanticCompiler/Routing/RouteClassifier.cs` | compatibility/legacy | wraps canonical 29 classifier, has keyword baseline |
+| `RouteClassifier` | `12.SemanticCompiler/Routing/RouteClassifier.cs` | compatibility/legacy | wraps canonical 29 classifier, has keyword baseline; `Train` passes the batch to the canon as it is and does not quench its refusal, therefore the ownership of copies of feature arrays and the preservation of the accepted memory on a refusal of a new batch act through this shell as well |
 | `Decomposer` / `DependencyGraph` / `StopSignalDetector` | `12.SemanticCompiler/Planning/*` | heuristic planning | segmentation, dependency levels, stop signals |
 | `GrammarMaskFilter`, `MethodKnnPredictor`, `FileActionKnnPredictor`, `StructuralKnnPredictor` | `12.SemanticCompiler/Prediction/*` | in-memory predictor infrastructure | optional predictions; no persistent trained asset |
 | `PatternClassifier`, `ContextualDictionary`, `PatternReorderer` | `12.SemanticCompiler/Translation/*` | heuristic translation helpers | rules/K-NN/context distance/reorder |
@@ -412,3 +446,69 @@ The tests were not run in this documentation subphase.
 - K-NN in this project is mostly in-memory/session training; it must not be hidden as persisted project model readiness.
 
 Known gaps: no fresh tests were run; direct test mapping is source/read-only. D12B parent review should confirm whether any D6 final index/state wording needs later parent update.
+
+## 8. A record of 2026-11-02 — an even vote of the method predictor is resolved by distance and not by the spelling of the label
+
+**What changed for the product.** With an equal number of neighbour votes the predictor of the kind of the next method
+now prefers the label that has a neighbour CLOSER to the
+request. Before, with equal votes an ordinal comparison of the label name decided, and the
+alphabetically first one won.
+
+**What was wrong.** The production route creates the predictor with five neighbours
+(`SemanticCompilerFacade.cs`, line 46) and answers starting from four trained
+pairs (line 370). On the set "one pair per label" the vote comes out **even**,
+one vote for each of the labels, and `ErrorHandling` always won,
+because "E" goes first among `ErrorHandling`, `Guard`, `Loop`, `Mixed`.
+Measured by experiment eighty-five on the production setting: all four
+exam requests received one and the same label, the old accuracy of the label fell
+from **4 of 4** with one neighbour to **0 of 4** with five, and the arm without the edit
+received four extra obligations.
+
+**Why this is a logical error and not a setting.** By the raw readings of the experiment, for
+all four requests the nearest pair matched the request **completely**,
+a distance of zero, and the vote still gave the answer to a foreign label. The spelling of a label
+has nothing to do with the request: if the nearest label stood last
+alphabetically, the answer would change without changing a single distance. The distance is the very
+measure on which the mechanism is built, and with equal votes it was
+thrown away.
+
+**What it became.** The distance is computed once and carried further next to the pair.
+The order of the decision: more votes; with equality, a smaller distance to the
+nearest neighbour inside the group; and only with equality of both, the former
+ordinal comparison of the name as the last resort, so that the answer stays
+determined.
+
+**What the edit does NOT do, named in advance.** It does not introduce a weight of the vote by
+distance: this is a separate unchecked hypothesis recorded in the registry
+as a proposal of an experiment card. It does not change the composition of the neighbours and does not touch the
+resolution of equal distances at selection: this is a separate factor of the same class
+as the structural unreachability measured by experiment one hundred. It does not concern the two
+neighbouring predictors in this same folder with the same defect of resolution
+(`StructuralKnn.cs`, lines 220–221, and `FileActionKnn.cs`, lines 138–139): their
+production reachability was not measured, and an edit of the unmeasured is forbidden.
+
+**What this is proven by.** The real product code of project 12 was built in the memory of the
+process in three versions, the present one from disk, the former one (exactly one
+behavioural line removed) and a corrupted one (the farthest is preferred instead of the nearest);
+the edited and the corrupted text existed only in memory. The harness is taken verbatim
+from the frozen host of experiment eighty-five. Measured: the former version
+gives one label for all four requests (0 of 4), the present one gives the labels of the
+nearest pairs (4 of 4), with one neighbour both versions match the measured
+experiment, on the large set of 24 pairs **both** versions hold 24 of 24, so
+where the vote is not even the edit changes nothing, while the corruption "the farthest instead of
+the nearest" is caught on all four rows. The program:
+`Tests/ExperimentFixes/oracle-method-knn-tie-by-distance.ps1`, 35 comparisons, exit 0.
+
+**The acceptance.** `Tests/ExperimentFixes/MethodKnnTieIsResolvedByDistanceTests.cs`,
+five checks. Three of them failed before the edit and fail on the corruption; two hold both before
+and after: this is the side "does not break the lawful", and the invariant "24 pairs answer with their own
+continuation" is taken from an existing permanent check of the platform and not
+invented.
+
+**What this is NOT proven by.** The quality on a held-out sample was not measured: four
+requests and four training pairs are the panel of the experiment and not a held-out set.
+A trained capability is not claimed here: this unit has no checkpoint, no ablation, no
+fresh load, no continuation of training, therefore what was accepted is
+called an honest untrained scaffold with a corrected logical error.
+The native acceptance of the platform was not executed: `NOT_EXECUTED` and not `PASS`: the lane of
+building the project and running the checks is closed by the rights of the session.

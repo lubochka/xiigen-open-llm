@@ -3,8 +3,7 @@ param(
     [string]$Target = "",
     [string]$RootSet = "",
     [string]$Domain = "",
-    [string]$Scope = "",
-    [string]$XiigenDocsRoot = (Join-Path $env:USERPROFILE 'Documents\xiigen')
+    [string]$Scope = ""
 )
 
 Set-StrictMode -Version Latest
@@ -637,19 +636,19 @@ function Get-CorpusRootSetDefinition {
             -SourceRootId "sonnet-local-analyzes" `
             -SourceKind "orchestration_analysis_reference" `
             -Role "orchestration analysis/reference format and guide-derived reasoning examples" `
-            -RootPath (Join-Path $XiigenDocsRoot 'sonnet local - analyzes') `
+            -RootPath "$env:USERPROFILE\Documents\xiigen\sonnet local - analyzes" `
             -ArtifactFileName "corpus-audit-sonnet-analyzes.json"
         New-CorpusRootDefinition `
             -SourceRootId "claude-user-prompts" `
             -SourceKind "raw_prompt_examples" `
             -Role "raw prompt examples and accepted orchestration patterns" `
-            -RootPath (Join-Path $XiigenDocsRoot 'claude-sessions\user prompts') `
+            -RootPath "$env:USERPROFILE\Documents\xiigen\claude-sessions\user prompts" `
             -ArtifactFileName "corpus-audit-user-prompts.json"
         New-CorpusRootDefinition `
             -SourceRootId "sonnet-user-prompts" `
             -SourceKind "prompt_plan_pairs" `
             -Role "accepted/rejected/approved/declined prompt-plan pairs" `
-            -RootPath (Join-Path $XiigenDocsRoot 'claude-sessions\sonnet-user-prompts') `
+            -RootPath "$env:USERPROFILE\Documents\xiigen\claude-sessions\sonnet-user-prompts" `
             -ArtifactFileName "corpus-audit-sonnet-user-prompts.json"
     )
 }
@@ -1732,7 +1731,7 @@ function Get-OrchestrationDpoRequiredFieldRules {
 }
 
 function Get-OrchestrationDpoTaxonomyExpectation {
-    $strategyPath = (Join-Path $XiigenDocsRoot 'extensions  - orchestration based on our data\ORCHESTRATION-REASONING-DPO-NEGATIVE-STRATEGY-v1.md')
+    $strategyPath = "$env:USERPROFILE\Documents\xiigen\extensions  - orchestration based on our data\ORCHESTRATION-REASONING-DPO-NEGATIVE-STRATEGY-v1.md"
     $expectedCodes = @(1..10 | ForEach-Object { "ORCH-{0:D2}" -f $_ })
     $strategyExists = Test-Path -LiteralPath $strategyPath -PathType Leaf
     $foundCodes = @()
@@ -1760,7 +1759,7 @@ function Get-OrchestrationDpoTaxonomyExpectation {
 }
 
 function Get-PromptToTaskDpoTaxonomyExpectation {
-    $strategyPath = (Join-Path $XiigenDocsRoot 'extensions  - orchestration based on our data\PROMPT-TO-TASK-DPO-NEGATIVE-STRATEGY-v1.md')
+    $strategyPath = "$env:USERPROFILE\Documents\xiigen\extensions  - orchestration based on our data\PROMPT-TO-TASK-DPO-NEGATIVE-STRATEGY-v1.md"
     $expectedCodes = @(1..12 | ForEach-Object { "PromptError-{0:D2}" -f $_ })
     $strategyExists = Test-Path -LiteralPath $strategyPath -PathType Leaf
     $foundCodes = @()
@@ -2473,8 +2472,7 @@ function Invoke-OrchestrationReasoningDpoFinalize {
 
     $metadataText = Get-Content -Raw -LiteralPath $metadataPath
     $forbiddenValuePatterns = @(
-        "C:\\Users\\$env:USERNAME",
-        "C:\\Users\\",
+        ([Environment]::GetFolderPath('UserProfile')).Replace('\', '\\'),
         "C:\\Users\\<redacted>",
         "raw private",
         "what was sent to xiigen exe",
@@ -2688,8 +2686,7 @@ function Invoke-PromptToTaskDpoFinalize {
 
     $metadataText = Get-Content -Raw -LiteralPath $metadataPath
     $forbiddenValuePatterns = @(
-        "C:\\Users\\$env:USERNAME",
-        "C:\\Users\\",
+        ([Environment]::GetFolderPath('UserProfile')).Replace('\', '\\'),
         "C:\\Users\\<redacted>",
         "raw private",
         "what was sent to xiigen exe",
@@ -2828,7 +2825,7 @@ function Invoke-DpoFinalize {
 }
 
 function Get-OrchestrationApprovedDpoPairReferences {
-    $strategyPath = (Join-Path $XiigenDocsRoot 'extensions  - orchestration based on our data\ORCHESTRATION-REASONING-DPO-NEGATIVE-STRATEGY-v1.md')
+    $strategyPath = "$env:USERPROFILE\Documents\xiigen\extensions  - orchestration based on our data\ORCHESTRATION-REASONING-DPO-NEGATIVE-STRATEGY-v1.md"
     $strategyExists = Test-Path -LiteralPath $strategyPath -PathType Leaf
     if (-not $strategyExists) {
         return [ordered]@{
@@ -2950,8 +2947,7 @@ function Invoke-OrchestrationReasoningDpoPairMaterialize {
         $metadataText = Get-Content -Raw -LiteralPath $metadataPath
     }
     $forbiddenValuePatterns = @(
-        "C:\Users\$env:USERNAME",
-        "C:\Users\",
+        ([Environment]::GetFolderPath('UserProfile')),
         "C:\Users\<redacted>",
         "what was sent to xiigen exe",
         "what was received from xiigen exe"
@@ -3073,7 +3069,7 @@ function Invoke-OrchestrationReasoningDpoPairMaterialize {
 }
 
 function Get-PromptToTaskDpoStrategyLineReferences {
-    $strategyPath = (Join-Path $XiigenDocsRoot 'extensions  - orchestration based on our data\PROMPT-TO-TASK-DPO-NEGATIVE-STRATEGY-v1.md')
+    $strategyPath = "$env:USERPROFILE\Documents\xiigen\extensions  - orchestration based on our data\PROMPT-TO-TASK-DPO-NEGATIVE-STRATEGY-v1.md"
     $strategyExists = Test-Path -LiteralPath $strategyPath -PathType Leaf
     $strategyHash = $null
     $lineRefs = @()
@@ -3170,8 +3166,7 @@ function Invoke-PromptToTaskDpoPairMaterialize {
         $metadataText = Get-Content -Raw -LiteralPath $metadataPath
     }
     $forbiddenValuePatterns = @(
-        "C:\Users\$env:USERNAME",
-        "C:\Users\",
+        ([Environment]::GetFolderPath('UserProfile')),
         "C:\Users\<redacted>",
         "what was sent to xiigen exe",
         "what was received from xiigen exe"
@@ -3478,8 +3473,7 @@ function Invoke-OrchestrationReasoningDpoPairBinding {
         [System.Text.UTF8Encoding]::new($false))
 
     $forbiddenValuePatterns = @(
-        "C:\Users\$env:USERNAME",
-        "C:\Users\",
+        ([Environment]::GetFolderPath('UserProfile')),
         "C:\Users\<redacted>",
         "raw_content",
         "raw_text",
@@ -3732,8 +3726,7 @@ function Invoke-OrchestrationReasoningDpoBindingSource {
         [System.Text.UTF8Encoding]::new($false))
 
     $forbiddenValuePatterns = @(
-        "C:\Users\$env:USERNAME",
-        "C:\Users\",
+        ([Environment]::GetFolderPath('UserProfile')),
         "C:\Users\<redacted>",
         "raw_content",
         "raw_text",
@@ -3963,8 +3956,7 @@ function Invoke-PromptToTaskDpoBindingSource {
         [System.Text.UTF8Encoding]::new($false))
 
     $forbiddenValuePatterns = @(
-        "C:\Users\$env:USERNAME",
-        "C:\Users\",
+        ([Environment]::GetFolderPath('UserProfile')),
         "C:\Users\<redacted>",
         "raw_content",
         "raw_text",
@@ -4302,8 +4294,8 @@ function Invoke-DpoStrategySeedMaterialize {
         New-Item -ItemType Directory -Path $artifactsDirectory -Force | Out-Null
     }
 
-    $orchestrationStrategyPath = (Join-Path $XiigenDocsRoot 'extensions  - orchestration based on our data\ORCHESTRATION-REASONING-DPO-NEGATIVE-STRATEGY-v1.md')
-    $promptToTaskStrategyPath = (Join-Path $XiigenDocsRoot 'extensions  - orchestration based on our data\PROMPT-TO-TASK-DPO-NEGATIVE-STRATEGY-v1.md')
+    $orchestrationStrategyPath = "$env:USERPROFILE\Documents\xiigen\extensions  - orchestration based on our data\ORCHESTRATION-REASONING-DPO-NEGATIVE-STRATEGY-v1.md"
+    $promptToTaskStrategyPath = "$env:USERPROFILE\Documents\xiigen\extensions  - orchestration based on our data\PROMPT-TO-TASK-DPO-NEGATIVE-STRATEGY-v1.md"
     $orchestrationSeedPath = Join-Path $artifactsDirectory "orchestration-reasoning-dpo-strategy-seed.jsonl"
     $promptToTaskSeedPath = Join-Path $artifactsDirectory "prompt-to-task-dpo-strategy-seed.jsonl"
     $reportPath = Join-Path $artifactsDirectory "dpo-strategy-seed-materialization-report.json"
@@ -4321,8 +4313,8 @@ function Invoke-DpoStrategySeedMaterialize {
 
     $domainResults = @($orchestrationSeed, $promptToTaskSeed)
     $forbiddenValuePatterns = @(
-        (Join-Path $XiigenDocsRoot 'claude-sessions'),
-        (Join-Path $XiigenDocsRoot 'sonnet local - analyzes'),
+        "$env:USERPROFILE\Documents\xiigen\claude-sessions",
+        "$env:USERPROFILE\Documents\xiigen\sonnet local - analyzes",
         "raw_content",
         "raw_text",
         "full_text",
@@ -5751,8 +5743,8 @@ Console.WriteLine(JsonSerializer.Serialize(payload, new JsonSerializerOptions(Js
     }
 
     $leakMarkers = @(
-        (Join-Path $XiigenDocsRoot 'claude-sessions'),
-        (Join-Path $XiigenDocsRoot 'sonnet local - analyzes'),
+        "$env:USERPROFILE\Documents\xiigen\claude-sessions",
+        "$env:USERPROFILE\Documents\xiigen\sonnet local - analyzes",
         "raw private corpus",
         "Secret raw prompt text must stay out"
     )

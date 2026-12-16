@@ -101,7 +101,7 @@ public sealed class PromptToTaskAblationHarnessTests
             var text = File.ReadAllText(file, Encoding.UTF8);
             AssertDoesNotContainMojibake(text);
         });
-        Assert.Contains("runtime evidence for PromptToTask", File.ReadAllText(
+        Assert.Contains("runtime evidence по PromptToTask", File.ReadAllText(
             Path.Combine(outputDirectory, PromptToTaskAblationHarness.RuntimeReportFileName),
             Encoding.UTF8));
         Assert.True(result.Value!.MojibakeScanPassed);

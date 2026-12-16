@@ -2,7 +2,7 @@
 
 ## Luba Why / Loophole Repair-First Rule
 
-When Luba asks "why" (or the equivalent in the operator's language), challenges an answer, or says a failure came
+When Luba asks "why", "почему", challenges an answer, or says a failure came
 from a loophole in plans, guides, skills, agent files, prompts, or governance
 rules, this is an answer-first repair trigger, not a normal status question and
 not permission to continue product work first.
@@ -109,7 +109,7 @@ END
 | PLANNING | Design new capability | Plan gates, self-questioning |
 | ARCHITECT | Structural analysis and synthesis | Reconnaissance gate, convergence |
 | REVIEW | Audit a plan or code | Plan review, audit protocol |
-| DEBUG | Fix a confirmed bug | Bug taxonomy, 3 failing tests |
+| DEBUG | Fix a confirmed bug | Bug taxonomy, discriminating regression coverage and lawful controls |
 | **SELF-EXTENSION** | **Close a capability gap** | **Steps 1→2→STOP→3→4→5→STOP** |
 
 The critical distinction from MAINTENANCE: MAINTENANCE applies when the

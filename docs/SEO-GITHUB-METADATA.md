@@ -32,33 +32,3 @@ no-pytorch, agpl, ai-agents, semantic-search, orchestration
 
 A 1280x640 image with the project name and one honest pitch line (the same pitch
 as the README/About). Upload it in Settings -> Social preview.
-
-## Off-site GEO TODO (post-publication only)
-
-None of these can be executed while the repository is private: AI crawlers cannot
-see a private repo at all, so effective GEO is 0 until publication. Every item
-below is a dated TODO owned by the maintainer, to be done after the AGPL license
-flip and repository publication.
-
-- [ ] Set About, Topics, and social preview (already specified above in this
-      file). Do this only after the AGPL license flip and repo publication.
-      (added 2026-07-24)
-- [ ] Decide on a public web home (GitHub Pages or a domain). Honest note:
-      GitHub README pages are server-rendered and already crawlable, so a
-      separate site is optional, not required for GEO. (added 2026-07-24)
-- [ ] llms.txt: optional, low priority. Google Search ignores llms.txt (official
-      Google guidance, 2026); it may help some non-Google AI crawlers. Never
-      present it as a Google ranking lever. (added 2026-07-24)
-- [ ] Post one honest announcement per relevant channel after publication (e.g. a
-      single Reddit / Hacker News post, a LinkedIn note). No mention farming, no
-      coordinated posting, no star-begging: brand mentions must be earned, and
-      faking them is both dishonest and (per Google) not a ranking lever anyway.
-      (added 2026-07-24)
-- [ ] Record docs/assets/demo.gif (tokenizer -> model -> inference run) and
-      replace the placeholder comment in README.md. Multi-modal content has
-      ~156% higher AI-citation selection rates, and this is the repo's one
-      missing visual. (added 2026-07-24)
-- [ ] Re-run tools/verify-docs-claims.ps1 and refresh "Last updated" dates no
-      less than every 90 days. Content under ~3 months old is roughly 3x more
-      likely to be cited; content 6+ months stale loses eligibility.
-      (added 2026-07-24)

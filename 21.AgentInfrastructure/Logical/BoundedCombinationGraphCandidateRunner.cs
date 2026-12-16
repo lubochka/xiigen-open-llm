@@ -590,7 +590,7 @@ public sealed class BoundedCombinationGraphCandidateRunner<TInput, TOutput> : IG
         {
             flags.UseCompiledPredicateRepresentation,
             flags.UseDomainScopedRetrieval,
-            flags.UseConfidenceFloor,
+            flags.UseLowConfidenceLessonSignal,
             flags.UseLearnedUnitWhenAvailable,
             flags.UseTraceEvidence,
             flags.UseContextCarryForward,

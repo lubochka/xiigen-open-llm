@@ -2,7 +2,7 @@
 
 ## Luba Why / Loophole Repair-First Rule
 
-When Luba asks "why" (or the same in the operator's language, e.g. "почему"), challenges an answer, or says a failure came
+When Luba asks "why", "почему", challenges an answer, or says a failure came
 from a loophole in plans, guides, skills, agent files, prompts, or governance
 rules, this is an answer-first repair trigger, not a normal status question and
 not permission to continue product work first.
@@ -40,6 +40,10 @@ comparison, plan choice, status, executor work order, or implementation.
 
 ## What This Skill Prevents
 
+For learning checks and transfers, read [contract 45: assignment, build, and escalation](../plans/replanning-possible-diffs/experimets/45-learning-claim-and-native-acceptance-contract-2026-11-03.md). An unknown earlier run is not evidence that “it used to pass” or “the test is new.” First actually build the affected product and test project; then run the assigned tests from that same build. When implementation is authorized, work cannot be closed without execution. Distinguish compiler/discovery/setup errors from assertion failures.
+
+A missing lesson is a separate TEST_DESIGN_GAP for a learning claim, not an automatic excuse for an incorrect answer or a violated mandatory refusal. Preserve the observed input/output, gold, and negative control; the architect assigns a separate learning experiment instead of a manual product exception. The escalation packet contains the command, the version of the DLL actually invoked, the full log, expected/actual results, and the next bounded step.
+
 Treating all test failures identically. Modifying production code to silence a
 fragile test. Patching the wrong layer and leaving the real bug untouched.
 
@@ -52,7 +56,7 @@ when the infrastructure changed beneath the code.
 ## Step 1 — Capture the Failure Report
 
 ```bash
-dotnet test --no-build 2>&1 | tee /tmp/test-output.txt
+dotnet test <explicit-test-project> --configuration <same-configuration> --logger "trx;LogFileName=triage.trx"
 # Look for: test names, error messages, stack traces
 grep -E "Failed|Error|at " /tmp/test-output.txt | head -30
 ```
@@ -64,27 +68,27 @@ grep -E "Failed|Error|at " /tmp/test-output.txt | head -30
 For each failing test, apply this decision tree:
 
 ```
-Was this test passing at the start of this session?
-
-  YES (regression) → Was production code changed in this session?
-    YES → CLASS 1: Implementation regression
-    NO  → Was infrastructure/dependency changed?
-      YES → CLASS 2: Infrastructure regression
-      NO  → CLASS 4: Test environment failure (investigate setup)
-
-  NO (new test) → Is the test code correct?
-    NO  → CLASS 3: Test fragility (test was written wrong)
-    YES → Was the production code supposed to satisfy this test?
-      YES → CLASS 1: Implementation regression (new code broke something)
-      NO  → Review: is this test for the right class?
+1. Which stage failed: build, discovery, setup, Act, assertion or teardown?
+   This identifies the symptom's location, not its cause.
+2. Does an independent approved contract justify the expected value and fixture?
+   NO → repair the incorrect test within the assigned repair (CLASS 3), or
+        escalate a genuinely disputed requirement. Do not copy actual into gold.
+   UNKNOWN → investigate the contract and reachable path; preserve the failure.
+   YES → trace the actual cause:
+         broken fixture/environment → CLASS 4;
+         changed dependency/registration → CLASS 2;
+         product violates the contract → PRODUCT_CONTRACT_DEFECT / CLASS 1.
+3. Was the same case passing on a matching earlier build and environment?
+   YES → a regression is established; identify the responsible change by evidence.
+   NO or UNKNOWN → do not call it a new regression. A failing baseline or new
+                   test can reveal an existing defect. Keep chronology explicit.
 ```
 
 ---
 
-## Class 1 — Implementation Regression
+## Class 1 — Product Contract Defect / Established Regression
 
-**Definition:** Production code changed in a way that breaks a previously-passing test.
-A behavioral invariant that was satisfied is no longer satisfied.
+**Definition:** Production behavior violates an independently established contract. Call it a regression only when matching earlier passing evidence establishes that the invariant previously held. A new test can reveal an old defect; it does not prove that the latest change introduced it.
 
 **Detection:**
 
@@ -130,8 +134,9 @@ git diff HEAD -- Src/ | grep "public.*interface\|public.*class\|public.*\(.*ISer
 
 ## Class 3 — Test Fragility
 
-**Definition:** The test was always fragile. It passed by accident (relying on
-implicit assumptions) or it tests implementation details instead of behavior.
+**Definition:** The assertion or fixture conflicts with an independently approved
+contract, relies on unsupported assumptions, or checks incidental implementation
+details. Do not claim it was always fragile or passed by accident without history.
 
 **Detection markers:**
 - Test asserts on exact method call counts (`Times(3)`)
@@ -139,6 +144,12 @@ implicit assumptions) or it tests implementation details instead of behavior.
 - Test depends on a specific execution order
 - Test uses exact string matching on messages that may change
 - Test mocks the class under test instead of the class's dependencies
+
+These are investigation clues, not automatic defects. Exact refusal codes,
+ordering and call counts can be explicit contracts (for example, no mutation
+after refusal or a fixed training dose). Preserve those checks. An assertion
+after Act may report a failed setup result; its line number does not exclude
+CLASS 4. File ownership also does not establish cause or regression chronology.
 
 ```bash
 # Look for fragility indicators in changed test files
@@ -148,7 +159,7 @@ grep -n "Times\|CallCount\|Invocations\|Sequence\|InOrder" Tests/ -r --include="
 
 **Response:**
 1. Fix the test to assert behavior, not implementation details
-2. Apply the Iron Rule from bug-to-tests-SKILL.md: test assertion change requires Luba approval
+2. Apply the independent-contract rule from bug-to-tests-SKILL.md and QA46: adapt an incorrect assertion within the assigned repair, recording its authority and preserved control. A change to the user requirement needs a decision; routine test correction does not need renewed permission.
 3. After rewriting: run the test to confirm it passes for the right reason
 4. Record: "FIXED: test fragility — rewritten to assert behavior"
 
@@ -180,8 +191,7 @@ dotnet test --filter "SpecificTestClass" -- --verbosity detailed 2>&1 | head -50
 3. Fix the test setup: add missing DI registration, provide missing test data
 4. Confirm the setup fix by running the test — the class being tested should now be reached
 
-**Key distinction:** Class 4 fails before the Act line. Class 1 fails at the Assert line.
-Check which line number the exception occurs at.
+**Diagnostic clue, not a classifier:** setup often fails before Act, but product defects may also throw during construction or Act. Trace the cause and contract; do not classify solely by the exception's line number.
 
 ---
 

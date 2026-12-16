@@ -19,7 +19,7 @@ public sealed class ExperimentRunner
 
     public OperationResult<ExperimentV2Result> Run(string id, int tier)
     {
-        Console.Write($"[{id}] Tier {tier} loading... ");
+        Console.Write($"[{id}] Tier {tier} загрузка... ");
         var loadOp = DatasetLoader.Load(tier, _projectRoot);
         if (!loadOp.IsSuccess)
         {
@@ -27,9 +27,9 @@ public sealed class ExperimentRunner
             return OperationResult<ExperimentV2Result>.Fail(loadOp.ErrorMessage);
         }
         var ds = loadOp.Value!;
-        Console.WriteLine($"{ds.FileCount} files, {ds.CombinedText.Length:N0} chars.");
+        Console.WriteLine($"{ds.FileCount} файлов, {ds.CombinedText.Length:N0} симв.");
 
-        Console.Write($"[{id}] Running... ");
+        Console.Write($"[{id}] Запуск... ");
         var expOp = Dispatch(id, ds, tier);
         if (!expOp.IsSuccess)
         {
@@ -59,7 +59,7 @@ public sealed class ExperimentRunner
     public OperationResult<ExperimentV2Result> RunTierLadder(string id, int startTier = 1)
     {
         OperationResult<ExperimentV2Result> last =
-            OperationResult<ExperimentV2Result>.Fail("not run");
+            OperationResult<ExperimentV2Result>.Fail("не запускался");
 
         for (int tier = startTier; tier <= 3; tier++)
         {
@@ -73,11 +73,11 @@ public sealed class ExperimentRunner
             {
                 if (op.ErrorMessage.Contains("Tier 2") || op.ErrorMessage.Contains("Tier 2+"))
                 {
-                    Console.WriteLine($"  -> skip Tier {tier}: {op.ErrorMessage}");
+                    Console.WriteLine($"  -> пропуск Tier {tier}: {op.ErrorMessage}");
                     last = op;
                     continue;
                 }
-                Console.WriteLine($"Ladder stopped: {op.ErrorMessage}");
+                Console.WriteLine($"Лестница остановлена: {op.ErrorMessage}");
                 return op;
             }
 
@@ -86,17 +86,17 @@ public sealed class ExperimentRunner
 
             if (r.ShouldScaleUp)
             {
-                Console.WriteLine($"  -> SCALE_UP: too little data at Tier {tier}, moving to Tier {tier + 1}");
+                Console.WriteLine($"  -> SCALE_UP: данных мало на Tier {tier}, переходим на Tier {tier + 1}");
                 continue;
             }
 
             if (r.Passed)
             {
-                if (tier == 3) Console.WriteLine($"ALL PASSED: {id} passed all three tiers!");
+                if (tier == 3) Console.WriteLine($"ALL PASSED: {id} прошёл все три тира!");
                 return op;
             }
 
-            Console.WriteLine($"  -> FAILED at Tier {tier}: improvement {r.ImprovementPct:+0.0;-0.0}%. Stopping.");
+            Console.WriteLine($"  -> FAILED на Tier {tier}: улучшение {r.ImprovementPct:+0.0;-0.0}%. Остановка.");
             return op;
         }
 
@@ -147,9 +147,9 @@ public sealed class ExperimentRunner
         int passed  = results.Count(r => r.R.IsSuccess && r.R.Value!.Passed);
         int scaleUp = results.Count(r => r.R.IsSuccess && r.R.Value!.ShouldScaleUp);
         int failed  = results.Count(r => r.R.IsSuccess && !r.R.Value!.Passed && !r.R.Value!.ShouldScaleUp);
-        Console.WriteLine($"PASSED: {passed}  SCALE_UP: {scaleUp}  FAILED: {failed}  of {ids.Length}");
-        Console.WriteLine($"Results: {_outputRoot}");
-        Console.WriteLine($"Summary: {Path.Combine(_outputRoot, "progress", "progress.md")}");
+        Console.WriteLine($"PASSED: {passed}  SCALE_UP: {scaleUp}  FAILED: {failed}  из {ids.Length}");
+        Console.WriteLine($"Результаты: {_outputRoot}");
+        Console.WriteLine($"Сводка: {Path.Combine(_outputRoot, "progress", "progress.md")}");
         Console.WriteLine(new string('=', 78));
     }
 
@@ -287,7 +287,7 @@ public sealed class ExperimentRunner
         int maxSentences = 500,
         int tier = 1)
     {
-        Console.Write($"[E08] Loading text ({maxSentences} sentences)... ");
+        Console.Write($"[E08] Загрузка текста ({maxSentences} предложений)... ");
         var loadResult = TextDatasetLoader.Load(textFilePath, maxSentences);
         if (!loadResult.IsSuccess)
         {
@@ -295,9 +295,9 @@ public sealed class ExperimentRunner
             return OperationResult<ExperimentV2Result>.Fail(loadResult.ErrorMessage);
         }
         var dataset = loadResult.Value!;
-        Console.WriteLine($"{dataset.SentenceCount} sentences loaded.");
+        Console.WriteLine($"{dataset.SentenceCount} предложений загружено.");
 
-        Console.Write($"[E08] Running (POS tags via SpaCy)... ");
+        Console.Write($"[E08] Запуск (POS-теги через SpaCy)... ");
         var experiment = new E08TextSyntax(scriptPath);
         var result     = experiment.Run(dataset, tier);
 

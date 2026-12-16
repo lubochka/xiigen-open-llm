@@ -57,7 +57,10 @@ public sealed class DistributedModelOrchestratorFlow : ILogicalFlow<DistributedM
                 [],
                 [],
                 routed.Value.Decision.Confidence,
-                "ROUTED_TO_SPECIALIST_MODEL"));
+                "ROUTED_TO_SPECIALIST_MODEL")
+            {
+                AuthorityRole = routed.Value.Decision.AuthorityRole
+            });
         }
 
         var decomposed = await _decompositionFlow.DecomposeAsync(new OrchestrationTaskDecompositionRequest(
@@ -78,7 +81,10 @@ public sealed class DistributedModelOrchestratorFlow : ILogicalFlow<DistributedM
             decomposed.Value!.PhaseTags,
             decomposed.Value.Phases,
             routed.Value.Decision.Confidence,
-            "ORCHESTRATION_MODEL_SELECTED_AND_DECOMPOSED"));
+            "ORCHESTRATION_MODEL_SELECTED_AND_DECOMPOSED")
+        {
+            AuthorityRole = routed.Value.Decision.AuthorityRole
+        });
     }
 
     public async Task<OperationResult<LogicalFlowResult>> ExecuteAsync(
@@ -104,7 +110,8 @@ public sealed class DistributedModelOrchestratorFlow : ILogicalFlow<DistributedM
             ["phase_tags"] = string.Join(";", value.PhaseTags),
             ["phase_count"] = value.Phases.Length.ToString(System.Globalization.CultureInfo.InvariantCulture),
             ["step_count"] = value.Phases.Sum(phase => phase.Steps.Length).ToString(System.Globalization.CultureInfo.InvariantCulture),
-            ["routing_confidence"] = value.RoutingConfidence.ToString("0.######", System.Globalization.CultureInfo.InvariantCulture)
+            ["routing_confidence"] = value.RoutingConfidence.ToString("0.######", System.Globalization.CultureInfo.InvariantCulture),
+            [RoutingAuthorityVocabulary.MetadataKey] = value.AuthorityRole
         };
 
         var summary = new LogicalFlowSummary(
@@ -157,4 +164,7 @@ public sealed record DistributedModelOrchestrationResult(
     string[] PhaseTags,
     OrchestrationTaskPhase[] Phases,
     double RoutingConfidence,
-    string Verdict);
+    string Verdict)
+{
+    public string AuthorityRole { get; init; } = string.Empty;
+}

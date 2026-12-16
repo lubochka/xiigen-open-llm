@@ -17,6 +17,9 @@ public sealed class PromptToTaskP6TrainingCheckpointCandidateTests
         WriteIndented = true
     };
     private static readonly JsonSerializerOptions JsonLineOptions = new(JsonSerializerDefaults.Web);
+
+    private static readonly DateTimeOffset FrozenP6CandidateSavedAtUtc = new(2026, 8, 24, 15, 6, 5, TimeSpan.Zero);
+
     [Fact]
     public async Task PromptToTaskP6TrainingCheckpointCandidate_CreatesBaselineCandidateFromTrainSplitOnly()
     {
@@ -95,14 +98,43 @@ public sealed class PromptToTaskP6TrainingCheckpointCandidateTests
             checkpointPath,
             manifestPath,
             sourceManifestRef,
-            acceptedRefs);
+            acceptedRefs,
+            // This committed evidence is rebuilt by the test. A fixed time
+            // separates a real change of the candidate from the noise of the clock of a local launch.
+            savedAtUtc: FrozenP6CandidateSavedAtUtc);
 
         Assert.True(exportResult.IsSuccess, exportResult.ErrorMessage);
         Assert.True(File.Exists(checkpointPath));
         Assert.True(File.Exists(manifestPath));
 
         var lifecyclePath = Path.Combine(artifactDir, "prompt-to-task-p6-lifecycle-export.json");
-        await WriteJsonAsync(lifecyclePath, exportResult.Value!);
+        var persistedLifecycleExport = exportResult.Value! with
+        {
+            // ImportAsync below receives the real path of the current launch. Into the committed evidence
+            // we write a stable Windows ref, so that one and the same test from Windows and WSL
+            // does not dirty the file only because of the form of the path.
+            CheckpointRef = CanonicalRepoOwnedRef(
+                exportResult.Value!.CheckpointRef,
+                "PromptToTask P6 lifecycle checkpoint evidence"),
+            ManifestRef = CanonicalRepoOwnedRef(
+                exportResult.Value.ManifestRef,
+                "PromptToTask P6 lifecycle manifest evidence")
+        };
+        AssertPersistedRepoRef(persistedLifecycleExport.CheckpointRef, "P6 lifecycle checkpoint evidence");
+        AssertPersistedRepoRef(persistedLifecycleExport.ManifestRef, "P6 lifecycle manifest evidence");
+        await WriteJsonAsync(lifecyclePath, persistedLifecycleExport);
+        var persistedLifecycleJson = await File.ReadAllTextAsync(lifecyclePath);
+        var diskLifecycleExport = JsonSerializer.Deserialize<PromptToTaskLifecycleExport>(persistedLifecycleJson, JsonOptions);
+        Assert.NotNull(diskLifecycleExport);
+        Assert.Equal(persistedLifecycleExport.CheckpointRef, diskLifecycleExport!.CheckpointRef);
+        Assert.Equal(persistedLifecycleExport.ManifestRef, diskLifecycleExport.ManifestRef);
+        Assert.Equal(persistedLifecycleExport.CheckpointSha256, diskLifecycleExport.CheckpointSha256);
+        // This test looks not at an object in memory but at the already written file:
+        // it is precisely what a human, CI and the next agent read later when analysing the evidence.
+        AssertPersistedRepoRef(diskLifecycleExport.CheckpointRef, "P6 lifecycle checkpoint evidence read back from disk");
+        AssertPersistedRepoRef(diskLifecycleExport.ManifestRef, "P6 lifecycle manifest evidence read back from disk");
+        Assert.DoesNotContain("/mnt/c/", persistedLifecycleJson, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("llm_mvp_core-DpoImplementation", persistedLifecycleJson, StringComparison.OrdinalIgnoreCase);
 
         var loaded = await PromptToTaskMachine.LoadCheckpointAsync(checkpointPath, manifestPath);
         Assert.True(loaded.IsSuccess, loaded.ErrorMessage);
@@ -183,7 +215,12 @@ public sealed class PromptToTaskP6TrainingCheckpointCandidateTests
         var reportMdPath = Path.Combine(artifactDir, "prompt-to-task-p6-training-report.md");
         await ArtifactTextWriter.WriteTextAsync(
             reportMdPath,
-            BuildReportMarkdown(trainRows, reservedRows, checkpointPath, manifestPath, checkpointSha),
+            BuildReportMarkdown(
+                trainRows,
+                reservedRows,
+                Relative(repoRoot, checkpointPath),
+                Relative(repoRoot, manifestPath),
+                checkpointSha),
             finalNewLine: true);
 
         var selfCheckPath = Path.Combine(artifactDir, "p6-self-check.json");
@@ -346,8 +383,8 @@ public sealed class PromptToTaskP6TrainingCheckpointCandidateTests
     private static string BuildReportMarkdown(
         IReadOnlyList<P5LReadyRow> trainRows,
         IReadOnlyList<P5LReadyRow> reservedRows,
-        string checkpointPath,
-        string manifestPath,
+        string checkpointRef,
+        string manifestRef,
         string checkpointSha)
         => $"""
         # P6: кандидат checkpoint для PromptToTask
@@ -373,9 +410,9 @@ public sealed class PromptToTaskP6TrainingCheckpointCandidateTests
 
         ## Статус checkpoint
 
-        Путь candidate checkpoint: `{checkpointPath}`
+        Путь candidate checkpoint: `{checkpointRef}`
 
-        Путь candidate manifest: `{manifestPath}`
+        Путь candidate manifest: `{manifestRef}`
 
         SHA-256 candidate checkpoint: `{checkpointSha}`
 
@@ -423,6 +460,18 @@ public sealed class PromptToTaskP6TrainingCheckpointCandidateTests
 
     private static string Relative(string root, string fullPath)
         => Path.GetRelativePath(root, fullPath).Replace('\\', '/');
+
+    private static string CanonicalRepoOwnedRef(string path, string context)
+        => ExtensionRuntimeTokenQualityArtifactPaths.ToCanonicalWindowsRepoRefIfOwned(path, context);
+
+    private static void AssertPersistedRepoRef(string path, string context)
+    {
+        // These tests protect precisely the evidence file: it must be understandable from Windows
+        // and repeatable from WSL, without refs to a Linux mount or a deleted sibling checkout.
+        Assert.StartsWith("C:\\Projects\\llm_mvp_core\\", path, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("/mnt/c/", path, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("llm_mvp_core-DpoImplementation", path, StringComparison.OrdinalIgnoreCase);
+    }
 
     private static string FindRepositoryRoot()
     {

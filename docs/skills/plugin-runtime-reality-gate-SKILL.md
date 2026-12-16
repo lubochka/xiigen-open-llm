@@ -2,7 +2,7 @@
 
 ## Luba Why / Loophole Repair-First Rule
 
-When Luba asks "why" (or the equivalent in the operator's language), challenges an answer, or says a failure came
+When Luba asks "why", "почему", challenges an answer, or says a failure came
 from a loophole in plans, guides, skills, agent files, prompts, or governance
 rules, this is an answer-first repair trigger, not a normal status question and
 not permission to continue product work first.
@@ -92,7 +92,7 @@ also proven.
 
 ## Dual-Path Host Verification Rule
 
-Dual-loop host-scenario verification is mandatory for every
+Dual-Path Host Verification is mandatory for every
 extension/runtime/product readiness scenario. Do not define verification as one
 fragile `user in host -> extension -> core -> answer in host UI` chain. Require
 both paths and join them honestly:
@@ -137,11 +137,11 @@ core/API path plus local real-program path or closest honest local/test-only
 adapter path. If direct host UI is impossible, the next action is a feasible
 alternate proof path, not a terminal stop.
 
-Operator-language wording examples (Russian shown for the original author):
+Russian wording examples:
 
 ```text
-Сценарии: всего 12; полностью доказано 3; частично доказано 5; не сдвинуто 2; заблокировано с понятным следующим действием 2.
-Сдвинулся сценарий Cursor prompt-to-task: real host entrypoint найден, automated boundary доказан, local desktop proof ещё не полный.
+Scenarios: 12 in total; 3 fully proven; 5 partly proven; 2 not moved; 2 blocked with a clear next action.
+Scenario Cursor prompt-to-task moved: real host entrypoint found, automated boundary proven, local desktop proof not yet complete.
 ```
 
 Parent Architect Subagent-Only Firewall runtime gate: host/runtime evidence work

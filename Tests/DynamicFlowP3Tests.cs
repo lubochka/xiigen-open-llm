@@ -13,32 +13,19 @@ public sealed class DynamicFlowP3Tests
     [Fact]
     public void P3_Run_WritesJsonMarkdownAndMermaidEvidence()
     {
-        // Build the experiment through the public writer so artifact paths use the production evidence path.
-        var experiment = new P3LearningFromFailureProof();
-
-        // Write the evidence into the shared experiments-v2 folder used by artifact review.
-        var result = experiment.WriteEvidence(Path.Combine(Environment.CurrentDirectory, "..", "..", "..", "..", "experiments-v2"));
-
-        // Prove the write path succeeded before checking individual files.
-        Assert.True(result.IsSuccess, result.ErrorMessage);
-
-        // Keep the JSON path as the anchor artifact for the two sibling review files.
-        string json = result.Value!;
-
-        // The Markdown and Mermaid artifacts must use the same run id as the JSON artifact.
-        string md = Path.ChangeExtension(json, ".md");
-
-        // The Mermaid file is the flow graph view of the same P3 proof.
-        string mmd = Path.ChangeExtension(json, ".mmd");
-
-        // The JSON artifact is the machine-readable evidence.
-        Assert.True(File.Exists(json), json);
-
-        // The Markdown artifact is the human-review evidence.
-        Assert.True(File.Exists(md), md);
-
-        // The Mermaid artifact is the flow graph evidence.
-        Assert.True(File.Exists(mmd), mmd);
+        TestOwnedOutputRoot.Run(output =>
+        {
+            // Exercise the public writer while keeping all generated artifacts test-owned.
+            var experiment = new P3LearningFromFailureProof();
+            var result = experiment.WriteEvidence(output.RootPath);
+            Assert.True(result.IsSuccess, result.ErrorMessage);
+            string json = output.RequireOwnedPath(result.Value!);
+            string md = output.RequireOwnedPath(Path.ChangeExtension(json, ".md"));
+            string mmd = output.RequireOwnedPath(Path.ChangeExtension(json, ".mmd"));
+            Assert.True(File.Exists(json), json);
+            Assert.True(File.Exists(md), md);
+            Assert.True(File.Exists(mmd), mmd);
+        });
     }
 
     [Fact]

@@ -27,6 +27,12 @@ public sealed class InMemoryDynamicGraphTopologyRuntimeTests
     private const string TopologyRequiredCode = "DYNAMIC_GRAPH_TOPOLOGY_RUNTIME_TOPOLOGY_REQUIRED";
     private const string ExceptionCode = "DYNAMIC_GRAPH_TOPOLOGY_RUNTIME_EXCEPTION";
     private const string BudgetExceededCode = "DYNAMIC_GRAPH_TOPOLOGY_BUILD_BUDGET_EXCEEDED";
+    private const string RestoreStateRequiredCode =
+        "DYNAMIC_GRAPH_TOPOLOGY_RUNTIME_RESTORE_STATE_REQUIRED";
+    private const string RestoreStateInvalidCode =
+        "DYNAMIC_GRAPH_TOPOLOGY_RUNTIME_RESTORE_STATE_INVALID";
+    private const string RestoreAlreadyConsumedCode =
+        "DYNAMIC_GRAPH_TOPOLOGY_RUNTIME_RESTORE_ALREADY_CONSUMED";
 
     private static readonly string[] RequiredLeakageSignals =
         ["candidate_index", "source_path", "source_id", "file_order", "correlation_id", "exact_prompt"];
@@ -827,8 +833,157 @@ public sealed class InMemoryDynamicGraphTopologyRuntimeTests
         Assert.True(validation.IsSuccess, $"{validation.ErrorCode}: {validation.ErrorMessage}");
     }
 
+    [Fact]
+    public void RestoreCheckpoint_IsOneShotFailureAtomicAndReplacesOnlyBootstrapHistory()
+    {
+        var runtime = CreateRuntime();
+        var topology = CreateSingleTopology();
+
+        AssertFailure(
+            runtime.RestoreCheckpoint(null!),
+            RestoreStateRequiredCode);
+        AssertFailure(
+            runtime.RestoreCheckpoint(CreateRestoreState(topology)),
+            RestoreStateInvalidCode);
+
+        var bootstrap = AssertSuccess(runtime.ApplyBuildSignal(CreateRequest(
+            0,
+            topology,
+            signalId: "restore-bootstrap")));
+        Assert.Equal(1, bootstrap.CurrentRevision);
+        var valid = CreateRestoreState(topology, revision: 4);
+        var invalidStates = new[]
+        {
+            valid with { InitialRevisionAdvanced = false },
+            valid with
+            {
+                Current = valid.Current with { Revision = long.MaxValue }
+            },
+            valid with
+            {
+                Current = valid.Current with
+                {
+                    SourceKind = DynamicGraphBuildSourceKind.MachineTopologyProposal
+                }
+            },
+            valid with
+            {
+                Current = valid.Current with
+                {
+                    Topology = CreateScopedSingleTopology(
+                        tenantId: "tenant-other",
+                        DomainTag,
+                        ContextId)
+                }
+            },
+            valid with
+            {
+                Current = valid.Current with
+                {
+                    Topology = CreateChainTopology("node-a", "node-b")
+                }
+            },
+            valid with
+            {
+                Current = valid.Current with
+                {
+                    BudgetProof = valid.Current.BudgetProof with { ActualNodes = 2 }
+                }
+            },
+            valid with
+            {
+                Current = valid.Current with
+                {
+                    MutationEvidence = valid.Current.MutationEvidence with
+                    {
+                        ProposedUpdatedNodeIds = ["node-z", "node-a"]
+                    }
+                }
+            },
+            valid with
+            {
+                Current = valid.Current with
+                {
+                    MutationEvidence = EmptyEvidence(
+                        CreateSignal(topology, "restore-current"),
+                        mutationApplied: false)
+                }
+            }
+        };
+
+        foreach (var invalid in invalidStates)
+        {
+            AssertFailure(runtime.RestoreCheckpoint(invalid), RestoreStateInvalidCode);
+            Assert.Equal(1, AssertSuccess(runtime.ReadCurrent()).Revision);
+            Assert.Single(AssertSuccess(runtime.ListRevisions()));
+        }
+
+        var restored = AssertSuccess(runtime.RestoreCheckpoint(valid));
+        Assert.Equal(4, restored.Revision);
+        Assert.Equal("restore-current", restored.SignalId);
+        Assert.Equal(["node-a"], restored.MutationEvidence.ProposedUpdatedNodeIds);
+        var readback = AssertSuccess(runtime.ReadCurrent());
+        var history = AssertSuccess(runtime.ListRevisions());
+        Assert.Equal(4, readback.Revision);
+        Assert.Equal("restore-current", readback.SignalId);
+        Assert.Single(history);
+        Assert.Equal(4, history[0].Revision);
+        Assert.NotSame(restored.Topology, readback.Topology);
+        Assert.NotSame(readback.Topology, history[0].Topology);
+        AssertFailure(
+            runtime.RestoreCheckpoint(valid),
+            RestoreAlreadyConsumedCode);
+        Assert.Equal(4, AssertSuccess(runtime.ReadCurrent()).Revision);
+        Assert.Single(AssertSuccess(runtime.ListRevisions()));
+    }
+
     private static InMemoryDynamicGraphTopologyRuntime CreateRuntime()
         => new(new DeterministicDynamicGraphTopologyBuilder());
+
+    private static InMemoryDynamicGraphTopologyRestoreState CreateRestoreState(
+        DynamicGraphTopology topology,
+        long revision = 3)
+    {
+        var signal = CreateSignal(
+            topology,
+            signalId: "restore-current",
+            sourceKind: DynamicGraphBuildSourceKind.LogicalRegistryProjection,
+            sourceRef: "restore-source",
+            traceRef: "restore-trace");
+        return new InMemoryDynamicGraphTopologyRestoreState(
+            new DynamicGraphTopologyRuntimeSnapshot(
+                revision,
+                topology,
+                signal.SignalId,
+                signal.SourceKind,
+                signal.SourceRef,
+                signal.TraceRef,
+                new TopologyBudgetProof(
+                    ValidBudget().MaxNodes,
+                    topology.Nodes.Count,
+                    ValidBudget().MaxEdges,
+                    topology.Edges.Count,
+                    ValidBudget().MaxDepth,
+                    ActualDepth: 0,
+                    ValidBudget().MaxParallelBranches,
+                    ActualParallelBranches: 1,
+                    WithinBudget: true,
+                    ExceededDimensions: []),
+                new TopologyMutationEvidence(
+                    signal.SignalId,
+                    signal.SourceKind,
+                    signal.SourceRef,
+                    signal.TraceRef,
+                    ProposedAddedNodeIds: [],
+                    ProposedRemovedNodeIds: [],
+                    ProposedUpdatedNodeIds: ["node-a"],
+                    ProposedAddedEdgeIds: [],
+                    ProposedRemovedEdgeIds: [],
+                    ProposedUpdatedEdgeIds: [],
+                    ProposedReorderedNodeIds: [],
+                    MutationApplied: true)),
+            InitialRevisionAdvanced: true);
+    }
 
     private static DynamicGraphTopologyApplyRequest CreateRequest(
         long expectedRevision,

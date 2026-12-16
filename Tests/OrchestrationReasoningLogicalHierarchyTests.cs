@@ -73,6 +73,10 @@ public sealed class OrchestrationReasoningLogicalHierarchyTests
     public async Task OrchestrationReasoningLogicalHierarchy_TrainAndEvaluateStayHonest()
     {
         var pattern = CreateLearnedPattern();
+        var admittedState = OrchestrationReasoningSourceAdmissionTestFixture.Admit(
+            [pattern],
+            "or-hierarchy-state",
+            "or-hierarchy");
         var request = CreateRequest();
         ILearningMachine<OrchestrationReasoningDomain> adapter = new OrchestrationReasoningLearningMachineAdapter();
         var batch = new LearningBatch<OrchestrationReasoningDomain>(
@@ -83,7 +87,7 @@ public sealed class OrchestrationReasoningLogicalHierarchyTests
                 new LearningTrainingItem(
                     "row-001",
                     request.RequestId,
-                    JsonSerializer.Serialize(pattern, JsonOptions),
+                    OrchestrationReasoningSourceAdmission.CreateRuntimeReference(admittedState),
                     "rejected-plan-ref")
             ],
             SourceIds: ["source-ref"]);

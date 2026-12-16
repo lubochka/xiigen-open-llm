@@ -52,36 +52,36 @@ public sealed class TranslationDictionary
         var d = new TranslationDictionary();
 
         // Russian verbs (imperative / infinitive stems)
-        d.Add(new("добав", Empty, Empty, "Add",    20));  // добавь / добавить
-        d.Add(new("найд",  Empty, Empty, "find",   20));  // найди / найти
+        d.Add(new("добав", Empty, Empty, "Add",    20));  // "добавь" / "добавить" (add: imperative / infinitive)
+        d.Add(new("найд",  Empty, Empty, "find",   20));  // "найди" / "найти" (find: imperative / infinitive)
         d.Add(new("верн",  Empty, new[]{3,7},  "return",  18));
         d.Add(new("верн",  Empty, new[]{9,7},  "restore", 17));
         d.Add(new("верн",  Empty, Empty, "return", 1));
 
-        // "запис" — log vs write vs record
+        // "zapis" — log vs write vs record
         d.Add(new("запис", new[]{8}, new[]{7},  "log",    10));
         d.Add(new("запис", new[]{8}, new[]{11}, "write",   8));
         d.Add(new("запис", new[]{7}, new[]{7},  "record",  7));
         d.Add(new("запис", Empty, Empty, "write", 1));
 
-        // "поток" — thread vs flow vs stream (E26 key disambiguation)
+        // "potok" — thread vs flow vs stream (E26 key disambiguation)
         d.Add(new("поток", new[]{8},  Empty,      "thread", 10));
         d.Add(new("поток", Empty,     new[]{7},   "flow",    9));
         d.Add(new("поток", new[]{9},  Empty,      "stream",  8));
         d.Add(new("поток", Empty,     Empty,      "flow",    1));
 
-        // "запрос" — request vs query vs prompt
+        // "zapros" — request vs query vs prompt
         d.Add(new("запрос", Empty, new[]{11}, "request", 10));
         d.Add(new("запрос", Empty, new[]{7},  "query",    9));
         d.Add(new("запрос", new[]{7}, Empty,  "prompt",   8));
         d.Add(new("запрос", Empty, Empty, "request", 1));
 
-        // "проверк" — check vs validation (noun forms: проверку, проверка)
+        // "proverk" — check vs validation (noun forms: proverku, proverka)
         d.Add(new("проверк", new[]{8}, Empty,      "check",      10));
         d.Add(new("проверк", Empty,    new[]{9,7},  "validation",  9));
         d.Add(new("проверк", Empty,    Empty,       "check",       1));
 
-        // "обработ" — processing vs handling
+        // "obrabot" — processing vs handling
         d.Add(new("обработ", new[]{7,9}, Empty,    "processing", 10));
         d.Add(new("обработ", Empty,      new[]{7}, "handling",    9));
         d.Add(new("обработ", Empty, Empty, "processing", 1));

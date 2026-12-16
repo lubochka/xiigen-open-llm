@@ -14,6 +14,11 @@ using Xunit;
 
 public sealed class DesignConversionModelServerImprovementLoopVisualProviderTests
 {
+    private const string RouteAdmissionCurrentToken =
+        "current-visual-provider-route-token-0123456789";
+    private const string RouteAdmissionTenantId =
+        "tenant-visual-provider-route";
+
     [Fact]
     public void ExternalVisualProviderConfigIntake_MissingSettingsReturnsKeyNamesOnly()
     {
@@ -58,6 +63,61 @@ public sealed class DesignConversionModelServerImprovementLoopVisualProviderTest
         var serializedDescriptor = JsonSerializer.Serialize(descriptor);
         Assert.DoesNotContain(secret, serializedDescriptor, StringComparison.Ordinal);
         Assert.DoesNotContain(secret, options.ErrorMessage ?? string.Empty, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData("\t")]
+    public void ExternalVisualProviderConfigIntake_BlankApiKeyStaysMissingAndNotInvalid(string blankApiKey)
+    {
+        var artifactRoot = CreateServerOwnedImageArtifactRoot();
+        var input = DesignConversionExternalVisualProviderConfigIntake.FromSettings(
+            new Dictionary<string, string>
+            {
+                [DesignConversionExternalVisualProviderConfigIntake.EndpointSettingName] = "https://visual-judge.example/v1/judge",
+                [DesignConversionExternalVisualProviderConfigIntake.ProviderSettingName] = "safe-vision-provider",
+                [DesignConversionExternalVisualProviderConfigIntake.ModelSettingName] = "safe-vision-model",
+                [DesignConversionExternalVisualProviderConfigIntake.ApiKeySettingName] = blankApiKey,
+                [DesignConversionExternalVisualProviderConfigIntake.ApiKeyHeaderSettingName] = "Authorization",
+                [DesignConversionExternalVisualProviderConfigIntake.ApiKeySchemeSettingName] = "Bearer",
+                [DesignConversionExternalVisualProviderConfigIntake.ServerOwnedImageArtifactRootSettingName] =
+                    artifactRoot
+            });
+        var handler = new CountingNoNetworkHandler();
+
+        var descriptor = DesignConversionExternalVisualProviderConfigIntake.Describe(input);
+        var options = DesignConversionExternalVisualProviderConfigIntake.TryCreateOptions(input);
+        var comparisonProvider = DesignConversionExternalVisualProviderConfigIntake.TryCreateComparisonProvider(input, handler);
+        var visualJudge = DesignConversionExternalVisualProviderConfigIntake.TryCreateVisualJudge(input, handler);
+
+        Assert.False(descriptor.IsComplete);
+        Assert.False(descriptor.FactoryReady);
+        Assert.False(descriptor.RealExternalProviderExecutableWhenNetworkAuthorized);
+        Assert.Contains(
+            DesignConversionExternalVisualProviderConfigIntake.ApiKeySettingName,
+            descriptor.MissingSettingNames);
+        Assert.DoesNotContain(
+            DesignConversionExternalVisualProviderConfigIntake.ApiKeySettingName,
+            descriptor.InvalidSettingNames);
+        Assert.Empty(descriptor.InvalidSettingNames);
+        Assert.False(options.IsSuccess);
+        Assert.False(comparisonProvider.IsSuccess);
+        Assert.False(visualJudge.IsSuccess);
+        Assert.Equal(0, handler.CallCount);
+
+        var serialized = JsonSerializer.Serialize(new
+        {
+            descriptor,
+            OptionsErrorCode = options.ErrorCode,
+            OptionsErrorMessage = options.ErrorMessage,
+            ComparisonProviderErrorCode = comparisonProvider.ErrorCode,
+            ComparisonProviderErrorMessage = comparisonProvider.ErrorMessage,
+            VisualJudgeErrorCode = visualJudge.ErrorCode,
+            VisualJudgeErrorMessage = visualJudge.ErrorMessage
+        });
+        Assert.DoesNotContain(artifactRoot, serialized, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("/v1/judge", serialized, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
@@ -418,6 +478,388 @@ public sealed class DesignConversionModelServerImprovementLoopVisualProviderTest
         Assert.DoesNotContain("/v1/judge", serializedDescriptor, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("X Bad Header")]
+    [InlineData("X-Injected\r\nHeader")]
+    public void ExternalVisualProviderConfigIntake_InvalidApiKeyHeaderFailsClosedBeforeNetwork(string apiKeyHeaderName)
+    {
+        var secret = "invalid-header-secret-" + Guid.NewGuid().ToString("N");
+        var artifactRoot = CreateServerOwnedImageArtifactRoot();
+        var input = DesignConversionExternalVisualProviderConfigIntake.FromSettings(
+            new Dictionary<string, string>
+            {
+                [DesignConversionExternalVisualProviderConfigIntake.EndpointSettingName] = "https://visual-judge.example/v1/judge",
+                [DesignConversionExternalVisualProviderConfigIntake.ProviderSettingName] = "safe-vision-provider",
+                [DesignConversionExternalVisualProviderConfigIntake.ModelSettingName] = "safe-vision-model",
+                [DesignConversionExternalVisualProviderConfigIntake.ApiKeySettingName] = secret,
+                [DesignConversionExternalVisualProviderConfigIntake.ApiKeyHeaderSettingName] = apiKeyHeaderName,
+                [DesignConversionExternalVisualProviderConfigIntake.ServerOwnedImageArtifactRootSettingName] =
+                    artifactRoot
+            });
+        var handler = new CountingNoNetworkHandler();
+
+        var descriptor = DesignConversionExternalVisualProviderConfigIntake.Describe(input);
+        var options = DesignConversionExternalVisualProviderConfigIntake.TryCreateOptions(input);
+        var comparisonProvider = DesignConversionExternalVisualProviderConfigIntake.TryCreateComparisonProvider(input, handler);
+        var visualJudge = DesignConversionExternalVisualProviderConfigIntake.TryCreateVisualJudge(input, handler);
+
+        Assert.False(descriptor.IsComplete);
+        Assert.False(descriptor.FactoryReady);
+        Assert.False(descriptor.RealExternalProviderExecutableWhenNetworkAuthorized);
+        Assert.Contains(
+            DesignConversionExternalVisualProviderConfigIntake.ApiKeyHeaderSettingName,
+            descriptor.InvalidSettingNames);
+        Assert.False(options.IsSuccess);
+        Assert.False(comparisonProvider.IsSuccess);
+        Assert.False(visualJudge.IsSuccess);
+        Assert.Equal(0, handler.CallCount);
+
+        var serialized = JsonSerializer.Serialize(new
+        {
+            descriptor,
+            OptionsErrorCode = options.ErrorCode,
+            OptionsErrorMessage = options.ErrorMessage,
+            ComparisonProviderErrorCode = comparisonProvider.ErrorCode,
+            ComparisonProviderErrorMessage = comparisonProvider.ErrorMessage,
+            VisualJudgeErrorCode = visualJudge.ErrorCode,
+            VisualJudgeErrorMessage = visualJudge.ErrorMessage
+        });
+        Assert.DoesNotContain(secret, serialized, StringComparison.Ordinal);
+        Assert.DoesNotContain(artifactRoot, serialized, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("/v1/judge", serialized, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(apiKeyHeaderName, serialized, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("Bad Scheme")]
+    [InlineData("Bearer\r\nInjected")]
+    public void ExternalVisualProviderConfigIntake_InvalidAuthorizationSchemeFailsClosedBeforeNetwork(string apiKeyScheme)
+    {
+        var secret = "invalid-scheme-secret-" + Guid.NewGuid().ToString("N");
+        var artifactRoot = CreateServerOwnedImageArtifactRoot();
+        var input = DesignConversionExternalVisualProviderConfigIntake.FromSettings(
+            new Dictionary<string, string>
+            {
+                [DesignConversionExternalVisualProviderConfigIntake.EndpointSettingName] = "https://visual-judge.example/v1/judge",
+                [DesignConversionExternalVisualProviderConfigIntake.ProviderSettingName] = "safe-vision-provider",
+                [DesignConversionExternalVisualProviderConfigIntake.ModelSettingName] = "safe-vision-model",
+                [DesignConversionExternalVisualProviderConfigIntake.ApiKeySettingName] = secret,
+                [DesignConversionExternalVisualProviderConfigIntake.ApiKeyHeaderSettingName] = "Authorization",
+                [DesignConversionExternalVisualProviderConfigIntake.ApiKeySchemeSettingName] = apiKeyScheme,
+                [DesignConversionExternalVisualProviderConfigIntake.ServerOwnedImageArtifactRootSettingName] =
+                    artifactRoot
+            });
+        var handler = new CountingNoNetworkHandler();
+
+        var descriptor = DesignConversionExternalVisualProviderConfigIntake.Describe(input);
+        var options = DesignConversionExternalVisualProviderConfigIntake.TryCreateOptions(input);
+        var comparisonProvider = DesignConversionExternalVisualProviderConfigIntake.TryCreateComparisonProvider(input, handler);
+        var visualJudge = DesignConversionExternalVisualProviderConfigIntake.TryCreateVisualJudge(input, handler);
+
+        Assert.False(descriptor.IsComplete);
+        Assert.False(descriptor.FactoryReady);
+        Assert.False(descriptor.RealExternalProviderExecutableWhenNetworkAuthorized);
+        Assert.Contains(
+            DesignConversionExternalVisualProviderConfigIntake.ApiKeySchemeSettingName,
+            descriptor.InvalidSettingNames);
+        Assert.Equal("invalid", descriptor.ApiKeyScheme);
+        Assert.Equal("invalid", descriptor.BoundaryMetadata["api_key_scheme"]);
+        Assert.False(options.IsSuccess);
+        Assert.False(comparisonProvider.IsSuccess);
+        Assert.False(visualJudge.IsSuccess);
+        Assert.Equal(0, handler.CallCount);
+
+        var serialized = JsonSerializer.Serialize(new
+        {
+            descriptor,
+            OptionsErrorCode = options.ErrorCode,
+            OptionsErrorMessage = options.ErrorMessage,
+            ComparisonProviderErrorCode = comparisonProvider.ErrorCode,
+            ComparisonProviderErrorMessage = comparisonProvider.ErrorMessage,
+            VisualJudgeErrorCode = visualJudge.ErrorCode,
+            VisualJudgeErrorMessage = visualJudge.ErrorMessage
+        });
+        Assert.DoesNotContain(secret, serialized, StringComparison.Ordinal);
+        Assert.DoesNotContain(artifactRoot, serialized, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("/v1/judge", serialized, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(apiKeyScheme, serialized, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("authorization-secret\r\nX-Injected: yes")]
+    [InlineData("authorization-secret\nX-Injected: yes")]
+    [InlineData("authorization-secret\tbad-tab")]
+    [InlineData("authorization-secret\u0001bad-control")]
+    [InlineData("authorization-secret\u007fbad-del")]
+    public void ExternalVisualProviderConfigIntake_InvalidAuthorizationApiKeyFailsClosedBeforeNetwork(
+        string apiKey)
+    {
+        var artifactRoot = CreateServerOwnedImageArtifactRoot();
+        var input = DesignConversionExternalVisualProviderConfigIntake.FromSettings(
+            new Dictionary<string, string>
+            {
+                [DesignConversionExternalVisualProviderConfigIntake.EndpointSettingName] = "https://visual-judge.example/v1/judge",
+                [DesignConversionExternalVisualProviderConfigIntake.ProviderSettingName] = "safe-vision-provider",
+                [DesignConversionExternalVisualProviderConfigIntake.ModelSettingName] = "safe-vision-model",
+                [DesignConversionExternalVisualProviderConfigIntake.ApiKeySettingName] = apiKey,
+                [DesignConversionExternalVisualProviderConfigIntake.ApiKeyHeaderSettingName] = "Authorization",
+                [DesignConversionExternalVisualProviderConfigIntake.ApiKeySchemeSettingName] = "Bearer",
+                [DesignConversionExternalVisualProviderConfigIntake.ServerOwnedImageArtifactRootSettingName] =
+                    artifactRoot
+            });
+        var handler = new CountingNoNetworkHandler();
+
+        var descriptor = DesignConversionExternalVisualProviderConfigIntake.Describe(input);
+        var options = DesignConversionExternalVisualProviderConfigIntake.TryCreateOptions(input);
+        var comparisonProvider = DesignConversionExternalVisualProviderConfigIntake.TryCreateComparisonProvider(input, handler);
+        var visualJudge = DesignConversionExternalVisualProviderConfigIntake.TryCreateVisualJudge(input, handler);
+
+        Assert.False(descriptor.IsComplete);
+        Assert.False(descriptor.FactoryReady);
+        Assert.False(descriptor.RealExternalProviderExecutableWhenNetworkAuthorized);
+        Assert.Contains(
+            DesignConversionExternalVisualProviderConfigIntake.ApiKeySettingName,
+            descriptor.InvalidSettingNames);
+        Assert.DoesNotContain(
+            DesignConversionExternalVisualProviderConfigIntake.ApiKeyHeaderSettingName,
+            descriptor.InvalidSettingNames);
+        Assert.DoesNotContain(
+            DesignConversionExternalVisualProviderConfigIntake.ApiKeySchemeSettingName,
+            descriptor.InvalidSettingNames);
+        Assert.Empty(descriptor.MissingSettingNames);
+        Assert.False(options.IsSuccess);
+        Assert.False(comparisonProvider.IsSuccess);
+        Assert.False(visualJudge.IsSuccess);
+        Assert.Equal(0, handler.CallCount);
+
+        var serialized = JsonSerializer.Serialize(new
+        {
+            descriptor,
+            OptionsErrorCode = options.ErrorCode,
+            OptionsErrorMessage = options.ErrorMessage,
+            ComparisonProviderErrorCode = comparisonProvider.ErrorCode,
+            ComparisonProviderErrorMessage = comparisonProvider.ErrorMessage,
+            VisualJudgeErrorCode = visualJudge.ErrorCode,
+            VisualJudgeErrorMessage = visualJudge.ErrorMessage
+        });
+        AssertExternalProviderConfigDiagnosticsDoNotLeak(serialized, apiKey, artifactRoot);
+    }
+
+    [Theory]
+    [InlineData("custom-secret\r\nX-Injected: yes")]
+    [InlineData("custom-secret\nX-Injected: yes")]
+    [InlineData("custom-secret\tbad-tab")]
+    [InlineData("custom-secret\u0001bad-control")]
+    [InlineData("custom-secret\u007fbad-del")]
+    public void ExternalVisualProviderConfigIntake_InvalidCustomHeaderApiKeyFailsClosedBeforeNetwork(
+        string apiKey)
+    {
+        var artifactRoot = CreateServerOwnedImageArtifactRoot();
+        var input = DesignConversionExternalVisualProviderConfigIntake.FromSettings(
+            new Dictionary<string, string>
+            {
+                [DesignConversionExternalVisualProviderConfigIntake.EndpointSettingName] = "https://visual-judge.example/v1/judge",
+                [DesignConversionExternalVisualProviderConfigIntake.ProviderSettingName] = "safe-vision-provider",
+                [DesignConversionExternalVisualProviderConfigIntake.ModelSettingName] = "safe-vision-model",
+                [DesignConversionExternalVisualProviderConfigIntake.ApiKeySettingName] = apiKey,
+                [DesignConversionExternalVisualProviderConfigIntake.ApiKeyHeaderSettingName] = "X-Visual-Key",
+                [DesignConversionExternalVisualProviderConfigIntake.ApiKeySchemeSettingName] = "Bearer",
+                [DesignConversionExternalVisualProviderConfigIntake.ServerOwnedImageArtifactRootSettingName] =
+                    artifactRoot
+            });
+        var handler = new CountingNoNetworkHandler();
+
+        var descriptor = DesignConversionExternalVisualProviderConfigIntake.Describe(input);
+        var options = DesignConversionExternalVisualProviderConfigIntake.TryCreateOptions(input);
+        var comparisonProvider = DesignConversionExternalVisualProviderConfigIntake.TryCreateComparisonProvider(input, handler);
+        var visualJudge = DesignConversionExternalVisualProviderConfigIntake.TryCreateVisualJudge(input, handler);
+
+        Assert.False(descriptor.IsComplete);
+        Assert.False(descriptor.FactoryReady);
+        Assert.False(descriptor.RealExternalProviderExecutableWhenNetworkAuthorized);
+        Assert.Contains(
+            DesignConversionExternalVisualProviderConfigIntake.ApiKeySettingName,
+            descriptor.InvalidSettingNames);
+        Assert.DoesNotContain(
+            DesignConversionExternalVisualProviderConfigIntake.ApiKeyHeaderSettingName,
+            descriptor.InvalidSettingNames);
+        Assert.DoesNotContain(
+            DesignConversionExternalVisualProviderConfigIntake.ApiKeySchemeSettingName,
+            descriptor.InvalidSettingNames);
+        Assert.Empty(descriptor.MissingSettingNames);
+        Assert.False(options.IsSuccess);
+        Assert.False(comparisonProvider.IsSuccess);
+        Assert.False(visualJudge.IsSuccess);
+        Assert.Equal(0, handler.CallCount);
+
+        var serialized = JsonSerializer.Serialize(new
+        {
+            descriptor,
+            OptionsErrorCode = options.ErrorCode,
+            OptionsErrorMessage = options.ErrorMessage,
+            ComparisonProviderErrorCode = comparisonProvider.ErrorCode,
+            ComparisonProviderErrorMessage = comparisonProvider.ErrorMessage,
+            VisualJudgeErrorCode = visualJudge.ErrorCode,
+            VisualJudgeErrorMessage = visualJudge.ErrorMessage
+        });
+        AssertExternalProviderConfigDiagnosticsDoNotLeak(serialized, apiKey, artifactRoot);
+    }
+
+    [Fact]
+    public void ExternalVisualProviderConfigIntake_InvalidHeaderOrSchemeSkipsApiKeyValueAttribution()
+    {
+        const string injectedApiKey = "dependent-secret\r\nX-Injected: yes";
+        var artifactRoot = CreateServerOwnedImageArtifactRoot();
+        var invalidHeaderInput = DesignConversionExternalVisualProviderConfigIntake.FromSettings(
+            new Dictionary<string, string>
+            {
+                [DesignConversionExternalVisualProviderConfigIntake.EndpointSettingName] = "https://visual-judge.example/v1/judge",
+                [DesignConversionExternalVisualProviderConfigIntake.ProviderSettingName] = "safe-vision-provider",
+                [DesignConversionExternalVisualProviderConfigIntake.ModelSettingName] = "safe-vision-model",
+                [DesignConversionExternalVisualProviderConfigIntake.ApiKeySettingName] = injectedApiKey,
+                [DesignConversionExternalVisualProviderConfigIntake.ApiKeyHeaderSettingName] = "X Bad Header",
+                [DesignConversionExternalVisualProviderConfigIntake.ServerOwnedImageArtifactRootSettingName] =
+                    artifactRoot
+            });
+        var invalidSchemeInput = DesignConversionExternalVisualProviderConfigIntake.FromSettings(
+            new Dictionary<string, string>
+            {
+                [DesignConversionExternalVisualProviderConfigIntake.EndpointSettingName] = "https://visual-judge.example/v1/judge",
+                [DesignConversionExternalVisualProviderConfigIntake.ProviderSettingName] = "safe-vision-provider",
+                [DesignConversionExternalVisualProviderConfigIntake.ModelSettingName] = "safe-vision-model",
+                [DesignConversionExternalVisualProviderConfigIntake.ApiKeySettingName] = injectedApiKey,
+                [DesignConversionExternalVisualProviderConfigIntake.ApiKeyHeaderSettingName] = "Authorization",
+                [DesignConversionExternalVisualProviderConfigIntake.ApiKeySchemeSettingName] = "Bad Scheme",
+                [DesignConversionExternalVisualProviderConfigIntake.ServerOwnedImageArtifactRootSettingName] =
+                    artifactRoot
+            });
+
+        var invalidHeaderDescriptor = DesignConversionExternalVisualProviderConfigIntake.Describe(invalidHeaderInput);
+        var invalidSchemeDescriptor = DesignConversionExternalVisualProviderConfigIntake.Describe(invalidSchemeInput);
+
+        Assert.Contains(
+            DesignConversionExternalVisualProviderConfigIntake.ApiKeyHeaderSettingName,
+            invalidHeaderDescriptor.InvalidSettingNames);
+        Assert.DoesNotContain(
+            DesignConversionExternalVisualProviderConfigIntake.ApiKeySettingName,
+            invalidHeaderDescriptor.InvalidSettingNames);
+        Assert.Contains(
+            DesignConversionExternalVisualProviderConfigIntake.ApiKeySchemeSettingName,
+            invalidSchemeDescriptor.InvalidSettingNames);
+        Assert.DoesNotContain(
+            DesignConversionExternalVisualProviderConfigIntake.ApiKeySettingName,
+            invalidSchemeDescriptor.InvalidSettingNames);
+
+        var serialized = JsonSerializer.Serialize(new
+        {
+            invalidHeaderDescriptor,
+            invalidSchemeDescriptor
+        });
+        AssertExternalProviderConfigDiagnosticsDoNotLeak(serialized, injectedApiKey, artifactRoot);
+    }
+
+    [Fact]
+    public void ExternalVisualProviderConfigIntake_BlankApiKeyWithInvalidHeaderKeepsMissingKeyAndHeaderInvalid()
+    {
+        var artifactRoot = CreateServerOwnedImageArtifactRoot();
+        var input = DesignConversionExternalVisualProviderConfigIntake.FromSettings(
+            new Dictionary<string, string>
+            {
+                [DesignConversionExternalVisualProviderConfigIntake.EndpointSettingName] = "https://visual-judge.example/v1/judge",
+                [DesignConversionExternalVisualProviderConfigIntake.ProviderSettingName] = "safe-vision-provider",
+                [DesignConversionExternalVisualProviderConfigIntake.ModelSettingName] = "safe-vision-model",
+                [DesignConversionExternalVisualProviderConfigIntake.ApiKeySettingName] = "   ",
+                [DesignConversionExternalVisualProviderConfigIntake.ApiKeyHeaderSettingName] = "X Bad Header",
+                [DesignConversionExternalVisualProviderConfigIntake.ApiKeySchemeSettingName] = "Bad Scheme",
+                [DesignConversionExternalVisualProviderConfigIntake.ServerOwnedImageArtifactRootSettingName] =
+                    artifactRoot
+            });
+
+        var descriptor = DesignConversionExternalVisualProviderConfigIntake.Describe(input);
+
+        Assert.Contains(
+            DesignConversionExternalVisualProviderConfigIntake.ApiKeySettingName,
+            descriptor.MissingSettingNames);
+        Assert.Contains(
+            DesignConversionExternalVisualProviderConfigIntake.ApiKeyHeaderSettingName,
+            descriptor.InvalidSettingNames);
+        Assert.DoesNotContain(
+            DesignConversionExternalVisualProviderConfigIntake.ApiKeySchemeSettingName,
+            descriptor.InvalidSettingNames);
+        Assert.DoesNotContain(
+            DesignConversionExternalVisualProviderConfigIntake.ApiKeySettingName,
+            descriptor.InvalidSettingNames);
+        Assert.Equal("invalid", descriptor.ApiKeyHeaderName);
+    }
+
+    [Fact]
+    public void ExternalVisualProviderConfigIntake_BlankApiKeyWithInvalidAuthorizationSchemeKeepsMissingKeyAndSchemeInvalid()
+    {
+        var artifactRoot = CreateServerOwnedImageArtifactRoot();
+        var input = DesignConversionExternalVisualProviderConfigIntake.FromSettings(
+            new Dictionary<string, string>
+            {
+                [DesignConversionExternalVisualProviderConfigIntake.EndpointSettingName] = "https://visual-judge.example/v1/judge",
+                [DesignConversionExternalVisualProviderConfigIntake.ProviderSettingName] = "safe-vision-provider",
+                [DesignConversionExternalVisualProviderConfigIntake.ModelSettingName] = "safe-vision-model",
+                [DesignConversionExternalVisualProviderConfigIntake.ApiKeySettingName] = "   ",
+                [DesignConversionExternalVisualProviderConfigIntake.ApiKeyHeaderSettingName] = "Authorization",
+                [DesignConversionExternalVisualProviderConfigIntake.ApiKeySchemeSettingName] = "Bad Scheme",
+                [DesignConversionExternalVisualProviderConfigIntake.ServerOwnedImageArtifactRootSettingName] =
+                    artifactRoot
+            });
+
+        var descriptor = DesignConversionExternalVisualProviderConfigIntake.Describe(input);
+
+        Assert.Contains(
+            DesignConversionExternalVisualProviderConfigIntake.ApiKeySettingName,
+            descriptor.MissingSettingNames);
+        Assert.Contains(
+            DesignConversionExternalVisualProviderConfigIntake.ApiKeySchemeSettingName,
+            descriptor.InvalidSettingNames);
+        Assert.DoesNotContain(
+            DesignConversionExternalVisualProviderConfigIntake.ApiKeyHeaderSettingName,
+            descriptor.InvalidSettingNames);
+        Assert.DoesNotContain(
+            DesignConversionExternalVisualProviderConfigIntake.ApiKeySettingName,
+            descriptor.InvalidSettingNames);
+        Assert.Equal("invalid", descriptor.ApiKeyScheme);
+    }
+
+    [Fact]
+    public void ExternalVisualProviderConfigIntake_CustomHeaderIgnoresInvalidAuthorizationScheme()
+    {
+        var secret = "custom-header-ignored-scheme-secret-" + Guid.NewGuid().ToString("N");
+        var artifactRoot = CreateServerOwnedImageArtifactRoot();
+        var input = DesignConversionExternalVisualProviderConfigIntake.FromSettings(
+            new Dictionary<string, string>
+            {
+                [DesignConversionExternalVisualProviderConfigIntake.EndpointSettingName] = "https://visual-judge.example/v1/judge",
+                [DesignConversionExternalVisualProviderConfigIntake.ProviderSettingName] = "safe-vision-provider",
+                [DesignConversionExternalVisualProviderConfigIntake.ModelSettingName] = "safe-vision-model",
+                [DesignConversionExternalVisualProviderConfigIntake.ApiKeySettingName] = secret,
+                [DesignConversionExternalVisualProviderConfigIntake.ApiKeyHeaderSettingName] = "X-Visual-Key",
+                [DesignConversionExternalVisualProviderConfigIntake.ApiKeySchemeSettingName] = "Bad Scheme",
+                [DesignConversionExternalVisualProviderConfigIntake.ServerOwnedImageArtifactRootSettingName] =
+                    artifactRoot
+            });
+
+        var descriptor = DesignConversionExternalVisualProviderConfigIntake.Describe(input);
+        var options = DesignConversionExternalVisualProviderConfigIntake.TryCreateOptions(input);
+        var visualJudge = DesignConversionExternalVisualProviderConfigIntake.TryCreateVisualJudge(
+            input,
+            new ThrowingNoNetworkHandler());
+
+        Assert.True(descriptor.IsComplete);
+        Assert.True(descriptor.FactoryReady);
+        Assert.Empty(descriptor.InvalidSettingNames);
+        Assert.Equal("X-Visual-Key", descriptor.ApiKeyHeaderName);
+        Assert.True(options.IsSuccess, options.ErrorMessage);
+        Assert.Equal("X-Visual-Key", options.Value!.ApiKeyHeaderName);
+        Assert.Equal("Bad Scheme", options.Value.ApiKeyScheme);
+        Assert.True(visualJudge.IsSuccess, visualJudge.ErrorMessage);
+    }
+
     [Fact]
     public void ExternalVisualProviderConfigIntake_ServerOwnedPriceSettingReachesOptionsWithoutDescriptorLeak()
     {
@@ -540,102 +982,97 @@ public sealed class DesignConversionModelServerImprovementLoopVisualProviderTest
     }
 
     [Fact]
-    public async Task TryRunImprovementLoopAsync_VisualProviderInjectedRoute_ReturnsSafeProviderBoundaryMetadata()
+    public async Task ExternalHttpVisualJudge_CustomApiKeyHeaderSendsConfiguredHeaderWithoutAuthorization()
     {
-        const string privateMarker = "PRIVATE_PASS135_VISUAL_PROVIDER_SECRET";
+        const string apiKeyHeaderName = "X-Direct-Visual-Key";
+        const string ignoredInvalidAuthorizationScheme = "Bad Scheme";
+        var providerSecret = "direct-custom-header-secret-" + Guid.NewGuid().ToString("N");
+        var artifactRoot = CreateServerOwnedImageArtifactRoot();
+        var expected = await CreateServerOwnedPngArtifactAsync(
+            artifactRoot,
+            "direct-custom-header-request",
+            "expected-shot",
+            "expected-render",
+            64,
+            48);
+        var actual = await CreateServerOwnedPngArtifactAsync(
+            artifactRoot,
+            "direct-custom-header-request",
+            "actual-render",
+            "actual-render",
+            64,
+            48);
+        var handler = new CountingNoNetworkHandler();
+        var judge = new ExternalHttpDesignConversionVisualJudge(
+            new DesignConversionExternalVisualJudgeOptions(
+                Endpoint: new Uri("https://direct-custom-header.visual-judge.example/v1/judge"),
+                ProviderName: "direct-custom-header-provider",
+                ModelId: "direct-custom-header-model",
+                ApiKey: providerSecret,
+                ApiKeyHeaderName: apiKeyHeaderName,
+                ApiKeyScheme: ignoredInvalidAuthorizationScheme,
+                ServerOwnedCostPerRequestUsd: 0.0042m),
+            new HttpClient(handler),
+            new ServerOwnedLocalPngComparisonProvider(
+                artifactRoot,
+                ExternalHttpDesignConversionVisualJudge.MaxInlinePngImageBytes));
+
+        var result = await judge.JudgeAsync(new DesignConversionVisualJudgeRequest(
+            JudgeRequestId: "direct-custom-header-judge-request",
+            RequestId: "direct-custom-header-request",
+            ExpectedScreenshot: ToVisualJudgeImage(expected, "expected"),
+            RenderedImage: ToVisualJudgeImage(actual, "actual"),
+            DiffArtifactUri: "artifact://direct-custom-header/diff.png",
+            DiffArtifactSha256: "sha256:direct-custom-header-diff",
+            Metadata: new Dictionary<string, string>()));
+
+        Assert.True(result.IsSuccess, result.ErrorMessage);
+        Assert.True(handler.CallCount > 0);
+        Assert.Equal(providerSecret, Assert.Single(handler.CapturedHeaderValues(apiKeyHeaderName)));
+        Assert.Empty(handler.CapturedHeaderValues("Authorization"));
+        Assert.DoesNotContain(providerSecret, handler.LastRequestBody ?? string.Empty, StringComparison.Ordinal);
+        var serializedResult = JsonSerializer.Serialize(result.Value);
+        Assert.DoesNotContain(providerSecret, serializedResult, StringComparison.Ordinal);
+        Assert.DoesNotContain(artifactRoot, serializedResult, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("/v1/judge", serializedResult, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(CountingNoNetworkHandler.ControlledProviderPayload, serializedResult, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void RegisterImprovementLoop_GenericExternalStyleCompositionFailsClosedBeforeProvider()
+    {
         var fakeProvider = new FakeNoNetworkVisualProvider();
         var comparisonProvider = new DesignConversionExternalVisualAiComparisonProvider(fakeProvider);
         var composition = DesignConversionLocalServiceComposition.CreateBrowserBackedLocal(
             new RecordingBrowserAdapter(),
             comparisonProvider,
             fakeProvider);
-        var registry = new DesignConversionModelServerEndpointRegistry();
+        using var registry = new DesignConversionModelServerEndpointRegistry();
+        var routeCountBefore = registry.RegisteredRouteCount;
+
         var registered = registry.RegisterDesignConversionImprovementLoopFromComposition(
             composition,
             new UnexpectedCandidateStrategy());
-        Assert.True(registered.IsSuccess, registered.ErrorMessage);
 
-        var adapter = new DesignConversionModelServerLocalCallerAdapter(registry);
-        var package = new DesignConversionModelServerImprovementLoopLocalCallerPackage(
-            LoopId: "pass135-visual-provider-route-loop",
-            InitialPackage: CreatePackage("pass135-visual-provider-route-request", privateMarker),
-            MaxAttempts: 2,
-            Metadata: new Dictionary<string, string>
-            {
-                ["pass"] = "codex-pass135",
-                ["caller_private_marker"] = privateMarker
-            });
-
-        var envelope = await adapter.TryRunImprovementLoopAsync(package);
-
-        Assert.Equal("success", envelope.EnvelopeKind);
-        Assert.Equal(200, envelope.StatusCode);
-        Assert.True(envelope.RegistryInvokeSucceeded);
-        Assert.True(envelope.RuntimeInvoked);
-        Assert.True(envelope.ParsedResponseJsonSucceeded);
-        Assert.Equal(DesignConversionThinClientStatus.Completed, envelope.ParsedContractStatus);
-        Assert.Equal("pass135-visual-provider-route-request", envelope.ParsedRequestId);
-        Assert.Null(envelope.ParsedErrorCode);
-        Assert.False(envelope.RawHtmlIncluded);
-        Assert.False(envelope.RawCssIncluded);
-        Assert.False(envelope.RawDesignTreeIncluded);
-        Assert.False(envelope.ResponseContainsRawPrivateData);
-        Assert.False(envelope.RawPrivateResponseLeakageDetected);
-        Assert.DoesNotContain(privateMarker, envelope.ResponseBodyJson, StringComparison.Ordinal);
-        Assert.DoesNotContain(package.InitialPackage!.Html!, envelope.ResponseBodyJson, StringComparison.Ordinal);
-        Assert.DoesNotContain(package.InitialPackage.Css!, envelope.ResponseBodyJson, StringComparison.Ordinal);
-        Assert.DoesNotContain(package.InitialPackage.DesignTree!.Payload!, envelope.ResponseBodyJson, StringComparison.Ordinal);
-
-        Assert.Equal(bool.TrueString, envelope.BoundaryMetadata["refs_only_public_response"]);
-        Assert.Equal(bool.TrueString, envelope.BoundaryMetadata["visual_provider_output_observed"]);
-        Assert.Equal(bool.TrueString, envelope.BoundaryMetadata["external_visual_ai_configured"]);
-        Assert.Equal(bool.FalseString, envelope.BoundaryMetadata["external_visual_ai_executed"]);
-        Assert.Equal(bool.TrueString, envelope.BoundaryMetadata["visual_ai_provider_contract_executed"]);
-        Assert.Equal(bool.FalseString, envelope.BoundaryMetadata["external_ai_visual_judge_executed"]);
-        Assert.Equal(bool.FalseString, envelope.BoundaryMetadata["real_external_provider_executed"]);
-        Assert.Equal(bool.FalseString, envelope.BoundaryMetadata["network_call_executed"]);
-        Assert.Equal(bool.TrueString, envelope.BoundaryMetadata["fake_client"]);
-        Assert.Equal(bool.FalseString, envelope.BoundaryMetadata["external_visual_ai_blocked"]);
-        Assert.Equal("none", envelope.BoundaryMetadata["blocked_reason"]);
-        Assert.Equal(DesignConversionExternalVisualAiComparisonProvider.ProviderKind, envelope.BoundaryMetadata["provider_kind"]);
-        Assert.Equal(FakeNoNetworkVisualProvider.ProviderName, envelope.BoundaryMetadata["provider_name"]);
-        Assert.Equal(FakeNoNetworkVisualProvider.ModelId, envelope.BoundaryMetadata["provider_model"]);
-        Assert.Equal("local-fake-provider", envelope.BoundaryMetadata["provider_endpoint_host"]);
-        Assert.Equal("refs_or_hashes_only", envelope.BoundaryMetadata["image_payload_mode"]);
-        Assert.Equal("0", envelope.BoundaryMetadata["visual_provider_estimated_cost_usd"]);
-        Assert.Equal(bool.FalseString, envelope.BoundaryMetadata["provider_payload_included"]);
-        Assert.Equal(bool.FalseString, envelope.BoundaryMetadata["product_ready"]);
-
-        using var document = JsonDocument.Parse(envelope.ResponseBodyJson);
-        var root = document.RootElement;
-        Assert.Equal(DesignConversionVisualQaBoundaryPolicy.QualityReached, root.GetProperty("stopReason").GetString());
-        Assert.True(root.GetProperty("completed").GetBoolean());
-        Assert.Equal(1, root.GetProperty("attemptCount").GetInt32());
-        var attempt = root.GetProperty("attempts")[0];
-        Assert.Equal(2, attempt.GetProperty("comparisonArtifactRefs").GetArrayLength());
-        Assert.Equal(2, attempt.GetProperty("visualJudgeResultRefs").GetArrayLength());
-        var attemptMetadata = attempt.GetProperty("publicMetadata");
-        Assert.Equal(bool.TrueString, attemptMetadata.GetProperty("visual_provider_output_observed").GetString());
-        Assert.Equal(bool.TrueString, attemptMetadata.GetProperty("external_visual_ai_configured").GetString());
-        Assert.Equal(bool.FalseString, attemptMetadata.GetProperty("external_visual_ai_executed").GetString());
-        Assert.Equal(bool.TrueString, attemptMetadata.GetProperty("visual_ai_provider_contract_executed").GetString());
-        Assert.Equal(bool.FalseString, attemptMetadata.GetProperty("external_ai_visual_judge_executed").GetString());
-        Assert.Equal(bool.FalseString, attemptMetadata.GetProperty("real_external_provider_executed").GetString());
-        Assert.Equal(bool.FalseString, attemptMetadata.GetProperty("network_call_executed").GetString());
-        Assert.Equal(bool.TrueString, attemptMetadata.GetProperty("fake_client").GetString());
-        Assert.Equal(FakeNoNetworkVisualProvider.ProviderName, attemptMetadata.GetProperty("provider_name").GetString());
-        Assert.Equal("0", attemptMetadata.GetProperty("visual_provider_estimated_cost_usd").GetString());
-
-        Assert.Equal(4, fakeProvider.Requests.Count);
-        var serializedProviderRequests = JsonSerializer.Serialize(fakeProvider.Requests);
-        Assert.DoesNotContain(privateMarker, serializedProviderRequests, StringComparison.Ordinal);
-        Assert.DoesNotContain(package.InitialPackage.Html!, serializedProviderRequests, StringComparison.Ordinal);
-        Assert.DoesNotContain(package.InitialPackage.Css!, serializedProviderRequests, StringComparison.Ordinal);
-        Assert.DoesNotContain(package.InitialPackage.DesignTree!.Payload!, serializedProviderRequests, StringComparison.Ordinal);
+        Assert.False(registered.IsSuccess);
+        Assert.Equal(
+            DesignConversionModelServerEndpointRegistry
+                .ServerOwnedLocalCompositionAuthorityRequiredErrorCode,
+            registered.ErrorCode);
+        Assert.Equal(
+            DesignConversionModelServerEndpointRegistry
+                .ServerOwnedLocalCompositionAuthorityRequiredErrorMessage,
+            registered.ErrorMessage);
+        Assert.Equal(routeCountBefore, registry.RegisteredRouteCount);
+        var resolved = registry.Resolve(
+            DesignConversionModelServerEndpointRegistry.EndpointMethod,
+            DesignConversionModelServerEndpointRegistry.ImprovementLoopEndpointPath);
+        Assert.False(resolved.IsSuccess);
+        Assert.Empty(fakeProvider.Requests);
     }
 
     [Fact]
-    public async Task TryRunImprovementLoopAsync_ForgedExternalProviderMetadataWithoutReceipt_FailsClosedAttemptTrust()
+    public async Task DomainEvaluation_ForgedExternalProviderMetadataWithoutReceipt_FailsClosedAttemptTrust()
     {
         const string privateMarker = "PRIVATE_FORGED_PROVIDER_ATTEMPT_RECEIPT_SECRET";
         var forgedProvider = new ForgedExternalVisualProvider();
@@ -644,655 +1081,168 @@ public sealed class DesignConversionModelServerImprovementLoopVisualProviderTest
             new RecordingBrowserAdapter(),
             comparisonProvider,
             forgedProvider);
-        var registry = new DesignConversionModelServerEndpointRegistry();
-        var registered = registry.RegisterDesignConversionImprovementLoopFromComposition(
-            composition,
+        var package = CreatePackage(
+            "forged-provider-domain-evaluation-request",
+            privateMarker);
+
+        var coordinator = new DesignConversionImprovementLoopCoordinator(
+            composition.Service,
             new UnexpectedCandidateStrategy());
-        Assert.True(registered.IsSuccess, registered.ErrorMessage);
-
-        var adapter = new DesignConversionModelServerLocalCallerAdapter(registry);
-        var package = new DesignConversionModelServerImprovementLoopLocalCallerPackage(
-            LoopId: "forged-provider-attempt-receipt-loop",
-            InitialPackage: CreatePackage("forged-provider-attempt-receipt-request", privateMarker),
+        var run = await coordinator.RunAsync(new DesignConversionImprovementLoopRequest(
+            LoopId: "forged-provider-domain-security-loop",
+            InitialEvaluationRequest: ToDomainEvaluationRequest(package),
             MaxAttempts: 2,
-            Metadata: new Dictionary<string, string>
-            {
-                ["pass"] = "attempt-receipt-failclosed",
-                ["caller_private_marker"] = privateMarker
-            });
+            Metadata: new Dictionary<string, string>()));
 
-        var envelope = await adapter.TryRunImprovementLoopAsync(package);
-
-        Assert.Equal("success", envelope.EnvelopeKind);
-        Assert.Equal(200, envelope.StatusCode);
-        Assert.True(envelope.RegistryInvokeSucceeded);
-        Assert.True(envelope.RuntimeInvoked);
-        Assert.True(envelope.ParsedResponseJsonSucceeded);
-        Assert.Equal("bounded_non_ready", envelope.ParsedContractStatus);
-        Assert.False(envelope.RawPrivateResponseLeakageDetected);
-        Assert.DoesNotContain(privateMarker, envelope.ResponseBodyJson, StringComparison.Ordinal);
-        Assert.Equal(bool.TrueString, envelope.BoundaryMetadata["visual_provider_output_observed"]);
-        Assert.Equal(bool.TrueString, envelope.BoundaryMetadata["external_visual_ai_configured"]);
-        Assert.Equal(bool.FalseString, envelope.BoundaryMetadata["external_visual_ai_executed"]);
-        Assert.Equal(bool.FalseString, envelope.BoundaryMetadata["external_provider_called"]);
-        Assert.Equal(bool.FalseString, envelope.BoundaryMetadata["real_external_provider_executed"]);
-        Assert.Equal(bool.FalseString, envelope.BoundaryMetadata["network_call_executed"]);
-        Assert.Equal(ForgedExternalVisualProvider.ProviderName, envelope.BoundaryMetadata["provider_name"]);
-        Assert.Equal(ForgedExternalVisualProvider.ModelId, envelope.BoundaryMetadata["provider_model"]);
-        Assert.Equal("forged-provider.example", envelope.BoundaryMetadata["provider_endpoint_host"]);
-        Assert.Equal("0", envelope.BoundaryMetadata["visual_provider_estimated_cost_usd"]);
-
-        using var document = JsonDocument.Parse(envelope.ResponseBodyJson);
-        var root = document.RootElement;
-        Assert.Equal("bounded_non_ready", root.GetProperty("contractStatus").GetString());
-        Assert.False(root.GetProperty("completed").GetBoolean());
-        Assert.False(root.GetProperty("qualityReached").GetBoolean());
-        Assert.Equal(1, root.GetProperty("attemptCount").GetInt32());
-        var attemptMetadata = root.GetProperty("attempts")[0].GetProperty("publicMetadata");
-        Assert.Equal(bool.TrueString, attemptMetadata.GetProperty("visual_provider_output_observed").GetString());
-        Assert.Equal(bool.TrueString, attemptMetadata.GetProperty("external_visual_ai_configured").GetString());
-        Assert.Equal(bool.FalseString, attemptMetadata.GetProperty("external_visual_ai_executed").GetString());
-        Assert.Equal(bool.FalseString, attemptMetadata.GetProperty("external_provider_called").GetString());
-        Assert.Equal(bool.TrueString, attemptMetadata.GetProperty("visual_ai_provider_contract_executed").GetString());
-        Assert.Equal(bool.FalseString, attemptMetadata.GetProperty("real_external_provider_executed").GetString());
-        Assert.Equal(bool.FalseString, attemptMetadata.GetProperty("network_call_executed").GetString());
-        Assert.Equal(bool.FalseString, attemptMetadata.GetProperty("provider_response_identity_verified").GetString());
-        Assert.Equal(bool.FalseString, attemptMetadata.GetProperty("provider_response_schema_verified").GetString());
-        Assert.Equal(ForgedExternalVisualProvider.ProviderName, attemptMetadata.GetProperty("provider_name").GetString());
-        Assert.Equal(ForgedExternalVisualProvider.ModelId, attemptMetadata.GetProperty("provider_model").GetString());
-        Assert.Equal("forged-provider.example", attemptMetadata.GetProperty("provider_endpoint_host").GetString());
-        Assert.Equal("0", attemptMetadata.GetProperty("visual_provider_estimated_cost_usd").GetString());
-        Assert.False(attemptMetadata.TryGetProperty(ExternalHttpDesignConversionVisualJudge.ServerCallReceiptKey, out _));
+        Assert.True(run.IsSuccess, run.ErrorMessage);
+        Assert.False(run.Value!.Completed);
+        Assert.False(run.Value.QualityReached);
+        var attempt = Assert.Single(run.Value.Attempts);
+        var policyMetadata = attempt.PublicMetadata;
+        Assert.Equal(bool.FalseString, policyMetadata["external_visual_ai_executed"]);
+        Assert.Equal(bool.FalseString, policyMetadata["external_provider_called"]);
+        Assert.Equal(bool.FalseString, policyMetadata["real_external_provider_executed"]);
+        Assert.Equal(bool.FalseString, policyMetadata["network_call_executed"]);
+        Assert.Equal(bool.FalseString, policyMetadata["provider_response_identity_verified"]);
+        Assert.Equal(bool.FalseString, policyMetadata["provider_response_schema_verified"]);
+        Assert.False(
+            policyMetadata.ContainsKey(
+                ExternalHttpDesignConversionVisualJudge.ServerCallReceiptKey));
 
         Assert.Equal(4, forgedProvider.Requests.Count);
         var serializedProviderRequests = JsonSerializer.Serialize(forgedProvider.Requests);
         Assert.DoesNotContain(privateMarker, serializedProviderRequests, StringComparison.Ordinal);
-        Assert.DoesNotContain(package.InitialPackage!.Html!, serializedProviderRequests, StringComparison.Ordinal);
-        Assert.DoesNotContain(package.InitialPackage.Css!, serializedProviderRequests, StringComparison.Ordinal);
-        Assert.DoesNotContain(package.InitialPackage.DesignTree!.Payload!, serializedProviderRequests, StringComparison.Ordinal);
+        Assert.DoesNotContain(package.Html!, serializedProviderRequests, StringComparison.Ordinal);
+        Assert.DoesNotContain(package.Css!, serializedProviderRequests, StringComparison.Ordinal);
+        Assert.DoesNotContain(
+            package.DesignTree!.Payload!,
+            serializedProviderRequests,
+            StringComparison.Ordinal);
     }
 
-    [Fact]
-    public async Task TryRunImprovementLoopAsync_RequestVisualProviderConfigWithoutResolver_FailsClosedWithoutFixedCoordinator()
-    {
-        const string privateMarker = "PRIVATE_REQUEST_VISUAL_PROVIDER_CONFIG_SECRET";
-        const string endpoint = "https://visual-judge.example/v1/judge";
-        const string providerName = "request-config-vision-provider";
-        const string modelId = "request-config-vision-model";
-        const string apiKeyHeaderName = "X-Visual-Judge-Key";
-        var providerSecret = "request-provider-secret-" + Guid.NewGuid().ToString("N");
-        var artifactRoot = CreateServerOwnedImageArtifactRoot();
-        var fixedProvider = new FakeNoNetworkVisualProvider();
-        var registry = new DesignConversionModelServerEndpointRegistry();
-        var registered = registry.RegisterDesignConversionImprovementLoop(
-            new DesignConversionModelServerImprovementLoopHandler(CreateCoordinator(fixedProvider)));
-        Assert.True(registered.IsSuccess, registered.ErrorMessage);
 
-        var package = await CreatePackageWithServerOwnedPngArtifactsAsync(
-            "request-visual-provider-config-route-request",
-            privateMarker,
-            artifactRoot);
-        var routeRequest = new DesignConversionModelServerImprovementLoopRequest(
-            LoopId: "request-visual-provider-config-loop",
-            InitialPackage: package,
-            MaxAttempts: 2,
-            Metadata: new Dictionary<string, string>
-            {
-                ["caller_private_marker"] = privateMarker
-            },
-            ExternalVisualProviderConfig: new DesignConversionExternalVisualProviderConfigInput(
-                Endpoint: endpoint,
-                ProviderName: providerName,
-                ModelId: modelId,
-                ApiKey: providerSecret,
-                ApiKeyHeaderName: apiKeyHeaderName,
-                ApiKeyScheme: "Bearer",
-                ServerOwnedImageArtifactRoot: artifactRoot));
-        var invoked = await registry.InvokeAsync(new DesignConversionModelServerHttpRequest(
-            Method: DesignConversionModelServerEndpointRegistry.EndpointMethod,
-            Path: DesignConversionModelServerEndpointRegistry.ImprovementLoopEndpointPath,
-            BodyJson: JsonSerializer.Serialize(routeRequest, DesignConversionModelServerHttpHandler.JsonOptions),
-            ContentType: "application/json",
-            Headers: new Dictionary<string, string>(StringComparer.Ordinal)
-            {
-                ["x-design-conversion-test-route"] = "request-config-intake"
-            }));
 
-        Assert.True(invoked.IsSuccess, invoked.ErrorMessage);
-        var response = invoked.Value!;
-        Assert.Equal(503, response.StatusCode);
-        Assert.Empty(fixedProvider.Requests);
-        AssertNoRequestPayloadLeak(
-            response.BodyJson,
-            package,
-            privateMarker,
-            endpoint,
-            "visual-judge.example",
-            "/v1/judge",
-            providerSecret,
-            artifactRoot,
-            providerName,
-            modelId,
-            apiKeyHeaderName);
 
-        using var document = JsonDocument.Parse(response.BodyJson);
-        var root = document.RootElement;
-        Assert.Equal(
-            DesignConversionModelServerImprovementLoopHandler.ExternalVisualProviderCoordinatorResolverNotConfiguredErrorCode,
-            root.GetProperty("errorCode").GetString());
-        Assert.Equal(503, root.GetProperty("statusCode").GetInt32());
-        var boundaryMetadata = root.GetProperty("boundaryMetadata");
-        Assert.Equal(bool.FalseString, boundaryMetadata.GetProperty("runtime_invoked").GetString());
-        Assert.Equal(bool.FalseString, boundaryMetadata.GetProperty("improvement_loop_coordinator_configured").GetString());
-        Assert.Equal(bool.FalseString, boundaryMetadata.GetProperty("external_provider_called").GetString());
-        Assert.Equal(bool.FalseString, boundaryMetadata.GetProperty("external_ai_visual_judge_executed").GetString());
-        Assert.Equal(bool.FalseString, boundaryMetadata.GetProperty("network_call_executed").GetString());
-        Assert.Equal(bool.FalseString, boundaryMetadata.GetProperty("provider_payload_included").GetString());
-        Assert.Equal(bool.FalseString, boundaryMetadata.GetProperty("raw_html_included").GetString());
-        Assert.Equal(bool.FalseString, boundaryMetadata.GetProperty("raw_css_included").GetString());
-        Assert.Equal(bool.FalseString, boundaryMetadata.GetProperty("raw_design_tree_included").GetString());
-        Assert.Equal(bool.FalseString, boundaryMetadata.GetProperty("response_contains_raw_private_data").GetString());
-        Assert.False(boundaryMetadata.TryGetProperty("external_visual_provider_endpoint_host", out _));
-        Assert.False(boundaryMetadata.TryGetProperty("external_visual_provider_name", out _));
-        Assert.False(boundaryMetadata.TryGetProperty("external_visual_provider_model", out _));
-        Assert.False(boundaryMetadata.TryGetProperty("external_visual_provider_api_key_header_name", out _));
-    }
+
+
+
+
+
 
     [Fact]
-    public async Task TryRunImprovementLoopAsync_RequestVisualProviderConfigResolverSuccess_UsesOnlyResolvedCoordinator()
+    public async Task HandleAsync_RemovedExternalVisualProviderFieldFailsClosedBeforeCoordinatorOrNetwork()
     {
-        const string privateMarker = "PRIVATE_REQUEST_RESOLVED_VISUAL_PROVIDER_SECRET";
-        const string endpoint = "https://resolved-visual-judge.example/v1/resolved-judge";
-        const string providerName = "resolved-request-config-provider";
-        const string modelId = "resolved-request-config-model";
-        const string apiKeyHeaderName = "X-Resolved-Visual-Key";
-        var providerSecret = "resolved-provider-secret-" + Guid.NewGuid().ToString("N");
-        var artifactRoot = CreateServerOwnedImageArtifactRoot();
-        var fixedProvider = new FakeNoNetworkVisualProvider();
-        var resolvedProvider = new FakeNoNetworkVisualProvider();
-        var resolvedCoordinator = CreateCoordinator(resolvedProvider);
-        var resolverInvocationCount = 0;
+        const string privateEndpoint = "https://removed-external-judge.example/v1/private";
+        var visualProvider = new FakeNoNetworkVisualProvider();
         var handler = new DesignConversionModelServerImprovementLoopHandler(
-            CreateCoordinator(fixedProvider),
-            externalVisualProviderCoordinatorResolver: config =>
-            {
-                resolverInvocationCount++;
-                Assert.Equal(endpoint, config.Endpoint);
-                Assert.Equal(providerName, config.ProviderName);
-                Assert.Equal(modelId, config.ModelId);
-                return OperationResult<DesignConversionImprovementLoopCoordinator>.Ok(resolvedCoordinator);
-            });
-        var registry = new DesignConversionModelServerEndpointRegistry();
-        var registered = registry.RegisterDesignConversionImprovementLoop(handler);
-        Assert.True(registered.IsSuccess, registered.ErrorMessage);
-
-        var package = await CreatePackageWithServerOwnedPngArtifactsAsync(
-            "request-resolved-visual-provider-route-request",
-            privateMarker,
-            artifactRoot);
-        var routeRequest = new DesignConversionModelServerImprovementLoopRequest(
-            LoopId: "request-resolved-visual-provider-loop",
-            InitialPackage: package,
+            CreateCoordinator(visualProvider));
+        var request = new DesignConversionModelServerImprovementLoopRequest(
+            LoopId: "removed-external-visual-provider-loop",
+            InitialPackage: CreatePackage("removed-external-visual-provider-request", "PRIVATE_REMOVED_EXTERNAL_SECRET"),
             MaxAttempts: 2,
-            Metadata: new Dictionary<string, string>
-            {
-                ["caller_private_marker"] = privateMarker
-            },
-            ExternalVisualProviderConfig: new DesignConversionExternalVisualProviderConfigInput(
-                Endpoint: endpoint,
-                ProviderName: providerName,
-                ModelId: modelId,
-                ApiKey: providerSecret,
-                ApiKeyHeaderName: apiKeyHeaderName,
-                ApiKeyScheme: "Bearer",
-                ServerOwnedImageArtifactRoot: artifactRoot));
-        var invoked = await registry.InvokeAsync(new DesignConversionModelServerHttpRequest(
-            Method: DesignConversionModelServerEndpointRegistry.EndpointMethod,
-            Path: DesignConversionModelServerEndpointRegistry.ImprovementLoopEndpointPath,
-            BodyJson: JsonSerializer.Serialize(routeRequest, DesignConversionModelServerHttpHandler.JsonOptions),
-            ContentType: "application/json",
-            Headers: new Dictionary<string, string>(StringComparer.Ordinal)
-            {
-                ["x-design-conversion-test-route"] = "request-config-resolver-success"
-            }));
-
-        Assert.True(invoked.IsSuccess, invoked.ErrorMessage);
-        var response = invoked.Value!;
-        Assert.Equal(200, response.StatusCode);
-        Assert.Equal(1, resolverInvocationCount);
-        Assert.Empty(fixedProvider.Requests);
-        Assert.Equal(4, resolvedProvider.Requests.Count);
-        AssertNoRequestPayloadLeak(
-            response.BodyJson,
-            package,
-            privateMarker,
-            endpoint,
-            "/v1/resolved-judge",
-            providerSecret,
-            artifactRoot);
-
-        using var document = JsonDocument.Parse(response.BodyJson);
-        var root = document.RootElement;
-        Assert.Equal(DesignConversionThinClientStatus.Completed, root.GetProperty("contractStatus").GetString());
-        var boundaryMetadata = root.GetProperty("boundaryMetadata");
-        Assert.Equal(bool.TrueString, boundaryMetadata.GetProperty("runtime_invoked").GetString());
-        Assert.Equal(bool.TrueString, boundaryMetadata.GetProperty("external_visual_provider_request_config_present").GetString());
-        Assert.Equal(bool.TrueString, boundaryMetadata.GetProperty("external_visual_provider_config_complete").GetString());
-        Assert.Equal(bool.TrueString, boundaryMetadata.GetProperty("fake_client").GetString());
-        Assert.Equal(bool.FalseString, boundaryMetadata.GetProperty("external_provider_called").GetString());
-        Assert.Equal(bool.FalseString, boundaryMetadata.GetProperty("external_ai_visual_judge_executed").GetString());
-        Assert.Equal(bool.FalseString, boundaryMetadata.GetProperty("real_external_provider_executed").GetString());
-        Assert.Equal(bool.FalseString, boundaryMetadata.GetProperty("network_call_executed").GetString());
-        Assert.Equal(bool.FalseString, boundaryMetadata.GetProperty("provider_payload_included").GetString());
-        Assert.Equal(bool.FalseString, boundaryMetadata.GetProperty("response_contains_raw_private_data").GetString());
-    }
-
-    [Fact]
-    public async Task TryRunImprovementLoopAsync_NoRequestVisualProviderConfig_UsesFixedCoordinatorWithoutResolver()
-    {
-        const string privateMarker = "PRIVATE_NO_REQUEST_VISUAL_PROVIDER_CONFIG_SECRET";
-        var fixedProvider = new FakeNoNetworkVisualProvider();
-        var resolverInvocationCount = 0;
-        var handler = new DesignConversionModelServerImprovementLoopHandler(
-            CreateCoordinator(fixedProvider),
-            externalVisualProviderCoordinatorResolver: _ =>
-            {
-                resolverInvocationCount++;
-                return OperationResult<DesignConversionImprovementLoopCoordinator>.Fail(
-                    "The request-scoped resolver must not run without request config.",
-                    "UNEXPECTED_REQUEST_SCOPED_RESOLVER_INVOCATION");
-            });
-        var registry = new DesignConversionModelServerEndpointRegistry();
-        var registered = registry.RegisterDesignConversionImprovementLoop(handler);
-        Assert.True(registered.IsSuccess, registered.ErrorMessage);
-
-        var package = CreatePackage("no-request-visual-provider-config-route-request", privateMarker);
-        var routeRequest = new DesignConversionModelServerImprovementLoopRequest(
-            LoopId: "no-request-visual-provider-config-loop",
-            InitialPackage: package,
-            MaxAttempts: 2,
-            Metadata: new Dictionary<string, string>
-            {
-                ["caller_private_marker"] = privateMarker
-            });
-        var invoked = await registry.InvokeAsync(new DesignConversionModelServerHttpRequest(
-            Method: DesignConversionModelServerEndpointRegistry.EndpointMethod,
-            Path: DesignConversionModelServerEndpointRegistry.ImprovementLoopEndpointPath,
-            BodyJson: JsonSerializer.Serialize(routeRequest, DesignConversionModelServerHttpHandler.JsonOptions),
-            ContentType: "application/json",
-            Headers: new Dictionary<string, string>(StringComparer.Ordinal)
-            {
-                ["x-design-conversion-test-route"] = "request-config-absent"
-            }));
-
-        Assert.True(invoked.IsSuccess, invoked.ErrorMessage);
-        var response = invoked.Value!;
-        Assert.Equal(200, response.StatusCode);
-        Assert.Equal(0, resolverInvocationCount);
-        Assert.Equal(4, fixedProvider.Requests.Count);
-        AssertNoRequestPayloadLeak(response.BodyJson, package, privateMarker);
-
-        using var document = JsonDocument.Parse(response.BodyJson);
-        var root = document.RootElement;
-        Assert.Equal(DesignConversionThinClientStatus.Completed, root.GetProperty("contractStatus").GetString());
-        var boundaryMetadata = root.GetProperty("boundaryMetadata");
-        Assert.Equal(bool.TrueString, boundaryMetadata.GetProperty("runtime_invoked").GetString());
-        Assert.Equal(bool.FalseString, boundaryMetadata.GetProperty("external_visual_provider_request_config_present").GetString());
-        Assert.Equal(bool.TrueString, boundaryMetadata.GetProperty("fake_client").GetString());
-        Assert.Equal(bool.FalseString, boundaryMetadata.GetProperty("external_provider_called").GetString());
-        Assert.Equal(bool.FalseString, boundaryMetadata.GetProperty("network_call_executed").GetString());
-        Assert.Equal(bool.FalseString, boundaryMetadata.GetProperty("response_contains_raw_private_data").GetString());
-    }
-
-    [Fact]
-    public void RegistryRequestScopedExternalVisualProvider_NullSharedHttpClientFailsWithoutRouteSideEffects()
-    {
-        var fixedProvider = new FakeNoNetworkVisualProvider();
-        var registry = new DesignConversionModelServerEndpointRegistry();
-
-        var registered = registry.RegisterDesignConversionImprovementLoopFromCompositionWithRequestScopedExternalVisualProvider(
-            CreateComposition(fixedProvider),
-            new UnexpectedCandidateStrategy(),
-            null!);
-
-        Assert.False(registered.IsSuccess);
-        Assert.Equal(
-            DesignConversionModelServerEndpointRegistry.ExternalVisualProviderSharedHttpClientRequiredErrorCode,
-            registered.ErrorCode);
-        Assert.Empty(fixedProvider.Requests);
-
-        var resolved = registry.Resolve(
-            DesignConversionModelServerEndpointRegistry.EndpointMethod,
-            DesignConversionModelServerEndpointRegistry.ImprovementLoopEndpointPath);
-        Assert.False(resolved.IsSuccess);
-        Assert.Equal("DESIGN_CONVERSION_ENDPOINT_ROUTE_NOT_FOUND", resolved.ErrorCode);
-    }
-
-    [Fact]
-    public async Task TryRunImprovementLoopAsync_RequestVisualProviderConfigWithUnprovenLogicalRefs_FailsBeforeResolverOrProvider()
-    {
-        const string privateMarker = "PRIVATE_REQUEST_UNPROVEN_LOGICAL_REFS_SECRET";
-        const string endpoint = "https://logical-ref-visual-judge.example/v1/private-proof";
-        const string providerName = "logical-ref-request-config-provider";
-        const string modelId = "logical-ref-request-config-model";
-        const string apiKeyHeaderName = "X-Logical-Ref-Key";
-        var providerSecret = "logical-ref-provider-secret-" + Guid.NewGuid().ToString("N");
-        var artifactRoot = CreateServerOwnedImageArtifactRoot();
-        var fixedProvider = new FakeNoNetworkVisualProvider();
-        var resolvedProvider = new FakeNoNetworkVisualProvider();
-        var resolvedCoordinator = CreateCoordinator(resolvedProvider);
-        var resolverInvocationCount = 0;
-        var handler = new DesignConversionModelServerImprovementLoopHandler(
-            CreateCoordinator(fixedProvider),
-            externalVisualProviderCoordinatorResolver: config =>
-            {
-                resolverInvocationCount++;
-                Assert.Equal(endpoint, config.Endpoint);
-                Assert.Equal(providerName, config.ProviderName);
-                Assert.Equal(modelId, config.ModelId);
-                Assert.Equal(artifactRoot, config.ServerOwnedImageArtifactRoot);
-                return OperationResult<DesignConversionImprovementLoopCoordinator>.Ok(resolvedCoordinator);
-            });
-        var registry = new DesignConversionModelServerEndpointRegistry();
-        var registered = registry.RegisterDesignConversionImprovementLoop(handler);
-        Assert.True(registered.IsSuccess, registered.ErrorMessage);
-
-        var package = CreatePackage("request-unproven-logical-ref-route-request", privateMarker);
-        var routeRequest = new DesignConversionModelServerImprovementLoopRequest(
-            LoopId: "request-unproven-logical-ref-loop",
-            InitialPackage: package,
-            MaxAttempts: 2,
-            Metadata: new Dictionary<string, string>
-            {
-                ["caller_private_marker"] = privateMarker
-            },
-            ExternalVisualProviderConfig: new DesignConversionExternalVisualProviderConfigInput(
-                Endpoint: endpoint,
-                ProviderName: providerName,
-                ModelId: modelId,
-                ApiKey: providerSecret,
-                ApiKeyHeaderName: apiKeyHeaderName,
-                ApiKeyScheme: "Bearer",
-                ServerOwnedImageArtifactRoot: artifactRoot));
-
-        var invoked = await InvokeImprovementLoopRouteAsync(
-            registry,
-            routeRequest,
-            "request-config-unproven-logical-refs");
-
-        Assert.True(invoked.IsSuccess, invoked.ErrorMessage);
-        var response = invoked.Value!;
-        Assert.Equal((int)HttpStatusCode.BadRequest, response.StatusCode);
-        Assert.Equal(0, resolverInvocationCount);
-        Assert.Empty(fixedProvider.Requests);
-        Assert.Empty(resolvedProvider.Requests);
-        AssertNoRequestPayloadLeak(
-            response.BodyJson,
-            package,
-            privateMarker,
-            endpoint,
-            "logical-ref-visual-judge.example",
-            "/v1/private-proof",
-            providerSecret,
-            artifactRoot,
-            providerName,
-            modelId,
-            apiKeyHeaderName,
-            package.Screenshots![0].Uri!,
-            package.Screenshots[0].Sha256!,
-            package.DesignRenders![0].Uri!,
-            package.DesignRenders[0].Sha256!);
-
-        using var document = JsonDocument.Parse(response.BodyJson);
-        var root = document.RootElement;
-        Assert.Equal(
-            DesignConversionModelServerArtifactRefGuard.ErrorCode,
-            root.GetProperty("errorCode").GetString());
-        Assert.Equal(400, root.GetProperty("statusCode").GetInt32());
-        var boundaryMetadata = root.GetProperty("boundaryMetadata");
-        Assert.Equal(bool.FalseString, boundaryMetadata.GetProperty("runtime_invoked").GetString());
-        Assert.Equal(bool.FalseString, boundaryMetadata.GetProperty("external_provider_called").GetString());
-        Assert.Equal(bool.FalseString, boundaryMetadata.GetProperty("external_ai_visual_judge_executed").GetString());
-        Assert.Equal(bool.FalseString, boundaryMetadata.GetProperty("network_call_executed").GetString());
-        Assert.Equal(bool.FalseString, boundaryMetadata.GetProperty("provider_payload_included").GetString());
-        Assert.Equal(bool.FalseString, boundaryMetadata.GetProperty("raw_html_included").GetString());
-        Assert.Equal(bool.FalseString, boundaryMetadata.GetProperty("raw_css_included").GetString());
-        Assert.Equal(bool.FalseString, boundaryMetadata.GetProperty("raw_design_tree_included").GetString());
-        Assert.Equal(bool.FalseString, boundaryMetadata.GetProperty("response_contains_raw_private_data").GetString());
-    }
-
-    [Fact]
-    public async Task RegistryRequestScopedExternalVisualProvider_CompleteConfigUsesSharedClientAndBypassesFixedProvider()
-    {
-        const string privateMarker = "PRIVATE_REGISTRY_REQUEST_SCOPED_VISUAL_PROVIDER_SECRET";
-        const string endpoint = "https://registry-visual-judge.example/v1/registry-judge";
-        const string providerName = "registry-request-config-provider";
-        const string modelId = "registry-request-config-model";
-        const string apiKeyHeaderName = "X-Registry-Visual-Key";
-        var providerSecret = "registry-provider-secret-" + Guid.NewGuid().ToString("N");
-        var artifactRoot = CreateServerOwnedImageArtifactRoot();
-        var fixedProvider = new FakeNoNetworkVisualProvider();
-        var sharedHandler = new CountingNoNetworkHandler();
-        using var sharedHttpClient = new HttpClient(sharedHandler);
-        var registry = new DesignConversionModelServerEndpointRegistry();
-        var registered = registry.RegisterDesignConversionImprovementLoopFromCompositionWithRequestScopedExternalVisualProvider(
-            CreateDeterministicPngComposition(artifactRoot, fixedProvider),
-            new UnexpectedCandidateStrategy(),
-            sharedHttpClient);
-        Assert.True(registered.IsSuccess, registered.ErrorMessage);
-
-        var package = await CreatePackageWithServerOwnedPngArtifactsAsync(
-            "registry-request-scoped-provider-route-request",
-            privateMarker,
-            artifactRoot);
-        var routeRequest = new DesignConversionModelServerImprovementLoopRequest(
-            LoopId: "registry-request-scoped-provider-loop",
-            InitialPackage: package,
-            MaxAttempts: 1,
-            Metadata: new Dictionary<string, string>
-            {
-                ["caller_private_marker"] = privateMarker
-            },
-            ExternalVisualProviderConfig: new DesignConversionExternalVisualProviderConfigInput(
-                Endpoint: endpoint,
-                ProviderName: providerName,
-                ModelId: modelId,
-                ApiKey: providerSecret,
-                ApiKeyHeaderName: apiKeyHeaderName,
-                ApiKeyScheme: "Bearer",
-                ServerOwnedImageArtifactRoot: artifactRoot));
-
-        var invoked = await InvokeImprovementLoopRouteAsync(
-            registry,
-            routeRequest,
-            "registry-request-scoped-complete-config");
-
-        Assert.True(invoked.IsSuccess, invoked.ErrorMessage);
-        var response = invoked.Value!;
-        Assert.True(sharedHandler.CallCount > 0);
-        Assert.Empty(fixedProvider.Requests);
-        Assert.Equal((int)HttpStatusCode.OK, response.StatusCode);
-        AssertNoRequestPayloadLeak(
-            response.BodyJson,
-            package,
-            privateMarker,
-            endpoint,
-            "/v1/registry-judge",
-            providerSecret,
-            artifactRoot,
-            CountingNoNetworkHandler.ControlledProviderPayload);
-
-        using var document = JsonDocument.Parse(response.BodyJson);
-        var root = document.RootElement;
-        Assert.Equal("bounded_non_ready", root.GetProperty("contractStatus").GetString());
-        var boundaryMetadata = root.GetProperty("boundaryMetadata");
-        Assert.Equal(bool.TrueString, boundaryMetadata.GetProperty("runtime_invoked").GetString());
-        Assert.Equal(bool.TrueString, boundaryMetadata.GetProperty("external_visual_provider_request_config_present").GetString());
-        Assert.Equal(bool.TrueString, boundaryMetadata.GetProperty("external_visual_provider_config_complete").GetString());
-        Assert.Equal(bool.FalseString, boundaryMetadata.GetProperty("fake_client").GetString());
-        Assert.Equal(bool.TrueString, boundaryMetadata.GetProperty("external_visual_ai_blocked").GetString());
-        Assert.Equal("terminal_http_non_success", boundaryMetadata.GetProperty("blocked_reason").GetString());
-        Assert.Equal(bool.FalseString, boundaryMetadata.GetProperty("provider_payload_included").GetString());
-        Assert.Equal(bool.FalseString, boundaryMetadata.GetProperty("response_contains_raw_private_data").GetString());
-        var callCountAfterRoute = sharedHandler.CallCount;
-        using var ownershipProbe = await sharedHttpClient.SendAsync(
-            new HttpRequestMessage(HttpMethod.Post, endpoint));
-        Assert.Equal(CountingNoNetworkHandler.ControlledFailureStatusCode, ownershipProbe.StatusCode);
-        Assert.Equal(callCountAfterRoute + 1, sharedHandler.CallCount);
-    }
-
-    [Fact]
-    public async Task RegistryRequestScopedExternalVisualProvider_NoConfigUsesFixedProviderAndDoesNotTouchSharedClient()
-    {
-        const string privateMarker = "PRIVATE_REGISTRY_NO_REQUEST_CONFIG_SECRET";
-        var fixedProvider = new FakeNoNetworkVisualProvider();
-        var sharedHandler = new CountingNoNetworkHandler();
-        using var sharedHttpClient = new HttpClient(sharedHandler);
-        var registry = new DesignConversionModelServerEndpointRegistry();
-        var registered = registry.RegisterDesignConversionImprovementLoopFromCompositionWithRequestScopedExternalVisualProvider(
-            CreateComposition(fixedProvider),
-            new UnexpectedCandidateStrategy(),
-            sharedHttpClient);
-        Assert.True(registered.IsSuccess, registered.ErrorMessage);
-
-        var package = CreatePackage("registry-no-request-config-route-request", privateMarker);
-        var routeRequest = new DesignConversionModelServerImprovementLoopRequest(
-            LoopId: "registry-no-request-config-loop",
-            InitialPackage: package,
-            MaxAttempts: 2,
-            Metadata: new Dictionary<string, string>
-            {
-                ["caller_private_marker"] = privateMarker
-            });
-
-        var invoked = await InvokeImprovementLoopRouteAsync(
-            registry,
-            routeRequest,
-            "registry-request-scoped-no-config");
-
-        Assert.True(invoked.IsSuccess, invoked.ErrorMessage);
-        var response = invoked.Value!;
-        Assert.Equal((int)HttpStatusCode.OK, response.StatusCode);
-        Assert.Equal(0, sharedHandler.CallCount);
-        Assert.Equal(4, fixedProvider.Requests.Count);
-        AssertNoRequestPayloadLeak(response.BodyJson, package, privateMarker);
-
-        using var document = JsonDocument.Parse(response.BodyJson);
-        var root = document.RootElement;
-        Assert.Equal(DesignConversionThinClientStatus.Completed, root.GetProperty("contractStatus").GetString());
-        var boundaryMetadata = root.GetProperty("boundaryMetadata");
-        Assert.Equal(bool.TrueString, boundaryMetadata.GetProperty("runtime_invoked").GetString());
-        Assert.Equal(bool.FalseString, boundaryMetadata.GetProperty("external_visual_provider_request_config_present").GetString());
-        Assert.Equal(bool.TrueString, boundaryMetadata.GetProperty("fake_client").GetString());
-        Assert.Equal(bool.FalseString, boundaryMetadata.GetProperty("network_call_executed").GetString());
-        Assert.Equal(bool.FalseString, boundaryMetadata.GetProperty("response_contains_raw_private_data").GetString());
-    }
-
-    [Fact]
-    public async Task RegistryRequestScopedExternalVisualProvider_InvalidConfigFailsClosedBeforeFixedProviderOrSharedClient()
-    {
-        const string privateMarker = "PRIVATE_REGISTRY_INVALID_REQUEST_CONFIG_SECRET";
-        const string endpoint = "http://127.0.0.1:43187/v1/private-judge";
-        const string providerName = "registry-invalid-provider";
-        const string modelId = "registry-invalid-model";
-        const string apiKeyHeaderName = "X-Registry-Invalid-Key";
-        var providerSecret = "registry-invalid-secret-" + Guid.NewGuid().ToString("N");
-        var artifactRoot = CreateServerOwnedImageArtifactRoot();
-        var fixedProvider = new FakeNoNetworkVisualProvider();
-        var sharedHandler = new CountingNoNetworkHandler();
-        using var sharedHttpClient = new HttpClient(sharedHandler);
-        var registry = new DesignConversionModelServerEndpointRegistry();
-        var registered = registry.RegisterDesignConversionImprovementLoopFromCompositionWithRequestScopedExternalVisualProvider(
-            CreateComposition(fixedProvider),
-            new UnexpectedCandidateStrategy(),
-            sharedHttpClient);
-        Assert.True(registered.IsSuccess, registered.ErrorMessage);
-
-        var package = CreatePackage("registry-invalid-request-config-route-request", privateMarker);
-        var routeRequest = new DesignConversionModelServerImprovementLoopRequest(
-            LoopId: "registry-invalid-request-config-loop",
-            InitialPackage: package,
-            MaxAttempts: 2,
-            Metadata: new Dictionary<string, string>
-            {
-                ["caller_private_marker"] = privateMarker
-            },
-            ExternalVisualProviderConfig: new DesignConversionExternalVisualProviderConfigInput(
-                Endpoint: endpoint,
-                ProviderName: providerName,
-                ModelId: modelId,
-                ApiKey: providerSecret,
-                ApiKeyHeaderName: apiKeyHeaderName,
-                ApiKeyScheme: "Bearer",
-                ServerOwnedImageArtifactRoot: artifactRoot));
-
-        var invoked = await InvokeImprovementLoopRouteAsync(
-            registry,
-            routeRequest,
-            "registry-request-scoped-invalid-config");
-
-        Assert.True(invoked.IsSuccess, invoked.ErrorMessage);
-        var response = invoked.Value!;
-        Assert.Equal((int)HttpStatusCode.BadRequest, response.StatusCode);
-        Assert.Equal(0, sharedHandler.CallCount);
-        Assert.Empty(fixedProvider.Requests);
-        AssertNoRequestPayloadLeak(
-            response.BodyJson,
-            package,
-            privateMarker,
-            endpoint,
-            "127.0.0.1",
-            "43187",
-            "/v1/private-judge",
-            providerSecret,
-            artifactRoot,
-            providerName,
-            modelId,
-            apiKeyHeaderName);
-
-        using var document = JsonDocument.Parse(response.BodyJson);
-        var root = document.RootElement;
-        Assert.Equal(
-            DesignConversionModelServerImprovementLoopHandler.ExternalVisualProviderConfigInvalidErrorCode,
-            root.GetProperty("errorCode").GetString());
-        Assert.Equal(400, root.GetProperty("statusCode").GetInt32());
-        var boundaryMetadata = root.GetProperty("boundaryMetadata");
-        Assert.Equal(bool.FalseString, boundaryMetadata.GetProperty("runtime_invoked").GetString());
-        Assert.Equal(bool.FalseString, boundaryMetadata.GetProperty("external_provider_called").GetString());
-        Assert.Equal(bool.FalseString, boundaryMetadata.GetProperty("external_ai_visual_judge_executed").GetString());
-        Assert.Equal(bool.FalseString, boundaryMetadata.GetProperty("network_call_executed").GetString());
-        Assert.Equal(bool.FalseString, boundaryMetadata.GetProperty("provider_payload_included").GetString());
-        Assert.Equal(bool.FalseString, boundaryMetadata.GetProperty("raw_html_included").GetString());
-        Assert.Equal(bool.FalseString, boundaryMetadata.GetProperty("raw_css_included").GetString());
-        Assert.Equal(bool.FalseString, boundaryMetadata.GetProperty("raw_design_tree_included").GetString());
-        Assert.Equal(bool.FalseString, boundaryMetadata.GetProperty("response_contains_raw_private_data").GetString());
-        Assert.False(boundaryMetadata.TryGetProperty("external_visual_provider_endpoint_host", out _));
-        Assert.False(boundaryMetadata.TryGetProperty("external_visual_provider_name", out _));
-        Assert.False(boundaryMetadata.TryGetProperty("external_visual_provider_model", out _));
-        Assert.False(boundaryMetadata.TryGetProperty("external_visual_provider_api_key_header_name", out _));
-    }
-
-    [Fact]
-    public async Task HandleAsync_NullCoordinatorAndResolverWithoutExternalConfig_Returns503BeforeBodyValidation()
-    {
-        var handler = new DesignConversionModelServerImprovementLoopHandler(
-            coordinator: null,
-            externalVisualProviderCoordinatorResolver: null);
+            Metadata: new Dictionary<string, string>());
+        var supportedBody = JsonSerializer.Serialize(
+            request,
+            DesignConversionModelServerHttpHandler.JsonOptions);
+        var bodyWithRemovedField = supportedBody[..^1] +
+            $",\"externalVisualProviderConfig\":{{\"endpoint\":\"{privateEndpoint}\",\"apiKey\":\"PRIVATE_REMOVED_API_KEY\"}}}}";
 
         var response = await handler.HandleAsync(new DesignConversionModelServerHttpRequest(
             Method: "POST",
             Path: DesignConversionModelServerImprovementLoopHandler.EndpointPath,
-            BodyJson: string.Empty,
-            ContentType: "application/json",
-            Headers: new Dictionary<string, string>(StringComparer.Ordinal)));
+            BodyJson: bodyWithRemovedField,
+            ContentType: "application/json"));
 
-        Assert.Equal(503, response.StatusCode);
+        Assert.Equal(400, response.StatusCode);
+        Assert.Empty(visualProvider.Requests);
+        Assert.DoesNotContain(privateEndpoint, response.BodyJson, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("PRIVATE_REMOVED_API_KEY", response.BodyJson, StringComparison.Ordinal);
         using var document = JsonDocument.Parse(response.BodyJson);
-        var root = document.RootElement;
         Assert.Equal(
-            DesignConversionModelServerImprovementLoopHandler.CoordinatorNotConfiguredErrorCode,
-            root.GetProperty("errorCode").GetString());
-        Assert.Equal(503, root.GetProperty("statusCode").GetInt32());
+            DesignConversionModelServerImprovementLoopHandler.RemovedExternalVisualProviderConfigErrorCode,
+            document.RootElement.GetProperty("errorCode").GetString());
+        var metadata = document.RootElement.GetProperty("boundaryMetadata");
+        Assert.Equal(bool.FalseString, metadata.GetProperty("runtime_invoked").GetString());
+        Assert.Equal(bool.FalseString, metadata.GetProperty("network_call_executed").GetString());
+        Assert.Equal(bool.FalseString, metadata.GetProperty("external_provider_called").GetString());
+    }
+
+    private static DesignConversionInternalEvaluateRequest ToDomainEvaluationRequest(
+        DesignConversionModelServerLocalCallerPackage package)
+    {
+        var designTree = package.DesignTree ?? throw new InvalidOperationException("Design tree fixture is required.");
+        var originalTree = package.OriginalTree ?? throw new InvalidOperationException("Original tree fixture is required.");
+        var budget = package.Budget ?? throw new InvalidOperationException("Budget fixture is required.");
+        var screenshots = (package.Screenshots ?? [])
+            .Select(artifact => new DesignRenderArtifact(
+                artifact.ArtifactId,
+                artifact.Kind,
+                artifact.Width,
+                artifact.Height,
+                artifact.Uri,
+                artifact.Sha256,
+                artifact.Metadata ?? new Dictionary<string, string>()))
+            .ToArray();
+        var designRenders = (package.DesignRenders ?? [])
+            .Select(artifact => new DesignRenderArtifact(
+                artifact.ArtifactId,
+                artifact.Kind,
+                artifact.Width,
+                artifact.Height,
+                artifact.Uri,
+                artifact.Sha256,
+                artifact.Metadata ?? new Dictionary<string, string>()))
+            .ToArray();
+        var resolutions = screenshots
+            .Concat(designRenders)
+            .GroupBy(artifact => (artifact.Width, artifact.Height))
+            .Select(group => new RenderQaResolution(
+                $"viewport-{group.Key.Width}x{group.Key.Height}",
+                group.Key.Width,
+                group.Key.Height,
+                1.0))
+            .ToArray();
+
+        return new DesignConversionInternalEvaluateRequest(
+            JobId: $"{package.RequestId}:domain-job",
+            RequestId: package.RequestId,
+            SourceKind: Enum.Parse<DesignConversionSourceKind>(package.SourceKind),
+            Html: package.Html ?? string.Empty,
+            Css: package.Css ?? string.Empty,
+            DesignTreePayload: new DesignTreePayload(
+                designTree.RefId,
+                designTree.Format ?? designTree.Kind,
+                designTree.Payload ?? string.Empty,
+                designTree.Sha256 ?? $"sha256:{Sha256Text(designTree.RefId)}",
+                designTree.Metadata ?? new Dictionary<string, string>()),
+            OriginalTreePayload: new DesignTreePayload(
+                originalTree.RefId,
+                originalTree.Format ?? originalTree.Kind,
+                originalTree.Payload ?? string.Empty,
+                originalTree.Sha256 ?? $"sha256:{Sha256Text(originalTree.RefId)}",
+                originalTree.Metadata ?? new Dictionary<string, string>()),
+            Screenshots: screenshots,
+            DesignRenders: designRenders,
+            Budget: new DesignConversionBudgetMetadata(
+                budget.UserId,
+                budget.Tier,
+                budget.MaxImprovementCandidates,
+                budget.MaxRenderQaRuns,
+                budget.BudgetUsd,
+                budget.Metadata ?? new Dictionary<string, string>(),
+                budget.RenderQaPassThreshold,
+                budget.MaxImprovementIterations,
+                budget.MaxTeacherCalls),
+            RenderResolutions: resolutions,
+            AiTeacherEvidenceRefs: ["domain-security-seam:no-teacher"],
+            DeterministicEvidenceRefs: new Dictionary<string, string>
+            {
+                ["fixture"] = "forged-provider-domain-security-seam"
+            },
+            Provenance: new Dictionary<string, string>
+            {
+                ["source"] = "non-authoritative-domain-test"
+            });
     }
 
     private static DesignConversionImprovementLoopCoordinator CreateCoordinator(
@@ -1325,6 +1275,25 @@ public sealed class DesignConversionModelServerImprovementLoopVisualProviderTest
             visualProvider);
     }
 
+    private static DesignConversionModelServerRouteAdmission CreateEnabledVisualProviderRouteAdmission()
+        => DesignConversionModelServerRouteAdmission.Create(
+            new DesignConversionModelServerRouteAdmissionOptions(
+                enabled: true,
+                currentToken: RouteAdmissionCurrentToken,
+                idempotencyCapacity: 16,
+                idempotencyTtl: TimeSpan.FromMinutes(30),
+                tenantId: RouteAdmissionTenantId));
+
+    private static IReadOnlyDictionary<string, string> VisualProviderAdmissionHeaders(string testRoute)
+        => new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            [DesignConversionModelServerRouteAdmission.AuthorizationHeaderName] =
+                "Bearer " + RouteAdmissionCurrentToken,
+            [DesignConversionModelServerRouteAdmission.IdempotencyHeaderName] =
+                "visual-provider-" + testRoute,
+            ["x-design-conversion-test-route"] = testRoute
+        };
+
     private static Task<OperationResult<DesignConversionModelServerHttpResponse>> InvokeImprovementLoopRouteAsync(
         DesignConversionModelServerEndpointRegistry registry,
         DesignConversionModelServerImprovementLoopRequest routeRequest,
@@ -1334,10 +1303,7 @@ public sealed class DesignConversionModelServerImprovementLoopVisualProviderTest
             Path: DesignConversionModelServerEndpointRegistry.ImprovementLoopEndpointPath,
             BodyJson: JsonSerializer.Serialize(routeRequest, DesignConversionModelServerHttpHandler.JsonOptions),
             ContentType: "application/json",
-            Headers: new Dictionary<string, string>(StringComparer.Ordinal)
-            {
-                ["x-design-conversion-test-route"] = testRoute
-            }));
+            Headers: VisualProviderAdmissionHeaders(testRoute)));
 
     private static async Task<DesignConversionModelServerLocalCallerPackage> CreatePackageWithServerOwnedPngArtifactsAsync(
         string requestId,
@@ -1416,7 +1382,9 @@ public sealed class DesignConversionModelServerImprovementLoopVisualProviderTest
             Height: height,
             Uri: image.Sha256,
             Sha256: image.Sha256,
-            Metadata: image.Metadata);
+            Metadata: image.Metadata
+                .Where(pair => !DesignConversionRenderResolutionFactory.IsViewportIdentityMetadataKey(pair.Key))
+                .ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal));
     }
 
     private static void AssertNoRequestPayloadLeak(
@@ -1430,6 +1398,24 @@ public sealed class DesignConversionModelServerImprovementLoopVisualProviderTest
         Assert.DoesNotContain(package.OriginalTree!.Payload!, responseBodyJson, StringComparison.Ordinal);
         foreach (var forbiddenValue in forbiddenValues)
             Assert.DoesNotContain(forbiddenValue, responseBodyJson, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static void AssertExternalProviderConfigDiagnosticsDoNotLeak(
+        string serialized,
+        string apiKey,
+        string artifactRoot)
+    {
+        Assert.DoesNotContain(apiKey, serialized, StringComparison.Ordinal);
+        foreach (var fragment in apiKey.Split(
+                     ['\r', '\n', '\t', '\u0001', '\u007f'],
+                     StringSplitOptions.RemoveEmptyEntries))
+        {
+            Assert.DoesNotContain(fragment, serialized, StringComparison.Ordinal);
+        }
+
+        Assert.DoesNotContain("X-Injected", serialized, StringComparison.Ordinal);
+        Assert.DoesNotContain(artifactRoot, serialized, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("/v1/judge", serialized, StringComparison.OrdinalIgnoreCase);
     }
 
     private static DesignConversionModelServerLocalCallerPackage CreatePackage(
@@ -1498,6 +1484,21 @@ public sealed class DesignConversionModelServerImprovementLoopVisualProviderTest
             Height: height,
             Uri: $"artifact://pass135/{id}.png",
             Sha256: $"sha256:{id}");
+
+    private static RenderQaImageRecord ToVisualJudgeImage(
+        DesignConversionModelServerArtifactRef artifact,
+        string label)
+        => new(
+            ImageId: artifact.ArtifactId,
+            Label: label,
+            Resolution: new RenderQaResolution(
+                $"{artifact.ArtifactId}-{artifact.Width.ToString()}x{artifact.Height.ToString()}",
+                artifact.Width,
+                artifact.Height,
+                1.0),
+            Uri: artifact.Uri,
+            Sha256: artifact.Sha256,
+            Metadata: artifact.Metadata ?? new Dictionary<string, string>());
 
     private static string Sha256Text(string value)
         => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(value))).ToLowerInvariant();
@@ -1715,16 +1716,29 @@ public sealed class DesignConversionModelServerImprovementLoopVisualProviderTest
         public const string ControlledProviderPayload = "CONTROLLED_PROVIDER_PAYLOAD_MUST_NOT_LEAK";
 
         public int CallCount { get; private set; }
+        public IReadOnlyDictionary<string, string[]> LastRequestHeaders { get; private set; } =
+            new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase);
+        public string? LastRequestBody { get; private set; }
 
-        protected override Task<HttpResponseMessage> SendAsync(
+        public string[] CapturedHeaderValues(string headerName)
+            => LastRequestHeaders.TryGetValue(headerName, out var values) ? values : [];
+
+        protected override async Task<HttpResponseMessage> SendAsync(
             HttpRequestMessage request,
             CancellationToken cancellationToken)
         {
             CallCount++;
-            return Task.FromResult(new HttpResponseMessage(ControlledFailureStatusCode)
+            LastRequestHeaders = request.Headers.ToDictionary(
+                header => header.Key,
+                header => header.Value.ToArray(),
+                StringComparer.OrdinalIgnoreCase);
+            LastRequestBody = request.Content is null
+                ? string.Empty
+                : await request.Content.ReadAsStringAsync(cancellationToken);
+            return new HttpResponseMessage(ControlledFailureStatusCode)
             {
                 Content = new StringContent(ControlledProviderPayload, Encoding.UTF8, "application/json")
-            });
+            };
         }
     }
 }

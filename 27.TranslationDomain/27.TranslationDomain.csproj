@@ -3,6 +3,8 @@
   <ItemGroup>
     <!-- 00.Core provides ILearningMachine<TDomain>, ILogicalFlow, ILogicalOrchestrator, and all shared contracts. -->
     <ProjectReference Include="..\00.Core\Core.csproj" />
+    <!-- 14.ContinuousLearning provides the domain-neutral held-out scoring contracts. -->
+    <ProjectReference Include="..\14.ContinuousLearning\ContinuousLearning.csproj" />
     <!-- 11.DPO provides DPO (Direct Preference Optimization) training infrastructure. -->
     <ProjectReference Include="..\11.DPO\DPO.csproj" />
     <!-- 26.TrainableRouter provides direction-adapter routing primitives for multi-language pairs. -->
@@ -14,5 +16,15 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
   </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The checks need access to the minimal observation barrier before a conditional publication:
+         otherwise a late conflict of two writers would have to be caught by waiting for a time, that is,
+         by chance. Exactly one check assembly is opened, and exactly for observation; the product
+         surface of the assembly stays the former one. -->
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
+      <_Parameter1>LlmFromScratch.Tests</_Parameter1>
+    </AssemblyAttribute>
+  </ItemGroup>
 
 </Project>

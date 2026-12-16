@@ -239,17 +239,16 @@ public sealed class ExtensionQualitySemanticGates13AdaptiveDisplayTests
             final_readiness_claimed = false,
             training_started = false,
             checkpoint_mutation_started = false,
-            output_files = new[]
-            {
-                Path.GetFullPath(freshRowsPath),
-                Path.GetFullPath(pairRowsPath),
-                Path.GetFullPath(displayRowsPath),
-                Path.GetFullPath(componentGatesPath),
-                Path.GetFullPath(reportPath),
-                Path.GetFullPath(reportMdPath),
-                Path.GetFullPath(validationPath),
-                Path.GetFullPath(statePatchPath)
-            }
+            output_files = ExtensionRuntimeTokenQualityArtifactPaths.ToCanonicalWindowsRepoRefs(
+                "QUALITY-SEMANTIC-GATES-13 output artifact",
+                freshRowsPath,
+                pairRowsPath,
+                displayRowsPath,
+                componentGatesPath,
+                reportPath,
+                reportMdPath,
+                validationPath,
+                statePatchPath)
         };
 
         WriteJsonl(freshRowsPath, rows);
@@ -263,8 +262,8 @@ public sealed class ExtensionQualitySemanticGates13AdaptiveDisplayTests
 
         Assert.Equal(54, pairs.Length);
         Assert.Equal(54, chatImprovedPairs);
-        Assert.Equal(42, tokenReductionPairs);
-        Assert.Equal(12, tokenIncreasePairs);
+        Assert.Equal(54, tokenReductionPairs); // All the scenario pairs now give fewer adaptive tokens after loading the portable guide-state.
+        Assert.Equal(0, tokenIncreasePairs); // The portable guide-state must not leave the former twelve-row growth of tokens.
         Assert.Equal(0, tokenEqualPairs);
         Assert.True(adaptiveTotalTokens <= qsg12AdaptiveTokens);
         Assert.True(adaptiveTotalTokens <= baselineTotalTokens);

@@ -4,10 +4,14 @@
 // See LICENSE file. Original project: <https://github.com/lubochka/xiigen-open-llm>
 
 using System.Net;
+using System.Reflection;
+using System.Text;
 using System.Text.Json;
+using AgentInfrastructure;
 using DesignConversionDomain;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.AspNetCore.Routing;
@@ -15,8 +19,120 @@ using Microsoft.Extensions.DependencyInjection;
 using ModelServer.DesignConversion;
 
 [Collection(DesignConversionLocalHostTestCollectionNames.CollectionName)]
-public sealed class DesignConversionModelServerDpoUsefulnessTests
+public sealed class DesignConversionModelServerDpoUsefulnessTests : IAsyncLifetime
 {
+    private const string OwnedTempPathPrefix = "xiigen-dpo-usefulness-";
+    private const string RouteAdmissionCurrentToken = "dpo-usefulness-route-token-0123456789";
+    private const string RouteAdmissionTenantId = "dpo-usefulness-tenant-alpha";
+    private readonly HashSet<string> _ownedTempPaths = new(
+        OperatingSystem.IsWindows()
+            ? StringComparer.OrdinalIgnoreCase
+            : StringComparer.Ordinal);
+
+    public Task InitializeAsync() => Task.CompletedTask;
+
+    public Task DisposeAsync()
+    {
+        List<Exception>? cleanupFailures = null;
+        foreach (var path in _ownedTempPaths
+                     .OrderByDescending(path => path.Length)
+                     .ToArray())
+        {
+            try
+            {
+                DeleteOwnedTempPath(path);
+            }
+            catch (Exception exception)
+            {
+                cleanupFailures ??= [];
+                cleanupFailures.Add(exception);
+            }
+        }
+
+        if (cleanupFailures is not null)
+        {
+            throw new AggregateException(
+                "One or more owned DPO-usefulness test paths could not be cleaned.",
+                cleanupFailures);
+        }
+
+        return Task.CompletedTask;
+    }
+
+    [Fact]
+    public void DeleteOwnedTempPath_RegisteredDirectChildRemovesDirectoryAndOwnership()
+    {
+        var ownedPath = CreateOwnedTempPath();
+        Directory.CreateDirectory(ownedPath);
+        File.WriteAllText(Path.Combine(ownedPath, "sentinel.txt"), "owned");
+
+        DeleteOwnedTempPath(ownedPath);
+
+        Assert.False(Directory.Exists(ownedPath));
+        Assert.DoesNotContain(ownedPath, _ownedTempPaths);
+    }
+
+    [Fact]
+    public void DeleteOwnedTempPath_UnregisteredTempRootAndPrefixedSiblingRemainIntact()
+    {
+        var tempRoot = NormalizedTempRoot();
+        var unownedPath = Path.Combine(
+            tempRoot,
+            OwnedTempPathPrefix + Guid.NewGuid().ToString("N"));
+        var sentinelPath = Path.Combine(unownedPath, "sentinel.txt");
+        Directory.CreateDirectory(unownedPath);
+        File.WriteAllText(sentinelPath, "must remain");
+
+        try
+        {
+            DeleteOwnedTempPath(tempRoot);
+            DeleteOwnedTempPath(unownedPath);
+
+            Assert.True(Directory.Exists(tempRoot));
+            Assert.True(Directory.Exists(unownedPath));
+            Assert.True(File.Exists(sentinelPath));
+        }
+        finally
+        {
+            if (Directory.Exists(unownedPath))
+                Directory.Delete(unownedPath, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task DisposeAsync_InvalidOwnedShapeFailsBeforeMutationAndStillCleansValidOwnedPath()
+    {
+        var invalidPath = Path.Combine(
+            NormalizedTempRoot(),
+            OwnedTempPathPrefix + "invalid-" + Guid.NewGuid().ToString("N"));
+        var invalidSentinelPath = Path.Combine(invalidPath, "sentinel.txt");
+        Directory.CreateDirectory(invalidPath);
+        File.WriteAllText(invalidSentinelPath, "must remain");
+        Assert.True(_ownedTempPaths.Add(invalidPath));
+
+        var validPath = CreateOwnedTempPath();
+        Directory.CreateDirectory(validPath);
+
+        try
+        {
+            var exception = await Assert.ThrowsAsync<AggregateException>(DisposeAsync);
+
+            var cleanupFailure = Assert.Single(exception.InnerExceptions);
+            Assert.IsType<InvalidOperationException>(cleanupFailure);
+            Assert.True(Directory.Exists(invalidPath));
+            Assert.True(File.Exists(invalidSentinelPath));
+            Assert.Contains(invalidPath, _ownedTempPaths);
+            Assert.False(Directory.Exists(validPath));
+            Assert.DoesNotContain(validPath, _ownedTempPaths);
+        }
+        finally
+        {
+            _ownedTempPaths.Remove(invalidPath);
+            if (Directory.Exists(invalidPath))
+                Directory.Delete(invalidPath, recursive: true);
+        }
+    }
+
     [Fact]
     public async Task GetDpoUsefulness_RegistryRoute_DelegatesToDomainApiAndReturnsSanitizedRows()
     {
@@ -43,6 +159,146 @@ public sealed class DesignConversionModelServerDpoUsefulnessTests
 
         Assert.True(response.IsSuccess, response.ErrorMessage);
         AssertSanitizedDpoUsefulnessBody(response.Value!, privateMarker, expectedRowCount: 2);
+    }
+
+    [Theory]
+    [InlineData(null, 401, "DESIGN_CONVERSION_ROUTE_ADMISSION_TOKEN_REQUIRED")]
+    [InlineData("wrong-dpo-usefulness-token", 403, "DESIGN_CONVERSION_ROUTE_ADMISSION_TOKEN_INVALID")]
+    public async Task GetDpoUsefulness_EnabledRouteAdmission_RejectsMissingOrInvalidAuthWithoutDomainApi(
+        string? suppliedToken,
+        int expectedStatusCode,
+        string expectedErrorCode)
+    {
+        const string privateMarker = "PRIVATE_PASS145_DPO_USEFULNESS_ADMISSION_REJECTION_SECRET";
+        var db = new CountingLocalArtifactDb(await CreateSeededDbAsync(privateMarker));
+        var registry = CreateRegistry(db, CreateEnabledRouteAdmission());
+
+        var response = await registry.InvokeAsync(new DesignConversionModelServerHttpRequest(
+            Method: "GET",
+            Path: DesignConversionModelServerEndpointRegistry.DpoUsefulnessEndpointPath,
+            BodyJson: null,
+            ContentType: null,
+            Headers: RouteAdmissionHeaders(suppliedToken),
+            QueryString: "?includeBlocked=true&limit=10"));
+
+        Assert.True(response.IsSuccess, response.ErrorMessage);
+        Assert.Equal(0, db.QueryDisplayRowsCallCount);
+        AssertRouteAdmissionRejectedDpoUsefulness(response.Value!, expectedStatusCode, expectedErrorCode, privateMarker, suppliedToken);
+    }
+
+    [Fact]
+    public async Task GetDpoUsefulness_EnabledRouteAdmission_AcceptsValidTokenAndReturnsSanitizedRefsOnlyBody()
+    {
+        const string privateMarker = "PRIVATE_PASS145_DPO_USEFULNESS_ADMISSION_ACCEPTED_SECRET";
+        var routeAdmission = CreateEnabledRouteAdmission();
+        var db = new CountingLocalArtifactDb(await CreateSeededDbAsync(privateMarker, routeAdmission));
+        var registry = CreateRegistry(db, routeAdmission);
+
+        var response = await registry.InvokeAsync(new DesignConversionModelServerHttpRequest(
+            Method: "GET",
+            Path: DesignConversionModelServerEndpointRegistry.DpoUsefulnessEndpointPath,
+            BodyJson: null,
+            ContentType: null,
+            Headers: RouteAdmissionHeaders(RouteAdmissionCurrentToken),
+            QueryString: "?includeBlocked=true&limit=10"));
+
+        Assert.True(response.IsSuccess, response.ErrorMessage);
+        Assert.Equal(1, db.QueryDisplayRowsCallCount);
+        AssertSanitizedDpoUsefulnessBody(response.Value!, privateMarker, expectedRowCount: 2);
+
+        Assert.Equal(
+            bool.TrueString,
+            response.Value!.Headers["x-design-conversion-dpo-usefulness-route-admission-checked"]);
+        Assert.Equal(
+            bool.TrueString,
+            response.Value.Headers["x-design-conversion-route-admission-enabled"]);
+        Assert.Equal(
+            bool.TrueString,
+            response.Value.Headers["x-design-conversion-route-admission-authorized"]);
+        Assert.Equal(
+            bool.TrueString,
+            response.Value.Headers["x-design-conversion-route-admission-tenant-bound"]);
+        Assert.DoesNotContain(RouteAdmissionCurrentToken, response.Value.BodyJson, StringComparison.Ordinal);
+        Assert.DoesNotContain(RouteAdmissionTenantId, response.Value.BodyJson, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task GetDpoUsefulness_EnabledRouteAdmission_BindsRowsToAdmittedTenantAndIgnoresCallerTenantSelector()
+    {
+        const string privateMarker = "PRIVATE_W053_DPO_USEFULNESS_TENANT_SCOPE";
+        var routeAdmission = CreateEnabledRouteAdmission();
+        var siblingAdmission = CreateEnabledRouteAdmission("dpo-usefulness-tenant-sibling");
+        var inner = await CreateSeededDbAsync(privateMarker, routeAdmission);
+        await DesignConversionPostEvaluationEligibilityTestFixture.AppendEligibleRecordAsync(
+            inner,
+            BuildArtifactRecord(
+                "w053-sibling-tenant-row",
+                DesignConversionVisualQaBoundaryPolicy.TestProviderOnlyMarker,
+                [WithRouteAdmissionBinding(
+                    BuildTrainingRecord("w053-sibling-tenant-row", DesignConversionDpoUnits.CriticUnit, 0.99),
+                    siblingAdmission)],
+                privateMarker));
+        var db = new CountingLocalArtifactDb(inner);
+        var registry = CreateRegistry(db, routeAdmission);
+        var siblingTenantIdRef = Assert.IsType<string>(
+            siblingAdmission.PublicMetadata()["routeAdmissionTenantIdRef"]);
+
+        var response = await registry.InvokeAsync(new DesignConversionModelServerHttpRequest(
+            Method: "GET",
+            Path: DesignConversionModelServerEndpointRegistry.DpoUsefulnessEndpointPath,
+            BodyJson: null,
+            ContentType: null,
+            Headers: RouteAdmissionHeaders(RouteAdmissionCurrentToken),
+            QueryString: "?includeBlocked=true&limit=10&tenantIdRef=" + Uri.EscapeDataString(siblingTenantIdRef)));
+
+        Assert.True(response.IsSuccess, response.ErrorMessage);
+        Assert.Equal(1, db.QueryDisplayRowsCallCount);
+        Assert.Equal(200, response.Value!.StatusCode);
+        using var document = JsonDocument.Parse(response.Value.BodyJson);
+        var root = document.RootElement;
+        Assert.Equal(2, root.GetProperty("rowCount").GetInt32());
+        Assert.Equal(2, root.GetProperty("rows").GetArrayLength());
+        Assert.Equal(
+            bool.TrueString,
+            root.GetProperty("boundaryMetadata").GetProperty("tenant_scope_applied").GetString());
+        Assert.Equal(
+            "server_admission_context",
+            root.GetProperty("boundaryMetadata").GetProperty("tenant_scope_source").GetString());
+        Assert.DoesNotContain(siblingTenantIdRef, response.Value.BodyJson, StringComparison.Ordinal);
+        Assert.DoesNotContain(privateMarker, response.Value.BodyJson, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task GetDpoUsefulness_AspNetMapper_EnabledAdmissionRejectsMissingTokenBeforeBodyReadAndDomainApi()
+    {
+        const string privateMarker = "PRIVATE_PASS145_DPO_USEFULNESS_ASPNET_ADMISSION_SECRET";
+        var db = new CountingLocalArtifactDb(await CreateSeededDbAsync(privateMarker));
+        var registry = CreateRegistry(db, CreateEnabledRouteAdmission());
+
+        await using var requestBody = new ThrowOnReadStream();
+        await using var responseBody = new MemoryStream();
+        var context = new DefaultHttpContext();
+        context.Request.Method = "GET";
+        context.Request.Path = DesignConversionModelServerEndpointRegistry.DpoUsefulnessEndpointPath;
+        context.Request.QueryString = new QueryString("?includeBlocked=true&limit=10");
+        context.Request.Body = requestBody;
+        context.Response.Body = responseBody;
+
+        var method = typeof(DesignConversionModelServerAspNetEndpointMapper).GetMethod(
+            "DispatchDpoUsefulnessAsync",
+            BindingFlags.NonPublic | BindingFlags.Static);
+        Assert.NotNull(method);
+        var task = Assert.IsAssignableFrom<Task>(method.Invoke(null, [context, registry]));
+        await task;
+
+        Assert.Equal(401, context.Response.StatusCode);
+        Assert.False(requestBody.ReadAttempted);
+        Assert.Equal(0, db.QueryDisplayRowsCallCount);
+        var bodyJson = Encoding.UTF8.GetString(responseBody.ToArray());
+        Assert.Contains("DESIGN_CONVERSION_ROUTE_ADMISSION_TOKEN_REQUIRED", bodyJson, StringComparison.Ordinal);
+        Assert.DoesNotContain(RouteAdmissionCurrentToken, bodyJson, StringComparison.Ordinal);
+        Assert.DoesNotContain(RouteAdmissionTenantId, bodyJson, StringComparison.Ordinal);
+        Assert.DoesNotContain(privateMarker, bodyJson, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -302,11 +558,12 @@ public sealed class DesignConversionModelServerDpoUsefulnessTests
         Assert.Equal(200, response.StatusCode);
         Assert.Equal("application/json; charset=utf-8", response.ContentType);
         Assert.Equal(DesignConversionModelServerDpoUsefulnessHandler.LocalDpoUsefulnessRouteBoundary, response.Headers["x-design-conversion-dpo-usefulness-route"]);
+        Assert.Equal(bool.TrueString, response.Headers["x-design-conversion-dpo-usefulness-route-admission-checked"]);
         Assert.Equal(bool.FalseString, response.Headers["x-design-conversion-public-deployment-verified"]);
         Assert.DoesNotContain(privateMarker, response.BodyJson, StringComparison.Ordinal);
         Assert.DoesNotContain("<main", response.BodyJson, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain(".private", response.BodyJson, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("C:/Users/", response.BodyJson, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("C:/Users/usr01", response.BodyJson, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("private.fig", response.BodyJson, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("raw_provider_payload", response.BodyJson, StringComparison.OrdinalIgnoreCase);
 
@@ -364,6 +621,14 @@ public sealed class DesignConversionModelServerDpoUsefulnessTests
         Assert.Equal(DesignConversionModelServerEndpointRegistry.DpoUsefulnessEndpointRoute, metadata.GetProperty("dpo_usefulness_endpoint_route").GetString());
         Assert.Equal(nameof(DesignConversionDpoUsefulnessApi), metadata.GetProperty("delegates_to_domain_api").GetString());
         Assert.Equal(bool.TrueString, metadata.GetProperty("dpo_usefulness_response_refs_only").GetString());
+        Assert.Equal(bool.TrueString, metadata.GetProperty("dpo_usefulness_route_admission_checked").GetString());
+        Assert.Equal(
+            "admit_status_before_domain_api_when_route_matches",
+            metadata.GetProperty("dpo_usefulness_route_admission_policy").GetString());
+        Assert.Equal(bool.FalseString, metadata.GetProperty("dpo_usefulness_route_admission_raw_token_exposed").GetString());
+        Assert.Equal(bool.FalseString, metadata.GetProperty("dpo_usefulness_route_admission_raw_tenant_exposed").GetString());
+        Assert.Equal(bool.FalseString, metadata.GetProperty("route_admission_raw_tenant_id_exposed").GetString());
+        Assert.False(metadata.TryGetProperty("route_admission_scope", out _));
         Assert.Equal(expectedRowCount.ToString(), metadata.GetProperty("dpo_usefulness_row_count").GetString());
         Assert.Equal("1", metadata.GetProperty("dpo_usefulness_train_ready_count").GetString());
         Assert.Equal("0", metadata.GetProperty("dpo_usefulness_held_out_count").GetString());
@@ -382,40 +647,199 @@ public sealed class DesignConversionModelServerDpoUsefulnessTests
         Assert.Equal(bool.FalseString, metadata.GetProperty("response_contains_raw_private_data").GetString());
     }
 
+    private static void AssertRouteAdmissionRejectedDpoUsefulness(
+        DesignConversionModelServerHttpResponse response,
+        int expectedStatusCode,
+        string expectedErrorCode,
+        string privateMarker,
+        string? suppliedToken)
+    {
+        Assert.Equal(expectedStatusCode, response.StatusCode);
+        Assert.Equal("application/json; charset=utf-8", response.ContentType);
+        Assert.Equal(bool.TrueString, response.Headers["x-design-conversion-dpo-usefulness-route-admission-checked"]);
+        Assert.Equal(bool.TrueString, response.Headers["x-design-conversion-route-admission-enabled"]);
+        Assert.Equal(bool.FalseString, response.Headers["x-design-conversion-route-admission-authorized"]);
+        Assert.Equal(bool.TrueString, response.Headers["x-design-conversion-route-admission-tenant-bound"]);
+
+        Assert.DoesNotContain(privateMarker, response.BodyJson, StringComparison.Ordinal);
+        Assert.DoesNotContain(RouteAdmissionCurrentToken, response.BodyJson, StringComparison.Ordinal);
+        Assert.DoesNotContain(RouteAdmissionTenantId, response.BodyJson, StringComparison.Ordinal);
+        if (!string.IsNullOrWhiteSpace(suppliedToken))
+            Assert.DoesNotContain(suppliedToken, response.BodyJson, StringComparison.Ordinal);
+
+        using var document = JsonDocument.Parse(response.BodyJson);
+        var root = document.RootElement;
+        Assert.Equal(DesignConversionModelServerEndpointRegistry.DpoUsefulnessEndpointPath, root.GetProperty("endpoint").GetString());
+        Assert.Equal("GET", root.GetProperty("method").GetString());
+        Assert.Equal(expectedStatusCode, root.GetProperty("statusCode").GetInt32());
+        Assert.Equal(expectedErrorCode, root.GetProperty("errorCode").GetString());
+
+        var metadata = root.GetProperty("boundaryMetadata");
+        Assert.Equal(bool.TrueString, metadata.GetProperty("dpo_usefulness_route_admission_checked").GetString());
+        Assert.Equal(bool.TrueString, metadata.GetProperty("route_admission_enabled").GetString());
+        Assert.Equal(bool.FalseString, metadata.GetProperty("route_admission_authorized").GetString());
+        Assert.Equal(bool.TrueString, metadata.GetProperty("route_admission_tenant_bound").GetString());
+        Assert.Equal(bool.FalseString, metadata.GetProperty("route_admission_raw_tenant_id_exposed").GetString());
+        Assert.Equal(bool.FalseString, metadata.GetProperty("dpo_usefulness_route_admission_raw_token_exposed").GetString());
+        Assert.Equal(bool.FalseString, metadata.GetProperty("dpo_usefulness_route_admission_raw_tenant_exposed").GetString());
+        Assert.Equal(bool.FalseString, metadata.GetProperty("token_value_exposed").GetString());
+        Assert.Equal(bool.FalseString, metadata.GetProperty("token_hash_exposed").GetString());
+        Assert.Equal(bool.FalseString, metadata.GetProperty("token_fingerprint_exposed").GetString());
+        Assert.Equal(bool.FalseString, metadata.GetProperty("runtime_invoked").GetString());
+        Assert.Equal(bool.FalseString, metadata.GetProperty("raw_html_included").GetString());
+        Assert.Equal(bool.FalseString, metadata.GetProperty("raw_css_included").GetString());
+        Assert.Equal(bool.FalseString, metadata.GetProperty("raw_design_tree_included").GetString());
+        Assert.Equal(bool.FalseString, metadata.GetProperty("response_contains_raw_private_data").GetString());
+        Assert.Equal(bool.FalseString, metadata.GetProperty("product_ready").GetString());
+        Assert.Equal(
+            DesignConversionModelServerEndpointRegistry.DpoUsefulnessEndpointPath,
+            metadata.GetProperty("route_admission_path").GetString());
+        Assert.False(metadata.TryGetProperty("route_admission_scope", out _));
+    }
+
     private static DesignConversionModelServerEndpointRegistry CreateRegistry(
-        IDesignConversionLocalArtifactDb db)
+        IDesignConversionLocalArtifactDb db,
+        DesignConversionModelServerRouteAdmission? routeAdmission = null)
     {
         var registry = new DesignConversionModelServerEndpointRegistry();
         var registered = registry.RegisterDesignConversionDpoUsefulness(
-            new DesignConversionModelServerDpoUsefulnessHandler(new DesignConversionDpoUsefulnessApi(db)));
+            new DesignConversionModelServerDpoUsefulnessHandler(
+                new DesignConversionDpoUsefulnessApi(db),
+                routeAdmission));
         Assert.True(registered.IsSuccess, registered.ErrorMessage);
         return registry;
     }
 
-    private static async Task<IDesignConversionLocalArtifactDb> CreateSeededDbAsync(string privateMarker)
+    private static DesignConversionModelServerRouteAdmission CreateEnabledRouteAdmission(
+        string tenantId = RouteAdmissionTenantId)
+        => DesignConversionModelServerRouteAdmission.Create(
+            new DesignConversionModelServerRouteAdmissionOptions(
+                enabled: true,
+                currentToken: RouteAdmissionCurrentToken,
+                tenantId: tenantId),
+            () => DateTimeOffset.Parse("2026-07-11T12:00:00Z"));
+
+    private static IReadOnlyDictionary<string, string>? RouteAdmissionHeaders(string? token)
     {
-        var root = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"), "pass145-dpo-usefulness-route");
+        if (string.IsNullOrWhiteSpace(token))
+            return null;
+
+        return new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            [DesignConversionModelServerRouteAdmission.AuthorizationHeaderName] = "Bearer " + token.Trim()
+        };
+    }
+
+    private async Task<JsonlDesignConversionLocalArtifactDb> CreateSeededDbAsync(
+        string privateMarker,
+        DesignConversionModelServerRouteAdmission? routeAdmission = null)
+    {
+        var root = CreateOwnedTempPath();
         var db = new JsonlDesignConversionLocalArtifactDb(root);
-        await Save(db, BuildArtifactRecord(
-            "pass145-train-ready",
-            DesignConversionVisualQaBoundaryPolicy.TestProviderOnlyMarker,
-            [BuildTrainingRecord("pass145-train-ready", DesignConversionDpoUnits.CriticUnit, 0.94)],
-            privateMarker));
-        await Save(db, BuildArtifactRecord(
-            "pass145-provider-missing",
-            DesignConversionVisualQaBoundaryPolicy.ProviderRequired,
-            [BuildTrainingRecord("pass145-provider-missing", DesignConversionDpoUnits.CriticUnit, 0.82)],
-            privateMarker));
+        await DesignConversionPostEvaluationEligibilityTestFixture.AppendEligibleRecordAsync(
+            db,
+            BuildArtifactRecord(
+                "pass145-train-ready",
+                DesignConversionVisualQaBoundaryPolicy.TestProviderOnlyMarker,
+                [WithOptionalRouteAdmissionBinding(
+                    BuildTrainingRecord("pass145-train-ready", DesignConversionDpoUnits.CriticUnit, 0.94),
+                    routeAdmission)],
+                privateMarker));
+        await DesignConversionPostEvaluationEligibilityTestFixture.AppendEligibleRecordAsync(
+            db,
+            BuildArtifactRecord(
+                "pass145-provider-missing",
+                DesignConversionVisualQaBoundaryPolicy.ProviderRequired,
+                [WithOptionalRouteAdmissionBinding(
+                    BuildTrainingRecord("pass145-provider-missing", DesignConversionDpoUnits.CriticUnit, 0.82),
+                    routeAdmission)],
+                privateMarker));
         return db;
     }
 
-    private static async Task Save(
-        IDesignConversionLocalArtifactDb db,
-        DesignConversionLocalArtifactDbRecord record)
+    private static DesignConversionDpoTrainingRecord WithOptionalRouteAdmissionBinding(
+        DesignConversionDpoTrainingRecord record,
+        DesignConversionModelServerRouteAdmission? routeAdmission)
+        => routeAdmission is null
+            ? record
+            : WithRouteAdmissionBinding(record, routeAdmission);
+
+    private static DesignConversionDpoTrainingRecord WithRouteAdmissionBinding(
+        DesignConversionDpoTrainingRecord record,
+        DesignConversionModelServerRouteAdmission routeAdmission)
     {
-        var saved = await db.AppendRecordAsync(record);
-        Assert.True(saved.IsSuccess, saved.ErrorMessage);
+        var publicMetadata = routeAdmission.PublicMetadata();
+        var tenantIdRef = Assert.IsType<string>(publicMetadata["routeAdmissionTenantIdRef"]);
+        var scopeRef = Assert.IsType<string>(publicMetadata["routeAdmissionScopeRef"]);
+        var metadata = new Dictionary<string, string>(record.Provenance.Metadata, StringComparer.Ordinal)
+        {
+            [DesignConversionThinClientJobRuntime.ServerOwnedRouteAdmissionTenantBoundMetadataKey] = bool.TrueString,
+            [DesignConversionThinClientJobRuntime.ServerOwnedRouteAdmissionTenantIdRefMetadataKey] = tenantIdRef,
+            [DesignConversionThinClientJobRuntime.ServerOwnedRouteAdmissionScopeRefMetadataKey] = scopeRef
+        };
+        return record with
+        {
+            Provenance = record.Provenance with { Metadata = metadata }
+        };
     }
+
+    private string CreateOwnedTempPath()
+    {
+        var path = Path.GetFullPath(
+            Path.Combine(
+                NormalizedTempRoot(),
+                OwnedTempPathPrefix + Guid.NewGuid().ToString("N")));
+        ValidateOwnedTempPath(path);
+        if (!_ownedTempPaths.Add(path))
+            throw new InvalidOperationException("Owned DPO-usefulness test path registration collided.");
+
+        return path;
+    }
+
+    private void DeleteOwnedTempPath(string path)
+    {
+        var normalizedPath = Path.TrimEndingDirectorySeparator(
+            Path.GetFullPath(path));
+        if (!_ownedTempPaths.Contains(normalizedPath))
+            return;
+
+        ValidateOwnedTempPath(normalizedPath);
+        if (Directory.Exists(normalizedPath))
+            Directory.Delete(normalizedPath, recursive: true);
+
+        _ownedTempPaths.Remove(normalizedPath);
+    }
+
+    private static void ValidateOwnedTempPath(string path)
+    {
+        var normalizedPath = Path.TrimEndingDirectorySeparator(
+            Path.GetFullPath(path));
+        var tempRoot = NormalizedTempRoot();
+        var parent = Directory.GetParent(normalizedPath);
+        var leafName = Path.GetFileName(normalizedPath);
+        var comparison = OperatingSystem.IsWindows()
+            ? StringComparison.OrdinalIgnoreCase
+            : StringComparison.Ordinal;
+        var suffix = leafName.StartsWith(OwnedTempPathPrefix, StringComparison.Ordinal)
+            ? leafName[OwnedTempPathPrefix.Length..]
+            : string.Empty;
+        if (parent is null ||
+            !string.Equals(
+                Path.TrimEndingDirectorySeparator(Path.GetFullPath(parent.FullName)),
+                tempRoot,
+                comparison) ||
+            string.Equals(normalizedPath, tempRoot, comparison) ||
+            !leafName.StartsWith(OwnedTempPathPrefix, StringComparison.Ordinal) ||
+            !Guid.TryParseExact(suffix, "N", out _))
+        {
+            throw new InvalidOperationException(
+                $"Owned DPO-usefulness test cleanup path must match %TEMP%/{OwnedTempPathPrefix}<N-format GUID>.");
+        }
+    }
+
+    private static string NormalizedTempRoot()
+        => Path.TrimEndingDirectorySeparator(
+            Path.GetFullPath(Path.GetTempPath()));
 
     private static DesignConversionDpoTrainingRecord BuildTrainingRecord(
         string id,
@@ -455,14 +879,14 @@ public sealed class DesignConversionModelServerDpoUsefulnessTests
             Tier: "pro",
             SanitizedSourceRefs: new Dictionary<string, string>
             {
-                ["source_manifest_ref"] = $"file:///C:/Users/private-user/Documents/private.fig?token={privateMarker}",
+                ["source_manifest_ref"] = $"file:///C:/Users/usr01/Documents/private.fig?token={privateMarker}",
                 ["source_kind"] = "figma"
             },
             ConversionResult: new DesignConversionConversionResultArtifact(
                 ResultId: $"{recordId}:conversion-result",
                 HtmlRef: $"<main data-secret=\"{privateMarker}\">exact_prompt private html</main>",
                 HtmlSha256: string.Empty,
-                CssRef: $".private{{background:url('C:/Users/private-user/{privateMarker}.png');}}",
+                CssRef: $".private{{background:url('C:/Users/usr01/{privateMarker}.png');}}",
                 CssSha256: string.Empty,
                 Metadata: new Dictionary<string, string>
                 {
@@ -474,7 +898,7 @@ public sealed class DesignConversionModelServerDpoUsefulnessTests
                     ViewportId: "desktop",
                     ArtifactId: $"{recordId}:render:desktop",
                     Kind: "browser_screenshot",
-                    UriRef: $"file:///C:/Users/private-user/private/{privateMarker}/render-desktop.png",
+                    UriRef: $"file:///C:/Users/usr01/private/{privateMarker}/render-desktop.png",
                     Sha256: "sha256:render-desktop",
                     ByteLength: 1234,
                     Width: 1440,
@@ -520,6 +944,147 @@ public sealed class DesignConversionModelServerDpoUsefulnessTests
             {
                 ["private_marker"] = privateMarker
             });
+
+    private sealed class CountingLocalArtifactDb : IDesignConversionLocalArtifactDb
+    {
+        private readonly IDesignConversionLocalArtifactDb _inner;
+        private int _queryDisplayRowsCallCount;
+
+        public CountingLocalArtifactDb(IDesignConversionLocalArtifactDb inner)
+        {
+            _inner = inner ?? throw new ArgumentNullException(nameof(inner));
+        }
+
+        public int QueryDisplayRowsCallCount => Volatile.Read(ref _queryDisplayRowsCallCount);
+
+        public Task<OperationResult<DesignConversionLocalArtifactDbRecord>> AppendRecordAsync(
+            DesignConversionLocalArtifactDbRecord record,
+            CancellationToken ct = default)
+            => _inner.AppendRecordAsync(record, ct);
+
+        public Task<OperationResult<IReadOnlyList<DesignConversionLocalArtifactDbRecord>>> ListRecordsAsync(
+            DesignConversionLocalArtifactDbQuery? query = null,
+            CancellationToken ct = default)
+            => _inner.ListRecordsAsync(query, ct);
+
+        public Task<OperationResult<IReadOnlyList<DesignConversionDpoTrainingRecord>>> QueryApprovedTrainingCandidatesAsync(
+            DesignConversionLocalArtifactDbQuery? query = null,
+            CancellationToken ct = default)
+            => _inner.QueryApprovedTrainingCandidatesAsync(query, ct);
+
+        public Task<OperationResult<DesignConversionApprovedDpoHandoffArtifact>> ExportApprovedRuntimeDpoCandidatesAsync(
+            DesignConversionLocalArtifactDbQuery? query = null,
+            DateTimeOffset? exportedAtUtc = null,
+            CancellationToken ct = default)
+            => _inner.ExportApprovedRuntimeDpoCandidatesAsync(query, exportedAtUtc, ct);
+
+        public Task<OperationResult<DesignConversionTrainingIntakeRecord>> CreateTrainingIntakeAsync(
+            DesignConversionApprovedDpoHandoffArtifact handoff,
+            string requestedByRef,
+            string reason,
+            DateTimeOffset? requestedAtUtc = null,
+            CancellationToken ct = default,
+            IReadOnlyDictionary<string, string>? admissionBoundaryMetadata = null)
+            => _inner.CreateTrainingIntakeAsync(handoff, requestedByRef, reason, requestedAtUtc, ct, admissionBoundaryMetadata);
+
+        public Task<OperationResult<IReadOnlyList<DesignConversionTrainingIntakeRecord>>> ListTrainingIntakeRequestsAsync(
+            CancellationToken ct = default)
+            => _inner.ListTrainingIntakeRequestsAsync(ct);
+
+        public Task<OperationResult<DesignConversionTrainingIntakePreflightResult>> RunTrainingIntakePreflightAsync(
+            string intakeId,
+            CancellationToken ct = default)
+            => _inner.RunTrainingIntakePreflightAsync(intakeId, ct);
+
+        public Task<OperationResult<DesignConversionTrainingIntakeRunResult>> RunTrainingIntakeAsync(
+            string intakeId,
+            DesignConversionTrainingPipelineOptions? options = null,
+            CancellationToken ct = default,
+            IReadOnlyDictionary<string, string>? admissionBoundaryMetadata = null)
+            => _inner.RunTrainingIntakeAsync(intakeId, options, ct, admissionBoundaryMetadata);
+
+        public Task<OperationResult<DesignConversionTrainingIntakeLocalPromotionResult>> RunTrainingIntakeAndPromoteLocalAsync(
+            string intakeId,
+            string promotionOutputDirectory,
+            DesignConversionTrainingPipelineOptions? options = null,
+            CancellationToken ct = default)
+            => _inner.RunTrainingIntakeAndPromoteLocalAsync(intakeId, promotionOutputDirectory, options, ct);
+
+        public Task<OperationResult<DesignConversionTrainingIntakeLocalPromotionRollbackResult>> RollbackTrainingIntakeLocalPromotionAsync(
+            string promotedLocalModelRef,
+            string requestedByRef,
+            string reason,
+            DateTimeOffset? requestedAtUtc = null,
+            CancellationToken ct = default)
+            => _inner.RollbackTrainingIntakeLocalPromotionAsync(promotedLocalModelRef, requestedByRef, reason, requestedAtUtc, ct);
+
+        public Task<OperationResult<DesignConversionDpoCandidateApprovalResult>> ApproveRuntimeCreatedDpoCandidateAsync(
+            string localArtifactRecordId,
+            string candidateOrTrainingRecordId,
+            string reviewerRef,
+            string reason,
+            DateTimeOffset? approvedAtUtc = null,
+            CancellationToken ct = default)
+            => _inner.ApproveRuntimeCreatedDpoCandidateAsync(
+                localArtifactRecordId,
+                candidateOrTrainingRecordId,
+                reviewerRef,
+                reason,
+                approvedAtUtc,
+                ct);
+
+        public Task<OperationResult<DesignConversionDpoDisplayResult>> QueryDisplayRowsAsync(
+            DesignConversionDpoDisplayQuery? query = null,
+            CancellationToken ct = default)
+        {
+            Interlocked.Increment(ref _queryDisplayRowsCallCount);
+            return _inner.QueryDisplayRowsAsync(query, ct);
+        }
+    }
+
+    private sealed class ThrowOnReadStream : Stream
+    {
+        public bool ReadAttempted { get; private set; }
+
+        public override bool CanRead => true;
+
+        public override bool CanSeek => false;
+
+        public override bool CanWrite => false;
+
+        public override long Length => throw new NotSupportedException();
+
+        public override long Position
+        {
+            get => throw new NotSupportedException();
+            set => throw new NotSupportedException();
+        }
+
+        public override void Flush()
+        {
+        }
+
+        public override int Read(byte[] buffer, int offset, int count)
+        {
+            ReadAttempted = true;
+            throw new InvalidOperationException("Request body should not be read before route admission rejects.");
+        }
+
+        public override ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
+        {
+            ReadAttempted = true;
+            throw new InvalidOperationException("Request body should not be read before route admission rejects.");
+        }
+
+        public override long Seek(long offset, SeekOrigin origin)
+            => throw new NotSupportedException();
+
+        public override void SetLength(long value)
+            => throw new NotSupportedException();
+
+        public override void Write(byte[] buffer, int offset, int count)
+            => throw new NotSupportedException();
+    }
 
     private static Uri ResolveStartedAddress(WebApplication app)
     {

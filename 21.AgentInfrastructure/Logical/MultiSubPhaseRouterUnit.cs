@@ -5,13 +5,22 @@
 
 namespace AgentInfrastructure.Logical;
 
+using System.Collections.ObjectModel;
 using AgentInfrastructure;
 using SemanticCompilerAdapter;
 
-// This unit makes deterministic routing decisions on the existing product path.
-// Its output reports deterministic baseline provenance and never trained authority.
+// This unit keeps deterministic routing as an honest baseline and optionally cuts a non-empty
+// shortlist over to one explicitly supplied learned edge authority for the final decision.
 public sealed class MultiSubPhaseRouterUnit : ILogicalUnit<SubPhaseRouterSourceDocument, SubPhaseRoutingDecision[]>
 {
+    private const string LearnedAuthorityRole = "edge-authority";
+    private const string LearnedAuthoritySource = RoutingAuthorityVocabulary.TrainedEdgeUnitRole;
+    private const string LearnedAuthorityInvalidCode = "MULTI_ROUTER_LEARNED_AUTHORITY_INVALID";
+    private const string LearnedAuthorityExecutionFailedCode = "MULTI_ROUTER_LEARNED_AUTHORITY_EXECUTION_FAILED";
+    private const string LearnedAuthorityResultRequiredCode = "MULTI_ROUTER_LEARNED_AUTHORITY_RESULT_REQUIRED";
+    private const string LearnedAuthorityResultInvalidCode = "MULTI_ROUTER_LEARNED_AUTHORITY_RESULT_INVALID";
+    private const string RouterEdgeId = "edge-multi-sub-phase-router-v1";
+
     // This id identifies the first multi-sub-phase router.
     public const string Id = "unit-multi-sub-phase-router-v1";
 
@@ -27,16 +36,23 @@ public sealed class MultiSubPhaseRouterUnit : ILogicalUnit<SubPhaseRouterSourceD
     // The single router provides a fallback when no multi-route evidence is strong enough.
     private readonly ILogicalUnit<SubPhaseRouterSourceDocument, SubPhaseRoutingDecision>? _singleRouter;
 
+    // The optional resolved entry is the only explicit cutover seam that may make a learned final decision.
+    private readonly ResolvedLogicalUnitRegistryEntry<EdgeAuthorityInput, EdgeAuthorityDecision>? _learnedAuthority;
+
     // Create the multi-router from a topology registry and optional single-route fallback.
     public MultiSubPhaseRouterUnit(
         ILogicalTopologyRegistry? registry,
-        ILogicalUnit<SubPhaseRouterSourceDocument, SubPhaseRoutingDecision>? singleRouter = null)
+        ILogicalUnit<SubPhaseRouterSourceDocument, SubPhaseRoutingDecision>? singleRouter = null,
+        ResolvedLogicalUnitRegistryEntry<EdgeAuthorityInput, EdgeAuthorityDecision>? learnedAuthority = null)
     {
         // Store the topology registry for candidate lookup.
         _registry = registry;
 
         // Store or create the single-route fallback.
         _singleRouter = singleRouter ?? (registry is null ? null : new SubPhaseRouterUnit(registry));
+
+        // Store only the explicitly supplied resolved tuple; this router never auto-resolves or auto-wires one.
+        _learnedAuthority = learnedAuthority;
     }
 
     // Execute one multi-sub-phase routing pass.
@@ -69,6 +85,9 @@ public sealed class MultiSubPhaseRouterUnit : ILogicalUnit<SubPhaseRouterSourceD
         if (request.Input.SegmentDocuments is { Length: > 1 } segmentDocuments)
         {
             var segmentDecisions = new List<SubPhaseRoutingDecision>();
+            var segmentConfidences = new List<double>();
+            var learnedRoutingEnabled = _learnedAuthority is not null
+                && request.Flags.UseLearnedUnitWhenAvailable;
             foreach (var segmentDocument in segmentDocuments)
             {
                 var segmentResult = await ExecuteAsync(new LogicalUnitRequest<SubPhaseRouterSourceDocument>(
@@ -79,19 +98,72 @@ public sealed class MultiSubPhaseRouterUnit : ILogicalUnit<SubPhaseRouterSourceD
                     segmentDocument,
                     request.Flags,
                     request.Metadata), cancellationToken);
-                if (segmentResult.IsSuccess)
-                    segmentDecisions.AddRange(segmentResult.Value!.Output);
+                if (!segmentResult.IsSuccess)
+                {
+                    // Once learned cutover is enabled, a failed segment invalidates the aggregate instead of disappearing.
+                    if (learnedRoutingEnabled)
+                    {
+                        return OperationResult<LogicalUnitResult<SubPhaseRoutingDecision[]>>.Fail(
+                            segmentResult.ErrorMessage,
+                            segmentResult.ErrorCode);
+                    }
+
+                    continue;
+                }
+
+                segmentConfidences.Add(segmentResult.Value!.Confidence);
+                segmentDecisions.AddRange(segmentResult.Value.Output);
             }
 
             if (segmentDecisions.Count > 0)
             {
-                var merged = segmentDecisions
-                    .GroupBy(decision => decision.PredictedSubPhaseId, StringComparer.Ordinal)
-                    .Select(group => group.OrderByDescending(decision => decision.Confidence).First())
-                    .OrderByDescending(decision => decision.Confidence)
-                    .ThenBy(decision => decision.PredictedSubPhaseId, StringComparer.Ordinal)
-                    .ToArray();
+                var hasLearnedSegmentDecision = segmentDecisions.Any(decision =>
+                    StringComparer.Ordinal.Equals(
+                        decision.AuthorityRole,
+                        LearnedAuthoritySource));
+                SubPhaseRoutingDecision[] merged;
+                if (hasLearnedSegmentDecision)
+                {
+                    var stableLearnedDecisions = new List<SubPhaseRoutingDecision>();
+                    var learnedDecisionByTarget = new Dictionary<string, SubPhaseRoutingDecision>(
+                        StringComparer.Ordinal);
+                    foreach (var decision in segmentDecisions)
+                    {
+                        if (!learnedDecisionByTarget.TryGetValue(
+                                decision.PredictedSubPhaseId,
+                                out var retainedDecision))
+                        {
+                            learnedDecisionByTarget.Add(decision.PredictedSubPhaseId, decision);
+                            stableLearnedDecisions.Add(decision);
+                            continue;
+                        }
+
+                        if (!AreEquivalentLearnedSegmentDecisions(retainedDecision, decision))
+                            return LearnedAuthorityResultInvalid();
+                    }
+
+                    merged = stableLearnedDecisions.ToArray();
+                }
+                else
+                {
+                    merged = segmentDecisions
+                        .GroupBy(decision => decision.PredictedSubPhaseId, StringComparer.Ordinal)
+                        .Select(group => group.OrderByDescending(decision => decision.Confidence).First())
+                        .OrderByDescending(decision => decision.Confidence)
+                        .ThenBy(decision => decision.PredictedSubPhaseId, StringComparer.Ordinal)
+                        .ToArray();
+                }
+
                 var evidence = merged.SelectMany(decision => decision.EvidencePredicates).Distinct(StringComparer.Ordinal).OrderBy(predicate => predicate, StringComparer.Ordinal).ToArray();
+                var segmentedWarnings = new List<string>
+                {
+                    "semantic_prompt_segments_routed_independently"
+                };
+                if (hasLearnedSegmentDecision)
+                {
+                    segmentedWarnings.Add("learned_edge_authority_final=true");
+                }
+
                 var segmentedLogicalResult = new LogicalUnitResult<SubPhaseRoutingDecision[]>(
                     request.UnitId,
                     request.UnitRole,
@@ -101,8 +173,28 @@ public sealed class MultiSubPhaseRouterUnit : ILogicalUnit<SubPhaseRouterSourceD
                     evidence,
                     merged.Select(decision => decision.PredictedSubPhaseId).ToArray(),
                     segmentDocuments.Select(segment => segment.DocumentId).ToArray(),
-                    ["semantic_prompt_segments_routed_independently"]);
+                    segmentedWarnings.ToArray());
                 return OperationResult<LogicalUnitResult<SubPhaseRoutingDecision[]>>.Ok(segmentedLogicalResult);
+            }
+
+            // An all-empty learned knowledge-edge aggregate is an honest terminal route carrier.
+            if (learnedRoutingEnabled && segmentConfidences.Count == segmentDocuments.Length)
+            {
+                var emptySegmentedResult = new LogicalUnitResult<SubPhaseRoutingDecision[]>(
+                    request.UnitId,
+                    request.UnitRole,
+                    request.DomainTag,
+                    [],
+                    segmentConfidences.Min(),
+                    [],
+                    [],
+                    segmentDocuments.Select(segment => segment.DocumentId).ToArray(),
+                    [
+                        "semantic_prompt_segments_routed_independently",
+                        "learned_authority_knowledge_edge",
+                        "learned_edge_authority_final=true"
+                    ]);
+                return OperationResult<LogicalUnitResult<SubPhaseRoutingDecision[]>>.Ok(emptySegmentedResult);
             }
         }
 
@@ -115,6 +207,19 @@ public sealed class MultiSubPhaseRouterUnit : ILogicalUnit<SubPhaseRouterSourceD
                 candidate.EvidencePredicates.ToArray(),
                 RoutingAuthorityVocabulary.BaselineCandidateGeneratorRole))
             .ToArray();
+
+        // A supplied learned authority owns only the non-empty primary shortlist, never the single-router fallback.
+        if (scored.Length > 0
+            && _learnedAuthority is not null
+            && request.Flags.UseLearnedUnitWhenAvailable)
+        {
+            return await ExecuteLearnedAuthorityAsync(
+                request,
+                subPhases.Value,
+                scored,
+                _learnedAuthority,
+                cancellationToken);
+        }
 
         // If no multi-route evidence exists, delegate to the single router.
         if (scored.Length == 0)
@@ -226,6 +331,565 @@ public sealed class MultiSubPhaseRouterUnit : ILogicalUnit<SubPhaseRouterSourceD
         // Return the routing result.
         return OperationResult<LogicalUnitResult<SubPhaseRoutingDecision[]>>.Ok(result);
     }
+
+    // Invoke one explicitly supplied learned authority over an independently owned baseline shortlist.
+    private static async Task<OperationResult<LogicalUnitResult<SubPhaseRoutingDecision[]>>> ExecuteLearnedAuthorityAsync(
+        LogicalUnitRequest<SubPhaseRouterSourceDocument> request,
+        IReadOnlyList<LogicalSubPhaseEntry> subPhases,
+        IReadOnlyList<CandidateScore> scored,
+        ResolvedLogicalUnitRegistryEntry<EdgeAuthorityInput, EdgeAuthorityDecision> learnedAuthority,
+        CancellationToken cancellationToken)
+    {
+        if (cancellationToken.IsCancellationRequested)
+            return CancelledLearnedAuthority();
+
+        LogicalUnitDescriptor descriptor;
+        ILogicalUnit<EdgeAuthorityInput, EdgeAuthorityDecision> unit;
+        try
+        {
+            descriptor = learnedAuthority.Descriptor;
+            unit = learnedAuthority.Unit;
+            if (!IsValidLearnedAuthorityDescriptor(descriptor, unit))
+            {
+                if (cancellationToken.IsCancellationRequested)
+                    return CancelledLearnedAuthority();
+
+                return InvalidLearnedAuthority();
+            }
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            return CancelledLearnedAuthority();
+        }
+        catch (Exception exception) when (SnapshotExceptionGraphClassifier.IsNonFatal(exception))
+        {
+            return InvalidLearnedAuthority();
+        }
+
+        EdgeAuthorityInput retainedInput;
+        try
+        {
+            if (!TryBuildLearnedAuthorityInput(request, scored, out retainedInput))
+            {
+                if (cancellationToken.IsCancellationRequested)
+                    return CancelledLearnedAuthority();
+
+                return InvalidLearnedAuthority();
+            }
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            return CancelledLearnedAuthority();
+        }
+        catch (Exception exception) when (SnapshotExceptionGraphClassifier.IsNonFatal(exception))
+        {
+            return InvalidLearnedAuthority();
+        }
+
+        if (cancellationToken.IsCancellationRequested)
+            return CancelledLearnedAuthority();
+
+        OperationResult<LogicalUnitResult<EdgeAuthorityDecision>>? executed;
+        try
+        {
+            var dependencyRequest = new LogicalUnitRequest<EdgeAuthorityInput>(
+                request.RunId,
+                descriptor.UnitId,
+                descriptor.UnitRole,
+                descriptor.DomainTag,
+                CopyLearnedAuthorityInput(retainedInput),
+                request.Flags with { },
+                new ReadOnlyDictionary<string, object>(
+                    new Dictionary<string, object>(StringComparer.Ordinal)));
+            var task = unit.ExecuteAsync(dependencyRequest, cancellationToken);
+            if (task is null)
+            {
+                if (cancellationToken.IsCancellationRequested)
+                    return CancelledLearnedAuthority();
+
+                return LearnedAuthorityResultRequired();
+            }
+
+            executed = await task.ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            return CancelledLearnedAuthority();
+        }
+        catch (Exception exception) when (SnapshotExceptionGraphClassifier.IsNonFatal(exception))
+        {
+            return LearnedAuthorityExecutionFailed();
+        }
+
+        if (cancellationToken.IsCancellationRequested)
+            return CancelledLearnedAuthority();
+
+        if (executed is null
+            || executed.IsSuccess && (executed.Value is null || executed.Value.Output is null))
+        {
+            return LearnedAuthorityResultRequired();
+        }
+
+        if (!executed.IsSuccess)
+            return LearnedAuthorityExecutionFailed();
+
+        LearnedAuthorityResultSnapshot learnedResult;
+        try
+        {
+            if (!TrySnapshotLearnedAuthorityResult(
+                    executed.Value!,
+                    descriptor,
+                    retainedInput,
+                    out learnedResult))
+            {
+                if (cancellationToken.IsCancellationRequested)
+                    return CancelledLearnedAuthority();
+
+                return LearnedAuthorityResultInvalid();
+            }
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            return CancelledLearnedAuthority();
+        }
+        catch (Exception exception) when (SnapshotExceptionGraphClassifier.IsNonFatal(exception))
+        {
+            return LearnedAuthorityResultInvalid();
+        }
+
+        if (cancellationToken.IsCancellationRequested)
+            return CancelledLearnedAuthority();
+
+        // Knowledge-edge authority deliberately publishes no deterministic fallback route.
+        if (learnedResult.Decision.KnowledgeEdge)
+        {
+            var emptyResult = new LogicalUnitResult<SubPhaseRoutingDecision[]>(
+                request.UnitId,
+                request.UnitRole,
+                request.DomainTag,
+                [],
+                learnedResult.UnitConfidence,
+                [],
+                [],
+                BuildEvidenceIds(request.Input),
+                [
+                    "source_path_used_for_scoring=false",
+                    "learned_authority_knowledge_edge",
+                    "learned_edge_authority_final=true"
+                ]);
+            return OperationResult<LogicalUnitResult<SubPhaseRoutingDecision[]>>.Ok(emptyResult);
+        }
+
+        var candidateById = retainedInput.Candidates.ToDictionary(
+            candidate => candidate.TargetSubPhaseId,
+            StringComparer.Ordinal);
+        var subPhaseById = subPhases.ToDictionary(
+            entry => entry.SubPhase.SubPhaseId,
+            StringComparer.Ordinal);
+        var learnedTargets = learnedResult.Decision.OrderedTargets.ToArray();
+        var decisions = learnedTargets
+            .Select((target, index) =>
+            {
+                var candidate = candidateById[target.TargetSubPhaseId];
+                var entry = subPhaseById[target.TargetSubPhaseId];
+                var nearestWrong = index == 0 && learnedTargets.Length > 1
+                    ? learnedTargets[1].Confidence
+                    : 0d;
+                return new SubPhaseRoutingDecision(
+                    request.Input.DocumentId.Trim(),
+                    request.Input.SourceStatus.Trim(),
+                    entry.SubPhase.PhaseId,
+                    target.TargetSubPhaseId,
+                    target.Confidence,
+                    nearestWrong,
+                    candidate.EvidencePredicates.ToArray(),
+                    false,
+                    "source_classified_by_learned_edge_authority")
+                {
+                    AuthorityRole = LearnedAuthoritySource
+                };
+            })
+            .ToArray();
+
+        var evidencePredicates = decisions
+            .SelectMany(decision => decision.EvidencePredicates)
+            .Distinct(StringComparer.Ordinal)
+            .OrderBy(predicate => predicate, StringComparer.Ordinal)
+            .ToArray();
+        var warnings = BuildSourcePathWarnings(request.Input, subPhases, decisions)
+            .Concat(string.Equals(request.Input.SourceStatus, "ready", StringComparison.Ordinal)
+                ? []
+                : new[] { "source_status_not_ready" })
+            .Append("learned_edge_authority_final=true")
+            .ToArray();
+        var result = new LogicalUnitResult<SubPhaseRoutingDecision[]>(
+            request.UnitId,
+            request.UnitRole,
+            request.DomainTag,
+            decisions,
+            decisions.Min(decision => decision.Confidence),
+            evidencePredicates,
+            decisions.Select(decision => decision.PredictedSubPhaseId).ToArray(),
+            BuildEvidenceIds(request.Input),
+            warnings);
+        if (cancellationToken.IsCancellationRequested)
+            return CancelledLearnedAuthority();
+
+        return OperationResult<LogicalUnitResult<SubPhaseRoutingDecision[]>>.Ok(result);
+    }
+
+    private static bool TryBuildLearnedAuthorityInput(
+        LogicalUnitRequest<SubPhaseRouterSourceDocument> request,
+        IReadOnlyList<CandidateScore> scored,
+        out EdgeAuthorityInput input)
+    {
+        input = null!;
+        var source = request.Input;
+        var predicateIds = source.CompiledPredicateIds?.ToArray();
+        if (!IsCanonicalLearnedValue(request.RunId)
+            || !IsCanonicalLearnedValue(source.DocumentId)
+            || !IsCanonicalLearnedValue(source.SourceStatus)
+            || !IsSafeLearnedPath(source.SourcePath)
+            || predicateIds is null
+            || predicateIds.Any(value => !IsCanonicalLearnedValue(value)
+                                         || !StringComparer.Ordinal.Equals(
+                                             value,
+                                             value.ToUpperInvariant()))
+            || predicateIds.Distinct(StringComparer.Ordinal).Count() != predicateIds.Length
+            || !TrySnapshotLearnedContext(
+                ContextPacketReader.Read(request.Metadata),
+                out var context))
+        {
+            return false;
+        }
+
+        var semanticTokens = DeterministicSubPhaseBaselineScorer
+            .Tokenize(string.Join(
+                " ",
+                source.DocumentTitle,
+                source.DocumentType,
+                source.CompiledText,
+                string.Join(" ", predicateIds)))
+            .OrderBy(value => value, StringComparer.Ordinal)
+            .ToArray();
+        if (semanticTokens.Length + predicateIds.Length == 0)
+            return false;
+
+        var candidates = new List<EdgeCandidate>(scored.Count);
+        foreach (var candidate in scored)
+        {
+            var target = candidate.Entry.SubPhase.SubPhaseId;
+            var phase = candidate.Entry.SubPhase.PhaseId;
+            var evidence = candidate.EvidencePredicates?.ToArray();
+            if (!IsCanonicalLearnedValue(target)
+                || !IsCanonicalLearnedValue(phase)
+                || evidence is null
+                || evidence.Any(value => !IsCanonicalLearnedValue(value))
+                || evidence.Distinct(StringComparer.Ordinal).Count() != evidence.Length
+                || !double.IsFinite(candidate.Score)
+                || candidate.Score < 0d)
+            {
+                return false;
+            }
+
+            candidates.Add(new EdgeCandidate(
+                target,
+                evidence,
+                candidate.Score,
+                RoutingAuthorityVocabulary.BaselineCandidateGeneratorRole));
+        }
+
+        if (candidates.Count == 0
+            || candidates.Select(candidate => candidate.TargetSubPhaseId)
+                .Distinct(StringComparer.Ordinal)
+                .Count() != candidates.Count)
+        {
+            return false;
+        }
+
+        input = new EdgeAuthorityInput(
+            RouterEdgeId,
+            semanticTokens,
+            predicateIds.ToArray(),
+            context,
+            Array.AsReadOnly(candidates.Select(CopyLearnedCandidate).ToArray()),
+            DynamicGraphEdgeAuthorityLeakageSignalVocabulary.CreateSnapshot());
+        return true;
+    }
+
+    private static bool TrySnapshotLearnedAuthorityResult(
+        LogicalUnitResult<EdgeAuthorityDecision> source,
+        LogicalUnitDescriptor descriptor,
+        EdgeAuthorityInput retainedInput,
+        out LearnedAuthorityResultSnapshot snapshot)
+    {
+        snapshot = null!;
+        if (!StringComparer.Ordinal.Equals(source.UnitId, descriptor.UnitId)
+            || !StringComparer.Ordinal.Equals(source.UnitRole, descriptor.UnitRole)
+            || !StringComparer.Ordinal.Equals(source.DomainTag, descriptor.DomainTag)
+            || !double.IsFinite(source.Confidence)
+            || source.Confidence is < 0d or > 1d
+            || source.PredicateIds is null
+            || source.DomainTags is null
+            || source.EvidenceIds is null
+            || source.Warnings is null
+            || source.Output is null
+            || source.TransitionSignal is not null)
+        {
+            return false;
+        }
+
+        var predicateIds = source.PredicateIds.ToArray();
+        var domainTags = source.DomainTags.ToArray();
+        var evidenceIds = source.EvidenceIds.ToArray();
+        var warnings = source.Warnings.ToArray();
+        if (predicateIds.Any(value => !IsCanonicalLearnedValue(value))
+            || domainTags.Any(value => !IsCanonicalLearnedValue(value))
+            || evidenceIds.Any(value => !IsCanonicalLearnedValue(value))
+            || warnings.Any(value => !IsSafeLearnedText(value)))
+        {
+            return false;
+        }
+
+        var decision = source.Output;
+        if (!StringComparer.Ordinal.Equals(decision.AuthoritySource, LearnedAuthoritySource)
+            || decision.OrderedTargets is null
+            || decision.AblationBaselineRank is null)
+        {
+            return false;
+        }
+
+        var orderedTargets = decision.OrderedTargets.ToArray();
+        var ablationRank = decision.AblationBaselineRank.ToArray();
+        var candidateSnapshot = retainedInput.Candidates
+            .Select(CopyLearnedCandidate)
+            .ToArray();
+        var candidateIds = candidateSnapshot
+            .Select(candidate => candidate.TargetSubPhaseId)
+            .ToHashSet(StringComparer.Ordinal);
+        var selectedIds = new HashSet<string>(StringComparer.Ordinal);
+        for (var index = 0; index < orderedTargets.Length; index++)
+        {
+            var target = orderedTargets[index];
+            if (!IsCanonicalLearnedValue(target.TargetSubPhaseId)
+                || !selectedIds.Add(target.TargetSubPhaseId)
+                || !candidateIds.Contains(target.TargetSubPhaseId)
+                || !double.IsFinite(target.Confidence)
+                || target.Confidence is < 0d or > 1d)
+            {
+                return false;
+            }
+
+            if (index > 0)
+            {
+                var previous = orderedTargets[index - 1];
+                if (previous.Confidence < target.Confidence
+                    || previous.Confidence.Equals(target.Confidence)
+                    && StringComparer.Ordinal.Compare(
+                        previous.TargetSubPhaseId,
+                        target.TargetSubPhaseId) >= 0)
+                {
+                    return false;
+                }
+            }
+        }
+
+        if (decision.FanOutCount != orderedTargets.Length
+            || decision.FanOutCount > candidateSnapshot.Length
+            || decision.KnowledgeEdge != (orderedTargets.Length == 0))
+        {
+            return false;
+        }
+
+        var expectedBaselineRank = candidateSnapshot
+            .OrderByDescending(candidate => candidate.BaselineScore)
+            .ThenBy(candidate => candidate.TargetSubPhaseId, StringComparer.Ordinal)
+            .Select(candidate => candidate.TargetSubPhaseId)
+            .ToArray();
+        if (!ablationRank.SequenceEqual(expectedBaselineRank, StringComparer.Ordinal))
+            return false;
+
+        snapshot = new LearnedAuthorityResultSnapshot(
+            source.Confidence,
+            new EdgeAuthorityDecision(
+                Array.AsReadOnly(orderedTargets.ToArray()),
+                decision.FanOutCount,
+                decision.KnowledgeEdge,
+                LearnedAuthoritySource,
+                Array.AsReadOnly(ablationRank.ToArray())));
+        return true;
+    }
+
+    private static bool IsValidLearnedAuthorityDescriptor(
+        LogicalUnitDescriptor? descriptor,
+        ILogicalUnit<EdgeAuthorityInput, EdgeAuthorityDecision>? unit)
+        => descriptor is not null
+           && unit is not null
+           && IsCanonicalLearnedValue(descriptor.UnitId)
+           && IsCanonicalLearnedValue(descriptor.Version)
+           && descriptor.RegistrationOrder is > 0 and < long.MaxValue
+           && StringComparer.Ordinal.Equals(descriptor.UnitRole, LearnedAuthorityRole)
+           && StringComparer.Ordinal.Equals(descriptor.DomainTag, DomainTag)
+           && descriptor.IsLearned
+           && descriptor.TrustState is LogicalUnitTrustState.Probationary or LogicalUnitTrustState.Trusted
+           && descriptor.InputType == typeof(EdgeAuthorityInput)
+           && descriptor.OutputType == typeof(EdgeAuthorityDecision);
+
+    private static bool AreEquivalentLearnedSegmentDecisions(
+        SubPhaseRoutingDecision retained,
+        SubPhaseRoutingDecision candidate)
+        => StringComparer.Ordinal.Equals(retained.DocumentId, candidate.DocumentId)
+           && StringComparer.Ordinal.Equals(retained.SourceStatus, candidate.SourceStatus)
+           && StringComparer.Ordinal.Equals(retained.PredictedPhaseId, candidate.PredictedPhaseId)
+           && StringComparer.Ordinal.Equals(retained.PredictedSubPhaseId, candidate.PredictedSubPhaseId)
+           && retained.Confidence.Equals(candidate.Confidence)
+           && retained.NearestWrongSubPhaseScore.Equals(candidate.NearestWrongSubPhaseScore)
+           && retained.KnowledgeEdge == candidate.KnowledgeEdge
+           && StringComparer.Ordinal.Equals(retained.FailureClassification, candidate.FailureClassification)
+           && StringComparer.Ordinal.Equals(retained.AuthorityRole, candidate.AuthorityRole)
+           && retained.EvidencePredicates.SequenceEqual(
+               candidate.EvidencePredicates,
+               StringComparer.Ordinal);
+
+    private static bool TrySnapshotLearnedContext(
+        ContextSignals? source,
+        out ContextSignals snapshot)
+    {
+        snapshot = null!;
+        if (source is null
+            || source.PriorDomains is null
+            || source.CompletedSubPhases is null
+            || source.ActiveKnowledgeEdges is null
+            || source.PriorConfidenceMap is null)
+        {
+            return false;
+        }
+
+        var priorDomains = source.PriorDomains.ToArray();
+        var completed = source.CompletedSubPhases.ToArray();
+        var activeEdges = source.ActiveKnowledgeEdges.ToArray();
+        if (priorDomains.Any(domain => !Enum.IsDefined(typeof(SemanticCompiler29.Domain), domain))
+            || priorDomains.Distinct().Count() != priorDomains.Length
+            || completed.Any(value => !IsCanonicalLearnedValue(value))
+            || activeEdges.Any(value => !IsCanonicalLearnedValue(value))
+            || completed.Distinct(StringComparer.Ordinal).Count() != completed.Length
+            || activeEdges.Distinct(StringComparer.Ordinal).Count() != activeEdges.Length)
+        {
+            return false;
+        }
+
+        var confidence = new SortedDictionary<SemanticCompiler29.Domain, double>();
+        foreach (var pair in source.PriorConfidenceMap)
+        {
+            if (!Enum.IsDefined(typeof(SemanticCompiler29.Domain), pair.Key)
+                || !double.IsFinite(pair.Value)
+                || !confidence.TryAdd(pair.Key, pair.Value))
+            {
+                return false;
+            }
+        }
+
+        snapshot = new ContextSignals(
+            priorDomains.ToArray(),
+            completed.ToArray(),
+            activeEdges.ToArray(),
+            new ReadOnlyDictionary<SemanticCompiler29.Domain, double>(confidence));
+        return true;
+    }
+
+    private static EdgeAuthorityInput CopyLearnedAuthorityInput(EdgeAuthorityInput source)
+        => new(
+            source.EdgeId,
+            source.SemanticTokens.ToArray(),
+            source.PredicateIds.ToArray(),
+            CopyLearnedContext(source.Context),
+            Array.AsReadOnly(source.Candidates.Select(CopyLearnedCandidate).ToArray()),
+            source.ExcludedLeakageSignals.ToArray());
+
+    private static ContextSignals CopyLearnedContext(ContextSignals source)
+    {
+        var confidence = new SortedDictionary<SemanticCompiler29.Domain, double>();
+        foreach (var pair in source.PriorConfidenceMap.OrderBy(pair => (int)pair.Key))
+            confidence.Add(pair.Key, pair.Value);
+
+        return new ContextSignals(
+            source.PriorDomains.ToArray(),
+            source.CompletedSubPhases.ToArray(),
+            source.ActiveKnowledgeEdges.ToArray(),
+            new ReadOnlyDictionary<SemanticCompiler29.Domain, double>(confidence));
+    }
+
+    private static EdgeCandidate CopyLearnedCandidate(EdgeCandidate source)
+        => new(
+            source.TargetSubPhaseId,
+            source.EvidencePredicates.ToArray(),
+            source.BaselineScore,
+            source.AuthorityRole);
+
+    private static bool IsCanonicalLearnedValue(string? value)
+        => !string.IsNullOrWhiteSpace(value)
+           && StringComparer.Ordinal.Equals(value, value.Trim())
+           && HasValidLearnedCharacters(value);
+
+    private static bool IsSafeLearnedText(string? value)
+        => value is not null
+           && StringComparer.Ordinal.Equals(value, value.Trim())
+           && HasValidLearnedCharacters(value);
+
+    private static bool IsSafeLearnedPath(string? value)
+        => value is not null && HasValidLearnedCharacters(value);
+
+    private static bool HasValidLearnedCharacters(string value)
+    {
+        for (var index = 0; index < value.Length; index++)
+        {
+            var character = value[index];
+            if (char.IsControl(character)
+                || character is '\u0085' or '\u2028' or '\u2029')
+            {
+                return false;
+            }
+
+            if (char.IsHighSurrogate(character))
+            {
+                if (index + 1 >= value.Length || !char.IsLowSurrogate(value[index + 1]))
+                    return false;
+
+                index++;
+                continue;
+            }
+
+            if (char.IsLowSurrogate(character))
+                return false;
+        }
+
+        return true;
+    }
+
+    private static OperationResult<LogicalUnitResult<SubPhaseRoutingDecision[]>> InvalidLearnedAuthority()
+        => OperationResult<LogicalUnitResult<SubPhaseRoutingDecision[]>>.Fail(
+            "Learned edge authority is invalid.",
+            LearnedAuthorityInvalidCode);
+
+    private static OperationResult<LogicalUnitResult<SubPhaseRoutingDecision[]>> LearnedAuthorityExecutionFailed()
+        => OperationResult<LogicalUnitResult<SubPhaseRoutingDecision[]>>.Fail(
+            "Learned edge authority execution failed.",
+            LearnedAuthorityExecutionFailedCode);
+
+    private static OperationResult<LogicalUnitResult<SubPhaseRoutingDecision[]>> LearnedAuthorityResultRequired()
+        => OperationResult<LogicalUnitResult<SubPhaseRoutingDecision[]>>.Fail(
+            "Learned edge authority result is required.",
+            LearnedAuthorityResultRequiredCode);
+
+    private static OperationResult<LogicalUnitResult<SubPhaseRoutingDecision[]>> LearnedAuthorityResultInvalid()
+        => OperationResult<LogicalUnitResult<SubPhaseRoutingDecision[]>>.Fail(
+            "Learned edge authority result is invalid.",
+            LearnedAuthorityResultInvalidCode);
+
+    private static OperationResult<LogicalUnitResult<SubPhaseRoutingDecision[]>> CancelledLearnedAuthority()
+        => OperationResult<LogicalUnitResult<SubPhaseRoutingDecision[]>>.Fail(
+            "Cancelled.",
+            "CANCELLED");
 
     // Build warnings that expose whether the path firewall was active.
     private static string[] BuildSourcePathWarnings(
@@ -491,4 +1155,8 @@ public sealed class MultiSubPhaseRouterUnit : ILogicalUnit<SubPhaseRouterSourceD
         double Score,
         string[] EvidencePredicates,
         string AuthorityRole);
+
+    private sealed record LearnedAuthorityResultSnapshot(
+        double UnitConfidence,
+        EdgeAuthorityDecision Decision);
 }

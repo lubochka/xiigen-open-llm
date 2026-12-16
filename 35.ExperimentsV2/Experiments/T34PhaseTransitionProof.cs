@@ -18,11 +18,11 @@ public sealed class T34PhaseTransitionProof
     // This identifier names the exact transition scenario selected by the Round A oracle.
     public const string ScenarioId = "T34-P3-P4-AUTONOMOUS-LEARNING-PLAN";
 
-    // This document lives in the private xiigen workspace; it is the accepted Round A source binding document.
-    public const string SourceBindingPath = @"<xiigen-docs>\llm mvp\orchestrator experiment\T34-PHASE-TRANSITION-ROUND-A-2026-05-04\T34-SOURCE-BINDING-v1.md";
+    // This path points reviewers to the accepted Round A source binding document.
+    public const string SourceBindingPath = @"C:\Users\usr01\Documents\xiigen\llm mvp\orchestrator experiment\T34-PHASE-TRANSITION-ROUND-A-2026-05-04\T34-SOURCE-BINDING-v1.md";
 
-    // This document lives in the private xiigen workspace; it is the accepted Round A expected trace oracle.
-    public const string ExpectedTracePath = @"<xiigen-docs>\llm mvp\orchestrator experiment\T34-PHASE-TRANSITION-ROUND-A-2026-05-04\T34-TRANSITION-EXPECTED-TRACE-v1.md";
+    // This path points reviewers to the accepted Round A expected trace oracle.
+    public const string ExpectedTracePath = @"C:\Users\usr01\Documents\xiigen\llm mvp\orchestrator experiment\T34-PHASE-TRANSITION-ROUND-A-2026-05-04\T34-TRANSITION-EXPECTED-TRACE-v1.md";
 
     // This record carries the source documents that define the upstream and downstream phase authorities.
     public sealed record SourceBinding(string UpstreamPhase, string DownstreamPhase, string[] UpstreamDocuments, string[] DownstreamDocuments, string[] BindingRules);
@@ -269,12 +269,12 @@ public sealed class T34PhaseTransitionProof
             "Phase 3 - Technical Design",
             "Phase 4 - Implementation",
             [
-                @"<xiigen-docs>\llm mvp\llm dynamic flow\DYNAMIC-FLOW-ARCHITECTURE-PLAN-v1_0-DRAFT.md",
-                @"<xiigen-docs>\llm mvp\llm dynamic flow\DYNAMIC-FLOW-HIGH-LEVEL-DESIGN-AMENDMENT-v1.md",
-                @"<xiigen-docs>\llm mvp\llm dynamic flow\DECISIONS-LOCKED.md"
+                @"C:\Users\usr01\Documents\xiigen\llm mvp\llm dynamic flow\DYNAMIC-FLOW-ARCHITECTURE-PLAN-v1_0-DRAFT.md",
+                @"C:\Users\usr01\Documents\xiigen\llm mvp\llm dynamic flow\DYNAMIC-FLOW-HIGH-LEVEL-DESIGN-AMENDMENT-v1.md",
+                @"C:\Users\usr01\Documents\xiigen\llm mvp\llm dynamic flow\DECISIONS-LOCKED.md"
             ],
             [
-                @"docs\plans\AUTONOMOUS-LEARNING-SESSION-PLAN-v1.0.md"
+                @"C:\Projects\llm_mvp_core\docs\plans\AUTONOMOUS-LEARNING-SESSION-PLAN-v1.0.md"
             ],
             [
                 "Preserve upstream runtime-topology decisions while judging downstream build-time sequencing separately.",

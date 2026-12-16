@@ -18,7 +18,15 @@ public sealed class DefaultLogicalCapabilityTrainerClearCacheTests
         var checkpointRoot = Path.Combine(Path.GetTempPath(), $"default-capability-clear-cache-{Guid.NewGuid():N}");
         var flows = new InMemoryLogicalFlowRegistry();
         var units = new InMemoryLogicalUnitRegistry();
-        var trainer = new DefaultLogicalCapabilityTrainer(checkpointRoot);
+        var trainer = new DefaultLogicalCapabilityTrainer(
+            checkpointRoot,
+            admissionAuthority: new RecordingLogicalCapabilityTrainingAdmissionAuthority());
+        var manifestReadCount = 0;
+        var previousManifestReadObserver = TeachingRegistryPersistence
+            .ManifestReadPayloadAllocationObserverForTesting;
+        TeachingRegistryPersistence
+            .ManifestReadPayloadAllocationObserverForTesting =
+                () => manifestReadCount++;
 
         try
         {
@@ -29,9 +37,16 @@ public sealed class DefaultLogicalCapabilityTrainerClearCacheTests
                 flows,
                 units));
             Assert.True(first.IsSuccess, first.ErrorMessage);
-            Assert.Single(first.Value!.BranchTimings);
-            Assert.False(first.Value.BranchTimings[0].UsedWarmCache);
-            Assert.Equal(1, first.Value.BranchTimings[0].TrainingStepCount);
+            var firstTiming = Assert.Single(first.Value!.BranchTimings);
+            Assert.Null(firstTiming.ParentUnitId);
+            Assert.Equal(1, firstTiming.TrainingStepCount);
+            var firstManifestPath = Assert.Single(
+                first.Value.EvidenceIds,
+                path => string.Equals(
+                    Path.GetFileName(path),
+                    TeachingRegistryPersistence.GeneratedCapabilityManifestFileName,
+                    StringComparison.Ordinal));
+            Assert.True(File.Exists(firstManifestPath));
 
             var second = await trainer.TrainAndRegisterAsync(BuildTrainingRequest(
                 "clear-cache-row-0002",
@@ -40,11 +55,33 @@ public sealed class DefaultLogicalCapabilityTrainerClearCacheTests
                 flows,
                 units));
             Assert.True(second.IsSuccess, second.ErrorMessage);
-            Assert.Single(second.Value!.BranchTimings);
-            Assert.True(second.Value.BranchTimings[0].UsedWarmCache);
-            Assert.Equal(2, second.Value.BranchTimings[0].TrainingStepCount);
+            var secondTiming = Assert.Single(second.Value!.BranchTimings);
+            Assert.Equal(firstTiming.UnitId, secondTiming.ParentUnitId);
+            Assert.Equal(2, secondTiming.TrainingStepCount);
+            var readsAfterSecondTraining = manifestReadCount;
+            Assert.True(readsAfterSecondTraining > 0);
+            var cachedManifests = InvokeLoadGeneratedCapabilityManifests(trainer);
+            Assert.Equal(2, cachedManifests.Length);
+            Assert.Equal(readsAfterSecondTraining, manifestReadCount);
+            Assert.Contains(
+                cachedManifests,
+                manifest => manifest.UnitId == firstTiming.UnitId);
+            Assert.Contains(
+                cachedManifests,
+                manifest => manifest.UnitId == secondTiming.UnitId);
 
             trainer.ClearCache();
+
+            var reloadedManifests =
+                InvokeLoadGeneratedCapabilityManifests(trainer);
+            Assert.Equal(2, reloadedManifests.Length);
+            Assert.True(manifestReadCount > readsAfterSecondTraining);
+            Assert.Contains(
+                reloadedManifests,
+                manifest => manifest.UnitId == firstTiming.UnitId);
+            Assert.Contains(
+                reloadedManifests,
+                manifest => manifest.UnitId == secondTiming.UnitId);
 
             var third = await trainer.TrainAndRegisterAsync(BuildTrainingRequest(
                 "clear-cache-row-0003",
@@ -53,12 +90,15 @@ public sealed class DefaultLogicalCapabilityTrainerClearCacheTests
                 flows,
                 units));
             Assert.True(third.IsSuccess, third.ErrorMessage);
-            Assert.Single(third.Value!.BranchTimings);
-            Assert.False(third.Value.BranchTimings[0].UsedWarmCache);
-            Assert.Equal(3, third.Value.BranchTimings[0].TrainingStepCount);
+            var thirdTiming = Assert.Single(third.Value!.BranchTimings);
+            Assert.Equal(secondTiming.UnitId, thirdTiming.ParentUnitId);
+            Assert.Equal(3, thirdTiming.TrainingStepCount);
         }
         finally
         {
+            TeachingRegistryPersistence
+                .ManifestReadPayloadAllocationObserverForTesting =
+                    previousManifestReadObserver;
             if (Directory.Exists(checkpointRoot))
                 Directory.Delete(checkpointRoot, recursive: true);
         }
@@ -74,7 +114,9 @@ public sealed class DefaultLogicalCapabilityTrainerClearCacheTests
             var firstTopology = BuildTopology();
             var firstFlows = new InMemoryLogicalFlowRegistry();
             var firstUnits = new InMemoryLogicalUnitRegistry();
-            var firstTrainer = new DefaultLogicalCapabilityTrainer(checkpointRoot);
+            var firstTrainer = new DefaultLogicalCapabilityTrainer(
+                checkpointRoot,
+                admissionAuthority: new RecordingLogicalCapabilityTrainingAdmissionAuthority());
 
             var first = await firstTrainer.TrainAndRegisterAsync(BuildTrainingRequest(
                 "fresh-registry-row-0001",
@@ -85,11 +127,35 @@ public sealed class DefaultLogicalCapabilityTrainerClearCacheTests
             Assert.True(first.IsSuccess, first.ErrorMessage);
             Assert.Single(first.Value!.BranchTimings);
             Assert.Equal(1, first.Value.BranchTimings[0].TrainingStepCount);
+            var firstSnapshot = TeachingRegistryPersistence.Capture(
+                "fresh-registry-test",
+                1,
+                firstUnits,
+                firstFlows,
+                checkpointRoot);
+            Assert.True(firstSnapshot.IsSuccess, firstSnapshot.ErrorMessage);
 
             var secondTopology = BuildTopology();
             var secondFlows = new InMemoryLogicalFlowRegistry();
             var secondUnits = new InMemoryLogicalUnitRegistry();
-            var secondTrainer = new DefaultLogicalCapabilityTrainer(checkpointRoot);
+            var replayVerificationAuthority =
+                new RecordingLogicalCapabilityTrainingAdmissionAuthority();
+            var replayVerification =
+                LogicalCapabilityReplayVerificationCapability.Issue(
+                    replayVerificationAuthority);
+            Assert.True(
+                replayVerification.IsSuccess,
+                replayVerification.ErrorMessage);
+            var restore = TeachingRegistryPersistence.LoadIntoRegistries(
+                firstSnapshot.Value!,
+                secondTopology,
+                secondUnits,
+                secondFlows,
+                replayVerification.Value!);
+            Assert.True(restore.IsSuccess, restore.ErrorMessage);
+            var secondTrainer = new DefaultLogicalCapabilityTrainer(
+                checkpointRoot,
+                admissionAuthority: replayVerificationAuthority);
 
             var second = await secondTrainer.TrainAndRegisterAsync(BuildTrainingRequest(
                 "fresh-registry-row-0002",
@@ -165,6 +231,27 @@ public sealed class DefaultLogicalCapabilityTrainerClearCacheTests
             new Dictionary<string, string> { ["missing_sub_phase"] = "4.4" },
             [],
             []);
+        var domain = PromptDomainClassifier.Classify(userRequest).Domain;
+        var resolvedSubPhase = topology.ResolveSubPhase("4.4");
+        Assert.True(resolvedSubPhase.IsSuccess, resolvedSubPhase.ErrorMessage);
+        var subPhase = Assert.IsType<LogicalSubPhase>(
+            resolvedSubPhase.Value!.SubPhase);
+        var provenanceInputs = new LogicalTrainingContentDeterministicInputs(
+            userRequest,
+            domain.ToString(),
+            subPhase.PhaseId,
+            subPhase.SubPhaseId,
+            subPhase.Name,
+            subPhase.Purpose,
+            subPhase.PredicateIds,
+            subPhase.DomainIds);
+        branch = branch with
+        {
+            TrainingContentProvenance =
+                LogicalCapabilityTrainingAuthorityTestFactory.IssueSingle(
+                    branch,
+                    provenanceInputs)
+        };
 
         return new LogicalCapabilityTrainingRequest(
             runId,
@@ -179,7 +266,20 @@ public sealed class DefaultLogicalCapabilityTrainerClearCacheTests
             flows,
             units)
         {
-            Domain = PromptDomainClassifier.Classify(userRequest).Domain
+            Domain = domain
         };
+    }
+
+    private static GeneratedCapabilityCheckpointManifest[]
+        InvokeLoadGeneratedCapabilityManifests(
+            DefaultLogicalCapabilityTrainer trainer)
+    {
+        var method = typeof(DefaultLogicalCapabilityTrainer).GetMethod(
+            "LoadGeneratedCapabilityManifests",
+            System.Reflection.BindingFlags.NonPublic |
+            System.Reflection.BindingFlags.Instance);
+        Assert.NotNull(method);
+        return Assert.IsType<GeneratedCapabilityCheckpointManifest[]>(
+            method.Invoke(trainer, null));
     }
 }

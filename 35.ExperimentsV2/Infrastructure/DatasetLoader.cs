@@ -20,12 +20,12 @@ public static class DatasetLoader
     {
         if (!Directory.Exists(projectRoot))
             return OperationResult<DatasetContents>.Fail(
-                $"Folder not found: {projectRoot}");
+                $"Папка не найдена: {projectRoot}");
 
         var folders = ResolveFolders(tier, projectRoot);
         if (folders.Count == 0)
             return OperationResult<DatasetContents>.Fail(
-                $"No folders for tier {tier} in {projectRoot}");
+                $"Нет папок для тира {tier} в {projectRoot}");
 
         var files = new List<(string Path, string Text)>();
         foreach (var folder in folders)
@@ -41,7 +41,7 @@ public static class DatasetLoader
 
         if (files.Count == 0)
             return OperationResult<DatasetContents>.Fail(
-                $"No .cs files for tier {tier} in {projectRoot}");
+                $"Нет .cs файлов для тира {tier} в {projectRoot}");
 
         string combined = string.Join("\n\n", files.Select(f => f.Text));
 

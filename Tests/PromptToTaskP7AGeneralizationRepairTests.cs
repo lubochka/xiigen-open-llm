@@ -30,7 +30,8 @@ public sealed class PromptToTaskP7AGeneralizationRepairTests
         string artifactRoot = Path.Combine(repoRoot, "artifacts", "smart-skills-semantic-quality-completion");
         string p6Dir = Path.Combine(artifactRoot, "p6-prompt-to-task-training-checkpoint-candidate");
         string p7aDir = Path.Combine(artifactRoot, "p7a-prompt-to-task-generalization-repair");
-        Directory.CreateDirectory(p7aDir);
+        // The directory of the receipt is no longer created in advance: the decision on the write is taken
+        // only after the repository's verdict on whether this attempt is published.
 
         string checkpointPath = Path.Combine(p6Dir, "prompt-to-task-p6-candidate-checkpoint.json");
         string manifestPath = Path.Combine(p6Dir, "prompt-to-task-p6-candidate-manifest.json");
@@ -57,8 +58,13 @@ public sealed class PromptToTaskP7AGeneralizationRepairTests
         Assert.Equal(0, positiveCount);
         Assert.Equal(0, shortcutLeaks);
 
-        WriteRepairReport(p7aDir, positiveResults, controlResults);
-        WriteReviewCycles(p7aDir);
+        // The content of the receipt is computed into memory: the write is decided separately, after the repository's
+        // verdict on whether this attempt is published.
+        Dictionary<string, string> evidencePayloads = BuildRepairReportPayloads(positiveResults, controlResults);
+        evidencePayloads["p7a-review-cycles.jsonl"] = BuildReviewCyclesJsonl(); // The set of check rounds.
+
+        // The publication happens exactly once, then there is only a comparison: a published attempt does not change.
+        PublishOrVerifyEvidence(repoRoot, p7aDir, evidencePayloads);
         AssertNoMojibakeInDirectory(p7aDir);
     }
 
@@ -135,8 +141,8 @@ public sealed class PromptToTaskP7AGeneralizationRepairTests
                 : "Контроль не прошел по короткому маркеру.");
     }
 
-    private static void WriteRepairReport(
-        string p7aDir,
+    // The content of the repair receipt is computed into memory and returned as file name -> text.
+    private static Dictionary<string, string> BuildRepairReportPayloads(
         IReadOnlyCollection<P7AProbeResult> positiveResults,
         IReadOnlyCollection<P7AProbeResult> controlResults)
     {
@@ -167,7 +173,11 @@ public sealed class PromptToTaskP7AGeneralizationRepairTests
             positiveRows = positiveResults,
             controls = controlResults
         };
-        WriteJson(Path.Combine(p7aDir, "p7a-repair-report.json"), report);
+        // The text of the report in the same form in which the former write published it.
+        var payloads = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["p7a-repair-report.json"] = JsonSerializer.Serialize(report, JsonOptions) + Environment.NewLine
+        };
 
         var markdown = new StringBuilder();
         markdown.AppendLine("# P7A: ремонт после parent review");
@@ -199,10 +209,12 @@ public sealed class PromptToTaskP7AGeneralizationRepairTests
         markdown.AppendLine("## Следующее действие");
         markdown.AppendLine();
         markdown.AppendLine("Нужна отдельная bounded phase: добавить новые PromptToTask training-only source-disjoint строки или подготовить общую таксономию, источник которой документирован до P7, затем создать новый checkpoint candidate и заново пройти P7 eval/ablation gate.");
-        WriteText(Path.Combine(p7aDir, "p7a-repair-report.md"), markdown.ToString());
+        payloads["p7a-repair-report.md"] = markdown.ToString(); // The human-readable report as the same text.
+        return payloads;
     }
 
-    private static void WriteReviewCycles(string p7aDir)
+    // The set of check rounds is computed into memory as the same text that was published before.
+    private static string BuildReviewCyclesJsonl()
     {
         var cycles = new[]
         {
@@ -227,8 +239,76 @@ public sealed class PromptToTaskP7AGeneralizationRepairTests
                 "JSON/JSONL parse, focused test, mojibake scan, overclaim scan и git diff --check должны пройти без semantic-quality или P7 PASS claim.",
                 true)
         };
-        string path = Path.Combine(p7aDir, "p7a-review-cycles.jsonl");
-        File.WriteAllLines(path, cycles.Select(cycle => JsonSerializer.Serialize(cycle, JsonLineOptions)), Utf8NoBom);
+        // The former writing of lines gave a line break after each line, including the last one.
+        return string.Join(
+            Environment.NewLine,
+            cycles.Select(cycle => JsonSerializer.Serialize(cycle, JsonLineOptions))) + Environment.NewLine;
+    }
+
+    // The publication of the experiment's receipt exactly once, then only a comparison of its presence.
+    //
+    // What trouble this closes. The former code created the assigned directory and wrote into it on
+    // every run. As soon as an attempt is committed, the directory becomes a published
+    // observation, and a checking run silently overwrote someone else's published bytes: it was impossible to check
+    // the experiment without spoiling it.
+    //
+    // Why it is a refusal here and not a redirect. The receipt tree of a transfer attempt is forbidden
+    // to change: past raw data must not be edited and the next attempt number must not be chosen
+    // on one's own. Therefore the sink policy here is a refusal, and it is visible as an exception with the exact path.
+    private static void PublishOrVerifyEvidence(
+        string repositoryRoot,
+        string declaredDirectory,
+        IReadOnlyDictionary<string, string> payloads)
+    {
+        // The verdict on being published is taken from the repository itself and not by the presence of the directory:
+        // a tracked directory can be deleted locally, and the check "there is no directory" would again become
+        // true, and the run would write other bytes into the PUBLISHED path.
+        bool published = ExperimentFixes.ExperimentEvidenceSink.IsPublishedEvidenceDirectory(
+            repositoryRoot, declaredDirectory, out string verdict);
+
+        if (published)
+        {
+            // A refusal of a write must be noticeable: a sink with the refusal policy throws
+            // an exception whose text has the exact path of the published attempt in it.
+            var refusal = Assert.Throws<ExperimentFixes.PublishedEvidenceWriteRefusedException>(() =>
+                ExperimentFixes.ExperimentEvidenceSink.ForDeclaredDirectory(
+                    repositoryRoot,
+                    declaredDirectory,
+                    ExperimentFixes.PublishedEvidencePolicy.RefuseToWrite));
+            Assert.Contains(declaredDirectory, refusal.Message, StringComparison.Ordinal);
+        }
+        else
+        {
+            // The first and only publication of this attempt: the repository does not track it yet.
+            var sink = ExperimentFixes.ExperimentEvidenceSink.ForDeclaredDirectory(
+                repositoryRoot,
+                declaredDirectory,
+                ExperimentFixes.PublishedEvidencePolicy.RefuseToWrite);
+            foreach (var payload in payloads)
+            {
+                sink.WriteTextExactly(payload.Key, payload.Value); // The content is written as it is.
+            }
+        }
+
+        // Regardless of whether this run wrote, the assigned receipt must be in place
+        // and non-empty. Bit-for-bit equality is deliberately NOT asserted here: the content of the report
+        // depends on the observations of the live build, and a divergence would mean a separate finding and
+        // not a defect of this protection. That the bytes are unchanged is proven by a snapshot of the fingerprints around the run.
+        foreach (var payload in payloads)
+        {
+            string savedPath = Path.Combine(declaredDirectory, payload.Key); // The path of the published file.
+            Assert.True(
+                File.Exists(savedPath),
+                $"P7A_EVIDENCE_MISSING:{payload.Key}; каталог расписки {declaredDirectory};"
+                + $" вердикт хранилища: {verdict}");
+            Assert.True(
+                new FileInfo(savedPath).Length > 0,
+                $"P7A_EVIDENCE_EMPTY:{payload.Key}; каталог расписки {declaredDirectory};"
+                + $" вердикт хранилища: {verdict}");
+            Assert.False(
+                string.IsNullOrWhiteSpace(payload.Value),
+                $"P7A_EVIDENCE_PAYLOAD_EMPTY:{payload.Key}"); // The recomputation of the content had to give something.
+        }
     }
 
     private static string[] SignalsFor(string rowId) => rowId switch
@@ -292,15 +372,8 @@ public sealed class PromptToTaskP7AGeneralizationRepairTests
         return rows;
     }
 
-    private static void WriteJson<T>(string path, T value)
-    {
-        File.WriteAllText(path, JsonSerializer.Serialize(value, JsonOptions) + Environment.NewLine, Utf8NoBom);
-    }
-
-    private static void WriteText(string path, string value)
-    {
-        File.WriteAllText(path, value, Utf8NoBom);
-    }
+    // The direct writers to an arbitrary path are deliberately removed: the receipt is published only
+    // through the evidence sink, otherwise the protection is bypassed by one accidental edit.
 
     private static string Sha256Hex(string text)
     {

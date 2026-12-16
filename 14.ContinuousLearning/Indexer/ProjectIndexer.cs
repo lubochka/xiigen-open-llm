@@ -70,7 +70,10 @@ public sealed class ProjectIndexer : BaseService, IProjectIndexer
                 Response:   readResult.Value!,
                 Domain:     domain,
                 Weight:     1.0,
-                CapturedAt: DateTimeOffset.UtcNow));
+                CapturedAt: DateTimeOffset.UtcNow,
+                SourceId:   TrainingSourceProvenance.CreateSourceId(
+                    file,
+                    readResult.Value!)));
         }
 
         return OperationResult<IReadOnlyList<TrainingExample>>.Ok(examples);

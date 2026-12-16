@@ -279,9 +279,9 @@ public sealed class PromptToTaskAblationHarness
                 AblationKind: probe.ControlId,
                 InputTransformationSummaryRu: probe.InputTransformationRu,
                 ExpectedStableBehaviorRu: probe.ExpectedStableBehaviorRu,
-                ObservedOutputSummaryRu: $"Runtime call returned an error: {response.ErrorCode}. This is not a semantic PASS/FAIL.",
+                ObservedOutputSummaryRu: $"Runtime-вызов вернул ошибку: {response.ErrorCode}. Это не semantic PASS/FAIL.",
                 ResultStatus: "runtime_error",
-                EvidenceBoundaryRu: "The existing PromptToTask runtime was invoked; training, quality evaluation and checkpoint writing were not performed.",
+                EvidenceBoundaryRu: "Вызван существующий PromptToTask runtime; обучение, оценка качества и запись checkpoint не выполнялись.",
                 CommandOrMethodUsed: "PromptToTaskMachine.Translate(PromptToTaskRequest)",
                 RuntimeResponseId: "",
                 RuntimeContractStatus: response.ErrorCode,
@@ -307,8 +307,8 @@ public sealed class PromptToTaskAblationHarness
             ? state
             : "";
         var observed = status == "not_ready"
-            ? "The runtime was invoked and honestly returned the absence of a ready semantic task, because the trained state is not loaded."
-            : "The runtime was invoked and returned a structured contract; this remains runtime evidence, not a semantic quality claim.";
+            ? "Runtime был вызван и честно вернул отсутствие готовой смысловой задачи, потому что обученное состояние не загружено."
+            : "Runtime был вызван и вернул структурированный контракт; это остается runtime evidence, а не заявление semantic quality.";
 
         return new PromptToTaskAblationRuntimeResult(
             ProbeId: probe.ProbeId,
@@ -321,7 +321,7 @@ public sealed class PromptToTaskAblationHarness
             ExpectedStableBehaviorRu: probe.ExpectedStableBehaviorRu,
             ObservedOutputSummaryRu: observed,
             ResultStatus: status,
-            EvidenceBoundaryRu: "The existing PromptToTask runtime was invoked; the result shows only the current runtime boundary, without training and without checkpoint writing.",
+            EvidenceBoundaryRu: "Вызван существующий PromptToTask runtime; результат показывает только текущую runtime-границу, без обучения и без записи checkpoint.",
             CommandOrMethodUsed: "PromptToTaskMachine.Translate(PromptToTaskRequest)",
             RuntimeResponseId: value.ResponseId,
             RuntimeContractStatus: value.ContractStatus,
@@ -365,15 +365,15 @@ public sealed class PromptToTaskAblationHarness
     private static string BuildRuntimeReportMarkdown(PromptToTaskAblationHarnessReport report)
     {
         var builder = new StringBuilder();
-        builder.AppendLine("# P5K: runtime evidence for PromptToTask ablation probes");
+        builder.AppendLine("# P5K: runtime evidence по PromptToTask ablation probes");
         builder.AppendLine();
-        builder.AppendLine("## Verdict");
+        builder.AppendLine("## Вердикт");
         builder.AppendLine();
-        builder.AppendLine("All 36 planned checks from the previous plan were turned into redacted runtime requests and passed to `PromptToTaskMachine.Translate(PromptToTaskRequest)`. The current result is honest: without a loaded trained state the runtime returns `not_ready`, not a PASS/FAIL on semantic quality.");
+        builder.AppendLine("Все 36 запланированных проверки из предыдущего плана были превращены в редактированные runtime-запросы и переданы в `PromptToTaskMachine.Translate(PromptToTaskRequest)`. Текущий результат честный: без загруженного обученного состояния runtime возвращает `not_ready`, а не PASS/FAIL по смысловому качеству.");
         builder.AppendLine();
-        builder.AppendLine("Training, model import or export, checkpoint writing and semantic quality claims were not performed.");
+        builder.AppendLine("Обучение, импорт или экспорт модели, запись checkpoint и утверждение semantic quality не выполнялись.");
         builder.AppendLine();
-        builder.AppendLine("## Counters");
+        builder.AppendLine("## Счетчики");
         builder.AppendLine();
         builder.AppendLine($"- Planned probes: {report.PlannedProbeCount}");
         builder.AppendLine($"- Runtime invoked: {report.InvokedProbeCount}");
@@ -400,13 +400,13 @@ public sealed class PromptToTaskAblationHarness
         var builder = new StringBuilder();
         builder.AppendLine("# P5K evidence card");
         builder.AppendLine();
-        builder.AppendLine("## What was checked");
+        builder.AppendLine("## Что проверено");
         builder.AppendLine();
-        builder.AppendLine("The harness read the P5I probe plan, attached the P5H redacted DPO rows, built a redacted surrogate prompt for each check and invoked the existing `PromptToTaskMachine.Translate(PromptToTaskRequest)`.");
+        builder.AppendLine("Harness прочитал P5I probe plan, присоединил P5H redacted DPO rows, построил редактированный surrogate prompt для каждой проверки и вызвал существующий `PromptToTaskMachine.Translate(PromptToTaskRequest)`.");
         builder.AppendLine();
-        builder.AppendLine("## Evidence boundary");
+        builder.AppendLine("## Граница доказательства");
         builder.AppendLine();
-        builder.AppendLine("This is runtime invocation evidence. It shows that the checks now pass through the existing PromptToTask runtime boundary. It does not prove semantic quality, because without a loaded trained state the expected honest answer remains `not_ready`.");
+        builder.AppendLine("Это runtime invocation evidence. Оно показывает, что проверки теперь проходят через существующую runtime-границу PromptToTask. Оно не доказывает смысловое качество, потому что без загруженного обученного состояния ожидаемый честный ответ остается `not_ready`.");
         builder.AppendLine();
         builder.AppendLine("## Safety");
         builder.AppendLine();

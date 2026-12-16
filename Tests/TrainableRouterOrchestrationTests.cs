@@ -6,6 +6,7 @@
 namespace LlmFromScratch.Tests;
 
 using AgentInfrastructure;
+using AgentInfrastructure.Logical;
 using ModelServer.Contracts;
 using TrainableRouter;
 using TrainableRouter.Contracts;
@@ -305,6 +306,9 @@ public sealed class TrainableRouterOrchestrationTests
             var routed = await DistributedRoutingBootstrap.RouteAndLocateAsync(runtime.Value, request);
             Assert.True(routed.IsSuccess, routed.ErrorMessage);
             Assert.Equal(OrchestrationRoutingCurriculum.OrchestrationV309UnitId, routed.Value!.Decision.ChosenUnitId);
+            Assert.Equal(
+                RoutingAuthorityVocabulary.BaselineCandidateGeneratorRole,
+                routed.Value.Decision.AuthorityRole);
             Assert.Equal(OrchestrationRoutingCurriculum.OrchestrationV309UnitId, routed.Value.Manifest.UnitId);
             Assert.Equal("orchestration", routed.Value.Manifest.DomainTag);
             Assert.Equal(OrchestrationRoutingCurriculum.V309TrainingRunId, routed.Value.Manifest.TrainingRunId);
@@ -317,8 +321,8 @@ public sealed class TrainableRouterOrchestrationTests
     {
         var scorer = new FixedUnitScorer(
         [
-            new UnitScoringResult("unit-weak", "unknown", "unknown", 0.10, 0.05),
-            new UnitScoringResult("unit-second", "unknown", "unknown", 0.09, 0.04)
+            BaselineCandidate("unit-weak", "unknown", "unknown", 0.10, 0.05),
+            BaselineCandidate("unit-second", "unknown", "unknown", 0.09, 0.04)
         ]);
         var flow = new TrainableRoutingFlow(scorer, new InMemoryRoutingDecisionLog());
         var locator = new CountingRemoteUnitLocator();
@@ -359,6 +363,9 @@ public sealed class TrainableRouterOrchestrationTests
 
             Assert.True(decomposed.IsSuccess, decomposed.ErrorMessage);
             Assert.Equal(OrchestrationRoutingCurriculum.OrchestrationV309UnitId, decomposed.Value!.ChosenUnitId);
+            Assert.Equal(
+                RoutingAuthorityVocabulary.BaselineCandidateGeneratorRole,
+                decomposed.Value.AuthorityRole);
             Assert.Equal(OrchestrationRoutingCurriculum.V309TrainingRunId, decomposed.Value.TrainingRunId);
             Assert.Empty(scenario.ExpectedPhaseTags.Except(decomposed.Value.PhaseTags, StringComparer.Ordinal));
 
@@ -394,6 +401,9 @@ public sealed class TrainableRouterOrchestrationTests
         Assert.Equal("PASS", executed.Value!.OverallVerdict);
         Assert.Equal(OrchestrationRoutingCurriculum.OrchestrationV309UnitId, executed.Value.Metrics["chosen_unit_id"]);
         Assert.Equal(OrchestrationRoutingCurriculum.V309TrainingRunId, executed.Value.Metrics["training_run_id"]);
+        Assert.Equal(
+            RoutingAuthorityVocabulary.BaselineCandidateGeneratorRole,
+            executed.Value.Metrics[RoutingAuthorityVocabulary.MetadataKey]);
         Assert.Contains("screen-and-system-analysis", executed.Value.Metrics["phase_tags"]);
         Assert.Contains("architecture-flow-design", executed.Value.Metrics["phase_tags"]);
         Assert.Contains("feedback-memory-loop", executed.Value.Metrics["phase_tags"]);
@@ -434,6 +444,9 @@ public sealed class TrainableRouterOrchestrationTests
             Assert.Equal(OrchestrationRoutingCurriculum.OrchestrationV309UnitId, executed.Value.Metrics["chosen_unit_id"]);
             Assert.Equal(OrchestrationRoutingCurriculum.V309TrainingRunId, executed.Value.Metrics["training_run_id"]);
             Assert.Equal("/models/unit-orchestration-plan-v309", executed.Value.Metrics["remote_endpoint"]);
+            Assert.Equal(
+                RoutingAuthorityVocabulary.BaselineCandidateGeneratorRole,
+                executed.Value.Metrics[RoutingAuthorityVocabulary.MetadataKey]);
             Assert.All(scenario.ExpectedPhaseTags, phase => Assert.Contains(phase, executed.Value.Metrics["phase_tags"]));
         }
     }
@@ -461,6 +474,7 @@ public sealed class TrainableRouterOrchestrationTests
 
         Assert.True(result.IsSuccess, result.ErrorMessage);
         Assert.Equal(OrchestrationRoutingCurriculum.TranslationRuEnUnitId, result.Value!.ChosenUnitId);
+        Assert.Equal(RoutingAuthorityVocabulary.BaselineCandidateGeneratorRole, result.Value.AuthorityRole);
         Assert.Equal("ROUTED_TO_SPECIALIST_MODEL", result.Value.Verdict);
         Assert.Empty(result.Value.Phases);
     }
@@ -520,8 +534,22 @@ public sealed class TrainableRouterOrchestrationTests
             => Task.FromResult(OperationResult<UnitScoringResult[]>.Ok(_results));
     }
 
+    private static UnitScoringResult BaselineCandidate(
+        string unitId,
+        string unitRole,
+        string domainTag,
+        double score,
+        double confidence)
+        => new(unitId, unitRole, domainTag, score, confidence)
+        {
+            AuthorityRole = RoutingAuthorityVocabulary.BaselineCandidateGeneratorRole
+        };
+
     private sealed class CountingRemoteUnitLocator : IRemoteUnitLocator
     {
+        public OperationResult<string> PreflightStableConfigurationIdentitySha256()
+            => OperationResult<string>.Ok("sha256:" + new string('a', 64));
+
         public int LocateCallCount { get; private set; }
 
         public Task<OperationResult<RemoteUnitManifest>> LocateAsync(

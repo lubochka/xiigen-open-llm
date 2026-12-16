@@ -4,6 +4,7 @@
 // See LICENSE file. Original project: <https://github.com/lubochka/xiigen-open-llm>
 
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using SmartSkillsDomain;
 
 public sealed class OrchestrationReasoningMachineAssetLifecycleTests
@@ -19,15 +20,15 @@ public sealed class OrchestrationReasoningMachineAssetLifecycleTests
         var root = Path.Combine(Path.GetTempPath(), $"or-lifecycle-{Guid.NewGuid():N}");
         try
         {
-            var source = new OrchestrationReasoningMachine(new StaticOrchestrationReasoningGuideStateLoader(CreateDescriptor([CreatePattern()])));
             var checkpointPath = Path.Combine(root, "orchestration-reasoning-checkpoint.json");
             var manifestPath = Path.Combine(root, "orchestration-reasoning-manifest.json");
+            var source = new OrchestrationReasoningMachine(new StaticOrchestrationReasoningGuideStateLoader(
+                CreateDescriptor([CreatePattern()]),
+                Path.Combine(root, "source-admission")));
 
             var exportResult = await source.SaveCheckpointAsync(
                 checkpointPath,
-                manifestPath,
-                "training-data/orchestration-reasoning/orchestration-reasoning-common-corpus-manifest.json",
-                ["accepted-ref:or-04a"]);
+                manifestPath);
 
             Assert.True(exportResult.IsSuccess, exportResult.ErrorMessage);
             Assert.True(File.Exists(exportResult.Value!.CheckpointRef));
@@ -57,24 +58,338 @@ public sealed class OrchestrationReasoningMachineAssetLifecycleTests
         var root = Path.Combine(Path.GetTempPath(), $"or-portable-{Guid.NewGuid():N}");
         try
         {
-            var source = new OrchestrationReasoningMachine(new StaticOrchestrationReasoningGuideStateLoader(CreateDescriptor([CreatePattern()])));
             var checkpointPath = Path.Combine(root, "nested", "orchestration-reasoning-checkpoint.json");
-            var manifestPath = Path.Combine(root, "orchestration-reasoning-manifest.json");
+            var manifestPath = Path.Combine(root, "nested", "orchestration-reasoning-manifest.json");
+            var source = new OrchestrationReasoningMachine(new StaticOrchestrationReasoningGuideStateLoader(
+                CreateDescriptor([CreatePattern()]),
+                Path.Combine(root, "nested", "source-admission")));
 
             var exportResult = await source.SaveCheckpointAsync(
                 checkpointPath,
-                manifestPath,
-                "training-data/orchestration-reasoning/orchestration-reasoning-common-corpus-manifest.json",
-                ["accepted-ref:or-04a"]);
+                manifestPath);
+            Assert.True(exportResult.IsSuccess, exportResult.ErrorMessage);
             var manifestJson = await File.ReadAllTextAsync(exportResult.Value!.ManifestRef);
             var manifest = JsonSerializer.Deserialize<OrchestrationReasoningCheckpointManifest>(manifestJson, JsonOptions)!;
 
-            Assert.True(exportResult.IsSuccess, exportResult.ErrorMessage);
-            Assert.Equal("nested/orchestration-reasoning-checkpoint.json", manifest.CheckpointRef);
+            Assert.Equal("orchestration-reasoning-checkpoint.json", manifest.CheckpointRef);
             Assert.Equal("orchestration-reasoning-manifest.json", manifest.ManifestRef);
-            Assert.DoesNotContain(root, manifestJson, StringComparison.OrdinalIgnoreCase);
+            Assert.Equal("orchestration-reasoning-checkpoint.source-admission-proof.json", manifest.AdmissionProofRef);
             Assert.True(Path.IsPathRooted(exportResult.Value.CheckpointRef));
             Assert.True(Path.IsPathRooted(exportResult.Value.ManifestRef));
+        }
+        finally
+        {
+            if (Directory.Exists(root))
+                Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task OrchestrationReasoningMachineAssetLifecycle_SourceAdmissionProofRefsArePortableAndRelocatable()
+    {
+        var root = Path.Combine(Path.GetTempPath(), $"or-proof-portable-{Guid.NewGuid():N}");
+        var relocatedRoot = Path.Combine(Path.GetTempPath(), $"or-proof-portable-relocated-{Guid.NewGuid():N}");
+        var assetRoot = Path.Combine(root, "asset-root");
+        var relocatedAssetRoot = Path.Combine(relocatedRoot, "asset-root");
+        try
+        {
+            var checkpointDirectory = Path.Combine(assetRoot, "checkpoints", "orchestration-reasoning-v1");
+            var sourceRoot = Path.Combine(checkpointDirectory, "source-admission");
+            var corpus = OrchestrationReasoningSourceAdmissionTestFixture.CreateCorpus(
+                root: sourceRoot,
+                learnedPattern: CreatePattern());
+            var materialized = await new OrchestrationReasoningTrainer()
+                .MaterializeAsync(
+                    corpus.PayloadPath,
+                    corpus.ManifestPath,
+                    corpus.LedgerPath,
+                    corpus.EvidencePath,
+                    learnedStateManifestRef: "source-admission/manifest.json");
+            Assert.True(materialized.IsSuccess, materialized.ErrorMessage);
+
+            var source = new OrchestrationReasoningMachine();
+            var imported = source.ImportAdmittedState(materialized.Value!.AdmittedState);
+            Assert.True(imported.IsSuccess, imported.ErrorMessage);
+
+            var checkpointPath = Path.Combine(checkpointDirectory, "checkpoint.json");
+            var manifestPath = Path.Combine(checkpointDirectory, "manifest.json");
+            var exportResult = await source.SaveCheckpointAsync(checkpointPath, manifestPath);
+            Assert.True(exportResult.IsSuccess, exportResult.ErrorMessage);
+
+            var proofPath = OrchestrationReasoningSourceAdmission.GetProofPath(exportResult.Value!.CheckpointRef);
+            var proofJson = await File.ReadAllTextAsync(proofPath);
+            AssertProofOmitsAbsolutePath(proofJson, assetRoot);
+            Assert.Contains("source-admission/payload.jsonl", proofJson, StringComparison.Ordinal);
+            Assert.Contains("source-admission/manifest.json", proofJson, StringComparison.Ordinal);
+            Assert.Contains("source-admission/source-admission-ledger.json", proofJson, StringComparison.Ordinal);
+            Assert.Contains("source-admission/source-admission-evidence.json", proofJson, StringComparison.Ordinal);
+            Assert.DoesNotContain("../", proofJson, StringComparison.Ordinal);
+            AssertProofSourceMaterialRefsAreRelativeForwardSlash(proofJson);
+
+            Directory.CreateDirectory(relocatedRoot);
+            Directory.Move(assetRoot, relocatedAssetRoot);
+
+            var relocatedCheckpointPath = Path.Combine(relocatedAssetRoot, "checkpoints", "orchestration-reasoning-v1", "checkpoint.json");
+            var relocatedManifestPath = Path.Combine(relocatedAssetRoot, "checkpoints", "orchestration-reasoning-v1", "manifest.json");
+            var relocatedLoad = await OrchestrationReasoningMachine.LoadCheckpointAsync(relocatedCheckpointPath, relocatedManifestPath);
+            Assert.True(relocatedLoad.IsSuccess, relocatedLoad.ErrorMessage);
+
+            var relocatedPayloadPath = Path.Combine(relocatedAssetRoot, "checkpoints", "orchestration-reasoning-v1", "source-admission", "payload.jsonl");
+            await File.AppendAllTextAsync(relocatedPayloadPath, " \n");
+            var tamperedLoad = await OrchestrationReasoningMachine.LoadCheckpointAsync(relocatedCheckpointPath, relocatedManifestPath);
+            Assert.False(tamperedLoad.IsSuccess);
+            Assert.Equal(OrchestrationReasoningSourceAdmission.AdmissionRejectedCode, tamperedLoad.ErrorCode);
+
+            File.Delete(relocatedPayloadPath);
+            var missingLoad = await OrchestrationReasoningMachine.LoadCheckpointAsync(relocatedCheckpointPath, relocatedManifestPath);
+            Assert.False(missingLoad.IsSuccess);
+            Assert.Equal(OrchestrationReasoningSourceAdmission.AdmissionRejectedCode, missingLoad.ErrorCode);
+        }
+        finally
+        {
+            if (Directory.Exists(root))
+                Directory.Delete(root, recursive: true);
+            if (Directory.Exists(relocatedRoot))
+                Directory.Delete(relocatedRoot, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task OrchestrationReasoningMachineAssetLifecycle_SaveCopiesExternalAdmittedSourceMaterialsIntoCheckpointBundle()
+    {
+        var root = Path.Combine(Path.GetTempPath(), $"or-proof-save-contained-{Guid.NewGuid():N}");
+        try
+        {
+            var externalSourceRoot = Path.Combine(root, "external-source-admission");
+            var checkpointDirectory = Path.Combine(root, "checkpoint-bundle");
+            var corpus = OrchestrationReasoningSourceAdmissionTestFixture.CreateCorpus(
+                root: externalSourceRoot,
+                learnedPattern: CreatePattern());
+            var materialized = await new OrchestrationReasoningTrainer()
+                .MaterializeAsync(corpus.PayloadPath, corpus.ManifestPath, corpus.LedgerPath, corpus.EvidencePath);
+            Assert.True(materialized.IsSuccess, materialized.ErrorMessage);
+
+            var source = new OrchestrationReasoningMachine();
+            var imported = source.ImportAdmittedState(materialized.Value!.AdmittedState);
+            Assert.True(imported.IsSuccess, imported.ErrorMessage);
+
+            var checkpointPath = Path.Combine(checkpointDirectory, "checkpoint.json");
+            var manifestPath = Path.Combine(checkpointDirectory, "manifest.json");
+
+            // External sources are permissible only as an already verified snapshot.
+            // After the saving the bundle must live without this source folder.
+            var sourceFiles = new Dictionary<string, (string SourcePath, string ExpectedRef)>
+            {
+                ["payload_ref"] = (corpus.PayloadPath, "source-materials/01/payload.jsonl"),
+                ["manifest_ref"] = (corpus.ManifestPath, "source-materials/01/manifest.json"),
+                ["ledger_ref"] = (corpus.LedgerPath, "source-materials/01/source-admission-ledger.json"),
+                ["evidence_ref"] = (corpus.EvidencePath, "source-materials/01/source-admission-evidence.json")
+            };
+            var sourceHashes = sourceFiles.ToDictionary(
+                item => item.Key,
+                item => OrchestrationReasoningSourceAdmissionTestFixture.HashFile(item.Value.SourcePath));
+
+            var exportResult = await source.SaveCheckpointAsync(checkpointPath, manifestPath);
+
+            Assert.True(exportResult.IsSuccess, exportResult.ErrorMessage);
+
+            var checkpoint = await ReadCheckpointAsync(exportResult.Value!.CheckpointRef);
+            var manifest = await ReadManifestAsync(exportResult.Value.ManifestRef);
+            var proofPath = OrchestrationReasoningSourceAdmission.GetProofPath(exportResult.Value.CheckpointRef);
+            var proofJson = await File.ReadAllTextAsync(proofPath);
+            using var proofDocument = JsonDocument.Parse(proofJson);
+            var material = proofDocument.RootElement.GetProperty("source_materials").EnumerateArray().Single();
+
+            // The checkpoint, the manifest and the proof must not refer to an absolute
+            // temporary corpus. They describe only the portable bundle directory.
+            Assert.Equal("checkpoint.json", manifest.CheckpointRef);
+            Assert.Equal("manifest.json", manifest.ManifestRef);
+            Assert.Equal("checkpoint.source-admission-proof.json", checkpoint.AdmissionProofRef);
+            Assert.Equal(checkpoint.AdmissionProofRef, manifest.AdmissionProofRef);
+            Assert.Equal("source-materials/01/manifest.json", checkpoint.SourceManifestRef);
+            Assert.Equal(checkpoint.SourceManifestRef, manifest.SourceManifestRef);
+            AssertProofOmitsAbsolutePath(proofJson, externalSourceRoot);
+
+            foreach (var (propertyName, sourceFile) in sourceFiles)
+            {
+                var reference = material.GetProperty(propertyName).GetString()!;
+                AssertPortableBundleSourceRef(reference, sourceFile.ExpectedRef);
+
+                // Each proof ref must lead to a real copy inside
+                // the checkpoint bundle and not to the source folder of the admission corpus.
+                var bundledPath = Path.Combine(
+                    checkpointDirectory,
+                    reference.Replace('/', Path.DirectorySeparatorChar));
+                Assert.True(File.Exists(bundledPath), bundledPath);
+                Assert.Equal(
+                    sourceHashes[propertyName],
+                    OrchestrationReasoningSourceAdmissionTestFixture.HashFile(bundledPath));
+            }
+
+            Directory.Delete(externalSourceRoot, recursive: true);
+
+            // A fresh machine/load after the sources are deleted proves that
+            // the bundle has no hidden fallback to the former external directory.
+            var loaded = await OrchestrationReasoningMachine.LoadCheckpointAsync(
+                exportResult.Value.CheckpointRef,
+                exportResult.Value.ManifestRef);
+            var planned = loaded.Value?.Machine.Plan(CreateLearnedRequest("sha256:or-life-contained-save"));
+
+            Assert.True(loaded.IsSuccess, loaded.ErrorMessage);
+            Assert.True(planned!.IsSuccess, planned.ErrorMessage);
+            Assert.Equal(OrchestrationReasoningMachine.LearnedPatternStatus, planned.Value!.ContractStatus);
+        }
+        finally
+        {
+            if (Directory.Exists(root))
+                Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Theory]
+    [InlineData("payload_ref", @"C:\outside\payload.jsonl")]
+    [InlineData("manifest_ref", @"\\server\share\manifest.json")]
+    [InlineData("ledger_ref", "/var/tmp/source-admission-ledger.json")]
+    [InlineData("evidence_ref", "../outside/source-admission-evidence.json")]
+    public async Task OrchestrationReasoningMachineAssetLifecycle_LoadRejectsProofSourceRefsOutsideCheckpointBundleBeforeSourceRead(
+        string propertyName,
+        string replacementRef)
+    {
+        var root = Path.Combine(Path.GetTempPath(), $"or-proof-load-contained-{Guid.NewGuid():N}");
+        try
+        {
+            var paths = await SaveValidCheckpointAsync(root);
+            await RewriteProofSourceMaterialRefAndRebindAsync(paths.CheckpointPath, paths.ManifestPath, propertyName, replacementRef);
+
+            var loadResult = await OrchestrationReasoningMachine.LoadCheckpointAsync(paths.CheckpointPath, paths.ManifestPath);
+
+            Assert.False(loadResult.IsSuccess);
+            Assert.Equal(OrchestrationReasoningSourceAdmission.ProofSourceMaterialOutsideBundleCode, loadResult.ErrorCode);
+        }
+        finally
+        {
+            if (Directory.Exists(root))
+                Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task OrchestrationReasoningMachineAssetLifecycle_LoadRejectsMergedManifestRefThatDisagreesWithProofManifestRef()
+    {
+        var root = Path.Combine(Path.GetTempPath(), $"or-proof-logical-ref-mismatch-{Guid.NewGuid():N}");
+        try
+        {
+            var checkpointDirectory = Path.Combine(root, "checkpoint-bundle");
+            var firstCorpus = OrchestrationReasoningSourceAdmissionTestFixture.CreateCorpus(
+                root: Path.Combine(checkpointDirectory, "source-admission", "pattern-01"),
+                pairId: "fixture-pair-logical-ref-001",
+                sourceRowId: "fixture-row-logical-ref-001",
+                sourceId: "fixture-source-logical-ref-001",
+                learnedPattern: CreatePattern());
+            var secondCorpus = OrchestrationReasoningSourceAdmissionTestFixture.CreateCorpus(
+                root: Path.Combine(checkpointDirectory, "source-admission", "pattern-02"),
+                pairId: "fixture-pair-logical-ref-002",
+                sourceRowId: "fixture-row-logical-ref-002",
+                sourceId: "fixture-source-logical-ref-002",
+                learnedPattern: CreatePattern() with
+                {
+                    PatternId = "or-pattern-logical-ref-delta",
+                    ScenarioRef = "scenario:logical-ref-delta"
+                });
+            var first = await new OrchestrationReasoningTrainer().MaterializeAsync(
+                firstCorpus.PayloadPath,
+                firstCorpus.ManifestPath,
+                firstCorpus.LedgerPath,
+                firstCorpus.EvidencePath,
+                learnedStateManifestRef: "source-admission/pattern-01/manifest.json");
+            var second = await new OrchestrationReasoningTrainer().MaterializeAsync(
+                secondCorpus.PayloadPath,
+                secondCorpus.ManifestPath,
+                secondCorpus.LedgerPath,
+                secondCorpus.EvidencePath,
+                learnedStateManifestRef: "source-admission/pattern-02/manifest.json");
+            Assert.True(first.IsSuccess, first.ErrorMessage);
+            Assert.True(second.IsSuccess, second.ErrorMessage);
+
+            var source = new OrchestrationReasoningMachine();
+            Assert.True(source.ImportAdmittedState(first.Value!.AdmittedState).IsSuccess);
+            var continued = source.ContinueTrainingFromLearnedState(
+                second.Value!.AdmittedState,
+                second.Value.AdmittedState.Receipt.PairIds);
+            Assert.True(continued.IsSuccess, continued.ErrorMessage);
+            var checkpointPath = Path.Combine(checkpointDirectory, "checkpoint.json");
+            var manifestPath = Path.Combine(checkpointDirectory, "manifest.json");
+            var export = await source.SaveCheckpointAsync(
+                checkpointPath,
+                manifestPath,
+                continued.Value!.MergedLearnedState.ManifestId,
+                continued.Value.MergedAcceptedRefIds);
+            Assert.True(export.IsSuccess, export.ErrorMessage);
+
+            await RewriteProofSourceMaterialRefAndRebindAsync(
+                export.Value!.CheckpointRef,
+                export.Value.ManifestRef,
+                "manifest_ref",
+                "source-admission/pattern-99/manifest.json",
+                materialIndex: 1);
+
+            var loadResult = await OrchestrationReasoningMachine.LoadCheckpointAsync(
+                export.Value.CheckpointRef,
+                export.Value.ManifestRef);
+
+            Assert.False(loadResult.IsSuccess);
+            Assert.Equal(
+                OrchestrationReasoningSourceAdmission.ProofHashMismatchCode,
+                loadResult.ErrorCode);
+        }
+        finally
+        {
+            if (Directory.Exists(root))
+                Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task OrchestrationReasoningMachineAssetLifecycle_LoadRejectsLinuxProofSourceMaterialSymlinkEscapeWithMatchingBytes()
+    {
+        if (!OperatingSystem.IsLinux())
+            return;
+
+        var root = Path.Combine(Path.GetTempPath(), $"or-proof-linux-symlink-escape-{Guid.NewGuid():N}");
+        try
+        {
+            var paths = await SaveValidCheckpointAsync(root);
+            var checkpointDirectory = Path.GetDirectoryName(paths.CheckpointPath)!;
+            var proofPath = OrchestrationReasoningSourceAdmission.GetProofPath(paths.CheckpointPath);
+            var proof = JsonNode.Parse(await File.ReadAllTextAsync(proofPath))!.AsObject();
+            var payloadRef = proof["source_materials"]!.AsArray()[0]!["payload_ref"]!.GetValue<string>();
+            var bundledPayloadPath = Path.Combine(
+                checkpointDirectory,
+                payloadRef.Replace('/', Path.DirectorySeparatorChar));
+            var originalBundledPayloadBytes = await File.ReadAllBytesAsync(bundledPayloadPath);
+
+            var outsideDirectory = Path.Combine(root, "outside-source-material");
+            Directory.CreateDirectory(outsideDirectory);
+            var outsidePayloadPath = Path.Combine(outsideDirectory, "payload.jsonl");
+            await File.WriteAllBytesAsync(outsidePayloadPath, originalBundledPayloadBytes);
+            Assert.Equal(
+                OrchestrationReasoningSourceAdmissionTestFixture.HashFile(bundledPayloadPath),
+                OrchestrationReasoningSourceAdmissionTestFixture.HashFile(outsidePayloadPath));
+
+            File.Delete(bundledPayloadPath);
+            File.CreateSymbolicLink(bundledPayloadPath, outsidePayloadPath);
+
+            Assert.True(File.Exists(bundledPayloadPath));
+            Assert.Equal(originalBundledPayloadBytes, await File.ReadAllBytesAsync(bundledPayloadPath));
+
+            var loadResult = await OrchestrationReasoningMachine.LoadCheckpointAsync(
+                paths.CheckpointPath,
+                paths.ManifestPath);
+
+            Assert.False(loadResult.IsSuccess);
+            Assert.Equal(
+                OrchestrationReasoningSourceAdmission.ProofSourceMaterialOutsideBundleCode,
+                loadResult.ErrorCode);
         }
         finally
         {
@@ -139,14 +454,14 @@ public sealed class OrchestrationReasoningMachineAssetLifecycleTests
         var root = Path.Combine(Path.GetTempPath(), $"or-fresh-load-{Guid.NewGuid():N}");
         try
         {
-            var source = new OrchestrationReasoningMachine(new StaticOrchestrationReasoningGuideStateLoader(CreateDescriptor([CreatePattern()])));
             var checkpointPath = Path.Combine(root, "orchestration-reasoning-checkpoint.json");
             var manifestPath = Path.Combine(root, "orchestration-reasoning-manifest.json");
+            var source = new OrchestrationReasoningMachine(new StaticOrchestrationReasoningGuideStateLoader(
+                CreateDescriptor([CreatePattern()]),
+                Path.Combine(root, "source-admission")));
             var exportResult = await source.SaveCheckpointAsync(
                 checkpointPath,
-                manifestPath,
-                "training-data/orchestration-reasoning/orchestration-reasoning-common-corpus-manifest.json",
-                ["accepted-ref:or-04a"]);
+                manifestPath);
 
             var original = source.Plan(CreateLearnedRequest("sha256:or-life-original"));
             var fresh = new OrchestrationReasoningMachine(new FileBackedOrchestrationReasoningLearnedGuideStateLoader(
@@ -180,16 +495,16 @@ public sealed class OrchestrationReasoningMachineAssetLifecycleTests
             var sourceWithoutPatterns = new OrchestrationReasoningMachine(new StaticOrchestrationReasoningGuideStateLoader(CreateDescriptor([])));
             var exportResult = await sourceWithoutPatterns.SaveCheckpointAsync(
                 Path.Combine(root, "checkpoint.json"),
-                Path.Combine(root, "manifest.json"),
-                "training-data/orchestration-reasoning/orchestration-reasoning-common-corpus-manifest.json",
-                ["accepted-ref:or-04a"]);
+                Path.Combine(root, "manifest.json"));
 
             Assert.Equal(OrchestrationReasoningMachine.NotTrainedStatus, noState.Value!.ContractStatus);
-            Assert.Equal(OrchestrationReasoningMachine.LoadedGuideStateReadyStatus, noPatterns.Value!.ContractStatus);
+            Assert.Equal(OrchestrationReasoningMachine.NotTrainedStatus, noPatterns.Value!.ContractStatus);
             Assert.Equal(OrchestrationReasoningMachine.NoInferenceScenarioId, noState.Value.ScenarioPlan.ScenarioId);
             Assert.Equal(OrchestrationReasoningMachine.NoInferenceScenarioId, noPatterns.Value.ScenarioPlan.ScenarioId);
             Assert.False(exportResult.IsSuccess);
-            Assert.Equal("ORCHESTRATION_REASONING_EXPORT_PATTERNS_REQUIRED", exportResult.ErrorCode);
+            Assert.Equal(
+                OrchestrationReasoningSourceAdmission.StateAdmissionInvalidCode,
+                exportResult.ErrorCode);
         }
         finally
         {
@@ -204,14 +519,14 @@ public sealed class OrchestrationReasoningMachineAssetLifecycleTests
         var root = Path.Combine(Path.GetTempPath(), $"or-claims-{Guid.NewGuid():N}");
         try
         {
-            var source = new OrchestrationReasoningMachine(new StaticOrchestrationReasoningGuideStateLoader(CreateDescriptor([CreatePattern()])));
             var checkpointPath = Path.Combine(root, "orchestration-reasoning-checkpoint.json");
             var manifestPath = Path.Combine(root, "orchestration-reasoning-manifest.json");
+            var source = new OrchestrationReasoningMachine(new StaticOrchestrationReasoningGuideStateLoader(
+                CreateDescriptor([CreatePattern()]),
+                Path.Combine(root, "source-admission")));
             var exportResult = await source.SaveCheckpointAsync(
                 checkpointPath,
-                manifestPath,
-                "training-data/orchestration-reasoning/orchestration-reasoning-common-corpus-manifest.json",
-                ["accepted-ref:or-04a"]);
+                manifestPath);
 
             var loaded = await OrchestrationReasoningMachine.LoadCheckpointAsync(
                 exportResult.Value!.CheckpointRef,
@@ -296,14 +611,14 @@ public sealed class OrchestrationReasoningMachineAssetLifecycleTests
 
     private static async Task<(string CheckpointPath, string ManifestPath)> SaveValidCheckpointAsync(string root)
     {
-        var source = new OrchestrationReasoningMachine(new StaticOrchestrationReasoningGuideStateLoader(CreateDescriptor([CreatePattern()])));
         var checkpointPath = Path.Combine(root, "orchestration-reasoning-checkpoint.json");
         var manifestPath = Path.Combine(root, "orchestration-reasoning-manifest.json");
+        var source = new OrchestrationReasoningMachine(new StaticOrchestrationReasoningGuideStateLoader(
+            CreateDescriptor([CreatePattern()]),
+            Path.Combine(root, "source-admission")));
         var exportResult = await source.SaveCheckpointAsync(
             checkpointPath,
-            manifestPath,
-            "training-data/orchestration-reasoning/orchestration-reasoning-common-corpus-manifest.json",
-            ["accepted-ref:or-04a"]);
+            manifestPath);
 
         Assert.True(exportResult.IsSuccess, exportResult.ErrorMessage);
         return (exportResult.Value!.CheckpointRef, exportResult.Value.ManifestRef);
@@ -314,16 +629,109 @@ public sealed class OrchestrationReasoningMachineAssetLifecycleTests
             await File.ReadAllTextAsync(manifestPath),
             JsonOptions)!;
 
+    private static async Task<OrchestrationReasoningCheckpoint> ReadCheckpointAsync(string checkpointPath)
+        => JsonSerializer.Deserialize<OrchestrationReasoningCheckpoint>(
+            await File.ReadAllTextAsync(checkpointPath),
+            JsonOptions)!;
+
     private static Task WriteManifestAsync(
         string manifestPath,
         OrchestrationReasoningCheckpointManifest manifest)
         => File.WriteAllTextAsync(manifestPath, JsonSerializer.Serialize(manifest, JsonOptions));
 
+    private static Task WriteCheckpointAsync(
+        string checkpointPath,
+        OrchestrationReasoningCheckpoint checkpoint)
+        => File.WriteAllTextAsync(checkpointPath, JsonSerializer.Serialize(checkpoint, JsonOptions));
+
+    private static async Task RewriteProofSourceMaterialRefAndRebindAsync(
+        string checkpointPath,
+        string manifestPath,
+        string propertyName,
+        string replacementRef,
+        int materialIndex = 0)
+    {
+        var proofPath = OrchestrationReasoningSourceAdmission.GetProofPath(checkpointPath);
+        var proof = JsonNode.Parse(await File.ReadAllTextAsync(proofPath))!.AsObject();
+        proof["source_materials"]!.AsArray()[materialIndex]![propertyName] = replacementRef;
+        await File.WriteAllTextAsync(proofPath, proof.ToJsonString(JsonOptions));
+
+        var proofSha = OrchestrationReasoningCanonicalState.HashBytes(await File.ReadAllBytesAsync(proofPath));
+        var checkpoint = await ReadCheckpointAsync(checkpointPath);
+        await WriteCheckpointAsync(checkpointPath, checkpoint with
+        {
+            AdmissionProofSha256 = proofSha
+        });
+
+        var checkpointSha = OrchestrationReasoningCanonicalState.HashBytes(await File.ReadAllBytesAsync(checkpointPath));
+        var manifest = await ReadManifestAsync(manifestPath);
+        await WriteManifestAsync(manifestPath, manifest with
+        {
+            AdmissionProofSha256 = proofSha,
+            CheckpointSha256 = checkpointSha
+        });
+    }
+
+    private static void AssertProofOmitsAbsolutePath(string proofJson, string originalRoot)
+    {
+        var fullRoot = Path.GetFullPath(originalRoot);
+        Assert.DoesNotContain(fullRoot, proofJson, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(fullRoot.Replace('\\', '/'), proofJson, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(fullRoot.Replace("\\", "\\\\"), proofJson, StringComparison.OrdinalIgnoreCase);
+
+        var driveRoot = Path.GetPathRoot(fullRoot);
+        if (!string.IsNullOrWhiteSpace(driveRoot) && driveRoot != Path.DirectorySeparatorChar.ToString())
+        {
+            Assert.DoesNotContain(driveRoot, proofJson, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain(driveRoot.Replace("\\", "\\\\"), proofJson, StringComparison.OrdinalIgnoreCase);
+        }
+    }
+
+    private static void AssertProofSourceMaterialRefsAreRelativeForwardSlash(string proofJson)
+    {
+        using var document = JsonDocument.Parse(proofJson);
+        var materials = document.RootElement.GetProperty("source_materials")
+            .EnumerateArray()
+            .ToArray();
+        Assert.NotEmpty(materials);
+
+        foreach (var material in materials)
+        {
+            foreach (var propertyName in new[] { "payload_ref", "manifest_ref", "ledger_ref", "evidence_ref" })
+            {
+                var reference = material.GetProperty(propertyName).GetString();
+                Assert.False(string.IsNullOrWhiteSpace(reference));
+                Assert.False(Path.IsPathRooted(reference), reference);
+                Assert.DoesNotContain('\\', reference);
+                Assert.DoesNotContain("../", reference, StringComparison.Ordinal);
+                Assert.Contains('/', reference);
+            }
+        }
+    }
+
+    private static void AssertPortableBundleSourceRef(string reference, string expectedReference)
+    {
+        // A readable contract for proof refs: a relative path with forward
+        // slashes, without a Windows/Unix root and without an exit through a parent directory.
+        Assert.Equal(expectedReference, reference);
+        Assert.False(Path.IsPathRooted(reference), reference);
+        Assert.DoesNotContain('\\', reference);
+        Assert.DoesNotContain("../", reference, StringComparison.Ordinal);
+        Assert.DoesNotContain("..\\", reference, StringComparison.Ordinal);
+        Assert.StartsWith("source-materials/01/", reference, StringComparison.Ordinal);
+    }
+
     private sealed class StaticOrchestrationReasoningGuideStateLoader(
-        OrchestrationReasoningLearnedGuideStateDescriptor descriptor)
+        OrchestrationReasoningLearnedGuideStateDescriptor descriptor,
+        string? sourceRoot = null)
         : IOrchestrationReasoningLearnedGuideStateLoader
     {
-        public AgentInfrastructure.OperationResult<OrchestrationReasoningLearnedGuideStateDescriptor> Load()
-            => AgentInfrastructure.OperationResult<OrchestrationReasoningLearnedGuideStateDescriptor>.Ok(descriptor);
+        public AgentInfrastructure.OperationResult<OrchestrationReasoningAdmittedLearnedState> Load()
+            => descriptor.LearnedPatterns is null || descriptor.LearnedPatterns.Count == 0
+                ? AgentInfrastructure.OperationResult<OrchestrationReasoningAdmittedLearnedState>.Fail(
+                    "A verified file-backed state requires at least one learned pattern.",
+                    OrchestrationReasoningSourceAdmission.StateAdmissionInvalidCode)
+                : AgentInfrastructure.OperationResult<OrchestrationReasoningAdmittedLearnedState>.Ok(
+                    OrchestrationReasoningSourceAdmissionTestFixture.Admit(descriptor, descriptor.StateId, sourceRoot));
     }
 }

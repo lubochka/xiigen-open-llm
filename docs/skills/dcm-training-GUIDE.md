@@ -2,7 +2,7 @@
 
 ## Luba Why / Loophole Repair-First Rule
 
-When Luba asks "why" (or its operator-language equivalent, e.g. "почему"), challenges an answer, or says a failure came
+When Luba asks "why", "почему", challenges an answer, or says a failure came
 from a loophole in plans, guides, skills, agent files, prompts, or governance
 rules, this is an answer-first repair trigger, not a normal status question and
 not permission to continue product work first.
@@ -40,8 +40,8 @@ comparison, plan choice, status, executor work order, or implementation.
 
 **Version:** 1.0
 **Status:** working guide (companion to `dcm-dpo-construction-GUIDE.md`)
-**Language:** the operator's language (plain language; Russian for the original author) — primary; code and identifiers in English
-**Audience:** architect, implementer, reviewer within llm_mvp_core
+**Language:** Russian — primary; code and identifiers in English
+**Audience:** architect, executor, reviewer within llm_mvp_core
 
 This guide describes the **runner protocol, checkpoint lifecycle, metrics, and weight promotion**
 for DesignConversionDomain. Questions of DPO-pair construction, defect taxonomy, Render-QA, and
@@ -56,8 +56,8 @@ Use this guide when you need to design or review the DCM training runner: the or
 It does not describe the unit implementation and does not authorize a product-code phase; it defines the runner contract for architectural
 review, work orders, and the reviewer packet.
 
-Before any claim like "trained", "ready for promotion", "improves HTML+CSS", or "replaces Bootstrap", the runner report
-must close the source/license gate from the DPO guide, the metrics from the measurement guide, and the lifecycle below. If there is no evidence,
+Before any claim such as "trained", "ready for promotion", "improves HTML+CSS", or "replaces Bootstrap", the runner report
+must satisfy the source/license gate from the DPO guide, the metrics from the measurement guide, and the lifecycle below. Without evidence,
 the correct status is `OPEN`, `PROMOTION_BLOCKED`, or an honest scaffold, not a trained feature.
 
 ---
@@ -79,7 +79,7 @@ This guide answers the question "**how to train and save the model**":
 
 ### Relation to the DPO guide
 
-Section 9 of `dcm-dpo-construction-GUIDE.md` states explicitly:
+Section 9 of `dcm-dpo-construction-GUIDE.md` explicitly states (translated quotation):
 
 > "Details of the runner protocol, metrics, and lifecycle (load → fallback → export/import →
 > continue-training) are described in a separate document for the domain's training runner."

@@ -5,6 +5,7 @@
     <ProjectReference Include="..\08.GraphRag\GraphRag.csproj" />
     <ProjectReference Include="..\11.DPO\DPO.csproj" />
     <ProjectReference Include="..\12.SearchEngine\SearchEngine.csproj" />
+    <ProjectReference Include="..\14.ContinuousLearning\ContinuousLearning.csproj" />
     <ProjectReference Include="..\18.CapabilityTraining\CapabilityTraining.csproj" />
     <ProjectReference Include="..\25.ModelServer\ModelServer.csproj" />
   </ItemGroup>
@@ -14,5 +15,16 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
   </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Opens to the test assembly only the internals of this domain: it needs the existing
+         internal way of reading answers, RouteForEvaluation, to check the trained and
+         restored state without switching off the public barrier. The public Route and
+         its thresholds do not change by this record. The form of the record is the same as in 00.Core/Core.csproj
+         and 11.DPO/DPO.csproj, that is, the one adopted in the repository. -->
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
+      <_Parameter1>LlmFromScratch.Tests</_Parameter1>
+    </AssemblyAttribute>
+  </ItemGroup>
 
 </Project>

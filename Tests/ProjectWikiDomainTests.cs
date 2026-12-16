@@ -6,14 +6,41 @@
 namespace LlmFromScratch.Tests;
 
 using System.Text;
+using System.Text.Json;
 using AgentInfrastructure;
 using AgentInfrastructure.Logical;
+using ContinuousLearning;
+using DPO.Models;
 using ModelServer.Remote;
 using OrchestratorModel.Logical;
 using ProjectWikiDomain;
 
 public sealed class ProjectWikiDomainTests
 {
+    [Fact]
+    public async Task ProjectWikiDpoMetricRunner_NoAuthorityFailsBeforeTrainingArtifacts()
+    {
+        var artifactRoot = Path.Combine(
+            Path.GetTempPath(),
+            $"project-wiki-no-legal-teacher-authority-{Guid.NewGuid():N}");
+        var runner = new ProjectWikiDpoMetricRunner(
+            epochCount: 1,
+            deterministicFreshInitialization: true);
+
+        var result = await runner.TrainAndEvaluateAsync(
+            "authority-negative-unit",
+            "authority-negative-batch",
+            Array.Empty<ProjectWikiDpoMetricPair>(),
+            Array.Empty<ProjectWikiDpoMetricPair>(),
+            artifactRoot);
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal(
+            "DPO_METRIC_LEGAL_TEACHER_ADMISSION_AUTHORITY_REQUIRED",
+            result.ErrorCode);
+        Assert.False(Directory.Exists(artifactRoot));
+    }
+
     [Fact]
     public async Task DocumentationOrchestrator_GeneratesWikiDomainEvidenceRelationsAndQuestions()
     {
@@ -114,7 +141,7 @@ public sealed class ProjectWikiDomainTests
     [Fact]
     public async Task DocumentationOrchestrator_ExtractsStoredProcedureEvidenceFromAskApediaWhenPresent()
     {
-        var projectRoot = TestMachineRoots.SiblingRoot("askapediaweb");
+        const string projectRoot = @"C:\Projects\askapediaweb";
         if (!Directory.Exists(projectRoot))
             return;
 
@@ -246,7 +273,7 @@ public sealed class ProjectWikiDomainTests
         var planned = await planner.PlanAsync(new ProjectWikiUserQuestion(
             "q-entity-impact",
             "askapediaweb",
-            @"C:\sandbox\askapediaweb",
+            @"C:\Projects\askapediaweb",
             "doc-v1",
             "I want to add DiscountCode to CampaignCreateDto. Where does it travel, what processes and calculations does it affect, and where can this break?"));
 
@@ -272,7 +299,7 @@ public sealed class ProjectWikiDomainTests
         var planned = await planner.PlanAsync(new ProjectWikiUserQuestion(
             "q-stored-procedure-impact",
             "Dnn.Platform",
-            @"C:\sandbox\Dnn.Platform",
+            @"C:\Projects\Dnn.Platform",
             "doc-v1",
             "A legacy DAL2 workflow calls stored procedure dbo.GetTabModules. What SQL parameters, tables read and written, result set, transaction behavior, side effects, .NET callers, and tests must the wiki inspect before answering?"));
 
@@ -651,8 +678,9 @@ public sealed class ProjectWikiDomainTests
     [Fact]
     public async Task ProjectWikiQueryPlanningTrainingPipeline_RunsBatchGateAndPersistsDpoMetrics()
     {
-        var artifactRoot = Path.Combine(Path.GetTempPath(), $"project-wiki-query-planning-pipeline-{Guid.NewGuid():N}");
+        var artifactRoot = Path.Combine(Path.GetTempPath(), $"pw-qp-{Guid.NewGuid():N}");
         var dpoMetricRunner = new ProjectWikiDpoMetricRunner(
+            CreateProjectWikiLegalTeacherAdmissionAuthority(),
             epochCount: 4,
             learningRate: 5e-2f,
             vocabSize: 256,
@@ -788,8 +816,9 @@ public sealed class ProjectWikiDomainTests
     [Fact]
     public async Task ProjectWikiAnswerComposerTrainingPipeline_RunsBatchGateAndPublishesManifest()
     {
-        var artifactRoot = Path.Combine(Path.GetTempPath(), $"project-wiki-answer-composer-pipeline-{Guid.NewGuid():N}");
+        var artifactRoot = Path.Combine(Path.GetTempPath(), $"pw-ac-{Guid.NewGuid():N}");
         var dpoMetricRunner = new ProjectWikiDpoMetricRunner(
+            CreateProjectWikiLegalTeacherAdmissionAuthority(),
             epochCount: 4,
             learningRate: 5e-2f,
             vocabSize: 256,
@@ -895,6 +924,7 @@ public sealed class ProjectWikiDomainTests
     {
         var artifactRoot = Path.Combine(Path.GetTempPath(), $"wiki-context-routing-pipeline-{Guid.NewGuid():N}");
         var dpoMetricRunner = new ProjectWikiDpoMetricRunner(
+            CreateProjectWikiLegalTeacherAdmissionAuthority(),
             epochCount: 4,
             learningRate: 5e-2f,
             vocabSize: 256,
@@ -1078,7 +1108,9 @@ public sealed class ProjectWikiDomainTests
     public async Task NegativeDpoGeneratorTrainingPipeline_RunsBatchGateAndPersistsDpoMetrics()
     {
         var artifactRoot = Path.Combine(Path.GetTempPath(), $"negative-dpo-generator-pipeline-{Guid.NewGuid():N}");
+        var observations = new List<ProjectWikiDpoMetricBatchObservation>();
         var dpoMetricRunner = new ProjectWikiDpoMetricRunner(
+            CreateProjectWikiLegalTeacherAdmissionAuthority(),
             epochCount: 4,
             learningRate: 5e-2f,
             vocabSize: 256,
@@ -1088,9 +1120,10 @@ public sealed class ProjectWikiDomainTests
             numHeads: 4,
             numKvHeads: 1,
             ffnHiddenDim: 32,
-            deterministicFreshInitialization: true);
+            deterministicFreshInitialization: true,
+            batchObserverForTesting: observations.Add);
 
-        var result = await new NegativeDpoGeneratorTrainingPipeline(dpoMetricRunner: dpoMetricRunner).RunOneBatchAsync(
+        var result = await new NegativeDpoGeneratorTrainingPipeline(dpoMetricRunner: dpoMetricRunner).RunLegacyInMemoryBatchAsync(
             artifactRoot,
             "negative-dpo-generator-batch-001",
             "https://models.local");
@@ -1111,6 +1144,24 @@ public sealed class ProjectWikiDomainTests
         Assert.True(File.Exists(result.Value.DpoMetrics.ReferenceCheckpointPath));
         Assert.True(result.Value.DpoMetrics.TotalElapsedMs > 0);
         Assert.True(result.Value.DpoMetrics.PeakWorkingSetMb > 0);
+        var legacyTrainingObservations = observations
+            .Where(observation => string.Equals(
+                observation.Stage,
+                ProjectWikiDpoMetricRunner.TrainingTokenizationObservationStage,
+                StringComparison.Ordinal))
+            .ToArray();
+        Assert.Equal(50, legacyTrainingObservations.Length);
+        Assert.All(legacyTrainingObservations, observation =>
+        {
+            Assert.Null(observation.RepositoryOwnedTrainingPair);
+            Assert.NotNull(observation.Batch.Admission);
+            Assert.Equal(
+                DpoPairSideAuthorKind.DeterministicGenerator,
+                observation.Batch.Admission!.ChosenAuthor);
+            Assert.Equal(
+                DpoPairSideAuthorKind.DeterministicGenerator,
+                observation.Batch.Admission.RejectedAuthor);
+        });
 
         if (result.Value.Publication is null)
         {
@@ -1326,8 +1377,9 @@ public sealed class ProjectWikiDomainTests
     [Fact]
     public async Task ProjectWikiRequestRoutingTrainingPipeline_RunsBatchGateAndPublishesManifest()
     {
-        var artifactRoot = Path.Combine(Path.GetTempPath(), $"project-wiki-request-routing-pipeline-{Guid.NewGuid():N}");
+        var artifactRoot = Path.Combine(Path.GetTempPath(), $"pw-rr-{Guid.NewGuid():N}");
         var dpoMetricRunner = new ProjectWikiDpoMetricRunner(
+            CreateProjectWikiLegalTeacherAdmissionAuthority(),
             epochCount: 4,
             learningRate: 5e-2f,
             vocabSize: 256,
@@ -1363,8 +1415,9 @@ public sealed class ProjectWikiDomainTests
     [Fact]
     public async Task ProjectWikiTrainingOrchestrator_RoutesNaturalPromptToRequestRouterTraining()
     {
-        var artifactRoot = Path.Combine(Path.GetTempPath(), $"project-wiki-training-orchestrator-router-{Guid.NewGuid():N}");
+        var artifactRoot = Path.Combine(Path.GetTempPath(), $"pw-or-{Guid.NewGuid():N}");
         var dpoMetricRunner = new ProjectWikiDpoMetricRunner(
+            CreateProjectWikiLegalTeacherAdmissionAuthority(),
             epochCount: 4,
             learningRate: 5e-2f,
             vocabSize: 256,
@@ -1401,8 +1454,9 @@ public sealed class ProjectWikiDomainTests
     [Fact]
     public async Task ProjectWikiTrainingOrchestrator_RoutesNaturalPromptToCodeTraceTraining()
     {
-        var artifactRoot = Path.Combine(Path.GetTempPath(), $"project-wiki-training-orchestrator-code-trace-{Guid.NewGuid():N}");
+        var artifactRoot = Path.Combine(Path.GetTempPath(), $"pw-oc-{Guid.NewGuid():N}");
         var dpoMetricRunner = new ProjectWikiDpoMetricRunner(
+            CreateProjectWikiLegalTeacherAdmissionAuthority(),
             epochCount: 4,
             learningRate: 5e-2f,
             vocabSize: 256,
@@ -1452,6 +1506,1023 @@ public sealed class ProjectWikiDomainTests
     }
 
     [Fact]
+    public async Task WikiTrainingRouted_DeferredDecisionDoesNotCallTrainer()
+    {
+        // A discriminating control. The former static choice leads this same string into
+        // a real training branch, so zero calls of the trainer below prove
+        // precisely a refusal by admission and not that the string "teaches nothing".
+        const string prompt = "train system boundary mapper using project evidence";
+        var staticRoute = new ProjectWikiRequestRouterUnit().Route(prompt);
+        Assert.True(staticRoute.IsSuccess, staticRoute.ErrorMessage);
+        Assert.Equal(ProjectWikiRequestRouteKind.SystemBoundaryMapperTraining, staticRoute.Value!.RouteKind);
+
+        // A valid product gate and not a fake one: the real loaded
+        // state of the admitting unit passes its own check and honestly
+        // defers the decision to the second pass.
+        var routed = await new ProjectWikiRequestRoutingUnit().ExecuteAsync(new LogicalUnitRequest<ProjectWikiRequestRoutingInput>(
+            "run-routed-deferred-no-trainer",
+            ProjectWikiRequestRoutingUnit.UnitId,
+            ProjectWikiRequestRoutingUnit.UnitRole,
+            ProjectWikiRequestRoutingUnit.DomainTag,
+            new ProjectWikiRequestRoutingInput(prompt, CreateEqualScoreRequestRoutingSnapshot()),
+            new LogicalExecutionFlags(),
+            new Dictionary<string, object>()));
+        Assert.True(routed.IsSuccess, routed.ErrorMessage);
+        var decision = routed.Value!.Output;
+        Assert.Equal(ProjectWikiRequestRoutingDecisionStatus.NeedsSecondPass, decision.DecisionStatus);
+        Assert.False(decision.CanStartTargetRunner);
+
+        // A fresh artifact root that is not created yet. It is needed only for the weak
+        // additional comparison below; it is not a proof of zero calls of the trainer,
+        // and its boundary is named in the same place.
+        var artifactRoot = Path.Combine(Path.GetTempPath(), $"wiki-training-routed-deferred-{Guid.NewGuid():N}");
+
+        var result = await new ProjectWikiTrainingOrchestrator().RunRoutedAsync(
+            decision,
+            prompt,
+            artifactRoot,
+            "routed-should-not-train",
+            "https://models.local");
+
+        // A weak additional comparison: how many records have appeared in the artifact root.
+        // ITS BOUNDARY: in the general case it does NOT prove zero calls of the trainer. Out of 13
+        // training pipelines only 2 write into this root before the call of the trainer: the pipeline
+        // of the system boundary mapping (the write on line 54, the trainer on line 58) and
+        // the pipeline of the cross-stack business flow graph (the write on line 308, the trainer on
+        // line 318). In the other 11 the trainer is called EARLIER than any write and does not itself
+        // even receive the artifact root: it is not in the signature of the trainer call. Therefore
+        // a refusal of such a trainer would leave zero records here with a call that actually
+        // took place, and the name of the variable promises exactly what it counts.
+        var artifactRootEntryCount = Directory.Exists(artifactRoot)
+            ? Directory.GetFileSystemEntries(artifactRoot, "*", SearchOption.AllDirectories).Length
+            : 0;
+
+        // Zero calls of the trainer are proven by the two assertions by value below and not by
+        // a check of files: the path stopped at the admission gate BEFORE the only place
+        // from which the training branches are called at all, and the verdict is named by precisely this
+        // refusal reason. A red control confirmed this: with the gate switched off
+        // the same test fails with the former general verdict of a non-training route.
+        Assert.True(result.IsSuccess, result.ErrorMessage);
+        Assert.Equal("ROUTED_REQUEST_ROUTING_DECISION_NOT_ADMITTED_FOR_TRAINING", result.Value!.Verdict);
+        Assert.Equal(ProjectWikiRequestRoutingDecisionStatus.NeedsSecondPass, result.Value.RoutingDecision.DecisionStatus);
+        Assert.Equal(0, result.Value.TrainingRowCount);
+        Assert.Equal("routed-should-not-train", result.Value.BatchId);
+        Assert.Contains("routed_training_decision_not_admitted_for_training", result.Value.Warnings);
+        Assert.Contains("routed_decision_static_router_not_consulted", result.Value.Warnings);
+        Assert.Equal(0, artifactRootEntryCount);
+    }
+
+    [Fact]
+    public async Task WikiTrainingRouted_SelectedDecisionWithoutGateEvidenceIsRejectedBeforeTrainer()
+    {
+        // A discriminating control of the source of the trouble. The static choice leads this same string into
+        // the real training branch of the system boundary mapping, so the refusal below
+        // proves precisely the admission gate and not that the string "teaches nothing".
+        const string prompt = "train system boundary mapper using project evidence";
+        var staticRoute = new ProjectWikiRequestRouterUnit().Route(prompt);
+        Assert.True(staticRoute.IsSuccess, staticRoute.ErrorMessage);
+        Assert.Equal(ProjectWikiRequestRouteKind.SystemBoundaryMapperTraining, staticRoute.Value!.RouteKind);
+
+        // A decision whose state equals "chosen" but which has no quality gate evidence
+        // at all. It is precisely such a decision that formerly reached the training dispatch,
+        // because the only gate before it read only the state of the decision.
+        var decisionWithoutGateEvidence = new ProjectWikiRequestRoutingDecision(
+            ProjectWikiRequestRouteKind.SystemBoundaryMapperTraining,
+            SystemBoundaryMapperUnit.UnitId,
+            "Hand-built selected decision used as the discriminating control for the admission gate.",
+            0.93,
+            [],
+            []);
+
+        // The first half of the discriminating condition: the state really is an admitting one by
+        // the former property, otherwise the former refusal would fire and the new gate would stay
+        // unchecked.
+        Assert.Equal(ProjectWikiRequestRoutingDecisionStatus.Selected, decisionWithoutGateEvidence.DecisionStatus);
+        Assert.True(decisionWithoutGateEvidence.CanStartTargetRunner);
+
+        // The second half of the discriminating condition: the decision has no gate evidence.
+        Assert.Null(decisionWithoutGateEvidence.GateEvidence);
+
+        // A fresh artifact root of precisely this run, not created yet.
+        var artifactRoot = Path.Combine(Path.GetTempPath(), $"wiki-training-routed-no-gate-evidence-{Guid.NewGuid():N}");
+
+        var result = await new ProjectWikiTrainingOrchestrator().RunRoutedAsync(
+            decisionWithoutGateEvidence,
+            prompt,
+            artifactRoot,
+            "routed-should-not-train-without-gate-evidence",
+            "https://models.local");
+
+        // How many records have appeared in the artifact root. For PRECISELY THIS branch the counter
+        // is conclusive: the pipeline of the system boundary mapping writes its training rows into
+        // this root EARLIER than the call of the trainer (the write on line 54 of its file, the trainer on
+        // line 58), so zero records mean that the branch was not entered at all. For
+        // the other 11 training branches the trainer is called earlier than any write, and there this
+        // counter would not be a proof.
+        var artifactRootEntryCount = Directory.Exists(artifactRoot)
+            ? Directory.GetFileSystemEntries(artifactRoot, "*", SearchOption.AllDirectories).Length
+            : 0;
+
+        // Zero calls of the trainer: the branch that writes before the trainer has left not a single record.
+        Assert.Equal(0, artifactRootEntryCount);
+
+        // The path reached the end in the regular way and returned a readable refusal and did not crash.
+        Assert.True(result.IsSuccess, result.ErrorMessage);
+
+        // Its own reason code, distinguishable in the metrics and in the log.
+        Assert.Equal("ROUTED_REQUEST_ROUTING_DECISION_EVALUATION_GATE_NOT_ADMITTED", result.Value!.Verdict);
+
+        // And this is NOT the former verdict "the decision is not admitted": otherwise the reason would be
+        // indistinguishable from the already existing deferred case.
+        Assert.NotEqual("ROUTED_REQUEST_ROUTING_DECISION_NOT_ADMITTED_FOR_TRAINING", result.Value.Verdict);
+
+        // Zero training rows and a zero held-out sample: nothing was measured, because
+        // nothing was launched.
+        Assert.Equal(0, result.Value.TrainingRowCount);
+        Assert.Equal(0, result.Value.HeldOutRowCount);
+
+        // The common mark of this reason for a human.
+        Assert.Contains("routed_training_decision_evaluation_gate_not_admitted", result.Value.Warnings);
+
+        // The exact field of the gate is named by the admitting check itself and not by this entry:
+        // the decision had no evidence at all.
+        Assert.Contains("request_routing_snapshot_missing_eval_gate", result.Value.Warnings);
+
+        // The source of the route is the saved decision, and the static choice was not asked.
+        Assert.Contains("routed_decision_source=retained_request_routing_decision", result.Value.Warnings);
+        Assert.Contains("routed_decision_static_router_not_consulted", result.Value.Warnings);
+
+        // The decision itself is kept in the result unchanged: the reader sees exactly the
+        // decision that came to the input.
+        Assert.Equal(ProjectWikiRequestRoutingDecisionStatus.Selected, result.Value.RoutingDecision.DecisionStatus);
+        Assert.Equal(SystemBoundaryMapperUnit.UnitId, result.Value.TargetUnitId);
+    }
+
+    [Fact]
+    public async Task ProjectWikiTrainingOrchestrator_OrdinaryLearnedEntryKeepsPreconditionsAndDispatchesAcceptedDecision()
+    {
+        // A string that the static choice leads into a wiki answer and not into the training branch
+        // of the code trace. If the ordinary entry substitutes this choice for the learned decision,
+        // the observer of the code trace training branch will not be called and the training will not begin.
+        const string prompt = "Add a field to entity Order; ask wiki for readers writers validators and tests.";
+        var staticRoute = new ProjectWikiRequestRouterUnit().Route(prompt);
+        Assert.True(staticRoute.IsSuccess, staticRoute.ErrorMessage);
+        Assert.Equal(ProjectWikiRequestRouteKind.WikiQuestionAnswer, staticRoute.Value!.RouteKind);
+
+        // The decision is supplied by the caller. The gate evidence already passes the active
+        // admission check. The training entry itself does not set the flag of passing.
+        var accepted = new ProjectWikiRequestRoutingDecision(
+            ProjectWikiRequestRouteKind.CodeTraceTraining,
+            CodeTraceBuilderUnit.UnitId,
+            "Caller-supplied learned decision whose held-out gate already passes.",
+            0.96,
+            ["source_text"],
+            [])
+        {
+            DecisionStatus = ProjectWikiRequestRoutingDecisionStatus.Selected,
+            GateEvidence = CreateRequestRoutingGateEvidence()
+        };
+        Assert.True(accepted.CanStartTargetRunner);
+        Assert.Null(ProjectWikiRequestRoutingTrainableModel.DescribeEvaluationGateRefusal(accepted.GateEvidence));
+
+        // The same state "chosen", but the gate in the evidence is not passed. If the entry
+        // itself sets the passing, the observer of the training branch will be called.
+        var selectedWithoutPassingGate = new ProjectWikiRequestRoutingDecision(
+            ProjectWikiRequestRouteKind.CodeTraceTraining,
+            CodeTraceBuilderUnit.UnitId,
+            "Caller-supplied selected decision whose held-out gate did not pass.",
+            0.96,
+            ["source_text"],
+            [])
+        {
+            DecisionStatus = ProjectWikiRequestRoutingDecisionStatus.Selected,
+            GateEvidence = CreateRequestRoutingGateEvidence(heldOutGatePassed: false)
+        };
+        Assert.NotNull(ProjectWikiRequestRoutingTrainableModel.DescribeEvaluationGateRefusal(selectedWithoutPassingGate.GateEvidence));
+
+        // The observer stands on the real branch of the code trace and returns a refusal before the lessons
+        // and before the teacher. The training counter stays zero, because the trainer is not called.
+        var batchCalls = 0;
+        var trainCalls = 0;
+        var codeTrace = new CodeTraceBuilderTrainingPipeline();
+        codeTrace.ObservedBatch = (_, _, _, _) =>
+        {
+            batchCalls++;
+            return Task.FromResult(OperationResult<CodeTraceBuilderTrainingPipelineResult>.Fail(
+                "Stopped before training.",
+                "STOPPED_BEFORE_TRAIN"));
+        };
+        var orchestrator = new ProjectWikiTrainingOrchestrator(codeTrace: codeTrace);
+        var artifactRoot = Path.Combine(Path.GetTempPath(), $"wiki-ordinary-learned-entry-{Guid.NewGuid():N}");
+
+        // An empty artifact root is the former precondition refusal, and it stands before the choice of the topic.
+        var missingRoot = await orchestrator.RunAsync(accepted, prompt, "");
+        Assert.False(missingRoot.IsSuccess);
+        Assert.Equal("ARTIFACT_ROOT_REQUIRED", missingRoot.ErrorCode);
+        Assert.Equal(0, batchCalls);
+
+        // There is no accepted decision. The refusal is named before the dispatch.
+        var missingDecision = await orchestrator.RunAsync((ProjectWikiRequestRoutingDecision?)null, prompt, artifactRoot);
+        Assert.False(missingDecision.IsSuccess);
+        Assert.Equal("ACCEPTED_LEARNED_ROUTING_DECISION_REQUIRED", missingDecision.ErrorCode);
+        Assert.Equal(0, batchCalls);
+
+        // A chosen but not admitted decision does not reach the training branch.
+        var gateRefusal = await orchestrator.RunAsync(
+            selectedWithoutPassingGate,
+            prompt,
+            artifactRoot,
+            "ordinary-learned-entry-should-not-train");
+        Assert.True(gateRefusal.IsSuccess, gateRefusal.ErrorMessage);
+        Assert.Equal("ROUTED_REQUEST_ROUTING_DECISION_EVALUATION_GATE_NOT_ADMITTED", gateRefusal.Value!.Verdict);
+        Assert.Equal(ProjectWikiRequestRouteKind.CodeTraceTraining, gateRefusal.Value.RoutingDecision.RouteKind);
+        Assert.NotEqual(ProjectWikiRequestRouteKind.WikiQuestionAnswer, gateRefusal.Value.RoutingDecision.RouteKind);
+        Assert.Equal(0, gateRefusal.Value.TrainingRowCount);
+        Assert.Contains("routed_decision_static_router_not_consulted", gateRefusal.Value.Warnings);
+        Assert.Equal(0, batchCalls);
+
+        // An ordinary caller of the flow passes the already accepted decision into the ordinary training entry.
+        var adapter = new ProjectWikiTrainingFlowAdapter(orchestrator);
+        var dispatched = await adapter.ExecuteAsync(new LogicalFlowRequest<string>(
+            "run-ordinary-learned-entry",
+            ProjectWikiTrainingFlowAdapter.FlowId,
+            ProjectWikiTrainingFlowAdapter.ScenarioId,
+            prompt,
+            new LogicalExecutionFlags(),
+            new Dictionary<string, object>
+            {
+                ["artifact_root"] = artifactRoot,
+                ["batch_id"] = "ordinary-learned-entry-code-trace",
+                ["server_base_url"] = "https://models.local",
+                [ProjectWikiTrainingFlowAdapter.RetainedRoutingDecisionMetadataKey] = accepted
+            }));
+
+        // The branch of the code trace is reached exactly once, and the trainer was not called.
+        Assert.False(dispatched.IsSuccess);
+        Assert.Equal("STOPPED_BEFORE_TRAIN", dispatched.ErrorCode);
+        Assert.Equal(1, batchCalls);
+        Assert.Equal(0, trainCalls);
+        var artifactRootEntryCount = Directory.Exists(artifactRoot)
+            ? Directory.GetFileSystemEntries(artifactRoot, "*", SearchOption.AllDirectories).Length
+            : 0;
+        Assert.Equal(0, artifactRootEntryCount);
+    }
+
+    [Fact]
+    public async Task ProjectWikiTrainingFlowAdapter_InvalidRetainedDecisionValueRefusesWithoutStaticRouteSelection()
+    {
+        // The same discriminating control: without the change the static choice leads this string into
+        // the real training branch of the system boundary mapping.
+        const string prompt = "train system boundary mapper using project evidence";
+        var staticRoute = new ProjectWikiRequestRouterUnit().Route(prompt);
+        Assert.True(staticRoute.IsSuccess, staticRoute.ErrorMessage);
+        Assert.Equal(ProjectWikiRequestRouteKind.SystemBoundaryMapperTraining, staticRoute.Value!.RouteKind);
+
+        // A fresh artifact root of precisely this run, not created yet.
+        var artifactRoot = Path.Combine(Path.GetTempPath(), $"project-wiki-training-flow-invalid-retained-{Guid.NewGuid():N}");
+
+        // The ordinary product entry of the adapter with its real training orchestrator.
+        var adapter = new ProjectWikiTrainingFlowAdapter(new ProjectWikiTrainingOrchestrator());
+
+        var result = await adapter.ExecuteAsync(new LogicalFlowRequest<string>(
+            "run-invalid-retained-routing-decision",
+            ProjectWikiTrainingFlowAdapter.FlowId,
+            ProjectWikiTrainingFlowAdapter.ScenarioId,
+            prompt,
+            new LogicalExecutionFlags(),
+            new Dictionary<string, object>
+            {
+                ["artifact_root"] = artifactRoot,
+                ["batch_id"] = "invalid-retained-decision-should-not-train",
+                ["server_base_url"] = "https://models.local",
+                // The key of the saved decision is PRESENT, but the value is of a wrong type:
+                // a string is not a route decision. Formerly this case gave
+                // an empty answer indistinguishable from "there is no key", and the flow silently went into
+                // the static choice of the topic by the request string.
+                [ProjectWikiTrainingFlowAdapter.RetainedRoutingDecisionMetadataKey] = "this string is not a routing decision"
+            }));
+
+        // How many records have appeared in the artifact root. The counter is conclusive for PRECISELY
+        // THIS branch for the same reason as in the neighbouring test: the pipeline of the system boundary
+        // mapping writes into the root earlier than the call of the trainer.
+        var artifactRootEntryCount = Directory.Exists(artifactRoot)
+            ? Directory.GetFileSystemEntries(artifactRoot, "*", SearchOption.AllDirectories).Length
+            : 0;
+
+        // There was no fallback to the static choice: the branch that writes before the trainer has
+        // left not a single record.
+        Assert.Equal(0, artifactRootEntryCount);
+
+        // The flow returned a regular readable refusal and neither crashed nor trained.
+        Assert.True(result.IsSuccess, result.ErrorMessage);
+
+        // A named refusal with its own reason code.
+        Assert.Equal("RETAINED_REQUEST_ROUTING_DECISION_INVALID", result.Value!.OverallVerdict);
+
+        // THE MAIN ASSERTION of this case goes by the observable mark of the decision source
+        // and not by the absence of an exception: the source is named by the third outcome of the reading.
+        Assert.Equal("retained_request_routing_decision_invalid", result.Value.Metrics["route_decision_source"]);
+
+        // And it is directly NOT equal to the mark of the static choice of the topic by the request string.
+        Assert.NotEqual("static_project_wiki_request_router", result.Value.Metrics["route_decision_source"]);
+
+        // The topic was not chosen by the request string: the kind of the route is not named and is not equal to the one
+        // that the static choice would give on the same string.
+        Assert.Equal("unknown", result.Value.Metrics["route_kind"]);
+        Assert.NotEqual(nameof(ProjectWikiRequestRouteKind.SystemBoundaryMapperTraining), result.Value.Metrics["route_kind"]);
+
+        // Zero training rows, the training did not begin.
+        Assert.Equal("0", result.Value.Metrics["training_row_count"]);
+        Assert.Equal("not_started", result.Value.Metrics["training_status"]);
+
+        // The human-readable marks: the reason itself and a direct assertion of the absence of a fallback.
+        Assert.Contains("retained_request_routing_decision_invalid", result.Value.Warnings);
+        Assert.Contains("retained_request_routing_decision_static_router_not_consulted", result.Value.Warnings);
+    }
+
+    [Fact]
+    public async Task WikiTrainingOrdinaryCaller_DeferredDecisionReachesAdapterAsRetainedDecision()
+    {
+        // The same deferred case as in the direct call of the narrow entry above, but now it
+        // goes by the ordinary product path: an ordinary caller asks the real admitting unit for
+        // a decision, puts it under the existing key and calls the adapter.
+        //
+        // A discriminating control. The static choice of the topic leads this same string into the real
+        // training branch of the system boundary mapping, so "the source of the decision is the saved
+        // decision" below proves precisely the new path and not that the string "teaches nothing".
+        //
+        // What this case does NOT prove is said directly, so that it is not read wider. It does not
+        // prove that the adapter received PRECISELY THAT decision object which the admitting
+        // unit returned: the identity of the decision by reference is not pinned here. The builder
+        // of a deferred decision is public and accepts both the gate evidence and the marks
+        // (ProjectWikiRequestRoutingTrainableModel.BuildLowConfidenceDecision, the evidence parameter
+        // and the marks parameter in its declaration), the evidence field of a decision can be set at creation
+        // (ProjectWikiRequestRoutingDecision.GateEvidence is declared with init), and a snapshot
+        // of a trained state has a public conversion into gate evidence
+        // (ProjectWikiRequestRoutingModelSnapshot.ToGateEvidence). Therefore a caller that
+        // does not ask the unit but reassembles an equivalent decision with evidence taken from
+        // the snapshot and with a hard-wired margin mark would pass this case. Nor does it prove
+        // that the other fields of the decision are unchanged: only the named values are checked below.
+        const string prompt = "train system boundary mapper using project evidence";
+        var staticRoute = new ProjectWikiRequestRouterUnit().Route(prompt);
+        Assert.True(staticRoute.IsSuccess, staticRoute.ErrorMessage);
+        Assert.Equal(ProjectWikiRequestRouteKind.SystemBoundaryMapperTraining, staticRoute.Value!.RouteKind);
+
+        // A fresh artifact root of precisely this run, not created yet.
+        var artifactRoot = Path.Combine(Path.GetTempPath(), $"wiki-training-ordinary-caller-deferred-{Guid.NewGuid():N}");
+
+        // An ordinary caller with its real admitting unit and a real adapter
+        // with its real training orchestrator: there is not a single fake part in this path.
+        var ordinaryCaller = new ProjectWikiOrdinaryTrainingCaller(
+            new ProjectWikiRequestRoutingUnit(),
+            new ProjectWikiTrainingFlowAdapter(new ProjectWikiTrainingOrchestrator()));
+
+        // The same snapshot of the trained state as in the direct deferred case: the real
+        // loaded state passes the admitting unit's own check and honestly
+        // defers the decision to the second pass. The expected value is not substituted here.
+        var result = await ordinaryCaller.ExecuteAsync(
+            "run-ordinary-caller-deferred",
+            prompt,
+            artifactRoot,
+            CreateEqualScoreRequestRoutingSnapshot(),
+            "ordinary-caller-should-not-train",
+            "https://models.local");
+
+        // How many records have appeared in the artifact root. For PRECISELY THIS branch the counter
+        // is conclusive for the same reason as in the neighbouring tests: the pipeline of the system
+        // boundary mapping writes its training rows into this root EARLIER than the call of the trainer.
+        var artifactRootEntryCount = Directory.Exists(artifactRoot)
+            ? Directory.GetFileSystemEntries(artifactRoot, "*", SearchOption.AllDirectories).Length
+            : 0;
+
+        // The path reached the end in the regular way and returned a readable answer and did not crash.
+        Assert.True(result.IsSuccess, result.ErrorMessage);
+
+        // The state of the decision has stayed deferred, and exactly this is checked: in the metrics of the answer
+        // the status of the decision equals the deferred one. About the other fields of the decision and about whether
+        // anybody changed them along the way this assertion says nothing.
+        Assert.Equal(
+            nameof(ProjectWikiRequestRoutingDecisionStatus.NeedsSecondPass),
+            result.Value!.Metrics["route_decision_status"]);
+
+        // The gate evidence is the identifying record of the trained state by which
+        // the decision was taken. The value is not invented at this assertion: it
+        // comes from the very snapshot of the trained state that is passed into the call above,
+        // and is set in the helper of this file that builds the gate evidence
+        // (CreateRequestRoutingGateEvidence; the line number is deliberately not named: it goes out of date
+        // with every insertion above, while the name of the helper does not). The literal itself thus belongs
+        // to the test file and not to the product; what is read from the product is the name of the metric key,
+        // in the place where the adapter itself fills it in (ProjectWikiTrainingFlowAdapter.cs:124-126).
+        //
+        // Why this assertion is here is said exactly by what was measured. This value does NOT come with
+        // a decision assembled by the default builder of a deferred decision: without the gate
+        // evidence passed the adapter writes "none" under this key
+        // (ProjectWikiTrainingFlowAdapter.cs:125). Therefore a caller that does not ask the admitting
+        // unit but slips in a deferred decision by the ordinary way, by a call
+        // of the default builder, turns red on this assertion, whereas a check of the state
+        // of the decision alone lets it through: the status of such a decision is deferred just the same.
+        // The assertion is not read wider than this: see the paragraph "what this case does NOT prove" at
+        // the beginning of the case.
+        Assert.Equal("request-routing-test-eval", result.Value.Metrics["route_decision_gate_evaluation_id"]);
+
+        // The second half of the same distinction is the named reason of the deferral: the margin between the two
+        // best routes is below the choice threshold. This mark is set by the admitting unit ITSELF
+        // in its comparison with the threshold, and the string is taken literally from there and not
+        // invented here (ProjectWikiRequestRoutingTrainableModel.cs:239).
+        //
+        // Why this assertion is here, also exactly by what was measured. The default builder of a deferred
+        // decision gives another mark, request_routing_deferred_needs_second_pass
+        // (ProjectWikiRequestRoutingTrainableModel.cs:157), and not this one, so a decision
+        // assembled by the ordinary way past the real unit turns red on this assertion too,
+        // and does so independently of the previous one. This assertion does not tell apart a mark
+        // hard-wired by the caller by hand.
+        Assert.Contains("request_routing_margin_below_gate", result.Value.Warnings);
+
+        // Zero trained rows: no training batch was created and the trainer was not called.
+        Assert.Equal("0", result.Value.Metrics["training_row_count"]);
+
+        // THE MAIN ASSERTION of this case goes by the observable mark of the decision source:
+        // the route came from the already taken decision of the admitting unit.
+        Assert.Equal("retained_request_routing_decision", result.Value.Metrics["route_decision_source"]);
+
+        // And it is directly NOT equal to the mark of the static choice of the topic by the words of the request string.
+        Assert.NotEqual("static_project_wiki_request_router", result.Value.Metrics["route_decision_source"]);
+
+        // The topic was not chosen anew by the request string: the kind of the route is not equal to the one
+        // that the static choice would give on the same string.
+        Assert.NotEqual(
+            nameof(ProjectWikiRequestRouteKind.SystemBoundaryMapperTraining),
+            result.Value.Metrics["route_kind"]);
+
+        // The verdict is named by the reason why the decision is not admitted and not by the success of the training.
+        Assert.Equal("ROUTED_REQUEST_ROUTING_DECISION_NOT_ADMITTED_FOR_TRAINING", result.Value.OverallVerdict);
+
+        // A direct assertion of the narrow entry itself: the static choice of the topic was not asked.
+        Assert.Contains("routed_decision_static_router_not_consulted", result.Value.Warnings);
+
+        // The branch that writes before the trainer has left not a single record.
+        Assert.Equal(0, artifactRootEntryCount);
+    }
+
+    [Fact]
+    public async Task WikiTrainingOrdinaryCaller_EmptyPromptReturnsAdmissionUnitRefusalCode()
+    {
+        // An empty request string. What this case proves is said exactly and not wider:
+        // the failure arose BEFORE the adapter of the training flow, and in the product only the admitting unit
+        // gives out this reason code before the adapter, and its refusal is carried to the caller
+        // as it is, without a substitution of the code and without a substitution of the text. This is also the first case that
+        // goes through the branch of carrying a refusal.
+        //
+        // What the case does NOT prove is said directly, so that it is not read wider: it does not
+        // prove that the ordinary caller has no re-check of an empty string of its own.
+        // The static choice of the topic by the words of the request string answers an empty string
+        // with the same code and the same text (ProjectWikiRequestRouterUnit.cs:17-18), so by
+        // the answer alone the source of such a re-check is indistinguishable. The absence of a re-check
+        // of its own at the caller is read from its code and not by this case.
+        const string prompt = "";
+
+        // An EMPTY artifact root is the discriminating part of the input. On an empty root the adapter
+        // of the training flow answers with a successful answer with its own verdict and not with a refusal,
+        // so an unsuccessful answer on this input is possible only BEFORE the adapter. A non-empty
+        // root is not fit here: with it the path reaches the training orchestrator, and that one itself
+        // refuses an empty request string with the same text and the same reason code, and
+        // the source of the refusal becomes indistinguishable.
+        const string artifactRoot = "";
+
+        // A discriminating control BEFORE the main call, in the manner of the two tests above: the same
+        // entry is called on the adapter itself ONCE and without a saved decision.
+        var adapterOnSameInput = await new ProjectWikiTrainingFlowAdapter(new ProjectWikiTrainingOrchestrator())
+            .ExecuteAsync(new LogicalFlowRequest<string>(
+                "run-ordinary-caller-empty-prompt-adapter-control",
+                ProjectWikiTrainingFlowAdapter.FlowId,
+                ProjectWikiTrainingFlowAdapter.ScenarioId,
+                prompt,
+                new LogicalExecutionFlags(),
+                new Dictionary<string, object>
+                {
+                    // The same empty artifact root as in the main call below.
+                    ["artifact_root"] = artifactRoot,
+
+                    // The other metadata of an ordinary call with their default values;
+                    // there is no key of a saved decision here at all, otherwise this would already be
+                    // another input and not the very same one.
+                    ["batch_id"] = "",
+                    ["server_base_url"] = "https://models.local",
+                    ["learning_data_root"] = ""
+                }));
+
+        // On this input the adapter does NOT refuse: it answers with a successful answer.
+        Assert.True(adapterOnSameInput.IsSuccess, adapterOnSameInput.ErrorMessage);
+
+        // And its verdict is the branch of an empty artifact root. The value is read from the product, in
+        // the method that builds the answer for an empty root inside the adapter, and is not invented here.
+        Assert.Equal("ARTIFACT_ROOT_REQUIRED", adapterOnSameInput.Value!.OverallVerdict);
+
+        // The same ordinary caller as in the test above: a real admitting unit and
+        // a real adapter with its real training orchestrator, not a single fake part.
+        var ordinaryCaller = new ProjectWikiOrdinaryTrainingCaller(
+            new ProjectWikiRequestRoutingUnit(),
+            new ProjectWikiTrainingFlowAdapter(new ProjectWikiTrainingOrchestrator()));
+
+        // An ordinary training call with an empty request string and the same empty artifact root:
+        // the snapshot of the trained state is not passed, because it never comes to reading
+        // it: the unit refuses earlier.
+        var result = await ordinaryCaller.ExecuteAsync(
+            "run-ordinary-caller-empty-prompt",
+            prompt,
+            artifactRoot);
+
+        // The actual verdict of the flow, if the flow answered at all. It is needed only so
+        // that the red of this case is read by the value and not by the mere words "something else
+        // was expected"; the assertions themselves do not use it.
+        var observedFlowVerdict = result.Value is null
+            ? "ответа потока нет"
+            : result.Value.OverallVerdict;
+
+        // The answer is unsuccessful. By the control above any path that reached the adapter would return
+        // success here, so it is precisely the failure that distinguishes the source: in the product only the admitting
+        // unit gives out this reason code before the adapter, while the adapter itself and its training
+        // orchestrator answer this input with success.
+        Assert.False(
+            result.IsSuccess,
+            $"ожидался перенесённый отказ допускающей единицы, а не успешный ответ потока; фактический приговор потока={observedFlowVerdict}");
+
+        // THE MAIN ASSERTION of this case: the reason code belongs to the admitting unit itself
+        // and is carried without a substitution.
+        Assert.Equal("PROMPT_REQUIRED", result.ErrorCode);
+
+        // The same half of the promise is about the TEXT of the refusal. The comment of the case promises a carrying
+        // "without a substitution of the code and of the text", while only the code was checked until now, so a substitution
+        // of the text alone would have stayed green. The string is taken literally from the admitting unit
+        // (ProjectWikiRequestRoutingTrainableModel.cs:678), the name of the error text property
+        // is read in 00.Core/OperationResult.cs:12 (ErrorMessage); neither the one nor the other is
+        // invented here.
+        Assert.Equal("Prompt is required.", result.ErrorMessage);
+    }
+
+    [Fact]
+    public async Task LogicalOrchestratorAssistantOrdinaryEntry_PassesInjectedAdmittingUnitDecisionToTrainingFlow()
+    {
+        // What this case does NOT prove is said at once. It does not prove that the product can
+        // FILL IN the injection place: there is no product loader of a snapshot of the trained state, and
+        // the public default factory is locked by an accepted surface reflection test, so
+        // here the case itself injects the unit. It proves neither the quality of training nor the admission
+        // of the decision: the decision of this fixture is honestly deferred. Two warnings of the flow
+        // (the named reason of the deferral and the direct "the static choice was not asked") cannot be
+        // reached by this entry: the assistant's answer carries metrics and evidence but not warnings
+        // (LogicalAssistantRunResult in 15.OrchestratorModel/Logical/LogicalOrchestratorAssistant.cs;
+        // the flow's answer has warnings, 00.Core/LogicalContracts.cs:660). Therefore the narrow
+        // entry is proven here by the metrics of the decision source and of the gate evidence.
+        //
+        // The boundaries of this case, named in full:
+        // (a) THE IDENTITY OF THE OBJECT is not proven. The assertions check values, so a caller
+        //     that reassembled an equivalent decision with the same gate evidence would pass these
+        //     same checks. It is proven that the decision came from the loaded model and not from
+        //     the default builder, but not that the adapter received precisely that instance.
+        // (b) NOT PINNED BY A RUN are the other branches of the condition of reporting the decision: "the scenario is not a training one
+        //     of the Wiki", "the key is already put by the caller", "carrying the unit's refusal" and "an empty decision
+        //     on success". They are checked only by reading the code: there are deliberately no separate cases for them
+        //     here (minimal coverage).
+        // (c) A BYPASS OF THE ORDINARY ENTRY exists: the orchestrator of calling a candidate
+        //     (15.OrchestratorModel/Logical/DynamicGraphCandidateInvocationOrchestrator.cs:225-229)
+        //     goes to the Wiki training scenario past the ordinary entry of the assistant and will not ask the admission
+        //     unit even with the seam filled in.
+        // (d) IN THE PRODUCT NOBODY FILLS IN THE SEAM: there is no loader of a snapshot of the trained state, and
+        //     the public default factory does not accept the seam. Here the case itself fills it in.
+
+        // The same request text as in the accepted case of the ordinary caller: the static choice
+        // of the topic gives a training route on it, so the preparation of the request chooses the Wiki training
+        // scenario. An explicit scenario is NOT set: the case goes precisely by the ordinary entry of the assistant.
+        const string prompt = "train system boundary mapper using project evidence";
+
+        // A control of the expectation: the static choice of the topic gives precisely this kind of route on this string.
+        // The value is read from the product and not invented here.
+        var staticRoute = new ProjectWikiRequestRouterUnit().Route(prompt);
+        Assert.True(staticRoute.IsSuccess, staticRoute.ErrorMessage);
+        Assert.Equal(ProjectWikiRequestRouteKind.SystemBoundaryMapperTraining, staticRoute.Value!.RouteKind);
+
+        // A non-empty fresh artifact root is mandatory: the root guard of the adapter stands EARLIER
+        // than the reading of the saved decision, otherwise it will not come to the mark of the decision source.
+        var artifactRoot = Path.Combine(Path.GetTempPath(), $"wiki-assistant-retained-{Guid.NewGuid():N}");
+
+        // A real admitting unit with a real model restored from the deferred decision fixture that ALREADY exists
+        // in this file. There are no new fixtures and no new lessons here.
+        var admittingUnit = new ProjectWikiRequestRoutingUnit(
+            ProjectWikiRequestRoutingTrainableModel.FromSnapshot(CreateEqualScoreRequestRoutingSnapshot()));
+
+        // The assistant is assembled by the link of the assembly chain to which the public default factory
+        // delegates. The product and five already accepted cases use the same link.
+        var assistant = LogicalOrchestratorAssistant.CreateDefaultCore(
+            new ProjectWikiNullSessionStorage(),
+            new ProjectWikiTrainingFlowAdapter(new ProjectWikiTrainingOrchestrator()),
+            dynamicGraphTopologySourceFactory: null,
+            projectWikiRequestRoutingUnit: admittingUnit);
+        Assert.True(assistant.IsSuccess, assistant.ErrorMessage);
+
+        // The ordinary entry of the assistant: the caller passes neither a scenario nor a route decision.
+        var result = await assistant.Value!.RunAsync(
+            prompt,
+            metadata: new Dictionary<string, object>
+            {
+                ["artifact_root"] = artifactRoot,
+                ["batch_id"] = "assistant-retained-decision-should-not-train",
+                ["server_base_url"] = "https://models.local"
+            });
+
+        // How many records have appeared in the artifact root. For PRECISELY THIS branch the counter
+        // is conclusive for the same reason as in the neighbouring tests: the pipeline of the system
+        // boundary mapping writes its training rows into this root EARLIER than the call of the trainer.
+        var artifactRootEntryCount = Directory.Exists(artifactRoot)
+            ? Directory.GetFileSystemEntries(artifactRoot, "*", SearchOption.AllDirectories).Length
+            : 0;
+
+        // The path reached the end in the regular way and returned a readable answer and did not crash.
+        Assert.True(result.IsSuccess, result.ErrorMessage);
+
+        // THE MAIN ASSERTION of this case goes by the observable mark of the decision source: the route
+        // came from the already taken decision of the admitting unit and not from the static choice by
+        // the words of the request string. The name of the key and both its values are filled in by the adapter itself
+        // (42.ProjectWikiDomain/ProjectWikiTrainingFlowAdapter.cs:117-119).
+        Assert.Equal("retained_request_routing_decision", result.Value!.Metrics["route_decision_source"]);
+
+        // And it is directly NOT equal to the mark of the static choice of the topic by the words of the request string.
+        Assert.NotEqual("static_project_wiki_request_router", result.Value.Metrics["route_decision_source"]);
+
+        // The second half of the proof: the gate evidence is the identifying record of the trained
+        // state by which the decision was taken. It is precisely what proves that
+        // the decision came from a REAL loaded model and was not assembled by the default builder:
+        // without the gate evidence passed the adapter writes "none" under this key
+        // (42.ProjectWikiDomain/ProjectWikiTrainingFlowAdapter.cs:124-126). The string itself comes
+        // from the gate evidence fixture of this file (CreateRequestRoutingGateEvidence).
+        Assert.Equal("request-routing-test-eval", result.Value.Metrics["route_decision_gate_evaluation_id"]);
+
+        // The topic was not chosen anew by the request string: the kind of the route is not equal to the one that
+        // the static choice would give on the same string.
+        Assert.NotEqual(
+            nameof(ProjectWikiRequestRouteKind.SystemBoundaryMapperTraining),
+            result.Value.Metrics["route_kind"]);
+
+        // The refusal stands BEFORE the trainer: there are zero trained rows, and the verdict is named by the reason why
+        // the decision is not admitted and not by the success of the training.
+        Assert.Equal("0", result.Value.Metrics["training_row_count"]);
+        Assert.Equal("ROUTED_REQUEST_ROUTING_DECISION_NOT_ADMITTED_FOR_TRAINING", result.Value.OverallVerdict);
+
+        // The branch that writes before the trainer has left not a single record.
+        Assert.Equal(0, artifactRootEntryCount);
+
+        // A DISCRIMINATING CONTROL in the same case: THE SAME assistant on THE SAME request but WITHOUT
+        // the injected unit. It proves that the green above depends precisely on the change and not on
+        // the circumstances of the case: without the injection place the ordinary entry stays the former one.
+        var controlArtifactRoot = Path.Combine(Path.GetTempPath(), $"wiki-assistant-control-{Guid.NewGuid():N}");
+        var controlAssistant = LogicalOrchestratorAssistant.CreateDefaultCore(
+            new ProjectWikiNullSessionStorage(),
+            new ProjectWikiTrainingFlowAdapter(new ProjectWikiTrainingOrchestrator()),
+            dynamicGraphTopologySourceFactory: null);
+        Assert.True(controlAssistant.IsSuccess, controlAssistant.ErrorMessage);
+
+        var controlResult = await controlAssistant.Value!.RunAsync(
+            prompt,
+            metadata: new Dictionary<string, object>
+            {
+                ["artifact_root"] = controlArtifactRoot,
+                ["batch_id"] = "assistant-control-no-injected-unit",
+                ["server_base_url"] = "https://models.local"
+            });
+
+        // The control branch also answers in the regular way.
+        Assert.True(controlResult.IsSuccess, controlResult.ErrorMessage);
+
+        // And the source of its route is PRECISELY the static choice of the topic by the words of the request string.
+        Assert.Equal("static_project_wiki_request_router", controlResult.Value!.Metrics["route_decision_source"]);
+
+        // Such a decision has no gate evidence: the adapter writes "none" under this key.
+        Assert.Equal("none", controlResult.Value.Metrics["route_decision_gate_evaluation_id"]);
+    }
+
+    [Fact]
+    public async Task DynamicGraphRuntimeComposition_FillsRoutingUnitFromConfiguredSnapshotForOrdinaryEntry()
+    {
+        // What this case proves. The injection place of the admitting unit of the Wiki route choice
+        // is filled in by the PRODUCT composition and not by the test by hand. The test gives the composition only a SETTING,
+        // the name of a file with a saved snapshot of the trained state; the snapshot is read by the product
+        // loader of the domain through the real reading entry, which also builds the real unit, and then
+        // the existing link of assembling the assistant carries it to the ordinary entry.
+        //
+        // What it does NOT prove is named directly:
+        // (a) there is NO snapshot of the trained state published through the publisher: the file is written from
+        //     the deferred decision fixture that already exists in this file, there are zero lessons here.
+        // (b) the quality of training is NOT proven and the admission of the decision is NOT proven: the gate of the held-out
+        //     check is closed, the decision is honestly deferred. A deferred case proves
+        //     an admission/refusal BEFORE the training and not a positive result of the Wiki training.
+        // (c) the path from the real `Program` of the product host is NOT proven, and the reason is precisely
+        //     this: nobody NEEDS to pass the setting: the composition itself reads the environment
+        //     of the process, so the callers above the facade receive the filled seam automatically
+        //     as soon as the environment variable is set. The unchecked boundary is another one: NOT one
+        //     run goes through the public entry with the environment variable set, so this
+        //     wiring is pinned only by reading the code. Bringing up the composition from the real `Program`
+        //     stays a separate work.
+        // (d) the identity of the object is NOT proven: the assertions check values, so a composition
+        //     that assembled an equivalent decision with the same gate evidence would pass the same
+        //     checks. It is proven that the decision came from the loaded model and not from
+        //     the default builder.
+        const string prompt = "train system boundary mapper using project evidence";
+
+        // A control of the expectation: the static choice of the topic gives precisely this kind
+        // of route on this string. The value is read from the product and not invented here.
+        var staticRoute = new ProjectWikiRequestRouterUnit().Route(prompt);
+        Assert.True(staticRoute.IsSuccess, staticRoute.ErrorMessage);
+        Assert.Equal(ProjectWikiRequestRouteKind.SystemBoundaryMapperTraining, staticRoute.Value!.RouteKind);
+
+        // The file with the snapshot is written from the ALREADY existing deferred decision fixture of the same
+        // file. The write and the read go through one and the same parser, so there are no guesses about
+        // the names of the fields here.
+        var snapshotRoot = Path.Combine(Path.GetTempPath(), $"wiki-routing-snapshot-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(snapshotRoot);
+        var snapshotPath = Path.Combine(snapshotRoot, "request-routing-snapshot.json");
+        File.WriteAllText(
+            snapshotPath,
+            JsonSerializer.Serialize(CreateEqualScoreRequestRoutingSnapshot()),
+            Encoding.UTF8);
+
+        // A non-empty fresh artifact root is mandatory: the root guard of the adapter stands
+        // EARLIER than the reading of the saved decision, otherwise it will not come to the mark of the decision source.
+        var artifactRoot = Path.Combine(Path.GetTempPath(), $"wiki-composition-retained-{Guid.NewGuid():N}");
+
+        // The product entry of the chosen owner of the composition. The test does NOT pass the unit: it passes
+        // only the reader of settings that names the snapshot file. Everything else is the same
+        // single implementation of the assembly that the public product entries use.
+        var runtime = DynamicGraphLogicalOrchestratorRuntime.CreateDefaultWithCompositionSettings(
+            new ProjectWikiNullSessionStorage(),
+            CreateRoutingCompositionProjectionRequest(),
+            new TopologyBuildBudget(MaxNodes: 8, MaxEdges: 8, MaxDepth: 8, MaxParallelBranches: 8),
+            new ProjectWikiTrainingFlowAdapter(new ProjectWikiTrainingOrchestrator()),
+            settingName => StringComparer.Ordinal.Equals(
+                settingName,
+                ProjectWikiRequestRoutingSnapshotLoader.SnapshotPathSettingName)
+                ? snapshotPath
+                : null);
+        Assert.True(runtime.IsSuccess, $"{runtime.ErrorCode}: {runtime.ErrorMessage}");
+
+        // The ordinary entry of the assistant: the caller passes neither a scenario nor a route decision.
+        var result = await runtime.Value!.Assistant.RunAsync(
+            prompt,
+            metadata: new Dictionary<string, object>
+            {
+                ["artifact_root"] = artifactRoot,
+                ["batch_id"] = "composition-retained-decision-should-not-train",
+                ["server_base_url"] = "https://models.local"
+            });
+
+        // How many records have appeared in the artifact root: the pipeline of the system boundary mapping
+        // writes its training rows into this root EARLIER than the call of the trainer, so for PRECISELY
+        // THIS branch the counter is conclusive.
+        var artifactRootEntryCount = Directory.Exists(artifactRoot)
+            ? Directory.GetFileSystemEntries(artifactRoot, "*", SearchOption.AllDirectories).Length
+            : 0;
+
+        // The path reached the end in the regular way and returned a readable answer and did not crash.
+        Assert.True(result.IsSuccess, $"{result.ErrorCode}: {result.ErrorMessage}");
+
+        // THE MAIN ASSERTION: the route came from the already taken decision of the admitting unit,
+        // which the PRODUCT composition assembled by the setting, and not from the static choice by
+        // the words of the request string. The name of the key and both its values are filled in by the adapter itself.
+        Assert.Equal("retained_request_routing_decision", result.Value!.Metrics["route_decision_source"]);
+
+        // And it is directly NOT equal to the mark of the static choice of the topic by the words of the request string.
+        Assert.NotEqual("static_project_wiki_request_router", result.Value.Metrics["route_decision_source"]);
+
+        // The second half of the proof: the gate evidence is the identifying record of the trained
+        // state by which the decision was taken. Without the gate evidence passed
+        // the adapter writes "none" under this key, so it is precisely this string that proves that
+        // the decision came from a REAL model read from disk.
+        Assert.Equal("request-routing-test-eval", result.Value.Metrics["route_decision_gate_evaluation_id"]);
+
+        // The topic was not chosen anew by the request string.
+        Assert.NotEqual(
+            nameof(ProjectWikiRequestRouteKind.SystemBoundaryMapperTraining),
+            result.Value.Metrics["route_kind"]);
+
+        // The refusal stands BEFORE the trainer: there are zero trained rows, and the verdict is named by the reason why
+        // the decision is not admitted and not by the success of the training.
+        Assert.Equal("0", result.Value.Metrics["training_row_count"]);
+        Assert.Equal("ROUTED_REQUEST_ROUTING_DECISION_NOT_ADMITTED_FOR_TRAINING", result.Value.OverallVerdict);
+
+        // The branch that writes before the trainer has left not a single record.
+        Assert.Equal(0, artifactRootEntryCount);
+
+        // A DISCRIMINATING CONTROL: THE SAME product entry of the composition and THE SAME request but WITHOUT
+        // a configured snapshot. It proves that the green above depends precisely on this change
+        // and not on the circumstances of the case: without the setting the seam stays empty and the ordinary entry behaves
+        // as before.
+        var controlArtifactRoot = Path.Combine(Path.GetTempPath(), $"wiki-composition-control-{Guid.NewGuid():N}");
+        var controlRuntime = DynamicGraphLogicalOrchestratorRuntime.CreateDefaultWithCompositionSettings(
+            new ProjectWikiNullSessionStorage(),
+            CreateRoutingCompositionProjectionRequest(),
+            new TopologyBuildBudget(MaxNodes: 8, MaxEdges: 8, MaxDepth: 8, MaxParallelBranches: 8),
+            new ProjectWikiTrainingFlowAdapter(new ProjectWikiTrainingOrchestrator()),
+            _ => null);
+        Assert.True(controlRuntime.IsSuccess, $"{controlRuntime.ErrorCode}: {controlRuntime.ErrorMessage}");
+
+        var controlResult = await controlRuntime.Value!.Assistant.RunAsync(
+            prompt,
+            metadata: new Dictionary<string, object>
+            {
+                ["artifact_root"] = controlArtifactRoot,
+                ["batch_id"] = "composition-control-no-configured-snapshot",
+                ["server_base_url"] = "https://models.local"
+            });
+
+        // The control branch also answers in the regular way.
+        Assert.True(controlResult.IsSuccess, $"{controlResult.ErrorCode}: {controlResult.ErrorMessage}");
+
+        // And the source of its route is PRECISELY the static choice of the topic by the words of the request string.
+        Assert.Equal("static_project_wiki_request_router", controlResult.Value!.Metrics["route_decision_source"]);
+
+        // Such a decision has no gate evidence: the adapter writes "none" under this key.
+        Assert.Equal("none", controlResult.Value.Metrics["route_decision_gate_evaluation_id"]);
+    }
+
+    [Fact]
+    public async Task DynamicGraphRuntimeComposition_FillsRoutingUnitFromPublisherEnvelopeSnapshotForOrdinaryEntry()
+    {
+        // What this case proves. The product composition fills in the injection place of the admitting
+        // unit of the Wiki route choice from a file written IN THE FORM OF THE PUBLISHER'S ENVELOPE: the snapshot
+        // of the trained state lies not in the root but inside the result of the run, under the name
+        // modelSnapshot, exactly as the publisher of the same domain writes it
+        // (42.ProjectWikiDomain/ProjectWikiRequestRoutingManifestPublisher.cs:71-77). Before the change
+        // of the loader such a file received the refusal "there are no fields of a trained state", although it is legitimate and
+        // intact, so the product could not read its own published file.
+        //
+        // What this case does NOT prove is named directly, so that it is not read wider:
+        // (a) there is NO scientifically accepted publication. The file is written from the deferred decision
+        //     fixture that already exists in this file, there are zero lessons here, the publisher is not called. This is
+        //     a technical fixture of the real FORM, and it proves only the format and that the deferred
+        //     gate is kept safe.
+        // (b) the quality of training is NOT proven and the admission of the decision is NOT proven: the gate of the held-out
+        //     check is closed, the decision is honestly deferred to the second pass.
+        // (c) the path from the real `Program` of the product host is NOT proven: here the setting is passed by
+        //     the case itself.
+        // (d) the identity of the object is NOT proven: the assertions check values, so a composition
+        //     that assembled an equivalent decision with the same gate evidence would pass them too.
+        // (e) that the reading of the envelope's names is case-insensitive is NOT proven. The names are written exactly
+        //     in the letter case in which the publisher writes them; the insensitivity is made in the loader
+        //     as a protective robustness, and there is deliberately no separate case for the letter case here.
+        const string prompt = "train system boundary mapper using project evidence";
+
+        // A control of the expectation: the static choice of the topic gives precisely this kind of route on this string.
+        // The value is read from the product and not invented here.
+        var staticRoute = new ProjectWikiRequestRouterUnit().Route(prompt);
+        Assert.True(staticRoute.IsSuccess, staticRoute.ErrorMessage);
+        Assert.Equal(ProjectWikiRequestRouteKind.SystemBoundaryMapperTraining, staticRoute.Value!.RouteKind);
+
+        // The same deferred decision fixture as in the accepted case of the raw snapshot: the expected
+        // value is not substituted, it comes from this fixture.
+        var snapshot = CreateEqualScoreRequestRoutingSnapshot();
+
+        // The result of a training run around the snapshot, of the same form that is already used in this file
+        // for the publisher's tests: it has both the snapshot node and the neighbouring node of the gate
+        // evidence, so the envelope comes out in the real form and not in a truncated one.
+        var trainingResult = new ProjectWikiRequestRoutingTrainingRunResult(
+            snapshot.TrainingRowCount,
+            snapshot.HeldOutRowCount,
+            snapshot.RouteAccuracy,
+            snapshot.WrongAnnotationRate,
+            snapshot.AverageConfidence,
+            0,
+            1,
+            1,
+            "PROJECT_WIKI_REQUEST_ROUTING_GATE_PASSED",
+            [],
+            new WikiUnitTrace("publisher-envelope-form", 50, 50, [], [], [], 0, false),
+            snapshot,
+            snapshot.ToGateEvidence());
+
+        // The file is written in the form of the publisher's envelope. The web serialization settings are the same as
+        // the publisher's, so the names of the nested fields come out in lower camel case:
+        // there are no guesses about the names of the fields here.
+        var snapshotRoot = Path.Combine(Path.GetTempPath(), $"wiki-routing-envelope-snapshot-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(snapshotRoot);
+        var snapshotPath = Path.Combine(snapshotRoot, "policy.bin");
+        File.WriteAllText(
+            snapshotPath,
+            JsonSerializer.Serialize(
+                new
+                {
+                    unit_id = ProjectWikiRequestRouterUnit.UnitId,
+                    kind = "project_wiki_request_routing_policy_state",
+                    training_result = trainingResult,
+                    created_at_utc = DateTimeOffset.UtcNow
+                },
+                new JsonSerializerOptions(JsonSerializerDefaults.Web) { WriteIndented = true }),
+            Encoding.UTF8);
+
+        // A non-empty fresh artifact root is mandatory: the root guard of the adapter stands EARLIER
+        // than the reading of the saved decision, otherwise it will not come to the mark of the decision source.
+        var artifactRoot = Path.Combine(Path.GetTempPath(), $"wiki-envelope-retained-{Guid.NewGuid():N}");
+
+        // The product entry of the chosen owner of the composition, the same as in the accepted case of the raw
+        // snapshot. The test does NOT pass the unit: it passes only the reader of settings with the file name.
+        var runtime = DynamicGraphLogicalOrchestratorRuntime.CreateDefaultWithCompositionSettings(
+            new ProjectWikiNullSessionStorage(),
+            CreateRoutingCompositionProjectionRequest(),
+            new TopologyBuildBudget(MaxNodes: 8, MaxEdges: 8, MaxDepth: 8, MaxParallelBranches: 8),
+            new ProjectWikiTrainingFlowAdapter(new ProjectWikiTrainingOrchestrator()),
+            settingName => StringComparer.Ordinal.Equals(
+                settingName,
+                ProjectWikiRequestRoutingSnapshotLoader.SnapshotPathSettingName)
+                ? snapshotPath
+                : null);
+        Assert.True(runtime.IsSuccess, $"{runtime.ErrorCode}: {runtime.ErrorMessage}");
+
+        // The ordinary entry of the assistant: the caller passes neither a scenario nor a route decision.
+        var result = await runtime.Value!.Assistant.RunAsync(
+            prompt,
+            metadata: new Dictionary<string, object>
+            {
+                ["artifact_root"] = artifactRoot,
+                ["batch_id"] = "envelope-retained-decision-should-not-train",
+                ["server_base_url"] = "https://models.local"
+            });
+
+        // The path reached the end in the regular way and returned a readable answer and did not crash.
+        Assert.True(result.IsSuccess, $"{result.ErrorCode}: {result.ErrorMessage}");
+
+        // THE FIRST MAIN ASSERTION, exactly as in the accepted case of the raw snapshot: the route came from
+        // the already taken decision of the admitting unit that the product composition assembled by a file in
+        // the form of an envelope and not from the static choice by the words of the request string.
+        Assert.Equal("retained_request_routing_decision", result.Value!.Metrics["route_decision_source"]);
+
+        // THE SECOND MAIN ASSERTION, also as in the accepted case: the gate evidence is
+        // the identifying record of the trained state by which the decision was taken. Without
+        // the gate evidence passed the adapter writes "none" under this key, so it is precisely this string that
+        // proves the former native decision of the model read from disk and not the existence
+        // of an object.
+        Assert.Equal("request-routing-test-eval", result.Value.Metrics["route_decision_gate_evaluation_id"]);
+    }
+
+    [Fact]
+    public void ProjectWikiRequestRoutingSnapshotLoader_MarkedEnvelopeWithoutModelSnapshotRefusesWithoutRawFallback()
+    {
+        // What this case proves: an explicitly marked envelope has NO fallback to the raw path. Both
+        // halves go on ONE AND THE SAME fields of the trained state in the root and differ only by
+        // two marks of the envelope. The second half proves that these fields are fit, the first that
+        // a fit root is refused all the same when the envelope is marked and there is no snapshot inside it. If
+        // a fallback to the raw path existed, the first half would pass.
+        //
+        // Why the root is taken by serializing a real fixture and not with hand-made fields:
+        // restoring the model from a snapshot does not read the field of labels at all
+        // (42.ProjectWikiDomain/ProjectWikiRequestRoutingTrainableModel.cs:103-110 uses
+        // a static set of labels), and bringing a vector to size pads and truncates it instead of refusing
+        // (in the same file, 646-651). A hand-made root could therefore refuse for an extraneous reason, and
+        // the case would pass on a wrong basis.
+        //
+        // What the case does NOT prove: neither the quality of training, nor a publication, nor the behaviour of the product
+        // above the loader. This is a direct check of one named refusal of the loader.
+        var webOptions = new JsonSerializerOptions(JsonSerializerDefaults.Web) { WriteIndented = true };
+
+        // The bytes of the fields of the trained state: a real deferred decision fixture written
+        // with the same web settings with which the publisher writes.
+        var rootStateJson = JsonSerializer.Serialize(CreateEqualScoreRequestRoutingSnapshot(), webOptions);
+
+        // Parsing the root into nodes is needed only in order to ADD two marks of the envelope without changing a single
+        // field of the trained state.
+        var stateNodes = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(rootStateJson, webOptions);
+        Assert.NotNull(stateNodes);
+
+        // The same nodes of the state plus two marks of the envelope and WITHOUT the result of the training run: it is precisely
+        // such a document that would formerly have passed by the raw path.
+        var markedRootNodes = new Dictionary<string, object?>(StringComparer.Ordinal);
+        foreach (var stateNode in stateNodes!)
+            markedRootNodes[stateNode.Key] = stateNode.Value;
+        markedRootNodes["kind"] = "project_wiki_request_routing_policy_state";
+        markedRootNodes["unit_id"] = ProjectWikiRequestRouterUnit.UnitId;
+
+        // A directory of its own for this run; both files lie side by side and differ only by the marks.
+        var snapshotRoot = Path.Combine(Path.GetTempPath(), $"wiki-routing-marked-envelope-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(snapshotRoot);
+        var markedPath = Path.Combine(snapshotRoot, "marked-without-model-snapshot.json");
+        var unmarkedPath = Path.Combine(snapshotRoot, "same-root-without-markers.json");
+        File.WriteAllText(markedPath, JsonSerializer.Serialize(markedRootNodes, webOptions), Encoding.UTF8);
+        File.WriteAllText(unmarkedPath, rootStateJson, Encoding.UTF8);
+
+        // THE FIRST HALF: a marked envelope without a snapshot of the trained state must be refused.
+        var markedRefusal = ProjectWikiRequestRoutingSnapshotLoader.LoadModel(markedPath);
+        Assert.False(
+            markedRefusal.IsSuccess,
+            "помеченный конверт без узла снимка обязан отказывать, а не откатываться на сырой путь");
+
+        // It is precisely the reason code that is asserted and not only the failure.
+        Assert.Equal(ProjectWikiRequestRoutingSnapshotLoader.SnapshotInvalidCode, markedRefusal.ErrorCode);
+
+        // THE SECOND HALF on the same fields of the state without the two marks: the load must pass. This is precisely
+        // the proof by construction that the refusal above is caused precisely by the absence of a fallback and not by
+        // an unfit root.
+        var unmarkedLoad = ProjectWikiRequestRoutingSnapshotLoader.LoadModel(unmarkedPath);
+        Assert.True(unmarkedLoad.IsSuccess, $"{unmarkedLoad.ErrorCode}: {unmarkedLoad.ErrorMessage}");
+        Assert.NotNull(unmarkedLoad.Value);
+    }
+
+    [Fact]
     public async Task ProjectWikiTrainingFlowAdapter_RunsTrainingFromLogicalFlowRequest()
     {
         var configuredArtifactRoot = Environment.GetEnvironmentVariable("PROJECT_WIKI_TRAINING_ARTIFACT_ROOT");
@@ -1460,6 +2531,7 @@ public sealed class ProjectWikiDomainTests
             : configuredArtifactRoot;
         Directory.CreateDirectory(artifactRoot);
         var dpoMetricRunner = new ProjectWikiDpoMetricRunner(
+            CreateProjectWikiLegalTeacherAdmissionAuthority(),
             epochCount: 4,
             learningRate: 5e-2f,
             vocabSize: 256,
@@ -1514,6 +2586,7 @@ public sealed class ProjectWikiDomainTests
     {
         var artifactRoot = Path.Combine(Path.GetTempPath(), $"project-wiki-training-assistant-{Guid.NewGuid():N}");
         var dpoMetricRunner = new ProjectWikiDpoMetricRunner(
+            CreateProjectWikiLegalTeacherAdmissionAuthority(),
             epochCount: 40,
             learningRate: 5e-2f,
             vocabSize: 256,
@@ -1559,6 +2632,7 @@ public sealed class ProjectWikiDomainTests
     {
         var artifactRoot = Path.Combine(Path.GetTempPath(), $"project-wiki-training-assistant-adaptive-{Guid.NewGuid():N}");
         var dpoMetricRunner = new ProjectWikiDpoMetricRunner(
+            CreateProjectWikiLegalTeacherAdmissionAuthority(),
             epochCount: 4,
             learningRate: 5e-2f,
             vocabSize: 256,
@@ -1600,6 +2674,122 @@ public sealed class ProjectWikiDomainTests
         Assert.Contains("\"artifact_written_before_message\": true", reportJson);
         Assert.Contains("\"false_positive_risk\": \"none\"", reportJson);
         Assert.True(File.Exists(result.Value.Metrics["dpo_runner_report_path"]));
+    }
+
+    [Fact]
+    public async Task LogicalOrchestratorAssistant_AdaptivelyRoutesSystemBoundaryTrainingRequestToLearningFlow()
+    {
+        // A result directory of its own for this run: the training step writes its files there and touches nothing of others.
+        var artifactRoot = Path.Combine(Path.GetTempPath(), $"system-boundary-training-assistant-adaptive-{Guid.NewGuid():N}");
+
+        // The ordinary product entry: the wiki training orchestrator with its real handlers.
+        var adapter = new ProjectWikiTrainingFlowAdapter(new ProjectWikiTrainingOrchestrator());
+
+        // The orchestrator's assistant is assembled the same way as in the neighbouring test of the adaptive choice of a scenario.
+        var assistant = LogicalOrchestratorAssistant.CreateDefault(
+            new ProjectWikiNullSessionStorage(),
+            projectWikiTrainingFlowAdapter: adapter);
+
+        // Without an assembled assistant there is nothing to check, so the assembly is checked first.
+        Assert.True(assistant.IsSuccess, assistant.ErrorMessage);
+
+        // The request about training the system boundary map goes without an explicit scenario name: the assistant itself chooses the scenario.
+        var result = await assistant.Value!.RunAsync(
+            "Train system boundary mapper for one business system boundary across angular client .net server sql evidence.",
+            metadata: new Dictionary<string, object>
+            {
+                ["artifact_root"] = artifactRoot,
+                ["batch_id"] = "system-boundary-mapper-adaptive-batch-001",
+                ["server_base_url"] = "https://models.local"
+            });
+
+        // The request went through whole, otherwise there is nothing further to look at.
+        Assert.True(result.IsSuccess, result.ErrorMessage);
+
+        // The training flow of the wiki is chosen and not the ordinary adaptive scenario: it is precisely this choice that formerly lost both targets.
+        Assert.Equal(ProjectWikiTrainingFlowAdapter.FlowId, result.Value!.SelectedFlowId);
+
+        // The tag of the training subphase is put by the assistant only when the training route of the wiki is recognised.
+        Assert.Equal("7.5", result.Value.Metrics["routed_sub_phase_id"]);
+
+        // The lesson reached precisely its own branch: the training orchestrator chose the handler of the system boundary map.
+        Assert.Equal("SystemBoundaryMapperTraining", result.Value.Metrics["route_kind"]);
+
+        // The recipient of the lesson is the unit of the system boundary map and not another trainable unit of the wiki.
+        Assert.Equal(SystemBoundaryMapperUnit.UnitId, result.Value.Metrics["target_unit_id"]);
+
+        // The handler really performed its training step on the assigned set and did not return emptiness.
+        Assert.Equal("50", result.Value.Metrics["training_row_count"]);
+
+        // The held-out part of the set reached the handler too.
+        Assert.Equal("50", result.Value.Metrics["held_out_row_count"]);
+    }
+
+    [Fact]
+    public async Task LogicalOrchestratorAssistant_AdaptivelyRoutesCrossStackFlowGraphTrainingRequestToLearningFlow()
+    {
+        // A result directory of its own for this run, so as not to mix it with others' files.
+        var artifactRoot = Path.Combine(Path.GetTempPath(), $"cross-stack-flow-graph-training-assistant-adaptive-{Guid.NewGuid():N}");
+
+        // The meter of the preference training with an admitted teacher and small settings: the same harness as in the neighbouring training tests of this file.
+        var dpoMetricRunner = new ProjectWikiDpoMetricRunner(
+            CreateProjectWikiLegalTeacherAdmissionAuthority(),
+            epochCount: 4,
+            learningRate: 5e-2f,
+            vocabSize: 256,
+            contextLen: 96,
+            hiddenDim: 16,
+            numLayers: 1,
+            numHeads: 4,
+            numKvHeads: 1,
+            ffnHiddenDim: 32,
+            deterministicFreshInitialization: true);
+
+        // The handler of the cross-stack business flow graph with this meter: the handler itself is the product one, only the meter is substituted.
+        var crossStackBusinessFlowGraph = new CrossStackBusinessFlowGraphTrainingPipeline(dpoMetricRunner: dpoMetricRunner);
+
+        // The ordinary product entry: the same wiki training orchestrator.
+        var adapter = new ProjectWikiTrainingFlowAdapter(
+            new ProjectWikiTrainingOrchestrator(crossStackBusinessFlowGraph: crossStackBusinessFlowGraph));
+
+        // The orchestrator's assistant is assembled in the same way as in the neighbouring tests.
+        var assistant = LogicalOrchestratorAssistant.CreateDefault(
+            new ProjectWikiNullSessionStorage(),
+            projectWikiTrainingFlowAdapter: adapter);
+
+        // The assembly of the assistant is checked before the request itself.
+        Assert.True(assistant.IsSuccess, assistant.ErrorMessage);
+
+        // The request about training the cross-stack business flow graph goes without an explicit scenario name.
+        var result = await assistant.Value!.RunAsync(
+            "Train cross-stack business flow graph from angular client .net server stored procedure evidence.",
+            metadata: new Dictionary<string, object>
+            {
+                ["artifact_root"] = artifactRoot,
+                ["batch_id"] = "cross-stack-business-flow-graph-adaptive-batch-001",
+                ["server_base_url"] = "https://models.local"
+            });
+
+        // The request went through whole, otherwise further observations are senseless.
+        Assert.True(result.IsSuccess, result.ErrorMessage);
+
+        // The training flow of the wiki is chosen: the second target that used to be missed is also recognised in the choice of the scenario.
+        Assert.Equal(ProjectWikiTrainingFlowAdapter.FlowId, result.Value!.SelectedFlowId);
+
+        // The tag of the training subphase confirms that the assistant recognised the request as a training one.
+        Assert.Equal("7.5", result.Value.Metrics["routed_sub_phase_id"]);
+
+        // The lesson reached the branch of the cross-stack business flow graph and not the neighbouring branch of the boundaries.
+        Assert.Equal("CrossStackBusinessFlowGraphTraining", result.Value.Metrics["route_kind"]);
+
+        // The recipient of the lesson is the unit of the cross-stack business flow graph.
+        Assert.Equal(CrossStackBusinessFlowGraphUnit.UnitId, result.Value.Metrics["target_unit_id"]);
+
+        // The handler performed its training step on the assigned set.
+        Assert.Equal("50", result.Value.Metrics["training_row_count"]);
+
+        // The held-out part of the set also reached the handler.
+        Assert.Equal("50", result.Value.Metrics["held_out_row_count"]);
     }
 
     [Fact]
@@ -1707,8 +2897,9 @@ public sealed class ProjectWikiDomainTests
     [Fact]
     public async Task CodeTraceBuilderTrainingPipeline_SkipsPublicationUntilPromotionConfirmation()
     {
-        var artifactRoot = Path.Combine(Path.GetTempPath(), $"code-trace-builder-pipeline-{Guid.NewGuid():N}");
+        var artifactRoot = Path.Combine(Path.GetTempPath(), $"pw-ct-{Guid.NewGuid():N}");
         var dpoMetricRunner = new ProjectWikiDpoMetricRunner(
+            CreateProjectWikiLegalTeacherAdmissionAuthority(),
             epochCount: 4,
             learningRate: 5e-2f,
             vocabSize: 256,
@@ -1779,6 +2970,7 @@ public sealed class ProjectWikiDomainTests
     {
         var artifactRoot = Path.Combine(Path.GetTempPath(), $"entity-impact-mapper-pipeline-{Guid.NewGuid():N}");
         var dpoMetricRunner = new ProjectWikiDpoMetricRunner(
+            CreateProjectWikiLegalTeacherAdmissionAuthority(),
             epochCount: 4,
             learningRate: 5e-2f,
             vocabSize: 256,
@@ -1886,6 +3078,7 @@ public sealed class ProjectWikiDomainTests
     {
         var artifactRoot = Path.Combine(Path.GetTempPath(), $"documentation-generator-pipeline-{Guid.NewGuid():N}");
         var dpoMetricRunner = new ProjectWikiDpoMetricRunner(
+            CreateProjectWikiLegalTeacherAdmissionAuthority(),
             epochCount: 4,
             learningRate: 5e-2f,
             vocabSize: 256,
@@ -1969,6 +3162,7 @@ public sealed class ProjectWikiDomainTests
     {
         var artifactRoot = Path.Combine(Path.GetTempPath(), $"project-answer-verifier-pipeline-{Guid.NewGuid():N}");
         var dpoMetricRunner = new ProjectWikiDpoMetricRunner(
+            CreateProjectWikiLegalTeacherAdmissionAuthority(),
             epochCount: 40,
             learningRate: 5e-2f,
             vocabSize: 256,
@@ -2052,6 +3246,7 @@ public sealed class ProjectWikiDomainTests
     {
         var artifactRoot = Path.Combine(Path.GetTempPath(), $"wiki-trace-aggregator-pipeline-{Guid.NewGuid():N}");
         var dpoMetricRunner = new ProjectWikiDpoMetricRunner(
+            CreateProjectWikiLegalTeacherAdmissionAuthority(),
             epochCount: 40,
             learningRate: 5e-2f,
             vocabSize: 256,
@@ -2251,11 +3446,11 @@ public sealed class ProjectWikiDomainTests
     {
         var projectRoots = new[]
         {
-            TestMachineRoots.SiblingRoot("wizGameserver"),
-            TestMachineRoots.SiblingRoot("GenieDynamicServer"),
-            TestMachineRoots.SiblingRoot("geniesoftGameMVPServer"),
-            TestMachineRoots.SiblingRoot("genietasks"),
-            TestMachineRoots.SiblingRoot("askapediaweb")
+            @"C:\Projects\wizGameserver",
+            @"C:\Projects\GenieDynamicServer",
+            @"C:\Projects\geniesoftGameMVPServer",
+            @"C:\Projects\genietasks",
+            @"C:\Projects\askapediaweb"
         };
         var checkedProjects = 0;
 
@@ -2296,11 +3491,11 @@ public sealed class ProjectWikiDomainTests
     {
         var projectRoots = new[]
         {
-            TestMachineRoots.SiblingRoot("wizGameserver"),
-            TestMachineRoots.SiblingRoot("GenieDynamicServer"),
-            TestMachineRoots.SiblingRoot("geniesoftGameMVPServer"),
-            TestMachineRoots.SiblingRoot("genietasks"),
-            TestMachineRoots.SiblingRoot("askapediaweb")
+            @"C:\Projects\wizGameserver",
+            @"C:\Projects\GenieDynamicServer",
+            @"C:\Projects\geniesoftGameMVPServer",
+            @"C:\Projects\genietasks",
+            @"C:\Projects\askapediaweb"
         };
         var generator = new ProjectWikiQuestionSeedGenerator();
         var checkedProjects = 0;
@@ -2350,11 +3545,11 @@ public sealed class ProjectWikiDomainTests
     {
         var projectRoots = new[]
         {
-            TestMachineRoots.SiblingRoot("wizGameserver"),
-            TestMachineRoots.SiblingRoot("GenieDynamicServer"),
-            TestMachineRoots.SiblingRoot("geniesoftGameMVPServer"),
-            TestMachineRoots.SiblingRoot("genietasks"),
-            TestMachineRoots.SiblingRoot("askapediaweb")
+            @"C:\Projects\wizGameserver",
+            @"C:\Projects\GenieDynamicServer",
+            @"C:\Projects\geniesoftGameMVPServer",
+            @"C:\Projects\genietasks",
+            @"C:\Projects\askapediaweb"
         };
         var checkedProjects = 0;
 
@@ -2448,18 +3643,86 @@ public sealed class ProjectWikiDomainTests
         });
     }
 
+    // The minimal fit request for a registry projection for the product entry of the composition: one
+    // node and not a single link. The same form that the accepted test of the composition's
+    // facade already uses for the case with one node; this request carries no substantive load
+    // for the choice of the Wiki route and must not carry any.
+    private static DynamicGraphRegistryProjectionRequest CreateRoutingCompositionProjectionRequest()
+        => new(
+            TenantId: "tenant-project-wiki-routing-composition",
+            DomainTag: DevelopmentLifecycleTopologySeeder.DomainId,
+            ContextId: "context-project-wiki-routing-composition",
+            SignalId: "project-wiki-routing-composition",
+            SourceRef: "logical-registry:project-wiki-routing-composition",
+            TraceRef: "trace:project-wiki-routing-composition",
+            NodeBindings: [new DynamicGraphRegistryNodeBinding("3.4", new RoutingCompositionProbeNode("3.4"))],
+            EdgeBindings: []);
+
+    // A stub node for the request above. Its execution is a refusing one and is not called
+    // in this test: the request is needed only for the first projection of the registry when the composition is assembled.
+    private sealed class RoutingCompositionProbeNode : IDynamicGraphNode<string, string>
+    {
+        // The identifying name of the node and its passport are assembled once at creation.
+        public RoutingCompositionProbeNode(string nodeId)
+        {
+            // The identifying name must match the name in the node's passport.
+            NodeId = nodeId;
+
+            // The passport declares the node untrained and without claims to semantic quality.
+            Descriptor = new DynamicGraphNodeDescriptor(
+                NodeId: nodeId,
+                DomainTag: DevelopmentLifecycleTopologySeeder.DomainId,
+                TInputTypeName: "System.String",
+                TOutputTypeName: "System.String",
+                IsTrained: false,
+                DeterministicFinalAuthority: false,
+                RuntimeSemanticQualityClaimed: false,
+                AuthorityRole: "baseline_candidate_generator",
+                CheckpointRef: null,
+                ManifestRef: null);
+        }
+
+        // The identifying name of the node for the topology snapshot.
+        public string NodeId { get; }
+
+        // The passport of the node for the topology snapshot.
+        public DynamicGraphNodeDescriptor Descriptor { get; }
+
+        // The execution of the node does not take part in this test: an honest named refusal instead of an invention.
+        public Task<OperationResult<LogicalUnitResult<IQueryable<GraphNodeCandidate>>>> ExecuteAsync(
+            LogicalUnitRequest<string> request,
+            CancellationToken cancellationToken = default)
+            => Task.FromResult(OperationResult<LogicalUnitResult<IQueryable<GraphNodeCandidate>>>.Fail(
+                "Routing composition probe node does not execute.",
+                "ROUTING_COMPOSITION_PROBE_NODE_NOT_EXECUTABLE"));
+    }
+
     private static ProjectWikiRequestRoutingModelSnapshot CreateEqualScoreRequestRoutingSnapshot()
     {
         var gate = CreateRequestRoutingGateEvidence();
-        var equalWeights = Enumerable.Repeat(0.10, 15).ToArray();
-        return ProjectWikiRequestRoutingTrainableModel.Train([]).ToSnapshot(gate) with
+        var baseSnapshot = ProjectWikiRequestRoutingTrainableModel.Train([]).ToSnapshot(gate);
+        // The size of the vector of equal scores is taken from the ACTUAL number of labels of the snapshot itself and
+        // not from a number written into the test. The product's list of labels is being added to, and a hard
+        // number would one day diverge from it: the product now rejects a state with a vector of a foreign length
+        // as a corrupted record, and the fixture of equal scores would stop being readable
+        // at all. The tests of equal scores below have stayed the same, and not one of their expectations
+        // has changed: the coordinates are still equal to each other.
+        var equalWeights = Enumerable.Repeat(0.10, baseSnapshot.Labels.Length).ToArray();
+        return baseSnapshot with
         {
             TokenWeights = new Dictionary<string, double[]>(StringComparer.Ordinal)
             {
                 ["ambiguous"] = equalWeights.ToArray()
             },
             Biases = equalWeights.ToArray(),
-            VocabularySize = 1
+            VocabularySize = 1,
+            // The synthetic coordinate `ambiguous` is written with the name of the OLD encoder: this is
+            // the word itself, without a namespace and a length. The training, however, since this change marks
+            // its state with the new encoder, so without this line the fixture would declare
+            // the new encoder but carry the old name of the coordinate, that is, a state
+            // that does not occur in nature. The tests below have stayed the same tests of equal
+            // scores on an OLD state, and not one of their expectations has changed.
+            FeatureKeyCodecVersion = ProjectWikiRequestRoutingTrainableModel.LegacyJoinedFeatureKeyCodecVersion
         };
     }
 
@@ -2496,6 +3759,31 @@ public sealed class ProjectWikiDomainTests
         builder.AppendLine("{\"evidence_id\":\"ask:Auth.ValidateUser\",\"project_id\":\"askapediaweb\",\"documentation_version\":\"doc-v1\",\"symbol_id\":\"Auth.ValidateUser\",\"doc_path\":\"documentation/Auth.ValidateUser.md\",\"source_path\":\"askapedia/Askapedia/Auth/AuthService.cs\",\"source_line\":17,\"documentation_level\":\"D1\",\"target_framework\":\"v4.5.2\",\"csharp_language_version\":\"CSharp5\",\"meaning\":\"Checks credentials and returns whether the legacy user is allowed to continue.\",\"parameters\":[\"username:string\",\"password:string\"],\"returns\":\"bool isValid\",\"called_functions\":[\"PasswordHasher.Compare\"],\"called_by\":[\"LoginController.Post\"],\"known_callees\":[\"PasswordHasher.Compare\"]}");
         File.WriteAllText(evidencePath, builder.ToString(), Encoding.UTF8);
         return new TestWikiDomain(root);
+    }
+
+    private static ServerOwnedLegalTrainingTeacherAdmissionAuthority
+        CreateProjectWikiLegalTeacherAdmissionAuthority()
+    {
+        var configuration = ContinuousLearningTp1DpoConfiguration.Create(
+            "qwen3.5:9b",
+            new string('d', 64),
+            new string('c', 64),
+            LegalTrainingTeacherAdmissionAuthority.MaxBatchRows,
+            $"sha256:{new string('a', 64)}",
+            $"sha256:{new string('b', 64)}",
+            Enumerable.Range(1, 32)
+                .Select(static value => checked((byte)value))
+                .ToArray());
+        if (!configuration.IsSuccess || configuration.Value is null)
+        {
+            throw new InvalidOperationException(
+                $"ProjectWiki legal-teacher test configuration admission failed: {configuration.ErrorCode}");
+        }
+
+        return ServerOwnedLegalTrainingTeacherAdmissionAuthority
+            .IssueFromAdmittedConfiguration(
+                configuration.Value,
+                static () => true);
     }
 
     private static TestWikiDomain CreateProjectWithWikiDomain()

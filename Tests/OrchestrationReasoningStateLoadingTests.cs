@@ -33,10 +33,9 @@ public sealed class OrchestrationReasoningStateLoadingTests
         var result = machine.Plan(CreateRequest());
 
         Assert.True(result.IsSuccess);
-        Assert.Equal(OrchestrationReasoningMachine.LoadedGuideStateReadyStatus, result.Value!.ContractStatus);
-        Assert.Contains("GUIDE_STATE_DESCRIPTOR_LOADED", result.Value.ContractEvidence);
-        Assert.Contains("LEARNED_GUIDE_STATE_DESCRIPTOR_LOADED", result.Value.ScenarioPlan.RiskFlags);
-        Assert.Contains("NO_LEARNED_GUIDE_PATTERNS_AVAILABLE", result.Value.ScenarioPlan.RiskFlags);
+        Assert.Equal(OrchestrationReasoningMachine.NotTrainedStatus, result.Value!.ContractStatus);
+        Assert.Contains("NO_LEARNED_GUIDE_STATE_LOADED", result.Value.ContractEvidence);
+        Assert.Contains("NO_LEARNED_GUIDE_STATE_LOADED", result.Value.ScenarioPlan.RiskFlags);
     }
 
     [Fact]
@@ -47,14 +46,13 @@ public sealed class OrchestrationReasoningStateLoadingTests
 
         var response = machine.Plan(CreateNonMatchingRequest()).Value!;
 
-        Assert.Contains($"guide_state_id:{descriptor.StateId}", response.ContractEvidence);
-        Assert.Contains($"guide_state_ref:{descriptor.GuideStateRef}", response.ContractEvidence);
-        Assert.Contains($"manifest_id:{descriptor.ManifestId}", response.ContractEvidence);
-        Assert.Contains($"manifest_sha256:{descriptor.ManifestSha256}", response.ContractEvidence);
-        Assert.Contains($"machine_type:{descriptor.MachineType}", response.ContractEvidence);
-        Assert.Contains($"schema_version:{descriptor.SchemaVersion}", response.ContractEvidence);
-        Assert.Contains($"source_base_commit:{descriptor.SourceBaseCommit}", response.ContractEvidence);
-        Assert.Contains($"state_sha256:{descriptor.StateSha256}", response.ContractEvidence);
+        Assert.Equal(OrchestrationReasoningMachine.NotTrainedStatus, response.ContractStatus);
+        Assert.DoesNotContain(
+            response.ContractEvidence,
+            item => item.Contains(descriptor.StateId, StringComparison.Ordinal));
+        Assert.Contains(
+            response.ScenarioPlan.RiskFlags,
+            item => item.Contains("SOURCE_ADMISSION", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -115,33 +113,10 @@ public sealed class OrchestrationReasoningStateLoadingTests
 
         var load = await OrchestrationReasoningMachine.LoadCheckpointAsync(checkpointPath, manifestPath);
 
-        Assert.True(load.IsSuccess, load.ErrorMessage);
-        Assert.Equal(15, load.Value!.Checkpoint.LearnedState.LearnedPatterns!.Count);
-        Assert.Equal(15, load.Value.Manifest.LearnedPatternCount);
-        foreach (var taskFamily in CreateUniversalTaskFamilyCases())
-        {
-            var response = load.Value.Machine.Plan(CreateUniversalTaskFamilyRequest(taskFamily)).Value!;
-            var plan = response.ScenarioPlan;
-            var planText = string.Join(
-                " ",
-                plan.PhaseFamilies
-                    .Concat(plan.GateFamilies)
-                    .Concat(plan.AssetFamilies)
-                    .Concat(plan.RiskFlags)
-                    .Concat(plan.NextGranularizationActions));
-
-            Assert.Equal(OrchestrationReasoningMachine.LearnedPatternStatus, response.ContractStatus);
-            Assert.Equal(taskFamily.ExpectedPatternId, plan.SelectedLearnedPatterns.Single());
-            Assert.Contains("universal-orchestration-plan", plan.ScenarioId, StringComparison.Ordinal);
-            Assert.Contains("review", planText, StringComparison.OrdinalIgnoreCase);
-            Assert.Contains("rollback", planText, StringComparison.OrdinalIgnoreCase);
-            Assert.Contains("evidence", planText, StringComparison.OrdinalIgnoreCase);
-            Assert.Contains("stop", planText, StringComparison.OrdinalIgnoreCase);
-            Assert.Contains("LEARNED_GUIDE_PATTERN_MATCHED", response.ContractEvidence);
-            Assert.Contains("INFERENCE_SOURCE:LOADED_LEARNED_GUIDE_STATE", response.ContractEvidence);
-            Assert.DoesNotContain("llm_mvp_core", planText, StringComparison.OrdinalIgnoreCase);
-            Assert.DoesNotContain("phase12", planText, StringComparison.OrdinalIgnoreCase);
-        }
+        Assert.False(load.IsSuccess);
+        Assert.Equal(
+            "ORCHESTRATION_REASONING_CHECKPOINT_SOURCE_PROVENANCE_REBUILD_REQUIRED",
+            load.ErrorCode);
     }
 
     [Fact]
@@ -431,8 +406,13 @@ public sealed class OrchestrationReasoningStateLoadingTests
         OrchestrationReasoningLearnedGuideStateDescriptor descriptor)
         : IOrchestrationReasoningLearnedGuideStateLoader
     {
-        public OperationResult<OrchestrationReasoningLearnedGuideStateDescriptor> Load()
-            => OperationResult<OrchestrationReasoningLearnedGuideStateDescriptor>.Ok(descriptor);
+        public OperationResult<OrchestrationReasoningAdmittedLearnedState> Load()
+            => descriptor.LearnedPatterns is null || descriptor.LearnedPatterns.Count == 0
+                ? OperationResult<OrchestrationReasoningAdmittedLearnedState>.Fail(
+                    "Descriptor-only state is not runtime admission authority.",
+                    OrchestrationReasoningSourceAdmission.StateAdmissionInvalidCode)
+                : OperationResult<OrchestrationReasoningAdmittedLearnedState>.Ok(
+                    OrchestrationReasoningSourceAdmissionTestFixture.Admit(descriptor, descriptor.StateId));
     }
 
     private static string RepoPath(params string[] parts)

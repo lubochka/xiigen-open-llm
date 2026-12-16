@@ -15,7 +15,7 @@ public static class TextDatasetLoader
     {
         if (!File.Exists(textFilePath))
             return OperationResult<TextDatasetContents>.Fail(
-                $"File not found: {textFilePath}");
+                $"Файл не найден: {textFilePath}");
 
         string raw = File.ReadAllText(textFilePath, System.Text.Encoding.UTF8);
 
@@ -33,7 +33,7 @@ public static class TextDatasetLoader
 
         if (sentences.Count == 0)
             return OperationResult<TextDatasetContents>.Fail(
-                "No suitable sentences in the file");
+                "Нет подходящих предложений в файле");
 
         return OperationResult<TextDatasetContents>.Ok(new TextDatasetContents
         {

@@ -302,7 +302,8 @@ public sealed class OrchestrationReasoningMachineSkeletonTests
         OrchestrationReasoningLearnedGuideStateDescriptor descriptor)
         : IOrchestrationReasoningLearnedGuideStateLoader
     {
-        public OperationResult<OrchestrationReasoningLearnedGuideStateDescriptor> Load()
-            => OperationResult<OrchestrationReasoningLearnedGuideStateDescriptor>.Ok(descriptor);
+        public OperationResult<OrchestrationReasoningAdmittedLearnedState> Load()
+            => OperationResult<OrchestrationReasoningAdmittedLearnedState>.Ok(
+                OrchestrationReasoningSourceAdmissionTestFixture.Admit(descriptor, descriptor.StateId));
     }
 }

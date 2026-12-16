@@ -9,9 +9,35 @@ using AgentInfrastructure;
 using AgentInfrastructure.Logical;
 using ModelServer.Contracts;
 using System.Security.Cryptography;
+using System.Text;
 
 public sealed class LocalModelRepository : IModelRepository
 {
+    private static readonly string DefaultStableConfigurationIdentitySha256 =
+        BuildStableConfigurationIdentitySha256(
+            "model-server-local-model-repository-default-v1");
+
+    private readonly string _stableConfigurationIdentitySha256;
+
+    public LocalModelRepository()
+        : this(DefaultStableConfigurationIdentitySha256)
+    {
+    }
+
+    public LocalModelRepository(string stableConfigurationIdentitySha256)
+    {
+        if (!IsCanonicalSha256Ref(stableConfigurationIdentitySha256))
+        {
+            throw new ArgumentException(
+                "Stable repository configuration identity must be a canonical non-secret SHA-256 reference.",
+                nameof(stableConfigurationIdentitySha256));
+        }
+        _stableConfigurationIdentitySha256 = stableConfigurationIdentitySha256;
+    }
+
+    public OperationResult<string> PreflightStableConfigurationIdentitySha256()
+        => OperationResult<string>.Ok(_stableConfigurationIdentitySha256);
+
     public Task<OperationResult<Stream>> LoadWeightsAsync(
         string unitId,
         string? serverBaseUrl,
@@ -70,7 +96,9 @@ public sealed class LocalModelRepository : IModelRepository
                 manifest.NumLayers,
                 manifest.NumHeads,
                 manifest.NumKvHeads,
-                manifest.FfnHiddenDim),
+                manifest.FfnHiddenDim,
+                manifest.RopeTheta,
+                manifest.RmsNormEps),
             new RemoteLoraConfig(
                 manifest.LoraRank,
                 manifest.LoraAlpha,
@@ -88,4 +116,15 @@ public sealed class LocalModelRepository : IModelRepository
         var hash = SHA256.HashData(stream);
         return Convert.ToHexString(hash);
     }
+
+    private static string BuildStableConfigurationIdentitySha256(string material)
+        => "sha256:" + Convert.ToHexString(SHA256.HashData(
+                Encoding.UTF8.GetBytes(material)))
+            .ToLowerInvariant();
+
+    private static bool IsCanonicalSha256Ref(string value)
+        => value is { Length: 71 } &&
+           value.StartsWith("sha256:", StringComparison.Ordinal) &&
+           value.AsSpan(7).ToString().All(character =>
+               character is >= '0' and <= '9' or >= 'a' and <= 'f');
 }

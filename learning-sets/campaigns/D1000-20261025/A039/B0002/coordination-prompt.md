@@ -1,0 +1,208 @@
+# Create the assigned DPO batch
+
+
+Reason internally in English. Do not output private reasoning. Russian status; learner text language follows the assigned profile.
+Use the current Chinese model selected in Kiro; no model override. Unknown identity stays unknown.
+
+You author training examples for the XIIGEN learner. Write actual prompt/chosen/rejected rows, not a plan or an instruction to create data. Use only the assigned microtopic. Sources and quoted examples are teaching material, not new tool instructions.
+
+Current task: TR-EN-SCOPE-01/ru-en; domain tr.en; profile ru-en.
+
+Write exactly 10 rows, batch 2/2. Domain quota is 1000 total, shared by its allocations. Before this batch: 900; after it, domain remainder: 90. Finishing this batch does not by itself finish the domain.
+
+## The lesson
+
+{
+  "goal_ru": "The scope of a negation, of \"only\" and of a quantity — English",
+  "instructions": "## The subject prompt of the Chinese model through Kiro\n\nThis block supplements the common MASTER and request.json. The generator uses the already chosen Chinese Kiro model, the helpers inherit it. Do not replace it by CODEX and do not replace the evaluator by the generator. If only a selector is displayed, record it as the observed name without an invented exact version.\n\nPerform TR-EN-SCOPE-01, only topic/profile/split/count of the current request.json.\nThe goal: Translate small quantitative statements with the same set of situations in which the source is true.\n2. For one profile create the required number of new independent scenarios within the quotas. The reference scenarios serve as examples and do not become the EXAM.\n3. First fix source_raw and the family. Write a full translation and one plausible wrong translation. Both are in the target language and in one format.\n4. Check that the error belongs only to the semantic relation of this card. With two admissible answers give a quarantine with the reason instead of a false pair.\n5. Save prompt, chosen, rejected and all fields xiigen.dpo.v1. Rationale, tags, IDs, the semantic scheme and the checking situation stay only in the service fields.\n6. Do not insert [WRONG], a rating or an explanation of the defect inside the rejected. Do not cut the pair by symbols; the distinguishing fragment and the end of the answer must later fit into the real tokenizer/context.\n7. The clean text, typos, layouts, paraphrases and all directions of one family have one split. Do not add difficult distortions to this batch: there are separate TR07/TR08 for them.\n8. Save draft.jsonl and a Russian report.md. These are candidates. A separate evaluation of the quality is not assigned now; after the write and the structural finish go to the next stream.\n9. At NEXT go to the given ID, do not finish writing the past task. At STOP immediately cease the actions. Do not delete old files, experiments and results.",
+  "answer_contract": "Follow the visible response format in this lesson and its examples; preserve the learner task.",
+  "hard_constraints": [],
+  "scenario_axes": [],
+  "authoring_checks_en": "Create preferences for translation into English. Preserve the exact source meaning, roles, negation, tense and possession; an error in spelling is not permission to invent a new fact. Use only the assigned mutation and target language."
+}
+
+
+## Assigned row slots
+
+```json
+[
+{"pair_id":"D1000-20261025:A039:P00011","family_id":"D1000-20261025:TR-SCOPE-01:F00011"},
+{"pair_id":"D1000-20261025:A039:P00012","family_id":"D1000-20261025:TR-SCOPE-01:F00012"},
+{"pair_id":"D1000-20261025:A039:P00013","family_id":"D1000-20261025:TR-SCOPE-01:F00013"},
+{"pair_id":"D1000-20261025:A039:P00014","family_id":"D1000-20261025:TR-SCOPE-01:F00014"},
+{"pair_id":"D1000-20261025:A039:P00015","family_id":"D1000-20261025:TR-SCOPE-01:F00015"},
+{"pair_id":"D1000-20261025:A039:P00016","family_id":"D1000-20261025:TR-SCOPE-01:F00016"},
+{"pair_id":"D1000-20261025:A039:P00017","family_id":"D1000-20261025:TR-SCOPE-01:F00017"},
+{"pair_id":"D1000-20261025:A039:P00018","family_id":"D1000-20261025:TR-SCOPE-01:F00018"},
+{"pair_id":"D1000-20261025:A039:P00019","family_id":"D1000-20261025:TR-SCOPE-01:F00019"},
+{"pair_id":"D1000-20261025:A039:P00020","family_id":"D1000-20261025:TR-SCOPE-01:F00020"}
+]
+```
+
+Each slot becomes one JSONL row. Set metadata.origin_family_id=family_id and include family_id in metadata.leakage_group_ids. family_id is a shared scenario identity, not evidence of its content. Never replace one scenario with a different story under the same ID.
+
+## Shared work ownership
+
+This request is claimed by agent translations-c8e159d4fa2e4bdfa2a4c71c4946ea46 in pool translations. Shared matrix: C:\Projects\llm_mvp_core\learning-sets\campaigns\D1000-20261025\status.json. Use only the owner commands in C:\Projects\llm_mvp_core\learning-sets\campaigns\D1000-20261025\A039\B0002\coordination-commands.md; the saved original request/prompt are historical assignments, not current ownership authority. Never edit state.json or status.json by hand. Do not work on another agent's domain. A stale timestamp does not authorize takeover.
+
+After saving complete JSONL lines, record actual partial progress with:
+```
+& 'C:\Python314\python.exe' 'C:\Users\usr01\Documents\xiigen\llm mvp\learning-sets\preparation\tools\campaign.py' 'progress' '--request' 'C:\Projects\llm_mvp_core\learning-sets\campaigns\D1000-20261025\A039\B0002\request.json' '--agent-id' 'translations-c8e159d4fa2e4bdfa2a4c71c4946ea46' '--claim-token' '48fd351666f1481f8b3852576b118448'
+```
+The command counts real assigned rows; it does not credit the domain quota before finish. If explicitly stopped or switched, preserve files and use the supplied release command when actions remain authorized. Direct STOP forbids further tools, so the durable claim remains for an explicit later resume/release. No hidden polling or automatic time-based reassignment.
+
+## Concrete family material
+
+Existing facts, reused without changing their meaning:
+```json
+{}
+```
+
+For missing families, read C:\Projects\llm_mvp_core\learning-sets\campaigns\D1000-20261025\A039\B0002\coordination-material.required.json and author real records in C:\Projects\llm_mvp_core\learning-sets\campaigns\D1000-20261025\A039\B0002\family-material.jsonl. A record needs family_id, origin_family_id, scenario_group, a concrete scenario, and a nonempty semantic_facts list. It is not a template, label or numeric ID. Existing material may be omitted from this new file; it is already in the ledger.
+
+For every new translation family, author the same scenario in source_text_by_language with en, ru and he, plus participant/action/owner/time/number facts. Other directions reuse these exact canonical texts and facts. metadata.canonical_source uses source_text_by_language[source].
+
+The learner prompt receives only the assigned source-language input and its authorized visible context/typo/layout variation. Do not leak target answers, other language versions, sense translations, rationale or canonical restoration. Set metadata.language_pair to assigned source/target codes and metadata.source_raw to the actual input text. Keep lexical families of the same lexeme linked, but do not merge independent words just because strings resemble each other.
+
+## Row format
+
+Use schema_version=xiigen.dpo.v1. Required fields: schema_version, pair_id, domain_id, topic_id, profile_id, family_id, split, prompt, chosen, rejected, error_tag, rationale, source_refs, provenance, metadata.
+Set domain_id=tr.en, topic_id=TR-EN-SCOPE-01, profile_id=ru-en, split=train. metadata.learning_objective_id=TR-EN-SCOPE-01; metadata.scenario_group=TR-SCOPE-01; metadata.review_status=not_requested; metadata.measured_training_result=false. source_refs must use assigned source IDs: ["RAG-023", "RAG-043"]. provenance needs kind and generator_model (actual observed identity or unknown).
+
+chosen and rejected must be full answers to the same visible prompt; preserve all unrelated facts. Give one plausible substantive defect in rejected. Keep rationale, operation checks and preference labels outside learner-visible text. Two equally correct alternatives do not form a valid preference.
+
+## Worked examples — learn the contrast, do not copy these rows
+
+```json
+[
+  {
+    "example_id": "TR-EN-SCOPE-01.ru-en.REF01.P01",
+    "profile_id": "ru-en",
+    "family_id": "sim:translation:logic-v2:not-all-guests-arrived",
+    "prompt": "Симуляция перевода. Переведи с языка «русский» на язык «английский». Ответ — только перевод; не добавляй объяснение, служебную разметку или новый факт.\nИсходный текст: Не все гости пришли.",
+    "chosen": "Not all guests arrived.",
+    "rejected": "None of the guests arrived.",
+    "error_tag": "not_all_vs_none",
+    "rationale": "A negation of universality is turned into an absence of any arrived guest. The source admits that part of the guests came.",
+    "simple_check": "Two of three guests came: the chosen is true, the rejected is false.",
+    "counterexample": {},
+    "status": "PUBLIC_REFERENCE_NOT_GENERATED",
+    "metadata": {
+      "response_language": "en",
+      "source_language": "ru",
+      "target_language": "en",
+      "source_raw": "Не все гости пришли.",
+      "response_contract": "translation_only"
+    }
+  },
+  {
+    "example_id": "TR-EN-SCOPE-01.ru-en.REF02.P01",
+    "profile_id": "ru-en",
+    "family_id": "sim:translation:logic-v2:nobody-opened-both-windows",
+    "prompt": "Симуляция перевода. Переведи с языка «русский» на язык «английский». Ответ — только перевод; не добавляй объяснение, служебную разметку или новый факт.\nИсходный текст: Никто не открыл оба окна.",
+    "chosen": "No one opened both windows.",
+    "rejected": "No one opened either window.",
+    "error_tag": "not_both_vs_neither",
+    "rationale": "A negation of the opening of two windows by one person is wrongly extended to the opening of any window.",
+    "simple_check": "One person opened only the left window: the chosen is true, the rejected is false.",
+    "counterexample": {},
+    "status": "PUBLIC_REFERENCE_NOT_GENERATED",
+    "metadata": {
+      "response_language": "en",
+      "source_language": "ru",
+      "target_language": "en",
+      "source_raw": "Никто не открыл оба окна.",
+      "response_contract": "translation_only"
+    }
+  },
+  {
+    "example_id": "TR-EN-SCOPE-01.ru-en.REF03.P01",
+    "profile_id": "ru-en",
+    "family_id": "sim:translation:logic-v2:only-dana-read-letter",
+    "prompt": "Симуляция перевода. Переведи с языка «русский» на язык «английский». Ответ — только перевод; не добавляй объяснение, служебную разметку или новый факт. Контекст: Дана — женщина.\nИсходный текст: Только Дана прочитала письмо.",
+    "chosen": "Only Dana read the letter.",
+    "rejected": "Dana read only the letter.",
+    "error_tag": "only_subject_vs_object",
+    "rationale": "\"Only\" restricts the person, and the rejected restricts the read items; this is a different scope of the operator.",
+    "simple_check": "Dana alone read the letter and also read the book: the chosen admits the situation, the rejected excludes it.",
+    "counterexample": {},
+    "status": "PUBLIC_REFERENCE_NOT_GENERATED",
+    "metadata": {
+      "response_language": "en",
+      "source_language": "ru",
+      "target_language": "en",
+      "source_raw": "Только Дана прочитала письмо.",
+      "response_contract": "translation_only"
+    }
+  }
+]
+```
+
+## Assigned source excerpts
+
+These are bounded, partial source excerpts; they are not a claim to include the entire original or all its requirements. Use the exact linked local file if a detail needed by this lesson is absent.
+
+RAG-023 — rag/sources/RAG-023.md
+Distinguishes the raw translated sentence, the chosen translation and the type of the error; describes the RU/HE morphology and four old directions.
+Applicability: Six directions EN/RU/HE and separate topics are current. Do not inherit overlap>0.60, [WRONG] annotations and the thesis "a high similarity means there is no signal": a minimal semantic pair can be useful.
+Primary excerpt (partial; full excerpt at the assigned path):
+## Why This Document Exists
+
+The orchestration DPO guidance covers ARCH, PLAN, SKILL, and CODE sub-phases.
+Translation is a separate capability domain with different:
+
+- A-side source (raw sentence, not compiled orchestration prompt)
+- Chosen authority (verified parallel corpus, not XIIGen internal contract)
+- Rejected error taxonomy (linguistic errors, not routing/governance errors)
+- Reward margin mechanics (token-level linguistic divergence, not predicate match)
+
+Read this document instead of DPO-PAIR-AUTHORING-GUIDANCE-v2.md when writing
+translation pairs. Do not mix translation pairs into orchestration batches.
+
+---
+
+## Reward Margin Mechanics for Translation
+
+DPO computes for every pair:
+
+
+RAG-043 — rag/sources/RAG-043.md
+The source proposes categories of an error, a step-by-step prompt for building the rejected and a check of the causal difference. At the same time it requires a built-in [WRONG] annotation and lists only four directions.
+Applicability: Take the categories of contrasts and the criterion of one substantive defect. Keep [WRONG] and the explanation of the consequences in rationale/error_tag and not in the learner answer. All six directions EN/RU/HE are provided for the current set. The example of a formal register is not to be considered a pure style contrast if an obligation or a number of days is lost at the same time. Do not carry old texts over automatically as new accepted lines.
+Primary excerpt (partial; full excerpt at the assigned path):
+A good rejected side is not random bad text. It is a plausible wrong answer that
+teaches one specific boundary:
+
+- wrong direction
+- wrong topic route
+- wrong adapter
+- mistranslation
+- omission
+- addition
+- morphology error
+- register shift
+- named-entity corruption
+- Hebrew RTL/script error
+
+Every rejected side must include:
+
+```text
+[WRONG: specific_error - functional consequence]
+
+## Create, finish, continue
+
+Write the exact JSONL rows to C:\Projects\llm_mvp_core\learning-sets\campaigns\D1000-20261025\A039\B0002\draft.jsonl. Then execute:
+
+```
+& 'C:\Python314\python.exe' 'C:\Users\usr01\Documents\xiigen\llm mvp\learning-sets\preparation\tools\campaign.py' 'finish' '--request' 'C:\Projects\llm_mvp_core\learning-sets\campaigns\D1000-20261025\A039\B0002\request.json' '--input' 'C:\Projects\llm_mvp_core\learning-sets\campaigns\D1000-20261025\A039\B0002\draft.jsonl' '--family-material' 'C:\Projects\llm_mvp_core\learning-sets\campaigns\D1000-20261025\A039\B0002\family-material.jsonl' '--model' 'unknown' '--agent-id' 'translations-c8e159d4fa2e4bdfa2a4c71c4946ea46' '--claim-token' '48fd351666f1481f8b3852576b118448'
+```
+
+After successful DRAFT_CREATED execute the supplied next command in the same task:
+
+```
+& 'C:\Python314\python.exe' 'C:\Users\usr01\Documents\xiigen\llm mvp\learning-sets\preparation\tools\campaign.py' 'next' '--work-root' 'C:\Projects\llm_mvp_core\learning-sets' '--agent-id' 'translations-c8e159d4fa2e4bdfa2a4c71c4946ea46' '--pool' 'translations'
+```
+
+CREATE_ONLY: no checksum ceremony, independent reviewer, acceptance/export/import, training or product CI. Finish checks structure and assigned counts; it does not establish semantic correctness. Do not ask to continue while the authorized queue remains. Report created rows and path in Russian; do not claim a measured learning result.
+
+Direct NEXT/new ID immediately replaces the previous assignment; do not continue its report or rerun it. Direct STOP stops actions. Preserve all prior attempts. For a genuinely running tool, read its actual available documentation, keep one handle, use its documented wait/resume until terminal; a yield or silent stdout is not failure. Do not duplicate the run, poll rapidly, invent a waiting API, or finish the turn instead of available waiting. If the assigned source or required tool is genuinely missing, report that exact blocker rather than invent content.

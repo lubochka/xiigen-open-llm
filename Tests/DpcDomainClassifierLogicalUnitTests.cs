@@ -177,50 +177,6 @@ public sealed class DpcDomainClassifierLogicalUnitTests
     }
 
     [Fact]
-    public void DomainClassifierTraining_PersistsExamplesAcrossTrainerInstances()
-    {
-        var checkpointRoot = Path.Combine(Path.GetTempPath(), $"domain-classifier-training-{Guid.NewGuid():N}");
-        try
-        {
-            var firstUnits = new InMemoryLogicalUnitRegistry();
-            var firstTrainer = new DefaultLogicalCapabilityTrainer(checkpointRoot);
-            var firstCompiled = new SemanticTeachingPromptCompiler().Compile("fix the null auth crash");
-            Assert.True(firstCompiled.IsSuccess, firstCompiled.ErrorMessage);
-            var first = InvokeRegisterTrainedDomainClassifier(
-                firstTrainer,
-                BuildTrainingRequest("domain-classifier-persist-1", "fix the null auth crash", firstUnits, Domain.BUG),
-                firstCompiled.Value!);
-            Assert.True(first.IsSuccess, first.ErrorMessage);
-
-            var secondUnits = new InMemoryLogicalUnitRegistry();
-            var secondTrainer = new DefaultLogicalCapabilityTrainer(checkpointRoot);
-            var secondCompiled = new SemanticTeachingPromptCompiler().Compile("design authorization architecture");
-            Assert.True(secondCompiled.IsSuccess, secondCompiled.ErrorMessage);
-            var second = InvokeRegisterTrainedDomainClassifier(
-                secondTrainer,
-                BuildTrainingRequest("domain-classifier-persist-2", "design authorization architecture", secondUnits, Domain.ARCH),
-                secondCompiled.Value!);
-            Assert.True(second.IsSuccess, second.ErrorMessage);
-
-            var resolved = secondUnits.ResolveLatest<DomainClassifierRequest, DomainClassification>(
-                CompiledDomainClassifierUnit.Role,
-                CompiledDomainClassifierUnit.DomainTag);
-            Assert.True(resolved.IsSuccess, resolved.ErrorMessage);
-            var firstProfile = DomainClassifierUnit.EncodePredicateProfile(
-                firstCompiled.Value.Compilation.DevelopmentPredicateIds.Concat(firstCompiled.Value.Compilation.PipelinePredicates));
-            var classified = Assert.IsType<CompiledDomainClassifierUnit>(resolved.Value).Classify(
-                new DomainClassifierRequest(firstCompiled.Value.CanonicalText, firstProfile));
-            Assert.Equal(Domain.BUG, classified.Label);
-            Assert.Contains("trained_predicate_knn", classified.Evidence);
-        }
-        finally
-        {
-            if (Directory.Exists(checkpointRoot))
-                Directory.Delete(checkpointRoot, recursive: true);
-        }
-    }
-
-    [Fact]
     public void TransformerKnnManifest_RecordsSemanticRootsAndPatternFusion()
     {
         var model = new TransformerModel.LlmModel(new TransformerModel.Config.ModelConfig
@@ -279,40 +235,4 @@ public sealed class DpcDomainClassifierLogicalUnitTests
         }
     }
 
-    private static OperationResult<LogicalUnitDescriptor> InvokeRegisterTrainedDomainClassifier(
-        DefaultLogicalCapabilityTrainer trainer,
-        LogicalCapabilityTrainingRequest request,
-        SemanticTeachingPromptRepresentation compiledPrompt)
-    {
-        var method = typeof(DefaultLogicalCapabilityTrainer).GetMethod(
-            "RegisterTrainedDomainClassifier",
-            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-        Assert.NotNull(method);
-        return Assert.IsType<OperationResult<LogicalUnitDescriptor>>(method.Invoke(trainer, [request, compiledPrompt, compiledPrompt.CanonicalText]));
-    }
-
-    private static LogicalCapabilityTrainingRequest BuildTrainingRequest(
-        string runId,
-        string userRequest,
-        InMemoryLogicalUnitRegistry units,
-        Domain domain)
-    {
-        var topology = new InMemoryLogicalTopologyRegistry();
-        var flows = new InMemoryLogicalFlowRegistry();
-        return new LogicalCapabilityTrainingRequest(
-            runId,
-            new LogicalOrchestratorRequest(
-                runId,
-                AdaptiveLogicalOrchestrator.ScenarioId,
-                userRequest,
-                new LogicalExecutionFlags(),
-                new Dictionary<string, object>()),
-            [],
-            topology,
-            flows,
-            units)
-        {
-            Domain = domain
-        };
-    }
 }

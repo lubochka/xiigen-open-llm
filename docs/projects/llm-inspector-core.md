@@ -1,12 +1,12 @@
-# LlmInspector.Core
+﻿# LlmInspector.Core
 
 Documentation status: DInspector-A documented - parent review passed.
 
-## Quick map
+## A short map
 
-`LlmInspector.Core` is an inspector library for collecting explainable execution traces. It is not a UI application, is not an `ILearningMachine`, does not train a model, and does not prove the readiness of the product, plugin, or host runtime. Its real role: take already-existing calls from `21.AgentInfrastructure`, `22.AgentAlgorithms`, `23.OssEquivalents`, and the topological path, wrap them in decorators, record start/completion events, serialize inputs and outputs into a `PropertyNode` tree, build a tree of stations, and partially reconstruct the generated topology from completed trace output.
+`LlmInspector.Core` is an inspector library for gathering explainable execution traces. It is not a UI application, is not `ILearningMachine`, does not train a model and does not prove the readiness of a product, a plugin or a host runtime. Its real role: take already existing calls from `21.AgentInfrastructure`, `22.AgentAlgorithms`, `23.OssEquivalents` and the topology path, wrap them by decorators, record start/completion events, serialize the inputs and outputs into a tree `PropertyNode`, build a tree of stations and partially restore the generated topology from finished trace output.
 
-The main honest boundary: a trace, station card, property tree, resource snapshot, and adapter wrapper are proof of observability and data shape. This is not proof of model quality, not a checkpoint, not a manifest, not fresh-load, not continue-training, and not a real IDE extension.
+The main honest boundary: a trace, a station card, a property tree, a resource snapshot and an adapter wrapper are a proof of observability and of the form of data. This is not a proof of the quality of a model, not a checkpoint, not a manifest, not a fresh-load, not a continue-training and not a real IDE extension.
 
 ## UML
 
@@ -74,24 +74,24 @@ classDiagram
     GeneratedTopologyState --> StationTrace : reads completed output
 ```
 
-## Connection simulations
+## Simulations of the links
 
-| Connection | Example input | What happens | Expected result | What this does NOT prove |
+| Link | Example input | What happens | Expected result | What this does NOT prove |
 |---|---|---|---|---|
-| `InspectorSession -> TracingFlowDecorator` | `AddDomainCommand("technical_design")` | The session creates a root trace, pushes a `TraceContextScope`, calls the traced `TopologyMutationFlow`. | Orchestrator and flow events appear with a single `RunId`. | Does not prove that there is trained routing or product orchestration. |
-| `TracingFlowDecorator -> TracingLogicalUnit` | `LogicalFlowRequest<LogicalTopologyCommand>` | The flow executes the real unit; the flow context becomes the parent of the unit trace. | The unit trace gets the flow's `ParentTraceId` and a depth one level lower. | Does not prove semantic reasoning; this is preservation of the call hierarchy. |
+| `InspectorSession -> TracingFlowDecorator` | `AddDomainCommand("technical_design")` | The session creates a root trace, puts `TraceContextScope`, calls the traced `TopologyMutationFlow`. | Orchestrator and flow events with one `RunId` appear. | Does not prove that there is trained routing or product orchestration. |
+| `TracingFlowDecorator -> TracingLogicalUnit` | `LogicalFlowRequest<LogicalTopologyCommand>` | The flow executes a real unit; the context of the flow becomes the parent of the unit trace. | The unit trace receives the `ParentTraceId` of the flow and a depth one level below. | Does not prove semantic reasoning; this is a preservation of the call hierarchy. |
 | `TracingLogicalUnit -> TracingStorageDecorator` | `AddDomainTopologyMutationUnit` calls the registry | The unit wrapper emits start/completion, and the storage wrapper separately traces the registry call. | The chain orchestrator -> flow -> unit -> storage is visible in the tree. | Does not prove a persisted registry asset lifecycle; the current storage is in-memory. |
-| `StationTrace -> PropertyNodeSerialiser` | `OperationResult<LogicalDomainEntry>` | Reflection turns public properties and arrays into a `PropertyNode` tree. | The UI/document can show `IsSuccess`, `Domain.DomainId`, `Revision`. | Does not prove the correctness of the business logic; only the shape of the serialized envelope. |
-| `StationTraceTree.Upsert` | a start trace and a completion trace with the same `TraceId` | The first trace creates a card, the second updates the existing card. | There is no duplicate station card; the completion adds output/error/resources. | Does not prove that the source runtime finished successfully if output/error say otherwise. |
-| `GeneratedTopologyState.ApplyTrace` | a completed storage trace with domain output | An in-flight trace is ignored; the completed output is parsed and adds a node. | The snapshot gets `domain:<id>` or buffers phase/subphase/transition until a parent endpoint appears. | Does not prove that the topology is trained; this is a deterministic projection from trace output. |
-| `Project22TracingAdapters -> StationTrace` | `KnnSkillFilter.FilterAsync(candidates, "fix crash", 5, 0.40)` | The adapter builds an inspectable input, calls the real filter, adds a completion trace. | The parameters, station role, and result envelope are visible. | A KNN/keyword score does not become a trained semantic model. |
-| `Project23TracingAdapters -> StationTrace` | a state machine initial state + start/terminal names | The wrapper traces the state machine as a flow and the state nodes as units. | The inspector shows the state-machine path and the approval guard. | This is not a real host/plugin invocation and not permission for external AI. |
+| `StationTrace -> PropertyNodeSerialiser` | `OperationResult<LogicalDomainEntry>` | Reflection turns public properties and arrays into a `PropertyNode` tree. | The UI/document can show `IsSuccess`, `Domain.DomainId`, `Revision`. | Does not prove the correctness of business logic; only the form of the serialized envelope. |
+| `StationTraceTree.Upsert` | a start trace and a completion trace with the same `TraceId` | The first trace creates a card, the second updates the existing card. | There is no duplicate of a station card; completion adds output/error/resources. | Does not prove that the original runtime ended successfully if output/error say the opposite. |
+| `GeneratedTopologyState.ApplyTrace` | a completed storage trace with a domain output | An in-flight trace is ignored; a completed output is parsed and adds a node. | The snapshot receives `domain:<id>` or buffers phase/subphase/transition until the parent endpoint appears. | Does not prove that the topology is trained; this is a deterministic projection from trace output. |
+| `Project22TracingAdapters -> StationTrace` | `KnnSkillFilter.FilterAsync(candidates, "fix crash", 5, 0.40)` | The adapter builds an inspectable input, calls the real filter, adds a completion trace. | The parameters, the station role and the result envelope are visible. | A KNN/keyword score does not become a trained semantic model. |
+| `Project23TracingAdapters -> StationTrace` | state machine initial state + start/terminal names | The wrapper traces the state machine as a flow and the state nodes as units. | The inspector shows the state-machine path and the approval guard. | This is not a real host/plugin invocation and not a permission for external AI. |
 
-## No-code algorithms
+## Algorithms without code
 
 ### `InspectorSession.RunTopologyCommandAsync(LogicalTopologyCommand command, CancellationToken cancellationToken = default)`
 
-Input: a topology command from `AgentInfrastructure.Logical`. Output: `OperationResult<LogicalFlowResult>`. The algorithm creates a new `RunId`, emits a root orchestrator start trace, pushes a `TraceContextScope` with a root parent, builds a `LogicalFlowRequest`, calls the traced flow exactly once, then emits a completion trace and returns the result unchanged. Branches: a flow error is returned in the same `OperationResult`; the wrapper only records `ErrorCode/ErrorMessage` into the trace. Limitation: this is an inspectable path, not a trained orchestrator.
+Input: a topology command from `AgentInfrastructure.Logical`. Output: `OperationResult<LogicalFlowResult>`. The algorithm creates a new `RunId`, emits a root orchestrator start trace, puts `TraceContextScope` with the root parent, builds `LogicalFlowRequest`, calls the traced flow exactly once, then emits a completion trace and returns the result without a change. Branches: an error of the flow is returned in the same `OperationResult`; the wrapper only records `ErrorCode/ErrorMessage` into the trace. Limitation: this is an inspectable path, not a trained orchestrator.
 
 `LlmInspector.Core/Inspector/InspectorSession.cs:111-140`
 
@@ -128,11 +128,11 @@ Input: a topology command from `AgentInfrastructure.Logical`. Output: `Operation
     }
 ```
 
-The quote is important because it shows that the session does not replace the flow behavior, but adds a parent trace and returns the original result.
+The quote matters because it shows: the session does not replace the behaviour of the flow but adds a parent trace and returns the original result.
 
 ### `TracingLogicalUnit<TInput,TOutput>.ExecuteAsync(LogicalUnitRequest<TInput> request, CancellationToken cancellationToken = default)`
 
-Input: `LogicalUnitRequest<TInput>`. Output: `OperationResult<LogicalUnitResult<TOutput>>`. The algorithm creates a start trace from the current parent context, emits it, pushes a new context for nested storage/unit calls, calls `_inner.ExecuteAsync`, emits a completion trace with the serialized result, and returns the original result. Branches: on an inner error the wrapper does not fix it, but only carries the error envelope into the trace.
+Input: `LogicalUnitRequest<TInput>`. Output: `OperationResult<LogicalUnitResult<TOutput>>`. The algorithm creates a start trace from the current parent context, emits it, puts a new context for nested storage/unit calls, calls `_inner.ExecuteAsync`, emits a completion trace with the serialized result and returns the original result. Branches: on an inner error the wrapper does not repair it but only carries the error envelope into the trace.
 
 `LlmInspector.Core/Inspector/TracingLogicalUnit.cs:34-57`
 
@@ -165,7 +165,7 @@ Input: `LogicalUnitRequest<TInput>`. Output: `OperationResult<LogicalUnitResult<
 
 ### `TracingStorageDecorator.Trace<TOutput>(string stationName, string stationRole, object? inputValue, Func<OperationResult<TOutput>> operation)`
 
-Input: the station name, role, input value, and a synchronous registry operation. Output: the original `OperationResult<TOutput>`. The algorithm creates a start trace, calls the real storage operation exactly once, emits a completion trace, and returns the result. This is observability over `ILogicalTopologyRegistry`, not proof of persistent storage or an asset lifecycle.
+Input: the name of the station, the role, the input value and a synchronous registry operation. Output: the original `OperationResult<TOutput>`. The algorithm creates a start trace, calls the real storage operation exactly once, emits a completion trace and returns the result. This is observability over `ILogicalTopologyRegistry` and not a proof of persistent storage or of an asset lifecycle.
 
 `LlmInspector.Core/Inspector/TracingStorageDecorator.cs:73-94`
 
@@ -196,7 +196,7 @@ Input: the station name, role, input value, and a synchronous registry operation
 
 ### `PropertyNodeSerialiser.Serialise(object? value, int depth = 0)`
 
-Input: any runtime object or null. Output: `IReadOnlyList<PropertyNode>`. Steps: null becomes a leaf; depth greater than `MaxDepth` stops with a marker leaf; a scalar becomes a leaf; an enumerable becomes indexed children; public instance properties are read via reflection. Branches protect the UI from an infinite tree and from splitting a string as an enumerable. Limitation: the reflection tree shows the shape of the data, but does not validate the business meaning.
+Input: any runtime object or null. Output: `IReadOnlyList<PropertyNode>`. Steps: null becomes a leaf; a depth greater than `MaxDepth` is stopped by a marker leaf; a scalar becomes a leaf; an enumerable becomes indexed children; public instance properties are read by reflection. The branches protect the UI from an infinite tree and from splitting a string as an enumerable. Limitation: the reflection tree shows the form of data but does not validate the business meaning.
 
 `LlmInspector.Core/Inspector/PropertyNodeSerialiser.cs:13-37`
 
@@ -230,7 +230,7 @@ Input: any runtime object or null. Output: `IReadOnlyList<PropertyNode>`. Steps:
 
 ### `StationTraceTree.Upsert(StationTrace trace)`
 
-Input: one start or completion event. Output: changes to `Roots`, the card tree, and internal indexes. Algorithm: if the `TraceId` already exists, update the existing card and do not create a duplicate; if the trace is new, create a card, index it, add it as a root without a parent, otherwise attach it to the found parent or place it in pending until the parent appears. Limitation: the tree is responsible for the visual structure, not for the truth of the data.
+Input: one start or completion event. Output: a change of `Roots`, the card tree and the internal indexes. The algorithm: if there is already a `TraceId`, update the existing card and create no duplicate; if the trace is new, creates a card, indexes it, adds a root without a parent, otherwise attaches it to the found parent or puts it into pending until the parent appears. Limitation: the tree answers for the visual structure and not for the truth of the data.
 
 `LlmInspector.Core/Inspector/StationTraceTree.cs:18-53`
 
@@ -275,7 +275,7 @@ Input: one start or completion event. Output: changes to `Roots`, the card tree,
 
 ### `GeneratedTopologyState.ApplyTrace(StationTrace trace)` and `ApplyOutput(IReadOnlyList<PropertyNode> output)`
 
-Input: a completed trace or output tree. Output: `bool`, whether the state changed, and a snapshot via `Snapshot()`. Branches: an in-flight trace (`CompletedAt is null`) is ignored; a trace without output is ignored; the completed output looks for domain/phase/subphase/transition entries. Phase/subphase/transition can be buffered until a parent/endpoint appears. This is a deterministic projection from trace output, not a learned topology.
+Input: a completed trace or an output tree. Output: a `bool`, whether the state changed, and a snapshot through `Snapshot()`. Branches: an in-flight trace (`CompletedAt is null`) is ignored; a trace without output is ignored; a completed output looks for domain/phase/subphase/transition entries. Phase/subphase/transition can be buffered until parent/endpoint appears. This is a deterministic projection from trace output, not a learned topology.
 
 `LlmInspector.Core/Inspector/GeneratedTopologyState.cs:71-84`
 
@@ -298,7 +298,7 @@ Input: a completed trace or output tree. Output: `bool`, whether the state chang
 
 ### `TracingKnnSkillFilter.FilterAsync(IReadOnlyList<TextChunk> skillCandidates, string taskDescription, int topK = 5, double confidenceThreshold = 0.40)`
 
-Input: a list of candidate chunks, the task description, `topK`, the threshold. Output: `OperationResult<IReadOnlyList<TextChunk>>` from the real `ISkillFilter`. The adapter builds an inspectable DTO, creates a start trace, calls `_inner.FilterAsync`, emits a completion trace, and returns the result. Limitation: this is not a trained semantic authority; in the inspector sample the search provider is deterministic.
+Input: a list of candidate chunks, a description of the task, `topK`, a threshold. Output: `OperationResult<IReadOnlyList<TextChunk>>` from the real `ISkillFilter`. The adapter builds an inspectable DTO, creates a start trace, calls `_inner.FilterAsync`, emits a completion trace and returns the result. Limitation: this is not a trained semantic authority; in the inspector sample the search provider is deterministic.
 
 `LlmInspector.Core/Inspector/Project22TracingAdapters.cs:95-120`
 
@@ -333,7 +333,7 @@ Input: a list of candidate chunks, the task description, `topK`, the threshold. 
 
 ### `TracingAgentStateMachine.RunAsync(Dictionary<string, object> initialState, string startingStateName, string terminalStateName, CancellationToken cancellationToken = default)`
 
-Input: a state dictionary and the names of the starting/terminal state. Output: `OperationResult<Dictionary<string, object>>`. The adapter traces the state machine as a flow, pushes a context, calls the real state machine, emits a completion trace. Limitation: this is an inspectable sample for `23.OssEquivalents`, not a real plugin host runtime.
+Input: a state dictionary and the names of the start/terminal state. Output: `OperationResult<Dictionary<string, object>>`. The adapter traces the state machine as a flow, puts the context, calls the real state machine, emits a completion trace. Limitation: this is an inspectable sample for `23.OssEquivalents`, not a real plugin host runtime.
 
 `LlmInspector.Core/Inspector/Project23TracingAdapters.cs:47-75`
 
@@ -371,22 +371,22 @@ Input: a state dictionary and the names of the starting/terminal state. Output: 
 
 ### `TraceContextScope.Push(TraceContext context)`
 
-`TraceContextScope` uses `AsyncLocal<TraceContext?>`: nested awaits in the same branch see the parent trace, but a sibling branch started earlier does not inherit the later context. This is needed for the correct `ParentTraceId`, `Depth`, `WaveIndex` and for safely restoring the prior context after `Dispose`. This is tracing infrastructure, not an authority model.
+`TraceContextScope` uses `AsyncLocal<TraceContext?>`: nested awaits in the same branch see the parent trace, but a sibling branch started earlier does not inherit a later context. This is needed for the right `ParentTraceId`, `Depth`, `WaveIndex` and a safe return of the prior context after `Dispose`. This is tracing infrastructure, not an authority model.
 
 ### `InspectorSession.RunParallelDomainCommandsAsync(IReadOnlyList<AddDomainCommand> commands, CancellationToken cancellationToken = default)`
 
-The algorithm creates a root orchestrator and a separate parallel flow trace, then runs several `AddDomainCommand`s through one flow context. Each unit branch gets a common parent flow and a common `WaveIndex` so that the UI can show siblings in one wave group. This proves only the grouping of traces, not parallel product performance.
+The algorithm creates a root orchestrator and a separate parallel flow trace, then launches several `AddDomainCommand` through one flow context. Every unit branch receives a common parent flow and a common `WaveIndex`, so that the UI can show the siblings in one wave group. This proves only the grouping of traces and not a parallel product performance.
 
 ## QA/test mapping
 
-The tests were read and cross-referenced, but not run in this documentation phase.
+The tests were read and mapped but not launched in this documentation phase.
 
 | Test file | What it covers | What it does not prove |
 |---|---|---|
-| `Tests/LlmInspectorTracingTests.cs` | The orchestrator/flow/unit/storage chain, project 21/22/23 sample stations, resource snapshots, arbiter badge. | Does not prove a UI app, plugin runtime, trained model quality. |
-| `Tests/LlmInspectorTraceTreeTests.cs` | `StationTraceTree.Upsert`, the parent-child depth chain, completion update without duplicates, station badge mapping. | Does not prove the correctness of all source projects. |
+| `Tests/LlmInspectorTracingTests.cs` | The Orchestrator/flow/unit/storage chain, project 21/22/23 sample stations, resource snapshots, arbiter badge. | Does not prove a UI app, a plugin runtime, trained model quality. |
+| `Tests/LlmInspectorTraceTreeTests.cs` | `StationTraceTree.Upsert`, parent-child depth chain, completion update without duplicates, station badge mapping. | Does not prove the correctness of all source projects. |
 | `Tests/LlmInspectorGeneratedTopologyStateTests.cs` | Domain/phase/subphase/transition projection and pending buffers. | Does not prove a learned topology or a persisted lifecycle. |
-| `Tests/LlmInspectorDataLayerTests.cs` | `PropertyNodeSerialiser` for topology entries and shared trace identity. | Does not prove that all possible runtime objects serialize perfectly. |
+| `Tests/LlmInspectorDataLayerTests.cs` | `PropertyNodeSerialiser` for topology entries and shared trace identity. | Does not prove that all possible runtime objects are serialized ideally. |
 | `Tests/LlmInspectorParallelWaveTests.cs` | Two domain commands as siblings of one wave. | Does not prove throughput/latency/runtime performance. |
 | `Tests/LlmInspectorTraceContextTests.cs` | `AsyncLocal` context isolation and nested restore. | Does not prove cross-process tracing or distributed tracing. |
 
@@ -436,17 +436,17 @@ The tests were read and cross-referenced, but not run in this documentation phas
 | Component | Real status | Honest boundary |
 |---|---|---|
 | `InspectorSession` | Runnable inspector session over selected sample paths. | Not a UI app and not a universal production runtime host. |
-| `TracingFlowDecorator`, `TracingLogicalUnit`, `TracingStorageDecorator` | Deterministic decorators around real calls. | Do not change behavior and do not train a model. |
-| `PropertyNodeSerialiser` | Reflection/collection/scalar serializer with a depth cap. | Not a semantic validator. |
-| `StationTraceTree` | Tree/upsert state for station cards. | Not runtime success proof by itself. |
+| `TracingFlowDecorator`, `TracingLogicalUnit`, `TracingStorageDecorator` | Deterministic decorators around real calls. | Do not change the behaviour and do not train a model. |
+| `PropertyNodeSerialiser` | Reflection/collection/scalar serializer with depth cap. | Not a semantic validator. |
+| `StationTraceTree` | Tree/upsert state for station cards. | Not a runtime success proof by itself. |
 | `GeneratedTopologyState` | Deterministic topology projection from completed outputs. | Not a trainable topology model. |
-| Project 21/22/23 adapters | Sample trace adapters with deterministic local pieces where needed. | Not external AI approval, not plugin host evidence, not trained model readiness. |
+| Project 21/22/23 adapters | Sample trace adapters with deterministic local pieces where needed. | Not an external AI approval, not plugin host evidence, not trained model readiness. |
 
 ## Anti-false-done
 
 - Trace presence is not product readiness.
-- A serialized `PropertyNode` is not semantic correctness.
-- A station card, tree, resource snapshot, badge text, and generated topology view are evidence infrastructure only.
-- Wrapper/decorator success is not a model asset lifecycle: no checkpoint, manifest, locator, export/import, fresh-load, or continue-training evidence is produced by `LlmInspector.Core`.
-- The project 21/22/23 samples are useful inspection paths, but they do not prove external AI is allowed, that a plugin host runtime exists, or that user-facing IDE integration is complete.
-- This document does not claim `LlmInspector.Core` is a trained model, `ILearningMachine`, semantic authority, or a DInspector-B UI application.
+- Serialized `PropertyNode` is not semantic correctness.
+- Station card, tree, resource snapshot, badge text and generated topology view are evidence infrastructure only.
+- Wrapper/decorator success is not model asset lifecycle: no checkpoint, manifest, locator, export/import, fresh-load or continue-training evidence is produced by `LlmInspector.Core`.
+- Project 21/22/23 samples are useful inspection paths, but they do not prove external AI is allowed, plugin host runtime exists, or user-facing IDE integration is complete.
+- This document does not claim `LlmInspector.Core` is a trained model, `ILearningMachine`, semantic authority, or DInspector-B UI application.

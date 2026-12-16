@@ -15,14 +15,27 @@ public static class DesignConversionRenderResolutionFactory
     public const string DeviceScaleFactorMetadataKey = "device_scale_factor";
     public const string InvalidDeviceScaleFactorErrorCode = "RENDER_RESOLUTION_DEVICE_SCALE_FACTOR_INVALID";
     public const string ConflictingDeviceScaleFactorErrorCode = "RENDER_RESOLUTION_DEVICE_SCALE_FACTOR_CONFLICT";
+    public const string AmbiguousRequiredBrowserQaWidthErrorCode = "RENDER_RESOLUTION_REQUIRED_BROWSER_QA_WIDTH_AMBIGUOUS";
     public const string ServerOwnedMobileResolutionId = "server-owned-mobile-390x844";
     public const string ServerOwnedDesktopResolutionId = "server-owned-desktop-1440x900";
+    public const string RequiredBrowserQaMobileResolutionId = "server-owned-browser-qa-mobile-360x800";
+    public const string RequiredBrowserQaTabletResolutionId = "server-owned-browser-qa-tablet-768x1024";
+    public const string RequiredBrowserQaLaptopResolutionId = "server-owned-browser-qa-laptop-1280x720";
+    public const string RequiredBrowserQaDesktopResolutionId = "server-owned-browser-qa-desktop-1920x1080";
     internal const string CanonicalViewportIdMetadataKey = "viewport_id";
     internal const string ViewportIdConflictErrorCode = "RENDER_RESOLUTION_VIEWPORT_ID_CONFLICT";
     private const int ServerOwnedMobileWidth = 390;
     private const int ServerOwnedMobileHeight = 844;
     private const int ServerOwnedDesktopWidth = 1440;
     private const int ServerOwnedDesktopHeight = 900;
+    private const int RequiredBrowserQaMobileWidth = 360;
+    private const int RequiredBrowserQaMobileHeight = 800;
+    private const int RequiredBrowserQaTabletWidth = 768;
+    private const int RequiredBrowserQaTabletHeight = 1024;
+    private const int RequiredBrowserQaLaptopWidth = 1280;
+    private const int RequiredBrowserQaLaptopHeight = 720;
+    private const int RequiredBrowserQaDesktopWidth = 1920;
+    private const int RequiredBrowserQaDesktopHeight = 1080;
     private const double DefaultDeviceScaleFactor = 1.0;
     private const int MaxSafeIdentityLength = 64;
     private const string IdentityHashPrefix = "hash-";
@@ -153,6 +166,35 @@ public static class DesignConversionRenderResolutionFactory
         var source = sourceMatrix.Value[0];
         return OperationResult<IReadOnlyList<RenderQaResolution>>.Ok(
             sourceMatrix.Value.Append(ComplementaryServerOwnedResolution(source)).ToArray());
+    }
+
+    public static OperationResult<IReadOnlyList<RenderQaResolution>> CreateModelServerRequiredBrowserQaMatrix(
+        IEnumerable<DesignRenderArtifact>? artifacts)
+    {
+        var sourceMatrix = CreateGrouped(artifacts);
+        if (!sourceMatrix.IsSuccess)
+            return sourceMatrix;
+
+        if (sourceMatrix.Value!.Count == 0)
+            return sourceMatrix;
+
+        var requiredMatrix = new List<RenderQaResolution>();
+        foreach (var fallback in RequiredBrowserQaResponsiveMatrix())
+        {
+            var sourceMatches = sourceMatrix.Value
+                .Where(resolution => resolution.Width == fallback.Width)
+                .ToArray();
+            if (sourceMatches.Length > 1)
+            {
+                return OperationResult<IReadOnlyList<RenderQaResolution>>.Fail(
+                    "DesignConversion required browser-QA width maps to multiple distinct caller viewports.",
+                    AmbiguousRequiredBrowserQaWidthErrorCode);
+            }
+
+            requiredMatrix.Add(sourceMatches.Length == 1 ? sourceMatches[0] : fallback);
+        }
+
+        return OperationResult<IReadOnlyList<RenderQaResolution>>.Ok(requiredMatrix);
     }
 
     internal static bool HasViewportIdentityMetadata(IReadOnlyDictionary<string, string>? metadata)
@@ -403,11 +445,48 @@ public static class DesignConversionRenderResolutionFactory
             : ServerOwnedMobileResolution();
     }
 
+    private static IReadOnlyList<RenderQaResolution> RequiredBrowserQaResponsiveMatrix()
+        =>
+        [
+            RequiredBrowserQaMobileResolution(),
+            RequiredBrowserQaTabletResolution(),
+            RequiredBrowserQaLaptopResolution(),
+            RequiredBrowserQaDesktopResolution()
+        ];
+
     private static RenderQaResolution ServerOwnedMobileResolution()
         => new(
             ResolutionId: ServerOwnedMobileResolutionId,
             Width: ServerOwnedMobileWidth,
             Height: ServerOwnedMobileHeight,
+            DeviceScaleFactor: DefaultDeviceScaleFactor);
+
+    private static RenderQaResolution RequiredBrowserQaMobileResolution()
+        => new(
+            ResolutionId: RequiredBrowserQaMobileResolutionId,
+            Width: RequiredBrowserQaMobileWidth,
+            Height: RequiredBrowserQaMobileHeight,
+            DeviceScaleFactor: DefaultDeviceScaleFactor);
+
+    private static RenderQaResolution RequiredBrowserQaTabletResolution()
+        => new(
+            ResolutionId: RequiredBrowserQaTabletResolutionId,
+            Width: RequiredBrowserQaTabletWidth,
+            Height: RequiredBrowserQaTabletHeight,
+            DeviceScaleFactor: DefaultDeviceScaleFactor);
+
+    private static RenderQaResolution RequiredBrowserQaLaptopResolution()
+        => new(
+            ResolutionId: RequiredBrowserQaLaptopResolutionId,
+            Width: RequiredBrowserQaLaptopWidth,
+            Height: RequiredBrowserQaLaptopHeight,
+            DeviceScaleFactor: DefaultDeviceScaleFactor);
+
+    private static RenderQaResolution RequiredBrowserQaDesktopResolution()
+        => new(
+            ResolutionId: RequiredBrowserQaDesktopResolutionId,
+            Width: RequiredBrowserQaDesktopWidth,
+            Height: RequiredBrowserQaDesktopHeight,
             DeviceScaleFactor: DefaultDeviceScaleFactor);
 
     private static RenderQaResolution ServerOwnedDesktopResolution()

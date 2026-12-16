@@ -2,7 +2,7 @@
 
 ## Luba Why / Loophole Repair-First Rule
 
-When Luba asks "why" (or the equivalent in the operator's language), challenges an answer, or says a failure came
+When Luba asks "why", "почему", challenges an answer, or says a failure came
 from a loophole in plans, guides, skills, agent files, prompts, or governance
 rules, this is an answer-first repair trigger, not a normal status question and
 not permission to continue product work first.
@@ -89,7 +89,7 @@ cover the common and adaptive model and dataset lifecycle: checkpoint,
 manifest, training manifest, locator, export, import, upgrade, load, and
 continue-training evidence.
 
-Dual-Path Host Verification Rule / Dual-loop host-scenario check:
+Dual-Path Host Verification Rule:
 for extension/runtime/product readiness, Phase 0 must reject a single fragile
 `user in host -> extension -> core -> answer in host UI` verification chain.
 Each scenario needs an Automated boundary path (adapter/API/core request-

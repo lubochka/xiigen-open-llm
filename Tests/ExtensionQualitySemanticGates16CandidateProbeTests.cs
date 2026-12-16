@@ -7,6 +7,9 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using AgentInfrastructure;
+using AgentInfrastructure.Logical;
+using SmartSkillsDomain;
 
 [Collection(ExtensionRuntimeTokenQualityArtifactPaths.CollectionName)]
 public sealed class ExtensionQualitySemanticGates16CandidateProbeTests
@@ -21,7 +24,7 @@ public sealed class ExtensionQualitySemanticGates16CandidateProbeTests
     private static readonly string StatePath = ExtensionRuntimeTokenQualityArtifactPaths.StatePath;
 
     [Fact]
-    public void QualitySemanticGates16Artifacts_CreateCandidateSetAndExactProbeRecordsWithoutPromotion()
+    public async Task QualitySemanticGates16Artifacts_CreateCandidateSetAndExactProbeRecordsWithoutPromotion()
     {
         var qsg15ReportPath = Path.Combine(ArtifactDir, "quality-semantic-gates-15-report.json");
         var qsg15ValidationPath = Path.Combine(ArtifactDir, "quality-semantic-gates-15.validation.json");
@@ -37,6 +40,13 @@ public sealed class ExtensionQualitySemanticGates16CandidateProbeTests
         var qsg14Report = qsg14ReportDocument.RootElement;
         var qsg14SemanticRows = ReadJsonl(qsg14SemanticRowsPath);
         var qsg13PairRows = ReadJsonl(qsg13PairRowsPath);
+
+        var targetAssetRoot = Path.Combine(ArtifactDir, "adaptive-learnability-01", "user-cache-continued");
+        var targetLoadCompatibility = await ExtensionAdaptiveCandidateAssetCompatibility.MaterializeUserCacheContinuedTargetAsync(targetAssetRoot);
+        AssertPortableOrchestrationReasoningManifestRefs(targetAssetRoot);
+        Assert.True(
+            targetLoadCompatibility.AllLoadersAccepted,
+            string.Join(Environment.NewLine, targetLoadCompatibility.Diagnostics.Select(diagnostic => diagnostic.HumanDiagnostic)));
 
         var targetAssets = BuildMachineAssets("target", Path.Combine("adaptive-learnability-01", "user-cache-continued"));
         var rollbackAssets = BuildMachineAssets("rollback", Path.Combine("adaptive-learnability-01", "rollback"));
@@ -74,6 +84,7 @@ public sealed class ExtensionQualitySemanticGates16CandidateProbeTests
             limited_semantic_quality_evidence_accepted_pairs = qsg14Report.GetProperty("limited_semantic_quality_evidence_accepted_pairs").GetInt32(),
             common_readiness_graduated_pairs = 0,
             target_assets = targetAssets,
+            target_loader_compatibility = targetLoadCompatibility,
             promotion_state = "NOT_PROMOTED",
             locator_update_allowed = false,
             product_runtime_semantic_quality_claim_allowed = false,
@@ -90,6 +101,8 @@ public sealed class ExtensionQualitySemanticGates16CandidateProbeTests
             assets = targetAssets,
             all_candidate_files_exist = targetAssets.All(asset => asset.FileExists),
             all_candidate_json_parses = targetAssets.All(asset => asset.JsonParses),
+            all_candidate_production_loaders_accept = targetLoadCompatibility.AllLoadersAccepted,
+            candidate_loader_diagnostics = targetLoadCompatibility.Diagnostics,
             target_checkpoint_candidate_created = true,
             checkpoint_mutation_started = false,
             common_model_mutated = false,
@@ -134,6 +147,8 @@ public sealed class ExtensionQualitySemanticGates16CandidateProbeTests
                 .ToArray(),
             locator_update_done = false,
             product_runtime_binding_done = false,
+            target_production_loaders_accept = targetLoadCompatibility.AllLoadersAccepted,
+            target_production_loader_diagnostics = targetLoadCompatibility.Diagnostics,
             no_overclaim = CandidateNoOverclaim()
         };
 
@@ -160,13 +175,13 @@ public sealed class ExtensionQualitySemanticGates16CandidateProbeTests
             artifactRole: "fresh_load_probe",
             targetCandidateId: candidateId,
             inspectedRefs: [Rel(targetCheckpointCandidatePath), Rel(Path.Combine(ArtifactDir, "fresh-load-report.json"))],
-            status: targetAssets.All(asset => asset.FileExists && asset.JsonParses)
-                ? "PASS_STATIC_LOADABILITY_FOR_NAMED_CANDIDATE"
-                : "FAIL_CANDIDATE_FILE_OR_JSON_PARSE",
+            status: targetLoadCompatibility.AllLoadersAccepted
+                ? "PASS_PRODUCTION_LOADERS_ACCEPT_NAMED_CANDIDATE"
+                : "FAIL_PRODUCTION_LOADER_REJECTED_NAMED_CANDIDATE",
             exactProbePassedForPromotion: false,
-            whatPassed: "All named in-repo target candidate JSON assets exist and parse.",
+            whatPassed: "All three named target candidate assets load through their production machine loaders.",
             whatRemains: "This is static candidate loadability, not a new public machine fresh-load of the inactive QSG-16 locator target through product runtime.",
-            supportingOnlyLimitation: "Fresh-load file parse/loadability alone does not prove model readiness or promotion safety.");
+            supportingOnlyLimitation: "Production loader compatibility is required for safe test-only activation, but it still does not prove model readiness or promotion safety.");
 
         var continueTrainingProbe = BuildProbe(
             probeSchema: "xiigen.quality_semantic_gates_16.continue_training_probe.v1",
@@ -313,6 +328,8 @@ public sealed class ExtensionQualitySemanticGates16CandidateProbeTests
                 probe_artifacts_created = 6,
                 safe_probe_artifacts_executed = 6,
                 safe_probe_artifacts_accepted_with_limitations = 5,
+                target_production_loader_compatible = targetLoadCompatibility.AllLoadersAccepted,
+                target_production_loader_loaded_count = targetLoadCompatibility.LoadedCount,
                 full_promotion_probe_passes = 0,
                 product_runtime_semantic_quality_verified = false,
                 target_promotion_done = false,
@@ -355,6 +372,10 @@ public sealed class ExtensionQualitySemanticGates16CandidateProbeTests
             common_readiness_graduated_pairs = 0,
             required_evidence_candidates_created = createdEvidenceCandidateRefs.Length,
             safe_probe_artifacts_executed = 6,
+            target_production_loader_compatible = targetLoadCompatibility.AllLoadersAccepted,
+            target_production_loader_loaded_count = targetLoadCompatibility.LoadedCount,
+            target_production_loader_expected_count = targetLoadCompatibility.ExpectedLoaderCount,
+            target_production_loader_diagnostics = targetLoadCompatibility.Diagnostics,
             full_promotion_probe_passes = 0,
             target_manifest_candidate_created = true,
             target_checkpoint_candidate_created = true,
@@ -421,6 +442,10 @@ public sealed class ExtensionQualitySemanticGates16CandidateProbeTests
             probe_artifacts_created = 6,
             safe_probe_artifacts_executed = 6,
             safe_probe_artifacts_accepted_with_limitations = 5,
+            target_production_loader_compatible = targetLoadCompatibility.AllLoadersAccepted,
+            target_production_loader_loaded_count = targetLoadCompatibility.LoadedCount,
+            target_production_loader_expected_count = targetLoadCompatibility.ExpectedLoaderCount,
+            target_production_loader_diagnostics = targetLoadCompatibility.Diagnostics,
             full_promotion_probe_passes = 0,
             final_readiness_checks_expected = 10,
             final_readiness_checks_actual = finalReadinessRows.Length,
@@ -447,7 +472,9 @@ public sealed class ExtensionQualitySemanticGates16CandidateProbeTests
                     Rel(validationPath),
                     Rel(statePatchPath)
                 ])
-                .Select(relative => Path.GetFullPath(Path.Combine(RepoRoot, relative)))
+                .Select(relative => ExtensionRuntimeTokenQualityArtifactPaths.ToCanonicalWindowsRepoRef(
+                    Path.Combine(RepoRoot, relative),
+                    "QUALITY-SEMANTIC-GATES-16 output artifact"))
                 .ToArray()
         };
 
@@ -473,6 +500,8 @@ public sealed class ExtensionQualitySemanticGates16CandidateProbeTests
         Assert.Equal(10, qsg15Validation.GetProperty("required_promotion_artifacts_missing").GetInt32());
         Assert.Equal(10, createdEvidenceCandidateRefs.Length);
         Assert.All(createdEvidenceCandidateRefs, relative => Assert.True(File.Exists(Path.Combine(RepoRoot, relative)), relative));
+        Assert.True(targetLoadCompatibility.AllLoadersAccepted);
+        Assert.Equal(3, targetLoadCompatibility.LoadedCount);
         Assert.Equal(10, finalReadinessRows.Length);
         Assert.Equal(0, finalReadinessPasses);
 
@@ -505,6 +534,96 @@ public sealed class ExtensionQualitySemanticGates16CandidateProbeTests
         Assert.False(stateRoot.GetProperty("product_readiness_claim_allowed").GetBoolean());
         Assert.False(stateRoot.GetProperty("final_readiness_claimed").GetBoolean());
         Assert.StartsWith("QUALITY-SEMANTIC-GATES-17:", stateRoot.GetProperty("next_action").GetString());
+    }
+
+    private static void AssertPortableOrchestrationReasoningManifestRefs(string targetAssetRoot)
+    {
+        var checkpointDirectory = Path.Combine(
+            targetAssetRoot,
+            "orchestration-reasoning",
+            "orchestration-reasoning-v1");
+        var checkpointPath = Path.Combine(checkpointDirectory, "checkpoint.json");
+        var manifestPath = Path.Combine(checkpointDirectory, "manifest.json");
+        var proofPath = Path.Combine(checkpointDirectory, "checkpoint.source-admission-proof.json");
+
+        using var checkpointDocument = JsonDocument.Parse(File.ReadAllText(checkpointPath));
+        using var manifestDocument = JsonDocument.Parse(File.ReadAllText(manifestPath));
+        using var proofDocument = JsonDocument.Parse(File.ReadAllText(proofPath));
+
+        var learnedManifestId = checkpointDocument.RootElement
+            .GetProperty("learnedState")
+            .GetProperty("manifestId")
+            .GetString();
+        Assert.False(string.IsNullOrWhiteSpace(learnedManifestId));
+        Assert.Equal(
+            learnedManifestId,
+            checkpointDocument.RootElement.GetProperty("sourceManifestRef").GetString());
+        Assert.Equal(
+            learnedManifestId,
+            manifestDocument.RootElement.GetProperty("sourceManifestRef").GetString());
+
+        var proofManifestRefs = proofDocument.RootElement
+            .GetProperty("source_materials")
+            .EnumerateArray()
+            .Select(source => source.GetProperty("manifest_ref").GetString() ?? string.Empty)
+            .ToArray();
+        Assert.Equal(
+            [
+                "source-admission/pattern-01/manifest.json",
+                "source-admission/pattern-02/manifest.json"
+            ],
+            proofManifestRefs);
+
+        var manifestRefs = learnedManifestId!.Split(";delta:", StringSplitOptions.None);
+        Assert.Equal(proofManifestRefs, manifestRefs);
+        Assert.All(manifestRefs, AssertBundleLocalManifestRef);
+
+        static void AssertBundleLocalManifestRef(string manifestRef)
+        {
+            Assert.False(string.IsNullOrWhiteSpace(manifestRef));
+            Assert.False(manifestRef.StartsWith("/", StringComparison.Ordinal), manifestRef);
+            Assert.False(manifestRef.StartsWith("//", StringComparison.Ordinal), manifestRef);
+            Assert.DoesNotContain("\\", manifestRef, StringComparison.Ordinal);
+            Assert.DoesNotContain(":", manifestRef, StringComparison.Ordinal);
+            Assert.DoesNotContain(";", manifestRef, StringComparison.Ordinal);
+            Assert.DoesNotContain("//", manifestRef, StringComparison.Ordinal);
+            var segments = manifestRef.Split('/', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            Assert.DoesNotContain(".", segments);
+            Assert.DoesNotContain("..", segments);
+            Assert.EndsWith("/manifest.json", manifestRef, StringComparison.Ordinal);
+        }
+    }
+
+    [Fact]
+    public async Task QualitySemanticGates16TargetAssets_RegenerateWithStableBytes()
+    {
+        var targetRoot = Path.Combine(
+            Path.GetTempPath(),
+            $"xiigen-qsg16-stable-target-assets-{Guid.NewGuid():N}",
+            "artifacts",
+            "extension-runtime-token-quality-learnability",
+            "adaptive-learnability-01",
+            "user-cache-continued");
+
+        try
+        {
+            var firstCompatibility = await ExtensionAdaptiveCandidateAssetCompatibility.MaterializeUserCacheContinuedTargetAsync(targetRoot);
+            var firstFingerprint = FingerprintDirectory(targetRoot);
+
+            var secondCompatibility = await ExtensionAdaptiveCandidateAssetCompatibility.MaterializeUserCacheContinuedTargetAsync(targetRoot);
+            var secondFingerprint = FingerprintDirectory(targetRoot);
+
+            Assert.True(firstCompatibility.AllLoadersAccepted);
+            Assert.True(secondCompatibility.AllLoadersAccepted);
+            Assert.Equal(firstFingerprint, secondFingerprint);
+        }
+        finally
+        {
+            var artifactRoot = Path.GetFullPath(
+                Path.Combine(targetRoot, "..", "..", "..", ".."));
+            if (Directory.Exists(artifactRoot))
+                Directory.Delete(artifactRoot, recursive: true);
+        }
     }
 
     private static CandidateAsset[] BuildMachineAssets(string role, string rootRelative)
@@ -690,6 +809,11 @@ public sealed class ExtensionQualitySemanticGates16CandidateProbeTests
             }
             .Concat(validationOutputFiles)
             .Concat([statePatchPath])
+            // First we bring the Windows and the WSL spelling of one repo file to a single form,
+            // and only then remove the duplicates: otherwise one state file will get into the list twice.
+            .Select(path => ExtensionRuntimeTokenQualityArtifactPaths.ToCanonicalWindowsRepoRef(
+                path,
+                "QUALITY-SEMANTIC-GATES-16 pending commit file"))
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToArray();
 
@@ -764,6 +888,24 @@ public sealed class ExtensionQualitySemanticGates16CandidateProbeTests
     private static string Sha256File(string path)
         => Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(path))).ToLowerInvariant();
 
+    private static string FingerprintDirectory(string root)
+    {
+        var builder = new StringBuilder();
+        foreach (var file in Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories)
+                     .OrderBy(path => Path.GetRelativePath(root, path).Replace('\\', '/'), StringComparer.Ordinal))
+        {
+            var relative = Path.GetRelativePath(root, file).Replace('\\', '/');
+            builder.Append(relative);
+            builder.Append('\t');
+            builder.Append(Sha256File(file));
+            builder.Append('\n');
+        }
+
+        // We compare the list of files and their SHA-256 and not the date of the directory: this way the test
+        // catches precisely a repeated write of other bytes in the same scenario.
+        return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(builder.ToString()))).ToLowerInvariant();
+    }
+
     private static void WriteJsonl<T>(string path, IEnumerable<T> rows)
     {
         var lines = rows.Select(row => JsonSerializer.Serialize(row, JsonLineOptions));
@@ -826,3 +968,405 @@ public sealed class ExtensionQualitySemanticGates16CandidateProbeTests
         PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower
     };
 }
+
+internal static class ExtensionAdaptiveCandidateAssetCompatibility
+{
+    internal static async Task<ExtensionAdaptiveCandidateLoaderCompatibility> MaterializeUserCacheContinuedTargetAsync(
+        string targetAssetRoot,
+        CancellationToken ct = default)
+    {
+        var root = Path.GetFullPath(targetAssetRoot);
+        ResetGeneratedUserCacheContinuedTarget(root);
+        Directory.CreateDirectory(root);
+
+        await SavePromptToTaskTargetAsync(root, ct);
+        await SaveOrchestrationReasoningTargetAsync(root, ct);
+        await SaveSkillSelectionTargetAsync(root, ct);
+
+        return await VerifyTargetAssetsWithProductionLoadersAsync(root, ct);
+    }
+
+    internal static ExtensionAdaptiveCandidateLoaderCompatibility VerifyTargetAssetsWithProductionLoaders(
+        string targetAssetRoot)
+        => VerifyTargetAssetsWithProductionLoadersAsync(targetAssetRoot).GetAwaiter().GetResult();
+
+    private static async Task<ExtensionAdaptiveCandidateLoaderCompatibility> VerifyTargetAssetsWithProductionLoadersAsync(
+        string targetAssetRoot,
+        CancellationToken ct = default)
+    {
+        var root = Path.GetFullPath(targetAssetRoot);
+        var diagnostics = new List<ExtensionAdaptiveCandidateLoaderDiagnostic>
+        {
+            await VerifyPromptToTaskAsync(root, ct),
+            await VerifyOrchestrationReasoningAsync(root, ct),
+            await VerifySkillSelectionAsync(root, ct)
+        };
+
+        return new ExtensionAdaptiveCandidateLoaderCompatibility(
+            AllLoadersAccepted: diagnostics.All(diagnostic => diagnostic.Loaded),
+            ExpectedLoaderCount: 3,
+            LoadedCount: diagnostics.Count(diagnostic => diagnostic.Loaded),
+            Diagnostics: diagnostics);
+    }
+
+    private static async Task SavePromptToTaskTargetAsync(string root, CancellationToken ct)
+    {
+        var machine = new PromptToTaskMachine();
+        var imported = machine.ImportLearnedState(new PromptToTaskCheckpoint(
+            SchemaVersion: 1,
+            LearnedState: new PromptToTaskLearnedStateDescriptor(
+                StateId: "qsg16-user-cache-continued-ptt-state",
+                ManifestId: "qsg16-user-cache-continued-ptt-manifest",
+                ManifestSha256: "sha256:qsg16-user-cache-continued-ptt-manifest",
+                MachineType: nameof(PromptToTaskMachine),
+                SchemaVersion: "prompt-to-task-state-v1",
+                SourceBaseCommit: "test-local-qsg16",
+                StateSha256: OrchestrationReasoningSourceAdmissionTestFixture.Hash("qsg16-user-cache-continued-ptt-state"),
+                LearnedPatterns:
+                [
+                    new PromptToTaskLearnedPattern(
+                        PatternId: "user-adaptive-portability",
+                        TaskType: "adaptive_learnability",
+                        LearnedSignals: ["prompt:portable", "prompt:backup", "prompt:adaptive", "prompt:learnability"],
+                        ExplicitUserRequirements: ["prove user-local adaptive model lifecycle"],
+                        Constraints: ["user_local_model", "backup_export_import_share", "fresh_load_required"],
+                        Deliverables: ["portable adaptive lifecycle proof"],
+                        ForbiddenActions: ["semantic quality claim", "token savings claim"],
+                        RequiredHosts: ["codex", "cursor", "claude"],
+                        EvidenceNeeds: ["backup_exists", "share_import_roundtrip", "continue_training_probe"],
+                        SplitId: "user-adaptive",
+                        Confidence: 0.95),
+                    new PromptToTaskLearnedPattern(
+                        PatternId: "continued-dpo-authoring",
+                        TaskType: "adaptive_learnability_continued",
+                        LearnedSignals: ["prompt:correction", "prompt:dpo", "prompt:continue", "prompt:training"],
+                        ExplicitUserRequirements: ["build local DPO from correction"],
+                        Constraints: ["user_local_model", "dpo_correction_row", "continue_training_required"],
+                        Deliverables: ["continued adaptive DPO proof"],
+                        ForbiddenActions: ["semantic quality claim", "token savings claim"],
+                        RequiredHosts: ["codex", "cursor", "claude"],
+                        EvidenceNeeds: ["previous_checkpoint_loaded", "new_pair_added", "fresh_load_after_continue"],
+                        SplitId: "continued",
+                        Confidence: 0.95)
+                ]),
+            AcceptedRefIds: ["qsg16-ptt-user-adaptive", "qsg16-ptt-continued"],
+            SourceManifestRef: "qsg16-user-cache-continued-ptt-source",
+            SemanticQualityClaimed: false,
+            SavedAtUtc: ExtensionRuntimeTokenQualityArtifactPaths.DeterministicArtifactSavedAtUtc));
+        RequireSuccess(imported, "PromptToTask import before target save");
+
+        var promptDir = Path.Combine(root, "prompt-to-task", "prompt-to-task-v1");
+        var save = await machine.SaveCheckpointAsync(
+            Path.Combine(promptDir, "prompt-to-task-v1-checkpoint.json"),
+            Path.Combine(promptDir, "manifest.json"),
+            "qsg16-user-cache-continued-ptt-source",
+            ["qsg16-ptt-user-adaptive", "qsg16-ptt-continued"],
+            ct,
+            ExtensionRuntimeTokenQualityArtifactPaths.DeterministicArtifactSavedAtUtc);
+        RequireSuccess(save, "PromptToTask target save");
+    }
+
+    private static async Task SaveOrchestrationReasoningTargetAsync(string root, CancellationToken ct)
+    {
+        var orchestrationDir = Path.Combine(root, "orchestration-reasoning", "orchestration-reasoning-v1");
+        var sourceRoot = Path.Combine(orchestrationDir, "source-admission");
+        var admitted = MaterializeDurableOrchestrationAdmission(
+            sourceRoot,
+            [
+                new OrchestrationReasoningLearnedPattern(
+                    PatternId: "user-adaptive-portability-orchestration",
+                    ScenarioRef: "scenario:user-adaptive-portability",
+                    RequiredTaskTypes: ["adaptive_learnability"],
+                    RequiredConstraintSignals: ["user_local_model", "backup_export_import_share", "fresh_load_required"],
+                    RequiredRequirementSignals: ["prove user-local adaptive model lifecycle"],
+                    RequiredDeliverableSignals: ["portable adaptive lifecycle proof"],
+                    RequiredEvidenceSignals: ["backup_exists", "share_import_roundtrip", "continue_training_probe"],
+                    PhaseFamilies: ["adaptive-learnability"],
+                    GateFamilies: ["backup-export-import-share", "fresh-load", "continue-training"],
+                    AssetFamilies: ["user-cache", "repo-common-fallback"],
+                    HostCheckSets: ["extension-api-core"],
+                    RiskFlags: ["baseline_not_semantic_quality"],
+                    NextGranularizationActions: ["prove adaptive effect before token claims"],
+                    Confidence: 0.95),
+                new OrchestrationReasoningLearnedPattern(
+                    PatternId: "continued-dpo-authoring-orchestration",
+                    ScenarioRef: "scenario:continued-dpo-authoring",
+                    RequiredTaskTypes: ["adaptive_learnability_continued"],
+                    RequiredConstraintSignals: ["user_local_model", "dpo_correction_row", "continue_training_required"],
+                    RequiredRequirementSignals: ["build local DPO from correction"],
+                    RequiredDeliverableSignals: ["continued adaptive DPO proof"],
+                    RequiredEvidenceSignals: ["previous_checkpoint_loaded", "new_pair_added", "fresh_load_after_continue"],
+                    PhaseFamilies: ["adaptive-continue-training"],
+                    GateFamilies: ["previous-checkpoint-loaded", "fresh-load-after-continue"],
+                    AssetFamilies: ["user-cache-continued"],
+                    HostCheckSets: ["extension-api-core"],
+                    RiskFlags: ["baseline_not_semantic_quality"],
+                    NextGranularizationActions: ["keep semantic quality false"],
+                    Confidence: 0.95)
+            ]);
+
+        var machine = new OrchestrationReasoningMachine();
+        var imported = machine.ImportAdmittedState(admitted);
+        RequireSuccess(imported, "OrchestrationReasoning admitted-state import before target save");
+
+        var save = await machine.SaveCheckpointAsync(
+            Path.Combine(orchestrationDir, "checkpoint.json"),
+            Path.Combine(orchestrationDir, "manifest.json"),
+            ct,
+            ExtensionRuntimeTokenQualityArtifactPaths.DeterministicArtifactSavedAtUtc);
+        RequireSuccess(save, "OrchestrationReasoning target save");
+    }
+
+    private static OrchestrationReasoningAdmittedLearnedState MaterializeDurableOrchestrationAdmission(
+        string sourceRoot,
+        IReadOnlyList<OrchestrationReasoningLearnedPattern> patterns)
+    {
+        OrchestrationReasoningAdmittedLearnedState? admitted = null;
+        for (var index = 0; index < patterns.Count; index++)
+        {
+            var pattern = patterns[index];
+            var sourceDirectory = Path.Combine(sourceRoot, $"pattern-{index + 1:D2}");
+
+            // The production load restores the OrchestrationReasoning authority from the proof file and reads the source materials anew,
+            // so the source-admission files must live next to the target checkpoint and not in a temporary folder of the process.
+            var corpus = OrchestrationReasoningSourceAdmissionTestFixture.CreateCorpus(
+                root: sourceDirectory,
+                pairId: $"pair:qsg16-user-cache-continued-or-{index + 1:D2}",
+                sourceRowId: $"row:qsg16-user-cache-continued-or-{index + 1:D2}",
+                sourceId: $"source:qsg16-user-cache-continued-or-{index + 1:D2}",
+                sourceRef: $"fixture://qsg16/user-cache-continued/orchestration/{index + 1:D2}",
+                sourceSha256: OrchestrationReasoningSourceAdmissionTestFixture.Hash($"qsg16-user-cache-continued-or:{pattern.PatternId}"),
+                learnedPattern: pattern);
+            var bundleLocalManifestRef = $"source-admission/pattern-{index + 1:D2}/manifest.json";
+            var materialized = new OrchestrationReasoningTrainer()
+                .MaterializeAsync(
+                    corpus.PayloadPath,
+                    corpus.ManifestPath,
+                    corpus.LedgerPath,
+                    corpus.EvidencePath,
+                    learnedStateManifestRef: bundleLocalManifestRef)
+                .GetAwaiter()
+                .GetResult();
+            RequireSuccess(materialized, $"OrchestrationReasoning source admission materialization {index + 1}");
+            // LearnedState.ManifestId must receive the same portable ref
+            // that the proof will save as manifest_ref; an absolute corpus.ManifestPath
+            // would bind the checkpoint to the current checkout and break the transfer of the package.
+            var sourceAdmitted = materialized.Value!.AdmittedState;
+
+            if (admitted is null)
+            {
+                admitted = sourceAdmitted;
+                continue;
+            }
+
+            var machine = new OrchestrationReasoningMachine();
+            var imported = machine.ImportAdmittedState(admitted);
+            RequireSuccess(imported, "OrchestrationReasoning previous admitted-state import before merge");
+            var continued = machine.ContinueTrainingFromLearnedState(
+                sourceAdmitted,
+                sourceAdmitted.Receipt.PairIds);
+            RequireSuccess(continued, $"OrchestrationReasoning admitted-state merge {index + 1}");
+            admitted = continued.Value!.AdmittedState;
+        }
+
+        return admitted
+            ?? throw new InvalidOperationException("OrchestrationReasoning target materialization requires at least one pattern.");
+    }
+
+    private static void ResetGeneratedUserCacheContinuedTarget(string targetAssetRoot)
+    {
+        var full = Path.GetFullPath(targetAssetRoot);
+        var normalized = full.Replace('\\', '/');
+        var expectedSuffix = "artifacts/extension-runtime-token-quality-learnability/adaptive-learnability-01/user-cache-continued";
+        if (!normalized.EndsWith(expectedSuffix, StringComparison.Ordinal))
+        {
+            throw new InvalidOperationException(
+                $"Refusing to reset unexpected target asset root: {targetAssetRoot}");
+        }
+
+        // This branch of candidate artifacts belongs only to this test.
+        // We delete strictly it, so that Windows and WSL rebuild the same
+        // evidence without weakening the production protection of the immutable proof.
+        if (Directory.Exists(full))
+            Directory.Delete(full, recursive: true);
+    }
+
+    private static async Task SaveSkillSelectionTargetAsync(string root, CancellationToken ct)
+    {
+        var machine = new SkillSelectionMachine();
+        var available = new[] { "adaptive-model", "dpo-authoring", "plan-review", "runtime-qa", "orchestration", "code-review", "skill-selection", "prompt-to-task" };
+        var training = await machine.TrainMachineBatchAsync(
+        [
+            BuildSkillSelectionPair(
+                "qsg16-user-cache-continued-skill-adaptive",
+                "portable backup adaptive learnability local model continuation",
+                "adaptive-model",
+                available,
+                "missing_user_local_adaptive_skill"),
+            BuildSkillSelectionPair(
+                "qsg16-user-cache-continued-skill-dpo",
+                "local model correction DPO backup share continue training",
+                "dpo-authoring",
+                available,
+                "missing_dpo_authoring_skill"),
+            BuildSkillSelectionPair(
+                "qsg16-user-cache-continued-skill-runtime-review",
+                "review locator bound runtime evidence and keep readiness claims closed",
+                "runtime-qa",
+                available,
+                "missing_runtime_readiness_review_skill")
+        ]);
+        RequireSuccess(training, "SkillSelection target training");
+
+        var skillDir = Path.Combine(root, "skill-selection", "skill-selection-v1");
+        var save = await machine.SaveCheckpointAsync(
+            Path.Combine(skillDir, "skill-selection-v1-checkpoint.json"),
+            Path.Combine(skillDir, "manifest.json"),
+            ct,
+            ExtensionRuntimeTokenQualityArtifactPaths.DeterministicArtifactSavedAtUtc);
+        RequireSuccess(save, "SkillSelection target save");
+    }
+
+    private static SkillSelectionMachinePair BuildSkillSelectionPair(
+        string pairId,
+        string prompt,
+        string selectedSkill,
+        IReadOnlyList<string> available,
+        string rejectedType)
+        => new(
+            PairId: pairId,
+            Request: new SkillSelectionRequest(
+                Prompt: prompt,
+                ProjectRoot: "C:/Projects/llm_mvp_core",
+                AvailableSkillIds: available,
+                HostFacts: new Dictionary<string, string> { ["host"] = "codex", ["method"] = "skill-selection" },
+                UserPromptSourceEntryId: pairId),
+            Chosen: new SkillSelectionDecision(
+                SelectedSkillIds: [selectedSkill],
+                RejectedSkillIds: available.Where(skill => skill != selectedSkill).ToArray(),
+                EvidenceFeatures: ["CONTROLLED_USER_LOCAL_DPO_CHOSEN"],
+                Confidence: 0.9,
+                RequiresSecondPass: false,
+                DecisionText: "Controlled local adaptive DPO chosen row."),
+            Rejected: new SkillSelectionDecision(
+                SelectedSkillIds: ["plan-review"],
+                RejectedSkillIds: [selectedSkill],
+                EvidenceFeatures: ["CONTROLLED_USER_LOCAL_DPO_REJECTED"],
+                Confidence: 0.1,
+                RequiresSecondPass: true,
+                DecisionText: "Rejected row misses the requested adaptive lifecycle skill."),
+            RejectedType: rejectedType,
+            SourcePromptEntryId: pairId,
+            TargetTrainingAdapter: SkillSelectionMachine.PromptContextTrainingAdapter);
+
+    private static async Task<ExtensionAdaptiveCandidateLoaderDiagnostic> VerifyPromptToTaskAsync(
+        string root,
+        CancellationToken ct)
+    {
+        var checkpoint = Path.Combine(root, "prompt-to-task", "prompt-to-task-v1", "prompt-to-task-v1-checkpoint.json");
+        var manifest = Path.Combine(root, "prompt-to-task", "prompt-to-task-v1", "manifest.json");
+        var load = await PromptToTaskMachine.LoadCheckpointAsync(checkpoint, manifest, ct);
+        return Diagnostic(
+            nameof(PromptToTaskMachine),
+            checkpoint,
+            manifest,
+            load.IsSuccess,
+            load.ErrorCode,
+            load.ErrorMessage);
+    }
+
+    private static async Task<ExtensionAdaptiveCandidateLoaderDiagnostic> VerifyOrchestrationReasoningAsync(
+        string root,
+        CancellationToken ct)
+    {
+        var checkpoint = Path.Combine(root, "orchestration-reasoning", "orchestration-reasoning-v1", "checkpoint.json");
+        var manifest = Path.Combine(root, "orchestration-reasoning", "orchestration-reasoning-v1", "manifest.json");
+        var load = await OrchestrationReasoningMachine.LoadCheckpointAsync(checkpoint, manifest, ct);
+        return Diagnostic(
+            nameof(OrchestrationReasoningMachine),
+            checkpoint,
+            manifest,
+            load.IsSuccess,
+            load.ErrorCode,
+            load.ErrorMessage);
+    }
+
+    private static async Task<ExtensionAdaptiveCandidateLoaderDiagnostic> VerifySkillSelectionAsync(
+        string root,
+        CancellationToken ct)
+    {
+        var checkpoint = Path.Combine(root, "skill-selection", "skill-selection-v1", "skill-selection-v1-checkpoint.json");
+        var manifest = Path.Combine(root, "skill-selection", "skill-selection-v1", "manifest.json");
+        var machine = new SkillSelectionMachine();
+        var import = await machine.ImportAsync(new LearningMachineExport(
+            SkillSelectionMachine.MachineId,
+            SkillSelectionMachine.DomainTag,
+            SkillSelectionMachine.Version,
+            Path.GetFullPath(checkpoint),
+            Path.GetFullPath(manifest),
+            0.0,
+            ExtensionRuntimeTokenQualityArtifactPaths.DeterministicArtifactSavedAtUtc), ct);
+        var load = import.IsSuccess
+            ? await SkillSelectionMachine.LoadCheckpointAsync(checkpoint, ct)
+            : OperationResult<SkillSelectionMachineLoadResult>.Fail(import.ErrorMessage, import.ErrorCode);
+
+        return Diagnostic(
+            nameof(SkillSelectionMachine),
+            checkpoint,
+            manifest,
+            import.IsSuccess && load.IsSuccess,
+            import.IsSuccess ? load.ErrorCode : import.ErrorCode,
+            import.IsSuccess ? load.ErrorMessage : import.ErrorMessage);
+    }
+
+    private static ExtensionAdaptiveCandidateLoaderDiagnostic Diagnostic(
+        string machineId,
+        string checkpointPath,
+        string manifestPath,
+        bool loaded,
+        string? errorCode,
+        string? errorMessage)
+    {
+        var checkpointSha = File.Exists(checkpointPath)
+            ? Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(checkpointPath))).ToLowerInvariant()
+            : string.Empty;
+        var humanDiagnostic = loaded
+            ? $"{machineId}: production loader accepted {Path.GetFileName(checkpointPath)}."
+            : $"{machineId}: production loader rejected target asset; error={errorCode ?? "UNKNOWN"}; message={errorMessage ?? ""}";
+        return new ExtensionAdaptiveCandidateLoaderDiagnostic(
+            MachineId: machineId,
+            CheckpointRef: ExtensionRuntimeTokenQualityArtifactPaths.ToCanonicalWindowsRepoRefIfOwned(
+                checkpointPath,
+                "QUALITY-SEMANTIC-GATES-16 loader diagnostic checkpoint"),
+            ManifestRef: ExtensionRuntimeTokenQualityArtifactPaths.ToCanonicalWindowsRepoRefIfOwned(
+                manifestPath,
+                "QUALITY-SEMANTIC-GATES-16 loader diagnostic manifest"),
+            Loaded: loaded,
+            ErrorCode: loaded ? string.Empty : errorCode ?? string.Empty,
+            ErrorMessage: loaded ? string.Empty : errorMessage ?? string.Empty,
+            CheckpointSha256: checkpointSha,
+            HumanDiagnostic: humanDiagnostic);
+    }
+
+    private static void RequireSuccess<T>(OperationResult<T> result, string context)
+    {
+        if (!result.IsSuccess)
+            throw new InvalidOperationException($"{context} failed: {result.ErrorCode} {result.ErrorMessage}");
+    }
+}
+
+internal sealed record ExtensionAdaptiveCandidateLoaderCompatibility(
+    bool AllLoadersAccepted,
+    int ExpectedLoaderCount,
+    int LoadedCount,
+    IReadOnlyList<ExtensionAdaptiveCandidateLoaderDiagnostic> Diagnostics);
+
+internal sealed record ExtensionAdaptiveCandidateLoaderDiagnostic(
+    string MachineId,
+    string CheckpointRef,
+    string ManifestRef,
+    bool Loaded,
+    string ErrorCode,
+    string ErrorMessage,
+    string CheckpointSha256,
+    string HumanDiagnostic);

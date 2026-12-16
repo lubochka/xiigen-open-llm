@@ -7,8 +7,8 @@ namespace OrchestratorModel;
 
 using AgentInfrastructure;
 
-// In-memory episode history store.
-// Stub implementation — real persistence comes with 14.ContinuousLearning.
+// Volatile, process-local episode history store.
+// Use FileEpisodeMemory when episode history must survive a process restart.
 // Inherits BaseService (Rule 2).
 public sealed class InMemoryEpisodeMemory : BaseService, IEpisodeMemory
 {

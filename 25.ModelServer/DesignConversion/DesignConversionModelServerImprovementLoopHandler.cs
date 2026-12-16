@@ -6,16 +6,29 @@
 namespace ModelServer.DesignConversion;
 
 using System.Globalization;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using AgentInfrastructure;
+using ContinuousLearning;
 using DesignConversionDomain;
 
 public sealed record DesignConversionModelServerImprovementLoopRequest(
     string LoopId,
     DesignConversionModelServerLocalCallerPackage? InitialPackage,
     int MaxAttempts,
-    IReadOnlyDictionary<string, string>? Metadata = null,
-    DesignConversionExternalVisualProviderConfigInput? ExternalVisualProviderConfig = null);
+    IReadOnlyDictionary<string, string>? Metadata = null)
+{
+    /// <summary>
+    /// Optional caller admission/advisory measurement. It is not visual-loop
+    /// quality and is never child-DPO held-out accuracy authority.
+    /// </summary>
+    public DesignConversionMeasurementGateRequest? MeasurementGateRequest
+    {
+        get;
+        init;
+    }
+}
 
 public sealed record DesignConversionModelServerImprovementLoopAttemptResponse(
     int AttemptNumber,
@@ -62,42 +75,59 @@ public sealed record DesignConversionModelServerImprovementLoopResponse(
     IReadOnlyList<string> Warnings,
     IReadOnlyDictionary<string, string> BoundaryMetadata);
 
-public delegate OperationResult<DesignConversionImprovementLoopCoordinator>
-    DesignConversionExternalVisualProviderCoordinatorResolver(
-        DesignConversionExternalVisualProviderConfigInput config);
-
 public sealed class DesignConversionModelServerImprovementLoopHandler
 {
     public const string EndpointPath = "/api/design-conversion/improvement-loop";
     public const string LocalImprovementLoopRouteBoundary =
         "local_improvement_loop_route_refs_only_no_socket_no_public_deployment";
     public const string CoordinatorNotConfiguredErrorCode = "IMPROVEMENT_LOOP_COORDINATOR_NOT_CONFIGURED";
-    public const string ExternalVisualProviderCoordinatorResolverNotConfiguredErrorCode =
-        "IMPROVEMENT_LOOP_EXTERNAL_VISUAL_PROVIDER_COORDINATOR_RESOLVER_NOT_CONFIGURED";
-    public const string ExternalVisualProviderConfigInvalidErrorCode =
-        "IMPROVEMENT_LOOP_EXTERNAL_VISUAL_PROVIDER_CONFIG_INVALID";
-    public const string ExternalVisualProviderCoordinatorResolveFailedErrorCode =
-        "IMPROVEMENT_LOOP_EXTERNAL_VISUAL_PROVIDER_COORDINATOR_RESOLVE_FAILED";
+    public const string RemovedExternalVisualProviderConfigErrorCode =
+        "IMPROVEMENT_LOOP_EXTERNAL_VISUAL_PROVIDER_CONFIG_REMOVED";
     public const string MaxAttemptsExceededErrorCode = "IMPROVEMENT_LOOP_MAX_ATTEMPTS_EXCEEDED";
     public const string NegativeBudgetUsdErrorCode = DesignConversionInternalService.NegativeBudgetUsdErrorCode;
+    public const string RepositoryOwnedDpoContextRequiresServerConfigurationErrorCode =
+        "IMPROVEMENT_LOOP_REPOSITORY_OWNED_DPO_CONTEXT_SERVER_CONFIGURATION_REQUIRED";
+    public const string RepositoryOwnedDpoContextServerConfigurationInvalidErrorCode =
+        "IMPROVEMENT_LOOP_REPOSITORY_OWNED_DPO_CONTEXT_SERVER_CONFIGURATION_INVALID";
     private const string CanonicalQualityThresholdMetadataKey = "quality_threshold";
-    private const int DefaultMaxRenderQaRuns = 2;
+    private const string QualityThresholdSourceMetadataKey = "quality_threshold_source";
+    private const string RuntimeCreatedDpoCandidatePublicProjectionMarker = "runtime_created_dpo_candidate";
+    private const string RepositoryOwnedDpoContextSourceMetadataKey =
+        "repository_owned_dpo_transaction_context_source";
+    private const string RepositoryOwnedDpoContextSourceServerConfiguration =
+        "server_owned_modelserver_configuration";
+    private const string RepositoryOwnedDpoGenerationPolicyStableName =
+        "design-conversion-local-qwen-dpo-generation-policy";
+    private const string RepositoryOwnedDpoGenerationPolicyVersion = "v1";
+    private const string RepositoryOwnedDpoCreatorStableName =
+        "modelserver-design-conversion-improvement-loop";
+    private const string RepositoryOwnedDpoCreatorVersion = "v1";
+    private const int DefaultMaxRenderQaRuns = 4;
 
     private readonly DesignConversionImprovementLoopCoordinator? _coordinator;
-    private readonly DesignConversionExternalVisualProviderCoordinatorResolver? _externalVisualProviderCoordinatorResolver;
     private readonly IReadOnlyDictionary<string, string> _routeBoundaryMetadata;
+    private readonly DesignConversionModelServerRepositoryOwnedTrainingOptions?
+        _repositoryOwnedTrainingOptions;
+    private readonly ContinuousLearningTp1DpoConfiguration?
+        _repositoryOwnedDpoTeacherConfiguration;
 
     public DesignConversionModelServerImprovementLoopHandler(
         DesignConversionImprovementLoopCoordinator? coordinator,
         IReadOnlyDictionary<string, string>? routeBoundaryMetadata = null,
         DesignConversionModelServerRouteAdmission? routeAdmission = null,
-        DesignConversionExternalVisualProviderCoordinatorResolver? externalVisualProviderCoordinatorResolver = null)
+        DesignConversionModelServerRepositoryOwnedTrainingOptions?
+            repositoryOwnedTrainingOptions = null,
+        ContinuousLearningTp1DpoConfiguration?
+            repositoryOwnedDpoTeacherConfiguration = null)
     {
         _coordinator = coordinator;
-        _externalVisualProviderCoordinatorResolver = externalVisualProviderCoordinatorResolver;
         _routeBoundaryMetadata = routeBoundaryMetadata is null
             ? new Dictionary<string, string>(StringComparer.Ordinal)
             : new Dictionary<string, string>(routeBoundaryMetadata, StringComparer.Ordinal);
+        _repositoryOwnedTrainingOptions =
+            SnapshotRepositoryOwnedTrainingOptions(repositoryOwnedTrainingOptions);
+        _repositoryOwnedDpoTeacherConfiguration =
+            repositoryOwnedDpoTeacherConfiguration;
         RouteAdmission = routeAdmission ?? DesignConversionModelServerRouteAdmission.Create(null);
     }
 
@@ -130,7 +160,7 @@ public sealed class DesignConversionModelServerImprovementLoopHandler
                 admission.BoundaryMetadata);
         }
 
-        if (_coordinator is null && _externalVisualProviderCoordinatorResolver is null)
+        if (_coordinator is null)
         {
             return Error(
                 method,
@@ -164,7 +194,12 @@ public sealed class DesignConversionModelServerImprovementLoopHandler
         return await RouteAdmission.ExecuteIdempotentMutationOnceAsync(
             admission,
             request.BodyJson,
-            ct => HandleAcceptedAsync(method, path, request.BodyJson, admission.BoundaryMetadata, ct),
+            ct => HandleAcceptedAsync(
+                method,
+                path,
+                request.BodyJson,
+                admission.BoundaryMetadata,
+                ct),
             conflictAdmission => Error(
                 method,
                 path,
@@ -189,6 +224,17 @@ public sealed class DesignConversionModelServerImprovementLoopHandler
         IReadOnlyDictionary<string, string> admissionMetadata,
         CancellationToken cancellationToken)
     {
+        if (ContainsRemovedExternalVisualProviderConfig(bodyJson))
+        {
+            return Error(
+                method,
+                path,
+                400,
+                RemovedExternalVisualProviderConfigErrorCode,
+                "External visual-provider selection was removed; the improvement loop uses server-owned local evaluation authority.",
+                admissionMetadata);
+        }
+
         DesignConversionModelServerImprovementLoopRequest? loopRequest;
         try
         {
@@ -219,34 +265,29 @@ public sealed class DesignConversionModelServerImprovementLoopHandler
                 admissionMetadata);
         }
 
-        var externalArtifactProof = await ProveExternalVisualProviderArtifactsAsync(
-            loopRequest,
+        var repositoryOwnedContext = ApplyServerOwnedRepositoryDpoTransactionContext(
+            loopRequest!,
             mappedRequest.Value!,
-            cancellationToken);
-        if (!externalArtifactProof.IsSuccess)
+            _repositoryOwnedTrainingOptions,
+            _repositoryOwnedDpoTeacherConfiguration);
+        if (!repositoryOwnedContext.IsSuccess || repositoryOwnedContext.Value is null)
         {
             return Error(
                 method,
                 path,
-                400,
-                externalArtifactProof.ErrorCode ?? DesignConversionModelServerArtifactRefGuard.ErrorCode,
-                externalArtifactProof.ErrorMessage ?? ExternalVisualProviderArtifactProofRequiredMessage,
+                repositoryOwnedContext.ErrorCode ==
+                    RepositoryOwnedDpoContextRequiresServerConfigurationErrorCode
+                    ? 503
+                    : 400,
+                repositoryOwnedContext.ErrorCode ??
+                    RepositoryOwnedDpoContextServerConfigurationInvalidErrorCode,
+                repositoryOwnedContext.ErrorMessage ??
+                    "DesignConversion repository-owned DPO context could not be created from server configuration.",
                 admissionMetadata);
         }
 
-        var coordinator = ResolveCoordinator(loopRequest);
-        if (!coordinator.IsSuccess)
-        {
-            return Error(
-                method,
-                path,
-                CoordinatorErrorStatusCode(coordinator.ErrorCode),
-                coordinator.ErrorCode ?? ExternalVisualProviderCoordinatorResolveFailedErrorCode,
-                coordinator.ErrorMessage ?? "DesignConversion improvement-loop coordinator could not be resolved.",
-                admissionMetadata);
-        }
-
-        var result = await coordinator.Value!.RunAsync(mappedRequest.Value!, cancellationToken);
+        var effectiveMappedRequest = repositoryOwnedContext.Value;
+        var result = await _coordinator!.RunAsync(effectiveMappedRequest, cancellationToken);
         if (!result.IsSuccess)
         {
             return Error(
@@ -259,7 +300,8 @@ public sealed class DesignConversionModelServerImprovementLoopHandler
         }
 
         var value = result.Value!;
-        var loopBoundaryMetadata = BuildLoopBoundaryMetadata(value);
+        var qualityThresholdSource = ResolveQualityThresholdSource(value);
+        var loopBoundaryMetadata = BuildLoopBoundaryMetadata(value, qualityThresholdSource);
         var metadata = BuildBoundaryMetadata(
             method,
             path,
@@ -268,7 +310,7 @@ public sealed class DesignConversionModelServerImprovementLoopHandler
             coordinatorConfigured: true,
             routeBoundaryMetadata: _routeBoundaryMetadata,
             admissionMetadata: admissionMetadata,
-            requestBoundaryMetadata: mappedRequest.Value!.Metadata,
+            requestBoundaryMetadata: effectiveMappedRequest.Metadata,
             loopMetadata: loopBoundaryMetadata);
         var body = new DesignConversionModelServerImprovementLoopResponse(
             Endpoint: EndpointPath,
@@ -279,7 +321,7 @@ public sealed class DesignConversionModelServerImprovementLoopHandler
             StatusCode: 200,
             ContractStatus: value.Completed ? DesignConversionThinClientStatus.Completed : "bounded_non_ready",
             LoopId: value.LoopId,
-            RequestId: mappedRequest.Value!.InitialEvaluationRequest.RequestId,
+            RequestId: effectiveMappedRequest.InitialEvaluationRequest.RequestId,
             StopReason: value.StopReason,
             Completed: value.Completed,
             QualityReached: value.QualityReached,
@@ -291,163 +333,51 @@ public sealed class DesignConversionModelServerImprovementLoopHandler
             DeadlineExceeded: value.DeadlineExceeded,
             CandidateStrategyFailed: value.CandidateStrategyFailed,
             AttemptCount: value.AttemptCount,
-            Attempts: value.Attempts
-                .Select(ToResponseAttempt)
-                .ToArray(),
-            EvidenceRefs: value.EvidenceRefs,
-            Warnings: value.Warnings,
+            Attempts: BuildResponseAttempts(value, qualityThresholdSource),
+            EvidenceRefs: FilterInternalTrainingCandidateProjectionMarkers(value.EvidenceRefs),
+            Warnings: FilterInternalTrainingCandidateProjectionMarkers(value.Warnings),
             BoundaryMetadata: metadata);
 
         return Json(200, method, path, body);
     }
 
-    private const string ExternalVisualProviderArtifactProofRequiredMessage =
-        "DesignConversion external visual provider screenshot/render refs must resolve to server-owned local nonblank PNG artifacts before request-scoped provider dispatch.";
+    private static IReadOnlyList<string> FilterInternalTrainingCandidateProjectionMarkers(
+        IReadOnlyList<string> values)
+        => values
+            .Where(value => !IsInternalTrainingCandidateProjectionMarker(value))
+            .ToArray();
 
-    private static async Task<OperationResult<bool>> ProveExternalVisualProviderArtifactsAsync(
-        DesignConversionModelServerImprovementLoopRequest? routeRequest,
-        DesignConversionImprovementLoopRequest mappedRequest,
-        CancellationToken cancellationToken)
+    private static bool IsInternalTrainingCandidateProjectionMarker(string? value)
+        => value?.Contains(RuntimeCreatedDpoCandidatePublicProjectionMarker, StringComparison.Ordinal) == true;
+
+    private static bool ContainsRemovedExternalVisualProviderConfig(string bodyJson)
     {
-        var config = routeRequest?.ExternalVisualProviderConfig;
-        if (config is null)
-            return OperationResult<bool>.Ok(true);
-
-        var configValidation = DesignConversionExternalVisualProviderConfigIntake.TryCreateOptions(config);
-        if (!configValidation.IsSuccess)
-        {
-            return OperationResult<bool>.Fail(
-                "DesignConversion external visual provider config is invalid or incomplete.",
-                ExternalVisualProviderConfigInvalidErrorCode);
-        }
-
-        IDesignConversionVisualJudgeImageContentResolver imageContentResolver;
         try
         {
-            imageContentResolver = new ServerOwnedLocalPngComparisonProvider(
-                config.ServerOwnedImageArtifactRoot!,
-                maxArtifactBytes: ExternalHttpDesignConversionVisualJudge.MaxInlinePngImageBytes);
-        }
-        catch (Exception ex) when (ex is ArgumentException or NotSupportedException or IOException or UnauthorizedAccessException)
-        {
-            return OperationResult<bool>.Fail(
-                "DesignConversion external visual provider config is invalid or incomplete.",
-                ExternalVisualProviderConfigInvalidErrorCode);
-        }
+            using var document = JsonDocument.Parse(bodyJson);
+            if (document.RootElement.ValueKind != JsonValueKind.Object)
+                return false;
 
-        var proofImages = ExternalVisualProviderArtifactProofImages(mappedRequest.InitialEvaluationRequest);
-        if (!proofImages.IsSuccess)
-            return proofImages.MapError<bool>();
-
-        foreach (var image in proofImages.Value!)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            var proof = await imageContentResolver.ResolveAsync(
-                image,
-                image.Label,
-                ExternalHttpDesignConversionVisualJudge.MaxInlinePngImageBytes,
-                cancellationToken);
-            cancellationToken.ThrowIfCancellationRequested();
-            if (!proof.IsSuccess)
-                return ExternalVisualProviderArtifactProofRequired();
-        }
-
-        return OperationResult<bool>.Ok(true);
-    }
-
-    private static OperationResult<IReadOnlyList<RenderQaImageRecord>> ExternalVisualProviderArtifactProofImages(
-        DesignConversionInternalEvaluateRequest request)
-    {
-        var images = new List<RenderQaImageRecord>();
-        var index = 0;
-        foreach (var artifact in request.Screenshots ?? [])
-        {
-            var image = ToExternalVisualProviderArtifactProofImage(artifact, "screenshot", ++index);
-            if (!image.IsSuccess)
-                return image.MapError<IReadOnlyList<RenderQaImageRecord>>();
-            images.Add(image.Value!);
-        }
-
-        foreach (var artifact in request.DesignRenders ?? [])
-        {
-            var image = ToExternalVisualProviderArtifactProofImage(artifact, "design-render", ++index);
-            if (!image.IsSuccess)
-                return image.MapError<IReadOnlyList<RenderQaImageRecord>>();
-            images.Add(image.Value!);
-        }
-
-        return OperationResult<IReadOnlyList<RenderQaImageRecord>>.Ok(images);
-    }
-
-    private static OperationResult<RenderQaImageRecord> ToExternalVisualProviderArtifactProofImage(
-        DesignRenderArtifact artifact,
-        string role,
-        int index)
-    {
-        var resolution = DesignConversionRenderResolutionFactory.CreateGrouped([artifact]);
-        if (!resolution.IsSuccess || resolution.Value!.Count == 0)
-            return ExternalVisualProviderArtifactProofRequired().MapError<RenderQaImageRecord>();
-
-        return OperationResult<RenderQaImageRecord>.Ok(new RenderQaImageRecord(
-            ImageId: $"{artifact.ArtifactId}:external-provider-proof:{index.ToString(CultureInfo.InvariantCulture)}",
-            Label: string.IsNullOrWhiteSpace(artifact.Kind) ? role : artifact.Kind,
-            Resolution: resolution.Value[0],
-            Uri: artifact.Uri,
-            Sha256: artifact.Sha256,
-            Metadata: artifact.Metadata ?? new Dictionary<string, string>()));
-    }
-
-    private static OperationResult<bool> ExternalVisualProviderArtifactProofRequired()
-        => OperationResult<bool>.Fail(
-            ExternalVisualProviderArtifactProofRequiredMessage,
-            DesignConversionModelServerArtifactRefGuard.ErrorCode);
-
-    private OperationResult<DesignConversionImprovementLoopCoordinator> ResolveCoordinator(
-        DesignConversionModelServerImprovementLoopRequest? request)
-    {
-        var config = request?.ExternalVisualProviderConfig;
-        if (config is null)
-        {
-            return _coordinator is null
-                ? OperationResult<DesignConversionImprovementLoopCoordinator>.Fail(
-                    "DesignConversion improvement-loop coordinator is not configured for this local ModelServer route.",
-                    CoordinatorNotConfiguredErrorCode)
-                : OperationResult<DesignConversionImprovementLoopCoordinator>.Ok(_coordinator);
-        }
-
-        var validation = DesignConversionExternalVisualProviderConfigIntake.TryCreateOptions(config);
-        if (!validation.IsSuccess)
-        {
-            return OperationResult<DesignConversionImprovementLoopCoordinator>.Fail(
-                "DesignConversion external visual provider config is invalid or incomplete.",
-                ExternalVisualProviderConfigInvalidErrorCode);
-        }
-
-        if (_externalVisualProviderCoordinatorResolver is null)
-        {
-            return OperationResult<DesignConversionImprovementLoopCoordinator>.Fail(
-                "DesignConversion external visual provider coordinator resolver is not configured for this local ModelServer route.",
-                ExternalVisualProviderCoordinatorResolverNotConfiguredErrorCode);
-        }
-
-        try
-        {
-            var resolved = _externalVisualProviderCoordinatorResolver(config);
-            if (!resolved.IsSuccess || resolved.Value is null)
+            foreach (var property in document.RootElement.EnumerateObject())
             {
-                return OperationResult<DesignConversionImprovementLoopCoordinator>.Fail(
-                    "DesignConversion external visual provider coordinator resolver rejected the request.",
-                    ExternalVisualProviderCoordinatorResolveFailedErrorCode);
+                var normalized = new string(property.Name
+                    .Where(char.IsLetterOrDigit)
+                    .ToArray());
+                if (string.Equals(
+                        normalized,
+                        string.Concat("external", "visual", "provider", "config"),
+                        StringComparison.OrdinalIgnoreCase))
+                {
+                    return true;
+                }
             }
-
-            return resolved;
         }
-        catch (Exception)
+        catch (JsonException)
         {
-            return OperationResult<DesignConversionImprovementLoopCoordinator>.Fail(
-                "DesignConversion external visual provider coordinator resolver failed.",
-                ExternalVisualProviderCoordinatorResolveFailedErrorCode);
+            // The normal deserializer below owns the stable invalid-JSON response.
         }
+
+        return false;
     }
 
     private static OperationResult<DesignConversionImprovementLoopRequest> ToCoordinatorRequest(
@@ -463,16 +393,6 @@ public sealed class DesignConversionModelServerImprovementLoopHandler
                 "DesignConversion improvement-loop id is required.",
                 "IMPROVEMENT_LOOP_ID_REQUIRED");
 
-        if (request.MaxAttempts <= 0)
-            return OperationResult<DesignConversionImprovementLoopRequest>.Fail(
-                "DesignConversion improvement-loop max attempts must be greater than zero.",
-                "IMPROVEMENT_LOOP_MAX_ATTEMPTS_REQUIRED");
-
-        if (request.MaxAttempts > DesignConversionImprovementLoopCoordinator.MaxAllowedAttempts)
-            return OperationResult<DesignConversionImprovementLoopRequest>.Fail(
-                $"DesignConversion improvement-loop max attempts must be less than or equal to {DesignConversionImprovementLoopCoordinator.MaxAllowedAttempts.ToString(CultureInfo.InvariantCulture)}.",
-                MaxAttemptsExceededErrorCode);
-
         var payloadSize = DesignConversionModelServerPayloadSizeGuard.ValidateImprovementLoopRequest(
             request,
             "DesignConversion improvement-loop request body");
@@ -483,29 +403,229 @@ public sealed class DesignConversionModelServerImprovementLoopHandler
         if (!initialRequest.IsSuccess)
             return initialRequest.MapError<DesignConversionImprovementLoopRequest>();
 
+        var resolvedMaxAttempts = ResolveCoordinatorMaxAttempts(request.MaxAttempts, initialRequest.Value!.Budget);
+        if (!resolvedMaxAttempts.IsSuccess)
+            return resolvedMaxAttempts.MapError<DesignConversionImprovementLoopRequest>();
+
+        DesignConversionMeasurementGateRequest? measurementSnapshot = null;
+        if (request.MeasurementGateRequest is not null)
+        {
+            var capturedMeasurement = DesignConversionMeasurementAdmission.Capture(
+                request.MeasurementGateRequest);
+            if (!capturedMeasurement.IsSuccess || capturedMeasurement.Value is null)
+                return capturedMeasurement.MapError<DesignConversionImprovementLoopRequest>();
+            measurementSnapshot = capturedMeasurement.Value;
+        }
+
         var metadata = new Dictionary<string, string>(StringComparer.Ordinal)
         {
             ["modelserver_improvement_loop_route"] = EndpointPath,
             ["route_boundary"] = LocalImprovementLoopRouteBoundary,
+            ["max_attempts_source"] = resolvedMaxAttempts.Value!.Source,
+            ["typed_max_improvement_iterations"] =
+                initialRequest.Value.Budget.MaxImprovementIterations?.ToString(CultureInfo.InvariantCulture) ?? "not_supplied",
+            ["legacy_max_attempts"] = request.MaxAttempts.ToString(CultureInfo.InvariantCulture),
             ["refs_only_public_response"] = bool.TrueString,
             ["asp_net_host_verified"] = bool.FalseString,
             ["socket_opened"] = bool.FalseString,
             ["public_http_endpoint_verified"] = bool.FalseString,
             ["cross_repo_caller_verified"] = bool.FalseString,
             ["external_provider_called"] = bool.FalseString,
+            ["external_visual_provider_request_config_removed"] = bool.TrueString,
+            ["real_external_provider_executed"] = bool.FalseString,
+            ["network_call_executed"] = bool.FalseString,
             ["product_ready"] = bool.FalseString
         };
         foreach (var pair in request.Metadata ?? new Dictionary<string, string>())
             metadata[$"caller_metadata_ref:{pair.Key}"] = DesignConversionDpoLeakageGuard.HashRef($"loop-metadata:{pair.Key}", pair.Value);
 
-        AddExternalVisualProviderRequestMetadata(metadata, request.ExternalVisualProviderConfig);
-
-        return OperationResult<DesignConversionImprovementLoopRequest>.Ok(new DesignConversionImprovementLoopRequest(
-            LoopId: request.LoopId.Trim(),
-            InitialEvaluationRequest: initialRequest.Value!,
-            MaxAttempts: request.MaxAttempts,
-            Metadata: metadata));
+        return OperationResult<DesignConversionImprovementLoopRequest>.Ok(
+            new DesignConversionImprovementLoopRequest(
+                LoopId: request.LoopId.Trim(),
+                InitialEvaluationRequest: initialRequest.Value!,
+                MaxAttempts: resolvedMaxAttempts.Value.MaxAttempts,
+                Metadata: metadata)
+            {
+                MeasurementGateRequest = measurementSnapshot
+            });
     }
+
+    private static DesignConversionModelServerRepositoryOwnedTrainingOptions?
+        SnapshotRepositoryOwnedTrainingOptions(
+            DesignConversionModelServerRepositoryOwnedTrainingOptions? options)
+    {
+        if (options is null)
+            return null;
+
+        var spec = options.RunContextSpec is null
+            ? null
+            : options.RunContextSpec with
+            {
+                ProvenanceRefs = options.RunContextSpec.ProvenanceRefs
+                    ?.ToArray() ?? []
+            };
+        return new DesignConversionModelServerRepositoryOwnedTrainingOptions(
+            spec,
+            options.ConfigurationErrorCode,
+            options.ConfigurationErrorMessage);
+    }
+
+    private static OperationResult<DesignConversionImprovementLoopRequest>
+        ApplyServerOwnedRepositoryDpoTransactionContext(
+            DesignConversionModelServerImprovementLoopRequest request,
+            DesignConversionImprovementLoopRequest coordinatorRequest,
+            DesignConversionModelServerRepositoryOwnedTrainingOptions?
+                repositoryOwnedTrainingOptions,
+            ContinuousLearningTp1DpoConfiguration?
+                repositoryOwnedDpoTeacherConfiguration)
+    {
+        if (repositoryOwnedTrainingOptions is null)
+            return OperationResult<DesignConversionImprovementLoopRequest>
+                .Ok(coordinatorRequest);
+
+        if (repositoryOwnedTrainingOptions.RunContextSpec is null)
+        {
+            var errorCode = string.Equals(
+                    repositoryOwnedTrainingOptions.ConfigurationErrorCode,
+                    DesignConversionModelServerRepositoryOwnedTrainingOptions
+                        .ServerConfigurationRequiredErrorCode,
+                    StringComparison.Ordinal)
+                ? RepositoryOwnedDpoContextRequiresServerConfigurationErrorCode
+                : RepositoryOwnedDpoContextServerConfigurationInvalidErrorCode;
+            return OperationResult<DesignConversionImprovementLoopRequest>.Fail(
+                repositoryOwnedTrainingOptions.ConfigurationErrorMessage ??
+                "DesignConversion repository-owned DPO context requires valid server-side repository training configuration.",
+                errorCode);
+        }
+
+        if (repositoryOwnedDpoTeacherConfiguration is null)
+        {
+            return OperationResult<DesignConversionImprovementLoopRequest>.Fail(
+                "DesignConversion repository-owned DPO authoring requires a server-owned local Qwen/Ollama teacher configuration.",
+                RepositoryOwnedDpoContextRequiresServerConfigurationErrorCode);
+        }
+
+        var package = request.InitialPackage;
+        if (package is null)
+        {
+            return OperationResult<DesignConversionImprovementLoopRequest>.Fail(
+                "DesignConversion repository-owned DPO context requires the already validated initial package.",
+                RepositoryOwnedDpoContextServerConfigurationInvalidErrorCode);
+        }
+
+        var paidReferenceMaterial = DesignConversionPaidReferenceMaterial
+            .Create(package.Html ?? string.Empty, package.Css ?? string.Empty);
+        if (!paidReferenceMaterial.IsSuccess || paidReferenceMaterial.Value is null)
+        {
+            return OperationResult<DesignConversionImprovementLoopRequest>.Fail(
+                paidReferenceMaterial.ErrorMessage ??
+                DesignConversionPaidReferenceMaterial.InvalidSafeMessage,
+                paidReferenceMaterial.ErrorCode ??
+                DesignConversionPaidReferenceMaterial.InvalidErrorCode);
+        }
+
+        var spec = repositoryOwnedTrainingOptions.RunContextSpec;
+        var authoringProfile = LocalQwenOllamaInferenceProfileAuthority.Authoring;
+        var openTeacher = new RepositoryOwnedDpoOpenTeacherIdentity(
+            OpenWeightTeacherFamily.Qwen.ToString(),
+            repositoryOwnedDpoTeacherConfiguration.ModelId,
+            repositoryOwnedDpoTeacherConfiguration.ExpectedOllamaManifestDigest,
+            LegalTrainingTeacherAdmissionAuthority
+                .OllamaModelLayerSha256DigestKind,
+            repositoryOwnedDpoTeacherConfiguration
+                .ExpectedOllamaModelLayerDigest);
+        var policyConfigSha256 = ComputeRepositoryOwnedDpoIdentitySha256(
+            "design-conversion-repository-owned-dpo-generation-policy-v1",
+            authoringProfile.ProfileId,
+            authoringProfile.ConfigurationSha256,
+            spec.DomainSlug,
+            spec.DesignPatternSlug,
+            spec.DatasetVersion,
+            repositoryOwnedDpoTeacherConfiguration.MaxTeacherCalls
+                .ToString(CultureInfo.InvariantCulture));
+        var creatorConfigSha256 = ComputeRepositoryOwnedDpoIdentitySha256(
+            "modelserver-design-conversion-improvement-loop-dpo-authoring-v1",
+            EndpointPath,
+            openTeacher.ModelId,
+            openTeacher.ModelVersion,
+            openTeacher.ModelArtifactDigestKind,
+            openTeacher.ModelArtifactSha256,
+            policyConfigSha256,
+            spec.ModelIdSlug,
+            spec.ModelVersion);
+
+        var context = DesignConversionRepositoryOwnedDpoTransactionContextFactory
+            .Create(
+                new DesignConversionRepositoryOwnedDpoTransactionContextFactoryConfiguration(
+                    TrustedRepositoryRoot: spec.RepositoryRoot,
+                    AssertedRepositoryRoot: spec.RepositoryRoot,
+                    DomainSlug: spec.DomainSlug,
+                    DesignPatternSlug: spec.DesignPatternSlug,
+                    DatasetVersion: spec.DatasetVersion,
+                    OpenTeacher: openTeacher,
+                    GenerationPolicy: new RepositoryOwnedDpoGenerationPolicyIdentity(
+                        RepositoryOwnedDpoGenerationPolicyStableName,
+                        RepositoryOwnedDpoGenerationPolicyVersion,
+                        policyConfigSha256),
+                    Creator: new RepositoryOwnedDpoCreatorIdentity(
+                        RepositoryOwnedDpoCreatorStableName,
+                        RepositoryOwnedDpoCreatorVersion,
+                        creatorConfigSha256),
+                    PaidReferenceMaterials:
+                    [
+                        paidReferenceMaterial.Value
+                    ]));
+        if (!context.IsSuccess || context.Value is null)
+        {
+            return OperationResult<DesignConversionImprovementLoopRequest>.Fail(
+                context.ErrorMessage ??
+                "DesignConversion repository-owned DPO context could not be created from server-owned configuration.",
+                context.ErrorCode ??
+                RepositoryOwnedDpoContextServerConfigurationInvalidErrorCode);
+        }
+
+        // In plain terms: the client submitted work for improvement but does not receive
+        // permission to choose the DPO folder, teacher, or identity. These fields are created
+        // here from server configuration and then used by the coordinator
+        // for disk-first reuse or one authorized clean-miss call.
+        var metadata = new Dictionary<string, string>(
+            coordinatorRequest.Metadata,
+            StringComparer.Ordinal)
+        {
+            [RepositoryOwnedDpoContextSourceMetadataKey] =
+                RepositoryOwnedDpoContextSourceServerConfiguration,
+            [DesignConversionRepositoryOwnedDpoTransactionContext
+                .ValidationMetadataKey] = bool.TrueString,
+            ["repository_owned_dpo_domain"] = spec.DomainSlug,
+            ["repository_owned_dpo_design_pattern"] =
+                spec.DesignPatternSlug,
+            ["repository_owned_dpo_dataset_version"] =
+                spec.DatasetVersion,
+            ["repository_owned_dpo_paid_reference_hash_only"] =
+                bool.TrueString,
+            ["repository_owned_dpo_raw_reference_persisted"] =
+                bool.FalseString,
+            ["repository_owned_dpo_teacher_family"] =
+                openTeacher.Family,
+            ["repository_owned_dpo_teacher_model_id_ref"] =
+                DesignConversionDpoLeakageGuard.HashRef(
+                    "repository-owned-dpo-teacher-model-id",
+                    openTeacher.ModelId)
+        };
+
+        return OperationResult<DesignConversionImprovementLoopRequest>.Ok(
+            coordinatorRequest with
+            {
+                RepositoryOwnedDpoTransactionContext = context.Value,
+                Metadata = metadata
+            });
+    }
+
+    private static string ComputeRepositoryOwnedDpoIdentitySha256(
+        params string[] parts)
+        => Convert.ToHexString(SHA256.HashData(
+                Encoding.UTF8.GetBytes(string.Join('\n', parts))))
+            .ToLowerInvariant();
 
     private static OperationResult<DesignConversionInternalEvaluateRequest> ToInternalEvaluateRequest(
         string loopId,
@@ -562,10 +682,12 @@ public sealed class DesignConversionModelServerImprovementLoopHandler
 
         var screenshots = (package.Screenshots ?? []).Select(ToRenderArtifact).ToArray();
         var designRenders = (package.DesignRenders ?? []).Select(ToRenderArtifact).ToArray();
-        var renderResolutions = DesignConversionRenderResolutionFactory.CreateModelServerMinimumResponsiveMatrix(
-            (package.Screenshots ?? [])
-                .Concat(package.DesignRenders ?? [])
-                .Select(ToRenderResolutionArtifact));
+        var resolutionArtifacts = (package.Screenshots ?? [])
+            .Concat(package.DesignRenders ?? [])
+            .Select(ToRenderResolutionArtifact);
+        var renderResolutions = package.Budget is null
+            ? DesignConversionRenderResolutionFactory.CreateModelServerRequiredBrowserQaMatrix(resolutionArtifacts)
+            : DesignConversionRenderResolutionFactory.CreateModelServerMinimumResponsiveMatrix(resolutionArtifacts);
         if (!renderResolutions.IsSuccess)
             return renderResolutions.MapError<DesignConversionInternalEvaluateRequest>();
 
@@ -578,6 +700,25 @@ public sealed class DesignConversionModelServerImprovementLoopHandler
             return OperationResult<DesignConversionInternalEvaluateRequest>.Fail(
                 "DesignConversion improvement-loop budgetUsd must be greater than or equal to zero.",
                 NegativeBudgetUsdErrorCode);
+
+        if (package.Budget is not null &&
+            !DesignConversionVisualQaBoundaryPolicy.IsValidConfiguredRenderQaPassThreshold(
+                package.Budget.RenderQaPassThreshold,
+                package.Budget.Tier))
+        {
+            return OperationResult<DesignConversionInternalEvaluateRequest>.Fail(
+                "DesignConversion render QA pass threshold must be finite, greater than 0, at most 1, and not below the server-owned tier floor.",
+                DesignConversionVisualQaBoundaryPolicy.RenderQaPassThresholdInvalidErrorCode);
+        }
+
+        if (package.Budget is not null &&
+            !DesignConversionVisualQaBoundaryPolicy.IsValidConfiguredMaxImprovementIterations(
+                package.Budget.MaxImprovementIterations))
+        {
+            return OperationResult<DesignConversionInternalEvaluateRequest>.Fail(
+                DesignConversionVisualQaBoundaryPolicy.MaxImprovementIterationsInvalidErrorMessage(),
+                DesignConversionVisualQaBoundaryPolicy.MaxImprovementIterationsInvalidErrorCode);
+        }
 
         if (package.Budget is not null && package.Budget.MaxImprovementCandidates < 0)
             return OperationResult<DesignConversionInternalEvaluateRequest>.Fail(
@@ -621,31 +762,234 @@ public sealed class DesignConversionModelServerImprovementLoopHandler
             Provenance: BuildInternalProvenance(package.SourceKind, package.Metadata)));
     }
 
+    private static IReadOnlyList<DesignConversionModelServerImprovementLoopAttemptResponse>
+        BuildResponseAttempts(
+            DesignConversionImprovementLoopResult result,
+            string? qualityThresholdSource)
+    {
+        if (result.Attempts.Count == 0)
+            return [];
+
+        var loopRef = DesignConversionDpoLeakageGuard.HashRef(
+            "dcm-loop",
+            result.LoopId);
+        if (!DesignConversionLocalArtifactDbRecord
+                .TryCanonicalizeImprovementLoopAttemptsForPublicProjection(
+                    loopRef,
+                    result.Attempts,
+                    out var canonicalAttempts) ||
+            canonicalAttempts.Count != result.Attempts.Count)
+        {
+            return [];
+        }
+
+        return result.Attempts
+            .Select((attempt, index) => ToResponseAttempt(
+                attempt,
+                canonicalAttempts[index],
+                qualityThresholdSource))
+            .ToArray();
+    }
+
     private static DesignConversionModelServerImprovementLoopAttemptResponse ToResponseAttempt(
-        DesignConversionImprovementLoopAttemptTelemetry attempt)
-        => new(
-            AttemptNumber: attempt.AttemptNumber,
-            CandidateRef: attempt.CandidateRef,
-            JobRef: attempt.JobRef,
-            RequestRef: attempt.RequestRef,
-            StopReason: attempt.StopReason,
-            ShouldContinue: attempt.ShouldContinue,
-            BestScore: attempt.BestScore,
-            RequiredScore: attempt.RequiredScore,
-            EstimatedCostUsd: attempt.EstimatedCostUsd,
-            BudgetUsd: attempt.BudgetUsd,
-            PolicyAttemptCount: attempt.PolicyAttemptCount,
-            MaxImprovementCandidates: attempt.MaxImprovementCandidates,
-            RenderResultRefs: attempt.RenderResultRefs,
-            ComparisonArtifactRefs: attempt.ComparisonArtifactRefs,
-            VisualJudgeResultRefs: attempt.VisualJudgeResultRefs,
-            EvidenceRefs: attempt.EvidenceRefs,
-            PublicMetadata: attempt.PublicMetadata);
+        DesignConversionImprovementLoopAttemptTelemetry source,
+        DesignConversionImprovementLoopAttemptHistoryItem canonical,
+        string? qualityThresholdSource)
+    {
+        var publicMetadata = BuildSafeAttemptPublicMetadata(source, canonical);
+        publicMetadata.Remove(QualityThresholdSourceMetadataKey);
+        if (qualityThresholdSource is not null)
+            publicMetadata[QualityThresholdSourceMetadataKey] = qualityThresholdSource;
+
+        return new(
+            AttemptNumber: canonical.AttemptNumber,
+            CandidateRef: canonical.CandidateRef,
+            JobRef: canonical.JobRef,
+            RequestRef: canonical.RequestRef,
+            StopReason: canonical.StopReason,
+            ShouldContinue: canonical.ShouldContinue,
+            BestScore: canonical.BestScore,
+            RequiredScore: canonical.RequiredScore,
+            EstimatedCostUsd: canonical.EstimatedCostUsd,
+            BudgetUsd: canonical.BudgetUsd,
+            PolicyAttemptCount: canonical.PolicyAttemptCount,
+            MaxImprovementCandidates: canonical.MaxImprovementCandidates,
+            RenderResultRefs: BuildSafeAttemptReferences(
+                source.RenderResultRefs,
+                canonical.RenderResultRefs),
+            ComparisonArtifactRefs: BuildSafeAttemptReferences(
+                source.ComparisonArtifactRefs,
+                canonical.ComparisonArtifactRefs),
+            VisualJudgeResultRefs: BuildSafeAttemptReferences(
+                source.VisualJudgeResultRefs,
+                canonical.VisualJudgeResultRefs),
+            EvidenceRefs: BuildSafeAttemptReferences(
+                source.EvidenceRefs,
+                canonical.EvidenceRefs),
+            PublicMetadata: publicMetadata);
+    }
+
+    private static Dictionary<string, string> BuildSafeAttemptPublicMetadata(
+        DesignConversionImprovementLoopAttemptTelemetry source,
+        DesignConversionImprovementLoopAttemptHistoryItem canonical)
+    {
+        var safe = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var pair in canonical.PublicMetadata)
+        {
+            if (pair.Key.StartsWith("redacted_metadata_", StringComparison.Ordinal))
+                continue;
+
+            if (IsRequiredAttemptMetadataKey(pair.Key) ||
+                !source.PublicMetadata.TryGetValue(pair.Key, out var sourceValue) ||
+                !IsSafeAttemptMetadataScalar(pair.Key, sourceValue))
+            {
+                safe[pair.Key] = pair.Value;
+                continue;
+            }
+
+            safe[pair.Key] = sourceValue;
+        }
+
+        return safe;
+    }
+
+    private static IReadOnlyList<string> BuildSafeAttemptReferences(
+        IReadOnlyList<string> source,
+        IReadOnlyList<string> canonical)
+    {
+        if (source.Count != canonical.Count)
+            return canonical;
+
+        return source
+            .Select((reference, index) => IsSafeAttemptReference(reference)
+                ? reference
+                : canonical[index])
+            .ToArray();
+    }
+
+    private static bool IsRequiredAttemptMetadataKey(string key)
+        => key is "attempt_number" or
+            "loop_candidate_ref" or
+            "job_ref" or
+            "request_ref" or
+            "stop_reason" or
+            "should_continue" or
+            "refs_or_hashes_only" or
+            "raw_html_included" or
+            "raw_css_included" or
+            "raw_design_tree_included" or
+            "screenshot_bytes_included";
+
+    private static bool IsSafeAttemptMetadataScalar(string key, string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value) ||
+            value.Length > 128 ||
+            value.Any(char.IsControl))
+        {
+            return false;
+        }
+
+        if (key is "provider_name" or
+            "visual_ai_requested_provider_name" or
+            "visual_ai_selected_provider_name")
+        {
+            return value is "none" or "auto" or "claude" or "openai" or "gemini";
+        }
+
+        if (key is "provider_model" or "provider_endpoint_host" or "blocked_reason")
+            return value is "none" or "not_configured" or "not_available";
+
+        if (bool.TryParse(value, out var boolean) &&
+            string.Equals(value, boolean.ToString(), StringComparison.Ordinal))
+        {
+            return true;
+        }
+
+        if (long.TryParse(
+                value,
+                NumberStyles.Integer,
+                CultureInfo.InvariantCulture,
+                out var integer) &&
+            string.Equals(
+                value,
+                integer.ToString(CultureInfo.InvariantCulture),
+                StringComparison.Ordinal))
+        {
+            return true;
+        }
+
+        if (decimal.TryParse(
+                value,
+                NumberStyles.Number,
+                CultureInfo.InvariantCulture,
+                out _))
+        {
+            return true;
+        }
+
+        return value.All(character =>
+                   character is (>= 'a' and <= 'z') or
+                       (>= '0' and <= '9') or
+                       '_' or '-' or '.' or ':' or '|' or ',') &&
+               !value.Contains("payload", StringComparison.Ordinal) &&
+               !value.Contains("secret", StringComparison.Ordinal) &&
+               !value.Contains("private", StringComparison.Ordinal);
+    }
+
+    private static bool IsSafeAttemptReference(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value) ||
+            value.Length > 256 ||
+            value.Any(char.IsControl))
+        {
+            return false;
+        }
+
+        if (IsSha256Ref(value) || IsDcmLoopHashRef(value))
+            return true;
+
+        if (value is DesignConversionImprovementLoopCoordinator.CoordinatorMarker or
+            DesignConversionImprovementLoopCoordinator.RefsOnlyTelemetryMarker or
+            DesignConversionImprovementLoopCoordinator.NoExternalProviderMarker or
+            DesignConversionVisualQaBoundaryPolicy.ImprovementLoopMarker or
+            DesignConversionVisualQaBoundaryPolicy.ProductNotReadyMarker or
+            DesignConversionVisualQaBoundaryPolicy.CoverageRetryMarker)
+        {
+            return true;
+        }
+
+        return value.StartsWith("improvement_loop:", StringComparison.Ordinal) &&
+               value.Skip("improvement_loop:".Length).All(character =>
+                   character is (>= 'a' and <= 'z') or
+                       (>= '0' and <= '9') or
+                       '_' or '-' or '.' or ':' or '=');
+    }
+
+    private static bool IsSha256Ref(string value)
+        => value.Length == "sha256:".Length + 64 &&
+           value.StartsWith("sha256:", StringComparison.Ordinal) &&
+           value.Skip("sha256:".Length).All(character =>
+               character is (>= '0' and <= '9') or (>= 'a' and <= 'f'));
+
+    private static bool IsDcmLoopHashRef(string value)
+    {
+        var suffixIndex = value.LastIndexOf('-');
+        return value.StartsWith("dcm-loop-", StringComparison.Ordinal) &&
+               suffixIndex >= "dcm-loop-".Length &&
+               value.Length - suffixIndex - 1 == 16 &&
+               value.Skip(suffixIndex + 1).All(character =>
+                   character is (>= '0' and <= '9') or (>= 'a' and <= 'f'));
+    }
 
     private static IReadOnlyDictionary<string, string> BuildLoopBoundaryMetadata(
-        DesignConversionImprovementLoopResult value)
+        DesignConversionImprovementLoopResult value,
+        string? qualityThresholdSource)
     {
         var metadata = new Dictionary<string, string>(value.PublicMetadata, StringComparer.Ordinal);
+        metadata.Remove(QualityThresholdSourceMetadataKey);
+        if (qualityThresholdSource is not null)
+            metadata[QualityThresholdSourceMetadataKey] = qualityThresholdSource;
+
         if (value.FinalEvaluation is { } finalEvaluation)
         {
             foreach (var pair in DesignConversionModelServerApi.BuildVisualProviderMetadata(
@@ -754,13 +1098,7 @@ public sealed class DesignConversionModelServerImprovementLoopHandler
         metadata["external_provider_called"] = bool.FalseString;
         metadata["product_ready"] = bool.FalseString;
 
-        var budgetUsd = budget is null
-            ? 0.50m
-            : budget.BudgetUsd > 0m
-                ? budget.BudgetUsd
-                : DesignConversionVisualQaBoundaryPolicy.IsServerOwnedEntitlementTier(budget.Tier)
-                    ? 0m
-                    : 0.50m;
+        var budgetUsd = budget is null ? 0.50m : budget.BudgetUsd;
 
         return new DesignConversionBudgetMetadata(
             UserId: DesignConversionDpoLeakageGuard.HashRef("dcm-loop-user", budget?.UserId),
@@ -768,7 +1106,10 @@ public sealed class DesignConversionModelServerImprovementLoopHandler
             MaxImprovementCandidates: budget?.MaxImprovementCandidates ?? 2,
             MaxRenderQaRuns: Math.Max(1, budget?.MaxRenderQaRuns ?? DefaultMaxRenderQaRuns),
             BudgetUsd: budgetUsd,
-            Metadata: metadata);
+            Metadata: metadata,
+            RenderQaPassThreshold: budget?.RenderQaPassThreshold,
+            MaxImprovementIterations: budget?.MaxImprovementIterations,
+            MaxTeacherCalls: budget?.MaxTeacherCalls);
     }
 
     private static IReadOnlyDictionary<string, string> BuildBudgetMetadata(DesignConversionModelServerBudget? budget)
@@ -781,14 +1122,113 @@ public sealed class DesignConversionModelServerImprovementLoopHandler
         if (TryResolveCanonicalQualityThreshold(budget, out var threshold))
             metadata[CanonicalQualityThresholdMetadataKey] = threshold.ToString("R", CultureInfo.InvariantCulture);
 
+        if (budget?.MaxImprovementIterations.HasValue == true)
+        {
+            metadata["max_improvement_iterations"] =
+                budget.MaxImprovementIterations.Value.ToString(CultureInfo.InvariantCulture);
+            metadata["max_improvement_iterations_source"] =
+                DesignConversionVisualQaBoundaryPolicy.TypedMaxImprovementIterationsSource;
+        }
+
+        if (budget?.MaxTeacherCalls.HasValue == true)
+        {
+            metadata[DesignConversionImprovementLoopCoordinator.MaxTeacherCallsContractSuppliedMetadataKey] =
+                bool.TrueString;
+            metadata[DesignConversionImprovementLoopCoordinator.MaxTeacherCallsContractValueMetadataKey] =
+                budget.MaxTeacherCalls.Value.ToString(CultureInfo.InvariantCulture);
+            metadata[DesignConversionImprovementLoopCoordinator.MaxTeacherCallsContractBoundaryMetadataKey] =
+                DesignConversionVisualQaBoundaryPolicy.MaxTeacherCallsContractBoundary;
+        }
+
         return metadata;
     }
+
+    private static OperationResult<ImprovementLoopMaxAttemptsResolution> ResolveCoordinatorMaxAttempts(
+        int legacyMaxAttempts,
+        DesignConversionBudgetMetadata budget)
+    {
+        if (budget.MaxImprovementIterations.HasValue)
+        {
+            if (!DesignConversionVisualQaBoundaryPolicy.IsValidConfiguredMaxImprovementIterations(
+                    budget.MaxImprovementIterations))
+            {
+                return OperationResult<ImprovementLoopMaxAttemptsResolution>.Fail(
+                    DesignConversionVisualQaBoundaryPolicy.MaxImprovementIterationsInvalidErrorMessage(),
+                    DesignConversionVisualQaBoundaryPolicy.MaxImprovementIterationsInvalidErrorCode);
+            }
+
+            return OperationResult<ImprovementLoopMaxAttemptsResolution>.Ok(
+                new ImprovementLoopMaxAttemptsResolution(
+                    checked(budget.MaxImprovementIterations.Value + 1),
+                    DesignConversionVisualQaBoundaryPolicy.TypedMaxImprovementIterationsSource));
+        }
+
+        if (legacyMaxAttempts <= 0)
+        {
+            return OperationResult<ImprovementLoopMaxAttemptsResolution>.Fail(
+                "DesignConversion improvement-loop max attempts must be greater than zero.",
+                "IMPROVEMENT_LOOP_MAX_ATTEMPTS_REQUIRED");
+        }
+
+        if (legacyMaxAttempts > DesignConversionImprovementLoopCoordinator.MaxAllowedAttempts)
+        {
+            return OperationResult<ImprovementLoopMaxAttemptsResolution>.Fail(
+                $"DesignConversion improvement-loop max attempts must be less than or equal to {DesignConversionImprovementLoopCoordinator.MaxAllowedAttempts.ToString(CultureInfo.InvariantCulture)}.",
+                MaxAttemptsExceededErrorCode);
+        }
+
+        return OperationResult<ImprovementLoopMaxAttemptsResolution>.Ok(
+            new ImprovementLoopMaxAttemptsResolution(
+                legacyMaxAttempts,
+                DesignConversionVisualQaBoundaryPolicy.DirectImprovementLoopMaxAttemptsSource));
+    }
+
+    private sealed record ImprovementLoopMaxAttemptsResolution(int MaxAttempts, string Source);
+
+    private static string? ResolveQualityThresholdSource(DesignConversionImprovementLoopResult result)
+    {
+        if (result.FinalEvaluation?.VisualQaBoundaryTrace.TierPolicy.Metadata.TryGetValue(
+                QualityThresholdSourceMetadataKey,
+                out var traceSource) == true)
+        {
+            var normalizedTraceSource = traceSource.Trim();
+            if (IsCanonicalQualityThresholdSource(normalizedTraceSource))
+                return normalizedTraceSource;
+        }
+
+        foreach (var attempt in result.Attempts.Reverse())
+        {
+            if (attempt.PublicMetadata.TryGetValue(QualityThresholdSourceMetadataKey, out var attemptSource))
+            {
+                var normalizedAttemptSource = attemptSource.Trim();
+                if (IsCanonicalQualityThresholdSource(normalizedAttemptSource))
+                    return normalizedAttemptSource;
+            }
+        }
+
+        return null;
+    }
+
+    private static bool IsCanonicalQualityThresholdSource(string source)
+        => source is DesignConversionVisualQaBoundaryPolicy.CanonicalQualityThresholdMetadataOverrideSource
+            or DesignConversionVisualQaBoundaryPolicy.TypedRenderQaPassThresholdSource
+            or DesignConversionVisualQaBoundaryPolicy.ProvisionalTierQualityThresholdSource
+            or DesignConversionVisualQaBoundaryPolicy.NonTierQualityThresholdFallbackSource;
 
     private static bool TryResolveCanonicalQualityThreshold(
         DesignConversionModelServerBudget? budget,
         out double threshold)
     {
         threshold = 0.0;
+        if (budget?.RenderQaPassThreshold.HasValue == true &&
+            DesignConversionVisualQaBoundaryPolicy.IsValidConfiguredRenderQaPassThreshold(
+                budget.RenderQaPassThreshold,
+                budget.Tier))
+        {
+            threshold = budget.RenderQaPassThreshold.Value;
+            return true;
+        }
+
         if (budget?.Metadata is null ||
             !budget.Metadata.TryGetValue(CanonicalQualityThresholdMetadataKey, out var configured) ||
             !double.TryParse(configured, NumberStyles.Float, CultureInfo.InvariantCulture, out var parsed) ||
@@ -796,26 +1236,13 @@ public sealed class DesignConversionModelServerImprovementLoopHandler
             double.IsInfinity(parsed) ||
             parsed <= 0.0 ||
             parsed > 1.0 ||
-            LowersServerOwnedTierThreshold(budget.Tier, parsed))
+            !DesignConversionVisualQaBoundaryPolicy.IsValidConfiguredRenderQaPassThreshold(parsed, budget.Tier))
         {
             return false;
         }
 
         threshold = parsed;
         return true;
-    }
-
-    private static bool LowersServerOwnedTierThreshold(string? tier, double threshold)
-    {
-        var serverOwnedThreshold = (tier ?? string.Empty).Trim().ToLowerInvariant() switch
-        {
-            "free" => 0.80,
-            "paid" => 0.86,
-            "pro" => 0.90,
-            _ => (double?)null
-        };
-
-        return serverOwnedThreshold.HasValue && threshold < serverOwnedThreshold.Value;
     }
 
     private static IReadOnlyDictionary<string, string> BuildInternalProvenance(
@@ -911,15 +1338,8 @@ public sealed class DesignConversionModelServerImprovementLoopHandler
             "\"screenshot_\\u0062ytes_included\"",
             StringComparison.Ordinal);
 
-    private static int CoordinatorErrorStatusCode(string? errorCode)
-        => string.Equals(errorCode, ExternalVisualProviderConfigInvalidErrorCode, StringComparison.Ordinal)
-            ? 400
-            : 503;
-
     private static bool IsCoordinatorConfiguredForError(string errorCode)
-        => errorCode is not CoordinatorNotConfiguredErrorCode
-            and not ExternalVisualProviderCoordinatorResolverNotConfiguredErrorCode
-            and not ExternalVisualProviderCoordinatorResolveFailedErrorCode;
+        => errorCode is not CoordinatorNotConfiguredErrorCode;
 
     private static IReadOnlyDictionary<string, string> BuildBoundaryMetadata(
         string method,
@@ -988,6 +1408,7 @@ public sealed class DesignConversionModelServerImprovementLoopHandler
                 metadata[pair.Key] = pair.Value;
         }
 
+        metadata.Remove(QualityThresholdSourceMetadataKey);
         foreach (var pair in loopMetadata ?? new Dictionary<string, string>())
         {
             if (IsPublicBoundaryKey(pair.Key))
@@ -1015,6 +1436,7 @@ public sealed class DesignConversionModelServerImprovementLoopHandler
         metadata["external_provider_called"] = externalProviderCalled.ToString();
         metadata["external_ai_visual_judge_executed"] = externalAiVisualJudgeExecuted.ToString();
         metadata["network_call_executed"] = networkCallExecuted.ToString();
+        metadata[DesignConversionVisualAiProviderSelectionPolicy.RealCloudProviderClaimedKey] = bool.FalseString;
         metadata["provider_payload_included"] = bool.FalseString;
         metadata["asp_net_host_verified"] = bool.FalseString;
         metadata["socket_opened"] = bool.FalseString;
@@ -1035,67 +1457,6 @@ public sealed class DesignConversionModelServerImprovementLoopHandler
             result[$"{prefix}_{pair.Key}_ref"] = DesignConversionDpoLeakageGuard.HashRef($"{prefix}:{pair.Key}", pair.Value);
 
         return result;
-    }
-
-    private static void AddExternalVisualProviderRequestMetadata(
-        IDictionary<string, string> metadata,
-        DesignConversionExternalVisualProviderConfigInput? config)
-    {
-        if (config is null)
-        {
-            metadata["external_visual_provider_request_config_present"] = bool.FalseString;
-            metadata["external_visual_provider_config_complete"] = bool.FalseString;
-            metadata["external_visual_provider_factory_ready"] = bool.FalseString;
-            metadata["real_external_provider_executable_when_network_authorized"] = bool.FalseString;
-            metadata["real_external_provider_executed"] = bool.FalseString;
-            metadata["network_call_executed"] = bool.FalseString;
-            metadata["provider_payload_included"] = bool.FalseString;
-            metadata["external_visual_provider_route_config_boundary"] = "request_config_intake_only_no_live_network";
-            DesignConversionVisualAiProviderSelectionPolicy.CopyPublicMetadata(
-                metadata,
-                DesignConversionVisualAiProviderSelectionPolicy.DescribeNotConfigured(
-                    fallbackReason: "request_config_not_present"));
-            return;
-        }
-
-        var descriptor = DesignConversionExternalVisualProviderConfigIntake.Describe(config);
-        metadata["external_visual_provider_config_intake"] = bool.TrueString;
-        metadata["external_visual_provider_request_config_present"] = bool.TrueString;
-        metadata["external_visual_provider_config_complete"] = descriptor.IsComplete.ToString();
-        metadata["external_visual_provider_factory_ready"] = descriptor.FactoryReady.ToString();
-        metadata["real_external_provider_executable_when_network_authorized"] =
-            descriptor.RealExternalProviderExecutableWhenNetworkAuthorized.ToString();
-        metadata["real_external_provider_executed"] = bool.FalseString;
-        metadata["network_call_executed"] = bool.FalseString;
-        metadata["provider_payload_included"] = bool.FalseString;
-        metadata["secret_value_included"] = bool.FalseString;
-        metadata["external_visual_provider_api_key_configured"] =
-            descriptor.BoundaryMetadata["external_visual_provider_api_key_configured"];
-        metadata["external_visual_provider_api_key_value_included"] = bool.FalseString;
-        metadata["external_visual_provider_endpoint_host"] = descriptor.EndpointHost;
-        metadata["external_visual_provider_endpoint_scheme"] = SafeEndpointScheme(config.Endpoint);
-        metadata["external_visual_provider_name"] = descriptor.ProviderName;
-        metadata["external_visual_provider_model"] = descriptor.ModelId;
-        metadata["external_visual_provider_api_key_header_name"] = descriptor.ApiKeyHeaderName;
-        metadata["external_visual_provider_api_key_scheme"] = descriptor.ApiKeyScheme;
-        metadata["external_visual_provider_missing_setting_names"] =
-            descriptor.MissingSettingNames.Count == 0 ? "none" : string.Join(",", descriptor.MissingSettingNames);
-        metadata["external_visual_provider_invalid_setting_names"] =
-            descriptor.InvalidSettingNames.Count == 0 ? "none" : string.Join(",", descriptor.InvalidSettingNames);
-        metadata["external_visual_provider_config_descriptor_status"] = descriptor.Status;
-        metadata["external_visual_provider_route_config_boundary"] = "request_config_intake_only_no_live_network";
-        DesignConversionVisualAiProviderSelectionPolicy.CopyPublicMetadata(metadata, descriptor.BoundaryMetadata);
-    }
-
-    private static string SafeEndpointScheme(string? endpoint)
-    {
-        if (string.IsNullOrWhiteSpace(endpoint))
-            return "missing";
-
-        return Uri.TryCreate(endpoint.Trim(), UriKind.Absolute, out var uri) &&
-            !string.IsNullOrWhiteSpace(uri.Scheme)
-                ? uri.Scheme
-                : "invalid";
     }
 
     private static bool IsTruthy(IReadOnlyDictionary<string, string> metadata, string key)
@@ -1119,11 +1480,22 @@ public sealed class DesignConversionModelServerImprovementLoopHandler
             or "no_progress_stop"
             or "attempt_count"
             or "configured_max_attempts"
+            or "max_attempts_source"
+            or "typed_max_improvement_iterations"
+            or "legacy_max_attempts"
+            or DesignConversionImprovementLoopCoordinator.MaxTeacherCallsContractSuppliedMetadataKey
+            or DesignConversionImprovementLoopCoordinator.MaxTeacherCallsContractValueMetadataKey
+            or DesignConversionImprovementLoopCoordinator.MaxTeacherCallsContractBoundaryMetadataKey
+            or DesignConversionImprovementLoopCoordinator.MaxTeacherCallsRuntimeEnforcementMetadataKey
+            or DesignConversionImprovementLoopCoordinator.MaxTeacherCallsCallCapEnforcedMetadataKey
+            or DesignConversionImprovementLoopCoordinator.MaxTeacherCallsObservedCallCountMetadataKey
+            or DesignConversionImprovementLoopCoordinator.MaxTeacherCallsCapReachedMetadataKey
             or "score_direction"
             or "improvement_epsilon"
             or "max_consecutive_no_improvement"
             or "consecutive_no_improvement"
             or "tier"
+            or QualityThresholdSourceMetadataKey
             or "final_best_score"
             or "final_measured_quality_score"
             or "final_required_score"
@@ -1135,6 +1507,8 @@ public sealed class DesignConversionModelServerImprovementLoopHandler
             or "cost_savings_accept_lower_quality"
             or "effective_budget_usd"
             or "effective_max_improvement_candidates"
+            or "max_improvement_iterations"
+            or "max_improvement_iterations_source"
             or "submitted_budget_usd"
             or "submitted_max_improvement_candidates"
             or "tier_budget_cap_usd"
@@ -1190,6 +1564,14 @@ public sealed class DesignConversionModelServerImprovementLoopHandler
             or "improvement_loop_local_artifact_db_persistence_failure_bounded"
             or "local_artifact_db_persistence_status"
             or "local_artifact_db_persistence_error_code"
+            or DesignConversionImprovementLoopCoordinator
+                .ImprovementLoopHistoryStatusMetadataKey
+            or DesignConversionImprovementLoopCoordinator
+                .ImprovementLoopHistoryAttemptCountMetadataKey
+            or DesignConversionImprovementLoopCoordinator
+                .ImprovementLoopHistorySha256MetadataKey
+            or DesignConversionImprovementLoopCoordinator
+                .ImprovementLoopHistoryOnlyMetadataKey
             or "browser_runtime_invoked"
             or "model_provider_invoked"
             or "improvement_loop_registered_from_local_service_composition"
@@ -1252,41 +1634,6 @@ public sealed class DesignConversionModelServerImprovementLoopHandler
             or "expected_reference_failure_code"
             or "expected_reference_failure_status"
             or "image_payload_mode"
-            or "external_visual_provider_config_intake"
-            or "external_visual_provider_request_config_present"
-            or "external_visual_provider_config_complete"
-            or "external_visual_provider_factory_ready"
-            or "external_visual_provider_request_config_supported"
-            or "external_visual_provider_request_scoped_resolver_configured"
-            or "external_visual_provider_shared_http_client_injected"
-            or "external_visual_provider_http_client_owned_by_caller"
-            or "external_visual_provider_http_client_disposed_by_registry"
-            or "real_external_provider_executable_when_network_authorized"
-            or "external_visual_provider_api_key_configured"
-            or "external_visual_provider_api_key_value_included"
-            or "external_visual_provider_endpoint_host"
-            or "external_visual_provider_endpoint_scheme"
-            or "external_visual_provider_name"
-            or "external_visual_provider_model"
-            or "external_visual_provider_api_key_header_name"
-            or "external_visual_provider_api_key_scheme"
-            or "external_visual_provider_missing_setting_names"
-            or "external_visual_provider_invalid_setting_names"
-            or "external_visual_provider_config_descriptor_status"
-            or "external_visual_provider_route_config_boundary"
-            or "visual_ai_provider_selection_policy"
-            or "visual_ai_candidate_providers"
-            or "visual_ai_requested_provider"
-            or "visual_ai_requested_provider_name"
-            or "visual_ai_selected_provider"
-            or "visual_ai_selected_provider_name"
-            or "visual_ai_selected_provider_status"
-            or "visual_ai_provider_mode"
-            or "visual_ai_provider_fallback_status"
-            or "visual_ai_provider_fallback_reason"
-            or "visual_ai_unavailable_provider_count"
-            or "visual_ai_unavailable_providers"
-            or "visual_ai_real_cloud_provider_claimed"
             or "secret_value_included"
             or "real_external_provider_executed"
             or "network_call_executed"

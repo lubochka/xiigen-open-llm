@@ -25,12 +25,12 @@ public static class NonCodeDatasetLoader
 
             if (!File.Exists(cachePath))
             {
-                Console.Write("  Downloading Moby Dick from gutenberg.org... ");
+                Console.Write("  Загрузка Moby Dick с gutenberg.org... ");
                 using var client = new HttpClient();
                 client.Timeout   = TimeSpan.FromSeconds(60);
                 string text      = client.GetStringAsync(MobyDickUrl).GetAwaiter().GetResult();
                 File.WriteAllText(cachePath, text, Encoding.UTF8);
-                Console.WriteLine($"OK ({text.Length:N0} chars, cache: {cachePath})");
+                Console.WriteLine($"OK ({text.Length:N0} chars, кэш: {cachePath})");
             }
 
             return OperationResult<string>.Ok(File.ReadAllText(cachePath, Encoding.UTF8));

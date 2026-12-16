@@ -49,6 +49,12 @@ public sealed class DesignConversionModelServerArtifactUploadHttpHandler
     public const string ExpectedSha256HeaderName = "x-design-conversion-expected-sha256";
     public const string WidthHeaderName = "x-design-conversion-artifact-width";
     public const string HeightHeaderName = "x-design-conversion-artifact-height";
+    public const string ViewportWidthHeaderName = "x-design-conversion-viewport-width";
+    public const string ViewportHeightHeaderName = "x-design-conversion-viewport-height";
+    public const string PngWidthHeaderName = "x-design-conversion-png-width";
+    public const string PngHeightHeaderName = "x-design-conversion-png-height";
+    public const string DeviceScaleFactorHeaderName = "x-design-conversion-device-scale-factor";
+    public const string ViewportIdHeaderName = "x-design-conversion-viewport-id";
 
     private const string PngMediaType = "image/png";
     private const string Sha256Prefix = "sha256:";
@@ -224,7 +230,8 @@ public sealed class DesignConversionModelServerArtifactUploadHttpHandler
             MediaType: PngMediaType,
             ExpectedSha256: metadata.ExpectedSha256,
             Width: metadata.Width,
-            Height: metadata.Height);
+            Height: metadata.Height,
+            Metadata: metadata.Metadata);
 
         var result = await UploadStore.StoreAsync(body!, storeRequest, cancellationToken).ConfigureAwait(false);
         if (!result.IsSuccess)
@@ -309,6 +316,12 @@ public sealed class DesignConversionModelServerArtifactUploadHttpHandler
         var parsedHeight = ParsePositiveDimension(height.Value!, "height");
         if (!parsedHeight.IsSuccess)
             return parsedHeight.MapError<ParsedUploadMetadata>();
+        var uploadMetadata = ParseOptionalUploadMetadataHeaders(
+            headers,
+            parsedWidth.Value,
+            parsedHeight.Value);
+        if (!uploadMetadata.IsSuccess)
+            return uploadMetadata.MapError<ParsedUploadMetadata>();
 
         return OperationResult<ParsedUploadMetadata>.Ok(
             new ParsedUploadMetadata(
@@ -316,7 +329,75 @@ public sealed class DesignConversionModelServerArtifactUploadHttpHandler
                 normalizedKind.Value!,
                 normalizedSha.Value!,
                 parsedWidth.Value,
-                parsedHeight.Value));
+                parsedHeight.Value,
+                uploadMetadata.Value!));
+    }
+
+    private static OperationResult<IReadOnlyDictionary<string, string>> ParseOptionalUploadMetadataHeaders(
+        IReadOnlyDictionary<string, string>? headers,
+        int width,
+        int height)
+    {
+        var metadata = new Dictionary<string, string>(StringComparer.Ordinal);
+        var collected = CollectOptionalUploadMetadataHeader(
+            headers,
+            ViewportWidthHeaderName,
+            DesignConversionModelServerArtifactUploadStore.ViewportWidthMetadataKey,
+            metadata);
+        if (!collected.IsSuccess)
+            return collected.MapError<IReadOnlyDictionary<string, string>>();
+        collected = CollectOptionalUploadMetadataHeader(
+            headers,
+            ViewportHeightHeaderName,
+            DesignConversionModelServerArtifactUploadStore.ViewportHeightMetadataKey,
+            metadata);
+        if (!collected.IsSuccess)
+            return collected.MapError<IReadOnlyDictionary<string, string>>();
+        collected = CollectOptionalUploadMetadataHeader(
+            headers,
+            PngWidthHeaderName,
+            DesignConversionModelServerArtifactUploadStore.PngWidthMetadataKey,
+            metadata);
+        if (!collected.IsSuccess)
+            return collected.MapError<IReadOnlyDictionary<string, string>>();
+        collected = CollectOptionalUploadMetadataHeader(
+            headers,
+            PngHeightHeaderName,
+            DesignConversionModelServerArtifactUploadStore.PngHeightMetadataKey,
+            metadata);
+        if (!collected.IsSuccess)
+            return collected.MapError<IReadOnlyDictionary<string, string>>();
+        collected = CollectOptionalUploadMetadataHeader(
+            headers,
+            DeviceScaleFactorHeaderName,
+            DesignConversionModelServerArtifactUploadStore.DeviceScaleFactorMetadataKey,
+            metadata);
+        if (!collected.IsSuccess)
+            return collected.MapError<IReadOnlyDictionary<string, string>>();
+        collected = CollectOptionalUploadMetadataHeader(
+            headers,
+            ViewportIdHeaderName,
+            DesignConversionModelServerArtifactUploadStore.ViewportIdMetadataKey,
+            metadata);
+        if (!collected.IsSuccess)
+            return collected.MapError<IReadOnlyDictionary<string, string>>();
+
+        return DesignConversionModelServerArtifactUploadStore.ValidateUploadMetadata(metadata, width, height);
+    }
+
+    private static OperationResult<bool> CollectOptionalUploadMetadataHeader(
+        IReadOnlyDictionary<string, string>? headers,
+        string headerName,
+        string metadataKey,
+        IDictionary<string, string> metadata)
+    {
+        var value = ReadOptionalSingleHeader(headers, headerName);
+        if (!value.IsSuccess)
+            return value.MapError<bool>();
+        if (value.Value is not null)
+            metadata[metadataKey] = value.Value;
+
+        return OperationResult<bool>.Ok(true);
     }
 
     private static OperationResult<string> ReadSingleHeader(
@@ -363,6 +444,49 @@ public sealed class DesignConversionModelServerArtifactUploadHttpHandler
         }
 
         return OperationResult<string>.Ok(value);
+    }
+
+    private static OperationResult<string?> ReadOptionalSingleHeader(
+        IReadOnlyDictionary<string, string>? headers,
+        string headerName)
+    {
+        KeyValuePair<string, string>? match = null;
+        var count = 0;
+        if (headers is not null)
+        {
+            foreach (var pair in headers)
+            {
+                if (!string.Equals(pair.Key, headerName, StringComparison.OrdinalIgnoreCase))
+                    continue;
+
+                match = pair;
+                count++;
+            }
+        }
+
+        if (count == 0)
+            return OperationResult<string?>.Ok(null);
+
+        if (count != 1)
+        {
+            return OperationResult<string?>.Fail(
+                "DesignConversion artifact upload metadata header must not be duplicated.",
+                DesignConversionModelServerArtifactUploadStore.MetadataInvalidErrorCode);
+        }
+
+        var value = match!.Value.Value;
+        if (string.IsNullOrEmpty(value) ||
+            value.Length > MaxHeaderValueLength ||
+            value.Contains(',', StringComparison.Ordinal) ||
+            value.Any(char.IsControl) ||
+            !string.Equals(value, value.Trim(), StringComparison.Ordinal))
+        {
+            return OperationResult<string?>.Fail(
+                "DesignConversion artifact upload metadata header value is not canonical.",
+                DesignConversionModelServerArtifactUploadStore.MetadataInvalidErrorCode);
+        }
+
+        return OperationResult<string?>.Ok(value);
     }
 
     private static OperationResult<string> NormalizeLogicalToken(string value, string fieldName)
@@ -425,7 +549,8 @@ public sealed class DesignConversionModelServerArtifactUploadHttpHandler
                 PngMediaType,
                 metadata.ExpectedSha256,
                 metadata.Width,
-                metadata.Height),
+                metadata.Height,
+                metadata.Metadata),
             DesignConversionModelServerHttpHandler.JsonOptions);
 
     private static bool IsPngContentType(string? contentType)
@@ -594,7 +719,8 @@ public sealed class DesignConversionModelServerArtifactUploadHttpHandler
         string Kind,
         string ExpectedSha256,
         int Width,
-        int Height);
+        int Height,
+        IReadOnlyDictionary<string, string> Metadata);
 
     private sealed record ArtifactUploadSemanticRequest(
         string ArtifactId,
@@ -602,5 +728,6 @@ public sealed class DesignConversionModelServerArtifactUploadHttpHandler
         string MediaType,
         string ExpectedSha256,
         int Width,
-        int Height);
+        int Height,
+        IReadOnlyDictionary<string, string> Metadata);
 }

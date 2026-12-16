@@ -44,6 +44,87 @@ public sealed record DynamicGraphEdgeQualityEvidenceMeasurement
 }
 
 /// <summary>
+/// Carries one independently owned authority-control measurement, the atomic novelty evaluation
+/// that produced its own novelty measurement, and the selection-ablation adapter result. This is
+/// correlated evidence only: it has no overall verdict and does not bind an authority
+/// <c>AblationProofRef</c> to an evaluation identifier or infer target execution, generic product
+/// accuracy, training, DPO, promotion, lifecycle state, or graph mutation.
+/// </summary>
+public sealed record DynamicGraphEdgeAuthoritySelectionQualityEvidenceMeasurement
+{
+    private readonly DynamicGraphEdgeAuthorityControlMeasurement _edgeAuthorityControl;
+    private readonly DynamicGraphEdgeAuthorityNoveltyEvaluationResult _noveltyEvaluation;
+    private readonly DynamicGraphAblationMeasurement _selectionAblation;
+
+    public DynamicGraphEdgeAuthoritySelectionQualityEvidenceMeasurement(
+        DynamicGraphEdgeAuthorityControlMeasurement EdgeAuthorityControl,
+        DynamicGraphEdgeAuthorityNoveltyEvaluationResult NoveltyEvaluation,
+        DynamicGraphAblationMeasurement SelectionAblation)
+    {
+        ArgumentNullException.ThrowIfNull(EdgeAuthorityControl);
+        ArgumentNullException.ThrowIfNull(NoveltyEvaluation);
+        ArgumentNullException.ThrowIfNull(SelectionAblation);
+
+        _edgeAuthorityControl = DynamicGraphEdgeQualityEvidenceSnapshots.CopyAuthorityControl(
+            EdgeAuthorityControl);
+        _noveltyEvaluation = DynamicGraphEdgeQualityEvidenceSnapshots.CopyNoveltyEvaluation(
+            NoveltyEvaluation);
+        _selectionAblation = DynamicGraphEdgeQualityEvidenceSnapshots.CopyAblation(
+            SelectionAblation);
+    }
+
+    public DynamicGraphEdgeAuthorityControlMeasurement EdgeAuthorityControl
+        => DynamicGraphEdgeQualityEvidenceSnapshots.CopyAuthorityControl(_edgeAuthorityControl);
+
+    public DynamicGraphEdgeAuthorityNoveltyEvaluationResult NoveltyEvaluation
+        => DynamicGraphEdgeQualityEvidenceSnapshots.CopyNoveltyEvaluation(_noveltyEvaluation);
+
+    public DynamicGraphAblationMeasurement SelectionAblation
+        => DynamicGraphEdgeQualityEvidenceSnapshots.CopyAblation(_selectionAblation);
+}
+
+/// <summary>
+/// Associates one admitted L3 logical-flow target with independently owned edge-authority
+/// selection quality evidence. This evidence-only association does not execute the target or make
+/// a generic quality, aggregate verdict, training, DPO, checkpoint, promotion, or lifecycle claim.
+/// </summary>
+public sealed record DynamicGraphTargetEdgeAuthoritySelectionQualityEvidenceMeasurement
+{
+    private readonly DynamicGraphMeasurementTarget _target;
+    private readonly DynamicGraphEdgeAuthoritySelectionQualityEvidenceMeasurement
+        _edgeAuthoritySelectionQualityEvidence;
+    private readonly string _authorityEdgeId;
+
+    public DynamicGraphTargetEdgeAuthoritySelectionQualityEvidenceMeasurement(
+        DynamicGraphMeasurementTarget Target,
+        DynamicGraphEdgeAuthoritySelectionQualityEvidenceMeasurement
+            EdgeAuthoritySelectionQualityEvidence)
+    {
+        ArgumentNullException.ThrowIfNull(Target);
+        ArgumentNullException.ThrowIfNull(EdgeAuthoritySelectionQualityEvidence);
+
+        _target = DynamicGraphEdgeQualityEvidenceSnapshots.CopyTarget(Target);
+        _edgeAuthoritySelectionQualityEvidence =
+            DynamicGraphEdgeQualityEvidenceSnapshots.CopySelectionQualityEvidence(
+                EdgeAuthoritySelectionQualityEvidence);
+        _authorityEdgeId = _edgeAuthoritySelectionQualityEvidence
+            .EdgeAuthorityControl.AuthorityEvidence.EdgeId;
+    }
+
+    public DynamicGraphMeasurementTarget Target
+        => DynamicGraphEdgeQualityEvidenceSnapshots.CopyTarget(_target);
+
+    public DynamicGraphEdgeAuthoritySelectionQualityEvidenceMeasurement
+        EdgeAuthoritySelectionQualityEvidence
+        => DynamicGraphEdgeQualityEvidenceSnapshots.CopySelectionQualityEvidence(
+            _edgeAuthoritySelectionQualityEvidence);
+
+    internal (DynamicGraphMeasurementTarget Target, string AuthorityEdgeId)
+        SnapshotTargetAuthorityEdgeBinding()
+        => (DynamicGraphEdgeQualityEvidenceSnapshots.CopyTarget(_target), _authorityEdgeId);
+}
+
+/// <summary>
 /// Associates one admitted L3 logical-flow target with owned edge-quality evidence.
 /// The association is evidence-only and is not a full graph-quality, lifecycle, DPO,
 /// training, promotion, aggregate, or physical-disablement decision.
@@ -82,6 +163,10 @@ public static class DynamicGraphEdgeQualityEvidenceMeter
     private const string EvaluationMismatchCode = "EDGE_QUALITY_EVALUATION_MISMATCH";
     private const string EvaluationMismatchMessage =
         "Dynamic graph edge quality evidence does not describe the same held-out evaluation.";
+    private const string SelectionEvidenceMismatchCode =
+        "EDGE_AUTHORITY_SELECTION_QUALITY_EVIDENCE_MISMATCH";
+    private const string SelectionEvidenceMismatchMessage =
+        "Dynamic graph edge authority selection quality evidence is not correlated.";
 
     public static OperationResult<DynamicGraphEdgeQualityEvidenceMeasurement> Measure(
         EdgeAuthorityExecutionResult? authorityResult,
@@ -118,6 +203,85 @@ public static class DynamicGraphEdgeQualityEvidenceMeter
         return OperationResult<DynamicGraphEdgeQualityEvidenceMeasurement>.Ok(
             new DynamicGraphEdgeQualityEvidenceMeasurement(
                 authority.Value!,
+                noveltyEvidence,
+                ablationEvidence));
+    }
+
+    /// <summary>
+    /// Composes only existing authority-control, atomic novelty, and paired-selection ablation
+    /// boundaries. Each component gate may be false while the evidence composition succeeds. The
+    /// method makes no overall quality verdict and does not interpret <c>AblationProofRef</c> as an
+    /// evaluation identifier.
+    /// </summary>
+    public static OperationResult<DynamicGraphEdgeAuthoritySelectionQualityEvidenceMeasurement>
+        MeasureEdgeAuthoritySelection(
+            EdgeAuthorityExecutionResult? authorityResult,
+            DynamicGraphEdgeAuthorityNoveltyEvaluationRequest? noveltyRequest)
+    {
+        var authority = DynamicGraphEdgeAuthorityControlMeter.Measure(authorityResult);
+        if (!authority.IsSuccess)
+        {
+            return authority.MapError<
+                DynamicGraphEdgeAuthoritySelectionQualityEvidenceMeasurement>();
+        }
+
+        var novelty = DynamicGraphEdgeAuthorityNoveltyEvaluationProducer.Produce(noveltyRequest);
+        if (!novelty.IsSuccess)
+        {
+            return novelty.MapError<
+                DynamicGraphEdgeAuthoritySelectionQualityEvidenceMeasurement>();
+        }
+
+        var noveltyEvidence = novelty.Value!;
+        var pairedSelection = noveltyEvidence.PairedSelection;
+        var selectionAblation = DynamicGraphAblationMeter.MeasureEdgeAuthoritySelection(
+            pairedSelection);
+        if (!selectionAblation.IsSuccess)
+        {
+            return selectionAblation.MapError<
+                DynamicGraphEdgeAuthoritySelectionQualityEvidenceMeasurement>();
+        }
+
+        var authorityEvidence = authority.Value!.AuthorityEvidence;
+        var noveltyObservation = noveltyEvidence.Observation;
+        var noveltyMeasurement = noveltyEvidence.Measurement;
+        var ablationEvidence = selectionAblation.Value!;
+        if (!StringComparer.Ordinal.Equals(authorityEvidence.EdgeId, pairedSelection.EdgeId)
+            || !StringComparer.Ordinal.Equals(
+                authorityEvidence.AuthorityUnitId,
+                pairedSelection.AuthorityUnitId)
+            || !StringComparer.Ordinal.Equals(
+                pairedSelection.EvaluationId,
+                noveltyObservation.EvaluationId)
+            || !StringComparer.Ordinal.Equals(
+                pairedSelection.EvaluationId,
+                noveltyMeasurement.EvaluationId)
+            || !StringComparer.Ordinal.Equals(
+                pairedSelection.EvaluationId,
+                ablationEvidence.EvaluationId)
+            || pairedSelection.RowsEvaluated != noveltyObservation.RowsEvaluated
+            || pairedSelection.RowsEvaluated != noveltyMeasurement.RowsEvaluated
+            || pairedSelection.RowsEvaluated != ablationEvidence.RowsEvaluated
+            || !SplitProofsMatch(
+                pairedSelection.SplitProof,
+                noveltyObservation.SplitProof)
+            || !SplitProofsMatch(
+                pairedSelection.SplitProof,
+                noveltyMeasurement.SplitProof)
+            || !SplitProofsMatch(
+                pairedSelection.SplitProof,
+                ablationEvidence.SplitProof))
+        {
+            return OperationResult<
+                DynamicGraphEdgeAuthoritySelectionQualityEvidenceMeasurement>.Fail(
+                SelectionEvidenceMismatchMessage,
+                SelectionEvidenceMismatchCode);
+        }
+
+        return OperationResult<
+            DynamicGraphEdgeAuthoritySelectionQualityEvidenceMeasurement>.Ok(
+            new DynamicGraphEdgeAuthoritySelectionQualityEvidenceMeasurement(
+                authority.Value,
                 noveltyEvidence,
                 ablationEvidence));
     }
@@ -172,6 +336,27 @@ internal static class DynamicGraphEdgeQualityEvidenceSnapshots
             source.AccuracyDrop,
             source.MeetsQ11NumericalGate,
             CopySplitProof(source.SplitProof));
+
+    internal static DynamicGraphEdgeAuthorityNoveltyEvaluationResult CopyNoveltyEvaluation(
+        DynamicGraphEdgeAuthorityNoveltyEvaluationResult source)
+        => new(
+            source.CallerAttestedFingerprintNormalizationId,
+            source.CallerAttestedTokenizationId,
+            source.RequestedRowIds,
+            source.MissingRowIds,
+            source.TrainingEvidence,
+            source.Rows,
+            source.PairedSelection,
+            source.Observation,
+            source.Measurement);
+
+    internal static DynamicGraphEdgeAuthoritySelectionQualityEvidenceMeasurement
+        CopySelectionQualityEvidence(
+            DynamicGraphEdgeAuthoritySelectionQualityEvidenceMeasurement source)
+        => new(
+            source.EdgeAuthorityControl,
+            source.NoveltyEvaluation,
+            source.SelectionAblation);
 
     internal static DynamicGraphEdgeQualityEvidenceMeasurement CopyMeasurement(
         DynamicGraphEdgeQualityEvidenceMeasurement source)

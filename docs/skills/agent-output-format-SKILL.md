@@ -1,8 +1,38 @@
 ﻿# Agent Output Format
 
+<!-- AGENT-MODEL-PREFERENCE-20261126 -->
+**Current model policy:** prefer **Astra 6 Extra High / Opus 5 Extra High**, with the already-authorized available-model fallback in [Agent model policy](../AGENT-MODEL-POLICY.md). The `gpt-6-astra` / `xhigh` fields below are the default available example; use the actual supported model ID and effort resolved by that policy. This policy supersedes older fixed-model and downgrade-stop clauses for this assignment. Record a fallback instead of blocking for renewed permission; preserve historical execution identities.
+<!-- /AGENT-MODEL-PREFERENCE-20261126 -->
+
+## Human Publication-State Wording Gate
+
+For S04 publication/status, translate repository state into one explicit human meaning before any SHA:
+
+- `DRAFT` — work is durably committed/pushed but still awaiting required review/acceptance; never say the task is done.
+- `ACCEPT` — required independent review and exact-final-SHA validation are complete; task closure may be reported.
+- `GOVERNANCE` — rule/compiler/checker repair only; active product task remains open.
+- `RECONCILE` — Git/merge reconciliation only; exact resulting HEAD still needs validation before acceptance.
+
+Generic labels such as `s04 artifacts`, `slice 4 artifacts`, or `work artifacts` are not sufficient human status and are forbidden for new publication.
+
+A user-facing report must say whether the publication is durable-only or accepted, and whether the execution pointer may advance.
+
+`DRAFT_IS_DURABLE_NOT_ACCEPTED`
+`GOVERNANCE_OR_RECONCILE_COMMIT_DOES_NOT_CLOSE_PRODUCT_TASK`
+
+
+## S04 product-progress wording gate
+
+For S04 status, report product progress separately from support work. Governance, skills, agent-file, packet-compiler, merge, receipt and planning changes are support-only unless they carry actual product code/test/runtime evidence for a named S04 predicate.
+
+Every S04 status must say whether the first real safe lesson outcome remains open and name the next product predicate. Do not let clean Git/governance wording imply product completion.
+
+`GOVERNANCE_IS_SUPPORT_NOT_PRODUCT_PROGRESS`
+`PACK_VALIDATION_IS_NOT_S04_PRODUCT_COMPLETION`
+
 ## Luba Why / Loophole Repair-First Rule
 
-When Luba asks "why" (in any language), challenges an answer, or says a failure came
+When Luba asks "why", "почему", challenges an answer, or says a failure came
 from a loophole in plans, guides, skills, agent files, prompts, or governance
 rules, this is an answer-first repair trigger, not a normal status question and
 not permission to continue product work first.
@@ -22,6 +52,25 @@ Required order:
 Do not substitute apology, status, a plan-quality note, or "I will continue" for
 this repair. If no file repair is needed, state the exact evidence proving that
 before continuing.
+
+## Active Subagent Final-Output Ban
+
+Any final/status/hold response is invalid while a current-task subagent is still
+running, waiting, cancel-pending, unknown, or lacks supported terminal evidence.
+
+A progress update may be shown, but it must be followed by a wait/status/recovery
+tool action in the same turn. A wait timeout, no heartbeat, or "still working"
+never authorizes turn termination.
+
+A returned NEEDS_FIX/PARTIAL/FAIL packet must be translated into the next
+repair/review action and continued under OP-65. It is not a final response unless
+the task is terminally blocked by proven external evidence or Luba explicitly
+stopped it.
+
+Exact literals:
+`ACTIVE_SUBAGENT_FINAL_FORBIDDEN_GATE`
+`progress update must be followed by wait/status/recovery in the same turn`
+`no final while current-task subagent is active`
 
 ## Sub-Agent Work-Order Completeness Gate
 
@@ -66,14 +115,15 @@ Good sub-agent prompt: names exact skills, exact attachments, exact active files
 
 For the ILearningDynamicGraph / `dpo legal build` 50-pass planning-readiness
 chain, the canonical current ledger for Pass31+ is
-`<planning-workspace>\llm mvp\dpo legal build\active-codex-execution-40-current-50-pass-readiness-simulation-20260701.md`
+`%USERPROFILE%\Documents\xiigen\llm mvp\dpo legal build\active-codex-execution-40-current-50-pass-readiness-simulation-20260701.md`
+(in the DTC version, the same path is written as `<planning-workspace>\llm mvp\dpo legal build\active-codex-execution-40-current-50-pass-readiness-simulation-20260701.md`; `<planning-workspace>` = `%USERPROFILE%\Documents\xiigen`)
 unless Luba explicitly changes it in a current unquoted instruction.
 
 Every pass work order must name the exact current ledger path and pass number.
 The worker must append exactly one `### Pass N/50` section to that exact file
 before claiming pass completion. The worker must run/read back post-append
 verification: heading count is 1, exact `subagent_id_or_NONE` count in that
-section is 1, `requested_model: gpt-5.5` and
+section is 1, `requested_model: gpt-6-astra` and
 `requested_reasoning_effort: xhigh` are present, line-anchored conflict-marker
 count is 0, and configured mojibake marker count in the section is 0.
 
@@ -89,7 +139,7 @@ is necessary but not sufficient: the packet must also include
 
 PLAN_READY means zero unresolved design/dependency blockers and complete coverage of the original task. The plan must be mentally simulated as if implemented and must cover every original-task requirement. Future Gate B may contain execution actions such as tests/builds/screenshots/mergeability checks. Future Gate B may NOT hide unchosen legal provider, missing input/output contracts, missing dual-path design, unresolved repo ownership, missing external API seam design, missing provenance policy, missing thresholds, missing model/checkpoint lifecycle, or missing source-to-plan mapping. If a future gate hides a design/dependency decision, verdict is PLAN_NOT_READY.
 
-30 sequential simulation/review passes are required for this readiness class: one pass at a time, no parallelism. Each pass records `requested_model: gpt-5.5`, `requested_reasoning_effort: xhigh`, skill focus, original-task requirement checked, plan section checked, mental simulation step, coverage verdict, finding, repair/no-fix reason, and recheck result. A single worker doing 30 internal passes must call them sequential simulation/review passes, not 30 sub-agents or 30 independent sub-agent passes.
+30 sequential simulation/review passes are required for this readiness class: one pass at a time, no parallelism. Each pass records `requested_model: gpt-6-astra`, `requested_reasoning_effort: xhigh`, skill focus, original-task requirement checked, plan section checked, mental simulation step, coverage verdict, finding, repair/no-fix reason, and recheck result. A single worker doing 30 internal passes must call them sequential simulation/review passes, not 30 sub-agents or 30 independent sub-agent passes.
 
 Future gates are execution-continuation checkpoints, not stop permissions. After Luba approves a truly ready plan, gates are executed through bounded sub-agents until the product is complete. If a gate fails, the next bounded sub-agent fixes/mitigates or records a true external blocker. Do not stop/finalize while safe bounded work remains.
 
@@ -212,14 +262,14 @@ translated by the parent before it is shown to Luba as status.
 is mandatory support, but it must be internal or follow the human board. Any
 Luba-facing packet that starts with raw `claim_scope`, JSON/STATE/path/packet
 id, ALL_CAPS verdict, compact machine table, or raw sub-agent excerpt before
-the operator-language phase/step/status board is `STATUS_FORMAT_HUMAN_GATE_FAILED`.
+the Russian phase/step/status board is `STATUS_FORMAT_HUMAN_GATE_FAILED`.
 `ROUTINE_PROGRESS_COMPACT_EVIDENCE_GATE`: ordinary commentary heartbeat/progress
 updates must be a short human paragraph or compact board first and may omit the
 full claim/evidence schema. If evidence fields are visible in routine progress,
 cap them at one short `Evidence:` sentence or at most two short support lines.
 Full claim/evidence schema belongs to worker return packets, acceptance/
 rejection reviews, final summaries, and direct audit/evidence answers. A report
-that formally starts with a `Phase` header but then dumps a long raw evidence block is
+that formally starts with `Phase...` but then dumps a long raw evidence block is
 still `STATUS_FORMAT_HUMAN_GATE_FAILED` when the visible message is not
 skimmable.
 `HYBRID_STATUS_PACKET_DUMP_FORBIDDEN`: reject a formal human board plus a long
@@ -274,11 +324,11 @@ route, or inaccessible app surface, output a human-readable host-path blocker
 with the exact screen/state and next repair; do not report deprecated
 `product readiness` or `product-ready count` as the primary completion term.
 
-Example status wording in the operator's language (Russian shown for the original author):
+Russian examples:
 
 ```text
-Сценарии: всего 12; полностью доказано 3; частично доказано 5; не сдвинуто 2; заблокировано с понятным следующим действием 2.
-Сдвинулся сценарий Claude visible-marker: local proof частичный, automated boundary ещё нужен; продуктовая готовность не доказана.
+Scenarios: 12 in total; 3 fully proven; 5 partly proven; 2 not moved; 2 blocked with a clear next action.
+Scenario Claude visible-marker moved: local proof partial, automated boundary still needed; product readiness not proven.
 ```
 
 Parent Architect Subagent-Only Firewall output gate: packets produced under
@@ -453,7 +503,7 @@ FC-30: If the plan touches learned, semantic, adaptive, DPO, scorer,
        implementation details inside that level?
 FC-31: If the output is architecture, trainable, code-review, documentation, or
        audit material, does it pass the Human-Readable Architecture Artifact
-       Gate and Concrete Repair Blueprint Gate: operator-language summary, PlantUML or
+       Gate and Concrete Repair Blueprint Gate: Russian summary, PlantUML or
        Mermaid UML importable to draw.io, simulations, no-code algorithms,
        exact code quotes, adjacent concrete solutions, and no schema-only or
        prompt/spec substitute?
@@ -464,7 +514,7 @@ FC-32: If an architecture/trainable/code audit claims sufficiency, readiness,
        answered, and Delta-Severity Feedback Gate recorded for later
        same-domain BLOCKING/HIGH misses?
 FC-33: Does every bounded sub-agent work order include the Model/Reasoning
-       Configuration Gate: `requested_model=gpt-5.5`,
+       Configuration Gate: `requested_model=gpt-6-astra`,
        `requested_reasoning_effort=xhigh`, runtime/request metadata or
        `mode_verified_from_work_order=true` when unavailable, downgrade
        authority only by explicit current Luba quote, warning only for concrete
@@ -475,7 +525,7 @@ FC-34: If execution continues after governance repair, does the plan require the
 FC-35: Does the plan require the Execution Plan Visibility Gate: parent presents
        the plan, current stage, current plan step, 10-cycle outcome, opened/
        closed claims, remaining gaps, and execution admission reason in
-       human-readable operator-language chat (Russian for the original author)?
+       human-readable Russian chat?
 FC-36: Does the plan define the Full Extension Definition Gate for Claude,
        Cursor, and Codex separately?
 FC-37: Does final completion require the Final Execution Review Gate with 10
@@ -488,19 +538,19 @@ FC-39: Does every long execution status require the Human-Readable Execution
        type, accepted evidence, closed claims with reasons, open gaps, next
        action, and execution pause state?
 FC-39a: Does every parent/sub-agent execution report and status board row use
-        the operator's-language contract before any opaque codes (plain
-        language; Russian for the original author):
-        `Phase X of Y: <name>. Phase meaning: <product purpose>.`,
-        `Step X.Y of X.N: <name>. Step meaning: <what it checks/creates>.`,
-        rule-file verification literals kept in the operator's language, e.g.
-        `Фаза N из M: <human name>. Смысл фазы: <what this phase solves for the project/user>.`
-        and `Шаг N.K из N.T: <human name>. Смысл шага: <what this step proves/fixes>.`,
+        the Russian-first contract before any opaque codes:
+        `Phase X of Y: <name>. Phase purpose: <product purpose>.`,
+        `Step X.Y of X.N: <name>. Step purpose: <what it checks/creates>.`,
+        rule-file exact verification literals
+        `Phase N of M: <human-readable name>. Phase purpose: <what this phase solves for the project/user>.`
+        and `Step N.K of N.T: <human-readable name>. Step purpose: <what this step proves/fixes>.`,
         while actual reports replace N, M, N.K, and N.T with concrete
         phase/step numbers,
         `Status: DONE | IN_PROGRESS | NEEDS_FIX | REVIEWING | BLOCKED_WITH_REASON`
-        with a plain-language explanation, total project position, `Done`,
-        `In progress`, numbered `Remaining`, `Review found`, `What was fixed`,
-        `What remains`, `Next action`, and whether commit/continuation is allowed?
+        with a plain Russian explanation, total project position, `Done`,
+        `In progress`, numbered `Remaining`,
+        `Review found`, `What was fixed`, `What remains`,
+        `Next action`, and whether commit/continuation is allowed?
 FC-39b: Does every status reject bare `QSG-28`, `07.06/07.07 NEEDS_FIX`,
         `packet accepted`, `boundary pass`, JSON/state labels, or other
         machine-only codes unless they are translated into human meaning and
@@ -553,7 +603,7 @@ Present the plan in plan mode. Wait for explicit written approval. Do not begin 
 4. **STOP marker missing** — Claude Code continues past phase boundary without approval
 5. **Placeholder file paths** — `Src/TODO/` is not a file path; do not put it in EXECUTION
 6. **Machine-readable audit as human plan** — table-only, shortcode-heavy,
-   English-only, schema-only, or prompt/spec output is not a decision when
+   English-only, schema-only, or prompt/spec output is not a solution when
    Luba needs a human-readable architecture artifact.
 7. **Narrow audit as complete architecture audit** — "v1 scope completed" may be
    used only with exact bounded scope; "Architecture audit sufficient/complete"
@@ -565,9 +615,9 @@ Present the plan in plan mode. Wait for explicit written approval. Do not begin 
    plan gates/work-order fields, not as vague narrative.
 9. **Machine log replaces user status** - a QSG label, STATE row, JSON report,
    hidden review transcript, or opaque row such as `Phase 01.01 Scenario And
-   Claim Inventory` without `Phase X of Y`, `Phase N of M`, `Phase meaning`, `Step X.Y`,
+   Claim Inventory` without `Phase X of Y`, `Phase N of M`, `Phase purpose`, `Step X.Y`,
    `Step N.K of N.T`,
-   `Step meaning`, status vocabulary `DONE | IN_PROGRESS | NEEDS_FIX |
+   `Step purpose`, status vocabulary `DONE | IN_PROGRESS | NEEDS_FIX |
    REVIEWING | BLOCKED_WITH_REASON`, total project position, `Done`,
    `In progress`, numbered `Remaining`, `Review found`, `What was fixed`,
    `Next action`, and commit/continuation permission is not a valid

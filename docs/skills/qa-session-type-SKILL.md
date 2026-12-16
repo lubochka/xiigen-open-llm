@@ -1,8 +1,12 @@
 # QA Session Type
 
+## An assigned code audit includes testing — November 3, 2026
+
+Apply [QA46: verification, test adaptation, and fresh results](../plans/replanning-possible-diffs/experimets/46-qa-execution-test-repair-and-fresh-results-2026-11-03.md). An audit of transfer execution/code QA includes the necessary builds and tests; the word “audit” does not assign READ_ONLY_RESEARCH. Incorrect tests may be repaired against the approved contract. An explicit “documents only/do not run” remains a separate scope. A new TRX/mtime does not prove execution without the command/handle/build and terminal; eight Fact methods do not equal eight executed cases.
+
 ## Luba Why / Loophole Repair-First Rule
 
-When Luba asks "why" (or the equivalent in the operator's language), challenges an answer, or says a failure came
+When Luba asks "why", "почему", challenges an answer, or says a failure came
 from a loophole in plans, guides, skills, agent files, prompts, or governance
 rules, this is an answer-first repair trigger, not a normal status question and
 not permission to continue product work first.
@@ -108,7 +112,7 @@ Fable findings, or 127/121 Opus findings are coverage/accounting. They are not
 QA approval, product delivery, or implementation progress without fresh
 code/test/runtime proof for the specific rows.
 
-Current required post-governance slice: live-local startup crash caused by
+Historical example, applicable only to its assigned product task: live-local startup crash caused by
 `artifact://` fake PNG after stricter screenshot proof; preserve fake-proof
 rejection and use deterministic local PNG or bounded non-ready, then run focused
 proof.
@@ -147,7 +151,7 @@ review of the claim, not just the code.
 
 ## Section 1 — QA Session Inputs
 
-A QA session cannot start without all three inputs:
+These three inputs support final phase acceptance. Missing paperwork or an old receipt does not prevent the assigned diagnostic build/tests: record the gap and keep baseline UNKNOWN.
 
 1. **Phase completion package** — PHASE-COMPLETE-Pn.md + SESSION-BRIEF-Pn.md +
    EXECUTION-LOG-Pn.json (produced by phase-completion-packager-SKILL.md)
@@ -164,18 +168,17 @@ A QA session cannot start without all three inputs:
 
 Do not trust PHASE-COMPLETE claims without verification:
 
-```bash
-# Verify test gate was actually zero failures (not just claimed)
-dotnet test 2>&1 | tail -5
-# Must show "0 Failed" — not just "passed" without failure count
+```powershell
+# Use the explicit project/configuration and unique result directory from QA46.
+# Preserve complete stdout/stderr and exit; never substitute old TRX or log tail.
+$qaRunDir = Join-Path 'Tests/TestResults' ('qa-' + [Guid]::NewGuid().ToString('N'))
+New-Item -ItemType Directory -Path $qaRunDir -ErrorAction Stop
+dotnet test Tests/LlmFromScratch.Tests.csproj -c Release --results-directory $qaRunDir --logger "trx;LogFileName=qa.trx"
+# Also verify discovery, executed/skipped/aborted counts and source identity.
 
-# Verify STATE reflects actual completion
-grep -n "status" docs/SUBPROJECT-MAP.md | grep "SubprojectN"
-# Expected: status = COMPLETE (not PENDING or IN_PROGRESS)
-
-# Verify DPO triple count (phases producing training data only)
-grep -c "DpoTriple\|chosen.*rejected" tests/TrainingData/*.cs
-# Must match declared triple count in EXECUTION-LOG-Pn.json
+# Reconcile status documents to observed runner evidence, not the reverse.
+# For DPO-producing phases, validate the actual emitted rows/identities from
+# the card's assigned artifact. Grep occurrences in source are not DPO counts.
 ```
 
 ### Step 2 — Run acceptance criteria checks
@@ -204,10 +207,10 @@ For phases that produce output consumed by a downstream phase:
 grep -rn "IHybridRetriever\|IIncrementalTrainer" src/ --include="*.cs" | grep "interface"
 # Expected: 1 hit per interface
 
-# Verify the implementation is not a stub
+# Static search locates possible stubs; absence of matches is not runtime proof.
 grep -rn "TODO\|throw new NotImplementedException\|return default" \
     src/Subproject/ImplementationFile.cs
-# Expected: 0 hits in production code
+# Follow the ordinary caller through the real integration boundary and test it.
 ```
 
 ### Step 4 — Training data quality (phases producing DPO triples only)

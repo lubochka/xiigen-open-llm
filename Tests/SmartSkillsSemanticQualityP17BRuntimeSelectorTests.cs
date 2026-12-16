@@ -4,8 +4,10 @@
 // See LICENSE file. Original project: <https://github.com/lubochka/xiigen-open-llm>
 
 using System.Security.Cryptography;
+using System.Runtime.ExceptionServices;
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 
 using SmartSkillsDomain;
 
@@ -13,8 +15,10 @@ using Xunit;
 
 namespace LlmFromScratch.Tests;
 
+[Collection(global::ExtensionRuntimeTokenQualityArtifactPaths.CollectionName)]
 public sealed class SmartSkillsSemanticQualityP17BRuntimeSelectorTests
 {
+    private const string FailpointMessage = "P17B_AFTER_FIRST_OWNED_ARTIFACT_EXISTS";
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
     {
         WriteIndented = true
@@ -26,21 +30,117 @@ public sealed class SmartSkillsSemanticQualityP17BRuntimeSelectorTests
 
     private static readonly string RepoRoot = FindRepoRoot();
 
-    private static readonly string P17BDir = Path.Combine(
+    private static readonly string ProtectedP17BDir = Path.Combine(
         RepoRoot,
         "artifacts",
         "smart-skills-semantic-quality-completion",
         "p17b-skillselection-runtime-selector-eval");
+    private static readonly string SourceCheckpointPath = ResolveRepoPath("artifacts/smart-skills-semantic-quality-completion/p16d2-skill-selection-checkpoint-candidate-rebuild/skill-selection-p16d2-candidate-checkpoint.json");
+    private static readonly string SourceManifestPath = ResolveRepoPath("artifacts/smart-skills-semantic-quality-completion/p16d2-skill-selection-checkpoint-candidate-rebuild/skill-selection-p16d2-candidate-manifest.json");
+    private static readonly string EvalRowsPath = ResolveRepoPath("artifacts/smart-skills-semantic-quality-completion/p16e2-skill-selection-source-disjoint-eval-ablation-rerun/skill-selection-p16e2-source-disjoint-eval-results.jsonl");
+    private static readonly string ParentReviewPath = ResolveRepoPath("artifacts/smart-skills-semantic-quality-completion/p17a-skillselection-runtime-positive-or-gap/p17a-parent-review.json");
+    private static readonly string[] CommittedInputs =
+    [
+        SourceCheckpointPath,
+        SourceManifestPath,
+        EvalRowsPath,
+        ParentReviewPath
+    ];
 
     [Fact]
     public async Task P17BBindsP16D2CandidateAndRunsRuntimeSelectorEvaluation()
     {
-        Directory.CreateDirectory(P17BDir);
+        var before = CaptureProtectedRepositorySnapshot();
+        string? ownedRoot = null;
+        Exception? executionFailure = null;
 
-        var sourceCheckpointPath = ResolveRepoPath("artifacts/smart-skills-semantic-quality-completion/p16d2-skill-selection-checkpoint-candidate-rebuild/skill-selection-p16d2-candidate-checkpoint.json");
-        var sourceManifestPath = ResolveRepoPath("artifacts/smart-skills-semantic-quality-completion/p16d2-skill-selection-checkpoint-candidate-rebuild/skill-selection-p16d2-candidate-manifest.json");
-        var evalRowsPath = ResolveRepoPath("artifacts/smart-skills-semantic-quality-completion/p16e2-skill-selection-source-disjoint-eval-ablation-rerun/skill-selection-p16e2-source-disjoint-eval-results.jsonl");
-        var parentReviewPath = ResolveRepoPath("artifacts/smart-skills-semantic-quality-completion/p17a-skillselection-runtime-positive-or-gap/p17a-parent-review.json");
+        try
+        {
+            await TestOwnedOutputRoot.RunAsync(async output =>
+            {
+                ownedRoot = output.RootPath;
+                Assert.Equal(Path.GetFullPath(RepoRoot), Path.GetFullPath(output.RepositoryRootPath));
+                await ExecuteP17BAsync(output);
+            });
+        }
+        catch (Exception exception)
+        {
+            executionFailure = exception;
+        }
+
+        Assert.NotNull(ownedRoot);
+        Assert.False(Directory.Exists(ownedRoot));
+        Assert.Equal(before, CaptureProtectedRepositorySnapshot());
+        if (executionFailure is not null)
+            ExceptionDispatchInfo.Capture(executionFailure).Throw();
+    }
+
+    [Fact]
+    public async Task P17BFailureAfterFirstOwnedArtifactExistsCleansOutputAndPreservesCommittedInputs()
+    {
+        var before = CaptureProtectedRepositorySnapshot();
+        string? ownedRoot = null;
+        var failpointCalls = 0;
+
+        var failure = await Assert.ThrowsAsync<P17BOwnedArtifactFailpointException>(() =>
+            TestOwnedOutputRoot.RunAsync(async output =>
+            {
+                ownedRoot = output.RootPath;
+                Assert.Equal(Path.GetFullPath(RepoRoot), Path.GetFullPath(output.RepositoryRootPath));
+
+                var immediatelyBeforeRejectedWrite = CaptureProtectedRepositorySnapshot();
+                Assert.Throws<InvalidOperationException>(() => WriteUtf8(
+                    output,
+                    Path.Combine(ProtectedP17BDir, "forbidden-write.json"),
+                    "{}\n"));
+                Assert.Equal(immediatelyBeforeRejectedWrite, CaptureProtectedRepositorySnapshot());
+
+                var expectedFirstArtifactPath = output.RequireOwnedPath(Path.Combine(
+                    output.RootPath,
+                    "artifacts",
+                    "smart-skills-semantic-quality-completion",
+                    "p17b-skillselection-runtime-selector-eval",
+                    "p17b-execution-started.json"));
+                Assert.False(File.Exists(expectedFirstArtifactPath));
+
+                await ExecuteP17BAsync(output, firstArtifactPath =>
+                {
+                    Assert.Equal(Path.GetFullPath(expectedFirstArtifactPath), Path.GetFullPath(firstArtifactPath));
+                    Assert.Equal(firstArtifactPath, output.RequireOwnedPath(firstArtifactPath));
+                    Assert.True(File.Exists(firstArtifactPath));
+                    failpointCalls++;
+                    ThrowAfterOwnedArtifactFailpoint();
+                });
+            }));
+
+        Assert.Equal(FailpointMessage, failure.Message);
+        Assert.Contains(nameof(ThrowAfterOwnedArtifactFailpoint), failure.StackTrace, StringComparison.Ordinal);
+        Assert.Equal(1, failpointCalls);
+        Assert.NotNull(ownedRoot);
+        Assert.False(Directory.Exists(ownedRoot));
+        Assert.Equal(before, CaptureProtectedRepositorySnapshot());
+    }
+
+    private static async Task ExecuteP17BAsync(
+        TestOwnedOutputRoot output,
+        Action<string>? afterFirstOwnedArtifactExists = null)
+    {
+        var artifactDir = output.RequireOwnedPath(Path.Combine(
+            output.RootPath,
+            "artifacts",
+            "smart-skills-semantic-quality-completion",
+            "p17b-skillselection-runtime-selector-eval"));
+        Directory.CreateDirectory(output.RequireOwnedPath(artifactDir));
+
+        var firstArtifactPath = OwnedArtifactPath(output, artifactDir, "p17b-execution-started.json");
+        Assert.False(File.Exists(firstArtifactPath));
+        WriteUtf8(output, firstArtifactPath, "{\"phase\":\"P17B\",\"status\":\"started\"}\n");
+        afterFirstOwnedArtifactExists?.Invoke(firstArtifactPath);
+
+        var sourceCheckpointPath = RequireCommittedInputPath(SourceCheckpointPath);
+        var sourceManifestPath = RequireCommittedInputPath(SourceManifestPath);
+        var evalRowsPath = RequireCommittedInputPath(EvalRowsPath);
+        var parentReviewPath = RequireCommittedInputPath(ParentReviewPath);
         var sourceCheckpoint = JsonDocument.Parse(File.ReadAllText(sourceCheckpointPath, Encoding.UTF8));
         var sourceManifest = JsonDocument.Parse(File.ReadAllText(sourceManifestPath, Encoding.UTF8));
         var parentReview = JsonDocument.Parse(File.ReadAllText(parentReviewPath, Encoding.UTF8));
@@ -59,11 +159,18 @@ public sealed class SmartSkillsSemanticQualityP17BRuntimeSelectorTests
         Assert.False(directSourceLoad.IsSuccess);
 
         var nativeCheckpoint = BindP16D2ArtifactToNativeCheckpoint(sourceCheckpoint.RootElement);
-        var boundCheckpointPath = Path.Combine(P17BDir, "skill-selection-p17b-native-bound-checkpoint.json");
-        await File.WriteAllTextAsync(
+        var boundCheckpointPath = OwnedArtifactPath(output, artifactDir, "skill-selection-p17b-native-bound-checkpoint.json");
+        await WriteUtf8Async(
+            output,
             boundCheckpointPath,
-            NormalizeArtifactText(JsonSerializer.Serialize(nativeCheckpoint, JsonOptions)),
-            Utf8NoBom);
+            NormalizeArtifactText(JsonSerializer.Serialize(nativeCheckpoint, JsonOptions)));
+        var stableBoundCheckpointRef = output.ToStableReference(boundCheckpointPath);
+        const string expectedStableBoundCheckpointRef = "test-owned-output/artifacts/smart-skills-semantic-quality-completion/p17b-skillselection-runtime-selector-eval/skill-selection-p17b-native-bound-checkpoint.json";
+        Assert.Equal(expectedStableBoundCheckpointRef, stableBoundCheckpointRef);
+        Assert.False(Path.IsPathFullyQualified(stableBoundCheckpointRef));
+        Assert.DoesNotContain(Path.GetTempPath(), stableBoundCheckpointRef, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(Path.GetFileName(output.RootPath), stableBoundCheckpointRef, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotMatch("[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}", stableBoundCheckpointRef);
 
         var boundSha = Sha256File(boundCheckpointPath);
         var load = await SkillSelectionMachine.LoadCheckpointAsync(boundCheckpointPath);
@@ -194,16 +301,34 @@ public sealed class SmartSkillsSemanticQualityP17BRuntimeSelectorTests
         var verdict = positiveFail == 0
             ? "PASS_RUNTIME_POSITIVE_EVIDENCE_READY_FOR_PARENT_REVIEW"
             : "PASS_EXACT_RUNTIME_GAP_READY_FOR_PARENT_REVIEW";
-        var report = BuildReport(verdict, boundCheckpointPath, boundSha, sourceCheckpointPath, sourceManifest, positivePass, positiveFail, diagnosticsGap, controlRows.Count, shortcutLeaks);
-        WriteJson("p17b-runtime-selector-report.json", report);
-        WriteText("p17b-runtime-selector-report.md", BuildReportMarkdown(verdict, positivePass, positiveFail, diagnosticsGap, controlRows.Count, shortcutLeaks));
-        WriteJsonLines("p17b-runtime-results.jsonl", runtimeRows);
-        WriteJsonLines("p17b-ablation-or-control-results.jsonl", controlRows);
-        WriteJsonLines("p17b-code-review-cycles.jsonl", BuildReviewCycles());
-        WriteJson("p17b-self-check.json", BuildSelfCheck(verdict, positivePass, positiveFail, diagnosticsGap, controlRows.Count, shortcutLeaks));
-        WriteText("p17b-evidence-card.md", BuildEvidenceCard(verdict, positivePass, positiveFail, diagnosticsGap, controlRows.Count, shortcutLeaks));
+        var report = BuildReport(
+            verdict,
+            stableBoundCheckpointRef,
+            boundSha,
+            StableRepoRef(sourceCheckpointPath),
+            sourceManifest,
+            positivePass,
+            positiveFail,
+            diagnosticsGap,
+            controlRows.Count,
+            shortcutLeaks);
+        WriteJson(output, artifactDir, "p17b-runtime-selector-report.json", report);
+        var reportPath = OwnedArtifactPath(output, artifactDir, "p17b-runtime-selector-report.json");
+        using (var generatedReport = JsonDocument.Parse(File.ReadAllText(reportPath, Encoding.UTF8)))
+        {
+            Assert.Equal(
+                expectedStableBoundCheckpointRef,
+                generatedReport.RootElement.GetProperty("native_bound_checkpoint_ref").GetString());
+        }
+        WriteText(output, artifactDir, "p17b-runtime-selector-report.md", BuildReportMarkdown(verdict, positivePass, positiveFail, diagnosticsGap, controlRows.Count, shortcutLeaks));
+        WriteJsonLines(output, artifactDir, "p17b-runtime-results.jsonl", runtimeRows);
+        WriteJsonLines(output, artifactDir, "p17b-ablation-or-control-results.jsonl", controlRows);
+        WriteJsonLines(output, artifactDir, "p17b-code-review-cycles.jsonl", BuildReviewCycles());
+        WriteJson(output, artifactDir, "p17b-self-check.json", BuildSelfCheck(verdict, positivePass, positiveFail, diagnosticsGap, controlRows.Count, shortcutLeaks));
+        WriteText(output, artifactDir, "p17b-evidence-card.md", BuildEvidenceCard(verdict, positivePass, positiveFail, diagnosticsGap, controlRows.Count, shortcutLeaks));
 
-        AssertNoMojibake(P17BDir);
+        AssertNoMojibake(output, artifactDir);
+        AssertStableEvidenceText(output, artifactDir);
     }
 
     private static SkillSelectionCheckpoint BindP16D2ArtifactToNativeCheckpoint(JsonElement source)
@@ -393,9 +518,9 @@ public sealed class SmartSkillsSemanticQualityP17BRuntimeSelectorTests
 
     private static object BuildReport(
         string verdict,
-        string boundCheckpointPath,
+        string boundCheckpointRef,
         string boundSha,
-        string sourceCheckpointPath,
+        string sourceCheckpointRef,
         JsonDocument sourceManifest,
         int positivePass,
         int positiveFail,
@@ -409,8 +534,8 @@ public sealed class SmartSkillsSemanticQualityP17BRuntimeSelectorTests
             summary_ru = positiveFail == 0
                 ? "P17B создала test-only native-bound copy из принятого P16D2 candidate и загрузила ее через SkillSelectionMachine.LoadCheckpointAsync. Source-disjoint eval/holdout строки прошли через DecideFromTrainedState; diagnostics-only candidate-position строки не считались положительным selector quality."
                 : "P17B создала test-only native-bound copy из принятого P16D2 candidate и загрузила ее через SkillSelectionMachine.LoadCheckpointAsync. Runtime selector path работает, но часть source-disjoint positive rows не выбирает ожидаемый skill, поэтому P17B фиксирует точный runtime coverage gap.",
-            source_checkpoint_ref = ToRepoRelative(sourceCheckpointPath),
-            native_bound_checkpoint_ref = ToRepoRelative(boundCheckpointPath),
+            source_checkpoint_ref = sourceCheckpointRef,
+            native_bound_checkpoint_ref = boundCheckpointRef,
             native_bound_checkpoint_sha256 = boundSha,
             source_manifest_checkpoint_sha256 = sourceManifest.RootElement.GetProperty("checkpoint_sha256").GetString(),
             load_path = "SkillSelectionMachine.LoadCheckpointAsync",
@@ -534,20 +659,41 @@ public sealed class SmartSkillsSemanticQualityP17BRuntimeSelectorTests
         Boundary: native-bound checkpoint copy was created only under P17B artifacts. P16D2 source checkpoint was not mutated. No semantic quality, SkillSelection readiness, full API readiness, final model readiness, commit, or push.
         """;
 
-    private static void WriteJson(string fileName, object value)
-        => File.WriteAllText(
-            Path.Combine(P17BDir, fileName),
-            NormalizeArtifactText(JsonSerializer.Serialize(value, JsonOptions)),
-            Utf8NoBom);
+    private static void WriteJson(
+        TestOwnedOutputRoot output,
+        string artifactDir,
+        string fileName,
+        object value)
+        => WriteUtf8(
+            output,
+            OwnedArtifactPath(output, artifactDir, fileName),
+            NormalizeArtifactText(JsonSerializer.Serialize(value, JsonOptions)));
 
-    private static void WriteJsonLines(string fileName, IEnumerable<object> rows)
-        => File.WriteAllText(
-            Path.Combine(P17BDir, fileName),
-            NormalizeArtifactText(string.Join('\n', rows.Select(row => JsonSerializer.Serialize(row, CompactJsonOptions)))),
-            Utf8NoBom);
+    private static void WriteJsonLines(
+        TestOwnedOutputRoot output,
+        string artifactDir,
+        string fileName,
+        IEnumerable<object> rows)
+        => WriteUtf8(
+            output,
+            OwnedArtifactPath(output, artifactDir, fileName),
+            NormalizeArtifactText(string.Join('\n', rows.Select(row => JsonSerializer.Serialize(row, CompactJsonOptions)))));
 
-    private static void WriteText(string fileName, string value)
-        => File.WriteAllText(Path.Combine(P17BDir, fileName), NormalizeArtifactText(value), Utf8NoBom);
+    private static void WriteText(
+        TestOwnedOutputRoot output,
+        string artifactDir,
+        string fileName,
+        string value)
+        => WriteUtf8(
+            output,
+            OwnedArtifactPath(output, artifactDir, fileName),
+            NormalizeArtifactText(value));
+
+    private static void WriteUtf8(TestOwnedOutputRoot output, string path, string value)
+        => File.WriteAllText(output.RequireOwnedPath(path), value, Utf8NoBom);
+
+    private static Task WriteUtf8Async(TestOwnedOutputRoot output, string path, string value)
+        => File.WriteAllTextAsync(output.RequireOwnedPath(path), value, Utf8NoBom);
 
     private static string NormalizeArtifactText(string value)
     {
@@ -567,7 +713,7 @@ public sealed class SmartSkillsSemanticQualityP17BRuntimeSelectorTests
         return Convert.ToHexString(SHA256.HashData(stream));
     }
 
-    private static string ToRepoRelative(string path)
+    private static string StableRepoRef(string path)
         => Path.GetRelativePath(RepoRoot, path).Replace(Path.DirectorySeparatorChar, '/');
 
     private static string ResolveRepoPath(string repoRelativeOrAbsolute)
@@ -580,11 +726,12 @@ public sealed class SmartSkillsSemanticQualityP17BRuntimeSelectorTests
         return Path.GetFullPath(Path.Combine(RepoRoot, repoRelativeOrAbsolute.Replace('/', Path.DirectorySeparatorChar)));
     }
 
-    private static void AssertNoMojibake(string directory)
+    private static void AssertNoMojibake(TestOwnedOutputRoot output, string directory)
     {
+        directory = output.RequireOwnedPath(directory);
         foreach (var file in Directory.EnumerateFiles(directory, "*", SearchOption.AllDirectories))
         {
-            var text = File.ReadAllText(file, Encoding.UTF8);
+            var text = File.ReadAllText(output.RequireOwnedPath(file), Encoding.UTF8);
             Assert.DoesNotContain('\u00D0', text);
             Assert.DoesNotContain('\u00D1', text);
             Assert.DoesNotContain('\uFFFD', text);
@@ -593,6 +740,119 @@ public sealed class SmartSkillsSemanticQualityP17BRuntimeSelectorTests
             Assert.DoesNotContain(new string('?', 4), text);
         }
     }
+
+    private static string OwnedArtifactPath(
+        TestOwnedOutputRoot output,
+        string artifactDir,
+        string fileName)
+        => output.RequireOwnedPath(Path.Combine(output.RequireOwnedPath(artifactDir), fileName));
+
+    private static string RequireCommittedInputPath(string path)
+    {
+        var fullPath = Path.GetFullPath(path);
+        var repoRootWithSeparator = Path.GetFullPath(RepoRoot).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+        if (!fullPath.StartsWith(repoRootWithSeparator, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException($"Committed input escaped the repository: {path}");
+        if (!File.Exists(fullPath))
+            throw new FileNotFoundException("Required committed input was not found.", fullPath);
+        if ((File.GetAttributes(fullPath) & FileAttributes.ReparsePoint) != 0)
+            throw new InvalidOperationException($"Committed input cannot be a reparse point: {path}");
+        return fullPath;
+    }
+
+    private static void AssertStableEvidenceText(TestOwnedOutputRoot output, string artifactDir)
+    {
+        artifactDir = output.RequireOwnedPath(artifactDir);
+        var forbiddenFragments = new[]
+        {
+            RepoRoot,
+            output.RootPath,
+            Path.GetTempPath(),
+            Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+            Path.GetFileName(output.RootPath)
+        }
+        .Where(fragment => !string.IsNullOrWhiteSpace(fragment))
+        .Distinct(StringComparer.OrdinalIgnoreCase)
+        .ToArray();
+
+        foreach (var file in Directory.EnumerateFiles(artifactDir, "*", SearchOption.AllDirectories))
+        {
+            var text = File.ReadAllText(output.RequireOwnedPath(file), Encoding.UTF8);
+            Assert.DoesNotMatch(new Regex(@"(?i)(?<![A-Za-z0-9])[A-Za-z]:[\\/]"), text);
+            Assert.DoesNotContain("usr01", text, StringComparison.OrdinalIgnoreCase);
+            Assert.All(
+                forbiddenFragments,
+                fragment => Assert.DoesNotContain(fragment, text, StringComparison.OrdinalIgnoreCase));
+        }
+    }
+
+    private static ProtectedRepositoryEntry[] CaptureProtectedRepositorySnapshot()
+    {
+        var entries = new List<ProtectedRepositoryEntry>();
+        AddDirectorySnapshot(ProtectedP17BDir, "output:p17b", entries);
+        foreach (var input in CommittedInputs)
+        {
+            AddFileSnapshot(
+                RequireCommittedInputPath(input),
+                $"input:{StableRepoRef(input)}",
+                entries);
+        }
+
+        return entries
+            .OrderBy(entry => entry.Identity, StringComparer.Ordinal)
+            .ToArray();
+    }
+
+    private static void AddDirectorySnapshot(
+        string directory,
+        string stableIdentity,
+        ICollection<ProtectedRepositoryEntry> entries)
+    {
+        var info = new DirectoryInfo(directory);
+        if (!info.Exists)
+        {
+            entries.Add(new ProtectedRepositoryEntry($"directory:{stableIdentity}", false, null, null));
+            return;
+        }
+
+        Assert.False((info.Attributes & FileAttributes.ReparsePoint) != 0, $"Protected directory cannot be a reparse point: {directory}");
+        entries.Add(new ProtectedRepositoryEntry($"directory:{stableIdentity}", true, null, null));
+        foreach (var childDirectory in info.EnumerateDirectories().OrderBy(item => item.Name, StringComparer.Ordinal))
+        {
+            AddDirectorySnapshot(
+                childDirectory.FullName,
+                $"{stableIdentity}/{childDirectory.Name}",
+                entries);
+        }
+
+        foreach (var file in info.EnumerateFiles().OrderBy(item => item.Name, StringComparer.Ordinal))
+        {
+            Assert.False((file.Attributes & FileAttributes.ReparsePoint) != 0, $"Protected file cannot be a reparse point: {file.FullName}");
+            AddFileSnapshot(
+                file.FullName,
+                $"file:{stableIdentity}/{file.Name}",
+                entries);
+        }
+    }
+
+    private static void AddFileSnapshot(
+        string path,
+        string stableIdentity,
+        ICollection<ProtectedRepositoryEntry> entries)
+    {
+        var info = new FileInfo(path);
+        if (!info.Exists)
+        {
+            entries.Add(new ProtectedRepositoryEntry(stableIdentity, false, null, null));
+            return;
+        }
+
+        Assert.False((info.Attributes & FileAttributes.ReparsePoint) != 0, $"Protected input cannot be a reparse point: {path}");
+        entries.Add(new ProtectedRepositoryEntry(stableIdentity, true, info.Length, Sha256File(path)));
+    }
+
+    private static void ThrowAfterOwnedArtifactFailpoint()
+        => throw new P17BOwnedArtifactFailpointException(FailpointMessage);
 
     private static string FindRepoRoot()
     {
@@ -616,4 +876,12 @@ public sealed class SmartSkillsSemanticQualityP17BRuntimeSelectorTests
 
         throw new InvalidOperationException("Could not locate repository root.");
     }
+
+    private sealed record ProtectedRepositoryEntry(
+        string Identity,
+        bool Exists,
+        long? Length,
+        string? Sha256);
+
+    private sealed class P17BOwnedArtifactFailpointException(string message) : Exception(message);
 }

@@ -303,15 +303,13 @@ public sealed class ExtensionQualitySemanticGates12AdaptiveImprovementTests
             FinalReadinessClaimed = false,
             TrainingStarted = false,
             CheckpointMutationStarted = false,
-            OutputFiles = new[]
-            {
-                Path.GetFullPath(improvementRowsPath),
-                Path.GetFullPath(componentGatesPath),
-                Path.GetFullPath(reportPath),
-                Path.GetFullPath(reportMdPath),
-                Path.GetFullPath(validationPath),
-                Path.GetFullPath(statePatchPath)
-            }
+            OutputFiles = StableArtifactRefs(
+                improvementRowsPath,
+                componentGatesPath,
+                reportPath,
+                reportMdPath,
+                validationPath,
+                statePatchPath)
         };
 
         WriteJsonl(improvementRowsPath, improvementRows);
@@ -362,6 +360,19 @@ public sealed class ExtensionQualitySemanticGates12AdaptiveImprovementTests
             stateRoot.GetProperty("next_action").GetString());
     }
 
+    [Fact]
+    public void QualitySemanticGates12ResponseReader_RejectsStaleSiblingArtifactRefsThroughSharedResolver()
+    {
+        var staleRow = JsonSerializer.SerializeToElement(new
+        {
+            response_ref_private = "C:\\Projects\\llm_mvp_core-DpoImplementation\\artifacts\\extension-runtime-token-quality-learnability\\quality-semantic-gates-09-fresh-api-capture\\stale\\response.json"
+        }, JsonLineOptions);
+
+        var exception = Assert.Throws<InvalidOperationException>(() => ReadResponse(staleRow));
+        Assert.Contains("старый sibling repo", exception.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("llm_mvp_core-DpoImplementation", exception.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
     private static IReadOnlyList<JsonElement> ReadJsonl(string path)
         => File.ReadAllLines(path)
             .Where(line => !string.IsNullOrWhiteSpace(line))
@@ -370,8 +381,21 @@ public sealed class ExtensionQualitySemanticGates12AdaptiveImprovementTests
 
     private static JsonElement ReadResponse(JsonElement row)
     {
-        using var document = JsonDocument.Parse(File.ReadAllText(row.GetProperty("response_ref_private").GetString()!));
+        var responsePath = ResolveQsg12ResponseRef(row);
+        using var document = JsonDocument.Parse(File.ReadAllText(responsePath));
         return document.RootElement.Clone();
+    }
+
+    private static string ResolveQsg12ResponseRef(JsonElement row)
+    {
+        var responseRef = row.GetProperty("response_ref_private").GetString()!;
+        // The improvement check reads evidence that could have been created
+        // on Windows and is then checked from WSL/Linux. The common resolver maps
+        // only the current canonical repository and fail-closed rejects the old
+        // neighbouring working copy.
+        return ExtensionRuntimeTokenQualityArtifactPaths.ResolveArtifactRef(
+            responseRef,
+            "semantic improvement response reference");
     }
 
     private static RuntimeSignals ReadSignals(JsonElement response)
@@ -465,7 +489,21 @@ public sealed class ExtensionQualitySemanticGates12AdaptiveImprovementTests
             },
             report,
             validation,
-            JsonOptions);
+            JsonOptions,
+            StableArtifactRef(statePath, "QUALITY-SEMANTIC-GATES-12 source execution-state file"));
+    }
+
+    private static string[] StableArtifactRefs(params string[] paths)
+        => paths
+            .Select(path => StableArtifactRef(path, "QUALITY-SEMANTIC-GATES-12 output artifact"))
+            .ToArray();
+
+    private static string StableArtifactRef(string path, string context)
+    {
+        // These evidence files are committed and then reread from both Windows and WSL.
+        // Writing the current canonical repo ref keeps reruns from drifting back to
+        // /mnt/c/... or to the deleted sibling checkout.
+        return ExtensionRuntimeTokenQualityArtifactPaths.ToCanonicalWindowsRepoRef(path, context);
     }
 
     private sealed record LayerScore(string LayerId, int Score, string HumanReviewerNote);

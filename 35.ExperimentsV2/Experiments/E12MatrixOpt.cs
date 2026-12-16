@@ -40,7 +40,7 @@ public sealed class E12MatrixOpt
             PrimaryMetricName = "total_benchmark_ms",
             LowerIsBetter     = true,
             ScalingSignal     = bestSpeedup,
-            ScalingSignalNote = "best_speedup_factor (how many times faster the best method is)",
+            ScalingSignalNote = "best_speedup_factor (во сколько раз быстрее лучший метод)",
             BaselineTimeMs    = denseMs + plain64Ms + plain512Ms,
             EnhancedTimeMs    = sparseMs + simd64Ms + simd512Ms,
             Notes             = $"E12a ngram: dense={denseMs:F1}ms sparse={sparseMs:F1}ms " +

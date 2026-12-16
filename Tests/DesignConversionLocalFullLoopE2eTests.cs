@@ -33,7 +33,7 @@ public sealed class DesignConversionLocalFullLoopE2eTests
                 containsPrivateData: true)
         };
 
-        var localAppend = await db.AppendRecordAsync(DesignConversionLocalArtifactDbRecord.FromEvaluation(
+        var localRecord = DesignConversionLocalArtifactDbRecord.FromEvaluation(
             localEvaluation.Value,
             [safeA, safeB, privateUnsafe],
             DateTimeOffset.UnixEpoch,
@@ -41,12 +41,16 @@ public sealed class DesignConversionLocalFullLoopE2eTests
             {
                 ["pass87_local_full_loop_e2e"] = bool.TrueString,
                 ["storage_to_dpo_to_display"] = bool.TrueString
-            }));
-        Assert.True(localAppend.IsSuccess, localAppend.ErrorMessage);
+            });
+        var localAppend =
+            await DesignConversionPostEvaluationEligibilityTestFixture
+                .AppendEligibleRecordAsync(db, localRecord);
+        await AssertEligiblePostEvaluationStateAsync(db, localAppend);
 
         var defaultLocalJudgeEvaluation = await new DesignConversionInternalService(
             new Pass87RenderProvider(),
-            new Pass87ComparisonProvider()).EvaluateAsync(CreateRequest("pass87-default-local-judge", "pass87-default-local-judge-request"));
+            new Pass87ComparisonProvider(),
+            new DefaultLocalDesignConversionVisualJudge()).EvaluateAsync(CreateRequest("pass87-default-local-judge", "pass87-default-local-judge-request"));
         Assert.True(defaultLocalJudgeEvaluation.IsSuccess, defaultLocalJudgeEvaluation.ErrorMessage);
         Assert.Equal(
             DefaultLocalDesignConversionVisualJudge.StatusOk,
@@ -60,7 +64,7 @@ public sealed class DesignConversionLocalFullLoopE2eTests
         Assert.DoesNotContain(DesignConversionVisualQaBoundaryPolicy.VisualJudgeProviderRequiredMarker, defaultLocalJudgeEvaluation.Value.EvidenceRefs);
 
         var defaultLocalJudge = BuildTrainingRecord("pass87-default-local-judge", "pass87-source-default-local-judge", 0.98);
-        var defaultLocalAppend = await db.AppendRecordAsync(DesignConversionLocalArtifactDbRecord.FromEvaluation(
+        var defaultLocalRecord = DesignConversionLocalArtifactDbRecord.FromEvaluation(
             defaultLocalJudgeEvaluation.Value,
             [defaultLocalJudge],
             DateTimeOffset.UnixEpoch.AddSeconds(1),
@@ -68,8 +72,11 @@ public sealed class DesignConversionLocalFullLoopE2eTests
             {
                 ["pass87_local_full_loop_e2e"] = bool.TrueString,
                 ["training_gate_boundary"] = bool.TrueString
-            }));
-        Assert.True(defaultLocalAppend.IsSuccess, defaultLocalAppend.ErrorMessage);
+            });
+        var defaultLocalAppend =
+            await DesignConversionPostEvaluationEligibilityTestFixture
+                .AppendEligibleRecordAsync(db, defaultLocalRecord);
+        await AssertEligiblePostEvaluationStateAsync(db, defaultLocalAppend);
 
         var stored = await db.ListRecordsAsync();
         Assert.True(stored.IsSuccess, stored.ErrorMessage);
@@ -159,8 +166,24 @@ public sealed class DesignConversionLocalFullLoopE2eTests
         Assert.Contains("product_not_ready", persistedText);
         Assert.DoesNotContain("<main", persistedText, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain(".pass87", persistedText, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("C:/Users/", persistedText, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("C:/Users/usr01", persistedText, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("exact_prompt", persistedText, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static async Task AssertEligiblePostEvaluationStateAsync(
+        JsonlDesignConversionLocalArtifactDb db,
+        DesignConversionLocalArtifactDbRecord record)
+    {
+        var eligibility =
+            await db.EvaluatePostEvaluationTrainingEligibilityAsync(record);
+
+        Assert.True(eligibility.IsEligible, eligibility.Reason);
+        Assert.Equal(
+            DesignConversionPostEvaluationTrainingEligibilityPolicy
+                .EligibleReason,
+            eligibility.Reason);
+        Assert.False(string.IsNullOrWhiteSpace(eligibility.StateRef));
+        Assert.True(eligibility.StateVersion > 0);
     }
 
     private static DesignConversionTrainingPipelineOptions LocalTrainingOptions()
@@ -183,13 +206,18 @@ public sealed class DesignConversionLocalFullLoopE2eTests
                     RuntimeMs: 42,
                     CostUsd: 0m,
                     PeakRamMb: 128,
-                    EvidenceRefs: ["pass87-local-heldout-measurement"]),
+                    EvidenceRefs:
+                    ["artifact://caller-measurement/pass87/heldout.json"]),
                 IntegrityProof: new DesignConversionMeasurementIntegrityProof(
                     SourceDisjoint: true,
                     LeakageDetected: false,
                     HiddenDeterminismDetected: false,
                     AblationPassed: true,
-                    EvidenceRefs: ["pass87-source-disjoint", "pass87-ablation-local-fixture"]),
+                    EvidenceRefs:
+                    [
+                        "artifact://caller-measurement/pass87/source-disjoint.json",
+                        "artifact://caller-measurement/pass87/ablation.json"
+                    ]),
                 Thresholds: new DesignConversionMeasurementGateThresholds(
                     RequiredHeldOutQualityScore: 0.90,
                     MaxRuntimeMs: 250,

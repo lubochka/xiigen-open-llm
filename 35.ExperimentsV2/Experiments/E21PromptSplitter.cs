@@ -12,7 +12,14 @@ namespace ExperimentsV2;
 // stays in the same op family on both sides.
 //
 // Baseline:  regex CONJ split (\band\b|\bthen\b|\bafter that\b)
-// Enhanced:  cosine distance between sliding-window op profiles, threshold tuned on train
+// Enhanced:  the production decomposer of 29.SemanticCompiler, called as it ships. It
+//            splits on its own lexical rules — hard split markers, imperative verbs and
+//            dependent pronouns — and exposes no parameter at all.
+// NOT IMPLEMENTED — intended design only: the cosine distance between sliding-window op
+//            profiles with a threshold tuned on the training half. That is what this
+//            experiment was meant to measure, but no such code was ever written here.
+//            Do not read the enhanced arm as a cosine splitter, and do not expect a
+//            tuned threshold anywhere in the result: nothing in this experiment is fitted.
 // Primary metric: boundary_accuracy (correct segment count)
 // Dataset:   synthetic, generated programmatically — no file input required
 public sealed class E21PromptSplitter
@@ -23,12 +30,13 @@ public sealed class E21PromptSplitter
         if (examples.Count < 6)
             return OperationResult<ExperimentV2Result>.Fail("Too few synthetic examples");
 
+        // Both arms are measured on the last fifth of the examples only. The boundary is
+        // left exactly where it was, so this run scores the same validation slice as every
+        // earlier published run of this experiment.
         int split = (int)(examples.Count * 0.8);
-        var train = examples.Take(split).ToList();
+        // The first four fifths are skipped and nothing is done with them: there is no
+        // training step here, because neither arm has a parameter that could be fitted.
         var val   = examples.Skip(split).ToList();
-
-        // Tune threshold on training set
-        double bestThreshold = TuneThreshold(train);
 
         // ── Baseline: simple CONJ regex split ─────────────────────────────────
         var t0 = Stopwatch();
@@ -36,7 +44,9 @@ public sealed class E21PromptSplitter
         double baselineAcc = baseCorrect / (double)val.Count;
         double baselineMs  = ElapsedMs(t0);
 
-        // ── Enhanced: predicate-profile sliding window ─────────────────────────
+        // ── Enhanced: the production decomposer of 29.SemanticCompiler ─────────
+        // Named for what actually runs below. The sliding-window profile comparison
+        // promised in the header was never implemented and is not executed here.
         var t1 = Stopwatch();
         int enhCorrect = 0, fp = 0, fn = 0;
         foreach (var ex in val)
@@ -57,13 +67,20 @@ public sealed class E21PromptSplitter
             EnhancedPrimary   = enhancedAcc,
             PrimaryMetricName = "boundary_accuracy",
             LowerIsBetter     = false,
-            ScalingSignal     = bestThreshold,
-            ScalingSignalNote = "tuned_threshold (stable threshold → better generalisation)",
+            // Zero is the neutral "not measured" value used elsewhere in the codebase when
+            // an experiment has no scaling axis. This one has none: both arms are fixed
+            // splitters, so there is no number here that grows or settles with more data.
+            ScalingSignal     = 0.0,
+            // The note says plainly that the field carries no measurement, so no reader can
+            // mistake the zero for a fitted value. The note it replaces announced a fitted
+            // cut-off that was never fitted and that neither arm could have consumed.
+            ScalingSignalNote = "no scaling signal measured: both arms are fixed splitters, so this experiment fits nothing",
             ShouldScaleUp     = false,  // synthetic dataset is fixed
             BaselineTimeMs    = baselineMs,
             EnhancedTimeMs    = enhancedMs,
+            // The note line reports only what was counted on the validation slice. The
+            // former threshold= field is gone: it reported a number no splitter consumed.
             Notes = $"examples={examples.Count}, val={val.Count}, " +
-                    $"threshold={bestThreshold:F2}, " +
                     $"baseAcc={baselineAcc:P1}, enhAcc={enhancedAcc:P1}, " +
                     $"FP={fp}(extra splits), FN={fn}(missed splits)"
         });
@@ -212,17 +229,15 @@ public sealed class E21PromptSplitter
                 System.Text.RegularExpressions.RegexOptions.IgnoreCase)
             .Count(p => !string.IsNullOrWhiteSpace(p));
 
-    private static double TuneThreshold(List<(string Prompt, int Expected)> train)
-    {
-        double best = 0.4; int bestScore = -1;
-        for (double t = 0.20; t <= 0.90; t += 0.05)
-        {
-            int score = train.Count(ex => ProductionSplitCount(ex.Prompt) == ex.Expected);
-            if (score > bestScore) { bestScore = score; best = t; }
-        }
-        return best;
-    }
+    // The threshold search that used to stand here has been removed. Its loop variable
+    // never entered the score it compared, so every iteration scored the same and the
+    // first candidate always won: it returned 0.20 for any input, and the documented
+    // default of 0.40 was unreachable. The number it produced was also unusable — the
+    // decomposer called below takes a prompt and nothing else, so there was no parameter
+    // to feed it into. Reinstating any search here needs a splitter that accepts one.
 
+    // Counts the segments the shipping decomposer finds in one prompt. It takes the prompt
+    // alone: there is no threshold, no cut-off and no setting to pass in.
     private static int ProductionSplitCount(string prompt)
     {
         var storage = new InMemoryCompilerStorage();

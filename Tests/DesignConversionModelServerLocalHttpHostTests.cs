@@ -21,7 +21,7 @@ public sealed class DesignConversionModelServerLocalHttpHostTests
         const string privateMarker = "PRIVATE_PASS136_LOCAL_HTTP_SECRET";
         var browserAdapter = new RecordingBrowserAdapter();
         var comparisonProvider = new RecordingComparisonProvider(score: 0.96);
-        var composition = DesignConversionLocalServiceComposition.CreateBrowserBackedLocal(
+        var composition = DesignConversionLocalServiceComposition.CreateBrowserBackedLocalForLiveHostTesting(
             browserAdapter,
             comparisonProvider);
         var registry = new DesignConversionModelServerEndpointRegistry();
@@ -170,7 +170,7 @@ public sealed class DesignConversionModelServerLocalHttpHostTests
         var browserAdapter = new RecordingBrowserAdapter();
         var comparisonProvider = new RecordingComparisonProvider(score: 0.96);
         var candidateStrategy = new UnexpectedCandidateStrategy();
-        var composition = DesignConversionLocalServiceComposition.CreateBrowserBackedLocal(
+        var composition = DesignConversionLocalServiceComposition.CreateBrowserBackedLocalForLiveHostTesting(
             browserAdapter,
             comparisonProvider);
         var registry = new DesignConversionModelServerEndpointRegistry();
@@ -854,7 +854,7 @@ public sealed class DesignConversionModelServerLocalHttpHostTests
             var api = new DesignConversionModelServerApi(
                 service,
                 () => DateTimeOffset.UnixEpoch.AddMinutes(517));
-            var composition = DesignConversionLocalServiceComposition.CreateBrowserBackedLocal(
+            var composition = DesignConversionLocalServiceComposition.CreateBrowserBackedLocalForLiveHostTesting(
                 browserAdapter,
                 comparisonProvider);
             var registry = new DesignConversionModelServerEndpointRegistry();

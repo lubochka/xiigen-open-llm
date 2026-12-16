@@ -1282,11 +1282,11 @@ public sealed class Quality03ProofContractRunner
     private static string BuildMarkdownRu(Quality03ProofContractRunnerReport report)
     {
         var builder = new StringBuilder();
-        builder.AppendLine("# QUALITY-03: proof contract runner report");
+        builder.AppendLine("# QUALITY-03: отчет proof contract runner");
         builder.AppendLine();
-        builder.AppendLine("This is a local deterministic check of proof-contract artifacts. It is not a quality assessment, a product readiness gate, training or model inference.");
+        builder.AppendLine("Это локальная детерминированная проверка артефактов proof-contract. Она не является оценкой качества, готовности продукта, обучением или модельным выводом.");
         builder.AppendLine();
-        builder.AppendLine($"- rows checked: {report.QualityRowsSeen}");
+        builder.AppendLine($"- строк проверено: {report.QualityRowsSeen}");
         builder.AppendLine($"- authorized second-rater packet: {EmptyAsNone(report.SecondRaterPacketPath)}");
         builder.AppendLine($"- proof PASS: {report.BlockingProofRefsPass}/{report.BlockingProofRefsTotal}");
         builder.AppendLine($"- runner-ready rows: {report.RunnerReadyRows}");
@@ -1296,15 +1296,15 @@ public sealed class Quality03ProofContractRunner
         builder.AppendLine($"- external_ai_model_called: {report.ExternalAiModelCalled.ToString().ToLowerInvariant()}");
         builder.AppendLine($"- training_dpo_checkpoint_model_locator_mutation: {report.TrainingDpoCheckpointModelLocatorMutation.ToString().ToLowerInvariant()}");
         builder.AppendLine();
-        builder.AppendLine("## What this proves");
+        builder.AppendLine("## Что это доказывает");
         builder.AppendLine();
-        builder.AppendLine("Only that the local runner parsed the supplied evidence/proof artifacts and applied gates to 63 blocking proof refs.");
+        builder.AppendLine("Только то, что локальный runner распарсил supplied evidence/proof artifacts и применил gates к 63 blocking proof refs.");
         builder.AppendLine();
-        builder.AppendLine("## What this does not prove");
+        builder.AppendLine("## Чего это не доказывает");
         builder.AppendLine();
-        builder.AppendLine("It does not prove semantic quality, learnability, product readiness, token savings, training readiness, locator updates or final readiness.");
+        builder.AppendLine("Не доказывает semantic quality, learnability, product readiness, token savings, training readiness, locator updates или final readiness.");
         builder.AppendLine();
-        builder.AppendLine($"Next bounded work order: {report.NextBoundedWorkOrder}");
+        builder.AppendLine($"Следующий bounded work order: {report.NextBoundedWorkOrder}");
         return builder.ToString();
     }
 

@@ -13,6 +13,17 @@
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.12.0" />
   </ItemGroup>
 
+  <!-- The copies of the sources inside the experiment directories do not belong to this assembly.
+       Every isolated experiment node lists its copies explicitly and builds them
+       itself; here they were picked up by the default pattern, and eleven copies
+       of one and the same library gave collisions of identical types. -->
+  <ItemGroup>
+    <Compile Remove="Experiments/Rp01Micro/**/*.cs" />
+    <!-- An exception from the exception: the own variants of the experiment about the label of the
+         do-while loop are needed by its launcher, and it takes them exactly from here. -->
+    <Compile Include="Experiments/Rp01Micro/NKu01/**/*.cs" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\01.Tokenizer\Tokenizer.csproj" />
     <ProjectReference Include="..\12.SearchEngine\SearchEngine.csproj" />

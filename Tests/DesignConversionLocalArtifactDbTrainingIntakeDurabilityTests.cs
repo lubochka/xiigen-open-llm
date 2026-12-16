@@ -18,6 +18,12 @@ public sealed class DesignConversionLocalArtifactDbTrainingIntakeDurabilityTests
         encoderShouldEmitUTF8Identifier: false,
         throwOnInvalidBytes: true);
 
+    private static readonly JsonSerializerOptions CompactJsonOptions =
+        new(DesignConversionCheckpointJsonOptions.Standard)
+        {
+            WriteIndented = false
+        };
+
     [Fact]
     public void Constructor_RejectsNonPositiveTrainingIntakeRequestsMaxBytes()
     {
@@ -49,8 +55,6 @@ public sealed class DesignConversionLocalArtifactDbTrainingIntakeDurabilityTests
         const string secondTenant = "tenant:training-intake-request-quota-second";
         const string secondIdempotencyKey = "idempotency:training-intake-request-quota-second";
         const string sensitivePayloadMarker = "PRIVATE_SENSITIVE_QUOTA_PAYLOAD_SENTINEL_7F3A9C";
-        var firstHandoff = BuildApprovedHandoff("request-quota-first");
-        var secondHandoff = BuildApprovedHandoff("request-quota-second");
         var firstAdmission = BuildCreateAdmissionMetadata(firstTenant, firstIdempotencyKey);
         var secondAdmission = BuildCreateAdmissionMetadata(secondTenant, secondIdempotencyKey);
         var firstRequestedAt = DateTimeOffset.UnixEpoch.AddMinutes(70);
@@ -60,6 +64,17 @@ public sealed class DesignConversionLocalArtifactDbTrainingIntakeDurabilityTests
 
         try
         {
+            var setupDb = new JsonlDesignConversionLocalArtifactDb(root);
+            var firstHandoff =
+                await DesignConversionPostEvaluationEligibilityTestFixture
+                    .SeedApprovedHandoffAsync(
+                        setupDb,
+                        "request-quota-first");
+            var secondHandoff =
+                await DesignConversionPostEvaluationEligibilityTestFixture
+                    .SeedApprovedHandoffAsync(
+                        setupDb,
+                        "request-quota-second");
             var firstDb = new JsonlDesignConversionLocalArtifactDb(
                 root,
                 recordsAuthorityMaxBytes: 1,
@@ -448,53 +463,81 @@ public sealed class DesignConversionLocalArtifactDbTrainingIntakeDurabilityTests
     }
 
     [Fact]
-    public async Task CreateTrainingIntakeAsync_DestinationHeldWithoutDeleteShare_FailsClosedPreservesBytesAndRetryAppendsOnce()
+    public async Task CreateTrainingIntakeAsync_InjectedPublicationFailureAfterTempFlush_FailsClosedPreservesBytesAndRetryAppendsOnce()
     {
         var root = CreateTempRoot("training-intake-durable-locked-destination");
         var journalPath = Path.Combine(root, JournalFileName);
+        const string tenant = "tenant:r7-b1-locked";
+        const string idempotencyKey = "idempotency:r7-b1-locked-002";
+        const string privateMarker = "PRIVATE_R7_B1_TRAINING_INTAKE_PUBLICATION_FAILURE";
 
         try
         {
+            var setupDb = new JsonlDesignConversionLocalArtifactDb(root);
             var first = await CreateAcceptedIntakeAsync(
-                new JsonlDesignConversionLocalArtifactDb(root),
+                setupDb,
                 scope: "locked-destination",
-                tenant: "tenant:r7-b1-locked",
+                tenant,
                 idempotencyKey: "idempotency:r7-b1-locked-001",
                 reason: "seed row before locked destination",
                 requestedAtUtc: DateTimeOffset.UnixEpoch.AddMinutes(10));
             Assert.True(first.IsSuccess, first.ErrorMessage);
             var originalBytes = await File.ReadAllBytesAsync(journalPath);
 
-            var retryHandoff = BuildApprovedHandoff("locked-destination-retry");
+            var retryHandoff =
+                await DesignConversionPostEvaluationEligibilityTestFixture
+                    .SeedApprovedHandoffAsync(
+                        setupDb,
+                        "locked-destination-retry");
             var admission = BuildCreateAdmissionMetadata(
-                "tenant:r7-b1-locked",
-                "idempotency:r7-b1-locked-002");
-            OperationResult<DesignConversionTrainingIntakeRecord> lockedResult;
-            await using (var held = new FileStream(
-                journalPath,
-                FileMode.Open,
-                FileAccess.ReadWrite,
-                FileShare.ReadWrite))
-            {
-                lockedResult = await new JsonlDesignConversionLocalArtifactDb(root).CreateTrainingIntakeAsync(
-                    retryHandoff,
-                    "requester:r7-b1-durable-test",
-                    "retry row while destination is held without delete sharing",
-                    DateTimeOffset.UnixEpoch.AddMinutes(11),
-                    admissionBoundaryMetadata: admission);
+                tenant,
+                idempotencyKey);
+            var remainingFailures = 1;
+            var publicationCallbackCount = 0;
+            DesignConversionTrainingJournalPublicationKind? observedKind = null;
+            var faultingDb = new JsonlDesignConversionLocalArtifactDb(
+                root,
+                createTrainingIntakeJournalWaitTaskObserverForTesting: null,
+                createTrainingIntakeJournalGateAcquiredCallbackForTesting: null,
+                trainingJournalBeforeAtomicPublishCallbackForTesting: kind =>
+                {
+                    observedKind = kind;
+                    Interlocked.Increment(ref publicationCallbackCount);
+                    // A one-time refusal models the publication itself and does not depend on the platform's FileShare.
+                    if (Interlocked.Exchange(ref remainingFailures, 0) == 1)
+                    {
+                        throw new IOException(
+                            $"Injected request journal publication failure: {root}|{journalPath}|{tenant}|{privateMarker}");
+                    }
+                });
 
-                AssertWriteFailed(lockedResult);
-                AssertNoTempArtifacts(root);
-            }
-
-            Assert.Equal(originalBytes, await File.ReadAllBytesAsync(journalPath));
-
-            var retry = await new JsonlDesignConversionLocalArtifactDb(root).CreateTrainingIntakeAsync(
+            var lockedResult = await faultingDb.CreateTrainingIntakeAsync(
                 retryHandoff,
                 "requester:r7-b1-durable-test",
-                "retry row while destination is held without delete sharing",
+                $"retry row after portable publication failure {privateMarker}",
                 DateTimeOffset.UnixEpoch.AddMinutes(11),
                 admissionBoundaryMetadata: admission);
+
+            AssertWriteFailed(lockedResult);
+            Assert.Equal(
+                DesignConversionTrainingJournalPublicationKind.TrainingIntakeRequests,
+                observedKind);
+            Assert.Equal(1, Volatile.Read(ref publicationCallbackCount));
+            Assert.Equal(originalBytes, await File.ReadAllBytesAsync(journalPath));
+            AssertNoTempArtifacts(root);
+
+            var returnedErrorText = string.Join('|', lockedResult.ErrorCode, lockedResult.ErrorMessage);
+            foreach (var forbidden in new[] { root, journalPath, tenant, idempotencyKey, privateMarker })
+                Assert.DoesNotContain(forbidden, returnedErrorText, StringComparison.OrdinalIgnoreCase);
+
+            // A repeat with the same instance proves that the refusal released the gate and left no hidden duplicate.
+            var retry = await faultingDb.CreateTrainingIntakeAsync(
+                    retryHandoff,
+                    "requester:r7-b1-durable-test",
+                    $"retry row after portable publication failure {privateMarker}",
+                    DateTimeOffset.UnixEpoch.AddMinutes(11),
+                    admissionBoundaryMetadata: admission)
+                .WaitAsync(TimeSpan.FromSeconds(10));
             var records = ReadPhysicalJournalRecords(journalPath);
 
             Assert.True(retry.IsSuccess, retry.ErrorMessage);
@@ -503,6 +546,7 @@ public sealed class DesignConversionLocalArtifactDbTrainingIntakeDurabilityTests
             Assert.Equal(first.Value!.IntakeId, records[0].IntakeId);
             Assert.Equal(retry.Value!.IntakeId, records[1].IntakeId);
             Assert.Equal(1, records.Count(record => record.IntakeId == retry.Value.IntakeId));
+            Assert.Equal(2, Volatile.Read(ref publicationCallbackCount));
             AssertNoTempArtifacts(root);
         }
         finally
@@ -532,19 +576,17 @@ public sealed class DesignConversionLocalArtifactDbTrainingIntakeDurabilityTests
                 requestedAtUtc: DateTimeOffset.UnixEpoch.AddMinutes(12));
             Assert.True(seed.IsSuccess, seed.ErrorMessage);
             var originalBytes = await File.ReadAllBytesAsync(journalPath);
-            var handoff = BuildApprovedHandoff("external-create-lock-retry");
+            var handoff =
+                await DesignConversionPostEvaluationEligibilityTestFixture
+                    .SeedApprovedHandoffAsync(
+                        new JsonlDesignConversionLocalArtifactDb(root),
+                        "external-create-lock-retry");
             var admission = BuildCreateAdmissionMetadata(tenant, idempotencyKey);
 
             Directory.CreateDirectory(root);
-            await using (var held = new FileStream(
-                lockPath,
-                FileMode.OpenOrCreate,
-                FileAccess.ReadWrite,
-                FileShare.None,
-                bufferSize: 1,
-                FileOptions.Asynchronous))
+            await using (var held = DesignConversionDeterministicMutationLock.AcquireForTesting(lockPath))
             {
-                Assert.Equal(0, held.Length);
+                Assert.Equal(0, held.Stream.Length);
                 using var cts = new CancellationTokenSource();
                 var blockedCreate = new JsonlDesignConversionLocalArtifactDb(root).CreateTrainingIntakeAsync(
                     handoff,
@@ -586,7 +628,7 @@ public sealed class DesignConversionLocalArtifactDbTrainingIntakeDurabilityTests
                     Assert.DoesNotContain(forbidden, returnedErrorText, StringComparison.OrdinalIgnoreCase);
                 }
 
-                Assert.Equal(0, held.Length);
+                Assert.Equal(0, held.Stream.Length);
             }
 
             Assert.True(File.Exists(lockPath));
@@ -642,8 +684,14 @@ public sealed class DesignConversionLocalArtifactDbTrainingIntakeDurabilityTests
             using var cts = new CancellationTokenSource();
             cts.Cancel();
 
-            var cancelled = await new JsonlDesignConversionLocalArtifactDb(root).CreateTrainingIntakeAsync(
-                BuildApprovedHandoff("cancelled-second"),
+            var cancelledDb = new JsonlDesignConversionLocalArtifactDb(root);
+            var cancelledHandoff =
+                await DesignConversionPostEvaluationEligibilityTestFixture
+                    .SeedApprovedHandoffAsync(
+                        cancelledDb,
+                        "cancelled-second");
+            var cancelled = await cancelledDb.CreateTrainingIntakeAsync(
+                cancelledHandoff,
                 "requester:r7-b1-durable-test",
                 "pre cancelled create should not touch journal",
                 DateTimeOffset.UnixEpoch.AddMinutes(21),
@@ -672,7 +720,11 @@ public sealed class DesignConversionLocalArtifactDbTrainingIntakeDurabilityTests
 
         try
         {
-            var handoff = BuildApprovedHandoff("concurrent-same-key");
+            var handoff =
+                await DesignConversionPostEvaluationEligibilityTestFixture
+                    .SeedApprovedHandoffAsync(
+                        new JsonlDesignConversionLocalArtifactDb(root),
+                        "concurrent-same-key");
             var admission = BuildCreateAdmissionMetadata(
                 "tenant:r7-b1-concurrent-same",
                 "idempotency:r7-b1-concurrent-same");
@@ -756,8 +808,18 @@ public sealed class DesignConversionLocalArtifactDbTrainingIntakeDurabilityTests
                     secondWaitObserved.TrySetResult(waitCompletedSuccessfully);
                 },
                 createTrainingIntakeJournalGateAcquiredCallbackForTesting: null);
+            var firstHandoff =
+                await DesignConversionPostEvaluationEligibilityTestFixture
+                    .SeedApprovedHandoffAsync(
+                        new JsonlDesignConversionLocalArtifactDb(root),
+                        "deterministic-idempotent-first");
+            var secondHandoff =
+                await DesignConversionPostEvaluationEligibilityTestFixture
+                    .SeedApprovedHandoffAsync(
+                        new JsonlDesignConversionLocalArtifactDb(root),
+                        "deterministic-non-idempotent-second");
             var firstTask = firstDb.CreateTrainingIntakeAsync(
-                BuildApprovedHandoff("deterministic-idempotent-first"),
+                firstHandoff,
                 "requester:r7-b1-durable-test",
                 "idempotent create holds the shared root journal gate",
                 DateTimeOffset.UnixEpoch.AddMinutes(31),
@@ -770,7 +832,7 @@ public sealed class DesignConversionLocalArtifactDbTrainingIntakeDurabilityTests
                 releaseFirstGate,
                 secondWaitObserved,
                 () => secondDb.CreateTrainingIntakeAsync(
-                    BuildApprovedHandoff("deterministic-non-idempotent-second"),
+                    secondHandoff,
                     "requester:r7-b1-durable-test",
                     "non idempotent create must share the root journal gate",
                     DateTimeOffset.UnixEpoch.AddMinutes(32)),
@@ -811,8 +873,19 @@ public sealed class DesignConversionLocalArtifactDbTrainingIntakeDurabilityTests
         try
         {
             var admission = BuildCreateAdmissionMetadata(tenant, idempotencyKey);
-            var created = await new JsonlDesignConversionLocalArtifactDb(root).CreateTrainingIntakeAsync(
-                BuildApprovedHandoff("idempotency-conflict-original"),
+            var db = new JsonlDesignConversionLocalArtifactDb(root);
+            var originalHandoff =
+                await DesignConversionPostEvaluationEligibilityTestFixture
+                    .SeedApprovedHandoffAsync(
+                        db,
+                        "idempotency-conflict-original");
+            var differentHandoff =
+                await DesignConversionPostEvaluationEligibilityTestFixture
+                    .SeedApprovedHandoffAsync(
+                        db,
+                        "idempotency-conflict-different-handoff");
+            var created = await db.CreateTrainingIntakeAsync(
+                originalHandoff,
                 "requester:r7-b1-durable-test",
                 "original idempotent payload",
                 DateTimeOffset.UnixEpoch.AddMinutes(35),
@@ -820,8 +893,8 @@ public sealed class DesignConversionLocalArtifactDbTrainingIntakeDurabilityTests
             Assert.True(created.IsSuccess, created.ErrorMessage);
             var originalBytes = await File.ReadAllBytesAsync(journalPath);
 
-            var conflict = await new JsonlDesignConversionLocalArtifactDb(root).CreateTrainingIntakeAsync(
-                BuildApprovedHandoff("idempotency-conflict-different-handoff"),
+            var conflict = await db.CreateTrainingIntakeAsync(
+                differentHandoff,
                 "requester:r7-b1-durable-test",
                 $"different payload containing {privateMarker}",
                 DateTimeOffset.UnixEpoch.AddMinutes(36),
@@ -866,19 +939,33 @@ public sealed class DesignConversionLocalArtifactDbTrainingIntakeDurabilityTests
 
         try
         {
+            var handoffs =
+                new DesignConversionApprovedDpoHandoffArtifact[createCount];
+            for (var index = 0; index < createCount; index++)
+            {
+                handoffs[index] =
+                    await DesignConversionPostEvaluationEligibilityTestFixture
+                        .SeedApprovedHandoffAsync(
+                            new JsonlDesignConversionLocalArtifactDb(root),
+                            $"concurrent-different-{index:00}");
+            }
+
             using var ready = new CountdownEvent(createCount);
             var go = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
             var tasks = Enumerable.Range(0, createCount)
                 .Select(index => StartTogether(
                     ready,
                     go,
-                    () => CreateAcceptedIntakeAsync(
-                        new JsonlDesignConversionLocalArtifactDb(root),
-                        scope: $"concurrent-different-{index:00}",
-                        tenant: "tenant:r7-b1-concurrent-different",
-                        idempotencyKey: $"idempotency:r7-b1-concurrent-different-{index:00}",
-                        reason: $"different key concurrent create {index:00}",
-                        requestedAtUtc: DateTimeOffset.UnixEpoch.AddMinutes(40 + index))))
+                    () => new JsonlDesignConversionLocalArtifactDb(root)
+                        .CreateTrainingIntakeAsync(
+                            handoffs[index],
+                            "requester:r7-b1-durable-test",
+                            $"different key concurrent create {index:00}",
+                            DateTimeOffset.UnixEpoch.AddMinutes(40 + index),
+                            admissionBoundaryMetadata:
+                                BuildCreateAdmissionMetadata(
+                                    "tenant:r7-b1-concurrent-different",
+                                    $"idempotency:r7-b1-concurrent-different-{index:00}"))))
                 .ToArray();
             var allTasksReady = false;
             try
@@ -916,6 +1003,277 @@ public sealed class DesignConversionLocalArtifactDbTrainingIntakeDurabilityTests
     }
 
     [Fact]
+    public async Task RunTrainingIntakePreflightAsync_ExactSemanticDuplicateRowsCoalesceWithoutRewritingJournalAndExposeHashOnlyEvidence()
+    {
+        var root = CreateTempRoot("training-intake-semantic-duplicate-preflight");
+        var journalPath = Path.Combine(root, JournalFileName);
+        const string tenant = "tenant:w080-l2-semantic-duplicate-preflight";
+        const string idempotencyKey = "idempotency:w080-l2-semantic-duplicate-preflight";
+        const string persistedPrivateValue = "audit=[C:/Users/arbitrary-user/source.design]";
+
+        try
+        {
+            var db = new JsonlDesignConversionLocalArtifactDb(root);
+            var handoff =
+                await DesignConversionPostEvaluationEligibilityTestFixture
+                    .SeedApprovedHandoffAsync(
+                        db,
+                        "semantic-duplicate-preflight");
+            var created = await db.CreateTrainingIntakeAsync(
+                handoff,
+                "requester:w080-l2-semantic-duplicate-preflight",
+                "seed semantic duplicate preflight authority",
+                DateTimeOffset.UnixEpoch.AddMinutes(80),
+                admissionBoundaryMetadata: BuildCreateAdmissionMetadata(tenant, idempotencyKey));
+            Assert.True(created.IsSuccess, created.ErrorMessage);
+
+            var durable = Assert.Single(ReadPhysicalJournalRecords(journalPath)) with
+            {
+                RequestReason = persistedPrivateValue
+            };
+            var equivalent = WithDifferentDerivedCreateReplayMetadata(durable);
+            await WritePhysicalJournalRecordsAsync(journalPath, durable, equivalent);
+            var beforePreflightBytes = await File.ReadAllBytesAsync(journalPath);
+
+            var first = await db.RunTrainingIntakePreflightAsync(durable.IntakeId);
+            var second = await new JsonlDesignConversionLocalArtifactDb(root)
+                .RunTrainingIntakePreflightAsync(durable.IntakeId);
+            var afterPreflightBytes = await File.ReadAllBytesAsync(journalPath);
+            var listed = await db.ListTrainingIntakeRequestsAsync();
+
+            Assert.True(first.IsSuccess, first.ErrorMessage);
+            Assert.True(second.IsSuccess, second.ErrorMessage);
+            Assert.Equal(first.Value!.PreflightId, second.Value!.PreflightId);
+            Assert.False(first.Value.MayStartTraining);
+            Assert.Contains("raw_or_private_marker_detected", first.Value.BlockReasons);
+            Assert.Equal(beforePreflightBytes, afterPreflightBytes);
+            Assert.True(listed.IsSuccess, listed.ErrorMessage);
+            Assert.Equal(2, listed.Value!.Count);
+            Assert.Equal(2, ReadPhysicalJournalRecords(journalPath).Count);
+
+            var evidence = first.Value.BoundaryMetadata;
+            Assert.Equal(
+                "design-conversion-training-intake-semantic-fingerprint-v1",
+                evidence["training_intake_semantic_duplicate_fingerprint_policy_version"]);
+            Assert.Equal(
+                "2",
+                evidence["training_intake_semantic_duplicate_physical_row_count"]);
+            Assert.Equal(
+                bool.TrueString,
+                evidence["training_intake_exact_semantic_duplicates_coalesced"]);
+            var fingerprint = evidence["training_intake_semantic_duplicate_fingerprint"];
+            Assert.StartsWith("sha256:", fingerprint);
+            Assert.Equal(71, fingerprint.Length);
+
+            var projected = JsonSerializer.Serialize(first.Value, CompactJsonOptions);
+            foreach (var rawFingerprintInput in new[]
+            {
+                persistedPrivateValue,
+                durable.RequestedByRef,
+                tenant,
+                idempotencyKey
+            })
+            {
+                Assert.DoesNotContain(
+                    rawFingerprintInput,
+                    projected,
+                    StringComparison.OrdinalIgnoreCase);
+            }
+        }
+        finally
+        {
+            DeleteDirectoryIfExists(root);
+        }
+    }
+
+    [Theory]
+    [InlineData("requested_by_ref")]
+    [InlineData("request_reason")]
+    [InlineData("requested_at_utc")]
+    [InlineData("tenant_ref")]
+    [InlineData("candidate_custody_hash")]
+    [InlineData("supported_schema")]
+    [InlineData("candidate_order")]
+    [InlineData("list_order")]
+    public async Task RunTrainingIntakePreflightAsync_SameIdWithDifferentAuthorityFieldRemainsAmbiguous(
+        string authorityMutation)
+    {
+        var root = CreateTempRoot($"training-intake-semantic-conflict-{authorityMutation}");
+        var journalPath = Path.Combine(root, JournalFileName);
+
+        try
+        {
+            var db = new JsonlDesignConversionLocalArtifactDb(root);
+            var created = await CreateAcceptedIntakeAsync(
+                db,
+                scope: $"semantic-conflict-{authorityMutation}",
+                tenant: $"tenant:w080-l2-semantic-conflict-{authorityMutation}",
+                idempotencyKey: $"idempotency:w080-l2-semantic-conflict-{authorityMutation}",
+                reason: $"semantic conflict authority {authorityMutation}",
+                requestedAtUtc: DateTimeOffset.UnixEpoch.AddMinutes(81));
+            Assert.True(created.IsSuccess, created.ErrorMessage);
+
+            var durable = Assert.Single(ReadPhysicalJournalRecords(journalPath));
+            var pair = BuildAuthorityConflictPair(durable, authorityMutation);
+            await WritePhysicalJournalRecordsAsync(journalPath, pair.First, pair.Second);
+            var beforePreflightBytes = await File.ReadAllBytesAsync(journalPath);
+
+            var preflight = await db.RunTrainingIntakePreflightAsync(durable.IntakeId);
+            var afterPreflightBytes = await File.ReadAllBytesAsync(journalPath);
+            var listed = await db.ListTrainingIntakeRequestsAsync();
+
+            Assert.False(preflight.IsSuccess);
+            Assert.Equal(
+                "DESIGN_CONVERSION_TRAINING_INTAKE_PREFLIGHT_AMBIGUOUS",
+                preflight.ErrorCode);
+            Assert.Equal(beforePreflightBytes, afterPreflightBytes);
+            Assert.True(listed.IsSuccess, listed.ErrorMessage);
+            Assert.Equal(2, listed.Value!.Count);
+            Assert.Equal(2, ReadPhysicalJournalRecords(journalPath).Count);
+        }
+        finally
+        {
+            DeleteDirectoryIfExists(root);
+        }
+    }
+
+    [Fact]
+    public async Task CreateTrainingIntakeAsync_ReplayWithExactSemanticDuplicateRowsReturnsOneReplayWithoutAppend()
+    {
+        var root = CreateTempRoot("training-intake-semantic-duplicate-create-replay");
+        var journalPath = Path.Combine(root, JournalFileName);
+        const string tenant = "tenant:w080-l2-semantic-duplicate-create-replay";
+        const string idempotencyKey = "idempotency:w080-l2-semantic-duplicate-create-replay";
+        const string reason = "exact semantic duplicate create replay";
+        var requestedAtUtc = DateTimeOffset.UnixEpoch.AddMinutes(82);
+
+        try
+        {
+            var db = new JsonlDesignConversionLocalArtifactDb(root);
+            var handoff =
+                await DesignConversionPostEvaluationEligibilityTestFixture
+                    .SeedApprovedHandoffAsync(
+                        db,
+                        "semantic-duplicate-create-replay");
+            var admission = BuildCreateAdmissionMetadata(tenant, idempotencyKey);
+            var created = await db.CreateTrainingIntakeAsync(
+                handoff,
+                "requester:w080-l2-semantic-duplicate-create-replay",
+                reason,
+                requestedAtUtc,
+                admissionBoundaryMetadata: admission);
+            Assert.True(created.IsSuccess, created.ErrorMessage);
+
+            var durable = Assert.Single(ReadPhysicalJournalRecords(journalPath));
+            await WritePhysicalJournalRecordsAsync(
+                journalPath,
+                durable,
+                WithDifferentDerivedCreateReplayMetadata(durable));
+            var beforeReplayBytes = await File.ReadAllBytesAsync(journalPath);
+
+            var replay = await new JsonlDesignConversionLocalArtifactDb(root)
+                .CreateTrainingIntakeAsync(
+                    handoff,
+                    "requester:w080-l2-semantic-duplicate-create-replay",
+                    reason,
+                    requestedAtUtc,
+                    admissionBoundaryMetadata: admission);
+            var afterReplayBytes = await File.ReadAllBytesAsync(journalPath);
+
+            Assert.True(replay.IsSuccess, replay.ErrorMessage);
+            Assert.True(IsReplay(replay.Value!));
+            Assert.Equal(durable.IntakeId, replay.Value!.IntakeId);
+            Assert.Equal(beforeReplayBytes, afterReplayBytes);
+            Assert.Equal(2, ReadPhysicalJournalRecords(journalPath).Count);
+        }
+        finally
+        {
+            DeleteDirectoryIfExists(root);
+        }
+    }
+
+    [Fact]
+    public async Task CreateTrainingIntakeAsync_SameIdempotencyBoundaryContainingAnyConflictingPayloadFailsClosedWithoutAppend()
+    {
+        var root = CreateTempRoot("training-intake-semantic-conflicting-create-replay");
+        var journalPath = Path.Combine(root, JournalFileName);
+        const string tenant = "tenant:w080-l2-semantic-conflicting-create-replay";
+        const string idempotencyKey = "idempotency:w080-l2-semantic-conflicting-create-replay";
+        const string reason = "semantic conflicting create replay baseline";
+        const string conflictingReason = "semantic conflicting authority reason marker";
+        var requestedAtUtc = DateTimeOffset.UnixEpoch.AddMinutes(83);
+
+        try
+        {
+            var db = new JsonlDesignConversionLocalArtifactDb(root);
+            var handoff =
+                await DesignConversionPostEvaluationEligibilityTestFixture
+                    .SeedApprovedHandoffAsync(
+                        db,
+                        "semantic-conflicting-create-replay");
+            var admission = BuildCreateAdmissionMetadata(tenant, idempotencyKey);
+            var created = await db.CreateTrainingIntakeAsync(
+                handoff,
+                "requester:w080-l2-semantic-conflicting-create-replay",
+                reason,
+                requestedAtUtc,
+                admissionBoundaryMetadata: admission);
+            Assert.True(created.IsSuccess, created.ErrorMessage);
+
+            var durable = Assert.Single(ReadPhysicalJournalRecords(journalPath));
+            var equivalent = WithDifferentDerivedCreateReplayMetadata(durable);
+            var conflictingFingerprint = durable with
+            {
+                RequestReason = conflictingReason
+            };
+            var conflictingId = equivalent with
+            {
+                IntakeId = $"{durable.IntakeId}-conflicting-id"
+            };
+            await WritePhysicalJournalRecordsAsync(
+                journalPath,
+                durable,
+                equivalent,
+                conflictingFingerprint,
+                conflictingId);
+            var beforeReplayBytes = await File.ReadAllBytesAsync(journalPath);
+
+            var replay = await new JsonlDesignConversionLocalArtifactDb(root)
+                .CreateTrainingIntakeAsync(
+                    handoff,
+                    "requester:w080-l2-semantic-conflicting-create-replay",
+                    reason,
+                    requestedAtUtc,
+                    admissionBoundaryMetadata: admission);
+            var afterReplayBytes = await File.ReadAllBytesAsync(journalPath);
+
+            Assert.False(replay.IsSuccess);
+            Assert.Equal(
+                "DESIGN_CONVERSION_TRAINING_INTAKE_IDEMPOTENCY_REPLAY_CONFLICT",
+                replay.ErrorCode);
+            Assert.Equal(beforeReplayBytes, afterReplayBytes);
+            Assert.Equal(4, ReadPhysicalJournalRecords(journalPath).Count);
+            var returnedErrorText = string.Join('|', replay.ErrorCode, replay.ErrorMessage);
+            foreach (var privateInput in new[]
+            {
+                tenant,
+                idempotencyKey,
+                conflictingReason
+            })
+            {
+                Assert.DoesNotContain(
+                    privateInput,
+                    returnedErrorText,
+                    StringComparison.OrdinalIgnoreCase);
+            }
+        }
+        finally
+        {
+            DeleteDirectoryIfExists(root);
+        }
+    }
+
+    [Fact]
     public async Task CreateTrainingIntakeAsync_WriteFailure_ReturnsStableSafeErrorWithoutPathTempExceptionTenantKeyOrPrivateMarker()
     {
         var root = CreateTempRoot("training-intake-durable-leak-scan");
@@ -926,31 +1284,51 @@ public sealed class DesignConversionLocalArtifactDbTrainingIntakeDurabilityTests
 
         try
         {
+            var setupDb = new JsonlDesignConversionLocalArtifactDb(root);
             var seed = await CreateAcceptedIntakeAsync(
-                new JsonlDesignConversionLocalArtifactDb(root),
+                setupDb,
                 scope: "leak-scan-seed",
                 tenant,
                 idempotencyKey: "idempotency:r7-b1-leak-scan-seed",
                 reason: "seed row before leak scan",
                 requestedAtUtc: DateTimeOffset.UnixEpoch.AddMinutes(50));
             Assert.True(seed.IsSuccess, seed.ErrorMessage);
-
-            OperationResult<DesignConversionTrainingIntakeRecord> result;
-            await using (var held = new FileStream(
-                journalPath,
-                FileMode.Open,
-                FileAccess.ReadWrite,
-                FileShare.ReadWrite))
-            {
-                result = await new JsonlDesignConversionLocalArtifactDb(root).CreateTrainingIntakeAsync(
-                    BuildApprovedHandoff("leak-scan-failure"),
-                    "requester:r7-b1-durable-test",
-                    $"leak scan failure should hide marker {privateMarker}",
-                    DateTimeOffset.UnixEpoch.AddMinutes(51),
-                    admissionBoundaryMetadata: BuildCreateAdmissionMetadata(tenant, idempotencyKey));
-            }
+            var originalBytes = await File.ReadAllBytesAsync(journalPath);
+            var handoff =
+                await DesignConversionPostEvaluationEligibilityTestFixture
+                    .SeedApprovedHandoffAsync(
+                        setupDb,
+                        "leak-scan-failure");
+            var remainingFailures = 1;
+            var publicationCallbackCount = 0;
+            DesignConversionTrainingJournalPublicationKind? observedKind = null;
+            var db = new JsonlDesignConversionLocalArtifactDb(
+                root,
+                createTrainingIntakeJournalWaitTaskObserverForTesting: null,
+                createTrainingIntakeJournalGateAcquiredCallbackForTesting: null,
+                trainingJournalBeforeAtomicPublishCallbackForTesting: kind =>
+                {
+                    observedKind = kind;
+                    Interlocked.Increment(ref publicationCallbackCount);
+                    // The marker deliberately contains private data: even so, only a stable error must come out.
+                    if (Interlocked.Exchange(ref remainingFailures, 0) == 1)
+                    {
+                        throw new IOException(
+                            $"Injected request journal failure: {root}|{journalPath}|{tenant}|{idempotencyKey}|{privateMarker}");
+                    }
+                });
+            var result = await db.CreateTrainingIntakeAsync(
+                handoff,
+                "requester:r7-b1-durable-test",
+                $"leak scan failure should hide marker {privateMarker}",
+                DateTimeOffset.UnixEpoch.AddMinutes(51),
+                admissionBoundaryMetadata: BuildCreateAdmissionMetadata(tenant, idempotencyKey));
 
             AssertWriteFailed(result);
+            Assert.Equal(
+                DesignConversionTrainingJournalPublicationKind.TrainingIntakeRequests,
+                observedKind);
+            Assert.Equal(1, Volatile.Read(ref publicationCallbackCount));
             var returnedErrorText = string.Join('|', result.ErrorCode, result.ErrorMessage);
             foreach (var forbidden in new[]
             {
@@ -970,6 +1348,7 @@ public sealed class DesignConversionLocalArtifactDbTrainingIntakeDurabilityTests
                 Assert.DoesNotContain(forbidden, returnedErrorText, StringComparison.OrdinalIgnoreCase);
             }
 
+            Assert.Equal(originalBytes, await File.ReadAllBytesAsync(journalPath));
             Assert.Single(ReadPhysicalJournalRecords(journalPath));
             AssertNoTempArtifacts(root);
         }
@@ -979,19 +1358,24 @@ public sealed class DesignConversionLocalArtifactDbTrainingIntakeDurabilityTests
         }
     }
 
-    private static Task<OperationResult<DesignConversionTrainingIntakeRecord>> CreateAcceptedIntakeAsync(
+    private static async Task<OperationResult<DesignConversionTrainingIntakeRecord>> CreateAcceptedIntakeAsync(
         JsonlDesignConversionLocalArtifactDb db,
         string scope,
         string tenant,
         string idempotencyKey,
         string reason,
         DateTimeOffset requestedAtUtc)
-        => db.CreateTrainingIntakeAsync(
-            BuildApprovedHandoff(scope),
+    {
+        var handoff =
+            await DesignConversionPostEvaluationEligibilityTestFixture
+                .SeedApprovedHandoffAsync(db, scope);
+        return await db.CreateTrainingIntakeAsync(
+            handoff,
             "requester:r7-b1-durable-test",
             reason,
             requestedAtUtc,
             admissionBoundaryMetadata: BuildCreateAdmissionMetadata(tenant, idempotencyKey));
+    }
 
     private static async Task<OperationResult<DesignConversionTrainingIntakeRecord>> StartTogether(
         CountdownEvent ready,
@@ -1057,6 +1441,146 @@ public sealed class DesignConversionLocalArtifactDbTrainingIntakeDurabilityTests
             ["training_intake_tenant_id_ref"] = tenant,
             ["training_intake_idempotency_key_ref"] = idempotencyKey
         };
+
+    private static DesignConversionTrainingIntakeRecord WithDifferentDerivedCreateReplayMetadata(
+        DesignConversionTrainingIntakeRecord record)
+    {
+        var metadata = new Dictionary<string, string>(record.BoundaryMetadata, StringComparer.Ordinal)
+        {
+            ["training_intake_admission_boundary_scope"] = "derived-scope-ignored-by-semantic-fingerprint",
+            ["training_intake_create_replay_cache_boundary"] = "derived-cache-boundary-ignored-by-semantic-fingerprint",
+            ["training_intake_replay_cache_checked"] = bool.FalseString,
+            ["training_intake_idempotency_replay_hit"] = bool.TrueString,
+            ["training_intake_idempotency_created_new_side_effect"] = bool.FalseString,
+            ["training_intake_idempotent_replay_result"] = bool.TrueString,
+            ["training_intake_idempotency_side_effect_boundary"] = "derived-side-effect-boundary-ignored-by-semantic-fingerprint"
+        };
+        return record with { BoundaryMetadata = metadata };
+    }
+
+    private static (DesignConversionTrainingIntakeRecord First, DesignConversionTrainingIntakeRecord Second)
+        BuildAuthorityConflictPair(
+            DesignConversionTrainingIntakeRecord record,
+            string authorityMutation)
+    {
+        switch (authorityMutation)
+        {
+            case "requested_by_ref":
+                return (record, record with
+                {
+                    RequestedByRef = $"{record.RequestedByRef}-conflict"
+                });
+            case "request_reason":
+                return (record, record with
+                {
+                    RequestReason = $"{record.RequestReason}-conflict"
+                });
+            case "requested_at_utc":
+                return (record, record with
+                {
+                    RequestedAtUtc = record.RequestedAtUtc.AddTicks(1)
+                });
+            case "tenant_ref":
+                return (record, record with
+                {
+                    BoundaryMetadata = WithMetadataValue(
+                        record.BoundaryMetadata,
+                        "training_intake_tenant_id_ref",
+                        "tenant:w080-l2-conflicting-authority")
+                });
+            case "candidate_custody_hash":
+            {
+                var candidate = Assert.Single(record.CandidateRefs);
+                var candidateMetadata = WithMetadataValue(
+                    candidate.BoundaryMetadata,
+                    "payload_custody_training_record_binding_sha256",
+                    HashRef("semantic-conflict", "candidate-custody"));
+                return (record, record with
+                {
+                    CandidateRefs =
+                    [
+                        candidate with { BoundaryMetadata = candidateMetadata }
+                    ]
+                });
+            }
+            case "supported_schema":
+            {
+                var existingSchema = ReadMetadata(record, "schema_version");
+                var alternateSchema = string.Equals(
+                    existingSchema,
+                    JsonlDesignConversionLocalArtifactDb.TrainingIntakeSchemaVersion,
+                    StringComparison.Ordinal)
+                        ? JsonlDesignConversionLocalArtifactDb.TrainingIntakeCustodySchemaVersion
+                        : JsonlDesignConversionLocalArtifactDb.TrainingIntakeSchemaVersion;
+                return (record, record with
+                {
+                    BoundaryMetadata = WithMetadataValue(
+                        record.BoundaryMetadata,
+                        "schema_version",
+                        alternateSchema)
+                });
+            }
+            case "candidate_order":
+            {
+                var firstCandidate = Assert.Single(record.CandidateRefs);
+                var secondCandidate = firstCandidate with
+                {
+                    CandidateId = $"{firstCandidate.CandidateId}-order-peer",
+                    TrainingRecordId = $"{firstCandidate.TrainingRecordId}-order-peer",
+                    HandoffRecordHash = HashRef("semantic-conflict", "candidate-order-peer")
+                };
+                var first = record with
+                {
+                    ApprovedCandidateCount = 2,
+                    AcceptedCandidateCount = 2,
+                    CandidateRefs = [firstCandidate, secondCandidate]
+                };
+                return (first, first with
+                {
+                    CandidateRefs = [secondCandidate, firstCandidate]
+                });
+            }
+            case "list_order":
+            {
+                var first = record with
+                {
+                    Warnings = ["semantic-list-alpha", "semantic-list-beta"]
+                };
+                return (first, first with
+                {
+                    Warnings = ["semantic-list-beta", "semantic-list-alpha"]
+                });
+            }
+            default:
+                throw new ArgumentOutOfRangeException(
+                    nameof(authorityMutation),
+                    authorityMutation,
+                    "Unknown semantic authority mutation.");
+        }
+    }
+
+    private static IReadOnlyDictionary<string, string> WithMetadataValue(
+        IReadOnlyDictionary<string, string> source,
+        string key,
+        string value)
+    {
+        var metadata = new Dictionary<string, string>(source, StringComparer.Ordinal)
+        {
+            [key] = value
+        };
+        return metadata;
+    }
+
+    private static async Task WritePhysicalJournalRecordsAsync(
+        string journalPath,
+        params DesignConversionTrainingIntakeRecord[] records)
+    {
+        var text = string.Join(
+            Environment.NewLine,
+            records.Select(record => JsonSerializer.Serialize(record, CompactJsonOptions)))
+            + Environment.NewLine;
+        await File.WriteAllTextAsync(journalPath, text, StrictUtf8);
+    }
 
     private static DesignConversionApprovedDpoHandoffArtifact BuildApprovedHandoff(string scope)
     {

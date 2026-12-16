@@ -2,7 +2,7 @@
 
 ## Luba Why / Loophole Repair-First Rule
 
-When Luba asks "why" (or its operator-language equivalent, e.g. "почему"), challenges an answer, or says a failure came
+When Luba asks "why", "почему", challenges an answer, or says a failure came
 from a loophole in plans, guides, skills, agent files, prompts, or governance
 rules, this is an answer-first repair trigger, not a normal status question and
 not permission to continue product work first.
@@ -40,8 +40,8 @@ comparison, plan choice, status, executor work order, or implementation.
 
 **Version:** 1.1
 **Applies to:** DCM server-side learning pipeline for "Figma/Canva design -> HTML+CSS"
-**Audience:** architect, implementer, DPO-data reviewer
-**Language:** the operator's language (plain language; Russian for the original author); code fields in English
+**Audience:** architect, executor, DPO-data reviewer
+**Language:** Russian (primary); code fields in English
 **Status:** plan-only; no implementation
 
 ---
@@ -388,9 +388,9 @@ Expected measurement:
 - regression checks by source design;
 - separate Personal leg and Global leg reporting.
 
-Do not make a semantic/product claim like "trained", "improves layout", "ready for a tier", or "replaces Bootstrap" until QA/eval evidence exists:
-numeric held-out metrics, ablation without checkpoint, leakage/permutation checks, fresh-load reproduction, and a continue-training result.
-If the evidence is incomplete, the status stays `OPEN`, `PASS_AS_HONEST_UNTRAINED_SCAFFOLD`, or `PROMOTION_BLOCKED`, but not `PASS_AS_TRAINED_FEATURE`.
+Do not make a semantic/product claim such as "trained", "improves layout", "ready for a tier", or "replaces Bootstrap" until QA/eval evidence exists:
+numeric held-out metrics, ablation without a checkpoint, leakage/permutation checks, fresh-load reproduction, and a continue-training result.
+If the evidence is incomplete, the status remains `OPEN`, `PASS_AS_HONEST_UNTRAINED_SCAFFOLD`, or `PROMOTION_BLOCKED`, not `PASS_AS_TRAINED_FEATURE`.
 
 This guide does not authorize implementation. It is a plan-only content artifact describing the DCM DPO construction contract.
 
@@ -421,7 +421,7 @@ product readiness.
 
 ## 12. DPO-Pair Usefulness Metric For The User (R-09)
 
-Each accepted DPO pair gets a `usefulness_score` to show the user in the "Training Quality" panel (requirement R-09). The metric tells the user how useful the pair is for training the model.
+Each accepted DPO pair receives a `usefulness_score` for display in the user’s “Training Quality” panel (requirement R-09). The metric tells the user how useful the pair is for training the model.
 
 Formula:
 
@@ -437,6 +437,6 @@ usefulness_score = preference_margin × difficulty_weight × novelty_weight   (r
 
 Example (pair `dcm-improver-overflow-run0003`): preference_margin = 0.27, tier 2 → difficulty = 1.0, novelty = 1.3 ⇒ `usefulness_score = 0.27 × 1.0 × 1.3 ≈ 0.35`.
 
-Shown to the user as a human sentence, for example: "The pair raised preference by 27%, rare defect class (overflow). Usefulness: 0.35".
+Display it to the user as a human-readable sentence, for example: "The pair increased preference by 27%, a rare defect class (overflow). Usefulness: 0.35".
 
 Do not show the user (see §10): internal pair ids, file and render paths, candidate names, candidate index, exact-prompt. The metric only informs the user — it does NOT affect acceptance, does NOT affect `chosen`/`rejected`, and is NOT a training feature.

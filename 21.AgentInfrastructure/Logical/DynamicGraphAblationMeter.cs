@@ -20,6 +20,10 @@ public static class DynamicGraphAblationMeter
     private const string InvalidMeasurementMessage = "Dynamic graph ablation measurement is invalid.";
     private const string EvaluationMismatchCode = "ABLATION_EVALUATION_MISMATCH";
     private const string EvaluationMismatchMessage = "Dynamic graph ablation measurements do not describe the same held-out evaluation.";
+    private const string InvalidEdgeAuthoritySelectionCode =
+        "EDGE_AUTHORITY_ABLATION_EVALUATION_RESULT_INVALID";
+    private const string InvalidEdgeAuthoritySelectionMessage =
+        "Dynamic graph edge authority ablation evaluation result is invalid.";
 
     /// <summary>
     /// Measures the raw held-out accuracy loss caused by the supplied ablation evidence.
@@ -69,6 +73,53 @@ public static class DynamicGraphAblationMeter
                 subjectSplit));
     }
 
+    /// <summary>
+    /// Projects one validated paired edge-authority selection carrier into the existing numeric
+    /// ablation shape. This does not construct a general accuracy measurement, infer original
+    /// request or edge targets, prove independent provenance, generalization, product quality,
+    /// target execution, training, promotion, lifecycle, novelty, reward, or Q30 evidence.
+    /// </summary>
+    public static OperationResult<DynamicGraphAblationMeasurement> MeasureEdgeAuthoritySelection(
+        DynamicGraphEdgeAuthorityAblationEvaluationResult? pairedSelection)
+    {
+        if (pairedSelection is null)
+            return InvalidEdgeAuthoritySelection();
+
+        DynamicGraphMeasurementSplitProof? split;
+        try
+        {
+            split = pairedSelection.SplitProof;
+        }
+        catch (Exception exception) when (SnapshotExceptionGraphClassifier.IsNonFatal(exception))
+        {
+            return InvalidEdgeAuthoritySelection();
+        }
+
+        var splitValidation = DynamicGraphHeldOutSplitGuard.Validate(split);
+        if (!splitValidation.IsSuccess)
+            return splitValidation.MapError<DynamicGraphAblationMeasurement>();
+
+        if (!DynamicGraphEdgeAuthorityAblationEvaluationRunner.TrySnapshotValidatedResult(
+                pairedSelection,
+                out var validated))
+        {
+            return InvalidEdgeAuthoritySelection();
+        }
+
+        var rawDrop = validated.AccuracyDrop;
+        var meetsGate = Math.Round(rawDrop, 12, MidpointRounding.AwayFromZero)
+            >= MinimumAccuracyDrop;
+        return OperationResult<DynamicGraphAblationMeasurement>.Ok(
+            new DynamicGraphAblationMeasurement(
+                validated.EvaluationId,
+                validated.RowsEvaluated,
+                validated.LearnedSelectionAccuracy,
+                validated.BaselineSelectionAccuracy,
+                rawDrop,
+                meetsGate,
+                validated.SplitProof));
+    }
+
     private static bool IsValidMeasurementShape(DynamicGraphAccuracyMeasurement measurement)
         => IsCanonicalValue(measurement.EvaluationId)
            && measurement.RowsEvaluated > 0
@@ -107,4 +158,10 @@ public static class DynamicGraphAblationMeter
         => OperationResult<DynamicGraphAblationMeasurement>.Fail(
             InvalidMeasurementMessage,
             InvalidMeasurementCode);
+
+    private static OperationResult<DynamicGraphAblationMeasurement>
+        InvalidEdgeAuthoritySelection()
+        => OperationResult<DynamicGraphAblationMeasurement>.Fail(
+            InvalidEdgeAuthoritySelectionMessage,
+            InvalidEdgeAuthoritySelectionCode);
 }

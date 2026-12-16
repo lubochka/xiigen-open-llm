@@ -21,6 +21,9 @@ public sealed record OrchestrationReasoningRequest(
     IReadOnlyDictionary<string, string> RuntimePolicyRefs);
 
 // Scenario plan contract returned by OrchestrationReasoningMachine.
+// HostCheckSets contains local host labels to check, not teacher/model names;
+// admission keeps that distinction so "claude" can mean the host surface while
+// "anthropic/claude-3-5-sonnet" still fails as a forbidden model reference.
 public sealed record OrchestrationScenarioPlan(
     string ScenarioId,
     StructuredTaskContract Task,
@@ -148,7 +151,10 @@ public sealed record OrchestrationReasoningAdaptiveTrainingRequest(
     string UserLocalRoot,
     string? CheckpointPath = null,
     string? ReportPath = null,
-    string? PreviousCheckpointPath = null);
+    string? PreviousCheckpointPath = null,
+    string? SourceAdmissionManifestPath = null,
+    string? SourceAdmissionLedgerPath = null,
+    string? SourceAdmissionEvidencePath = null);
 
 // Report proving whether OrchestrationReasoning adaptive training consumed new rows or no-oped.
 public sealed record OrchestrationReasoningAdaptiveTrainingReport(
@@ -332,13 +338,64 @@ public sealed class OrchestrationReasoningAdaptiveTrainer
             "orchestration-reasoning",
             "adaptive-training-report.json");
 
-        var previousCheckpoint = LoadPreviousCheckpoint(request.PreviousCheckpointPath);
+        var admissionManifestPath = request.SourceAdmissionManifestPath ?? Path.Combine(
+            request.UserLocalRoot,
+            ".xiigen",
+            "orchestration-reasoning",
+            "adaptive-source-admission-manifest.json");
+        var admissionEvidencePath = request.SourceAdmissionEvidencePath ?? Path.Combine(
+            request.UserLocalRoot,
+            ".xiigen",
+            "orchestration-reasoning",
+            "adaptive-source-admission-evidence.json");
+        var admission = OrchestrationReasoningSourceAdmission.AdmitAsync(
+                signalPath,
+                admissionManifestPath,
+                request.SourceAdmissionLedgerPath,
+                admissionEvidencePath)
+            .GetAwaiter()
+            .GetResult();
+        if (!admission.IsSuccess)
+            return admission.MapError<OrchestrationReasoningAdaptiveTrainingResult>();
+        if (!string.Equals(
+                admission.Value!.Decision.AllowedSourceKind,
+                OrchestrationReasoningSourceAdmission.ILearningDynamicGraph,
+                StringComparison.Ordinal))
+        {
+            return OperationResult<OrchestrationReasoningAdaptiveTrainingResult>.Fail(
+                "Adaptive training requires verified ilearning_dynamic_graph evidence.",
+                OrchestrationReasoningSourceAdmission.AdmissionRejectedCode);
+        }
+
+        IReadOnlyList<OrchestrationReasoningAdaptiveDpoSignal> boundSignals;
+        try
+        {
+            boundSignals = ReadSignals(signalPath);
+        }
+        catch (JsonException ex)
+        {
+            return OperationResult<OrchestrationReasoningAdaptiveTrainingResult>.Fail(
+                ex.Message,
+                OrchestrationReasoningSourceAdmission.AdmissionRejectedCode);
+        }
+        if (boundSignals.Any(signal => !IsEligibleSignal(signal))
+            || !boundSignals.Select(signal => signal.SignalId)
+                .ToHashSet(StringComparer.Ordinal)
+                .SetEquals(admission.Value.Decision.PairIds))
+        {
+            return OperationResult<OrchestrationReasoningAdaptiveTrainingResult>.Fail(
+                "Every adaptive signal must be eligible and exactly bound by dynamic-graph evidence.",
+                OrchestrationReasoningSourceAdmission.AdmissionRejectedCode);
+        }
+
+        var previousCheckpointResult = LoadPreviousCheckpoint(request.PreviousCheckpointPath);
+        if (!previousCheckpointResult.IsSuccess)
+            return previousCheckpointResult.MapError<OrchestrationReasoningAdaptiveTrainingResult>();
+        var previousCheckpoint = previousCheckpointResult.Value;
         var previouslyTrainedIds = previousCheckpoint?.TrainedSignalIds
             .ToHashSet(StringComparer.Ordinal)
             ?? new HashSet<string>(StringComparer.Ordinal);
-        var eligibleSignals = ReadSignals(signalPath)
-            .Where(IsEligibleSignal)
-            .ToArray();
+        var eligibleSignals = boundSignals.ToArray();
         var newSignals = eligibleSignals
             .Where(signal => !previouslyTrainedIds.Contains(signal.SignalId))
             .ToArray();
@@ -427,24 +484,77 @@ public sealed class OrchestrationReasoningAdaptiveTrainer
                 "OrchestrationReasoning adaptive checkpoint was not found.",
                 "ORCHESTRATION_REASONING_ADAPTIVE_CHECKPOINT_NOT_FOUND");
 
-        var checkpoint = JsonSerializer.Deserialize<OrchestrationReasoningAdaptiveCheckpoint>(
-            File.ReadAllText(checkpointPath),
-            JsonOptions);
-        return checkpoint is null
-            ? OperationResult<OrchestrationReasoningAdaptiveCheckpoint>.Fail(
-                "OrchestrationReasoning adaptive checkpoint could not be parsed.",
-                "ORCHESTRATION_REASONING_ADAPTIVE_CHECKPOINT_PARSE_FAILED")
-            : OperationResult<OrchestrationReasoningAdaptiveCheckpoint>.Ok(checkpoint);
+        try
+        {
+            var json = File.ReadAllText(checkpointPath);
+            using var document = JsonDocument.Parse(json);
+            if (OrchestrationReasoningSourceAdmission.ContainsCommonCheckpointMarkers(
+                    document.RootElement))
+            {
+                return OperationResult<OrchestrationReasoningAdaptiveCheckpoint>.Fail(
+                    "Common checkpoint material was placed on an adaptive checkpoint path.",
+                    OrchestrationReasoningSourceAdmission.ProvenanceRebuildRequiredCode);
+            }
+            if (!document.RootElement.TryGetProperty("scenarioPlanProfiles", out _)
+                || !document.RootElement.TryGetProperty("trainedSignalIds", out _))
+            {
+                return OperationResult<OrchestrationReasoningAdaptiveCheckpoint>.Fail(
+                    "Adaptive checkpoint envelope kind is invalid.",
+                    "ORCHESTRATION_REASONING_ADAPTIVE_CHECKPOINT_KIND_INVALID");
+            }
+
+            var checkpoint = JsonSerializer.Deserialize<OrchestrationReasoningAdaptiveCheckpoint>(
+                json,
+                JsonOptions);
+            return ValidateAdaptiveCheckpoint(checkpoint);
+        }
+        catch (JsonException ex)
+        {
+            return OperationResult<OrchestrationReasoningAdaptiveCheckpoint>.Fail(
+                ex.Message,
+                "ORCHESTRATION_REASONING_ADAPTIVE_CHECKPOINT_PARSE_FAILED");
+        }
     }
 
-    private static OrchestrationReasoningAdaptiveCheckpoint? LoadPreviousCheckpoint(string? checkpointPath)
+    private static OperationResult<OrchestrationReasoningAdaptiveCheckpoint?> LoadPreviousCheckpoint(
+        string? checkpointPath)
     {
         if (string.IsNullOrWhiteSpace(checkpointPath) || !File.Exists(checkpointPath))
-            return null;
+            return OperationResult<OrchestrationReasoningAdaptiveCheckpoint?>.Ok(null);
 
-        return JsonSerializer.Deserialize<OrchestrationReasoningAdaptiveCheckpoint>(
-            File.ReadAllText(checkpointPath),
-            JsonOptions);
+        var loaded = new OrchestrationReasoningAdaptiveTrainer().LoadCheckpoint(checkpointPath);
+        return loaded.IsSuccess
+            ? OperationResult<OrchestrationReasoningAdaptiveCheckpoint?>.Ok(loaded.Value)
+            : OperationResult<OrchestrationReasoningAdaptiveCheckpoint?>.Fail(
+                loaded.ErrorMessage,
+                loaded.ErrorCode);
+    }
+
+    private static OperationResult<OrchestrationReasoningAdaptiveCheckpoint> ValidateAdaptiveCheckpoint(
+        OrchestrationReasoningAdaptiveCheckpoint? checkpoint)
+    {
+        if (checkpoint is null)
+            return OperationResult<OrchestrationReasoningAdaptiveCheckpoint>.Fail(
+                "OrchestrationReasoning adaptive checkpoint could not be parsed.",
+                "ORCHESTRATION_REASONING_ADAPTIVE_CHECKPOINT_PARSE_FAILED");
+        if (checkpoint.SchemaVersion != 1)
+            return OperationResult<OrchestrationReasoningAdaptiveCheckpoint>.Fail(
+                "Adaptive checkpoint schema must be v1.",
+                "ORCHESTRATION_REASONING_ADAPTIVE_CHECKPOINT_SCHEMA_INVALID");
+        if (string.IsNullOrWhiteSpace(checkpoint.CheckpointId)
+            || checkpoint.ScenarioPlanProfiles is null
+            || checkpoint.TrainedSignalIds is null
+            || checkpoint.ScenarioPlanProfiles.Any(profile =>
+                profile is null
+                || profile.RejectedRefs is null
+                || profile.SourceSignalIds is null))
+        {
+            return OperationResult<OrchestrationReasoningAdaptiveCheckpoint>.Fail(
+                "Adaptive checkpoint requires a valid id and non-null collections.",
+                "ORCHESTRATION_REASONING_ADAPTIVE_CHECKPOINT_INVALID");
+        }
+
+        return OperationResult<OrchestrationReasoningAdaptiveCheckpoint>.Ok(checkpoint);
     }
 
     private static IReadOnlyList<OrchestrationReasoningAdaptiveDpoSignal> ReadSignals(string signalPath)

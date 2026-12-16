@@ -81,7 +81,10 @@ public sealed class DatasetPreprocessor : BaseService
             Response:   normalizedText,
             Domain:     domain,
             Weight:     1.0,
-            CapturedAt: DateTimeOffset.UtcNow);
+            CapturedAt: DateTimeOffset.UtcNow,
+            SourceId:   TrainingSourceProvenance.CreateSourceId(
+                source.Url,
+                normalizedText));
 
         // ── Step 4: Add to cache for IncrementalTrainer ────────────────────────
         // If the cache Add fails, still return the example — caching is non-blocking.

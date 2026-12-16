@@ -421,7 +421,7 @@ public sealed class XiigenExtensionApiService
             return BuildRequestedSkillSurfaceFallbackDecision(request, activeDecision.Value);
         }
 
-        var commonDecision = _commonAssetLoadState.SkillSelectionMachine.DecideFromTrainedState(skillRequest);
+        var commonDecision = activeLoadState.CommonSkillSelectionMachine.DecideFromTrainedState(skillRequest);
         if (!commonDecision.IsSuccess
             || commonDecision.Value is null
             || commonDecision.Value.SelectedSkillIds.Count == 0)
@@ -1470,6 +1470,7 @@ public sealed class XiigenExtensionApiService
             promptToTask,
             orchestration,
             skillSelection,
+            skillSelection,
             refs,
             warnings,
             pttLoaded && orLoaded && skillLoaded);
@@ -1563,6 +1564,7 @@ public sealed class XiigenExtensionApiService
             promptToTask,
             orchestration,
             skillSelection,
+            common.CommonSkillSelectionMachine,
             refs,
             warnings,
             common.AllLoaded);
@@ -1911,18 +1913,42 @@ public sealed class XiigenExtensionApiService
         PromptToTaskMachine PromptToTaskMachine,
         OrchestrationReasoningMachine OrchestrationReasoningMachine,
         SkillSelectionMachine SkillSelectionMachine,
+        SkillSelectionMachine CommonSkillSelectionMachine,
         IReadOnlyDictionary<string, string> CheckSetRefs,
         IReadOnlyList<string> Warnings,
         bool AllLoaded)
     {
+        public CommonAssetLoadState(
+            PromptToTaskMachine promptToTaskMachine,
+            OrchestrationReasoningMachine orchestrationReasoningMachine,
+            SkillSelectionMachine skillSelectionMachine,
+            IReadOnlyDictionary<string, string> checkSetRefs,
+            IReadOnlyList<string> warnings,
+            bool allLoaded)
+            : this(
+                promptToTaskMachine,
+                orchestrationReasoningMachine,
+                skillSelectionMachine,
+                skillSelectionMachine,
+                checkSetRefs,
+                warnings,
+                allLoaded)
+        {
+        }
+
         public static CommonAssetLoadState Injected(
             PromptToTaskMachine? promptToTaskMachine = null,
             OrchestrationReasoningMachine? orchestrationReasoningMachine = null,
             SkillSelectionMachine? skillSelectionMachine = null)
-            => new(
-                promptToTaskMachine ?? new PromptToTaskMachine(),
-                orchestrationReasoningMachine ?? new OrchestrationReasoningMachine(),
-                skillSelectionMachine ?? new SkillSelectionMachine(),
+        {
+            var injectedPromptToTask = promptToTaskMachine ?? new PromptToTaskMachine();
+            var injectedOrchestration = orchestrationReasoningMachine ?? new OrchestrationReasoningMachine();
+            var injectedSkillSelection = skillSelectionMachine ?? new SkillSelectionMachine();
+            return new CommonAssetLoadState(
+                injectedPromptToTask,
+                injectedOrchestration,
+                injectedSkillSelection,
+                injectedSkillSelection,
                 new Dictionary<string, string>
                 {
                     ["trained_model_gate_ref"] = "injected_machines_no_default_common_asset_loader",
@@ -1930,5 +1956,6 @@ public sealed class XiigenExtensionApiService
                 },
                 [],
                 false);
+        }
     }
 }

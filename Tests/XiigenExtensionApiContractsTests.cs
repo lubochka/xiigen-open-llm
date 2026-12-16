@@ -24,7 +24,7 @@ public sealed class XiigenExtensionApiContractsTests
         Assert.Equal("plan.review", request.Method);
         Assert.Equal("corr-001", request.CorrelationId);
         Assert.True(request.DebugEnabled);
-        Assert.Equal("workspace:C:\\sandbox\\llm_mvp_core", request.HostFacts["workspace"]);
+        Assert.Equal("workspace:C:\\Projects\\llm_mvp_core", request.HostFacts["workspace"]);
         Assert.Contains("plan-review", request.RequestedSkills);
         Assert.Contains("orchestration", request.AvailableSkills);
         Assert.Equal("bounded", request.CheckSetInputs["scope"]);
@@ -303,7 +303,7 @@ public sealed class XiigenExtensionApiContractsTests
             },
             HostFacts = new Dictionary<string, string>
             {
-                ["workspace"] = "workspace:C:\\sandbox\\llm_mvp_core",
+                ["workspace"] = "workspace:C:\\Projects\\llm_mvp_core",
                 ["host_client"] = "thin"
             },
             AvailableSkills = ["orchestration", "plan-review"]
@@ -685,12 +685,16 @@ public sealed class XiigenExtensionApiContractsTests
 
             Assert.True(result.IsSuccess, result.ErrorMessage);
             Assert.True(response.Success);
-            Assert.Equal(OrchestrationReasoningMachine.PublicPlanProducedStatus, response.CheckSetResults["orchestration_reasoning_status"]);
-            Assert.Equal(OrchestrationReasoningMachine.LearnedPatternStatus, response.CheckSetResults["orchestration_reasoning_internal_status"]);
-            Assert.NotEqual("0", response.CheckSetResults["orchestration_reasoning_selected_pattern_count"]);
-            Assert.NotEqual("0", response.CheckSetResults["orchestration_reasoning_phase_family_count"]);
-            Assert.NotEqual("0", response.CheckSetResults["orchestration_reasoning_gate_family_count"]);
-            Assert.DoesNotContain("not-ready-no-orchestration-inference", string.Join(" ", response.ScenarioRefs), StringComparison.Ordinal);
+            Assert.Equal("false", response.CheckSetResults["orchestration_reasoning_asset_loaded"]);
+            Assert.Equal(
+                OrchestrationReasoningSourceAdmission.ProvenanceRebuildRequiredCode,
+                response.CheckSetResults["orchestration_reasoning_load_error"]);
+            Assert.Equal(OrchestrationReasoningMachine.NotTrainedStatus, response.CheckSetResults["orchestration_reasoning_status"]);
+            Assert.Equal(OrchestrationReasoningMachine.NotTrainedStatus, response.CheckSetResults["orchestration_reasoning_internal_status"]);
+            Assert.Equal("0", response.CheckSetResults["orchestration_reasoning_selected_pattern_count"]);
+            Assert.Equal("0", response.CheckSetResults["orchestration_reasoning_phase_family_count"]);
+            Assert.Equal("0", response.CheckSetResults["orchestration_reasoning_gate_family_count"]);
+            Assert.Contains(OrchestrationReasoningMachine.NoInferenceScenarioId, string.Join(" ", response.ScenarioRefs), StringComparison.Ordinal);
             Assert.Equal("false", response.CheckSetResults["semantic_quality_claimed"]);
             Assert.Equal("false", response.CheckSetResults["runtime_extension_claimed"]);
             Assert.Contains("Semantic quality is not claimed", response.ChatDisplayText, StringComparison.Ordinal);
@@ -753,99 +757,154 @@ public sealed class XiigenExtensionApiContractsTests
     }
 
     [Fact]
-    public void XiigenExtensionApiService_UserAdaptiveSkillSelectionPreservesRequestedSemanticSurfaceWhenEmpty()
+    public async Task XiigenExtensionApiService_UserAdaptiveSkillSelectionPreservesRequestedSemanticSurfaceWhenEmpty()
     {
-        var repoRoot = FindRepoRoot();
-        var adaptiveRoot = Path.Combine(
-            repoRoot,
-            "artifacts",
-            "extension-runtime-token-quality-learnability",
-            "adaptive-learnability-01",
-            "user-cache");
-        Assert.True(Directory.Exists(adaptiveRoot), $"Missing adaptive test asset root: {adaptiveRoot}");
-        var service = new XiigenExtensionApiService(repoRoot, adaptiveRoot);
-        var request = CreateRequest(debugEnabled: false) with
+        var root = Path.Combine(Path.GetTempPath(), $"xiigen-api-common-semantic-{Guid.NewGuid():N}");
+        var commonRoot = Path.Combine(root, "common");
+        var adaptiveRoot = Path.Combine(root, "user");
+        const string SemanticPrompt =
+            "Review private output boundaries and redact unsafe disclosure before returning extension API evidence.";
+        var commonMachine = new SkillSelectionMachine();
+        var availableSkills = new[]
         {
-            HostName = "Cursor",
-            HostType = "cursor-local",
-            Method = XiigenExtensionApiContract.SkillSelectionMethod,
-            UserPromptOrTaskText = "Turn this request into a universal task: create human-readable documentation for an extension API with a simple diagram, no-code algorithms, short code quotations, and clear boundaries about what the evidence proves.",
-            HostFacts = new Dictionary<string, string>
-            {
-                ["workspace"] = repoRoot,
-                ["host"] = "cursor",
-                ["source"] = "adaptive-fallback-regression"
-            },
-            RequestedSkills =
-            [
-                "plan-review",
-                "privacy-redaction",
-                "code-reference-grounding",
-                "documentation-sync"
-            ],
-            AvailableSkills =
-            [
-                "architecture-audit",
-                "authority-governance",
-                "backup-export-import-share",
-                "checkpoint-safety",
-                "code-reference-grounding",
-                "debug-session",
-                "documentation-sync",
-                "dpo-triple-format",
-                "extension-runtime",
-                "final-readiness-review",
-                "held-out-ablation",
-                "model-lifecycle",
-                "plan-review",
-                "planning-dpo-authoring",
-                "privacy-redaction",
-                "quality-review",
-                "runtime-QA",
-                "shortcut-audit",
-                "skill-selection-invariance",
-                "source-license-review",
-                "test-integrity",
-                "token-measurement",
-                "trainable-unit-design"
-            ],
-            Provenance = new Dictionary<string, string>
-            {
-                ["source_prompt_entry_id"] = "adaptive-fallback-regression",
-                ["mode"] = "adaptive_common_plus_user_model"
-            },
-            CorrelationId = "adaptive-fallback-regression"
+            "documentation-sync",
+            "plan-review",
+            "privacy-redaction",
+            "test-integrity"
         };
+        var trained = await commonMachine.TrainMachineBatchAsync(
+        [
+            new SkillSelectionMachinePair(
+                PairId: "xiigen-api-common-semantic-pair",
+                Request: new SkillSelectionRequest(
+                    Prompt: SemanticPrompt,
+                    ProjectRoot: "repo:xiigen-api-common-semantic",
+                    AvailableSkillIds: availableSkills,
+                    HostFacts: new Dictionary<string, string>
+                    {
+                        ["host"] = "cursor",
+                        ["route"] = "common-semantic-fixture"
+                    },
+                    UserPromptSourceEntryId: "xiigen-api-common-semantic-source"),
+                Chosen: new SkillSelectionDecision(
+                    SelectedSkillIds: ["privacy-redaction"],
+                    RejectedSkillIds: ["documentation-sync", "plan-review", "test-integrity"],
+                    EvidenceFeatures: ["XIIGEN_API_COMMON_SEMANTIC_CHOSEN"],
+                    Confidence: 0.9,
+                    RequiresSecondPass: false,
+                    DecisionText: "Privacy boundary skill selected from prompt/context evidence."),
+                Rejected: new SkillSelectionDecision(
+                    SelectedSkillIds: ["plan-review"],
+                    RejectedSkillIds: ["privacy-redaction"],
+                    EvidenceFeatures: ["XIIGEN_API_COMMON_SEMANTIC_REJECTED"],
+                    Confidence: 0.1,
+                    RequiresSecondPass: true,
+                    DecisionText: "Rejected decision ignores the privacy boundary."),
+                RejectedType: "missing_privacy_boundary_skill",
+                SourcePromptEntryId: "xiigen-api-common-semantic-source",
+                TargetTrainingAdapter: SkillSelectionMachine.PromptContextTrainingAdapter)
+        ]);
+        Assert.True(trained.IsSuccess, trained.ErrorMessage);
+        var semanticProbeRequest = new SkillSelectionRequest(
+            Prompt: SemanticPrompt,
+            ProjectRoot: "repo:xiigen-api-common-semantic",
+            AvailableSkillIds: availableSkills,
+            HostFacts: new Dictionary<string, string>
+            {
+                ["host"] = "cursor",
+                ["route"] = "common-semantic-fixture"
+            },
+            UserPromptSourceEntryId: "xiigen-api-common-semantic-source");
+        var commonProbe = commonMachine.DecideFromTrainedState(semanticProbeRequest);
+        Assert.True(commonProbe.IsSuccess, commonProbe.ErrorMessage);
+        Assert.Equal(["privacy-redaction"], commonProbe.Value!.SelectedSkillIds);
+        await WriteSkillSelectionAssetAsync(Path.Combine(commonRoot, "models"), commonMachine);
+        var loadedCommon = await SkillSelectionMachine.LoadCheckpointAsync(Path.Combine(
+            commonRoot,
+            "models",
+            "skill-selection",
+            "skill-selection-v1",
+            "skill-selection-v1-checkpoint.json"));
+        Assert.True(loadedCommon.IsSuccess, loadedCommon.ErrorMessage);
+        var loadedCommonProbe = loadedCommon.Value!.Machine.DecideFromTrainedState(semanticProbeRequest);
+        Assert.True(loadedCommonProbe.IsSuccess, loadedCommonProbe.ErrorMessage);
+        Assert.Equal(["privacy-redaction"], loadedCommonProbe.Value!.SelectedSkillIds);
+        await WriteSkillSelectionAssetAsync(adaptiveRoot, await BuildActiveUserNoDecisionSkillSelectionMachineAsync());
 
-        var result = service.ProcessHostExtensionRequest(request);
-        var response = result.Value!;
+        try
+        {
+            var service = new XiigenExtensionApiService(commonRoot, adaptiveRoot);
+            var composedRefs = GetComposedCheckSetRefs(service);
+            Assert.Equal("true", composedRefs["skill_selection_asset_loaded"]);
+            Assert.Equal("true", composedRefs["skill_selection_user_asset_loaded_first"]);
+            var activeUserProbe = GetComposedSkillSelectionMachine(service, "SkillSelectionMachine")
+                .DecideFromTrainedState(semanticProbeRequest);
+            Assert.True(activeUserProbe.IsSuccess, activeUserProbe.ErrorMessage);
+            Assert.Empty(activeUserProbe.Value!.SelectedSkillIds);
+            var composedCommonProbe = GetComposedSkillSelectionMachine(service, "CommonSkillSelectionMachine")
+                .DecideFromTrainedState(semanticProbeRequest);
+            Assert.True(composedCommonProbe.IsSuccess, composedCommonProbe.ErrorMessage);
+            Assert.Equal(["privacy-redaction"], composedCommonProbe.Value!.SelectedSkillIds);
+            var request = CreateRequest(debugEnabled: false) with
+            {
+                HostName = "Cursor",
+                HostType = "cursor-local",
+                Method = XiigenExtensionApiContract.SkillSelectionMethod,
+                UserPromptOrTaskText = SemanticPrompt,
+                HostFacts = new Dictionary<string, string>
+                {
+                    ["workspace"] = "repo:xiigen-api-common-semantic",
+                    ["host"] = "cursor",
+                    ["route"] = "common-semantic-fixture"
+                },
+                RequestedSkills = ["plan-review"],
+                AvailableSkills = availableSkills,
+                Provenance = new Dictionary<string, string>
+                {
+                    ["source_prompt_entry_id"] = "xiigen-api-common-semantic-source",
+                    ["mode"] = "adaptive_common_plus_user_model"
+                },
+                CorrelationId = "xiigen-api-common-semantic-source"
+            };
 
-        Assert.True(result.IsSuccess, result.ErrorMessage);
-        Assert.True(response.Success);
-        Assert.NotEmpty(response.SelectedSkills);
-        Assert.Equal("true", response.CheckSetResults["user_adaptive_any_asset_loaded"]);
-        Assert.Equal("false", response.CheckSetResults["required_skill_selection_absent"]);
-        Assert.Equal(response.SelectedSkills.Count.ToString(System.Globalization.CultureInfo.InvariantCulture), response.CheckSetResults["selected_skills_count"]);
-        Assert.Contains("USER_ADAPTIVE_SKILL_SELECTION_EMPTY_COMMON_HOST_SURFACE_FALLBACK", response.CheckSetResults["skill_selection_evidence"], StringComparison.Ordinal);
-        Assert.Contains("HOST_REQUESTED_SKILL_SURFACE_FALLBACK_NO_MODEL_MUTATION", response.CheckSetResults["skill_selection_evidence"], StringComparison.Ordinal);
-        Assert.Equal("false", response.CheckSetResults["semantic_quality_claimed"]);
-        Assert.Equal("false", response.CheckSetResults["runtime_extension_claimed"]);
-        AssertFallbackWordingIsNonSemantic(response);
+            var result = service.ProcessHostExtensionRequest(request);
+            var response = result.Value!;
+
+            Assert.True(result.IsSuccess, result.ErrorMessage);
+            Assert.True(response.Success);
+            Assert.Equal("true", response.CheckSetResults["user_adaptive_any_asset_loaded"]);
+            Assert.Equal(["privacy-redaction"], response.SelectedSkills);
+            Assert.DoesNotContain("plan-review", response.SelectedSkills);
+            Assert.Equal("false", response.CheckSetResults["required_skill_selection_absent"]);
+            Assert.Equal(response.SelectedSkills.Count.ToString(System.Globalization.CultureInfo.InvariantCulture), response.CheckSetResults["selected_skills_count"]);
+            Assert.Contains("USER_ADAPTIVE_SKILL_SELECTION_EMPTY_COMMON_HOST_SURFACE_FALLBACK", response.CheckSetResults["skill_selection_evidence"], StringComparison.Ordinal);
+            Assert.Contains("USER_ADAPTIVE_SKILL_SELECTION_FALLBACK_NO_MODEL_MUTATION", response.CheckSetResults["skill_selection_evidence"], StringComparison.Ordinal);
+            Assert.Contains(PromptContextSkillSelectionUnit.UnitExecutedEvidence, response.CheckSetResults["skill_selection_evidence"], StringComparison.Ordinal);
+            Assert.Contains(SkillSelectionMachine.PromptContextCheckpointEvidence, response.CheckSetResults["skill_selection_evidence"], StringComparison.Ordinal);
+            Assert.DoesNotContain("HOST_REQUESTED_SKILL_SURFACE_FALLBACK_NO_SEMANTIC_AUTHORITY", response.CheckSetResults["skill_selection_evidence"], StringComparison.Ordinal);
+            Assert.Equal("false", response.CheckSetResults["semantic_quality_claimed"]);
+            Assert.Equal("false", response.CheckSetResults["runtime_extension_claimed"]);
+        }
+        finally
+        {
+            if (Directory.Exists(root))
+                Directory.Delete(root, recursive: true);
+        }
     }
 
     [Fact]
-    public void XiigenExtensionApiService_RequestedSkillShortcutDecoysCannotBecomeSelectedAuthority()
+    public async Task XiigenExtensionApiService_RequestedSkillShortcutDecoysCannotBecomeSelectedAuthority()
     {
         const string BareSha256SkillDecoy = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
-        var repoRoot = FindRepoRoot();
-        var adaptiveRoot = Path.Combine(
-            repoRoot,
-            "artifacts",
-            "extension-runtime-token-quality-learnability",
-            "adaptive-learnability-01",
-            "user-cache");
-        Assert.True(Directory.Exists(adaptiveRoot), $"Missing adaptive test asset root: {adaptiveRoot}");
-        var service = new XiigenExtensionApiService(repoRoot, adaptiveRoot);
+        var root = Path.Combine(Path.GetTempPath(), $"xiigen-api-empty-skill-roots-{Guid.NewGuid():N}");
+        var commonRoot = Path.Combine(root, "common");
+        var adaptiveRoot = Path.Combine(root, "user");
+        await WriteSkillSelectionAssetAsync(Path.Combine(commonRoot, "models"), new SkillSelectionMachine());
+        await WriteSkillSelectionAssetAsync(adaptiveRoot, new SkillSelectionMachine());
+
+        try
+        {
+        var service = new XiigenExtensionApiService(commonRoot, adaptiveRoot);
         var request = CreateRequest(debugEnabled: false) with
         {
             HostName = "Cursor",
@@ -854,7 +913,7 @@ public sealed class XiigenExtensionApiContractsTests
             UserPromptOrTaskText = "Turn this request into a universal task: create human-readable documentation for an extension API with a simple diagram, no-code algorithms, short code quotations, and clear boundaries about what the evidence proves.",
             HostFacts = new Dictionary<string, string>
             {
-                ["workspace"] = repoRoot,
+                ["workspace"] = "repo:xiigen-api-empty-skill-roots",
                 ["host"] = "cursor",
                 ["source"] = "requested-skill-decoy-regression"
             },
@@ -920,10 +979,11 @@ public sealed class XiigenExtensionApiContractsTests
 
         Assert.True(result.IsSuccess, result.ErrorMessage);
         Assert.True(response.Success);
-        Assert.NotEmpty(response.SelectedSkills);
-        Assert.Contains("plan-review", response.SelectedSkills);
-        Assert.Contains("privacy-redaction", response.SelectedSkills);
-        Assert.Contains("code-reference-grounding", response.SelectedSkills);
+        Assert.Equal("true", response.CheckSetResults["skill_selection_asset_loaded"]);
+        Assert.Equal("true", response.CheckSetResults["skill_selection_user_asset_loaded_first"]);
+        Assert.Equal(
+            ["plan-review", "privacy-redaction", "code-reference-grounding"],
+            response.SelectedSkills);
         Assert.DoesNotContain(response.SelectedSkills, skill => skill.Contains("row-id", StringComparison.Ordinal));
         Assert.DoesNotContain(response.SelectedSkills, skill => skill.Contains("row_id", StringComparison.Ordinal));
         Assert.DoesNotContain(response.SelectedSkills, skill => skill.Contains("scenario-id", StringComparison.Ordinal));
@@ -963,9 +1023,18 @@ public sealed class XiigenExtensionApiContractsTests
         Assert.DoesNotContain("sha256-requested-skill-decoy", finalAuthoritySurface, StringComparison.Ordinal);
         Assert.DoesNotContain("sha256_requested_skill_decoy", finalAuthoritySurface, StringComparison.Ordinal);
         Assert.DoesNotContain(BareSha256SkillDecoy, finalAuthoritySurface, StringComparison.Ordinal);
+        Assert.Contains("USER_ADAPTIVE_SKILL_SELECTION_EMPTY_COMMON_HOST_SURFACE_FALLBACK_UNAVAILABLE", finalAuthoritySurface, StringComparison.Ordinal);
+        Assert.Contains("HOST_REQUESTED_SKILL_SURFACE_FALLBACK_NO_MODEL_MUTATION", finalAuthoritySurface, StringComparison.Ordinal);
         Assert.Equal("false", response.CheckSetResults["required_skill_selection_absent"]);
         Assert.Equal("false", response.CheckSetResults["semantic_quality_claimed"]);
         Assert.Equal("false", response.CheckSetResults["runtime_extension_claimed"]);
+        AssertFallbackWordingIsNonSemantic(response);
+        }
+        finally
+        {
+            if (Directory.Exists(root))
+                Directory.Delete(root, recursive: true);
+        }
     }
 
     [Fact]
@@ -997,7 +1066,7 @@ public sealed class XiigenExtensionApiContractsTests
         var skillMachine = new SkillSelectionMachine();
         var skillRequest = new SkillSelectionRequest(
             Prompt: "sha256:training-fixture",
-            ProjectRoot: "C:/sandbox/llm_mvp_core",
+            ProjectRoot: "C:/Projects/llm_mvp_core",
             AvailableSkillIds: ["orchestration", "plan-review"],
             HostFacts: new Dictionary<string, string> { ["host"] = "codex" },
             UserPromptSourceEntryId: "UPS-XIIGEN-001");
@@ -1262,7 +1331,7 @@ public sealed class XiigenExtensionApiContractsTests
             UserPromptOrTaskText: "Review exactly one bounded work order.",
             HostFacts: new Dictionary<string, string>
             {
-                ["workspace"] = "workspace:C:\\sandbox\\llm_mvp_core",
+                ["workspace"] = "workspace:C:\\Projects\\llm_mvp_core",
                 ["host_client"] = "thin"
             },
             DebugEnabled: debugEnabled,
@@ -1384,6 +1453,75 @@ public sealed class XiigenExtensionApiContractsTests
         return machine;
     }
 
+    private static async Task WriteSkillSelectionAssetAsync(
+        string root,
+        SkillSelectionMachine machine)
+    {
+        var assetDirectory = Path.Combine(root, "skill-selection", "skill-selection-v1");
+        var saved = await machine.SaveCheckpointAsync(
+            Path.Combine(assetDirectory, "skill-selection-v1-checkpoint.json"),
+            Path.Combine(assetDirectory, "manifest.json"));
+        Assert.True(saved.IsSuccess, saved.ErrorMessage);
+    }
+
+    private static SkillSelectionMachine GetComposedSkillSelectionMachine(
+        XiigenExtensionApiService service,
+        string propertyName)
+    {
+        var state = typeof(XiigenExtensionApiService)
+            .GetField("_commonAssetLoadState", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .GetValue(service)!;
+        return (SkillSelectionMachine)state.GetType()
+            .GetProperty(propertyName, BindingFlags.Instance | BindingFlags.Public)!
+            .GetValue(state)!;
+    }
+
+    private static IReadOnlyDictionary<string, string> GetComposedCheckSetRefs(
+        XiigenExtensionApiService service)
+    {
+        var state = typeof(XiigenExtensionApiService)
+            .GetField("_commonAssetLoadState", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .GetValue(service)!;
+        return (IReadOnlyDictionary<string, string>)state.GetType()
+            .GetProperty("CheckSetRefs", BindingFlags.Instance | BindingFlags.Public)!
+            .GetValue(state)!;
+    }
+
+    private static async Task<SkillSelectionMachine> BuildActiveUserNoDecisionSkillSelectionMachineAsync()
+    {
+        var machine = new SkillSelectionMachine();
+        var trained = await machine.TrainMachineBatchAsync(
+        [
+            new SkillSelectionMachinePair(
+                PairId: "xiigen-api-active-user-no-context-pair",
+                Request: new SkillSelectionRequest(
+                    Prompt: "Unrelated user-local checkpoint row.",
+                    ProjectRoot: string.Empty,
+                    AvailableSkillIds: ["unrelated-user-skill", "unrelated-rejected-skill"],
+                    HostFacts: new Dictionary<string, string>(),
+                    UserPromptSourceEntryId: string.Empty),
+                Chosen: new SkillSelectionDecision(
+                    SelectedSkillIds: ["unrelated-user-skill"],
+                    RejectedSkillIds: ["unrelated-rejected-skill"],
+                    EvidenceFeatures: ["XIIGEN_API_USER_NO_CONTEXT_CHOSEN"],
+                    Confidence: 0.9,
+                    RequiresSecondPass: false,
+                    DecisionText: "Unrelated user-local training row."),
+                Rejected: new SkillSelectionDecision(
+                    SelectedSkillIds: ["unrelated-rejected-skill"],
+                    RejectedSkillIds: ["unrelated-user-skill"],
+                    EvidenceFeatures: ["XIIGEN_API_USER_NO_CONTEXT_REJECTED"],
+                    Confidence: 0.1,
+                    RequiresSecondPass: true,
+                    DecisionText: "Rejected unrelated user-local row."),
+                RejectedType: "unrelated_user_local_row",
+                SourcePromptEntryId: "xiigen-api-active-user-no-context-source",
+                TargetTrainingAdapter: SkillSelectionMachine.PromptContextTrainingAdapter)
+        ]);
+        Assert.True(trained.IsSuccess, trained.ErrorMessage);
+        return machine;
+    }
+
     private static OrchestrationReasoningMachine CreateOrchestrationReasoningMachineWithLearnedBaselinePattern()
     {
         var machine = new OrchestrationReasoningMachine();
@@ -1435,7 +1573,14 @@ public sealed class XiigenExtensionApiContractsTests
             ContinueTrainingClaimed: false,
             HostRuntimeClaimed: false,
             SavedAtUtc: DateTimeOffset.UtcNow);
-        var imported = machine.ImportLearnedState(checkpoint);
+        var legacyImport = machine.ImportLearnedState(checkpoint);
+        Assert.False(legacyImport.IsSuccess);
+        Assert.Equal(OrchestrationReasoningSourceAdmission.StateAdmissionInvalidCode, legacyImport.ErrorCode);
+
+        var admitted = OrchestrationReasoningSourceAdmissionTestFixture.Admit(
+            checkpoint.LearnedState,
+            "or-api-baseline-r17-admission");
+        var imported = machine.ImportAdmittedState(admitted);
         Assert.True(imported.IsSuccess, imported.ErrorMessage);
         return machine;
     }
@@ -1542,19 +1687,11 @@ public sealed class XiigenExtensionApiContractsTests
         string outputPrefix)
     {
         var scriptPath = Path.Combine(repoRoot, "tools", "token-quality-full-host-scorer.ps1");
-        var startInfo = new ProcessStartInfo
-        {
-            FileName = "powershell",
-            WorkingDirectory = repoRoot,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            UseShellExecute = false
-        };
-        startInfo.ArgumentList.Add("-NoProfile");
-        startInfo.ArgumentList.Add("-ExecutionPolicy");
-        startInfo.ArgumentList.Add("Bypass");
-        startInfo.ArgumentList.Add("-File");
-        startInfo.ArgumentList.Add(scriptPath);
+        var startInfo = global::PowerShellTestHarness.CreateScriptStartInfo(
+            scriptPath,
+            repoRoot);
+        startInfo.RedirectStandardOutput = true;
+        startInfo.RedirectStandardError = true;
         startInfo.ArgumentList.Add("-InputPath");
         startInfo.ArgumentList.Add(inputPath);
         startInfo.ArgumentList.Add("-PairInputPath");

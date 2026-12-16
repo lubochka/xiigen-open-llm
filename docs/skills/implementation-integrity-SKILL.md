@@ -1,8 +1,12 @@
 ﻿# Implementation Integrity
 
+<!-- AGENT-MODEL-PREFERENCE-20261126 -->
+**Current model policy:** prefer **Astra 6 Extra High / Opus 5 Extra High**, with the already-authorized available-model fallback in [Agent model policy](../AGENT-MODEL-POLICY.md). The `gpt-6-astra` / `xhigh` fields below are the default available example; use the actual supported model ID and effort resolved by that policy. This policy supersedes older fixed-model and downgrade-stop clauses for this assignment. Record a fallback instead of blocking for renewed permission; preserve historical execution identities.
+<!-- /AGENT-MODEL-PREFERENCE-20261126 -->
+
 ## Luba Why / Loophole Repair-First Rule
 
-When Luba asks "why" (in any language), challenges an answer, or says a failure came
+When Luba asks "why", "почему", challenges an answer, or says a failure came
 from a loophole in plans, guides, skills, agent files, prompts, or governance
 rules, this is an answer-first repair trigger, not a normal status question and
 not permission to continue product work first.
@@ -310,11 +314,11 @@ heartbeat evidence before any long copy step.
 Verification literal: `dual-path scenario coverage is the primary status`.
 
 Implementation packets must be readable before they are machine-checkable:
-start in the operator's language (plain language; Russian for the original author) with total phases/steps,
+start in Russian/plain language with total phases/steps,
 done/in-progress/remaining, what the phase solves, what the current step solved,
 what evidence exists, what is not proven, and the next bounded action.
 `STATUS_FORMAT_HUMAN_GATE_ALWAYS_REQUIRED`: any implementation progress/status/
-review/final/worker packet visible to Luba must pass the canonical operator-language human
+review/final/worker packet visible to Luba must pass the canonical Russian human
 gate before machine evidence, or implementation integrity fails with
 `STATUS_FORMAT_HUMAN_GATE_FAILED`.
 
@@ -620,7 +624,7 @@ full extension readiness.
 ## Check 12 - Model/Reasoning Configuration Evidence
 
 Any implementation, review, or execution packet produced by a sub-agent must
-state `requested_model=gpt-5.5` and
+state `requested_model=gpt-6-astra` and
 `requested_reasoning_effort=xhigh`. Medium/high/low/default/lower-tier or
 unspecified settings without an explicit current Luba downgrade quote are a
 governance violation and cannot support an implementation integrity pass.
@@ -628,7 +632,7 @@ Warning/stop is required only for concrete visible runtime/request metadata or
 explicit work-order metadata that differs from the requested values. Generic
 system/developer identity text such as "GPT-5" is not downgrade evidence by
 itself. If exact runtime metadata is unavailable but the work order explicitly
-requests `gpt-5.5` / `xhigh`, integrity review continues with
+requests `gpt-6-astra` / `xhigh`, integrity review continues with
 `mode_verified_from_work_order=true` unless a concrete contradictory
 runtime/request value is visible. A false downgrade stop is a premature stop
 loophole.

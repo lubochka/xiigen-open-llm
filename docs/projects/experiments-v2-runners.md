@@ -1,14 +1,14 @@
-# experiments-v2 runner group
+﻿# experiments-v2 runner group
 
 Documentation status: DExpRunners documented - parent review passed.
 
-## Quick map for Luba
+## A short map for Luba
 
-The `experiments-v2/*/runner/*` group is a set of console runners around experiments, training, held-out checks, and comparison reports. They read JSONL, command-line arguments, or hard-coded local paths, call the project libraries, and write summary JSON, JSONL, Markdown, checkpoint folders, or stdout.
+The `experiments-v2/*/runner/*` group is a set of console runners around experiments, training, held-out checks and comparison reports. They read JSONL, command-line arguments or hard-coded local paths, call the libraries of the project and write summary JSON, JSONL, Markdown, checkpoint folders or stdout.
 
-This is not a single product runtime, not a UI, and not a standalone `ILearningMachine`. Even a runner that does DPO steps or loads a checkpoint provides only evidence for a specific run. JSON, a report, a progress file, DPO pairs, a checkpoint, or a batch-size recommendation by themselves do not prove a ready trained semantic model, a fresh load in the product, or quality on a real user scenario.
+This is not a single product runtime, not a UI and not an independent `ILearningMachine`. Even a runner that makes DPO steps or loads a checkpoint gives only evidence of a concrete launch. A JSON, a report, a progress file, DPO pairs, a checkpoint or a batch-size recommendation by themselves do not prove a ready trained semantic model, a fresh load in the product or quality on a real user scenario.
 
-## UML and data flow
+## UML and the data flow
 
 ```mermaid
 flowchart TD
@@ -24,68 +24,73 @@ flowchart TD
 
 Legend: a runner is a console wrapper; a library call is the real logic in `26.TrainableRouter`, `35.ExperimentsV2`, `18.CapabilityTraining`, `21.AgentInfrastructure`, `11.DPO`, `03.TransformerModel`; a report is an evidence artifact; a checkpoint is a model file only where the source explicitly saves or loads it.
 
-## Connection simulations
+## Simulations of the links
 
-| Connection | Example input | What happens | Expected result | What must not be asserted |
+| Link | Example input | What happens | Expected result | What must not be claimed |
 |---|---|---|---|---|
-| CLI args -> Program.cs | `--train train.jsonl --heldout eval.jsonl` | `CodeDocBatchRunner` reads the parameters and passes the paths to `CodeDocumentationBatchFileRunner.RunAsync`. | A PASS/FAIL summary and DPO-ready pairs for documentation routing appear. | This is not a product LoRA/DPO checkpoint without a separate model runner. |
-| Program.cs -> KNN library | E13B corpus rows like `Y + Z = X` | The runner builds `LogicalKnnTrainingExample` and calls `KnnLogicalUnit<string,string>.Train`. | JSON/MD show baseline and enhanced accuracy on a synthetic corpus. | This is not proof of general algebraic logic or a product runtime. |
-| Program.cs -> DpoTrainer | JSONL with prompt/chosen/rejected | The runner normalizes the pairs, makes batches, calls `trainer.StepMany`, periodically writes a policy checkpoint. | There is progress, batch-summary, DPO summary, and checkpoint files. | The DPO metric and checkpoint are not equal to product readiness without manifest/locator/fresh-load/use/continue gates. |
-| Held-out evaluator -> policy checkpoint | `--heldout rows.jsonl --checkpoint policy.bin` | The runner checks that the files exist, loads the policy checkpoint, and compares expected/rejected log-probs. | The summary gets accuracy, hallucination rate, citation/contract checks. | This does not guarantee real Project Wiki quality without matching data, model version, and runtime load. |
-| Teaching runner -> registries | A Xiigen session JSONL row | The runner creates topology/flow/unit registries, routes, branches, and calls `DefaultLogicalCapabilityTrainer`. | Flow/unit descriptors and a teaching summary per row or batch appear. | Registry binding does not prove general semantics or a finished lifecycle of a trained unit. |
-| Comparison runner -> reports | `--rows 200 --sizes 20,50,100,200` | The runner fixes the corpus, runs different batch sizes, writes stage, subphase, resource, and cross-run comparison reports. | The parent gets evidence about cost, coverage, and resources. | A batch-size recommendation is not a release approval and does not prove a trained runtime. |
+| CLI args -> Program.cs | `--train train.jsonl --heldout eval.jsonl` | `CodeDocBatchRunner` reads the parameters and passes the paths into `CodeDocumentationBatchFileRunner.RunAsync`. | A PASS/FAIL summary and DPO-ready pairs for routing documentation appear. | This is not a LoRA/DPO checkpoint of the product without a separate model runner. |
+| Program.cs -> the KNN library | E13B corpus rows of the type `Y + Z = X` | The runner builds `LogicalKnnTrainingExample` and calls `KnnLogicalUnit<string,string>.Train`. | The JSON/MD show the baseline and enhanced accuracy on a synthetic corpus. | This is not a proof of general algebraic logic or of a product runtime. |
+| Program.cs -> DpoTrainer | JSONL with prompt/chosen/rejected | The runner normalizes the pairs, makes batches, calls `trainer.StepMany`, periodically writes a policy checkpoint. | There are progress, batch-summary, a DPO summary and checkpoint files. | A DPO metric and a checkpoint are not equal to product readiness without manifest/locator/fresh-load/use/continue gates. |
+| Held-out evaluator -> policy checkpoint | `--heldout rows.jsonl --checkpoint policy.bin` | The runner checks that the files exist, loads the policy checkpoint and compares the expected/rejected log-probs. | The summary receives accuracy, hallucination rate, citation/contract checks. | This does not guarantee the real quality of the Project Wiki without a match of the data, the model version and the runtime load. |
+| Teaching runner -> registries | Xiigen session JSONL row | The runner creates topology/flow/unit registries, routes, branches and calls `DefaultLogicalCapabilityTrainer`. | flow/unit descriptors and a teaching summary by rows or batches appear. | A registry binding does not prove general semantics or a finished lifecycle of a trained unit. |
+| Comparison runner -> reports | `--rows 200 --sizes 20,50,100,200` | The runner fixes the corpus, drives different batch sizes, writes stage, subphase, resource and cross-run comparison reports. | The parent receives evidence about the cost, the coverage and the resources. | A batch-size recommendation is not a release approval and does not prove a trained runtime. |
 
-## No-code algorithms
+## Algorithms without code
 
 ### CodeDocBatchRunner Program.cs
 
 File: `experiments-v2/CODE-DOC-BATCH-RUNNER/runner/CodeDocBatchRunner/Program.cs`.
 
-Method/entry point: top-level `Program`, CLI parameters `--train`, `--heldout`, `--result-root`, `--run-id`.
+The main CLI logic is in `experiments-v2/CODE-DOC-BATCH-RUNNER/runner/CodeDocBatchRunner/CodeDocumentationBatchRunnerCli.cs`; `Program.cs` only passes `args` into this helper.
 
-Input: path to the train JSONL, path to the held-out JSONL, results folder. Output: `code-doc-batch-run-summary.json`, `code-doc-routing-dpo-pairs.jsonl`, `code-doc-heldout-cases.jsonl`, `LOOK-LIKE-RUN-REPORT.md`, stdout/stderr, and an exit code.
+Method/entry point: top-level `Program`, the CLI parameters `--train`, `--heldout`, `--result-root`, `--run-id`. The repository-owned DPO mode adds exactly three obligatory flags: `--repository-root`, `--documentation-domain`, `--dataset-version`.
 
-Steps: create runRoot; call `CodeDocumentationBatchFileRunner().RunAsync(trainPath, heldOutPath)`; on FAIL - write a failure summary, markdown, and exit code 1; on PASS - write accuracy metrics, CPU/RAM/elapsed, DPO pairs, and held-out cases.
+Input: the path to the train JSONL, the path to the held-out JSONL, the results folder, and for the repository-owned mode the canonical repository root, an allow-listed documentation domain and the dataset version. Output: `code-doc-batch-run-summary.json`, `code-doc-routing-dpo-pairs.jsonl`, `code-doc-heldout-cases.jsonl`, `LOOK-LIKE-RUN-REPORT.md`, stdout/stderr and an exit code.
 
-Does not do: it does not train a LoRA model, does not check product runtime, does not prove the quality of the documentation router outside the passed files.
+An example of a repository-owned launch:
 
-`experiments-v2/CODE-DOC-BATCH-RUNNER/runner/CodeDocBatchRunner/Program.cs:13-31`
-
-```csharp
-var json = new JsonSerializerOptions { WriteIndented = true };
-var startedAt = DateTimeOffset.Now;
-var result = await new CodeDocumentationBatchFileRunner().RunAsync(trainPath, heldOutPath);
-var completedAt = DateTimeOffset.Now;
-
-if (!result.IsSuccess)
-{
-    var failure = new
-    {
-        run_id = runId,
-        status = "FAIL",
-        train_path = trainPath,
-        heldout_path = heldOutPath,
-        error_code = result.ErrorCode,
-        error_message = result.ErrorMessage,
-        started_at = startedAt,
-        completed_at = completedAt
-    };
-    await File.WriteAllTextAsync(Path.Combine(runRoot, "code-doc-batch-run-summary.json"), JsonSerializer.Serialize(failure, json), Encoding.UTF8);
+```powershell
+dotnet run --project .\experiments-v2\CODE-DOC-BATCH-RUNNER\runner\CodeDocBatchRunner\CodeDocBatchRunner.csproj -- `
+  --train .\training-data\code-doc\train.jsonl `
+  --heldout .\training-data\code-doc\heldout.jsonl `
+  --repository-root C:\Projects\llm_mvp_core `
+  --documentation-domain C#/.NET `
+  --dataset-version v1 `
+  --result-root .\experiments-v2\CODE-DOC-BATCH-RUNNER\results `
+  --run-id code-doc-dpo-v1
 ```
 
-Why it matters: the quote shows the real library call and the FAIL branch. This proves the format of the runner evidence, but not a successful execution in this documentation phase.
+Steps: check the obligatory JSONL paths; check the repository root, domain and version before result files are written; resolve the domain only through the allow-list `ResolveSupportedDomainProfile`; create a production authoring context with a lazy factory for the local teacher client; pass `CodeDocumentationRepositoryOwnedDpoRunOptions` into `CodeDocumentationBatchFileRunner.RunAsync`; on FAIL write the failure summary, markdown and exit code 1; on PASS write the accuracy metrics, CPU/RAM/elapsed, held-out cases, legacy evaluation-only pairs and the repository-owned receipt.
+
+The repository root is never guessed from the cwd or neighbouring folders. The supported human input domains: `C#/.NET`, `Angular`, `SQL`; inside they are normalized to the canonical slugs `csharp-code-documentation`, `angular-code-documentation`, `sql-code-documentation`. Wrong root/domain/version fail before the teacher client and before result files.
+
+The production authoring context keeps `CreateClient` inside a `Func`: a sealed manifest hit under `training-data/dpo/<domain>/ilearning-unit/<version>/` reuses the disk and does not create the Qwen/Ollama client. Only a clean miss in the repository-owned resolver calls the factory and can go into authoring. A successful summary serializes the receipt: `source`, `manifest_sha256`, `repository_relative_manifest_path`, `pair_count`, `request_identity_sha256`, ordered pair hashes and pair file paths.
+
+Important for the terms: `RepositoryOwnedDpoPairs` are rich repository training pairs and the training source for DPO. The legacy `DpoPairs`/`code-doc-routing-dpo-pairs.jsonl` are an evaluation-only routing artifact from the batch/held-out decisions; this is not a repository-owned training dataset.
+
+It does not: train a LoRA model, check the product runtime, prove the quality of the documentation router outside the passed files.
+
+`experiments-v2/CODE-DOC-BATCH-RUNNER/runner/CodeDocBatchRunner/Program.cs`
+
+```csharp
+using CodeDocBatchRunner;
+
+Environment.ExitCode = await CodeDocumentationBatchRunnerCli.RunAsync(args);
+```
+
+Why it matters: the quote shows that the production entrypoint no longer bypasses the helper seam. In the helper the production dependency calls `new CodeDocumentationBatchFileRunner().RunAsync(trainPath, heldOutPath, cancellationToken, repositoryOwnedDpo)`, therefore the repository-owned options reach the batch runner.
 
 ### E13BExpressionPrefixCompletionRunner Program.cs
 
 File: `experiments-v2/E13B-EXPRESSION-PREFIX-COMPLETION/runner/E13BExpressionPrefixCompletionRunner/Program.cs`.
 
-Entry point: top-level `Program`, no required CLI parameters; runId and resultRoot are formed internally.
+Entry point: top-level `Program`, without obligatory CLI parameters; the runId and resultRoot are formed inside.
 
-Input: a built-in corpus from `BuildCorpus()`. Output: JSON and Markdown in the results folder, stdout with accuracy and cosine metrics.
+Input: the built-in corpus from `BuildCorpus()`. Output: JSON and Markdown in the results folder, stdout with accuracy and cosine metrics.
 
-Steps: build `LogicalKnnTrainingExample<string,string>` from partial/completion; train `KnnLogicalUnit<string,string>` with `vectorDimensions=64`, `k=3`, `confidenceFloor=0.65`; compare the majority baseline and enhanced prediction; compute success by lift/gap/coverage/knowledge-edge.
+Steps: build `LogicalKnnTrainingExample<string,string>` from partial/completion; train `KnnLogicalUnit<string,string>` with `vectorDimensions=64`, `k=3`, `confidenceFloor=0.65`; compare the majority baseline and the enhanced prediction; compute the success by lift/gap/coverage/knowledge-edge.
 
-Does not do: it does not train a language model and does not prove generalization beyond the small synthetic corpus.
+It does not: teach a language model or prove generalization beyond a small synthetic corpus.
 
 `experiments-v2/E13B-EXPRESSION-PREFIX-COMPLETION/runner/E13BExpressionPrefixCompletionRunner/Program.cs:26-31`
 
@@ -98,17 +103,17 @@ var trained = KnnLogicalUnit<string, string>.Train(
     examples,
 ```
 
-Why it matters: the quote shows exactly the KNN training call, not transformer/model training.
+Why it matters: the quote shows exactly the KNN training call and not transformer/model training.
 
 ### E13BHeldOutValidationRunner Program.cs
 
 File: `experiments-v2/E13B-EXPRESSION-PREFIX-COMPLETION/runner/E13BHeldOutValidationRunner/Program.cs`.
 
-Entry point: top-level `Program`, no input CLI parameters. Output: `e13b-heldout-validation.json`, `e13b-heldout-validation.md`, stdout with held-out metrics.
+Entry point: top-level `Program`, there are no input CLI parameters. Output: `e13b-heldout-validation.json`, `e13b-heldout-validation.md`, stdout with held-out metrics.
 
 Steps: call `new E13BHeldOutValidation().RunAsync()`; on FAIL throw an exception; on PASS write JSON/Markdown and print the rates.
 
-Does not do: it does not run dotnet test and is not a runtime gate for the product.
+It does not: launch dotnet test, and it is not a runtime gate for the product.
 
 `experiments-v2/E13B-EXPRESSION-PREFIX-COMPLETION/runner/E13BHeldOutValidationRunner/Program.cs:11-24`
 
@@ -133,13 +138,13 @@ await File.WriteAllTextAsync(markdownPath, RenderMarkdown(result), Encoding.UTF8
 
 File: `experiments-v2/INTERNAL-TRAIN-READY-V191/runner/InternalTrainReadyDpoRunner/Program.cs`.
 
-Entry point: top-level `Program`, parameters `--source`, `--result-root`, `--run-id`, `--batch-size`, `--context`, `--max-rows`, `--save-every`.
+Entry point: top-level `Program`, the parameters `--source`, `--result-root`, `--run-id`, `--batch-size`, `--context`, `--max-rows`, `--save-every`.
 
 Input: JSONL with DPO pairs. Output: normalized DPO JSONL, `progress.jsonl`, `batch-summary.jsonl`, `internal-train-ready-dpo-summary.json/md`, checkpoint files under `checkpoints`.
 
-Steps: compute the source SHA; load the pairs; skip empty/incomplete rows; construct a small `LlmModel` policy/reference; turn the pairs into a `DpoBatch`; call `trainer.StepMany`; periodically save a checkpoint; write loss/reward/accuracy/resource metrics.
+Steps: compute the SHA of the source; load the pairs; skip empty/incomplete rows; construct a small `LlmModel` policy/reference; turn the pairs into `DpoBatch`; call `trainer.StepMany`; periodically save a checkpoint; write the loss/reward/accuracy/resource metrics.
 
-Does not do: it does not publish the model to a locator, does not check fresh-load/use/continue in the product, does not guarantee the quality of the rejected data.
+It does not: publish the model into the locator, check fresh-load/use/continue in the product, guarantee the quality of the rejected data.
 
 `experiments-v2/INTERNAL-TRAIN-READY-V191/runner/InternalTrainReadyDpoRunner/Program.cs:28-44`
 
@@ -187,11 +192,11 @@ for (var batchIndex = 0; batchIndex < batches.Length; batchIndex++)
 
 File: `experiments-v2/PROJECT-WIKI-BASE-HELDOUT-EVAL/runner/ProjectWikiBaseHeldoutEvaluator/Program.cs`.
 
-Entry point: top-level `Program`, parameters `--heldout`, `--checkpoint`, `--result-root`, `--run-id`, `--context`.
+Entry point: top-level `Program`, the parameters `--heldout`, `--checkpoint`, `--result-root`, `--run-id`, `--context`.
 
-Input: a held-out candidate JSONL and a policy checkpoint path. Output: summary JSON/MD, results JSONL, stdout. Branches: if heldout or checkpoint is missing, the runner throws an exception; if the rows are empty, it is also FAIL; otherwise it loads the policy checkpoint and compares expected/rejected answer scores.
+Input: held-out candidate JSONL and the policy checkpoint path. Output: summary JSON/MD, results JSONL, stdout. Branches: if the heldout or the checkpoint are absent, the runner throws an exception; if the rows are empty, also FAIL; otherwise it loads the policy checkpoint and compares the expected/rejected answer scores.
 
-Does not do: it does not prove a runtime Project Wiki answerer, because here a local evaluator with a specific checkpoint and contract rows is executed.
+It does not: prove the runtime Project Wiki answerer, because a local evaluator with a concrete checkpoint and contract rows is performed here.
 
 `experiments-v2/PROJECT-WIKI-BASE-HELDOUT-EVAL/runner/ProjectWikiBaseHeldoutEvaluator/Program.cs:13-20`
 
@@ -226,11 +231,11 @@ await File.WriteAllTextAsync(Path.Combine(runRoot, "base-wiki-heldout-evaluation
 
 File: `experiments-v2/TEACHING-20-ROWS-CURRENT/runner/Teaching20RowsCurrentRunner/Program.cs`.
 
-Entry point: top-level `Program`, the first positional arg sets rowLimit, otherwise 20. Input: a hard-coded Xiigen session rows JSONL. Output: checkpoint folder, `progress.txt`, `teaching-...-summary.json/md`.
+Entry point: top-level `Program`, the first positional arg sets the rowLimit, otherwise 20. Input: hard-coded Xiigen session rows JSONL. Output: a checkpoint folder, `progress.txt`, `teaching-...-summary.json/md`.
 
-Steps: read the first `rowLimit` rows; seed topology/flows; for each row classify the domain, route through the compiler/router, build knowledge-edge branches, call `DefaultLogicalCapabilityTrainer.TrainAndRegisterAsync`, check flow bindings, write a row summary.
+Steps: read the first `rowLimit` rows; seed topology/flows; for every row classify the domain, route through compiler/router, build the knowledge-edge branches, call `DefaultLogicalCapabilityTrainer.TrainAndRegisterAsync`, check the flow bindings, write the row summary.
 
-Does not do: the hard-coded source path and the current in-memory registry are not universal host/runtime proof.
+It does not: the hard-coded source path and the current in-memory registry are not a universal host/runtime proof.
 
 `experiments-v2/TEACHING-20-ROWS-CURRENT/runner/Teaching20RowsCurrentRunner/Program.cs:60-68`
 
@@ -250,11 +255,11 @@ Does not do: the hard-coded source path and the current in-memory registry are n
 
 File: `experiments-v2/TEACHING-XIIGEN-SESSIONS-BATCHED/runner/XiigenSessionBatchedTeachingRunner/Program.cs`.
 
-Entry point: top-level `Program`, no explicit CLI parameters. Input: a hard-coded Xiigen rows JSONL. Output: batch summary JSONL, progress, final summary JSON/MD, checkpoints.
+Entry point: top-level `Program`, without explicit CLI parameters. Input: hard-coded Xiigen rows JSONL. Output: batch summary JSONL, progress, final summary JSON/MD, checkpoints.
 
 Steps: read all rows; seed topology/flow/unit registries; build domain-sized batches; build branches from target subphases; train/register via `DefaultLogicalCapabilityTrainer`; verify flow bindings per subphase; summarize resource and registry counts.
 
-Does not do: it does not replace an acceptance gate for the full product; the batch summary is evidence for a specific corpus and registry instance.
+It does not: replace the acceptance gate of the full product; the batch summary is evidence on a concrete corpus and registry instance.
 
 `experiments-v2/TEACHING-XIIGEN-SESSIONS-BATCHED/runner/XiigenSessionBatchedTeachingRunner/Program.cs:24-34`
 
@@ -289,11 +294,11 @@ static VerificationSummary VerifyBatchFlows(
 
 File: `experiments-v2/XIIGEN-DOCS-BATCH-COMPARISON/runner/XiigenDocsBatchComparisonRunner/Program.cs`.
 
-Entry point: top-level `Program`, parameters `--source`, `--rows`, `--sizes`, `--trust-row-domain`. Input: session rows JSONL. Output: fixed corpus files, rejected rows, per-batch reports, stage summaries, cross-run comparison JSON/MD.
+Entry point: top-level `Program`, the parameters `--source`, `--rows`, `--sizes`, `--trust-row-domain`. Input: session rows JSONL. Output: fixed corpus files, rejected rows, per-batch reports, stage summaries, cross-run comparison JSON/MD.
 
-Steps: load the fixed corpus; write accepted/rejected row files; for each batch-size run batch teaching, stage timing, DPO/registry/verification summaries, regression window; then write the cross-run comparison and recommendation.
+Steps: load a fixed corpus; write accepted/rejected row files; for every batch size perform batch teaching, stage timing, DPO/registry/verification summaries, a regression window; then write a cross-run comparison and a recommendation.
 
-Does not do: the batch-size recommendation and stage cost table are not a production approval. This is comparison evidence tooling.
+It does not: the batch-size recommendation and the stage cost table are not a production approval. This is comparative evidence tooling.
 
 `experiments-v2/XIIGEN-DOCS-BATCH-COMPARISON/runner/XiigenDocsBatchComparisonRunner/Program.cs:16-34`
 
@@ -331,27 +336,27 @@ WriteSetPreparationReport(Path.Combine(comparisonRoot, "set-preparation-report.m
 
 ## Runner status table
 
-| Runner | Current status | What it actually proves | What it does not prove |
+| Runner | Current status | What it really proves | What it does not prove |
 |---|---|---|---|
-| CodeDocBatchRunner | Active evidence runner | Checks a train/heldout batch via `CodeDocumentationBatchFileRunner`; writes DPO-ready pairs. | Does not train a product model. |
-| E13BExpressionPrefixCompletionRunner | Experiment/KNN runner | KNN retrieval on a built-in expression corpus. | Does not prove general semantics or an `ILearningMachine` lifecycle. |
-| E13BHeldOutValidationRunner | Held-out validation runner | Runs `E13BHeldOutValidation` and writes a held-out report. | Is not a dotnet test gate. |
-| InternalTrainReadyDpoRunner | DPO training runner | Does DPO steps and policy checkpoints for a specific JSONL. | Does not prove manifest/locator/fresh-load/use/continue. |
-| ProjectWikiBaseHeldoutEvaluator | Checkpoint evaluator | Loads a checkpoint and computes preference/contract metrics. | Does not prove runtime ProjectWikiDomain. |
-| Teaching20RowsCurrentRunner | Teaching evidence runner | Runs limited rows through routing/trainer/verification. | Hard-coded corpus and in-memory registries are not equal to a production host. |
-| XiigenSessionBatchedTeachingRunner | Batched teaching runner | Groups rows by domain, trains/registers batches, checks flow bindings. | The batch report is not full acceptance. |
-| XiigenDocsBatchComparisonRunner | Comparison/resource runner | Compares batch sizes, writes stage/resource/cross-run reports. | The recommendation is not a release approval. |
+| CodeDocBatchRunner | Active evidence runner + repository-owned DPO CLI wiring | Checks a train/heldout batch through `CodeDocumentationBatchFileRunner`; with explicit `--repository-root`, `--documentation-domain`, `--dataset-version` passes the repository-owned DPO options, writes a rich training-pair receipt and separately marks legacy routing pairs as evaluation-only. | Does not train a product model and creates no LoRA/DPO checkpoint without a separate model runner. |
+| E13BExpressionPrefixCompletionRunner | Experiment/KNN runner | KNN retrieval on a built-in expression corpus. | Does not prove general semantics or a `ILearningMachine` lifecycle. |
+| E13BHeldOutValidationRunner | Held-out validation runner | Launches `E13BHeldOutValidation` and writes a held-out report. | Is not a dotnet test gate. |
+| InternalTrainReadyDpoRunner | DPO training runner | Makes DPO steps and policy checkpoints for a concrete JSONL. | Does not prove manifest/locator/fresh-load/use/continue. |
+| ProjectWikiBaseHeldoutEvaluator | Checkpoint evaluator | Loads a checkpoint and computes preference/contract metrics. | Does not prove the runtime ProjectWikiDomain. |
+| Teaching20RowsCurrentRunner | Teaching evidence runner | Drives limited rows through routing/trainer/verification. | A hard-coded corpus and in-memory registries are not equal to a production host. |
+| XiigenSessionBatchedTeachingRunner | Batched teaching runner | Groups rows by domain, trains/registers batches, checks flow bindings. | A batch report is not a full acceptance. |
+| XiigenDocsBatchComparisonRunner | Comparison/resource runner | Compares batch sizes, writes stage/resource/cross-run reports. | A recommendation is not a release approval. |
 
 ## QA and test coverage
 
-In this documentation phase, the tests were not run: there is no `dotnet test`, build, runtime smoke, training rerun, or runner execution. From the already-read `docs/projects/35-experiments-v2.md` and `docs/projects/tests.md`, it is visible that the common tests cover parts of `35.ExperimentsV2` and the infrastructure contracts, but direct e2e coverage of each runner from `experiments-v2/*/runner/*` is not confirmed in this subphase.
+For the current CodeDocBatchRunner CLI wiring focused unit tests around the helper seam were added: the success path proves the passing of `CodeDocumentationRepositoryOwnedDpoRunOptions` and the summary fields, invalid root/domain/version prove fail-before-factory/write/run. A separate real Qwen/Ollama launch, an authoring miss and a training/checkpoint run are not claimed by this page.
 
-The check that can be honestly claimed now: source/read sanity, exact quote comparison, matrix JSON parse, `git diff --check`, and the presence of the DExpRunners draft row. All the runtime metrics in the runners themselves are potential outputs of a future run, not the result of this documentation work.
+The check that can honestly be claimed for this page: source/read sanity, exact quote comparison, focused CLI tests, `git diff --check` after the change and a merge-tree check before the publication. All runtime metrics in the runners themselves stay potential outputs of a concrete launch and not a proof of a ready trained semantic model.
 
 ## Anti-false-done and anti-determinism
 
-- A runner report, JSON, JSONL, Markdown, stdout, `progress.txt`, checkpoint folder, or DPO metric is not proof of a ready trained semantic model.
-- KNN, token hashing, log-prob comparison, route classifier, in-memory registry, and deterministic batch grouping must be described as helper/evidence logic while there is no source-backed lifecycle: export/import/manifest/locator/fresh-load/use/continue.
-- `Passed=true`, `ACCEPT_BATCH`, `ResourceStatus=PASS`, or a recommended batch size in the runner output are narrow runner verdicts, not product-owner approval.
-- Hard-coded local paths show the current working binding of the runner, but not portability or host/plugin runtime.
-- DExpRunners documents the runner group; it does not replace the documentation of `35.ExperimentsV2`, `18.CapabilityTraining`, `21.AgentInfrastructure`, `26.TrainableRouter`, or the domain projects that the runners reference.
+- A runner report, JSON, JSONL, Markdown, stdout, `progress.txt`, a checkpoint folder or a DPO metric are not a proof of a ready trained semantic model.
+- KNN, token hashing, log-prob comparison, a route classifier, an in-memory registry and deterministic batch grouping have to be described as helper/evidence logic until there is a source-backed lifecycle: export/import/manifest/locator/fresh-load/use/continue.
+- `Passed=true`, `ACCEPT_BATCH`, `ResourceStatus=PASS` or a recommended batch size in the runner output are narrow runner verdicts and not a product-owner approval.
+- Hard-coded local paths show the current working binding of the runner but not portability or a host/plugin runtime.
+- DExpRunners documents the runner group; it does not replace the documentation of `35.ExperimentsV2`, `18.CapabilityTraining`, `21.AgentInfrastructure`, `26.TrainableRouter` or of the domain projects to which the runners refer.

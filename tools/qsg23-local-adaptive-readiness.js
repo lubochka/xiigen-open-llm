@@ -1465,37 +1465,37 @@ function buildQsg23Artifacts(dotnetRun) {
 
   const summary = `# QUALITY-SEMANTIC-GATES-23 local adaptive readiness
 
-QSG-23 created staged/test-only evidence of the local adaptive lifecycle for the full PromptToTaskMachine and SkillSelectionMachine machines.
+QSG-23 создал staged/test-only доказательства локального adaptive lifecycle для полных машин PromptToTaskMachine и SkillSelectionMachine.
 
-## What is confirmed
+## Что подтверждено
 
-- For both machines the staged user/adaptive checkpoint+manifest load before the repo/common fallback.
-- The SkillSelection fallback was checked via a specific missing staged user checkpoint path, after which the transition to the repo/common fallback was recorded.
-- The runtime call goes through the public machine boundaries: PromptToTaskMachine.Translate and SkillSelectionMachine.DecideFromTrainedState / ImportAsync.
-- Continue-training starts from an already-existing staged checkpoint and writes only QSG-23 artifacts.
-- Backup, export/import and rollback comparison are recorded only for staged assets.
-- The SkillSelection candidate-position state was checked and marked as baseline/scaffold/leakage-guard; the staged semantic decision does not use candidate position as the final source of truth.
-- The PromptToTask staged output was checked for universal task fields and for the absence of project-stack-specific leakage in those fields.
-- Validation enumerates and strictly parses all QSG-23 JSON/JSONL, including asset checkpoint/manifest JSON, without stripping the UTF-8 BOM.
+- Для обеих машин staged user/adaptive checkpoint+manifest загружаются раньше repo/common fallback.
+- SkillSelection fallback проверен через конкретный отсутствующий staged user checkpoint path, после чего зафиксирован переход на repo/common fallback.
+- Runtime-вызов проходит через публичные границы машин: PromptToTaskMachine.Translate и SkillSelectionMachine.DecideFromTrainedState / ImportAsync.
+- Continue-training начинается с уже существующего staged checkpoint и пишет только QSG-23 артефакты.
+- Backup, export/import и rollback comparison записаны только для staged assets.
+- SkillSelection candidate-position state проверен и помечен как baseline/scaffold/leakage-guard; staged semantic decision не использует candidate position как финальный источник истины.
+- PromptToTask staged output проверен на universal task fields и отсутствие project-stack-specific leakage в этих полях.
+- Валидация перечисляет и строго парсит все QSG-23 JSON/JSONL, включая asset checkpoint/manifest JSON, без снятия UTF-8 BOM.
 
-## What is not confirmed
+## Что не подтверждено
 
-- Synthetic/test-only controls do not prove semantic quality, quality improvement, token savings, real learnability, common readiness, production promotion, production rollback closure or final readiness.
-- Production locator/checkpoint files were not changed.
-- QSG-23 does not open a product-readiness claim.
+- Synthetic/test-only controls не доказывают semantic quality, quality improvement, token savings, real learnability, common readiness, production promotion, production rollback closure или final readiness.
+- Production locator/checkpoint файлы не изменялись.
+- QSG-23 не открывает product-readiness claim.
 
-## Next step
+## Следующий шаг
 
-QUALITY-SEMANTIC-GATES-24 must replace the synthetic/test-only controls with real AI-output/correction DPO rows and source-disjoint held-out evaluation, or move into a separate production-mutation track only after explicit approval from Luba for the exact mutation.
+QUALITY-SEMANTIC-GATES-24 должен заменить synthetic/test-only controls на реальные AI-output/correction DPO rows и source-disjoint held-out evaluation, либо перейти в отдельный production-mutation track только после явного одобрения Лубы на точную мутацию.
 `;
 
   const reportMd = `${summary}
 
-## Open claims
+## Открытые claims
 
 ${claimsOpened.map((claim) => `- ${claim}`).join("\n")}
 
-## Closed claims
+## Закрытые claims
 
 ${claimsKeptClosed.map((claim) => `- ${claim}`).join("\n")}
 `;

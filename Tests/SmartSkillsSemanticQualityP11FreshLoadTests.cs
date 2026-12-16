@@ -26,8 +26,13 @@ public sealed class SmartSkillsSemanticQualityP11FreshLoadTests
     public async Task P11FreshLoadsComponentCheckpointsThroughProjectPaths()
     {
         var reportPath = Path.Combine(P11Dir, "smart-skills-p11-fresh-load-report.json");
+        var reportMarkdownPath = Path.Combine(P11Dir, "smart-skills-p11-fresh-load-report.md");
         var resultRowsPath = Path.Combine(P11Dir, "smart-skills-p11-per-component-results.jsonl");
         var selfCheckPath = Path.Combine(P11Dir, "p11-self-check.json");
+        var parentReviewPath = Path.Combine(P11Dir, "p11-parent-review.json");
+        var parentReviewMarkdownPath = Path.Combine(P11Dir, "p11-parent-review.md");
+        var evidenceCardPath = Path.Combine(P11Dir, "p11-evidence-card.md");
+        var reviewCyclesPath = Path.Combine(P11Dir, "p11-review-cycles.jsonl");
         var p10ManifestPath = Path.Combine(
             RepoRoot,
             "artifacts",
@@ -37,9 +42,17 @@ public sealed class SmartSkillsSemanticQualityP11FreshLoadTests
 
         using var reportDoc = JsonDocument.Parse(File.ReadAllText(reportPath, Encoding.UTF8));
         using var selfCheckDoc = JsonDocument.Parse(File.ReadAllText(selfCheckPath, Encoding.UTF8));
+        using var parentReviewDoc = JsonDocument.Parse(File.ReadAllText(parentReviewPath, Encoding.UTF8));
         using var p10ManifestDoc = JsonDocument.Parse(File.ReadAllText(p10ManifestPath, Encoding.UTF8));
 
-        Assert.Equal("PASS_CANDIDATE_READY_FOR_PARENT_REVIEW", reportDoc.RootElement.GetProperty("verdict").GetString());
+        Assert.Equal(
+            "PARTIAL_PASS_WITH_PROVENANCE_REBUILD_REQUIRED",
+            reportDoc.RootElement.GetProperty("verdict").GetString());
+        Assert.Equal(1, reportDoc.RootElement.GetProperty("component_pass_count").GetInt32());
+        Assert.Equal(0, reportDoc.RootElement.GetProperty("component_fail_count").GetInt32());
+        Assert.Equal(
+            1,
+            reportDoc.RootElement.GetProperty("component_provenance_rebuild_required_count").GetInt32());
         var focusedTestResult = reportDoc.RootElement
             .GetProperty("focused_test")
             .GetProperty("result")
@@ -49,12 +62,41 @@ public sealed class SmartSkillsSemanticQualityP11FreshLoadTests
         Assert.Contains("Failed=0", focusedTestResult, StringComparison.Ordinal);
         Assert.Contains("Passed=1", focusedTestResult, StringComparison.Ordinal);
         Assert.True(selfCheckDoc.RootElement.GetProperty("project_load_path_exercised").GetBoolean());
-        Assert.True(selfCheckDoc.RootElement.GetProperty("import_async_paths_exist_and_exercised").GetBoolean());
+        Assert.True(selfCheckDoc.RootElement.GetProperty("supported_component_project_load_path_exercised").GetBoolean());
+        Assert.False(selfCheckDoc.RootElement.GetProperty("import_async_paths_exist_and_exercised").GetBoolean());
+        Assert.True(selfCheckDoc.RootElement.GetProperty("supported_component_import_async_paths_exist_and_exercised").GetBoolean());
+        Assert.True(selfCheckDoc.RootElement.GetProperty("provenance_rebuild_required_components_classified").GetBoolean());
+        Assert.False(selfCheckDoc.RootElement.GetProperty("held_out_component_samples_passed_after_fresh_load").GetBoolean());
+        Assert.True(selfCheckDoc.RootElement.GetProperty("supported_component_held_out_sample_passed_after_fresh_load").GetBoolean());
         Assert.False(GetSafetyFlag(reportDoc.RootElement, "semanticQualityClaimed"));
         Assert.False(GetSafetyFlag(reportDoc.RootElement, "fullApiSemanticQualityClaimed"));
         Assert.False(GetSafetyFlag(reportDoc.RootElement, "skillSelectionReadinessClaimed"));
         Assert.False(GetSafetyFlag(reportDoc.RootElement, "extensionRuntimeReadinessClaimed"));
         Assert.False(GetSafetyFlag(reportDoc.RootElement, "finalModelReadyClaimed"));
+        Assert.Equal(
+            "PARTIAL_PASS_WITH_PROVENANCE_REBUILD_REQUIRED",
+            parentReviewDoc.RootElement.GetProperty("verdict").GetString());
+        Assert.False(parentReviewDoc.RootElement.GetProperty("accepted_as_two_component_fresh_load_lifecycle_evidence").GetBoolean());
+        Assert.True(parentReviewDoc.RootElement.GetProperty("accepted_as_supported_component_fresh_load_lifecycle_evidence").GetBoolean());
+        var parentVerifiedFacts = parentReviewDoc.RootElement.GetProperty("verified_facts");
+        Assert.Equal(1, parentVerifiedFacts.GetProperty("component_pass_count").GetInt32());
+        Assert.Equal(1, parentVerifiedFacts.GetProperty("component_provenance_rebuild_required_count").GetInt32());
+        Assert.True(parentVerifiedFacts.GetProperty("orchestration_reasoning_provenance_rebuild_required").GetBoolean());
+        Assert.False(parentVerifiedFacts.TryGetProperty("git_diff_check_passed", out _));
+        Assert.Contains(
+            "bounded P11/P12/P7 artifact and test paths only",
+            parentVerifiedFacts.GetProperty("diff_check_scope").GetString(),
+            StringComparison.Ordinal);
+        AssertPartialBoundaryMarkdown(reportMarkdownPath);
+        AssertPartialBoundaryMarkdown(parentReviewMarkdownPath);
+        AssertPartialBoundaryMarkdown(evidenceCardPath);
+        var reviewCycleLines = File.ReadAllLines(reviewCyclesPath, Encoding.UTF8)
+            .Where(line => !string.IsNullOrWhiteSpace(line))
+            .ToArray();
+        Assert.Equal(4, reviewCycleLines.Length);
+        Assert.Contains(reviewCycleLines, line => line.Contains("provenance_rebuild_required", StringComparison.Ordinal));
+        Assert.Contains(reviewCycleLines, line => line.Contains("\"result\":\"partial_pass\"", StringComparison.Ordinal)
+            && line.Contains("PromptToTask", StringComparison.Ordinal));
 
         var resultRows = File.ReadAllLines(resultRowsPath, Encoding.UTF8)
             .Where(line => !string.IsNullOrWhiteSpace(line))
@@ -67,8 +109,11 @@ public sealed class SmartSkillsSemanticQualityP11FreshLoadTests
 
         await VerifyPromptToTaskFreshLoadAsync(promptToTaskComponent, resultRows.Single(row =>
             row.RootElement.GetProperty("component_id").GetString() == "PromptToTask"));
-        await VerifyOrchestrationFreshLoadAsync(orchestrationComponent, resultRows.Single(row =>
-            row.RootElement.GetProperty("component_id").GetString() == "OrchestrationReasoning"));
+        await VerifyOrchestrationProvenanceRebuildRequiredAsync(
+            orchestrationComponent,
+            resultRows.Single(row =>
+                row.RootElement.GetProperty("component_id").GetString() == "OrchestrationReasoning"),
+            FindComponent(reportDoc.RootElement, "OrchestrationReasoning"));
 
         AssertNoMojibake(P11Dir);
     }
@@ -113,7 +158,10 @@ public sealed class SmartSkillsSemanticQualityP11FreshLoadTests
         Assert.True(resultRow.RootElement.GetProperty("expected_component_output_observed").GetBoolean());
     }
 
-    private static async Task VerifyOrchestrationFreshLoadAsync(JsonElement component, JsonDocument resultRow)
+    private static async Task VerifyOrchestrationProvenanceRebuildRequiredAsync(
+        JsonElement component,
+        JsonDocument resultRow,
+        JsonElement reportComponent)
     {
         var checkpointPath = ResolveRepoPath(component.GetProperty("candidate_checkpoint_ref").GetString()!);
         var manifestPath = ResolveRepoPath(component.GetProperty("candidate_manifest_ref").GetString()!);
@@ -128,29 +176,33 @@ public sealed class SmartSkillsSemanticQualityP11FreshLoadTests
         Assert.Equal(OrchestrationReasoningMachine.NotTrainedStatus, preLoad.Value!.ContractStatus);
 
         var load = await OrchestrationReasoningMachine.LoadCheckpointAsync(checkpointPath, manifestPath);
-        Assert.True(load.IsSuccess, load.ErrorMessage);
-        var loadedResponse = load.Value!.Machine.Plan(request);
-        Assert.True(loadedResponse.IsSuccess, loadedResponse.ErrorMessage);
-        Assert.Equal(OrchestrationReasoningMachine.LearnedPatternStatus, loadedResponse.Value!.ContractStatus);
-        Assert.Equal("or-p9a-pattern-branch-review-targeted-repair", loadedResponse.Value.ScenarioPlan.SelectedLearnedPatterns.Single());
-        Assert.Equal("scenario:branch-review-targeted-repair", loadedResponse.Value.ScenarioPlan.ScenarioId);
+        Assert.False(load.IsSuccess);
+        Assert.Equal(
+            OrchestrationReasoningSourceAdmission.ProvenanceRebuildRequiredCode,
+            load.ErrorCode);
+        Assert.Contains(
+            "provenance rebuild",
+            load.ErrorMessage,
+            StringComparison.OrdinalIgnoreCase);
 
-        var importedMachine = new OrchestrationReasoningMachine();
-        var export = new OrchestrationReasoningLifecycleExport(
-            OrchestrationReasoningMachine.MachineId,
-            OrchestrationReasoningMachine.DomainTag,
-            OrchestrationReasoningMachine.Version,
-            checkpointPath,
-            manifestPath,
-            expectedHash,
-            DateTimeOffset.UtcNow);
-        var import = await importedMachine.ImportAsync(export);
-        Assert.True(import.IsSuccess, import.ErrorMessage);
-        var importedResponse = importedMachine.Plan(request);
-        Assert.True(importedResponse.IsSuccess, importedResponse.ErrorMessage);
-        Assert.Equal(OrchestrationReasoningMachine.LearnedPatternStatus, importedResponse.Value!.ContractStatus);
-        Assert.Equal("component_orchestration_plan_produced_after_fresh_load", resultRow.RootElement.GetProperty("observed_component_output").GetString());
-        Assert.True(resultRow.RootElement.GetProperty("expected_component_output_observed").GetBoolean());
+        Assert.Equal(
+            "provenance_rebuild_required",
+            resultRow.RootElement.GetProperty("status").GetString());
+        Assert.Equal(
+            OrchestrationReasoningSourceAdmission.ProvenanceRebuildRequiredCode,
+            resultRow.RootElement.GetProperty("load_error_code").GetString());
+        Assert.Equal(
+            "legacy_schema_v1_common_checkpoint_requires_source_admission_rebuild",
+            resultRow.RootElement.GetProperty("observed_component_output").GetString());
+        Assert.False(resultRow.RootElement.GetProperty("expected_component_output_observed").GetBoolean());
+        Assert.False(resultRow.RootElement.GetProperty("component_lifecycle_pass").GetBoolean());
+        Assert.True(resultRow.RootElement.GetProperty("provenance_rebuild_required").GetBoolean());
+
+        Assert.Equal(
+            "provenance_rebuild_required",
+            reportComponent.GetProperty("status").GetString());
+        Assert.False(reportComponent.GetProperty("component_lifecycle_pass").GetBoolean());
+        Assert.True(reportComponent.GetProperty("provenance_rebuild_required").GetBoolean());
     }
 
     private static PromptToTaskRequest BuildPromptToTaskHeldOutRequest()
@@ -274,6 +326,18 @@ public sealed class SmartSkillsSemanticQualityP11FreshLoadTests
             Assert.DoesNotContain('\u00C3', text);
             Assert.DoesNotContain(new string('?', 4), text);
         }
+    }
+
+    private static void AssertPartialBoundaryMarkdown(string path)
+    {
+        var text = File.ReadAllText(path, Encoding.UTF8);
+        Assert.Contains("PARTIAL_PASS_WITH_PROVENANCE_REBUILD_REQUIRED", text, StringComparison.Ordinal);
+        Assert.Contains("ORCHESTRATION_REASONING_CHECKPOINT_SOURCE_PROVENANCE_REBUILD_REQUIRED", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("PASS_AFTER_PARENT_REVIEW", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("PASS_CANDIDATE_READY_FOR_PARENT_REVIEW", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("Two source-disjoint held-out component samples pass", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("P11 is accepted as component fresh-load lifecycle evidence only", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("two-component lifecycle evidence only", text, StringComparison.OrdinalIgnoreCase);
     }
 
     private static string FindRepoRoot()

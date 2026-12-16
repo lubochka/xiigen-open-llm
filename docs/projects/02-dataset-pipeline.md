@@ -1,24 +1,24 @@
 # 02.DatasetPipeline - source files to training batches
 
-Document status: D1D documented - parent review pending.
+The status of the document: D1D documented - parent review pending.
 
-This document describes only the current code of `02.DatasetPipeline`. It does not change
-production code, does not run build/tests and does not prove that the model learned
+This document describes only the current code of `02.DatasetPipeline`. It does not change the
+production code, does not launch build/tests and does not prove that a model has learned
 anything. The dataset pipeline turns source text/code files into
-token arrays and `.npy` shards, and then reads those shards as batches for
+token arrays and `.npy` shards and then reads these shards as batches for
 training consumers. This is data preparation infrastructure, not model training.
 
-## 1. What this is in simple terms
+## 1. What this is in simple words
 
-`02.DatasetPipeline` is a data-preparation conveyor. It takes a folder of
-files, selects the desired extensions, reads the text, runs it through
-`BpeTokenizer`, packs token ids into a `ushort` buffer and writes NumPy `.npy`
-shards. Then `DataLoader` reads the `.npy` shards and, on each request, returns
+`02.DatasetPipeline` is a conveyor of data preparation. It takes a folder with
+files, chooses the needed extensions, reads the text, runs it through
+`BpeTokenizer`, puts the token ids into a `ushort` buffer and writes NumPy `.npy`
+shards. Then `DataLoader` reads the `.npy` shards and for every request returns
 two tables: `inputs` and `targets`, where `targets` is `inputs` shifted by
 one token forward.
 
-Important: a prepared dataset is not proof that a model was trained.
-It only provides the correct number format for the downstream training loop.
+Important: a prepared dataset is not a proof of training of the model.
+It only gives the right format of numbers for the downstream training loop.
 
 ## 2. UML for draw.io
 
@@ -64,33 +64,33 @@ DataLoader --> NpyReader : load .npy shard
 Trainer --> DataLoader : shifted training batches
 
 note right of DatasetBuilder
-STATUS: COMPLETE UTILITY
+STATUS: FULL UTILITY
 Scans files, tokenizes text,
 writes uint16 shards.
 end note
 
 note right of NpyWriter
-STATUS: COMPLETE UTILITY
+STATUS: FULL UTILITY
 Writes NumPy .npy v1.0
 for ushort arrays.
 end note
 
 note right of NpyReader
 STATUS: PARTIAL UTILITY
-Checks magic, skips the header,
+Checks the magic, skips the header,
 reads all remaining uint16.
 end note
 
 note right of DataLoader
-STATUS: COMPLETE UTILITY
+STATUS: FULL UTILITY
 Reads shards and returns
-inputs/targets with target shift +1.
+inputs/targets with the target shift +1.
 end note
 
 note right of Trainer
-STATUS: NEIGHBORING CONSUMER
+STATUS: NEIGHBOURING CONSUMER
 Uses DataLoader batches,
-but training logic lives in 04.TrainingLoop.
+but the training logic lives in 04.TrainingLoop.
 end note
 @enduml
 ```
@@ -99,31 +99,31 @@ Legend:
 
 | Node | What it does | Status | Where it lives |
 |---|---|---|---|
-| `DatasetBuilder` | Assembles source files into token shards | Complete utility | `02.DatasetPipeline/DatasetBuilder.cs` |
-| `NpyWriter` | Writes `ushort[]` into NumPy `.npy` v1.0 | Complete utility | `02.DatasetPipeline/NpyWriter.cs` |
+| `DatasetBuilder` | Gathers source files into token shards | Full utility | `02.DatasetPipeline/DatasetBuilder.cs` |
+| `NpyWriter` | Writes `ushort[]` into NumPy `.npy` v1.0 | Full utility | `02.DatasetPipeline/NpyWriter.cs` |
 | `NpyReader` | Reads a `.npy` file back into `ushort[]` | Partial utility: does not parse the header in detail | `02.DatasetPipeline/NpyReader.cs` |
-| `DataLoader` | Streams batches `(inputs, targets)` from shards | Complete utility | `02.DatasetPipeline/DataLoader.cs` |
-| `BpeTokenizer` | Neighboring dependency: text -> ids | See D01 | `01.Tokenizer/BpeTokenizer.cs` |
-| `Trainer` | Neighboring batch consumer | See D04 | `04.TrainingLoop/Trainer.cs` |
+| `DataLoader` | Streams batches `(inputs, targets)` from the shards | Full utility | `02.DatasetPipeline/DataLoader.cs` |
+| `BpeTokenizer` | A neighbouring dependency: text -> ids | See D01 | `01.Tokenizer/BpeTokenizer.cs` |
+| `Trainer` | A neighbouring consumer of batches | See D04 | `04.TrainingLoop/Trainer.cs` |
 
-### 2.1 Simulations for each UML connection
+### 2.1 Simulations for every UML connection
 
-| Connection | Example input | Branch simulation | Expected result | What must not be taken as a result |
+| Connection | Example input | Simulation of the branch | Expected result | What must not be taken for the result |
 |---|---|---|---|---|
-| `DatasetBuilder -> BpeTokenizer` | `file.md` contains `"hello"` | `BuildAsync` reads the file and calls `_tokenizer.Encode(text)` | Gets integer token ids for the buffer | This must not be treated as model training |
-| `DatasetBuilder -> NpyWriter` | Buffer reached `shardSize=4`, tokens `[10,11,12,1]` | Builder takes the first 4 values and calls `NpyWriter.Write("shard_0000.npy", shard)` | A `.npy` file with uint16 data appears on disk | JSON/report does not replace the real writing of file bytes |
+| `DatasetBuilder -> BpeTokenizer` | `file.md` contains `"hello"` | `BuildAsync` reads the file and calls `_tokenizer.Encode(text)` | Receives integer token ids for the buffer | This must not be considered training of the model |
+| `DatasetBuilder -> NpyWriter` | The buffer reached `shardSize=4`, tokens `[10,11,12,1]` | The builder takes the first 4 values and calls `NpyWriter.Write("shard_0000.npy", shard)` | A `.npy` file with uint16 data appears on disk | JSON/report does not replace a real record of file bytes |
 | `DataLoader -> NpyReader` | `dataDir` contains `shard_0000.npy` | The constructor sorts the paths and calls `LoadShard(0)` | `_current` receives `ushort[]` from the file | A smoke test without reading the file does not prove batch behavior |
-| `Trainer -> DataLoader` | Training step asks for next batch | `Trainer.TrainAsync` calls `loader.NextBatch()` | Gets `long[,] inputIds2d`, `long[,] targetIds2d`; then turns the input into a Tensor | The dataset pipeline does not compute loss and does not update weights |
+| `Trainer -> DataLoader` | Training step asks for next batch | `Trainer.TrainAsync` calls `loader.NextBatch()` | Receives `long[,] inputIds2d`, `long[,] targetIds2d`; then turns the input into a Tensor | The dataset pipeline does not compute the loss and does not update the weights |
 
-## 3. No-code algorithms, in the operator's language
+## 3. Algorithms without code, in plain language
 
 ### 3.1 Dataset build: source files to `.npy` shards
 
-Analogy: imagine an archivist. He walks through the folder, takes only the allowed
-document types, translates the text into vocabulary-card numbers, packs the
-numbers into fixed-size boxes and labels the boxes `shard_0000.npy`.
+An analogy: imagine an archivist. The archivist walks over a folder, takes only the permitted
+types of documents, converts the text into numbers of dictionary cards, puts the
+numbers into boxes of a fixed size and labels the boxes `shard_0000.npy`.
 
-Passport of the current implementation:
+The passport of the current implementation:
 
 | Field | Value |
 |---|---|
@@ -132,21 +132,21 @@ Passport of the current implementation:
 | File and line | `02.DatasetPipeline/DatasetBuilder.cs:24` |
 | Input parameters/DTO | `sourceDir="src"`, `outputDir="data"`, `extensions=[".cs",".md"]`, `ct` |
 | Output DTO/result | `Task`; side effect: files `shard_0000.npy`, `shard_0001.npy` |
-| Status | Complete data-prep utility |
+| Status | Full data-prep utility |
 
-Steps of the current algorithm:
+The steps of the current algorithm:
 
 1. If `extensions == null`, the default set is chosen: `.ts`, `.cs`, `.py`, `.js`, `.txt`, `.md`.
 2. `outputDir` is created.
-3. `Directory.GetFiles` recursively collects all files and filters by extension.
+3. `Directory.GetFiles` gathers all files recursively and filters by extension.
 4. A `List<ushort>` buffer of about `_shardSize + 4096` is created.
-5. For each file the cancellation token is checked.
+5. The cancellation token is checked for every file.
 6. The file is read as text.
 7. `_tokenizer.Encode(text)` turns the text into token ids.
-8. Each token is clamped to `ushort.MaxValue` and added to the buffer.
-9. After each file `EndOfFileToken = 1` is appended.
-10. While the buffer has reached `_shardSize`, the first `_shardSize` values are written via `NpyWriter.Write`.
-11. After walking the files, the remainder of the buffer, if not empty, is written as the last shard.
+8. Every token is clamped to `ushort.MaxValue` and added to the buffer.
+9. `EndOfFileToken = 1` is added after every file.
+10. While the buffer has reached `_shardSize`, the first `_shardSize` values are written through `NpyWriter.Write`.
+11. After the walk over the files the remainder of the buffer, if it is not empty, is written as the last shard.
 
 Branches and simulations:
 
@@ -161,16 +161,16 @@ Branches and simulations:
 What the algorithm does NOT do:
 
 - does not train model weights;
-- does not check the semantic quality of the text;
+- does not check the semantic quality of text;
 - does not deduplicate or shuffle files;
 - does not use `_seqLen` in the current builder logic, although the field is kept.
 
 ### 3.2 NumPy shard write
 
-Analogy: `NpyWriter` is a packer that puts an array of numbers into a box
-in NumPy format: first the box passport, then the `ushort` values themselves.
+An analogy: `NpyWriter` is a packer that puts an array of numbers into a box
+of the NumPy format: first the passport of the box, then the `ushort` values themselves.
 
-Passport of the current implementation:
+The passport of the current implementation:
 
 | Field | Value |
 |---|---|
@@ -179,18 +179,18 @@ Passport of the current implementation:
 | File and line | `02.DatasetPipeline/NpyWriter.cs:11` |
 | Input parameters/DTO | `path="shard_0000.npy"`, `data=[1,2,3]` |
 | Output DTO/result | `.npy` file bytes on disk |
-| Status | Complete utility for uint16 1D arrays |
+| Status | Full utility for uint16 1D arrays |
 
-Steps of the current algorithm:
+The steps of the current algorithm:
 
 1. Opens a file stream with create/write.
-2. Builds header `{'descr': '<u2', 'fortran_order': False, 'shape': (length,), }`.
+2. Builds the header `{'descr': '<u2', 'fortran_order': False, 'shape': (length,), }`.
 3. Padding aligns total prefix+header to 64-byte boundary and adds newline.
-4. Writes magic bytes `0x93 NUMPY`.
-5. Writes version `1.0`.
-6. Writes little-endian uint16 header length.
-7. Writes padded ASCII header.
-8. Writes each `ushort` value.
+4. Writes the magic bytes `0x93 NUMPY`.
+5. Writes the version `1.0`.
+6. Writes the little-endian uint16 header length.
+7. Writes the padded ASCII header.
+8. Writes every `ushort` value.
 
 Branches and simulations:
 
@@ -208,11 +208,11 @@ What the algorithm does NOT do:
 
 ### 3.3 NumPy shard read
 
-Analogy: `NpyReader` opens a NumPy box, checks that it is a real
-NumPy box by the `NUMPY` stamp, skips the passport and reads all remaining
+An analogy: `NpyReader` opens a NumPy box, checks by the stamp `NUMPY` that this is a real
+NumPy box, skips the passport and reads all remaining
 numbers as `ushort`.
 
-Passport of the current implementation:
+The passport of the current implementation:
 
 | Field | Value |
 |---|---|
@@ -223,16 +223,16 @@ Passport of the current implementation:
 | Output DTO/result | `ushort[]`, example `[10,11,12,1]` |
 | Status | Partial utility: validates magic, trusts header/shape |
 
-Steps of the current algorithm:
+The steps of the current algorithm:
 
 1. Opens a file stream for read.
-2. Reads the first 6 bytes of magic.
-3. If magic is not `0x93NUMPY`, throws `InvalidDataException`.
+2. Reads the first 6 bytes of the magic.
+3. If the magic is not `0x93NUMPY`, throws `InvalidDataException`.
 4. Reads and ignores the version bytes.
 5. Reads `headerLen` as uint16.
 6. Skips the header bytes and does not parse the shape.
-7. Counts remaining bytes / 2.
-8. Reads each remaining `ushort` into the array.
+7. Computes remaining bytes / 2.
+8. Reads every remaining `ushort` into an array.
 
 Branches and simulations:
 
@@ -244,18 +244,18 @@ Branches and simulations:
 
 What the algorithm does NOT do:
 
-- does not validate dtype beyond trusting writer/header convention;
-- does not parse multidimensional shape;
-- does not check that file length is even after the header;
-- does not prove the dataset is suitable for model learning.
+- does not validate dtype beyond trusting the writer/header convention;
+- does not parse a multidimensional shape;
+- does not check that the file length is even after the header;
+- does not prove that the dataset is suitable for model learning.
 
 ### 3.4 Batch streaming: `.npy` shards to shifted inputs/targets
 
-Analogy: `DataLoader` is a host that reads a long tape of tokens and
-each time hands the model two rows: "what you see now" and "which next
-token to predict".
+An analogy: `DataLoader` is a presenter who reads a long tape of tokens and
+every time gives the model two lines: "what you see now" and "which next
+token has to be predicted".
 
-Passport of the current implementation:
+The passport of the current implementation:
 
 | Field | Value |
 |---|---|
@@ -264,9 +264,9 @@ Passport of the current implementation:
 | File and line | `02.DatasetPipeline/DataLoader.cs:17`, `02.DatasetPipeline/DataLoader.cs:27` |
 | Input parameters/DTO | `dataDir="data"`, `batchSize=2`, `seqLen=4` |
 | Output DTO/result | `(long[,] inputs, long[,] targets)`, shapes `[batchSize, seqLen]` |
-| Status | Complete batch utility with cyclic shard loading |
+| Status | Full batch utility with cyclic shard loading |
 
-Steps of the current algorithm:
+The steps of the current algorithm:
 
 1. Constructor remembers `_batchSize` and `_seqLen`.
 2. Finds all `*.npy` files in `dataDir`, sorts paths.
@@ -297,18 +297,18 @@ What the algorithm does NOT do:
 
 ## 4. Where the logic sits in the code
 
-| Logic | File | Why this location matters | What it proves | What it does not prove |
+| Logic | File | Why this place matters | What it proves | What it does not prove |
 |---|---|---|---|---|
-| File scan/tokenize/shard | `02.DatasetPipeline/DatasetBuilder.cs:24` | The main source text -> `.npy` path | Real shard writing exists | Does not prove model learning |
-| NPY write format | `02.DatasetPipeline/NpyWriter.cs:11` | Defines actual bytes on disk | `.npy` v1.0 uint16 writer exists | Does not prove the reader validates all metadata |
+| File scan/tokenize/shard | `02.DatasetPipeline/DatasetBuilder.cs:24` | The main source text -> `.npy` path | A real record of shards exists | Does not prove model learning |
+| NPY write format | `02.DatasetPipeline/NpyWriter.cs:11` | Defines actual bytes on disk | `.npy` v1.0 uint16 writer exists | Does not prove that the reader validates all metadata |
 | NPY read format | `02.DatasetPipeline/NpyReader.cs:7` | Defines shard loading | Magic check and uint16 read exist | Does not prove a full NumPy parser |
 | Batch formation | `02.DatasetPipeline/DataLoader.cs:27` | Training consumers call this | Shifted inputs/targets shapes `[B,T]` exist | Does not prove shuffle/epoch semantics |
 | Training consumer | `04.TrainingLoop/Trainer.cs:44` | Shows downstream usage | Trainer consumes `loader.NextBatch()` | Training behavior belongs to D04, not D02 |
 
-## 5. Short important code quotations
+## 5. Short important code quotes
 
 > **Why it matters:** default extensions define what source files enter the dataset
-> when the caller does not specify filters.  
+> when caller does not specify filters.  
 > **HOW:** null extensions are replaced with a fixed list.  
 > **WHAT:** data prep is deterministic file filtering, not semantic selection.
 
@@ -317,8 +317,8 @@ What the algorithm does NOT do:
 extensions ??= [".ts", ".cs", ".py", ".js", ".txt", ".md"];
 ```
 
-> **Why it matters:** this is the actual boundary from text to token ids.  
-> **HOW:** `BpeTokenizer.Encode` returns integer ids; the builder clamps each id to
+> **Why it matters:** this is the actual boundary from text to token ids.
+> **HOW:** `BpeTokenizer.Encode` returns integer ids; builder clamps each id to
 > `ushort.MaxValue` before writing.  
 > **WHAT:** output is storage-ready token values, not learned model weights.
 
@@ -329,8 +329,8 @@ foreach (var t in tokens)
     buffer.Add((ushort)Math.Min(t, ushort.MaxValue));
 ```
 
-> **Why it matters:** the EOF marker makes file boundaries visible in the token stream.  
-> **HOW:** after every file, the builder appends the constant token `1`.  
+> **Why it matters:** the EOF marker makes file boundaries visible in the token stream.
+> **HOW:** after every file, builder appends constant token `1`.  
 > **WHAT:** this is a deterministic separator; it is not evidence that the model
 > learned file boundaries.
 
@@ -339,8 +339,8 @@ foreach (var t in tokens)
 private const int EndOfFileToken = 1;
 ```
 
-> **Why it matters:** these bytes prove the `.npy` writer is real file-format code.  
-> **HOW:** the writer emits NumPy magic and version before header/data.  
+> **Why it matters:** these bytes prove that the `.npy` writer is real file format code.
+> **HOW:** writer emits NumPy magic and version before header/data.  
 > **WHAT:** a downstream reader can recognize the file as `.npy`.
 
 ```csharp
@@ -349,7 +349,7 @@ bw.Write((byte)0x93);
 bw.Write(Encoding.ASCII.GetBytes("NUMPY"));
 ```
 
-> **Why it matters:** the reader has a real negative gate for non-NumPy files.  
+> **Why it matters:** the reader has a real negative gate for non-NumPy files.
 > **HOW:** it checks magic bytes and throws before reading data.  
 > **WHAT:** this proves magic validation, not full header/schema validation.
 
@@ -359,7 +359,7 @@ var magic = br.ReadBytes(6);
 if (magic[0] != 0x93 || Encoding.ASCII.GetString(magic, 1, 5) != "NUMPY")
 ```
 
-> **Why it matters:** this is the training batch shape behavior.  
+> **Why it matters:** this is the training batch shape behavior.
 > **HOW:** inputs take current positions, targets take positions shifted by one.  
 > **WHAT:** `DataLoader` returns next-token prediction pairs for consumers.
 
@@ -371,9 +371,9 @@ targets[b, t] = _current[_pos + t + 1];
 
 ## 6. Test, e2e and QA mapping
 
-D1D did not run tests/build. This is only a mapping over the test/source files read.
+D1D did not launch tests/build. This is only a mapping by the test/source files that were read.
 
-| Behavior | Verification level | Current evidence | Status | Next work order if gap |
+| Behaviour | Level of the check | Current evidence | Status | Next work order if there is a gap |
 |---|---|---|---|---|
 | `NpyWriter` writes NumPy magic header | unit | `Tests/NpyWriterTests.cs:7` | covered by existing test source, not run in D1D | none for docs |
 | `NpyWriter` preserves uint16 data bytes | unit | `Tests/NpyWriterTests.cs:26` | covered by existing test source, not run in D1D | none for docs |
@@ -398,13 +398,13 @@ D1D did not run tests/build. This is only a mapping over the test/source files r
 
 ## 8. Status table
 
-| Component | File | Status | What actually works now |
+| Component | File | Status | What really works now |
 |---|---|---|---|
-| `DatasetBuilder` | `02.DatasetPipeline/DatasetBuilder.cs` | Complete utility | `BuildAsync` scans files, tokenizes via `BpeTokenizer`, appends EOF token `1`, writes `shard_####.npy` |
-| `NpyWriter` | `02.DatasetPipeline/NpyWriter.cs` | Complete utility | `Write` emits NumPy v1.0 header and `ushort` data for 1D arrays |
+| `DatasetBuilder` | `02.DatasetPipeline/DatasetBuilder.cs` | Full utility | `BuildAsync` scans files, tokenizes via `BpeTokenizer`, appends EOF token `1`, writes `shard_####.npy` |
+| `NpyWriter` | `02.DatasetPipeline/NpyWriter.cs` | Full utility | `Write` emits NumPy v1.0 header and `ushort` data for 1D arrays |
 | `NpyReader` | `02.DatasetPipeline/NpyReader.cs` | Partial utility | `Read` validates magic and reads remaining bytes as `ushort[]`; does not parse full shape/dtype semantics |
-| `DataLoader` | `02.DatasetPipeline/DataLoader.cs` | Complete utility | Constructor loads sorted shards; `NextBatch` returns `long[,]` inputs/targets with +1 target shift and cyclic shard rollover |
-| `DatasetPipeline.csproj` | `02.DatasetPipeline/DatasetPipeline.csproj` | Complete project config | .NET 9 project references `01.Tokenizer` |
+| `DataLoader` | `02.DatasetPipeline/DataLoader.cs` | Full utility | Constructor loads sorted shards; `NextBatch` returns `long[,]` inputs/targets with +1 target shift and cyclic shard rollover |
+| `DatasetPipeline.csproj` | `02.DatasetPipeline/DatasetPipeline.csproj` | Full project config | .NET 9 project references `01.Tokenizer` |
 
 ## 9. Hierarchy note
 

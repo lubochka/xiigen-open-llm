@@ -2,13 +2,13 @@
 
 Documentation status: D28 documented - parent review passed.
 
-## 1. Human explanation
+## 1. A human explanation
 
-`28.SemanticNlp` is a set of semantic NLP helpers: FrameNet, SRL, WordNet, Universal Dependencies, and AMR. The project takes a sentence as a string and returns a `SemanticAnnotation`: a list of tokens with a semantic family, role, possible predicate, and frame.
+`28.SemanticNlp` is a set of semantic NLP helpers: FrameNet, SRL, WordNet, Universal Dependencies and AMR. The project takes a sentence as a string and returns `SemanticAnnotation`: a list of tokens with a semantic family, a role, a possible predicate and a frame.
 
-Important for Luba: this is text analysis infrastructure based on rules, dictionaries, and simple heuristics. It helps annotate English example sentences, but is not a trained language understanding model. The project has no proven `ILearningMachine` cycle, no checkpoint/manifest/locator/export/import/fresh-load/continue-training lifecycle. `28.SemanticNlp/state.json` is useful as historical project status, but by itself is not fresh runtime proof of quality.
+Important for Luba: this is text analysis infrastructure on rules, dictionaries and simple heuristics. It helps to mark up English example sentences but is not a trained model of language understanding. The project has no proven `ILearningMachine` cycle and no checkpoint/manifest/locator/export/import/fresh-load/continue-training life cycle. `28.SemanticNlp/state.json` is useful as the historical status of the project but by itself is not fresh runtime proof of quality.
 
-## 2. UML / data flow
+## 2. UML / the data flow
 
 ```mermaid
 flowchart LR
@@ -32,107 +32,107 @@ flowchart LR
     Storage --> Output["SemanticAnnotation"]
 ```
 
-## 3. Connection simulations
+## 3. Simulations of the links
 
-| Connection | Example input | What happens | Expected result | What this does NOT prove |
+| Link | Example input | What happens | Expected result | What this does NOT prove |
 |---|---|---|---|---|
-| `sentence` -> `SemanticNlpDispatcher.AnnotateAsync` | `algorithmName="FrameNet"`, `operationId="op1"`, `sentence="John bought a book"` | The dispatcher looks up the annotator by name case-insensitively and writes a routing event. | The request goes to `FrameNetService`; an unknown name yields `ALGORITHM_NOT_FOUND`. | This does not prove the quality of the FrameNet annotation, only the fact of routing. |
-| `FrameNetService` -> `FrameDetector` | `"The police attacked the protesters"` | Words are matched against a local FrameNet lexicon, the frame with the most votes wins. | `Attack`, trigger `attacked`, roles like `Attacker`/`Victim`. | This is not trained semantic reasoning; the dictionary is small and local. |
-| `SrlAnnotator` -> `PredicateFinder` | `"John quickly sold the book to Mary"` | The first verb is found by dictionary/suffixes, then roles are assigned by position and markers. | `sold` as `V`, `John` as `A0`, `book` as `A1`, `quickly` as `AM-MNR`. | This does not prove a full SRL parser for an arbitrary language. |
-| `WordNetAnnotator` -> `SynsetDatabase` | `"the dog is an animal"` | For each token the first synset from the in-memory base is taken. | `dog` gets `synset:dog.n.01`, unknown words get `null`. | The first synset is not disambiguation and not a trained understanding of meaning. |
-| `UniversalDependenciesAnnotator` -> `RuleBasedParser` | `"The cat chased the mouse"` | The first found verb becomes `root`, the nearest nominal on the left is `nsubj`, on the right is `obj`. | `chased/root`, `cat/nsubj`, `mouse/obj`. | This is not a general-purpose UD parser; it is a rule-based helper. |
-| `AmrAnnotator` -> `SimpleAmrBuilder` | `"boy wants girl"` | The first predicate becomes the root concept `wants-01`, ARG0/ARG1 are taken as the nearest non-verb tokens. | An AMR graph with root and edges `:ARG0`, `:ARG1`. | This is not a full AMR model and does not guarantee correct semantic generalization. |
-| Service -> `InMemorySemanticStorage` | `operationId="op1"` | The annotation is saved into a dictionary by id; a repeated id can return a cached/idempotent result through the service. | `LoadAnnotationAsync("op1")` returns the saved annotation. | An in-memory write is not a persisted asset lifecycle or product-readiness evidence. |
+| `sentence` -> `SemanticNlpDispatcher.AnnotateAsync` | `algorithmName="FrameNet"`, `operationId="op1"`, `sentence="John bought a book"` | The dispatcher looks for the annotator by name without regard to case and writes a routing event. | The request goes to `FrameNetService`; an unknown name gives `ALGORITHM_NOT_FOUND`. | This does not prove the quality of the FrameNet markup, only the fact of routing. |
+| `FrameNetService` -> `FrameDetector` | `"The police attacked the protesters"` | The words are compared with a local FrameNet lexicon, the frame with the maximum number of votes wins. | `Attack`, trigger `attacked`, roles such as `Attacker`/`Victim`. | This is not trained semantic reasoning; the dictionary is small and local. |
+| `SrlAnnotator` -> `PredicateFinder` | `"John quickly sold the book to Mary"` | The first verb is looked for by the dictionary/suffixes, then roles are assigned by position and markers. | `sold` as `V`, `John` as `A0`, `book` as `A1`, `quickly` as `AM-MNR`. | This does not prove a full SRL parser for an arbitrary language. |
+| `WordNetAnnotator` -> `SynsetDatabase` | `"the dog is an animal"` | For every token the first synset from the in-memory base is taken. | `dog` receives `synset:dog.n.01`, unknown words receive `null`. | The first synset is not disambiguation and not a trained understanding of meaning. |
+| `UniversalDependenciesAnnotator` -> `RuleBasedParser` | `"The cat chased the mouse"` | The first verb found becomes `root`, the nearest nominal on the left is `nsubj`, on the right `obj`. | `chased/root`, `cat/nsubj`, `mouse/obj`. | This is not a general-purpose UD parser; this is a rule-based helper. |
+| `AmrAnnotator` -> `SimpleAmrBuilder` | `"boy wants girl"` | The first predicate becomes the root concept `wants-01`, ARG0/ARG1 are taken as the nearest non-verb tokens. | An AMR graph with a root and the edges `:ARG0`, `:ARG1`. | This is not a full AMR model and does not guarantee a correct semantic generalization. |
+| Service -> `InMemorySemanticStorage` | `operationId="op1"` | The annotation is saved into a dictionary by id; a repeated id can return a cached/idempotent result through the service. | `LoadAnnotationAsync("op1")` returns the saved annotation. | An in-memory record is not a persisted asset lifecycle or product-readiness evidence. |
 
-## 4. No-code algorithms
+## 4. Algorithms without code
 
 ### Fabric contracts
 
-`ISemanticAnnotator.AnnotateAsync(string operationId, string sentence)` accepts a stable operation id and a sentence, returns `OperationResult<SemanticAnnotation>`. `AlgorithmName` is used by the dispatcher as the route key. The contract does not train a model and does not guarantee the quality of a specific algorithm.
+`ISemanticAnnotator.AnnotateAsync(string operationId, string sentence)` accepts a stable operation id and a sentence, returns `OperationResult<SemanticAnnotation>`. `AlgorithmName` is used by the dispatcher as the route key. The contract does not train a model and does not guarantee the quality of a concrete algorithm.
 
-`ISemanticStorage.SaveAnnotationAsync(string sentenceId, SemanticAnnotation annotation)` and `LoadAnnotationAsync(string sentenceId)` define the annotation storage interface. The current implementation `InMemorySemanticStorage` stores data in process memory; this is convenient for tests and demos, but is not a checkpoint or a registry.
+`ISemanticStorage.SaveAnnotationAsync(string sentenceId, SemanticAnnotation annotation)` and `LoadAnnotationAsync(string sentenceId)` set the interface of storing annotations. The current implementation `InMemorySemanticStorage` stores data in the memory of the process; this is convenient for tests and demos but is neither a checkpoint nor a registry.
 
-### Core DTO and result
+### Core DTOs and the result
 
-`SemanticToken` is a single token in the original order: `OriginalText`, `Position`, `SemanticFamily`, `RoleWithinFamily`. `SemanticAnnotation` is the whole response: the original sentence, the list of tokens, the algorithm name, an optional `PredicateText` and `FrameName`.
+`SemanticToken` is one token in the original order: `OriginalText`, `Position`, `SemanticFamily`, `RoleWithinFamily`. `SemanticAnnotation` is the whole answer: the original sentence, the list of tokens, the name of the algorithm, an optional `PredicateText` and `FrameName`.
 
-`OperationResult<T>` defines the common success/error style: `Ok(value)` or `Fail(message, code)`. Errors like `EMPTY_SENTENCE`, `NO_FRAME_DETECTED`, `ALGORITHM_NOT_FOUND` are branch diagnostics, not model quality metrics.
+`OperationResult<T>` sets the common success/error style: `Ok(value)` or `Fail(message, code)`. Errors such as `EMPTY_SENTENCE`, `NO_FRAME_DETECTED`, `ALGORITHM_NOT_FOUND` are a diagnostic of the branch and not metrics of the quality of the model.
 
 ### `SemanticNlpDispatcher.AnnotateAsync(string algorithmName, string operationId, string sentence)`
 
-Input: algorithm name, operation id, sentence. Output: `OperationResult<SemanticAnnotation>`.
+Input: the name of the algorithm, the operation id, the sentence. Output: `OperationResult<SemanticAnnotation>`.
 
 Steps:
-1. Looks up the annotator by `algorithmName`.
-2. If the name is absent, returns `ALGORITHM_NOT_FOUND` and a list of available keys.
-3. If the name is found, writes a `semantic.dispatch.requested` event.
-4. Delegates the call to the specific `ISemanticAnnotator`.
+1. Looks for the annotator by `algorithmName`.
+2. If there is no such name, returns `ALGORITHM_NOT_FOUND` and the list of available keys.
+3. If the name is found, writes the event `semantic.dispatch.requested`.
+4. Delegates the call to the concrete `ISemanticAnnotator`.
 
-Does not do: it does not select the "best" algorithm, does not merge results of several analyzers, does not train a router.
+It does not: choose the "best" algorithm, combine the results of several analyzers, train a router.
 
 ### `FrameNetService.AnnotateAsync(string operationId, string sentence)`
 
-Input: id and an English sentence. Output: a `SemanticAnnotation` with `AlgorithmName="FrameNet"`, a possible `FrameName`, `PredicateText`, and roles.
+Input: an id and an English sentence. Output: `SemanticAnnotation` with `AlgorithmName="FrameNet"`, a possible `FrameName`, `PredicateText` and roles.
 
-Current logic:
+The current logic:
 1. `FrameNetAnnotator` splits the string by spaces.
-2. `FrameDetector.DetectFrameAsync` counts word votes against the local `FrameNetLexicon`.
-3. If no frame is found, a successful but unlabeled annotation is returned.
-4. If a frame is found, `FrameElementFiller.FillRoles` assigns `Predicate` and roles before/after the trigger.
-5. `FrameNetService` saves the result and writes a completion event; a repeated `operationId` short-circuits through idempotency.
+2. `FrameDetector.DetectFrameAsync` counts the votes of the words by the local `FrameNetLexicon`.
+3. If the frame is not found, a successful but unannotated annotation is returned.
+4. If the frame is found, `FrameElementFiller.FillRoles` assigns `Predicate`, the roles before/after the trigger.
+5. `FrameNetService` saves the result and writes a completion event; a repeated `operationId` is short-circuited through idempotency.
 
-Does not do: it does not use a real FrameNet corpus, does not train, does not estimate confidence.
+It does not: use the real FrameNet corpus, learn, evaluate confidence.
 
 ### `SrlService.AnnotateAsync(string operationId, string sentence)`
 
-Input: id and a sentence. Output: an SRL annotation.
+Input: an id and a sentence. Output: an SRL annotation.
 
-Current logic:
+The current logic:
 1. `PredicateFinder.CreateDefault()` contains a small list of English verbs and suffix heuristics.
-2. `SrlAnnotator` selects the first found predicate.
+2. `SrlAnnotator` chooses the first predicate found.
 3. `ArgumentLabeler` assigns `V`, `A0`, `A1`, `AM-LOC`, `AM-TMP`, `AM-MNR` by position and marker words.
-4. If there is no predicate, a successful unlabeled annotation is returned.
+4. If there is no predicate, a successful unannotated annotation is returned.
 
-Does not do: it does not build a syntax tree, does not resolve complex semantic ambiguity.
+It does not: build a syntax tree, solve a complex semantic ambiguity.
 
 ### `WordNetService.AnnotateAsync(string operationId, string sentence)`
 
-Input: id and a sentence. Output: token-level `synset:<id>` for known words.
+Input: an id and a sentence. Output: a token-level `synset:<id>` for known words.
 
-Current logic:
-1. `SynsetDatabase.CreateDefault()` creates a small in-memory synset hierarchy.
-2. `WordNetAnnotator` cleans punctuation and looks up the first synset for each token.
-3. `SynsetNavigator.GetHypernymChain` climbs up the first hypernym.
-4. `ComputeSimilarityAsync(string word1, string word2)` takes the first synset of each word and computes a Wu-Palmer-like similarity.
+The current logic:
+1. `SynsetDatabase.CreateDefault()` creates a small in-memory hierarchy of synsets.
+2. `WordNetAnnotator` cleans punctuation and looks for the first synset for every token.
+3. `SynsetNavigator.GetHypernymChain` climbs by the first hypernym.
+4. `ComputeSimilarityAsync(string word1, string word2)` takes the first synset of every word and computes a Wu-Palmer-like similarity.
 
-Does not do: it does not select a sense by context and does not prove WordNet coverage for the product.
+It does not: choose a meaning by the context, and it does not prove WordNet coverage for the product.
 
 ### `UniversalDependenciesService.AnnotateAsync(string operationId, string sentence)`
 
-Input: id and a sentence. Output: a `SemanticAnnotation` where `SemanticFamily="UD"`, and `RoleWithinFamily` equals the relation (`root`, `nsubj`, `obj`, `det`, `dep`).
+Input: an id and a sentence. Output: `SemanticAnnotation`, where `SemanticFamily="UD"`, while `RoleWithinFamily` equals the relation (`root`, `nsubj`, `obj`, `det`, `dep`).
 
-Current logic:
+The current logic:
 1. `RuleBasedParser.Parse(string sentence)` looks for the root as the first verb, otherwise the first token.
 2. Nominals are determined by exclusion: not a verb and not a determiner.
-3. The nearest nominal on the left gets `nsubj`, on the right gets `obj`.
-4. `UniversalDependenciesAnnotator` transfers the tree into the common `SemanticAnnotation`.
+3. The nearest nominal on the left receives `nsubj`, on the right `obj`.
+4. `UniversalDependenciesAnnotator` carries the tree over into the common `SemanticAnnotation`.
 
-Does not do: it is not a full CoNLL-U/UD parser for real corpora; `ConlluParser` reads blocks, but the runtime annotator uses the rule-based parser.
+It does not: it is not a full CoNLL-U/UD parser for real corpora; `ConlluParser` reads blocks, but the runtime annotator uses a rule-based parser.
 
 ### `AmrService.AnnotateAsync(string operationId, string sentence)`
 
-Input: id and a sentence. Output: a `SemanticAnnotation` where `PredicateText` can contain serialized Penman, and `FrameName` is the root concept.
+Input: an id and a sentence. Output: `SemanticAnnotation`, where `PredicateText` can contain a serialized Penman, while `FrameName` is the root concept.
 
-Current logic:
+The current logic:
 1. `SimpleAmrBuilder.BuildFromSentence` cleans the tokens.
 2. The first predicate becomes the root concept `<token>-01`.
-3. The first non-verb token before the root becomes `:ARG0`, after the root becomes `:ARG1`.
+3. The first non-verb token before the root becomes `:ARG0`, after the root `:ARG1`.
 4. `AmrPenmanSerializer` serializes the graph into a Penman-like string.
-5. `AmrAnnotator` returns a common token annotation with concept roles.
+5. `AmrAnnotator` returns the common token annotation with concept roles.
 
-Does not do: it does not train an AMR parser, does not derive sense numbers from data, does not guarantee AMR compatibility for complex sentences.
+It does not: train an AMR parser, derive sense numbers from data, guarantee AMR compatibility for complex sentences.
 
-## 5. Short quotations from the code
+## 5. Short quotes from the code
 
 `28.SemanticNlp/Fabric/Interfaces.cs:59-67`
 
@@ -148,7 +148,7 @@ public interface ISemanticAnnotator
 }
 ```
 
-Why it matters: this is the common contract for all algorithms. The input is `operationId` and `sentence`, the output is `OperationResult<SemanticAnnotation>`. This proves a unified API, but does not prove the trained-ness or quality of each annotator.
+Why it matters: this is the common contract for all algorithms. The input is `operationId` and `sentence`, the output is `OperationResult<SemanticAnnotation>`. This proves a single API but does not prove the training or the quality of each annotator.
 
 `28.SemanticNlp/Core/Types.cs:29-45`
 
@@ -172,7 +172,7 @@ public sealed record SemanticAnnotation
 }
 ```
 
-Why it matters: this is the result shape for all helpers. The presence of `FrameName` or `PredicateText` is the annotation of the current algorithm, not proof of semantic understanding.
+Why it matters: this is the form of the result for all helpers. The presence of `FrameName` or `PredicateText` is the markup of the current algorithm and not a proof of semantic understanding.
 
 `28.SemanticNlp/Dispatcher/SemanticNlpDispatcher.cs:37-57`
 
@@ -200,7 +200,7 @@ Why it matters: this is the result shape for all helpers. The presence of `Frame
     }
 ```
 
-Why it matters: the dispatcher only routes and logs. It does not select a model by quality and does not build an ensemble.
+Why it matters: the dispatcher only routes and logs. It does not choose a model by quality and does not build an ensemble.
 
 `28.SemanticNlp/Algorithms/FrameNet.cs:157-182`
 
@@ -233,7 +233,7 @@ Why it matters: the dispatcher only routes and logs. It does not select a model 
         return OperationResult<(string, string)>.Ok((winningFrame, triggerWord));
 ```
 
-Why it matters: FrameNet selects the frame by dictionary voting, not by a neural classifier.
+Why it matters: FrameNet chooses the frame by a vote of the dictionary and not by a neural classifier.
 
 `28.SemanticNlp/Algorithms/Srl.cs:199-205`
 
@@ -247,7 +247,7 @@ Why it matters: FrameNet selects the frame by dictionary voting, not by a neural
         // Whitespace tokenization — sufficient for English example sentences.
 ```
 
-Why it matters: the SRL pipeline explicitly starts with a simple guard and whitespace tokenization. This is useful for teaching examples, but is not production NLP tokenization.
+Why it matters: the SRL pipeline explicitly begins with a simple guard and whitespace tokenization. This is useful for training examples but is not production NLP tokenization.
 
 `28.SemanticNlp/Algorithms/WordNet.cs:239-261`
 
@@ -277,7 +277,7 @@ Why it matters: the SRL pipeline explicitly starts with a simple guard and white
         });
 ```
 
-Why it matters: the WordNet helper takes the first found synset. This is not context disambiguation.
+Why it matters: the WordNet helper takes the first synset found. This is not contextual disambiguation.
 
 `28.SemanticNlp/Algorithms/UniversalDependencies.cs:132-177`
 
@@ -361,7 +361,7 @@ Why it matters: the UD helper is explicitly rule-based and positional; it is not
         string rootConcept = tokens[rootIndex].ToLowerInvariant() + "-01";
 ```
 
-Why it matters: the AMR builder uses a simple rule `<token>-01`; this is not a full AMR parser.
+Why it matters: the AMR builder uses the simple rule `<token>-01`; this is not a full AMR parser.
 
 `28.SemanticNlp/Fabric/InMemoryStorage.cs:27-45`
 
@@ -387,41 +387,41 @@ public sealed class InMemorySemanticStorage : ISemanticStorage
 }
 ```
 
-Why it matters: the storage is in-memory right now. It confirms local saving within the process, but not a project asset lifecycle.
+Why it matters: the storage is in-memory now. It confirms a local preservation in the process but not a project asset lifecycle.
 
-## 6. QA / test map
+## 6. QA / the test map
 
-The tests were read and cross-referenced, but not run in this documentation subphase.
+The tests were read and mapped but not launched in this documentation subphase.
 
 | Area | Test anchors | What they cover | What they do not prove |
 |---|---|---|---|
-| FrameNet | `Tests/SemanticNlpTests.cs` `FrameNet_DetectsAttackFrame`, `FrameNet_FillsAttackerAndVictimRoles`, `FrameNet_DetectsCommerceBuyFrame` | Dictionary frame detection, role filling, saving, and idempotency. | They do not prove a full FrameNet corpus or quality on a real dataset. |
-| SRL | `Srl_PredicateFinder_LocatesVerbInSentence`, `Srl_LabelsAgentThemeAndManner`, `Srl_NoVerbProducesUnlabelledAnnotation` | Verb dictionary/suffixes, A0/A1/AM-* rules, graceful no-predicate branch. | They do not prove state-of-the-art SRL. |
-| WordNet | `WordNet_FindsSynsetForKnownWord`, `WordNet_HypernymChainGoesUpToRoot`, `WordNet_WuPalmerSimilarity_CloseWordsScoreHigh` | In-memory synset lookup, hypernym chain, similarity range. | They do not prove WordNet coverage or context disambiguation. |
-| AMR | `Amr_PenmanParser_ParsesNestedNodes`, `Amr_PenmanRoundTrip_PreservesStructure`, `Amr_SimpleBuilder_UsesFirstVerbAsRoot` | Penman parse/serialize and a simple sentence-to-AMR builder. | They do not prove full AMR annotation. |
-| Universal Dependencies | `Ud_ConlluParser_ReadsTextCommentAndTokens`, `Ud_RuleBasedParser_AssignsNsubjAndObj`, `Ud_AnnotatorEmitsRelationsAsRoles` | CoNLL-U parsing helper, rule-based root/nsubj/obj, conversion to `SemanticAnnotation`. | They do not prove a UD parser for arbitrary text. |
-| Dispatcher | `Dispatcher_RoutesEachAlgorithmToTheRightService`, `Dispatcher_FailsClearlyForUnknownAlgorithm`, `Dispatcher_LogsRoutingEvent` | Algorithms available by name, unknown branch, routing log. | They do not prove automatic selection of the best NLP algorithm. |
+| FrameNet | `Tests/SemanticNlpTests.cs` `FrameNet_DetectsAttackFrame`, `FrameNet_FillsAttackerAndVictimRoles`, `FrameNet_DetectsCommerceBuyFrame` | Dictionary discovery of a frame, role filling, saving and idempotency. | Do not prove the full FrameNet corpus or the quality on a real dataset. |
+| SRL | `Srl_PredicateFinder_LocatesVerbInSentence`, `Srl_LabelsAgentThemeAndManner`, `Srl_NoVerbProducesUnlabelledAnnotation` | The verb dictionary/suffixes, the A0/A1/AM-* rules, a graceful no-predicate branch. | Do not prove state-of-the-art SRL. |
+| WordNet | `WordNet_FindsSynsetForKnownWord`, `WordNet_HypernymChainGoesUpToRoot`, `WordNet_WuPalmerSimilarity_CloseWordsScoreHigh` | In-memory synset lookup, hypernym chain, similarity range. | Do not prove the coverage of WordNet or contextual disambiguation. |
+| AMR | `Amr_PenmanParser_ParsesNestedNodes`, `Amr_PenmanRoundTrip_PreservesStructure`, `Amr_SimpleBuilder_UsesFirstVerbAsRoot` | Penman parse/serialize and a simple sentence-to-AMR builder. | Do not prove a full AMR markup. |
+| Universal Dependencies | `Ud_ConlluParser_ReadsTextCommentAndTokens`, `Ud_RuleBasedParser_AssignsNsubjAndObj`, `Ud_AnnotatorEmitsRelationsAsRoles` | CoNLL-U parsing helper, rule-based root/nsubj/obj, conversion to `SemanticAnnotation`. | Do not prove a UD parser for an arbitrary text. |
+| Dispatcher | `Dispatcher_RoutesEachAlgorithmToTheRightService`, `Dispatcher_FailsClearlyForUnknownAlgorithm`, `Dispatcher_LogsRoutingEvent` | The algorithms are available by name, unknown branch, routing log. | Do not prove an automatic choice of the best NLP algorithm. |
 
 ## 7. Status and limitations
 
 | Component | Current status | Honest boundary |
 |---|---|---|
-| Fabric contracts | A real interface layer for text source, lexicon, storage, events, annotator. | The contract is not runtime proof and contains no trained lifecycle. |
-| `InMemorySemanticStorage` | Real in-memory storage of annotations. | No file/db persistence, manifest, checkpoint, or locator. |
-| `SemanticNlpDispatcher` | Real routing by algorithm name. | No learned router or quality arbitration. |
-| FrameNet | A small dictionary and role-filling rules. | Not a corpus-trained FrameNet model. |
-| SRL | A verb list, suffixes, positional argument labels. | Not a trained SRL model. |
+| Fabric contracts | A real interface layer for text source, lexicon, storage, events, annotator. | A contract is not runtime proof and contains no trained lifecycle. |
+| `InMemorySemanticStorage` | A real in-memory storage of annotations. | There is no file/db persistence, manifest, checkpoint or locator. |
+| `SemanticNlpDispatcher` | Real routing by the name of the algorithm. | There is no learned router or quality arbitration. |
+| FrameNet | A small dictionary and role filling rules. | Not a corpus-trained FrameNet model. |
+| SRL | A list of verbs, suffixes, positional argument labels. | Not a trained SRL model. |
 | WordNet | An in-memory synset graph and first-sense annotation. | Not a semantic disambiguation model. |
 | Universal Dependencies | A CoNLL-U parser helper and a rule-based parser. | Not a universal dependency parser. |
-| AMR | A Penman parser/serializer and a simple builder. | Not a trained AMR parser. |
-| `state.json` | Historical status/description of the project. | A JSON/status file does not replace fresh runtime tests and product evidence. |
+| AMR | Penman parser/serializer and a simple builder. | Not a trained AMR parser. |
+| `state.json` | The historical status/description of the project. | A JSON/status file does not replace fresh runtime tests and product evidence. |
 
 ## 8. Anti-false-done
 
-Machine-checkable boundary: anti-false-done for D28 means that a dictionary, rule, JSON, or static report is not accepted as proof of a trained NLP runtime.
+The machine-checkable boundary: anti-false-done for D28 means that a dictionary, a rule, a JSON or a static report are not accepted as a proof of a trained NLP runtime.
 
-- The presence of `SemanticNlpDispatcher`, `FrameNetService`, `WordNetService`, and other classes is not proof of trained language understanding.
-- JSON/status/report/static docs are not proof of runtime semantic quality.
-- In-memory storage and the event log are useful for test tracing, but are not a checkpoint/manifest/locator/export/import/fresh-load/continue lifecycle.
-- A rule-based/KNN-like/dictionary helper must not be hidden as a trained semantic model.
-- For claims at the "ready NLP model" level, separate runtime/evaluation evidence, held-out data, persisted assets, and load/use checks are needed; in the current `28.SemanticNlp` this lifecycle is not visible.
+- The presence of `SemanticNlpDispatcher`, `FrameNetService`, `WordNetService` and other classes is not a proof of trained language understanding.
+- JSON/status/report/static docs are not a proof of runtime semantic quality.
+- The in-memory storage and the event log are useful for test tracing but are not a checkpoint/manifest/locator/export/import/fresh-load/continue lifecycle.
+- A Rule-based/KNN-like/dictionary helper must not be hidden as a trained semantic model.
+- Claims of the level "a ready NLP model" need separate runtime/evaluation evidence, held-out data, persisted assets and load/use checks; this lifecycle is not visible in the current `28.SemanticNlp`.

@@ -88,6 +88,18 @@ public sealed class KnnLogicalUnitTests
                     ["knn-pair-security-pass"])
             ],
             input => $"{input.ProcessorFinding} {string.Join(' ', input.CandidateArbiters)} {string.Join(' ', input.SourcePairIds)}",
+            // A security verdict is a mutable area: it is a reference record with two
+            // nested mutable arrays of signals. The former overload without
+            // a policy no longer accepts such a type, so the calling side
+            // assigns a typed owner of the copy: a new top object and
+            // new arrays, so that the trained memory and the calling side do not
+            // share a single reference. There is no universal cloning here.
+            KnnAnswerSnapshot.FromCopy<SecurityArbiterVerdict>(
+                source => source with
+                {
+                    RequiredResultSignals = [.. source.RequiredResultSignals],
+                    ForbiddenResultSignals = [.. source.ForbiddenResultSignals]
+                }),
             vectorDimensions: 64,
             k: 1);
         Assert.True(trained.IsSuccess, trained.ErrorMessage);

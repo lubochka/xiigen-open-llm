@@ -2,7 +2,7 @@
 
 ## Luba Why / Loophole Repair-First Rule
 
-When Luba asks "why" (or the same in the operator's language, e.g. "почему"), challenges an answer, or says a failure came
+When Luba asks "why", "почему", challenges an answer, or says a failure came
 from a loophole in plans, guides, skills, agent files, prompts, or governance
 rules, this is an answer-first repair trigger, not a normal status question and
 not permission to continue product work first.
@@ -204,7 +204,7 @@ MINIMUM DOCUMENTS:
   Nothing else unless the root cause trace leads there.
 
 GOVERNANCE CHAIN (mandatory):
-  1. bug-to-tests-SKILL.md                          ← 3 failing tests before any fix
+  1. bug-to-tests-SKILL.md                          ← discriminating regression case and appropriate controls; no fixed red-test quota
   2. root-cause-tracing-SKILL.md                    ← trace backward through call chain
   3. three-level-verification-SKILL.md              ← after fix: unit→integration→suite
   4. verification-before-completion-SKILL.md        ← before declaring bug fixed

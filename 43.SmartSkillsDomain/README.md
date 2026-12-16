@@ -97,7 +97,7 @@ Static helpers on `XiigenExtensionApiContract`:
 `XiigenDebugTrace` carries `Method`, `InputPayloadText`, `OutputPayloadText`, plus `ContainsRawPrivateContent` and `ContainsSecrets` safety flags.
 
 Host repos (external, NOT in this repository):
-- `claude-xiigen-smart-skills` — `%USERPROFILE%\Documents\xiigen\extensions reasearch\`
+- `claude-xiigen-smart-skills` ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â `C:\Users\usr01\Documents\xiigen\extensions reasearch\`
 - `codex-xiigen-smart-skills`
 - `cursor-xiigen-smart-skills`
 
@@ -155,7 +155,7 @@ Key records:
 
 ## Tests
 
-Test files live in `Tests/`:
+Test files live in `C:\Projects\llm_mvp_core\Tests\`:
 - `SkillSelectionMachineTests.cs`
 - `XiigenExtensionApiContractsTests.cs`
 - `OrchestrationReasoningContractsTests.cs`
@@ -168,7 +168,7 @@ Test files live in `Tests/`:
 
 ## Gate Scripts (tools/)
 
-7 Phase 39/40 gate scripts in `tools/`:
+7 Phase 39/40 gate scripts in `C:\Projects\llm_mvp_core\tools\`:
 
 | Script | Purpose |
 |---|---|

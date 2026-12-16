@@ -12,8 +12,10 @@ using Xunit;
 
 namespace LlmFromScratch.Tests;
 
+[Collection(global::ExtensionRuntimeTokenQualityArtifactPaths.CollectionName)]
 public sealed class SmartSkillsSemanticQualityP23RuntimeHoldoutLedgerTests
 {
+    private const string FailpointMessage = "P23_AFTER_OWNED_ARTIFACT_EXISTS";
     private static readonly Encoding Utf8NoBom = new UTF8Encoding(false);
     private static readonly JsonSerializerOptions WebJson = new(JsonSerializerDefaults.Web)
     {
@@ -32,14 +34,82 @@ public sealed class SmartSkillsSemanticQualityP23RuntimeHoldoutLedgerTests
         WriteIndented = false
     };
     private static readonly string RepoRoot = FindRepoRoot();
+    private static readonly string ProtectedP23Directory = RepoPath(
+        "artifacts",
+        "smart-skills-semantic-quality-completion",
+        "p23-skillselection-runtime-holdout-ledger");
 
     [Fact]
     public void P23CreatesHonestRuntimeHoldoutLedgerOrGapWithoutModelMutation()
     {
-        var artifactDir = RepoPath(
-            "artifacts",
+        var before = CaptureProtectedRepositorySnapshot();
+        string? ownedRoot = null;
+
+        TestOwnedOutputRoot.Run(output =>
+        {
+            ownedRoot = output.RootPath;
+            Assert.Equal(Path.GetFullPath(RepoRoot), Path.GetFullPath(output.RepositoryRootPath));
+            ExecuteP23(output);
+        });
+
+        Assert.NotNull(ownedRoot);
+        Assert.False(Directory.Exists(ownedRoot));
+        Assert.Equal(before, CaptureProtectedRepositorySnapshot());
+    }
+
+    [Fact]
+    public void P23FailureAfterOwnedArtifactExistsCleansOutputAndPreservesCommittedInputs()
+    {
+        var before = CaptureProtectedRepositorySnapshot();
+        string? ownedRoot = null;
+        var failpointCalls = 0;
+
+        var failure = Assert.Throws<P23OwnedArtifactFailpointException>(() =>
+            TestOwnedOutputRoot.Run(output =>
+            {
+                ownedRoot = output.RootPath;
+                Assert.Equal(Path.GetFullPath(RepoRoot), Path.GetFullPath(output.RepositoryRootPath));
+
+                var immediatelyBeforeRejectedWrite = CaptureProtectedRepositorySnapshot();
+                Assert.Throws<InvalidOperationException>(() =>
+                    output.RequireOwnedPath(Path.Combine(ProtectedP23Directory, "p23-runtime-holdout-report.json")));
+                Assert.Equal(immediatelyBeforeRejectedWrite, CaptureProtectedRepositorySnapshot());
+
+                var expectedFirstArtifactPath = output.RequireOwnedPath(Path.Combine(
+                    output.RootPath,
+                    "smart-skills-semantic-quality-completion",
+                    "p23-skillselection-runtime-holdout-ledger",
+                    "p23-runtime-holdout-ledger.jsonl"));
+                Assert.False(File.Exists(expectedFirstArtifactPath));
+
+                ExecuteP23(output, firstArtifactPath =>
+                {
+                    Assert.Equal(
+                        Path.GetFullPath(expectedFirstArtifactPath),
+                        Path.GetFullPath(firstArtifactPath));
+                    Assert.Equal(firstArtifactPath, output.RequireOwnedPath(firstArtifactPath));
+                    Assert.True(File.Exists(firstArtifactPath));
+                    failpointCalls++;
+                    ThrowAfterOwnedArtifactFailpoint();
+                });
+            }));
+
+        Assert.Equal(FailpointMessage, failure.Message);
+        Assert.Contains(nameof(ThrowAfterOwnedArtifactFailpoint), failure.StackTrace, StringComparison.Ordinal);
+        Assert.Equal(1, failpointCalls);
+        Assert.NotNull(ownedRoot);
+        Assert.False(Directory.Exists(ownedRoot));
+        Assert.Equal(before, CaptureProtectedRepositorySnapshot());
+    }
+
+    private static void ExecuteP23(
+        TestOwnedOutputRoot output,
+        Action<string>? afterOwnedArtifactExists = null)
+    {
+        var artifactDir = output.RequireOwnedPath(Path.Combine(
+            output.RootPath,
             "smart-skills-semantic-quality-completion",
-            "p23-skillselection-runtime-holdout-ledger");
+            "p23-skillselection-runtime-holdout-ledger"));
         var commonManifestPath = RepoPath("models", "skill-selection", "skill-selection-v1", "manifest.json");
         var commonCheckpointPath = RepoPath("models", "skill-selection", "skill-selection-v1", "skill-selection-v1-checkpoint.json");
         var candidateManifestPath = RepoPath(
@@ -90,7 +160,7 @@ public sealed class SmartSkillsSemanticQualityP23RuntimeHoldoutLedgerTests
             "p17c-skillselection-train-only-runtime-coverage-repair",
             "p17c-train-only-candidate-rows.jsonl");
 
-        Directory.CreateDirectory(artifactDir);
+        Directory.CreateDirectory(output.RequireOwnedPath(artifactDir));
 
         var commonManifestHashBefore = Sha256(commonManifestPath);
         var commonCheckpointHashBefore = Sha256(commonCheckpointPath);
@@ -132,6 +202,7 @@ public sealed class SmartSkillsSemanticQualityP23RuntimeHoldoutLedgerTests
             && candidateCheckpointHashBefore == Sha256(candidateCheckpointPath);
 
         WriteArtifacts(
+            output,
             artifactDir,
             commonManifestPath,
             commonCheckpointPath,
@@ -155,13 +226,14 @@ public sealed class SmartSkillsSemanticQualityP23RuntimeHoldoutLedgerTests
             p22AcceptedRows,
             acceptedRows,
             gapRows,
-            modelsUnchanged);
+            modelsUnchanged,
+            afterOwnedArtifactExists);
 
-        var acceptedLedgerPath = Path.Combine(artifactDir, "p23-runtime-holdout-ledger.jsonl");
-        var gapLedgerPath = Path.Combine(artifactDir, "p23-runtime-holdout-gap-ledger.jsonl");
-        var reportPath = Path.Combine(artifactDir, "p23-runtime-holdout-report.json");
-        var reviewPath = Path.Combine(artifactDir, "p23-review-cycles.jsonl");
-        var selfCheckPath = Path.Combine(artifactDir, "p23-self-check.json");
+        var acceptedLedgerPath = OwnedArtifactPath(output, artifactDir, "p23-runtime-holdout-ledger.jsonl");
+        var gapLedgerPath = OwnedArtifactPath(output, artifactDir, "p23-runtime-holdout-gap-ledger.jsonl");
+        var reportPath = OwnedArtifactPath(output, artifactDir, "p23-runtime-holdout-report.json");
+        var reviewPath = OwnedArtifactPath(output, artifactDir, "p23-review-cycles.jsonl");
+        var selfCheckPath = OwnedArtifactPath(output, artifactDir, "p23-self-check.json");
         var acceptedLedgerRows = File.ReadLines(acceptedLedgerPath, Encoding.UTF8)
             .Where(line => !string.IsNullOrWhiteSpace(line))
             .Select(line => JsonDocument.Parse(line))
@@ -208,11 +280,15 @@ public sealed class SmartSkillsSemanticQualityP23RuntimeHoldoutLedgerTests
         {
             var text = File.ReadAllText(path, Encoding.UTF8);
             AssertNoEncodingDamage(text);
+            AssertStableEvidenceText(output, text);
         }
 
         foreach (var row in acceptedLedgerRows.Concat(gapLedgerRows).Concat(reviewRows))
             row.Dispose();
     }
+
+    private static void ThrowAfterOwnedArtifactFailpoint()
+        => throw new P23OwnedArtifactFailpointException(FailpointMessage);
 
     private static CheckpointIdentity ReadCheckpointIdentity(string commonCheckpointPath, string candidateCheckpointPath)
     {
@@ -365,6 +441,7 @@ public sealed class SmartSkillsSemanticQualityP23RuntimeHoldoutLedgerTests
     }
 
     private static void WriteArtifacts(
+        TestOwnedOutputRoot output,
         string artifactDir,
         string commonManifestPath,
         string commonCheckpointPath,
@@ -388,15 +465,23 @@ public sealed class SmartSkillsSemanticQualityP23RuntimeHoldoutLedgerTests
         int p22AcceptedRows,
         IReadOnlyList<P23AcceptedHoldoutRow> acceptedRows,
         IReadOnlyList<P23GapLedgerRow> gapRows,
-        bool modelsUnchanged)
+        bool modelsUnchanged,
+        Action<string>? afterOwnedArtifactExists)
     {
+        var acceptedLedgerPath = OwnedArtifactPath(
+            output,
+            artifactDir,
+            "p23-runtime-holdout-ledger.jsonl");
         WriteUtf8Lf(
-            Path.Combine(artifactDir, "p23-runtime-holdout-ledger.jsonl"),
+            output,
+            acceptedLedgerPath,
             acceptedRows.Count == 0
                 ? ""
                 : string.Join("\n", acceptedRows.Select(row => JsonSerializer.Serialize(row, WebJsonLine))) + "\n");
+        afterOwnedArtifactExists?.Invoke(acceptedLedgerPath);
         WriteUtf8Lf(
-            Path.Combine(artifactDir, "p23-runtime-holdout-gap-ledger.jsonl"),
+            output,
+            OwnedArtifactPath(output, artifactDir, "p23-runtime-holdout-gap-ledger.jsonl"),
             string.Join("\n", gapRows.Select(row => JsonSerializer.Serialize(row, WebJsonLine))) + "\n");
 
         var missingCondition = "No local row has an accepted runtime-invocation-ready record plus row-level source-family and pair-id disjointness against both compared checkpoints.";
@@ -414,19 +499,19 @@ public sealed class SmartSkillsSemanticQualityP23RuntimeHoldoutLedgerTests
             NextRepairActionRu = "Создать новые redacted local SkillSelection runtime holdout rows из approved source families, которых нет ни в одном из двух checkpoints; записать доказательство исключения source-family и pair-id; затем заново запустить только ledger gate до любого comparison.",
             SideBySideComparisonAllowed = acceptedRows.Count > 0,
             SideBySideComparisonRan = false,
-            CommonManifestPath = RelativePath(commonManifestPath),
-            CommonCheckpointPath = RelativePath(commonCheckpointPath),
-            CandidateManifestPath = RelativePath(candidateManifestPath),
-            CandidateCheckpointPath = RelativePath(candidateCheckpointPath),
+            CommonManifestPath = output.ToStableReference(commonManifestPath),
+            CommonCheckpointPath = output.ToStableReference(commonCheckpointPath),
+            CandidateManifestPath = output.ToStableReference(candidateManifestPath),
+            CandidateCheckpointPath = output.ToStableReference(candidateCheckpointPath),
             CommonCheckpointSha256 = commonCheckpointSha256,
             CandidateCheckpointSha256 = candidateCheckpointSha256,
-            P16ELedgerRef = RelativePath(p16eLedgerPath),
-            P16EReportRef = RelativePath(p16eReportPath),
-            P16E2ReportRef = RelativePath(p16e2ReportPath),
-            P21ReportRef = RelativePath(p21ReportPath),
-            P22ReportRef = RelativePath(p22ReportPath),
-            P16BRowsRef = RelativePath(p16bRowsPath),
-            P17CRowsRef = RelativePath(p17cRowsPath),
+            P16ELedgerRef = output.ToStableReference(p16eLedgerPath),
+            P16EReportRef = output.ToStableReference(p16eReportPath),
+            P16E2ReportRef = output.ToStableReference(p16e2ReportPath),
+            P21ReportRef = output.ToStableReference(p21ReportPath),
+            P22ReportRef = output.ToStableReference(p22ReportPath),
+            P16BRowsRef = output.ToStableReference(p16bRowsPath),
+            P17CRowsRef = output.ToStableReference(p17cRowsPath),
             P16ERuntimeEvaluation = p16eRuntime,
             P16ECandidateSchemaOnly = p16eSchemaOnly,
             P16E2RuntimeEvaluation = p16e2Runtime,
@@ -471,16 +556,20 @@ public sealed class SmartSkillsSemanticQualityP23RuntimeHoldoutLedgerTests
             ReviewCyclesRef = "p23-review-cycles.jsonl"
         };
         WriteUtf8Lf(
-            Path.Combine(artifactDir, "p23-runtime-holdout-report.json"),
+            output,
+            OwnedArtifactPath(output, artifactDir, "p23-runtime-holdout-report.json"),
             JsonSerializer.Serialize(report, WebJson) + "\n");
         WriteUtf8Lf(
-            Path.Combine(artifactDir, "p23-runtime-holdout-report.md"),
+            output,
+            OwnedArtifactPath(output, artifactDir, "p23-runtime-holdout-report.md"),
             BuildHumanReport(report.MissingConditionRu, report.NextRepairActionRu, gapRows.Count));
         WriteUtf8Lf(
-            Path.Combine(artifactDir, "p23-review-cycles.jsonl"),
+            output,
+            OwnedArtifactPath(output, artifactDir, "p23-review-cycles.jsonl"),
             BuildReviewCycles());
         WriteUtf8Lf(
-            Path.Combine(artifactDir, "p23-self-check.json"),
+            output,
+            OwnedArtifactPath(output, artifactDir, "p23-self-check.json"),
             JsonSerializer.Serialize(new
             {
                 Phase = "P23",
@@ -501,7 +590,8 @@ public sealed class SmartSkillsSemanticQualityP23RuntimeHoldoutLedgerTests
                 FocusedTest = "SmartSkillsSemanticQualityP23RuntimeHoldoutLedgerTests"
             }, WebJson) + "\n");
         WriteUtf8Lf(
-            Path.Combine(artifactDir, "p23-evidence-card.md"),
+            output,
+            OwnedArtifactPath(output, artifactDir, "p23-evidence-card.md"),
             """
             # P23 evidence card
 
@@ -665,10 +755,11 @@ public sealed class SmartSkillsSemanticQualityP23RuntimeHoldoutLedgerTests
         return rowId.Split('-', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? rowId;
     }
 
-    private static void WriteUtf8Lf(string path, string text)
+    private static void WriteUtf8Lf(TestOwnedOutputRoot output, string path, string text)
     {
+        var ownedPath = output.RequireOwnedPath(path);
         var normalized = text.Replace("\r\n", "\n").Replace("\r", "\n");
-        File.WriteAllText(path, normalized, Utf8NoBom);
+        File.WriteAllText(ownedPath, normalized, Utf8NoBom);
     }
 
     private static void AssertNoEncodingDamage(string text)
@@ -683,7 +774,83 @@ public sealed class SmartSkillsSemanticQualityP23RuntimeHoldoutLedgerTests
         Assert.DoesNotContain("\r\n", text, StringComparison.Ordinal);
     }
 
-    private static string RelativePath(string path)
+    private static void AssertStableEvidenceText(TestOwnedOutputRoot output, string text)
+    {
+        Assert.DoesNotContain(Path.GetFullPath(RepoRoot), text, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(Path.GetFullPath(output.RootPath), text, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(Path.GetFullPath(Path.GetTempPath()), text, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotMatch(new Regex(@"llm-from-scratch-test-output-[0-9a-fA-F]{32}"), text);
+    }
+
+    private static string OwnedArtifactPath(TestOwnedOutputRoot output, string artifactDir, string fileName)
+        => output.RequireOwnedPath(Path.Combine(output.RequireOwnedPath(artifactDir), fileName));
+
+    private static ProtectedRepositoryEntry[] CaptureProtectedRepositorySnapshot()
+    {
+        var entries = new List<ProtectedRepositoryEntry>();
+        AddDirectorySnapshot(ProtectedP23Directory, entries);
+        foreach (var path in ProtectedInputPaths())
+            AddFileSnapshot(path, entries);
+
+        return entries
+            .OrderBy(entry => entry.RelativePath, StringComparer.Ordinal)
+            .ToArray();
+    }
+
+    private static IReadOnlyList<string> ProtectedInputPaths()
+        =>
+        [
+            RepoPath("models", "skill-selection", "skill-selection-v1", "manifest.json"),
+            RepoPath("models", "skill-selection", "skill-selection-v1", "skill-selection-v1-checkpoint.json"),
+            RepoPath("artifacts", "smart-skills-semantic-quality-completion", "p17e-skillselection-lifecycle-import-export", "production-export", "skill-selection-manifest.json"),
+            RepoPath("artifacts", "smart-skills-semantic-quality-completion", "p17e-skillselection-lifecycle-import-export", "production-export", "skill-selection-checkpoint.json"),
+            RepoPath("artifacts", "smart-skills-semantic-quality-completion", "p16e-skill-selection-source-disjoint-eval-ablation", "skill-selection-p16e-eval-input-ledger.jsonl"),
+            RepoPath("artifacts", "smart-skills-semantic-quality-completion", "p16e-skill-selection-source-disjoint-eval-ablation", "skill-selection-p16e-source-disjoint-eval-report.json"),
+            RepoPath("artifacts", "smart-skills-semantic-quality-completion", "p16e2-skill-selection-source-disjoint-eval-ablation-rerun", "skill-selection-p16e2-source-disjoint-eval-report.json"),
+            RepoPath("artifacts", "smart-skills-semantic-quality-completion", "p21-skillselection-compatibility-nonregression", "p21-compatibility-nonregression-report.json"),
+            RepoPath("artifacts", "smart-skills-semantic-quality-completion", "p22-skillselection-source-disjoint-runtime-eval", "p22-source-disjoint-runtime-eval-report.json"),
+            RepoPath("artifacts", "smart-skills-semantic-quality-completion", "p16b-skill-selection-source-dpo-materialization", "p16b-dpo-candidate-rows.jsonl"),
+            RepoPath("artifacts", "smart-skills-semantic-quality-completion", "p17c-skillselection-train-only-runtime-coverage-repair", "p17c-train-only-candidate-rows.jsonl")
+        ];
+
+    private static void AddDirectorySnapshot(
+        string directory,
+        ICollection<ProtectedRepositoryEntry> entries)
+    {
+        Assert.True(Directory.Exists(directory), $"Missing protected repository directory: {directory}");
+        entries.Add(new ProtectedRepositoryEntry(
+            StableRepositoryPath(directory),
+            "directory",
+            0,
+            ""));
+
+        foreach (var childDirectory in Directory.EnumerateDirectories(directory, "*", SearchOption.AllDirectories))
+        {
+            entries.Add(new ProtectedRepositoryEntry(
+                StableRepositoryPath(childDirectory),
+                "directory",
+                0,
+                ""));
+        }
+
+        foreach (var file in Directory.EnumerateFiles(directory, "*", SearchOption.AllDirectories))
+            AddFileSnapshot(file, entries);
+    }
+
+    private static void AddFileSnapshot(
+        string path,
+        ICollection<ProtectedRepositoryEntry> entries)
+    {
+        Assert.True(File.Exists(path), $"Missing protected repository file: {path}");
+        var info = new FileInfo(path);
+        entries.Add(new ProtectedRepositoryEntry(
+            StableRepositoryPath(path),
+            "file",
+            info.Length,
+            Sha256(path)));
+    }
+
+    private static string StableRepositoryPath(string path)
         => Path.GetRelativePath(RepoRoot, path).Replace('\\', '/');
 
     private static string RepoPath(params string[] segments)
@@ -760,4 +927,18 @@ public sealed class SmartSkillsSemanticQualityP23RuntimeHoldoutLedgerTests
         bool RuntimeInvocationReady,
         string RejectionReason,
         IReadOnlyList<string> MissingConditions);
+
+    private sealed record ProtectedRepositoryEntry(
+        string RelativePath,
+        string EntryType,
+        long Length,
+        string Sha256);
+
+    private sealed class P23OwnedArtifactFailpointException : Exception
+    {
+        public P23OwnedArtifactFailpointException(string message)
+            : base(message)
+        {
+        }
+    }
 }

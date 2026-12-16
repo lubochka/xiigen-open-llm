@@ -1,8 +1,12 @@
 # Trainable Architecture Decision Skill
 
+<!-- AGENT-MODEL-PREFERENCE-20261126 -->
+**Current model policy:** prefer **Astra 6 Extra High / Opus 5 Extra High**, with the already-authorized available-model fallback in [Agent model policy](../AGENT-MODEL-POLICY.md). The `gpt-6-astra` / `xhigh` fields below are the default available example; use the actual supported model ID and effort resolved by that policy. This policy supersedes older fixed-model and downgrade-stop clauses for this assignment. Record a fallback instead of blocking for renewed permission; preserve historical execution identities.
+<!-- /AGENT-MODEL-PREFERENCE-20261126 -->
+
 ## Luba Why / Loophole Repair-First Rule
 
-When Luba asks "why" (or the same in the operator's language, e.g. "почему"), challenges an answer, or says a failure came
+When Luba asks "why", "почему", challenges an answer, or says a failure came
 from a loophole in plans, guides, skills, agent files, prompts, or governance
 rules, this is an answer-first repair trigger, not a normal status question and
 not permission to continue product work first.
@@ -66,7 +70,7 @@ Good sub-agent prompt: names exact skills, exact attachments, exact active files
 
 PLAN_READY means zero unresolved design/dependency blockers and complete coverage of the original task. The plan must be mentally simulated as if implemented and must cover every original-task requirement. Future Gate B may contain execution actions such as tests/builds/screenshots/mergeability checks. Future Gate B may NOT hide unchosen legal provider, missing input/output contracts, missing dual-path design, unresolved repo ownership, missing external API seam design, missing provenance policy, missing thresholds, missing model/checkpoint lifecycle, or missing source-to-plan mapping. If a future gate hides a design/dependency decision, verdict is PLAN_NOT_READY.
 
-30 sequential simulation/review passes are required for this readiness class: one pass at a time, no parallelism. Each pass records `requested_model: gpt-5.5`, `requested_reasoning_effort: xhigh`, skill focus, original-task requirement checked, plan section checked, mental simulation step, coverage verdict, finding, repair/no-fix reason, and recheck result. A single worker doing 30 internal passes must call them sequential simulation/review passes, not 30 sub-agents or 30 independent sub-agent passes.
+30 sequential simulation/review passes are required for this readiness class: one pass at a time, no parallelism. Each pass records `requested_model: gpt-6-astra`, `requested_reasoning_effort: xhigh`, skill focus, original-task requirement checked, plan section checked, mental simulation step, coverage verdict, finding, repair/no-fix reason, and recheck result. A single worker doing 30 internal passes must call them sequential simulation/review passes, not 30 sub-agents or 30 independent sub-agent passes.
 Later stricter full-task coverage evidence dominates earlier narrow ready verdicts. If any later sequential simulation, reviewer packet, or attachment reports NOT_READY, zero FULLY coverage, uncovered original-task requirements, or unresolved design/dependency blockers for the same plan, the agent must immediately downgrade current readiness to PLAN_NOT_READY before any implementation or final ready claim. The downgrade must be propagated to active plan artifacts plus the relevant skills/guides/agent files that allowed the stale claim; a plan-only wording patch is incomplete.
 
 NEWER_PLAN_PARTIAL_RESIDUE_DOWNGRADE_GATE: Newer Claude, other-model, attachment, or reviewer evidence that reports PLAN_PARTIAL, NOT_READY, or remaining plan-level residues for the same active plan supersedes older READY or PLAN_READY_FOR_LUBA_REVIEW wording. Labels such as `trivial`, `accepted stop`, `v1-compatible residue`, `only polish`, or `non-defect` cannot preserve current PLAN_READY when Luba asks to continue to full coverage. Downgrade active readiness to PLAN_NOT_READY, keep implementation authorization NO, and convert each residue into a bounded repair queue until it is reconciled and re-reviewed.
@@ -120,8 +124,8 @@ before plan choice, executor work order, status, or implementation.
 This skill must be used with
 `human-readable-architecture-audit-SKILL.md` when the output is a plan, review,
 code review, documentation section, or audit report for Luba/architect review.
-The architecture decision must be readable in the operator's language (plain
-language; Russian for the original author) unless Luba asks otherwise; machine labels are secondary.
+The architecture decision must be readable in Russian unless Luba asks
+otherwise; machine labels are secondary.
 
 For every deep architecture/trainable block, require a solved architecture block
 instead of only audit findings or a replacement matrix:
@@ -399,7 +403,7 @@ diagnostic section, or replaced by a concrete `ILogicalUnit` such as a
 candidate-order leakage guard.
 
 Human-readable format is mandatory. For every problem quote, write:
-`now`, `why bad/ok`, `what it should become`, exact files/classes/records/
+`now`, `why bad/ok`, `should become`, exact files/classes/records/
 methods/data rows, how the unit trains/works, sets/checkpoints/manifests,
 tests/e2e/qa, and lifecycle. A later appendix does not satisfy this if the
 quoted problem has no adjacent solution.

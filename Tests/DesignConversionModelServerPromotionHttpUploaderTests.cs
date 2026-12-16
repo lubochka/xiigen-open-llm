@@ -4,10 +4,12 @@
 // See LICENSE file. Original project: <https://github.com/lubochka/xiigen-open-llm>
 
 using System.Net;
+using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using DesignConversionDomain;
+using Microsoft.Win32.SafeHandles;
 using ModelServer.DesignConversion;
 
 public sealed class DesignConversionModelServerPromotionHttpUploaderTests
@@ -78,6 +80,9 @@ public sealed class DesignConversionModelServerPromotionHttpUploaderTests
         var fixture = CreateFixture("success");
         try
         {
+            Assert.Null(fixture.Manifest.PromotionArtifacts!.SourceEncoderPath);
+            Assert.Equal(3, fixture.Artifacts.Count);
+
             var handler = new CapturingPromotionUploadHandler(_ => JsonResponse(
                 statusCode: HttpStatusCode.Created,
                 body: SuccessResponse(fixture, "remote-upload-1")));
@@ -104,6 +109,7 @@ public sealed class DesignConversionModelServerPromotionHttpUploaderTests
             Assert.Contains("name=metadata", body, StringComparison.Ordinal);
             Assert.Contains("\"manifestId\":\"success-manifest\"", body, StringComparison.Ordinal);
             Assert.Contains("\"idempotencyKey\":\"" + fixture.ExpectedIdempotencyKey + "\"", body, StringComparison.Ordinal);
+            AssertMultipartArtifactCount(handler, 3);
             foreach (var artifact in fixture.Artifacts.Values)
             {
                 Assert.Contains($"name={artifact.Role}", body, StringComparison.Ordinal);
@@ -113,6 +119,7 @@ public sealed class DesignConversionModelServerPromotionHttpUploaderTests
                 Assert.Contains($"\"length\":{artifact.Length}", body, StringComparison.Ordinal);
             }
 
+            Assert.DoesNotContain("source-encoder", body, StringComparison.Ordinal);
             AssertNoLocalPathsOnWire(handler, fixture);
 
             var receipt = result.Value!;
@@ -125,8 +132,137 @@ public sealed class DesignConversionModelServerPromotionHttpUploaderTests
             Assert.True(receipt.VerificationSucceeded);
             Assert.Equal(DesignConversionPromotionPublicationStatus.UploadedVerified, receipt.PublicationStatus);
             Assert.StartsWith("upload-http:", receipt.ProvenanceRef, StringComparison.Ordinal);
+            Assert.Contains(
+                "MODEL_SERVER_PROMOTION_HTTP_UPLOAD_ARTIFACT_BUNDLE_SHA256:" +
+                BuildExpectedArtifactBundleSha256(fixture.Artifacts),
+                receipt.EvidenceRefs);
             Assert.DoesNotContain(Bearer, BuildPublicReceiptSurface(receipt), StringComparison.Ordinal);
             AssertNoLocalPathsInReceipt(receipt, fixture);
+        }
+        finally
+        {
+            DeleteDirectoryIfExists(fixture.TempRoot);
+        }
+    }
+
+    [Fact]
+    public async Task UploadAsync_SourceEncoderPathSendsFourthArtifactThroughSharedIdentityAndReceiptChecks()
+    {
+        var fixture = CreateFixture("source-enabled", includeSourceEncoder: true);
+        try
+        {
+            var source = fixture.Artifacts["source-encoder"];
+            Assert.Equal(source.FullPath, fixture.Manifest.PromotionArtifacts!.SourceEncoderPath);
+            Assert.Equal(4, fixture.Artifacts.Count);
+
+            var handler = new CapturingPromotionUploadHandler(_ => JsonResponse(
+                statusCode: HttpStatusCode.Created,
+                body: SuccessResponse(fixture, "remote-upload-source-enabled")));
+            var uploader = CreateUploader(fixture.Root, handler);
+
+            var result = await uploader.UploadAsync(fixture.Manifest, fixture.GateReport);
+
+            Assert.True(result.IsSuccess, result.ErrorMessage);
+            Assert.Equal(1, handler.SendCount);
+            Assert.Equal(
+                fixture.ExpectedIdempotencyKey,
+                Assert.Single(handler.HeaderValues(DesignConversionModelServerPromotionHttpUploader.IdempotencyHeaderName)));
+
+            var body = handler.BodyText;
+            AssertMultipartArtifactCount(handler, 4);
+            Assert.Contains($"name={source.Role}", body, StringComparison.Ordinal);
+            Assert.Contains(source.WireFileName, body, StringComparison.Ordinal);
+            Assert.Contains(source.ContentText, body, StringComparison.Ordinal);
+            Assert.Contains(source.Sha256, body, StringComparison.Ordinal);
+            Assert.Contains($"\"role\":\"{source.Role}\"", body, StringComparison.Ordinal);
+            Assert.Contains($"\"fileName\":\"{source.WireFileName}\"", body, StringComparison.Ordinal);
+            Assert.Contains($"\"length\":{source.Length}", body, StringComparison.Ordinal);
+            foreach (var artifact in fixture.Artifacts.Values)
+            {
+                Assert.Contains($"name={artifact.Role}", body, StringComparison.Ordinal);
+                Assert.Contains(artifact.WireFileName, body, StringComparison.Ordinal);
+                Assert.Contains(artifact.ContentText, body, StringComparison.Ordinal);
+                Assert.Contains(artifact.Sha256, body, StringComparison.Ordinal);
+            }
+
+            AssertNoLocalPathsOnWire(handler, fixture);
+
+            var receipt = result.Value!;
+            Assert.Equal("remote-upload-source-enabled", receipt.UploadId);
+            Assert.Equal(
+                BuildExpectedProvenanceRef(
+                    Endpoint,
+                    "remote-upload-source-enabled",
+                    "https://promotion.example/receipts/remote-upload-source-enabled",
+                    fixture.ExpectedIdempotencyKey),
+                receipt.ProvenanceRef);
+            Assert.Contains(
+                "MODEL_SERVER_PROMOTION_HTTP_UPLOAD_ARTIFACT_BUNDLE_SHA256:" +
+                BuildExpectedArtifactBundleSha256(fixture.Artifacts),
+                receipt.EvidenceRefs);
+            AssertNoLocalPathsInReceipt(receipt, fixture);
+        }
+        finally
+        {
+            DeleteDirectoryIfExists(fixture.TempRoot);
+        }
+    }
+
+    [Fact]
+    public async Task UploadAsync_LegacyArtifactLimitOfThreeStillSendsLegacyManifest()
+    {
+        var fixture = CreateFixture("legacy-limit-three");
+        try
+        {
+            Assert.Null(fixture.Manifest.PromotionArtifacts!.SourceEncoderPath);
+            Assert.Equal(3, fixture.Artifacts.Count);
+
+            var handler = new CapturingPromotionUploadHandler(_ => JsonResponse(
+                statusCode: HttpStatusCode.Created,
+                body: SuccessResponse(fixture, "remote-upload-legacy-limit-three")));
+            var uploader = CreateUploader(
+                fixture.Root,
+                handler,
+                maxArtifactCount: DesignConversionModelServerPromotionHttpUploaderOptions.MinimumLegacyArtifactCount);
+
+            var result = await uploader.UploadAsync(fixture.Manifest, fixture.GateReport);
+
+            Assert.True(result.IsSuccess, result.ErrorMessage);
+            Assert.Equal(1, handler.SendCount);
+            AssertMultipartArtifactCount(handler, 3);
+            Assert.Equal(
+                fixture.ExpectedIdempotencyKey,
+                Assert.Single(handler.HeaderValues(DesignConversionModelServerPromotionHttpUploader.IdempotencyHeaderName)));
+            Assert.DoesNotContain("source-encoder", handler.BodyText, StringComparison.Ordinal);
+            AssertNoLocalPathsOnWire(handler, fixture);
+        }
+        finally
+        {
+            DeleteDirectoryIfExists(fixture.TempRoot);
+        }
+    }
+
+    [Fact]
+    public async Task UploadAsync_SourceEncoderExceedingLegacyArtifactLimitIsRejectedBeforeSend()
+    {
+        var fixture = CreateFixture("source-legacy-limit-three", includeSourceEncoder: true);
+        try
+        {
+            Assert.Equal(4, fixture.Artifacts.Count);
+
+            var handler = new CapturingPromotionUploadHandler(_ => JsonResponse(HttpStatusCode.Created, "{}"));
+            var uploader = CreateUploader(
+                fixture.Root,
+                handler,
+                maxArtifactCount: DesignConversionModelServerPromotionHttpUploaderOptions.MinimumLegacyArtifactCount);
+
+            var result = await uploader.UploadAsync(fixture.Manifest, fixture.GateReport);
+
+            Assert.False(result.IsSuccess);
+            Assert.Equal("DESIGN_CONVERSION_PROMOTION_UPLOAD_ARTIFACT_COUNT_EXCEEDED", result.ErrorCode);
+            Assert.Equal(0, handler.SendCount);
+            Assert.DoesNotContain(fixture.Root, result.ErrorMessage, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain(Bearer, result.ErrorMessage, StringComparison.Ordinal);
         }
         finally
         {
@@ -316,6 +452,93 @@ public sealed class DesignConversionModelServerPromotionHttpUploaderTests
     }
 
     [Fact]
+    public async Task UploadAsync_SourceEncoderMissingPathIsRejectedBeforeSend()
+    {
+        var fixture = CreateFixture("missing-source-encoder", includeSourceEncoder: true);
+        try
+        {
+            var missingPath = Path.Combine(fixture.Root, "missing-source-encoder.json");
+            var missingFixture = fixture with
+            {
+                Manifest = fixture.Manifest with
+                {
+                    PromotionArtifacts = fixture.Manifest.PromotionArtifacts! with
+                    {
+                        SourceEncoderPath = missingPath
+                    }
+                }
+            };
+
+            await AssertRejectedBeforeSendAsync(
+                missingFixture,
+                "DESIGN_CONVERSION_PROMOTION_UPLOAD_ARTIFACT_MISSING");
+        }
+        finally
+        {
+            DeleteDirectoryIfExists(fixture.TempRoot);
+        }
+    }
+
+    [Fact]
+    public async Task UploadAsync_SourceEncoderDuplicateArtifactPathIsRejectedBeforeSend()
+    {
+        var fixture = CreateFixture("duplicate-source-encoder", includeSourceEncoder: true);
+        try
+        {
+            var duplicateFixture = fixture with
+            {
+                Manifest = fixture.Manifest with
+                {
+                    PromotionArtifacts = fixture.Manifest.PromotionArtifacts! with
+                    {
+                        SourceEncoderPath = fixture.Artifacts["policy"].FullPath
+                    }
+                }
+            };
+
+            await AssertRejectedBeforeSendAsync(
+                duplicateFixture,
+                "DESIGN_CONVERSION_PROMOTION_UPLOAD_ARTIFACT_DUPLICATE");
+        }
+        finally
+        {
+            DeleteDirectoryIfExists(fixture.TempRoot);
+        }
+    }
+
+    [Fact]
+    public async Task UploadAsync_SourceEncoderOutsideRootPathIsRejectedBeforeSend()
+    {
+        var fixture = CreateFixture("outside-source-encoder", includeSourceEncoder: true);
+        var outside = Path.Combine(fixture.TempRoot, "outside");
+        Directory.CreateDirectory(outside);
+        var outsideSource = Path.Combine(outside, "source-encoder.json");
+        await File.WriteAllTextAsync(outsideSource, "outside source encoder contract", Utf8NoBom);
+
+        try
+        {
+            var outsideFixture = fixture with
+            {
+                Manifest = fixture.Manifest with
+                {
+                    PromotionArtifacts = fixture.Manifest.PromotionArtifacts! with
+                    {
+                        SourceEncoderPath = Path.Combine(fixture.Root, "..", "outside", "source-encoder.json")
+                    }
+                }
+            };
+
+            await AssertRejectedBeforeSendAsync(
+                outsideFixture,
+                "DESIGN_CONVERSION_PROMOTION_UPLOAD_ARTIFACT_OUT_OF_ROOT");
+        }
+        finally
+        {
+            DeleteDirectoryIfExists(fixture.TempRoot);
+        }
+    }
+
+    [Fact]
     public async Task UploadAsync_ResponseStreamCancellationIsHonored()
     {
         var fixture = CreateFixture("cancel-read");
@@ -354,6 +577,7 @@ public sealed class DesignConversionModelServerPromotionHttpUploaderTests
         Directory.CreateDirectory(outside);
         var outsideCheckpoint = Path.Combine(outside, "outside-checkpoint.bin");
         await File.WriteAllTextAsync(outsideCheckpoint, "outside checkpoint secret", Encoding.UTF8);
+        var linkDirectoryPath = Path.Combine(fixture.Root, "linked-outside");
 
         try
         {
@@ -375,23 +599,8 @@ public sealed class DesignConversionModelServerPromotionHttpUploaderTests
                 "DESIGN_CONVERSION_PROMOTION_UPLOAD_ARTIFACT_OVERSIZE",
                 maxArtifactBytes: fixture.Artifacts["checkpoint"].Length - 1);
 
-            var linkPath = Path.Combine(fixture.Root, "linked-checkpoint.bin");
-            var linkCreated = false;
-            Exception? linkFailure = null;
-            try
-            {
-                File.CreateSymbolicLink(linkPath, outsideCheckpoint);
-                linkCreated = true;
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or PlatformNotSupportedException or NotSupportedException)
-            {
-                linkFailure = ex;
-            }
-
-            Assert.True(
-                linkCreated,
-                $"The promotion uploader reparse escape test requires a local file symbolic link. " +
-                $"Creation failed with {linkFailure?.GetType().Name}: {linkFailure?.Message}");
+            CreateDirectoryEscapeLink(linkDirectoryPath, outside);
+            var linkedCheckpointPath = Path.Combine(linkDirectoryPath, "outside-checkpoint.bin");
 
             var symlinkFixture = fixture with
             {
@@ -399,7 +608,7 @@ public sealed class DesignConversionModelServerPromotionHttpUploaderTests
                 {
                     PromotionArtifacts = fixture.Manifest.PromotionArtifacts! with
                     {
-                        CheckpointPath = linkPath
+                        CheckpointPath = linkedCheckpointPath
                     }
                 }
             };
@@ -417,6 +626,7 @@ public sealed class DesignConversionModelServerPromotionHttpUploaderTests
         }
         finally
         {
+            RemoveDirectoryEscapeLinkIfPresent(linkDirectoryPath);
             DeleteDirectoryIfExists(fixture.TempRoot);
         }
     }
@@ -625,6 +835,29 @@ public sealed class DesignConversionModelServerPromotionHttpUploaderTests
         }
     }
 
+    [Theory]
+    [InlineData(2)]
+    [InlineData(DesignConversionModelServerPromotionHttpUploaderOptions.HardMaxArtifactCount + 1)]
+    public async Task UploadAsync_ArtifactCountOutsideSupportedRangeIsRejectedBeforeSend(int maxArtifactCount)
+    {
+        var fixture = CreateFixture($"artifact-count-config-{maxArtifactCount}");
+        try
+        {
+            var handler = new CapturingPromotionUploadHandler(_ => JsonResponse(HttpStatusCode.Created, "{}"));
+            var uploader = CreateUploader(fixture.Root, handler, maxArtifactCount: maxArtifactCount);
+
+            var result = await uploader.UploadAsync(fixture.Manifest, fixture.GateReport);
+
+            Assert.False(result.IsSuccess);
+            Assert.Equal("DESIGN_CONVERSION_PROMOTION_UPLOAD_ARTIFACT_LIMIT_INVALID", result.ErrorCode);
+            Assert.Equal(0, handler.SendCount);
+        }
+        finally
+        {
+            DeleteDirectoryIfExists(fixture.TempRoot);
+        }
+    }
+
     private static async Task AssertRejectedBeforeSendAsync(
         PromotionFixture fixture,
         string expectedCode,
@@ -638,6 +871,8 @@ public sealed class DesignConversionModelServerPromotionHttpUploaderTests
         Assert.False(result.IsSuccess);
         Assert.Equal(expectedCode, result.ErrorCode);
         Assert.Equal(0, handler.SendCount);
+        Assert.DoesNotContain(fixture.Root, result.ErrorMessage, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(Bearer, result.ErrorMessage, StringComparison.Ordinal);
     }
 
     private static DesignConversionModelServerPromotionHttpUploader CreateUploader(
@@ -659,12 +894,13 @@ public sealed class DesignConversionModelServerPromotionHttpUploaderTests
             {
                 Timeout = timeout ?? TimeSpan.FromSeconds(5),
                 MaxArtifactBytes = maxArtifactBytes ?? 1024 * 1024,
-                MaxTotalArtifactBytes = maxTotalArtifactBytes ?? 3 * 1024 * 1024,
+                MaxTotalArtifactBytes = maxTotalArtifactBytes ?? 4 * 1024 * 1024,
                 MaxResponseBodyBytes = maxResponseBodyBytes ?? 64 * 1024,
-                MaxArtifactCount = maxArtifactCount ?? 3
+                MaxArtifactCount =
+                    maxArtifactCount ?? DesignConversionModelServerPromotionHttpUploaderOptions.HardMaxArtifactCount
             });
 
-    private static PromotionFixture CreateFixture(string name)
+    private static PromotionFixture CreateFixture(string name, bool includeSourceEncoder = false)
     {
         var tempRoot = Path.GetFullPath(Path.Combine(
             Path.GetTempPath(),
@@ -674,12 +910,23 @@ public sealed class DesignConversionModelServerPromotionHttpUploaderTests
         var root = Path.Combine(tempRoot, "artifacts");
         Directory.CreateDirectory(root);
 
-        var artifacts = new[]
+        var artifactList = new List<ArtifactExpectation>
         {
             WriteArtifact(root, "checkpoint", "checkpoint.bin", $"{name} checkpoint artifact payload"),
             WriteArtifact(root, "tokenizer", "tokenizer.json", $"{name} tokenizer artifact payload"),
             WriteArtifact(root, "policy", "policy.json", $"{name} policy artifact payload")
-        }.ToDictionary(artifact => artifact.Role, StringComparer.Ordinal);
+        };
+
+        if (includeSourceEncoder)
+        {
+            artifactList.Add(WriteArtifact(
+                root,
+                "source-encoder",
+                "source-encoder.json",
+                $"{name} source encoder contract payload"));
+        }
+
+        var artifacts = artifactList.ToDictionary(artifact => artifact.Role, StringComparer.Ordinal);
 
         var manifest = new DesignConversionTrainingManifest(
             ManifestId: $"{name}-manifest",
@@ -710,6 +957,9 @@ public sealed class DesignConversionModelServerPromotionHttpUploaderTests
                 artifacts["checkpoint"].FullPath,
                 artifacts["tokenizer"].FullPath,
                 artifacts["policy"].FullPath)
+            {
+                SourceEncoderPath = includeSourceEncoder ? artifacts["source-encoder"].FullPath : null
+            }
         };
 
         var gateReport = new DesignConversionPromotionGateReport(
@@ -844,6 +1094,14 @@ public sealed class DesignConversionModelServerPromotionHttpUploaderTests
         return "design-conversion-promotion-v1-" + Sha256Hex(Encoding.UTF8.GetBytes(material))[..32];
     }
 
+    private static string BuildExpectedArtifactBundleSha256(
+        IReadOnlyDictionary<string, ArtifactExpectation> artifacts)
+        => Sha256Hex(Encoding.UTF8.GetBytes(string.Join(
+            "\n",
+            artifacts.Values
+                .OrderBy(artifact => artifact.Role, StringComparer.Ordinal)
+                .Select(artifact => $"{artifact.Role}:{artifact.Length}:{artifact.Sha256}"))));
+
     private static string BuildExpectedProvenanceRef(
         Uri endpoint,
         string uploadId,
@@ -890,6 +1148,33 @@ public sealed class DesignConversionModelServerPromotionHttpUploaderTests
         Assert.DoesNotContain(new Uri(path).AbsoluteUri, surface, StringComparison.OrdinalIgnoreCase);
     }
 
+    private static void AssertMultipartArtifactCount(
+        CapturingPromotionUploadHandler handler,
+        int expectedArtifactCount)
+    {
+        Assert.Equal(
+            expectedArtifactCount,
+            CountOccurrences(handler.BodyText, "x-design-conversion-artifact-role"));
+        Assert.Equal(
+            expectedArtifactCount,
+            CountOccurrences(handler.BodyText, "Content-Type: application/octet-stream"));
+    }
+
+    private static int CountOccurrences(string value, string needle)
+    {
+        var count = 0;
+        var index = 0;
+        while (true)
+        {
+            index = value.IndexOf(needle, index, StringComparison.Ordinal);
+            if (index < 0)
+                return count;
+
+            count++;
+            index += needle.Length;
+        }
+    }
+
     private static string BuildPublicReceiptSurface(DesignConversionPromotionUploadReceipt receipt)
         => string.Join(
             "|",
@@ -900,6 +1185,130 @@ public sealed class DesignConversionModelServerPromotionHttpUploaderTests
                 receipt.ProvenanceRef,
                 receipt.PublicationStatus
             }.Concat(receipt.EvidenceRefs ?? []));
+
+    private static void CreateDirectoryEscapeLink(string linkPath, string targetPath)
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            Directory.CreateSymbolicLink(linkPath, targetPath);
+            return;
+        }
+
+        const uint genericWrite = 0x40000000;
+        const uint openExisting = 3;
+        const uint backupSemantics = 0x02000000;
+        const uint openReparsePoint = 0x00200000;
+        const uint setReparsePoint = 0x000900A4;
+        const uint mountPointTag = 0xA0000003;
+
+        Directory.CreateDirectory(linkPath);
+        using var handle = CreateFileForJunction(
+            linkPath,
+            genericWrite,
+            (uint)(FileShare.Read | FileShare.Write | FileShare.Delete),
+            IntPtr.Zero,
+            openExisting,
+            backupSemantics | openReparsePoint,
+            IntPtr.Zero);
+        if (handle.IsInvalid)
+        {
+            var error = Marshal.GetLastPInvokeError();
+            Directory.Delete(linkPath);
+            throw new InvalidOperationException(
+                $"Junction directory open failed with Win32 error {error}.");
+        }
+
+        var printName = Path.TrimEndingDirectorySeparator(Path.GetFullPath(targetPath));
+        var substituteName = @"\??\" + printName;
+        var substituteBytes = Encoding.Unicode.GetBytes(substituteName);
+        var printBytes = Encoding.Unicode.GetBytes(printName);
+        var pathBytes = substituteBytes.Length + sizeof(ushort) + printBytes.Length + sizeof(ushort);
+        var reparseDataLength = checked((ushort)(8 + pathBytes));
+        var buffer = new byte[8 + reparseDataLength];
+        using (var memory = new MemoryStream(buffer, writable: true))
+        using (var writer = new BinaryWriter(memory, Encoding.Unicode, leaveOpen: true))
+        {
+            writer.Write(mountPointTag);
+            writer.Write(reparseDataLength);
+            writer.Write((ushort)0);
+            writer.Write((ushort)0);
+            writer.Write(checked((ushort)substituteBytes.Length));
+            writer.Write(checked((ushort)(substituteBytes.Length + sizeof(ushort))));
+            writer.Write(checked((ushort)printBytes.Length));
+            writer.Write(substituteBytes);
+            writer.Write((ushort)0);
+            writer.Write(printBytes);
+            writer.Write((ushort)0);
+        }
+
+        if (DeviceIoControlForJunction(
+                handle,
+                setReparsePoint,
+                buffer,
+                buffer.Length,
+                IntPtr.Zero,
+                0,
+                out _,
+                IntPtr.Zero))
+        {
+            return;
+        }
+
+        var setError = Marshal.GetLastPInvokeError();
+        handle.Dispose();
+        Directory.Delete(linkPath);
+        throw new InvalidOperationException(
+            $"FSCTL_SET_REPARSE_POINT failed with Win32 error {setError}.");
+    }
+
+    private static void RemoveDirectoryEscapeLinkIfPresent(string linkPath)
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            if (RemoveDirectoryForJunction(linkPath))
+                return;
+
+            var error = Marshal.GetLastPInvokeError();
+            if (error is 2 or 3)
+                return;
+
+            throw new IOException($"Junction cleanup failed with Win32 error {error}.");
+        }
+
+        try
+        {
+            Directory.Delete(linkPath);
+        }
+        catch (DirectoryNotFoundException)
+        {
+        }
+    }
+
+    [DllImport("kernel32.dll", EntryPoint = "CreateFileW", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern SafeFileHandle CreateFileForJunction(
+        string fileName,
+        uint desiredAccess,
+        uint shareMode,
+        IntPtr securityAttributes,
+        uint creationDisposition,
+        uint flagsAndAttributes,
+        IntPtr templateFile);
+
+    [DllImport("kernel32.dll", EntryPoint = "DeviceIoControl", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool DeviceIoControlForJunction(
+        SafeFileHandle device,
+        uint controlCode,
+        byte[] inputBuffer,
+        int inputBufferSize,
+        IntPtr outputBuffer,
+        int outputBufferSize,
+        out int bytesReturned,
+        IntPtr overlapped);
+
+    [DllImport("kernel32.dll", EntryPoint = "RemoveDirectoryW", CharSet = CharSet.Unicode, SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool RemoveDirectoryForJunction(string pathName);
 
     private static void DeleteDirectoryIfExists(string path)
     {

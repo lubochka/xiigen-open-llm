@@ -1,8 +1,12 @@
 ﻿# Skill Injection
 
+<!-- AGENT-MODEL-PREFERENCE-20261126 -->
+**Current model policy:** prefer **Astra 6 Extra High / Opus 5 Extra High**, with the already-authorized available-model fallback in [Agent model policy](../AGENT-MODEL-POLICY.md). The `gpt-6-astra` / `xhigh` fields below are the default available example; use the actual supported model ID and effort resolved by that policy. This policy supersedes older fixed-model and downgrade-stop clauses for this assignment. Record a fallback instead of blocking for renewed permission; preserve historical execution identities.
+<!-- /AGENT-MODEL-PREFERENCE-20261126 -->
+
 ## Luba Why / Loophole Repair-First Rule
 
-When Luba asks "why" (or the same in the operator's language, e.g. "почему"), challenges an answer, or says a failure came
+When Luba asks "why", "почему", challenges an answer, or says a failure came
 from a loophole in plans, guides, skills, agent files, prompts, or governance
 rules, this is an answer-first repair trigger, not a normal status question and
 not permission to continue product work first.
@@ -66,7 +70,7 @@ Good sub-agent prompt: names exact skills, exact attachments, exact active files
 
 PLAN_READY means zero unresolved design/dependency blockers and complete coverage of the original task. The plan must be mentally simulated as if implemented and must cover every original-task requirement. Future Gate B may contain execution actions such as tests/builds/screenshots/mergeability checks. Future Gate B may NOT hide unchosen legal provider, missing input/output contracts, missing dual-path design, unresolved repo ownership, missing external API seam design, missing provenance policy, missing thresholds, missing model/checkpoint lifecycle, or missing source-to-plan mapping. If a future gate hides a design/dependency decision, verdict is PLAN_NOT_READY.
 
-30 sequential simulation/review passes are required for this readiness class: one pass at a time, no parallelism. Each pass records `requested_model: gpt-5.5`, `requested_reasoning_effort: xhigh`, skill focus, original-task requirement checked, plan section checked, mental simulation step, coverage verdict, finding, repair/no-fix reason, and recheck result. A single worker doing 30 internal passes must call them sequential simulation/review passes, not 30 sub-agents or 30 independent sub-agent passes.
+30 sequential simulation/review passes are required for this readiness class: one pass at a time, no parallelism. Each pass records `requested_model: gpt-6-astra`, `requested_reasoning_effort: xhigh`, skill focus, original-task requirement checked, plan section checked, mental simulation step, coverage verdict, finding, repair/no-fix reason, and recheck result. A single worker doing 30 internal passes must call them sequential simulation/review passes, not 30 sub-agents or 30 independent sub-agent passes.
 
 Future gates are execution-continuation checkpoints, not stop permissions. After Luba approves a truly ready plan, gates are executed through bounded sub-agents until the product is complete. If a gate fails, the next bounded sub-agent fixes/mitigates or records a true external blocker. Do not stop/finalize while safe bounded work remains.
 
@@ -129,7 +133,7 @@ correction, benchmark-depth comparison, and shallow-review repair. SK-REVIEW =
 
 Sequential execution-control routing: SK-PLAN and SK-REVIEW must be selected
 for plan creation, plan review, execution status, phase/step status, or user
-complaints such as operator-language phrases like `разброс`, `прыжки по фазам`, `где мы`, `сколько осталось`,
+complaints such as `разброс`, `прыжки по фазам`, `где мы`, `сколько осталось`,
 `done/in-progress/remaining`, `phase/step/status`, and equivalents. The loaded
 skills must enforce `current_execution_pointer`, `ordered_phase_queue`, exact
 `phase.step.status` rows, status vocabulary `done | in-progress | remaining |
@@ -137,10 +141,10 @@ review-block | blocked`, no phase jumping, matching counts, explicit completed
 phase list, current phase/step, remaining phase list, remaining action
 names/count, phase explanations, and a `requirement -> phase -> evidence`
 matrix. For Luba-facing updates they must also enforce the binding
-human-readable status template: `Phase N/14: <human name>`, `what the phase solves`,
-`Step NN.MM/NN.Total: <human step name>`, `what the step solves`, `Now` with a
-plain-language translation of the status in the operator's language, `what was found`, `what was fixed`,
-`what remains`, plus phase done/remaining and total done/remaining counts.
+human-readable status template: `Phase N/14: <human name>`, `What the phase solves`,
+`Step NN.MM/NN.Total: <human step name>`, `What the step solves`, `Now` with a
+plain Russian translation of the status, `What was found`, `What was fixed`,
+`What remains`, plus phase done/remaining and total done/remaining counts.
 The bare form `Phase N/14, step NN.MM/NN.Total, status X` is invalid without
 that explanation. Technical labels such as `generic_bad_output`,
 `writer-level path`, JSON paths, STATE flags, or validator names must be
@@ -361,7 +365,7 @@ human_readable_status_required=true
 human_readable_progress_board_required=true
 human_readable_progress_board_fields = total_major_plan_blocks_or_current_phase_tasks, completed_count_and_names, current_active_task_and_owner, remaining_count_and_names, current_result_type, claims_still_closed_and_why, next_bounded_action
 human_readable_phase_step_status_template_required=true
-human_readable_phase_step_status_fields = phase_number_and_human_name, phase_plain_language_problem_solved, step_number_and_human_name, step_plain_language_problem_solved, plain_language_status_translation, what_found, what_fixed, what_remains, phase_done_remaining_counts, total_done_remaining_counts
+human_readable_phase_step_status_fields = phase_number_and_human_name, phase_plain_russian_problem_solved, step_number_and_human_name, step_plain_russian_problem_solved, plain_russian_status_translation, what_found, what_fixed, what_remains, phase_done_remaining_counts, total_done_remaining_counts
 bare_phase_step_status_for_luba_forbidden=true
 technical_labels_require_same_update_translation=true
 machine_labels_secondary_only=true
@@ -369,7 +373,7 @@ exact_review_scope_required=true
 review_scope_must_name_files_sections_hosts_and_claims=true
 code_review_completeness_scope_required_for_code_slices=true
 Model/Reasoning Configuration Gate
-requested_model = gpt-5.5
+requested_model = gpt-6-astra
 requested_reasoning_effort = xhigh
 runtime_model_or_unavailable = <visible runtime/request metadata or unavailable>
 runtime_reasoning_effort_or_unavailable = <visible runtime/request metadata or unavailable>
@@ -382,7 +386,7 @@ Scenario prep NEEDS_FIX blocks executor work order:
   prep_review_status = PASS required before UI/runtime/product scenario execution
   prep_review_status = NEEDS_FIX blocks executor run command
   plan not closed/readable/exact is repair loop
-  human-readable operator-language scenario prep required before execution
+  human-readable Russian scenario prep required before execution
   exact phase/step meaning required
   exact app/window target required
   login/session preflight required
@@ -441,7 +445,7 @@ is `NONE`, old, quoted, or pre-delivery; `execution_authorized_now` may be true
 only after a fresh post-delivery Luba acceptance quote explicitly accepts the
 artifact and starts implementation.
 
-If a bounded sub-agent work order omits `requested_model=gpt-5.5` or
+If a bounded sub-agent work order omits `requested_model=gpt-6-astra` or
 `requested_reasoning_effort=xhigh`, executor/reviewer authority is not granted.
 If visible runtime/request metadata or explicit work-order metadata differs from
 those requested values, including medium/high/low/default reasoning instead of
@@ -452,7 +456,7 @@ before product execution continues.
 
 Generic system/developer identity text such as "GPT-5" is not downgrade
 evidence by itself. If exact runtime metadata is unavailable but the work order
-explicitly requests `gpt-5.5` / `xhigh`, continue and record
+explicitly requests `gpt-6-astra` / `xhigh`, continue and record
 `mode_verified_from_work_order=true` unless a concrete contradictory
 runtime/request value is visible. A stop based only on generic identity text is
 a false downgrade stop and premature stop loophole.
@@ -483,7 +487,7 @@ delegated_review_fix_pass_packet:
   findings:
   fix_refs_or_no_fix_justification:
   recheck_evidence:
-  requested_model: gpt-5.5
+  requested_model: gpt-6-astra
   requested_reasoning_effort: xhigh
   runtime_model_or_unavailable:
   runtime_reasoning_effort_or_unavailable:

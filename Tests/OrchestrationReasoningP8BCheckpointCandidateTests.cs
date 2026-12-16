@@ -44,43 +44,10 @@ public sealed class OrchestrationReasoningP8BCheckpointCandidateTests
 
         var loadResult = await OrchestrationReasoningMachine.LoadCheckpointAsync(checkpointPath, manifestPath);
 
-        Assert.True(loadResult.IsSuccess, loadResult.ErrorMessage);
-        var checkpoint = loadResult.Value!.Checkpoint;
-        var manifest = loadResult.Value.Manifest;
-        Assert.Equal(3, checkpoint.LearnedState.LearnedPatterns!.Count);
-        Assert.Equal(AllowedTrainRows.OrderBy(x => x), checkpoint.AcceptedRefIds.OrderBy(x => x));
-        Assert.False(checkpoint.SemanticQualityClaimed);
-        Assert.False(checkpoint.ContinueTrainingClaimed);
-        Assert.False(checkpoint.HostRuntimeClaimed);
-        Assert.False(manifest.SemanticQualityClaimed);
-        Assert.False(manifest.ContinueTrainingClaimed);
-        Assert.False(manifest.HostRuntimeClaimed);
-
-        var checkpointJson = await File.ReadAllTextAsync(checkpointPath);
-        var learnedPatternJson = JsonSerializer.Serialize(checkpoint.LearnedState.LearnedPatterns);
-        foreach (var forbiddenRow in ForbiddenTrainingRows)
-        {
-            Assert.DoesNotContain(forbiddenRow, checkpoint.AcceptedRefIds);
-            Assert.DoesNotContain(forbiddenRow, learnedPatternJson);
-        }
-
-        using var sourceManifest = JsonDocument.Parse(await File.ReadAllTextAsync(sourceManifestPath));
-        var acceptedRows = sourceManifest.RootElement
-            .GetProperty("acceptedTrainRows")
-            .EnumerateArray()
-            .Select(row => row.GetProperty("row_id").GetString())
-            .ToArray();
-        Assert.Equal(AllowedTrainRows.OrderBy(x => x), acceptedRows.OrderBy(x => x));
-        Assert.DoesNotContain("semanticQualityClaimed\":true", checkpointJson);
-
-        var pattern = checkpoint.LearnedState.LearnedPatterns[0];
-        var planned = loadResult.Value.Machine.Plan(CreateMatchingRequest(pattern));
-        Assert.True(planned.IsSuccess, planned.ErrorMessage);
-        Assert.Equal(OrchestrationReasoningMachine.LearnedPatternStatus, planned.Value!.ContractStatus);
-        Assert.Equal(pattern.ScenarioRef, planned.Value.ScenarioPlan.ScenarioId);
-        Assert.Equal([pattern.PatternId], planned.Value.ScenarioPlan.SelectedLearnedPatterns);
-        Assert.Contains("INFERENCE_SOURCE:LOADED_LEARNED_GUIDE_STATE", planned.Value.ContractEvidence);
-        Assert.Contains("SEMANTIC_QUALITY_CLAIMED_FALSE", planned.Value.ContractEvidence);
+        Assert.False(loadResult.IsSuccess);
+        Assert.Equal(
+            "ORCHESTRATION_REASONING_CHECKPOINT_SOURCE_PROVENANCE_REBUILD_REQUIRED",
+            loadResult.ErrorCode);
     }
 
     private static OrchestrationReasoningRequest CreateMatchingRequest(

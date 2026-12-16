@@ -150,24 +150,28 @@ public sealed class DesignConversionDpoDatasetBuilderTests
     }
 
     [Fact]
-    public void ToJsonlLines_IncludesRequiredMetadataWithoutRawSourceOrCandidateLeakage()
+    public void ToJsonlLines_SeparatesTrainOnlyOptimizerPayloadFromAuditMetadata()
     {
+        const string chosenHtml = "<main data-optimizer-side=\"alpha\">alpha-render-content</main>";
+        const string chosenCss = "[data-optimizer-side=alpha]{display:grid;gap:17px}";
+        const string rejectedHtml = "<main data-optimizer-side=\"beta\">beta-render-content</main>";
+        const string rejectedCss = "[data-optimizer-side=beta]{display:block;gap:3px}";
         var leakyExample = DesignConversionDpoGeneratorTests.CreateExample(
-            "C:/Users/private-user/private-project/example-001",
+            "C:/Users/usr01/private-project/example-001",
             DesignConversionDpoUnits.ImproverUnit,
             usefulness: 0.88) with
         {
-            SourceStructurePayload = "{\"tree\":\"normalized\",\"raw_path\":\"C:/Users/private-user/Documents/private.fig\"}",
+            SourceStructurePayload = "{\"tree\":\"normalized\",\"raw_path\":\"C:/Users/usr01/Documents/private.fig\"}",
             InternalUnitStatePayload = "{\"exact_prompt\":\"make the private button blue\"}",
             Provenance = new DesignConversionDpoProvenance(
                 SourceRequestId: "request-from-user-luba-exact-prompt",
                 SourceKind: DesignConversionSourceKind.Figma.ToString(),
-                SourceManifestRef: "file:///C:/Users/private-user/Documents/private.fig",
+                SourceManifestRef: "file:///C:/Users/usr01/Documents/private.fig",
                 ReviewerRef: "reviewer:user-luba",
                 CreatedAtUtc: DateTimeOffset.UnixEpoch,
                 Metadata: new Dictionary<string, string>
                 {
-                    ["source_design_id"] = "C:/Users/private-user/Documents/private.fig"
+                    ["source_design_id"] = "C:/Users/usr01/Documents/private.fig"
                 }),
             License = new DesignConversionLicenseScope(
                 LicenseId: "license-user-luba-private",
@@ -181,7 +185,11 @@ public sealed class DesignConversionDpoDatasetBuilderTests
                 score: 0.91,
                 htmlSuffix: "chosen") with
             {
-                CandidateId = "C:/Users/private-user/private-candidate-a.html"
+                OutputId = "OUTCOME_ONLY_CHOSEN_OUTPUT_ID",
+                CandidateId = "C:/Users/usr01/private-candidate-a.html",
+                Html = chosenHtml,
+                Css = chosenCss,
+                EvidenceRefs = ["OUTCOME_ONLY_CHOSEN_EVIDENCE"]
             },
             Rejected = DesignConversionDpoGeneratorTests.CreateOutput(
                 "rejected-private-output",
@@ -189,7 +197,11 @@ public sealed class DesignConversionDpoDatasetBuilderTests
                 score: 0.35,
                 htmlSuffix: "rejected") with
             {
-                CandidateId = "C:/Users/private-user/private-candidate-b.html"
+                OutputId = "OUTCOME_ONLY_REJECTED_OUTPUT_ID",
+                CandidateId = "C:/Users/usr01/private-candidate-b.html",
+                Html = rejectedHtml,
+                Css = rejectedCss,
+                EvidenceRefs = ["OUTCOME_ONLY_REJECTED_EVIDENCE"]
             }
         };
         var build = BuildRecords([leakyExample]);
@@ -203,96 +215,78 @@ public sealed class DesignConversionDpoDatasetBuilderTests
 
         Assert.True(dataset.IsSuccess, dataset.ErrorMessage);
         var line = Assert.Single(dataset.Value!.ToJsonlLines());
+        var auditLine = Assert.Single(dataset.Value.ToAuditJsonlLines());
 
         Assert.DoesNotContain(Environment.NewLine, line, StringComparison.Ordinal);
-        Assert.Contains("\"unitId\"", line, StringComparison.Ordinal);
-        Assert.Contains("\"domainTag\"", line, StringComparison.Ordinal);
-        Assert.Contains("\"sourceIdentityHash\"", line, StringComparison.Ordinal);
-        Assert.Contains("\"sourceGroupId\"", line, StringComparison.Ordinal);
-        Assert.Contains("\"result\"", line, StringComparison.Ordinal);
-        Assert.Contains("\"candidate_result\"", line, StringComparison.Ordinal);
-        Assert.Contains("\"teacher_labels\"", line, StringComparison.Ordinal);
-        Assert.Contains("\"teaching_point\"", line, StringComparison.Ordinal);
-        Assert.Contains("\"curriculum_tier\"", line, StringComparison.Ordinal);
-        Assert.Contains("\"validation_outcome\"", line, StringComparison.Ordinal);
-        Assert.Contains("\"source_encoder\":\"DesignConversionDefaultSourceEncoder\"", line, StringComparison.Ordinal);
-        Assert.Contains("\"anti_leakage\":\"forbidden_source_fields_redacted_before_train_ready_payload\"", line, StringComparison.Ordinal);
-        Assert.Contains("\"trained_feature_claimed\":\"False\"", line, StringComparison.Ordinal);
-        Assert.Contains("\"training_grade\":\"False\"", line, StringComparison.Ordinal);
-        Assert.Contains("\"not_training_grade\":\"True\"", line, StringComparison.Ordinal);
-        Assert.Contains("\"scaffold_negative\":\"True\"", line, StringComparison.Ordinal);
-        Assert.Contains("\"product_ready_verified\":\"False\"", line, StringComparison.Ordinal);
-        Assert.Contains("\"raw_source_request_id_included\":\"False\"", line, StringComparison.Ordinal);
-        Assert.DoesNotContain("request-from-user-luba-exact-prompt", line, StringComparison.Ordinal);
-        Assert.DoesNotContain("reviewer:user-luba", line, StringComparison.Ordinal);
-        Assert.DoesNotContain("license-user-luba-private", line, StringComparison.Ordinal);
-        Assert.DoesNotContain("private-candidate-a", line, StringComparison.Ordinal);
-        Assert.DoesNotContain("private-candidate-b", line, StringComparison.Ordinal);
-        Assert.DoesNotContain("C:/Users/", line, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("make the private button blue", line, StringComparison.Ordinal);
-        Assert.DoesNotContain("exact_prompt", line, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("raw_path", line, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(Environment.NewLine, auditLine, StringComparison.Ordinal);
 
         using var document = JsonDocument.Parse(line);
         var root = document.RootElement;
-        Assert.StartsWith("dcm-source-", root.GetProperty("sourceGroupId").GetString(), StringComparison.Ordinal);
+        Assert.Equal(
+            ["domainTag", "unitId", "prompt", "chosen", "rejected"],
+            root.EnumerateObject().Select(property => property.Name).ToArray());
         using var promptDocument = JsonDocument.Parse(root.GetProperty("prompt").GetString()!);
         var prompt = promptDocument.RootElement;
         Assert.Equal(DesignConversionDpoUnits.ImproverUnit, prompt.GetProperty("target").GetProperty("unit_id").GetString());
         Assert.Equal("design_conversion_improver_unit", prompt.GetProperty("target").GetProperty("machine_part").GetString());
         Assert.Equal("figma", prompt.GetProperty("source").GetProperty("kind").GetString());
         Assert.Contains("normalized", prompt.GetProperty("source").GetProperty("structure_payload").GetString(), StringComparison.Ordinal);
-        Assert.True(prompt.GetProperty("internal_vector_dimensions").GetInt32() > 0);
-        Assert.StartsWith("dcm-result-", prompt.GetProperty("result_features").GetProperty("chosen_result_ref").GetString(), StringComparison.Ordinal);
-        Assert.StartsWith("dcm-result-", prompt.GetProperty("result_features").GetProperty("rejected_result_ref").GetString(), StringComparison.Ordinal);
-        Assert.Equal("result_features", prompt.GetProperty("result_features").GetProperty("namespace").GetString());
-        Assert.False(prompt.GetProperty("result_features").GetProperty("source_authority").GetBoolean());
-        Assert.Equal(
-            "outcome_label_aggregate_not_source_authority",
-            prompt.GetProperty("result_features").GetProperty("role").GetString());
-        Assert.True(prompt.GetProperty("result_features").GetProperty("visual_score_margin").GetDouble() > 0);
-        Assert.Equal(DesignConversionNegativeReasonTaxonomy.Spacing, prompt.GetProperty("result_features").GetProperty("pair_family").GetString());
-        Assert.Equal("DesignConversionDefaultSourceEncoder", prompt.GetProperty("source_encoder").GetProperty("name").GetString());
-        Assert.Equal("dcm-source-encoder-v1", prompt.GetProperty("source_encoder").GetProperty("schema").GetString());
-        Assert.Equal(
-            "target_source_structure_provenance_only",
-            root.GetProperty("metadata").GetProperty("source_encoder_scope").GetString());
-        Assert.Equal(
-            "result_outcome_label_aggregate_not_source_encoder",
-            root.GetProperty("metadata").GetProperty("result_features_scope").GetString());
-        Assert.Equal(
-            "result_feature_not_source_encoder_feature",
-            root.GetProperty("metadata").GetProperty("visual_score_margin_role").GetString());
-        Assert.Equal(bool.FalseString, root.GetProperty("metadata").GetProperty("source_encoder_result_features_in_vector").GetString());
-        Assert.Equal(bool.FalseString, root.GetProperty("metadata").GetProperty("source_encoder_visual_score_margin_in_vector").GetString());
-        Assert.Equal(bool.FalseString, root.GetProperty("metadata").GetProperty("source_encoder_usefulness_score_in_vector").GetString());
-        Assert.Equal(bool.FalseString, root.GetProperty("metadata").GetProperty("source_encoder_answer_payload_in_vector").GetString());
-        var candidateResult = root.GetProperty("candidate_result");
-        Assert.StartsWith("dcm-result-", candidateResult.GetProperty("chosen").GetProperty("result_ref").GetString(), StringComparison.Ordinal);
-        Assert.StartsWith("dcm-result-", candidateResult.GetProperty("rejected").GetProperty("result_ref").GetString(), StringComparison.Ordinal);
-        Assert.True(candidateResult.GetProperty("chosen").GetProperty("accepted").GetBoolean());
-        Assert.False(candidateResult.GetProperty("rejected").GetProperty("accepted").GetBoolean());
+        Assert.NotEmpty(prompt.GetProperty("internal_vector").EnumerateArray());
+        Assert.False(prompt.TryGetProperty("result_features", out _));
+        Assert.False(prompt.TryGetProperty("pair_family", out _));
+        Assert.False(prompt.TryGetProperty("usefulness", out _));
+        Assert.NotEmpty(prompt.GetProperty("source_encoder").GetProperty("feature_names").EnumerateArray());
+        Assert.True(prompt.GetProperty("source_encoder").GetProperty("dimensions").GetInt32() > 0);
+        Assert.False(prompt.GetProperty("source_encoder").TryGetProperty("vector_hash", out _));
 
-        var teacherLabels = root.GetProperty("teacher_labels");
-        Assert.Equal("chosen_over_rejected", teacherLabels.GetProperty("preference_label").GetString());
-        Assert.StartsWith("dcm-result-", teacherLabels.GetProperty("preferred_result_ref").GetString(), StringComparison.Ordinal);
-        Assert.StartsWith("dcm-result-", teacherLabels.GetProperty("rejected_result_ref").GetString(), StringComparison.Ordinal);
-        Assert.True(teacherLabels.GetProperty("score_margin").GetDouble() > 0);
+        var promptText = root.GetProperty("prompt").GetString()!;
+        using var chosenDocument = JsonDocument.Parse(root.GetProperty("chosen").GetString()!);
+        using var rejectedDocument = JsonDocument.Parse(root.GetProperty("rejected").GetString()!);
+        AssertExactOptimizerResponse(chosenDocument.RootElement, chosenHtml, chosenCss);
+        AssertExactOptimizerResponse(rejectedDocument.RootElement, rejectedHtml, rejectedCss);
+        Assert.DoesNotContain(rejectedHtml, root.GetProperty("chosen").GetString()!, StringComparison.Ordinal);
+        Assert.DoesNotContain(chosenHtml, root.GetProperty("rejected").GetString()!, StringComparison.Ordinal);
+        var optimizerText = string.Join('\n', promptText, root.GetProperty("chosen").GetString(), root.GetProperty("rejected").GetString());
+        foreach (var forbidden in new[]
+                 {
+                     "OUTCOME_ONLY_CHOSEN_OUTPUT_ID", "OUTCOME_ONLY_REJECTED_OUTPUT_ID",
+                     "private-candidate-a", "private-candidate-b",
+                     "OUTCOME_ONLY_CHOSEN_EVIDENCE", "OUTCOME_ONLY_REJECTED_EVIDENCE",
+                     DesignConversionNegativeReasonTaxonomy.Spacing,
+                     "result_features", "visual_score", "accepted", "passed", "verdict",
+                     "candidate_id", "output_id", "qa_result", "reviewer", "usefulness"
+                 })
+        {
+            Assert.DoesNotContain(forbidden, optimizerText, StringComparison.OrdinalIgnoreCase);
+        }
 
-        Assert.Equal("tier_1_high_confidence", root.GetProperty("curriculum_tier").GetString());
-        Assert.Contains("prefer_accepted_design_over_rejected_design", root.GetProperty("teaching_point").GetString(), StringComparison.Ordinal);
-        var validationOutcome = root.GetProperty("validation_outcome");
-        Assert.True(validationOutcome.GetProperty("accepted_for_training").GetBoolean());
-        Assert.False(validationOutcome.GetProperty("training_grade").GetBoolean());
-        Assert.True(validationOutcome.GetProperty("not_training_grade").GetBoolean());
+        using var auditDocument = JsonDocument.Parse(auditLine);
+        var audit = auditDocument.RootElement;
         Assert.Equal(
-            "training_candidate_or_local_scaffold_not_training_grade",
-            validationOutcome.GetProperty("training_grade_boundary").GetString());
-        Assert.False(validationOutcome.GetProperty("quarantined").GetBoolean());
-        Assert.True(validationOutcome.GetProperty("license_allows_training").GetBoolean());
-        Assert.False(validationOutcome.GetProperty("contains_user_private_data").GetBoolean());
-        Assert.True(validationOutcome.GetProperty("unit_id_present").GetBoolean());
-        Assert.Equal("accepted_training_candidate_not_training_grade", validationOutcome.GetProperty("outcome").GetString());
+            ["split", "identity", "custody", "result", "labels", "review", "validation", "trainingGrade"],
+            audit.EnumerateObject().Select(property => property.Name).ToArray());
+        Assert.Equal("train", audit.GetProperty("split").GetString());
+        Assert.StartsWith("dcm-source-", audit.GetProperty("identity").GetProperty("sourceGroupId").GetString(), StringComparison.Ordinal);
+        Assert.StartsWith("dcm-result-", audit.GetProperty("labels").GetProperty("preferredResultRef").GetString(), StringComparison.Ordinal);
+        Assert.Equal("chosen_over_rejected", audit.GetProperty("labels").GetProperty("preferenceLabel").GetString());
+        Assert.True(audit.GetProperty("labels").GetProperty("scoreMargin").GetDouble() > 0);
+        Assert.True(audit.GetProperty("validation").GetProperty("accepted_for_training").GetBoolean());
+        Assert.False(audit.GetProperty("trainingGrade").GetBoolean());
+        Assert.False(audit.GetProperty("review").GetProperty("rawReviewerReferenceIncluded").GetBoolean());
+
+        foreach (var raw in new[]
+                 {
+                     chosenHtml, chosenCss, rejectedHtml, rejectedCss,
+                     "request-from-user-luba-exact-prompt", "reviewer:user-luba",
+                     "license-user-luba-private", "private-candidate-a", "private-candidate-b",
+                     "C:/Users/usr01", "make the private button blue", "exact_prompt", "raw_path"
+                 })
+        {
+            Assert.DoesNotContain(raw, auditLine, StringComparison.OrdinalIgnoreCase);
+        }
+        Assert.DoesNotContain("\"prompt\":", auditLine, StringComparison.Ordinal);
+        Assert.DoesNotContain("\"chosen\":", auditLine, StringComparison.Ordinal);
+        Assert.DoesNotContain("\"rejected\":", auditLine, StringComparison.Ordinal);
         Assert.Equal("training_candidate_only", dataset.Value.Manifest.Preflight.RouteClassifier);
         Assert.False(dataset.Value.Manifest.Preflight.ProductReady);
         Assert.Contains("approval_preflight", dataset.Value.Manifest.EvidenceRefs);
@@ -300,11 +294,16 @@ public sealed class DesignConversionDpoDatasetBuilderTests
         Assert.Contains("source_disjoint", dataset.Value.Manifest.EvidenceRefs);
         Assert.Contains("training_candidate_only", dataset.Value.Manifest.EvidenceRefs);
         Assert.Contains("product_not_ready", dataset.Value.Manifest.EvidenceRefs);
-        Assert.Equal("passed", root.GetProperty("metadata").GetProperty("approval_preflight").GetString());
-        Assert.Equal("passed", root.GetProperty("metadata").GetProperty("source_manifest").GetString());
-        Assert.Equal("declared", root.GetProperty("metadata").GetProperty("source_disjoint").GetString());
-        Assert.Equal(bool.TrueString, root.GetProperty("metadata").GetProperty("training_candidate_only").GetString());
-        Assert.Equal(bool.TrueString, root.GetProperty("metadata").GetProperty("product_not_ready").GetString());
+    }
+
+    private static void AssertExactOptimizerResponse(
+        JsonElement response,
+        string expectedHtml,
+        string expectedCss)
+    {
+        Assert.Equal(["html", "css"], response.EnumerateObject().Select(property => property.Name).ToArray());
+        Assert.Equal(expectedHtml, response.GetProperty("html").GetString());
+        Assert.Equal(expectedCss, response.GetProperty("css").GetString());
     }
 
     [Fact]
@@ -358,6 +357,67 @@ public sealed class DesignConversionDpoDatasetBuilderTests
         Assert.Contains("DPO_DATASET_SOURCE_MANIFEST_PREFLIGHT_NOT_PASSED", dataset.Value.Manifest.EvidenceRefs);
     }
 
+    [Fact]
+    public void BuildDataset_EvalOnlyLegalVerdictIsExcludedFromTrainAndHeldOut()
+    {
+        var build = BuildRecords(
+        [
+            WithSource(
+                DesignConversionDpoGeneratorTests.CreateExample(
+                    "legal-verdict-dataset-accepted-train",
+                    DesignConversionDpoUnits.CriticUnit),
+                "legal-verdict-dataset-source-a"),
+            WithSource(
+                DesignConversionDpoGeneratorTests.CreateExample(
+                    "legal-verdict-dataset-accepted-heldout",
+                    DesignConversionDpoUnits.ImproverUnit),
+                "legal-verdict-dataset-source-b"),
+            WithSource(
+                DesignConversionDpoGeneratorTests.CreateExample(
+                    "legal-verdict-dataset-eval-only",
+                    DesignConversionDpoUnits.CriticUnit),
+                "legal-verdict-dataset-source-c")
+        ]);
+        var records = build.AcceptedRecords
+            .Select(record => record.RecordId == "legal-verdict-dataset-eval-only"
+                ? WithTrainingRecordProvenanceMetadata(
+                    record,
+                    ("legal_verdict", "EVAL_ONLY"),
+                    ("approval_status", "approved"),
+                    ("approved_for_training", bool.TrueString))
+                : record)
+            .ToArray();
+        var evalOnlyIdentityHash = DesignConversionTrainingMeasurementGatePolicy.ToRecordIdentityHash(
+            records.Single(record => record.RecordId == "legal-verdict-dataset-eval-only"));
+        var allowedIdentityHashes = records
+            .Where(record => record.RecordId != "legal-verdict-dataset-eval-only")
+            .Select(DesignConversionTrainingMeasurementGatePolicy.ToRecordIdentityHash)
+            .Order(StringComparer.Ordinal)
+            .ToArray();
+
+        var dataset = new DesignConversionDpoDatasetBuilder().BuildDataset(
+            records,
+            LocalFixtureOptions(
+                DatasetId: "legal-verdict-dataset-eval-only",
+                MinimumTrainRecords: 1,
+                MinimumHeldOutRecords: 1));
+
+        Assert.True(dataset.IsSuccess, dataset.ErrorMessage);
+        Assert.Equal(2, dataset.Value!.Manifest.AcceptedRecordCount);
+        Assert.Equal(1, dataset.Value.Manifest.ExcludedRecordCount);
+        Assert.DoesNotContain(dataset.Value.TrainRows, row => row.RecordIdentityHash == evalOnlyIdentityHash);
+        Assert.DoesNotContain(dataset.Value.HeldOutRows, row => row.RecordIdentityHash == evalOnlyIdentityHash);
+        Assert.Contains(dataset.Value.Manifest.ExcludedRecords, excluded =>
+            excluded.RecordIdentityHash == evalOnlyIdentityHash &&
+            excluded.Reason == "not_trainable_for_dataset");
+        Assert.Contains("eval_only_legal_verdict",
+            DesignConversionTrainingMeasurementGatePolicy.GetRecordBlockReasons(
+                records.Single(record => record.RecordId == "legal-verdict-dataset-eval-only")));
+        Assert.Equal(
+            allowedIdentityHashes,
+            dataset.Value.Rows.Select(row => row.RecordIdentityHash).Order(StringComparer.Ordinal).ToArray());
+    }
+
     private static DesignConversionDpoBuildResult BuildRecords(IReadOnlyList<DesignConversionStoredDpoExample> examples)
     {
         var build = new DesignConversionDpoGenerator().BuildTrainReadyRecords(examples);
@@ -387,6 +447,22 @@ public sealed class DesignConversionDpoDatasetBuilderTests
                 }
             }
         };
+
+    private static DesignConversionDpoTrainingRecord WithTrainingRecordProvenanceMetadata(
+        DesignConversionDpoTrainingRecord record,
+        params (string Key, string Value)[] values)
+    {
+        var metadata = new Dictionary<string, string>(
+            record.Provenance.Metadata,
+            StringComparer.Ordinal);
+        foreach (var (key, value) in values)
+            metadata[key] = value;
+
+        return record with
+        {
+            Provenance = record.Provenance with { Metadata = metadata }
+        };
+    }
 
     private static DesignConversionDpoDatasetOptions LocalFixtureOptions(
         string DatasetId = "dcm-dpo-dataset",

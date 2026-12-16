@@ -316,6 +316,186 @@ public sealed class DesignConversionServiceCompositionTests
     }
 
     [Fact]
+    public async Task CreateBrowserBackedMachineLocalDefault_NullVisualJudgeDefaultsToNotConfiguredWithoutLocalJudgeEvidence()
+    {
+        var browserAdapter = new RecordingBrowserAdapter();
+        var comparisonProvider = new RecordingComparisonProvider(score: 0.97, passed: true);
+        var machine = await TrainMinimalMachineForLocalCheckpointContributionAsync();
+        var composition = DesignConversionLocalServiceComposition.CreateBrowserBackedMachineLocalDefault(
+            browserAdapter,
+            machine,
+            comparisonProvider);
+
+        Assert.IsType<NoConfiguredVisualJudge>(composition.VisualJudge);
+        Assert.Equal(bool.FalseString, composition.Descriptor.BoundaryMetadata["local_visual_judge_default_wired"]);
+        Assert.Equal(NoConfiguredVisualJudge.ReasonCode, composition.Descriptor.BoundaryMetadata["visual_judge_boundary"]);
+        Assert.Contains(NoConfiguredVisualJudge.EvidenceMarker, composition.Descriptor.EvidenceRefs);
+        Assert.Contains(NoConfiguredVisualJudge.ReasonCode, composition.Descriptor.EvidenceRefs);
+        Assert.Contains(NoConfiguredVisualJudge.Status, composition.Descriptor.EvidenceRefs);
+        Assert.DoesNotContain(
+            DesignConversionLocalServiceComposition.LocalVisualJudgeMarker,
+            composition.Descriptor.EvidenceRefs);
+
+        var result = await composition.EvaluateAsync(CreateRequest("n15-machine-default-no-configured-visual-judge"));
+
+        Assert.True(result.IsSuccess, result.ErrorMessage);
+        Assert.Equal(bool.FalseString, result.Value!.BoundaryMetadata["local_visual_judge_default_wired"]);
+        Assert.Equal(bool.FalseString, result.Value.BoundaryMetadata["local_visual_judge_observed"]);
+        Assert.Equal(NoConfiguredVisualJudge.Status, result.Value.BoundaryMetadata["visual_judge_status"]);
+        Assert.Equal(
+            DesignConversionVisualQaBoundaryPolicy.ProviderRequired,
+            result.Value.BoundaryMetadata["visual_judge_provider_boundary"]);
+        Assert.Equal(
+            DesignConversionVisualQaBoundaryPolicy.ProviderRequired,
+            result.Value.BoundaryMetadata["tier_policy_stop_reason"]);
+        Assert.All(
+            result.Value.Evaluation.VisualJudgeResults,
+            judge =>
+            {
+                Assert.True(judge.IsBlocked);
+                Assert.Equal(NoConfiguredVisualJudge.Status, judge.Status);
+                Assert.Contains(NoConfiguredVisualJudge.ReasonCode, judge.EvidenceRefs);
+                Assert.DoesNotContain(DefaultLocalDesignConversionVisualJudge.EvidenceMarker, judge.EvidenceRefs);
+            });
+        Assert.Contains(
+            DesignConversionVisualQaBoundaryPolicy.VisualJudgeProviderRequiredMarker,
+            result.Value.Evaluation.VisualQaBoundaryTrace.EvidenceRefs);
+        Assert.DoesNotContain(
+            DesignConversionVisualQaBoundaryPolicy.LocalVisualLabelerMarker,
+            result.Value.Evaluation.VisualQaBoundaryTrace.EvidenceRefs);
+    }
+
+    [Fact]
+    public async Task CreateBrowserBackedMachineLocalDefault_ExplicitLocalVisualJudgeInjectionIsHonored()
+    {
+        var browserAdapter = new RecordingBrowserAdapter();
+        var comparisonProvider = new RecordingComparisonProvider(score: 0.97, passed: true);
+        var machine = await TrainMinimalMachineForLocalCheckpointContributionAsync();
+        var explicitVisualJudge = new DefaultLocalDesignConversionVisualJudge();
+        var composition = DesignConversionLocalServiceComposition.CreateBrowserBackedMachineLocalDefault(
+            browserAdapter,
+            machine,
+            comparisonProvider,
+            explicitVisualJudge);
+
+        Assert.Same(explicitVisualJudge, composition.VisualJudge);
+        Assert.Equal(bool.FalseString, composition.Descriptor.BoundaryMetadata["local_visual_judge_default_wired"]);
+        Assert.Equal(
+            DesignConversionLocalServiceComposition.LocalVisualJudgeMarker,
+            composition.Descriptor.BoundaryMetadata["visual_judge_boundary"]);
+        Assert.Contains(
+            DesignConversionLocalServiceComposition.LocalVisualJudgeMarker,
+            composition.Descriptor.EvidenceRefs);
+        Assert.DoesNotContain(NoConfiguredVisualJudge.EvidenceMarker, composition.Descriptor.EvidenceRefs);
+        Assert.DoesNotContain(NoConfiguredVisualJudge.ReasonCode, composition.Descriptor.EvidenceRefs);
+        Assert.DoesNotContain(NoConfiguredVisualJudge.Status, composition.Descriptor.EvidenceRefs);
+
+        var result = await composition.EvaluateAsync(CreateRequest("n15-machine-explicit-local-visual-judge"));
+
+        Assert.True(result.IsSuccess, result.ErrorMessage);
+        Assert.Equal(bool.FalseString, result.Value!.BoundaryMetadata["local_visual_judge_default_wired"]);
+        Assert.Equal(bool.TrueString, result.Value.BoundaryMetadata["local_visual_judge_observed"]);
+        Assert.Equal(DefaultLocalDesignConversionVisualJudge.StatusOk, result.Value.BoundaryMetadata["visual_judge_status"]);
+        Assert.Equal(
+            DesignConversionVisualQaBoundaryPolicy.LocalVisualLabelerMarker,
+            result.Value.BoundaryMetadata["visual_judge_provider_boundary"]);
+        Assert.All(
+            result.Value.Evaluation.VisualJudgeResults,
+            judge =>
+            {
+                Assert.False(judge.IsBlocked);
+                Assert.Equal(DefaultLocalDesignConversionVisualJudge.StatusOk, judge.Status);
+                Assert.Contains(DefaultLocalDesignConversionVisualJudge.EvidenceMarker, judge.EvidenceRefs);
+                Assert.DoesNotContain(NoConfiguredVisualJudge.ReasonCode, judge.EvidenceRefs);
+                Assert.DoesNotContain(NoConfiguredVisualJudge.Status, judge.EvidenceRefs);
+            });
+        Assert.Contains(
+            DesignConversionVisualQaBoundaryPolicy.LocalVisualLabelerMarker,
+            result.Value.Evaluation.VisualQaBoundaryTrace.EvidenceRefs);
+        Assert.DoesNotContain(
+            DesignConversionVisualQaBoundaryPolicy.VisualJudgeProviderRequiredMarker,
+            result.Value.Evaluation.VisualQaBoundaryTrace.EvidenceRefs);
+    }
+
+    [Fact]
+    public async Task CreateBrowserBackedMachineLocalDefault_ExplicitConfiguredNonLocalVisualJudgeInjectionUsesConfiguredBoundary()
+    {
+        var browserAdapter = new RecordingBrowserAdapter();
+        var comparisonProvider = new RecordingComparisonProvider(score: 0.97, passed: true);
+        var machine = await TrainMinimalMachineForLocalCheckpointContributionAsync();
+        var explicitVisualJudge = new ConfiguredNonLocalVisualJudge(score: 0.97, passed: true);
+        var composition = DesignConversionLocalServiceComposition.CreateBrowserBackedMachineLocalDefault(
+            browserAdapter,
+            machine,
+            comparisonProvider,
+            explicitVisualJudge);
+
+        Assert.Same(explicitVisualJudge, composition.VisualJudge);
+        Assert.Equal(bool.FalseString, composition.Descriptor.BoundaryMetadata["local_visual_judge_default_wired"]);
+        Assert.Equal(
+            DesignConversionLocalServiceComposition.ConfiguredVisualJudgeExplicitlyInjectedMarker,
+            composition.Descriptor.BoundaryMetadata["visual_judge_boundary"]);
+        Assert.Contains(
+            DesignConversionLocalServiceComposition.ConfiguredVisualJudgeExplicitlyInjectedMarker,
+            composition.Descriptor.EvidenceRefs);
+        Assert.DoesNotContain(
+            DesignConversionLocalServiceComposition.LocalVisualJudgeMarker,
+            composition.Descriptor.EvidenceRefs);
+        Assert.DoesNotContain(NoConfiguredVisualJudge.EvidenceMarker, composition.Descriptor.EvidenceRefs);
+        Assert.DoesNotContain(NoConfiguredVisualJudge.ReasonCode, composition.Descriptor.EvidenceRefs);
+        Assert.DoesNotContain(NoConfiguredVisualJudge.Status, composition.Descriptor.EvidenceRefs);
+
+        var result = await composition.EvaluateAsync(CreateRequest("n15-machine-explicit-configured-non-local-visual-judge"));
+
+        Assert.True(result.IsSuccess, result.ErrorMessage);
+        Assert.Equal(bool.FalseString, result.Value!.BoundaryMetadata["local_visual_judge_default_wired"]);
+        Assert.Equal(bool.FalseString, result.Value.BoundaryMetadata["local_visual_judge_observed"]);
+        Assert.Equal(ConfiguredNonLocalVisualJudge.StatusOk, result.Value.BoundaryMetadata["visual_judge_status"]);
+        Assert.Equal(
+            DesignConversionVisualQaBoundaryPolicy.ConfiguredOrLocalLabelerBoundary,
+            result.Value.BoundaryMetadata["visual_judge_provider_boundary"]);
+        Assert.Contains(
+            DesignConversionLocalServiceComposition.ConfiguredVisualJudgeExplicitlyInjectedMarker,
+            result.Value.EvidenceRefs);
+        Assert.DoesNotContain(
+            DesignConversionLocalServiceComposition.LocalVisualJudgeMarker,
+            result.Value.EvidenceRefs);
+        Assert.DoesNotContain(NoConfiguredVisualJudge.EvidenceMarker, result.Value.EvidenceRefs);
+        Assert.DoesNotContain(NoConfiguredVisualJudge.ReasonCode, result.Value.EvidenceRefs);
+        Assert.DoesNotContain(NoConfiguredVisualJudge.Status, result.Value.EvidenceRefs);
+        Assert.Equal(2, explicitVisualJudge.Requests.Count);
+        Assert.DoesNotContain(
+            DesignConversionVisualQaBoundaryPolicy.LocalVisualLabelerMarker,
+            result.Value.Evaluation.VisualQaBoundaryTrace.EvidenceRefs);
+        Assert.DoesNotContain(
+            DesignConversionVisualQaBoundaryPolicy.VisualJudgeProviderRequiredMarker,
+            result.Value.Evaluation.VisualQaBoundaryTrace.EvidenceRefs);
+    }
+
+    [Fact]
+    public void CreateBrowserBackedLocalDefault_RequiresComparisonProvider()
+    {
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            DesignConversionLocalServiceComposition.CreateBrowserBackedLocalDefault(
+                new RecordingBrowserAdapter(),
+                null!));
+
+        Assert.Equal("comparisonProvider", exception.ParamName);
+    }
+
+    [Fact]
+    public void CreateBrowserBackedMachineLocalDefault_RequiresComparisonProvider()
+    {
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            DesignConversionLocalServiceComposition.CreateBrowserBackedMachineLocalDefault(
+                new RecordingBrowserAdapter(),
+                new DesignConversionMachine(),
+                null!));
+
+        Assert.Equal("comparisonProvider", exception.ParamName);
+    }
+
+    [Fact]
     public async Task CreateRequestScopedService_RoutingFlowCompositionUsesCapturedRoutingFlowAfterProviderReplacement()
     {
         var originalComparisonProvider = new RecordingComparisonProvider(score: 0.10, passed: false);
@@ -544,6 +724,67 @@ public sealed class DesignConversionServiceCompositionTests
         Assert.Equal(bool.FalseString, composition.Descriptor.BoundaryMetadata["external_ai_visual_judge_executed"]);
     }
 
+    [Fact]
+    public void GenericFactory_WithApprovedLocalComponentsCannotMintOrForgeLiveHostAuthority()
+    {
+        var artifactRoot = Path.Combine(
+            Path.GetTempPath(),
+            "design-conversion-generic-composition-authority",
+            Guid.NewGuid().ToString("N"));
+        var composition = DesignConversionLocalServiceComposition.CreateBrowserBackedLocalDefault(
+            new RecordingBrowserAdapter(),
+            new ServerOwnedLocalPngComparisonProvider(artifactRoot),
+            new DefaultLocalDesignConversionVisualJudge());
+
+        Assert.False(composition.HasServerOwnedLocalLiveHostAuthority);
+        Assert.Equal(
+            bool.FalseString,
+            composition.Descriptor.BoundaryMetadata["server_owned_local_live_host_authority"]);
+        var mutableMetadata = Assert.IsType<Dictionary<string, string>>(
+            composition.Descriptor.BoundaryMetadata);
+        mutableMetadata["server_owned_local_live_host_authority"] = bool.TrueString;
+        Assert.False(composition.HasServerOwnedLocalLiveHostAuthority);
+    }
+
+    [Fact]
+    public void ServerOwnedSafeFactories_MintPrivateAuthorityAndConstructOnlyApprovedLocalComponents()
+    {
+        var artifactRoot = Path.Combine(
+            Path.GetTempPath(),
+            "design-conversion-server-owned-composition-authority",
+            Guid.NewGuid().ToString("N"));
+        var browserComposition = DesignConversionLocalServiceComposition
+            .CreateServerOwnedBrowserBackedLocalDefault(
+                new RecordingBrowserAdapter(),
+                artifactRoot);
+        var deterministicComposition = DesignConversionLocalServiceComposition
+            .CreateServerOwnedDeterministicLocalPng(artifactRoot);
+
+        Assert.True(browserComposition.HasServerOwnedLocalLiveHostAuthority);
+        Assert.True(deterministicComposition.HasServerOwnedLocalLiveHostAuthority);
+        Assert.IsType<ServerOwnedLocalPngComparisonProvider>(
+            browserComposition.ComparisonProvider);
+        Assert.IsType<DefaultLocalDesignConversionVisualJudge>(
+            browserComposition.VisualJudge);
+        Assert.IsType<ServerOwnedLocalPngComparisonProvider>(
+            deterministicComposition.ComparisonProvider);
+        Assert.IsType<DefaultLocalDesignConversionVisualJudge>(
+            deterministicComposition.VisualJudge);
+        Assert.All(
+            new[] { browserComposition, deterministicComposition },
+            composition =>
+            {
+                Assert.Equal(
+                    bool.TrueString,
+                    composition.Descriptor.BoundaryMetadata[
+                        "server_owned_local_live_host_authority"]);
+                Assert.Contains(
+                    DesignConversionLocalServiceComposition
+                        .ServerOwnedLocalLiveHostAuthorityMarker,
+                    composition.Descriptor.EvidenceRefs);
+            });
+    }
+
     private static DesignConversionInternalEvaluateRequest CreateRequest(string id)
         => new(
             JobId: $"{id}-job",
@@ -611,7 +852,10 @@ public sealed class DesignConversionServiceCompositionTests
     private static async Task<DesignConversionMachine> TrainMinimalMachineForLocalCheckpointContributionAsync()
     {
         var machine = new DesignConversionMachine();
-        var training = await machine.TrainBatchAsync(new LearningBatch<DesignConversionDomain.DesignConversionDomain>(
+        var training = await DesignConversionLegalTeacherCapabilityTestFactory
+            .TrainMachineStrictAsync(
+            machine,
+            new LearningBatch<DesignConversionDomain.DesignConversionDomain>(
             BatchId: "n15-route4a-machine-local-default-batch",
             DomainTag: DesignConversionMachine.DomainTag,
             TrainingItems:
@@ -629,13 +873,13 @@ public sealed class DesignConversionServiceCompositionTests
                     }),
                     ChosenResponse: JsonSerializer.Serialize(new Dictionary<string, object>
                     {
-                        ["visual_score"] = 0.97,
-                        ["accepted"] = true
+                        ["html"] = "<main class=\"local-variant-a\">Local variant A</main>",
+                        ["css"] = ".local-variant-a{display:grid;gap:16px;}"
                     }),
                     RejectedResponse: JsonSerializer.Serialize(new Dictionary<string, object>
                     {
-                        ["visual_score"] = 0.11,
-                        ["accepted"] = false
+                        ["html"] = "<main class=\"local-variant-b\">Local variant B</main>",
+                        ["css"] = ".local-variant-b{display:block;}"
                     }))
             ],
             SourceIds: ["n15-route4a-source-disjoint-local"]));
@@ -826,6 +1070,96 @@ public sealed class DesignConversionServiceCompositionTests
                 Warnings: []);
 
             return Task.FromResult(OperationResult<LogicalUnitResult<DesignConversionImproverUnitOutput>>.Ok(result));
+        }
+    }
+
+    private sealed class ConfiguredNonLocalVisualJudge(double score, bool passed) : IDesignConversionVisualJudge
+    {
+        public const string StatusOk = "CONFIGURED_NON_LOCAL_VISUAL_JUDGE_RESULT";
+        public const string EvidenceMarker = "configured_non_local_visual_judge_result";
+
+        public List<DesignConversionVisualJudgeRequest> Requests { get; } = [];
+
+        public Task<OperationResult<DesignConversionVisualJudgeResult>> JudgeAsync(
+            DesignConversionVisualJudgeRequest request,
+            CancellationToken cancellationToken = default)
+        {
+            if (cancellationToken.IsCancellationRequested)
+                return Task.FromResult(OperationResult<DesignConversionVisualJudgeResult>.Fail(
+                    "Configured non-local visual judge cancelled.",
+                    "CANCELLED"));
+
+            Requests.Add(request);
+            IReadOnlyList<VisualDefect> defects = passed
+                ? []
+                :
+                [
+                    new VisualDefect(
+                        DefectId: $"{request.JudgeRequestId}:configured-non-local-defect",
+                        Category: "configured_non_local_visual_difference",
+                        Severity: "minor",
+                        Description: "Configured non-local visual judge test defect.",
+                        X: 6,
+                        Y: 8,
+                        Width: 10,
+                        Height: 12,
+                        EvidenceImageIds: [request.ExpectedScreenshot.ImageId, request.RenderedImage.ImageId])
+                ];
+            var evidenceRefs = new[]
+                {
+                    EvidenceMarker,
+                    $"configured_non_local_visual_judge_score={score.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)}",
+                    "configured_non_local_visual_judge_provider_boundary",
+                    "external_visual_ai_configured:true",
+                    "external_provider_configured_not_called",
+                    DesignConversionVisualQaBoundaryPolicy.VisualJudgeProviderBoundaryMarker,
+                    DesignConversionVisualQaBoundaryPolicy.VisualAiExecutedFalseMarker
+                }
+                .Distinct(StringComparer.Ordinal)
+                .ToArray();
+            var verdict = new VisualVerdict(
+                VerdictId: $"{request.JudgeRequestId}:configured-non-local-verdict",
+                Score: score,
+                Defects: defects,
+                EvidenceRefs: evidenceRefs,
+                Passed: passed);
+
+            return Task.FromResult(OperationResult<DesignConversionVisualJudgeResult>.Ok(
+                new DesignConversionVisualJudgeResult(
+                    JudgeResultId: $"{request.JudgeRequestId}:configured-non-local-result",
+                    JudgeRequestId: request.JudgeRequestId,
+                    Status: StatusOk,
+                    IsBlocked: false,
+                    Verdict: verdict,
+                    Provider: new DesignConversionVisualJudgeProviderMetadata(
+                        ProviderName: "configured-non-local-visual-judge",
+                        EndpointHost: "configured.example.invalid",
+                        ModelId: "configured-non-local-v1",
+                        ExternalCallExecuted: false,
+                        Metadata: new Dictionary<string, string>
+                        {
+                            ["configured"] = bool.TrueString,
+                            ["provider_boundary"] = "external_provider_configured",
+                            ["external_visual_ai_configured"] = bool.TrueString,
+                            ["external_provider_call"] = bool.FalseString,
+                            ["external_ai_visual_judge_executed"] = bool.FalseString,
+                            ["visual_ai_executed"] = bool.FalseString,
+                            ["network_call_executed"] = bool.FalseString
+                        }),
+                    EstimatedCostUsd: null,
+                    TokenMetadata: new Dictionary<string, double>(),
+                    EvidenceRefs: evidenceRefs,
+                    Metadata: new Dictionary<string, string>
+                    {
+                        ["status"] = StatusOk,
+                        ["provider_boundary"] = "external_provider_configured",
+                        ["external_visual_ai_configured"] = bool.TrueString,
+                        ["external_provider_call"] = bool.FalseString,
+                        ["external_ai_visual_judge_executed"] = bool.FalseString,
+                        ["visual_ai_executed"] = bool.FalseString,
+                        ["network_call_executed"] = bool.FalseString,
+                        ["score"] = score.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)
+                    })));
         }
     }
 

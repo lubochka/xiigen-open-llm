@@ -17,6 +17,12 @@ public sealed class OrchestrationPlanMachine : ILearningMachine<OrchestrationPla
     private const double EvaluationAccuracyGateThreshold = 0.75;
     private const string BaselineUnverifiedRefSegment = "baseline_unverified";
 
+    // Load refusal code: the saved gate declares a passed threshold that its own
+    // numbers do not confirm. The code is public because by it the caller tells exactly this
+    // reason from the other load refusals.
+    public const string ImportedGateContradictsEvidenceErrorCode =
+        "IMPORTED_EVALUATION_GATE_CONTRADICTS_EVIDENCE";
+
     private readonly PromptFlowGroundingModel _promptFlowGroundingModel = new();
     private readonly OrchestrationKnnStore _mode2Knn = new();
     private readonly OrchestrationKnnStore _humanExplanationKnn = new();
@@ -33,17 +39,31 @@ public sealed class OrchestrationPlanMachine : ILearningMachine<OrchestrationPla
 
     public int TrainOrchestrationBatchCallCount { get; private set; }
 
+    // Identity of this machine's source trained state for the decision handoff. It changes
+    // together with the version, that is, after every accepted training set. The consumer compares
+    // it with the one accepted in the composition, so a decision handoff from an untrained state or from
+    // a state that has moved ahead does not reach the recipient.
+    public string LearnedDomainSourceCheckpointId => $"{MachineId}/{_currentVersion}";
+
     public double TrainingProgressScore => _trainingProgressScore;
 
     public OrchestrationPlanEvaluationGate? LastEvaluationGate => _lastEvaluationGate;
 
-    public IReadOnlyCollection<string> TrainedPairIds => _trainedPairIds;
+    // The learned identifiers are handed out as a detached snapshot, not as the live internal set:
+    // the recipient holds its own copy, so casting the handed-out object to a mutable
+    // set changes only the copy and cannot mark a pair as learned or remove a former
+    // mark in the machine itself. The contents and the regular removal of duplicates in training do not change.
+    public IReadOnlyCollection<string> TrainedPairIds => SnapshotOf(_trainedPairIds);
 
-    public IReadOnlyCollection<string> Mode1PromotedPairIds => _mode1PromotedPairIds;
+    // The promotion marks of the first mode are handed out as the same detached snapshot and for the same
+    // reason: the promotion rules stay inside the machine, a copy goes out.
+    public IReadOnlyCollection<string> Mode1PromotedPairIds => SnapshotOf(_mode1PromotedPairIds);
 
-    public IReadOnlyCollection<string> Mode2PromotedPairIds => _mode2PromotedPairIds;
+    // The promotion marks of the second mode are handed out as a detached snapshot for the same reason.
+    public IReadOnlyCollection<string> Mode2PromotedPairIds => SnapshotOf(_mode2PromotedPairIds);
 
-    public IReadOnlyCollection<string> Mode3PromotedPairIds => _mode3PromotedPairIds;
+    // The promotion marks of the third mode are handed out as a detached snapshot for the same reason.
+    public IReadOnlyCollection<string> Mode3PromotedPairIds => SnapshotOf(_mode3PromotedPairIds);
 
     public int Mode1FlowGroundingKnnSize => _promptFlowGroundingModel.KnnSize;
 
@@ -105,6 +125,11 @@ public sealed class OrchestrationPlanMachine : ILearningMachine<OrchestrationPla
             if (learned is not null)
             {
                 var text = _routeComposer.RenderLearnedFlowPlan(learned, grounding, contract, prompt);
+                // Here, and only here, the grounding and the found pair are both already in hand. Therefore
+                // the decision handoff is assembled in exactly this branch: from typed fields and
+                // not by parsing the printed plan text. The scoring, the threshold and the route choice above do not
+                // change: the result field is additive.
+                var handoff = BuildLearnedDomainHandoff(grounding, learned);
                 return Task.FromResult(OperationResult<OrchestrationGenerationResult>.Ok(new OrchestrationGenerationResult(
                     text,
                     GenerationRouteMode.LearnedFlowGrounding,
@@ -112,8 +137,15 @@ public sealed class OrchestrationPlanMachine : ILearningMachine<OrchestrationPla
                     true,
                     contract.Kind,
                     grounding,
-                    warnings)));
+                    warnings,
+                    handoff)));
             }
+
+            // An old snapshot without an acceptance order must not silently return the body of one of the groups.
+            var ambiguousLegacy = _promptFlowGroundingModel.MissingActiveBodyReason(grounding.FlowRef);
+            // The name is written into the result only when there are several target groups and no active revision.
+            if (ambiguousLegacy is not null) // An empty reason means that this refusal is not about ambiguity.
+                warnings.Add(ambiguousLegacy); // The caller sees ambiguity, not a proven body.
         }
 
         if (contract.AllowedFlowScope.Any())
@@ -321,9 +353,27 @@ public sealed class OrchestrationPlanMachine : ILearningMachine<OrchestrationPla
         if (!string.Equals(export.MachineId, MachineId, StringComparison.Ordinal))
             return Task.FromResult(OperationResult<bool>.Fail("Machine id mismatch.", "MACHINE_ID_MISMATCH"));
 
+        // Road one: the transfer record. The gate is built and checked BEFORE the live state
+        // is changed, so a refusal rolls nothing back: there is nothing to roll back.
+        var acceptedGate = AcceptEvaluationGateEvidence(
+            CreateImportedEvaluationGate(export),
+            // On this road the provenance of the number has already been checked by the creator, so the passed status
+            // is assigned by the numbers.
+            mayGrantFromNumbers: true);
+        // A refusal of the evidence is an ordinary result with a named reason; the state has not changed.
+        //
+        // An honest note: TODAY a refusal is unreachable on this road, because the creator above
+        // builds a candidate without a declared passed status, and the validator refuses only a declared
+        // and unconfirmed one. The branch is not left for show: there is one validator for both roads, and its
+        // contract must be observed on each of them, otherwise the very first future edit of the creator will
+        // silently bring back the former defect.
+        if (!acceptedGate.IsSuccess)
+            return Task.FromResult(acceptedGate.MapError<bool>());
+
         _currentVersion = export.Version;
         _trainingProgressScore = 0.0;
-        _lastEvaluationGate = CreateImportedEvaluationGate(export);
+        // Exactly the gate accepted by the validator goes into the live state.
+        _lastEvaluationGate = acceptedGate.Value;
         return Task.FromResult(OperationResult<bool>.Ok(true));
     }
 
@@ -365,11 +415,24 @@ public sealed class OrchestrationPlanMachine : ILearningMachine<OrchestrationPla
         if (!string.Equals(checkpoint.MachineId, MachineId, StringComparison.Ordinal))
             return OperationResult<bool>.Fail("Machine id mismatch.", "MACHINE_ID_MISMATCH");
 
+        // Road two: the checkpoint. The gate evidence is checked BEFORE any
+        // change of the live state, so a refusal leaves the former state and answers, and
+        // no new references to the evaluation appear.
+        //
+        // Previously the saved gate was copied here whole, with only the flag of declared semantic
+        // quality reset, and so the declared passed status became authority.
+        var acceptedGate = AcceptEvaluationGateEvidence(
+            checkpoint.LastEvaluationGate,
+            // On this road the flag can only forbid: it does not assign the passed status by the numbers.
+            mayGrantFromNumbers: false);
+        // A contradictory checkpoint is rejected with an exact reason before the state is changed.
+        if (!acceptedGate.IsSuccess)
+            return acceptedGate.MapError<bool>();
+
         _currentVersion = checkpoint.Version;
         _trainingProgressScore = checkpoint.TrainingProgressScore;
-        _lastEvaluationGate = checkpoint.LastEvaluationGate is null
-            ? null
-            : checkpoint.LastEvaluationGate with { SemanticQualityClaimed = false };
+        // Exactly the gate accepted by the validator goes into the live state.
+        _lastEvaluationGate = acceptedGate.Value;
         _promptFlowGroundingModel.ImportState(checkpoint.FlowGroundingKnn, checkpoint.FlowGroundingWeights);
         _mode2Knn.ImportPairs(checkpoint.KnnStore);
         _humanExplanationKnn.ImportPairs(checkpoint.HumanExplanationKnn);
@@ -450,6 +513,45 @@ public sealed class OrchestrationPlanMachine : ILearningMachine<OrchestrationPla
         }
     }
 
+    // Assembly of the typed decision handoff. All values are taken from the typed fields
+    // of the grounding and the found pair; the printed plan text is not read here even once.
+    //
+    // The two target fields DELIBERATELY stay unresolved. Choosing the handler is the right of the server-side
+    // catalog; if the plan domain filled them in itself, it would become the authority over the topic, and
+    // the consumer's comparison would turn into a comparison of a value with itself.
+    private LearnedDomainHandoff BuildLearnedDomainHandoff(
+        FlowGroundingResult grounding,
+        OrchestrationTrainingPair learned)
+    {
+        // The three route references are carried over verbatim: the grounding, the pair itself and its positive
+        // target. A null pair reference is replaced by an empty string so that the comparison compares strings.
+        var pairFlowRef = learned.FlowRef ?? string.Empty;
+
+        // All three references must name one and the same route. Any mismatch means that
+        // the decision was assembled from different places, and then the decision kind is "the memory did not decide".
+        var referencesAgree =
+            string.Equals(grounding.FlowRef, pairFlowRef, StringComparison.Ordinal) &&
+            string.Equals(pairFlowRef, learned.Chosen.FlowRef, StringComparison.Ordinal);
+
+        // The decision kind is derived from the actual agreement of the references, not assigned in advance.
+        var decision = new LearnedDomainDecisionStatus(
+            referencesAgree ? LearnedDomainDecisionKind.LearnedRouteSelected : LearnedDomainDecisionKind.NotLearned,
+            grounding.FlowRef,
+            pairFlowRef,
+            learned.Chosen.FlowRef);
+
+        // The assembled decision handoff: the run trace, the identity of the source state, the pair,
+        // the learned route reference, the unresolved target and the decision status.
+        return new LearnedDomainHandoff(
+            $"learned-domain-{Guid.NewGuid():N}",
+            LearnedDomainSourceCheckpointId,
+            learned.PairId,
+            grounding.FlowRef,
+            LearnedDomainHandoff.UnresolvedServerOwnedTarget,
+            LearnedDomainHandoff.UnresolvedServerOwnedTarget,
+            decision);
+    }
+
     private static bool AllowsLearnedGrounding(FlowGroundingResult grounding, HumanIntentContract contract)
     {
         if (contract.Kind is IntentKind.DocumentationMigration or IntentKind.PhaseContinuation or IntentKind.ArchitectureReview or IntentKind.TestingPlan)
@@ -475,6 +577,12 @@ public sealed class OrchestrationPlanMachine : ILearningMachine<OrchestrationPla
         foreach (var item in source)
             target.Add(item);
     }
+
+    // A detached snapshot of the identifier set to hand out. The comparer is taken from the internal
+    // set itself, so the ordinal comparison StringComparer.Ordinal and the lookup speed
+    // over the set are preserved, while a change of the handed-out copy no longer reaches the machine.
+    private static IReadOnlyCollection<string> SnapshotOf(HashSet<string> ownedIds)
+        => new HashSet<string>(ownedIds, ownedIds.Comparer);
 
     private void IncrementPatchVersion()
     {
@@ -520,8 +628,87 @@ public sealed class OrchestrationPlanMachine : ILearningMachine<OrchestrationPla
             ? gate
             : null;
 
+    // AcceptEvaluationGateEvidence: ONE validator of the gate evidence for both load roads:
+    // the transfer record (`ImportAsync`) and the checkpoint (`ImportCheckpoint`).
+    //
+    // What was wrong, in human terms. The checkpoint road copied the saved
+    // gate whole, resetting only the flag of declared semantic quality. Therefore
+    // a checkpoint with the flag "threshold passed" and an accuracy of one tenth became live
+    // state, and the readers below look at exactly this flag: by it the references to
+    // the checkpoint and to the model manifest are signed as verified by evaluation, and by it the export
+    // accuracy is given out. That is, the saved flag WAS authority.
+    //
+    // What it became. The gate's numbers are checked in one and the same way on both roads: the accuracy
+    // must be a measured number, lie in its range from zero to one and be not lower
+    // than the effective threshold. A declared passed status that its own numbers do not confirm is
+    // a named refusal, not live state.
+    //
+    // Why the roads have a different right to ASSIGN the passed status. On the transfer record road
+    // the provenance of the number has already been checked by the creator below (measured, positive, references
+    // not from an unverified base, an evaluation identity present), so the passed status is assigned by
+    // the numbers. On the checkpoint road the numbers come from a file together with the flag, and the flag can
+    // only FORBID: by itself it does not give the passed status, and a declared one must be confirmed.
+    private static OperationResult<OrchestrationPlanEvaluationGate?> AcceptEvaluationGateEvidence(
+        OrchestrationPlanEvaluationGate? gate,
+        bool mayGrantFromNumbers)
+    {
+        // There is no gate at all: this is an ordinary unverified state, not an error.
+        if (gate is null)
+            return OperationResult<OrchestrationPlanEvaluationGate?>.Ok(null);
+
+        // The accuracy must be a real measured number: "not a number" is false in any comparison,
+        // and infinity is greater than any threshold.
+        var accuracyIsMeasured = ProjectWikiMeasuredNumberRule.IsMeasured(gate.Accuracy);
+        // The range of accuracy is checked separately from general finiteness: a share of correct answers outside
+        // the interval from zero to one is not a low result but an unusable number.
+        var accuracyIsInRange = accuracyIsMeasured && gate.Accuracy is >= 0.0 and <= 1.0;
+        // And only then the same effective threshold as in the local evaluation.
+        var accuracyMeetsThreshold = accuracyIsInRange && gate.Accuracy >= EvaluationAccuracyGateThreshold;
+
+        // A declared passed status without confirmation by the numbers is rejected with an exact reason.
+        if (gate.PassesGate && !accuracyMeetsThreshold)
+        {
+            // The reason names exactly WHAT did not agree, not only a general code.
+            var cause = !accuracyIsMeasured
+                ? "accuracy is not a measured number"
+                : !accuracyIsInRange
+                    ? "accuracy is outside the zero-to-one range"
+                    : $"accuracy {gate.Accuracy:F4} is below the active threshold {EvaluationAccuracyGateThreshold:F4}";
+            return OperationResult<OrchestrationPlanEvaluationGate?>.Fail(
+                $"Сохранённый заслон оценки '{gate.EvaluationId}' заявляет пройденный порог, но его " +
+                $"собственные числа это не подтверждают: {cause}. Живое состояние не менялось.",
+                ImportedGateContradictsEvidenceErrorCode);
+        }
+
+        // The passed status is assigned only where the road permits it, and only by the numbers.
+        // A declaration of semantic quality is not carried over at load on either road.
+        return OperationResult<OrchestrationPlanEvaluationGate?>.Ok(gate with
+        {
+            PassesGate = mayGrantFromNumbers ? accuracyMeetsThreshold : gate.PassesGate && accuracyMeetsThreshold,
+            SemanticQualityClaimed = false
+        });
+    }
+
     private static OrchestrationPlanEvaluationGate? CreateImportedEvaluationGate(LearningMachineExport export)
     {
+        // The refusal for the reason "the number was not measured" stands BEFORE the comparison with the threshold.
+        // The accuracy comes from someone else's transfer record together with the loaded
+        // checkpoint and undergoes no check on the way, although its
+        // own contract directly requires a real measured value.
+        // The single comparison "not greater than zero" is powerless here: "not a number" is false in
+        // any comparison, and plus infinity is greater than any threshold, so
+        // an unmeasured accuracy became a PASSED training threshold and
+        // then signed both the checkpoint reference and the model
+        // manifest reference as verified by evaluation. The honest boundary: nobody has observed
+        // a not-a-number accuracy on import; this is a protection against a reachable
+        // input, not a description of a breakage that happened. The null reference without a reason
+        // is kept as it was: the caller is left without an accepted threshold,
+        // that is, in the same state as with a threshold that was not passed.
+        if (!ProjectWikiMeasuredNumberRule.IsMeasured(export.AccuracyAtExport))
+            return null;
+        // The former comparison with the former threshold; neither the value nor the strictness
+        // changed. A person can tell the two refusals apart by place: above, "there is no
+        // accuracy"; here, "the accuracy is not positive".
         if (export.AccuracyAtExport <= 0.0)
             return null;
         if (ContainsBaselineUnverifiedRef(export.CheckpointRef) || ContainsBaselineUnverifiedRef(export.ManifestRef))
@@ -532,11 +719,15 @@ public sealed class OrchestrationPlanMachine : ILearningMachine<OrchestrationPla
             return null;
         }
 
+        // The passed status is NOT assigned here: the creator builds only a candidate, and the decision about
+        // the passed status is made by the common evidence validator above, by the effective threshold.
+        // Previously "true" stood here for any positive accuracy, so an honest
+        // accuracy of one tenth became a PASSED training threshold.
         return new OrchestrationPlanEvaluationGate(
             evaluationId,
             0,
             export.AccuracyAtExport,
-            true,
+            false,
             $"imported export gate: accuracy={export.AccuracyAtExport:F4}",
             export.ExportedAtUtc,
             false);

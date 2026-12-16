@@ -13,6 +13,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using AgentInfrastructure;
+using AgentInfrastructure.Logical;
 using DesignConversionDomain;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -23,6 +24,7 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using ModelServer.DesignConversion;
+using DesignDomain = DesignConversionDomain.DesignConversionDomain;
 
 [Collection(DesignConversionLocalHostTestCollectionNames.CollectionName)]
 public sealed class DesignConversionModelServerAspNetHostTests
@@ -32,7 +34,7 @@ public sealed class DesignConversionModelServerAspNetHostTests
     [Fact]
     public async Task NonTrainingStartup_MapsExactlyImprovementAndFlow38WithExactStartupMetadata()
     {
-        var composition = DesignConversionLocalServiceComposition.CreateBrowserBackedLocal(
+        var composition = DesignConversionLocalServiceComposition.CreateBrowserBackedLocalForLiveHostTesting(
             new RecordingBrowserAdapter(),
             new RecordingComparisonProvider(score: 0.96));
         var registry = DesignConversionModelServerAspNetHostStartup.CreateNonTrainingLocalRouteRegistry(
@@ -141,9 +143,337 @@ public sealed class DesignConversionModelServerAspNetHostTests
     }
 
     [Fact]
+    public async Task PostTrainingIntake_ProductionHost_ReusesLifecycleKeyRingIndependentlyOfActivationStorage()
+    {
+        const string currentToken = "training-intake-current-key-ring-token-7F31";
+        const string previousToken = "training-intake-previous-key-ring-token-8C42";
+        const string wrongToken = "training-intake-wrong-key-ring-token-9D53";
+        const string tenantId = "tenant:training-intake-lifecycle-key-ring";
+        const string privateMarker = "training-intake-key-ring-private-marker-AE64";
+        var now = DateTimeOffset.UnixEpoch.AddHours(900);
+        var previousExpiresAtUtc = now.AddMinutes(10);
+        var tempRoot = Path.Combine(
+            Path.GetTempPath(),
+            Guid.NewGuid().ToString("N"),
+            "training-intake-production-lifecycle-key-ring");
+        var artifactDb = new JsonlDesignConversionLocalArtifactDb(
+            Path.Combine(tempRoot, "artifact-db"));
+        var seededHandoff = await DesignConversionPostEvaluationEligibilityTestFixture
+            .SeedApprovedHandoffAsync(artifactDb, "training-intake-production-key-ring");
+        Assert.Single(seededHandoff.Rows);
+        var composition = DesignConversionLocalServiceComposition.CreateBrowserBackedLocalForLiveHostTesting(
+            new RecordingBrowserAdapter(),
+            new RecordingComparisonProvider(score: 0.96));
+        var registry = DesignConversionModelServerAspNetHostStartup.CreateLocalRouteRegistry(
+            composition,
+            new UnexpectedCandidateStrategy(),
+            artifactDb,
+            () => now,
+            modelLifecycleTokenKeyRing: new DesignConversionModelServerModelLifecycleTokenKeyRingOptions(
+                currentToken,
+                previousToken,
+                previousExpiresAtUtc));
+
+        async Task<int> CountTrainingIntakesAsync()
+        {
+            var intakes = await artifactDb.ListTrainingIntakeRequestsAsync();
+            Assert.True(intakes.IsSuccess, intakes.ErrorMessage);
+            return intakes.Value!.Count;
+        }
+
+        Assert.Equal(0, await CountTrainingIntakesAsync());
+        var builder = WebApplication.CreateBuilder(new WebApplicationOptions { Args = [] });
+        builder.WebHost.UseKestrel().UseUrls("http://127.0.0.1:0");
+        await using var app = builder.Build();
+        app.ConfigureDesignConversionModelServer(registry);
+
+        await app.StartAsync();
+        try
+        {
+            using var client = new HttpClient
+            {
+                BaseAddress = ResolveStartedAddress(app),
+                Timeout = TimeSpan.FromSeconds(5)
+            };
+
+            using (var activationResponse = await client.PostAsync(
+                       DesignConversionModelServerEndpointRegistry.ModelActivationEndpointPath,
+                       new StringContent("{}", Encoding.UTF8, "application/json")))
+            {
+                var activationBody = await activationResponse.Content.ReadAsStringAsync();
+                Assert.Equal(HttpStatusCode.ServiceUnavailable, activationResponse.StatusCode);
+                Assert.Contains(
+                    "DESIGN_CONVERSION_MODEL_ACTIVATION_STATE_ROOT_NOT_CONFIGURED",
+                    activationBody,
+                    StringComparison.Ordinal);
+                Assert.DoesNotContain(currentToken, activationBody, StringComparison.Ordinal);
+                Assert.DoesNotContain(previousToken, activationBody, StringComparison.Ordinal);
+            }
+
+            using (var listResponse = await client.PostAsync(
+                       DesignConversionModelServerEndpointRegistry.TrainingIntakeEndpointPath,
+                       new StringContent(
+                           JsonSerializer.Serialize(
+                               new
+                               {
+                                   action = "list",
+                                   metadata = new Dictionary<string, string>
+                                   {
+                                       ["private_marker"] = privateMarker
+                                   }
+                               },
+                               DesignConversionModelServerHttpHandler.JsonOptions),
+                           Encoding.UTF8,
+                           "application/json")))
+            {
+                var listBody = await listResponse.Content.ReadAsStringAsync();
+                Assert.Equal(HttpStatusCode.OK, listResponse.StatusCode);
+                Assert.DoesNotContain(currentToken, listBody, StringComparison.Ordinal);
+                Assert.DoesNotContain(previousToken, listBody, StringComparison.Ordinal);
+                Assert.DoesNotContain(privateMarker, listBody, StringComparison.Ordinal);
+                using var listDocument = JsonDocument.Parse(listBody);
+                var listMetadata = listDocument.RootElement.GetProperty("boundaryMetadata");
+                Assert.Equal(bool.FalseString, listMetadata.GetProperty("training_intake_mutating_admission_boundary_required").GetString());
+                Assert.Equal(bool.TrueString, listMetadata.GetProperty("training_intake_auth_token_configured").GetString());
+                Assert.Equal(bool.FalseString, listMetadata.GetProperty("training_intake_auth_token_configuration_required").GetString());
+                Assert.Equal(bool.FalseString, listMetadata.GetProperty("training_intake_auth_token_required").GetString());
+                Assert.Equal(bool.FalseString, listMetadata.GetProperty("training_intake_auth_token_enforced").GetString());
+                Assert.Equal(bool.FalseString, listMetadata.GetProperty("training_intake_auth_token_verified").GetString());
+                Assert.Equal("model_lifecycle_token_key_ring", listMetadata.GetProperty("training_intake_auth_authority").GetString());
+                Assert.Equal(
+                    "model_lifecycle_token_key_ring_required_for_runtime_candidate_approval_export",
+                    listMetadata.GetProperty("training_intake_auth_admission_scope").GetString());
+            }
+
+            async Task<(HttpStatusCode StatusCode, string Body)> ExportAsync(
+                string idempotencyKey,
+                string? token)
+            {
+                using var request = new HttpRequestMessage(
+                    HttpMethod.Post,
+                    DesignConversionModelServerEndpointRegistry.TrainingIntakeEndpointPath)
+                {
+                    Content = new StringContent(
+                        JsonSerializer.Serialize(
+                            new
+                            {
+                                action = DesignConversionModelServerTrainingIntakeHandler.ActionExportApprovedRuntimeCandidates,
+                                tenantId,
+                                idempotencyKey,
+                                requestedAtUtc = now,
+                                metadata = new Dictionary<string, string>
+                                {
+                                    ["private_marker"] = privateMarker
+                                }
+                            },
+                            DesignConversionModelServerHttpHandler.JsonOptions),
+                        Encoding.UTF8,
+                        "application/json")
+                };
+                if (token is not null)
+                {
+                    request.Headers.TryAddWithoutValidation(
+                        DesignConversionModelServerTrainingIntakeHandler.TrainingIntakeAuthTokenHeaderName,
+                        token);
+                }
+
+                using var response = await client.SendAsync(request);
+                var body = await response.Content.ReadAsStringAsync();
+                Assert.DoesNotContain(currentToken, body, StringComparison.Ordinal);
+                Assert.DoesNotContain(previousToken, body, StringComparison.Ordinal);
+                Assert.DoesNotContain(wrongToken, body, StringComparison.Ordinal);
+                Assert.DoesNotContain(privateMarker, body, StringComparison.Ordinal);
+                return (response.StatusCode, body);
+            }
+
+            var currentAccepted = await ExportAsync(
+                "export-current-key-ring",
+                currentToken);
+            Assert.Equal(HttpStatusCode.OK, currentAccepted.StatusCode);
+            using (var currentDocument = JsonDocument.Parse(currentAccepted.Body))
+            {
+                var currentRoot = currentDocument.RootElement;
+                Assert.Equal(
+                    1,
+                    currentRoot.GetProperty("approvedHandoff").GetProperty("approvedCandidateCount").GetInt32());
+                var metadata = currentRoot.GetProperty("boundaryMetadata");
+                Assert.Equal(bool.TrueString, metadata.GetProperty("training_intake_mutating_admission_boundary_required").GetString());
+                Assert.Equal(bool.TrueString, metadata.GetProperty("training_intake_auth_token_configured").GetString());
+                Assert.Equal(bool.TrueString, metadata.GetProperty("training_intake_auth_token_configuration_required").GetString());
+                Assert.Equal(bool.TrueString, metadata.GetProperty("training_intake_auth_token_required").GetString());
+                Assert.Equal(bool.TrueString, metadata.GetProperty("training_intake_auth_token_enforced").GetString());
+                Assert.Equal(bool.TrueString, metadata.GetProperty("training_intake_auth_token_verified").GetString());
+                Assert.Equal("model_lifecycle_token_key_ring", metadata.GetProperty("training_intake_auth_authority").GetString());
+            }
+            var currentExport = JsonSerializer.Deserialize<DesignConversionModelServerTrainingIntakeResponse>(
+                currentAccepted.Body,
+                DesignConversionModelServerHttpHandler.JsonOptions);
+            Assert.NotNull(currentExport?.ApprovedHandoff);
+            Assert.Equal(0, await CountTrainingIntakesAsync());
+
+            var previousAccepted = await ExportAsync(
+                "export-previous-key-ring",
+                previousToken);
+            Assert.Equal(HttpStatusCode.OK, previousAccepted.StatusCode);
+            Assert.Equal(0, await CountTrainingIntakesAsync());
+
+            var missingRejected = await ExportAsync(
+                "export-missing-key-ring",
+                token: null);
+            Assert.Equal(HttpStatusCode.Unauthorized, missingRejected.StatusCode);
+            Assert.Contains("TRAINING_INTAKE_AUTH_TOKEN_REQUIRED", missingRejected.Body, StringComparison.Ordinal);
+            Assert.Equal(0, await CountTrainingIntakesAsync());
+
+            var wrongRejected = await ExportAsync(
+                "export-wrong-key-ring",
+                wrongToken);
+            Assert.Equal(HttpStatusCode.Unauthorized, wrongRejected.StatusCode);
+            Assert.Contains("TRAINING_INTAKE_AUTH_TOKEN_INVALID", wrongRejected.Body, StringComparison.Ordinal);
+            Assert.Equal(0, await CountTrainingIntakesAsync());
+
+            now = previousExpiresAtUtc.AddTicks(1);
+            var expiredPreviousRejected = await ExportAsync(
+                "export-expired-previous-key-ring",
+                previousToken);
+            Assert.Equal(HttpStatusCode.Unauthorized, expiredPreviousRejected.StatusCode);
+            Assert.Contains("TRAINING_INTAKE_AUTH_TOKEN_INVALID", expiredPreviousRejected.Body, StringComparison.Ordinal);
+            Assert.Equal(0, await CountTrainingIntakesAsync());
+
+            using var createResponse = await client.PostAsync(
+                DesignConversionModelServerEndpointRegistry.TrainingIntakeEndpointPath,
+                new StringContent(
+                    JsonSerializer.Serialize(
+                        new
+                        {
+                            action = DesignConversionModelServerTrainingIntakeHandler.ActionCreate,
+                            tenantId,
+                            idempotencyKey = "create-from-current-export-without-auth",
+                            handoff = currentExport!.ApprovedHandoff,
+                            requestedByRef = "architect:production-lifecycle-key-ring",
+                            reason = "create intake from authenticated approved runtime export",
+                            requestedAtUtc = now
+                        },
+                        DesignConversionModelServerHttpHandler.JsonOptions),
+                    Encoding.UTF8,
+                    "application/json"));
+            var createBody = await createResponse.Content.ReadAsStringAsync();
+            Assert.Equal(HttpStatusCode.OK, createResponse.StatusCode);
+            Assert.DoesNotContain(currentToken, createBody, StringComparison.Ordinal);
+            Assert.DoesNotContain(previousToken, createBody, StringComparison.Ordinal);
+            using (var createDocument = JsonDocument.Parse(createBody))
+            {
+                var metadata = createDocument.RootElement.GetProperty("boundaryMetadata");
+                Assert.Equal(bool.TrueString, metadata.GetProperty("training_intake_mutating_admission_boundary_required").GetString());
+                Assert.Equal(bool.TrueString, metadata.GetProperty("training_intake_auth_token_configured").GetString());
+                Assert.Equal(bool.FalseString, metadata.GetProperty("training_intake_auth_token_configuration_required").GetString());
+                Assert.Equal(bool.FalseString, metadata.GetProperty("training_intake_auth_token_required").GetString());
+                Assert.Equal(bool.FalseString, metadata.GetProperty("training_intake_auth_token_enforced").GetString());
+                Assert.Equal(bool.FalseString, metadata.GetProperty("training_intake_auth_token_verified").GetString());
+                Assert.Equal("model_lifecycle_token_key_ring", metadata.GetProperty("training_intake_auth_authority").GetString());
+            }
+            Assert.Equal(1, await CountTrainingIntakesAsync());
+        }
+        finally
+        {
+            await app.StopAsync();
+        }
+
+        var noAuthorityRegistry = DesignConversionModelServerAspNetHostStartup.CreateLocalRouteRegistry(
+            composition,
+            new UnexpectedCandidateStrategy(),
+            artifactDb,
+            () => now);
+        var noAuthorityBuilder = WebApplication.CreateBuilder(new WebApplicationOptions { Args = [] });
+        noAuthorityBuilder.WebHost.UseKestrel().UseUrls("http://127.0.0.1:0");
+        await using var noAuthorityApp = noAuthorityBuilder.Build();
+        noAuthorityApp.ConfigureDesignConversionModelServer(noAuthorityRegistry);
+        await noAuthorityApp.StartAsync();
+        try
+        {
+            using var client = new HttpClient
+            {
+                BaseAddress = ResolveStartedAddress(noAuthorityApp),
+                Timeout = TimeSpan.FromSeconds(5)
+            };
+            using var request = new HttpRequestMessage(
+                HttpMethod.Post,
+                DesignConversionModelServerEndpointRegistry.TrainingIntakeEndpointPath)
+            {
+                Content = new StringContent(
+                    JsonSerializer.Serialize(
+                        new
+                        {
+                            action = DesignConversionModelServerTrainingIntakeHandler.ActionExportApprovedRuntimeCandidates,
+                            tenantId,
+                            idempotencyKey = "export-no-authority",
+                            requestedAtUtc = now
+                        },
+                        DesignConversionModelServerHttpHandler.JsonOptions),
+                    Encoding.UTF8,
+                    "application/json")
+            };
+            request.Headers.TryAddWithoutValidation(
+                DesignConversionModelServerTrainingIntakeHandler.TrainingIntakeAuthTokenHeaderName,
+                currentToken);
+            using var response = await client.SendAsync(request);
+            var body = await response.Content.ReadAsStringAsync();
+            Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
+            Assert.Contains("TRAINING_INTAKE_AUTH_TOKEN_NOT_CONFIGURED", body, StringComparison.Ordinal);
+            Assert.DoesNotContain(currentToken, body, StringComparison.Ordinal);
+            using (var document = JsonDocument.Parse(body))
+            {
+                var metadata = document.RootElement.GetProperty("boundaryMetadata");
+                Assert.Equal(bool.FalseString, metadata.GetProperty("training_intake_auth_token_configured").GetString());
+                Assert.Equal("not_configured", metadata.GetProperty("training_intake_auth_authority").GetString());
+            }
+            Assert.Equal(1, await CountTrainingIntakesAsync());
+        }
+        finally
+        {
+            await noAuthorityApp.StopAsync();
+        }
+
+        var invalidAuthorityRegistry = DesignConversionModelServerAspNetHostStartup.CreateLocalRouteRegistry(
+            composition,
+            new UnexpectedCandidateStrategy(),
+            artifactDb,
+            () => now,
+            modelLifecycleTokenKeyRing: new DesignConversionModelServerModelLifecycleTokenKeyRingOptions(
+                "too-short"));
+        var invalidAuthorityResult = await invalidAuthorityRegistry.InvokeAsync(
+            new DesignConversionModelServerHttpRequest(
+                "POST",
+                DesignConversionModelServerEndpointRegistry.TrainingIntakeEndpointPath,
+                JsonSerializer.Serialize(
+                    new
+                    {
+                        action = DesignConversionModelServerTrainingIntakeHandler.ActionExportApprovedRuntimeCandidates,
+                        tenantId,
+                        idempotencyKey = "export-invalid-authority",
+                        requestedAtUtc = now
+                    },
+                    DesignConversionModelServerHttpHandler.JsonOptions),
+                "application/json",
+                new Dictionary<string, string>(StringComparer.Ordinal)
+                {
+                    [DesignConversionModelServerTrainingIntakeHandler.TrainingIntakeAuthTokenHeaderName] = currentToken
+                }));
+        Assert.True(invalidAuthorityResult.IsSuccess, invalidAuthorityResult.ErrorMessage);
+        Assert.Equal(503, invalidAuthorityResult.Value!.StatusCode);
+        Assert.Contains(
+            "TRAINING_INTAKE_AUTH_TOKEN_NOT_CONFIGURED",
+            invalidAuthorityResult.Value.BodyJson,
+            StringComparison.Ordinal);
+        Assert.DoesNotContain(currentToken, invalidAuthorityResult.Value.BodyJson, StringComparison.Ordinal);
+        Assert.Equal(1, await CountTrainingIntakesAsync());
+
+        DeleteDirectoryIfExists(tempRoot);
+    }
+
+    [Fact]
     public async Task NonDurableStartup_MapsExactlyNineRoutesAndExcludesDpoAndTrainingIntake()
     {
-        var composition = DesignConversionLocalServiceComposition.CreateBrowserBackedLocal(
+        var composition = DesignConversionLocalServiceComposition.CreateBrowserBackedLocalForLiveHostTesting(
             new RecordingBrowserAdapter(),
             new RecordingComparisonProvider(score: 0.96));
         var registry = DesignConversionModelServerAspNetHostStartup.CreateLocalRouteRegistry(
@@ -365,7 +695,7 @@ public sealed class DesignConversionModelServerAspNetHostTests
         var browserAdapter = new RecordingBrowserAdapter();
         var comparisonProvider = new RecordingComparisonProvider(score: 0.96);
         var visualJudge = new RecordingTestOnlyVisualJudge(score: 0.96);
-        var composition = DesignConversionLocalServiceComposition.CreateBrowserBackedLocal(
+        var composition = DesignConversionLocalServiceComposition.CreateBrowserBackedLocalForLiveHostTesting(
             browserAdapter,
             comparisonProvider,
             visualJudge);
@@ -432,7 +762,7 @@ public sealed class DesignConversionModelServerAspNetHostTests
         var browserAdapter = new RecordingBrowserAdapter();
         var comparisonProvider = new RecordingComparisonProvider(score: 0.96);
         var visualJudge = new RecordingTestOnlyVisualJudge(score: 0.96);
-        var composition = DesignConversionLocalServiceComposition.CreateBrowserBackedLocal(
+        var composition = DesignConversionLocalServiceComposition.CreateBrowserBackedLocalForLiveHostTesting(
             browserAdapter,
             comparisonProvider,
             visualJudge);
@@ -607,21 +937,62 @@ public sealed class DesignConversionModelServerAspNetHostTests
     public async Task PostEvaluate_AspNetHostStartup_ReturnsRefsOnlyCompletedEnvelope()
     {
         const string privateMarker = "PRIVATE_PASS_EVALUATE_ASPNET_HOST_SECRET";
+        const string routeAdmissionToken = "refs-only-aspnet-host-route-token-0123456789";
+        const string routeAdmissionTenantId = "tenant-refs-only-aspnet-host-alpha";
+        const string modelLifecycleAuthToken = "refs-only-aspnet-host-model-token-0123456789";
+        const string trustedVisualCostUserId = "refs-only-aspnet-host-user";
+        const string trustedVisualCostTier = "paid";
+        const string trustedVisualCostMonthlyCap = "125.75";
         var artifactDbRoot = Path.Combine(
             Path.GetTempPath(),
             Guid.NewGuid().ToString("N"),
             "design-conversion-evaluate-aspnet-host");
         var artifactDb = new JsonlDesignConversionLocalArtifactDb(artifactDbRoot);
+        var activationStateRoot = Path.Combine(artifactDbRoot, "activation-state");
+        var serverOwnedArtifactRoot = Path.Combine(artifactDbRoot, "server-owned-artifacts");
+        var visualCostBudgetStoreRoot = Path.Combine(artifactDbRoot, "visual-cost-budget-store");
+        var ledgerRoot = Path.Combine(artifactDbRoot, "visual-cost-ledger");
+        using var ledgerRootOverride = UseVisualCostLedgerRoot(ledgerRoot);
+        var visualCostBudgetStore = new JsonlDesignConversionVisualCostBudgetStore(visualCostBudgetStoreRoot);
+        var activationRecord = await BuildAspNetHostActivationRecordAsync(
+            artifactDbRoot,
+            routeAdmissionTenantId,
+            "refs-only-aspnet-host-active-model");
+        var activationRegistry = new DesignConversionModelActivationRegistry(
+            activationStateRoot,
+            () => DateTimeOffset.UnixEpoch.AddMinutes(400),
+            allowedArtifactRootDirectory: artifactDbRoot);
+        var activated = await activationRegistry.ActivateAsync(
+            new DesignConversionModelActivationCommand(
+                routeAdmissionTenantId,
+                RequestedByRef: "aspnet-refs-only-host-test",
+                Reason: "refs-only ASP.NET evaluate fixture activation",
+                IdempotencyKey: "activate:refs-only-aspnet-host",
+                ExpectedGeneration: 0,
+                Candidate: activationRecord,
+                ExpectedModelVersion: activationRecord.Model.Version,
+                RequestedAtUtc: DateTimeOffset.UnixEpoch.AddMinutes(400)));
+        Assert.True(activated.IsSuccess, activated.ErrorMessage);
         var browserAdapter = new RecordingBrowserAdapter();
         var comparisonProvider = new RecordingComparisonProvider(score: 0.96);
-        var composition = DesignConversionLocalServiceComposition.CreateBrowserBackedLocal(
+        var visualJudge = new AspNetVisualCostReceiptJudge(0.0600m);
+        var composition = DesignConversionLocalServiceComposition.CreateBrowserBackedLocalForLiveHostTesting(
             browserAdapter,
-            comparisonProvider);
+            comparisonProvider,
+            visualJudge);
         var registry = DesignConversionModelServerAspNetHostStartup.CreateLocalRouteRegistry(
             composition,
             new UnexpectedCandidateStrategy(),
             artifactDb,
-            () => DateTimeOffset.UnixEpoch.AddMinutes(401));
+            () => DateTimeOffset.UnixEpoch.AddMinutes(401),
+            activationStateRootDirectory: activationStateRoot,
+            modelLifecycleAuthToken: modelLifecycleAuthToken,
+            artifactRefResolver: new DesignConversionServerOwnedLocalArtifactRefResolver(serverOwnedArtifactRoot),
+            routeAdmissionOptions: new DesignConversionModelServerRouteAdmissionOptions(
+                enabled: true,
+                currentToken: routeAdmissionToken,
+                tenantId: routeAdmissionTenantId),
+            visualCostBudgetStore: visualCostBudgetStore);
 
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions
         {
@@ -672,9 +1043,15 @@ public sealed class DesignConversionModelServerAspNetHostTests
             };
 
             var baseRequest = CreateEvaluateRequest("pass-evaluate-aspnet-host-request", privateMarker);
-            var request = baseRequest with
+            var admittedRequest = WithTrustedVisualCostEntitlement(
+                WithServerOwnedAspNetLocalArtifactProofs(baseRequest, serverOwnedArtifactRoot),
+                trustedVisualCostUserId,
+                trustedVisualCostTier,
+                trustedVisualCostMonthlyCap,
+                routeAdmissionTenantId);
+            var request = admittedRequest with
             {
-                Metadata = new Dictionary<string, string>(baseRequest.Metadata ?? new Dictionary<string, string>())
+                Metadata = new Dictionary<string, string>(admittedRequest.Metadata ?? new Dictionary<string, string>())
                 {
                     ["asp_net_route_verified"] = bool.TrueString,
                     ["asp_net_route_verification_authority"] = "client_supplied_spoof",
@@ -684,14 +1061,12 @@ public sealed class DesignConversionModelServerAspNetHostTests
                     ["artifact_db_record_source"] = "client_supplied_spoof"
                 }
             };
-            using var content = new StringContent(
+            using var evaluateMessage = CreateAspNetEvaluateAdmissionRequest(
                 JsonSerializer.Serialize(request, DesignConversionModelServerHttpHandler.JsonOptions),
-                Encoding.UTF8,
-                "application/json");
+                routeAdmissionToken,
+                "refs-only-aspnet-host-evaluate-idempotency");
 
-            using var response = await client.PostAsync(
-                DesignConversionModelServerEndpointRegistry.EndpointPath,
-                content);
+            using var response = await client.SendAsync(evaluateMessage);
             var bodyJson = await response.Content.ReadAsStringAsync();
 
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -737,6 +1112,14 @@ public sealed class DesignConversionModelServerAspNetHostTests
             Assert.DoesNotContain(request.DesignTree.Payload!, bodyJson, StringComparison.Ordinal);
             Assert.DoesNotContain(request.OriginalTree.Payload!, bodyJson, StringComparison.Ordinal);
             Assert.DoesNotContain(artifactDbRoot, bodyJson, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain(activationStateRoot, bodyJson, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain(serverOwnedArtifactRoot, bodyJson, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain(visualCostBudgetStoreRoot, bodyJson, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain(ledgerRoot, bodyJson, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain(routeAdmissionToken, bodyJson, StringComparison.Ordinal);
+            Assert.DoesNotContain(routeAdmissionTenantId, bodyJson, StringComparison.Ordinal);
+            Assert.DoesNotContain(modelLifecycleAuthToken, bodyJson, StringComparison.Ordinal);
+            Assert.DoesNotContain(trustedVisualCostUserId, bodyJson, StringComparison.Ordinal);
 
             using var document = JsonDocument.Parse(bodyJson);
             var root = document.RootElement;
@@ -750,7 +1133,7 @@ public sealed class DesignConversionModelServerAspNetHostTests
             Assert.Equal(200, root.GetProperty("statusCode").GetInt32());
             Assert.Equal(DesignConversionThinClientStatus.Completed, root.GetProperty("contractStatus").GetString());
             Assert.Equal(request.RequestId, root.GetProperty("requestId").GetString());
-            Assert.False(root.GetProperty("modelTrainingVerified").GetBoolean());
+            Assert.True(root.GetProperty("modelTrainingVerified").GetBoolean());
             Assert.False(root.GetProperty("modelUploadReady").GetBoolean());
             Assert.False(root.GetProperty("deploymentVerified").GetBoolean());
             Assert.False(root.GetProperty("publicHttpEndpointVerified").GetBoolean());
@@ -793,12 +1176,10 @@ public sealed class DesignConversionModelServerAspNetHostTests
                 metadata.GetProperty("asp_net_host_kind").GetString());
             Assert.Equal(bool.TrueString, metadata.GetProperty("localhost_loopback_only").GetString());
             Assert.Equal("127.0.0.1", metadata.GetProperty("loopback_host").GetString());
-            Assert.Equal("asp_net_runtime_bound", metadata.GetProperty("bound_port_mode").GetString());
-            Assert.True(int.Parse(metadata.GetProperty("asp_net_local_port").GetString()!) > 0);
             Assert.Equal(bool.TrueString, metadata.GetProperty("asp_net_kestrel_socket_opened").GetString());
             Assert.Equal(bool.TrueString, metadata.GetProperty("local_loopback_http_call_executed").GetString());
             Assert.Equal(bool.TrueString, metadata.GetProperty("runtime_invoked").GetString());
-            AssertTrustedAspNetDefaultSubmitMetadata(metadata, baseAddress);
+            AssertAspNetAdmittedStableResponseMetadata(metadata);
             Assert.True(metadata.TryGetProperty("render_qa_result_count", out var renderQaResultCountMetadata));
             Assert.True(metadata.TryGetProperty("comparison_artifact_count", out var comparisonArtifactCountMetadata));
             var renderQaResultCount = int.Parse(renderQaResultCountMetadata.GetString()!);
@@ -820,12 +1201,14 @@ public sealed class DesignConversionModelServerAspNetHostTests
             Assert.Equal(bool.FalseString, metadata.GetProperty("network_call_executed").GetString());
             Assert.Equal(bool.FalseString, metadata.GetProperty("external_network_call_executed").GetString());
             Assert.Equal(bool.FalseString, metadata.GetProperty("product_ready").GetString());
-
             var jobId = root.GetProperty("jobId").GetString();
             Assert.False(string.IsNullOrWhiteSpace(jobId));
             AssertPersistenceVerifiedMetadata(metadata, jobId!, request.RequestId);
             var evaluatePersistenceRecordId = metadata.GetProperty("persistence_record_id").GetString();
-            using (var statusResponse = await client.GetAsync(DesignConversionModelServerStatusHandler.EndpointPathPrefix + jobId))
+            using (var statusRequest = CreateAspNetStatusReadbackAdmissionRequest(
+                       DesignConversionModelServerStatusHandler.EndpointPathPrefix + jobId,
+                       routeAdmissionToken))
+            using (var statusResponse = await client.SendAsync(statusRequest))
             {
                 var statusBodyJson = await statusResponse.Content.ReadAsStringAsync();
                 Assert.Equal(HttpStatusCode.OK, statusResponse.StatusCode);
@@ -833,6 +1216,14 @@ public sealed class DesignConversionModelServerAspNetHostTests
                 Assert.DoesNotContain(request.Html, statusBodyJson, StringComparison.Ordinal);
                 Assert.DoesNotContain(request.Css, statusBodyJson, StringComparison.Ordinal);
                 Assert.DoesNotContain(artifactDbRoot, statusBodyJson, StringComparison.OrdinalIgnoreCase);
+                Assert.DoesNotContain(activationStateRoot, statusBodyJson, StringComparison.OrdinalIgnoreCase);
+                Assert.DoesNotContain(serverOwnedArtifactRoot, statusBodyJson, StringComparison.OrdinalIgnoreCase);
+                Assert.DoesNotContain(visualCostBudgetStoreRoot, statusBodyJson, StringComparison.OrdinalIgnoreCase);
+                Assert.DoesNotContain(ledgerRoot, statusBodyJson, StringComparison.OrdinalIgnoreCase);
+                Assert.DoesNotContain(routeAdmissionToken, statusBodyJson, StringComparison.Ordinal);
+                Assert.DoesNotContain(routeAdmissionTenantId, statusBodyJson, StringComparison.Ordinal);
+                Assert.DoesNotContain(modelLifecycleAuthToken, statusBodyJson, StringComparison.Ordinal);
+                Assert.DoesNotContain(trustedVisualCostUserId, statusBodyJson, StringComparison.Ordinal);
 
                 using var statusDocument = JsonDocument.Parse(statusBodyJson);
                 var statusRoot = statusDocument.RootElement;
@@ -841,7 +1232,7 @@ public sealed class DesignConversionModelServerAspNetHostTests
                 AssertThinRuntimeFlow47Provenance(statusRoot);
 
                 var statusMetadata = statusRoot.GetProperty("boundaryMetadata");
-                AssertTrustedAspNetDefaultSubmitMetadata(statusMetadata, baseAddress);
+                AssertAspNetAdmittedStableResponseMetadata(statusMetadata);
                 AssertTrustedAspNetRouteMetadata(
                     statusMetadata,
                     DesignConversionModelServerEndpointRegistry.StatusReadbackEndpointPath,
@@ -853,7 +1244,7 @@ public sealed class DesignConversionModelServerAspNetHostTests
                 Assert.Equal(
                     evaluatePersistenceRecordId,
                     statusMetadata.GetProperty("persistence_record_id").GetString());
-                Assert.Equal(bool.FalseString, statusMetadata.GetProperty("model_training_verified").GetString());
+                Assert.Equal(bool.TrueString, statusMetadata.GetProperty("model_training_verified").GetString());
                 Assert.Equal(bool.FalseString, statusMetadata.GetProperty("model_upload_ready").GetString());
                 Assert.Equal(bool.FalseString, statusMetadata.GetProperty("deployment_verified").GetString());
                 Assert.Equal(bool.FalseString, statusMetadata.GetProperty("public_http_endpoint_verified").GetString());
@@ -881,6 +1272,7 @@ public sealed class DesignConversionModelServerAspNetHostTests
         finally
         {
             await app.StopAsync();
+            DeleteDirectoryIfExists(artifactDbRoot);
         }
     }
 
@@ -900,15 +1292,18 @@ public sealed class DesignConversionModelServerAspNetHostTests
         var browserAdapter = new RecordingBrowserAdapter();
         var comparisonProvider = new RecordingComparisonProvider(score: 0.96);
         var visualJudge = new AspNetVisualCostReceiptJudge(0.0600m);
-        var composition = DesignConversionLocalServiceComposition.CreateBrowserBackedLocal(
+        var composition = DesignConversionLocalServiceComposition.CreateBrowserBackedLocalForLiveHostTesting(
             browserAdapter,
             comparisonProvider,
             visualJudge);
+        var artifactDb = new JsonlDesignConversionLocalArtifactDb(
+            Path.Combine(tempRoot, "artifact-db"));
         var visualCostBudgetStore = new JsonlDesignConversionVisualCostBudgetStore(
             Path.Combine(tempRoot, "visual-cost-budget-store"));
         var api = new DesignConversionModelServerApi(
-            composition.Service,
+            new DesignConversionInternalServiceThinClientJobEvaluator(composition.Service),
             () => DateTimeOffset.UnixEpoch.AddMinutes(742),
+            artifactDb,
             visualCostBudgetStore: visualCostBudgetStore);
         var admission = DesignConversionModelServerRouteAdmission.Create(
             new DesignConversionModelServerRouteAdmissionOptions(
@@ -1036,7 +1431,9 @@ public sealed class DesignConversionModelServerAspNetHostTests
             using (var internalResponse = await client.SendAsync(internalMessage))
             {
                 var internalBodyJson = await internalResponse.Content.ReadAsStringAsync();
-                Assert.Equal(HttpStatusCode.OK, internalResponse.StatusCode);
+                Assert.True(
+                    internalResponse.StatusCode == HttpStatusCode.OK,
+                    $"Expected internal alias status {HttpStatusCode.OK}, actual {internalResponse.StatusCode}. Body: {internalBodyJson}");
                 Assert.Equal(
                     DesignConversionModelServerEndpointRegistry.InternalEndpointPath,
                     internalResponse.Headers.GetValues("x-design-conversion-endpoint").Single());
@@ -1059,6 +1456,11 @@ public sealed class DesignConversionModelServerAspNetHostTests
                 Assert.False(internalRoot.GetProperty("publicHttpEndpointVerified").GetBoolean());
                 Assert.False(internalRoot.GetProperty("deploymentVerified").GetBoolean());
                 Assert.False(internalRoot.GetProperty("productReady").GetBoolean());
+
+                var persistedRecords = await artifactDb.ListRecordsAsync(
+                    new DesignConversionLocalArtifactDbQuery(RequestId: internalRequest.RequestId));
+                Assert.True(persistedRecords.IsSuccess, persistedRecords.ErrorMessage);
+                Assert.Single(persistedRecords.Value!);
 
                 var internalMetadata = internalRoot.GetProperty("boundaryMetadata");
                 Assert.Equal(
@@ -1150,7 +1552,7 @@ public sealed class DesignConversionModelServerAspNetHostTests
             Path.GetTempPath(),
             Guid.NewGuid().ToString("N"),
             "design-conversion-evaluate-route-startup-metadata"));
-        var composition = DesignConversionLocalServiceComposition.CreateBrowserBackedLocal(
+        var composition = DesignConversionLocalServiceComposition.CreateBrowserBackedLocalForLiveHostTesting(
             new RecordingBrowserAdapter(),
             new RecordingComparisonProvider(score: 0.96));
         var registry = DesignConversionModelServerAspNetHostStartup.CreateLocalRouteRegistry(
@@ -1202,7 +1604,7 @@ public sealed class DesignConversionModelServerAspNetHostTests
     }
 
     [Fact]
-    public async Task PostEvaluate_AspNetHostStartup_SpoofedHostHeaderKeepsFlow47BaseUrlServerOwned()
+    public async Task PostEvaluate_AspNetHostStartup_SpoofedHostHeaderKeepsDefaultSubmitServerOwnedAndFlow47Unverified()
     {
         const string privateMarker = "PRIVATE_FLOW47_HOST_SPOOF_ASPNET_SECRET";
         const string spoofedHost = "spoofed-public.example:443";
@@ -1212,7 +1614,7 @@ public sealed class DesignConversionModelServerAspNetHostTests
             "design-conversion-flow47-host-spoof"));
         var browserAdapter = new RecordingBrowserAdapter();
         var comparisonProvider = new RecordingComparisonProvider(score: 0.96);
-        var composition = DesignConversionLocalServiceComposition.CreateBrowserBackedLocal(
+        var composition = DesignConversionLocalServiceComposition.CreateBrowserBackedLocalForLiveHostTesting(
             browserAdapter,
             comparisonProvider);
         var registry = DesignConversionModelServerAspNetHostStartup.CreateLocalRouteRegistry(
@@ -1267,7 +1669,10 @@ public sealed class DesignConversionModelServerAspNetHostTests
                 nameof(DesignConversionModelServerHttpHandler));
             AssertTrustedAspNetDefaultSubmitMetadata(metadata, baseAddress);
             Assert.DoesNotContain(spoofedHost, metadata.GetProperty("default_submit_base_url").GetString(), StringComparison.OrdinalIgnoreCase);
-            Assert.DoesNotContain(spoofedHost, metadata.GetProperty("flow47_submit_request_uri").GetString(), StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain(spoofedHost, metadata.GetProperty("default_submit_request_uri").GetString(), StringComparison.OrdinalIgnoreCase);
+            Assert.Equal(string.Empty, metadata.GetProperty("flow47_base_url").GetString());
+            Assert.Equal(string.Empty, metadata.GetProperty("flow47_endpoint_path").GetString());
+            Assert.Equal(string.Empty, metadata.GetProperty("flow47_submit_request_uri").GetString());
             Assert.Equal(bool.FalseString, metadata.GetProperty("public_production_default_ready").GetString());
             Assert.Equal(bool.FalseString, metadata.GetProperty("product_ready").GetString());
         }
@@ -1278,21 +1683,37 @@ public sealed class DesignConversionModelServerAspNetHostTests
     }
 
     [Fact]
-    public async Task PostEvaluate_AspNetHostStartup_RuntimeExceptionMapsRegistryUnhandledTo500WithoutPrivateLeak()
+    public async Task PostEvaluate_AspNetHostStartup_RuntimeExceptionMapsApiUnexpectedFailureTo500WithoutPrivateLeak()
     {
         const string privateExceptionMarker = "PRIVATE_N12_1_ASPNET_RUNTIME_THROW_SECRET";
         const string privateRequestMarker = "PRIVATE_N12_1_ASPNET_REQUEST_SECRET";
         var browserAdapter = new RecordingBrowserAdapter();
         var comparisonProvider = new RecordingComparisonProvider(score: 0.96);
-        var composition = DesignConversionLocalServiceComposition.CreateBrowserBackedLocal(
+        var composition = DesignConversionLocalServiceComposition.CreateBrowserBackedLocalForLiveHostTesting(
             browserAdapter,
             comparisonProvider);
-        var api = new DesignConversionModelServerApi(
+        var tempRoot = Path.Combine(
+            Path.GetTempPath(),
+            Guid.NewGuid().ToString("N"),
+            "design-conversion-aspnet-runtime-exception-authority");
+        var artifactDb = new JsonlDesignConversionLocalArtifactDb(tempRoot);
+        var throwingApi = new DesignConversionModelServerApi(
             composition.Service,
-            () => throw new InvalidOperationException($"ASP.NET runtime clock failed with private marker {privateExceptionMarker}."));
-        var registry = new DesignConversionModelServerEndpointRegistry();
-        var registered = registry.RegisterDesignConversionEvaluate(new DesignConversionModelServerHttpHandler(api));
-        Assert.True(registered.IsSuccess, registered.ErrorMessage);
+            () => throw new InvalidOperationException(
+                $"ASP.NET runtime clock failed with private marker {privateExceptionMarker}."));
+        var throwingEvaluateHandler = new DesignConversionModelServerHttpHandler(throwingApi);
+        var registry = DesignConversionModelServerAspNetHostStartup.CreateLocalRouteRegistry(
+            composition,
+            new UnexpectedCandidateStrategy(),
+            artifactDb,
+            () => DateTimeOffset.UnixEpoch.AddMinutes(812));
+        Assert.True(registry.HasServerOwnedLocalImprovementLoopRegistrationAuthority);
+        Assert.Equal(
+            DesignConversionModelServerAspNetHostStartup.FullLocalRouteSet().Count,
+            registry.RegisteredRouteCount);
+        ReplaceEvaluateRegistrationHandlerForTest(
+            registry,
+            throwingEvaluateHandler.HandleAsync);
 
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions
         {
@@ -1354,10 +1775,10 @@ public sealed class DesignConversionModelServerAspNetHostTests
             Assert.Equal(DesignConversionModelServerHttpHandler.LocalHttpSeam, root.GetProperty("httpSeam").GetString());
             Assert.Equal(500, root.GetProperty("statusCode").GetInt32());
             Assert.Equal(
-                DesignConversionModelServerEndpointRegistry.EndpointUnhandledErrorCode,
+                DesignConversionModelServerApi.UnexpectedRequestFailureErrorCode,
                 root.GetProperty("errorCode").GetString());
             Assert.Equal(
-                DesignConversionModelServerEndpointRegistry.EndpointUnhandledErrorMessage,
+                DesignConversionModelServerApi.UnexpectedRequestFailureErrorMessage,
                 root.GetProperty("errorMessage").GetString());
 
             var metadata = root.GetProperty("boundaryMetadata");
@@ -1389,7 +1810,212 @@ public sealed class DesignConversionModelServerAspNetHostTests
         finally
         {
             await app.StopAsync();
+            DeleteDirectoryIfExists(tempRoot);
         }
+    }
+
+    [Fact]
+    public async Task PostEvaluate_AspNetEndpointMapper_PreBodyDispatchExceptionReturnsSafeJson500()
+    {
+        const string privateExceptionMarker = "PRIVATE_ASPNET_PREBODY_DISPATCH_THROW_SECRET";
+        const string privateRequestMarker = "PRIVATE_ASPNET_PREBODY_REQUEST_SECRET";
+        const string privatePathMarker = @"C:\private\design-conversion\prebody-dispatch-secret.json";
+        const string routeAdmissionToken = "aspnet-prebody-dispatch-route-token-0123456789";
+        var admission = DesignConversionModelServerRouteAdmission.Create(
+            new DesignConversionModelServerRouteAdmissionOptions(
+                enabled: true,
+                currentToken: routeAdmissionToken),
+            () => DateTimeOffset.UnixEpoch.AddMinutes(811));
+        var browserAdapter = new RecordingBrowserAdapter();
+        var comparisonProvider = new RecordingComparisonProvider(score: 0.96);
+        var composition = DesignConversionLocalServiceComposition.CreateBrowserBackedLocalForLiveHostTesting(
+            browserAdapter,
+            comparisonProvider);
+        var api = new DesignConversionModelServerApi(
+            composition.Service,
+            () => DateTimeOffset.UnixEpoch.AddMinutes(811));
+        var registry = new DesignConversionModelServerEndpointRegistry();
+        var registered = registry.RegisterDesignConversionEvaluate(
+            new DesignConversionModelServerHttpHandler(api, admission));
+        Assert.True(registered.IsSuccess, registered.ErrorMessage);
+        ReplaceEvaluateRegistrationHandlerForTest(
+            registry,
+            (_, _) => throw new InvalidOperationException(
+                $"Pre-body ASP.NET dispatch failed {privateExceptionMarker} at {privatePathMarker}."));
+
+        var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+        {
+            Args = []
+        });
+        builder.WebHost.UseKestrel().UseUrls("http://127.0.0.1:0");
+
+        await using var app = builder.Build();
+        app.MapDesignConversionModelServerEvaluate(registry);
+
+        await app.StartAsync();
+        try
+        {
+            using var client = new HttpClient
+            {
+                BaseAddress = ResolveStartedAddress(app),
+                Timeout = TimeSpan.FromSeconds(5)
+            };
+            using var request = CreateAspNetEvaluateAdmissionRequest(
+                $"{{\"private\":\"{privateRequestMarker}\"}}",
+                token: null,
+                idempotencyKey: null);
+
+            using var response = await client.SendAsync(request);
+            var bodyJson = await response.Content.ReadAsStringAsync();
+
+            Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
+            Assert.Equal("application/json", response.Content.Headers.ContentType?.MediaType);
+            Assert.Equal(
+                DesignConversionModelServerEndpointRegistry.EndpointPath,
+                response.Headers.GetValues("x-design-conversion-asp-net-route").Single());
+            Assert.Equal(
+                nameof(DesignConversionModelServerAspNetEndpointMapper),
+                response.Headers.GetValues("x-design-conversion-asp-net-endpoint-mapper").Single());
+            Assert.Equal("500", response.Headers.GetValues("x-design-conversion-status-code").Single());
+            Assert.DoesNotContain(privateExceptionMarker, bodyJson, StringComparison.Ordinal);
+            Assert.DoesNotContain(privateRequestMarker, bodyJson, StringComparison.Ordinal);
+            Assert.DoesNotContain(privatePathMarker, bodyJson, StringComparison.Ordinal);
+            Assert.DoesNotContain(routeAdmissionToken, bodyJson, StringComparison.Ordinal);
+            Assert.DoesNotContain(nameof(InvalidOperationException), bodyJson, StringComparison.Ordinal);
+            Assert.DoesNotContain(@"C:\", bodyJson, StringComparison.Ordinal);
+
+            using var document = JsonDocument.Parse(bodyJson);
+            var root = document.RootElement;
+            Assert.Equal(
+                DesignConversionModelServerEndpointRegistry.EndpointPath,
+                root.GetProperty("endpoint").GetString());
+            Assert.Equal("POST", root.GetProperty("method").GetString());
+            Assert.Equal(500, root.GetProperty("statusCode").GetInt32());
+            Assert.Equal(
+                DesignConversionModelServerEndpointRegistry.EndpointUnhandledErrorCode,
+                root.GetProperty("errorCode").GetString());
+            Assert.Equal(
+                DesignConversionModelServerEndpointRegistry.EndpointUnhandledErrorMessage,
+                root.GetProperty("errorMessage").GetString());
+
+            var metadata = root.GetProperty("boundaryMetadata");
+            Assert.Equal("500", metadata.GetProperty("http_status_code").GetString());
+            Assert.Equal(bool.FalseString, metadata.GetProperty("runtime_invoked").GetString());
+            Assert.Equal(bool.TrueString, metadata.GetProperty("refs_only_public_response").GetString());
+            Assert.Equal(bool.FalseString, metadata.GetProperty("raw_html_included").GetString());
+            Assert.Equal(bool.FalseString, metadata.GetProperty("raw_css_included").GetString());
+            Assert.Equal(bool.FalseString, metadata.GetProperty("raw_design_tree_included").GetString());
+            Assert.Equal(bool.FalseString, metadata.GetProperty("response_contains_raw_private_data").GetString());
+            Assert.Equal(bool.FalseString, metadata.GetProperty("asp_net_registry_dispatch_verified").GetString());
+            Assert.Equal(bool.TrueString, metadata.GetProperty("asp_net_host_verified").GetString());
+            Assert.Equal(bool.TrueString, metadata.GetProperty("asp_net_minimal_api_pipeline_verified").GetString());
+            Assert.Equal(bool.TrueString, metadata.GetProperty("asp_net_route_matched").GetString());
+            Assert.Equal(
+                DesignConversionModelServerEndpointRegistry.EndpointPath,
+                metadata.GetProperty("asp_net_route_path").GetString());
+            Assert.Equal(bool.FalseString, metadata.GetProperty("asp_net_route_verified").GetString());
+            Assert.Equal(bool.FalseString, metadata.GetProperty("asp_net_route_verification_successful_handler_dispatch").GetString());
+            Assert.Equal(bool.FalseString, metadata.GetProperty("public_http_endpoint_verified").GetString());
+            Assert.Equal(bool.FalseString, metadata.GetProperty("deployment_verified").GetString());
+            Assert.Equal(bool.FalseString, metadata.GetProperty("product_ready").GetString());
+            Assert.Empty(browserAdapter.Requests);
+            Assert.Empty(comparisonProvider.Requests);
+        }
+        finally
+        {
+            await app.StopAsync();
+        }
+    }
+
+    [Theory]
+    [InlineData("foreign-cancellation")]
+    [InlineData("fatal-graph")]
+    public async Task AspNetEndpointMapper_RequestGuardForeignCancellationOrFatalGraphEscapes(
+        string exceptionKind)
+    {
+        var context = new DefaultHttpContext();
+        context.Request.Method = "POST";
+        context.Request.Path = DesignConversionModelServerEndpointRegistry.EndpointPath;
+        context.Response.Body = new MemoryStream();
+        Exception expected = exceptionKind == "foreign-cancellation"
+            ? new OperationCanceledException(
+                "PRIVATE_ASPNET_GUARD_FOREIGN_CANCELLATION_SECRET",
+                new CancellationToken(canceled: true))
+            : new AggregateException(
+                "PRIVATE_ASPNET_GUARD_FATAL_GRAPH_SECRET",
+                new OutOfMemoryException("Constructed fatal node; no memory pressure used."));
+
+        var thrown = await Record.ExceptionAsync(() => InvokeAspNetRequestExceptionGuardForTest(
+            context,
+            () => Task.FromException(expected)));
+
+        Assert.Same(expected, thrown);
+        if (exceptionKind == "fatal-graph")
+        {
+            var aggregate = Assert.IsType<AggregateException>(thrown);
+            Assert.IsType<OutOfMemoryException>(Assert.Single(aggregate.InnerExceptions));
+        }
+        else
+        {
+            var cancellation = Assert.IsType<OperationCanceledException>(thrown);
+            Assert.True(cancellation.CancellationToken.IsCancellationRequested);
+            Assert.False(context.RequestAborted.IsCancellationRequested);
+        }
+
+        Assert.Equal(0, context.Response.Body.Length);
+        Assert.False(context.Response.HasStarted);
+    }
+
+    [Fact]
+    public async Task AspNetEndpointMapper_RequestGuardOrdinaryFailureReturnsSanitizedUnhandled()
+    {
+        const string privateMarker = "PRIVATE_ASPNET_GUARD_NONFATAL_SECRET";
+        var context = new DefaultHttpContext();
+        context.Request.Method = "POST";
+        context.Request.Path = DesignConversionModelServerEndpointRegistry.EndpointPath;
+        context.Response.Body = new MemoryStream();
+
+        await InvokeAspNetRequestExceptionGuardForTest(
+            context,
+            () => Task.FromException(new InvalidOperationException(privateMarker)));
+
+        Assert.Equal(500, context.Response.StatusCode);
+        context.Response.Body.Position = 0;
+        using var reader = new StreamReader(context.Response.Body, Encoding.UTF8, leaveOpen: true);
+        var bodyJson = await reader.ReadToEndAsync();
+        Assert.DoesNotContain(privateMarker, bodyJson, StringComparison.Ordinal);
+        Assert.DoesNotContain(nameof(InvalidOperationException), bodyJson, StringComparison.Ordinal);
+        using var document = JsonDocument.Parse(bodyJson);
+        Assert.Equal(
+            DesignConversionModelServerEndpointRegistry.EndpointUnhandledErrorCode,
+            document.RootElement.GetProperty("errorCode").GetString());
+        Assert.Equal(
+            DesignConversionModelServerEndpointRegistry.EndpointUnhandledErrorMessage,
+            document.RootElement.GetProperty("errorMessage").GetString());
+    }
+
+    [Fact]
+    public async Task AspNetEndpointMapper_RequestGuardSuppliedRequestCancellationEscapes()
+    {
+        using var cancellationSource = new CancellationTokenSource();
+        cancellationSource.Cancel();
+        var context = new DefaultHttpContext();
+        context.Request.Method = "POST";
+        context.Request.Path = DesignConversionModelServerEndpointRegistry.EndpointPath;
+        context.RequestAborted = cancellationSource.Token;
+        context.Response.Body = new MemoryStream();
+        var expected = new OperationCanceledException(
+            "PRIVATE_ASPNET_GUARD_SUPPLIED_CANCELLATION_SECRET",
+            cancellationSource.Token);
+
+        var thrown = await Assert.ThrowsAsync<OperationCanceledException>(() =>
+            InvokeAspNetRequestExceptionGuardForTest(
+                context,
+                () => Task.FromException(expected)));
+
+        Assert.Same(expected, thrown);
+        Assert.Equal(0, context.Response.Body.Length);
+        Assert.False(context.Response.HasStarted);
     }
 
     [Fact]
@@ -1452,7 +2078,7 @@ public sealed class DesignConversionModelServerAspNetHostTests
         var browserAdapter = new RecordingBrowserAdapter();
         var comparisonProvider = new RecordingComparisonProvider(score: 0.96);
         var candidateStrategy = new UnexpectedCandidateStrategy();
-        var composition = DesignConversionLocalServiceComposition.CreateBrowserBackedLocal(
+        var composition = DesignConversionLocalServiceComposition.CreateBrowserBackedLocalForLiveHostTesting(
             browserAdapter,
             comparisonProvider);
         var registry = DesignConversionModelServerAspNetHostStartup.CreateLocalRouteRegistry(
@@ -1573,7 +2199,7 @@ public sealed class DesignConversionModelServerAspNetHostTests
         var browserAdapter = new RecordingBrowserAdapter();
         var comparisonProvider = new RecordingComparisonProvider(score: 0.96);
         var candidateStrategy = new UnexpectedCandidateStrategy();
-        var composition = DesignConversionLocalServiceComposition.CreateBrowserBackedLocal(
+        var composition = DesignConversionLocalServiceComposition.CreateBrowserBackedLocalForLiveHostTesting(
             browserAdapter,
             comparisonProvider);
         var registry = DesignConversionModelServerAspNetHostStartup.CreateImprovementLoopRegistry(
@@ -1701,7 +2327,7 @@ public sealed class DesignConversionModelServerAspNetHostTests
         var browserAdapter = new RecordingBrowserAdapter();
         var comparisonProvider = new RecordingComparisonProvider(score: 0.96);
         var candidateStrategy = new UnexpectedCandidateStrategy();
-        var composition = DesignConversionLocalServiceComposition.CreateBrowserBackedLocal(
+        var composition = DesignConversionLocalServiceComposition.CreateBrowserBackedLocalForLiveHostTesting(
             browserAdapter,
             comparisonProvider);
         var registry = DesignConversionModelServerAspNetHostStartup.CreateLocalRouteRegistry(
@@ -1766,7 +2392,7 @@ public sealed class DesignConversionModelServerAspNetHostTests
         var browserAdapter = new RecordingBrowserAdapter();
         var comparisonProvider = new RecordingComparisonProvider(score: 0.96);
         var candidateStrategy = new UnexpectedCandidateStrategy();
-        var composition = DesignConversionLocalServiceComposition.CreateBrowserBackedLocal(
+        var composition = DesignConversionLocalServiceComposition.CreateBrowserBackedLocalForLiveHostTesting(
             browserAdapter,
             comparisonProvider);
         var registry = DesignConversionModelServerAspNetHostStartup.CreateLocalRouteRegistry(
@@ -1827,7 +2453,7 @@ public sealed class DesignConversionModelServerAspNetHostTests
         var browserAdapter = new RecordingBrowserAdapter();
         var comparisonProvider = new RecordingComparisonProvider(score: 0.96);
         var candidateStrategy = new UnexpectedCandidateStrategy();
-        var composition = DesignConversionLocalServiceComposition.CreateBrowserBackedLocal(
+        var composition = DesignConversionLocalServiceComposition.CreateBrowserBackedLocalForLiveHostTesting(
             browserAdapter,
             comparisonProvider);
         var registry = DesignConversionModelServerAspNetHostStartup.CreateImprovementLoopRegistry(
@@ -1898,7 +2524,7 @@ public sealed class DesignConversionModelServerAspNetHostTests
         var browserAdapter = new RecordingBrowserAdapter();
         var comparisonProvider = new RecordingComparisonProvider(score: 0.96);
         var candidateStrategy = new UnexpectedCandidateStrategy();
-        var composition = DesignConversionLocalServiceComposition.CreateBrowserBackedLocal(
+        var composition = DesignConversionLocalServiceComposition.CreateBrowserBackedLocalForLiveHostTesting(
             browserAdapter,
             comparisonProvider);
         var registry = DesignConversionModelServerAspNetHostStartup.CreateLocalRouteRegistry(
@@ -2092,7 +2718,7 @@ public sealed class DesignConversionModelServerAspNetHostTests
         var browserAdapter = new RecordingBrowserAdapter();
         var comparisonProvider = new RecordingComparisonProvider(score: 0.96);
         var candidateStrategy = new UnexpectedCandidateStrategy();
-        var composition = DesignConversionLocalServiceComposition.CreateBrowserBackedLocal(
+        var composition = DesignConversionLocalServiceComposition.CreateBrowserBackedLocalForLiveHostTesting(
             browserAdapter,
             comparisonProvider);
         var registry = DesignConversionModelServerAspNetHostStartup.CreateImprovementLoopRegistry(
@@ -2158,7 +2784,7 @@ public sealed class DesignConversionModelServerAspNetHostTests
         var browserAdapter = new RecordingBrowserAdapter();
         var comparisonProvider = new RecordingComparisonProvider(score: 0.96);
         var candidateStrategy = new UnexpectedCandidateStrategy();
-        var composition = DesignConversionLocalServiceComposition.CreateBrowserBackedLocal(
+        var composition = DesignConversionLocalServiceComposition.CreateBrowserBackedLocalForLiveHostTesting(
             browserAdapter,
             comparisonProvider);
         var registry = DesignConversionModelServerAspNetHostStartup.CreateLocalRouteRegistry(
@@ -2222,7 +2848,7 @@ public sealed class DesignConversionModelServerAspNetHostTests
         var browserAdapter = new RecordingBrowserAdapter();
         var comparisonProvider = new RecordingComparisonProvider(score: 0.96);
         var candidateStrategy = new UnexpectedCandidateStrategy();
-        var composition = DesignConversionLocalServiceComposition.CreateBrowserBackedLocal(
+        var composition = DesignConversionLocalServiceComposition.CreateBrowserBackedLocalForLiveHostTesting(
             browserAdapter,
             comparisonProvider);
         var registry = DesignConversionModelServerAspNetHostStartup.CreateLocalRouteRegistry(
@@ -2288,7 +2914,7 @@ public sealed class DesignConversionModelServerAspNetHostTests
         var browserAdapter = new RecordingBrowserAdapter();
         var comparisonProvider = new RecordingComparisonProvider(score: 0.96);
         var candidateStrategy = new UnexpectedCandidateStrategy();
-        var composition = DesignConversionLocalServiceComposition.CreateBrowserBackedLocal(
+        var composition = DesignConversionLocalServiceComposition.CreateBrowserBackedLocalForLiveHostTesting(
             browserAdapter,
             comparisonProvider);
         var registry = DesignConversionModelServerAspNetHostStartup.CreateLocalRouteRegistry(
@@ -2349,7 +2975,7 @@ public sealed class DesignConversionModelServerAspNetHostTests
         var browserAdapter = new RecordingBrowserAdapter();
         var comparisonProvider = new RecordingComparisonProvider(score: 0.96);
         var candidateStrategy = new UnexpectedCandidateStrategy();
-        var composition = DesignConversionLocalServiceComposition.CreateBrowserBackedLocal(
+        var composition = DesignConversionLocalServiceComposition.CreateBrowserBackedLocalForLiveHostTesting(
             browserAdapter,
             comparisonProvider);
         var registry = DesignConversionModelServerAspNetHostStartup.CreateImprovementLoopRegistry(
@@ -2407,7 +3033,7 @@ public sealed class DesignConversionModelServerAspNetHostTests
         var browserAdapter = new RecordingBrowserAdapter();
         var comparisonProvider = new RecordingComparisonProvider(score: 0.96);
         var candidateStrategy = new UnexpectedCandidateStrategy();
-        var composition = DesignConversionLocalServiceComposition.CreateBrowserBackedLocal(
+        var composition = DesignConversionLocalServiceComposition.CreateBrowserBackedLocalForLiveHostTesting(
             browserAdapter,
             comparisonProvider);
         var registry = DesignConversionModelServerAspNetHostStartup.CreateImprovementLoopRegistry(
@@ -2472,7 +3098,7 @@ public sealed class DesignConversionModelServerAspNetHostTests
         var browserAdapter = new RecordingBrowserAdapter();
         var comparisonProvider = new RecordingComparisonProvider(score: 0.96);
         var candidateStrategy = new UnexpectedCandidateStrategy();
-        var composition = DesignConversionLocalServiceComposition.CreateBrowserBackedLocal(
+        var composition = DesignConversionLocalServiceComposition.CreateBrowserBackedLocalForLiveHostTesting(
             browserAdapter,
             comparisonProvider);
         var registry = DesignConversionModelServerAspNetHostStartup.CreateImprovementLoopRegistry(
@@ -2555,7 +3181,7 @@ public sealed class DesignConversionModelServerAspNetHostTests
         var browserAdapter = new RecordingBrowserAdapter();
         var comparisonProvider = new RecordingComparisonProvider(score: 0.96);
         var candidateStrategy = new UnexpectedCandidateStrategy();
-        var composition = DesignConversionLocalServiceComposition.CreateBrowserBackedLocal(
+        var composition = DesignConversionLocalServiceComposition.CreateBrowserBackedLocalForLiveHostTesting(
             browserAdapter,
             comparisonProvider);
         var registry = DesignConversionModelServerAspNetHostStartup.CreateLocalRouteRegistry(
@@ -2636,7 +3262,7 @@ public sealed class DesignConversionModelServerAspNetHostTests
         var browserAdapter = new RecordingBrowserAdapter();
         var comparisonProvider = new RecordingComparisonProvider(score: 0.96);
         var candidateStrategy = new UnexpectedCandidateStrategy();
-        var composition = DesignConversionLocalServiceComposition.CreateBrowserBackedLocal(
+        var composition = DesignConversionLocalServiceComposition.CreateBrowserBackedLocalForLiveHostTesting(
             browserAdapter,
             comparisonProvider);
         var registry = DesignConversionModelServerAspNetHostStartup.CreateLocalRouteRegistry(
@@ -2735,7 +3361,7 @@ public sealed class DesignConversionModelServerAspNetHostTests
         };
         var browserAdapter = new RecordingBrowserAdapter();
         var comparisonProvider = new RecordingComparisonProvider(score: 0.96);
-        var composition = DesignConversionLocalServiceComposition.CreateBrowserBackedLocal(
+        var composition = DesignConversionLocalServiceComposition.CreateBrowserBackedLocalForLiveHostTesting(
             browserAdapter,
             comparisonProvider);
         var registry = DesignConversionModelServerAspNetHostStartup.CreateLocalRouteRegistry(
@@ -2797,7 +3423,7 @@ public sealed class DesignConversionModelServerAspNetHostTests
 
             using var document = JsonDocument.Parse(bodyJson);
             var root = document.RootElement;
-            Assert.Equal(DesignConversionThinClientStatus.Completed, root.GetProperty("contractStatus").GetString());
+            Assert.Equal(DesignConversionThinClientStatus.NotReady, root.GetProperty("contractStatus").GetString());
             Assert.Equal(request.RequestId, root.GetProperty("requestId").GetString());
             Assert.False(root.GetProperty("publicHttpEndpointVerified").GetBoolean());
             Assert.False(root.GetProperty("deploymentVerified").GetBoolean());
@@ -2817,6 +3443,16 @@ public sealed class DesignConversionModelServerAspNetHostTests
             Assert.Equal(bool.FalseString, metadata.GetProperty("model_upload_ready").GetString());
             Assert.Equal(bool.FalseString, metadata.GetProperty("ModelUploadReady").GetString());
             Assert.Equal(bool.FalseString, metadata.GetProperty("product_ready").GetString());
+            var runtimeProvenance = root.GetProperty("runtimeStatus").GetProperty("provenance");
+            Assert.Equal(
+                DesignConversionVisualQaBoundaryPolicy.DecisionBlocked,
+                runtimeProvenance.GetProperty("final_visual_decision").GetString());
+            Assert.Equal(
+                DesignConversionVisualQaBoundaryPolicy.ViewportOperationFailed,
+                runtimeProvenance.GetProperty("tier_policy_stop_reason").GetString());
+            Assert.Equal(
+                DesignConversionThinClientStatus.NotReady,
+                runtimeProvenance.GetProperty("thin_client_terminal_status").GetString());
             Assert.Equal(bool.FalseString, metadata.GetProperty("persistence_caller_claim_accepted").GetString());
             Assert.Equal(bool.TrueString, metadata.GetProperty("persistence_status_spoof_rejected").GetString());
 
@@ -2836,7 +3472,7 @@ public sealed class DesignConversionModelServerAspNetHostTests
 
                 using var statusDocument = JsonDocument.Parse(statusBodyJson);
                 var statusRoot = statusDocument.RootElement;
-                Assert.Equal(DesignConversionThinClientStatus.Completed, statusRoot.GetProperty("contractStatus").GetString());
+                Assert.Equal(DesignConversionThinClientStatus.NotReady, statusRoot.GetProperty("contractStatus").GetString());
                 Assert.False(statusRoot.GetProperty("publicHttpEndpointVerified").GetBoolean());
                 Assert.False(statusRoot.GetProperty("deploymentVerified").GetBoolean());
                 Assert.False(statusRoot.GetProperty("productReady").GetBoolean());
@@ -2888,7 +3524,31 @@ public sealed class DesignConversionModelServerAspNetHostTests
             Path.GetTempPath(),
             Guid.NewGuid().ToString("N"),
             "design-conversion-aspnet-visual-cost-success");
-        var artifactDb = new JsonlDesignConversionLocalArtifactDb(Path.Combine(tempRoot, "artifact-db"));
+        var artifactDbRoot = Path.Combine(tempRoot, "artifact-db");
+        var artifactDb = new JsonlDesignConversionLocalArtifactDb(artifactDbRoot);
+        var activationStateRoot = Path.Combine(tempRoot, "activation-state");
+        var utcNow = () => DateTimeOffset.UnixEpoch.AddMinutes(731);
+        var activeCandidate =
+            await DesignConversionActivatedModelRepositoryHostRuntimeTests.BuildActivationRecordAsync(
+                artifactDbRoot,
+                routeAdmissionTenantId,
+                "aspnet-visual-cost-success-active",
+                batchCount: 1);
+        var activationRegistry = new DesignConversionModelActivationRegistry(
+            activationStateRoot,
+            utcNow,
+            allowedArtifactRootDirectory: artifactDbRoot);
+        var activation = await activationRegistry.ActivateAsync(
+            new DesignConversionModelActivationCommand(
+                routeAdmissionTenantId,
+                RequestedByRef: "architect:aspnet-visual-cost-success",
+                Reason: "pre-seed a valid tenant active model before visual-cost evaluation",
+                IdempotencyKey: "activate:aspnet-visual-cost-success",
+                ExpectedGeneration: 0,
+                Candidate: activeCandidate,
+                ExpectedModelVersion: activeCandidate.Model.Version,
+                RequestedAtUtc: utcNow()));
+        Assert.True(activation.IsSuccess, activation.ErrorMessage);
         var ledgerRoot = Path.Combine(tempRoot, "visual-cost-ledger");
         using var ledgerRootOverride = UseVisualCostLedgerRoot(ledgerRoot);
         var visualCostBudgetStoreRoot = Path.Combine(tempRoot, "visual-cost-budget-store");
@@ -2896,7 +3556,7 @@ public sealed class DesignConversionModelServerAspNetHostTests
         var browserAdapter = new RecordingBrowserAdapter();
         var comparisonProvider = new RecordingComparisonProvider(score: 0.96);
         var visualJudge = new AspNetVisualCostReceiptJudge(0.0600m);
-        var composition = DesignConversionLocalServiceComposition.CreateBrowserBackedLocal(
+        var composition = DesignConversionLocalServiceComposition.CreateBrowserBackedLocalForLiveHostTesting(
             browserAdapter,
             comparisonProvider,
             visualJudge);
@@ -2904,7 +3564,9 @@ public sealed class DesignConversionModelServerAspNetHostTests
             composition,
             new UnexpectedCandidateStrategy(),
             artifactDb,
-            () => DateTimeOffset.UnixEpoch.AddMinutes(731),
+            utcNow,
+            activationStateRootDirectory: activationStateRoot,
+            modelLifecycleAuthToken: "aspnet-visual-cost-model-lifecycle-token-0123456789",
             routeAdmissionOptions: new DesignConversionModelServerRouteAdmissionOptions(
                 enabled: true,
                 currentToken: routeAdmissionCurrentToken,
@@ -3167,7 +3829,7 @@ public sealed class DesignConversionModelServerAspNetHostTests
         using var ledgerRootOverride = UseVisualCostLedgerRoot(Path.Combine(tempRoot, "visual-cost-ledger"));
         var browserAdapter = new RecordingBrowserAdapter();
         var comparisonProvider = new RecordingComparisonProvider(score: 0.96);
-        var composition = DesignConversionLocalServiceComposition.CreateBrowserBackedLocal(
+        var composition = DesignConversionLocalServiceComposition.CreateBrowserBackedLocalForLiveHostTesting(
             browserAdapter,
             comparisonProvider);
         var registry = DesignConversionModelServerAspNetHostStartup.CreateLocalRouteRegistry(
@@ -3242,7 +3904,7 @@ public sealed class DesignConversionModelServerAspNetHostTests
         using var ledgerRootOverride = UseVisualCostLedgerRoot(ledgerRoot);
         var browserAdapter = new RecordingBrowserAdapter();
         var comparisonProvider = new RecordingComparisonProvider(score: 0.96);
-        var composition = DesignConversionLocalServiceComposition.CreateBrowserBackedLocal(
+        var composition = DesignConversionLocalServiceComposition.CreateBrowserBackedLocalForLiveHostTesting(
             browserAdapter,
             comparisonProvider);
         var registry = DesignConversionModelServerAspNetHostStartup.CreateLocalRouteRegistry(
@@ -3381,7 +4043,8 @@ public sealed class DesignConversionModelServerAspNetHostTests
             Path.GetTempPath(),
             Guid.NewGuid().ToString("N"),
             "design-conversion-aspnet-visual-cost-cross-tenant");
-        var artifactDb = new JsonlDesignConversionLocalArtifactDb(Path.Combine(tempRoot, "artifact-db"));
+        var artifactDbRoot = Path.Combine(tempRoot, "artifact-db");
+        var artifactDb = new JsonlDesignConversionLocalArtifactDb(artifactDbRoot);
         var ledgerRoot = Path.Combine(tempRoot, "visual-cost-ledger");
         using var ledgerRootOverride = UseVisualCostLedgerRoot(ledgerRoot);
         var alphaVisualCostBudgetStoreRoot = Path.Combine(tempRoot, "alpha-visual-cost-budget-store");
@@ -3389,9 +4052,32 @@ public sealed class DesignConversionModelServerAspNetHostTests
 
         try
         {
+            var alphaActivationStateRoot = Path.Combine(tempRoot, "alpha-activation-state");
+            var alphaUtcNow = () => DateTimeOffset.UnixEpoch.AddMinutes(736);
+            var alphaActiveCandidate =
+                await DesignConversionActivatedModelRepositoryHostRuntimeTests.BuildActivationRecordAsync(
+                    artifactDbRoot,
+                    alphaTenantId,
+                    "aspnet-visual-cost-cross-tenant-active",
+                    batchCount: 1);
+            var alphaActivationRegistry = new DesignConversionModelActivationRegistry(
+                alphaActivationStateRoot,
+                alphaUtcNow,
+                allowedArtifactRootDirectory: artifactDbRoot);
+            var alphaActivation = await alphaActivationRegistry.ActivateAsync(
+                new DesignConversionModelActivationCommand(
+                    alphaTenantId,
+                    RequestedByRef: "architect:aspnet-visual-cost-cross-tenant",
+                    Reason: "pre-seed a valid tenant active model before cross-tenant ledger evaluation",
+                    IdempotencyKey: "activate:aspnet-visual-cost-cross-tenant",
+                    ExpectedGeneration: 0,
+                    Candidate: alphaActiveCandidate,
+                    ExpectedModelVersion: alphaActiveCandidate.Model.Version,
+                    RequestedAtUtc: alphaUtcNow()));
+            Assert.True(alphaActivation.IsSuccess, alphaActivation.ErrorMessage);
             var alphaBrowserAdapter = new RecordingBrowserAdapter();
             var alphaComparisonProvider = new RecordingComparisonProvider(score: 0.96);
-            var alphaComposition = DesignConversionLocalServiceComposition.CreateBrowserBackedLocal(
+            var alphaComposition = DesignConversionLocalServiceComposition.CreateBrowserBackedLocalForLiveHostTesting(
                 alphaBrowserAdapter,
                 alphaComparisonProvider,
                 new AspNetVisualCostReceiptJudge(0.0400m));
@@ -3399,7 +4085,9 @@ public sealed class DesignConversionModelServerAspNetHostTests
                 alphaComposition,
                 new UnexpectedCandidateStrategy(),
                 artifactDb,
-                () => DateTimeOffset.UnixEpoch.AddMinutes(736),
+                alphaUtcNow,
+                activationStateRootDirectory: alphaActivationStateRoot,
+                modelLifecycleAuthToken: "aspnet-visual-cost-cross-tenant-lifecycle-token-0123456789",
                 routeAdmissionOptions: new DesignConversionModelServerRouteAdmissionOptions(
                     enabled: true,
                     currentToken: alphaToken,
@@ -3496,7 +4184,7 @@ public sealed class DesignConversionModelServerAspNetHostTests
 
             var betaBrowserAdapter = new RecordingBrowserAdapter();
             var betaComparisonProvider = new RecordingComparisonProvider(score: 0.96);
-            var betaComposition = DesignConversionLocalServiceComposition.CreateBrowserBackedLocal(
+            var betaComposition = DesignConversionLocalServiceComposition.CreateBrowserBackedLocalForLiveHostTesting(
                 betaBrowserAdapter,
                 betaComparisonProvider);
             var betaRegistry = DesignConversionModelServerAspNetHostStartup.CreateLocalRouteRegistry(
@@ -3578,7 +4266,7 @@ public sealed class DesignConversionModelServerAspNetHostTests
         using var ledgerRootOverride = UseVisualCostLedgerRoot(ledgerRoot);
         var browserAdapter = new RecordingBrowserAdapter();
         var comparisonProvider = new RecordingComparisonProvider(score: 0.96);
-        var composition = DesignConversionLocalServiceComposition.CreateBrowserBackedLocal(
+        var composition = DesignConversionLocalServiceComposition.CreateBrowserBackedLocalForLiveHostTesting(
             browserAdapter,
             comparisonProvider);
         var registry = DesignConversionModelServerAspNetHostStartup.CreateLocalRouteRegistry(
@@ -3649,7 +4337,7 @@ public sealed class DesignConversionModelServerAspNetHostTests
         using var ledgerRootOverride = UseVisualCostLedgerRoot(Path.Combine(tempRoot, "visual-cost-ledger"));
         var browserAdapter = new RecordingBrowserAdapter();
         var comparisonProvider = new RecordingComparisonProvider(score: 0.96);
-        var composition = DesignConversionLocalServiceComposition.CreateBrowserBackedLocal(
+        var composition = DesignConversionLocalServiceComposition.CreateBrowserBackedLocalForLiveHostTesting(
             browserAdapter,
             comparisonProvider);
         var registry = DesignConversionModelServerAspNetHostStartup.CreateLocalRouteRegistry(
@@ -3697,23 +4385,63 @@ public sealed class DesignConversionModelServerAspNetHostTests
     public async Task ConfigureDesignConversionModelServer_FullLocalRegistry_MapsEvaluateStatusDpoAndTrainingIntakeRoutes()
     {
         const string privateMarker = "PRIVATE_PASS_FULL_STARTUP_ROUTE_SET_SECRET";
+        const string routeAdmissionToken = "full-startup-route-set-token-0123456789";
+        const string routeAdmissionTenantId = "tenant-full-startup-route-set-alpha";
+        const string modelLifecycleAuthToken = "full-startup-model-lifecycle-token-0123456789";
+        const string trustedVisualCostUserId = "full-startup-route-set-user";
+        const string trustedVisualCostTier = "paid";
+        const string trustedVisualCostMonthlyCap = "125.75";
         var tempRoot = Path.Combine(
             Path.GetTempPath(),
             Guid.NewGuid().ToString("N"),
             "design-conversion-full-startup-route-set");
-        var artifactDb = new JsonlDesignConversionLocalArtifactDb(Path.Combine(tempRoot, "artifact-db"));
+        var artifactDbRoot = Path.Combine(tempRoot, "artifact-db");
+        var artifactDb = new JsonlDesignConversionLocalArtifactDb(artifactDbRoot);
+        var activationStateRoot = Path.Combine(tempRoot, "activation-state");
+        var serverOwnedArtifactRoot = Path.Combine(tempRoot, "server-owned-artifacts");
+        var visualCostBudgetStoreRoot = Path.Combine(tempRoot, "visual-cost-budget-store");
         var ledgerRoot = Path.Combine(tempRoot, "visual-cost-ledger");
         using var ledgerRootOverride = UseVisualCostLedgerRoot(ledgerRoot);
+        var visualCostBudgetStore = new JsonlDesignConversionVisualCostBudgetStore(visualCostBudgetStoreRoot);
+        var activationRecord = await BuildAspNetHostActivationRecordAsync(
+            artifactDbRoot,
+            routeAdmissionTenantId,
+            "full-startup-route-set-active-model");
+        var activationRegistry = new DesignConversionModelActivationRegistry(
+            activationStateRoot,
+            () => DateTimeOffset.UnixEpoch.AddMinutes(300),
+            allowedArtifactRootDirectory: artifactDbRoot);
+        var activated = await activationRegistry.ActivateAsync(
+            new DesignConversionModelActivationCommand(
+                routeAdmissionTenantId,
+                RequestedByRef: "aspnet-full-startup-route-set-test",
+                Reason: "full local route set evaluate fixture activation",
+                IdempotencyKey: "activate:full-startup-route-set",
+                ExpectedGeneration: 0,
+                Candidate: activationRecord,
+                ExpectedModelVersion: activationRecord.Model.Version,
+                RequestedAtUtc: DateTimeOffset.UnixEpoch.AddMinutes(300)));
+        Assert.True(activated.IsSuccess, activated.ErrorMessage);
         var browserAdapter = new RecordingBrowserAdapter();
         var comparisonProvider = new RecordingComparisonProvider(score: 0.96);
-        var composition = DesignConversionLocalServiceComposition.CreateBrowserBackedLocal(
+        var visualJudge = new AspNetVisualCostReceiptJudge(0.0600m);
+        var composition = DesignConversionLocalServiceComposition.CreateBrowserBackedLocalForLiveHostTesting(
             browserAdapter,
-            comparisonProvider);
+            comparisonProvider,
+            visualJudge);
         var registry = DesignConversionModelServerAspNetHostStartup.CreateLocalRouteRegistry(
             composition,
             new UnexpectedCandidateStrategy(),
             artifactDb,
-            () => DateTimeOffset.UnixEpoch.AddMinutes(301));
+            () => DateTimeOffset.UnixEpoch.AddMinutes(301),
+            activationStateRootDirectory: activationStateRoot,
+            modelLifecycleAuthToken: modelLifecycleAuthToken,
+            artifactRefResolver: new DesignConversionServerOwnedLocalArtifactRefResolver(serverOwnedArtifactRoot),
+            routeAdmissionOptions: new DesignConversionModelServerRouteAdmissionOptions(
+                enabled: true,
+                currentToken: routeAdmissionToken,
+                tenantId: routeAdmissionTenantId),
+            visualCostBudgetStore: visualCostBudgetStore);
 
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions
         {
@@ -3761,14 +4489,18 @@ public sealed class DesignConversionModelServerAspNetHostTests
                 Timeout = TimeSpan.FromSeconds(5)
             };
 
-            var evaluateRequest = CreateEvaluateRequest("pass-full-startup-evaluate-request", privateMarker);
-            using (var evaluateContent = new StringContent(
+            var baseEvaluateRequest = CreateEvaluateRequest("pass-full-startup-evaluate-request", privateMarker);
+            var evaluateRequest = WithTrustedVisualCostEntitlement(
+                WithServerOwnedAspNetLocalArtifactProofs(baseEvaluateRequest, serverOwnedArtifactRoot),
+                trustedVisualCostUserId,
+                trustedVisualCostTier,
+                trustedVisualCostMonthlyCap,
+                routeAdmissionTenantId);
+            using (var evaluateMessage = CreateAspNetEvaluateAdmissionRequest(
                        JsonSerializer.Serialize(evaluateRequest, DesignConversionModelServerHttpHandler.JsonOptions),
-                       Encoding.UTF8,
-                       "application/json"))
-            using (var evaluateResponse = await client.PostAsync(
-                       DesignConversionModelServerEndpointRegistry.EndpointPath,
-                       evaluateContent))
+                       routeAdmissionToken,
+                       "full-startup-route-set-evaluate-idempotency"))
+            using (var evaluateResponse = await client.SendAsync(evaluateMessage))
             {
                 var evaluateBodyJson = await evaluateResponse.Content.ReadAsStringAsync();
                 Assert.Equal(HttpStatusCode.OK, evaluateResponse.StatusCode);
@@ -3783,7 +4515,16 @@ public sealed class DesignConversionModelServerAspNetHostTests
                 Assert.DoesNotContain(evaluateRequest.Css, evaluateBodyJson, StringComparison.Ordinal);
                 Assert.DoesNotContain(evaluateRequest.DesignTree.Payload!, evaluateBodyJson, StringComparison.Ordinal);
                 Assert.DoesNotContain(evaluateRequest.OriginalTree.Payload!, evaluateBodyJson, StringComparison.Ordinal);
+                Assert.DoesNotContain(tempRoot, evaluateBodyJson, StringComparison.OrdinalIgnoreCase);
+                Assert.DoesNotContain(artifactDbRoot, evaluateBodyJson, StringComparison.OrdinalIgnoreCase);
                 Assert.DoesNotContain(ledgerRoot, evaluateBodyJson, StringComparison.OrdinalIgnoreCase);
+                Assert.DoesNotContain(visualCostBudgetStoreRoot, evaluateBodyJson, StringComparison.OrdinalIgnoreCase);
+                Assert.DoesNotContain(serverOwnedArtifactRoot, evaluateBodyJson, StringComparison.OrdinalIgnoreCase);
+                Assert.DoesNotContain(activationStateRoot, evaluateBodyJson, StringComparison.OrdinalIgnoreCase);
+                Assert.DoesNotContain(routeAdmissionToken, evaluateBodyJson, StringComparison.Ordinal);
+                Assert.DoesNotContain(routeAdmissionTenantId, evaluateBodyJson, StringComparison.Ordinal);
+                Assert.DoesNotContain(modelLifecycleAuthToken, evaluateBodyJson, StringComparison.Ordinal);
+                Assert.DoesNotContain(trustedVisualCostUserId, evaluateBodyJson, StringComparison.Ordinal);
 
                 using var evaluateDocument = JsonDocument.Parse(evaluateBodyJson);
                 var evaluateRoot = evaluateDocument.RootElement;
@@ -3821,8 +4562,11 @@ public sealed class DesignConversionModelServerAspNetHostTests
             Assert.NotEmpty(browserAdapter.Requests);
             Assert.NotEmpty(comparisonProvider.Requests);
 
-            using (var dpoResponse = await client.GetAsync(
-                       DesignConversionModelServerEndpointRegistry.DpoUsefulnessEndpointPath + "?includeBlocked=true&limit=10"))
+            using (var dpoRequest = CreateAspNetStatusReadbackAdmissionRequest(
+                       DesignConversionModelServerEndpointRegistry.DpoUsefulnessEndpointPath +
+                       "?includeBlocked=true&limit=10",
+                       routeAdmissionToken))
+            using (var dpoResponse = await client.SendAsync(dpoRequest))
             {
                 var dpoBodyJson = await dpoResponse.Content.ReadAsStringAsync();
                 Assert.Equal(HttpStatusCode.OK, dpoResponse.StatusCode);
@@ -3838,12 +4582,8 @@ public sealed class DesignConversionModelServerAspNetHostTests
                 var dpoRoot = dpoDocument.RootElement;
                 Assert.Equal(DesignConversionModelServerEndpointRegistry.DpoUsefulnessEndpointPath, dpoRoot.GetProperty("endpoint").GetString());
                 Assert.Equal("GET", dpoRoot.GetProperty("method").GetString());
-                Assert.Equal(1, dpoRoot.GetProperty("rows").GetArrayLength());
-                Assert.Equal(1, dpoRoot.GetProperty("rowCount").GetInt32());
-                var dpoRow = dpoRoot.GetProperty("rows")[0];
-                Assert.Equal(DesignConversionDpoUsefulnessApi.ApprovalPendingStatus, dpoRow.GetProperty("approvalStatus").GetString());
-                Assert.True(dpoRow.GetProperty("productNotReady").GetBoolean());
-                Assert.False(dpoRow.GetProperty("usefulnessMetrics").GetProperty("productReady").GetBoolean());
+                Assert.Empty(dpoRoot.GetProperty("rows").EnumerateArray());
+                Assert.Equal(0, dpoRoot.GetProperty("rowCount").GetInt32());
                 Assert.False(dpoRoot.GetProperty("productReady").GetBoolean());
 
                 var dpoMetadata = dpoRoot.GetProperty("boundaryMetadata");
@@ -3851,7 +4591,7 @@ public sealed class DesignConversionModelServerAspNetHostTests
                     nameof(DesignConversionModelServerDpoUsefulnessHandler),
                     dpoMetadata.GetProperty("asp_net_handler_dispatch_target").GetString());
                 Assert.Equal(bool.TrueString, dpoMetadata.GetProperty("dpo_usefulness_response_refs_only").GetString());
-                Assert.Equal("1", dpoMetadata.GetProperty("dpo_usefulness_row_count").GetString());
+                Assert.Equal("0", dpoMetadata.GetProperty("dpo_usefulness_row_count").GetString());
                 Assert.Equal(bool.FalseString, dpoMetadata.GetProperty("public_http_endpoint_verified").GetString());
                 Assert.Equal(bool.FalseString, dpoMetadata.GetProperty("deployment_verified").GetString());
                 Assert.Equal(bool.FalseString, dpoMetadata.GetProperty("product_ready").GetString());
@@ -3906,8 +4646,10 @@ public sealed class DesignConversionModelServerAspNetHostTests
                 Assert.Equal(bool.FalseString, trainingMetadata.GetProperty("product_ready").GetString());
             }
 
-            using (var statusResponse = await client.GetAsync(
-                       DesignConversionModelServerStatusHandler.EndpointPathPrefix + "thin-job-full-startup-missing"))
+            using (var statusRequest = CreateAspNetStatusReadbackAdmissionRequest(
+                       DesignConversionModelServerStatusHandler.EndpointPathPrefix + "thin-job-full-startup-missing",
+                       routeAdmissionToken))
+            using (var statusResponse = await client.SendAsync(statusRequest))
             {
                 var statusBodyJson = await statusResponse.Content.ReadAsStringAsync();
                 Assert.Equal(HttpStatusCode.NotFound, statusResponse.StatusCode);
@@ -3918,6 +4660,16 @@ public sealed class DesignConversionModelServerAspNetHostTests
                     bool.FalseString,
                     statusResponse.Headers.GetValues("x-design-conversion-product-ready").Single());
                 Assert.DoesNotContain(privateMarker, statusBodyJson, StringComparison.Ordinal);
+                Assert.DoesNotContain(routeAdmissionToken, statusBodyJson, StringComparison.Ordinal);
+                Assert.DoesNotContain(routeAdmissionTenantId, statusBodyJson, StringComparison.Ordinal);
+                Assert.DoesNotContain(modelLifecycleAuthToken, statusBodyJson, StringComparison.Ordinal);
+                Assert.DoesNotContain(trustedVisualCostUserId, statusBodyJson, StringComparison.Ordinal);
+                Assert.DoesNotContain(tempRoot, statusBodyJson, StringComparison.OrdinalIgnoreCase);
+                Assert.DoesNotContain(artifactDbRoot, statusBodyJson, StringComparison.OrdinalIgnoreCase);
+                Assert.DoesNotContain(visualCostBudgetStoreRoot, statusBodyJson, StringComparison.OrdinalIgnoreCase);
+                Assert.DoesNotContain(serverOwnedArtifactRoot, statusBodyJson, StringComparison.OrdinalIgnoreCase);
+                Assert.DoesNotContain(activationStateRoot, statusBodyJson, StringComparison.OrdinalIgnoreCase);
+                Assert.DoesNotContain(ledgerRoot, statusBodyJson, StringComparison.OrdinalIgnoreCase);
 
                 using var statusDocument = JsonDocument.Parse(statusBodyJson);
                 var statusRoot = statusDocument.RootElement;
@@ -3943,47 +4695,37 @@ public sealed class DesignConversionModelServerAspNetHostTests
     }
 
     [Fact]
-    public async Task ConfigureDesignConversionModelServer_ExternalVisualProviderEvaluateAndStatusPreserveTrustedNetworkBoundary()
+    public async Task ConfigureDesignConversionModelServer_WithArtifactUploadHandler_MapsFullRoutesAndStoresRawPng()
     {
-        const string privateMarker = "PRIVATE_TRUSTED_VISUAL_PROVIDER_ASPNET_SECRET";
+        const string uploadToken = "full-startup-upload-token-0123456789";
+        const string tenantId = "tenant-full-startup-upload-alpha";
         var tempRoot = Path.Combine(
             Path.GetTempPath(),
             Guid.NewGuid().ToString("N"),
-            "design-conversion-aspnet-trusted-visual-provider");
+            "design-conversion-full-startup-artifact-upload");
         var artifactDb = new JsonlDesignConversionLocalArtifactDb(Path.Combine(tempRoot, "artifact-db"));
+        var uploadRoot = Path.Combine(tempRoot, "artifact-upload-root");
         var ledgerRoot = Path.Combine(tempRoot, "visual-cost-ledger");
         using var ledgerRootOverride = UseVisualCostLedgerRoot(ledgerRoot);
-        var visualArtifactRoot = CreateServerOwnedAspNetVisualArtifactRoot();
-        Directory.CreateDirectory(visualArtifactRoot);
-        var handler = new EchoingRealVisualJudgeHttpHandler();
-        var input = new DesignConversionExternalVisualProviderConfigInput(
-            Endpoint: "https://visual-judge.example/v1/judge",
-            ProviderName: "openai-loopback-visual-provider",
-            ModelId: "gpt-loopback-visual-verifier-v1",
-            ApiKey: "trusted-network-boundary-test-key",
-            ApiKeyHeaderName: "X-Visual-Judge-Key",
-            ApiKeyScheme: string.Empty,
-            ServerOwnedCostPerRequestUsd: "0.0125",
-            ServerOwnedImageArtifactRoot: visualArtifactRoot);
-        var comparisonProvider = DesignConversionExternalVisualProviderConfigIntake.TryCreateComparisonProvider(
-            input,
-            handler);
-        var visualJudge = DesignConversionExternalVisualProviderConfigIntake.TryCreateVisualJudge(
-            input,
-            handler);
-        Assert.True(comparisonProvider.IsSuccess, comparisonProvider.ErrorMessage);
-        Assert.True(visualJudge.IsSuccess, visualJudge.ErrorMessage);
-
-        var browserAdapter = new RecordingBrowserAdapter(visualArtifactRoot);
-        var composition = DesignConversionLocalServiceComposition.CreateBrowserBackedLocal(
-            browserAdapter,
-            comparisonProvider.Value!,
-            visualJudge.Value);
+        var composition = DesignConversionLocalServiceComposition.CreateBrowserBackedLocalForLiveHostTesting(
+            new RecordingBrowserAdapter(),
+            new RecordingComparisonProvider(score: 0.96));
         var registry = DesignConversionModelServerAspNetHostStartup.CreateLocalRouteRegistry(
             composition,
             new UnexpectedCandidateStrategy(),
             artifactDb,
-            () => DateTimeOffset.UnixEpoch.AddMinutes(371));
+            () => DateTimeOffset.UnixEpoch.AddMinutes(303));
+        var uploadHandler = new DesignConversionModelServerArtifactUploadHttpHandler(
+            new DesignConversionModelServerArtifactUploadStore(uploadRoot, maxBytes: 1024 * 1024),
+            DesignConversionModelServerRouteAdmission.Create(
+                new DesignConversionModelServerRouteAdmissionOptions(
+                    enabled: true,
+                    currentToken: uploadToken,
+                    tenantId: tenantId),
+                () => DateTimeOffset.UnixEpoch.AddMinutes(303)));
+        var expectedRoutes = DesignConversionModelServerAspNetHostStartup.FullLocalRouteSet()
+            .Concat([DesignConversionModelServerArtifactUploadHttpHandler.EndpointPath])
+            .ToArray();
 
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions
         {
@@ -3992,87 +4734,216 @@ public sealed class DesignConversionModelServerAspNetHostTests
         builder.WebHost.UseKestrel().UseUrls("http://127.0.0.1:0");
 
         await using var app = builder.Build();
-        app.ConfigureDesignConversionModelServer(registry);
+        Assert.Equal(11, DesignConversionModelServerAspNetHostStartup.FullLocalRouteSet().Count);
+        Assert.Equal(
+            "artifactUploadHandler",
+            Assert.Throws<ArgumentNullException>(() =>
+                app.ConfigureDesignConversionModelServer(
+                    registry,
+                    (DesignConversionModelServerArtifactUploadHttpHandler)null!)).ParamName);
+        Assert.Equal(
+            "artifactUploadHandler",
+            Assert.Throws<ArgumentNullException>(() =>
+                ((IEndpointRouteBuilder)app).ConfigureDesignConversionModelServer(
+                    registry,
+                    (DesignConversionModelServerArtifactUploadHttpHandler)null!)).ParamName);
+        var startupBuilder = app.ConfigureDesignConversionModelServer(registry, uploadHandler);
+        Assert.NotNull(startupBuilder);
 
         await app.StartAsync();
         try
         {
+            var startupMetadatas = app.Services
+                .GetRequiredService<EndpointDataSource>()
+                .Endpoints
+                .Select(endpoint => endpoint.Metadata.GetMetadata<DesignConversionModelServerAspNetHostStartupMetadata>())
+                .Where(metadata => metadata is not null)
+                .Select(metadata => metadata!)
+                .ToArray();
+            Assert.Equal(12, startupMetadatas.Length);
+            Assert.Equal(
+                expectedRoutes.Order(StringComparer.Ordinal),
+                startupMetadatas.Select(metadata => metadata.MappedRoute).Order(StringComparer.Ordinal));
+            Assert.Single(startupMetadatas, metadata => string.Equals(
+                metadata.MappedRoute,
+                DesignConversionModelServerArtifactUploadHttpHandler.EndpointPath,
+                StringComparison.Ordinal));
+            Assert.All(startupMetadatas, metadata =>
+            {
+                Assert.Equal(expectedRoutes, metadata.MappedRoutes);
+                Assert.Equal(1, metadata.MappedRoutes.Count(route => string.Equals(
+                    route,
+                    DesignConversionModelServerArtifactUploadHttpHandler.EndpointPath,
+                    StringComparison.Ordinal)));
+                Assert.True(metadata.LocalOnly);
+                Assert.True(metadata.RefsOnly);
+                Assert.False(metadata.PublicDeploymentVerified);
+                Assert.False(metadata.CrossRepoCallerVerified);
+                Assert.False(metadata.ProductReady);
+            });
+
+            var uploadEndpoint = app.Services
+                .GetRequiredService<EndpointDataSource>()
+                .Endpoints
+                .OfType<RouteEndpoint>()
+                .Single(endpoint => string.Equals(
+                    '/' + (endpoint.RoutePattern.RawText ?? string.Empty).TrimStart('/'),
+                    DesignConversionModelServerArtifactUploadHttpHandler.EndpointPath,
+                    StringComparison.Ordinal));
+            Assert.Equal(
+                [HttpMethod.Post.Method],
+                uploadEndpoint.Metadata.GetMetadata<HttpMethodMetadata>()!.HttpMethods);
+            var uploadMetadata = uploadEndpoint.Metadata.GetMetadata<DesignConversionModelServerAspNetHostStartupMetadata>();
+            Assert.NotNull(uploadMetadata);
+            Assert.Equal(DesignConversionModelServerArtifactUploadHttpHandler.EndpointPath, uploadMetadata!.MappedRoute);
+            Assert.Equal(expectedRoutes, uploadMetadata.MappedRoutes);
+
+            var png = BuildFixturePng(18, 14, Sha256Text("full-startup-artifact-upload"));
+            var sha = $"sha256:{Sha256Bytes(png)}";
             var baseAddress = ResolveStartedAddress(app);
             using var client = new HttpClient
             {
                 BaseAddress = baseAddress,
-                Timeout = TimeSpan.FromSeconds(5)
+                Timeout = TimeSpan.FromSeconds(10)
             };
-
-            var baseRequest = MaterializeServerOwnedAspNetVisualArtifacts(
-                CreateEvaluateRequest("trusted-visual-provider-aspnet-request", privateMarker),
-                visualArtifactRoot);
-            var evaluateRequest = baseRequest with
+            HttpRequestMessage BuildUploadRequest(string viewportId)
             {
-                Screenshots = baseRequest.Screenshots.Take(1).ToArray(),
-                DesignRenders = [],
-                Budget = baseRequest.Budget with
+                var content = new ByteArrayContent(png);
+                content.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("image/png");
+                var uploadRequest = new HttpRequestMessage(
+                    HttpMethod.Post,
+                    DesignConversionModelServerArtifactUploadHttpHandler.EndpointPath)
                 {
-                    MaxRenderQaRuns = 2,
-                    BudgetUsd = 1.00m
-                }
-            };
-            using var evaluateContent = new StringContent(
-                JsonSerializer.Serialize(evaluateRequest, DesignConversionModelServerHttpHandler.JsonOptions),
-                Encoding.UTF8,
-                "application/json");
-            using var evaluateResponse = await client.PostAsync(
-                DesignConversionModelServerEndpointRegistry.EndpointPath,
-                evaluateContent);
-            var evaluateBodyJson = await evaluateResponse.Content.ReadAsStringAsync();
+                    Content = content
+                };
+                uploadRequest.Headers.TryAddWithoutValidation(
+                    DesignConversionModelServerRouteAdmission.AuthorizationHeaderName,
+                    "Bearer " + uploadToken);
+                uploadRequest.Headers.TryAddWithoutValidation(
+                    DesignConversionModelServerRouteAdmission.IdempotencyHeaderName,
+                    "full-startup-upload-key");
+                uploadRequest.Headers.TryAddWithoutValidation(
+                    DesignConversionModelServerArtifactUploadHttpHandler.ArtifactIdHeaderName,
+                    "full-startup-upload-artifact");
+                uploadRequest.Headers.TryAddWithoutValidation(
+                    DesignConversionModelServerArtifactUploadHttpHandler.ArtifactKindHeaderName,
+                    "screenshot");
+                uploadRequest.Headers.TryAddWithoutValidation(
+                    DesignConversionModelServerArtifactUploadHttpHandler.ExpectedSha256HeaderName,
+                    sha);
+                uploadRequest.Headers.TryAddWithoutValidation(
+                    DesignConversionModelServerArtifactUploadHttpHandler.WidthHeaderName,
+                    "9");
+                uploadRequest.Headers.TryAddWithoutValidation(
+                    DesignConversionModelServerArtifactUploadHttpHandler.HeightHeaderName,
+                    "7");
+                uploadRequest.Headers.TryAddWithoutValidation(
+                    DesignConversionModelServerArtifactUploadHttpHandler.ViewportWidthHeaderName,
+                    "9");
+                uploadRequest.Headers.TryAddWithoutValidation(
+                    DesignConversionModelServerArtifactUploadHttpHandler.ViewportHeightHeaderName,
+                    "7");
+                uploadRequest.Headers.TryAddWithoutValidation(
+                    DesignConversionModelServerArtifactUploadHttpHandler.PngWidthHeaderName,
+                    "18");
+                uploadRequest.Headers.TryAddWithoutValidation(
+                    DesignConversionModelServerArtifactUploadHttpHandler.PngHeightHeaderName,
+                    "14");
+                uploadRequest.Headers.TryAddWithoutValidation(
+                    DesignConversionModelServerArtifactUploadHttpHandler.DeviceScaleFactorHeaderName,
+                    "2");
+                uploadRequest.Headers.TryAddWithoutValidation(
+                    DesignConversionModelServerArtifactUploadHttpHandler.ViewportIdHeaderName,
+                    viewportId);
+                return uploadRequest;
+            }
 
-            Assert.True(
-                evaluateResponse.StatusCode == HttpStatusCode.OK,
-                $"Expected evaluate response status {HttpStatusCode.OK}, actual {evaluateResponse.StatusCode}. Body: {evaluateBodyJson}");
-            Assert.DoesNotContain(privateMarker, evaluateBodyJson, StringComparison.Ordinal);
-            using var evaluateDocument = JsonDocument.Parse(evaluateBodyJson);
-            var evaluateRoot = evaluateDocument.RootElement;
-            Assert.False(evaluateRoot.GetProperty("productReady").GetBoolean());
-            Assert.Equal(DesignConversionThinClientStatus.Completed, evaluateRoot.GetProperty("contractStatus").GetString());
-            var evaluateMetadata = evaluateRoot.GetProperty("boundaryMetadata");
-            AssertTrustedVisualProviderNetworkBoundary(evaluateMetadata);
-            AssertTrustedVisualFidelityMetadata(evaluateMetadata);
-            Assert.Equal("2", evaluateMetadata.GetProperty("multi_viewport_required_count").GetString());
-            Assert.Equal("2", evaluateMetadata.GetProperty("multi_viewport_observed_count").GetString());
-            Assert.Equal(bool.TrueString, evaluateMetadata.GetProperty("multi_viewport_complete").GetString());
-            Assert.Equal(bool.FalseString, evaluateMetadata.GetProperty("product_ready").GetString());
-            AssertTrustedReadinessMarkersDoNotCarryFalse(evaluateRoot);
-            Assert.DoesNotContain(
-                DesignConversionVisualQaBoundaryPolicy.RenderManifestIncomplete,
-                evaluateBodyJson,
-                StringComparison.Ordinal);
+            using var request = BuildUploadRequest("source-9x7@2~full-startup");
+            using var response = await client.SendAsync(request);
+            var bodyJson = await response.Content.ReadAsStringAsync();
+            Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+            Assert.Equal(
+                DesignConversionModelServerArtifactUploadHttpHandler.EndpointPath,
+                response.Headers.GetValues("x-design-conversion-asp-net-route").Single());
+            Assert.Equal(
+                bool.TrueString,
+                response.Headers.GetValues("x-design-conversion-live-route-registered").Single());
+            Assert.Equal(
+                bool.TrueString,
+                response.Headers.GetValues("x-design-conversion-aspnet-endpoint-mapped").Single());
+            Assert.Equal(
+                bool.FalseString,
+                response.Headers.GetValues("x-design-conversion-product-ready").Single());
 
-            var jobId = evaluateRoot.GetProperty("jobId").GetString();
-            Assert.False(string.IsNullOrWhiteSpace(jobId));
-            using var statusResponse = await client.GetAsync(
-                DesignConversionModelServerStatusHandler.EndpointPathPrefix + jobId);
-            var statusBodyJson = await statusResponse.Content.ReadAsStringAsync();
+            using var document = JsonDocument.Parse(bodyJson);
+            var body = document.RootElement;
+            Assert.Equal(DesignConversionModelServerArtifactUploadHttpHandler.EndpointPath, body.GetProperty("endpoint").GetString());
+            Assert.Equal("POST", body.GetProperty("method").GetString());
+            Assert.True(body.GetProperty("liveHttpRouteRegistered").GetBoolean());
+            Assert.True(body.GetProperty("aspNetEndpointMapped").GetBoolean());
+            Assert.False(body.GetProperty("deploymentVerified").GetBoolean());
+            Assert.False(body.GetProperty("publicHttpEndpointVerified").GetBoolean());
+            Assert.False(body.GetProperty("productReady").GetBoolean());
+            Assert.False(body.GetProperty("rawBytesIncluded").GetBoolean());
+            Assert.Equal(png.Length, body.GetProperty("byteCount").GetInt64());
+            Assert.Equal("image/png", body.GetProperty("mediaType").GetString());
+            Assert.Equal(sha, body.GetProperty("sha256").GetString());
+            Assert.Equal("full-startup-upload-artifact", body.GetProperty("artifactId").GetString());
+            Assert.Equal("screenshot", body.GetProperty("kind").GetString());
+            Assert.Equal(9, body.GetProperty("width").GetInt32());
+            Assert.Equal(7, body.GetProperty("height").GetInt32());
 
-            Assert.Equal(HttpStatusCode.OK, statusResponse.StatusCode);
-            Assert.DoesNotContain(privateMarker, statusBodyJson, StringComparison.Ordinal);
-            using var statusDocument = JsonDocument.Parse(statusBodyJson);
-            var statusRoot = statusDocument.RootElement;
-            Assert.False(statusRoot.GetProperty("productReady").GetBoolean());
-            Assert.Equal(DesignConversionThinClientStatus.Completed, statusRoot.GetProperty("contractStatus").GetString());
-            var statusMetadata = statusRoot.GetProperty("boundaryMetadata");
-            AssertTrustedVisualProviderNetworkBoundary(statusMetadata);
-            AssertTrustedVisualFidelityMetadata(statusMetadata);
-            Assert.Equal("2", statusMetadata.GetProperty("multi_viewport_required_count").GetString());
-            Assert.Equal("2", statusMetadata.GetProperty("multi_viewport_observed_count").GetString());
-            Assert.Equal(bool.TrueString, statusMetadata.GetProperty("multi_viewport_complete").GetString());
-            Assert.Equal(bool.FalseString, statusMetadata.GetProperty("product_ready").GetString());
-            AssertTrustedReadinessMarkersDoNotCarryFalse(statusRoot);
-            Assert.DoesNotContain(
-                DesignConversionVisualQaBoundaryPolicy.RenderManifestIncomplete,
-                statusBodyJson,
-                StringComparison.Ordinal);
+            var artifactRef = JsonSerializer.Deserialize<DesignConversionModelServerArtifactRef>(
+                body.GetProperty("artifactRef").GetRawText(),
+                DesignConversionModelServerHttpHandler.JsonOptions);
+            Assert.NotNull(artifactRef);
+            var resolver = new DesignConversionServerOwnedLocalArtifactRefResolver(uploadRoot);
+            var resolved = resolver.Validate(artifactRef!, "full startup artifact upload");
+            Assert.True(resolved.IsSuccess, resolved.ErrorMessage);
+            Assert.Equal(sha, artifactRef!.Sha256);
+            Assert.NotNull(artifactRef.Metadata);
+            var artifactMetadata = artifactRef.Metadata!;
+            Assert.Equal("9", artifactMetadata["viewport_width"]);
+            Assert.Equal("7", artifactMetadata["viewport_height"]);
+            Assert.Equal("18", artifactMetadata["png_width"]);
+            Assert.Equal("14", artifactMetadata["png_height"]);
+            Assert.Equal("2", artifactMetadata["device_scale_factor"]);
+            Assert.Equal("source-9x7@2~full-startup", artifactMetadata["viewport_id"]);
 
-            Assert.Equal(2, handler.CallCount);
+            using var conflictRequest = BuildUploadRequest("source-9x7@2~full-startup-conflict");
+            using var conflictResponse = await client.SendAsync(conflictRequest);
+            var conflictJson = await conflictResponse.Content.ReadAsStringAsync();
+            Assert.Equal(HttpStatusCode.Conflict, conflictResponse.StatusCode);
+            using var conflictDocument = JsonDocument.Parse(conflictJson);
+            Assert.Equal(
+                "DESIGN_CONVERSION_IDEMPOTENCY_KEY_CONFLICT",
+                conflictDocument.RootElement.GetProperty("errorCode").GetString());
+
+            var publishedPngs = Directory.Exists(uploadRoot)
+                ? Directory.EnumerateFiles(uploadRoot, "*.png", SearchOption.AllDirectories).ToArray()
+                : [];
+            Assert.Single(publishedPngs);
+            Assert.Equal(png, await File.ReadAllBytesAsync(publishedPngs[0]));
+            Assert.Empty(Directory.Exists(uploadRoot)
+                ? Directory.EnumerateFiles(uploadRoot, "*.tmp", SearchOption.AllDirectories).ToArray()
+                : []);
+            Assert.Empty(Directory.Exists(uploadRoot)
+                ? Directory.EnumerateDirectories(uploadRoot, "*staging*", SearchOption.AllDirectories).ToArray()
+                : []);
+
+            var boundaryMetadata = body.GetProperty("boundaryMetadata");
+            Assert.Equal(
+                DesignConversionModelServerArtifactUploadHttpHandler.EndpointPath,
+                boundaryMetadata.GetProperty("asp_net_route_path").GetString());
+            Assert.Equal(
+                nameof(DesignConversionModelServerArtifactUploadHttpHandler),
+                boundaryMetadata.GetProperty("asp_net_handler_dispatch_target").GetString());
+            Assert.Equal(bool.TrueString, boundaryMetadata.GetProperty("asp_net_route_verified").GetString());
+            Assert.Equal(bool.TrueString, boundaryMetadata.GetProperty("live_http_route_registered").GetString());
+            Assert.Equal(bool.TrueString, boundaryMetadata.GetProperty("aspnet_endpoint_mapped").GetString());
+            Assert.Equal(bool.TrueString, boundaryMetadata.GetProperty("upload_store_invoked").GetString());
+            Assert.Equal(bool.FalseString, boundaryMetadata.GetProperty("raw_bytes_included").GetString());
+            Assert.Equal(bool.FalseString, boundaryMetadata.GetProperty("product_ready").GetString());
         }
         finally
         {
@@ -4082,577 +4953,164 @@ public sealed class DesignConversionModelServerAspNetHostTests
     }
 
     [Fact]
-    public async Task PostImprovementLoop_AspNetHostStartup_RequestExternalProviderConfigCannotOverrideServerOwnedRuntimeProvider()
+    public async Task ConfigureDesignConversionModelServer_ExternalHttpCompositionIsRejectedBeforeAppOrProviderCall()
     {
-        const string privateMarker = "PRIVATE_IMPROVEMENT_LOOP_SERVER_OWNED_VISUAL_PROVIDER_SECRET";
-        const string serverApiKey = "SERVER_OWNED_VISUAL_PROVIDER_KEY_SHOULD_NOT_LEAK";
-        const string spoofApiKey = "SPOOF_REQUEST_VISUAL_PROVIDER_KEY_SHOULD_NOT_LEAK";
-        const string spoofPrivateMarker = "SPOOF_REQUEST_VISUAL_PROVIDER_PRIVATE_MARKER";
         var tempRoot = Path.Combine(
             Path.GetTempPath(),
             Guid.NewGuid().ToString("N"),
-            "design-conversion-aspnet-loop-server-owned-visual-provider");
+            "design-conversion-aspnet-external-provider-authority-rejection");
         var artifactDb = new JsonlDesignConversionLocalArtifactDb(Path.Combine(tempRoot, "artifact-db"));
-        var ledgerRoot = Path.Combine(tempRoot, "visual-cost-ledger");
-        using var ledgerRootOverride = UseVisualCostLedgerRoot(ledgerRoot);
-        var visualArtifactRoot = CreateServerOwnedAspNetVisualArtifactRoot();
+        var visualArtifactRoot = Path.Combine(tempRoot, "visual-artifacts");
         Directory.CreateDirectory(visualArtifactRoot);
         var handler = new EchoingRealVisualJudgeHttpHandler();
-        var serverOwnedInput = new DesignConversionExternalVisualProviderConfigInput(
+        var input = new DesignConversionExternalVisualProviderConfigInput(
             Endpoint: "https://visual-judge.example/v1/judge",
-            ProviderName: "openai-loopback-visual-provider",
-            ModelId: "gpt-loopback-visual-verifier-v1",
-            ApiKey: serverApiKey,
+            ProviderName: "stale-external-provider",
+            ModelId: "stale-external-model",
+            ApiKey: "test-only-never-sent",
             ApiKeyHeaderName: "X-Visual-Judge-Key",
             ApiKeyScheme: string.Empty,
             ServerOwnedCostPerRequestUsd: "0.0125",
             ServerOwnedImageArtifactRoot: visualArtifactRoot);
-        var comparisonProvider = DesignConversionExternalVisualProviderConfigIntake.TryCreateComparisonProvider(
-            serverOwnedInput,
-            handler);
-        var visualJudge = DesignConversionExternalVisualProviderConfigIntake.TryCreateVisualJudge(
-            serverOwnedInput,
-            handler);
+        var comparisonProvider =
+            DesignConversionExternalVisualProviderConfigIntake.TryCreateComparisonProvider(
+                input,
+                handler);
+        var visualJudge =
+            DesignConversionExternalVisualProviderConfigIntake.TryCreateVisualJudge(
+                input,
+                handler);
         Assert.True(comparisonProvider.IsSuccess, comparisonProvider.ErrorMessage);
         Assert.True(visualJudge.IsSuccess, visualJudge.ErrorMessage);
 
         var browserAdapter = new RecordingBrowserAdapter(visualArtifactRoot);
-        var candidateStrategy = new UnexpectedCandidateStrategy();
         var composition = DesignConversionLocalServiceComposition.CreateBrowserBackedLocal(
             browserAdapter,
             comparisonProvider.Value!,
             visualJudge.Value);
-        var registry = DesignConversionModelServerAspNetHostStartup.CreateLocalRouteRegistry(
-            composition,
-            candidateStrategy,
-            artifactDb,
-            () => DateTimeOffset.UnixEpoch.AddMinutes(389));
 
-        var builder = WebApplication.CreateBuilder(new WebApplicationOptions
-        {
-            Args = []
-        });
-        builder.WebHost.UseKestrel().UseUrls("http://127.0.0.1:0");
-
-        await using var app = builder.Build();
-        app.ConfigureDesignConversionModelServer(registry);
-
-        await app.StartAsync();
         try
         {
-            var baseAddress = ResolveStartedAddress(app);
-            using var client = new HttpClient
+            var directCoordinator = new DesignConversionImprovementLoopCoordinator(
+                composition.Service,
+                new UnexpectedCandidateStrategy(),
+                artifactDb);
+            var directImprovementLoopHandler =
+                new DesignConversionModelServerImprovementLoopHandler(directCoordinator);
+            var directRegistry = new DesignConversionModelServerEndpointRegistry();
+            var directRegistration = directRegistry.RegisterDesignConversionImprovementLoop(
+                directImprovementLoopHandler);
+            Assert.False(directRegistration.IsSuccess);
+            Assert.Equal(
+                DesignConversionModelServerEndpointRegistry
+                    .ServerOwnedLocalCompositionAuthorityRequiredErrorCode,
+                directRegistration.ErrorCode);
+            Assert.Equal(0, directRegistry.RegisteredRouteCount);
+
+            var exception = Assert.Throws<DesignConversionModelServerCompositionAuthorityException>(
+                () => DesignConversionModelServerAspNetHostStartup.CreateLocalRouteRegistry(
+                    composition,
+                    new UnexpectedCandidateStrategy(),
+                    artifactDb,
+                    () => DateTimeOffset.UnixEpoch.AddMinutes(371)));
+
+            Assert.Equal(
+                DesignConversionModelServerEndpointRegistry
+                    .ServerOwnedLocalCompositionAuthorityRequiredErrorCode,
+                exception.ErrorCode);
+            Assert.Equal(
+                DesignConversionModelServerEndpointRegistry
+                    .ServerOwnedLocalCompositionAuthorityRequiredErrorMessage,
+                exception.Message);
+
+            var builder = WebApplication.CreateBuilder(new WebApplicationOptions
             {
-                BaseAddress = baseAddress,
-                Timeout = TimeSpan.FromSeconds(5)
-            };
-
-            var package = MaterializeServerOwnedAspNetVisualArtifacts(
-                CreatePackage("server-owned-visual-provider-loop-request", privateMarker),
-                visualArtifactRoot);
-            var request = new DesignConversionModelServerImprovementLoopRequest(
-                LoopId: "server-owned-visual-provider-loop",
-                InitialPackage: package with
-                {
-                    Budget = package.Budget with
-                    {
-                        MaxImprovementCandidates = 1,
-                        MaxRenderQaRuns = 2,
-                        BudgetUsd = 1.00m
-                    }
-                },
-                MaxAttempts: 2,
-                Metadata: new Dictionary<string, string>
-                {
-                    ["caller_private_marker"] = privateMarker
-                },
-                ExternalVisualProviderConfig: new DesignConversionExternalVisualProviderConfigInput(
-                    Endpoint: "https://spoof-visual-provider.example/v1/private-override",
-                    ProviderName: "spoof-request-provider",
-                    ModelId: "spoof-request-model",
-                    ApiKey: spoofApiKey,
-                    ApiKeyHeaderName: "X-Spoof-Visual-Judge-Key",
-                    ApiKeyScheme: "Bearer",
-                    Metadata: new Dictionary<string, string>
-                    {
-                        ["private_marker"] = spoofPrivateMarker
-                    },
-                    ServerOwnedCostPerRequestUsd: "9.99",
-                    ServerOwnedImageArtifactRoot: visualArtifactRoot));
-            using var content = new StringContent(
-                JsonSerializer.Serialize(request, DesignConversionModelServerHttpHandler.JsonOptions),
-                Encoding.UTF8,
-                "application/json");
-
-            using var response = await client.PostAsync(
-                DesignConversionModelServerEndpointRegistry.ImprovementLoopEndpointPath,
-                content);
-            var bodyJson = await response.Content.ReadAsStringAsync();
-
-            Assert.True(
-                response.StatusCode == HttpStatusCode.OK,
-                $"Expected server-owned fixed provider route to ignore request external provider config and return {HttpStatusCode.OK}, actual {response.StatusCode}. Body: {bodyJson}");
-            Assert.Equal(IPAddress.Loopback.ToString(), baseAddress.Host);
-            Assert.True(baseAddress.Port > 0);
+                Args = []
+            });
+            await using var app = builder.Build();
+            var routeBuilder = (IEndpointRouteBuilder)app;
+            var mappedEndpointCountBefore = routeBuilder.DataSources
+                .SelectMany(dataSource => dataSource.Endpoints)
+                .Count();
+            var directMapperException = Assert.Throws<DesignConversionModelServerCompositionAuthorityException>(
+                () => app.MapDesignConversionModelServerImprovementLoop(directRegistry));
+            Assert.Equal(directRegistration.ErrorCode, directMapperException.ErrorCode);
             Assert.Equal(
-                bool.TrueString,
-                response.Headers.GetValues("x-design-conversion-asp-net-host-verified").Single());
-            Assert.DoesNotContain(privateMarker, bodyJson, StringComparison.Ordinal);
-            Assert.DoesNotContain(serverApiKey, bodyJson, StringComparison.Ordinal);
-            Assert.DoesNotContain(spoofApiKey, bodyJson, StringComparison.Ordinal);
-            Assert.DoesNotContain(spoofPrivateMarker, bodyJson, StringComparison.Ordinal);
-            Assert.DoesNotContain(package.Html!, bodyJson, StringComparison.Ordinal);
-            Assert.DoesNotContain(package.Css!, bodyJson, StringComparison.Ordinal);
-            Assert.DoesNotContain(package.DesignTree!.Payload!, bodyJson, StringComparison.Ordinal);
-            Assert.DoesNotContain(package.OriginalTree!.Payload!, bodyJson, StringComparison.Ordinal);
-
-            foreach (var header in response.Headers)
-            {
-                foreach (var value in header.Value)
-                {
-                    Assert.DoesNotContain(serverApiKey, value, StringComparison.Ordinal);
-                    Assert.DoesNotContain(spoofApiKey, value, StringComparison.Ordinal);
-                    Assert.DoesNotContain(spoofPrivateMarker, value, StringComparison.Ordinal);
-                }
-            }
-
-            using var document = JsonDocument.Parse(bodyJson);
-            var root = document.RootElement;
-            var contractStatus = root.GetProperty("contractStatus").GetString();
-            var actualStopReason = root.GetProperty("stopReason").GetString();
-            Assert.True(
-                string.Equals(DesignConversionThinClientStatus.Completed, contractStatus, StringComparison.Ordinal),
-                $"Expected status '{DesignConversionThinClientStatus.Completed}', actual status '{contractStatus}', actual stopReason '{actualStopReason}', bodyJson: {bodyJson}");
-            Assert.Equal(DesignConversionVisualQaBoundaryPolicy.QualityReached, root.GetProperty("stopReason").GetString());
-            Assert.True(root.GetProperty("completed").GetBoolean());
-            Assert.True(root.GetProperty("qualityReached").GetBoolean());
-            Assert.Equal(1, root.GetProperty("attemptCount").GetInt32());
-            Assert.Equal(1, root.GetProperty("attempts").GetArrayLength());
-            var attempt = root.GetProperty("attempts")[0];
-            Assert.False(attempt.GetProperty("shouldContinue").GetBoolean());
-            Assert.Equal(DesignConversionVisualQaBoundaryPolicy.QualityReached, attempt.GetProperty("stopReason").GetString());
-            Assert.Equal(2, attempt.GetProperty("renderResultRefs").GetArrayLength());
-            Assert.Equal(2, attempt.GetProperty("comparisonArtifactRefs").GetArrayLength());
-            Assert.Equal(2, attempt.GetProperty("visualJudgeResultRefs").GetArrayLength());
-
-            var metadata = root.GetProperty("boundaryMetadata");
-            Assert.Equal(bool.TrueString, metadata.GetProperty("network_call_executed").GetString());
-            Assert.Equal(bool.TrueString, metadata.GetProperty("external_provider_called").GetString());
-            Assert.Equal(bool.TrueString, metadata.GetProperty("real_external_provider_executed").GetString());
-            Assert.Equal(bool.TrueString, metadata.GetProperty("external_ai_visual_judge_executed").GetString());
-            Assert.Equal(bool.TrueString, metadata.GetProperty("provider_response_identity_verified").GetString());
-            Assert.Equal(bool.TrueString, metadata.GetProperty("provider_response_schema_verified").GetString());
-            Assert.Equal(bool.TrueString, metadata.GetProperty("external_visual_provider_request_config_present").GetString());
-            Assert.Equal(bool.TrueString, metadata.GetProperty("external_visual_provider_config_complete").GetString());
-            Assert.Equal(bool.TrueString, metadata.GetProperty("external_visual_provider_factory_ready").GetString());
-            Assert.Equal(bool.TrueString, metadata.GetProperty("real_external_provider_executable_when_network_authorized").GetString());
-            Assert.Equal(bool.FalseString, metadata.GetProperty("provider_payload_included").GetString());
-            Assert.Equal(bool.FalseString, metadata.GetProperty("secret_value_included").GetString());
-            Assert.Equal(bool.FalseString, metadata.GetProperty("external_visual_provider_api_key_value_included").GetString());
-            Assert.Equal("spoof-visual-provider.example", metadata.GetProperty("external_visual_provider_endpoint_host").GetString());
-            Assert.Equal("https", metadata.GetProperty("external_visual_provider_endpoint_scheme").GetString());
-            Assert.Equal("spoof-request-provider", metadata.GetProperty("external_visual_provider_name").GetString());
-            Assert.Equal("spoof-request-model", metadata.GetProperty("external_visual_provider_model").GetString());
-            Assert.Equal("X-Spoof-Visual-Judge-Key", metadata.GetProperty("external_visual_provider_api_key_header_name").GetString());
-            Assert.Equal("Bearer", metadata.GetProperty("external_visual_provider_api_key_scheme").GetString());
+                mappedEndpointCountBefore,
+                routeBuilder.DataSources.SelectMany(dataSource => dataSource.Endpoints).Count());
+            var directHostException = Assert.Throws<DesignConversionModelServerCompositionAuthorityException>(
+                () => app.ConfigureDesignConversionModelServer(directRegistry));
+            Assert.Equal(directRegistration.ErrorCode, directHostException.ErrorCode);
             Assert.Equal(
-                "request_config_intake_only_no_live_network",
-                metadata.GetProperty("external_visual_provider_route_config_boundary").GetString());
-            Assert.Equal(
-                "openai-loopback-visual-provider",
-                metadata.GetProperty("provider_name").GetString());
-            Assert.Equal(
-                "gpt-loopback-visual-verifier-v1",
-                metadata.GetProperty("provider_model").GetString());
-            Assert.Equal("visual-judge.example", metadata.GetProperty("provider_endpoint_host").GetString());
-            Assert.NotEqual(
-                "spoof-request-provider",
-                metadata.GetProperty("provider_name").GetString());
-            Assert.NotEqual(
-                "spoof-request-model",
-                metadata.GetProperty("provider_model").GetString());
-            Assert.NotEqual(
-                "spoof-visual-provider.example",
-                metadata.GetProperty("provider_endpoint_host").GetString());
-            Assert.Equal("0.025", metadata.GetProperty("final_estimated_cost_usd").GetString());
-            Assert.Equal("0.025", metadata.GetProperty("visual_provider_estimated_cost_usd").GetString());
-            Assert.NotEqual("9.99", metadata.GetProperty("final_estimated_cost_usd").GetString());
-            Assert.NotEqual("9.99", metadata.GetProperty("visual_provider_estimated_cost_usd").GetString());
+                mappedEndpointCountBefore,
+                routeBuilder.DataSources.SelectMany(dataSource => dataSource.Endpoints).Count());
+            app.Lifetime.StopApplication();
+            Assert.False(directRegistry.IsDisposed);
 
-            var attemptMetadata = attempt.GetProperty("publicMetadata");
-            Assert.Equal(bool.TrueString, attemptMetadata.GetProperty("network_call_executed").GetString());
-            Assert.Equal(bool.TrueString, attemptMetadata.GetProperty("external_provider_called").GetString());
-            Assert.Equal(bool.TrueString, attemptMetadata.GetProperty("real_external_provider_executed").GetString());
-            Assert.Equal(bool.TrueString, attemptMetadata.GetProperty("external_ai_visual_judge_executed").GetString());
-            Assert.Equal(bool.TrueString, attemptMetadata.GetProperty("provider_response_identity_verified").GetString());
-            Assert.Equal(bool.TrueString, attemptMetadata.GetProperty("provider_response_schema_verified").GetString());
+            var mapperException = Assert.Throws<DesignConversionModelServerCompositionAuthorityException>(
+                () => app.MapDesignConversionModelServerImprovementLoopFromComposition(
+                    composition,
+                    new UnexpectedCandidateStrategy()));
+            Assert.Equal(exception.ErrorCode, mapperException.ErrorCode);
             Assert.Equal(
-                "openai-loopback-visual-provider",
-                attemptMetadata.GetProperty("provider_name").GetString());
-            Assert.Equal(
-                "gpt-loopback-visual-verifier-v1",
-                attemptMetadata.GetProperty("provider_model").GetString());
-            Assert.Equal("visual-judge.example", attemptMetadata.GetProperty("provider_endpoint_host").GetString());
-            Assert.NotEqual("spoof-request-provider", attemptMetadata.GetProperty("provider_name").GetString());
-            Assert.NotEqual("spoof-request-model", attemptMetadata.GetProperty("provider_model").GetString());
-            Assert.NotEqual("spoof-visual-provider.example", attemptMetadata.GetProperty("provider_endpoint_host").GetString());
-            Assert.Equal("0.025", attemptMetadata.GetProperty("estimated_cost_usd").GetString());
-            Assert.Equal("0.025", attemptMetadata.GetProperty("visual_provider_estimated_cost_usd").GetString());
-            Assert.NotEqual("9.99", attemptMetadata.GetProperty("estimated_cost_usd").GetString());
-            Assert.NotEqual("9.99", attemptMetadata.GetProperty("visual_provider_estimated_cost_usd").GetString());
-            Assert.False(attemptMetadata.TryGetProperty("external_visual_provider_name", out _));
-            Assert.False(attemptMetadata.TryGetProperty("external_visual_provider_model", out _));
-            Assert.False(attemptMetadata.TryGetProperty("external_visual_provider_endpoint_host", out _));
-
-            Assert.Equal(4, handler.CallCount);
-            Assert.Equal(2, browserAdapter.Requests.Count);
-            Assert.Empty(candidateStrategy.Requests);
+                mappedEndpointCountBefore,
+                routeBuilder.DataSources.SelectMany(dataSource => dataSource.Endpoints).Count());
+            Assert.Equal(0, handler.CallCount);
+            Assert.Empty(browserAdapter.Requests);
         }
         finally
         {
-            await app.StopAsync();
             DeleteDirectoryIfExists(tempRoot);
         }
     }
 
     [Fact]
-    public async Task PostImprovementLoop_AspNetHostStartup_RequestScopedExternalProviderUsesCallerOwnedSharedClient()
+    public async Task MapDesignConversionModelServerImprovementLoop_ServerOwnedSafeFactoryCreatesAuthorizedRoute()
     {
-        const string privateMarker = "PRIVATE_REQUEST_SCOPED_VISUAL_PROVIDER_SECRET";
-        const string requestScopedApiKey = "REQUEST_SCOPED_VISUAL_PROVIDER_KEY_SHOULD_NOT_LEAK";
         var tempRoot = Path.Combine(
             Path.GetTempPath(),
             Guid.NewGuid().ToString("N"),
-            "design-conversion-aspnet-request-scoped-visual-provider");
-        var artifactDb = new JsonlDesignConversionLocalArtifactDb(Path.Combine(tempRoot, "artifact-db"));
-        using var ledgerRootOverride = UseVisualCostLedgerRoot(Path.Combine(tempRoot, "visual-cost-ledger"));
-        var visualArtifactRoot = CreateServerOwnedAspNetVisualArtifactRoot();
-        Directory.CreateDirectory(visualArtifactRoot);
-        var handler = new EchoingRealVisualJudgeHttpHandler();
-        using var sharedExternalClient = new HttpClient(handler, disposeHandler: false)
-        {
-            Timeout = TimeSpan.FromSeconds(5)
-        };
-        var browserAdapter = new RecordingBrowserAdapter(visualArtifactRoot);
-        var fixedComparisonProvider = new RecordingComparisonProvider(score: 0.42);
-        var candidateStrategy = new UnexpectedCandidateStrategy();
-        var composition = DesignConversionLocalServiceComposition.CreateBrowserBackedLocal(
-            browserAdapter,
-            fixedComparisonProvider);
+            "design-conversion-authorized-direct-map");
 
-        var builder = WebApplication.CreateBuilder(new WebApplicationOptions
-        {
-            Args = []
-        });
-        builder.WebHost.UseKestrel().UseUrls("http://127.0.0.1:0");
-
-        await using var app = builder.Build();
-        app.ConfigureDesignConversionModelServerWithRequestScopedExternalVisualProvider(
-            composition,
-            candidateStrategy,
-            artifactDb,
-            sharedExternalClient,
-            () => DateTimeOffset.UnixEpoch.AddMinutes(431));
-
-        await app.StartAsync();
         try
         {
-            var baseAddress = ResolveStartedAddress(app);
-            using var client = new HttpClient
+            var composition = DesignConversionLocalServiceComposition
+                .CreateServerOwnedDeterministicLocalPng(tempRoot);
+            using var registry = new DesignConversionModelServerEndpointRegistry();
+            var registered = registry.RegisterDesignConversionImprovementLoopFromComposition(
+                composition,
+                new UnexpectedCandidateStrategy());
+            Assert.True(registered.IsSuccess, registered.ErrorMessage);
+            Assert.True(registry.HasServerOwnedLocalImprovementLoopRegistrationAuthority);
+            Assert.Equal(1, registry.RegisteredRouteCount);
+
+            var builder = WebApplication.CreateBuilder(new WebApplicationOptions
             {
-                BaseAddress = baseAddress,
-                Timeout = TimeSpan.FromSeconds(5)
-            };
+                Args = []
+            });
+            await using var app = builder.Build();
+            var routeBuilder = (IEndpointRouteBuilder)app;
+            var mappedEndpointCountBefore = routeBuilder.DataSources
+                .SelectMany(dataSource => dataSource.Endpoints)
+                .Count();
 
-            var package = MaterializeServerOwnedAspNetVisualArtifacts(
-                CreatePackage("request-scoped-visual-provider-loop-request", privateMarker),
-                visualArtifactRoot);
-            var request = new DesignConversionModelServerImprovementLoopRequest(
-                LoopId: "request-scoped-visual-provider-loop",
-                InitialPackage: package with
-                {
-                    Budget = package.Budget with
-                    {
-                        MaxImprovementCandidates = 1,
-                        MaxRenderQaRuns = 2,
-                        BudgetUsd = 1.00m
-                    }
-                },
-                MaxAttempts: 2,
-                Metadata: new Dictionary<string, string>
-                {
-                    ["caller_private_marker"] = privateMarker
-                },
-                ExternalVisualProviderConfig: new DesignConversionExternalVisualProviderConfigInput(
-                    Endpoint: "https://request-scoped-visual-provider.example/v1/judge",
-                    ProviderName: "request-scoped-loopback-provider",
-                    ModelId: "request-scoped-loopback-model-v1",
-                    ApiKey: requestScopedApiKey,
-                    ApiKeyHeaderName: "X-Request-Scoped-Visual-Key",
-                    ApiKeyScheme: string.Empty,
-                    ServerOwnedCostPerRequestUsd: "0.0125",
-                    ServerOwnedImageArtifactRoot: visualArtifactRoot));
-            using var content = new StringContent(
-                JsonSerializer.Serialize(request, DesignConversionModelServerHttpHandler.JsonOptions),
-                Encoding.UTF8,
-                "application/json");
+            var endpoint = app.MapDesignConversionModelServerImprovementLoop(registry);
 
-            using var response = await client.PostAsync(
-                DesignConversionModelServerEndpointRegistry.ImprovementLoopEndpointPath,
-                content);
-            var bodyJson = await response.Content.ReadAsStringAsync();
-
+            Assert.NotNull(endpoint);
             Assert.True(
-                response.StatusCode == HttpStatusCode.OK,
-                $"Expected request-scoped improvement-loop status {HttpStatusCode.OK}, actual {response.StatusCode}. Body: {bodyJson}");
-            Assert.DoesNotContain(privateMarker, bodyJson, StringComparison.Ordinal);
-            Assert.DoesNotContain(requestScopedApiKey, bodyJson, StringComparison.Ordinal);
-
-            using var document = JsonDocument.Parse(bodyJson);
-            var root = document.RootElement;
-            Assert.Equal(DesignConversionThinClientStatus.Completed, root.GetProperty("contractStatus").GetString());
-            Assert.Equal(DesignConversionVisualQaBoundaryPolicy.QualityReached, root.GetProperty("stopReason").GetString());
-            Assert.True(root.GetProperty("completed").GetBoolean());
-            Assert.True(root.GetProperty("qualityReached").GetBoolean());
-            Assert.Equal(1, root.GetProperty("attemptCount").GetInt32());
-            Assert.Equal(1, root.GetProperty("attempts").GetArrayLength());
-
-            var metadata = root.GetProperty("boundaryMetadata");
-            Assert.Equal(bool.TrueString, metadata.GetProperty("external_visual_provider_request_config_present").GetString());
-            Assert.Equal(bool.TrueString, metadata.GetProperty("external_visual_provider_config_complete").GetString());
-            Assert.Equal(bool.TrueString, metadata.GetProperty("network_call_executed").GetString());
-            Assert.Equal(bool.TrueString, metadata.GetProperty("external_provider_called").GetString());
-            Assert.Equal(bool.TrueString, metadata.GetProperty("real_external_provider_executed").GetString());
-            Assert.Equal("request-scoped-loopback-provider", metadata.GetProperty("provider_name").GetString());
-            Assert.Equal("request-scoped-loopback-model-v1", metadata.GetProperty("provider_model").GetString());
-            Assert.Equal("request-scoped-visual-provider.example", metadata.GetProperty("provider_endpoint_host").GetString());
-            Assert.Equal("0.025", metadata.GetProperty("final_estimated_cost_usd").GetString());
-            Assert.Equal("0.025", metadata.GetProperty("visual_provider_estimated_cost_usd").GetString());
-
-            var attemptMetadata = root.GetProperty("attempts")[0].GetProperty("publicMetadata");
-            Assert.Equal("request-scoped-loopback-provider", attemptMetadata.GetProperty("provider_name").GetString());
-            Assert.Equal("request-scoped-loopback-model-v1", attemptMetadata.GetProperty("provider_model").GetString());
-            Assert.Equal("request-scoped-visual-provider.example", attemptMetadata.GetProperty("provider_endpoint_host").GetString());
-
-            Assert.Equal(4, handler.CallCount);
-            Assert.Empty(fixedComparisonProvider.Requests);
-            Assert.Empty(candidateStrategy.Requests);
-
-            var callCountBeforeOwnershipProbe = handler.CallCount;
-            using var ownershipProbeContent = new StringContent(
-                """
-                {
-                    "judge_request_id": "ownership-probe-judge",
-                    "request_id": "ownership-probe-request",
-                    "provider": "request-scoped-loopback-provider",
-                    "model": "request-scoped-loopback-model-v1"
-                }
-                """,
-                Encoding.UTF8,
-                "application/json");
-            using var ownershipProbe = await sharedExternalClient.PostAsync(
-                "https://request-scoped-visual-provider.example/v1/judge",
-                ownershipProbeContent);
-            Assert.Equal(HttpStatusCode.OK, ownershipProbe.StatusCode);
-            Assert.Equal(callCountBeforeOwnershipProbe + 1, handler.CallCount);
+                routeBuilder.DataSources.SelectMany(dataSource => dataSource.Endpoints).Count() >
+                mappedEndpointCountBefore);
         }
         finally
         {
-            await app.StopAsync();
             DeleteDirectoryIfExists(tempRoot);
         }
     }
 
-    [Fact]
-    public async Task PostImprovementLoop_AspNetEndpointMapper_RequestScopedExternalProviderUsesCallerOwnedSharedClient()
-    {
-        const string privateMarker = "PRIVATE_MAPPER_REQUEST_SCOPED_VISUAL_PROVIDER_SECRET";
-        const string requestScopedApiKey = "MAPPER_REQUEST_SCOPED_VISUAL_PROVIDER_KEY_SHOULD_NOT_LEAK";
-        var tempRoot = Path.Combine(
-            Path.GetTempPath(),
-            Guid.NewGuid().ToString("N"),
-            "design-conversion-aspnet-mapper-request-scoped-visual-provider");
-        using var ledgerRootOverride = UseVisualCostLedgerRoot(Path.Combine(tempRoot, "visual-cost-ledger"));
-        var visualArtifactRoot = CreateServerOwnedAspNetVisualArtifactRoot();
-        Directory.CreateDirectory(visualArtifactRoot);
-        var handler = new EchoingRealVisualJudgeHttpHandler();
-        using var sharedExternalClient = new HttpClient(handler, disposeHandler: false)
-        {
-            Timeout = TimeSpan.FromSeconds(5)
-        };
-        var browserAdapter = new RecordingBrowserAdapter(visualArtifactRoot);
-        var fixedComparisonProvider = new RecordingComparisonProvider(score: 0.41);
-        var candidateStrategy = new UnexpectedCandidateStrategy();
-        var composition = DesignConversionLocalServiceComposition.CreateBrowserBackedLocal(
-            browserAdapter,
-            fixedComparisonProvider);
 
-        var builder = WebApplication.CreateBuilder(new WebApplicationOptions
-        {
-            Args = []
-        });
-        builder.WebHost.UseKestrel().UseUrls("http://127.0.0.1:0");
 
-        await using var app = builder.Build();
-        app.MapDesignConversionModelServerImprovementLoopFromCompositionWithRequestScopedExternalVisualProvider(
-            composition,
-            candidateStrategy,
-            sharedExternalClient);
 
-        await app.StartAsync();
-        try
-        {
-            var baseAddress = ResolveStartedAddress(app);
-            using var client = new HttpClient
-            {
-                BaseAddress = baseAddress,
-                Timeout = TimeSpan.FromSeconds(5)
-            };
 
-            var package = MaterializeServerOwnedAspNetVisualArtifacts(
-                CreatePackage("mapper-request-scoped-visual-provider-loop-request", privateMarker),
-                visualArtifactRoot);
-            var request = new DesignConversionModelServerImprovementLoopRequest(
-                LoopId: "mapper-request-scoped-visual-provider-loop",
-                InitialPackage: package with
-                {
-                    Budget = package.Budget with
-                    {
-                        MaxImprovementCandidates = 1,
-                        MaxRenderQaRuns = 2,
-                        BudgetUsd = 1.00m
-                    }
-                },
-                MaxAttempts: 2,
-                Metadata: new Dictionary<string, string>
-                {
-                    ["caller_private_marker"] = privateMarker
-                },
-                ExternalVisualProviderConfig: new DesignConversionExternalVisualProviderConfigInput(
-                    Endpoint: "https://mapper-request-scoped-visual-provider.example/v1/judge",
-                    ProviderName: "mapper-request-scoped-loopback-provider",
-                    ModelId: "mapper-request-scoped-loopback-model-v1",
-                    ApiKey: requestScopedApiKey,
-                    ApiKeyHeaderName: "X-Mapper-Request-Scoped-Visual-Key",
-                    ApiKeyScheme: string.Empty,
-                    ServerOwnedCostPerRequestUsd: "0.0125",
-                    ServerOwnedImageArtifactRoot: visualArtifactRoot));
-            using var content = new StringContent(
-                JsonSerializer.Serialize(request, DesignConversionModelServerHttpHandler.JsonOptions),
-                Encoding.UTF8,
-                "application/json");
-
-            using var response = await client.PostAsync(
-                DesignConversionModelServerEndpointRegistry.ImprovementLoopEndpointPath,
-                content);
-            var bodyJson = await response.Content.ReadAsStringAsync();
-
-            Assert.True(
-                response.StatusCode == HttpStatusCode.OK,
-                $"Expected mapper request-scoped improvement-loop status {HttpStatusCode.OK}, actual {response.StatusCode}. Body: {bodyJson}");
-            Assert.DoesNotContain(privateMarker, bodyJson, StringComparison.Ordinal);
-            Assert.DoesNotContain(requestScopedApiKey, bodyJson, StringComparison.Ordinal);
-
-            using var document = JsonDocument.Parse(bodyJson);
-            var root = document.RootElement;
-            Assert.Equal(DesignConversionThinClientStatus.Completed, root.GetProperty("contractStatus").GetString());
-            Assert.Equal(DesignConversionVisualQaBoundaryPolicy.QualityReached, root.GetProperty("stopReason").GetString());
-            Assert.True(root.GetProperty("completed").GetBoolean());
-            Assert.True(root.GetProperty("qualityReached").GetBoolean());
-            Assert.Equal(1, root.GetProperty("attemptCount").GetInt32());
-
-            var metadata = root.GetProperty("boundaryMetadata");
-            Assert.Equal(bool.TrueString, metadata.GetProperty("external_visual_provider_request_config_present").GetString());
-            Assert.Equal(bool.TrueString, metadata.GetProperty("external_visual_provider_config_complete").GetString());
-            Assert.Equal(bool.TrueString, metadata.GetProperty("network_call_executed").GetString());
-            Assert.Equal(bool.TrueString, metadata.GetProperty("external_provider_called").GetString());
-            Assert.Equal(bool.TrueString, metadata.GetProperty("real_external_provider_executed").GetString());
-            Assert.Equal("mapper-request-scoped-loopback-provider", metadata.GetProperty("provider_name").GetString());
-            Assert.Equal("mapper-request-scoped-loopback-model-v1", metadata.GetProperty("provider_model").GetString());
-            Assert.Equal("mapper-request-scoped-visual-provider.example", metadata.GetProperty("provider_endpoint_host").GetString());
-            Assert.Equal("0.025", metadata.GetProperty("final_estimated_cost_usd").GetString());
-            Assert.Equal("0.025", metadata.GetProperty("visual_provider_estimated_cost_usd").GetString());
-
-            Assert.Equal(4, handler.CallCount);
-            Assert.Empty(fixedComparisonProvider.Requests);
-            Assert.Empty(candidateStrategy.Requests);
-
-            var callCountBeforeOwnershipProbe = handler.CallCount;
-            using var ownershipProbeContent = new StringContent(
-                """
-                {
-                    "judge_request_id": "mapper-ownership-probe-judge",
-                    "request_id": "mapper-ownership-probe-request",
-                    "provider": "mapper-request-scoped-loopback-provider",
-                    "model": "mapper-request-scoped-loopback-model-v1"
-                }
-                """,
-                Encoding.UTF8,
-                "application/json");
-            using var ownershipProbe = await sharedExternalClient.PostAsync(
-                "https://mapper-request-scoped-visual-provider.example/v1/judge",
-                ownershipProbeContent);
-            Assert.Equal(HttpStatusCode.OK, ownershipProbe.StatusCode);
-            Assert.Equal(callCountBeforeOwnershipProbe + 1, handler.CallCount);
-        }
-        finally
-        {
-            await app.StopAsync();
-            DeleteDirectoryIfExists(tempRoot);
-        }
-    }
-
-    [Fact]
-    public async Task RequestScopedExternalProviderMandatoryEntryPointsRejectNullSharedClientBeforeRegistration()
-    {
-        var browserAdapter = new RecordingBrowserAdapter();
-        var fixedComparisonProvider = new RecordingComparisonProvider(score: 0.96);
-        var candidateStrategy = new UnexpectedCandidateStrategy();
-        var composition = DesignConversionLocalServiceComposition.CreateBrowserBackedLocal(
-            browserAdapter,
-            fixedComparisonProvider);
-        var artifactDb = new JsonlDesignConversionLocalArtifactDb(Path.Combine(
-            Path.GetTempPath(),
-            Guid.NewGuid().ToString("N"),
-            "design-conversion-null-request-scoped-client",
-            "artifact-db"));
-        var builder = WebApplication.CreateBuilder(new WebApplicationOptions
-        {
-            Args = []
-        });
-
-        await using var app = builder.Build();
-
-        var improvementLoopOnly = Assert.Throws<ArgumentNullException>(() =>
-            DesignConversionModelServerAspNetHostStartup.CreateImprovementLoopRegistryWithRequestScopedExternalVisualProvider(
-                composition,
-                candidateStrategy,
-                sharedHttpClient: null!));
-        Assert.Equal("sharedHttpClient", improvementLoopOnly.ParamName);
-
-        var improvementLoopWithArtifactDb = Assert.Throws<ArgumentNullException>(() =>
-            DesignConversionModelServerAspNetHostStartup.CreateImprovementLoopRegistryWithRequestScopedExternalVisualProvider(
-                composition,
-                candidateStrategy,
-                artifactDb,
-                sharedHttpClient: null!));
-        Assert.Equal("sharedHttpClient", improvementLoopWithArtifactDb.ParamName);
-
-        var localRoutes = Assert.Throws<ArgumentNullException>(() =>
-            DesignConversionModelServerAspNetHostStartup.CreateLocalRouteRegistryWithRequestScopedExternalVisualProvider(
-                composition,
-                candidateStrategy,
-                artifactDb,
-                sharedHttpClient: null!));
-        Assert.Equal("sharedHttpClient", localRoutes.ParamName);
-
-        var mappedRoute = Assert.Throws<ArgumentNullException>(() =>
-            app.MapDesignConversionModelServerImprovementLoopFromCompositionWithRequestScopedExternalVisualProvider(
-                composition,
-                candidateStrategy,
-                sharedHttpClient: null!));
-        Assert.Equal("sharedHttpClient", mappedRoute.ParamName);
-    }
 
     [Fact]
     public async Task PostImprovementLoop_AspNetHostStartup_OmittedSharedClientUsesFixedProviderAndDoesNotUseFakeHandler()
@@ -4672,7 +5130,7 @@ public sealed class DesignConversionModelServerAspNetHostTests
         var browserAdapter = new RecordingBrowserAdapter();
         var fixedComparisonProvider = new RecordingComparisonProvider(score: 0.96);
         var candidateStrategy = new UnexpectedCandidateStrategy();
-        var composition = DesignConversionLocalServiceComposition.CreateBrowserBackedLocal(
+        var composition = DesignConversionLocalServiceComposition.CreateBrowserBackedLocalForLiveHostTesting(
             browserAdapter,
             fixedComparisonProvider);
         var registry = DesignConversionModelServerAspNetHostStartup.CreateLocalRouteRegistry(
@@ -4736,10 +5194,18 @@ public sealed class DesignConversionModelServerAspNetHostTests
 
             var metadata = root.GetProperty("boundaryMetadata");
             Assert.Equal(bool.TrueString, metadata.GetProperty("runtime_invoked").GetString());
-            Assert.Equal(bool.FalseString, metadata.GetProperty("external_visual_provider_request_config_present").GetString());
             Assert.Equal(bool.FalseString, metadata.GetProperty("network_call_executed").GetString());
             Assert.Equal(bool.FalseString, metadata.GetProperty("external_provider_called").GetString());
-            Assert.False(metadata.TryGetProperty("external_visual_provider_shared_http_client_injected", out _));
+            foreach (var obsoleteCarrier in new[]
+                     {
+                         "external_visual_provider_request_config_supported",
+                         "external_visual_provider_request_config_present",
+                         "external_visual_provider_request_scoped_resolver_configured",
+                         "external_visual_provider_shared_http_client_injected"
+                     })
+            {
+                Assert.False(metadata.TryGetProperty(obsoleteCarrier, out _));
+            }
 
             Assert.True(
                 fixedComparisonProvider.Requests.Count > 0,
@@ -4791,25 +5257,55 @@ public sealed class DesignConversionModelServerAspNetHostTests
         Assert.Equal(string.Empty, metadata.GetProperty("default_submit_base_url_path_base").GetString());
         Assert.Equal(expectedBaseUrl, metadata.GetProperty("default_submit_base_url_authority").GetString());
         Assert.Equal(expectedSubmitUri.ToString(), metadata.GetProperty("default_submit_request_uri").GetString());
-        Assert.Equal(bool.TrueString, metadata.GetProperty("flow47_verified").GetString());
+        Assert.Equal(bool.FalseString, metadata.GetProperty("flow47_verified").GetString());
         Assert.Equal(
             DesignConversionModelServerCallerContract.Flow47VerificationAuthority,
             metadata.GetProperty("flow47_verification_authority").GetString());
-        Assert.Equal("verified_by_asp_net_loopback_boundary", metadata.GetProperty("flow47_verification_state").GetString());
         Assert.Equal(
-            DesignConversionModelServerReadyJsonSubmitClient.ConfiguredFlow47SubmitStatus,
+            DesignConversionModelServerAspNetEndpointMapper.AspNetFlow47VerificationStateNotEvaluated,
+            metadata.GetProperty("flow47_verification_state").GetString());
+        Assert.Equal(
+            DesignConversionModelServerAspNetEndpointMapper.AspNetFlow47SubmitStatusNotProven,
             metadata.GetProperty("flow47_submit_status").GetString());
-        Assert.Equal(string.Empty, metadata.GetProperty("flow47_missing_setting_names").GetString());
-        Assert.Equal(string.Empty, metadata.GetProperty("flow47_next_action").GetString());
         Assert.Equal(
-            DesignConversionModelServerAspNetEndpointMapper.AspNetLiveLocalBaseUrlSource,
+            DesignConversionModelServerAspNetEndpointMapper.AspNetFlow47MissingProofName,
+            metadata.GetProperty("flow47_missing_setting_names").GetString());
+        Assert.Equal(
+            DesignConversionModelServerAspNetEndpointMapper.AspNetFlow47NextAction,
+            metadata.GetProperty("flow47_next_action").GetString());
+        Assert.Equal(
+            DesignConversionModelServerAspNetEndpointMapper.AspNetFlow47BaseUrlSource,
             metadata.GetProperty("flow47_base_url_source").GetString());
-        Assert.Equal(expectedBaseUrl, metadata.GetProperty("flow47_base_url").GetString());
-        Assert.Equal(DesignConversionModelServerEndpointRegistry.EndpointPath, metadata.GetProperty("flow47_endpoint_path").GetString());
-        Assert.Equal(expectedSubmitUri.ToString(), metadata.GetProperty("flow47_submit_request_uri").GetString());
-        Assert.Equal(bool.TrueString, metadata.GetProperty("flow47_live_local_loopback_verified").GetString());
+        Assert.Equal(string.Empty, metadata.GetProperty("flow47_base_url").GetString());
+        Assert.Equal(string.Empty, metadata.GetProperty("flow47_endpoint_path").GetString());
+        Assert.Equal(string.Empty, metadata.GetProperty("flow47_submit_request_uri").GetString());
+        Assert.Equal(bool.FalseString, metadata.GetProperty("flow47_live_local_loopback_verified").GetString());
         Assert.Equal(bool.FalseString, metadata.GetProperty("public_production_default_ready").GetString());
         Assert.Equal(bool.FalseString, metadata.GetProperty("product_ready").GetString());
+    }
+
+    private static void AssertAspNetAdmittedStableResponseMetadata(JsonElement metadata)
+    {
+        Assert.Equal(DesignConversionModelServerEndpointRegistry.EndpointRoute, metadata.GetProperty("default_submit_endpoint_route").GetString());
+        Assert.Equal(DesignConversionModelServerEndpointRegistry.EndpointMethod, metadata.GetProperty("default_submit_endpoint_method").GetString());
+        Assert.Equal(DesignConversionModelServerEndpointRegistry.EndpointPath, metadata.GetProperty("default_submit_endpoint_path").GetString());
+        Assert.Equal(bool.TrueString, metadata.GetProperty("default_submit_base_url_configured").GetString());
+        Assert.Equal(bool.FalseString, metadata.GetProperty("default_submit_base_url_missing").GetString());
+        Assert.Equal(
+            DesignConversionModelServerReadyJsonSubmitClient.ConfiguredSubmitStatus,
+            metadata.GetProperty("default_submit_base_url_status").GetString());
+        Assert.Equal(string.Empty, metadata.GetProperty("asp_net_local_port").GetString());
+        Assert.Equal("durable_replay_response_redacted", metadata.GetProperty("bound_port_mode").GetString());
+        Assert.Equal("durable_replay_response_stable_redacted", metadata.GetProperty("default_submit_base_url_source").GetString());
+        Assert.Equal(string.Empty, metadata.GetProperty("default_submit_base_url").GetString());
+        Assert.Equal(string.Empty, metadata.GetProperty("default_submit_base_url_authority").GetString());
+        Assert.Equal(string.Empty, metadata.GetProperty("default_submit_request_uri").GetString());
+        Assert.Equal("durable_replay_response_stable_redacted", metadata.GetProperty("flow47_base_url_source").GetString());
+        Assert.Equal(string.Empty, metadata.GetProperty("flow47_base_url").GetString());
+        Assert.Equal(string.Empty, metadata.GetProperty("flow47_submit_request_uri").GetString());
+        Assert.Equal(bool.TrueString, metadata.GetProperty("idempotency_durable_replay_response_metadata_stable").GetString());
+        Assert.Equal(bool.TrueString, metadata.GetProperty("idempotency_durable_replay_response_volatiles_redacted").GetString());
+        Assert.Equal(bool.FalseString, metadata.GetProperty("idempotency_durable_replay_response_fake_endpoint").GetString());
     }
 
     private static void AssertTrustedAspNetRouteMetadata(
@@ -4897,7 +5393,8 @@ public sealed class DesignConversionModelServerAspNetHostTests
         string routePath = DesignConversionModelServerEndpointRegistry.EndpointPath,
         string handlerName = nameof(DesignConversionModelServerHttpHandler),
         bool responseDispatchSucceeded = true,
-        bool publishLiveRouteMappingFlags = false)
+        bool publishLiveRouteMappingFlags = false,
+        bool registryDispatchVerified = true)
     {
         context.Request.Path = requestPath;
         var metadata = new JsonObject();
@@ -4918,10 +5415,48 @@ public sealed class DesignConversionModelServerAspNetHostTests
                 routePath,
                 handlerName,
                 responseDispatchSucceeded,
-                publishLiveRouteMappingFlags
+                publishLiveRouteMappingFlags,
+                registryDispatchVerified
             });
 
         return metadata;
+    }
+
+    private static Task InvokeAspNetRequestExceptionGuardForTest(
+        HttpContext context,
+        Func<Task> dispatch)
+    {
+        var method = typeof(DesignConversionModelServerAspNetEndpointMapper).GetMethod(
+            "DispatchWithRequestExceptionGuardAsync",
+            BindingFlags.NonPublic | BindingFlags.Static);
+        Assert.NotNull(method);
+        return Assert.IsAssignableFrom<Task>(method.Invoke(
+            null,
+            [
+                context,
+                DesignConversionModelServerEndpointRegistry.EndpointPath,
+                nameof(DesignConversionModelServerHttpHandler),
+                dispatch
+            ]));
+    }
+
+    private static void ReplaceEvaluateRegistrationHandlerForTest(
+        DesignConversionModelServerEndpointRegistry registry,
+        Func<DesignConversionModelServerHttpRequest, CancellationToken, Task<DesignConversionModelServerHttpResponse>> handler)
+    {
+        var field = typeof(DesignConversionModelServerEndpointRegistry).GetField(
+            "_routes",
+            BindingFlags.NonPublic | BindingFlags.Instance);
+        Assert.NotNull(field);
+        var routes = Assert.IsType<Dictionary<string, DesignConversionModelServerEndpointRegistration>>(
+            field!.GetValue(registry));
+        const string key = DesignConversionModelServerEndpointRegistry.EndpointMethod + " " +
+                           DesignConversionModelServerEndpointRegistry.EndpointPath;
+        Assert.True(routes.TryGetValue(key, out var registration), "Evaluate route must be registered before replacement.");
+        routes[key] = registration! with
+        {
+            Handler = handler
+        };
     }
 
     private static void AssertMissingAspNetDefaultSubmitMetadata(JsonObject metadata)
@@ -4942,7 +5477,7 @@ public sealed class DesignConversionModelServerAspNetHostTests
         Assert.Equal("untrusted_asp_net_context", MetadataValue(metadata, "default_submit_base_url_source"));
         Assert.Equal(string.Empty, MetadataValue(metadata, "default_submit_base_url"));
         Assert.Equal(string.Empty, MetadataValue(metadata, "default_submit_request_uri"));
-        Assert.False(metadata.ContainsKey(Flow47VerifiedKey));
+        Assert.Equal(bool.FalseString, MetadataValue(metadata, Flow47VerifiedKey));
         Assert.Equal(
             DesignConversionModelServerCallerContract.Flow47VerificationAuthority,
             MetadataValue(metadata, "flow47_verification_authority"));
@@ -4956,7 +5491,7 @@ public sealed class DesignConversionModelServerAspNetHostTests
             MetadataValue(metadata, "flow47_next_action"));
         Assert.Equal("untrusted_asp_net_context", MetadataValue(metadata, "flow47_base_url_source"));
         Assert.Equal(string.Empty, MetadataValue(metadata, "flow47_base_url"));
-        Assert.Equal(DesignConversionModelServerEndpointRegistry.EndpointPath, MetadataValue(metadata, "flow47_endpoint_path"));
+        Assert.Equal(string.Empty, MetadataValue(metadata, "flow47_endpoint_path"));
         Assert.Equal(string.Empty, MetadataValue(metadata, "flow47_submit_request_uri"));
         Assert.Equal(bool.FalseString, MetadataValue(metadata, "flow47_live_local_loopback_verified"));
     }
@@ -5027,7 +5562,16 @@ public sealed class DesignConversionModelServerAspNetHostTests
         string jobId,
         string requestId)
     {
-        Assert.Equal(bool.TrueString, metadata.GetProperty("persistence_verified").GetString());
+        var persistenceVerified = metadata.GetProperty("persistence_verified").GetString();
+        Assert.True(
+            string.Equals(bool.TrueString, persistenceVerified, StringComparison.Ordinal),
+            "Expected server-owned local artifact DB persistence to verify; " +
+            $"persistence_verified={persistenceVerified}; " +
+            $"failure_reason={metadata.GetProperty("persistence_failure_reason").GetString()}; " +
+            $"append_reported={metadata.GetProperty("persistence_server_append_reported").GetString()}; " +
+            $"fresh_readback={metadata.GetProperty("persistence_fresh_readback_success").GetString()}; " +
+            $"record_count={metadata.GetProperty("persistence_fresh_readback_record_count").GetString()}; " +
+            $"server_owned_record_count={metadata.GetProperty("persistence_server_owned_record_count").GetString()}");
         Assert.Equal(
             "server_owned_local_artifact_db_append_fresh_readback",
             metadata.GetProperty("persistence_verification_authority").GetString());
@@ -5083,6 +5627,26 @@ public sealed class DesignConversionModelServerAspNetHostTests
         }
     }
 
+    private static void AssertReadinessMarkersCarryFalse(JsonElement root)
+    {
+        foreach (var marker in new[] { "browser_e2e_verified", "visual_fidelity_verified" })
+        {
+            var falseMarker = $"{marker}=false";
+            Assert.Contains(
+                root.GetProperty("warnings").EnumerateArray(),
+                item => string.Equals(item.GetString(), falseMarker, StringComparison.Ordinal));
+            Assert.Contains(
+                root.GetProperty("evidenceRefs").EnumerateArray(),
+                item => string.Equals(item.GetString(), falseMarker, StringComparison.Ordinal));
+            if (root.TryGetProperty("runtimeStatus", out var runtimeStatus))
+            {
+                Assert.Contains(
+                    runtimeStatus.GetProperty("warnings").EnumerateArray(),
+                    item => string.Equals(item.GetString(), falseMarker, StringComparison.Ordinal));
+            }
+        }
+    }
+
     private static void AssertTrustedVisualProviderNetworkBoundary(JsonElement metadata)
     {
         Assert.Equal(bool.TrueString, metadata.GetProperty("network_call_executed").GetString());
@@ -5119,29 +5683,15 @@ public sealed class DesignConversionModelServerAspNetHostTests
             StringComparison.Ordinal);
     }
 
-    private static void AssertTrustedVisualFidelityMetadata(JsonElement metadata)
+    private static void AssertRuntimeNotCompletedVisualFidelityMetadata(JsonElement metadata)
     {
-        Assert.Equal(bool.TrueString, metadata.GetProperty("browser_e2e_verified").GetString());
-        Assert.Equal(bool.TrueString, metadata.GetProperty("visual_fidelity_verified").GetString());
+        Assert.Equal(bool.FalseString, metadata.GetProperty("browser_e2e_verified").GetString());
+        Assert.Equal("runtime_not_completed", metadata.GetProperty("browser_e2e_failure_reason").GetString());
+        Assert.Equal(bool.FalseString, metadata.GetProperty("visual_fidelity_verified").GetString());
         Assert.Equal(
-            "server_owned_browser_render_and_visual_provider_receipts",
-            metadata.GetProperty("visual_fidelity_verification_authority").GetString());
-        Assert.Equal(
-            "verified_by_server_owned_browser_and_visual_provider_receipts",
+            "not_verified_by_server_owned_browser_and_visual_provider_receipts",
             metadata.GetProperty("visual_fidelity_verification_state").GetString());
-        Assert.Equal("none", metadata.GetProperty("visual_fidelity_failure_reason").GetString());
-        Assert.Equal("0.973", metadata.GetProperty("visual_fidelity_score").GetString());
-        Assert.Equal("0.9", metadata.GetProperty("visual_fidelity_acceptance_threshold").GetString());
-        Assert.Equal("0.917", metadata.GetProperty("visual_fidelity_confidence").GetString());
-        Assert.Equal("1", metadata.GetProperty("visual_fidelity_issue_count").GetString());
-        Assert.Equal("0", metadata.GetProperty("visual_fidelity_blocking_issue_count").GetString());
-        Assert.Equal("1", metadata.GetProperty("visual_fidelity_canonical_result_count").GetString());
-        Assert.Equal("1", metadata.GetProperty("visual_fidelity_bound_artifact_count").GetString());
-        Assert.Equal(bool.TrueString, metadata.GetProperty("visual_fidelity_score_threshold_met").GetString());
-        Assert.Equal(bool.TrueString, metadata.GetProperty("visual_fidelity_passed").GetString());
-        Assert.Equal(bool.TrueString, metadata.GetProperty("visual_fidelity_provider_receipt_verified").GetString());
-        Assert.Equal(bool.TrueString, metadata.GetProperty("visual_fidelity_response_identity_verified").GetString());
-        Assert.Equal(bool.TrueString, metadata.GetProperty("visual_fidelity_response_schema_verified").GetString());
+        Assert.Equal("runtime_not_completed", metadata.GetProperty("visual_fidelity_failure_reason").GetString());
     }
 
     private static HttpRequestMessage CreateAspNetImprovementLoopAdmissionRequest(
@@ -5204,6 +5754,21 @@ public sealed class DesignConversionModelServerAspNetHostTests
     }
 
     private static HttpRequestMessage CreateAspNetVisualCostReadbackAdmissionRequest(
+        string route,
+        string? token)
+    {
+        var request = new HttpRequestMessage(HttpMethod.Get, route);
+        if (!string.IsNullOrWhiteSpace(token))
+        {
+            request.Headers.TryAddWithoutValidation(
+                DesignConversionModelServerRouteAdmission.AuthorizationHeaderName,
+                "Bearer " + token);
+        }
+
+        return request;
+    }
+
+    private static HttpRequestMessage CreateAspNetStatusReadbackAdmissionRequest(
         string route,
         string? token)
     {
@@ -5908,6 +6473,216 @@ public sealed class DesignConversionModelServerAspNetHostTests
             DesignRenders: package.DesignRenders,
             Budget: package.Budget,
             Metadata: package.Metadata);
+    }
+
+    private static DesignConversionModelServerApiRequest WithTrustedVisualCostEntitlement(
+        DesignConversionModelServerApiRequest request,
+        string userId,
+        string tier,
+        string monthlyLimitUsd,
+        string tenantId)
+        => request with
+        {
+            Budget = request.Budget! with
+            {
+                UserId = userId,
+                Tier = tier,
+                MaxImprovementCandidates = 1,
+                MaxRenderQaRuns = 2,
+                BudgetUsd = 0.25m,
+                Metadata = new Dictionary<string, string>()
+            },
+            Metadata = new Dictionary<string, string>(
+                request.Metadata ?? new Dictionary<string, string>(),
+                StringComparer.Ordinal)
+            {
+                ["tenant_id"] = tenantId,
+                [DesignConversionModelServerApi.ServerAssignedDesignTierMetadataKey] = tier,
+                [DesignConversionModelServerApi.ServerAssignedMonthlyVisualCostLimitUsdMetadataKey] = monthlyLimitUsd,
+                [DesignConversionModelServerApi.DesignTierAuthorityMetadataKey] =
+                    DesignConversionModelServerApi.PlatformTenantConfigurationAuthority,
+                [DesignConversionModelServerApi.MonthlyVisualCostLimitAuthorityMetadataKey] =
+                    DesignConversionModelServerApi.PlatformTenantConfigurationAuthority,
+                [DesignConversionModelServerApi.UserIdentityAuthorityMetadataKey] =
+                    DesignConversionModelServerApi.VerifiedInboundPrincipalAuthority
+            }
+        };
+
+    private static DesignConversionModelServerApiRequest WithServerOwnedAspNetLocalArtifactProofs(
+        DesignConversionModelServerApiRequest request,
+        string artifactRoot)
+        => request with
+        {
+            Screenshots = ToServerOwnedAspNetLocalArtifactProofs(
+                request.Screenshots,
+                artifactRoot,
+                "screenshot"),
+            DesignRenders = ToServerOwnedAspNetLocalArtifactProofs(
+                request.DesignRenders,
+                artifactRoot,
+                "design-render")
+        };
+
+    private static IReadOnlyList<DesignConversionModelServerArtifactRef>? ToServerOwnedAspNetLocalArtifactProofs(
+        IReadOnlyList<DesignConversionModelServerArtifactRef>? artifacts,
+        string artifactRoot,
+        string role)
+    {
+        if (artifacts is null)
+            return null;
+
+        var materialized = new List<DesignConversionModelServerArtifactRef>(artifacts.Count);
+        for (var index = 0; index < artifacts.Count; index++)
+        {
+            var artifact = artifacts[index];
+            var proof = WriteServerOwnedAspNetPngArtifact(
+                Path.Combine(artifactRoot, role),
+                $"{role}-{index + 1}-{artifact.ArtifactId}",
+                artifact.Width,
+                artifact.Height);
+            var metadata = (artifact.Metadata ?? new Dictionary<string, string>())
+                .ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
+            foreach (var pair in proof.ArtifactRef.Metadata ?? new Dictionary<string, string>())
+                metadata[pair.Key] = pair.Value;
+            metadata["server_owned_artifact_fixture_role"] = role;
+
+            materialized.Add(proof.ArtifactRef with
+            {
+                ArtifactId = artifact.ArtifactId,
+                Kind = artifact.Kind,
+                Metadata = metadata
+            });
+        }
+
+        return materialized.ToArray();
+    }
+
+    private static async Task<DesignConversionPromotedModelActivationRecord> BuildAspNetHostActivationRecordAsync(
+        string artifactDbRoot,
+        string tenantId,
+        string name)
+    {
+        var outputDirectory = Path.Combine(artifactDbRoot, "models", name);
+        Directory.CreateDirectory(outputDirectory);
+
+        var machine = new DesignConversionMachine();
+        var trained = await DesignConversionLegalTeacherCapabilityTestFactory
+            .TrainMachineStrictAsync(machine, new LearningBatch<DesignDomain>(
+            BatchId: $"{name}-batch-0",
+            DomainTag: DesignConversionMachine.DomainTag,
+            TrainingItems:
+            [
+                new LearningTrainingItem(
+                    ItemId: $"{name}-item-0",
+                    Prompt: JsonSerializer.Serialize(new Dictionary<string, object>
+                    {
+                        ["unit_id"] = DesignConversionRuntimeScaffoldImproverUnit.UnitId,
+                        ["source_kind"] = nameof(DesignConversionSourceKind.Canva),
+                        ["source_manifest_hash"] = $"{name}-manifest-source",
+                        ["source_identity_hash"] = $"{name}-identity",
+                        ["source_structure_hash"] = $"{name}-structure"
+                    }),
+                    ChosenResponse: "{\"html\":\"<main class=\\\"layout-a\\\"></main>\",\"css\":\".layout-a{display:grid;gap:16px}\"}",
+                    RejectedResponse: "{\"html\":\"<main class=\\\"layout-b\\\"></main>\",\"css\":\".layout-b{display:block;gap:2px}\"}")
+            ],
+            SourceIds: [$"{name}-source-0"]));
+        Assert.True(trained.IsSuccess, trained.ErrorMessage);
+
+        var checkpointPath = Path.Combine(outputDirectory, $"{name}-checkpoint.json");
+        var saved = await machine.SaveCheckpointAsync(checkpointPath);
+        Assert.True(saved.IsSuccess, saved.ErrorMessage);
+        var loaded = await DesignConversionMachine.LoadCheckpointAsync(checkpointPath);
+        Assert.True(loaded.IsSuccess, loaded.ErrorMessage);
+        Assert.True(DesignConversionMachine.CheckpointHasRealLearnedWeights(loaded.Value!.Checkpoint));
+
+        var tokenizerPath = Path.Combine(outputDirectory, $"{name}-tokenizer.json");
+        var policyPath = Path.Combine(outputDirectory, $"{name}-policy.json");
+        await File.WriteAllTextAsync(tokenizerPath, "{\"kind\":\"aspnet-host-activation-tokenizer\"}");
+        await File.WriteAllTextAsync(policyPath, "{\"kind\":\"aspnet-host-activation-policy\"}");
+
+        var checkpointFullPath = Path.GetFullPath(checkpointPath);
+        var checkpointSha = Sha256Bytes(await File.ReadAllBytesAsync(checkpointFullPath));
+        var manifestId = $"{name}-manifest";
+        var manifestRef = $"manifest://design-conversion/{manifestId}";
+        var promotionRef = DesignConversionPromotedLocalModelLoader.LocalOnlyPromotionRefPrefix +
+                           Uri.EscapeDataString(manifestId);
+        var artifacts = new DesignConversionTrainingManifestArtifacts(
+            checkpointFullPath,
+            Path.GetFullPath(tokenizerPath),
+            Path.GetFullPath(policyPath));
+        var manifest = new DesignConversionTrainingManifest(
+            ManifestId: manifestId,
+            MachineId: loaded.Value.Checkpoint.MachineId,
+            DomainTag: loaded.Value.Checkpoint.DomainTag,
+            Version: loaded.Value.Checkpoint.Version,
+            CheckpointRef: checkpointFullPath,
+            ManifestRef: manifestRef,
+            CreatedAtUtc: DateTimeOffset.UnixEpoch.AddMinutes(300),
+            AcceptedRecordCount: 1,
+            QuarantinedRecordCount: 0,
+            UnitIds: [DesignConversionRuntimeScaffoldImproverUnit.UnitId],
+            Batches:
+            [
+                new DesignConversionTrainingManifestBatch(
+                    BatchId: $"{name}-manifest-batch",
+                    UnitId: DesignConversionRuntimeScaffoldImproverUnit.UnitId,
+                    RecordCount: 1,
+                    RecordIds: [$"{name}-record-0"],
+                    SourceIds: [$"{name}-source-0"])
+            ],
+            EvidenceRefs:
+            [
+                "DESIGN_CONVERSION_LOCAL_PROMOTION_RECEIPT_WRITTEN",
+                "MODEL_SERVER_UPLOAD_NOT_ATTEMPTED_LOCAL_RECEIPT",
+                $"CHECKPOINT_PATH:{checkpointFullPath}"
+            ],
+            ModelServerUploadAttempted: false,
+            ModelServerPromotionClaimed: false,
+            DeterministicLogicClaimedAsLearning: false)
+        {
+            PromotionArtifacts = artifacts,
+            PromotionUploadRef = promotionRef,
+            LocalPromotionReceiptWritten = true,
+            PromotionReceiptKind = "local_receipt_only"
+        };
+        var publication = new DesignConversionPromotionPublicationResult(
+            new DesignConversionPromotionDecision(
+                DesignConversionPromotionDecisionKind.Promote,
+                ["ALL_PROMOTION_GATES_PASSED"],
+                ["DESIGN_CONVERSION_PROMOTION_GATES_PASSED"]),
+            manifest,
+            new DesignConversionPromotionUploadReceipt(
+                UploadId: $"{name}-local-receipt",
+                RemoteRef: promotionRef,
+                UploadedAtUtc: DateTimeOffset.UnixEpoch.AddMinutes(300),
+                EvidenceRefs: ["DESIGN_CONVERSION_LOCAL_PROMOTION_RECEIPT_WRITTEN"]));
+        var model = new DesignConversionPromotedLocalModel(
+            ModelId: $"{manifestId}:{checkpointSha[..12]}",
+            ManifestId: manifest.ManifestId,
+            ManifestRef: manifest.ManifestRef,
+            CheckpointPath: checkpointFullPath,
+            CheckpointSha256: checkpointSha,
+            MachineId: loaded.Value.Checkpoint.MachineId,
+            DomainTag: loaded.Value.Checkpoint.DomainTag,
+            Version: loaded.Value.Checkpoint.Version,
+            LearnedWeightArtifactCount: DesignConversionMachine.CountRealLearnedWeightArtifacts(loaded.Value.Checkpoint),
+            LearnedWeightObservationCount: DesignConversionMachine.CountRealLearnedWeightObservations(loaded.Value.Checkpoint),
+            CheckpointFreshLoadVerified: true,
+            CheckpointContainsRealTrainedWeights: true,
+            PromotionManifestClaimed: true,
+            LocalOnly: true,
+            EvidenceRefs:
+            [
+                DesignConversionPromotedLocalModelLoader.LocalPromotionBoundary,
+                "DESIGN_CONVERSION_LOCAL_PROMOTION_RECEIPT_WRITTEN",
+                "DESIGN_CONVERSION_PROMOTED_LOCAL_CHECKPOINT_FRESH_LOADED",
+                "DESIGN_CONVERSION_PROMOTED_LOCAL_CHECKPOINT_REAL_WEIGHTS_VERIFIED"
+            ]);
+
+        return new DesignConversionPromotedModelActivationRecord(
+            DesignConversionModelActivationRegistry.BuildTenantIdRef(tenantId),
+            publication,
+            model);
     }
 
     private static string CreateAspNetHostValidObjectValidationBodyJson(string scenario)

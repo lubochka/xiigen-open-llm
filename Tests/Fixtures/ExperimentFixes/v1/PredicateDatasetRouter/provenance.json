@@ -1,0 +1,68 @@
+{
+  "fixture_id": "predicate-dataset-router-native-v1",
+  "purpose": "Паспорт происхождения замороженной панели выбора наборов данных. Отпечатки сняты с фактически записанных байтов трёх файлов данных; сам паспорт себя не хэширует.",
+
+  "source_commit": "7eab1172bb3787eed9c1d966931a856df95f4976",
+  "source_paths": [
+    "22.AgentAlgorithms/Context/PredicateDatasetRouter.cs",
+    "12.SemanticCompiler/Compression/LogicExtractor.cs",
+    "12.SemanticCompiler/Compression/SemanticTokenizerPipeline.cs",
+    "35.ExperimentsV2/GlobalUsings.cs",
+    "35.ExperimentsV2/Experiments/E22DatasetRouter.cs",
+    "35.ExperimentsV2/results/e01-e53-tier4-20260507-190227/E22-DATASET-ROUTER/results/run-2026-05-07-002.json",
+    "35.ExperimentsV2/results/E22-DATASET-ROUTER/results/run-2026-05-01-002.json"
+  ],
+  "source_commit_note": "Срез исходников и исторических первичных чисел. Эта новая панель этому старому срезу не приписывается.",
+
+  "fixture_authority_card": "docs/plans/replanning-possible-diffs/fixes-based-on-experiments/27-predicate-dataset-router-learning-coverage.md",
+  "fixture_authority_commit": "744c8b0d9d",
+  "fixture_authority_commit_note": "Опубликованная вершина ветки codex/dpo-implementation, на которой карточка прочитана при этом переносе; отпечаток выдан архитектором. Это не слово latest и не отдельный коммит последнего изменения файла карточки.",
+
+  "topic": "оркестрация",
+  "profile": "D07/dataset-selection-csharp",
+  "learner": "AgentAlgorithms.PredicateDatasetRouter.Train/Predict",
+
+  "train_ids": ["tr-b01", "tr-b02", "tr-b03", "tr-o01", "tr-o02", "tr-o03"],
+  "exam_ids": ["ev-b01", "ev-b02", "ev-o01", "ev-o02"],
+
+  "sha256": {
+    "train.json": "4f2f01b3c6c59e5e8cdd1360916405768f6e919ebbbd1a9d6f626af0f5a71332",
+    "eval-inputs.json": "105d8f027df337d6d55bc60e640c78b0d4b7dab2c8f85ca3f6679bb6e7bfaec6",
+    "panel-gold.json": "0b6f0bf238fa98671fa438b517a8a0f002a36e7d684b51a35934809d7f15dada"
+  },
+  "bytes": { "train.json": 2951, "eval-inputs.json": 1871, "panel-gold.json": 1450 },
+
+  "model_facing_material_digest": "4f2f01b3c6c59e5e8cdd1360916405768f6e919ebbbd1a9d6f626af0f5a71332",
+  "model_facing_material_digest_note": "Отпечаток исходных байтов train.json — упорядоченный материал исходник+разметка, который потребляет родной производитель. Отпечаток фактически полученных массивов целых и логических значений считается внутри проверки отдельно и этим значением не является.",
+
+  "state_kind": "single-fit-in-memory-table",
+  "donor_path": "not_applicable:no_native_save_load_or_historical_table",
+
+  "model_identity": {
+    "type": "AgentAlgorithms.PredicateDatasetRouter",
+    "assembly": "AgentAlgorithms",
+    "k": 3,
+    "dataset_count": 6,
+    "dataset_names": ["Generic", "CSharp", "TypeScript", "BugFix", "Orchestration", "Tests"]
+  },
+  "tokenizer_identity": {
+    "type": "SemanticCompiler.LogicExtractor",
+    "project": "12.SemanticCompiler",
+    "note": "Это производитель признаков исходника, а не словарный или нейронный разбиватель текста. Извлекатель проекта 29 здесь запрещён."
+  },
+
+  "optimizer_policy": "not_applicable:no_numeric_optimizer",
+  "rng_policy": "not_applicable:deterministic_no_rng",
+
+  "qualified_metric": {
+    "historical_e22_macro_f1": "0.4709 -> 0.5646 на 90 отложенных примерах при 360 учебных, поздний первичный прогон 7 мая; ранний прогон 0.4892 -> 0.4944",
+    "new_panel": "not_measured_at_fixture_creation"
+  },
+  "historical_limitations": [
+    "historical_450_corpus: not_reconstructed — точные тексты, порядок и отпечатки 450 строк не сохранены",
+    "trained_table_of_historical_run: not_reconstructed — у родного маршрутизатора нет входа сохранения и загрузки",
+    "typescript_and_tests_positives: not_proven — в панели нет ни одного положительного примера этих двух корзин",
+    "feature_order: lost — расстояние Жаккара превращает последовательность признаков в множество, порядок и повторы теряются",
+    "historical_number_0.5646: not_reproducible_here — эта панель его не воспроизводит и не обещает"
+  ]
+}

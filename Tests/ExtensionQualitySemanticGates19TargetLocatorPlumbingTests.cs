@@ -5,7 +5,6 @@
 
 using System.Text;
 using System.Text.Json;
-using LlmFromScratch.Tests;
 using SmartSkillsDomain;
 
 [Collection(ExtensionRuntimeTokenQualityArtifactPaths.CollectionName)]
@@ -33,6 +32,33 @@ public sealed class ExtensionQualitySemanticGates19TargetLocatorPlumbingTests
     ];
 
     private static readonly string RepoRoot = ExtensionRuntimeTokenQualityArtifactPaths.RepoRoot;
+
+    private const string Qsg19CanonicalProjectsParentWindows = @"C:\Projects";
+
+    private const string Qsg19CoreRepoName = "llm_mvp_core";
+
+    // The parent of the runtime projects is derived from the current RepoRoot, so that Windows and WSL read one and the same C:\Projects in their own format.
+    private static readonly string RuntimeProjectsParent = GetRuntimeProjectsParent();
+
+    // The whitelist deliberately contains only six source/launcher files of the three host repositories and not a general access to C:\Projects.
+    private static readonly IReadOnlyDictionary<string, string> AllowedQsg19HostSourceTails =
+        new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            [NormalizeQsg19WindowsHostSourceRef(@"C:\Projects\claude-xiigen-smart-skills\src\claude-entrypoint.js")] = "claude-xiigen-smart-skills/src/claude-entrypoint.js",
+            [NormalizeQsg19WindowsHostSourceRef(@"C:\Projects\claude-xiigen-smart-skills\src\claude-entrypoint.ps1")] = "claude-xiigen-smart-skills/src/claude-entrypoint.ps1",
+            [NormalizeQsg19WindowsHostSourceRef(@"C:\Projects\cursor-xiigen-smart-skills\src\extension.ts")] = "cursor-xiigen-smart-skills/src/extension.ts",
+            [NormalizeQsg19WindowsHostSourceRef(@"C:\Projects\cursor-xiigen-smart-skills\dist\extension.js")] = "cursor-xiigen-smart-skills/dist/extension.js",
+            [NormalizeQsg19WindowsHostSourceRef(@"C:\Projects\codex-xiigen-smart-skills\src\codex-entrypoint.js")] = "codex-xiigen-smart-skills/src/codex-entrypoint.js",
+            [NormalizeQsg19WindowsHostSourceRef(@"C:\Projects\codex-xiigen-smart-skills\src\codex-entrypoint.ps1")] = "codex-xiigen-smart-skills/src/codex-entrypoint.ps1"
+        };
+
+    // The known host repos are separated from the whitelist, so that the error "the repo is known but the file is not permitted" stays fail-closed and understandable.
+    private static readonly HashSet<string> KnownQsg19HostRepoNames = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "claude-xiigen-smart-skills",
+        "cursor-xiigen-smart-skills",
+        "codex-xiigen-smart-skills"
+    };
 
     private static readonly string ArtifactDir = ExtensionRuntimeTokenQualityArtifactPaths.ArtifactDir;
 
@@ -157,6 +183,63 @@ public sealed class ExtensionQualitySemanticGates19TargetLocatorPlumbingTests
         Assert.False(stateRoot.GetProperty("final_readiness_claimed").GetBoolean());
     }
 
+    [Fact]
+    public void Qsg19HostSourceResolver_MapsAllowedWindowsHostRefsUnderRuntimeProjectsParent()
+    {
+        // These six rows are the whole permitted surface for reading host source in quality semantic gate 19.
+        var allowedCases = new[]
+        {
+            (refValue: @"C:\Projects\claude-xiigen-smart-skills\src\claude-entrypoint.js", expectedTail: "claude-xiigen-smart-skills/src/claude-entrypoint.js"),
+            (refValue: @"C:\Projects\claude-xiigen-smart-skills\src\claude-entrypoint.ps1", expectedTail: "claude-xiigen-smart-skills/src/claude-entrypoint.ps1"),
+            (refValue: @"C:\Projects\cursor-xiigen-smart-skills\src\extension.ts", expectedTail: "cursor-xiigen-smart-skills/src/extension.ts"),
+            (refValue: @"C:\Projects\cursor-xiigen-smart-skills\dist\extension.js", expectedTail: "cursor-xiigen-smart-skills/dist/extension.js"),
+            (refValue: @"C:\Projects\codex-xiigen-smart-skills\src\codex-entrypoint.js", expectedTail: "codex-xiigen-smart-skills/src/codex-entrypoint.js"),
+            (refValue: @"C:\Projects\codex-xiigen-smart-skills\src\codex-entrypoint.ps1", expectedTail: "codex-xiigen-smart-skills/src/codex-entrypoint.ps1")
+        };
+
+        // The normalized parent is needed for the same containment check on Windows and Linux/WSL.
+        var projectsParent = Path.TrimEndingDirectorySeparator(Path.GetFullPath(RuntimeProjectsParent));
+
+        foreach (var allowedCase in allowedCases)
+        {
+            // The resolver returns a runtime path for reading but does not change the original Windows ref that will get into artifact rows.
+            var resolved = ResolveQsg19HostSourceReadPath(allowedCase.refValue);
+            var relativeTail = NormalizeQsg19Separators(Path.GetRelativePath(projectsParent, resolved));
+
+            // An absolute relative result would mean another drive/root and a violation of the runtime projects parent boundary.
+            Assert.False(Path.IsPathRooted(relativeTail));
+            // An exit through ".." would mean that the whitelist tail or the parent containment is broken.
+            Assert.False(relativeTail.Equals("..", StringComparison.Ordinal) || relativeTail.StartsWith("../", StringComparison.Ordinal));
+            Assert.Equal(allowedCase.expectedTail, relativeTail);
+        }
+    }
+
+    [Fact]
+    public void Qsg19HostSourceResolver_RejectsUnsafeOrNonWhitelistedHostRefs()
+    {
+        // The negative cases cover all the forbidden classes from the test-only policy and not the state of the file system.
+        var rejectedCases = new[]
+        {
+            (refValue: " ", reason: "blank host source ref"),
+            (refValue: @"src\extension.ts", reason: "relative host source ref"),
+            (refValue: @"..\claude-xiigen-smart-skills\src\claude-entrypoint.js", reason: "traversal segment in host source ref"),
+            (refValue: @"C:\Projects\claude-xiigen-smart-skills\src\..\claude-entrypoint.js", reason: "traversal segment in host source ref"),
+            (refValue: @"C:\Projects\llm_mvp_core\Tests\ExtensionQualitySemanticGates19TargetLocatorPlumbingTests.cs", reason: "current core repo is not an allowed host source repo"),
+            (refValue: @"C:\Projects\unknown-xiigen-smart-skills\src\extension.ts", reason: "unknown host repo"),
+            (refValue: @"C:\Projects\claude-xiigen-smart-skills\src\not-whitelisted.js", reason: "non-whitelisted host source file")
+        };
+
+        foreach (var rejectedCase in rejectedCases)
+        {
+            // The error must explain a stable reason of the refusal without disclosing the full local path to the owner.
+            var exception = Assert.Throws<InvalidOperationException>(() => ResolveQsg19HostSourceReadPath(rejectedCase.refValue));
+
+            Assert.Contains(rejectedCase.reason, exception.Message);
+            Assert.DoesNotContain(Qsg19CanonicalProjectsParentWindows, exception.Message);
+            Assert.DoesNotContain(RuntimeProjectsParent, exception.Message);
+        }
+    }
+
     private static XiigenExtensionRequest CreateRequest(
         string hostType,
         string correlationSuffix,
@@ -255,24 +338,24 @@ public sealed class ExtensionQualitySemanticGates19TargetLocatorPlumbingTests
             new
             {
                 host = "Claude",
-                source = Path.Combine(TestMachineRoots.SiblingRoot("claude-xiigen-smart-skills"), "src", "claude-entrypoint.js"),
-                launcher = Path.Combine(TestMachineRoots.SiblingRoot("claude-xiigen-smart-skills"), "src", "claude-entrypoint.ps1"),
+                source = @"C:\Projects\claude-xiigen-smart-skills\src\claude-entrypoint.js",
+                launcher = @"C:\Projects\claude-xiigen-smart-skills\src\claude-entrypoint.ps1",
                 probe = Path.Combine(ArtifactDir, "qsg19-host-probes", "claude-response.json"),
                 evidence = "handler-cli-source"
             },
             new
             {
                 host = "Cursor",
-                source = Path.Combine(TestMachineRoots.SiblingRoot("cursor-xiigen-smart-skills"), "src", "extension.ts"),
-                launcher = Path.Combine(TestMachineRoots.SiblingRoot("cursor-xiigen-smart-skills"), "dist", "extension.js"),
+                source = @"C:\Projects\cursor-xiigen-smart-skills\src\extension.ts",
+                launcher = @"C:\Projects\cursor-xiigen-smart-skills\dist\extension.js",
                 probe = "",
                 evidence = "extension-handler-source-and-runtime-main"
             },
             new
             {
                 host = "Codex",
-                source = Path.Combine(TestMachineRoots.SiblingRoot("codex-xiigen-smart-skills"), "src", "codex-entrypoint.js"),
-                launcher = Path.Combine(TestMachineRoots.SiblingRoot("codex-xiigen-smart-skills"), "src", "codex-entrypoint.ps1"),
+                source = @"C:\Projects\codex-xiigen-smart-skills\src\codex-entrypoint.js",
+                launcher = @"C:\Projects\codex-xiigen-smart-skills\src\codex-entrypoint.ps1",
                 probe = Path.Combine(ArtifactDir, "qsg19-host-probes", "codex-response.json"),
                 evidence = "handler-cli-source"
             }
@@ -280,8 +363,8 @@ public sealed class ExtensionQualitySemanticGates19TargetLocatorPlumbingTests
 
         return hosts.Select(host =>
         {
-            var sourceText = File.ReadAllText(host.source, Encoding.UTF8);
-            var launcherText = File.ReadAllText(host.launcher, Encoding.UTF8);
+            var sourceText = File.ReadAllText(ResolveQsg19HostSourceReadPath(host.source), Encoding.UTF8);
+            var launcherText = File.ReadAllText(ResolveQsg19HostSourceReadPath(host.launcher), Encoding.UTF8);
             var combinedText = sourceText + "\n" + launcherText;
             var hasSafeNormalizer = sourceText.Contains("normalizeLocatorRefs", StringComparison.Ordinal)
                 && sourceText.Contains("JSON.stringify", StringComparison.Ordinal)
@@ -519,6 +602,126 @@ public sealed class ExtensionQualitySemanticGates19TargetLocatorPlumbingTests
 
     private static string RepoPath(string relativePath)
         => Path.GetFullPath(Path.Combine(RepoRoot, relativePath.Replace('/', Path.DirectorySeparatorChar)));
+
+    private static string ResolveQsg19HostSourceReadPath(string sourceRef)
+    {
+        if (string.IsNullOrWhiteSpace(sourceRef))
+        {
+            // An empty ref cannot be restored safely: it is either an error of the fixture or a lost source.
+            throw CreateQsg19RejectedHostSourceRefException("blank host source ref");
+        }
+
+        var normalizedWindowsRef = NormalizeQsg19WindowsHostSourceRef(sourceRef);
+        if (ContainsQsg19TraversalSegment(normalizedWindowsRef))
+        {
+            // Even for a known repo the segment ".." is forbidden, because the whitelist must be exact and not a path-normalized guess.
+            throw CreateQsg19RejectedHostSourceRefException("traversal segment in host source ref");
+        }
+
+        if (!IsQsg19WindowsAbsoluteRef(normalizedWindowsRef))
+        {
+            // Relative refs are not accepted: this resolver maps only old canonical Windows literals from rows.
+            throw CreateQsg19RejectedHostSourceRefException("relative host source ref");
+        }
+
+        if (!StartsWithQsg19WindowsRoot(normalizedWindowsRef, Qsg19CanonicalProjectsParentWindows))
+        {
+            // Another drive/root is an external surface that does not relate to the three host repos of this check.
+            throw CreateQsg19RejectedHostSourceRefException("host source ref is outside canonical projects parent");
+        }
+
+        var hostRepoName = GetQsg19HostRepoName(normalizedWindowsRef);
+        if (string.Equals(hostRepoName, Qsg19CoreRepoName, StringComparison.OrdinalIgnoreCase))
+        {
+            // The current core repo is forbidden: this is a test-only inspection of host adapters and not a bypass of the core artifact resolver.
+            throw CreateQsg19RejectedHostSourceRefException("current core repo is not an allowed host source repo");
+        }
+
+        if (hostRepoName is null || !KnownQsg19HostRepoNames.Contains(hostRepoName))
+        {
+            // An unknown host repo is forbidden separately from an unknown file, so that widening the surface requires an explicit change of the whitelist.
+            throw CreateQsg19RejectedHostSourceRefException("unknown host repo");
+        }
+
+        if (!AllowedQsg19HostSourceTails.TryGetValue(normalizedWindowsRef, out var hostRelativeTail))
+        {
+            // A known repo by itself does not give the right to read any neighbouring file.
+            throw CreateQsg19RejectedHostSourceRefException("non-whitelisted host source file");
+        }
+
+        var runtimeCandidate = Path.Combine(RuntimeProjectsParent, ToQsg19NativeSeparators(hostRelativeTail));
+        return NormalizeQsg19PathUnderRuntimeProjectsParent(runtimeCandidate);
+    }
+
+    private static string GetRuntimeProjectsParent()
+    {
+        var fullRepoRoot = Path.TrimEndingDirectorySeparator(Path.GetFullPath(RepoRoot));
+        if (!string.Equals(Path.GetFileName(fullRepoRoot), Qsg19CoreRepoName, StringComparison.OrdinalIgnoreCase))
+        {
+            // This guard does not disclose the path: what matters is the reason that the test-only resolver is launched not from the canonical core repo.
+            throw new InvalidOperationException("Rejected quality semantic gate 19 host source resolver setup. Reason: RepoRoot must be the current core repo.");
+        }
+
+        // The parent of RepoRoot is the runtime representation of C:\Projects: C:\Projects on Windows or, for example, /mnt/c/Projects in WSL.
+        return Directory.GetParent(fullRepoRoot)?.FullName
+            ?? throw new InvalidOperationException("Rejected quality semantic gate 19 host source resolver setup. Reason: RepoRoot has no projects parent.");
+    }
+
+    private static string NormalizeQsg19PathUnderRuntimeProjectsParent(string path)
+    {
+        var fullPath = Path.GetFullPath(path);
+        var fullProjectsParent = Path.TrimEndingDirectorySeparator(Path.GetFullPath(RuntimeProjectsParent));
+        var relativePath = Path.GetRelativePath(fullProjectsParent, fullPath);
+
+        if (relativePath == "."
+            || (!Path.IsPathRooted(relativePath)
+                && !relativePath.Equals("..", StringComparison.Ordinal)
+                && !relativePath.StartsWith(".." + Path.DirectorySeparatorChar, StringComparison.Ordinal)
+                && !relativePath.StartsWith("../", StringComparison.Ordinal)))
+        {
+            // Only a path proven to lie under the runtime projects parent may be passed to File.ReadAllText.
+            return fullPath;
+        }
+
+        // This guard insures against a future error in a whitelist tail, even if the current six tails are safe.
+        throw CreateQsg19RejectedHostSourceRefException("resolved host source escapes runtime projects parent");
+    }
+
+    private static string? GetQsg19HostRepoName(string normalizedWindowsRef)
+    {
+        // The host repo is the first segment after the canonical C:\Projects; no further strings are output into the error.
+        var suffix = normalizedWindowsRef[Qsg19CanonicalProjectsParentWindows.Length..].TrimStart('\\');
+        if (string.IsNullOrWhiteSpace(suffix))
+            return null;
+
+        var separatorIndex = suffix.IndexOf('\\');
+        return separatorIndex < 0 ? suffix : suffix[..separatorIndex];
+    }
+
+    private static bool IsQsg19WindowsAbsoluteRef(string refValue)
+        => refValue.Length >= 3
+           && char.IsLetter(refValue[0])
+           && refValue[1] == ':'
+           && refValue[2] == '\\';
+
+    private static bool StartsWithQsg19WindowsRoot(string normalizedPath, string normalizedRoot)
+        => normalizedPath.Equals(normalizedRoot, StringComparison.OrdinalIgnoreCase)
+           || normalizedPath.StartsWith(normalizedRoot + "\\", StringComparison.OrdinalIgnoreCase);
+
+    private static bool ContainsQsg19TraversalSegment(string normalizedWindowsRef)
+        => normalizedWindowsRef.Split('\\').Any(segment => segment == "..");
+
+    private static string NormalizeQsg19WindowsHostSourceRef(string refValue)
+        => refValue.Trim().Replace('/', '\\');
+
+    private static string NormalizeQsg19Separators(string value)
+        => value.Replace('\\', '/');
+
+    private static string ToQsg19NativeSeparators(string value)
+        => value.Replace('/', Path.DirectorySeparatorChar);
+
+    private static InvalidOperationException CreateQsg19RejectedHostSourceRefException(string reason)
+        => new($"Rejected quality semantic gate 19 host source ref. Reason: {reason}.");
 
     private static string Relative(string path)
         => Path.GetRelativePath(RepoRoot, path).Replace(Path.DirectorySeparatorChar, '/');

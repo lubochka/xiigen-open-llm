@@ -28,24 +28,15 @@ public sealed class DesignConversionModelServerImprovementLoopContractTests
         Assert.Contains(descriptor.RequestFields, field =>
             field is { JsonName: "initialPackage", Required: true, MayCarryPrivateInput: true, ResponseMayEchoRawValue: false });
         Assert.Contains(descriptor.RequestFields, field =>
-            field is { JsonName: "maxAttempts", Required: true, MayCarryPrivateInput: false, ResponseMayEchoRawValue: true });
-        Assert.Contains(descriptor.RequestFields, field =>
-            field is
-            {
-                JsonName: "externalVisualProviderConfig",
-                DotNetType: nameof(DesignConversionExternalVisualProviderConfigInput),
-                Required: false,
-                MayCarryPrivateInput: true,
-                ResponseMayEchoRawValue: false
-            } &&
-            field.Requirement.Contains("private endpoint", StringComparison.Ordinal) &&
-            field.Requirement.Contains("credential", StringComparison.Ordinal) &&
-            field.Requirement.Contains("artifact-root", StringComparison.Ordinal) &&
-            field.Requirement.Contains("route never echoes raw config values or secrets", StringComparison.Ordinal));
+            field is { JsonName: "maxAttempts", Required: false, MayCarryPrivateInput: false, ResponseMayEchoRawValue: true });
+        Assert.DoesNotContain(descriptor.RequestFields, field =>
+            string.Equals(field.JsonName, "externalVisualProviderConfig", StringComparison.OrdinalIgnoreCase));
         Assert.Contains(descriptor.RequestFields, field =>
             field is { JsonName: "metadata", Required: false, MayCarryPrivateInput: true, ResponseMayEchoRawValue: false });
         Assert.Equal(bool.TrueString, descriptor.BoundaryMetadata["improvement_loop_route_discoverable_by_contract"]);
         Assert.Equal(bool.TrueString, descriptor.BoundaryMetadata["improvement_loop_route_local_only"]);
+        Assert.Equal(bool.FalseString, descriptor.BoundaryMetadata["external_visual_provider_request_config_supported"]);
+        Assert.Equal(bool.TrueString, descriptor.BoundaryMetadata["server_owned_local_evaluation_only"]);
     }
 
     [Fact]
@@ -82,11 +73,11 @@ public sealed class DesignConversionModelServerImprovementLoopContractTests
         Assert.Contains(descriptor.ValidationFailures, failure =>
             failure is { ErrorCode: DesignConversionModelServerImprovementLoopHandler.CoordinatorNotConfiguredErrorCode, StatusCode: 503 });
         Assert.Contains(descriptor.ValidationFailures, failure =>
-            failure is { ErrorCode: DesignConversionModelServerImprovementLoopHandler.ExternalVisualProviderCoordinatorResolverNotConfiguredErrorCode, StatusCode: 503 });
-        Assert.Contains(descriptor.ValidationFailures, failure =>
-            failure is { ErrorCode: DesignConversionModelServerImprovementLoopHandler.ExternalVisualProviderConfigInvalidErrorCode, StatusCode: 400 });
-        Assert.Contains(descriptor.ValidationFailures, failure =>
-            failure is { ErrorCode: DesignConversionModelServerImprovementLoopHandler.ExternalVisualProviderCoordinatorResolveFailedErrorCode, StatusCode: 503 });
+            failure is
+            {
+                ErrorCode: DesignConversionModelServerImprovementLoopHandler.RemovedExternalVisualProviderConfigErrorCode,
+                StatusCode: 400
+            });
         Assert.Contains(descriptor.ValidationFailures, failure =>
             failure is { ErrorCode: "REQUEST_BODY_REQUIRED", StatusCode: 400 });
         Assert.Contains(descriptor.ValidationFailures, failure =>

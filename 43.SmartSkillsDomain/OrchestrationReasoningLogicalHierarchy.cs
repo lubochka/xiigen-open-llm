@@ -18,7 +18,7 @@ public sealed class OrchestrationReasoningLearningMachineAdapter : ILearningMach
     {
         WriteIndented = true
     };
-    private const int LogicalCheckpointSchemaVersion = 1;
+    private const int LogicalCheckpointSchemaVersion = 2;
 
     private readonly OrchestrationReasoningMachine _machine;
     private readonly string? _checkpointPath;
@@ -26,6 +26,7 @@ public sealed class OrchestrationReasoningLearningMachineAdapter : ILearningMach
     private readonly string _sourceManifestRef;
     private readonly List<string> _acceptedRefIds;
     private readonly List<OrchestrationReasoningLearnedPattern> _trainedPatterns = [];
+    private OrchestrationReasoningAdmittedLearnedState? _trainedAdmittedState;
     private double _lastEvaluationAccuracy;
 
     public OrchestrationReasoningLearningMachineAdapter(
@@ -61,13 +62,15 @@ public sealed class OrchestrationReasoningLearningMachineAdapter : ILearningMach
         var beforePatternCount = _trainedPatterns.Count;
         var importedPatternIds = new HashSet<string>(_trainedPatterns.Select(pattern => pattern.PatternId), StringComparer.Ordinal);
         var importedPatterns = new List<OrchestrationReasoningLearnedPattern>();
+        var admittedStates = new List<OrchestrationReasoningAdmittedLearnedState>();
         foreach (var item in batch.TrainingItems)
         {
-            var parsed = ParseLearnedPatterns(item.ChosenResponse);
+            var parsed = ParseAdmittedState(item.ChosenResponse);
             if (!parsed.IsSuccess)
                 return OperationResult<LearningBatchResult>.Fail(parsed.ErrorMessage, parsed.ErrorCode);
 
-            foreach (var pattern in parsed.Value!)
+            admittedStates.Add(parsed.Value!);
+            foreach (var pattern in parsed.Value!.State.LearnedPatterns!)
             {
                 if (string.IsNullOrWhiteSpace(pattern.PatternId))
                     return OperationResult<LearningBatchResult>.Fail(
@@ -96,18 +99,32 @@ public sealed class OrchestrationReasoningLearningMachineAdapter : ILearningMach
         _acceptedRefIds.Clear();
         _acceptedRefIds.AddRange(normalizedAcceptedRefs);
 
-        var learnedState = BuildLearnedStateDescriptor(batch.BatchId, _sourceManifestRef, _trainedPatterns);
-        var checkpoint = new OrchestrationReasoningCheckpoint(
-            SchemaVersion: LogicalCheckpointSchemaVersion,
-            LearnedState: learnedState,
-            SourceManifestRef: _sourceManifestRef,
-            AcceptedRefIds: _acceptedRefIds,
-            SemanticQualityClaimed: false,
-            ContinueTrainingClaimed: false,
-            HostRuntimeClaimed: false,
-            SavedAtUtc: DateTimeOffset.UtcNow);
+        var mergedAdmittedState = _trainedAdmittedState;
+        foreach (var admittedState in admittedStates)
+        {
+            if (mergedAdmittedState is null)
+            {
+                mergedAdmittedState = admittedState;
+                continue;
+            }
 
-        var imported = _machine.ImportLearnedState(checkpoint);
+            var merged = OrchestrationReasoningSourceAdmission.Merge(
+                mergedAdmittedState,
+                admittedState,
+                $"orchestration-reasoning-logical-state:{batch.BatchId}",
+                $"common://orchestration-reasoning/logical-adapter/{batch.BatchId}",
+                "common-orchestration-reasoning-source-admitted");
+            if (!merged.IsSuccess)
+                return merged.MapError<LearningBatchResult>();
+            mergedAdmittedState = merged.Value;
+        }
+
+        if (mergedAdmittedState is null)
+            return OperationResult<LearningBatchResult>.Fail(
+                "OrchestrationReasoning training requires admitted learned state evidence.",
+                OrchestrationReasoningSourceAdmission.StateAdmissionInvalidCode);
+        _trainedAdmittedState = mergedAdmittedState;
+        var imported = _machine.ImportAdmittedState(mergedAdmittedState);
         if (!imported.IsSuccess)
             return imported.MapError<LearningBatchResult>();
 
@@ -189,8 +206,8 @@ public sealed class OrchestrationReasoningLearningMachineAdapter : ILearningMach
         var export = await _machine.SaveCheckpointAsync(
             _checkpointPath,
             _manifestPath,
-            _sourceManifestRef,
-            _acceptedRefIds,
+            _trainedAdmittedState?.State.ManifestId ?? _sourceManifestRef,
+            _trainedAdmittedState?.Receipt.PairIds ?? _acceptedRefIds,
             ct);
         if (!export.IsSuccess)
             return OperationResult<LearningMachineExport>.Fail(export.ErrorMessage, export.ErrorCode);
@@ -222,44 +239,27 @@ public sealed class OrchestrationReasoningLearningMachineAdapter : ILearningMach
         if (!loaded.IsSuccess)
             return OperationResult<bool>.Fail(loaded.ErrorMessage, loaded.ErrorCode);
 
-        return _machine.ImportLearnedState(loaded.Value!.Checkpoint);
+        var admitted = loaded.Value!.Machine.GetVerifiedAdmittedState();
+        return admitted is null
+            ? OperationResult<bool>.Fail(
+                "Loaded checkpoint did not produce runtime admission authority.",
+                OrchestrationReasoningSourceAdmission.StateAdmissionInvalidCode)
+            : _machine.ImportAdmittedState(admitted);
     }
 
     public Task<OperationResult<ILogicalOrchestrator>> GetOrchestratorAsync(CancellationToken ct = default)
         => Task.FromResult(OperationResult<ILogicalOrchestrator>.Ok(
             new OrchestrationReasoningLogicalOrchestrator(new OrchestrationReasoningLogicalFlow(_machine))));
 
-    private static OperationResult<IReadOnlyList<OrchestrationReasoningLearnedPattern>> ParseLearnedPatterns(string chosenResponse)
+    private static OperationResult<OrchestrationReasoningAdmittedLearnedState> ParseAdmittedState(
+        string chosenResponse)
     {
         if (string.IsNullOrWhiteSpace(chosenResponse))
-            return OperationResult<IReadOnlyList<OrchestrationReasoningLearnedPattern>>.Fail(
-                "OrchestrationReasoning training item chosen response must contain a learned pattern or learned guide-state JSON payload.",
+            return OperationResult<OrchestrationReasoningAdmittedLearnedState>.Fail(
+                "OrchestrationReasoning training item chosen response must contain an admitted learned-state envelope.",
                 "ORCHESTRATION_REASONING_TRAINING_CHOSEN_RESPONSE_REQUIRED");
 
-        try
-        {
-            using var document = JsonDocument.Parse(chosenResponse);
-            if (document.RootElement.TryGetProperty("learnedPatterns", out _))
-            {
-                var descriptor = document.RootElement.Deserialize<OrchestrationReasoningLearnedGuideStateDescriptor>(JsonOptions);
-                if (descriptor?.LearnedPatterns is { Count: > 0 })
-                    return OperationResult<IReadOnlyList<OrchestrationReasoningLearnedPattern>>.Ok(descriptor.LearnedPatterns);
-            }
-
-            var pattern = document.RootElement.Deserialize<OrchestrationReasoningLearnedPattern>(JsonOptions);
-            if (pattern is null)
-                return OperationResult<IReadOnlyList<OrchestrationReasoningLearnedPattern>>.Fail(
-                    "OrchestrationReasoning training item could not be parsed as learned pattern JSON.",
-                    "ORCHESTRATION_REASONING_TRAINING_PATTERN_PARSE_FAILED");
-
-            return OperationResult<IReadOnlyList<OrchestrationReasoningLearnedPattern>>.Ok([pattern]);
-        }
-        catch (JsonException ex)
-        {
-            return OperationResult<IReadOnlyList<OrchestrationReasoningLearnedPattern>>.Fail(
-                $"OrchestrationReasoning training item chosen response is not valid JSON: {ex.Message}",
-                "ORCHESTRATION_REASONING_TRAINING_PATTERN_JSON_INVALID");
-        }
+        return OrchestrationReasoningSourceAdmission.ResolveRuntimeReference(chosenResponse);
     }
 
     private static OperationResult<OrchestrationReasoningRequest> ParseRequest(string prompt)
@@ -287,30 +287,6 @@ public sealed class OrchestrationReasoningLearningMachineAdapter : ILearningMach
         }
     }
 
-    private static OrchestrationReasoningLearnedGuideStateDescriptor BuildLearnedStateDescriptor(
-        string batchId,
-        string sourceManifestRef,
-        IReadOnlyList<OrchestrationReasoningLearnedPattern> patterns)
-    {
-        var normalizedPatternIds = patterns
-            .Select(pattern => pattern.PatternId)
-            .Where(id => !string.IsNullOrWhiteSpace(id))
-            .Distinct(StringComparer.Ordinal)
-            .Order(StringComparer.Ordinal)
-            .ToArray();
-        var serialized = JsonSerializer.Serialize(patterns, JsonOptions);
-        var stateSha = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(serialized))).ToLowerInvariant();
-        return new OrchestrationReasoningLearnedGuideStateDescriptor(
-            StateId: $"orchestration-reasoning-logical-state:{batchId}:{stateSha[..12]}",
-            GuideStateRef: $"common://orchestration-reasoning/logical-adapter/{batchId}",
-            ManifestId: sourceManifestRef,
-            ManifestSha256: stateSha,
-            MachineType: nameof(OrchestrationReasoningMachine),
-            SchemaVersion: LogicalCheckpointSchemaVersion.ToString(),
-            SourceBaseCommit: "common-orchestration-reasoning-phase05",
-            StateSha256: stateSha,
-            LearnedPatterns: patterns);
-    }
 }
 
 public sealed class OrchestrationReasoningLogicalOrchestrator(OrchestrationReasoningLogicalFlow flow) : ILogicalOrchestrator

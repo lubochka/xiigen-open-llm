@@ -65,14 +65,38 @@ public interface ITrainingDataProvider
         string domain, CancellationToken ct);
 }
 
-// IAccuracyEvaluator — measures domain model accuracy against a fixed reference test set.
-// E28-E31 lesson: accuracy must be measured using real LoRA adapter scoring — never a bigram proxy.
-// Test stubs return configurable values to verify before < after assertion.
+public enum AccuracyEvaluationPhase
+{
+    Baseline,
+    Candidate,
+}
+
+public sealed record AccuracyEvaluationArtifactIdentity(
+    string BaseCheckpointSha256,
+    string TokenizerSha256,
+    string ModelConfigurationSha256);
+
+public sealed record AccuracyEvaluationRequest(
+    string Domain,
+    ContinuousLearning.ModelAdapter? TargetAdapter,
+    ContinuousLearning.TrainingSourceManifest PlannedTrainingSources,
+    AccuracyEvaluationPhase Phase,
+    AccuracyEvaluationArtifactIdentity? ExpectedArtifacts);
+
+public sealed record AccuracyEvaluationResult(
+    double Accuracy,
+    AccuracyEvaluationArtifactIdentity Artifacts,
+    string? AdapterSha256,
+    string TrainingSourceManifestSha256);
+
+// IAccuracyEvaluator — target-bound evaluation seam. A concrete evaluator is
+// available, but no non-test composition root wires it yet.
+// E28-E31 lesson: an implementation must score the requested model/adapter target, never a proxy.
 public interface IAccuracyEvaluator
 {
-    // Score the current adapter for the given domain against the reference test set.
-    // Returns a value in [0, 1] where 1.0 = perfect accuracy.
-    OperationResult<double> Evaluate(string domain);
+    OperationResult<AccuracyEvaluationResult> Evaluate(
+        AccuracyEvaluationRequest request,
+        CancellationToken cancellationToken = default);
 }
 
 // CycleResult — outcome of one complete autonomous learning cycle.
@@ -80,6 +104,6 @@ public interface IAccuracyEvaluator
 public sealed record CycleResult(
     double BaselineAccuracy,  // Model accuracy measured BEFORE this training cycle
     double EnhancedAccuracy,  // Model accuracy measured AFTER this training cycle
-    string AdapterPath,       // Relative path to the saved LoRA adapter file
+    string AdapterPath,       // Fully-qualified absolute path to the saved LoRA artifact
     int    ExamplesProcessed  // Count of examples used in the training batch
 );

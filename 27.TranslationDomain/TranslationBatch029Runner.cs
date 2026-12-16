@@ -25,15 +25,31 @@ public sealed record TranslationBatch029RunReport(
     double RuntimeExactAccuracy,
     double RuntimeProductAccuracy,
     double RuntimeBootstrapRate,
-    double RewardMargin,
+    bool MeetsAccuracyTargets,
+    double? RewardMargin,
+    bool RewardMarginAvailable,
+    int RewardMarginEvidenceCount,
+    string? RewardMarginSource,
     long CpuMs,
     long PeakRamMb,
     long ElapsedMs,
     string CheckpointRef,
     string ManifestRef,
     bool PassesGate,
+    bool PassesPromotionGate,
     string GateNote,
-    IReadOnlyList<TranslationHeldOutRowResult> HeldOutResults);
+    IReadOnlyList<TranslationHeldOutRowResult> HeldOutResults)
+{
+    // PostTrainingReads — reads performed AFTER training against the same machine at the
+    // caller's request. The field deliberately sits outside the positional list: no existing call and
+    // no existing report entry changes because of it, and without a request the list stays empty.
+    public IReadOnlyList<TranslationPostTrainingReadResult> PostTrainingReads { get; init; } = [];
+
+    // PostTrainingCheckpointRef — path to the file into which, on request, EXACTLY this
+    // trained machine was saved through the normal file API. Empty when no save was requested. This is not
+    // the same as CheckpointRef above: that one is a version marker, this one is a real file on disk.
+    public string? PostTrainingCheckpointRef { get; init; }
+}
 
 public sealed record TranslationHeldOutRowResult(
     string PairId,
@@ -44,6 +60,43 @@ public sealed record TranslationHeldOutRowResult(
     string ProductMarker,
     bool ProductMatch,
     bool BootstrapFallback);
+
+// TranslationPostTrainingReadRequest — a request to read one named source AFTER
+// training against the same trained machine. It is needed because the trained instance is created
+// inside the handler and is never handed outside: there was no way to ask it about a lesson it knows, and
+// the report's CheckpointRef string is a version marker, not a path to saved weights.
+public sealed record TranslationPostTrainingReadRequest(
+    // ReadId — the human name of this read; the same name goes into the request run name.
+    string ReadId,
+    // SourceText — the source string whose translation must be obtained after training.
+    string SourceText,
+    // ExpectedTranslation — the expected translation when the caller names it; not required.
+    string? ExpectedTranslation = null);
+
+// TranslationPostTrainingReadResult — the actual answer to one such request. There are deliberately
+// no marker-based checks here: "This important file is already available" and its
+// negation carry the same marker, so the verdict comes from the text itself and from exact match.
+public sealed record TranslationPostTrainingReadResult(
+    // ReadId — the name of the read by which the caller finds its row in the report.
+    string ReadId,
+    // SourceText — the source string exactly as it was read.
+    string SourceText,
+    // ExpectedTranslation — the caller's expectation, or empty when it named none.
+    string? ExpectedTranslation,
+    // ActualTranslation — the text the product actually returned, with no edits or substitutions.
+    string ActualTranslation,
+    // ExactMatch — a literal match with the expectation; without an expectation it is always false.
+    bool ExactMatch,
+    // BootstrapFallback — the sign that the product refused to translate and returned the bootstrap stub.
+    bool BootstrapFallback,
+    // AdapterId — the product's own report of which memory level produced this answer.
+    string AdapterId,
+    // SourceLanguage — the source language the product actually worked with.
+    string SourceLanguage,
+    // TargetLanguage — the target language the product actually worked with.
+    string TargetLanguage,
+    // TopicDomain — the request topic the product actually worked with.
+    string TopicDomain);
 
 public sealed record TranslationContaminationReport(
     string HeldOutId,
@@ -59,7 +112,21 @@ public static class TranslationBatch029Runner
         string? additionalTrainingRoot = null,
         IReadOnlyList<TranslationTrainReadyPair>? supplementalTrainingPairs = null,
         string? supplementalTrainingPath = null,
-        CancellationToken ct = default)
+        CancellationToken ct = default,
+        // verifiedContrasts carries the human-verified contrast manifest, keyed by the candidate
+        // identifier it is written for. It is the last parameter and optional, so every existing
+        // positional call keeps working exactly as before and only a caller that actually has a
+        // manually verified contrast opts into the exception.
+        IReadOnlyDictionary<string, VerifiedTranslationContrast>? verifiedContrasts = null,
+        // postTrainingReads names the sources that must be read AFTER training against the
+        // same machine and through the same orchestrator path by which held-out rows are read. The parameter
+        // comes last and is optional, so every existing call works as before, and
+        // without a request no additional read is performed.
+        IReadOnlyList<TranslationPostTrainingReadRequest>? postTrainingReads = null,
+        // postTrainingCheckpointPath asks to save EXACTLY this trained machine into a file
+        // through the normal SaveCheckpointAsync when acceptance needs a cold read. Also last and
+        // optional: without a path no file is created.
+        string? postTrainingCheckpointPath = null)
     {
         if (ct.IsCancellationRequested)
             return OperationResult<TranslationBatch029RunReport>.Fail("Batch-029 runner cancelled.", "CANCELLED");
@@ -95,8 +162,17 @@ public static class TranslationBatch029Runner
         // Pairs with >= 70% token overlap to any already-trained a_side are skipped because
         // they provide no new learning signal and inflate memorisation accuracy.
         var historyASides = corpusPairs.Select(p => p.ASide).ToList();
+        // The verified-contrast manifest is consulted only when the caller actually supplied one.
+        // With a manifest the filter receives the whole history pairs instead of their source
+        // sentences alone, because a manifest entry must be checked against the exact old lesson it
+        // names. Without a manifest the old call and the old behaviour stand unchanged.
         var filteredBatchTrainPairs = historyASides.Count > 0
-            ? TranslationStructuredBatchBuilder.FilterByTrainingHistoryUniqueness(trainPairs, historyASides)
+            ? (verifiedContrasts is { Count: > 0 }
+                ? TranslationStructuredBatchBuilder.FilterByTrainingHistoryUniqueness(
+                    trainPairs,
+                    corpusPairs,
+                    verifiedContrasts)
+                : TranslationStructuredBatchBuilder.FilterByTrainingHistoryUniqueness(trainPairs, historyASides))
             : (IReadOnlyList<TranslationTrainReadyPair>)trainPairs;
 
         var effectiveBatchTrainPairs = filteredBatchTrainPairs;
@@ -226,13 +302,79 @@ public static class TranslationBatch029Runner
             ? 0.0
             : heldOutResults.Count(row => row.BootstrapFallback) / (double)heldOutResults.Count;
 
+        // Post-training reads go against THE SAME machine instance and through the same orchestrator
+        // by which held-out rows were read: there is no other path to the trained memory here.
+        // These reads add no lesson at all — they only ask.
+        var postTrainingReadResults =
+            new List<TranslationPostTrainingReadResult>(postTrainingReads?.Count ?? 0);
+        foreach (var requestedRead in postTrainingReads ?? [])
+        {
+            // An empty request is a caller error, and it is named directly instead of being skipped silently.
+            if (requestedRead is null || string.IsNullOrWhiteSpace(requestedRead.ReadId))
+                return OperationResult<TranslationBatch029RunReport>.Fail(
+                    "Post-training read requires a read id.", "POST_TRAINING_READ_ID_REQUIRED");
+            if (string.IsNullOrWhiteSpace(requestedRead.SourceText))
+                return OperationResult<TranslationBatch029RunReport>.Fail(
+                    "Post-training read requires a source text.", "POST_TRAINING_READ_SOURCE_REQUIRED");
+
+            // The request is assembled from the same three markers as a held-out row request:
+            // source language, target language and topic. They must not be lost here — without a direction
+            // the product will refuse, and without a topic the exact memory will answer from the wrong cell.
+            var readRequest = new LogicalOrchestratorRequest(
+                RunId: $"batch029-post-training-{requestedRead.ReadId}",
+                ScenarioId: TranslationRoutingFlow.ScenarioId,
+                UserRequest: requestedRead.SourceText,
+                Flags: new LogicalExecutionFlags(),
+                Metadata: new Dictionary<string, object>
+                {
+                    ["source_language"] = "ru",
+                    ["target_language"] = "en",
+                    ["topic_domain"] = "general"
+                });
+
+            // The answer is taken as is: on refusal the report carries the refusal text, not an invention.
+            var readRuntime = await orchestrator.Value!.RunAsync(readRequest, ct);
+            var readActual = readRuntime.IsSuccess
+                ? readRuntime.Value!.FinalHumanResult
+                : readRuntime.ErrorMessage;
+            // Flow metrics are available only for a successful read; otherwise there simply are none.
+            var readMetrics = readRuntime.IsSuccess ? readRuntime.Value!.FlowResult.Metrics : null;
+
+            postTrainingReadResults.Add(new TranslationPostTrainingReadResult(
+                ReadId: requestedRead.ReadId,
+                SourceText: requestedRead.SourceText,
+                ExpectedTranslation: requestedRead.ExpectedTranslation,
+                ActualTranslation: readActual ?? string.Empty,
+                // An exact match is counted only when an expectation was named.
+                ExactMatch: requestedRead.ExpectedTranslation is not null &&
+                    string.Equals(readActual, requestedRead.ExpectedTranslation, StringComparison.Ordinal),
+                BootstrapFallback: readActual?.Contains(":BOOTSTRAP]", StringComparison.OrdinalIgnoreCase) == true,
+                AdapterId: ReadFlowMetric(readMetrics, "adapter_id"),
+                SourceLanguage: ReadFlowMetric(readMetrics, "source_language"),
+                TargetLanguage: ReadFlowMetric(readMetrics, "target_language"),
+                TopicDomain: ReadFlowMetric(readMetrics, "topic_domain")));
+        }
+
+        // Saving exactly this trained machine through the normal file API happens only on request.
+        // The existing report path stays in place: ExportAsync below still returns a version
+        // marker, and it still must not be passed off as a file.
+        string? postTrainingCheckpointRef = null;
+        if (!string.IsNullOrWhiteSpace(postTrainingCheckpointPath))
+        {
+            var savedCheckpoint = await machine.SaveCheckpointAsync(postTrainingCheckpointPath, null, ct);
+            // A failed write is named as a refusal instead of being skipped quietly: a file was what was asked for.
+            if (!savedCheckpoint.IsSuccess)
+                return OperationResult<TranslationBatch029RunReport>.Fail(
+                    savedCheckpoint.ErrorMessage, savedCheckpoint.ErrorCode);
+            postTrainingCheckpointRef = savedCheckpoint.Value!.CheckpointRef;
+        }
+
         var export = await machine.ExportAsync(ct);
         if (!export.IsSuccess)
             return OperationResult<TranslationBatch029RunReport>.Fail(export.ErrorMessage, export.ErrorCode);
 
-        var passesGate =
+        var meetsAccuracyTargets =
             trainResult.Value!.AccuracyAfter >= trainResult.Value.AccuracyBefore + 0.02
-            && trainResult.Value.RewardMargin >= 0.025
             && runtimeProductAccuracy >= 0.95
             && runtimeBootstrapRate <= 0.15;
 
@@ -251,20 +393,42 @@ public static class TranslationBatch029Runner
             RuntimeExactAccuracy: runtimeExactAccuracy,
             RuntimeProductAccuracy: runtimeProductAccuracy,
             RuntimeBootstrapRate: runtimeBootstrapRate,
-            RewardMargin: trainResult.Value.RewardMargin,
+            MeetsAccuracyTargets: meetsAccuracyTargets,
+            RewardMargin: null,
+            RewardMarginAvailable: false,
+            RewardMarginEvidenceCount: 0,
+            RewardMarginSource: null,
             CpuMs: trainResult.Value.CpuMs,
             PeakRamMb: trainResult.Value.PeakRamMb,
             ElapsedMs: Environment.TickCount64 - startMs,
             CheckpointRef: export.Value!.CheckpointRef,
             ManifestRef: export.Value.ManifestRef,
-            PassesGate: passesGate,
-            GateNote: passesGate
-                ? "Held-out runtime gate passed."
-                : "Held-out runtime gate failed; do not promote this translation adapter.",
-            HeldOutResults: heldOutResults);
+            PassesGate: meetsAccuracyTargets,
+            PassesPromotionGate: false,
+            GateNote:
+                "REWARD_MARGIN_UNAVAILABLE: preference comparison was not evaluated; " +
+                $"accuracy_targets_met={meetsAccuracyTargets}; " +
+                $"unit_accuracy_before={trainResult.Value.AccuracyBefore:F4}; " +
+                $"unit_accuracy_after={trainResult.Value.AccuracyAfter:F4}; " +
+                $"runtime_product_accuracy={runtimeProductAccuracy:F4}; " +
+                $"runtime_bootstrap_rate={runtimeBootstrapRate:F4}",
+            HeldOutResults: heldOutResults)
+        {
+            // Post-training reads and the path to the saved machine are added to the finished report,
+            // so no existing field and no existing call changes.
+            PostTrainingReads = postTrainingReadResults,
+            PostTrainingCheckpointRef = postTrainingCheckpointRef
+        };
 
         return OperationResult<TranslationBatch029RunReport>.Ok(report);
     }
+
+    // ReadFlowMetric fetches one flow metric by name. A missing metric yields
+    // an empty string: the report has no right to substitute a value the product never produced.
+    private static string ReadFlowMetric(IReadOnlyDictionary<string, string>? metrics, string key)
+        => metrics is not null && metrics.TryGetValue(key, out var value)
+            ? value ?? string.Empty
+            : string.Empty;
 
     private static async Task<IReadOnlyList<TranslationTrainReadyPair>> LoadAdditionalTrainingPairsAsync(
         string? additionalTrainingRoot,

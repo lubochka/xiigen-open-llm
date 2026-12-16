@@ -581,6 +581,9 @@ public sealed class ExternalHttpDesignConversionVisualJudge : IDesignConversionV
     public const string ResponseValidationProviderMismatchCode = "provider_mismatch";
     public const string ResponseValidationModelMismatchCode = "model_mismatch";
     public const string ResponseValidationSchemaInvalidCode = "schema_invalid";
+    public const int IdempotencyKeyMaxLength = 128;
+    internal const string AuthConfigInvalidErrorCode = "EXTERNAL_VISUAL_JUDGE_AUTH_CONFIG_INVALID";
+    internal const string AuthConfigInvalidMessage = "External visual judge API key configuration is invalid.";
 
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
     private static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(15);
@@ -602,6 +605,12 @@ public sealed class ExternalHttpDesignConversionVisualJudge : IDesignConversionV
     private const int MaxSanitizedMetadataKeyLength = 96;
     private const int MaxSanitizedMetadataValueLength = 512;
     private const string RedactedMetadataValue = "[redacted]";
+    private const string IdempotencyKeyHeaderName = "Idempotency-Key";
+    private const string IdempotencyKeyHashDomain =
+        "design-conversion-external-visual-judge-idempotency-key-v1\0";
+    private const string HashedIdempotencyKeyPrefix = "dcm-vj-idem-v1-";
+    private const string JudgeRequestIdInvalidMessage = "DesignConversion visual judge request id is invalid.";
+    private const string JudgeRequestIdInvalidErrorCode = "VISUAL_JUDGE_REQUEST_ID_INVALID";
 
     private static readonly Regex JwtLikeValuePattern = new(
         @"\b[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{10,}\b",
@@ -699,6 +708,25 @@ public sealed class ExternalHttpDesignConversionVisualJudge : IDesignConversionV
         if (!endpointValidation.IsSuccess)
             return endpointValidation.MapError<DesignConversionVisualJudgeResult>();
 
+        var authConfig = DesignConversionExternalVisualProviderConfigIntake.ValidateApiKeyAuthConfiguration(
+            _options.ApiKey,
+            _options.ApiKeyHeaderName,
+            _options.ApiKeyScheme);
+        if (!authConfig.IsSuccess)
+        {
+            return OperationResult<DesignConversionVisualJudgeResult>.Fail(
+                AuthConfigInvalidMessage,
+                AuthConfigInvalidErrorCode);
+        }
+
+        var idempotencyKey =
+            BuildBoundedIdempotencyKey(request.JudgeRequestId);
+        if (!idempotencyKey.IsSuccess)
+        {
+            return idempotencyKey.MapError<
+                DesignConversionVisualJudgeResult>();
+        }
+
         var imageContent = await ResolveRequestImageContentAsync(request, cancellationToken);
         if (!imageContent.IsSuccess)
             return imageContent.MapError<DesignConversionVisualJudgeResult>();
@@ -712,7 +740,12 @@ public sealed class ExternalHttpDesignConversionVisualJudge : IDesignConversionV
         }
 
         var payloadSha256 = Sha256Text(payloadJson);
-        var responseResult = await SendWithRetryAsync(request.JudgeRequestId, payloadJson, payloadSha256, cancellationToken);
+        var responseResult = await SendWithRetryAsync(
+            idempotencyKey.Value!,
+            payloadJson,
+            payloadSha256,
+            authConfig.Value!,
+            cancellationToken);
         if (!responseResult.IsSuccess)
             return responseResult.MapError<DesignConversionVisualJudgeResult>();
 
@@ -828,6 +861,9 @@ public sealed class ExternalHttpDesignConversionVisualJudge : IDesignConversionV
             ["provider_response_schema_verified"] = bool.FalseString,
             ["provider_response_verified"] = bool.FalseString,
             [DesignConversionVisualQaBoundaryPolicy.TestProviderOnlyMarker] = bool.TrueString,
+            [NetworkCallAttemptedKey] = bool.FalseString,
+            [NetworkCallExecutionVerifiedKey] = bool.FalseString,
+            [ProviderResponseReceivedKey] = bool.FalseString,
             [ServerCallReceiptKey] = bool.FalseString,
             [ServerCallReceiptExternalCallExecutedKey] = bool.FalseString,
             [ServerCallReceiptResponseIdentityVerifiedKey] = bool.FalseString,
@@ -846,6 +882,9 @@ public sealed class ExternalHttpDesignConversionVisualJudge : IDesignConversionV
             ["provider_response_schema_verified"] = bool.FalseString,
             ["provider_response_verified"] = bool.FalseString,
             [DesignConversionVisualQaBoundaryPolicy.TestProviderOnlyMarker] = bool.TrueString,
+            [NetworkCallAttemptedKey] = bool.FalseString,
+            [NetworkCallExecutionVerifiedKey] = bool.FalseString,
+            [ProviderResponseReceivedKey] = bool.FalseString,
             [ServerCallReceiptKey] = bool.FalseString,
             [ServerCallReceiptExternalCallExecutedKey] = bool.FalseString,
             [ServerCallReceiptResponseIdentityVerifiedKey] = bool.FalseString,
@@ -1614,6 +1653,7 @@ public sealed class ExternalHttpDesignConversionVisualJudge : IDesignConversionV
         string judgeRequestId,
         string payloadJson,
         string payloadSha256,
+        DesignConversionExternalVisualProviderApiKeyAuthConfig authConfig,
         CancellationToken cancellationToken)
     {
         var sendAttemptCount = 0;
@@ -1625,7 +1665,7 @@ public sealed class ExternalHttpDesignConversionVisualJudge : IDesignConversionV
                 using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
                 timeoutCts.CancelAfter(RequestTimeout);
                 HttpResponseMessage response;
-                using (var httpRequest = BuildHttpRequest(judgeRequestId, payloadJson, payloadSha256))
+                using (var httpRequest = BuildHttpRequest(judgeRequestId, payloadJson, payloadSha256, authConfig))
                 {
                     sendAttemptCount++;
                     response = await _httpClient.SendAsync(
@@ -1695,14 +1735,41 @@ public sealed class ExternalHttpDesignConversionVisualJudge : IDesignConversionV
     private HttpRequestMessage BuildHttpRequest(
         string judgeRequestId,
         string payloadJson,
-        string payloadSha256)
+        string payloadSha256,
+        DesignConversionExternalVisualProviderApiKeyAuthConfig authConfig)
     {
         var httpRequest = new HttpRequestMessage(HttpMethod.Post, _options.Endpoint);
-        httpRequest.Headers.TryAddWithoutValidation("Idempotency-Key", judgeRequestId);
+        httpRequest.Headers.Add(IdempotencyKeyHeaderName, judgeRequestId);
         httpRequest.Headers.TryAddWithoutValidation(RequestPayloadSha256HeaderName, $"sha256:{payloadSha256}");
         httpRequest.Content = new StringContent(payloadJson, Encoding.UTF8, "application/json");
-        ApplyApiKey(httpRequest);
+        ApplyApiKey(httpRequest, authConfig);
         return httpRequest;
+    }
+
+    private static OperationResult<string> BuildBoundedIdempotencyKey(
+        string judgeRequestId)
+    {
+        if (string.IsNullOrWhiteSpace(judgeRequestId))
+        {
+            return OperationResult<string>.Fail(
+                JudgeRequestIdInvalidMessage,
+                JudgeRequestIdInvalidErrorCode);
+        }
+
+        if (judgeRequestId.Length <= IdempotencyKeyMaxLength &&
+            judgeRequestId.All(character =>
+                character is >= '!' and <= '~'))
+        {
+            return OperationResult<string>.Ok(judgeRequestId);
+        }
+
+        var canonicalBytes = Encoding.UTF8.GetBytes(
+            IdempotencyKeyHashDomain + judgeRequestId);
+        var digest = Convert.ToHexString(
+                SHA256.HashData(canonicalBytes))
+            .ToLowerInvariant();
+        return OperationResult<string>.Ok(
+            HashedIdempotencyKeyPrefix + digest);
     }
 
     private static bool IsTransient(HttpStatusCode statusCode)
@@ -1957,17 +2024,19 @@ public sealed class ExternalHttpDesignConversionVisualJudge : IDesignConversionV
             ? parsed
             : null;
 
-    private void ApplyApiKey(HttpRequestMessage request)
+    private static void ApplyApiKey(
+        HttpRequestMessage request,
+        DesignConversionExternalVisualProviderApiKeyAuthConfig authConfig)
     {
-        if (string.Equals(_options.ApiKeyHeaderName, "Authorization", StringComparison.OrdinalIgnoreCase))
+        if (authConfig.UsesAuthorizationHeader)
         {
             request.Headers.Authorization = new AuthenticationHeaderValue(
-                string.IsNullOrWhiteSpace(_options.ApiKeyScheme) ? "Bearer" : _options.ApiKeyScheme,
-                _options.ApiKey);
+                authConfig.ApiKeyScheme,
+                authConfig.ApiKey);
             return;
         }
 
-        request.Headers.TryAddWithoutValidation(_options.ApiKeyHeaderName, _options.ApiKey);
+        request.Headers.Add(authConfig.ApiKeyHeaderName, authConfig.ApiKey);
     }
 
     private OperationResult<DesignConversionVisualJudgeResult> ParseResponse(
@@ -2090,6 +2159,7 @@ public sealed class ExternalHttpDesignConversionVisualJudge : IDesignConversionV
             var providerRawJudgeResultId = ReadString(root, "judge_result_id");
             var comparisonRequestId = ResolveComparisonRequestId(request);
             var judgeResultId = BuildCanonicalVisualResultId(request.JudgeRequestId, comparisonRequestId);
+            var externalCallExecuted = !testProviderOnly;
             var providerPolicy = DesignConversionVisualAiProviderSelectionPolicy.DescribeExternalConfig(
                 _options.ProviderName,
                 configComplete: true,
@@ -2109,7 +2179,10 @@ public sealed class ExternalHttpDesignConversionVisualJudge : IDesignConversionV
             {
                 ["configured"] = bool.TrueString,
                 ["provider"] = _options.ProviderName,
-                ["network_call_executed"] = (!testProviderOnly).ToString(),
+                [NetworkCallAttemptedKey] = externalCallExecuted.ToString(),
+                [NetworkCallExecutionVerifiedKey] = externalCallExecuted.ToString(),
+                [ProviderResponseReceivedKey] = externalCallExecuted.ToString(),
+                ["network_call_executed"] = externalCallExecuted.ToString(),
                 ["provider_response_identity_verified"] = bool.TrueString,
                 ["provider_response_schema_verified"] = bool.TrueString,
                 ["provider_raw_visual_result_id_sha256"] = rawResultIdDiagnostic,
@@ -2142,9 +2215,12 @@ public sealed class ExternalHttpDesignConversionVisualJudge : IDesignConversionV
                 ["status"] = testProviderOnly ? TestStatusOk : StatusOk,
                 ["image_payload_mode"] = PayloadMode,
                 ["redaction"] = RedactionPolicy,
-                ["external_ai_visual_judge_executed"] = (!testProviderOnly).ToString(),
-                ["visual_ai_executed"] = (!testProviderOnly).ToString(),
-                ["network_call_executed"] = (!testProviderOnly).ToString(),
+                ["external_ai_visual_judge_executed"] = externalCallExecuted.ToString(),
+                ["visual_ai_executed"] = externalCallExecuted.ToString(),
+                [NetworkCallAttemptedKey] = externalCallExecuted.ToString(),
+                [NetworkCallExecutionVerifiedKey] = externalCallExecuted.ToString(),
+                [ProviderResponseReceivedKey] = externalCallExecuted.ToString(),
+                ["network_call_executed"] = externalCallExecuted.ToString(),
                 ["provider_response_identity_verified"] = bool.TrueString,
                 ["provider_response_schema_verified"] = bool.TrueString,
                 ["provider_raw_visual_result_id_sha256"] = rawResultIdDiagnostic,
@@ -2183,7 +2259,7 @@ public sealed class ExternalHttpDesignConversionVisualJudge : IDesignConversionV
                     ProviderName: _options.ProviderName,
                     EndpointHost: _options.Endpoint!.Host,
                     ModelId: modelId,
-                    ExternalCallExecuted: !testProviderOnly,
+                    ExternalCallExecuted: externalCallExecuted,
                     Metadata: DesignConversionVisualAiProviderSelectionPolicy.MergeInto(providerMetadata, providerPolicy)),
                 EstimatedCostUsd: estimatedCostUsd,
                 TokenMetadata: tokenMetadata,

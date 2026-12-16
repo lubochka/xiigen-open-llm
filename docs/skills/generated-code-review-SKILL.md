@@ -1,8 +1,31 @@
 # Generated Code Review
 
+## Exact Final SHA Publication Integrity Gate
+
+For S04 and any slice adopting the publication-integrity contract, code/evidence review must reject an `ACCEPT` claim unless:
+- the required independent review is PASS for the relevant candidate;
+- pack/static/focused/impacted checks required by the task are bound to the exact final SHA;
+- any merge/rebase/reconciliation result was revalidated at that exact HEAD;
+- no committed textual conflict markers remain;
+- no accidental generated caches such as `__pycache__` / `*.pyc` are tracked in the slice pack;
+- the publication receipt says remote SHA equals the published commit SHA.
+
+A scratch composite, parent commit, pre-merge test run, or clean Git index is insufficient evidence for a later merge HEAD.
+
+`MERGE_RESULT_MUST_BE_VALIDATED_AT_EXACT_HEAD`
+`TRACKED_PYTHON_CACHE_IS_HARD_FAIL`
+`SCRATCH_OR_PARENT_PASS_DOES_NOT_VALIDATE_MERGE_HEAD`
+
+
+## Learning tests and actual acceptance — Luba’s rule of November 3, 2026
+
+For auditing/repairing a learning test or transferring it, [root-cause analysis and native acceptance](../plans/replanning-possible-diffs/experimets/45-learning-claim-and-native-acceptance-contract-2026-11-03.md) are mandatory. The architect does not compensate for missing lessons with a manual semantic exception in the product or declare an observed dangerous answer nonexistent. The architect distinguishes an assignment defect from a contract defect, assigns a separate TRAIN/EXAM experiment, and preserves the original observation.
+
+When assigned a transfer, code audit/QA, acceptance, or test repair, the executor must **actually build the affected projects and the test project, run the checks against the final source, and verify discovery**. Justified test adaptation to an already approved contract is part of this assignment; each assertion edit does not require separate approval. Do not adjust expected values to match a product defect. UNRUN does not close acceptance; on refusal, provide the architect with the command, version, log, expected/actual results, and next step. The word “audit” does not automatically imply READ_ONLY_RESEARCH. A direct restriction to “search/documents only, do not run” applies only within its own task. [Skills by stage, fresh results, and examples 46](../plans/replanning-possible-diffs/experimets/46-qa-execution-test-repair-and-fresh-results-2026-11-03.md) are mandatory together with 45; do not use an old DLL/TRX or end the assignment instead of waiting.
+
 ## Luba Why / Loophole Repair-First Rule
 
-When Luba asks "why" (in any language), challenges an answer, or says a failure came
+When Luba asks "why", "почему", challenges an answer, or says a failure came
 from a loophole in plans, guides, skills, agent files, prompts, or governance
 rules, this is an answer-first repair trigger, not a normal status question and
 not permission to continue product work first.
@@ -78,6 +101,14 @@ Implementation Evidence Map:
   changed_code_files:
   tests_or_runtime_commands_that_exercise_call_chain:
   expected_observable_behavior:
+  actual_observed_behavior:
+  positive_case_and_negative_or_retention_case:
+  no_code_algorithm_and_domain_purpose:
+  validation_storage_vs_learning_vs_measured_training_boundary:
+  architecture_flow_diagram_or_simulation_when_changed:
+  smallest_remaining_work_before_first_training_run:
+  measurement_and_reuse_readiness_remaining_work:
+  published_state_vs_pending_state:
   stub_not_ready_scan_terms:
 
 Independent Verification Work Order:
@@ -311,6 +342,13 @@ Review questions:
 
 A trainable unit can compile, pass its contract tests, and satisfy DNA while being a pure stub that never learns or infers. Layer 5 catches that.
 
+Keep three claims separate in every review: validation/storage/reopen logic,
+learned-state update logic, and measured training-run quality. A checkpoint,
+manifest, retention test, nearest-neighbor example match, or constant green
+case may validate persistence or retrieval, but it is not a measured training
+run and must not be reported as training progress unless the unit changed
+learned state and metrics were measured.
+
 FAIL the review when the plan requires a trained algorithm but the delivered code shows any of:
 - a status string such as `not_ready_*`, `*_no_inference_implemented`, `not_trained_*`, `loaded_state_ready_no_inference_implemented`, or an equivalent placeholder;
 - a method that returns a fixed JSON/descriptor object instead of computing a decision from learned state;
@@ -371,7 +409,7 @@ Concrete repair:
   KNN/nearest methods and role:
   DPO/source roots and license gate:
   pair-building rule:
-  load user/cache first and repo/common fallback second:
+  storage route from current contract:
   backup/export/import/share:
   continue-training from checkpoint:
   affected sets/assets:
@@ -591,20 +629,31 @@ machine label alone is not a complete code review.
 
 Before implementation or generated-code review can be accepted, the controlling
 plan/report must pass the Human-Readable Architecture Artifact Gate. Reject code
-review when the report is table-only, shortcode-heavy, English-only when a summary
-in the operator's language is required, schema-only, or prompt/spec instead of an implementable blueprint.
+review when the report is table-only, shortcode-heavy, English-only when Russian
+is required, schema-only, or prompt/spec instead of an implementable blueprint.
+For Luba-facing acceptance of a code slice, also apply the Product-Level Human
+Readability Acceptance Gate from `output-readability-gate-SKILL.md`.
 
 For trainable or architecture findings, the review must include:
-- human summary in the operator's language;
+- Russian human summary;
+- what user-visible or product behavior exists now, with one example input/
+  output or scenario result;
 - PlantUML or Mermaid UML importable to draw.io when architecture/data flow is
   being explained;
-- no-code algorithm explanation;
-- exact file:line quote plus current-state / why-bad-or-ok / should-become fields (in the operator's language);
+- no-code algorithm explanation and domain purpose;
+- expected behavior versus actual observed test/runtime result, including a
+  positive case and a negative/error/retention case when relevant;
+- explicit validation/storage versus learning-update versus measured-training
+  distinction;
+- smallest remaining work before first training run, and separate remaining
+  work before measurement/reuse/readiness claims;
+- current published state versus pending local/unpublished state;
+- exact file:line quote plus `now`, `why bad/ok`, `should become`;
 - adjacent Concrete Repair Blueprint Gate fields for suspicious
   Dictionary/counter/KNN/scorer/selector/private method quotes.
 
 Generic fixes such as "wrap in ILogicalUnit", "add KNN", "add tests", or
-"chosen/rejected/quarantine" is not a decision unless exact
+"chosen/rejected/quarantine" are not a solution unless exact
 classes/records/methods/tests/data rows, sets/checkpoints/manifests, and
 lifecycle paths are named.
 
@@ -615,8 +664,8 @@ verify that the audit did not overclaim its scope.
 
 Reject the code review when:
 - "v1 scope completed" does not name the exact bounded scope;
-- "Architecture audit sufficient/complete", "enough", "done", or
-  "closed" (or their operator-language equivalents) is used without a green breadth challenge;
+- "Architecture audit sufficient/complete", "sufficient", "ready", or
+  "closed" is used without a green breadth challenge;
 - the breadth challenge did not check confidence claims, export accuracy
   claims, target-label leakage, runtime routing confidence floors,
   source/path/provenance leakage, and fallback-to-first-entry/default-candidate
@@ -752,9 +801,13 @@ commit/push authority.
 For artifact/code/content work orders, review must also reject a packet that
 performed commit/push in the same work order. Commit/push authority belongs only
 to a separate commit-only work order with no artifact/code/content edits, exact
-file list, exact commit message, and no next-phase derivation. Parent review
-must inspect the sub-agent notification for commit, push, staging, branch/ref,
-and directive claims before judging the packet clean.
+file list, exact human-approved commit message, and no next-phase derivation.
+That commit message must describe product purpose, behavior before/after, the
+algorithm/rule changed, actual verification, evidence boundary, relationship to
+training, and published-vs-pending state; a three-line body or green test count
+alone is insufficient. Parent review must inspect the sub-agent notification for
+commit, push, staging, branch/ref, and directive claims before judging the
+packet clean.
 
 When Luba required sub-agent-only execution or repair, generated-code/code
 review must also reject parent local sidecar work. The parent cannot read

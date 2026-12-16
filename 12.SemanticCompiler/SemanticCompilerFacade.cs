@@ -27,19 +27,26 @@ public sealed class SemanticCompilerFacade : ISemanticCompiler
     private GrammarMaskFilter?          _grammarMaskFilter;
     private Dictionary<string, int>?    _grammarKindToIdx;
     private bool                        _grammarMaskDirty = true;
+    // The polarity-sequence owner is created only on the first training call, so
+    // no existing facade caller gains or loses anything from this entry point.
+    private PolaritySequenceOwner?      _polaritySequences;
 
     public SemanticCompilerFacade(
         StackDetector?   stackDetector   = null,
         RouteClassifier? routeClassifier = null,
         Decomposer?      decomposer      = null,
-        SemanticCompilerOptions? options = null)
+        SemanticCompilerOptions? options = null,
+        // FIX-KS: lets a caller supply a predictor with a different neighbour count.
+        // Last and optional, so every existing call stays source-compatible and the
+        // default behaviour is exactly the previous k = 5.
+        MethodKnnPredictor? methodKnnPredictor = null)
     {
         _stackDetector   = stackDetector   ?? new StackDetector();
         _routeClassifier = routeClassifier ?? new RouteClassifier();
         _decomposer      = decomposer      ?? new Decomposer();
         _options         = options         ?? SemanticCompilerOptions.Default;
         _structuralKnn   = new StructuralKnnPredictor(k: 5);
-        _methodKnn       = new MethodKnnPredictor(k: 5);
+        _methodKnn       = methodKnnPredictor ?? new MethodKnnPredictor(k: 5);
         _fileActionKnn   = new FileActionKnnPredictor(k: 3);
     }
 
@@ -186,8 +193,54 @@ public sealed class SemanticCompilerFacade : ISemanticCompiler
                 allMethods.AddRange(extracted.Value!);
         }
 
-        if (allMethods.Count >= 4)
+        // Admit the batch by the number of pairs the predictor can actually learn from,
+        // not by the raw method count: Train clears the table first, so a batch with no
+        // adjacent same-file pairs would wipe memory that is still answering queries.
+        if (CountEligiblePairs(allMethods) >= 4)
             _methodKnn.Train(allMethods);
+    }
+
+    // FIX-KS: the same ingress, but the target side of each pair is trained from the
+    // method's outer body instead of its full syntax. The legacy TrainMethodKnn above
+    // is left alone and current callers keep using it; this is a separate entry point.
+    public OperationResult<int> TrainMethodKnnWithTargetScope(IReadOnlyList<string> csharpSources)
+    {
+        var allMethods = new List<PackedMethod>();
+        var scopes = new Dictionary<(short FileId, int IndexInFile), HashSet<string>>();
+        for (short fileId = 0; fileId < Math.Min(csharpSources.Count, short.MaxValue); fileId++)
+        {
+            var extracted = MethodExtractor.ExtractWithTargetScope(csharpSources[fileId], fileId);
+            if (!extracted.IsSuccess)
+                continue;
+
+            allMethods.AddRange(extracted.Value!.Methods);
+            foreach (var (key, scope) in extracted.Value!.TargetScopes)
+                scopes[key] = scope;
+        }
+
+        // Same admission as the legacy path, so an unusable batch cannot wipe memory
+        // here either. Below this threshold nothing is replaced and the caller is told.
+        if (CountEligiblePairs(allMethods) < 4)
+            return OperationResult<int>.Fail(
+                "Fewer than four adjacent same-file method pairs.",
+                "INSUFFICIENT_ADJACENT_METHOD_PAIRS");
+
+        return _methodKnn.TrainWithTargetScope(new MethodScopeMaterial(allMethods, scopes));
+    }
+
+    // One definition of adjacency for both ingresses, so they cannot drift apart:
+    // neighbouring positions of the original list, same FileId, consecutive IndexInFile.
+    private static int CountEligiblePairs(IReadOnlyList<PackedMethod> methods)
+    {
+        var eligiblePairs = 0;
+        for (var index = 0; index < methods.Count - 1; index++)
+        {
+            if (methods[index].FileId == methods[index + 1].FileId &&
+                methods[index + 1].IndexInFile == methods[index].IndexInFile + 1)
+                eligiblePairs++;
+        }
+
+        return eligiblePairs;
     }
 
     // Train the E14 file-action KNN predictor from C# project sources.
@@ -195,11 +248,43 @@ public sealed class SemanticCompilerFacade : ISemanticCompiler
     {
         var examples = csharpSources
             .Where(source => !string.IsNullOrWhiteSpace(source))
-            .Select(source => (Features: ActionLabelGenerator.FeatureVector(source), Label: ActionLabelGenerator.Label(source)))
+            // FIX-KHC transfer, plan 24-file-action-shared-parse.md, from KH-COST-01.
+            // Each lesson source is parsed ONCE, and the same tree is used for both
+            // features and the label. Previously, each of the two calls parsed the text itself,
+            // so the same tree was built twice per lesson. Values do not
+            // change: both consumers receive the same tree from the same source.
+            // The order "features first, label second" and the four-lesson condition
+            // below are preserved.
+            .Select(source =>
+            {
+                // The sole parse of this lesson's source is requested from
+                // the labeler, keeping parsing settings under one owner.
+                var root = ActionLabelGenerator.Parse(source);
+
+                // Static-field channel (work row Q18): one labelling decision now
+                // hands back both the label and the receiver fact that produced it,
+                // so the distinguishing fact reaches trained memory instead of dying
+                // inside the labeler. This is the same single walk over the same
+                // single tree as before: nothing is parsed or walked twice for it.
+                var lesson = ActionLabelGenerator.DescribeLesson(root);
+
+                // Both consumers receive the same tree in the previous order.
+                return (Features: ActionLabelGenerator.FeatureVector(root),
+                        Label: lesson.Label,
+                        // The third field is the new channel, beside the vector.
+                        Receiver: lesson.Receiver);
+            })
             .ToArray();
 
-        if (examples.Length >= 4)
-            _fileActionKnn.Train(examples);
+        // Fewer than four lessons: memory is left untouched, exactly as before.
+        if (examples.Length < 4)
+            return;
+
+        // Static-field channel (work row Q18): the rows now carry the fact next to
+        // the vector. This entry point stays void, like its two void neighbours, so
+        // the envelope is deliberately discarded here: its only failure is an empty
+        // batch, which the four-lesson admission just above already excludes.
+        _ = _fileActionKnn.TrainWithReceiverFacts(examples);
     }
 
     // Train the opt-in E09 structural KNN predictor from C# project sources.
@@ -213,9 +298,13 @@ public sealed class SemanticCompilerFacade : ISemanticCompiler
                 continue;
 
             var nodes = CSharpSyntaxTree.ParseText(source).GetRoot().DescendantNodes().ToArray();
+            // FIX-AST: a separate cache per file, so sibling answers are never
+            // carried across trees. Pairs of all files are still collected
+            // first and handed to a single Train below.
+            var cache = new SiblingFeatureCache();
             for (var index = 0; index < nodes.Length - 1; index++)
             {
-                var vector = StructuralVectorExtractor.Extract(nodes[index], fileId);
+                var vector = StructuralVectorExtractor.Extract(nodes[index], fileId, cache);
                 var nextToken = StructuralVectorExtractor.NodeTypeId(nodes[index + 1]);
                 pairs.Add((vector, nextToken));
             }
@@ -223,6 +312,44 @@ public sealed class SemanticCompilerFacade : ISemanticCompiler
 
         if (pairs.Count >= 10)
             _structuralKnn.Train(pairs);
+    }
+
+    // ── Optional polarity-sequence entry point (transfer of experiment one hundred twenty) ──────────
+    //
+    // WHY THESE TWO METHODS EXIST. The training entry point preserving "not" and "no" is already written, but
+    // the compiler had no trained responder reading those words: lesson transfer did not
+    // reach the public entry point. The first method trains one named owner; the second reads
+    // ITS SAME memory and THE SAME vocabulary. Directly calling the internal counting model while bypassing these two
+    // methods does not confirm transfer, which is why this entry point is public.
+    //
+    // WHY A RESULT ENVELOPE IS RETURNED. Under project rule 1, a public method returns
+    // OperationResult<T> rather than throwing an exception or returning a null reference. The neighboring
+    // TrainMethodKnn/TrainFileActionKnn/TrainStructuralKnn return void: that is their existing
+    // inconsistency, neither copied nor repaired here.
+
+    // Train polarity sequences on separate C# sources in ONE shared pass.
+    // The argument is the same as for neighboring facade training entry points: separate C# sources.
+    public OperationResult<PolaritySequenceTrainingReport> TrainPolaritySequences(
+        IReadOnlyList<string> csharpSources)
+    {
+        // The owner is created on first training, so existing facade callers do not incur its cost.
+        _polaritySequences ??= new PolaritySequenceOwner();
+
+        // One call means one shared training pass; one pass per file would reset the counters.
+        return _polaritySequences.TrainFromSources(csharpSources);
+    }
+
+    // Read a word continuation from the same trained memory and vocabulary.
+    public OperationResult<PolarityContinuationAnswer> PredictPolarityContinuation(string previousWord)
+    {
+        // No training call has occurred yet: this is an explicit rejection, not substitution of a default answer.
+        if (_polaritySequences is null)
+            return OperationResult<PolarityContinuationAnswer>.Fail(
+                "Память переходов полярности не обучена: обучающего вызова фасада не было.",
+                PolaritySequenceOwner.NotTrainedErrorCode);
+
+        // This reads exactly the owner trained by the call above, with its vocabulary and transitions.
+        return _polaritySequences.PredictContinuation(previousWord);
     }
 
     // Keep C# sources in memory so completion ranking can be trained lazily from the session.
@@ -329,7 +456,21 @@ public sealed class SemanticCompilerFacade : ISemanticCompiler
         if (!_options.UseFileActionKnn || stack != StackLabel.CSharp || _fileActionKnn.TrainingSize < 4)
             return null;
 
-        var label = _fileActionKnn.Predict(ActionLabelGenerator.FeatureVector(source));
-        return ActionLabelGenerator.Labels[label];
+        // Static-field channel (work row Q18): the query is parsed once and that one
+        // tree answers both questions, so this reader still performs a single parse.
+        var root = ActionLabelGenerator.Parse(source);
+        // The query's own receiver fact, decided by the same labeler that decided the
+        // facts of the stored rows. A fact computed by some other owner could not be
+        // compared with theirs, which is why the labeler is asked and not copied.
+        var lesson = ActionLabelGenerator.DescribeLesson(root);
+        // The vector comes from the unchanged builder, off that same tree.
+        var predicted = _fileActionKnn.PredictWithReceiverFact(
+            ActionLabelGenerator.FeatureVector(root), lesson.Receiver);
+        // An untrained or misaligned memory is the only refusal, and the guard above
+        // excludes the first one. Silence is returned rather than a made-up label.
+        if (!predicted.IsSuccess)
+            return null;
+
+        return ActionLabelGenerator.Labels[predicted.Value];
     }
 }

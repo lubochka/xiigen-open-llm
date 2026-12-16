@@ -898,11 +898,11 @@ public sealed class ProjectWikiQueryPlanningDpoGenerator
                 },
                 RepositoryRoot = (index % 5) switch
                 {
-                    0 => WikiFixtureRoots.ProjectRoot("askapediaweb"),
-                    1 => WikiFixtureRoots.ProjectRoot("genietasks"),
-                    2 => WikiFixtureRoots.ProjectRoot("GenieDynamicServer"),
-                    3 => WikiFixtureRoots.ProjectRoot("wizGameserver"),
-                    _ => WikiFixtureRoots.ProjectRoot("geniesoftGameMVPServer")
+                    0 => @"C:\Projects\askapediaweb",
+                    1 => @"C:\Projects\genietasks",
+                    2 => @"C:\Projects\GenieDynamicServer",
+                    3 => @"C:\Projects\wizGameserver",
+                    _ => @"C:\Projects\geniesoftGameMVPServer"
                 }
             };
         }
@@ -1072,7 +1072,7 @@ public sealed class ProjectWikiQueryPlanningDpoGenerator
         string RejectedType)
     {
         public string ProjectId { get; init; } = "askapediaweb";
-        public string RepositoryRoot { get; init; } = WikiFixtureRoots.ProjectRoot("askapediaweb");
+        public string RepositoryRoot { get; init; } = @"C:\Projects\askapediaweb";
         public string DocumentationVersion { get; init; } = "generic-pretrain-v1";
     }
 }

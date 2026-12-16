@@ -384,35 +384,35 @@ public sealed class HumanRouteComposer
     {
         var lines = new List<string>
         {
-            "Final XIIGen answer:",
+            "Конечный ответ XIIGen:",
             "",
-            "I understood the task as follows:",
+            "Я понял задачу так:",
             intent.Goal,
             "",
-            "What I see in the project:"
+            "Что я вижу в проекте:"
         };
-        lines.AddRange(project.StackFacts.Concat(project.CodeEvidenceFacts).DefaultIfEmpty("No sufficient code evidence yet in the discovered projects.").Select(fact => $"- {fact}"));
+        lines.AddRange(project.StackFacts.Concat(project.CodeEvidenceFacts).DefaultIfEmpty("Пока нет достаточного code evidence в найденных проектах.").Select(fact => $"- {fact}"));
         lines.Add("");
-        lines.Add("How to proceed with the work:");
-        lines.Add("1. First confirm the current system: active repo, linked repos, UI/backend/storage/flow surfaces.");
-        lines.Add("2. Break the user task into work parts and for each part check reuse before rewrite.");
+        lines.Add("Как вести работу:");
+        lines.Add("1. Сначала подтвердить текущую систему: active repo, linked repos, UI/backend/storage/flow surfaces.");
+        lines.Add("2. Разложить пользовательскую задачу на рабочие части и для каждой части проверить reuse before rewrite.");
         var index = 3;
         foreach (var item in intent.RequestedWorkItems)
         {
-            lines.Add($"{index}. For part \"{item}\" find evidence in the project, determine owner surface, required inputs, expected output and the risk of missing evidence.");
+            lines.Add($"{index}. Для части \"{item}\" найти evidence в проекте, определить owner surface, нужные inputs, expected output и риск missing evidence.");
             index++;
         }
-        lines.Add($"{index}. Assemble the overall route: what we do first, what depends on evidence, where a feedback loop is needed, what can be handed to the executor.");
+        lines.Add($"{index}. Собрать общий маршрут: что делаем сначала, что зависит от evidence, где нужен feedback loop, что можно отдать executor-у.");
         index++;
-        lines.Add($"{index}. Before implementation, verify that the answer is tied to real code and is not a generic plan.");
+        lines.Add($"{index}. Перед реализацией проверить, что ответ связан с реальным кодом, а не является generic планом.");
         lines.Add("");
-        lines.Add("What questions XIIGen should ask the project wiki/RAG:");
+        lines.Add("Какие вопросы XIIGen должен задать project wiki/RAG:");
         lines.AddRange(evidencePlan.EvidenceQuestions.Select(question => $"- {question}"));
         lines.Add("");
-        lines.Add("What must not be glossed over:");
-        lines.AddRange(evidencePlan.EvidenceGaps.DefaultIfEmpty("No critical missing evidence found at this level.").Select(gap => $"- {gap}"));
+        lines.Add("Что нельзя замазывать:");
+        lines.AddRange(evidencePlan.EvidenceGaps.DefaultIfEmpty("Критичных missing evidence на этом уровне не найдено.").Select(gap => $"- {gap}"));
         lines.Add("");
-        lines.Add("Inside XIIGen the following are used for this:");
+        lines.Add("Внутри XIIGen для этого используются:");
         lines.AddRange(units.Units.Select(unit => $"- {unit}"));
 
         var answer = string.Join(Environment.NewLine, lines);

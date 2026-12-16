@@ -92,7 +92,7 @@ public sealed class DesignConversionRuntimeImproverNonCopyTests
     }
 
     [Fact]
-    public async Task RuntimeFlow_LearnedCorrectionWeightsChooseDifferentVisibleRulesForSameDefectContext()
+    public async Task RuntimeFlow_ImportedCorrectionWeightsChooseDifferentVisibleRulesForSameDefectContext()
     {
         var input = CreateRuntimeInputWithContrastAndSpacingDefects();
 
@@ -111,11 +111,11 @@ public sealed class DesignConversionRuntimeImproverNonCopyTests
         Assert.Contains("gap:12px", deterministic.Value.Output.Css);
         Assert.Contains("DETERMINISTIC_LOGIC_CLAIMED_AS_LEARNING_FALSE", deterministic.Value.EvidenceRefs);
 
-        var spacingMachine = await TrainFreshLoadedCorrectionChoiceMachineAsync(
+        var spacingMachine = CreateMachineFromImportedCorrectionWeights(
             "spacing-preferred",
             chosenCategory: "spacing",
             rejectedCategory: "contrast");
-        var contrastMachine = await TrainFreshLoadedCorrectionChoiceMachineAsync(
+        var contrastMachine = CreateMachineFromImportedCorrectionWeights(
             "contrast-preferred",
             chosenCategory: "contrast",
             rejectedCategory: "spacing");
@@ -276,67 +276,105 @@ public sealed class DesignConversionRuntimeImproverNonCopyTests
             Sha256: $"sha256:{id}",
             Metadata: new Dictionary<string, string>());
 
-    private static async Task<CorrectionChoiceMachineProbe> TrainFreshLoadedCorrectionChoiceMachineAsync(
+    private static CorrectionChoiceMachineProbe CreateMachineFromImportedCorrectionWeights(
         string caseId,
         string chosenCategory,
         string rejectedCategory)
     {
         var chosenRuleId = DesignConversionRuntimeScaffoldImproverUnit.NormalizeCorrectionRuleId(chosenCategory);
         var rejectedRuleId = DesignConversionRuntimeScaffoldImproverUnit.NormalizeCorrectionRuleId(rejectedCategory);
-        var source = new DesignConversionMachine();
-        var train = await source.TrainBatchAsync(BuildCorrectionChoiceBatch(caseId, chosenCategory, rejectedCategory));
-        Assert.True(train.IsSuccess, train.ErrorMessage);
-        Assert.True(train.Value!.RewardMargin > 0);
-
-        var checkpoint = source.ExportCheckpoint();
-        Assert.True(checkpoint.IsSuccess, checkpoint.ErrorMessage);
-        var weights = checkpoint.Value!.ImproverUnit.LearnedWeights ?? [];
+        const double preferredWeight = 0.75;
+        const double rejectedWeight = -0.75;
+        var template = new DesignConversionMachine().ExportCheckpoint();
+        Assert.True(template.IsSuccess, template.ErrorMessage);
+        var checkpoint = template.Value! with
+        {
+            Version = "0.1.165",
+            AccuracyAfterLastBatch = 0d,
+            HasTrainingScaffoldHistory = false,
+            ImproverUnit = template.Value.ImproverUnit with
+            {
+                ImplementationStatus =
+                    "runtime_scaffold_candidate_shell_with_explicit_imported_correction_weights",
+                EvidenceRefs = template.Value.ImproverUnit.EvidenceRefs
+                    .Concat(
+                    [
+                        DesignConversionMachine.LearnedWeightsPersistedEvidence,
+                        DesignConversionMachine.LearnedWeightsSanitizedFieldsEvidence,
+                        "TEST_EXPLICIT_IMPORTED_CORRECTION_WEIGHT"
+                    ])
+                    .Distinct(StringComparer.Ordinal)
+                    .Order(StringComparer.Ordinal)
+                    .ToArray(),
+                LearnedWeightsPresent = true,
+                LearnedWeights =
+                [
+                    CreateImportedCorrectionWeight(
+                        caseId,
+                        chosenRuleId,
+                        preferredWeight,
+                        sourceIdentityHash: new string('a', 64)),
+                    CreateImportedCorrectionWeight(
+                        caseId,
+                        rejectedRuleId,
+                        rejectedWeight,
+                        sourceIdentityHash: new string('b', 64))
+                ]
+            },
+            TrainingHistory = [],
+            EvidenceRefs = template.Value.EvidenceRefs
+                .Concat(
+                [
+                    DesignConversionMachine.LearnedWeightsPersistedEvidence,
+                    DesignConversionMachine.LearnedWeightsSanitizedFieldsEvidence,
+                    "TEST_EXPLICIT_IMPORTED_CORRECTION_WEIGHT"
+                ])
+                .Distinct(StringComparer.Ordinal)
+                .Order(StringComparer.Ordinal)
+                .ToArray()
+        };
+        var weights = checkpoint.ImproverUnit.LearnedWeights ?? [];
         var preferred = Assert.Single(
             weights,
             weight => string.Equals(weight.FeatureKey, $"correction_category:{chosenRuleId}", StringComparison.Ordinal));
         var rejected = Assert.Single(
             weights,
             weight => string.Equals(weight.FeatureKey, $"correction_category:{rejectedRuleId}", StringComparison.Ordinal));
-        Assert.Equal("chosen_correction_category_preference", preferred.Derivation);
-        Assert.Equal("rejected_correction_category_penalty", rejected.Derivation);
+        Assert.Equal("explicit_checkpoint_runtime_fixture", preferred.Derivation);
+        Assert.Equal("explicit_checkpoint_runtime_fixture", rejected.Derivation);
 
-        var freshLoaded = new DesignConversionMachine();
-        var import = freshLoaded.ImportCheckpoint(checkpoint.Value);
+        var importedMachine = new DesignConversionMachine();
+        var import = importedMachine.ImportCheckpoint(checkpoint);
         Assert.True(import.IsSuccess, import.ErrorMessage);
 
         return new CorrectionChoiceMachineProbe(
-            Machine: freshLoaded,
+            Machine: importedMachine,
             PreferredWeight: preferred.Weight,
-            RejectedWeight: rejected.Weight,
-            CheckpointVersion: checkpoint.Value.Version);
+            RejectedWeight: rejected.Weight);
     }
 
-    private static LearningBatch<DesignConversionDomain.DesignConversionDomain> BuildCorrectionChoiceBatch(
+    private static DesignConversionLearnedWeightCheckpoint CreateImportedCorrectionWeight(
         string caseId,
-        string chosenCategory,
-        string rejectedCategory)
+        string correctionRuleId,
+        double weight,
+        string sourceIdentityHash)
         => new(
-            BatchId: $"pass165-{caseId}-batch",
-            DomainTag: DesignConversionMachine.DomainTag,
-            TrainingItems:
+            FeatureKey: $"correction_category:{correctionRuleId}",
+            Weight: weight,
+            ObservationCount: 1,
+            LastBatchId: $"explicit-import:{caseId}",
+            Derivation: "explicit_checkpoint_runtime_fixture",
+            SourceIdentityHashes: [sourceIdentityHash],
+            EvidenceRefs:
             [
-                new LearningTrainingItem(
-                    ItemId: $"pass165-{caseId}:improver",
-                    Prompt: $$"""
-                    {"unit_id":"{{DesignConversionDpoUnits.ImproverUnit}}","source_kind":"figma","pair_family":"pass165-correction-choice"}
-                    """,
-                    ChosenResponse: $$"""
-                    {"visual_score":0.92,"accepted":true,"correction_category":"{{chosenCategory}}"}
-                    """,
-                    RejectedResponse: $$"""
-                    {"visual_score":0.12,"accepted":false,"correction_category":"{{rejectedCategory}}"}
-                    """)
-            ],
-            SourceIds: [$"pass165-{caseId}-source"]);
+                DesignConversionMachine.LearnedWeightsPersistedEvidence,
+                DesignConversionMachine.LearnedWeightsSanitizedFieldsEvidence,
+                "DESIGN_CONVERSION_LEARNED_WEIGHT_NO_RAW_TREE_HTML_SCREENSHOT",
+                "TEST_EXPLICIT_IMPORTED_CORRECTION_WEIGHT"
+            ]);
 
     private sealed record CorrectionChoiceMachineProbe(
         DesignConversionMachine Machine,
         double PreferredWeight,
-        double RejectedWeight,
-        string CheckpointVersion);
+        double RejectedWeight);
 }

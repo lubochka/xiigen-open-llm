@@ -65,7 +65,7 @@ public sealed class E38SkillRetriever
             PrimaryMetricName = $"precision_at_{TopK}_fair",
             LowerIsBetter     = false,
             ScalingSignal     = loadVsAll,
-            ScalingSignalNote = "load_reduction_vs_all (fewer skills at the same recall)",
+            ScalingSignalNote = "load_reduction_vs_all (меньше скилов при том же recall)",
             ShouldScaleUp     = testCases.Count < 15,
             BaselineTimeMs    = baselineMs,
             EnhancedTimeMs    = enhancedMs,

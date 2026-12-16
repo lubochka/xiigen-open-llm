@@ -61,12 +61,18 @@ public sealed record TranslationProductHeldOutRunReport(
     double NamedEntityPreservationAccuracy,
     double Bleu1,
     double ChrF1,
+    bool MeetsAccuracyTargets,
+    double? RewardMargin,
+    bool RewardMarginAvailable,
+    int RewardMarginEvidenceCount,
+    string? RewardMarginSource,
     long CpuMs,
     long PeakRamMb,
     long ElapsedMs,
     string CheckpointRef,
     string ManifestRef,
     bool PassesGate,
+    bool PassesPromotionGate,
     string GateNote,
     IReadOnlyList<TranslationProductHeldOutCaseResult> CaseResults);
 
@@ -213,9 +219,8 @@ public static class TranslationProductHeldOutRunner
         var bleu1 = caseResults.Count == 0 ? 0.0 : caseResults.Average(row => row.Bleu1);
         var chrf1 = caseResults.Count == 0 ? 0.0 : caseResults.Average(row => row.ChrF1);
 
-        var passesGate =
+        var meetsAccuracyTargets =
             trainResult.Value!.AccuracyAfter >= trainResult.Value.AccuracyBefore + 0.02 &&
-            trainResult.Value.RewardMargin >= 0.025 &&
             runtimeProductAccuracy >= 0.95 &&
             runtimeBootstrapRate <= 0.15 &&
             targetScriptAccuracy >= 1.0 &&
@@ -241,15 +246,24 @@ public static class TranslationProductHeldOutRunner
             NamedEntityPreservationAccuracy: namedEntityAccuracy,
             Bleu1: bleu1,
             ChrF1: chrf1,
+            MeetsAccuracyTargets: meetsAccuracyTargets,
+            RewardMargin: null,
+            RewardMarginAvailable: false,
+            RewardMarginEvidenceCount: 0,
+            RewardMarginSource: null,
             CpuMs: trainResult.Value.CpuMs,
             PeakRamMb: trainResult.Value.PeakRamMb,
             ElapsedMs: Environment.TickCount64 - startMs,
             CheckpointRef: export.Value!.CheckpointRef,
             ManifestRef: export.Value.ManifestRef,
-            PassesGate: passesGate,
-            GateNote: passesGate
-                ? "RU_EN product held-out gate passed."
-                : "RU_EN product held-out gate failed; do not promote this adapter.",
+            PassesGate: meetsAccuracyTargets,
+            PassesPromotionGate: false,
+            GateNote:
+                "REWARD_MARGIN_UNAVAILABLE: preference comparison was not evaluated; " +
+                $"accuracy_targets_met={meetsAccuracyTargets}; " +
+                $"unit_accuracy_before={trainResult.Value.AccuracyBefore:F4}; " +
+                $"unit_accuracy_after={trainResult.Value.AccuracyAfter:F4}; " +
+                $"runtime_product_accuracy={runtimeProductAccuracy:F4}",
             CaseResults: caseResults);
 
         return OperationResult<TranslationProductHeldOutRunReport>.Ok(report);
@@ -391,9 +405,8 @@ public static class TranslationProductHeldOutRunner
         var bleu1 = caseResults.Count == 0 ? 0.0 : caseResults.Average(row => row.Bleu1);
         var chrf1 = caseResults.Count == 0 ? 0.0 : caseResults.Average(row => row.ChrF1);
 
-        var passesGate =
+        var meetsAccuracyTargets =
             trainResult.Value!.AccuracyAfter >= trainResult.Value.AccuracyBefore + 0.02 &&
-            trainResult.Value.RewardMargin >= 0.025 &&
             runtimeProductAccuracy >= 0.95 &&
             runtimeBootstrapRate <= 0.15 &&
             targetScriptAccuracy >= 1.0 &&
@@ -419,15 +432,24 @@ public static class TranslationProductHeldOutRunner
             NamedEntityPreservationAccuracy: namedEntityAccuracy,
             Bleu1: bleu1,
             ChrF1: chrf1,
+            MeetsAccuracyTargets: meetsAccuracyTargets,
+            RewardMargin: null,
+            RewardMarginAvailable: false,
+            RewardMarginEvidenceCount: 0,
+            RewardMarginSource: null,
             CpuMs: trainResult.Value.CpuMs,
             PeakRamMb: trainResult.Value.PeakRamMb,
             ElapsedMs: Environment.TickCount64 - startMs,
             CheckpointRef: export.Value!.CheckpointRef,
             ManifestRef: export.Value.ManifestRef,
-            PassesGate: passesGate,
-            GateNote: passesGate
-                ? "Multilingual product held-out gate passed."
-                : "Multilingual product held-out gate failed; do not promote this adapter set.",
+            PassesGate: meetsAccuracyTargets,
+            PassesPromotionGate: false,
+            GateNote:
+                "REWARD_MARGIN_UNAVAILABLE: preference comparison was not evaluated; " +
+                $"accuracy_targets_met={meetsAccuracyTargets}; " +
+                $"unit_accuracy_before={trainResult.Value.AccuracyBefore:F4}; " +
+                $"unit_accuracy_after={trainResult.Value.AccuracyAfter:F4}; " +
+                $"runtime_product_accuracy={runtimeProductAccuracy:F4}",
             CaseResults: caseResults);
 
         return OperationResult<TranslationProductHeldOutRunReport>.Ok(report);

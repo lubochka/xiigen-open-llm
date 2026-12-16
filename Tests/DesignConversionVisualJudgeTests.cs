@@ -4,12 +4,15 @@
 // See LICENSE file. Original project: <https://github.com/lubochka/xiigen-open-llm>
 
 using System.Diagnostics;
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
+using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using AgentInfrastructure;
+using ContinuousLearning;
 using DesignConversionDomain;
 
 public sealed class DesignConversionVisualJudgeTests
@@ -75,7 +78,7 @@ public sealed class DesignConversionVisualJudgeTests
         const string rawHtml = "<main data-secret=\"private-html\">hidden</main>";
         const string rawCss = ".private { color: red; }";
         const string rawTree = "{\"private\":\"tree\"}";
-        const string rawPath = @"C:\sandbox\llm_mvp_core\private\source.html";
+        const string rawPath = @"C:\Projects\llm_mvp_core\private\source.html";
         const string rawSecret = "safe-test-secret-not-for-results";
 
         var result = await judge.JudgeAsync(CreateRequest(metadata: new Dictionary<string, string>
@@ -118,7 +121,7 @@ public sealed class DesignConversionVisualJudgeTests
             rawTree,
             rawPath,
             rawSecret,
-            @"C:\sandbox\llm_mvp_core\private");
+            @"C:\Projects\llm_mvp_core\private");
     }
 
     [Fact]
@@ -308,6 +311,24 @@ public sealed class DesignConversionVisualJudgeTests
         Assert.Equal(bool.TrueString, result.Value.Provider.Metadata["server_owned_pricing_configured"]);
         Assert.Equal(144, result.Value.TokenMetadata["total"]);
         Assert.Equal(bool.TrueString, result.Value.Metadata["network_call_executed"]);
+        Assert.Equal(
+            bool.TrueString,
+            result.Value.Metadata[ExternalHttpDesignConversionVisualJudge.NetworkCallAttemptedKey]);
+        Assert.Equal(
+            result.Value.Metadata[ExternalHttpDesignConversionVisualJudge.NetworkCallAttemptedKey],
+            result.Value.Provider.Metadata[ExternalHttpDesignConversionVisualJudge.NetworkCallAttemptedKey]);
+        Assert.Equal(
+            bool.TrueString,
+            result.Value.Metadata[ExternalHttpDesignConversionVisualJudge.NetworkCallExecutionVerifiedKey]);
+        Assert.Equal(
+            result.Value.Metadata[ExternalHttpDesignConversionVisualJudge.NetworkCallExecutionVerifiedKey],
+            result.Value.Provider.Metadata[ExternalHttpDesignConversionVisualJudge.NetworkCallExecutionVerifiedKey]);
+        Assert.Equal(
+            bool.TrueString,
+            result.Value.Metadata[ExternalHttpDesignConversionVisualJudge.ProviderResponseReceivedKey]);
+        Assert.Equal(
+            result.Value.Metadata[ExternalHttpDesignConversionVisualJudge.ProviderResponseReceivedKey],
+            result.Value.Provider.Metadata[ExternalHttpDesignConversionVisualJudge.ProviderResponseReceivedKey]);
         Assert.Equal(bool.TrueString, result.Value.Metadata["external_ai_visual_judge_executed"]);
         Assert.Equal(bool.TrueString, result.Value.Metadata["visual_ai_executed"]);
         Assert.Equal(bool.TrueString, result.Value.Metadata["provider_response_identity_verified"]);
@@ -542,6 +563,356 @@ public sealed class DesignConversionVisualJudgeTests
         Assert.Equal("429", result.Value.Metadata[ExternalHttpDesignConversionVisualJudge.TerminalHttpStatusCodeKey]);
         Assert.Equal(2, handler.CallCount);
         Assert.Single(retryDelay.Delays);
+    }
+
+    [Theory]
+    [MemberData(nameof(UnsafeExternalVisualJudgeRequestIds))]
+    public async Task ExternalHttpVisualJudge_UnsafeOrOverlengthJudgeRequestIdUsesBoundedHashedIdempotencyKey(
+        string unsafeJudgeRequestId,
+        string forbiddenFragment)
+    {
+        var handler = new FakeVisualJudgeHandler(
+            CreateSuccessfulVisualJudgeResponseJson(unsafeJudgeRequestId));
+        var resolver = new CountingVisualJudgeImageContentResolver(DefaultPngFixture.Value.Resolver);
+        var judge = CreateRealHttpJudge(handler, resolver: resolver);
+        var request = CreateRequest() with { JudgeRequestId = unsafeJudgeRequestId };
+
+        var result = await judge.JudgeAsync(request);
+
+        Assert.True(result.IsSuccess, result.ErrorMessage);
+        Assert.NotNull(result.Value);
+        Assert.Equal(2, resolver.CallCount);
+        Assert.Equal(1, handler.CallCount);
+        var idempotencyKey = Assert.Single(handler.CapturedHeaderValues("Idempotency-Key"));
+        Assert.Equal(BuildExpectedHashedVisualJudgeIdempotencyKey(unsafeJudgeRequestId), idempotencyKey);
+        Assert.InRange(idempotencyKey.Length, 1, 128);
+        Assert.All(idempotencyKey, character => Assert.InRange(character, '!', '~'));
+        Assert.DoesNotContain(forbiddenFragment, idempotencyKey, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ExternalHttpVisualJudge_IdempotencyKeyBoundaryPreservesSafe128CharacterId()
+    {
+        var judgeRequestId = new string('B', 128);
+        var handler = new FakeVisualJudgeHandler(
+            CreateSuccessfulVisualJudgeResponseJson(judgeRequestId));
+        var judge = CreateRealHttpJudge(handler);
+
+        var result = await judge.JudgeAsync(
+            CreateRequest() with { JudgeRequestId = judgeRequestId });
+
+        Assert.True(result.IsSuccess, result.ErrorMessage);
+        Assert.Equal(1, handler.CallCount);
+        Assert.Equal(
+            judgeRequestId,
+            Assert.Single(handler.CapturedHeaderValues("Idempotency-Key")));
+    }
+
+    [Fact]
+    public async Task ExternalHttpVisualJudge_LongComparisonIdHashesOnlyTransportAndPreservesSemanticIdentity()
+    {
+        const string comparisonSuffix = ":comparison-request:1";
+        var judgeRequestId =
+            new string('q', 129 - comparisonSuffix.Length) +
+            comparisonSuffix;
+        Assert.Equal(129, judgeRequestId.Length);
+        var handler = new FakeVisualJudgeHandler(
+            CreateSuccessfulVisualJudgeResponseJson(judgeRequestId));
+        var judge = CreateRealHttpJudge(handler);
+        var request = CreateRequest() with
+        {
+            JudgeRequestId = judgeRequestId
+        };
+
+        var result = await judge.JudgeAsync(request);
+
+        Assert.True(result.IsSuccess, result.ErrorMessage);
+        var value = Assert.IsType<DesignConversionVisualJudgeResult>(
+            result.Value);
+        var transportKey = Assert.Single(
+            handler.CapturedHeaderValues("Idempotency-Key"));
+        Assert.Equal(
+            BuildExpectedHashedVisualJudgeIdempotencyKey(
+                judgeRequestId),
+            transportKey);
+        Assert.InRange(transportKey.Length, 1, 128);
+
+        Assert.NotNull(handler.CapturedBody);
+        using var payload = JsonDocument.Parse(handler.CapturedBody!);
+        Assert.Equal(
+            judgeRequestId,
+            payload.RootElement
+                .GetProperty("judge_request_id")
+                .GetString());
+        Assert.Equal(judgeRequestId, value.JudgeRequestId);
+        Assert.Equal(
+            ExternalHttpDesignConversionVisualJudge
+                .BuildCanonicalVisualResultId(
+                    judgeRequestId,
+                    judgeRequestId),
+            value.JudgeResultId);
+        Assert.Equal(
+            judgeRequestId,
+            value.ToComparisonArtifact(request).ComparisonRequestId);
+
+        Assert.Equal(
+            ExpectedSafeReceiptScalar(
+                judgeRequestId,
+                ExternalHttpDesignConversionVisualJudge
+                    .ServerCallReceiptJudgeRequestIdKey),
+            value.Metadata[
+                ExternalHttpDesignConversionVisualJudge
+                    .ServerCallReceiptJudgeRequestIdKey]);
+        Assert.Equal(
+            ExpectedSafeReceiptScalar(
+                judgeRequestId,
+                ExternalHttpDesignConversionVisualJudge
+                    .ServerCallReceiptProviderRequestIdKey),
+            value.Metadata[
+                ExternalHttpDesignConversionVisualJudge
+                    .ServerCallReceiptProviderRequestIdKey]);
+        Assert.Equal(
+            ExpectedSafeReceiptScalar(
+                judgeRequestId,
+                ExternalHttpDesignConversionVisualJudge
+                    .ServerCallReceiptComparisonRequestIdKey),
+            value.Metadata[
+                ExternalHttpDesignConversionVisualJudge
+                    .ServerCallReceiptComparisonRequestIdKey]);
+        Assert.Equal(
+            ExpectedSafeReceiptScalar(
+                judgeRequestId +
+                ":server-visual-provider-call-receipt",
+                ExternalHttpDesignConversionVisualJudge
+                    .ServerCallReceiptIdKey),
+            value.Metadata[
+                ExternalHttpDesignConversionVisualJudge
+                    .ServerCallReceiptIdKey]);
+        Assert.NotEqual(
+            transportKey,
+            value.Metadata[
+                ExternalHttpDesignConversionVisualJudge
+                    .ServerCallReceiptJudgeRequestIdKey]);
+        Assert.DoesNotContain(
+            transportKey,
+            handler.CapturedBody!,
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ExternalHttpVisualJudge_HashedIdempotencyKeyIsStableDistinctAndCultureIndependent()
+    {
+        var firstJudgeRequestId = new string('I', 129);
+        var secondJudgeRequestId = new string('I', 128) + "J";
+        var originalCulture = CultureInfo.CurrentCulture;
+        var originalUiCulture = CultureInfo.CurrentUICulture;
+
+        try
+        {
+            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("tr-TR");
+            CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("tr-TR");
+            var firstTurkishKey =
+                await ExecuteAndCaptureVisualJudgeIdempotencyKeyAsync(firstJudgeRequestId);
+
+            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("en-US");
+            CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("en-US");
+            var firstEnglishKey =
+                await ExecuteAndCaptureVisualJudgeIdempotencyKeyAsync(firstJudgeRequestId);
+            var secondKey =
+                await ExecuteAndCaptureVisualJudgeIdempotencyKeyAsync(secondJudgeRequestId);
+
+            Assert.Equal(firstTurkishKey, firstEnglishKey);
+            Assert.Equal(
+                BuildExpectedHashedVisualJudgeIdempotencyKey(firstJudgeRequestId),
+                firstEnglishKey);
+            Assert.NotEqual(firstEnglishKey, secondKey);
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = originalCulture;
+            CultureInfo.CurrentUICulture = originalUiCulture;
+        }
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public async Task ExternalHttpVisualJudge_MissingJudgeRequestIdRemainsInvalidAndNeverCallsProvider(
+        string? missingJudgeRequestId)
+    {
+        var handler = new FakeVisualJudgeHandler(
+            CreateSuccessfulVisualJudgeResponseJson("unused"));
+        var resolver = new CountingVisualJudgeImageContentResolver(DefaultPngFixture.Value.Resolver);
+        var judge = CreateRealHttpJudge(handler, resolver: resolver);
+
+        var result = await judge.JudgeAsync(
+            CreateRequest() with { JudgeRequestId = missingJudgeRequestId! });
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal("VISUAL_JUDGE_REQUEST_ID_REQUIRED", result.ErrorCode);
+        Assert.Equal(0, resolver.CallCount);
+        Assert.Equal(0, handler.CallCount);
+    }
+
+    [Fact]
+    public async Task ExternalHttpVisualJudge_PreCancelledLongRequestNeverCallsProvider()
+    {
+        var judgeRequestId = new string('C', 129);
+        var handler = new FakeVisualJudgeHandler(
+            CreateSuccessfulVisualJudgeResponseJson(judgeRequestId));
+        var resolver = new CountingVisualJudgeImageContentResolver(DefaultPngFixture.Value.Resolver);
+        var judge = CreateRealHttpJudge(handler, resolver: resolver);
+        using var cancellation = new CancellationTokenSource();
+        cancellation.Cancel();
+
+        var result = await judge.JudgeAsync(
+            CreateRequest() with { JudgeRequestId = judgeRequestId },
+            cancellation.Token);
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal("CANCELLED", result.ErrorCode);
+        Assert.Equal(0, resolver.CallCount);
+        Assert.Equal(0, handler.CallCount);
+    }
+
+    [Fact]
+    public async Task ExternalHttpVisualJudge_DirectAuthorizationMalformedCredentialFailsClosedBeforeImageResolutionAndNetwork()
+    {
+        const string expectedCode = "EXTERNAL_VISUAL_JUDGE_AUTH_CONFIG_INVALID";
+        const string expectedMessage = "External visual judge API key configuration is invalid.";
+        const string malformedApiKey = "direct-auth-secret\r\nnot-for-results\u0001";
+        var handler = new FakeVisualJudgeHandler("""
+            {
+              "judge_request_id": "judge-request-001",
+              "request_id": "design-request-001",
+              "provider": "openai",
+              "model_id": "gpt-vision-real",
+              "score": 0.91,
+              "passed": true,
+              "defects": []
+            }
+            """);
+        var resolver = new CountingVisualJudgeImageContentResolver(DefaultPngFixture.Value.Resolver);
+        var judge = CreateRealHttpJudge(
+            handler,
+            apiKey: malformedApiKey,
+            resolver: resolver,
+            apiKeyHeaderName: "Authorization",
+            apiKeyScheme: "Bearer");
+
+        var result = await judge.JudgeAsync(CreateRequest());
+
+        Assert.False(result.IsSuccess);
+        Assert.Null(result.Value);
+        Assert.Equal(expectedCode, result.ErrorCode);
+        Assert.Equal(expectedMessage, result.ErrorMessage);
+        Assert.Equal(0, resolver.CallCount);
+        Assert.Equal(0, handler.CallCount);
+        AssertAuthConfigFailureDoesNotLeak(
+            result,
+            malformedApiKey,
+            "direct-auth-secret",
+            "not-for-results",
+            "Authorization",
+            "Bearer");
+    }
+
+    [Fact]
+    public async Task ExternalHttpVisualJudge_DirectCustomHeaderMalformedCredentialFailsClosedBeforeImageResolutionAndNetwork()
+    {
+        const string expectedCode = "EXTERNAL_VISUAL_JUDGE_AUTH_CONFIG_INVALID";
+        const string expectedMessage = "External visual judge API key configuration is invalid.";
+        const string malformedApiKey = "direct-custom-secret\r\nnot-for-results\u0002";
+        const string headerName = "X-Direct-Visual-Key";
+        const string ignoredScheme = "Ignored Scheme With Space";
+        var handler = new FakeVisualJudgeHandler("""
+            {
+              "judge_request_id": "judge-request-001",
+              "request_id": "design-request-001",
+              "provider": "openai",
+              "model_id": "gpt-vision-real",
+              "score": 0.91,
+              "passed": true,
+              "defects": []
+            }
+            """);
+        var resolver = new CountingVisualJudgeImageContentResolver(DefaultPngFixture.Value.Resolver);
+        var judge = CreateRealHttpJudge(
+            handler,
+            apiKey: malformedApiKey,
+            resolver: resolver,
+            apiKeyHeaderName: headerName,
+            apiKeyScheme: ignoredScheme);
+
+        var result = await judge.JudgeAsync(CreateRequest());
+
+        Assert.False(result.IsSuccess);
+        Assert.Null(result.Value);
+        Assert.Equal(expectedCode, result.ErrorCode);
+        Assert.Equal(expectedMessage, result.ErrorMessage);
+        Assert.Equal(0, resolver.CallCount);
+        Assert.Equal(0, handler.CallCount);
+        AssertAuthConfigFailureDoesNotLeak(
+            result,
+            malformedApiKey,
+            "direct-custom-secret",
+            "not-for-results",
+            headerName,
+            ignoredScheme);
+    }
+
+    [Fact]
+    public async Task ExternalHttpVisualJudge_DirectForbiddenLoopbackEndpointWinsOverMalformedAuthBeforeImageResolutionAndNetwork()
+    {
+        const string expectedCode = "EXTERNAL_VISUAL_JUDGE_ENDPOINT_SCHEME_FORBIDDEN";
+        const string rawEndpoint = "http://127.0.0.1:43187/v1/judge";
+        const string malformedApiKey = "direct-auth-secret\r\nnot-for-results\u0003";
+        const string malformedScheme = "Bad Scheme";
+        var handler = new FakeVisualJudgeHandler("""
+            {
+              "judge_request_id": "judge-request-001",
+              "request_id": "design-request-001",
+              "provider": "openai",
+              "model_id": "gpt-vision-real",
+              "score": 0.91,
+              "passed": true,
+              "defects": []
+            }
+            """);
+        var resolver = new CountingVisualJudgeImageContentResolver(DefaultPngFixture.Value.Resolver);
+        var judge = CreateRealHttpJudge(
+            handler,
+            apiKey: malformedApiKey,
+            endpoint: rawEndpoint,
+            resolver: resolver,
+            apiKeyHeaderName: "Authorization",
+            apiKeyScheme: malformedScheme);
+
+        var result = await judge.JudgeAsync(CreateRequest());
+
+        Assert.False(result.IsSuccess);
+        Assert.Null(result.Value);
+        Assert.Equal(expectedCode, result.ErrorCode);
+        Assert.Equal(0, resolver.CallCount);
+        Assert.Equal(0, handler.CallCount);
+        var serialized = JsonSerializer.Serialize(new
+        {
+            result.ErrorCode,
+            result.ErrorMessage,
+            result.Value
+        });
+        AssertSerializedDoesNotContain(
+            serialized,
+            malformedApiKey,
+            "direct-auth-secret",
+            "not-for-results",
+            "Authorization",
+            malformedScheme,
+            rawEndpoint,
+            "127.0.0.1",
+            "43187",
+            "/v1/judge");
     }
 
     [Fact]
@@ -831,8 +1202,8 @@ public sealed class DesignConversionVisualJudgeTests
             new HttpClient(handler));
 
         var result = await judge.JudgeAsync(CreateRequest(
-            expectedUri: @"C:\sandbox\llm_mvp_core\private\expected.png",
-            actualUri: "file:///C:/sandbox/llm_mvp_core/private/actual.png"));
+            expectedUri: @"C:\Projects\llm_mvp_core\private\expected.png",
+            actualUri: "file:///C:/Projects/llm_mvp_core/private/actual.png"));
 
         Assert.True(result.IsSuccess, result.ErrorMessage);
         Assert.Equal(0, handler.CallCount);
@@ -845,12 +1216,30 @@ public sealed class DesignConversionVisualJudgeTests
         Assert.Empty(result.Value.TokenMetadata);
         Assert.Equal("not_called", result.Value.Provider.EndpointHost);
         Assert.Equal(bool.FalseString, result.Value.Provider.Metadata["network_call_executed"]);
+        Assert.Equal(
+            bool.FalseString,
+            result.Value.Provider.Metadata[ExternalHttpDesignConversionVisualJudge.NetworkCallAttemptedKey]);
+        Assert.Equal(
+            bool.FalseString,
+            result.Value.Provider.Metadata[ExternalHttpDesignConversionVisualJudge.NetworkCallExecutionVerifiedKey]);
+        Assert.Equal(
+            bool.FalseString,
+            result.Value.Provider.Metadata[ExternalHttpDesignConversionVisualJudge.ProviderResponseReceivedKey]);
         Assert.Equal(bool.FalseString, result.Value.Provider.Metadata["external_ai_visual_judge_executed"]);
         Assert.Equal(bool.FalseString, result.Value.Provider.Metadata["visual_ai_executed"]);
         Assert.Equal(bool.FalseString, result.Value.Provider.Metadata["provider_response_identity_verified"]);
         Assert.Equal(bool.FalseString, result.Value.Provider.Metadata["provider_response_schema_verified"]);
         Assert.Equal(ExternalHttpDesignConversionVisualJudge.TestProviderNoNetworkReason, result.Value.Metadata["reason"]);
         Assert.Equal(bool.FalseString, result.Value.Metadata["network_call_executed"]);
+        Assert.Equal(
+            result.Value.Provider.Metadata[ExternalHttpDesignConversionVisualJudge.NetworkCallAttemptedKey],
+            result.Value.Metadata[ExternalHttpDesignConversionVisualJudge.NetworkCallAttemptedKey]);
+        Assert.Equal(
+            result.Value.Provider.Metadata[ExternalHttpDesignConversionVisualJudge.NetworkCallExecutionVerifiedKey],
+            result.Value.Metadata[ExternalHttpDesignConversionVisualJudge.NetworkCallExecutionVerifiedKey]);
+        Assert.Equal(
+            result.Value.Provider.Metadata[ExternalHttpDesignConversionVisualJudge.ProviderResponseReceivedKey],
+            result.Value.Metadata[ExternalHttpDesignConversionVisualJudge.ProviderResponseReceivedKey]);
         Assert.Equal(bool.FalseString, result.Value.Metadata["external_ai_visual_judge_executed"]);
         Assert.Equal(bool.FalseString, result.Value.Metadata["visual_ai_executed"]);
         Assert.Equal(bool.TrueString, result.Value.Metadata[DesignConversionVisualQaBoundaryPolicy.TestProviderOnlyMarker]);
@@ -864,8 +1253,8 @@ public sealed class DesignConversionVisualJudgeTests
         Assert.DoesNotContain(endpoint, serialized, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("visual-judge.example", serialized, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("endpoint-secret", serialized, StringComparison.Ordinal);
-        Assert.DoesNotContain(@"C:\sandbox\llm_mvp_core\private", serialized, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("file:///C:/sandbox/llm_mvp_core/private", serialized, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(@"C:\Projects\llm_mvp_core\private", serialized, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("file:///C:/Projects/llm_mvp_core/private", serialized, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
@@ -892,9 +1281,9 @@ public sealed class DesignConversionVisualJudgeTests
         const string unknownCrowdSentinel = "unknown-crowd-raw-sentinel";
         const string expectedRawHtml = "<section>expected private html</section>";
         const string renderedRawCss = ".actual-private{}";
-        const string localSourcePath = @"C:\sandbox\llm_mvp_core\private\source.png";
-        const string localExpectedPath = @"C:\sandbox\llm_mvp_core\private\expected.png";
-        const string localRenderedPath = @"C:\sandbox\llm_mvp_core\private\actual.png";
+        const string localSourcePath = @"C:\Projects\llm_mvp_core\private\source.png";
+        const string localExpectedPath = @"C:\Projects\llm_mvp_core\private\expected.png";
+        const string localRenderedPath = @"C:\Projects\llm_mvp_core\private\actual.png";
         const string uriSecret = "uri-secret-value";
         var genericMarkup = $"<p>{new string('x', 420)}{genericMarkupSentinel}</p>";
         var privateKeyPayload = $"-----BEGIN PRIVATE KEY-----\n{privateKeyMarker}\n-----END PRIVATE KEY-----";
@@ -966,7 +1355,7 @@ public sealed class DesignConversionVisualJudgeTests
             requestMetadata[$"aaa_unknown_{index:D3}"] = $"{unknownCrowdSentinel}-{index:D3}";
 
         var request = CreateRequest(
-            diffUri: @"C:\sandbox\llm_mvp_core\private\diff.png",
+            diffUri: @"C:\Projects\llm_mvp_core\private\diff.png",
             metadata: requestMetadata,
             expectedMetadata: new Dictionary<string, string>
             {
@@ -1108,6 +1497,32 @@ public sealed class DesignConversionVisualJudgeTests
         Assert.Equal("local-png://design-conversion/run/desktop/abcdef0123456789", renderedMetadata.GetProperty("artifact_path_ref").GetString());
         Assert.Equal("24", renderedMetadata.GetProperty("png_height").GetString());
         Assert.Equal("4px", renderedMetadata.GetProperty("design_token_render_radius").GetString());
+    }
+
+    [Fact]
+    public void ExternalVisualProviderHandlerFactories_CreateNonTimingOutHttpClients()
+    {
+        var fixture = CreatePngFixture();
+        var input = new DesignConversionExternalVisualProviderConfigInput(
+            Endpoint: "https://visual-judge.example/v1/judge",
+            ProviderName: "openai",
+            ModelId: "gpt-vision-real",
+            ApiKey: "safe-test-key",
+            ServerOwnedImageArtifactRoot: fixture.Root);
+
+        var judge = DesignConversionExternalVisualProviderConfigIntake.TryCreateVisualJudge(
+            input,
+            new FakeVisualJudgeHandler("{}"));
+        var comparisonProvider = DesignConversionExternalVisualProviderConfigIntake.TryCreateComparisonProvider(
+            input,
+            new FakeVisualJudgeHandler("{}"));
+
+        Assert.True(judge.IsSuccess, judge.ErrorMessage);
+        Assert.True(comparisonProvider.IsSuccess, comparisonProvider.ErrorMessage);
+        Assert.Equal(Timeout.InfiniteTimeSpan, ExtractHttpClient(judge.Value!).Timeout);
+        Assert.Equal(
+            Timeout.InfiniteTimeSpan,
+            ExtractHttpClient(ExtractExternalVisualJudge(comparisonProvider.Value!)).Timeout);
     }
 
     [Fact]
@@ -1651,6 +2066,105 @@ public sealed class DesignConversionVisualJudgeTests
         Assert.Equal(9443, capturedPort);
         Assert.Same(harmlessStream, result.Value);
         result.Value!.Dispose();
+    }
+
+    [Fact]
+    public async Task ExternalVisualJudgeSecureNetwork_PublicDnsFailsOverToSecondPinnedAddressInResolverOrder()
+    {
+        const string host = "public-failover.visual-judge.test";
+        var firstAddress = IPAddress.Parse("93.184.216.34");
+        var secondAddress = IPAddress.Parse("93.184.216.35");
+        var attemptedAddresses = new List<IPAddress>();
+        var successfulStream = new MemoryStream();
+
+        var result = await DesignConversionExternalVisualJudgeNetwork.ConnectPinnedAsync(
+            new DnsEndPoint(host, 9443),
+            (_, _) => Task.FromResult(OperationResult<IReadOnlyList<IPAddress>>.Ok(
+                [firstAddress, firstAddress, secondAddress])),
+            (address, port, _) =>
+            {
+                attemptedAddresses.Add(address);
+                Assert.Equal(9443, port);
+                return address.Equals(secondAddress)
+                    ? ValueTask.FromResult<Stream>(successfulStream)
+                    : ValueTask.FromResult<Stream>(null!);
+            });
+
+        Assert.True(result.IsSuccess, result.ErrorMessage);
+        Assert.Equal([firstAddress, secondAddress], attemptedAddresses);
+        Assert.Same(successfulStream, result.Value);
+        result.Value!.Dispose();
+    }
+
+    [Fact]
+    public async Task ExternalVisualJudgeSecureNetwork_AllPinnedAddressAttemptsFailSanitizedAndBounded()
+    {
+        const string host = "public-all-fail.visual-judge.test";
+        const string rawConnectorException = "raw connector failed for public-all-fail.visual-judge.test 93.184.216.34:9443";
+        var addresses = new[]
+        {
+            IPAddress.Parse("93.184.216.34"),
+            IPAddress.Parse("93.184.216.35"),
+            IPAddress.Parse("93.184.216.36"),
+            IPAddress.Parse("93.184.216.37"),
+            IPAddress.Parse("93.184.216.38")
+        };
+        var attemptedAddresses = new List<IPAddress>();
+
+        var result = await DesignConversionExternalVisualJudgeNetwork.ConnectPinnedAsync(
+            new DnsEndPoint(host, 9443),
+            (_, _) => Task.FromResult(OperationResult<IReadOnlyList<IPAddress>>.Ok(addresses)),
+            (address, _, _) =>
+            {
+                attemptedAddresses.Add(address);
+                throw new InvalidOperationException(rawConnectorException);
+            });
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal(DesignConversionExternalVisualJudgeNetwork.SocketConnectFailedErrorCode, result.ErrorCode);
+        Assert.Equal(
+            addresses.Take(DesignConversionExternalVisualJudgeNetwork.MaxPinnedAddressAttempts).ToArray(),
+            attemptedAddresses);
+        Assert.DoesNotContain(addresses[DesignConversionExternalVisualJudgeNetwork.MaxPinnedAddressAttempts], attemptedAddresses);
+        Assert.Contains(
+            $"attempted_count={DesignConversionExternalVisualJudgeNetwork.MaxPinnedAddressAttempts}",
+            result.ErrorMessage,
+            StringComparison.Ordinal);
+        Assert.Contains(
+            "last_failure_kind=connector_exception",
+            result.ErrorMessage,
+            StringComparison.Ordinal);
+        Assert.DoesNotContain(nameof(InvalidOperationException), result.ErrorMessage, StringComparison.OrdinalIgnoreCase);
+        var forbiddenFragments = new[] { host, rawConnectorException, "9443" }
+            .Concat(addresses.Select(address => address.ToString()))
+            .ToArray();
+        AssertSerializedDoesNotContain(
+            JsonSerializer.Serialize(new { result.ErrorCode, result.ErrorMessage, result.Value }),
+            forbiddenFragments);
+    }
+
+    [Fact]
+    public async Task ExternalVisualJudgeSecureNetwork_CallerCancellationStopsPinnedFailover()
+    {
+        const string host = "public-cancel.visual-judge.test";
+        var firstAddress = IPAddress.Parse("93.184.216.34");
+        var secondAddress = IPAddress.Parse("93.184.216.35");
+        var attemptedAddresses = new List<IPAddress>();
+        using var cancellation = new CancellationTokenSource();
+
+        await Assert.ThrowsAsync<OperationCanceledException>(() =>
+            DesignConversionExternalVisualJudgeNetwork.ConnectPinnedAsync(
+                new DnsEndPoint(host, 9443),
+                (_, _) => Task.FromResult(OperationResult<IReadOnlyList<IPAddress>>.Ok([firstAddress, secondAddress])),
+                (address, _, _) =>
+                {
+                    attemptedAddresses.Add(address);
+                    cancellation.Cancel();
+                    return ValueTask.FromResult<Stream>(null!);
+                },
+                cancellation.Token));
+
+        Assert.Equal([firstAddress], attemptedAddresses);
     }
 
     [Fact]
@@ -2473,7 +2987,9 @@ public sealed class DesignConversionVisualJudgeTests
                     ContainsUserPrivateData: false,
                     Metadata: new Dictionary<string, string>()),
                 TeacherEvidenceRefs: result.Value.EvidenceRefs,
-                Metadata: new Dictionary<string, string>())
+                Metadata: new Dictionary<string, string>(),
+                TeacherProvenance: TrainingTeacherProvenance.Deterministic(
+                    "design-conversion-visual-judge-test:visual-judge-dpo-example"))
         ]);
 
         Assert.Equal("fake-verdict-dpo-feed", comparison.Verdict.VerdictId);
@@ -2488,6 +3004,63 @@ public sealed class DesignConversionVisualJudgeTests
     }
 
     private static readonly Lazy<VisualJudgePngFixture> DefaultPngFixture = new(CreatePngFixture);
+
+    public static TheoryData<string, string> UnsafeExternalVisualJudgeRequestIds()
+        => new()
+        {
+            { "unsafe-judge-request\r\ninjected-header", "injected-header" },
+            { "unsafe judge request", "unsafe judge request" },
+            { "unsafe-judge-request\u007Fdel", "del" },
+            { "unsafe-judge-request\u00E9", "\u00E9" },
+            { new string('A', 129), new string('A', 129) }
+        };
+
+    private static async Task<string> ExecuteAndCaptureVisualJudgeIdempotencyKeyAsync(
+        string judgeRequestId)
+    {
+        var handler = new FakeVisualJudgeHandler(
+            CreateSuccessfulVisualJudgeResponseJson(judgeRequestId));
+        var judge = CreateRealHttpJudge(handler);
+
+        var result = await judge.JudgeAsync(
+            CreateRequest() with { JudgeRequestId = judgeRequestId });
+
+        Assert.True(result.IsSuccess, result.ErrorMessage);
+        Assert.Equal(1, handler.CallCount);
+        return Assert.Single(handler.CapturedHeaderValues("Idempotency-Key"));
+    }
+
+    private static string BuildExpectedHashedVisualJudgeIdempotencyKey(
+        string judgeRequestId)
+    {
+        var canonicalBytes = Encoding.UTF8.GetBytes(
+            "design-conversion-external-visual-judge-idempotency-key-v1\0" +
+            judgeRequestId);
+        return "dcm-vj-idem-v1-" +
+               Convert.ToHexString(SHA256.HashData(canonicalBytes))
+                   .ToLowerInvariant();
+    }
+
+    private static string ExpectedSafeReceiptScalar(
+        string value,
+        string scope)
+        => DesignConversionDpoLeakageGuard.SanitizeScalar(
+            value,
+            scope,
+            new SortedSet<string>(StringComparer.Ordinal));
+
+    private static string CreateSuccessfulVisualJudgeResponseJson(
+        string judgeRequestId)
+        => JsonSerializer.Serialize(new Dictionary<string, object?>
+        {
+            ["judge_request_id"] = judgeRequestId,
+            ["request_id"] = "design-request-001",
+            ["provider"] = "openai",
+            ["model_id"] = "gpt-vision-real",
+            ["score"] = 0.91,
+            ["passed"] = true,
+            ["defects"] = Array.Empty<object>()
+        });
 
     private static ExternalHttpDesignConversionVisualJudge CreateHttpJudge(
         FakeVisualJudgeHandler handler,
@@ -2512,13 +3085,17 @@ public sealed class DesignConversionVisualJudgeTests
         decimal? serverOwnedCostPerRequestUsd = 0.0123m,
         string endpoint = "https://visual-judge.example/v1/judge",
         IReadOnlyDictionary<string, string>? metadata = null,
-        IDesignConversionVisualJudgeImageContentResolver? resolver = null)
+        IDesignConversionVisualJudgeImageContentResolver? resolver = null,
+        string apiKeyHeaderName = "Authorization",
+        string apiKeyScheme = "Bearer")
         => new(
             new DesignConversionExternalVisualJudgeOptions(
                 Endpoint: new Uri(endpoint),
                 ProviderName: providerName,
                 ModelId: modelId,
                 ApiKey: apiKey,
+                ApiKeyHeaderName: apiKeyHeaderName,
+                ApiKeyScheme: apiKeyScheme,
                 Metadata: metadata,
                 ServerOwnedCostPerRequestUsd: serverOwnedCostPerRequestUsd),
             new HttpClient(handler),
@@ -2792,6 +3369,25 @@ public sealed class DesignConversionVisualJudgeTests
     private static string Sha256Text(string value)
         => Sha256Bytes(Encoding.UTF8.GetBytes(value));
 
+    private static HttpClient ExtractHttpClient(ExternalHttpDesignConversionVisualJudge judge)
+    {
+        var field = typeof(ExternalHttpDesignConversionVisualJudge)
+            .GetField("_httpClient", BindingFlags.Instance | BindingFlags.NonPublic);
+        Assert.NotNull(field);
+
+        return Assert.IsType<HttpClient>(field!.GetValue(judge));
+    }
+
+    private static ExternalHttpDesignConversionVisualJudge ExtractExternalVisualJudge(
+        DesignConversionExternalVisualAiComparisonProvider provider)
+    {
+        var field = typeof(DesignConversionExternalVisualAiComparisonProvider)
+            .GetField("_visualJudge", BindingFlags.Instance | BindingFlags.NonPublic);
+        Assert.NotNull(field);
+
+        return Assert.IsType<ExternalHttpDesignConversionVisualJudge>(field!.GetValue(provider));
+    }
+
     private sealed record VisualJudgePngFixture(
         string Root,
         RenderQaImageRecord Expected,
@@ -2836,6 +3432,22 @@ public sealed class DesignConversionVisualJudgeTests
         }
     }
 
+    private sealed class CountingVisualJudgeImageContentResolver(
+        IDesignConversionVisualJudgeImageContentResolver inner) : IDesignConversionVisualJudgeImageContentResolver
+    {
+        public int CallCount { get; private set; }
+
+        public Task<OperationResult<DesignConversionVisualJudgeImageContent>> ResolveAsync(
+            RenderQaImageRecord image,
+            string role,
+            long maxBytes,
+            CancellationToken cancellationToken = default)
+        {
+            CallCount++;
+            return inner.ResolveAsync(image, role, maxBytes, cancellationToken);
+        }
+    }
+
     private static DesignConversionImprovementOutput CreateImprovementOutput(
         string outputId,
         VisualVerdict verdict,
@@ -2855,6 +3467,18 @@ public sealed class DesignConversionVisualJudgeTests
     {
         foreach (var fragment in forbiddenFragments)
             Assert.DoesNotContain(fragment, serialized, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static void AssertAuthConfigFailureDoesNotLeak<T>(
+        OperationResult<T> result,
+        params string[] forbiddenFragments)
+    {
+        var serialized = JsonSerializer.Serialize(new
+        {
+            result.ErrorCode,
+            result.ErrorMessage
+        });
+        AssertSerializedDoesNotContain(serialized, forbiddenFragments);
     }
 
     private static async Task<(OperationResult<DesignConversionVisualJudgeResult> Result, FakeVisualJudgeHandler Handler)>

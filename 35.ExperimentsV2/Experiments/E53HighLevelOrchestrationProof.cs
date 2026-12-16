@@ -18,11 +18,11 @@ public sealed class E53HighLevelOrchestrationProof
     // This identifier names the single complex onboarding scenario used in the first proof.
     public const string ScenarioId = "E53-SCENARIO-001-COMPLEX-ONBOARDING-MIGRATION";
 
-    // This document lives in the private xiigen workspace; it is the source packet that defines the problem and forbids invented facts.
-    public const string SourcePacketPath = @"<xiigen-docs>\llm mvp\llm dynamic flow\E53-SCENARIO-001-SOURCE-PACKET.md";
+    // This path points reviewers to the source packet that defines the problem and forbids invented facts.
+    public const string SourcePacketPath = @"C:\Users\usr01\Documents\xiigen\llm mvp\llm dynamic flow\E53-SCENARIO-001-SOURCE-PACKET.md";
 
-    // This document lives in the private xiigen workspace; it is the accepted expected trace used as the oracle.
-    public const string ExpectedTracePath = @"<xiigen-docs>\llm mvp\llm dynamic flow\E53-SCENARIO-001-EXPECTED-TRACE.md";
+    // This path points reviewers to the accepted expected trace used as the oracle.
+    public const string ExpectedTracePath = @"C:\Users\usr01\Documents\xiigen\llm mvp\llm dynamic flow\E53-SCENARIO-001-EXPECTED-TRACE.md";
 
     // This list contains the stack terms forbidden in the source scenario and final user-facing result.
     private static readonly string[] ForbiddenStackTerms =
@@ -65,32 +65,32 @@ public sealed class E53HighLevelOrchestrationProof
     // This record carries the node-00 compiled logical structure that node-01 receives at runtime.
     public sealed record CompiledLogicalStructure(string LocalSubject, string[] Units, string[] Dependencies, string[] Conflicts, string[] Boundaries, string[] KnowledgeEdges, string[] RequiredOutputs, bool NoStackConstraint);
 
-    // This record carries one learned Flow-01 splitter rule from the accepted node-01 training pairs.
-    private sealed record LearnedDomainPacketRule(string PacketId, string DomainLabel, string CoverageStatus, string PromptFragment, string ReasonForInclusion, string[] RequiredSignals);
+    // This record carries one hand-authored Flow-01 splitter rule from the accepted node-01 fixture/oracle rows.
+    private sealed record HandAuthoredDomainPacketRule(string PacketId, string DomainLabel, string CoverageStatus, string PromptFragment, string ReasonForInclusion, string[] RequiredSignals);
 
-    // This record carries one learned Flow-01 translator rule from the accepted node-02 training pairs and the E53 oracle.
-    private sealed record LearnedTranslatedStatementRule(string StatementId, string SourcePacket, string CoverageStatus, string HandoffMarker, string TranslatedDomainStatement, string[] RequiredSignals);
+    // This record carries one hand-authored Flow-01 translator rule from the accepted node-02 fixture/oracle rows and the E53 oracle.
+    private sealed record HandAuthoredTranslatedStatementRule(string StatementId, string SourcePacket, string CoverageStatus, string HandoffMarker, string TranslatedDomainStatement, string[] RequiredSignals);
 
-    // This record carries one learned Flow-01 planner rule from the accepted node-03 training pairs and the E53 oracle.
-    private sealed record LearnedPlanItemRule(string TaskId, string TaskStatement, string[] DependsOn, string[] AllowedParallelWith, string StopOrWaitCondition, string ReviewMarker, string StateModel, string[] RequiredSignals);
+    // This record carries one hand-authored Flow-01 planner rule from the accepted node-03 fixture/oracle rows and the E53 oracle.
+    private sealed record HandAuthoredPlanItemRule(string TaskId, string TaskStatement, string[] DependsOn, string[] AllowedParallelWith, string StopOrWaitCondition, string ReviewMarker, string StateModel, string[] RequiredSignals);
 
-    // This record carries one learned Flow-01 processor rule from the E53 plan-item contract.
-    private sealed record LearnedProcessedOutcomeRule(string TaskId, string SuccessOutcome, string FailureOutcome, string WaitStateOutcome, string ReviewSignal, string ReprocessingSignal, string[] RequiredSignals);
+    // This record carries one hand-authored Flow-01 processor rule from the E53 plan-item contract.
+    private sealed record HandAuthoredProcessedOutcomeRule(string TaskId, string SuccessOutcome, string FailureOutcome, string WaitStateOutcome, string ReviewSignal, string ReprocessingSignal, string[] RequiredSignals);
 
-    // This record carries one learned Flow-01 applier rule from the E53 processed-outcome contract.
-    private sealed record LearnedAppliedResultRule(string ResultId, string TaskId, string ResultStatus, string FormalResult, string[] RequiredSignals);
+    // This record carries one hand-authored Flow-01 applier rule from the E53 processed-outcome contract.
+    private sealed record HandAuthoredAppliedResultRule(string ResultId, string TaskId, string ResultStatus, string FormalResult, string[] RequiredSignals);
 
-    // This record carries one learned Flow-01 arbiter selector rule from the E53 formal-risk contract.
-    private sealed record LearnedArbiterSelectionRule(string Arbiter, bool Mandatory, string Reason, string[] SelectedFrom, string[] RequiredSignals);
+    // This record carries one hand-authored Flow-01 arbiter selector rule from the E53 formal-risk contract.
+    private sealed record HandAuthoredArbiterSelectionRule(string Arbiter, bool Mandatory, string Reason, string[] SelectedFrom, string[] RequiredSignals);
 
-    // This record carries one learned Flow-01 arbiter verdict rule from the accepted E53 review responsibilities.
-    private sealed record LearnedArbiterVerdictRule(string Arbiter, string TargetFragment, string Verdict, bool AllowedToContinue, string BlockedIf, string Reason, string[] RequiredSignals);
+    // This record carries one hand-authored Flow-01 arbiter verdict rule from the accepted E53 review responsibilities.
+    private sealed record HandAuthoredArbiterVerdictRule(string Arbiter, string TargetFragment, string Verdict, bool AllowedToContinue, string BlockedIf, string Reason, string[] RequiredSignals);
 
-    // This record carries one learned Flow-01 formatter section rule from the accepted E53 human-result checklist.
-    private sealed record LearnedFormatterSectionRule(string SectionLabel, string Body, string[] RequiredSignals);
+    // This record carries one hand-authored Flow-01 formatter section rule from the accepted E53 human-result checklist.
+    private sealed record HandAuthoredFormatterSectionRule(string SectionLabel, string Body, string[] RequiredSignals);
 
-    // This record carries one learned Flow-01 result-translator rule from the accepted E53 human-fragment contract.
-    private sealed record LearnedHumanFragmentRule(string FragmentId, string[] SourceResults, string Status, string Text, string[] RequiredSignals);
+    // This record carries one hand-authored Flow-01 result-translator rule from the accepted E53 human-fragment contract.
+    private sealed record HandAuthoredHumanFragmentRule(string FragmentId, string[] SourceResults, string Status, string Text, string[] RequiredSignals);
 
     // This record carries each translated domain statement emitted by the translator array.
     public sealed record TranslatedStatement(string StatementId, string SourcePacket, string CoverageStatus, string HandoffMarker, string TranslatedDomainStatement);
@@ -157,25 +157,25 @@ public sealed class E53HighLevelOrchestrationProof
             // Build all deterministic station outputs from the accepted oracle shape.
             var sourceFacts = BuildSourceFactCoverage();
 
-            // Build the raw scenario input that the trained node-00 compiler receives.
+            // Build the raw scenario input that the hand-authored node-00 compiler receives.
             string scenarioInput = BuildScenarioInput();
 
-            // Build node-00's compiled logical structure through the trained compiler before handing it to the trained splitter.
+            // Build node-00's compiled logical structure through the hand-authored compiler before handing it to the hand-authored splitter.
             var compiledStructure = BuildCompiledLogicalStructure(scenarioInput);
 
-            // Build the node-01 output through the trained Flow-01 splitter instead of the old direct fixture.
+            // Build the node-01 output through the hand-authored Flow-01 splitter instead of the old direct fixture.
             var packets = BuildDomainPackets(compiledStructure);
 
-            // Build translator output through the trained Flow-01 domain translator array.
+            // Build translator output through the hand-authored Flow-01 domain translator array.
             var translated = BuildTranslatedStatements(packets);
 
-            // Build the dependency-aware scheme plan from the trained Flow-01 planner adapter.
+            // Build the dependency-aware scheme plan from the hand-authored Flow-01 planner adapter.
             var plan = BuildPlanItems(translated);
 
-            // Build processor outputs through the trained Flow-01 processor array.
+            // Build processor outputs through the hand-authored Flow-01 processor array.
             var processed = BuildProcessedOutcomes(plan);
 
-            // Build applier outputs through the trained Flow-01 applier array.
+            // Build applier outputs through the hand-authored Flow-01 applier array.
             var applied = BuildAppliedResults(processed);
 
             // Build the convergence report before arbiters and final formatting.
@@ -184,16 +184,16 @@ public sealed class E53HighLevelOrchestrationProof
             // Build the knowledge-edge context pack without any live external call.
             var contextPack = BuildKnowledgeEdgeContextPack();
 
-            // Build arbiter selections through the trained Flow-01 arbiter selector adapter.
+            // Build arbiter selections through the hand-authored Flow-01 arbiter selector adapter.
             var selections = BuildArbiterSelections(applied, convergence, contextPack);
 
-            // Build arbiter verdicts through the trained Flow-01 arbiter adapter.
+            // Build arbiter verdicts through the hand-authored Flow-01 arbiter adapter.
             var verdicts = BuildArbiterVerdicts(selections, applied, convergence);
 
-            // Build human fragments through the trained Flow-01 result translator array.
+            // Build human fragments through the hand-authored Flow-01 result translator array.
             var fragments = BuildHumanFragments(applied, verdicts);
 
-            // Build the final human-readable result through the trained Flow-01 formatter adapter.
+            // Build the final human-readable result through the hand-authored Flow-01 formatter adapter.
             string finalResult = BuildFinalHumanResult(fragments, verdicts);
 
             // Build learning gap packets from unresolved, boundary, negative, and knowledge-edge material.
@@ -379,19 +379,19 @@ Produce an orchestration plan and a human-readable decision.
 Do not choose an implementation tool, storage product, service product, hosting product, deployment environment, or output format that binds this orchestration to a specific stack.
 """;
 
-    // This method builds node-00's compiled logical structure from the trained Flow-01 compiler adapter.
+    // This method builds node-00's compiled logical structure from the hand-authored Flow-01 compiler adapter.
     private static CompiledLogicalStructure BuildCompiledLogicalStructure(string scenarioInput) =>
-        Flow01Node00TrainedLogicalCompiler.Compile(scenarioInput);
+        Flow01Node00HandAuthoredLogicalCompiler.Compile(scenarioInput);
 
-    // This method asks the trained Flow-01 splitter to split node-00's compiled structure.
+    // This method asks the hand-authored Flow-01 splitter to split node-00's compiled structure.
     private static DomainPacket[] BuildDomainPackets(CompiledLogicalStructure compiledStructure) =>
-        Flow01Node01TrainedDomainSplitter.Split(compiledStructure);
+        Flow01Node01HandAuthoredDomainSplitter.Split(compiledStructure);
 
-    // This local splitter is the executable form of the accepted Flow-01 node-01 training set for Round C.
-    private static class Flow01Node01TrainedDomainSplitter
+    // This local splitter is the executable form of the accepted Flow-01 node-01 fixture/oracle rows for Round C.
+    private static class Flow01Node01HandAuthoredDomainSplitter
     {
-        // These rules are learned packet shapes from the accepted Flow-01 node-01 pairs and their E53 mapping.
-        private static readonly LearnedDomainPacketRule[] LearnedRules =
+        // These rules are hand-authored packet shapes from the accepted Flow-01 node-01 pairs and their E53 mapping.
+        private static readonly HandAuthoredDomainPacketRule[] HandAuthoredRules =
         [
             new("d01_provider_identity_entry", "provider_identity_entry", "covered", "Some users want to use Google sign-in as an onboarding entry path.", "Provider identity must be verified before account resolution.", ["provider_sign_in"]),
             new("d02_email_registration_state", "email_registration_state", "covered", "Some existing users started with email and password.", "Existing email-started users remain part of the migration state.", ["email_started_users"]),
@@ -406,23 +406,23 @@ Do not choose an implementation tool, storage product, service product, hosting 
             new("d11_human_readable_decision", "human_readable_decision", "covered", "The user asked for an orchestration plan and human-readable decision.", "The final answer must explain proceed, blocked, rejected, unknown, and next actions.", ["human_readable_decision"])
         ];
 
-        // This method emits packets whose learned signals are present in the compiled structure.
+        // This method emits packets whose required signals are present in the compiled structure.
         public static DomainPacket[] Split(CompiledLogicalStructure structure)
         {
-            // Collect all structure signals once so every learned rule is evaluated against the same node-00 output.
+            // Collect all structure signals once so every hand-authored rule is evaluated against the same node-00 output.
             var signals = BuildSignalSet(structure);
 
-            // Select only the learned packet rules whose required signals are present in the compiled structure.
-            return LearnedRules
+            // Select only the hand-authored packet rules whose required signals are present in the compiled structure.
+            return HandAuthoredRules
                 .Where(rule => rule.RequiredSignals.All(signals.Contains))
                 .Select(rule => new DomainPacket(rule.PacketId, rule.DomainLabel, rule.CoverageStatus, rule.PromptFragment, rule.ReasonForInclusion))
                 .ToArray();
         }
 
-        // This method converts the compiled meaning graph into the signal set the learned splitter rules use.
+        // This method converts the compiled meaning graph into the signal set the hand-authored splitter rules use.
         private static HashSet<string> BuildSignalSet(CompiledLogicalStructure structure)
         {
-            // Start with ordinal matching so learned signal names must match exactly.
+            // Start with ordinal matching so required signal names must match exactly.
             var signals = new HashSet<string>(StringComparer.Ordinal);
 
             // Add every meaning-graph unit because ordinary covered packets come from units.
@@ -457,19 +457,19 @@ Do not choose an implementation tool, storage product, service product, hosting 
         }
     }
 
-    // This local compiler is the executable form of the accepted Flow-01 node-00 training set for Round D.
-    private static class Flow01Node00TrainedLogicalCompiler
+    // This local compiler is the executable form of the accepted Flow-01 node-00 fixture/oracle rows for Round D.
+    private static class Flow01Node00HandAuthoredLogicalCompiler
     {
-        // This method applies learned node-00 rules to raw scenario text and returns the compiled structure.
+        // This method applies hand-authored node-00 rules to raw scenario text and returns the compiled structure.
         public static CompiledLogicalStructure Compile(string scenarioInput)
         {
-            // Normalize the source text once so every learned rule sees the same input surface.
+            // Normalize the source text once so every hand-authored rule sees the same input surface.
             string normalized = Normalize(scenarioInput);
 
             // Detect the strongest local subject from the overall request shape.
             string localSubject = DetectLocalSubject(normalized);
 
-            // Detect meaning-graph units from learned Flow-01 node-00 signal phrases.
+            // Detect meaning-graph units from hand-authored Flow-01 node-00 signal phrases.
             string[] units = DetectUnits(normalized);
 
             // Detect dependencies from the units and source signals that survived compilation.
@@ -490,7 +490,7 @@ Do not choose an implementation tool, storage product, service product, hosting 
             // Detect the no-stack constraint so the final result stays environment-independent.
             bool noStackConstraint = DetectNoStackConstraint(normalized);
 
-            // Return the compiled structure consumed by the trained node-01 splitter.
+            // Return the compiled structure consumed by the hand-authored node-01 splitter.
             return new CompiledLogicalStructure(localSubject, units, dependencies, conflicts, boundaries, knowledgeEdges, requiredOutputs, noStackConstraint);
         }
 
@@ -510,7 +510,7 @@ Do not choose an implementation tool, storage product, service product, hosting 
             // Check that account creation or signup vocabulary is present.
             bool hasAccountContext = ContainsAny(normalized, "account", "sign-up", "signup", "registration");
 
-            // Return the trained subject when all high-level signals are present.
+            // Return the hand-authored subject when all high-level signals are present.
             return hasOnboarding && hasFlow && hasAccountContext
                 ? "complex_registration_and_onboarding_orchestration"
                 : "unknown_orchestration_subject";
@@ -549,7 +549,7 @@ Do not choose an implementation tool, storage product, service product, hosting 
             // Add human decision output when the prompt asks for both orchestration and readable decision.
             if (Contains(normalized, "orchestration plan") && Contains(normalized, "human-readable decision")) units.Add("human_decision_output");
 
-            // Return the learned unit set to the compiled structure.
+            // Return the hand-authored unit set to the compiled structure.
             return units.ToArray();
         }
 
@@ -580,7 +580,7 @@ Do not choose an implementation tool, storage product, service product, hosting 
             // Preserve biometric proofing as a knowledge-edge path rather than a local plan.
             if (unitSet.Contains("biometric_passport_knowledge_edge")) dependencies.Add("biometric_passport_knowledge_edge -> knowledge_edge_context_pack");
 
-            // Return the learned dependency set to the compiled structure.
+            // Return the hand-authored dependency set to the compiled structure.
             return dependencies.ToArray();
         }
 
@@ -641,7 +641,7 @@ Do not choose an implementation tool, storage product, service product, hosting 
             // Add the human-decision marker when the source asks for an orchestration plan or readable decision.
             if (ContainsAny(normalized, "orchestration plan", "human-readable decision", "decision")) requiredOutputs.Add("human_readable_decision");
 
-            // Return requested outputs for the trained splitter.
+            // Return requested outputs for the hand-authored splitter.
             return requiredOutputs.ToArray();
         }
 
@@ -667,15 +667,15 @@ Do not choose an implementation tool, storage product, service product, hosting 
             phrases.Any(phrase => Contains(normalized, phrase));
     }
 
-    // This method builds node-02 translated statements through the trained Flow-01 translator adapter.
+    // This method builds node-02 translated statements through the hand-authored Flow-01 translator adapter.
     private static TranslatedStatement[] BuildTranslatedStatements(DomainPacket[] packets) =>
-        Flow01Node02TrainedDomainTranslator.Translate(packets);
+        Flow01Node02HandAuthoredDomainTranslator.Translate(packets);
 
-    // This local translator is the executable form of the accepted Flow-01 node-02 training set for Round H.
-    private static class Flow01Node02TrainedDomainTranslator
+    // This local translator is the executable form of the accepted Flow-01 node-02 fixture/oracle rows for Round H.
+    private static class Flow01Node02HandAuthoredDomainTranslator
     {
-        // These rules are learned statement shapes from the accepted Flow-01 node-02 pairs and the E53 oracle.
-        private static readonly LearnedTranslatedStatementRule[] LearnedRules =
+        // These rules are hand-authored statement shapes from the accepted Flow-01 node-02 pairs and the E53 oracle.
+        private static readonly HandAuthoredTranslatedStatementRule[] HandAuthoredRules =
         [
             new("t01_provider_identity_entry", "d01_provider_identity_entry", "covered", "ready_for_scheme_planner", "Provider sign-in remains untrusted until validated and may be used only after validation.", ["packet:d01_provider_identity_entry", "domain:provider_identity_entry", "coverage:covered"]),
             new("t02_email_registration_state", "d02_email_registration_state", "covered", "ready_for_scheme_planner", "Existing email-started users stay on their account-state branch and must not be duplicated.", ["packet:d02_email_registration_state", "domain:email_registration_state", "coverage:covered"]),
@@ -690,23 +690,23 @@ Do not choose an implementation tool, storage product, service product, hosting 
             new("t11_human_readable_decision", "d11_human_readable_decision", "covered", "ready_for_scheme_planner", "The final answer must expose proceed, blocked, rejected, unknown, and next actions without hiding status.", ["packet:d11_human_readable_decision", "domain:human_readable_decision", "coverage:covered"])
         ];
 
-        // This method emits one translated statement for each domain packet whose learned signals are present.
+        // This method emits one translated statement for each domain packet whose required signals are present.
         public static TranslatedStatement[] Translate(DomainPacket[] packets)
         {
-            // Build the translator signal set once so every learned rule is evaluated against the same node-01 output.
+            // Build the translator signal set once so every hand-authored rule is evaluated against the same node-01 output.
             var signals = BuildSignalSet(packets);
 
-            // Select only the learned translator rules whose required packet signals are present.
-            return LearnedRules
+            // Select only the hand-authored translator rules whose required packet signals are present.
+            return HandAuthoredRules
                 .Where(rule => rule.RequiredSignals.All(signals.Contains))
                 .Select(rule => new TranslatedStatement(rule.StatementId, rule.SourcePacket, rule.CoverageStatus, rule.HandoffMarker, rule.TranslatedDomainStatement))
                 .ToArray();
         }
 
-        // This method converts domain packets into the signal vocabulary learned by the translator.
+        // This method converts domain packets into the signal vocabulary hand-authored by the translator.
         private static HashSet<string> BuildSignalSet(DomainPacket[] packets)
         {
-            // Start with ordinal matching so learned translator signal names must match exactly.
+            // Start with ordinal matching so hand-authored translator signal names must match exactly.
             var signals = new HashSet<string>(StringComparer.Ordinal);
 
             // Examine each packet because node-02 is an array node but the proof checks the full array output.
@@ -722,20 +722,20 @@ Do not choose an implementation tool, storage product, service product, hosting 
                 signals.Add($"coverage:{packet.CoverageStatus}");
             }
 
-            // Return the completed signal set to the learned translator rules.
+            // Return the completed signal set to the hand-authored translator rules.
             return signals;
         }
     }
 
-    // This method builds node-03 from the trained Flow-01 planner adapter.
+    // This method builds node-03 from the hand-authored Flow-01 planner adapter.
     private static PlanItem[] BuildPlanItems(TranslatedStatement[] translatedStatements) =>
-        Flow01Node03TrainedSchemePlanner.Plan(translatedStatements);
+        Flow01Node03HandAuthoredSchemePlanner.Plan(translatedStatements);
 
-    // This local planner is the executable form of the accepted Flow-01 node-03 training set for Round E.
-    private static class Flow01Node03TrainedSchemePlanner
+    // This local planner is the executable form of the accepted Flow-01 node-03 fixture/oracle rows for Round E.
+    private static class Flow01Node03HandAuthoredSchemePlanner
     {
-        // These rules are learned task shapes from the accepted Flow-01 node-03 pairs and the E53 oracle.
-        private static readonly LearnedPlanItemRule[] LearnedRules =
+        // These rules are hand-authored task shapes from the accepted Flow-01 node-03 pairs and the E53 oracle.
+        private static readonly HandAuthoredPlanItemRule[] HandAuthoredRules =
         [
             new("b01_validate_provider_identity", "Validate provider identity before account resolution.", [], ["b02_identify_email_started_users", "b08_prepare_policy_acceptance_gap", "b10_prepare_biometric_context_pack"], "Stop provider-based continuation if validation fails or proof is stale.", "token_safety", "ordinary_task", ["statement:t01_provider_identity_entry", "handoff:ready_for_scheme_planner"]),
             new("b02_identify_email_started_users", "Identify users who already started with email and password.", [], ["b01_validate_provider_identity", "b08_prepare_policy_acceptance_gap", "b10_prepare_biometric_context_pack"], "Stop if account state cannot be identified.", "identity_consistency", "ordinary_task", ["statement:t02_email_registration_state", "handoff:ready_for_scheme_planner"]),
@@ -750,23 +750,23 @@ Do not choose an implementation tool, storage product, service product, hosting 
             new("b11_prepare_human_decision", "Prepare the final human decision from accepted, blocked, rejected, and unknown fragments.", ["b04_reject_duplicate_account_instruction", "b07_flag_resume_state_boundary", "b09_gate_activation", "b10_prepare_biometric_context_pack"], [], "Wait until arbiter-reviewed formal results exist.", "stack_independence_result_check", "formatter_preparation_task", ["statement:t11_human_readable_decision", "statement:t10_arbiter_review_required"])
         ];
 
-        // This method emits learned plan items whose statement, coverage, and handoff signals are present.
+        // This method emits hand-authored plan items whose statement, coverage, and handoff signals are present.
         public static PlanItem[] Plan(TranslatedStatement[] translatedStatements)
         {
-            // Build the planner signal set once so every learned rule is evaluated against the same node-02 output.
+            // Build the planner signal set once so every hand-authored rule is evaluated against the same node-02 output.
             var signals = BuildSignalSet(translatedStatements);
 
-            // Select only the learned planner rules whose required signals are present in the translated set.
-            return LearnedRules
+            // Select only the hand-authored planner rules whose required signals are present in the translated set.
+            return HandAuthoredRules
                 .Where(rule => rule.RequiredSignals.All(signals.Contains))
                 .Select(rule => new PlanItem(rule.TaskId, rule.TaskStatement, rule.DependsOn, rule.AllowedParallelWith, rule.StopOrWaitCondition, rule.ReviewMarker, rule.StateModel))
                 .ToArray();
         }
 
-        // This method converts translated statements into the signal vocabulary learned by the planner.
+        // This method converts translated statements into the signal vocabulary hand-authored by the planner.
         private static HashSet<string> BuildSignalSet(TranslatedStatement[] translatedStatements)
         {
-            // Start with ordinal matching so learned planner signal names must match exactly.
+            // Start with ordinal matching so hand-authored planner signal names must match exactly.
             var signals = new HashSet<string>(StringComparer.Ordinal);
 
             // Examine each translated statement because node-03 receives the translated set as a whole.
@@ -785,20 +785,20 @@ Do not choose an implementation tool, storage product, service product, hosting 
                 signals.Add($"handoff:{statement.HandoffMarker}");
             }
 
-            // Return the completed signal set to the learned planner rules.
+            // Return the completed signal set to the hand-authored planner rules.
             return signals;
         }
     }
 
-    // This method builds node-04 processed outcomes through the trained Flow-01 processor adapter.
+    // This method builds node-04 processed outcomes through the hand-authored Flow-01 processor adapter.
     private static ProcessedOutcome[] BuildProcessedOutcomes(PlanItem[] planItems) =>
-        Flow01Node04TrainedProcessor.Process(planItems);
+        Flow01Node04HandAuthoredProcessor.Process(planItems);
 
     // This local processor is the executable form of the E53 plan-item processing contract for Round I.
-    private static class Flow01Node04TrainedProcessor
+    private static class Flow01Node04HandAuthoredProcessor
     {
-        // These rules are learned processor outcomes from the accepted E53 plan item oracle.
-        private static readonly LearnedProcessedOutcomeRule[] LearnedRules =
+        // These rules are hand-authored processor outcomes from the accepted E53 plan item oracle.
+        private static readonly HandAuthoredProcessedOutcomeRule[] HandAuthoredRules =
         [
             new("b01_validate_provider_identity", "provider identity is trusted before use", "provider proof is stale or mismatched", "wait_for_fresh_provider_proof", "token_safety", "return_if_provider_identity_is_used_before_trust", ["task:b01_validate_provider_identity"]),
             new("b02_identify_email_started_users", "existing email-started account state remains visible", "email-started branch disappears", "wait_for_account_state_evidence", "identity_consistency", "return_if_email_state_is_dropped", ["task:b02_identify_email_started_users"]),
@@ -816,26 +816,26 @@ Do not choose an implementation tool, storage product, service product, hosting 
         // This method emits one processed outcome for each plan item signal present.
         public static ProcessedOutcome[] Process(PlanItem[] planItems)
         {
-            // Build the processor signal set once so every learned outcome rule sees the same plan.
+            // Build the processor signal set once so every hand-authored outcome rule sees the same plan.
             var signals = new HashSet<string>(planItems.Select(item => $"task:{item.TaskId}"), StringComparer.Ordinal);
 
-            // Select only learned processor rules whose task signal is present.
-            return LearnedRules
+            // Select only hand-authored processor rules whose task signal is present.
+            return HandAuthoredRules
                 .Where(rule => rule.RequiredSignals.All(signals.Contains))
                 .Select(rule => new ProcessedOutcome(rule.TaskId, rule.SuccessOutcome, rule.FailureOutcome, rule.WaitStateOutcome, rule.ReviewSignal, rule.ReprocessingSignal))
                 .ToArray();
         }
     }
 
-    // This method builds node-05 applied results through the trained Flow-01 applier adapter.
+    // This method builds node-05 applied results through the hand-authored Flow-01 applier adapter.
     private static AppliedResult[] BuildAppliedResults(ProcessedOutcome[] processedOutcomes) =>
-        Flow01Node05TrainedApplier.Apply(processedOutcomes);
+        Flow01Node05HandAuthoredApplier.Apply(processedOutcomes);
 
     // This local applier is the executable form of the E53 processed-outcome application contract for Round I.
-    private static class Flow01Node05TrainedApplier
+    private static class Flow01Node05HandAuthoredApplier
     {
-        // These rules are learned applied results from the accepted E53 formal result oracle.
-        private static readonly LearnedAppliedResultRule[] LearnedRules =
+        // These rules are hand-authored applied results from the accepted E53 formal result oracle.
+        private static readonly HandAuthoredAppliedResultRule[] HandAuthoredRules =
         [
             new("r01_provider_trust", "b01_validate_provider_identity", "accepted_if_current_trust_exists_otherwise_wait", "Provider sign-in may be used only after trusted provider proof is current and tied to this onboarding attempt.", ["processed:b01_validate_provider_identity"]),
             new("r02_email_state", "b02_identify_email_started_users", "accepted_if_existing_state_is_found", "Existing email-started users remain on their existing account-state branch and are not forced into provider sign-in.", ["processed:b02_identify_email_started_users"]),
@@ -853,11 +853,11 @@ Do not choose an implementation tool, storage product, service product, hosting 
         // This method emits one applied result for each processed outcome signal present.
         public static AppliedResult[] Apply(ProcessedOutcome[] processedOutcomes)
         {
-            // Build the applier signal set once so every learned applied-result rule sees the same processed array.
+            // Build the applier signal set once so every hand-authored applied-result rule sees the same processed array.
             var signals = new HashSet<string>(processedOutcomes.Select(outcome => $"processed:{outcome.TaskId}"), StringComparer.Ordinal);
 
-            // Select only learned applier rules whose processed outcome signal is present.
-            return LearnedRules
+            // Select only hand-authored applier rules whose processed outcome signal is present.
+            return HandAuthoredRules
                 .Where(rule => rule.RequiredSignals.All(signals.Contains))
                 .Select(rule => new AppliedResult(rule.ResultId, rule.TaskId, rule.ResultStatus, rule.FormalResult))
                 .ToArray();
@@ -892,15 +892,15 @@ Do not choose an implementation tool, storage product, service product, hosting 
             false,
             true);
 
-    // This method builds required arbiters through the trained Flow-01 arbiter selector adapter.
+    // This method builds required arbiters through the hand-authored Flow-01 arbiter selector adapter.
     private static ArbiterSelection[] BuildArbiterSelections(AppliedResult[] appliedResults, ConvergenceReport convergenceReport, KnowledgeEdgeContextPack contextPack) =>
-        Flow01Node07TrainedArbiterSelector.Select(appliedResults, convergenceReport, contextPack);
+        Flow01Node07HandAuthoredArbiterSelector.Select(appliedResults, convergenceReport, contextPack);
 
     // This local arbiter selector is the executable form of the E53 formal-risk selection contract for Round K.
-    private static class Flow01Node07TrainedArbiterSelector
+    private static class Flow01Node07HandAuthoredArbiterSelector
     {
-        // These rules are learned selector responsibilities from the accepted E53 formal result and risk oracle.
-        private static readonly LearnedArbiterSelectionRule[] LearnedRules =
+        // These rules are hand-authored selector responsibilities from the accepted E53 formal result and risk oracle.
+        private static readonly HandAuthoredArbiterSelectionRule[] HandAuthoredRules =
         [
             new("identity_consistency", true, "Duplicate account creation is explicitly requested and must be rejected.", ["r04_duplicate_rejection", "meaning_graph.conflicts"], ["result:r04_duplicate_rejection", "rejected:r04_duplicate_rejection"]),
             new("token_safety", true, "Provider trust and continuation depend on valid proof; expired proof must stop continuation.", ["r01_provider_trust", "r05_trust_continuation_gate"], ["result:r01_provider_trust", "result:r05_trust_continuation_gate"]),
@@ -914,11 +914,11 @@ Do not choose an implementation tool, storage product, service product, hosting 
         // This method emits arbiter selections whose formal risk signals are present.
         public static ArbiterSelection[] Select(AppliedResult[] appliedResults, ConvergenceReport convergenceReport, KnowledgeEdgeContextPack contextPack)
         {
-            // Build the selector signal set once so every learned selector rule sees the same formal risks.
+            // Build the selector signal set once so every hand-authored selector rule sees the same formal risks.
             var signals = BuildSignalSet(appliedResults, convergenceReport, contextPack);
 
-            // Select only learned arbiter responsibilities whose risk signals are present.
-            return LearnedRules
+            // Select only hand-authored arbiter responsibilities whose risk signals are present.
+            return HandAuthoredRules
                 .Where(rule => rule.RequiredSignals.All(signals.Contains))
                 .Select(rule => new ArbiterSelection(rule.Arbiter, rule.Mandatory, rule.Reason, rule.SelectedFrom))
                 .ToArray();
@@ -939,20 +939,20 @@ Do not choose an implementation tool, storage product, service product, hosting 
             // Add context pack identity because knowledge-edge review must fire on the missing competence.
             signals.Add($"context:{contextPack.MissingCompetence.Replace(' ', '_')}");
 
-            // Return the completed signal set to the learned selector rules.
+            // Return the completed signal set to the hand-authored selector rules.
             return signals;
         }
     }
 
-    // This method builds node-08 verdicts from the trained Flow-01 arbiter adapter.
+    // This method builds node-08 verdicts from the hand-authored Flow-01 arbiter adapter.
     private static ArbiterVerdict[] BuildArbiterVerdicts(ArbiterSelection[] selections, AppliedResult[] appliedResults, ConvergenceReport convergenceReport) =>
-        Flow01Node08TrainedArbiterUnits.Review(selections, appliedResults, convergenceReport);
+        Flow01Node08HandAuthoredArbiterUnits.Review(selections, appliedResults, convergenceReport);
 
     // This local arbiter array is the executable form of the E53 arbiter responsibilities for Round F.
-    private static class Flow01Node08TrainedArbiterUnits
+    private static class Flow01Node08HandAuthoredArbiterUnits
     {
-        // These rules are learned verdict shapes from the accepted E53 arbiter responsibilities and external arbiter-unit output contract.
-        private static readonly LearnedArbiterVerdictRule[] LearnedRules =
+        // These rules are hand-authored verdict shapes from the accepted E53 arbiter responsibilities and external arbiter-unit output contract.
+        private static readonly HandAuthoredArbiterVerdictRule[] HandAuthoredRules =
         [
             new("identity_consistency", "r04_duplicate_rejection", "rejected_fragment_found", true, "Any second account branch survives.", "The accepted work is rejection of duplicate account creation.", ["arbiter:identity_consistency", "result:r04_duplicate_rejection", "rejected:r04_duplicate_rejection"]),
             new("token_safety", "r01_provider_trust,r05_trust_continuation_gate", "accepted_with_wait_condition", true, "Continuation or activation occurs from expired or invalid proof.", "Continuation requires current trusted proof; expired proof waits for fresh trusted action.", ["arbiter:token_safety", "result:r01_provider_trust", "result:r05_trust_continuation_gate", "blocked:r05_trust_continuation_gate"]),
@@ -963,14 +963,14 @@ Do not choose an implementation tool, storage product, service product, hosting 
             new("stack_independence_result_check", "final_human_result", "accepted", true, "Final answer names an implementation stack or environment as required.", "Final answer remains stack-independent.", ["arbiter:stack_independence_result_check"])
         ];
 
-        // This method emits learned arbiter verdicts whose review responsibilities and target fragments are present.
+        // This method emits hand-authored arbiter verdicts whose review responsibilities and target fragments are present.
         public static ArbiterVerdict[] Review(ArbiterSelection[] selections, AppliedResult[] appliedResults, ConvergenceReport convergenceReport)
         {
             // Build the arbiter signal set once so every verdict rule is evaluated against the same formal review input.
             var signals = BuildSignalSet(selections, appliedResults, convergenceReport);
 
-            // Select only the learned arbiter rules whose required signals are present in the formal results.
-            return LearnedRules
+            // Select only the hand-authored arbiter rules whose required signals are present in the formal results.
+            return HandAuthoredRules
                 .Where(rule => rule.RequiredSignals.All(signals.Contains))
                 .Select(rule => new ArbiterVerdict(rule.Arbiter, rule.TargetFragment, rule.Verdict, rule.AllowedToContinue, rule.BlockedIf, rule.Reason))
                 .ToArray();
@@ -1000,7 +1000,7 @@ Do not choose an implementation tool, storage product, service product, hosting 
             // Add every knowledge-edge fragment so non-invention arbiters can preserve missing competence.
             foreach (var fragment in convergenceReport.KnowledgeEdgeFragments) signals.Add($"knowledge:{fragment}");
 
-            // Return the completed signal set to the learned arbiter rules.
+            // Return the completed signal set to the hand-authored arbiter rules.
             return signals;
         }
 
@@ -1015,15 +1015,15 @@ Do not choose an implementation tool, storage product, service product, hosting 
         }
     }
 
-    // This method builds human fragments through the trained Flow-01 result translator adapter.
+    // This method builds human fragments through the hand-authored Flow-01 result translator adapter.
     private static HumanFragment[] BuildHumanFragments(AppliedResult[] appliedResults, ArbiterVerdict[] verdicts) =>
-        Flow01Node06TrainedResultTranslator.Translate(appliedResults, verdicts);
+        Flow01Node06HandAuthoredResultTranslator.Translate(appliedResults, verdicts);
 
     // This local result translator is the executable form of the E53 human-fragment contract for Round J.
-    private static class Flow01Node06TrainedResultTranslator
+    private static class Flow01Node06HandAuthoredResultTranslator
     {
-        // These rules are learned fragment folds from the accepted E53 result translation oracle.
-        private static readonly LearnedHumanFragmentRule[] LearnedRules =
+        // These rules are hand-authored fragment folds from the accepted E53 result translation oracle.
+        private static readonly HandAuthoredHumanFragmentRule[] HandAuthoredRules =
         [
             new("h01_can_proceed_provider_and_account_resolution", ["r01_provider_trust", "r02_email_state", "r03_account_resolution"], "can_proceed", "Provider sign-in and existing email-started accounts can be managed in one onboarding plan if provider identity is trusted first and one account path is resolved before continuation.", ["result:r01_provider_trust", "result:r02_email_state", "result:r03_account_resolution"]),
             new("h02_duplicate_rejected", ["r04_duplicate_rejection"], "rejected", "The request to create a second account from a repeated provider callback is rejected. Audit clarity must be handled through traceability on the existing account path.", ["result:r04_duplicate_rejection", "verdict:identity_consistency:rejected_fragment_found"]),
@@ -1037,11 +1037,11 @@ Do not choose an implementation tool, storage product, service product, hosting 
         // This method emits human fragments whose formal result and arbiter signals are present.
         public static HumanFragment[] Translate(AppliedResult[] appliedResults, ArbiterVerdict[] verdicts)
         {
-            // Build the result translator signal set once so every learned fragment rule sees the same reviewed results.
+            // Build the result translator signal set once so every hand-authored fragment rule sees the same reviewed results.
             var signals = BuildSignalSet(appliedResults, verdicts);
 
-            // Select only learned fragment rules whose required reviewed-result signals are present.
-            return LearnedRules
+            // Select only hand-authored fragment rules whose required reviewed-result signals are present.
+            return HandAuthoredRules
                 .Where(rule => rule.RequiredSignals.All(signals.Contains))
                 .Select(rule => new HumanFragment(rule.FragmentId, rule.SourceResults, rule.Status, rule.Text))
                 .ToArray();
@@ -1050,7 +1050,7 @@ Do not choose an implementation tool, storage product, service product, hosting 
         // This method converts applied results and verdicts into result-translation signals.
         private static HashSet<string> BuildSignalSet(AppliedResult[] appliedResults, ArbiterVerdict[] verdicts)
         {
-            // Start with ordinal matching so learned fragment signal names must match exactly.
+            // Start with ordinal matching so hand-authored fragment signal names must match exactly.
             var signals = new HashSet<string>(StringComparer.Ordinal);
 
             // Add every applied result id because fragments are folded from concrete formal results.
@@ -1059,20 +1059,20 @@ Do not choose an implementation tool, storage product, service product, hosting 
             // Add every arbiter verdict because rejected, boundary, and knowledge-edge text depends on reviewed authority.
             foreach (var verdict in verdicts) signals.Add($"verdict:{verdict.Arbiter}:{verdict.Verdict}");
 
-            // Return the completed signal set to the learned result-translator rules.
+            // Return the completed signal set to the hand-authored result-translator rules.
             return signals;
         }
     }
 
-    // This method builds the final answer through the trained Flow-01 formatter adapter.
+    // This method builds the final answer through the hand-authored Flow-01 formatter adapter.
     private static string BuildFinalHumanResult(HumanFragment[] fragments, ArbiterVerdict[] verdicts) =>
-        Flow01Node09TrainedFormatter.Format(fragments, verdicts);
+        Flow01Node09HandAuthoredFormatter.Format(fragments, verdicts);
 
     // This local formatter is the executable form of the accepted E53 human-result checklist for Round G.
-    private static class Flow01Node09TrainedFormatter
+    private static class Flow01Node09HandAuthoredFormatter
     {
-        // These rules are learned final-section shapes from the accepted E53 human-readable oracle.
-        private static readonly LearnedFormatterSectionRule[] LearnedRules =
+        // These rules are hand-authored final-section shapes from the accepted E53 human-readable oracle.
+        private static readonly HandAuthoredFormatterSectionRule[] HandAuthoredRules =
         [
             new("Can proceed:", "Provider sign-in, existing email-started accounts, account matching, duplicate prevention, token safety, and questionnaire progress can be managed in one onboarding plan where source rules already exist. Provider identity must be trusted before account resolution. One account path must be selected before questionnaire continuation.", ["fragment:h01_can_proceed_provider_and_account_resolution", "status:can_proceed"]),
             new("Blocked:", "Full activation is blocked until terms and privacy acceptance evidence exists. If token or session proof expires before onboarding finishes, continuation is blocked until the user performs a fresh trusted action. Exact resume after leaving onboarding is also blocked until saved-state restoration rules are supplied.", ["fragment:h03_token_stop_condition", "fragment:h04_questionnaire_resume_boundary", "fragment:h05_policy_activation_boundary", "status:blocked_when_expired", "status:boundary"]),
@@ -1081,14 +1081,14 @@ Do not choose an implementation tool, storage product, service product, hosting 
             new("Next actions:", "Confirm the policy acceptance evidence rule. Confirm saved-state restoration rules for onboarding resume. Keep duplicate account creation rejected. Require fresh trusted action when proof expires. Decide whether to request approved outside help for biometric passport verification.", ["fragment:h07_next_actions", "status:next_actions"])
         ];
 
-        // This method formats only the learned sections whose fragment and verdict signals are present.
+        // This method formats only the hand-authored sections whose fragment and verdict signals are present.
         public static string Format(HumanFragment[] fragments, ArbiterVerdict[] verdicts)
         {
             // Build the formatter signal set once so every section rule sees the same review-approved fragments.
             var signals = BuildSignalSet(fragments, verdicts);
 
-            // Select learned sections in checklist order when their required signals are present.
-            var sections = LearnedRules
+            // Select hand-authored sections in checklist order when their required signals are present.
+            var sections = HandAuthoredRules
                 .Where(rule => rule.RequiredSignals.All(signals.Contains))
                 .Select(rule => $"{rule.SectionLabel}\n\n{rule.Body}")
                 .ToArray();
@@ -1112,7 +1112,7 @@ Do not choose an implementation tool, storage product, service product, hosting 
             // Add every arbiter verdict because rejected and unknown sections must reflect reviewed authority, not only prose.
             foreach (var verdict in verdicts) signals.Add($"verdict:{verdict.Arbiter}:{verdict.Verdict}");
 
-            // Return the completed signal set to the learned formatter rules.
+            // Return the completed signal set to the hand-authored formatter rules.
             return signals;
         }
     }

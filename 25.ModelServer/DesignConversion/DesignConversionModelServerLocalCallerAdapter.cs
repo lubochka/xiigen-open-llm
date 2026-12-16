@@ -20,7 +20,18 @@ public sealed record DesignConversionModelServerLocalCallerPackage(
     IReadOnlyList<DesignConversionModelServerArtifactRef>? Screenshots = null,
     IReadOnlyList<DesignConversionModelServerArtifactRef>? DesignRenders = null,
     DesignConversionModelServerBudget? Budget = null,
-    IReadOnlyDictionary<string, string>? Metadata = null);
+    IReadOnlyDictionary<string, string>? Metadata = null)
+{
+    /// <summary>
+    /// Optional bounded caller admission/advisory measurement for the local
+    /// improvement-loop path. It is never child-DPO evaluation authority.
+    /// </summary>
+    public DesignConversionMeasurementGateRequest? MeasurementGateRequest
+    {
+        get;
+        init;
+    }
+}
 
 public sealed record DesignConversionModelServerImprovementLoopLocalCallerPackage(
     string LoopId,
@@ -141,11 +152,36 @@ public sealed class DesignConversionModelServerLocalCallerAdapter
                 errorSource: "local_improvement_loop_package_validation");
         }
 
+        DesignConversionMeasurementGateRequest? measurementSnapshot = null;
+        if (package!.InitialPackage!.MeasurementGateRequest is not null)
+        {
+            var capturedMeasurement = DesignConversionMeasurementAdmission.Capture(
+                package.InitialPackage.MeasurementGateRequest);
+            if (!capturedMeasurement.IsSuccess || capturedMeasurement.Value is null)
+            {
+                return BuildAdapterErrorResponse(
+                    routeDescriptor,
+                    package.InitialPackage.SourceKind,
+                    statusCode: 400,
+                    errorCode: capturedMeasurement.ErrorCode,
+                    errorMessage: capturedMeasurement.ErrorMessage,
+                    registryInvokeSucceeded: false,
+                    runtimeInvoked: false,
+                    errorSource: "local_improvement_loop_measurement_validation");
+            }
+            measurementSnapshot = capturedMeasurement.Value;
+        }
+
         var handlerRequest = new DesignConversionModelServerImprovementLoopRequest(
-            LoopId: package!.LoopId,
-            InitialPackage: package.InitialPackage,
-            MaxAttempts: package.MaxAttempts,
-            Metadata: BuildImprovementLoopRequestMetadata(package.Metadata, package.InitialPackage!.SourceKind));
+                LoopId: package.LoopId,
+                InitialPackage: package.InitialPackage,
+                MaxAttempts: package.MaxAttempts,
+                Metadata: BuildImprovementLoopRequestMetadata(
+                    package.Metadata,
+                    package.InitialPackage.SourceKind))
+            {
+                MeasurementGateRequest = measurementSnapshot
+            };
         var bodyJson = JsonSerializer.Serialize(handlerRequest, DesignConversionModelServerHttpHandler.JsonOptions);
         var request = new DesignConversionModelServerHttpRequest(
             Method: DesignConversionModelServerEndpointRegistry.EndpointMethod,
@@ -434,20 +470,34 @@ public sealed class DesignConversionModelServerLocalCallerAdapter
                 "DesignConversion improvement-loop local caller package loop id is required.",
                 "IMPROVEMENT_LOOP_ID_REQUIRED");
 
-        if (package.MaxAttempts <= 0)
-            return OperationResult<DesignConversionSourceKind?>.Fail(
-                "DesignConversion improvement-loop local caller package max attempts must be greater than zero.",
-                "IMPROVEMENT_LOOP_MAX_ATTEMPTS_REQUIRED");
-
-        if (package.MaxAttempts > DesignConversionImprovementLoopCoordinator.MaxAllowedAttempts)
-            return OperationResult<DesignConversionSourceKind?>.Fail(
-                $"DesignConversion improvement-loop max attempts must be less than or equal to {DesignConversionImprovementLoopCoordinator.MaxAllowedAttempts.ToString(CultureInfo.InvariantCulture)}.",
-                DesignConversionModelServerImprovementLoopHandler.MaxAttemptsExceededErrorCode);
-
         if (package.InitialPackage is null)
             return OperationResult<DesignConversionSourceKind?>.Fail(
                 "DesignConversion improvement-loop local caller package initial package is required.",
                 "IMPROVEMENT_LOOP_INITIAL_PACKAGE_REQUIRED");
+
+        var typedMaxImprovementIterations = package.InitialPackage.Budget?.MaxImprovementIterations;
+        if (typedMaxImprovementIterations.HasValue)
+        {
+            if (!DesignConversionVisualQaBoundaryPolicy.IsValidConfiguredMaxImprovementIterations(
+                    typedMaxImprovementIterations))
+            {
+                return OperationResult<DesignConversionSourceKind?>.Fail(
+                    DesignConversionVisualQaBoundaryPolicy.MaxImprovementIterationsInvalidErrorMessage(),
+                    DesignConversionVisualQaBoundaryPolicy.MaxImprovementIterationsInvalidErrorCode);
+            }
+        }
+        else
+        {
+            if (package.MaxAttempts <= 0)
+                return OperationResult<DesignConversionSourceKind?>.Fail(
+                    "DesignConversion improvement-loop local caller package max attempts must be greater than zero.",
+                    "IMPROVEMENT_LOOP_MAX_ATTEMPTS_REQUIRED");
+
+            if (package.MaxAttempts > DesignConversionImprovementLoopCoordinator.MaxAllowedAttempts)
+                return OperationResult<DesignConversionSourceKind?>.Fail(
+                    $"DesignConversion improvement-loop max attempts must be less than or equal to {DesignConversionImprovementLoopCoordinator.MaxAllowedAttempts.ToString(CultureInfo.InvariantCulture)}.",
+                    DesignConversionModelServerImprovementLoopHandler.MaxAttemptsExceededErrorCode);
+        }
 
         var payloadSize = DesignConversionModelServerPayloadSizeGuard.ValidateImprovementLoopPackage(
             package,
@@ -541,6 +591,25 @@ public sealed class DesignConversionModelServerLocalCallerAdapter
             return OperationResult<DesignConversionSourceKind?>.Fail(
                 "DesignConversion improvement-loop budgetUsd must be greater than or equal to zero.",
                 DesignConversionInternalService.NegativeBudgetUsdErrorCode);
+
+        if (package.Budget is not null &&
+            !DesignConversionVisualQaBoundaryPolicy.IsValidConfiguredRenderQaPassThreshold(
+                package.Budget.RenderQaPassThreshold,
+                package.Budget.Tier))
+        {
+            return OperationResult<DesignConversionSourceKind?>.Fail(
+                "DesignConversion render QA pass threshold must be finite, greater than 0, at most 1, and not below the server-owned tier floor.",
+                DesignConversionVisualQaBoundaryPolicy.RenderQaPassThresholdInvalidErrorCode);
+        }
+
+        if (package.Budget is not null &&
+            !DesignConversionVisualQaBoundaryPolicy.IsValidConfiguredMaxImprovementIterations(
+                package.Budget.MaxImprovementIterations))
+        {
+            return OperationResult<DesignConversionSourceKind?>.Fail(
+                DesignConversionVisualQaBoundaryPolicy.MaxImprovementIterationsInvalidErrorMessage(),
+                DesignConversionVisualQaBoundaryPolicy.MaxImprovementIterationsInvalidErrorCode);
+        }
 
         if (package.Budget is not null && package.Budget.MaxImprovementCandidates < 0)
             return OperationResult<DesignConversionSourceKind?>.Fail(

@@ -15,6 +15,12 @@ public sealed class ProjectWikiTrainingFlowAdapter : ILogicalFlow<string>
     public const string FlowId = "project-wiki-training-flow";
     public const string ScenarioId = "project_wiki_training_orchestrator";
 
+    // The only metadata key under which the caller passes ONE already
+    // made route decision. The decision is passed as a typed object and not as
+    // strings: this way it cannot be reassembled from the words of the request and cannot be recomputed
+    // anew by the static router.
+    public const string RetainedRoutingDecisionMetadataKey = "project_wiki_retained_routing_decision";
+
     private static readonly JsonSerializerOptions ReportJsonOptions = new(JsonSerializerDefaults.Web)
     {
         WriteIndented = true
@@ -45,13 +51,42 @@ public sealed class ProjectWikiTrainingFlowAdapter : ILogicalFlow<string>
         if (string.IsNullOrWhiteSpace(artifactRoot))
             return OperationResult<LogicalFlowResult>.Ok(BuildArtifactRootRequiredResult(request));
 
-        var result = await _trainingOrchestrator.RunAsync(
-            request.Input,
-            artifactRoot,
-            ReadString(request.Metadata, "batch_id", ""),
-            ReadString(request.Metadata, "server_base_url", "https://models.local"),
-            ReadString(request.Metadata, "learning_data_root", ""),
-            cancellationToken);
+        // One already made route decision, if the caller stored it. Here
+        // it is only read: neither the request string nor the static router chooses the topic
+        // anew. Reading is now three-valued: separately "there is no key", separately
+        // "a real decision arrived", separately "the key is there but the value is unusable".
+        var retainedRead = ReadRetainedRoutingDecision(request.Metadata, out var retainedDecision);
+
+        // The third outcome: the key is there, but the value is null or of the wrong type. This is a data
+        // passing error of the caller, and one must not keep silent about it: previously such a case was
+        // indistinguishable from "there is no key", so the flow quietly went to the static topic choice
+        // by the request string, that is, a passing error imperceptibly changed the source of the decision.
+        // The refusal stands BEFORE the static router and BEFORE any training branch.
+        if (retainedRead == RetainedRoutingDecisionReadKind.ValueInvalid)
+            return OperationResult<LogicalFlowResult>.Ok(BuildRetainedRoutingDecisionInvalidResult(request));
+
+        // When there is a stored decision, the adapter passes it to the ordinary training
+        // entry: that entry, after the checks of the root, the registry and the continuation, itself gives the
+        // decision to the dispatch and does not ask the static router. Without the key the former entry
+        // keeps its former behaviour in full.
+        var result = retainedRead == RetainedRoutingDecisionReadKind.KeyAbsent
+            ? await _trainingOrchestrator.RunAsync(
+                request.Input,
+                artifactRoot,
+                ReadString(request.Metadata, "batch_id", ""),
+                ReadString(request.Metadata, "server_base_url", "https://models.local"),
+                ReadString(request.Metadata, "learning_data_root", ""),
+                cancellationToken)
+            : await _trainingOrchestrator.RunAsync(
+                // Only a real typed decision gets here: an unusable
+                // value has already been refused above, and "there is no key" leads into the former branch.
+                retainedDecision!,
+                request.Input,
+                artifactRoot,
+                ReadString(request.Metadata, "batch_id", ""),
+                ReadString(request.Metadata, "server_base_url", "https://models.local"),
+                ReadString(request.Metadata, "learning_data_root", ""),
+                cancellationToken);
         if (!result.IsSuccess)
             return result.MapError<LogicalFlowResult>();
 
@@ -76,6 +111,20 @@ public sealed class ProjectWikiTrainingFlowAdapter : ILogicalFlow<string>
                     ? "published"
                     : "trained_not_published"
         };
+        // The source of the route is visible in the metrics by its value: the reader tells an already
+        // made stored decision from a static choice by the request string.
+        // The third outcome does not reach this place: an unusable value is refused above and has its
+        // own source mark.
+        metrics["route_decision_source"] = retainedRead == RetainedRoutingDecisionReadKind.KeyAbsent
+            ? "static_project_wiki_request_router"
+            : "retained_request_routing_decision";
+        // The state of the decision: admitted, deferred to a second pass, or without a route.
+        metrics["route_decision_status"] = value.RoutingDecision.DecisionStatus.ToString();
+        // The gate evidence of the admitting unit is the identifying record of the
+        // trained state by which the decision was made.
+        metrics["route_decision_gate_evaluation_id"] = string.IsNullOrWhiteSpace(value.RoutingDecision.GateEvidence?.EvaluationId)
+            ? "none"
+            : value.RoutingDecision.GateEvidence!.EvaluationId;
         CopyMetadataMetric(request.Metadata, metrics, "routed_phase_id");
         CopyMetadataMetric(request.Metadata, metrics, "routed_sub_phase_id");
         CopyMetadataMetric(request.Metadata, metrics, "project_wiki_pre_route_kind");
@@ -370,6 +419,121 @@ public sealed class ProjectWikiTrainingFlowAdapter : ILogicalFlow<string>
             metrics,
             [],
             ["artifact_root_required"]);
+    }
+
+    // Three outcomes of reading the stored route decision. They must be kept apart:
+    // the former null answer merged "the caller passed nothing" and "the caller
+    // passed a corrupted value", and in the second case a passing error quietly changed
+    // the source of the decision to the static topic choice by the request string.
+    private enum RetainedRoutingDecisionReadKind
+    {
+        // There is no key at all: the caller did not store a decision. The former behaviour in full.
+        KeyAbsent,
+
+        // The key is there, with a real typed decision under it: the narrow entry.
+        DecisionPresent,
+
+        // The key is there, but the value is null or of the wrong type: a named refusal.
+        ValueInvalid
+    }
+
+    // Reads ONE stored route decision from the request metadata and names which
+    // of the three outcomes happened. Only a real typed decision object counts
+    // as a decision; a null value, a string, a number or a foreign type under this key
+    // is not a decision, and this is now a separate third outcome and not "there is no key".
+    // The common data passing contract of the former entry does not change: when the key is absent,
+    // the answer and the behaviour are the same as before.
+    private static RetainedRoutingDecisionReadKind ReadRetainedRoutingDecision(
+        IReadOnlyDictionary<string, object> metadata,
+        out ProjectWikiRequestRoutingDecision? decision)
+    {
+        // By default there is no decision: it is filled only in the single good branch below.
+        decision = null;
+
+        // No key: the former road of the former entry, without any complaints.
+        if (!metadata.TryGetValue(RetainedRoutingDecisionMetadataKey, out var value))
+            return RetainedRoutingDecisionReadKind.KeyAbsent;
+
+        // The key is there with a real decision under it: the only case that gives
+        // the narrow entry.
+        if (value is ProjectWikiRequestRoutingDecision retained)
+        {
+            // The decision is returned to the caller as is, without being reassembled from words.
+            decision = retained;
+            return RetainedRoutingDecisionReadKind.DecisionPresent;
+        }
+
+        // The key is there, but its value is not a decision: a null value or a foreign type.
+        return RetainedRoutingDecisionReadKind.ValueInvalid;
+    }
+
+    // The named refusal of the third outcome. The form repeats the already existing refusal for
+    // a missing artifact root: a regular successful flow answer with a readable verdict,
+    // its own metrics and a warning, instead of a crash and instead of a silent fallback to
+    // the static topic choice by the request string.
+    private static LogicalFlowResult BuildRetainedRoutingDecisionInvalidResult(LogicalFlowRequest<string> request)
+    {
+        var metrics = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            // Training did not start.
+            ["training_status"] = "not_started",
+
+            // THE OBSERVABLE MARK OF THE DECISION SOURCE: the third outcome is named by its
+            // own value and coincides neither with the static choice nor with
+            // the accepted stored decision. By it the reader and a test see that
+            // there was no fallback to choosing the topic by the request string.
+            ["route_decision_source"] = "retained_request_routing_decision_invalid",
+
+            // The route kind is not named: the topic was not chosen by the request string.
+            ["route_kind"] = "unknown",
+
+            // There is no target: the decision did not take place.
+            ["target_unit_id"] = "",
+
+            // Zero training rows and zero metrics: nothing was run.
+            ["training_row_count"] = "0",
+            ["held_out_row_count"] = "0",
+            ["primary_accuracy"] = "0",
+            ["cpu_ms"] = "0",
+            ["peak_ram_mb"] = "0",
+            ["elapsed_ms"] = "0"
+        };
+
+        // A summary of the same kind as in the neighbouring refusal: zero metrics, a readable
+        // verdict and a human phrase about the reason.
+        var summary = new LogicalFlowSummary(
+            request.RunId,
+            0,
+            0,
+            0,
+            "project_wiki_training_unit_metric",
+            false,
+            false,
+            false,
+            "RETAINED_REQUEST_ROUTING_DECISION_INVALID",
+            0,
+            "project-wiki-training",
+            "The retained routing decision metadata key is present, but its value is empty or not a routing decision, so this request was refused before the static router and before any training branch.",
+            0,
+            0);
+
+        return new LogicalFlowResult(
+            FlowId,
+            ScenarioId,
+            // The own reason code of this third outcome.
+            "RETAINED_REQUEST_ROUTING_DECISION_INVALID",
+            // A human phrase for the reader: what arrived, what was done and what was not done.
+            "Project wiki training request carried the retained routing decision key with an empty or wrongly typed value; the flow refused it by name instead of silently falling back to static route selection by prompt text.",
+            summary,
+            metrics,
+            // There is no evidence: not a single artifact was created.
+            [],
+            [
+                // The refusal reason itself.
+                "retained_request_routing_decision_invalid",
+                // A direct statement that the static topic choice was not asked.
+                "retained_request_routing_decision_static_router_not_consulted"
+            ]);
     }
 
     private static string ReadString(IReadOnlyDictionary<string, object> metadata, string key, string fallback)

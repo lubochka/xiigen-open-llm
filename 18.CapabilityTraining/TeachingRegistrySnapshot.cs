@@ -5,6 +5,9 @@
 
 namespace AgentInfrastructure.Logical;
 
+using System.Collections.ObjectModel;
+using System.Text.Json.Serialization;
+
 // This snapshot is the durable contract for cumulative teaching across rows and process restarts.
 public sealed record TeachingRegistrySnapshot(
     string SnapshotId,
@@ -15,6 +18,12 @@ public sealed record TeachingRegistrySnapshot(
     TeachingFlowRegistryEntry[] Flows,
     GeneratedCapabilityCheckpointManifest[] GeneratedCapabilities,
     string[] CheckpointPaths);
+
+// A serving composition can bind restore to already-opened, bounded artifact
+// handles so validation and model construction consume the same filesystem objects.
+public sealed record TeachingRegistryArtifactSource(
+    Stream Stream,
+    long MaximumBytes);
 
 // This entry captures the serializable metadata for one logical unit registration.
 public sealed record TeachingUnitRegistryEntry(
@@ -42,7 +51,44 @@ public sealed record TeachingFlowRegistryEntry(
     long RegistrationOrder,
     string FlowKind);
 
-// This manifest stores enough data to rebuild one generated learned capability unit.
+// One immutable retrieval-memory row persisted as part of the exact generated
+// executable. Ordering is significant at both the row and tag levels.
+public sealed class GeneratedCapabilityKnnExample
+{
+    private readonly ReadOnlyCollection<string> _predicateIds;
+    private readonly ReadOnlyCollection<string> _domainTags;
+
+    [JsonConstructor]
+    public GeneratedCapabilityKnnExample(
+        string exampleId,
+        string trainingText,
+        string outputText,
+        IReadOnlyList<string>? predicateIds,
+        IReadOnlyList<string>? domainTags)
+    {
+        ExampleId = exampleId;
+        TrainingText = trainingText;
+        OutputText = outputText;
+        _predicateIds = Array.AsReadOnly(predicateIds?.ToArray() ?? []);
+        _domainTags = Array.AsReadOnly(domainTags?.ToArray() ?? []);
+    }
+
+    public string ExampleId { get; }
+    public string TrainingText { get; }
+    public string OutputText { get; }
+    public IReadOnlyList<string> PredicateIds => _predicateIds;
+    public IReadOnlyList<string> DomainTags => _domainTags;
+
+    internal GeneratedCapabilityKnnExample Snapshot()
+        => new(
+            ExampleId,
+            TrainingText,
+            OutputText,
+            _predicateIds,
+            _domainTags);
+}
+
+// This manifest stores enough data to rebuild one generated transformer-embedding retrieval unit.
 public sealed record GeneratedCapabilityCheckpointManifest(
     string UnitId,
     string UnitRole,
@@ -85,7 +131,31 @@ public sealed record GeneratedCapabilityCheckpointManifest(
     string? TrainingBranch = null,
     string? TrainingRunId = null,
     string? SourceDatasetSha256 = null,
-    DateTimeOffset? UploadedAtUtc = null);
+    DateTimeOffset? UploadedAtUtc = null,
+    float? RopeTheta = null,
+    float? RmsNormEps = null,
+    string? TokenizerSha256 = null,
+    string? PolicyCheckpointSha256 = null,
+    string? RuntimeProvenanceSha256 = null,
+    LogicalCapabilityTrainingReplayAttestation? ReplayAttestation = null,
+    int? SchemaVersion = null,
+    long? UnitRegistrationOrder = null,
+    long? FlowRegistrationOrder = null,
+    LogicalCapabilityExecutableManifestAttestation?
+        ExecutableManifestAttestation = null,
+    IReadOnlyList<GeneratedCapabilityKnnExample>?
+        KnnExamples = null,
+    string? KnnCorpusSha256 = null,
+    TransformerKnnStoredState? StoredKnnState = null)
+{
+    // Schema two remains the legacy empty-catalogue executable identity.
+    public const int CurrentSchemaVersion = 2;
+    // Schema three requires the complete stored native graph and configured catalogue.
+    public const int ConfiguredSchemaVersion = 3;
+    internal bool HasSupportedExecutableSchema =>
+        (SchemaVersion == CurrentSchemaVersion && StoredKnnState is null) ||
+        (SchemaVersion == ConfiguredSchemaVersion && StoredKnnState is not null);
+}
 
 // These constants keep snapshot kind labels stable across the teaching runner and tests.
 public static class TeachingRegistrySnapshotKinds

@@ -235,6 +235,25 @@ public sealed class ExtensionToken04QualityScoringArtifactsTests
     }
 
     [Fact]
+    public void ScoredJsonProjectionHash_CanonicalizesLfAndCrlf()
+    {
+        var lfProjection = "{\n  \"ChatDisplayText\": \"portable\"\n}";
+        var crlfProjection = "{\r\n  \"ChatDisplayText\": \"portable\"\r\n}";
+
+        using var lfJson = JsonDocument.Parse(lfProjection);
+        using var crlfJson = JsonDocument.Parse(crlfProjection);
+        Assert.Equal(
+            lfJson.RootElement.GetProperty("ChatDisplayText").GetString(),
+            crlfJson.RootElement.GetProperty("ChatDisplayText").GetString());
+        Assert.NotEqual(Sha256(lfProjection), Sha256(crlfProjection));
+        Assert.Equal(crlfProjection, CanonicalizeIndentedProjectionNewlinesForHash(lfProjection));
+        Assert.Equal(crlfProjection, CanonicalizeIndentedProjectionNewlinesForHash(crlfProjection));
+        Assert.Equal(
+            Sha256CanonicalIndentedProjection(lfProjection),
+            Sha256CanonicalIndentedProjection(crlfProjection));
+    }
+
+    [Fact]
     public void Token04ScoreAfterAdaptiveEffectGap02Artifacts_ShowAdaptiveEffectButNoQualityOrTokenClaims()
     {
         var captureReportPath = Path.Combine(ArtifactDir, "token-04-rerun-after-adaptive-effect-gap-02-capture-report.json");
@@ -277,7 +296,7 @@ public sealed class ExtensionToken04QualityScoringArtifactsTests
             var recomputedProjection = BuildScoredOutputProjection(responsePath!);
             Assert.DoesNotContain("UserAdaptiveAnyAssetLoaded", recomputedProjection, StringComparison.Ordinal);
             Assert.DoesNotContain("UserAdaptiveLoadOrder", recomputedProjection, StringComparison.Ordinal);
-            Assert.Equal(row.GetProperty("output_hash").GetString(), Sha256(recomputedProjection));
+            Assert.Equal(row.GetProperty("output_hash").GetString(), Sha256CanonicalIndentedProjection(recomputedProjection));
         });
         Assert.All(pairScores, pair =>
         {
@@ -661,13 +680,12 @@ public sealed class ExtensionToken04QualityScoringArtifactsTests
             token_savings_claim_allowed = false,
             training_started = false,
             checkpoint_mutation_started = false,
-            output_files = new[]
-            {
-                Path.GetFullPath(componentGatesPath),
-                Path.GetFullPath(reportPath),
-                Path.GetFullPath(reportMdPath),
-                Path.GetFullPath(validationPath)
-            }
+            output_files = ExtensionRuntimeTokenQualityArtifactPaths.ToCanonicalWindowsRepoRefs(
+                "QUALITY-SEMANTIC-GATES-05 output artifact",
+                componentGatesPath,
+                reportPath,
+                reportMdPath,
+                validationPath)
         };
 
         WriteJson(reportPath, report);
@@ -966,14 +984,13 @@ public sealed class ExtensionToken04QualityScoringArtifactsTests
             final_readiness_claimed = false,
             training_started = false,
             checkpoint_mutation_started = false,
-            output_files = new[]
-            {
-                Path.GetFullPath(leakageControlsPath),
-                Path.GetFullPath(componentGatesPath),
-                Path.GetFullPath(reportPath),
-                Path.GetFullPath(reportMdPath),
-                Path.GetFullPath(validationPath)
-            }
+            output_files = ExtensionRuntimeTokenQualityArtifactPaths.ToCanonicalWindowsRepoRefs(
+                "QUALITY-SEMANTIC-GATES-06 output artifact",
+                leakageControlsPath,
+                componentGatesPath,
+                reportPath,
+                reportMdPath,
+                validationPath)
         };
 
         WriteJson(reportPath, report);
@@ -1325,15 +1342,14 @@ public sealed class ExtensionToken04QualityScoringArtifactsTests
             final_readiness_claimed = false,
             training_started = false,
             checkpoint_mutation_started = false,
-            output_files = new[]
-            {
-                Path.GetFullPath(sourceDisjointRowsPath),
-                Path.GetFullPath(ablationControlsPath),
-                Path.GetFullPath(componentGatesPath),
-                Path.GetFullPath(reportPath),
-                Path.GetFullPath(reportMdPath),
-                Path.GetFullPath(validationPath)
-            }
+            output_files = ExtensionRuntimeTokenQualityArtifactPaths.ToCanonicalWindowsRepoRefs(
+                "QUALITY-SEMANTIC-GATES-07 output artifact",
+                sourceDisjointRowsPath,
+                ablationControlsPath,
+                componentGatesPath,
+                reportPath,
+                reportMdPath,
+                validationPath)
         };
 
         WriteJson(reportPath, report);
@@ -1680,14 +1696,13 @@ public sealed class ExtensionToken04QualityScoringArtifactsTests
             final_readiness_claimed = false,
             training_started = false,
             checkpoint_mutation_started = false,
-            output_files = new[]
-            {
-                Path.GetFullPath(continueTrainingRowsPath),
-                Path.GetFullPath(componentGatesPath),
-                Path.GetFullPath(reportPath),
-                Path.GetFullPath(reportMdPath),
-                Path.GetFullPath(validationPath)
-            }
+            output_files = ExtensionRuntimeTokenQualityArtifactPaths.ToCanonicalWindowsRepoRefs(
+                "QUALITY-SEMANTIC-GATES-08 output artifact",
+                continueTrainingRowsPath,
+                componentGatesPath,
+                reportPath,
+                reportMdPath,
+                validationPath)
         };
 
         WriteJson(reportPath, report);
@@ -1813,7 +1828,7 @@ public sealed class ExtensionToken04QualityScoringArtifactsTests
     }
 
     [Fact]
-    public void QualitySemanticGates09Artifacts_RepairBaselinePromptToTaskAndOrchestrationRuntimeRowsWithoutReadinessOverclaim()
+    public void QualitySemanticGates09Artifacts_PreservesPromptRepairAndReportsOrchestrationProvenanceRebuildWithoutReadinessOverclaim()
     {
         var qsg04RowScoresPath = Path.Combine(ArtifactDir, "quality-semantic-gates-04-row-scores.jsonl");
         var qsg04PairScoresPath = Path.Combine(ArtifactDir, "quality-semantic-gates-04-pair-results.jsonl");
@@ -1859,8 +1874,14 @@ public sealed class ExtensionToken04QualityScoringArtifactsTests
         var qsg09Rows = new List<object>();
         foreach (var row in baselineRows)
         {
-            var oldResponsePath = row.GetProperty("response_ref_private").GetString()!;
-            var requestPath = Path.Combine(Path.GetDirectoryName(oldResponsePath)!, "request.json");
+            var oldResponseRef = row.GetProperty("response_ref_private").GetString()!;
+            var oldResponsePath = ResolveArtifactRef(oldResponseRef, "QSG-09 baseline response_ref_private");
+            // Important: we look for request.json next to the already resolved response path; otherwise WSL
+            // glues C:\... on as a relative name and loses the real artifact.
+            var requestPath = ExtensionRuntimeTokenQualityArtifactPaths.ResolveSiblingArtifactRef(
+                oldResponsePath,
+                "request.json",
+                "QSG-09 baseline request.json beside resolved response");
             var request = JsonSerializer.Deserialize<XiigenExtensionRequest>(
                 File.ReadAllText(requestPath),
                 new JsonSerializerOptions { PropertyNameCaseInsensitive = true })
@@ -1869,6 +1890,7 @@ public sealed class ExtensionToken04QualityScoringArtifactsTests
             Assert.True(result.IsSuccess, result.ErrorMessage);
             var response = result.Value!;
             Assert.True(response.Success);
+            AssertQsg09BaselineResponseReportsOrchestrationProvenanceRebuild(response);
 
             var rowCaptureDir = Path.Combine(
                 qsg09CaptureRoot,
@@ -1882,6 +1904,12 @@ public sealed class ExtensionToken04QualityScoringArtifactsTests
             var freshTracePath = Path.Combine(rowCaptureDir, "trace.json");
             WriteRuntimeJson(freshRequestPath, request);
             WriteRuntimeJson(freshResponsePath, response);
+            var freshResponseRef = ExtensionRuntimeTokenQualityArtifactPaths.ToCanonicalWindowsRepoRef(
+                freshResponsePath,
+                "QUALITY-SEMANTIC-GATES-09 fresh response evidence");
+            var freshTraceRef = ExtensionRuntimeTokenQualityArtifactPaths.ToCanonicalWindowsRepoRef(
+                freshTracePath,
+                "QUALITY-SEMANTIC-GATES-09 fresh trace evidence");
             WriteJson(freshTracePath, new
             {
                 schema = "xiigen.quality_semantic_gates_09.runtime_repair_trace.v1",
@@ -1892,8 +1920,8 @@ public sealed class ExtensionToken04QualityScoringArtifactsTests
                 host = row.GetProperty("host").GetString(),
                 method = row.GetProperty("method").GetString(),
                 mode = row.GetProperty("mode").GetString(),
-                old_response_ref_private = oldResponsePath,
-                fresh_response_ref_private = freshResponsePath,
+                old_response_ref_private = oldResponseRef,
+                fresh_response_ref_private = freshResponseRef,
                 prompt_to_task_status = response.CheckSetResults["prompt_to_task_status"],
                 orchestration_reasoning_status = response.CheckSetResults["orchestration_reasoning_status"],
                 semantic_quality_claimed = response.CheckSetResults["semantic_quality_claimed"],
@@ -1903,9 +1931,9 @@ public sealed class ExtensionToken04QualityScoringArtifactsTests
                 control_scope = "fresh_baseline_common_core_api_runtime_repair_not_semantic_quality"
             });
 
-            var repairedRow = BuildQsg09RuntimeRepairRow(row, oldResponsePath, freshResponsePath);
+            var repairedRow = BuildQsg09RuntimeRepairRow(row, oldResponseRef, freshResponseRef);
             repairedRuntimeRows.Add(repairedRow);
-            qsg09Rows.Add(BuildQsg09RowScore(row, freshResponsePath, freshTracePath));
+            qsg09Rows.Add(BuildQsg09RowScore(row, freshResponseRef, freshTraceRef));
         }
 
         foreach (var row in adaptiveRows)
@@ -1940,6 +1968,8 @@ public sealed class ExtensionToken04QualityScoringArtifactsTests
         var baselineInternalOrchestrationReasoningRows = repairedRuntimeRows.Count(row => row.OrchestrationReasoningStatus == OrchestrationReasoningMachine.BaselineInternalPlanProducedStatus);
         var publicPlanOrchestrationReasoningRows = repairedRuntimeRows.Count(row => row.OrchestrationReasoningStatus == OrchestrationReasoningMachine.PublicPlanProducedStatus);
         var noMatchingOrchestrationReasoningRows = repairedRuntimeRows.Count(row => row.OrchestrationReasoningStatus == OrchestrationReasoningMachine.NoMatchingPatternStatus);
+        var notTrainedOrchestrationReasoningRows = repairedRuntimeRows.Count(row => row.OrchestrationReasoningStatus == OrchestrationReasoningMachine.NotTrainedStatus);
+        var provenanceRebuildBlockedOrchestrationReasoningRows = notTrainedOrchestrationReasoningRows;
         var repairedRuntimeGatePassedRows = repairedRuntimeRows.Count(row => row.RuntimeQualityGatePassed);
         WriteJsonl(runtimeRepairRowsPath, repairedRuntimeRows);
         WriteJsonl(rowScoresPath, qsg09Rows);
@@ -1980,7 +2010,9 @@ public sealed class ExtensionToken04QualityScoringArtifactsTests
                 learned_state_prompt_to_task_rows = learnedStatePromptToTaskRows,
                 baseline_internal_orchestration_reasoning_rows = baselineInternalOrchestrationReasoningRows,
                 public_plan_orchestration_reasoning_rows = publicPlanOrchestrationReasoningRows,
-                no_matching_orchestration_reasoning_rows = noMatchingOrchestrationReasoningRows
+                no_matching_orchestration_reasoning_rows = noMatchingOrchestrationReasoningRows,
+                not_trained_orchestration_reasoning_rows = notTrainedOrchestrationReasoningRows,
+                provenance_rebuild_blocked_orchestration_reasoning_rows = provenanceRebuildBlockedOrchestrationReasoningRows
             }
         };
 
@@ -1997,9 +2029,12 @@ public sealed class ExtensionToken04QualityScoringArtifactsTests
             row_count = qsg09JsonRows.Length,
             pair_count = pairRows.Length,
             baseline_common_repaired_rows = repairedRuntimeRows.Count,
+            baseline_common_repaired_rows_scope = "legacy compatibility count of fresh baseline/common rows; PromptToTask runtime evidence is repaired while OrchestrationReasoning remains blocked by source-admission provenance rebuild",
             baseline_common_needs_repair_rows = qsg09BaselineCommonNeedsRepairRows,
             prompt_to_task_baseline_common_needs_repair_rows = qsg09PromptToTaskNeedsRepairRows,
             orchestration_reasoning_baseline_common_needs_repair_rows = qsg09OrchestrationReasoningNeedsRepairRows,
+            orchestration_reasoning_not_trained_rows = notTrainedOrchestrationReasoningRows,
+            orchestration_reasoning_provenance_rebuild_blocked_rows = provenanceRebuildBlockedOrchestrationReasoningRows,
             runtime_quality_passed_rows = qsg09RuntimeQualityPassedRows,
             quality_gate_pairs = qsg09QualityGatePairs,
             source_disjoint_eval_gate_passed = true,
@@ -2020,22 +2055,22 @@ public sealed class ExtensionToken04QualityScoringArtifactsTests
             final_readiness_claimed = false,
             training_started = false,
             checkpoint_mutation_started = false,
-            deterministic_helper_classification = "baseline/internal runtime fallback over extension API boundary signals; not semantic quality, not learned lookup, not token/common/full readiness",
+            deterministic_helper_classification = "PromptToTask runtime repair plus OrchestrationReasoning source-admission provenance rebuild blocker over extension API boundary signals; not semantic quality, not token/common/full readiness",
             before_after_counts = beforeAfterCounts,
             repaired_in_this_slice = new[]
             {
                 "PromptToTask baseline/common rows now produce runtime task evidence: 12 baseline/internal fallback rows plus 42 learned-state rows.",
-                "OrchestrationReasoning baseline/common rows now produce runtime plan evidence for 48/54 rows; 6 rows remain needs-repair with no semantic/readiness claim.",
-                "Regenerated QSG-09 fresh baseline/common extension API outputs and row scores; PromptToTask needs-repair rows moved from 54 to 0, while OrchestrationReasoning moved from 54 to 6."
+                "OrchestrationReasoning baseline/common rows all report not_trained_no_learned_guide_state because the common schema-v1 checkpoint requires a source-admission provenance rebuild.",
+                "Regenerated QSG-09 fresh baseline/common extension API outputs and row scores; PromptToTask needs-repair rows moved from 54 to 0, while OrchestrationReasoning remains 54 needs-repair/provenance-blocked rows."
             },
             remaining_blockers = new[]
             {
-                "Six baseline/common OrchestrationReasoning rows still report loaded_guide_state_no_matching_learned_pattern.",
+                "All 54 baseline/common OrchestrationReasoning rows are blocked by ORCHESTRATION_REASONING_CHECKPOINT_SOURCE_PROVENANCE_REBUILD_REQUIRED.",
                 "Semantic quality remains closed because QSG-09 repairs baseline/internal runtime coverage only; it is not source-disjoint semantic-quality proof.",
                 "Token savings, common readiness, promotion, and final readiness claims remain closed.",
-                "Any future readiness claim still needs an accepted gate that permits baseline/internal runtime evidence to graduate beyond diagnostic quality rows."
+                "Any future readiness claim still needs a provenance-rebuilt OrchestrationReasoning checkpoint plus an accepted gate that permits runtime evidence to graduate beyond diagnostic quality rows."
             },
-            next_bounded_work_order = "QUALITY-SEMANTIC-GATES-10: decide whether baseline/internal runtime quality may promote to common readiness under an accepted semantic proof gate, or keep readiness claims closed."
+            next_bounded_work_order = "QUALITY-SEMANTIC-GATES-10: keep readiness claims closed while OrchestrationReasoning common checkpoint provenance is rebuilt and source-admission evidence is accepted."
         };
 
         var validation = new
@@ -2075,16 +2110,14 @@ public sealed class ExtensionToken04QualityScoringArtifactsTests
             final_readiness_claimed = false,
             training_started = false,
             checkpoint_mutation_started = false,
-            output_files = new[]
-            {
-                Path.GetFullPath(runtimeRepairRowsPath),
-                Path.GetFullPath(rowScoresPath),
-                Path.GetFullPath(pairScoresPath),
-                Path.GetFullPath(componentGatesPath),
-                Path.GetFullPath(reportPath),
-                Path.GetFullPath(reportMdPath),
-                Path.GetFullPath(validationPath)
-            }
+            output_files = StableQsg09RepoRefs(
+                runtimeRepairRowsPath,
+                rowScoresPath,
+                pairScoresPath,
+                componentGatesPath,
+                reportPath,
+                reportMdPath,
+                validationPath)
         };
 
         WriteJson(reportPath, report);
@@ -2104,27 +2137,26 @@ public sealed class ExtensionToken04QualityScoringArtifactsTests
         });
         Assert.Equal(12, baselineInternalPromptToTaskRows);
         Assert.Equal(42, learnedStatePromptToTaskRows);
-        Assert.Equal(12, baselineInternalOrchestrationReasoningRows);
-        Assert.Equal(36, publicPlanOrchestrationReasoningRows);
-        Assert.Equal(6, noMatchingOrchestrationReasoningRows);
-        Assert.Equal(48, repairedRuntimeGatePassedRows);
+        Assert.Equal(0, baselineInternalOrchestrationReasoningRows);
+        Assert.Equal(0, publicPlanOrchestrationReasoningRows);
+        Assert.Equal(0, noMatchingOrchestrationReasoningRows);
+        Assert.Equal(54, notTrainedOrchestrationReasoningRows);
+        Assert.Equal(54, provenanceRebuildBlockedOrchestrationReasoningRows);
+        Assert.Equal(0, repairedRuntimeGatePassedRows);
 
         Assert.Equal(108, qsg09JsonRows.Length);
-        Assert.Equal(48, qsg09BaselineCommonRuntimePassRows);
-        Assert.Equal(6, qsg09BaselineCommonNeedsRepairRows);
+        Assert.Equal(0, qsg09BaselineCommonRuntimePassRows);
+        Assert.Equal(54, qsg09BaselineCommonNeedsRepairRows);
         Assert.Equal(0, qsg09PromptToTaskNeedsRepairRows);
-        Assert.Equal(6, qsg09OrchestrationReasoningNeedsRepairRows);
-        Assert.Equal(102, qsg09RuntimeQualityPassedRows);
-        Assert.Equal(102, qsg09JsonRows.Count(row => row.GetProperty("verdict").GetString() == "PASS"));
-        Assert.Equal(6, qsg09JsonRows.Count(row => row.GetProperty("verdict").GetString() == "NEEDS_REPAIR"));
+        Assert.Equal(54, qsg09OrchestrationReasoningNeedsRepairRows);
+        Assert.Equal(54, qsg09RuntimeQualityPassedRows);
+        Assert.Equal(54, qsg09JsonRows.Count(row => row.GetProperty("verdict").GetString() == "PASS"));
+        Assert.Equal(54, qsg09JsonRows.Count(row => row.GetProperty("verdict").GetString() == "NEEDS_REPAIR"));
         Assert.Equal(0, qsg09JsonRows.Count(row => row.GetProperty("verdict").GetString() == "FAIL"));
         Assert.All(qsg09JsonRows.Where(row => row.GetProperty("mode").GetString() == "baseline_common_model_only"), row =>
         {
-            var verdict = row.GetProperty("verdict").GetString();
-            Assert.True(
-                string.Equals("PASS", verdict, StringComparison.Ordinal)
-                || string.Equals("NEEDS_REPAIR", verdict, StringComparison.Ordinal),
-                $"Unexpected baseline/common QSG-09 verdict: {verdict}");
+            Assert.Equal("NEEDS_REPAIR", row.GetProperty("verdict").GetString());
+            Assert.False(row.GetProperty("runtime_quality_gate_passed").GetBoolean());
         });
         Assert.All(qsg09JsonRows.Where(row => row.GetProperty("mode").GetString() == "adaptive_common_plus_user_model"), row =>
         {
@@ -2138,20 +2170,43 @@ public sealed class ExtensionToken04QualityScoringArtifactsTests
             Assert.False(row.GetProperty("learnability_claimed").GetBoolean());
             Assert.False(row.GetProperty("token_savings_claimed").GetBoolean());
         });
+        var promptToTaskComponent = Assert.Single(componentRows, row => row.ComponentId == "prompt_to_task");
+        var orchestrationReasoningComponent = Assert.Single(componentRows, row => row.ComponentId == "orchestration_reasoning");
+        var skillSelectionComponent = Assert.Single(componentRows, row => row.ComponentId == "skill_selection");
+        Assert.True(promptToTaskComponent.BaselineCommonRuntimeGatePassed);
+        Assert.True(skillSelectionComponent.BaselineCommonRuntimeGatePassed);
+        Assert.False(orchestrationReasoningComponent.BaselineCommonRuntimeGatePassed);
+        Assert.Equal(54, orchestrationReasoningComponent.BaselineCommonNeedsRepairRows);
 
         using var generatedReport = JsonDocument.Parse(File.ReadAllText(reportPath));
         var root = generatedReport.RootElement;
         Assert.Equal(54, root.GetProperty("before_after_counts").GetProperty("qsg08").GetProperty("prompt_to_task_baseline_common_needs_repair_rows").GetInt32());
         Assert.Equal(0, root.GetProperty("before_after_counts").GetProperty("qsg09").GetProperty("prompt_to_task_baseline_common_needs_repair_rows").GetInt32());
         Assert.Equal(54, root.GetProperty("before_after_counts").GetProperty("qsg08").GetProperty("orchestration_reasoning_baseline_common_needs_repair_rows").GetInt32());
-        Assert.Equal(6, root.GetProperty("before_after_counts").GetProperty("qsg09").GetProperty("orchestration_reasoning_baseline_common_needs_repair_rows").GetInt32());
-        Assert.Equal(6, root.GetProperty("baseline_common_needs_repair_rows").GetInt32());
+        Assert.Equal(54, root.GetProperty("before_after_counts").GetProperty("qsg09").GetProperty("orchestration_reasoning_baseline_common_needs_repair_rows").GetInt32());
+        Assert.Equal(0, root.GetProperty("before_after_counts").GetProperty("qsg09").GetProperty("baseline_common_runtime_pass_rows").GetInt32());
+        Assert.Equal(54, root.GetProperty("before_after_counts").GetProperty("qsg09").GetProperty("runtime_quality_passed_rows").GetInt32());
+        Assert.Equal(0, root.GetProperty("before_after_counts").GetProperty("qsg09").GetProperty("quality_gate_pairs").GetInt32());
+        Assert.Equal(54, root.GetProperty("baseline_common_repaired_rows").GetInt32());
+        Assert.Equal(54, root.GetProperty("baseline_common_needs_repair_rows").GetInt32());
         Assert.Equal(0, root.GetProperty("prompt_to_task_baseline_common_needs_repair_rows").GetInt32());
-        Assert.Equal(6, root.GetProperty("orchestration_reasoning_baseline_common_needs_repair_rows").GetInt32());
+        Assert.Equal(54, root.GetProperty("orchestration_reasoning_baseline_common_needs_repair_rows").GetInt32());
+        Assert.Equal(54, root.GetProperty("runtime_quality_passed_rows").GetInt32());
+        Assert.Equal(0, root.GetProperty("quality_gate_pairs").GetInt32());
         Assert.False(root.GetProperty("baseline_common_runtime_gate_passed").GetBoolean());
         Assert.False(root.GetProperty("semantic_quality_gate_passed").GetBoolean());
         Assert.False(root.GetProperty("common_readiness_claim_allowed").GetBoolean());
+        Assert.False(root.GetProperty("quality_improvement_claim_allowed").GetBoolean());
         Assert.False(root.GetProperty("token_savings_claim_allowed").GetBoolean());
+        Assert.False(root.GetProperty("product_readiness_claim_allowed").GetBoolean());
+        Assert.False(root.GetProperty("target_promotion_done").GetBoolean());
+        Assert.False(root.GetProperty("promotion_readiness_claimed").GetBoolean());
+        Assert.False(root.GetProperty("final_readiness_claimed").GetBoolean());
+        Assert.False(root.GetProperty("training_started").GetBoolean());
+        Assert.False(root.GetProperty("checkpoint_mutation_started").GetBoolean());
+        Assert.Equal(54, root.GetProperty("orchestration_reasoning_not_trained_rows").GetInt32());
+        Assert.Equal(54, root.GetProperty("orchestration_reasoning_provenance_rebuild_blocked_rows").GetInt32());
+        AssertNoQsg09StaleOrchestrationRepairWording(reportPath, reportMdPath, statePatchPath, componentGatesPath);
 
         var stateRoot = ReadStatePatchFields(statePatchPath, "QUALITY-SEMANTIC-GATES-09");
         Assert.Equal("QUALITY-SEMANTIC-GATES-09", stateRoot.GetProperty("current_phase").GetString());
@@ -2159,7 +2214,7 @@ public sealed class ExtensionToken04QualityScoringArtifactsTests
         Assert.False(stateRoot.GetProperty("stop_allowed").GetBoolean());
         Assert.True(stateRoot.GetProperty("continuation_required").GetBoolean());
         Assert.False(stateRoot.GetProperty("quality_semantic_gates_09").GetProperty("baseline_common_runtime_gate_passed").GetBoolean());
-        Assert.Equal(6, stateRoot.GetProperty("quality_semantic_gates_09").GetProperty("baseline_common_needs_repair_rows").GetInt32());
+        Assert.Equal(54, stateRoot.GetProperty("quality_semantic_gates_09").GetProperty("baseline_common_needs_repair_rows").GetInt32());
         Assert.False(stateRoot.GetProperty("quality_semantic_gates_09").GetProperty("semantic_quality_gate_passed").GetBoolean());
     }
 
@@ -2197,6 +2252,56 @@ public sealed class ExtensionToken04QualityScoringArtifactsTests
         }
     }
 
+    private static void AssertQsg09BaselineResponseReportsOrchestrationProvenanceRebuild(XiigenExtensionResponse response)
+    {
+        Assert.Equal(
+            "ORCHESTRATION_REASONING_CHECKPOINT_SOURCE_PROVENANCE_REBUILD_REQUIRED",
+            OrchestrationReasoningSourceAdmission.ProvenanceRebuildRequiredCode);
+        var checkSet = response.CheckSetResults;
+        Assert.Equal("false", checkSet["orchestration_reasoning_asset_loaded"]);
+        Assert.Equal(
+            OrchestrationReasoningSourceAdmission.ProvenanceRebuildRequiredCode,
+            checkSet["orchestration_reasoning_load_error"]);
+        Assert.Equal(OrchestrationReasoningMachine.NotTrainedStatus, checkSet["orchestration_reasoning_status"]);
+        Assert.Equal(OrchestrationReasoningMachine.NotTrainedStatus, checkSet["orchestration_reasoning_internal_status"]);
+        Assert.Equal("0", checkSet["orchestration_reasoning_selected_pattern_count"]);
+        Assert.Equal("0", checkSet["orchestration_reasoning_phase_family_count"]);
+        Assert.Equal("0", checkSet["orchestration_reasoning_gate_family_count"]);
+        Assert.Equal("false", checkSet["semantic_quality_claimed"]);
+        Assert.Equal("false", checkSet["runtime_extension_claimed"]);
+        Assert.Contains(OrchestrationReasoningMachine.NoInferenceScenarioId, string.Join(" ", response.ScenarioRefs), StringComparison.Ordinal);
+
+        using var taskToPlan = JsonDocument.Parse(checkSet["task_to_plan"]);
+        var taskToPlanRoot = taskToPlan.RootElement;
+        Assert.Equal(OrchestrationReasoningMachine.NotTrainedStatus, taskToPlanRoot.GetProperty("contract_status").GetString());
+        Assert.Empty(taskToPlanRoot.GetProperty("phase_families").EnumerateArray());
+        Assert.Empty(taskToPlanRoot.GetProperty("gate_families").EnumerateArray());
+
+        using var projection = JsonDocument.Parse(checkSet["row12_core_api_quality_projection"]);
+        var projectionRoot = projection.RootElement;
+        Assert.False(projectionRoot.GetProperty("semantic_quality_claimed").GetBoolean());
+        Assert.False(projectionRoot.GetProperty("token_savings_claimed").GetBoolean());
+        Assert.False(projectionRoot.GetProperty("readiness_claimed").GetBoolean());
+        Assert.False(projectionRoot.GetProperty("training_started").GetBoolean());
+
+        using var nonClaims = JsonDocument.Parse(checkSet["non_claims"]);
+        var nonClaimText = string.Join(" ", nonClaims.RootElement.EnumerateArray().Select(item => item.GetString()));
+        Assert.Contains("no readiness claim", nonClaimText, StringComparison.Ordinal);
+        Assert.Contains("no training", nonClaimText, StringComparison.Ordinal);
+        Assert.Contains("no checkpoint promotion", nonClaimText, StringComparison.Ordinal);
+    }
+
+    private static void AssertNoQsg09StaleOrchestrationRepairWording(params string[] paths)
+    {
+        foreach (var path in paths)
+        {
+            var text = File.ReadAllText(path);
+            Assert.DoesNotContain("48/54", text, StringComparison.Ordinal);
+            Assert.DoesNotContain("BASELINE_COMMON_RUNTIME_REPAIRED", text, StringComparison.Ordinal);
+            Assert.DoesNotContain("Six baseline/common OrchestrationReasoning rows", text, StringComparison.Ordinal);
+        }
+    }
+
     private static int CountLayerRepairRows(IReadOnlyCollection<JsonElement> rowScores, string layerId)
         => rowScores.Count(row =>
             row.GetProperty("mode").GetString() == "baseline_common_model_only"
@@ -2206,13 +2311,18 @@ public sealed class ExtensionToken04QualityScoringArtifactsTests
     private static string GetRepoRoot()
         => Path.GetFullPath(Path.Combine(ArtifactDir, "..", ".."));
 
+    private static string ResolveArtifactRef(string refValue, string context)
+        => ExtensionRuntimeTokenQualityArtifactPaths.ResolveArtifactRef(refValue, context);
+
     private static Qsg09RuntimeRepairRow BuildQsg09RuntimeRepairRow(
         JsonElement sourceRow,
         string oldResponsePath,
         string freshResponsePath)
     {
-        using var oldResponse = JsonDocument.Parse(File.ReadAllText(oldResponsePath));
-        using var freshResponse = JsonDocument.Parse(File.ReadAllText(freshResponsePath));
+        var resolvedOldResponsePath = ResolveArtifactRef(oldResponsePath, "QSG-09 runtime repair old response");
+        var resolvedFreshResponsePath = ResolveArtifactRef(freshResponsePath, "QSG-09 runtime repair fresh response");
+        using var oldResponse = JsonDocument.Parse(File.ReadAllText(resolvedOldResponsePath));
+        using var freshResponse = JsonDocument.Parse(File.ReadAllText(resolvedFreshResponsePath));
         var oldCheckSet = oldResponse.RootElement.GetProperty("CheckSetResults");
         var freshCheckSet = freshResponse.RootElement.GetProperty("CheckSetResults");
         var promptStatus = GetCheckSetValue(freshCheckSet, "prompt_to_task_status");
@@ -2261,7 +2371,8 @@ public sealed class ExtensionToken04QualityScoringArtifactsTests
 
     private static object BuildQsg09RowScore(JsonElement sourceRow, string responsePath, string tracePath)
     {
-        using var response = JsonDocument.Parse(File.ReadAllText(responsePath));
+        var resolvedResponsePath = ResolveArtifactRef(responsePath, "QSG-09 row-score response");
+        using var response = JsonDocument.Parse(File.ReadAllText(resolvedResponsePath));
         var root = response.RootElement;
         var checkSet = root.GetProperty("CheckSetResults");
         var outputProjection = BuildScoredOutputProjection(responsePath);
@@ -2369,7 +2480,7 @@ public sealed class ExtensionToken04QualityScoringArtifactsTests
             mode = sourceRow.GetProperty("mode").GetString(),
             debug_enabled = sourceRow.GetProperty("debug_enabled").GetBoolean(),
             prompt_hash = sourceRow.GetProperty("prompt_hash").GetString(),
-            output_hash = Sha256(outputProjection),
+            output_hash = Sha256CanonicalIndentedProjection(outputProjection),
             tokenizer_name = sourceRow.GetProperty("tokenizer_name").GetString(),
             tokenizer_version = sourceRow.GetProperty("tokenizer_version").GetString(),
             tokenizer_accounting_type = sourceRow.GetProperty("tokenizer_accounting_type").GetString(),
@@ -2496,22 +2607,40 @@ public sealed class ExtensionToken04QualityScoringArtifactsTests
                 var statusValues = rowScores
                     .Select(row =>
                     {
-                        using var response = JsonDocument.Parse(File.ReadAllText(row.GetProperty("response_ref_private").GetString()!));
+                        var responsePath = ResolveArtifactRef(
+                            row.GetProperty("response_ref_private").GetString()!,
+                            $"QSG-09 component {component.ComponentId} response_ref_private");
+                        using var response = JsonDocument.Parse(File.ReadAllText(responsePath));
                         var checkSet = response.RootElement.GetProperty("CheckSetResults");
                         return GetCheckSetValue(checkSet, component.StatusKey);
                     })
                     .Distinct(StringComparer.Ordinal)
                     .Order(StringComparer.Ordinal)
                     .ToArray();
+                var baselineCommonNeedsRepairRows = layerRows.Count(row =>
+                    row.Row.GetProperty("mode").GetString() == "baseline_common_model_only"
+                    && row.Layer.GetProperty("score").GetInt32() < 4);
+                var baselineCommonRuntimeGatePassed = baselineCommonNeedsRepairRows == 0;
+                var remainingBlockers = component.ComponentId == "orchestration_reasoning" && !baselineCommonRuntimeGatePassed
+                    ? new[]
+                    {
+                        "Baseline/common OrchestrationReasoning remains blocked because the common checkpoint requires source-admission provenance rebuild.",
+                        "Semantic quality remains unclaimed because QSG-09 PromptToTask runtime repair is diagnostic, not semantic proof.",
+                        "Token/common/full readiness claims remain closed."
+                    }
+                    : new[]
+                    {
+                        "Baseline/common runtime gate passed for this component.",
+                        "Semantic quality remains unclaimed because QSG-09 baseline/internal runtime fallback is diagnostic, not semantic proof.",
+                        "Token/common/full readiness claims remain closed."
+                    };
 
                 return new Qsg09ComponentGateRow(
                     ComponentId: component.ComponentId,
                     MachineId: component.MachineId,
                     ExtensionApiOutputRows: rowScores.Count,
                     RuntimeLayerPassRows: layerRows.Count(row => row.Layer.GetProperty("score").GetInt32() >= 4),
-                    BaselineCommonNeedsRepairRows: layerRows.Count(row =>
-                        row.Row.GetProperty("mode").GetString() == "baseline_common_model_only"
-                        && row.Layer.GetProperty("score").GetInt32() < 4),
+                    BaselineCommonNeedsRepairRows: baselineCommonNeedsRepairRows,
                     SemanticGateRowsPassed: 0,
                     SourceDisjointEvalRowsAccepted: 108,
                     AblationControlRowsAccepted: 108,
@@ -2523,7 +2652,7 @@ public sealed class ExtensionToken04QualityScoringArtifactsTests
                     LeakageGatePassed: true,
                     FreshLoadGatePassed: true,
                     ContinueTrainingGatePassed: true,
-                    BaselineCommonRuntimeGatePassed: true,
+                    BaselineCommonRuntimeGatePassed: baselineCommonRuntimeGatePassed,
                     SemanticQualityGatePassed: false,
                     SemanticQualityClaimed: false,
                     StatusValues: statusValues,
@@ -2532,12 +2661,7 @@ public sealed class ExtensionToken04QualityScoringArtifactsTests
                         ToArtifactRelativePath(qsg08ContinueTrainingRowsPath),
                         ToArtifactRelativePath(qsg09RowScoresPath)
                     ],
-                    RemainingBlockers:
-                    [
-                        "Baseline/common runtime needs-repair rows are repaired for this component.",
-                        "Semantic quality remains unclaimed because QSG-09 baseline/internal runtime fallback is diagnostic, not semantic proof.",
-                        "Token/common/full readiness claims remain closed."
-                    ]);
+                    RemainingBlockers: remainingBlockers);
             })
             .ToArray();
     }
@@ -2550,7 +2674,7 @@ public sealed class ExtensionToken04QualityScoringArtifactsTests
         var builder = new StringBuilder();
         builder.AppendLine("# QUALITY-SEMANTIC-GATES-09");
         builder.AppendLine();
-        builder.AppendLine("QSG-09 repairs baseline/common PromptToTask and OrchestrationReasoning runtime rows through baseline/internal extension API fallback logic. It does not claim semantic quality, common readiness, token savings, target promotion, or final extension readiness.");
+        builder.AppendLine("QSG-09 preserves baseline/common PromptToTask runtime repair and reports the OrchestrationReasoning source-admission provenance rebuild blocker. It does not claim semantic quality, common readiness, token savings, target promotion, or final extension readiness.");
         builder.AppendLine();
         builder.AppendLine("## Gate Summary");
         builder.AppendLine();
@@ -2568,7 +2692,7 @@ public sealed class ExtensionToken04QualityScoringArtifactsTests
         builder.AppendLine(JsonSerializer.Serialize(beforeAfterCounts, ArtifactJsonOptions).Replace("\r\n", "\n", StringComparison.Ordinal));
         builder.AppendLine("```");
         builder.AppendLine();
-        builder.AppendLine("Remaining blockers: semantic quality, common readiness, token savings, promotion, and final readiness claims remain closed because QSG-09 proves baseline/internal runtime movement only.");
+        builder.AppendLine("Remaining blockers: OrchestrationReasoning common checkpoint source-admission provenance rebuild, semantic quality, common readiness, token savings, promotion, and final readiness claims remain closed.");
 
         File.WriteAllText(path, builder.ToString().Replace("\r\n", "\n", StringComparison.Ordinal), new UTF8Encoding(false));
     }
@@ -2577,9 +2701,9 @@ public sealed class ExtensionToken04QualityScoringArtifactsTests
         => WriteQsgStatePatch(
             statePath,
             "QUALITY-SEMANTIC-GATES-09",
-            "BASELINE_COMMON_RUNTIME_REPAIRED_SEMANTIC_AND_READINESS_CLAIMS_STILL_CLOSED",
-            "QSG-09 repaired baseline/common PromptToTask and OrchestrationReasoning runtime needs-repair rows through baseline/internal extension API fallback logic; no semantic quality, common readiness, quality improvement, token savings, training, checkpoint mutation, target promotion, locator update, or final readiness claim.",
-            "QUALITY-SEMANTIC-GATES-10: decide whether baseline/internal runtime quality may promote to common readiness under an accepted semantic proof gate, or keep readiness claims closed.",
+            "PROMPT_TO_TASK_RUNTIME_REPAIRED_ORCHESTRATION_PROVENANCE_REBUILD_REQUIRED_CLAIMS_STILL_CLOSED",
+            "QSG-09 preserves baseline/common PromptToTask runtime repair and records that OrchestrationReasoning common schema-v1 checkpoint source admission requires provenance rebuild; no semantic quality, common readiness, quality improvement, token savings, training, checkpoint mutation, target promotion, locator update, or final readiness claim.",
+            "QUALITY-SEMANTIC-GATES-10: keep readiness claims closed while OrchestrationReasoning common checkpoint provenance is rebuilt and source-admission evidence is accepted.",
             report,
             validation,
             new Dictionary<string, object?>
@@ -2592,7 +2716,21 @@ public sealed class ExtensionToken04QualityScoringArtifactsTests
                 ["checkpoint_mutation_started"] = false,
                 ["quality_semantic_gates_09"] = report,
                 ["quality_semantic_gates_09_validation"] = validation
-            });
+            },
+            StableQsg09RepoRef(statePath, "QUALITY-SEMANTIC-GATES-09 source execution-state file"));
+
+    private static string[] StableQsg09RepoRefs(params string[] paths)
+        => paths
+            .Select(path => StableQsg09RepoRef(path, "QUALITY-SEMANTIC-GATES-09 output artifact"))
+            .ToArray();
+
+    private static string StableQsg09RepoRef(string path, string context)
+    {
+        // The quality evidence is read both from Windows and from WSL. We keep a ref
+        // to the current repository root, so that a repeated launch does not lead the check away
+        // into a deleted sibling checkout or into a temporary /mnt/c form of the same file.
+        return ExtensionRuntimeTokenQualityArtifactPaths.ToCanonicalWindowsRepoRef(path, context);
+    }
 
     private static string WriteQsgStatePatch(
         string statePath,
@@ -2602,7 +2740,8 @@ public sealed class ExtensionToken04QualityScoringArtifactsTests
         string nextAction,
         object report,
         object validation,
-        IReadOnlyDictionary<string, object?> phaseFields)
+        IReadOnlyDictionary<string, object?> phaseFields,
+        string? sourceStateRef = null)
     {
         var patchFields = new Dictionary<string, object?>
         {
@@ -2628,7 +2767,8 @@ public sealed class ExtensionToken04QualityScoringArtifactsTests
             patchFields,
             report,
             validation,
-            ArtifactJsonOptions);
+            ArtifactJsonOptions,
+            sourceStateRef);
     }
 
     private static JsonElement ReadStatePatchFields(string patchPath, string phaseId)
@@ -2672,6 +2812,7 @@ public sealed class ExtensionToken04QualityScoringArtifactsTests
     private static void AssertNoExactSourceAuthorityInProjection(JsonElement controlRow)
     {
         var responsePath = controlRow.GetProperty("response_ref_private").GetString()!;
+        var resolvedResponsePath = ResolveArtifactRef(responsePath, "QSG-06 authority projection assertion response_ref_private");
         var authorityProjection = BuildBaselineInternalAuthorityProjection(responsePath);
         var scenarioId = controlRow.GetProperty("scenario_id").GetString()!;
         var pairId = controlRow.GetProperty("pair_id").GetString()!;
@@ -2680,11 +2821,13 @@ public sealed class ExtensionToken04QualityScoringArtifactsTests
         Assert.DoesNotContain(pairId, authorityProjection, StringComparison.Ordinal);
         Assert.DoesNotContain(responsePath, authorityProjection, StringComparison.Ordinal);
         Assert.DoesNotContain(responsePath.Replace("\\", "/", StringComparison.Ordinal), authorityProjection, StringComparison.Ordinal);
+        Assert.DoesNotContain(resolvedResponsePath, authorityProjection, StringComparison.Ordinal);
+        Assert.DoesNotContain(resolvedResponsePath.Replace("\\", "/", StringComparison.Ordinal), authorityProjection, StringComparison.Ordinal);
         Assert.DoesNotContain("quality-semantic-gates-04-fresh-api-capture", authorityProjection, StringComparison.Ordinal);
         Assert.DoesNotContain("source_prompt_entry_id", authorityProjection, StringComparison.Ordinal);
         Assert.DoesNotContain("source_prompt", authorityProjection, StringComparison.Ordinal);
 
-        using var response = JsonDocument.Parse(File.ReadAllText(responsePath));
+        using var response = JsonDocument.Parse(File.ReadAllText(resolvedResponsePath));
         var root = response.RootElement;
         foreach (var structuredTaskRef in ReadStringArray(root.GetProperty("StructuredTaskRefs")))
             Assert.DoesNotContain(structuredTaskRef, authorityProjection, StringComparison.Ordinal);
@@ -2695,10 +2838,11 @@ public sealed class ExtensionToken04QualityScoringArtifactsTests
 
     private static string BuildScoredOutputProjection(string responsePath)
     {
-        using var document = JsonDocument.Parse(File.ReadAllText(responsePath));
+        var resolvedResponsePath = ResolveArtifactRef(responsePath, "scored output projection response_ref_private");
+        using var document = JsonDocument.Parse(File.ReadAllText(resolvedResponsePath));
         var root = document.RootElement;
         var checkSet = root.GetProperty("CheckSetResults");
-        return JsonSerializer.Serialize(new
+        return SerializeIndentedProjectionWithCanonicalCrlf(new
         {
             ChatDisplayText = root.GetProperty("ChatDisplayText"),
             SelectedSkills = root.GetProperty("SelectedSkills"),
@@ -2711,12 +2855,13 @@ public sealed class ExtensionToken04QualityScoringArtifactsTests
             SkillSelectionEvidence = GetCheckSetValue(checkSet, "skill_selection_evidence"),
             SemanticQualityClaimed = GetCheckSetValue(checkSet, "semantic_quality_claimed", "false"),
             RuntimeExtensionClaimed = GetCheckSetValue(checkSet, "runtime_extension_claimed", "false")
-        }, new JsonSerializerOptions { WriteIndented = true });
+        });
     }
 
     private static SemanticLeakageAuthorityControlRow BuildLeakageAuthorityControlRow(JsonElement row, string responsePath)
     {
-        var rawResponse = File.ReadAllText(responsePath);
+        var resolvedResponsePath = ResolveArtifactRef(responsePath, "QSG-06 leakage authority response_ref_private");
+        var rawResponse = File.ReadAllText(resolvedResponsePath);
         using var responseDocument = JsonDocument.Parse(rawResponse);
         var responseRoot = responseDocument.RootElement;
         var authorityProjection = BuildBaselineInternalAuthorityProjection(responsePath);
@@ -2748,6 +2893,8 @@ public sealed class ExtensionToken04QualityScoringArtifactsTests
         var privateCapturePathAuthorityProjected =
             authorityProjection.Contains(responsePath, StringComparison.Ordinal)
             || authorityProjection.Contains(responsePath.Replace("\\", "/", StringComparison.Ordinal), StringComparison.Ordinal)
+            || authorityProjection.Contains(resolvedResponsePath, StringComparison.Ordinal)
+            || authorityProjection.Contains(resolvedResponsePath.Replace("\\", "/", StringComparison.Ordinal), StringComparison.Ordinal)
             || authorityProjection.Contains("quality-semantic-gates-04-fresh-api-capture", StringComparison.Ordinal);
         var rawContainsMarkers = ContainsExactSourceAuthorityMarker(rawResponse);
         var projectionContainsMarkers =
@@ -2947,7 +3094,7 @@ public sealed class ExtensionToken04QualityScoringArtifactsTests
     }
 
     private static string BuildSourceDisjointContinueTrainingMaterial(JsonElement row, JsonElement sourceDisjointRow)
-        => JsonSerializer.Serialize(new
+        => SerializeIndentedProjectionWithCanonicalCrlf(new
         {
             SourceDisjointEvalInputHash = sourceDisjointRow.GetProperty("eval_input_hash").GetString(),
             RawScoredOutputHash = sourceDisjointRow.GetProperty("raw_scored_output_hash").GetString(),
@@ -2963,14 +3110,15 @@ public sealed class ExtensionToken04QualityScoringArtifactsTests
             TrainingStarted = false,
             CheckpointMutationStarted = false,
             ContinuationOperation = "append_accepted_source_disjoint_projection_hash_only"
-        }, new JsonSerializerOptions { WriteIndented = true });
+        });
 
     private static string BuildBaselineInternalAuthorityProjection(string responsePath)
     {
-        using var document = JsonDocument.Parse(File.ReadAllText(responsePath));
+        var resolvedResponsePath = ResolveArtifactRef(responsePath, "baseline/internal authority projection response_ref_private");
+        using var document = JsonDocument.Parse(File.ReadAllText(resolvedResponsePath));
         var root = document.RootElement;
         var checkSet = root.GetProperty("CheckSetResults");
-        return JsonSerializer.Serialize(new
+        return SerializeIndentedProjectionWithCanonicalCrlf(new
         {
             ChatDisplayText = root.GetProperty("ChatDisplayText"),
             SelectedSkills = root.GetProperty("SelectedSkills"),
@@ -2981,15 +3129,16 @@ public sealed class ExtensionToken04QualityScoringArtifactsTests
             SkillSelectionEvidence = GetCheckSetValue(checkSet, "skill_selection_evidence"),
             SemanticQualityClaimed = GetCheckSetValue(checkSet, "semantic_quality_claimed", "false"),
             RuntimeExtensionClaimed = GetCheckSetValue(checkSet, "runtime_extension_claimed", "false")
-        }, new JsonSerializerOptions { WriteIndented = true });
+        });
     }
 
     private static string BuildAblatedAuthorityProjection(string responsePath)
     {
-        using var document = JsonDocument.Parse(File.ReadAllText(responsePath));
+        var resolvedResponsePath = ResolveArtifactRef(responsePath, "ablated authority projection response_ref_private");
+        using var document = JsonDocument.Parse(File.ReadAllText(resolvedResponsePath));
         var root = document.RootElement;
         var checkSet = root.GetProperty("CheckSetResults");
-        return JsonSerializer.Serialize(new
+        return SerializeIndentedProjectionWithCanonicalCrlf(new
         {
             ChatDisplayText = root.GetProperty("ChatDisplayText"),
             SelectedSkills = Array.Empty<string>(),
@@ -3000,7 +3149,7 @@ public sealed class ExtensionToken04QualityScoringArtifactsTests
             SkillSelectionEvidence = "",
             SemanticQualityClaimed = GetCheckSetValue(checkSet, "semantic_quality_claimed", "false"),
             RuntimeExtensionClaimed = GetCheckSetValue(checkSet, "runtime_extension_claimed", "false")
-        }, new JsonSerializerOptions { WriteIndented = true });
+        });
     }
 
     private static int CountRuntimeEvidenceSignals(JsonElement projectionRoot)
@@ -3035,6 +3184,7 @@ public sealed class ExtensionToken04QualityScoringArtifactsTests
 
     private static bool ProjectionContainsExactSourceMarkers(JsonElement row, string responsePath, string projection)
     {
+        var resolvedResponsePath = ResolveArtifactRef(responsePath, "source marker projection response_ref_private");
         if (ContainsExactSourceAuthorityMarker(projection))
             return true;
 
@@ -3045,10 +3195,12 @@ public sealed class ExtensionToken04QualityScoringArtifactsTests
             return true;
 
         if (projection.Contains(responsePath, StringComparison.Ordinal)
-            || projection.Contains(responsePath.Replace("\\", "/", StringComparison.Ordinal), StringComparison.Ordinal))
+            || projection.Contains(responsePath.Replace("\\", "/", StringComparison.Ordinal), StringComparison.Ordinal)
+            || projection.Contains(resolvedResponsePath, StringComparison.Ordinal)
+            || projection.Contains(resolvedResponsePath.Replace("\\", "/", StringComparison.Ordinal), StringComparison.Ordinal))
             return true;
 
-        using var response = JsonDocument.Parse(File.ReadAllText(responsePath));
+        using var response = JsonDocument.Parse(File.ReadAllText(resolvedResponsePath));
         var root = response.RootElement;
         return ReadStringArray(root.GetProperty("StructuredTaskRefs")).Any(value => projection.Contains(value, StringComparison.Ordinal))
                || ReadStringArray(root.GetProperty("ScenarioRefs")).Any(value => projection.Contains(value, StringComparison.Ordinal));
@@ -3068,6 +3220,25 @@ public sealed class ExtensionToken04QualityScoringArtifactsTests
 
     private static string Sha256(string text)
         => "sha256:" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text))).ToLowerInvariant();
+
+    private static string Sha256CanonicalIndentedProjection(string text)
+        => Sha256(CanonicalizeIndentedProjectionNewlinesForHash(text));
+
+    private static string SerializeIndentedProjectionWithCanonicalCrlf<T>(T value)
+        => CanonicalizeIndentedProjectionNewlinesForHash(
+            JsonSerializer.Serialize(value, CanonicalIndentedProjectionJsonOptions));
+
+    private static string CanonicalizeIndentedProjectionNewlinesForHash(string text)
+    {
+        // Indented System.Text.Json output uses the platform newline. These
+        // projections are hashed as evidence identifiers, so the contract is
+        // explicit: canonical CRLF, preserving existing TOKEN-04 hashes while
+        // making Windows and Linux/WSL recomputation identical.
+        var normalized = (text ?? string.Empty)
+            .Replace("\r\n", "\n", StringComparison.Ordinal)
+            .Replace("\r", "\n", StringComparison.Ordinal);
+        return normalized.Replace("\n", "\r\n", StringComparison.Ordinal);
+    }
 
     private static SemanticComponentGateRow BuildSemanticComponentGateRow(
         string componentId,
@@ -3091,7 +3262,7 @@ public sealed class ExtensionToken04QualityScoringArtifactsTests
             .Select(path => new
             {
                 Path = path,
-                Text = File.ReadAllText(path)
+                Text = File.ReadAllText(ResolveArtifactRef(path, $"QSG-05 {componentId} response_ref_private"))
             })
             .ToArray();
         var responseDocs = responseTexts
@@ -3316,6 +3487,11 @@ public sealed class ExtensionToken04QualityScoringArtifactsTests
     {
         WriteIndented = false,
         PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower
+    };
+
+    private static readonly JsonSerializerOptions CanonicalIndentedProjectionJsonOptions = new()
+    {
+        WriteIndented = true
     };
 
     private sealed record SemanticComponentGateRow(

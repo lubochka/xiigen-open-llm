@@ -6,7 +6,9 @@
 namespace ModelServer.DesignConversion;
 
 using System.Globalization;
+using System.Text.Json.Serialization;
 using AgentInfrastructure;
+using AgentInfrastructure.Logical;
 using DesignConversionDomain;
 
 public sealed record DesignConversionModelServerPayloadRef(
@@ -32,7 +34,10 @@ public sealed record DesignConversionModelServerBudget(
     int MaxImprovementCandidates,
     int MaxRenderQaRuns,
     decimal BudgetUsd,
-    IReadOnlyDictionary<string, string>? Metadata = null);
+    IReadOnlyDictionary<string, string>? Metadata = null,
+    double? RenderQaPassThreshold = null,
+    int? MaxImprovementIterations = null,
+    int? MaxTeacherCalls = null);
 
 public sealed record DesignConversionModelServerTrustedVisualCostEntitlement(
     string UserIdRef,
@@ -55,7 +60,20 @@ public sealed record DesignConversionModelServerApiRequest(
     IReadOnlyList<DesignConversionModelServerArtifactRef>? Screenshots,
     IReadOnlyList<DesignConversionModelServerArtifactRef>? DesignRenders,
     DesignConversionModelServerBudget? Budget,
-    IReadOnlyDictionary<string, string>? Metadata = null);
+    IReadOnlyDictionary<string, string>? Metadata = null)
+{
+    /// <summary>
+    /// Carries the typed repository-owned DPO transaction identity through the
+    /// public model-server request so production composition cannot silently
+    /// drop the pre-inference fail-closed authority.
+    /// </summary>
+    public DesignConversionRepositoryOwnedDpoTransactionContext?
+        RepositoryOwnedDpoTransactionContext
+    {
+        get;
+        init;
+    }
+}
 
 public sealed record DesignConversionModelServerTrainingReadiness(
     string Status,
@@ -69,6 +87,7 @@ public sealed record DesignConversionModelServerTrainingReadiness(
     bool DeploymentVerified,
     bool ProductReady,
     IReadOnlyList<string> Warnings,
+    [property: JsonIgnore]
     DesignConversionPromotedLocalModel? PromotedLocalModel = null);
 
 public sealed record DesignConversionModelServerApiResult(
@@ -92,6 +111,7 @@ public sealed record DesignConversionModelServerApiResult(
     IReadOnlyList<string> EvidenceRefs,
     IReadOnlyList<string> Warnings,
     IReadOnlyDictionary<string, string> BoundaryMetadata,
+    [property: JsonIgnore]
     DesignConversionPromotedLocalModel? PromotedLocalModel = null);
 
 public sealed record DesignConversionModelServerStatusResponse(
@@ -108,6 +128,7 @@ public sealed record DesignConversionModelServerStatusResponse(
     DesignConversionThinClientStatusResult RuntimeStatus,
     IReadOnlyList<string> EvidenceRefs,
     IReadOnlyDictionary<string, string> BoundaryMetadata,
+    [property: JsonIgnore]
     DesignConversionPromotedLocalModel? PromotedLocalModel = null);
 
 public sealed record DesignConversionModelServerVisualCostSummary(
@@ -153,9 +174,27 @@ public sealed class DesignConversionModelServerApi
         "DESIGN_CONVERSION_TRUSTED_VISUAL_COST_ENTITLEMENT_INVALID";
     public const string TrustedVisualCostEntitlementMismatchErrorCode =
         "DESIGN_CONVERSION_TRUSTED_VISUAL_COST_ENTITLEMENT_MISMATCH";
+    public const string UnexpectedRequestFailureErrorCode =
+        "DESIGN_CONVERSION_MODEL_SERVER_API_UNEXPECTED";
+    public const string UnexpectedRequestFailureErrorMessage =
+        "DesignConversion model-server API request failed with an internal error.";
+    public const string UnexpectedStatusFailureErrorCode =
+        "DESIGN_CONVERSION_MODEL_SERVER_STATUS_UNEXPECTED";
+    public const string UnexpectedStatusFailureErrorMessage =
+        "DesignConversion status/readback request failed with an internal error.";
     private const decimal MaximumTrustedMonthlyVisualCostLimitUsd = 1_000_000m;
-    private const int DefaultApiMaxRenderQaRuns = 2;
+    private const int DefaultApiMaxRenderQaRuns = 4;
     private const int MaxVisualFidelityIssueCount = 1000;
+    private const string CancelledErrorCode = "CANCELLED";
+    private const string SubmitCancelledErrorMessage = "DesignConversion model-server API request cancelled.";
+    private const string StatusCancelledErrorMessage = "DesignConversion status/readback request cancelled.";
+    private const string ThinClientRuntimeExceptionErrorCode = "THIN_CLIENT_JOB_RUNTIME_EXCEPTION";
+    private const string LocalArtifactDbStatusRestoreExceptionErrorCode = "LOCAL_ARTIFACT_DB_STATUS_RESTORE_EXCEPTION";
+    private const string VisualDecisionMetadataStatusSource = "visual_decision_metadata";
+    private const string FailClosedVisualDecisionFallbackStatusSource = "fail_closed_visual_decision_fallback";
+    private const string MissingVisualDecisionRestoreToken = "missing";
+    private const string BlankVisualDecisionRestoreToken = "blank";
+    private const string UnknownVisualDecisionRestoreToken = "unknown";
     private static readonly IReadOnlyList<string> ServerComputedReadinessMarkers =
     [
         "browser_e2e_verified",
@@ -166,34 +205,63 @@ public sealed class DesignConversionModelServerApi
         new HashSet<string>(StringComparer.Ordinal)
         {
             ServerOwnedRouteAdmissionTenantBoundProvenanceKey,
+            DesignConversionThinClientJobRuntime.ServerOwnedRequiredBrowserQaMatrixProvenanceKey,
+            DesignConversionImprovementLoopCoordinator.MaxTeacherCallsContractSuppliedMetadataKey,
+            DesignConversionImprovementLoopCoordinator.MaxTeacherCallsRuntimeEnforcementMetadataKey,
+            DesignConversionImprovementLoopCoordinator.MaxTeacherCallsCallCapEnforcedMetadataKey,
+            DesignConversionImprovementLoopCoordinator.MaxTeacherCallsCapReachedMetadataKey,
             "trusted_visual_cost_entitlement_bound",
             "visual_cost_ledger_measurement_complete",
             "visual_cost_ledger_persistence_verified",
             "local_artifact_db_status_restored",
+            "local_artifact_db_status_restore_visual_decision_metadata_accepted",
+            "local_artifact_db_status_restore_fail_closed_visual_decision_fallback",
+            "local_artifact_db_status_restore_legacy_completed_fallback",
+            "status_restore_visual_decision_metadata_accepted",
+            "status_restore_fail_closed_visual_decision_fallback",
+            "status_restore_legacy_completed_fallback",
             "local_artifact_db_persistence_verified",
             "storage_training_artifact_db",
             "local_artifact_db",
             "external_ai_visual_judge_executed",
             "runtime_created_dpo_candidate",
+            "runtime_created_dpo_candidate_review_pending",
+            "independent_preference_proven",
             "review_required",
             "approval_required",
             "training_candidate_only",
+            "not_training_grade",
             "high_quality_negative_pair_not_proven",
             "held_out_not_proven",
             "source_disjoint_not_proven",
             "product_not_ready",
+            "post_evaluation_finalization_bounded",
+            "post_evaluation_finalization_dependency_may_complete_late",
+            // A server-side fact without authority: the gate that checks the repository-owned
+            // training-pair contract applies only to ENABLED routes, and
+            // a disabled contract has nothing to reject. The mode is carried by the paired
+            // "enabled" marker, which is truthfully False. This marker is not a claim of
+            // trained inference, so the forgery detector does not judge it.
+            DesignConversionRepositoryOwnedDpoTransactionContext
+                .ValidationMetadataKey,
             DesignConversionModelAuthorityBoundary.NotTrainedModelAuthorityKey
         };
 
     private readonly DesignConversionThinClientJobRuntime _runtime;
     private readonly IDesignConversionLocalArtifactDb? _artifactDb;
     private readonly CapturingThinClientJobEvaluator? _capture;
+    private readonly RecordingRuntimeRejectedEvaluationSource? _rejectedEvaluationResolutionCapture;
     private readonly DesignConversionDpoUsefulnessApi? _trainingReadbackApi;
     private readonly DesignConversionPromotedLocalModel? _promotedLocalModel;
     private readonly IDesignConversionModelServerArtifactRefResolver? _artifactRefResolver;
     private readonly IDesignConversionActivatedModelRuntimeReadback? _activatedModelRuntimeReadback;
+    private readonly IDesignConversionVerifiedActivatedModelRuntimeReadback? _verifiedActivatedModelRuntimeReadback;
+    private readonly PromotedLocalModelVerificationProof? _promotedLocalModelVerificationProof;
     private readonly DesignConversionHumanApprovalService _humanApprovalService;
     private readonly IDesignConversionVisualCostBudgetStore? _visualCostBudgetStore;
+
+    public DesignConversionThinClientJobRuntime AccountingReconciliationRuntime =>
+        _runtime;
 
     public DesignConversionModelServerApi(
         DesignConversionInternalService service,
@@ -204,7 +272,8 @@ public sealed class DesignConversionModelServerApi
         IDesignConversionActivatedModelRuntimeReadback? activatedModelRuntimeReadback = null,
         IDesignConversionHumanApprovalStore? humanApprovalStore = null,
         IDesignConversionVisualCostLedger? visualCostLedger = null,
-        IDesignConversionVisualCostBudgetStore? visualCostBudgetStore = null)
+        IDesignConversionVisualCostBudgetStore? visualCostBudgetStore = null,
+        IDesignConversionPostEvaluationStateStore? postEvaluationStateStore = null)
         : this(
             new DesignConversionInternalServiceThinClientJobEvaluator(service),
             utcNow,
@@ -214,7 +283,8 @@ public sealed class DesignConversionModelServerApi
             activatedModelRuntimeReadback,
             humanApprovalStore,
             visualCostLedger,
-            visualCostBudgetStore)
+            visualCostBudgetStore,
+            postEvaluationStateStore: postEvaluationStateStore)
     {
     }
 
@@ -227,7 +297,9 @@ public sealed class DesignConversionModelServerApi
         IDesignConversionActivatedModelRuntimeReadback? activatedModelRuntimeReadback = null,
         IDesignConversionHumanApprovalStore? humanApprovalStore = null,
         IDesignConversionVisualCostLedger? visualCostLedger = null,
-        IDesignConversionVisualCostBudgetStore? visualCostBudgetStore = null)
+        IDesignConversionVisualCostBudgetStore? visualCostBudgetStore = null,
+        IDesignConversionImprovementCandidateStrategy? improvementCandidateStrategy = null,
+        IDesignConversionPostEvaluationStateStore? postEvaluationStateStore = null)
         : this(
             evaluator,
             utcNow,
@@ -238,7 +310,9 @@ public sealed class DesignConversionModelServerApi
             activatedModelRuntimeReadback,
             humanApprovalStore,
             visualCostLedger,
-            visualCostBudgetStore)
+            visualCostBudgetStore,
+            improvementCandidateStrategy,
+            postEvaluationStateStore: postEvaluationStateStore)
     {
     }
 
@@ -252,22 +326,74 @@ public sealed class DesignConversionModelServerApi
         IDesignConversionActivatedModelRuntimeReadback? activatedModelRuntimeReadback = null,
         IDesignConversionHumanApprovalStore? humanApprovalStore = null,
         IDesignConversionVisualCostLedger? visualCostLedger = null,
-        IDesignConversionVisualCostBudgetStore? visualCostBudgetStore = null)
+        IDesignConversionVisualCostBudgetStore? visualCostBudgetStore = null,
+        IDesignConversionImprovementCandidateStrategy? improvementCandidateStrategy = null,
+        IDesignConversionPostEvaluationStateStore? postEvaluationStateStore = null)
+        : this(
+            evaluator,
+            utcNow,
+            artifactDb,
+            trainingReadbackApi,
+            promotedLocalModel,
+            artifactRefResolver,
+            activatedModelRuntimeReadback,
+            humanApprovalStore,
+            visualCostLedger,
+            visualCostBudgetStore,
+            improvementCandidateStrategy,
+            promotedLocalModelVerificationProof: null,
+            verifiedActivatedModelRuntimeReadback: null,
+            postEvaluationStateStore: postEvaluationStateStore)
     {
+    }
+
+    private DesignConversionModelServerApi(
+        IDesignConversionThinClientJobEvaluator evaluator,
+        Func<DateTimeOffset>? utcNow,
+        IDesignConversionLocalArtifactDb? artifactDb,
+        DesignConversionDpoUsefulnessApi? trainingReadbackApi,
+        DesignConversionPromotedLocalModel? promotedLocalModel,
+        IDesignConversionModelServerArtifactRefResolver? artifactRefResolver,
+        IDesignConversionActivatedModelRuntimeReadback? activatedModelRuntimeReadback,
+        IDesignConversionHumanApprovalStore? humanApprovalStore,
+        IDesignConversionVisualCostLedger? visualCostLedger,
+        IDesignConversionVisualCostBudgetStore? visualCostBudgetStore,
+        IDesignConversionImprovementCandidateStrategy? improvementCandidateStrategy,
+        PromotedLocalModelVerificationProof? promotedLocalModelVerificationProof,
+        IDesignConversionVerifiedActivatedModelRuntimeReadback? verifiedActivatedModelRuntimeReadback,
+        IDesignConversionPostEvaluationStateStore? postEvaluationStateStore = null)
+    {
+        var composedCandidateStrategy = artifactDb is null
+            ? improvementCandidateStrategy
+            : new DesignConversionDpoTeacherAuthoringCandidateStrategy(
+                improvementCandidateStrategy ??
+                    new DesignConversionRuntimeImprovementCandidateStrategy(),
+                artifactDb);
+        var loopComposition = DesignConversionImprovementLoopRuntimeCompositionFactory.Create(
+            evaluator,
+            composedCandidateStrategy,
+            artifactDb,
+            utcNow);
+        _rejectedEvaluationResolutionCapture = new RecordingRuntimeRejectedEvaluationSource(
+            loopComposition.RejectedEvaluationSource);
         _capture = new CapturingThinClientJobEvaluator(
-            new DesignConversionImprovementLoopThinClientJobEvaluator(evaluator));
+            loopComposition.Evaluator);
         _visualCostBudgetStore = visualCostBudgetStore;
         _runtime = new DesignConversionThinClientJobRuntime(
             _capture,
             utcNow,
             artifactDb,
             visualCostLedger,
-            visualCostBudgetStore);
+            visualCostBudgetStore,
+            postEvaluationStateStore: postEvaluationStateStore,
+            rejectedEvaluationSource: _rejectedEvaluationResolutionCapture);
         _artifactDb = artifactDb;
         _trainingReadbackApi = trainingReadbackApi;
         _promotedLocalModel = promotedLocalModel;
         _artifactRefResolver = artifactRefResolver;
         _activatedModelRuntimeReadback = activatedModelRuntimeReadback;
+        _verifiedActivatedModelRuntimeReadback = verifiedActivatedModelRuntimeReadback;
+        _promotedLocalModelVerificationProof = promotedLocalModelVerificationProof;
         _humanApprovalService = new DesignConversionHumanApprovalService(humanApprovalStore, utcNow);
     }
 
@@ -282,11 +408,14 @@ public sealed class DesignConversionModelServerApi
     {
         _runtime = runtime ?? throw new ArgumentNullException(nameof(runtime));
         _artifactDb = runtime.LocalArtifactDb;
+        _rejectedEvaluationResolutionCapture = null;
         _visualCostBudgetStore = runtime.VisualCostBudgetStore;
         _trainingReadbackApi = trainingReadbackApi;
         _promotedLocalModel = promotedLocalModel;
         _artifactRefResolver = artifactRefResolver;
         _activatedModelRuntimeReadback = activatedModelRuntimeReadback;
+        _verifiedActivatedModelRuntimeReadback = null;
+        _promotedLocalModelVerificationProof = null;
         _humanApprovalService = new DesignConversionHumanApprovalService(humanApprovalStore, utcNow);
     }
 
@@ -302,7 +431,8 @@ public sealed class DesignConversionModelServerApi
         IDesignConversionActivatedModelRuntimeReadback? activatedModelRuntimeReadback = null,
         IDesignConversionHumanApprovalStore? humanApprovalStore = null,
         IDesignConversionVisualCostLedger? visualCostLedger = null,
-        IDesignConversionVisualCostBudgetStore? visualCostBudgetStore = null)
+        IDesignConversionVisualCostBudgetStore? visualCostBudgetStore = null,
+        IDesignConversionPostEvaluationStateStore? postEvaluationStateStore = null)
     {
         if (machine is null)
             throw new ArgumentNullException(nameof(machine));
@@ -326,7 +456,37 @@ public sealed class DesignConversionModelServerApi
             activatedModelRuntimeReadback,
             humanApprovalStore,
             visualCostLedger,
-            visualCostBudgetStore);
+            visualCostBudgetStore,
+            postEvaluationStateStore);
+    }
+
+    internal static DesignConversionModelServerApi CreateForProductionActivatedRuntime(
+        DesignConversionActivatedModelRuntimeEvaluator activatedEvaluator,
+        Func<DateTimeOffset>? utcNow,
+        IDesignConversionLocalArtifactDb? artifactDb,
+        DesignConversionDpoUsefulnessApi? trainingReadbackApi,
+        DesignConversionPromotedLocalModel? promotedLocalModel,
+        IDesignConversionModelServerArtifactRefResolver? artifactRefResolver,
+        IDesignConversionHumanApprovalStore? humanApprovalStore,
+        IDesignConversionVisualCostLedger? visualCostLedger,
+        IDesignConversionVisualCostBudgetStore? visualCostBudgetStore)
+    {
+        ArgumentNullException.ThrowIfNull(activatedEvaluator);
+
+        return new DesignConversionModelServerApi(
+            activatedEvaluator,
+            utcNow,
+            artifactDb,
+            trainingReadbackApi,
+            promotedLocalModel,
+            artifactRefResolver,
+            activatedEvaluator,
+            humanApprovalStore,
+            visualCostLedger,
+            visualCostBudgetStore,
+            improvementCandidateStrategy: null,
+            promotedLocalModelVerificationProof: null,
+            verifiedActivatedModelRuntimeReadback: activatedEvaluator);
     }
 
     public static async Task<OperationResult<DesignConversionModelServerPromotedLocalApiFactoryResult>>
@@ -337,6 +497,7 @@ public sealed class DesignConversionModelServerApi
             Func<DateTimeOffset>? utcNow = null,
             IDesignConversionVisualJudge? visualJudge = null,
             DesignConversionDpoUsefulnessApi? trainingReadbackApi = null,
+            IDesignConversionLocalArtifactDb? artifactDb = null,
             CancellationToken ct = default)
     {
         if (ct.IsCancellationRequested)
@@ -387,10 +548,20 @@ public sealed class DesignConversionModelServerApi
             comparisonProvider,
             visualJudge);
         var api = new DesignConversionModelServerApi(
-            service,
+            new DesignConversionInternalServiceThinClientJobEvaluator(service),
             utcNow,
+            artifactDb,
             trainingReadbackApi,
-            promotedLoad.Model);
+            promotedLoad.Model,
+            artifactRefResolver: null,
+            activatedModelRuntimeReadback: null,
+            humanApprovalStore: null,
+            visualCostLedger: null,
+            visualCostBudgetStore: null,
+            improvementCandidateStrategy: null,
+            promotedLocalModelVerificationProof: PromotedLocalModelVerificationProof.FromFreshPromotionLoad(
+                promotedLoad.Model),
+            verifiedActivatedModelRuntimeReadback: null);
         var evidenceRefs = BuildPromotedLocalApiFactoryEvidenceRefs(promotion, promotedLoad);
         return OperationResult<DesignConversionModelServerPromotedLocalApiFactoryResult>.Ok(
             new DesignConversionModelServerPromotedLocalApiFactoryResult(api, promotedLoad, evidenceRefs));
@@ -408,63 +579,144 @@ public sealed class DesignConversionModelServerApi
     {
         if (ct.IsCancellationRequested)
             return OperationResult<DesignConversionModelServerApiResult>.Fail(
-                "DesignConversion model-server API request cancelled.",
-                "CANCELLED");
+                SubmitCancelledErrorMessage,
+                CancelledErrorCode);
 
-        var validation = Validate(request, _artifactRefResolver);
-        if (!validation.IsSuccess)
-            return OperationResult<DesignConversionModelServerApiResult>.Fail(
-                validation.ErrorMessage,
-                validation.ErrorCode);
+        try
+        {
+            var validation = Validate(request, _artifactRefResolver);
+            if (!validation.IsSuccess)
+                return OperationResult<DesignConversionModelServerApiResult>.Fail(
+                    validation.ErrorMessage,
+                    validation.ErrorCode);
 
-        var tenantContextValidation = ValidateActivatedRuntimeTenantContext(request, routeAdmissionContext);
-        if (!tenantContextValidation.IsSuccess)
+            var tenantContextValidation = ValidateActivatedRuntimeTenantContext(request, routeAdmissionContext);
+            if (!tenantContextValidation.IsSuccess)
+            {
+                return OperationResult<DesignConversionModelServerApiResult>.Fail(
+                    tenantContextValidation.ErrorMessage,
+                    tenantContextValidation.ErrorCode);
+            }
+
+            var visualCostEntitlement = ValidateTrustedVisualCostEntitlement(request, routeAdmissionContext);
+            if (!visualCostEntitlement.IsSuccess)
+            {
+                return OperationResult<DesignConversionModelServerApiResult>.Fail(
+                    visualCostEntitlement.ErrorMessage,
+                    visualCostEntitlement.ErrorCode);
+            }
+
+            var submitted = ToSubmittedRequest(
+                request,
+                routeAdmissionContext,
+                visualCostEntitlement.Value!.Entitlement,
+                trustedVisualCostReservationStoreWired: _visualCostBudgetStore is not null,
+                serverOwnedArtifactValidationSucceeded: _artifactRefResolver is not null);
+            var submit = _runtime.Submit(submitted);
+            if (!submit.IsSuccess)
+                return submit.MapError<DesignConversionModelServerApiResult>();
+
+            var run = await _runtime.RunAsync(submit.Value!.JobId, ct);
+            if (!run.IsSuccess)
+                return run.MapError<DesignConversionModelServerApiResult>();
+
+            var status = run.Value!;
+            DesignConversionInternalEvaluationResult? evaluation = null;
+            _capture?.TryGetEvaluation(status.Job.JobId, out evaluation);
+            if (RequiresDpoPersistenceButLocalArtifactDbMissing(status, evaluation))
+            {
+                return OperationResult<DesignConversionModelServerApiResult>.Fail(
+                    DesignConversionThinClientJobRuntime.LocalArtifactDbDpoPersistenceSafeMessage,
+                    DesignConversionThinClientJobRuntime.LocalArtifactDbDpoPersistenceRequiredErrorCode);
+            }
+
+            if (IsFailedRuntimeStatus(status.ContractStatus))
+            {
+                var errorCode = status.Provenance.TryGetValue("internal_evaluator_error_code", out var runtimeError)
+                    ? runtimeError
+                    : "DESIGN_CONVERSION_MODEL_SERVER_EVALUATION_FAILED";
+                if (IsCancellationErrorCode(errorCode))
+                    return OperationResult<DesignConversionModelServerApiResult>.Fail(
+                        SubmitCancelledErrorMessage,
+                        CancelledErrorCode);
+                if (IsUnexpectedRuntimeFailureCode(errorCode))
+                    return OperationResult<DesignConversionModelServerApiResult>.Fail(
+                        UnexpectedRequestFailureErrorMessage,
+                        UnexpectedRequestFailureErrorCode);
+
+                return OperationResult<DesignConversionModelServerApiResult>.Fail(status.Message, errorCode);
+            }
+
+            var promotedLocalModel = ResolvePromotedLocalModel(status.Job.JobId);
+            var training = await BuildTrainingReadinessAsync(
+                status,
+                request.RequestId,
+                promotedLocalModel,
+                ct);
+            var persistence = await VerifyLocalArtifactPersistenceAsync(status, evaluation, ct);
+            return OperationResult<DesignConversionModelServerApiResult>.Ok(
+                BuildResult(status, evaluation, training, promotedLocalModel, persistence));
+        }
+        catch (OperationCanceledException ex) when (IsCancellationFromSuppliedToken(ex, ct))
         {
             return OperationResult<DesignConversionModelServerApiResult>.Fail(
-                tenantContextValidation.ErrorMessage,
-                tenantContextValidation.ErrorCode);
+                SubmitCancelledErrorMessage,
+                CancelledErrorCode);
         }
-
-        var visualCostEntitlement = ValidateTrustedVisualCostEntitlement(request, routeAdmissionContext);
-        if (!visualCostEntitlement.IsSuccess)
+        catch (Exception ex) when (SnapshotExceptionGraphClassifier.IsNonFatal(ex))
         {
             return OperationResult<DesignConversionModelServerApiResult>.Fail(
-                visualCostEntitlement.ErrorMessage,
-                visualCostEntitlement.ErrorCode);
+                UnexpectedRequestFailureErrorMessage,
+                UnexpectedRequestFailureErrorCode);
         }
+    }
 
-        var submitted = ToSubmittedRequest(
-            request,
-            routeAdmissionContext,
-            visualCostEntitlement.Value!.Entitlement,
-            trustedVisualCostReservationStoreWired: _visualCostBudgetStore is not null,
-            serverOwnedArtifactValidationSucceeded: _artifactRefResolver is not null);
-        var submit = _runtime.Submit(submitted);
-        if (!submit.IsSuccess)
-            return submit.MapError<DesignConversionModelServerApiResult>();
+    private static bool IsFailedRuntimeStatus(string status)
+        => string.Equals(status, DesignConversionThinClientStatus.Failed, StringComparison.Ordinal) ||
+           string.Equals(status, DesignConversionThinClientStatus.Cancelled, StringComparison.Ordinal);
 
-        var run = await _runtime.RunAsync(submit.Value!.JobId, ct);
-        if (!run.IsSuccess)
-            return run.MapError<DesignConversionModelServerApiResult>();
+    private static bool IsCancellationErrorCode(string? errorCode)
+        => string.Equals(errorCode, CancelledErrorCode, StringComparison.Ordinal);
 
-        var status = run.Value!;
-        if (!string.Equals(status.ContractStatus, DesignConversionThinClientStatus.Completed, StringComparison.Ordinal))
-        {
-            var errorCode = status.Provenance.TryGetValue("internal_evaluator_error_code", out var runtimeError)
-                ? runtimeError
-                : "DESIGN_CONVERSION_MODEL_SERVER_EVALUATION_FAILED";
-            return OperationResult<DesignConversionModelServerApiResult>.Fail(status.Message, errorCode);
-        }
+    private static bool IsUnexpectedRuntimeFailureCode(string? errorCode)
+        => string.Equals(errorCode, ThinClientRuntimeExceptionErrorCode, StringComparison.Ordinal);
 
-        DesignConversionInternalEvaluationResult? evaluation = null;
-        _capture?.TryGetEvaluation(status.Job.JobId, out evaluation);
-        var training = await BuildTrainingReadinessAsync(
-            status,
-            request.RequestId,
-            ResolvePromotedLocalModel(status.Job.JobId),
-            ct);
-        var persistence = await VerifyLocalArtifactPersistenceAsync(status, evaluation, ct);
-        return OperationResult<DesignConversionModelServerApiResult>.Ok(BuildResult(status, evaluation, training, persistence));
+    private static bool IsUnexpectedStatusRestoreFailureCode(string? errorCode)
+        => string.Equals(errorCode, LocalArtifactDbStatusRestoreExceptionErrorCode, StringComparison.Ordinal) ||
+           string.Equals(errorCode, UnexpectedStatusFailureErrorCode, StringComparison.Ordinal);
+
+    private bool RequiresDpoPersistenceButLocalArtifactDbMissing(
+        DesignConversionThinClientStatusResult status,
+        DesignConversionInternalEvaluationResult? evaluation)
+    {
+        if (_artifactDb is not null || evaluation is null)
+            return false;
+
+        var warnings = status.Warnings
+            .Concat(evaluation.Warnings)
+            .Distinct(StringComparer.Ordinal)
+            .ToArray();
+        var trustedRejectedEvaluationResolved =
+            _rejectedEvaluationResolutionCapture?.HasResolved(status.Job.JobId) == true;
+        return evaluation.EvidenceRefs.Contains(
+                   DesignConversionImprovementLoopThinClientJobEvaluator.SubmitPathLoopExecutedMarker,
+                   StringComparer.Ordinal) &&
+               trustedRejectedEvaluationResolved &&
+               evaluation.VisualQaBoundaryTrace.VisualDecision.CanPersistTrainingCandidate &&
+               warnings.Contains(
+                   $"runtime_teacher_attestation_error_code={DesignConversionDpoTeacherAttestationRuntime.RuntimeUnavailableErrorCode}",
+                   StringComparer.Ordinal);
+    }
+
+    private static bool IsCancellationFromSuppliedToken(
+        OperationCanceledException exception,
+        CancellationToken cancellationToken)
+    {
+        if (!cancellationToken.IsCancellationRequested)
+            return false;
+
+        return !exception.CancellationToken.CanBeCanceled ||
+               exception.CancellationToken.Equals(cancellationToken);
     }
 
     private static IReadOnlyList<string> BuildPromotedLocalApiFactoryEvidenceRefs(
@@ -500,62 +752,89 @@ public sealed class DesignConversionModelServerApi
     {
         if (ct.IsCancellationRequested)
             return OperationResult<DesignConversionModelServerStatusResponse>.Fail(
-                "DesignConversion status/readback request cancelled.",
-                "CANCELLED");
+                StatusCancelledErrorMessage,
+                CancelledErrorCode);
 
-        var status = _runtime.GetStatus(jobId);
-        if (!status.IsSuccess)
+        try
         {
-            var restored = await TryRestoreStatusFromLocalArtifactDbAsync(jobId, ct);
-            if (!restored.IsSuccess)
-                return status.MapError<DesignConversionModelServerStatusResponse>();
+            var status = _runtime.GetStatus(jobId);
+            if (!status.IsSuccess)
+            {
+                var restored = await TryRestoreStatusFromLocalArtifactDbAsync(jobId, ct);
+                if (!restored.IsSuccess)
+                {
+                    if (IsCancellationErrorCode(restored.ErrorCode))
+                        return OperationResult<DesignConversionModelServerStatusResponse>.Fail(
+                            StatusCancelledErrorMessage,
+                            CancelledErrorCode);
+                    if (IsUnexpectedStatusRestoreFailureCode(restored.ErrorCode))
+                        return OperationResult<DesignConversionModelServerStatusResponse>.Fail(
+                            UnexpectedStatusFailureErrorMessage,
+                            UnexpectedStatusFailureErrorCode);
 
-            status = restored;
+                    return status.MapError<DesignConversionModelServerStatusResponse>();
+                }
+
+                status = restored;
+            }
+
+            var runtimeStatus = status.Value!;
+            DesignConversionInternalEvaluationResult? evaluation = null;
+            _capture?.TryGetEvaluation(runtimeStatus.Job.JobId, out evaluation);
+            var promotedLocalModel = ResolvePromotedLocalModel(runtimeStatus.Job.JobId);
+            var training = BuildTrainingReadinessNotConfigured(runtimeStatus, promotedLocalModel);
+            var rawEvidenceRefs = BuildEvidenceRefs(runtimeStatus, evaluation, training.PromotedLocalModel)
+                .Append(training.PromotedLocalModel is null
+                    ? "DESIGN_CONVERSION_MODEL_SERVER_STATUS_NO_PROMOTED_LOCAL_MODEL_CONFIGURED"
+                    : "DESIGN_CONVERSION_MODEL_SERVER_STATUS_PROMOTED_LOCAL_MODEL_IDENTIFIED")
+                .Distinct(StringComparer.Ordinal)
+                .OrderBy(reference => reference, StringComparer.Ordinal)
+                .ToArray();
+            var learnedApplied = LearnedInferenceApplied(evaluation);
+            var deterministicClaim = evaluation?.DeterministicLogicClaimedAsLearning
+                ?? IsTruthy(runtimeStatus.Provenance, "deterministic_logic_claimed_as_learning");
+            var persistence = await VerifyLocalArtifactPersistenceAsync(runtimeStatus, evaluation, ct);
+            var boundaryMetadata = BuildBoundaryMetadata(
+                runtimeStatus,
+                evaluation,
+                learnedApplied,
+                deterministicClaim,
+                training,
+                promotedLocalModel,
+                rawEvidenceRefs,
+                persistence);
+            var modelAuthority = DesignConversionModelAuthorityBoundary.FromTrustedBoundaryMetadata(boundaryMetadata);
+            var evidenceRefs = ReconcileBoundaryMarkers(rawEvidenceRefs, boundaryMetadata, sort: true);
+            var publicRuntimeStatus = ReconcileRuntimeStatusBoundaryWarnings(runtimeStatus, boundaryMetadata);
+
+            return OperationResult<DesignConversionModelServerStatusResponse>.Ok(new DesignConversionModelServerStatusResponse(
+                ApiShape: ApiShape,
+                JobId: runtimeStatus.Job.JobId,
+                ContractStatus: runtimeStatus.ContractStatus,
+                LearnedInferenceApplied: learnedApplied,
+                TrainedModelAuthority: modelAuthority.TrainedModelAuthority,
+                NotTrainedModelAuthority: modelAuthority.NotTrainedModelAuthority,
+                DeterministicLogicClaimedAsLearning: deterministicClaim,
+                PublicHttpEndpointVerified: false,
+                DeploymentVerified: false,
+                ProductReady: false,
+                RuntimeStatus: publicRuntimeStatus,
+                EvidenceRefs: evidenceRefs,
+                BoundaryMetadata: boundaryMetadata,
+                PromotedLocalModel: promotedLocalModel.Model));
         }
-
-        var runtimeStatus = status.Value!;
-        DesignConversionInternalEvaluationResult? evaluation = null;
-        _capture?.TryGetEvaluation(runtimeStatus.Job.JobId, out evaluation);
-        var promotedLocalModel = ResolvePromotedLocalModel(runtimeStatus.Job.JobId);
-        var training = BuildTrainingReadinessNotConfigured(runtimeStatus, promotedLocalModel);
-        var rawEvidenceRefs = BuildEvidenceRefs(runtimeStatus, evaluation)
-            .Concat(training.PromotedLocalModel?.EvidenceRefs ?? [])
-            .Append(training.PromotedLocalModel is null
-                ? "DESIGN_CONVERSION_MODEL_SERVER_STATUS_NO_PROMOTED_LOCAL_MODEL_CONFIGURED"
-                : "DESIGN_CONVERSION_MODEL_SERVER_STATUS_PROMOTED_LOCAL_MODEL_IDENTIFIED")
-            .Distinct(StringComparer.Ordinal)
-            .OrderBy(reference => reference, StringComparer.Ordinal)
-            .ToArray();
-        var learnedApplied = LearnedInferenceApplied(rawEvidenceRefs, runtimeStatus, evaluation);
-        var deterministicClaim = evaluation?.DeterministicLogicClaimedAsLearning
-            ?? IsTruthy(runtimeStatus.Provenance, "deterministic_logic_claimed_as_learning");
-        var persistence = await VerifyLocalArtifactPersistenceAsync(runtimeStatus, evaluation, ct);
-        var boundaryMetadata = BuildBoundaryMetadata(
-            runtimeStatus,
-            evaluation,
-            learnedApplied,
-            deterministicClaim,
-            training,
-            rawEvidenceRefs,
-            persistence);
-        var evidenceRefs = ReconcileBoundaryMarkers(rawEvidenceRefs, boundaryMetadata, sort: true);
-        var publicRuntimeStatus = ReconcileRuntimeStatusBoundaryWarnings(runtimeStatus, boundaryMetadata);
-
-        return OperationResult<DesignConversionModelServerStatusResponse>.Ok(new DesignConversionModelServerStatusResponse(
-            ApiShape: ApiShape,
-            JobId: runtimeStatus.Job.JobId,
-            ContractStatus: runtimeStatus.ContractStatus,
-            LearnedInferenceApplied: learnedApplied,
-            TrainedModelAuthority: false,
-            NotTrainedModelAuthority: true,
-            DeterministicLogicClaimedAsLearning: deterministicClaim,
-            PublicHttpEndpointVerified: false,
-            DeploymentVerified: false,
-            ProductReady: false,
-            RuntimeStatus: publicRuntimeStatus,
-            EvidenceRefs: evidenceRefs,
-            BoundaryMetadata: boundaryMetadata,
-            PromotedLocalModel: promotedLocalModel));
+        catch (OperationCanceledException ex) when (IsCancellationFromSuppliedToken(ex, ct))
+        {
+            return OperationResult<DesignConversionModelServerStatusResponse>.Fail(
+                StatusCancelledErrorMessage,
+                CancelledErrorCode);
+        }
+        catch (Exception ex) when (SnapshotExceptionGraphClassifier.IsNonFatal(ex))
+        {
+            return OperationResult<DesignConversionModelServerStatusResponse>.Fail(
+                UnexpectedStatusFailureErrorMessage,
+                UnexpectedStatusFailureErrorCode);
+        }
     }
 
     public async Task<OperationResult<DesignConversionModelServerVisualCostRecordsResponse>> GetVisualCostRecordsAsync(
@@ -647,17 +926,17 @@ public sealed class DesignConversionModelServerApi
                 new DesignConversionLocalArtifactDbQuery(JobId: jobId),
                 ct);
         }
-        catch (OperationCanceledException)
+        catch (OperationCanceledException ex) when (IsCancellationFromSuppliedToken(ex, ct))
         {
             return OperationResult<DesignConversionThinClientStatusResult>.Fail(
                 "DesignConversion status/readback local artifact DB restore was cancelled.",
-                "CANCELLED");
+                CancelledErrorCode);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (SnapshotExceptionGraphClassifier.IsNonFatal(ex))
         {
             return OperationResult<DesignConversionThinClientStatusResult>.Fail(
-                ex.Message,
-                "LOCAL_ARTIFACT_DB_STATUS_RESTORE_EXCEPTION");
+                UnexpectedStatusFailureErrorMessage,
+                LocalArtifactDbStatusRestoreExceptionErrorCode);
         }
 
         if (!readback.IsSuccess)
@@ -686,16 +965,29 @@ public sealed class DesignConversionModelServerApi
     private static DesignConversionThinClientStatusResult BuildStatusFromLocalArtifactDbRecord(
         DesignConversionLocalArtifactDbRecord record)
     {
+        var hasCompletedStatusSnapshot = record.TryGetCompletedStatusSnapshot(
+            out var completedStatusSnapshot);
+        var restoredStatus = ResolveLocalArtifactDbRestoredStatus(record);
         var metadata = new Dictionary<string, string>(record.Metadata ?? new Dictionary<string, string>(), StringComparer.Ordinal)
         {
-            ["status"] = DesignConversionThinClientStatus.Completed,
+            ["status"] = restoredStatus.Status,
             ["source_kind"] = record.SourceKind,
             ["budget_tier"] = record.Tier,
             ["local_artifact_db_status_restored"] = bool.TrueString,
             ["local_artifact_db_status_restore_boundary"] = "server_owned_local_artifact_db_restart_readback",
+            ["local_artifact_db_status_restore_visual_decision"] = restoredStatus.VisualDecision,
+            ["local_artifact_db_status_restore_status_source"] = restoredStatus.Source,
+            ["local_artifact_db_status_restore_visual_decision_metadata_accepted"] =
+                restoredStatus.UsedVisualDecisionMetadata.ToString(CultureInfo.InvariantCulture),
+            ["local_artifact_db_status_restore_fail_closed_visual_decision_fallback"] =
+                restoredStatus.UsedFailClosedVisualDecisionFallback.ToString(CultureInfo.InvariantCulture),
+            ["local_artifact_db_status_restore_legacy_completed_fallback"] =
+                bool.FalseString,
             ["local_artifact_db_persistence_verified"] = bool.TrueString,
             ["storage_training_artifact_db"] = bool.TrueString,
             ["local_artifact_db"] = bool.TrueString,
+            ["local_artifact_db_completed_status_snapshot_restored"] =
+                hasCompletedStatusSnapshot.ToString(CultureInfo.InvariantCulture),
             ["public_api_verified"] = bool.FalseString,
             ["persistence_verified"] = bool.FalseString,
             ["product_ready_verified"] = bool.FalseString,
@@ -705,7 +997,7 @@ public sealed class DesignConversionModelServerApi
         var job = new DesignConversionThinClientJob(
             JobId: record.JobId,
             RequestId: record.RequestId,
-            Status: DesignConversionThinClientStatus.Completed,
+            Status: restoredStatus.Status,
             StatusUri: $"memory://design-conversion/jobs/{Uri.EscapeDataString(record.JobId)}/status",
             SubmittedAtUtc: record.CreatedAtUtc,
             UpdatedAtUtc: record.CreatedAtUtc,
@@ -720,13 +1012,34 @@ public sealed class DesignConversionModelServerApi
             ["storage_boundary"] = "server_owned_local_artifact_db_restart_readback",
             ["status_restore_source"] = JsonlDesignConversionLocalArtifactDb.LocalArtifactDbKind,
             ["status_restore_record_id"] = record.RecordId,
-            ["status_restore_executed_runtime"] = bool.FalseString
+            ["status_restore_executed_runtime"] = bool.FalseString,
+            ["status_restore_contract_status"] = restoredStatus.Status,
+            ["status_restore_visual_decision"] = restoredStatus.VisualDecision,
+            ["status_restore_status_source"] = restoredStatus.Source,
+            ["status_restore_visual_decision_metadata_accepted"] =
+                restoredStatus.UsedVisualDecisionMetadata.ToString(CultureInfo.InvariantCulture),
+            ["status_restore_fail_closed_visual_decision_fallback"] =
+                restoredStatus.UsedFailClosedVisualDecisionFallback.ToString(CultureInfo.InvariantCulture),
+            ["status_restore_legacy_completed_fallback"] =
+                bool.FalseString,
+            ["status_restore_completed_status_snapshot"] = hasCompletedStatusSnapshot
+                ? "validated_domain_snapshot"
+                : "unavailable_fallback"
         };
-        var warnings = record.EvidenceRefs
+        var warnings = SanitizeStatusBoundaryValues(record.EvidenceRefs, "restored_status_warning")
             .Concat([
                 "local_artifact_db_status_restored=true",
                 "local_artifact_db_status_restore_boundary=server_owned_local_artifact_db_restart_readback",
                 "runtime_reexecution_invoked=false",
+                $"local_artifact_db_status_restore_contract_status={restoredStatus.Status}",
+                $"local_artifact_db_status_restore_visual_decision={restoredStatus.VisualDecision}",
+                $"local_artifact_db_status_restore_status_source={restoredStatus.Source}",
+                $"local_artifact_db_status_restore_visual_decision_metadata_accepted={restoredStatus.UsedVisualDecisionMetadata.ToString(CultureInfo.InvariantCulture)}",
+                $"local_artifact_db_status_restore_fail_closed_visual_decision_fallback={restoredStatus.UsedFailClosedVisualDecisionFallback.ToString(CultureInfo.InvariantCulture)}",
+                $"local_artifact_db_status_restore_legacy_completed_fallback={bool.FalseString}",
+                hasCompletedStatusSnapshot
+                    ? "local_artifact_db_completed_status_snapshot_restored=true"
+                    : "local_artifact_db_completed_status_snapshot_restored=false",
                 "product_ready=false"
             ])
             .Distinct(StringComparer.Ordinal)
@@ -735,11 +1048,67 @@ public sealed class DesignConversionModelServerApi
 
         return new DesignConversionThinClientStatusResult(
             Job: job,
-            ContractStatus: DesignConversionThinClientStatus.Completed,
+            ContractStatus: restoredStatus.Status,
             Message: "DesignConversion thin-client job status restored from the server-owned local artifact DB after process restart.",
             Artifacts: BuildStatusArtifactsFromLocalArtifactDbRecord(record),
             Warnings: warnings,
-            Provenance: provenance);
+            Provenance: provenance)
+        {
+            QualityMetrics = completedStatusSnapshot?.QualityMetrics ??
+                DesignConversionThinClientStatusQualityMetrics.Unavailable(
+                    source: "not_persisted_after_restart",
+                    unavailableReason: "quality_metrics_not_persisted_after_restart"),
+            Defects = completedStatusSnapshot?.Defects ?? []
+        };
+    }
+
+    private static LocalArtifactDbRestoredStatus ResolveLocalArtifactDbRestoredStatus(
+        DesignConversionLocalArtifactDbRecord record)
+    {
+        if (record.VisualJudgeStatus?.Metadata is not { } visualJudgeMetadata ||
+            !visualJudgeMetadata.TryGetValue("visual_decision", out var rawVisualDecision))
+        {
+            return LocalArtifactDbRestoredStatus.FailClosedVisualDecisionFallback(
+                MissingVisualDecisionRestoreToken);
+        }
+
+        if (string.IsNullOrWhiteSpace(rawVisualDecision))
+        {
+            return LocalArtifactDbRestoredStatus.FailClosedVisualDecisionFallback(
+                BlankVisualDecisionRestoreToken);
+        }
+
+        var visualDecision = rawVisualDecision.Trim();
+        return DesignConversionThinClientStatus.TryFromKnownVisualQaDecision(visualDecision, out var status)
+            ? LocalArtifactDbRestoredStatus.FromVisualDecision(status, visualDecision)
+            : LocalArtifactDbRestoredStatus.FailClosedVisualDecisionFallback(
+                UnknownVisualDecisionRestoreToken);
+    }
+
+    private sealed record LocalArtifactDbRestoredStatus(
+        string Status,
+        string VisualDecision,
+        string Source,
+        bool UsedVisualDecisionMetadata,
+        bool UsedFailClosedVisualDecisionFallback)
+    {
+        public static LocalArtifactDbRestoredStatus FromVisualDecision(
+            string status,
+            string visualDecision)
+            => new(
+                Status: status,
+                VisualDecision: visualDecision,
+                Source: VisualDecisionMetadataStatusSource,
+                UsedVisualDecisionMetadata: true,
+                UsedFailClosedVisualDecisionFallback: false);
+
+        public static LocalArtifactDbRestoredStatus FailClosedVisualDecisionFallback(string visualDecision)
+            => new(
+                Status: DesignConversionThinClientStatus.NotReady,
+                VisualDecision: visualDecision,
+                Source: FailClosedVisualDecisionFallbackStatusSource,
+                UsedVisualDecisionMetadata: false,
+                UsedFailClosedVisualDecisionFallback: true);
     }
 
     private static IReadOnlyList<DesignConversionThinClientArtifactRef> BuildStatusArtifactsFromLocalArtifactDbRecord(
@@ -875,6 +1244,36 @@ public sealed class DesignConversionModelServerApi
 
         if (request.Budget is not null)
         {
+            if (request.Budget.BudgetUsd < 0m)
+                return OperationResult<bool>.Fail(
+                    "DesignConversion improvement-loop budgetUsd must be greater than or equal to zero.",
+                    DesignConversionInternalService.NegativeBudgetUsdErrorCode);
+
+            if (!DesignConversionVisualQaBoundaryPolicy.IsValidConfiguredRenderQaPassThreshold(
+                    request.Budget.RenderQaPassThreshold,
+                    request.Budget.Tier))
+            {
+                return OperationResult<bool>.Fail(
+                    "DesignConversion render QA pass threshold must be finite, greater than 0, at most 1, and not below the server-owned tier floor.",
+                    DesignConversionVisualQaBoundaryPolicy.RenderQaPassThresholdInvalidErrorCode);
+            }
+
+            if (!DesignConversionVisualQaBoundaryPolicy.IsValidConfiguredMaxImprovementIterations(
+                    request.Budget.MaxImprovementIterations))
+            {
+                return OperationResult<bool>.Fail(
+                    DesignConversionVisualQaBoundaryPolicy.MaxImprovementIterationsInvalidErrorMessage(),
+                    DesignConversionVisualQaBoundaryPolicy.MaxImprovementIterationsInvalidErrorCode);
+            }
+
+            if (!DesignConversionVisualQaBoundaryPolicy.IsValidConfiguredMaxTeacherCalls(
+                    request.Budget.MaxTeacherCalls))
+            {
+                return OperationResult<bool>.Fail(
+                    DesignConversionVisualQaBoundaryPolicy.MaxTeacherCallsInvalidErrorMessage(),
+                    DesignConversionVisualQaBoundaryPolicy.MaxTeacherCallsInvalidErrorCode);
+            }
+
             if (request.Budget.MaxImprovementCandidates < 0 ||
                 (request.Budget.MaxImprovementCandidates == 0 &&
                  !DesignConversionVisualQaBoundaryPolicy.IsServerOwnedEntitlementTier(request.Budget.Tier)))
@@ -955,13 +1354,23 @@ public sealed class DesignConversionModelServerApi
                 MaxImprovementCandidates: budget.MaxImprovementCandidates,
                 MaxRenderQaRuns: Math.Max(1, budget.MaxRenderQaRuns),
                 BudgetUsd: Math.Max(0m, budget.BudgetUsd),
-                Metadata: budgetMetadata),
+                Metadata: budgetMetadata,
+                RenderQaPassThreshold: budget.RenderQaPassThreshold,
+                MaxImprovementIterations: budget.MaxImprovementIterations,
+                MaxTeacherCalls: budget.MaxTeacherCalls),
             Provenance: BuildRequestProvenance(
                 request,
                 redactions,
                 routeAdmissionContext,
                 visualCostEntitlement,
-                trustedVisualCostReservationStoreWired));
+                trustedVisualCostReservationStoreWired))
+        {
+            // WHY: this typed authority is not provenance text; the runtime must
+            // receive the exact carrier so enabled repository-owned DPO reuse can
+            // fail closed before any teacher inference call is issued.
+            RepositoryOwnedDpoTransactionContext =
+                request.RepositoryOwnedDpoTransactionContext
+        };
     }
 
     private static DesignTreePayload ToTreePayload(
@@ -1102,10 +1511,24 @@ public sealed class DesignConversionModelServerApi
             ["platform_integration_verified"] = bool.FalseString,
             ["deployment_verified"] = bool.FalseString,
             ["product_ready"] = bool.FalseString,
+            [DesignConversionImprovementLoopCoordinator.MaxTeacherCallsContractSuppliedMetadataKey] = request.Budget?.MaxTeacherCalls.HasValue == true
+                ? bool.TrueString
+                : bool.FalseString,
+            [DesignConversionImprovementLoopCoordinator.MaxTeacherCallsContractValueMetadataKey] = request.Budget?.MaxTeacherCalls.HasValue == true
+                ? request.Budget.MaxTeacherCalls.Value.ToString(CultureInfo.InvariantCulture)
+                : "not_supplied",
+            [DesignConversionImprovementLoopCoordinator.MaxTeacherCallsContractBoundaryMetadataKey] =
+                DesignConversionVisualQaBoundaryPolicy.MaxTeacherCallsContractBoundary,
+            [DesignConversionImprovementLoopCoordinator.MaxTeacherCallsRuntimeEnforcementMetadataKey] = bool.FalseString,
+            [DesignConversionImprovementLoopCoordinator.MaxTeacherCallsCallCapEnforcedMetadataKey] = bool.FalseString,
+            [DesignConversionImprovementLoopCoordinator.MaxTeacherCallsObservedCallCountMetadataKey] = "0",
+            [DesignConversionImprovementLoopCoordinator.MaxTeacherCallsCapReachedMetadataKey] = bool.FalseString,
             ["raw_html_included_in_response"] = bool.FalseString,
             ["raw_css_included_in_response"] = bool.FalseString,
             ["raw_design_tree_included_in_response"] = bool.FalseString,
-            [CallerTenantMetadataAuthoritativeProvenanceKey] = bool.FalseString
+            [CallerTenantMetadataAuthoritativeProvenanceKey] = bool.FalseString,
+            [DesignConversionThinClientJobRuntime.ServerOwnedRequiredBrowserQaMatrixProvenanceKey] =
+                (request.Budget is null).ToString()
         };
 
         var admittedTenant = routeAdmissionContext is { TenantBound: true }
@@ -1260,7 +1683,16 @@ public sealed class DesignConversionModelServerApi
         DesignConversionModelServerRouteAdmissionContext? routeAdmissionContext)
     {
         if (routeAdmissionContext is not { TenantBound: true })
+        {
+            if (ContainsTrustedVisualCostCallerContractMetadata(request))
+            {
+                return OperationResult<TrustedVisualCostEntitlementValidation>.Fail(
+                    "DesignConversion trusted visual-cost entitlement metadata requires tenant-bound route admission.",
+                    TrustedVisualCostEntitlementInvalidErrorCode);
+            }
+
             return OperationResult<TrustedVisualCostEntitlementValidation>.Ok(new TrustedVisualCostEntitlementValidation(null));
+        }
 
         if (request.Budget is null)
         {
@@ -1510,6 +1942,27 @@ public sealed class DesignConversionModelServerApi
         return OperationResult<bool>.Ok(true);
     }
 
+    private static bool ContainsTrustedVisualCostCallerContractMetadata(DesignConversionModelServerApiRequest request)
+        => ContainsTrustedVisualCostCallerContractMetadata(request.Metadata) ||
+           ContainsTrustedVisualCostCallerContractMetadata(request.Budget?.Metadata);
+
+    private static bool ContainsTrustedVisualCostCallerContractMetadata(IReadOnlyDictionary<string, string>? metadata)
+    {
+        foreach (var pair in metadata ?? new Dictionary<string, string>())
+        {
+            if (IsTrustedVisualCostCallerContractMetadataKey(pair.Key))
+                return true;
+        }
+
+        return false;
+    }
+
+    private static bool IsTrustedVisualCostCallerContractMetadataKey(string key)
+        => IsTrustedVisualCostReservedMetadataKey(key) ||
+           IsTrustedBudgetMonthlyCapMetadataKey(key) ||
+           IsTrustedBudgetTierMetadataKey(key) ||
+           key.StartsWith("trusted_visual_cost_", StringComparison.OrdinalIgnoreCase);
+
     private static IReadOnlyDictionary<string, string> BuildTrustedVisualCostBudgetMetadata(
         IReadOnlyDictionary<string, string>? callerMetadata,
         DesignConversionModelServerTrustedVisualCostEntitlement entitlement,
@@ -1585,7 +2038,7 @@ public sealed class DesignConversionModelServerApi
     private async Task<DesignConversionModelServerTrainingReadiness> BuildTrainingReadinessAsync(
         DesignConversionThinClientStatusResult status,
         string requestId,
-        DesignConversionPromotedLocalModel? promotedLocalModel,
+        PromotedLocalModelResolution promotedLocalModel,
         CancellationToken ct)
     {
         if (_trainingReadbackApi is null)
@@ -1646,20 +2099,37 @@ public sealed class DesignConversionModelServerApi
                 .ToArray()), promotedLocalModel);
     }
 
-    private DesignConversionPromotedLocalModel? ResolvePromotedLocalModel(string jobId)
+    private PromotedLocalModelResolution ResolvePromotedLocalModel(string jobId)
     {
+        if (_verifiedActivatedModelRuntimeReadback is not null &&
+            _verifiedActivatedModelRuntimeReadback.TryGetVerifiedPromotedLocalModel(
+                jobId,
+                out var verifiedActivatedModel))
+        {
+            return new PromotedLocalModelResolution(
+                verifiedActivatedModel,
+                PromotedLocalModelVerificationAuthority.ProductionActivatedRuntime);
+        }
+
         if (_activatedModelRuntimeReadback is not null &&
             _activatedModelRuntimeReadback.TryGetPromotedLocalModel(jobId, out var activatedModel))
         {
-            return activatedModel;
+            return new PromotedLocalModelResolution(
+                activatedModel,
+                PromotedLocalModelVerificationAuthority.None);
         }
 
-        return _promotedLocalModel;
+        var authority =
+            _promotedLocalModelVerificationProof is not null &&
+            ReferenceEquals(_promotedLocalModelVerificationProof.Model, _promotedLocalModel)
+                ? PromotedLocalModelVerificationAuthority.FreshPromotionLoad
+                : PromotedLocalModelVerificationAuthority.None;
+        return new PromotedLocalModelResolution(_promotedLocalModel, authority);
     }
 
     private static DesignConversionModelServerTrainingReadiness BuildTrainingReadinessNotConfigured(
         DesignConversionThinClientStatusResult status,
-        DesignConversionPromotedLocalModel? promotedLocalModel = null)
+        PromotedLocalModelResolution promotedLocalModel)
         => ApplyPromotedLocalModelReadiness(new DesignConversionModelServerTrainingReadiness(
             Status: "local_artifact_readback_not_configured",
             RuntimeCreatedRecordCount: 0,
@@ -1682,12 +2152,14 @@ public sealed class DesignConversionModelServerApi
 
     private static DesignConversionModelServerTrainingReadiness ApplyPromotedLocalModelReadiness(
         DesignConversionModelServerTrainingReadiness readiness,
-        DesignConversionPromotedLocalModel? promotedLocalModel)
+        PromotedLocalModelResolution promotedLocalModelResolution)
     {
+        var promotedLocalModel = promotedLocalModelResolution.Model;
         if (promotedLocalModel is null)
             return readiness;
 
         var modelTrainingVerified =
+            promotedLocalModelResolution.VerificationAuthorized &&
             promotedLocalModel.CheckpointFreshLoadVerified &&
             promotedLocalModel.CheckpointContainsRealTrainedWeights &&
             promotedLocalModel.PromotionManifestClaimed &&
@@ -1704,12 +2176,16 @@ public sealed class DesignConversionModelServerApi
 
         return readiness with
         {
-            Status = readinessBlockedBySourceDisjointHeldOut
+            Status = !promotedLocalModelResolution.VerificationAuthorized
+                ? "promoted_local_model_informational_verification_not_proven"
+                : readinessBlockedBySourceDisjointHeldOut
                 ? "promoted_local_checkpoint_loaded_source_disjoint_heldout_not_proven"
                 : "promoted_local_checkpoint_loaded",
             SourceDisjointStatus = sourceDisjointStatus,
             MeasurementStatus = readiness.MeasurementStatus,
-            PromotionStatus = readinessBlockedBySourceDisjointHeldOut
+            PromotionStatus = !promotedLocalModelResolution.VerificationAuthorized
+                ? "local_promoted_model_informational_verification_not_proven"
+                : readinessBlockedBySourceDisjointHeldOut
                 ? "local_promoted_checkpoint_loaded_readiness_blocked_source_disjoint_heldout_not_proven"
                 : "local_promoted_checkpoint_loaded",
             ModelTrainingVerified = modelTrainingVerified,
@@ -1723,8 +2199,11 @@ public sealed class DesignConversionModelServerApi
                     "ModelUploadReady=false",
                     "deployment_verified=false",
                     "product_ready=false",
-                    "local_promoted_checkpoint_loaded",
-                    "local_model_promotion_verified=true",
+                    promotedLocalModelResolution.VerificationAuthorized
+                        ? "local_promoted_checkpoint_loaded"
+                        : "local_promoted_checkpoint_load_not_verified",
+                    $"local_model_promotion_verified={promotedLocalModelResolution.VerificationAuthorized}",
+                    promotedLocalModelResolution.AuthorityMarker,
                     "cloud_model_upload_not_attempted",
                     $"source_disjoint_heldout_readiness_gate={promotedLocalModel.SourceDisjointHeldOutReadinessStatus}"
                 ])
@@ -1742,20 +2221,29 @@ public sealed class DesignConversionModelServerApi
         DesignConversionThinClientStatusResult status,
         DesignConversionInternalEvaluationResult? evaluation,
         DesignConversionModelServerTrainingReadiness training,
+        PromotedLocalModelResolution promotedLocalModel,
         LocalArtifactPersistenceReadback persistence)
     {
-        var rawEvidenceRefs = BuildEvidenceRefs(status, evaluation)
-            .Concat(training.PromotedLocalModel?.EvidenceRefs ?? [])
+        var rawEvidenceRefs = BuildEvidenceRefs(status, evaluation, training.PromotedLocalModel)
             .Append(training.PromotedLocalModel is null
                 ? "DESIGN_CONVERSION_MODEL_SERVER_NO_PROMOTED_LOCAL_MODEL_CONFIGURED"
                 : "DESIGN_CONVERSION_MODEL_SERVER_PROMOTED_LOCAL_MODEL_IDENTIFIED")
             .Distinct(StringComparer.Ordinal)
             .OrderBy(reference => reference, StringComparer.Ordinal)
             .ToArray();
-        var learnedApplied = LearnedInferenceApplied(rawEvidenceRefs, status, evaluation);
+        var learnedApplied = LearnedInferenceApplied(evaluation);
         var deterministicClaim = evaluation?.DeterministicLogicClaimedAsLearning
             ?? IsTruthy(status.Provenance, "deterministic_logic_claimed_as_learning");
-        var metadata = BuildBoundaryMetadata(status, evaluation, learnedApplied, deterministicClaim, training, rawEvidenceRefs, persistence);
+        var metadata = BuildBoundaryMetadata(
+            status,
+            evaluation,
+            learnedApplied,
+            deterministicClaim,
+            training,
+            promotedLocalModel,
+            rawEvidenceRefs,
+            persistence);
+        var modelAuthority = DesignConversionModelAuthorityBoundary.FromTrustedBoundaryMetadata(metadata);
         var evidenceRefs = ReconcileBoundaryMarkers(rawEvidenceRefs, metadata, sort: true);
         var publicRuntimeStatus = ReconcileRuntimeStatusBoundaryWarnings(status, metadata);
         var warningsSource = publicRuntimeStatus.Warnings
@@ -1784,8 +2272,8 @@ public sealed class DesignConversionModelServerApi
             RequestId: status.Job.RequestId,
             ContractStatus: status.ContractStatus,
             LearnedInferenceApplied: learnedApplied,
-            TrainedModelAuthority: false,
-            NotTrainedModelAuthority: true,
+            TrainedModelAuthority: modelAuthority.TrainedModelAuthority,
+            NotTrainedModelAuthority: modelAuthority.NotTrainedModelAuthority,
             DeterministicLogicClaimedAsLearning: deterministicClaim,
             ModelTrainingVerified: training.ModelTrainingVerified,
             ModelUploadReady: training.ModelUploadReady,
@@ -1803,18 +2291,21 @@ public sealed class DesignConversionModelServerApi
 
     private static IReadOnlyList<string> BuildEvidenceRefs(
         DesignConversionThinClientStatusResult status,
-        DesignConversionInternalEvaluationResult? evaluation)
+        DesignConversionInternalEvaluationResult? evaluation,
+        DesignConversionPromotedLocalModel? promotedLocalModel = null)
     {
         var redactions = new SortedSet<string>(StringComparer.Ordinal);
-        return (evaluation?.EvidenceRefs ?? [])
+        var evidenceRefs = (evaluation?.EvidenceRefs ?? [])
             .Concat(evaluation?.RuntimeFlowResult.EvidenceRefs ?? [])
             .Concat(evaluation?.RuntimeFlowResult.CriticOutput.QaEvidenceRefs ?? [])
             .Concat(evaluation?.RuntimeFlowResult.ImproverOutput.QaEvidenceRefs ?? [])
             .Concat(evaluation?.RuntimeFlowResult.Candidate.EvidenceRefs ?? [])
             .Concat(evaluation?.RuntimeFlowResult.Output.EvidenceRefs ?? [])
             .Concat(evaluation?.Verdict.EvidenceRefs ?? [])
+            .Concat(promotedLocalModel?.EvidenceRefs ?? [])
             .Concat(status.Artifacts.Select(artifact => $"runtime-artifact:{artifact.Kind}:{artifact.Sha256}"))
-            .Concat(status.Warnings.Where(IsBoundaryEvidence))
+            .Concat(status.Warnings.Where(IsBoundaryEvidence));
+        return ReconcilePublicTeacherCallCapEvidenceRefs(evidenceRefs, status.Warnings)
             .Append(ApiShape)
             .Append(RuntimeSurface)
             .Append(HttpWiringBoundary)
@@ -1824,12 +2315,43 @@ public sealed class DesignConversionModelServerApi
             .ToArray();
     }
 
+    private static IEnumerable<string> ReconcilePublicTeacherCallCapEvidenceRefs(
+        IEnumerable<string> evidenceRefs,
+        IReadOnlyList<string> statusWarnings)
+    {
+        var reconciledTeacherRefs = statusWarnings
+            .Where(IsTeacherCallCapBoundaryEvidence)
+            .Distinct(StringComparer.Ordinal)
+            .ToArray();
+        if (reconciledTeacherRefs.Length == 0)
+            return evidenceRefs;
+
+        return evidenceRefs
+            .Where(reference => !IsAnyTeacherCallCapEvidenceRef(reference))
+            .Concat(reconciledTeacherRefs);
+    }
+
+    private static bool IsTeacherCallCapBoundaryEvidence(string value)
+        => value.StartsWith("improvement_loop:max_teacher_call_observed=", StringComparison.Ordinal) ||
+           value.StartsWith("improvement_loop:max_teacher_calls_cap_reached=", StringComparison.Ordinal) ||
+           string.Equals(value, "improvement_loop:max_teacher_calls_reached", StringComparison.Ordinal) ||
+           string.Equals(value, "improvement_loop:max_teacher_calls_reached_false", StringComparison.Ordinal);
+
+    private static bool IsAnyTeacherCallCapEvidenceRef(string value)
+        => string.Equals(
+               value,
+               DesignConversionImprovementLoopCoordinator.NoExternalProviderMarker,
+               StringComparison.Ordinal) ||
+           value.StartsWith("improvement_loop:max_teacher_call_observed=", StringComparison.Ordinal) ||
+           value.StartsWith("improvement_loop:max_teacher_calls_", StringComparison.Ordinal);
+
     private static IReadOnlyDictionary<string, string> BuildBoundaryMetadata(
         DesignConversionThinClientStatusResult status,
         DesignConversionInternalEvaluationResult? evaluation,
         bool learnedApplied,
         bool deterministicClaim,
         DesignConversionModelServerTrainingReadiness training,
+        PromotedLocalModelResolution promotedLocalModel,
         IReadOnlyList<string> evidenceRefs,
         LocalArtifactPersistenceReadback persistence)
     {
@@ -1862,6 +2384,15 @@ public sealed class DesignConversionModelServerApi
         var visualFidelity = EvaluateVisualFidelityReadiness(status, evaluation, browserE2e);
         var hasUnverifiedLearnedStatusProvenanceClaim =
             HasUnverifiedLearnedStatusProvenanceClaim(status.Provenance);
+        var modelAuthority = DesignConversionModelAuthorityBoundary.FromTrustedDirectDpoRuntimeEvidence(
+            evaluation?.RuntimeFlowResult.EvidenceRefs);
+        var qualityMetrics = status.QualityMetrics ??
+            DesignConversionThinClientStatusQualityMetrics.Unavailable(
+                source: "status_quality_metrics_missing",
+                unavailableReason: "quality_metrics_not_available_for_status");
+        var statusDefects = status.Defects ?? [];
+        var localModelVerificationAuthority = promotedLocalModel.AuthorityValue;
+        var localModelVerificationAuthorized = promotedLocalModel.VerificationAuthorized;
 
         var metadata = new Dictionary<string, string>(StringComparer.Ordinal)
         {
@@ -1897,15 +2428,26 @@ public sealed class DesignConversionModelServerApi
             ["ModelUploadReady"] = training.ModelUploadReady.ToString(),
             ["deployment_verified"] = bool.FalseString,
             ["product_ready"] = bool.FalseString,
-            ["local_model_promotion_verified"] = (training.PromotedLocalModel is not null).ToString(),
-            ["local_promoted_checkpoint_loaded"] = (training.PromotedLocalModel?.CheckpointFreshLoadVerified == true).ToString(),
-            ["local_promoted_checkpoint_real_weights"] = (training.PromotedLocalModel?.CheckpointContainsRealTrainedWeights == true).ToString(),
+            ["local_model_verification_authority"] = localModelVerificationAuthority,
+            ["local_model_promotion_verified"] =
+                (localModelVerificationAuthorized && training.PromotedLocalModel is not null).ToString(),
+            ["local_promoted_checkpoint_loaded"] =
+                (localModelVerificationAuthorized &&
+                 training.PromotedLocalModel?.CheckpointFreshLoadVerified == true).ToString(),
+            ["local_promoted_checkpoint_real_weights"] =
+                (localModelVerificationAuthorized &&
+                 training.PromotedLocalModel?.CheckpointContainsRealTrainedWeights == true).ToString(),
             ["cloud_model_upload_attempted"] = bool.FalseString,
             ["source_disjoint_status"] = training.SourceDisjointStatus,
             ["measurement_status"] = training.MeasurementStatus,
             ["promotion_status"] = training.PromotionStatus,
             ["training_readiness_status"] = training.Status,
             ["runtime_contract_status"] = status.ContractStatus,
+            ["quality_metrics_available"] = qualityMetrics.Available.ToString(),
+            ["quality_metrics_source"] = qualityMetrics.Source,
+            ["quality_metrics_unavailable_reason"] = qualityMetrics.UnavailableReason ?? string.Empty,
+            ["status_defect_count"] = statusDefects.Count.ToString(CultureInfo.InvariantCulture),
+            ["status_defects_refs_only"] = bool.TrueString,
             ["trusted_visual_cost_entitlement_bound"] =
                 ReadMetadata(status.Provenance, "trusted_visual_cost_entitlement_bound"),
             ["trusted_visual_cost_entitlement_authority"] =
@@ -1991,10 +2533,43 @@ public sealed class DesignConversionModelServerApi
             ["persistence_caller_claim_accepted"] = bool.FalseString,
             ["persistence_status_spoof_rejected"] = bool.TrueString,
             ["persistence_public_refs_only"] = bool.TrueString,
+            [DesignConversionImprovementLoopCoordinator.MaxTeacherCallsContractSuppliedMetadataKey] =
+                ReadMetadata(status.Provenance, DesignConversionImprovementLoopCoordinator.MaxTeacherCallsContractSuppliedMetadataKey),
+            [DesignConversionImprovementLoopCoordinator.MaxTeacherCallsContractValueMetadataKey] =
+                ReadMetadata(status.Provenance, DesignConversionImprovementLoopCoordinator.MaxTeacherCallsContractValueMetadataKey),
+            [DesignConversionImprovementLoopCoordinator.MaxTeacherCallsContractBoundaryMetadataKey] =
+                ReadMetadata(status.Provenance, DesignConversionImprovementLoopCoordinator.MaxTeacherCallsContractBoundaryMetadataKey),
+            [DesignConversionImprovementLoopCoordinator.MaxTeacherCallsRuntimeEnforcementMetadataKey] =
+                ReadMetadata(status.Provenance, DesignConversionImprovementLoopCoordinator.MaxTeacherCallsRuntimeEnforcementMetadataKey),
+            [DesignConversionImprovementLoopCoordinator.MaxTeacherCallsCallCapEnforcedMetadataKey] =
+                ReadMetadata(status.Provenance, DesignConversionImprovementLoopCoordinator.MaxTeacherCallsCallCapEnforcedMetadataKey),
+            [DesignConversionImprovementLoopCoordinator.MaxTeacherCallsObservedCallCountMetadataKey] =
+                ReadMetadata(status.Provenance, DesignConversionImprovementLoopCoordinator.MaxTeacherCallsObservedCallCountMetadataKey),
+            [DesignConversionImprovementLoopCoordinator.MaxTeacherCallsCapReachedMetadataKey] =
+                ReadMetadata(status.Provenance, DesignConversionImprovementLoopCoordinator.MaxTeacherCallsCapReachedMetadataKey),
             ["local_artifact_db_status_restored"] = IsTruthy(status.Provenance, "local_artifact_db_status_restored").ToString(),
             ["local_artifact_db_status_restore_boundary"] = ReadMetadata(status.Provenance, "local_artifact_db_status_restore_boundary"),
+            ["local_artifact_db_status_restore_visual_decision"] =
+                ReadMetadata(status.Provenance, "local_artifact_db_status_restore_visual_decision"),
+            ["local_artifact_db_status_restore_status_source"] =
+                ReadMetadata(status.Provenance, "local_artifact_db_status_restore_status_source"),
+            ["local_artifact_db_status_restore_visual_decision_metadata_accepted"] =
+                ReadMetadata(status.Provenance, "local_artifact_db_status_restore_visual_decision_metadata_accepted"),
+            ["local_artifact_db_status_restore_fail_closed_visual_decision_fallback"] =
+                ReadMetadata(status.Provenance, "local_artifact_db_status_restore_fail_closed_visual_decision_fallback"),
+            ["local_artifact_db_status_restore_legacy_completed_fallback"] =
+                ReadMetadata(status.Provenance, "local_artifact_db_status_restore_legacy_completed_fallback"),
             ["status_restore_source"] = ReadMetadata(status.Provenance, "status_restore_source"),
             ["status_restore_executed_runtime"] = ReadMetadata(status.Provenance, "status_restore_executed_runtime"),
+            ["status_restore_contract_status"] = ReadMetadata(status.Provenance, "status_restore_contract_status"),
+            ["status_restore_visual_decision"] = ReadMetadata(status.Provenance, "status_restore_visual_decision"),
+            ["status_restore_status_source"] = ReadMetadata(status.Provenance, "status_restore_status_source"),
+            ["status_restore_visual_decision_metadata_accepted"] =
+                ReadMetadata(status.Provenance, "status_restore_visual_decision_metadata_accepted"),
+            ["status_restore_fail_closed_visual_decision_fallback"] =
+                ReadMetadata(status.Provenance, "status_restore_fail_closed_visual_decision_fallback"),
+            ["status_restore_legacy_completed_fallback"] =
+                ReadMetadata(status.Provenance, "status_restore_legacy_completed_fallback"),
             ["browser_renderer_explicit_local_injection_proven"] = ReadScaffoldMarker(
                 evaluation,
                 "browser_renderer_explicit_local_injection_proven"),
@@ -2068,6 +2643,7 @@ public sealed class DesignConversionModelServerApi
             metadata[pair.Key] = pair.Value;
         foreach (var pair in visualProviderMetadata)
             metadata[pair.Key] = pair.Value;
+        DesignConversionModelAuthorityBoundary.ApplyTrustedSnapshot(metadata, modelAuthority);
 
         return metadata;
     }
@@ -2089,9 +2665,13 @@ public sealed class DesignConversionModelServerApi
                      "local_checkpoint_weights_source",
                      "local_checkpoint_feature_adjustment_applied",
                      "dpo_trainer_policy_checkpoint_converted",
-                     "dpo_trainer_policy_checkpoint_fresh_loaded",
-                     "candidate_html_changed",
-                     "candidate_css_changed",
+                      "dpo_trainer_policy_checkpoint_fresh_loaded",
+                      "direct_dpo_policy_inference_applied",
+                      "direct_dpo_policy_score_authority",
+                      "direct_dpo_policy_acceptance_authority",
+                      "baseline_visual_verdict_acceptance_authority",
+                      "candidate_html_changed",
+                      "candidate_css_changed",
                      "local_improver_selected_rule_ids",
                      "logical_flow_primary_metric_name",
                      "logical_flow_enhanced_primary",
@@ -2137,7 +2717,7 @@ public sealed class DesignConversionModelServerApi
                     RequestId: queryRequestId),
                 ct);
         }
-        catch (OperationCanceledException)
+        catch (OperationCanceledException ex) when (IsCancellationFromSuppliedToken(ex, ct))
         {
             return LocalArtifactPersistenceReadback.NotVerified(
                 authority,
@@ -2146,7 +2726,7 @@ public sealed class DesignConversionModelServerApi
                 queryJobId,
                 queryRequestId);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (SnapshotExceptionGraphClassifier.IsNonFatal(ex))
         {
             return LocalArtifactPersistenceReadback.NotVerified(
                 authority,
@@ -2306,7 +2886,8 @@ public sealed class DesignConversionModelServerApi
            IsTruthy(record.Metadata, "raw_payload_redacted");
 
     private static bool IsPersistenceRecordRawContentFree(DesignConversionLocalArtifactDbRecord record)
-        => PersistenceRecordPublicValues(record).All(value => !LooksLikeUnsafePersistenceValue(value));
+        => IsCompletedStatusSnapshotMetadataSafe(record.VisualJudgeStatus) &&
+           PersistenceRecordPublicValues(record).All(value => !LooksLikeUnsafePersistenceValue(value));
 
     private static bool IsPersistenceRecordIndexConsistent(DesignConversionLocalArtifactDbRecord record)
         => record.EvidenceRefs.Contains(JsonlDesignConversionLocalArtifactDb.LocalArtifactDbKind, StringComparer.Ordinal) &&
@@ -2344,13 +2925,27 @@ public sealed class DesignConversionModelServerApi
         yield return record.VisualJudgeStatus.TierDecision;
         foreach (var value in record.VisualJudgeStatus.EvidenceRefs)
             yield return value;
-        foreach (var value in record.VisualJudgeStatus.Metadata.Values)
+        foreach (var (key, value) in record.VisualJudgeStatus.Metadata)
+        {
+            if (string.Equals(
+                    key,
+                    DesignConversionLocalArtifactDbRecord.CompletedStatusSnapshotMetadataKey,
+                    StringComparison.Ordinal))
+            {
+                continue;
+            }
+
             yield return value;
+        }
         foreach (var value in record.EvidenceRefs)
             yield return value;
         foreach (var value in record.Metadata.Values)
             yield return value;
     }
+
+    private static bool IsCompletedStatusSnapshotMetadataSafe(DesignConversionVisualJudgeArtifactDbStatus visualJudgeStatus)
+        => !visualJudgeStatus.Metadata.ContainsKey(DesignConversionLocalArtifactDbRecord.CompletedStatusSnapshotMetadataKey) ||
+           DesignConversionLocalArtifactDbRecord.TryReadCompletedStatusSnapshot(visualJudgeStatus, out _);
 
     private static bool LooksLikeUnsafePersistenceValue(string? value)
         => !string.IsNullOrWhiteSpace(value) &&
@@ -2537,10 +3132,19 @@ public sealed class DesignConversionModelServerApi
             .Distinct(StringComparer.Ordinal)
             .Count();
         var renderResults = evaluation.RenderResults ?? [];
+        var duplicateRequiredRenderReceipt = requiredViewportIds.Any(id =>
+            renderResults.Count(result => string.Equals(
+                result.Image.Resolution.ResolutionId,
+                id,
+                StringComparison.Ordinal)) > 1);
         var verifiedRequiredResults = requiredViewportIds
             .Select(id => renderResults.FirstOrDefault(result =>
                 string.Equals(result.Image.Resolution.ResolutionId, id, StringComparison.Ordinal)))
-            .Where(result => result is not null && IsServerOwnedBrowserE2eRenderResult(result))
+            .Where(result => result is not null &&
+                             IsServerOwnedBrowserE2eRenderResult(
+                                 result,
+                                 evaluation.JobId,
+                                 evaluation.SubmittedRequest.RequestId))
             .Cast<DesignConversionRenderResult>()
             .ToArray();
 
@@ -2563,12 +3167,14 @@ public sealed class DesignConversionModelServerApi
         var artifactKind = JoinedMetadataValue(verifiedRequiredResults, "render_artifact_kind", "none");
 
         string failureReason;
-        if (!string.Equals(status.ContractStatus, DesignConversionThinClientStatus.Completed, StringComparison.Ordinal))
+        if (!HasCompletedServerOwnedBrowserRuntime(status, evaluation))
             failureReason = "runtime_not_completed";
         else if (requiredViewportIds.Length == 0)
             failureReason = "required_viewports_not_declared";
         else if (!coverage.IsComplete)
             failureReason = "required_viewport_coverage_incomplete";
+        else if (duplicateRequiredRenderReceipt)
+            failureReason = "server_owned_browser_render_artifact_receipts_not_unique";
         else if (verifiedRenderCount != requiredViewportIds.Length)
             failureReason = "server_owned_browser_render_artifact_receipts_incomplete";
         else if (pngSignatureCount != requiredViewportIds.Length)
@@ -2604,13 +3210,79 @@ public sealed class DesignConversionModelServerApi
             ArtifactKind: artifactKind);
     }
 
-    private static bool IsServerOwnedBrowserE2eRenderResult(DesignConversionRenderResult result)
+    internal static IReadOnlyDictionary<string, string> EvaluateBrowserE2eReadinessForTesting(
+        DesignConversionThinClientStatusResult status,
+        DesignConversionInternalEvaluationResult? evaluation)
+    {
+        var readiness = EvaluateBrowserE2eReadiness(status, evaluation);
+        return new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["verified"] = readiness.Verified.ToString(),
+            ["state"] = readiness.State,
+            ["failure_reason"] = readiness.FailureReason,
+            ["authority"] = readiness.Authority
+        };
+    }
+
+    private static bool HasCompletedServerOwnedBrowserRuntime(
+        DesignConversionThinClientStatusResult status,
+        DesignConversionInternalEvaluationResult evaluation)
+        => string.Equals(status.ContractStatus, DesignConversionThinClientStatus.Completed, StringComparison.Ordinal) &&
+           string.Equals(status.Job.Status, DesignConversionThinClientStatus.Completed, StringComparison.Ordinal) &&
+           string.Equals(status.Job.JobId, evaluation.JobId, StringComparison.Ordinal) &&
+           string.Equals(status.Job.RequestId, evaluation.SubmittedRequest.RequestId, StringComparison.Ordinal) &&
+           MetadataEquals(status.Provenance, "internal_evaluation_job_id", evaluation.JobId) &&
+           MetadataEquals(
+               status.Provenance,
+               "thin_client_terminal_status",
+               DesignConversionThinClientStatus.Completed) &&
+           MetadataEquals(
+               evaluation.SubmittedRequest.Provenance,
+               "internal_service_job_id",
+               evaluation.JobId) &&
+           string.Equals(
+               evaluation.VisualQaBoundaryTrace.TierPolicy.StopReason,
+               DesignConversionVisualQaBoundaryPolicy.QualityReached,
+               StringComparison.Ordinal) &&
+           string.Equals(
+               evaluation.VisualQaBoundaryTrace.VisualDecision.Decision,
+               DesignConversionVisualQaBoundaryPolicy.DecisionAccepted,
+               StringComparison.Ordinal);
+
+    private static bool IsServerOwnedBrowserE2eRenderResult(
+        DesignConversionRenderResult result,
+        string expectedJobId,
+        string expectedRequestId)
     {
         var image = result.Image;
         var metadata = image.Metadata;
-        return image.Resolution is not null &&
+        var receipt = result.BrowserRenderProofReceipt;
+        return receipt is not null &&
+               image.Resolution is not null &&
+               string.Equals(receipt.IssuerKind, BrowserBackedDesignConversionRenderProvider.ProviderKind, StringComparison.Ordinal) &&
+               string.Equals(receipt.RenderResultId, result.RenderResultId, StringComparison.Ordinal) &&
+               string.Equals(receipt.RenderRequestId, result.RenderRequestId, StringComparison.Ordinal) &&
+               string.Equals(receipt.RequestId, expectedRequestId, StringComparison.Ordinal) &&
+               string.Equals(receipt.ImageId, image.ImageId, StringComparison.Ordinal) &&
+               string.Equals(receipt.ScreenshotUri, image.Uri, StringComparison.Ordinal) &&
+               string.Equals(receipt.NormalizedSha256, NormalizeSha256(image.Sha256), StringComparison.Ordinal) &&
+               string.Equals(receipt.ResolutionId, image.Resolution.ResolutionId, StringComparison.Ordinal) &&
+               receipt.ViewportWidth == image.Resolution.Width &&
+               receipt.ViewportHeight == image.Resolution.Height &&
+               Math.Abs(receipt.DeviceScaleFactor - image.Resolution.DeviceScaleFactor) < 0.000001 &&
+               receipt.PngSignatureVerified &&
+               receipt.Sha256Verified &&
+               receipt.HasNonBlankPixels &&
+               receipt.ByteLength > 0 &&
+               receipt.NonWhitePixelCount > 0 &&
+               receipt.DistinctColorCount > 1 &&
                IsLocalFileUri(image.Uri) &&
                IsValidSha256(image.Sha256) &&
+               MetadataEquals(metadata, "server_bound_job_id", expectedJobId) &&
+               MetadataEquals(metadata, "server_bound_request_id", expectedRequestId) &&
+               MetadataEquals(metadata, "server_bound_render_request_id", result.RenderRequestId) &&
+               MetadataEquals(metadata, "browser_render_proof_issuer_kind", receipt.IssuerKind) &&
+               IsTruthy(metadata, "browser_render_proof_receipt_validated") &&
                MetadataEquals(metadata, "provider_kind", BrowserBackedDesignConversionRenderProvider.ProviderKind) &&
                MetadataEquals(metadata, "server_bound_render_provider_kind", BrowserBackedDesignConversionRenderProvider.ProviderKind) &&
                MetadataEquals(metadata, "render_artifact_kind", "browser_screenshot") &&
@@ -2636,6 +3308,13 @@ public sealed class DesignConversionModelServerApi
                MetadataIntGreaterThan(metadata, "browser_screenshot_distinct_color_count", 1) &&
                !string.IsNullOrWhiteSpace(ReadMetadata(metadata, "browser_adapter_kind"));
     }
+
+    private static string NormalizeSha256(string? value)
+        => string.IsNullOrWhiteSpace(value)
+            ? string.Empty
+            : value.StartsWith("sha256:", StringComparison.OrdinalIgnoreCase)
+                ? value["sha256:".Length..].ToLowerInvariant()
+                : value.ToLowerInvariant();
 
     private static bool HasVerifiedBrowserScreenshotDimensions(DesignConversionRenderResult result)
     {
@@ -3108,19 +3787,19 @@ public sealed class DesignConversionModelServerApi
             ? value
             : string.Empty;
 
-    private static bool LearnedInferenceApplied(
-        IReadOnlyList<string> evidenceRefs,
-        DesignConversionThinClientStatusResult status,
-        DesignConversionInternalEvaluationResult? evaluation)
-        => HasServerOwnedLearnedInferenceEvidence(evidenceRefs, evaluation);
+    private static bool LearnedInferenceApplied(DesignConversionInternalEvaluationResult? evaluation)
+        => HasServerOwnedLearnedInferenceEvidence(evaluation);
 
-    private static bool HasServerOwnedLearnedInferenceEvidence(
-        IReadOnlyList<string> evidenceRefs,
-        DesignConversionInternalEvaluationResult? evaluation)
-        => (evidenceRefs ?? []).Contains(DesignConversionMachine.LearnedInferenceAppliedEvidence, StringComparer.Ordinal)
-           || (evaluation?.RuntimeFlowResult.EvidenceRefs.Contains(
-               DesignConversionMachine.LearnedInferenceAppliedEvidence,
-               StringComparer.Ordinal) ?? false);
+    private static bool HasServerOwnedLearnedInferenceEvidence(DesignConversionInternalEvaluationResult? evaluation)
+        => HasAcceptedRuntimeLearnedEvidence(evaluation?.RuntimeFlowResult.EvidenceRefs);
+
+    private static bool HasAcceptedRuntimeLearnedEvidence(IReadOnlyList<string>? evidenceRefs)
+        => (evidenceRefs ?? []).Any(IsAcceptedRuntimeLearnedEvidence);
+
+    private static bool IsAcceptedRuntimeLearnedEvidence(string evidenceRef)
+        => string.Equals(evidenceRef, DesignConversionMachine.LearnedInferenceAppliedEvidence, StringComparison.Ordinal) ||
+           string.Equals(evidenceRef, DesignConversionMachine.DpoTrainerPolicyCheckpointRuntimeScoringEvidence, StringComparison.Ordinal) ||
+           string.Equals(evidenceRef, DesignConversionMachine.DpoPolicyDirectInferenceScoreEvidence, StringComparison.Ordinal);
 
     private static bool HasUnverifiedLearnedStatusProvenanceClaim(IReadOnlyDictionary<string, string> provenance)
         => provenance.Any(pair =>
@@ -3138,6 +3817,7 @@ public sealed class DesignConversionModelServerApi
            value.Contains("deterministic_logic_claimed_as_learning", StringComparison.Ordinal) ||
            value.Contains("runtime_created_dpo_candidate", StringComparison.Ordinal) ||
            value.Contains("local_artifact_db", StringComparison.Ordinal) ||
+           IsTeacherCallCapBoundaryEvidence(value) ||
            value.Contains("product_not_ready", StringComparison.Ordinal);
 
     private static DesignConversionThinClientStatusResult ReconcileRuntimeStatusBoundaryWarnings(
@@ -3149,10 +3829,25 @@ public sealed class DesignConversionModelServerApi
             {
                 Metadata = SanitizePublicRuntimeMetadata(status.Job.Metadata)
             },
-            Warnings = ReconcileBoundaryMarkers(status.Warnings, boundaryMetadata, sort: false)
+            Warnings = ReconcileBoundaryMarkers(
+                    SanitizeStatusBoundaryValues(status.Warnings, "runtime_status_warning"),
+                    boundaryMetadata,
+                    sort: false)
                 .ToArray(),
             Provenance = SanitizePublicRuntimeMetadata(status.Provenance)
         };
+
+    private static IReadOnlyList<string> SanitizeStatusBoundaryValues(
+        IEnumerable<string> values,
+        string scope)
+    {
+        var redactions = new SortedSet<string>(StringComparer.Ordinal);
+        return (values ?? [])
+            .Where(value => !string.IsNullOrWhiteSpace(value))
+            .Select(value => SanitizeScalar(value, scope, redactions, fallback: "status-boundary-ref"))
+            .Distinct(StringComparer.Ordinal)
+            .ToArray();
+    }
 
     private static IReadOnlyDictionary<string, string> SanitizePublicRuntimeMetadata(
         IReadOnlyDictionary<string, string>? metadata)
@@ -3160,6 +3855,9 @@ public sealed class DesignConversionModelServerApi
         var sanitized = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var pair in metadata ?? new Dictionary<string, string>())
         {
+            if (IsCallerOriginRuntimeMetadata(pair.Key))
+                continue;
+
             if (IsPublicRawTenantMetadata(pair.Key, pair.Value))
                 continue;
 
@@ -3169,8 +3867,15 @@ public sealed class DesignConversionModelServerApi
         return sanitized;
     }
 
+    private static bool IsCallerOriginRuntimeMetadata(string key)
+        => key.StartsWith("request_metadata:", StringComparison.OrdinalIgnoreCase) ||
+           key.StartsWith("budget_metadata:", StringComparison.OrdinalIgnoreCase);
+
     private static bool IsPublicRawTenantMetadata(string key, string? value)
     {
+        if (string.Equals(key, ServerOwnedRouteAdmissionTenantIdRefProvenanceKey, StringComparison.Ordinal))
+            return !DesignConversionThinClientJobRuntime.IsCanonicalRouteAdmissionTenantIdRef(value);
+
         if (string.Equals(key, ServerOwnedRouteAdmissionTenantIdProvenanceKey, StringComparison.Ordinal))
             return true;
 
@@ -3454,8 +4159,55 @@ public sealed class DesignConversionModelServerApi
         return $"sha256:{hash}";
     }
 
+    private enum PromotedLocalModelVerificationAuthority
+    {
+        None,
+        FreshPromotionLoad,
+        ProductionActivatedRuntime
+    }
+
+    private sealed class PromotedLocalModelVerificationProof
+    {
+        private PromotedLocalModelVerificationProof(DesignConversionPromotedLocalModel model)
+        {
+            Model = model ?? throw new ArgumentNullException(nameof(model));
+        }
+
+        public DesignConversionPromotedLocalModel Model { get; }
+
+        public static PromotedLocalModelVerificationProof FromFreshPromotionLoad(
+            DesignConversionPromotedLocalModel model)
+            => new(model);
+    }
+
+    private sealed record PromotedLocalModelResolution(
+        DesignConversionPromotedLocalModel? Model,
+        PromotedLocalModelVerificationAuthority Authority)
+    {
+        public const string AuthorityMarkerPrefix = "local_model_verification_authority=";
+        public const string NoAuthorityValue = "not_proven";
+
+        public bool VerificationAuthorized
+            => Model is not null && Authority != PromotedLocalModelVerificationAuthority.None;
+
+        public string AuthorityValue
+            => Authority switch
+            {
+                PromotedLocalModelVerificationAuthority.FreshPromotionLoad =>
+                    "fresh_promotion_loader_result",
+                PromotedLocalModelVerificationAuthority.ProductionActivatedRuntime =>
+                    "production_activated_runtime_registry_checkpoint_load",
+                _ => NoAuthorityValue
+            };
+
+        public string AuthorityMarker
+            => AuthorityMarkerPrefix + AuthorityValue;
+    }
+
     private sealed class CapturingThinClientJobEvaluator(
-        IDesignConversionThinClientJobEvaluator inner) : IDesignConversionThinClientJobEvaluator
+        IDesignConversionThinClientJobEvaluator inner) :
+        IDesignConversionThinClientJobEvaluator,
+        IDesignConversionRepositoryOwnedDpoTransactionContextAwareEvaluator
     {
         private readonly IDesignConversionThinClientJobEvaluator _inner =
             inner ?? throw new ArgumentNullException(nameof(inner));
@@ -3464,8 +4216,36 @@ public sealed class DesignConversionModelServerApi
         public async Task<OperationResult<DesignConversionInternalEvaluationResult>> EvaluateAsync(
             DesignConversionInternalEvaluateRequest request,
             CancellationToken cancellationToken = default)
+            => await EvaluateAndCaptureAsync(
+                request,
+                repositoryOwnedDpoTransactionContext: null,
+                cancellationToken);
+
+        public async Task<OperationResult<DesignConversionInternalEvaluationResult>> EvaluateAsync(
+            DesignConversionInternalEvaluateRequest request,
+            DesignConversionRepositoryOwnedDpoTransactionContext?
+                repositoryOwnedDpoTransactionContext,
+            CancellationToken cancellationToken = default)
+            => await EvaluateAndCaptureAsync(
+                request,
+                repositoryOwnedDpoTransactionContext,
+                cancellationToken);
+
+        private async Task<OperationResult<DesignConversionInternalEvaluationResult>>
+            EvaluateAndCaptureAsync(
+                DesignConversionInternalEvaluateRequest request,
+                DesignConversionRepositoryOwnedDpoTransactionContext?
+                    repositoryOwnedDpoTransactionContext,
+                CancellationToken cancellationToken)
         {
-            var result = await _inner.EvaluateAsync(request, cancellationToken);
+            var result = _inner is
+                IDesignConversionRepositoryOwnedDpoTransactionContextAwareEvaluator
+                    repositoryOwnedDpoEvaluator
+                ? await repositoryOwnedDpoEvaluator.EvaluateAsync(
+                    request,
+                    repositoryOwnedDpoTransactionContext,
+                    cancellationToken)
+                : await _inner.EvaluateAsync(request, cancellationToken);
             if (result.IsSuccess && result.Value is not null)
             {
                 lock (_evaluations)
@@ -3482,6 +4262,44 @@ public sealed class DesignConversionModelServerApi
         {
             lock (_evaluations)
                 return _evaluations.TryGetValue(jobId, out evaluation);
+        }
+    }
+
+    private sealed class RecordingRuntimeRejectedEvaluationSource(
+        IDesignConversionRuntimeRejectedEvaluationSource inner)
+        : IDesignConversionRuntimeRejectedEvaluationSource
+    {
+        private readonly IDesignConversionRuntimeRejectedEvaluationSource _inner =
+            inner ?? throw new ArgumentNullException(nameof(inner));
+        private readonly object _gate = new();
+        private readonly HashSet<string> _resolvedChosenJobIds = new(StringComparer.Ordinal);
+
+        public async Task<OperationResult<DesignConversionRuntimeRejectedEvaluationReference?>>
+            ResolveMeasuredRejectedEvaluationAsync(
+                DesignConversionRuntimeRejectedEvaluationLookup chosenEvaluation,
+                CancellationToken cancellationToken = default)
+        {
+            var result = await _inner.ResolveMeasuredRejectedEvaluationAsync(
+                chosenEvaluation,
+                cancellationToken);
+            if (result.IsSuccess &&
+                result.Value is not null &&
+                !string.IsNullOrWhiteSpace(chosenEvaluation?.ChosenJobId))
+            {
+                lock (_gate)
+                    _resolvedChosenJobIds.Add(chosenEvaluation.ChosenJobId);
+            }
+
+            return result;
+        }
+
+        public bool HasResolved(string chosenJobId)
+        {
+            if (string.IsNullOrWhiteSpace(chosenJobId))
+                return false;
+
+            lock (_gate)
+                return _resolvedChosenJobIds.Contains(chosenJobId);
         }
     }
 }

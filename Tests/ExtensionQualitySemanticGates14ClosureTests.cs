@@ -320,16 +320,15 @@ public sealed class ExtensionQualitySemanticGates14ClosureTests
             training_started = false,
             checkpoint_mutation_started = false,
             missing_evidence_for_common_readiness = CommonReadinessMissingEvidence,
-            output_files = new[]
-            {
-                Path.GetFullPath(semanticGraduationRowsPath),
-                Path.GetFullPath(commonReadinessRowsPath),
-                Path.GetFullPath(componentGatesPath),
-                Path.GetFullPath(reportPath),
-                Path.GetFullPath(reportMdPath),
-                Path.GetFullPath(validationPath),
-                Path.GetFullPath(statePatchPath)
-            }
+            output_files = ExtensionRuntimeTokenQualityArtifactPaths.ToCanonicalWindowsRepoRefs(
+                "QUALITY-SEMANTIC-GATES-14 output artifact",
+                semanticGraduationRowsPath,
+                commonReadinessRowsPath,
+                componentGatesPath,
+                reportPath,
+                reportMdPath,
+                validationPath,
+                statePatchPath)
         };
 
         WriteJsonl(semanticGraduationRowsPath, semanticGraduationRows);

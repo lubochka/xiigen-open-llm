@@ -10,6 +10,7 @@ using DesignConversionDomain;
 
 public sealed class DesignConversionLocalArtifactDbTrainingRunDurabilityTests
 {
+    private const string RequestJournalFileName = "training-intake-requests.jsonl";
     private const string RunJournalFileName = "training-intake-runs.jsonl";
     private const string RunJournalMutationLockFileName = RunJournalFileName + ".mutation.lock";
     private const string TempSuffix = ".copyonwrite.tmp";
@@ -17,6 +18,181 @@ public sealed class DesignConversionLocalArtifactDbTrainingRunDurabilityTests
     private static readonly Encoding StrictUtf8 = new UTF8Encoding(
         encoderShouldEmitUTF8Identifier: false,
         throwOnInvalidBytes: true);
+
+    private static readonly JsonSerializerOptions CompactJsonOptions =
+        new(DesignConversionCheckpointJsonOptions.Standard)
+        {
+            WriteIndented = false
+        };
+
+    [Fact]
+    public async Task RunTrainingIntakeAsync_MissingMeasurementFailsBeforeRunJournalOrPairStoreMutation()
+    {
+        var root = CreateTempRoot("training-run-missing-measurement");
+        try
+        {
+            var db = new JsonlDesignConversionLocalArtifactDb(root);
+            var intake = await CreateBlockedIntakeAsync(db, "missing-measurement");
+            var result = await db.RunTrainingIntakeAsync(
+                intake.IntakeId,
+                BuildRunOptions("missing-measurement") with
+                {
+                    MeasurementGateRequest = null
+                },
+                admissionBoundaryMetadata: BuildRunAdmissionMetadata(
+                    "tenant:missing-measurement",
+                    "idempotency:missing-measurement"));
+
+            Assert.False(result.IsSuccess);
+            Assert.Equal(
+                "DESIGN_CONVERSION_CALLER_ADMISSION_MEASUREMENT_NOT_PASSED",
+                result.ErrorCode);
+            Assert.False(File.Exists(Path.Combine(root, RunJournalFileName)));
+            Assert.False(Directory.Exists(Path.Combine(
+                root,
+                JsonlDesignConversionLocalArtifactDb.TrainingIntakeDpoPairStoreDirectoryName)));
+        }
+        finally
+        {
+            DeleteDirectoryIfExists(root);
+        }
+    }
+
+    [Theory]
+    [InlineData("below_score")]
+    [InlineData("runtime")]
+    [InlineData("cost")]
+    [InlineData("ram")]
+    [InlineData("leakage")]
+    [InlineData("hidden_determinism")]
+    [InlineData("ablation")]
+    [InlineData("source_disjoint")]
+    public async Task RunTrainingIntakeAsync_PresentFailingMeasurementLeavesRunAndPairStoresAbsent(
+        string failure)
+    {
+        var root = CreateTempRoot($"training-run-failing-measurement-{failure}");
+        try
+        {
+            var db = new JsonlDesignConversionLocalArtifactDb(root);
+            var intake = await CreateBlockedIntakeAsync(db, failure);
+            var result = await db.RunTrainingIntakeAsync(
+                intake.IntakeId,
+                BuildRunOptions(failure) with
+                {
+                    MeasurementGateRequest = BuildFailingAdmissionMeasurement(
+                        failure)
+                },
+                admissionBoundaryMetadata: BuildRunAdmissionMetadata(
+                    $"tenant:{failure}",
+                    $"idempotency:{failure}"));
+
+            Assert.False(result.IsSuccess);
+            Assert.Equal(
+                "DESIGN_CONVERSION_CALLER_ADMISSION_MEASUREMENT_NOT_PASSED",
+                result.ErrorCode);
+            Assert.False(File.Exists(Path.Combine(root, RunJournalFileName)));
+            Assert.False(Directory.Exists(Path.Combine(
+                root,
+                JsonlDesignConversionLocalArtifactDb
+                    .TrainingIntakeDpoPairStoreDirectoryName)));
+        }
+        finally
+        {
+            DeleteDirectoryIfExists(root);
+        }
+    }
+
+    [Fact]
+    public async Task RunTrainingIntakeAsync_SameKeyChangedMeasurementContractConflictsWithoutAppend()
+    {
+        var root = CreateTempRoot("training-run-measurement-conflict");
+        var journalPath = Path.Combine(root, RunJournalFileName);
+        try
+        {
+            var db = new JsonlDesignConversionLocalArtifactDb(root);
+            var intake = await CreateBlockedIntakeAsync(db, "measurement-conflict");
+            var admission = BuildRunAdmissionMetadata(
+                "tenant:measurement-conflict",
+                "idempotency:measurement-conflict");
+            var options = BuildRunOptions("measurement-conflict");
+            var first = await db.RunTrainingIntakeAsync(
+                intake.IntakeId,
+                options,
+                admissionBoundaryMetadata: admission);
+            var before = await File.ReadAllBytesAsync(journalPath);
+            var conflict = await db.RunTrainingIntakeAsync(
+                intake.IntakeId,
+                options with
+                {
+                    MeasurementGateRequest = options.MeasurementGateRequest! with
+                    {
+                        GateId = "admission:measurement-conflict:changed"
+                    }
+                },
+                admissionBoundaryMetadata: admission);
+
+            Assert.True(first.IsSuccess, first.ErrorMessage);
+            Assert.False(conflict.IsSuccess);
+            Assert.Equal(
+                "DESIGN_CONVERSION_TRAINING_INTAKE_RUN_IDEMPOTENCY_REPLAY_CONFLICT",
+                conflict.ErrorCode);
+            Assert.Equal(before, await File.ReadAllBytesAsync(journalPath));
+        }
+        finally
+        {
+            DeleteDirectoryIfExists(root);
+        }
+    }
+
+    [Fact]
+    public async Task RunTrainingIntakeAsync_SameKeyReorderedMeasurementRefsReplaysWithoutAppend()
+    {
+        var root = CreateTempRoot("training-run-measurement-reordered-replay");
+        var journalPath = Path.Combine(root, RunJournalFileName);
+        try
+        {
+            var db = new JsonlDesignConversionLocalArtifactDb(root);
+            var intake = await CreateBlockedIntakeAsync(db, "measurement-reordered");
+            var admission = BuildRunAdmissionMetadata(
+                "tenant:measurement-reordered",
+                "idempotency:measurement-reordered");
+            var options = BuildRunOptions("measurement-reordered");
+            var first = await db.RunTrainingIntakeAsync(
+                intake.IntakeId,
+                options,
+                admissionBoundaryMetadata: admission);
+            var before = await File.ReadAllBytesAsync(journalPath);
+            var reordered = options with
+            {
+                MeasurementGateRequest = options.MeasurementGateRequest! with
+                {
+                    HeldOutMetrics = options.MeasurementGateRequest.HeldOutMetrics! with
+                    {
+                        EvidenceRefs = options.MeasurementGateRequest.HeldOutMetrics
+                            .EvidenceRefs.Reverse().ToArray()
+                    },
+                    IntegrityProof = options.MeasurementGateRequest.IntegrityProof! with
+                    {
+                        EvidenceRefs = options.MeasurementGateRequest.IntegrityProof
+                            .EvidenceRefs.Reverse().ToArray()
+                    }
+                }
+            };
+            var replay = await db.RunTrainingIntakeAsync(
+                intake.IntakeId,
+                reordered,
+                admissionBoundaryMetadata: admission);
+
+            Assert.True(first.IsSuccess, first.ErrorMessage);
+            Assert.True(replay.IsSuccess, replay.ErrorMessage);
+            Assert.True(IsReplay(replay.Value!));
+            Assert.Equal(before, await File.ReadAllBytesAsync(journalPath));
+        }
+        finally
+        {
+            DeleteDirectoryIfExists(root);
+        }
+    }
 
     [Fact]
     public async Task RunTrainingIntakeAsync_DifferentKeys_PersistTwoUtf8RunRowsAndFreshReplayDoesNotAppend()
@@ -140,7 +316,7 @@ public sealed class DesignConversionLocalArtifactDbTrainingRunDurabilityTests
     }
 
     [Fact]
-    public async Task RunTrainingIntakeAsync_LockedExistingRunJournal_FailsSafelyPreservesBytesAndRetryAppendsOnce()
+    public async Task RunTrainingIntakeAsync_InjectedPublicationFailureAfterTempFlush_FailsSafelyPreservesBytesAndRetryAppendsOnce()
     {
         var root = CreateTempRoot("training-run-durable-locked");
         var journalPath = Path.Combine(root, RunJournalFileName);
@@ -150,43 +326,59 @@ public sealed class DesignConversionLocalArtifactDbTrainingRunDurabilityTests
 
         try
         {
-            var db = new JsonlDesignConversionLocalArtifactDb(root);
-            var intake = await CreateBlockedIntakeAsync(db, "locked");
-            var seed = await db.RunTrainingIntakeAsync(
+            var setupDb = new JsonlDesignConversionLocalArtifactDb(root);
+            var intake = await CreateBlockedIntakeAsync(setupDb, "locked");
+            var seed = await setupDb.RunTrainingIntakeAsync(
                 intake.IntakeId,
                 BuildRunOptions("r7-b2-locked-seed"),
                 admissionBoundaryMetadata: BuildRunAdmissionMetadata(tenant, "idempotency:r7-b2-locked-seed"));
             AssertBlockedRunSuccess(seed, intake.IntakeId, "r7-b2-locked-seed");
             var originalBytes = await File.ReadAllBytesAsync(journalPath);
+            var remainingFailures = 1;
+            var publicationCallbackCount = 0;
+            DesignConversionTrainingJournalPublicationKind? observedKind = null;
+            var faultingDb = new JsonlDesignConversionLocalArtifactDb(
+                root,
+                createTrainingIntakeJournalWaitTaskObserverForTesting: null,
+                createTrainingIntakeJournalGateAcquiredCallbackForTesting: null,
+                trainingJournalBeforeAtomicPublishCallbackForTesting: kind =>
+                {
+                    observedKind = kind;
+                    Interlocked.Increment(ref publicationCallbackCount);
+                    // A one-time refusal hits the publication boundary after fsync and works identically on both OSes.
+                    if (Interlocked.Exchange(ref remainingFailures, 0) == 1)
+                    {
+                        throw new IOException(
+                            $"Injected run journal publication failure: {root}|{journalPath}|{tenant}|{idempotencyKey}|{privateMarker}");
+                    }
+                });
 
-            OperationResult<DesignConversionTrainingIntakeRunResult> lockedResult;
-            await using (var held = new FileStream(
-                journalPath,
-                FileMode.Open,
-                FileAccess.Read,
-                FileShare.ReadWrite))
-            {
-                lockedResult = await new JsonlDesignConversionLocalArtifactDb(root).RunTrainingIntakeAsync(
-                    intake.IntakeId,
-                    BuildRunOptions($"r7-b2-locked-failed-{privateMarker}"),
-                    admissionBoundaryMetadata: BuildRunAdmissionMetadata(tenant, idempotencyKey));
-
-                AssertWriteFailed(lockedResult);
-                AssertNoTempArtifacts(root);
-            }
-
-            Assert.Equal(originalBytes, await File.ReadAllBytesAsync(journalPath));
-
-            var retry = await new JsonlDesignConversionLocalArtifactDb(root).RunTrainingIntakeAsync(
+            var lockedResult = await faultingDb.RunTrainingIntakeAsync(
                 intake.IntakeId,
-                BuildRunOptions("r7-b2-locked-retry"),
+                BuildRunOptions($"r7-b2-locked-failed-{privateMarker}"),
                 admissionBoundaryMetadata: BuildRunAdmissionMetadata(tenant, idempotencyKey));
+
+            AssertWriteFailed(lockedResult);
+            Assert.Equal(
+                DesignConversionTrainingJournalPublicationKind.TrainingIntakeRuns,
+                observedKind);
+            Assert.Equal(1, Volatile.Read(ref publicationCallbackCount));
+            Assert.Equal(originalBytes, await File.ReadAllBytesAsync(journalPath));
+            AssertNoTempArtifacts(root);
+
+            // A repeat with the same instance must get the released gate and write the single row.
+            var retry = await faultingDb.RunTrainingIntakeAsync(
+                    intake.IntakeId,
+                    BuildRunOptions("r7-b2-locked-retry"),
+                    admissionBoundaryMetadata: BuildRunAdmissionMetadata(tenant, idempotencyKey))
+                .WaitAsync(TimeSpan.FromSeconds(10));
             var retryRun = AssertBlockedRunSuccess(retry, intake.IntakeId, "r7-b2-locked-retry");
             var records = ReadPhysicalRunJournalRecords(journalPath);
 
             Assert.True(IsCreatedSideEffect(retryRun));
             Assert.Equal(2, records.Count);
             Assert.Equal(1, records.Count(record => record.RunId == "r7-b2-locked-retry"));
+            Assert.Equal(2, Volatile.Read(ref publicationCallbackCount));
             AssertNoTempArtifacts(root);
 
             var returnedErrorText = string.Join('|', lockedResult.ErrorCode, lockedResult.ErrorMessage);
@@ -328,13 +520,7 @@ public sealed class DesignConversionLocalArtifactDbTrainingRunDurabilityTests
             var admission = BuildRunAdmissionMetadata(tenant, idempotencyKey);
             using var waitingCancellation = new CancellationTokenSource();
 
-            await using (var heldLease = new FileStream(
-                lockPath,
-                FileMode.OpenOrCreate,
-                FileAccess.ReadWrite,
-                FileShare.None,
-                bufferSize: 1,
-                FileOptions.Asynchronous))
+            await using (var heldLease = DesignConversionDeterministicMutationLock.AcquireForTesting(lockPath))
             {
                 var waitingRun = new JsonlDesignConversionLocalArtifactDb(root).RunTrainingIntakeAsync(
                     intake.IntakeId,
@@ -664,6 +850,73 @@ public sealed class DesignConversionLocalArtifactDbTrainingRunDurabilityTests
     }
 
     [Fact]
+    public async Task RunTrainingIntakeAsync_ExactSemanticDuplicateRequestRowsResolveOneAuthorityAndAppendOneBlockedRun()
+    {
+        var root = CreateTempRoot("training-run-semantic-duplicate-request-authority");
+        var requestJournalPath = Path.Combine(root, RequestJournalFileName);
+        var runJournalPath = Path.Combine(root, RunJournalFileName);
+
+        try
+        {
+            var db = new JsonlDesignConversionLocalArtifactDb(root);
+            var intake = await CreateBlockedIntakeAsync(
+                db,
+                "semantic-duplicate-request-authority");
+            var durable = Assert.Single(ReadPhysicalRequestJournalRecords(requestJournalPath));
+            var duplicateMetadata = new Dictionary<string, string>(
+                durable.BoundaryMetadata,
+                StringComparer.Ordinal)
+            {
+                ["training_intake_admission_boundary_scope"] = "derived-run-fixture-scope",
+                ["training_intake_create_replay_cache_boundary"] = "derived-run-fixture-cache",
+                ["training_intake_replay_cache_checked"] = bool.FalseString,
+                ["training_intake_idempotency_replay_hit"] = bool.TrueString,
+                ["training_intake_idempotency_created_new_side_effect"] = bool.FalseString,
+                ["training_intake_idempotent_replay_result"] = bool.TrueString,
+                ["training_intake_idempotency_side_effect_boundary"] = "derived-run-fixture-side-effect"
+            };
+            var duplicate = durable with { BoundaryMetadata = duplicateMetadata };
+            await WritePhysicalRequestJournalRecordsAsync(
+                requestJournalPath,
+                durable,
+                duplicate);
+            var beforeRequestBytes = await File.ReadAllBytesAsync(requestJournalPath);
+            var options = BuildRunOptions("w080-l2-semantic-duplicate-blocked-run");
+            var admission = BuildRunAdmissionMetadata(
+                "tenant:w080-l2-semantic-duplicate-blocked-run",
+                "idempotency:w080-l2-semantic-duplicate-blocked-run");
+
+            var first = await db.RunTrainingIntakeAsync(
+                intake.IntakeId,
+                options,
+                admissionBoundaryMetadata: admission);
+            var firstRun = AssertBlockedRunSuccess(first, intake.IntakeId, options.RunId);
+            var afterFirstRunBytes = await File.ReadAllBytesAsync(runJournalPath);
+            var replay = await new JsonlDesignConversionLocalArtifactDb(root)
+                .RunTrainingIntakeAsync(
+                    intake.IntakeId,
+                    options,
+                    admissionBoundaryMetadata: admission);
+            var replayRun = AssertBlockedRunSuccess(replay, intake.IntakeId, options.RunId);
+            var afterReplayBytes = await File.ReadAllBytesAsync(runJournalPath);
+
+            Assert.True(IsCreatedSideEffect(firstRun));
+            Assert.True(IsReplay(replayRun));
+            Assert.Equal(beforeRequestBytes, await File.ReadAllBytesAsync(requestJournalPath));
+            Assert.Equal(afterFirstRunBytes, afterReplayBytes);
+            Assert.Single(ReadPhysicalRunJournalRecords(runJournalPath));
+            Assert.Equal(2, ReadPhysicalRequestJournalRecords(requestJournalPath).Count);
+            Assert.False(firstRun.TrainingRunnerInvoked);
+            Assert.False(replayRun.TrainingRunnerInvoked);
+            AssertNoTempArtifacts(root);
+        }
+        finally
+        {
+            DeleteDirectoryIfExists(root);
+        }
+    }
+
+    [Fact]
     public void PhysicalRunJournalReader_RejectsBomBlankDoubleNewlineMalformedAndNullJsonRows()
     {
         var root = CreateTempRoot("training-run-physical-reader");
@@ -699,8 +952,13 @@ public sealed class DesignConversionLocalArtifactDbTrainingRunDurabilityTests
         JsonlDesignConversionLocalArtifactDb db,
         string scope)
     {
+        var handoff =
+            await DesignConversionPostEvaluationEligibilityTestFixture
+                .SeedApprovedHandoffAsync(
+                    db,
+                    scope);
         var created = await db.CreateTrainingIntakeAsync(
-            BuildAcceptedMissingSourceProofHandoff(scope),
+            handoff,
             "requester:r7-b2-training-run-durability",
             $"blocked training run durability intake {scope}",
             DateTimeOffset.UnixEpoch.AddMinutes(200),
@@ -714,9 +972,13 @@ public sealed class DesignConversionLocalArtifactDbTrainingRunDurabilityTests
         var preflight = await db.RunTrainingIntakePreflightAsync(created.Value!.IntakeId);
         Assert.True(preflight.IsSuccess, preflight.ErrorMessage);
         Assert.False(preflight.Value!.MayStartTraining);
-        Assert.Equal("missing", preflight.Value.SourceManifestStatus);
-        Assert.Equal("missing", preflight.Value.SourceDisjointStatus);
-        Assert.Contains("source_manifest_missing", preflight.Value.BlockReasons);
+        Assert.Equal("proven", preflight.Value.SourceManifestStatus);
+        Assert.Equal(
+            "blocked_same_source",
+            preflight.Value.SourceDisjointStatus);
+        Assert.Contains(
+            "source_disjoint_blocked_same_source",
+            preflight.Value.BlockReasons);
 
         return created.Value;
     }
@@ -786,8 +1048,11 @@ public sealed class DesignConversionLocalArtifactDbTrainingRunDurabilityTests
         Assert.Equal(intakeId, run.TrainingIntakeId);
         Assert.Equal(runId, run.RunId);
         Assert.False(run.MayStartTraining);
-        Assert.Equal("missing", run.SourceManifestStatus);
-        Assert.Equal("missing", run.SourceDisjointStatus);
+        Assert.Equal("proven", run.SourceManifestStatus);
+        Assert.Equal("blocked_same_source", run.SourceDisjointStatus);
+        Assert.Contains(
+            "source_disjoint_blocked_same_source",
+            run.BlockReasons);
         Assert.False(run.TrainingRunnerInvoked);
         Assert.False(run.LocalLifecycleHookAttempted);
         Assert.False(run.TrainingStarted);
@@ -832,6 +1097,37 @@ public sealed class DesignConversionLocalArtifactDbTrainingRunDurabilityTests
             .ToArray();
     }
 
+    private static IReadOnlyList<DesignConversionTrainingIntakeRecord> ReadPhysicalRequestJournalRecords(
+        string journalPath)
+    {
+        var text = StrictUtf8.GetString(File.ReadAllBytes(journalPath));
+        Assert.EndsWith(Environment.NewLine, text, StringComparison.Ordinal);
+        var segments = text.Split(Environment.NewLine, StringSplitOptions.None);
+        Assert.Empty(segments[^1]);
+        Assert.All(segments[..^1], segment => Assert.False(string.IsNullOrWhiteSpace(segment)));
+        return segments[..^1]
+            .Select(segment =>
+            {
+                var record = JsonSerializer.Deserialize<DesignConversionTrainingIntakeRecord>(
+                    segment,
+                    DesignConversionCheckpointJsonOptions.Standard);
+                Assert.NotNull(record);
+                return record;
+            })
+            .ToArray();
+    }
+
+    private static async Task WritePhysicalRequestJournalRecordsAsync(
+        string journalPath,
+        params DesignConversionTrainingIntakeRecord[] records)
+    {
+        var text = string.Join(
+            Environment.NewLine,
+            records.Select(record => JsonSerializer.Serialize(record, CompactJsonOptions)))
+            + Environment.NewLine;
+        await File.WriteAllTextAsync(journalPath, text, StrictUtf8);
+    }
+
     private static void AssertPhysicalReaderRejects<TException>(string path, byte[] bytes)
         where TException : Exception
     {
@@ -861,7 +1157,86 @@ public sealed class DesignConversionLocalArtifactDbTrainingRunDurabilityTests
     private static DesignConversionTrainingPipelineOptions BuildRunOptions(string runId)
         => new(
             RunId: runId,
-            BatchSize: 1);
+            BatchSize: 1,
+            MeasurementGateRequest: BuildPassingAdmissionMeasurement(runId));
+
+    private static DesignConversionMeasurementGateRequest
+        BuildPassingAdmissionMeasurement(string scope)
+        => new(
+            GateId: $"admission:{scope}",
+            UnitId: DesignConversionDpoUnits.CriticUnit,
+            HeldOutMetrics: new DesignConversionHeldOutMeasurementMetrics(
+                1,
+                0.95,
+                10,
+                0.01m,
+                64,
+                [
+                    $"artifact://measurement/{scope}/heldout-a.json",
+                    $"artifact://measurement/{scope}/heldout-b.json"
+                ]),
+            IntegrityProof: new DesignConversionMeasurementIntegrityProof(
+                true,
+                false,
+                false,
+                true,
+                [
+                    $"artifact://measurement/{scope}/integrity-a.json",
+                    $"artifact://measurement/{scope}/integrity-b.json"
+                ]),
+            Thresholds: new DesignConversionMeasurementGateThresholds(
+                0.90,
+                100,
+                1m,
+                512));
+
+    private static DesignConversionMeasurementGateRequest
+        BuildFailingAdmissionMeasurement(string failure)
+    {
+        var passing = BuildPassingAdmissionMeasurement(failure);
+        return failure switch
+        {
+            "below_score" => passing with
+            {
+                HeldOutMetrics = passing.HeldOutMetrics! with
+                {
+                    HeldOutQualityScore = 0.5
+                }
+            },
+            "runtime" => passing with
+            {
+                HeldOutMetrics = passing.HeldOutMetrics! with { RuntimeMs = 101 }
+            },
+            "cost" => passing with
+            {
+                HeldOutMetrics = passing.HeldOutMetrics! with { CostUsd = 1.01m }
+            },
+            "ram" => passing with
+            {
+                HeldOutMetrics = passing.HeldOutMetrics! with { PeakRamMb = 513 }
+            },
+            "leakage" => passing with
+            {
+                IntegrityProof = passing.IntegrityProof! with { LeakageDetected = true }
+            },
+            "hidden_determinism" => passing with
+            {
+                IntegrityProof = passing.IntegrityProof! with
+                {
+                    HiddenDeterminismDetected = true
+                }
+            },
+            "ablation" => passing with
+            {
+                IntegrityProof = passing.IntegrityProof! with { AblationPassed = false }
+            },
+            "source_disjoint" => passing with
+            {
+                IntegrityProof = passing.IntegrityProof! with { SourceDisjoint = false }
+            },
+            _ => throw new ArgumentOutOfRangeException(nameof(failure))
+        };
+    }
 
     private static IReadOnlyDictionary<string, string> BuildRunAdmissionMetadata(
         string tenant,
@@ -989,7 +1364,8 @@ public sealed class DesignConversionLocalArtifactDbTrainingRunDurabilityTests
     }
 
     private static string CreateTempRoot(string suffix)
-        => Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"), suffix);
+        => DesignConversionPostEvaluationEligibilityTestFixture
+            .CreateHandleBoundTempRoot(suffix);
 
     private static void DeleteDirectoryIfExists(string root)
     {

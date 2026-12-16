@@ -17,6 +17,12 @@ const outputRoot = path.join(
   "extension-runtime-token-quality-learnability",
   "quality-product-orchestration-expanded-v1-training-authorization-eval"
 );
+const sourceAdmissionLedgerPath = path.join(
+  repoRoot,
+  "training-data",
+  "orchestration-reasoning",
+  "source-admission-ledger.json"
+);
 
 const requiredLeafFiles = [
   "completion-report-ru.md",
@@ -885,7 +891,7 @@ function buildCodeReviewNotes(leaf) {
     [
       "# Code Review Notes",
       "",
-      "Four real self/reviewer checks were run after building the runner and the packet. They checked not the report's polish but the boundaries: no git, no production locator, no held-out label leakage, runtime goes through `43.SmartSkillsDomain`, claims are not overstated.",
+      "Проведены четыре реальные self/reviewer проверки после сборки runner-а и пакета. Они проверяли не красоту отчета, а границы: нет git, нет production locator, нет held-out label leakage, runtime идет через `43.SmartSkillsDomain`, claims не завышены.",
       "",
       markdownTable(
         ["Cycle", "Focus", "Finding/Fix", "Recheck"],
@@ -973,17 +979,17 @@ function buildReports(leaf, runtimeCommand) {
     [
       "# OrchestrationReasoning expanded-v1 training authorization eval",
       "",
-      `Total major tasks: ${counts.total_major_tasks}; done: ${counts.done}; current phase: ${counts.current_phase}; remaining: ${counts.remaining}; next work order: ${nextWorkOrderId}.`,
+      `Всего крупных задач: ${counts.total_major_tasks}; сделано: ${counts.done}; текущая фаза: ${counts.current_phase}; осталось: ${counts.remaining}; следующий work order: ${nextWorkOrderId}.`,
       "",
-      "What was done: a leaf-local checkpoint candidate was created from 8 train rows, without a production locator update. Then the runner loaded this checkpoint via `OrchestrationReasoningMachine.LoadCheckpointAsync` and ran 4 source-disjoint held-out cases through `Plan`.",
+      "Что сделано: создан leaf-local checkpoint candidate из 8 train rows, без production locator update. Затем runner загрузил этот checkpoint через `OrchestrationReasoningMachine.LoadCheckpointAsync` и прогнал 4 source-disjoint held-out cases через `Plan`.",
       "",
-      `What is proven: source-disjoint material exists; a runtime eval was actually performed; the export/import/backup/fresh-load/continue-training lifecycle boundaries were checked within the leaf; leakage controls did not allow a shortcut pass.`,
+      `Что доказано: source-disjoint материал существует; runtime eval действительно выполнен; lifecycle границы export/import/backup/fresh-load/continue-training проверены внутри leaf; leakage controls не дали shortcut pass.`,
       "",
-      `What is not proven: trained feature readiness. Held-out accuracy = ${runtime.held_out_accuracy} (${runtime.held_out_pass_count}/${runtime.held_out_total}), so semantic quality, product readiness, token savings, full host readiness and production promotion remain false.`,
+      `Что не доказано: trained feature readiness. Held-out accuracy = ${runtime.held_out_accuracy} (${runtime.held_out_pass_count}/${runtime.held_out_total}), поэтому semantic quality, product readiness, token savings, full host readiness и production promotion остаются false.`,
       "",
-      "Why so: the current architecture selects a `ScenarioRef` from the loaded learned patterns. If the held-out expected scenario refs were not in the train patterns, an honest train-only checkpoint cannot generate new exact scenario labels. Adding held-out labels to the checkpoint would only be possible as leakage, so this packet records the gap instead of an overclaim.",
+      "Почему так: текущая архитектура выбирает `ScenarioRef` из загруженных learned patterns. Если held-out expected scenario refs не были в train patterns, честный train-only checkpoint не может сгенерировать новые exact scenario labels. Добавить held-out labels в checkpoint можно было бы только как leakage, поэтому этот пакет фиксирует разрыв вместо overclaim.",
       "",
-      "Next bounded work order: implement or plan a non-leaky scenario generalization/output contract for OrchestrationReasoning, so that the held-out check measures a transferable scenario family/decision structure rather than requiring unseen exact label replay."
+      "Следующий bounded work order: реализовать или спланировать non-leaky scenario generalization/output contract для OrchestrationReasoning, чтобы held-out проверка измеряла переносимый scenario family/decision structure, а не требовала unseen exact label replay."
     ].join("\n")
   );
 
@@ -1016,11 +1022,11 @@ function buildReports(leaf, runtimeCommand) {
     [
       `# ${nextWorkOrderId}`,
       "",
-      "Goal: close the discovered architectural gap without leakage. A non-leaky scenario generalization/output contract is needed: the held-out check must evaluate the transferable decision structure, not an exact scenario label that was not in the train patterns.",
+      "Цель: закрыть обнаруженный архитектурный разрыв без leakage. Нужен non-leaky scenario generalization/output contract: held-out проверка должна оценивать переносимую структуру решения, а не exact scenario label, которого не было в train patterns.",
       "",
-      "Forbidden: git, production promotion, copying held-out labels/source ids/row ids into the checkpoint, a semantic-quality claim without fresh runtime + ablation + lifecycle evidence.",
+      "Запрещено: git, production promotion, копирование held-out labels/source ids/row ids в checkpoint, semantic-quality claim без fresh runtime + ablation + lifecycle evidence.",
       "",
-      "Minimum gate: the train-only checkpoint contains no held-out labels; the held-out target measures scenario family/decision structure; source-id/row-id/exact-prompt/candidate-order/project-stack ablations do not pass."
+      "Минимальный gate: train-only checkpoint не содержит held-out labels; held-out target измеряет scenario family/decision structure; source-id/row-id/exact-prompt/candidate-order/project-stack ablations не дают pass."
     ].join("\n")
   );
 
@@ -1057,7 +1063,7 @@ function buildReports(leaf, runtimeCommand) {
     [
       "# Model Lifecycle Evidence",
       "",
-      "All lifecycle checks were performed only in the new artifact leaf. The production locator and production model were not updated.",
+      "Все lifecycle проверки выполнены только в новом artifact leaf. Production locator и production model не обновлялись.",
       "",
       markdownTable(
         ["Boundary", "Result"],
@@ -1135,7 +1141,7 @@ function updateState(leaf, stateEntry) {
   state.token_savings_claim_allowed = false;
   state.full_host_runtime_claim_allowed = false;
   state.next_action = nextWorkOrderId;
-  state.human_readable_status_current = `Total major tasks: ${stateEntry.counts.total_major_tasks}; done: ${stateEntry.counts.done}; current phase: ${stateEntry.counts.current_phase}; remaining: ${stateEntry.counts.remaining}; next work order: ${nextWorkOrderId}.`;
+  state.human_readable_status_current = `Всего крупных задач: ${stateEntry.counts.total_major_tasks}; сделано: ${stateEntry.counts.done}; текущая фаза: ${stateEntry.counts.current_phase}; осталось: ${stateEntry.counts.remaining}; следующий work order: ${nextWorkOrderId}.`;
   state.quality_product_orchestration_expanded_v1_training_authorization_eval_02 = stateEntry;
   if (!Array.isArray(state.execution_ledger)) {
     state.execution_ledger = [];
@@ -1208,6 +1214,26 @@ function main() {
     process.stdout.write(`${JSON.stringify(validation, null, 2)}\n`);
     process.exit(validation.passed ? 0 : 1);
   }
+
+  // F35a-2 authority preflight. Ledger presence alone is not source admission.
+  // Retained expanded-v1 material must never reach leaf creation,
+  // runtime-project writes, mkdtemp, or dotnet spawn until independently
+  // verified evidence binds an admissible non-empty ledger.
+  const admissionFailure = {
+    command: "quality-product-orchestration-expanded-v1-training-authorization-eval",
+    passed: false,
+    error_code: fs.existsSync(sourceAdmissionLedgerPath)
+      ? "ORCHESTRATION_REASONING_SOURCE_ADMISSION_REJECTED"
+      : "ORCHESTRATION_REASONING_SOURCE_ADMISSION_REBUILD_REQUIRED",
+    error_message: fs.existsSync(sourceAdmissionLedgerPath)
+      ? "Expanded-v1 retained material is pending evidence-bound R17 source admission; training remains blocked."
+      : "The production source-admission ledger is absent; rebuild with verified R17 evidence.",
+    filesystem_writes: 0,
+    dotnet_spawned: false,
+    training_started: false
+  };
+  process.stderr.write(`${JSON.stringify(admissionFailure)}\n`);
+  process.exit(3);
 
   const leaf = path.join(outputRoot, `quality-product-orchestration-expanded-v1-training-authorization-eval-${nowStamp()}`);
   fs.mkdirSync(leaf, { recursive: true });

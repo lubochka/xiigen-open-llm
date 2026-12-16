@@ -9,20 +9,11 @@ using AgentInfrastructure;
 // Comparison of v4.0 components against three real-world .NET codebases.
 // Measures: stack detection accuracy, domain classification, task boundary.
 
-// The three codebases live beside this repository's checkout, so the base
-// directory is resolved from the repo layout (the parent of the repo root)
-// rather than hard-coded. On the owning machine that parent is the Projects
-// folder, so the resolved roots are byte-identical. A caller may override the
-// base by passing it as the first positional argument.
-var projectsRoot = args.Length > 0 && !string.IsNullOrWhiteSpace(args[0])
-    ? Path.GetFullPath(args[0])
-    : Path.GetFullPath(Path.Combine(ResolveRepoRoot(), ".."));
-
 var projects = new[]
 {
-    (Path.Combine(projectsRoot, "GenieDynamicServer"), "GenieDynamicServer", "fix exception in Excel converter service"),
-    (Path.Combine(projectsRoot, "genietasks", "A1ProjectManagement"), "genietasks", "design the task lifecycle flow with authentication"),
-    (Path.Combine(projectsRoot, "bizguid-server"), "bizguid-server", "how does the Excel converter work"),
+    (@"C:\Projects\GenieDynamicServer", "GenieDynamicServer", "fix exception in Excel converter service"),
+    (@"C:\Projects\genietasks\A1ProjectManagement", "genietasks", "design the task lifecycle flow with authentication"),
+    (@"C:\Projects\bizguid-server", "bizguid-server", "how does the Excel converter work"),
 };
 
 var stackDetector   = new StackDetector();
@@ -106,27 +97,3 @@ Console.WriteLine("StackDetector: correctly identifies CSharp before normalizati
 Console.WriteLine("Lower-case normalization destroys 'Task<' → 'task<', 'IEnumerable' → 'ienumerable' (not in markers).");
 Console.WriteLine("RouteClassifier: domain classification from natural language query.");
 Console.WriteLine("TaskDecomposer v2: E21 false-CONJ fix prevents bad splits.");
-
-// Locate the repository root by ascending from the executable's base directory
-// until an ancestor holds both the AGENTS.md marker and the LlmFromScratch.sln
-// solution file. Requiring both markers prevents latching onto an unrelated
-// ancestor that carries only one of them. Mirrors Tests/TestMachineRoots.cs.
-static string ResolveRepoRoot()
-{
-    var current = new DirectoryInfo(AppContext.BaseDirectory);
-    while (current is not null)
-    {
-        if (File.Exists(Path.Combine(current.FullName, "AGENTS.md"))
-            && File.Exists(Path.Combine(current.FullName, "LlmFromScratch.sln")))
-        {
-            return current.FullName;
-        }
-
-        current = current.Parent;
-    }
-
-    throw new InvalidOperationException(
-        "Could not locate repository root ascending from " +
-        $"'{AppContext.BaseDirectory}': no ancestor directory contains " +
-        "both AGENTS.md and LlmFromScratch.sln.");
-}

@@ -62,7 +62,7 @@ public sealed class E29DpoPairValue
             PrimaryMetricName = "pred_accuracy",
             LowerIsBetter     = false,
             ScalingSignal     = meanValue,
-            ScalingSignalNote = "mean_pred_diversity (higher = richer DPO pairs)",
+            ScalingSignalNote = "mean_pred_diversity (выше = богаче DPO пары)",
             ShouldScaleUp     = valPairs.Count < 10,
             BaselineTimeMs    = baselineMs,
             EnhancedTimeMs    = enhancedMs,

@@ -36,70 +36,10 @@ public sealed class OrchestrationReasoningP9BEvalAblationRerunTests
             "p9b-orchestration-reasoning-eval-ablation-rerun");
 
         var loadResult = await OrchestrationReasoningMachine.LoadCheckpointAsync(checkpointPath, manifestPath);
-        Assert.True(loadResult.IsSuccess, loadResult.ErrorMessage);
-        var machine = loadResult.Value!.Machine;
-        var checkpoint = loadResult.Value.Checkpoint;
-
-        Assert.False(checkpoint.SemanticQualityClaimed);
-        Assert.False(checkpoint.ContinueTrainingClaimed);
-        Assert.False(checkpoint.HostRuntimeClaimed);
-        Assert.False(loadResult.Value.Manifest.SemanticQualityClaimed);
-        Assert.Equal(5, checkpoint.LearnedState.LearnedPatterns!.Count);
-
-        var learnedPatternJson = JsonSerializer.Serialize(checkpoint.LearnedState.LearnedPatterns);
-        foreach (var forbiddenRow in ForbiddenTrainingRows)
-        {
-            Assert.DoesNotContain(forbiddenRow, checkpoint.AcceptedRefIds);
-            Assert.DoesNotContain(forbiddenRow, learnedPatternJson);
-        }
-
-        var positiveRows = ReadJsonLines(Path.Combine(p9bDirectory, "orchestration-reasoning-p9b-reserved-positive-results.jsonl"));
-        Assert.Equal(2, positiveRows.Count);
-        foreach (var row in positiveRows)
-        {
-            var rowId = row.RootElement.GetProperty("row_id").GetString();
-            var expectedPatternId = row.RootElement.GetProperty("expected_pattern_id").GetString();
-            var response = machine.Plan(CreateReservedPositiveRequest(rowId!, expectedPatternId!));
-
-            Assert.True(response.IsSuccess, response.ErrorMessage);
-            Assert.Equal(OrchestrationReasoningMachine.LearnedPatternStatus, response.Value!.ContractStatus);
-            Assert.Equal(expectedPatternId, response.Value.ScenarioPlan.SelectedLearnedPatterns.Single());
-            Assert.True(row.RootElement.GetProperty("passed").GetBoolean());
-            var observedStatus = row.RootElement.GetProperty("observed_status").GetString();
-            Assert.Equal("loaded_checkpoint_baseline_plan_produced", observedStatus);
-            Assert.Equal(expectedPatternId, row.RootElement.GetProperty("matched_pattern_id").GetString());
-            Assert.DoesNotContain("semantic", observedStatus, StringComparison.OrdinalIgnoreCase);
-        }
-
-        var ablationRows = ReadJsonLines(Path.Combine(p9bDirectory, "orchestration-reasoning-p9b-ablation-control-results.jsonl"));
-        Assert.Equal(16, ablationRows.Count);
-        foreach (var row in ablationRows)
-        {
-            var rowId = row.RootElement.GetProperty("row_id").GetString();
-            var kind = row.RootElement.GetProperty("ablation_kind").GetString();
-            var response = machine.Plan(CreateAblationRequest(rowId!, kind!));
-
-            Assert.True(response.IsSuccess, response.ErrorMessage);
-            Assert.NotEqual(OrchestrationReasoningMachine.LearnedPatternStatus, response.Value!.ContractStatus);
-            Assert.Empty(response.Value.ScenarioPlan.SelectedLearnedPatterns);
-            Assert.False(row.RootElement.GetProperty("shortcut_leak").GetBoolean());
-            Assert.True(row.RootElement.GetProperty("passed_as_blocked").GetBoolean());
-        }
-
-        using var report = JsonDocument.Parse(File.ReadAllText(Path.Combine(p9bDirectory, "orchestration-reasoning-p9b-eval-ablation-report.json"), Encoding.UTF8));
-        Assert.Equal("PASS_CANDIDATE_READY_FOR_PARENT_REVIEW", report.RootElement.GetProperty("verdict").GetString());
-        Assert.Equal(2, report.RootElement.GetProperty("reserved_positive_counts").GetProperty("passed").GetInt32());
-        Assert.Equal(16, report.RootElement.GetProperty("ablation_control_counts").GetProperty("total").GetInt32());
-        Assert.Equal(0, report.RootElement.GetProperty("ablation_control_counts").GetProperty("shortcut_leaks").GetInt32());
-        AssertSafetyFlagsFalse(report.RootElement.GetProperty("safety_flags"));
-
-        using var selfCheck = JsonDocument.Parse(File.ReadAllText(Path.Combine(p9bDirectory, "p9b-self-check.json"), Encoding.UTF8));
-        Assert.False(selfCheck.RootElement.GetProperty("semantic_quality_claimed").GetBoolean());
-        Assert.False(selfCheck.RootElement.GetProperty("p8_pass_claimed").GetBoolean());
-        Assert.False(selfCheck.RootElement.GetProperty("full_api_semantic_quality_claimed").GetBoolean());
-        Assert.False(selfCheck.RootElement.GetProperty("final_model_ready_claimed").GetBoolean());
-
-        AssertDirectoryHasNoMojibake(p9bDirectory);
+        Assert.False(loadResult.IsSuccess);
+        Assert.Equal(
+            "ORCHESTRATION_REASONING_CHECKPOINT_SOURCE_PROVENANCE_REBUILD_REQUIRED",
+            loadResult.ErrorCode);
     }
 
     private static void AssertSafetyFlagsFalse(JsonElement safetyFlags)

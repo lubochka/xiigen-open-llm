@@ -16,6 +16,188 @@ public sealed class DesignConversionModelServerArtifactUploadStoreTests
     private const string ArtifactRefProofRequired = "DESIGN_CONVERSION_ARTIFACT_REF_PROOF_REQUIRED";
 
     [Fact]
+    public void ValidateUploadMetadata_NullAndEmptyMetadata_AcceptsLegacyLogicalDimensions()
+    {
+        var nullResult = DesignConversionModelServerArtifactUploadStore.ValidateUploadMetadata(
+            metadata: null,
+            width: 9,
+            height: 7);
+        var emptyResult = DesignConversionModelServerArtifactUploadStore.ValidateUploadMetadata(
+            new Dictionary<string, string>(),
+            width: 9,
+            height: 7);
+
+        Assert.True(nullResult.IsSuccess, nullResult.ErrorMessage);
+        Assert.NotNull(nullResult.Value);
+        Assert.Empty(nullResult.Value);
+        Assert.True(emptyResult.IsSuccess, emptyResult.ErrorMessage);
+        Assert.NotNull(emptyResult.Value);
+        Assert.Empty(emptyResult.Value);
+    }
+
+    [Fact]
+    public void ValidateUploadMetadata_CanonicalScaledMetadata_ReturnsCanonicalOrderedValues()
+    {
+        var metadata = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            [DesignConversionModelServerArtifactUploadStore.ViewportIdMetadataKey] =
+                "source-9x7@2~full-startup",
+            [DesignConversionModelServerArtifactUploadStore.PngHeightMetadataKey] = "14",
+            [DesignConversionModelServerArtifactUploadStore.DeviceScaleFactorMetadataKey] = "2",
+            [DesignConversionModelServerArtifactUploadStore.ViewportHeightMetadataKey] = "7",
+            [DesignConversionModelServerArtifactUploadStore.PngWidthMetadataKey] = "18",
+            [DesignConversionModelServerArtifactUploadStore.ViewportWidthMetadataKey] = "9"
+        };
+
+        var result = DesignConversionModelServerArtifactUploadStore.ValidateUploadMetadata(
+            metadata,
+            width: 9,
+            height: 7);
+
+        Assert.True(result.IsSuccess, result.ErrorMessage);
+        Assert.NotNull(result.Value);
+        Assert.Equal(
+            [
+                DesignConversionModelServerArtifactUploadStore.ViewportWidthMetadataKey,
+                DesignConversionModelServerArtifactUploadStore.ViewportHeightMetadataKey,
+                DesignConversionModelServerArtifactUploadStore.PngWidthMetadataKey,
+                DesignConversionModelServerArtifactUploadStore.PngHeightMetadataKey,
+                DesignConversionModelServerArtifactUploadStore.DeviceScaleFactorMetadataKey,
+                DesignConversionModelServerArtifactUploadStore.ViewportIdMetadataKey
+            ],
+            result.Value.Keys);
+        Assert.Equal("9", result.Value[DesignConversionModelServerArtifactUploadStore.ViewportWidthMetadataKey]);
+        Assert.Equal("7", result.Value[DesignConversionModelServerArtifactUploadStore.ViewportHeightMetadataKey]);
+        Assert.Equal("18", result.Value[DesignConversionModelServerArtifactUploadStore.PngWidthMetadataKey]);
+        Assert.Equal("14", result.Value[DesignConversionModelServerArtifactUploadStore.PngHeightMetadataKey]);
+        Assert.Equal("2", result.Value[DesignConversionModelServerArtifactUploadStore.DeviceScaleFactorMetadataKey]);
+        Assert.Equal(
+            "source-9x7@2~full-startup",
+            result.Value[DesignConversionModelServerArtifactUploadStore.ViewportIdMetadataKey]);
+    }
+
+    [Fact]
+    public void ValidateUploadMetadata_UnknownReservedKey_RejectsMetadata()
+    {
+        var result = DesignConversionModelServerArtifactUploadStore.ValidateUploadMetadata(
+            new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                ["media_type"] = "image/png"
+            },
+            width: 9,
+            height: 7);
+
+        AssertMetadataInvalid(result);
+    }
+
+    [Fact]
+    public void ValidateUploadMetadata_DuplicateByCaseKey_RejectsMetadata()
+    {
+        var result = DesignConversionModelServerArtifactUploadStore.ValidateUploadMetadata(
+            new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                [DesignConversionModelServerArtifactUploadStore.ViewportWidthMetadataKey] = "9",
+                ["VIEWPORT_WIDTH"] = "9"
+            },
+            width: 9,
+            height: 7);
+
+        AssertMetadataInvalid(result);
+    }
+
+    [Fact]
+    public void ValidateUploadMetadata_PartialViewportPair_RejectsMetadata()
+    {
+        var result = DesignConversionModelServerArtifactUploadStore.ValidateUploadMetadata(
+            new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                [DesignConversionModelServerArtifactUploadStore.ViewportWidthMetadataKey] = "9"
+            },
+            width: 9,
+            height: 7);
+
+        AssertMetadataInvalid(result);
+    }
+
+    [Fact]
+    public void ValidateUploadMetadata_ViewportPairDoesNotMatchLogicalDimensions_RejectsMetadata()
+    {
+        var result = DesignConversionModelServerArtifactUploadStore.ValidateUploadMetadata(
+            new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                [DesignConversionModelServerArtifactUploadStore.ViewportWidthMetadataKey] = "10",
+                [DesignConversionModelServerArtifactUploadStore.ViewportHeightMetadataKey] = "7"
+            },
+            width: 9,
+            height: 7);
+
+        AssertMetadataInvalid(result);
+    }
+
+    [Fact]
+    public void ValidateUploadMetadata_PhysicalPngWithoutExplicitScale_RejectsMetadata()
+    {
+        var result = DesignConversionModelServerArtifactUploadStore.ValidateUploadMetadata(
+            new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                [DesignConversionModelServerArtifactUploadStore.PngWidthMetadataKey] = "18",
+                [DesignConversionModelServerArtifactUploadStore.PngHeightMetadataKey] = "14"
+            },
+            width: 9,
+            height: 7);
+
+        AssertMetadataInvalid(result);
+    }
+
+    [Fact]
+    public void ValidateUploadMetadata_NoncanonicalDeviceScaleFactor_RejectsMetadata()
+    {
+        var result = DesignConversionModelServerArtifactUploadStore.ValidateUploadMetadata(
+            new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                [DesignConversionModelServerArtifactUploadStore.PngWidthMetadataKey] = "18",
+                [DesignConversionModelServerArtifactUploadStore.PngHeightMetadataKey] = "14",
+                [DesignConversionModelServerArtifactUploadStore.DeviceScaleFactorMetadataKey] = "2.0"
+            },
+            width: 9,
+            height: 7);
+
+        AssertMetadataInvalid(result);
+    }
+
+    [Fact]
+    public void ValidateUploadMetadata_UnsafeViewportIdentity_RejectsWithoutEchoingRawMarker()
+    {
+        const string rawMarker = "PRIVATE_UPLOAD_MARKER/../../viewport";
+        var result = DesignConversionModelServerArtifactUploadStore.ValidateUploadMetadata(
+            new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                [DesignConversionModelServerArtifactUploadStore.ViewportIdMetadataKey] = rawMarker
+            },
+            width: 9,
+            height: 7);
+
+        AssertMetadataInvalid(result);
+        Assert.DoesNotContain(rawMarker, result.ErrorMessage, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ValidateUploadMetadata_EmbeddedScaleWithoutExplicitScale_RejectsBeforeResolver()
+    {
+        var result = DesignConversionModelServerArtifactUploadStore.ValidateUploadMetadata(
+            new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                [DesignConversionModelServerArtifactUploadStore.PngWidthMetadataKey] = "18",
+                [DesignConversionModelServerArtifactUploadStore.PngHeightMetadataKey] = "14",
+                [DesignConversionModelServerArtifactUploadStore.ViewportIdMetadataKey] = "source-9x7@2~full-startup"
+            },
+            width: 9,
+            height: 7);
+
+        AssertMetadataInvalid(result);
+    }
+
+    [Fact]
     public async Task StoreAsync_ValidNonblankPng_ReturnsResolverValidReceipt()
     {
         var root = CreateTempRoot("valid");
@@ -55,6 +237,38 @@ public sealed class DesignConversionModelServerArtifactUploadStoreTests
         {
             DeleteTempRoot(root);
         }
+    }
+
+    [Fact]
+    public async Task StoreAsync_CrcCorruptPngWithMatchingExpectedSha_FailsAndCleans()
+    {
+        var root = CreateTempRoot("crc-corrupt-matching-sha");
+        try
+        {
+            var valid = BuildRgbaPng(6, 4, blank: false);
+            var corrupt = CorruptStoredPngChunkCrc(valid, "IDAT");
+            var store = new DesignConversionModelServerArtifactUploadStore(root, maxBytes: 1024 * 1024);
+            var request = CreateRequest(corrupt, width: 6, height: 4);
+            Assert.Equal(Sha256(corrupt), request.ExpectedSha256);
+
+            var result = await store.StoreAsync(new MemoryStream(corrupt, writable: false), request);
+
+            Assert.False(result.IsSuccess);
+            Assert.Equal(DesignConversionModelServerArtifactUploadStore.PngValidationErrorCode, result.ErrorCode);
+            AssertCleanFailureRoot(root);
+        }
+        finally
+        {
+            DeleteTempRoot(root);
+        }
+    }
+
+    private static void AssertMetadataInvalid(
+        AgentInfrastructure.OperationResult<IReadOnlyDictionary<string, string>> result)
+    {
+        Assert.False(result.IsSuccess);
+        Assert.Null(result.Value);
+        Assert.Equal(DesignConversionModelServerArtifactUploadStore.MetadataInvalidErrorCode, result.ErrorCode);
     }
 
     [Fact]
@@ -740,6 +954,30 @@ public sealed class DesignConversionModelServerArtifactUploadStoreTests
         WritePngChunk(png, "IDAT", CompressPngScanlines(raw));
         WritePngChunk(png, "IEND", []);
         return png.ToArray();
+    }
+
+    private static byte[] CorruptStoredPngChunkCrc(byte[] png, string chunkType)
+    {
+        var corrupt = png.ToArray();
+        var offset = 8;
+        while ((long)offset + 12L <= corrupt.Length)
+        {
+            var length = BinaryPrimitives.ReadInt32BigEndian(corrupt.AsSpan(offset, 4));
+            var chunkEnd = (long)offset + 12L + length;
+            if (length < 0 || chunkEnd > corrupt.Length)
+                break;
+
+            var type = Encoding.ASCII.GetString(corrupt, offset + 4, 4);
+            if (string.Equals(type, chunkType, StringComparison.Ordinal))
+            {
+                corrupt[offset + 8 + length] ^= 0x01;
+                return corrupt;
+            }
+
+            offset = (int)chunkEnd;
+        }
+
+        throw new InvalidOperationException("Requested PNG chunk was not found in the upload fixture.");
     }
 
     private static byte[] BuildPngIhdr(int width, int height)

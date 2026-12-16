@@ -20,12 +20,12 @@ public sealed record LogicalCapabilityTrainingRequest(
     // Domain identifies the D-04 business memory bucket that should receive this teaching signal.
     public Domain Domain { get; init; } = Domain.CODE_Q;
 
-    // CompiledPrompt is the project-23 semantic representation used by the tokenizer,
-    // DPO prompt side, and learned-unit retrieval text. Null callers compile on demand.
+    // Legacy source-compatible field. The trusted trainer ignores caller-supplied
+    // compiled prompt state and recompiles from OriginalRequest.UserRequest.
     public SemanticTeachingPromptRepresentation? CompiledPrompt { get; init; }
 
-    // CompiledText is the canonical prompt string used by older plan contracts.
-    // When supplied, it wins over raw text as the DPO prompt-side representation.
+    // Legacy source-compatible field. It is non-authoritative and ignored by the
+    // trusted trainer so it cannot override attested deterministic input bytes.
     public string? CompiledText { get; init; }
 }
 

@@ -1,5 +1,9 @@
 ﻿# LlmFromScratch - Session Start Prompt v2.0
 
+<!-- AGENT-MODEL-PREFERENCE-20261126 -->
+**Current model policy:** prefer **Astra 6 Extra High / Opus 5 Extra High**, with the already-authorized available-model fallback in [Agent model policy](AGENT-MODEL-POLICY.md). The `gpt-6-astra` / `xhigh` fields below are the default available example; use the actual supported model ID and effort resolved by that policy. This policy supersedes older fixed-model and downgrade-stop clauses for this assignment. Record a fallback instead of blocking for renewed permission; preserve historical execution identities.
+<!-- /AGENT-MODEL-PREFERENCE-20261126 -->
+
 ## Luba Why / Loophole Repair-First Rule
 
 When Luba asks "why" (or "почему" in Russian), challenges an answer, or says a failure came
@@ -23,57 +27,33 @@ Do not substitute apology, status, a plan-quality note, or "I will continue" for
 this repair. If no file repair is needed, state the exact evidence proving that
 before continuing.
 
-## Sub-Agent Work-Order Completeness Gate
+## Work-order completeness route
 
-Every bounded sub-agent work order must include explicit skill-load guidance and the complete schema below. A generic prompt that only names a target file and broad instruction is invalid. If a sub-agent receives a generic prompt, the parent must interrupt and replace it before accepting work.
+Use `docs/skills/output-readability-gate-SKILL.md` as the central owner for the
+two-layer work-order contract. A bounded work order still needs exact current
+task, not-the-task, evidence-only context, required skills, source files,
+artifact details, allowed/forbidden files and commands, verification, honesty
+fields, and authority boundaries. These are internal controls, not a visible
+writing style.
 
-Required skill load guidance for DPO/DynamicGraph plan repair:
-
-```text
-SK-SESSION: planning-session-startup-SKILL.md + SESSION-START-PROMPT.md + AGENTS.md
-SK-INTENT: architect-behavior-classifier-SKILL.md
-SK-PLAN: authority-requirement-binding-SKILL.md + reference-inventory-and-source-map-SKILL.md + phase-planning-SKILL.md
-SK-REVIEW: plan-review-SKILL.md + goal-delivery-completeness-SKILL.md + claim-verification-SKILL.md + audit-protocol-SKILL.md + specificity-calibration-SKILL.md + output-skepticism-SKILL.md + reconnaissance-gate-SKILL.md
-SK-ARCH: trainable-architecture-decision-SKILL.md + no-product-decisions-SKILL.md + output-readability-gate-SKILL.md
-SK-DOC/PARTA when plan touches existing code: implementation-doc-uml-SKILL.md + implementation-doc-algorithms-SKILL.md + implementation-doc-code-refs-SKILL.md + implementation-doc-status-SKILL.md + implementation-doc-hierarchy-SKILL.md
-```
-
-If a work order lacks this explicit skill block or an equivalent current-task-specific skill block, it is invalid and must be interrupted/replaced.
-
-```text
-CURRENT TASK:
-NOT THE TASK:
-EVIDENCE-ONLY:
-required_skills_and_gates:
-context_files_to_read:
-implementation_or_artifact_details:
-original_task_requirements_to_cover:
-mental_simulation_required:
-good_examples:
-bad_examples:
-allowed_files:
-forbidden_files:
-allowed_commands:
-forbidden_commands:
-verification_required:
-return_packet_schema:
-claim_scope/evidence_scope/count_claimed/independent_evidence_count/subagent_id_or_NONE/downgrade_needed:
-```
-
-Good sub-agent prompt: names exact skills, exact attachments, exact active files, exact requirements, good/bad examples, pass count, nonparallel rule, verification commands, return schema, and no git authority unless explicitly needed. Bad sub-agent prompt: `Fix active-codex plan readiness` or `Search NOT_READY and fix wording` without skills, task attachments, examples, coverage matrix, and simulation gates.
+For authoring or rewrite work, the order must also include the human target:
+the behavior being checked, current versus target state, one understandable
+success example, one understandable failure example, and the technical facts
+that are evidence rather than style. A prompt with only field names or a generic
+"fix wording" instruction is invalid.
 
 ## Current-Ledger Pass Evidence Gate
 
 For the ILearningDynamicGraph / `dpo legal build` 50-pass planning-readiness
 chain, the canonical current ledger for Pass31+ is
-`%USERPROFILE%\Documents\xiigen\llm mvp\dpo legal build\active-codex-execution-40-current-50-pass-readiness-simulation-20260701.md`
+`C:\Users\usr01\Documents\xiigen\llm mvp\dpo legal build\active-codex-execution-40-current-50-pass-readiness-simulation-20260701.md`
 unless Luba explicitly changes it in a current unquoted instruction.
 
 Every pass work order must name the exact current ledger path and pass number.
 The worker must append exactly one `### Pass N/50` section to that exact file
 before claiming pass completion. The worker must run/read back post-append
 verification: heading count is 1, exact `subagent_id_or_NONE` count in that
-section is 1, `requested_model: gpt-5.5` and
+section is 1, `requested_model: gpt-6-astra` and
 `requested_reasoning_effort: xhigh` are present, line-anchored conflict-marker
 count is 0, and configured mojibake marker count in the section is 0.
 
@@ -89,7 +69,7 @@ is necessary but not sufficient: the packet must also include
 
 PLAN_READY means zero unresolved design/dependency blockers and complete coverage of the original task. The plan must be mentally simulated as if implemented and must cover every original-task requirement. Future Gate B may contain execution actions such as tests/builds/screenshots/mergeability checks. Future Gate B may NOT hide unchosen legal provider, missing input/output contracts, missing dual-path design, unresolved repo ownership, missing external API seam design, missing provenance policy, missing thresholds, missing model/checkpoint lifecycle, or missing source-to-plan mapping. If a future gate hides a design/dependency decision, verdict is PLAN_NOT_READY.
 
-30 sequential simulation/review passes are required for this readiness class: one pass at a time, no parallelism. Each pass records `requested_model: gpt-5.5`, `requested_reasoning_effort: xhigh`, skill focus, original-task requirement checked, plan section checked, mental simulation step, coverage verdict, finding, repair/no-fix reason, and recheck result. A single worker doing 30 internal passes must call them sequential simulation/review passes, not 30 sub-agents or 30 independent sub-agent passes.
+30 sequential simulation/review passes are required for this readiness class: one pass at a time, no parallelism. Each pass records `requested_model: gpt-6-astra`, `requested_reasoning_effort: xhigh`, skill focus, original-task requirement checked, plan section checked, mental simulation step, coverage verdict, finding, repair/no-fix reason, and recheck result. A single worker doing 30 internal passes must call them sequential simulation/review passes, not 30 sub-agents or 30 independent sub-agent passes.
 Later stricter full-task coverage evidence dominates earlier narrow ready verdicts. If any later sequential simulation, reviewer packet, or attachment reports NOT_READY, zero FULLY coverage, uncovered original-task requirements, or unresolved design/dependency blockers for the same plan, the agent must immediately downgrade current readiness to PLAN_NOT_READY before any implementation or final ready claim. The downgrade must be propagated to active plan artifacts plus the relevant skills/guides/agent files that allowed the stale claim; a plan-only wording patch is incomplete.
 
 NEWER_PLAN_PARTIAL_RESIDUE_DOWNGRADE_GATE: Newer Claude, other-model, attachment, or reviewer evidence that reports PLAN_PARTIAL, NOT_READY, or remaining plan-level residues for the same active plan supersedes older READY or PLAN_READY_FOR_LUBA_REVIEW wording. Labels such as `trivial`, `accepted stop`, `v1-compatible residue`, `only polish`, or `non-defect` cannot preserve current PLAN_READY when Luba asks to continue to full coverage. Downgrade active readiness to PLAN_NOT_READY, keep implementation authorization NO, and convert each residue into a bounded repair queue until it is reconciled and re-reviewed.
@@ -115,36 +95,6 @@ Future gates are execution-continuation checkpoints, not stop permissions. After
 Any historical/pre-repair/evidence-only `NOT_READY`, `BLOCKED`, `FAILED`, `READY`, `DONE`, or similar status retained as evidence must be labelled historical/pre-repair/evidence-only, with the current verdict nearby. If a current artifact still makes Luba ask whether stale `NOT_READY` remains, the repair is incomplete.
 
 Good future gate: `Run dotnet tests after implementation; if red, bounded fix worker repairs failing slice.` This is execution, not a design decision. Bad future gate: `Choose legal provider during implementation` or `figure out FLOW-38 input contract later`; these are design blockers, not execution gates. Good historical status: `Attachment 429f reported the pre-repair plan as NOT_READY; current verdict after repair is PLAN_NOT_READY because provider remains unchosen.` Bad historical status: leaving `NOT_READY` in a source map without saying historical/pre-repair and without current verdict next to it.
-
-## Sub-Agent Work-Order Completeness Gate
-
-Every bounded sub-agent work order must include:
-
-```text
-CURRENT TASK:
-NOT THE TASK:
-EVIDENCE-ONLY:
-required_skills_and_gates:
-context_files_to_read:
-implementation_or_artifact_details:
-good_examples:
-bad_examples:
-allowed_files:
-forbidden_files:
-allowed_commands:
-forbidden_commands:
-verification_required:
-return_packet_schema:
-claim_scope/evidence_scope/count_claimed/independent_evidence_count/subagent_id_or_NONE/downgrade_needed:
-```
-
-A generic prompt that only names a target file and broad instruction is invalid.
-If a sub-agent receives a generic prompt, the parent must interrupt and replace
-it before accepting work. Good sub-agent prompt: names exact files, exact
-skills, exact accepted context, exact implementation/design details, exact good
-examples, exact bad examples, exact verification commands, exact return schema,
-and no git authority unless explicitly needed. Bad sub-agent prompt: `Fix
-active-codex plan readiness` with no skills, context, examples, or verification.
 
 ## Strict Plan Readiness / Future Gate / Historical Status Gate
 
@@ -353,11 +303,15 @@ The parent/current session cannot accept completion until the required
 
 ---
 
-## HUMAN LANGUAGE - NO SHORTCODES OUTSIDE CODE FENCES
+## HUMAN LANGUAGE - EXACT SYNTAX, HUMAN EXPLANATION
 
 All responses are written in the operator's language (plain language; English, or Russian if Luba writes in Russian).
-No shortcodes, no internal labels, no schema identifiers outside of code fences.
-If a shortcode or schema term appears in a response outside a code fence, it is an error.
+No shortcodes, internal labels, or schema identifiers as the explanation. Code
+fences and tables may preserve exact syntax, but they do not exempt
+human-facing comments, Mermaid/PlantUML notes, legends, branch labels, expected
+results, or quoted "good" examples. Syntax can stay exact; explanation must be
+human-readable. See the central two-layer contract in
+`docs/skills/output-readability-gate-SKILL.md`.
 
 Operator-language readability gate: `human-readable operator-language text must not contain mojibake`.
 Required literal: `rendered/readback operator-language text must be human-readable, not only marker-clean`.
@@ -371,10 +325,12 @@ reporting.
 
 ## ROUND CONTRACT - Before every response
 
-Run these checks internally. Output them only when a stop, approval wait,
-blocker report, or final report is required.
+Run these checks internally. When a stop, approval wait, blocker report, or
+final report is required, show a human-language summary with evidence first;
+the technical fields below may follow only as support. They are not the required
+visible template.
 
-    ROUND CONTRACT:
+    INTERNAL ROUND CONTRACT:
     1. Baseline:    [last known verification, or UNKNOWN if not relevant]
     2. Current:     [allowed verification actually run; never invent test counts]
     3. Produced:    [exactly what changed this turn; committed yes/no; pushed yes/no]
@@ -385,7 +341,7 @@ blocker report, or final report is required.
     8. Recovery:    [OP-23 status if plan incomplete and stop is attempted]
     9. Challenge:   [OP-24 status if a prior claim was challenged]
     10. Architect finish review: [exact ARCHITECT_VERDICT_ALLOW_FINAL or not allowed]
-    11. Executor sub-agent packet: [present, architect-checked, and gpt-5.5 Extra High / gpt-5.5 / xhigh or sonnet latest / High equivalent, or missing]
+    11. Executor sub-agent packet: [present, architect-checked, and Astra 6 Extra High / Opus 5 Extra High / gpt-6-astra / xhigh or sonnet latest / High equivalent, or missing]
     12. Session owner: [ARCHITECT_INTERNAL, or bounded work order id]
     13. Architect execution firewall: [PASS if architect did not code or run tests/builds/runners]
 
@@ -414,14 +370,12 @@ blocker report, or final report is required.
 
 ### Parent Architect Subagent-Only Firewall
 
-When architect-only or sub-agent-only authority is active, enforce the exact
-firewall phrases in user-visible governance packets: `Parent Architect
-Subagent-Only Firewall`, `parent local sidecar work ban`, `read-only
-verification after a sub-agent packet returns`, `sub-agent waiting is not a
-stop`, and `no local non-overlapping work escape`. Parent work is limited to
-orchestration, waiting, reviewing returned packets, requesting bounded fixes, and
-assigned commit/push boundaries; parent direct editing and executor work remain
-forbidden.
+When architect-only or sub-agent-only authority is active, keep the firewall
+literal keys below as internal anchors, but explain their meaning in
+human-readable operator language before any key list. The visible meaning is:
+the parent orchestrates, waits, reviews returned packets, requests bounded
+fixes, and performs assigned commit/push boundaries; parent direct editing and
+executor work remain forbidden.
 
 Exact literals: `Parent Architect Subagent-Only Firewall`; `parent local sidecar work ban`; `read-only verification after a sub-agent packet returns`; `sub-agent waiting is not a stop`; `no local non-overlapping work escape`.
 
@@ -442,7 +396,7 @@ For any sub-agent orchestration, `wait_agent`, or long tool wait:
   `0 accepted result` and routes to the recovery queue.
 - Under sub-agent-only authority, parent may orchestrate, verify, and report,
   but must not direct-edit governed/product files.
-- Worker model for this task class is `gpt-5.5 xhigh` when available; no silent
+- Worker model for this task class is `gpt-6-astra xhigh` when available; no silent
   downgrade, inherited default, or unspecified reasoning.
 - User-facing updates must be human-readable first; compact evidence fields may
   appear only as a tail, not as the status itself. Routine commentary may omit
@@ -521,7 +475,7 @@ When Luba opens a session, automatically:
 
     # Extension host repos (Phase 40 extension work):
     #   claude-xiigen-smart-skills, codex-xiigen-smart-skills, cursor-xiigen-smart-skills
-    #   Located: %USERPROFILE%\Documents\xiigen\extensions reasearch\
+    #   Located: C:\Users\usr01\Documents\xiigen\extensions reasearch\
 
 ### New plan format requirement (active from 2026-06)
 
@@ -607,8 +561,8 @@ sub-agent-only:
 - architect issues bounded sub-agent work orders with allowed files, allowed
   commands, forbidden actions, verification gate, return condition, and evidence
   packet fields;
-- every execution/training sub-agent must be `gpt-5.5 Extra High` using
-  `gpt-5.5` with `reasoning_effort=xhigh`, or `sonnet latest` with `High`
+- every execution/training sub-agent must be `Astra 6 Extra High / Opus 5 Extra High` using
+  `gpt-6-astra` with `reasoning_effort=xhigh`, or `sonnet latest` with `High`
   reasoning when that is the configured available provider; lower-tier, silent
   fallback, inherited default, unspecified model, unspecified reasoning, or
   weaker reasoning is forbidden;
@@ -620,10 +574,12 @@ sub-agent-only:
 - if sub-agent evidence conflicts, explain the conflict to Luba in human
   language instead of silently choosing.
 
-After checkpoint/persistence repair, architect prepares 100-train/100-test
-packets for a training sub-agent and reviews progress deltas: accuracy percent,
-exact percent, bootstrap percent, new tokens percent, new structures percent,
-newPattern percent, seenTokens percent, train rows delta, and promotionDecision.
+After checkpoint/persistence repair, the next training work order follows the
+current accepted algorithm or plan and the current task limits. Do not
+automatically start an old 100-train/100-test packet route. Historical numeric
+protocols may be cited as context only when they are explicitly relevant; they
+are not authority to run training, generate data, or expand a one-pair
+continuation task.
 
 ### CHECKPOINT WRITER GUARD
 
@@ -649,9 +605,14 @@ DEFAULT: every session starts as ARCHITECT unless declared otherwise.
 
 ## MANDATORY STOP FORMAT
 
-Before every approval wait, produce:
+Before every approval wait, run the internal check below. The visible message is
+a human summary: what was checked or changed, why it matters, what evidence
+exists, what remains, and what is being asked or stopped for. Show only the
+evidence fields needed for the situation, or the full field list only when Luba
+explicitly asks for audit/evidence detail. Do not dump the raw contract as the
+default final/approval packet.
 
-    ROUND CONTRACT:
+    INTERNAL ROUND CONTRACT:
     1. Baseline:    [last known allowed verification, or UNKNOWN]
     2. Current:     [allowed verification actually run; do not run broad tests by ritual]
     3. Produced:    [exactly what changed this turn — files, tests, commands]

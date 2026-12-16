@@ -665,37 +665,37 @@ const report = {
 
 const summaryRu = `# QUALITY-SEMANTIC-GATES-22 — staged promotion/rollback/backup packet
 
-QSG-22 collected a non-destructive staged packet ahead of a possible production promotion. No production locator/checkpoint was changed: all proposed changes are recorded as a dry-run manifest.
+QSG-22 собрал неразрушающий staged-пакет перед возможной production promotion. Никакой production locator/checkpoint не был изменен: все proposed changes записаны как dry-run manifest.
 
-## Before
+## До
 
-- Active locator: \`${refs.activeLocator}\`, scope \`${activeLocator.activation_scope}\`.
+- Активный locator: \`${refs.activeLocator}\`, scope \`${activeLocator.activation_scope}\`.
 - Production/common registry: \`${refs.modelIndex}\`.
-- Current production/common checkpoints remain in \`models/...\` and are not mutated.
-- QSG-16 target/rollback candidates remain \`${qsg16TargetManifestCandidate.candidate_status}\` / \`${qsg16RollbackCandidate.candidate_status}\`.
+- Текущие production/common checkpoints остаются в \`models/...\` и не мутированы.
+- QSG-16 target/rollback кандидаты остаются \`${qsg16TargetManifestCandidate.candidate_status}\` / \`${qsg16RollbackCandidate.candidate_status}\`.
 
-## After QSG-22
+## После QSG-22
 
-- Snapshot of current locator/checkpoint refs created: \`${outputRefs.currentSnapshot}\`.
-- Dry-run manifest of exact changes created: \`${outputRefs.dryRunPromotionManifest}\`.
-- Rollback manifest created: \`${outputRefs.rollbackManifest}\`.
-- Staged backup/rollback JSON+hash probe executed: \`${outputRefs.rollbackLoadProbe}\`.
-- QSG-21 host target-bound rows recorded as the basis for promotion consideration: \`${outputRefs.qsg21PromotionBasis}\`.
-- Local adaptive readiness recorded honestly: evidence exists, but full readiness is not opened because of the overlay-only limitations of PromptToTask and SkillSelection.
+- Создан snapshot текущих locator/checkpoint refs: \`${outputRefs.currentSnapshot}\`.
+- Создан dry-run manifest exact changes: \`${outputRefs.dryRunPromotionManifest}\`.
+- Создан rollback manifest: \`${outputRefs.rollbackManifest}\`.
+- Выполнен staged backup/rollback JSON+hash probe: \`${outputRefs.rollbackLoadProbe}\`.
+- QSG-21 host target-bound rows записаны как основание для promotion consideration: \`${outputRefs.qsg21PromotionBasis}\`.
+- Local adaptive readiness записана честно: evidence есть, но full readiness не открыта из-за overlay-only ограничений PromptToTask и SkillSelection.
 
-## Why a production mutation has not been made yet
+## Почему production mutation еще не сделана
 
-QSG-21 permits considering a promotion, but is not an approval for an irreversible mutation. QSG-22 proves which files would change on approval, which backup/rollback refs would be used, and which claims remain closed.
+QSG-21 разрешает рассматривать promotion, но не является approval на irreversible mutation. QSG-22 доказывает, какие файлы изменились бы при approval, какие backup/rollback refs будут использованы, и какие claims остаются закрытыми.
 
 ## Claims
 
-Open: staged snapshot, dry-run promotion manifest, rollback manifest/probe, QSG-21 promotion basis linkage, limited local adaptive evidence linkage.
+Открыто: staged snapshot, dry-run promotion manifest, rollback manifest/probe, QSG-21 promotion basis linkage, limited local adaptive evidence linkage.
 
-Closed: token savings, quality improvement, semantic quality, learnability, common readiness, production locator update, target promotion, production rollback closure, final readiness.
+Закрыто: token savings, quality improvement, semantic quality, learnability, common readiness, production locator update, target promotion, production rollback closure, final readiness.
 
-## Next QSG step
+## Следующий QSG шаг
 
-QUALITY-SEMANTIC-GATES-23: review the QSG-22 staged packet. Then either obtain explicit approval from Luba for the exact dry-run production mutation and perform it with immediate rollback verification, or first close the PromptToTask/SkillSelection full-machine local adaptive readiness gaps without a production mutation.
+QUALITY-SEMANTIC-GATES-23: review QSG-22 staged packet. Затем либо получить явное approval Luba на exact dry-run production mutation и выполнить ее с immediate rollback verification, либо сначала закрыть PromptToTask/SkillSelection full-machine local adaptive readiness gaps без production mutation.
 `;
 
 const reportMd = `${summaryRu}

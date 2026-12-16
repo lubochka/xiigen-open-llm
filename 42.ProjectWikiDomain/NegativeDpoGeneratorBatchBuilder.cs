@@ -420,7 +420,7 @@ public sealed class NegativeDpoGeneratorBatchBuilder
         => new(
             $"{prefix}-{projectId}-{area}-{index:000}",
             projectId,
-            WikiFixtureRoots.ProjectRoot(projectId),
+            $@"C:\Projects\{projectId}",
             $"{projectId}/Services/{area}/Unit{index}.cs",
             10 + index,
             symbolName,

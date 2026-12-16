@@ -1,5 +1,9 @@
 # HOW-TO-USE-SKILLS.md — When to load which skill
 
+<!-- AGENT-MODEL-PREFERENCE-20261126 -->
+**Current model policy:** prefer **Astra 6 Extra High / Opus 5 Extra High**, with the already-authorized available-model fallback in [Agent model policy](AGENT-MODEL-POLICY.md). The `gpt-6-astra` / `xhigh` fields below are the default available example; use the actual supported model ID and effort resolved by that policy. This policy supersedes older fixed-model and downgrade-stop clauses for this assignment. Record a fallback instead of blocking for renewed permission; preserve historical execution identities.
+<!-- /AGENT-MODEL-PREFERENCE-20261126 -->
+
 ## Luba Why / Loophole Repair-First Rule
 
 When Luba asks "why" (or "почему" in Russian), challenges an answer, or says a failure came
@@ -82,7 +86,7 @@ If a previous answer stopped after governance repair while next bounded work exi
 
 PLAN_READY means zero unresolved design/dependency blockers and complete coverage of the original task. The plan must be mentally simulated as if implemented and must cover every original-task requirement. Future Gate B may contain execution actions such as tests/builds/screenshots/mergeability checks. Future Gate B may NOT hide unchosen legal provider, missing input/output contracts, missing dual-path design, unresolved repo ownership, missing external API seam design, missing provenance policy, missing thresholds, missing model/checkpoint lifecycle, or missing source-to-plan mapping. If a future gate hides a design/dependency decision, verdict is PLAN_NOT_READY.
 
-30 sequential simulation/review passes are required for this readiness class: one pass at a time, no parallelism. Each pass records `requested_model: gpt-5.5`, `requested_reasoning_effort: xhigh`, skill focus, original-task requirement checked, plan section checked, mental simulation step, coverage verdict, finding, repair/no-fix reason, and recheck result. A single worker doing 30 internal passes must call them sequential simulation/review passes, not 30 sub-agents or 30 independent sub-agent passes.
+30 sequential simulation/review passes are required for this readiness class: one pass at a time, no parallelism. Each pass records `requested_model: gpt-6-astra`, `requested_reasoning_effort: xhigh`, skill focus, original-task requirement checked, plan section checked, mental simulation step, coverage verdict, finding, repair/no-fix reason, and recheck result. A single worker doing 30 internal passes must call them sequential simulation/review passes, not 30 sub-agents or 30 independent sub-agent passes.
 Later stricter full-task coverage evidence dominates earlier narrow ready verdicts. If any later sequential simulation, reviewer packet, or attachment reports NOT_READY, zero FULLY coverage, uncovered original-task requirements, or unresolved design/dependency blockers for the same plan, the agent must immediately downgrade current readiness to PLAN_NOT_READY before any implementation or final ready claim. The downgrade must be propagated to active plan artifacts plus the relevant skills/guides/agent files that allowed the stale claim; a plan-only wording patch is incomplete.
 
 PLAN_NOT_READY after full-task coverage simulation is not a final reporting boundary. When implementable design/dependency blockers remain, immediately convert the blocker inventory (for active-codex Pass06 and later: B-1..B-22 unresolved blocker inventory is mandatory; Missing blocker numbers are trace defects, not permission to drop them; older B1-B21/B5-absent evidence must become explicit trace-repair backlog, not a dropped row) into sequential bounded sub-agent plan-repair passes and continue until the plan reaches readiness or a true external blocker remains after mitigation/decision-prep. A final answer after only downgrading readiness is a protocol violation unless all implementable blockers have been repaired, delegated to active workers, or proven external/non-actionable. Minimum-pass requirements are evidence-bound: if Luba requires 50 passes with sub-agents one-at-a-time, run or receive 50 inspectable sequential sub-agent packets/records before claiming 50; no parallelism and no ledger-only inflation. Governance/skill repair must precede plan repair when the stop came from a governance loophole, but governance repair is not itself a completion boundary.
@@ -301,7 +305,7 @@ instead of demanding parent direct execution. Parent direct execution remains
 forbidden, and sub-agent execution is not parent direct execution.
 Verification literals: `Spawned bounded sub-agent is already the sub-agent executor`; `codex.exe Access is denied is not a blocker`; `Parent direct execution remains forbidden`; `sub-agent execution is not parent direct execution`.
 Those work orders must require the highest-order requested configuration:
-`gpt-5.5 Extra High` (`requested_model=gpt-5.5` /
+`Astra 6 Extra High / Opus 5 Extra High` (`requested_model=gpt-6-astra` /
 `requested_reasoning_effort=xhigh`).
 
 HOWTO_SUBAGENT_HEARTBEAT_RECOVERY_GATE:
@@ -320,8 +324,8 @@ HOWTO_SUBAGENT_HEARTBEAT_RECOVERY_GATE:
   result and routes to the recovery queue.
 - Parent cannot use background local work, sidecar drafting, or direct file
   edits as an escape from sub-agent-only.
-- When this task class requires `gpt-5.5 xhigh`, the work order must state
-  `requested_model=gpt-5.5` and `requested_reasoning_effort=xhigh`; no silent
+- When this task class requires `gpt-6-astra xhigh`, the work order must state
+  `requested_model=gpt-6-astra` and `requested_reasoning_effort=xhigh`; no silent
   downgrade, lower-tier fallback, or unspecified default is allowed.
 - Output-readability gate must reject machine-only status and mojibake in
   visible operator-language status; status/final text must be human-readable before acceptance.
@@ -347,7 +351,7 @@ HOWTO_SUBAGENT_HEARTBEAT_RECOVERY_GATE:
   evidence is one short `Evidence:` sentence or 1-2 compact support lines. Full
   schemas are reserved for worker packets, acceptance/rejection reviews, finals,
   or explicit audit/evidence answers.
-- If Luba says `не читабельно`, `нечитабельно`, `format lost`, or equivalent,
+- If Luba says "not readable" (`не читабельно`, `нечитабельно`), `format lost`, or equivalent,
   route as a status-format challenge: answer first, classify
   `STATUS_FORMAT_HUMAN_GATE_FAILED` or `status_format_governance_gap`, patch or
   verify the governing rule, then resume the nearest authorized product work.
@@ -386,6 +390,7 @@ Phase propagation routing lessons:
   scan plus direct operator-language readback must pass before final/status. Also enforce
   `rendered/readback operator-language text must be human-readable, not only marker-clean` and
   `mojibake scan must include common UTF-8/Windows-1252 corruption markers and human readback of operator-language sections`.
+  The original Russian-anchored literals also remain binding: `human-readable Russian text must not contain mojibake`; `rendered/readback Russian must be human-readable, not only marker-clean`; `mojibake scan must include common UTF-8/Windows-1252 corruption markers and human readback of Russian sections`.
 - If evidence could be stretched into readiness, load claim-verification and
   implementation-integrity. Enforce: boundary/API evidence != host readiness;
   marker-only != full local desktop pass; trace != savings; schema != training;
@@ -423,8 +428,8 @@ current result type, closed claims with reasons, and next bounded action. Any
 review work order must name exact files/sections/hosts/claims in scope before a
 sub-agent can count as reviewer evidence.
 Sequential Execution-Control Gate: for plan creation, plan review, execution
-status, or complaints such as `разброс`, `прыжки по фазам`, `где мы`, `сколько
-осталось`, `done/in-progress/remaining`, `phase/step/status`, and equivalents,
+status, or complaints such as "scatter" (`разброс`), "jumping between phases" (`прыжки по фазам`), "where are we" (`где мы`), "how much
+is left" (`сколько осталось`), `done/in-progress/remaining`, `phase/step/status`, and equivalents,
 load SK-PLAN and SK-REVIEW and require a separate `current_execution_pointer`,
 an `ordered_phase_queue`, exact `phase.step.status` substep rows, status
 vocabulary `done | in-progress | remaining | review-block | blocked`, no phase
@@ -434,21 +439,21 @@ solves, and a human-readable `requirement -> phase -> evidence` matrix. Other
 ledger words such as `complete` or `partial` cannot replace this
 execution-control vocabulary. Luba-facing updates must also include the
 binding human-readable status template in the operator's language (plain language; Russian for the original author) — a "phase X of Y: <human name>",
-"meaning of phase", "step X.Y of X.N: <human step name>", "meaning of step" block (example in the original author's Russian: `Фаза X из Y`, `Смысл фазы`, `Шаг X.Y из X.N`, `Смысл шага`),
-with rule-file exact verification literals `Фаза N из M: <человеческое название>. Смысл фазы: <что эта фаза решает для проекта/пользователя>.`
-and `Шаг N.K из N.T: <человеческое название>. Смысл шага: <что этот шаг доказывает/чинит>.` shown as an example for a Russian-speaking operator;
+"meaning of phase", "step X.Y of X.N: <human step name>", "meaning of step" block (examples: `Phase X of Y: <human name>`, `Phase purpose`, `Step X.Y of X.N: <human step name>`, `Step purpose`),
+with rule-file exact verification literals `Phase N of M: <human-readable name>. Phase purpose: <what this phase solves for the project/user>.`
+and `Step N.K of N.T: <human-readable name>. Step purpose: <what this step proves/fixes>.` shown here in English as an example, to be written in the operator's language;
 actual reports must replace N, M, N.K, and N.T with concrete phase/step numbers,
-a status line `Статус: DONE | IN_PROGRESS | NEEDS_FIX | REVIEWING | BLOCKED_WITH_REASON`
-with a plain-language explanation in the operator's language, total project position, done (example `Сделано`),
-in-progress (`В процессе`), numbered remaining (`Осталось`), review-found (`Review нашёл`), what-was-fixed (`Что исправлено`),
-next-action (`Следующее действие`), and commit/continuation permission. The bare form
-`Фаза N/14, шаг NN.MM/NN.Total, статус X` is invalid for Luba without that
+a status line `Status: DONE | IN_PROGRESS | NEEDS_FIX | REVIEWING | BLOCKED_WITH_REASON`
+with a plain-language explanation in the operator's language, total project position, done (example `Done`),
+in-progress (`In progress`), numbered remaining (`Remaining`), review-found (`Review found`), what-was-fixed (`What was fixed`),
+next-action (`Next action`), and commit/continuation permission. The bare form
+`Phase N/14, step NN.MM/NN.Total, status X` is invalid for Luba without that
 explanation. Technical labels such as `generic_bad_output`,
 `writer-level path`, `QSG-28`, `07.06/07.07 NEEDS_FIX`, `packet accepted`,
 `boundary pass`, JSON paths, STATE flags, or validator names must be translated
 in the same update with human meaning and done/in-progress/remaining counts.
 Model/Reasoning Configuration Gate: every sub-agent work order must explicitly
-set `requested_model=gpt-5.5` and `requested_reasoning_effort=xhigh` unless
+set `requested_model=gpt-6-astra` and `requested_reasoning_effort=xhigh` unless
 Luba explicitly authorizes a downgrade in the current unquoted instruction. If
 visible runtime/request metadata or explicit work-order metadata differs from
 those requested values, including medium/high/low/default reasoning instead of
@@ -456,7 +461,7 @@ xhigh, emit a user-visible warning, record the downgrade or unavailable xhigh
 model in state/log, classify it as a governance violation, and stop before
 execution continues. Generic system/developer identity text such as "GPT-5" is
 not downgrade evidence by itself. If exact runtime metadata is unavailable but
-the work order explicitly requests `gpt-5.5` / `xhigh`, continue and record
+the work order explicitly requests `gpt-6-astra` / `xhigh`, continue and record
 `mode_verified_from_work_order=true` unless a concrete contradictory
 runtime/request value is visible. A false downgrade stop based only on generic
 identity text is a premature stop loophole.
@@ -500,8 +505,8 @@ No skill may choose a lower-tier sub-agent, silent fallback, inherited default,
 unspecified model, medium/default reasoning, provider-equivalent substitution,
 or weaker reasoning effort for planning, plan review, execution, code review,
 execution review, governance repair, or completion review after a
-`gpt-5.5 Extra High` highest-order order. Skills must use
-`requested_model=gpt-5.5` and `requested_reasoning_effort=xhigh` in generated
+`Astra 6 Extra High / Opus 5 Extra High` highest-order order. Skills must use
+`requested_model=gpt-6-astra` and `requested_reasoning_effort=xhigh` in generated
 sub-agent work orders. If exact runtime metadata is unavailable, the skill must
 continue from the explicit work-order request and record
 `mode_verified_from_work_order=true` unless a concrete contradictory

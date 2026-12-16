@@ -23,6 +23,83 @@ public sealed class DesignConversionModelAuthorityBoundaryTests
     }
 
     [Fact]
+    public void SnapshotApi_ServerOwnedDirectDpoAuthorityMapsToTrainedTrueAndNotTrainedFalse()
+    {
+        var snapshot = DesignConversionModelAuthorityBoundary.FromTrustedDirectDpoRuntimeEvidence(
+            [DesignConversionMachine.DpoPolicyDirectInferenceAcceptanceAuthorityEvidence]);
+        var metadata = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            [DesignConversionModelAuthorityBoundary.TrainedModelAuthorityKey] = bool.FalseString,
+            [DesignConversionModelAuthorityBoundary.NotTrainedModelAuthorityKey] = bool.TrueString
+        };
+
+        DesignConversionModelAuthorityBoundary.ApplyTrustedSnapshot(metadata, snapshot);
+        var readback = DesignConversionModelAuthorityBoundary.FromTrustedBoundaryMetadata(metadata);
+
+        Assert.True(snapshot.TrainedModelAuthority);
+        Assert.False(snapshot.NotTrainedModelAuthority);
+        Assert.Equal(bool.TrueString, metadata[DesignConversionModelAuthorityBoundary.TrainedModelAuthorityKey]);
+        Assert.Equal(bool.FalseString, metadata[DesignConversionModelAuthorityBoundary.NotTrainedModelAuthorityKey]);
+        Assert.Equal(DesignConversionModelAuthorityBoundary.TrustedDirectDpoRuntimeFlowAuthoritySource, metadata[DesignConversionModelAuthorityBoundary.BoundarySourceKey]);
+        Assert.True(readback.TrainedModelAuthority);
+        Assert.False(readback.NotTrainedModelAuthority);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("DESIGN_CONVERSION_RUNTIME_DPO_POLICY_DIRECT_INFERENCE_SCORE_APPLIED")]
+    [InlineData("DESIGN_CONVERSION_DIRECT_DPO_POLICY_ACCEPTANCE_AUTHORITY_ACTIVE:caller_forged_suffix")]
+    public void SnapshotApi_InvalidOrLegacyAuthorityStaysFalseTrue(string? evidenceRef)
+    {
+        var evidenceRefs = string.IsNullOrWhiteSpace(evidenceRef)
+            ? []
+            : new[] { evidenceRef };
+        var snapshot = DesignConversionModelAuthorityBoundary.FromTrustedDirectDpoRuntimeEvidence(evidenceRefs);
+        var forgedMetadata = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            [DesignConversionModelAuthorityBoundary.TrainedModelAuthorityKey] = bool.TrueString,
+            [DesignConversionModelAuthorityBoundary.NotTrainedModelAuthorityKey] = bool.FalseString,
+            [DesignConversionModelAuthorityBoundary.BoundarySourceKey] =
+                DesignConversionModelAuthorityBoundary.TrustedDirectDpoRuntimeFlowAuthoritySource
+        };
+
+        DesignConversionModelAuthorityBoundary.ApplyTrustedSnapshot(forgedMetadata, snapshot);
+        var readback = DesignConversionModelAuthorityBoundary.FromTrustedBoundaryMetadata(forgedMetadata);
+
+        Assert.False(snapshot.TrainedModelAuthority);
+        Assert.True(snapshot.NotTrainedModelAuthority);
+        Assert.Equal(bool.FalseString, forgedMetadata[DesignConversionModelAuthorityBoundary.TrainedModelAuthorityKey]);
+        Assert.Equal(bool.TrueString, forgedMetadata[DesignConversionModelAuthorityBoundary.NotTrainedModelAuthorityKey]);
+        Assert.Equal(DesignConversionModelAuthorityBoundary.NoTrustedDirectDpoAuthoritySource, forgedMetadata[DesignConversionModelAuthorityBoundary.BoundarySourceKey]);
+        Assert.False(readback.TrainedModelAuthority);
+        Assert.True(readback.NotTrainedModelAuthority);
+    }
+
+    [Fact]
+    public void SnapshotApi_AppliesPerDictionaryWithoutMutableGlobalAuthorityLeakage()
+    {
+        var active = DesignConversionModelAuthorityBoundary.FromTrustedDirectDpoAcceptanceAuthority(true);
+        var inactive = DesignConversionModelAuthorityBoundary.FromTrustedDirectDpoAcceptanceAuthority(false);
+        var activeMetadata = new Dictionary<string, string>(StringComparer.Ordinal);
+        var inactiveMetadata = new Dictionary<string, string>(StringComparer.Ordinal);
+
+        DesignConversionModelAuthorityBoundary.ApplyTrustedSnapshot(activeMetadata, active);
+        DesignConversionModelAuthorityBoundary.ApplyTrustedSnapshot(inactiveMetadata, inactive);
+        DesignConversionModelAuthorityBoundary.ApplyTrustedSnapshot(activeMetadata, inactive);
+
+        Assert.Equal(bool.FalseString, activeMetadata[DesignConversionModelAuthorityBoundary.TrainedModelAuthorityKey]);
+        Assert.Equal(bool.TrueString, activeMetadata[DesignConversionModelAuthorityBoundary.NotTrainedModelAuthorityKey]);
+        Assert.Equal(DesignConversionModelAuthorityBoundary.NoTrustedDirectDpoAuthoritySource, activeMetadata[DesignConversionModelAuthorityBoundary.BoundarySourceKey]);
+        Assert.Equal(bool.FalseString, inactiveMetadata[DesignConversionModelAuthorityBoundary.TrainedModelAuthorityKey]);
+        Assert.Equal(bool.TrueString, inactiveMetadata[DesignConversionModelAuthorityBoundary.NotTrainedModelAuthorityKey]);
+
+        var freshActive = DesignConversionModelAuthorityBoundary.FromTrustedDirectDpoAcceptanceAuthority(true);
+        Assert.True(freshActive.TrainedModelAuthority);
+        Assert.False(freshActive.NotTrainedModelAuthority);
+    }
+
+    [Fact]
     public void ProductionDomainSource_ContainsRawSnakeCaseWireKeysOnlyInCanonicalOwner()
     {
         var root = FindRepositoryRoot();
@@ -148,6 +225,61 @@ public sealed class DesignConversionModelAuthorityBoundaryTests
     }
 
     [Fact]
+    public void TeacherAuthoredWarningHelpers_PreserveSourceIsolatedAuthorityTruthBoundary()
+    {
+        var root = FindRepositoryRoot();
+        var sourcePath = Path.Combine(
+            root,
+            "44.DesignConversionDomain",
+            "DesignConversionDpoGenerator.cs");
+        var syntaxTree = CSharpSyntaxTree.ParseText(
+            File.ReadAllText(sourcePath),
+            CSharpParseOptions.Default.WithPreprocessorSymbols(Array.Empty<string>()),
+            path: sourcePath);
+        var syntaxRoot = syntaxTree.GetRoot();
+        var parseErrors = syntaxTree.GetDiagnostics()
+            .Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)
+            .ToArray();
+        Assert.Empty(parseErrors);
+
+        var genericStructuralHelper = FindSingleMethod(
+            syntaxRoot,
+            "BuildRuntimeTeacherAuthoredPairNotCreatedWarnings",
+            sourcePath);
+        var candidateOnlyHelper = FindSingleMethod(
+            syntaxRoot,
+            "BuildRuntimeTeacherCandidateOnlyNotCreatedWarnings",
+            sourcePath);
+        var genericStructuralLiterals = StringLiteralValues(genericStructuralHelper);
+        var candidateOnlyLiterals = StringLiteralValues(candidateOnlyHelper);
+
+        Assert.DoesNotContain(
+            genericStructuralLiterals,
+            value => value.StartsWith(
+                "runtime_teacher_authored_candidate=",
+                StringComparison.Ordinal));
+        Assert.DoesNotContain(
+            genericStructuralLiterals,
+            value => value.StartsWith(
+                "runtime_teacher_selected_preference=",
+                StringComparison.Ordinal));
+        Assert.Equal(
+            1,
+            candidateOnlyLiterals.Count(value => string.Equals(
+                value,
+                "runtime_teacher_authored_candidate=True",
+                StringComparison.Ordinal)));
+        Assert.DoesNotContain(
+            "runtime_teacher_authored_candidate=False",
+            candidateOnlyLiterals);
+        Assert.DoesNotContain(
+            candidateOnlyLiterals,
+            value => value.StartsWith(
+                "runtime_teacher_selected_preference=",
+                StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void MigratedDomainProducers_UseOnlyCanonicalAuthorityAssignmentLines()
     {
         var root = FindRepositoryRoot();
@@ -155,7 +287,7 @@ public sealed class DesignConversionModelAuthorityBoundaryTests
         {
             (
                 Path: Path.Combine(root, "44.DesignConversionDomain", "DesignConversionMachine.cs"),
-                ExpectedCount: 2,
+                ExpectedCount: 3,
                 RequiresLastWriteWinsMerge: true),
             (
                 Path: Path.Combine(root, "44.DesignConversionDomain", "DesignConversionInternalService.cs"),
@@ -597,6 +729,15 @@ public sealed class DesignConversionModelAuthorityBoundaryTests
             $"Expected exactly one method named '{methodName}' in '{sourcePath}', but found {methods.Length}.");
         return methods[0];
     }
+
+    private static IReadOnlyList<string> StringLiteralValues(
+        MethodDeclarationSyntax method)
+        => method
+            .DescendantNodes()
+            .OfType<LiteralExpressionSyntax>()
+            .Where(literal => literal.IsKind(SyntaxKind.StringLiteralExpression))
+            .Select(literal => literal.Token.ValueText)
+            .ToArray();
 
     private static bool IsInsideOrdinalStringDictionaryInitializer(AssignmentExpressionSyntax assignment)
     {

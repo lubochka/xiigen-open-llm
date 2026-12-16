@@ -7,10 +7,10 @@ namespace ModelServer.DesignConversion;
 
 using System.Globalization;
 using System.Net;
-using System.Net.Http;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using AgentInfrastructure.Logical;
 using DesignConversionDomain;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -24,6 +24,15 @@ public static class DesignConversionModelServerAspNetEndpointMapper
     public const string AspNetLiveLocalBaseUrlSource = "asp_net_local_connection";
     public const string AspNetRouteVerificationAuthority = "asp_net_endpoint_mapper";
     public const string AspNetRouteVerifiedState = "verified_by_server_owned_loopback_route_dispatch";
+    public const string AspNetFlow47VerificationStateNotEvaluated =
+        "not_evaluated_at_local_asp_net_model_server_boundary";
+    public const string AspNetFlow47SubmitStatusNotProven =
+        "not_proven_at_local_asp_net_model_server_boundary";
+    public const string AspNetFlow47MissingProofName = "xiigen_platform_flow47_route_proof";
+    public const string AspNetFlow47NextAction =
+        "verify_xiigen_platform_post_conversion_submit_flow47_route";
+    public const string AspNetFlow47BaseUrlSource =
+        "not_authoritative_local_asp_net_model_server_boundary";
     public const int MaximumJsonRequestBodyBytes = 8 * 1024 * 1024;
     public const string JsonRequestBodyTooLargeErrorCode = "REQUEST_BODY_TOO_LARGE";
     public const string JsonRequestBodyTooLargeErrorMessage =
@@ -41,7 +50,13 @@ public static class DesignConversionModelServerAspNetEndpointMapper
         DesignConversionModelServerArtifactUploadHttpHandler.ArtifactKindHeaderName,
         DesignConversionModelServerArtifactUploadHttpHandler.ExpectedSha256HeaderName,
         DesignConversionModelServerArtifactUploadHttpHandler.WidthHeaderName,
-        DesignConversionModelServerArtifactUploadHttpHandler.HeightHeaderName
+        DesignConversionModelServerArtifactUploadHttpHandler.HeightHeaderName,
+        DesignConversionModelServerArtifactUploadHttpHandler.ViewportWidthHeaderName,
+        DesignConversionModelServerArtifactUploadHttpHandler.ViewportHeightHeaderName,
+        DesignConversionModelServerArtifactUploadHttpHandler.PngWidthHeaderName,
+        DesignConversionModelServerArtifactUploadHttpHandler.PngHeightHeaderName,
+        DesignConversionModelServerArtifactUploadHttpHandler.DeviceScaleFactorHeaderName,
+        DesignConversionModelServerArtifactUploadHttpHandler.ViewportIdHeaderName
     };
 
     public static IEndpointConventionBuilder MapDesignConversionModelServerEvaluate(
@@ -52,10 +67,13 @@ public static class DesignConversionModelServerAspNetEndpointMapper
             throw new ArgumentNullException(nameof(endpoints));
         if (registry is null)
             throw new ArgumentNullException(nameof(registry));
-
         return endpoints.MapPost(
             DesignConversionModelServerEndpointRegistry.EndpointPath,
-            context => DispatchEvaluateAsync(context, registry));
+            context => DispatchWithRequestExceptionGuardAsync(
+                context,
+                NormalizeRoutePath(context.Request.Path.Value),
+                nameof(DesignConversionModelServerHttpHandler),
+                () => DispatchEvaluateAsync(context, registry)));
     }
 
     public static IEndpointConventionBuilder MapDesignConversionModelServerInternalEvaluate(
@@ -69,7 +87,11 @@ public static class DesignConversionModelServerAspNetEndpointMapper
 
         return endpoints.MapPost(
             DesignConversionModelServerEndpointRegistry.InternalEndpointPath,
-            context => DispatchEvaluateAsync(context, registry));
+            context => DispatchWithRequestExceptionGuardAsync(
+                context,
+                NormalizeRoutePath(context.Request.Path.Value),
+                nameof(DesignConversionModelServerHttpHandler),
+                () => DispatchEvaluateAsync(context, registry)));
     }
 
     public static IEndpointConventionBuilder MapDesignConversionModelServerImprovementLoop(
@@ -80,10 +102,16 @@ public static class DesignConversionModelServerAspNetEndpointMapper
             throw new ArgumentNullException(nameof(endpoints));
         if (registry is null)
             throw new ArgumentNullException(nameof(registry));
+        DesignConversionModelServerEndpointRegistry
+            .ThrowIfServerOwnedLocalImprovementLoopRegistrationAuthorityMissing(registry);
 
         return endpoints.MapPost(
             DesignConversionModelServerEndpointRegistry.ImprovementLoopEndpointPath,
-            context => DispatchImprovementLoopAsync(context, registry));
+            context => DispatchWithRequestExceptionGuardAsync(
+                context,
+                DesignConversionModelServerEndpointRegistry.ImprovementLoopEndpointPath,
+                nameof(DesignConversionModelServerImprovementLoopHandler),
+                () => DispatchImprovementLoopAsync(context, registry)));
     }
 
     public static IEndpointConventionBuilder MapDesignConversionModelServerDpoUsefulness(
@@ -97,7 +125,11 @@ public static class DesignConversionModelServerAspNetEndpointMapper
 
         return endpoints.MapGet(
             DesignConversionModelServerEndpointRegistry.DpoUsefulnessEndpointPath,
-            context => DispatchDpoUsefulnessAsync(context, registry));
+            context => DispatchWithRequestExceptionGuardAsync(
+                context,
+                DesignConversionModelServerEndpointRegistry.DpoUsefulnessEndpointPath,
+                nameof(DesignConversionModelServerDpoUsefulnessHandler),
+                () => DispatchDpoUsefulnessAsync(context, registry)));
     }
 
     public static IEndpointConventionBuilder MapDesignConversionModelServerStatusReadback(
@@ -111,7 +143,11 @@ public static class DesignConversionModelServerAspNetEndpointMapper
 
         return endpoints.MapGet(
             DesignConversionModelServerEndpointRegistry.StatusReadbackEndpointPath,
-            context => DispatchStatusReadbackAsync(context, registry));
+            context => DispatchWithRequestExceptionGuardAsync(
+                context,
+                DesignConversionModelServerEndpointRegistry.StatusReadbackEndpointPath,
+                nameof(DesignConversionModelServerStatusHandler),
+                () => DispatchStatusReadbackAsync(context, registry)));
     }
 
     public static IEndpointConventionBuilder MapDesignConversionModelServerVisualCostReadback(
@@ -125,7 +161,11 @@ public static class DesignConversionModelServerAspNetEndpointMapper
 
         return endpoints.MapGet(
             DesignConversionModelServerEndpointRegistry.VisualCostReadbackEndpointPath,
-            context => DispatchVisualCostReadbackAsync(context, registry));
+            context => DispatchWithRequestExceptionGuardAsync(
+                context,
+                DesignConversionModelServerEndpointRegistry.VisualCostReadbackEndpointPath,
+                nameof(DesignConversionModelServerVisualCostHandler),
+                () => DispatchVisualCostReadbackAsync(context, registry)));
     }
 
     public static IEndpointConventionBuilder MapDesignConversionModelServerTrainingIntake(
@@ -139,7 +179,11 @@ public static class DesignConversionModelServerAspNetEndpointMapper
 
         return endpoints.MapPost(
             DesignConversionModelServerEndpointRegistry.TrainingIntakeEndpointPath,
-            context => DispatchTrainingIntakeAsync(context, registry));
+            context => DispatchWithRequestExceptionGuardAsync(
+                context,
+                DesignConversionModelServerEndpointRegistry.TrainingIntakeEndpointPath,
+                nameof(DesignConversionModelServerTrainingIntakeHandler),
+                () => DispatchTrainingIntakeAsync(context, registry)));
     }
 
     public static IEndpointConventionBuilder MapDesignConversionModelServerFlow38Quarantine(
@@ -153,7 +197,11 @@ public static class DesignConversionModelServerAspNetEndpointMapper
 
         return endpoints.MapPost(
             DesignConversionModelServerEndpointRegistry.Flow38QuarantineEndpointPath,
-            context => DispatchFlow38QuarantineAsync(context, registry));
+            context => DispatchWithRequestExceptionGuardAsync(
+                context,
+                DesignConversionModelServerEndpointRegistry.Flow38QuarantineEndpointPath,
+                nameof(DesignConversionModelServerFlow38QuarantineHandler),
+                () => DispatchFlow38QuarantineAsync(context, registry)));
     }
 
     public static IEndpointConventionBuilder MapDesignConversionModelServerModelActivation(
@@ -167,7 +215,11 @@ public static class DesignConversionModelServerAspNetEndpointMapper
 
         return endpoints.MapPost(
             DesignConversionModelServerEndpointRegistry.ModelActivationEndpointPath,
-            context => DispatchModelActivationAsync(context, registry));
+            context => DispatchWithRequestExceptionGuardAsync(
+                context,
+                DesignConversionModelServerEndpointRegistry.ModelActivationEndpointPath,
+                nameof(DesignConversionModelServerModelActivationHandler),
+                () => DispatchModelActivationAsync(context, registry)));
     }
 
     public static IEndpointConventionBuilder MapDesignConversionModelServerHumanApproval(
@@ -180,14 +232,22 @@ public static class DesignConversionModelServerAspNetEndpointMapper
             throw new ArgumentNullException(nameof(registry));
 
         var group = endpoints.MapGroup("/api/design-conversion/human-approval");
-        group.MapPost("/challenge", context => DispatchHumanApprovalAsync(
+        group.MapPost("/challenge", context => DispatchWithRequestExceptionGuardAsync(
             context,
-            registry,
-            DesignConversionModelServerEndpointRegistry.HumanApprovalChallengeEndpointPath));
-        group.MapPost("/approve", context => DispatchHumanApprovalAsync(
+            DesignConversionModelServerEndpointRegistry.HumanApprovalChallengeEndpointPath,
+            nameof(DesignConversionModelServerHumanApprovalHandler),
+            () => DispatchHumanApprovalAsync(
+                context,
+                registry,
+                DesignConversionModelServerEndpointRegistry.HumanApprovalChallengeEndpointPath)));
+        group.MapPost("/approve", context => DispatchWithRequestExceptionGuardAsync(
             context,
-            registry,
-            DesignConversionModelServerEndpointRegistry.HumanApprovalApproveEndpointPath));
+            DesignConversionModelServerEndpointRegistry.HumanApprovalApproveEndpointPath,
+            nameof(DesignConversionModelServerHumanApprovalHandler),
+            () => DispatchHumanApprovalAsync(
+                context,
+                registry,
+                DesignConversionModelServerEndpointRegistry.HumanApprovalApproveEndpointPath)));
         return group;
     }
 
@@ -218,7 +278,11 @@ public static class DesignConversionModelServerAspNetEndpointMapper
 
         return endpoints.MapPost(
             DesignConversionModelServerArtifactUploadHttpHandler.EndpointPath,
-            context => DispatchArtifactUploadAsync(context, handler));
+            context => DispatchWithRequestExceptionGuardAsync(
+                context,
+                DesignConversionModelServerArtifactUploadHttpHandler.EndpointPath,
+                nameof(DesignConversionModelServerArtifactUploadHttpHandler),
+                () => DispatchArtifactUploadAsync(context, handler)));
     }
 
     private static IEndpointConventionBuilder MapDesignConversionModelServerHumanApprovalEndpoint(
@@ -233,7 +297,11 @@ public static class DesignConversionModelServerAspNetEndpointMapper
 
         return endpoints.MapPost(
             endpointPath,
-            context => DispatchHumanApprovalAsync(context, registry, endpointPath));
+            context => DispatchWithRequestExceptionGuardAsync(
+                context,
+                endpointPath,
+                nameof(DesignConversionModelServerHumanApprovalHandler),
+                () => DispatchHumanApprovalAsync(context, registry, endpointPath)));
     }
 
     public static IEndpointConventionBuilder MapDesignConversionModelServerImprovementLoopFromComposition(
@@ -243,6 +311,8 @@ public static class DesignConversionModelServerAspNetEndpointMapper
     {
         if (composition is null)
             throw new ArgumentNullException(nameof(composition));
+        DesignConversionModelServerEndpointRegistry
+            .ThrowIfServerOwnedLocalCompositionAuthorityMissing(composition);
         if (candidateStrategy is null)
             throw new ArgumentNullException(nameof(candidateStrategy));
 
@@ -253,36 +323,58 @@ public static class DesignConversionModelServerAspNetEndpointMapper
         return endpoints.MapDesignConversionModelServerImprovementLoop(registry);
     }
 
-    public static IEndpointConventionBuilder MapDesignConversionModelServerImprovementLoopFromCompositionWithRequestScopedExternalVisualProvider(
-        this IEndpointRouteBuilder endpoints,
-        DesignConversionLocalServiceComposition composition,
-        IDesignConversionImprovementCandidateStrategy candidateStrategy,
-        HttpClient sharedHttpClient,
-        DesignConversionModelServerRouteAdmission? routeAdmission = null)
+    private static async Task DispatchWithRequestExceptionGuardAsync(
+        HttpContext context,
+        string routePath,
+        string handlerName,
+        Func<Task> dispatch)
     {
-        if (endpoints is null)
-            throw new ArgumentNullException(nameof(endpoints));
-        if (composition is null)
-            throw new ArgumentNullException(nameof(composition));
-        if (candidateStrategy is null)
-            throw new ArgumentNullException(nameof(candidateStrategy));
-        if (sharedHttpClient is null)
-            throw new ArgumentNullException(nameof(sharedHttpClient));
+        if (context is null)
+            throw new ArgumentNullException(nameof(context));
+        if (dispatch is null)
+            throw new ArgumentNullException(nameof(dispatch));
 
-        var registry = new DesignConversionModelServerEndpointRegistry();
-        var registered = registry.RegisterDesignConversionImprovementLoopFromCompositionWithRequestScopedExternalVisualProvider(
-            composition,
-            candidateStrategy,
-            sharedHttpClient,
-            routeAdmission);
-        if (!registered.IsSuccess)
+        var safeRoutePath = string.IsNullOrWhiteSpace(routePath)
+            ? NormalizeRoutePath(context.Request.Path.Value)
+            : routePath.Trim();
+        var safeHandlerName = string.IsNullOrWhiteSpace(handlerName)
+            ? "unknown_asp_net_handler"
+            : handlerName.Trim();
+
+        try
         {
-            throw new InvalidOperationException(
-                registered.ErrorMessage ??
-                "DesignConversion improvement-loop ASP.NET endpoint registration with request-scoped external visual provider failed.");
+            await dispatch();
         }
+        catch (OperationCanceledException)
+            when (context.RequestAborted.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception exception)
+            when (SnapshotExceptionGraphClassifier.IsNonFatal(exception))
+        {
+            if (context.Response.HasStarted)
+                throw;
 
-        return endpoints.MapDesignConversionModelServerImprovementLoop(registry);
+            var request = new DesignConversionModelServerHttpRequest(
+                Method: context.Request.Method,
+                Path: safeRoutePath,
+                BodyJson: null,
+                ContentType: context.Request.ContentType,
+                Headers: null,
+                QueryString: null);
+            var response = AnnotateAspNetHost(
+                BuildRegistryErrorResponse(
+                    request,
+                    DesignConversionModelServerEndpointRegistry.EndpointUnhandledErrorCode,
+                    DesignConversionModelServerEndpointRegistry.EndpointUnhandledErrorMessage),
+                context,
+                safeRoutePath,
+                safeHandlerName,
+                registryDispatchVerified: false);
+
+            await WriteResponseAsync(context, response);
+        }
     }
 
     private static async Task DispatchEvaluateAsync(
@@ -446,6 +538,21 @@ public static class DesignConversionModelServerAspNetEndpointMapper
         HttpContext context,
         DesignConversionModelServerEndpointRegistry registry)
     {
+        var preBodyAdmissionRejection = await TryDispatchAdmissionRejectionBeforeBodyAsync(
+            context,
+            registry,
+            PreBodyAdmissionRoute.DpoUsefulness);
+        if (preBodyAdmissionRejection is not null)
+        {
+            var admissionResponse = AnnotateAspNetHost(
+                preBodyAdmissionRejection,
+                context,
+                DesignConversionModelServerEndpointRegistry.DpoUsefulnessEndpointPath,
+                nameof(DesignConversionModelServerDpoUsefulnessHandler));
+            await WriteResponseAsync(context, admissionResponse);
+            return;
+        }
+
         var read = await ToModelServerRequestAsync(context);
         if (await TryWriteJsonRequestReadRejectionAsync(
                 context,
@@ -627,6 +734,7 @@ public static class DesignConversionModelServerAspNetEndpointMapper
         {
             PreBodyAdmissionRoute.Evaluate => routeAdmission.AdmitEvaluate(request),
             PreBodyAdmissionRoute.Status => routeAdmission.AdmitStatus(request),
+            PreBodyAdmissionRoute.DpoUsefulness => routeAdmission.AdmitStatus(request),
             PreBodyAdmissionRoute.IdempotentMutation => routeAdmission.AdmitIdempotentMutation(request),
             _ => throw new ArgumentOutOfRangeException(nameof(admissionRoute), admissionRoute, "Unknown pre-body admission route.")
         };
@@ -640,6 +748,7 @@ public static class DesignConversionModelServerAspNetEndpointMapper
     {
         Evaluate,
         Status,
+        DpoUsefulness,
         IdempotentMutation
     }
 
@@ -815,6 +924,7 @@ public static class DesignConversionModelServerAspNetEndpointMapper
             ["x-design-conversion-localhost-loopback-only"] = loopbackOnly.ToString(),
             ["x-design-conversion-loopback-host"] = localAddress,
             ["x-design-conversion-socket-opened"] = socketOpened.ToString(),
+            ["x-design-conversion-status-code"] = response.StatusCode.ToString(CultureInfo.InvariantCulture),
             ["x-design-conversion-public-deployment-verified"] = bool.FalseString,
             ["x-design-conversion-public-production-default-ready"] = bool.FalseString,
             ["x-design-conversion-product-ready"] = bool.FalseString
@@ -835,6 +945,7 @@ public static class DesignConversionModelServerAspNetEndpointMapper
                 loopbackOnly,
                 socketOpened,
                 localAddress,
+                response.StatusCode,
                 routePath,
                 handlerName,
                 response.StatusCode is >= 200 and < 300,
@@ -850,6 +961,7 @@ public static class DesignConversionModelServerAspNetEndpointMapper
         bool loopbackOnly,
         bool socketOpened,
         string localAddress,
+        int statusCode,
         string routePath,
         string handlerName,
         bool responseDispatchSucceeded,
@@ -863,8 +975,10 @@ public static class DesignConversionModelServerAspNetEndpointMapper
 
             if (publishLiveRouteMappingFlags)
                 ApplyTopLevelLiveRouteMappingFlags(root);
+            ApplyAspNetErrorEnvelope(root, context, routePath, statusCode);
 
             var metadata = root["boundaryMetadata"] as JsonObject ?? new JsonObject();
+            metadata["http_status_code"] = statusCode.ToString(CultureInfo.InvariantCulture);
             ApplyAspNetMetadata(
                 metadata,
                 context,
@@ -883,6 +997,23 @@ public static class DesignConversionModelServerAspNetEndpointMapper
         {
             return bodyJson;
         }
+    }
+
+    private static void ApplyAspNetErrorEnvelope(
+        JsonObject root,
+        HttpContext context,
+        string routePath,
+        int statusCode)
+    {
+        if (!root.ContainsKey("errorCode"))
+            return;
+
+        root["endpoint"] ??= routePath;
+        root["method"] ??= string.IsNullOrWhiteSpace(context.Request.Method)
+            ? "UNKNOWN"
+            : context.Request.Method.Trim().ToUpperInvariant();
+        root["httpSeam"] ??= DesignConversionModelServerHttpHandler.LocalHttpSeam;
+        root["statusCode"] ??= statusCode;
     }
 
     private static void ApplyTopLevelLiveRouteMappingFlags(JsonObject root)
@@ -1080,17 +1211,17 @@ public static class DesignConversionModelServerAspNetEndpointMapper
         metadata["default_submit_base_url_path_base"] = trustedBaseUrl.PathBase;
         metadata["default_submit_base_url_authority"] = trustedBaseUrl.BaseUrl.GetLeftPart(UriPartial.Authority);
         metadata["default_submit_request_uri"] = trustedBaseUrl.SubmitUri.ToString();
-        metadata["flow47_verified"] = bool.TrueString;
+        metadata["flow47_verified"] = bool.FalseString;
         metadata["flow47_verification_authority"] = DesignConversionModelServerCallerContract.Flow47VerificationAuthority;
-        metadata["flow47_verification_state"] = "verified_by_asp_net_loopback_boundary";
-        metadata["flow47_submit_status"] = DesignConversionModelServerReadyJsonSubmitClient.ConfiguredFlow47SubmitStatus;
-        metadata["flow47_missing_setting_names"] = string.Empty;
-        metadata["flow47_next_action"] = string.Empty;
-        metadata["flow47_base_url_source"] = AspNetLiveLocalBaseUrlSource;
-        metadata["flow47_base_url"] = FormatBaseUrl(trustedBaseUrl.BaseUrl);
-        metadata["flow47_endpoint_path"] = DesignConversionModelServerEndpointRegistry.EndpointPath;
-        metadata["flow47_submit_request_uri"] = trustedBaseUrl.SubmitUri.ToString();
-        metadata["flow47_live_local_loopback_verified"] = bool.TrueString;
+        metadata["flow47_verification_state"] = AspNetFlow47VerificationStateNotEvaluated;
+        metadata["flow47_submit_status"] = AspNetFlow47SubmitStatusNotProven;
+        metadata["flow47_missing_setting_names"] = AspNetFlow47MissingProofName;
+        metadata["flow47_next_action"] = AspNetFlow47NextAction;
+        metadata["flow47_base_url_source"] = AspNetFlow47BaseUrlSource;
+        metadata["flow47_base_url"] = string.Empty;
+        metadata["flow47_endpoint_path"] = string.Empty;
+        metadata["flow47_submit_request_uri"] = string.Empty;
+        metadata["flow47_live_local_loopback_verified"] = bool.FalseString;
     }
 
     private static void ApplyMissingDefaultSubmitMetadata(JsonObject metadata)
@@ -1108,6 +1239,7 @@ public static class DesignConversionModelServerAspNetEndpointMapper
         metadata["default_submit_base_url"] = string.Empty;
         metadata["default_submit_base_url_authority"] = string.Empty;
         metadata["default_submit_request_uri"] = string.Empty;
+        metadata["flow47_verified"] = bool.FalseString;
         metadata["flow47_verification_authority"] = DesignConversionModelServerCallerContract.Flow47VerificationAuthority;
         metadata["flow47_verification_state"] = "not_evaluated_untrusted_asp_net_context";
         metadata["flow47_submit_status"] = DesignConversionModelServerCallerContract.DefaultSubmitBaseUrlMissingStatus;
@@ -1115,7 +1247,7 @@ public static class DesignConversionModelServerAspNetEndpointMapper
         metadata["flow47_next_action"] = DesignConversionModelServerCallerContract.DefaultSubmitBaseUrlNextAction;
         metadata["flow47_base_url_source"] = "untrusted_asp_net_context";
         metadata["flow47_base_url"] = string.Empty;
-        metadata["flow47_endpoint_path"] = DesignConversionModelServerEndpointRegistry.EndpointPath;
+        metadata["flow47_endpoint_path"] = string.Empty;
         metadata["flow47_submit_request_uri"] = string.Empty;
         metadata["flow47_live_local_loopback_verified"] = bool.FalseString;
     }

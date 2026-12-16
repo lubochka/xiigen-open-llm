@@ -2,7 +2,7 @@
 
 ## Luba Why / Loophole Repair-First Rule
 
-When Luba asks "why" (or its operator-language equivalent, e.g. "почему"), challenges an answer, or says a failure came
+When Luba asks "why", "почему", challenges an answer, or says a failure came
 from a loophole in plans, guides, skills, agent files, prompts, or governance
 rules, this is an answer-first repair trigger, not a normal status question and
 not permission to continue product work first.
@@ -39,6 +39,8 @@ If the stack is not loaded, say "not loaded yet" and load it before plan
 comparison, plan choice, status, executor work order, or implementation.
 
 ## When to load
+
+For RP01, [contract 45](../plans/replanning-possible-diffs/experimets/45-learning-claim-and-native-acceptance-contract-2026-11-03.md) applies: define the TRAIN prerequisite, learning of the presented material, transfer to held-out cases, and the observed error separately. Record every measured useful gain against its metric; lack of improvement in overall accuracy does not nullify it. General transfer requires separate assessment of regressions. One factor per experiment: do not combine negation and interrogative form in a single causal explanation. Do not automatically scale the Tier or repeat training beyond the card; the historical Tier-escalation section below does not expand the budget or current phase.
 Load for any EXPERIMENT session. Load when a SCALE_UP result is found.
 Load when designing a new E-N experiment from scratch.
 

@@ -82,7 +82,9 @@ public sealed class TranslationRoutingFlow : ILogicalFlow<TranslationRoutingRequ
         var translationResult = adapterResult.Value!;
 
         // Build a minimal LogicalFlowSummary from the translation outcome.
-        var passed = translationResult.Confidence > 0.0;
+        // A Bootstrap wrapper preserves the source but supplies no translated answer, even at neutral confidence.
+        var passed = translationResult.Confidence > 0.0 &&
+            !translationResult.AdapterId.StartsWith("bootstrap-", StringComparison.Ordinal);
         var summary = new LogicalFlowSummary(
             SummaryId: $"{FlowId}-{request.RunId}",
             Tier: 1,
@@ -121,7 +123,7 @@ public sealed class TranslationRoutingFlow : ILogicalFlow<TranslationRoutingRequ
             Summary: summary,
             Metrics: metrics,
             EvidenceIds: [$"translation-adapter:{translationResult.AdapterId}"],
-            Warnings: passed ? [] : ["Low confidence — Bootstrap adapter has no trained weights yet."]);
+            Warnings: passed ? [] : ["Low confidence — semantic translation quality has not been established."]);
 
         return OperationResult<LogicalFlowResult>.Ok(flowResult);
     }
@@ -147,8 +149,10 @@ public sealed class TranslationRoutingFlow : ILogicalFlow<TranslationRoutingRequ
             ("en", "ru") => OperationResult<TranslationDirection>.Ok(TranslationDirection.EN_RU),
             ("he", "en") => OperationResult<TranslationDirection>.Ok(TranslationDirection.HE_EN),
             ("en", "he") => OperationResult<TranslationDirection>.Ok(TranslationDirection.EN_HE),
+            ("es", "en") => OperationResult<TranslationDirection>.Ok(TranslationDirection.ES_EN),
+            ("en", "es") => OperationResult<TranslationDirection>.Ok(TranslationDirection.EN_ES),
             _            => OperationResult<TranslationDirection>.Fail(
-                $"Unsupported translation direction: '{src}' → '{tgt}'. Supported: ru↔en, he↔en.",
+                $"Unsupported translation direction: '{src}' → '{tgt}'. Supported: ru↔en, he↔en, es↔en.",
                 "UNSUPPORTED_DIRECTION")
         };
     }
@@ -162,7 +166,9 @@ public sealed class TranslationRoutingFlow : ILogicalFlow<TranslationRoutingRequ
             [TranslationDirection.RU_EN] = new BootstrapTranslationAdapter(TranslationDirection.RU_EN),
             [TranslationDirection.EN_RU] = new BootstrapTranslationAdapter(TranslationDirection.EN_RU),
             [TranslationDirection.HE_EN] = new BootstrapTranslationAdapter(TranslationDirection.HE_EN),
-            [TranslationDirection.EN_HE] = new BootstrapTranslationAdapter(TranslationDirection.EN_HE)
+            [TranslationDirection.EN_HE] = new BootstrapTranslationAdapter(TranslationDirection.EN_HE),
+            [TranslationDirection.ES_EN] = new BootstrapTranslationAdapter(TranslationDirection.ES_EN),
+            [TranslationDirection.EN_ES] = new BootstrapTranslationAdapter(TranslationDirection.EN_ES)
         };
     }
 }

@@ -1,14 +1,14 @@
-# 36.LibraryComparison
+﻿# 36.LibraryComparison
 
 Documentation status: D36 documented - parent review passed.
 
-## 1. Quick map for Luba
+## 1. A short map for Luba
 
-`36.LibraryComparison` is a small console runner for comparing already-existing helper components on several external .NET projects. It does not train a model and does not connect to a product runtime system: it takes hard-coded sibling-project paths (e.g. `../GenieDynamicServer`), reads `.cs` files, calls `StackDetector.Detect(string)`, `RouteClassifier.Classify(string)`, and `RoleBasedTaskDecomposer.Decompose(string)`, and then prints the comparison and benchmark-like lines to the console.
+`36.LibraryComparison` is a small console runner for comparing already existing helper components on several external .NET projects. It does not train a model and does not connect to the product runtime system: it takes hardcoded paths `C:\Projects\...`, reads `.cs` files, calls `StackDetector.Detect(string)`, `RouteClassifier.Classify(string)` and `RoleBasedTaskDecomposer.Decompose(string)`, and then prints a comparison and benchmark-like lines to the console.
 
-The main use of the project is historical evidence tooling: to quickly see how the deterministic helpers behave on real libraries. The main boundary is that the console output here is not a readiness gate, not a checkpoint, not an `ILearningMachine` lifecycle, and does not prove the quality of a trained semantic reasoning model.
+The main use of the project is historical evidence tooling: to look quickly at how deterministic helpers behave on real libraries. The main boundary is that the console output here is not a readiness gate, is not a checkpoint, is not a `ILearningMachine` lifecycle and does not prove the quality of a trained semantic reasoning model.
 
-## 2. UML / data flow
+## 2. UML / the data flow
 
 ```mermaid
 classDiagram
@@ -52,69 +52,69 @@ classDiagram
     RouteClassifier --> ConsoleEvidence : label + confidence
     RoleBasedTaskDecomposer --> ConsoleEvidence : sub-task count + roles
 
-    note for Program "COMPLETE, BUT HISTORICAL\nA single top-level console script.\nNo CLI parameters and no runtime host."
-    note for ExternalProjectRoots "HARDCODED\nThree external paths and three queries.\nIf a folder is absent, the runner just sees 0 files."
-    note for FileEnumerator "COMPLETE\nReads .cs recursively,\nexcludes obj/bin by the path string."
+    note for Program "FULL BUT HISTORICAL\nOne top-level console script.\nNo CLI parameters and no runtime host."
+    note for ExternalProjectRoots "HARDCODED\nThree external paths and three queries.\nIf there is no folder, the runner simply sees 0 files."
+    note for FileEnumerator "FULL\nReads .cs recursively,\nexcludes obj/bin by the path string."
     note for StackDetector "DETERMINISTIC HELPER\nCounts markers in raw source.\nNot a trainable detector."
     note for RouteClassifier "DETERMINISTIC HELPER\nDelegates to the keyword classifier.\nNot a semantic trained router."
-    note for RoleBasedTaskDecomposer "DETERMINISTIC HELPER\nSplits a task by word roles.\nNot a trained planner."
+    note for RoleBasedTaskDecomposer "DETERMINISTIC HELPER\nCuts a task by the roles of words.\nNot a trained planner."
     note for ConsoleEvidence "EVIDENCE ONLY\nPrinting to the console is not\nproduct/model readiness."
 ```
 
 | Node | What it does | Status | Where it lives |
 |---|---|---|---|
-| `Program` | Top-level console script: sets the projects, creates helpers, runs the comparison loop. | Complete historical runner utility | `36.LibraryComparison/Program.cs` |
-| `ExternalProjectRoots` | Hard-coded external paths and query strings for the comparison. | Hardcoded evidence input | `36.LibraryComparison/Program.cs` |
-| `FileEnumerator` | Reads `.cs` files from an external folder and skips `obj`/`bin`. | Complete local branch | `36.LibraryComparison/Program.cs` |
-| `StackDetector` | Detects the language by marker counts in the source text. | Deterministic helper | `21.AgentInfrastructure/Indexing/StackDetector.cs` |
-| `RouteClassifier` | Classifies a query via the keyword classifier from the semantic compiler. | Deterministic helper | `22.AgentAlgorithms/Routing/RouteClassifier.cs` |
-| `RoleBasedTaskDecomposer` | Splits a query into sub-tasks by simple word roles and boundaries. | Deterministic helper | `22.AgentAlgorithms/Tasks/RoleBasedTaskDecomposer.cs` |
-| `ConsoleEvidence` | Prints file count, ratio, label, confidence, sub-task summary. | Evidence only | `36.LibraryComparison/Program.cs` |
+| `Program` | Top-level console script: sets the projects, creates helpers, launches the comparison loop. | Full historical runner utility | `36.LibraryComparison/Program.cs` |
+| `ExternalProjectRoots` | Hardcoded external paths and query strings for the comparison. | Hardcoded evidence input | `36.LibraryComparison/Program.cs` |
+| `FileEnumerator` | Reads `.cs` files from an external folder and skips `obj`/`bin`. | Full local branch | `36.LibraryComparison/Program.cs` |
+| `StackDetector` | Determines the language by marker counts in the source text. | Deterministic helper | `21.AgentInfrastructure/Indexing/StackDetector.cs` |
+| `RouteClassifier` | Classifies a query through the keyword classifier of the semantic compiler. | Deterministic helper | `22.AgentAlgorithms/Routing/RouteClassifier.cs` |
+| `RoleBasedTaskDecomposer` | Splits a query into subtasks by simple word roles and boundaries. | Deterministic helper | `22.AgentAlgorithms/Tasks/RoleBasedTaskDecomposer.cs` |
+| `ConsoleEvidence` | Prints the file count, ratio, label, confidence, sub-task summary. | Evidence only | `36.LibraryComparison/Program.cs` |
 
-### 2.1 Simulations by UML connection
+### 2.1 Simulations over the UML links
 
-| Connection | Example input | Branch simulation | Expected result | What must not be taken as the result |
+| Connection | Example input | Simulation of the branch | Expected result | What must not be taken for the result |
 |---|---|---|---|---|
-| `Program -> ExternalProjectRoots` | Running the exe without arguments | `Program.cs` takes three tuples: root, name, query. | The loop gets `GenieDynamicServer`, `genietasks`, `bizguid-server`. | This is not a configurable benchmark harness and not coverage of all of Luba's projects. |
-| `Program -> FileEnumerator` | `root="../GenieDynamicServer"` | If the folder exists, `Directory.GetFiles(..., "*.cs", AllDirectories)` reads the list; otherwise returns an empty array. | `csFiles.Length` is printed to the console. | Zero files does not prove that the project is empty; the path may be absent on the machine. |
-| `FileEnumerator -> StackDetector` | One `.cs` file with `Task<`, `namespace`, `using` | The runner reads the raw text and calls `Detect(src)`. | The `CSharp` counter increases if the detector succeeds. | This is not accuracy on a labeled dataset; it is marker voting on the found files. |
-| `Program -> StackDetector` | The same file after `ToLowerInvariant()` | The runner deliberately spoils the case and calls the detector again for a baseline. | `baselineCs` shows how much CSharp remained after lower-case normalization. | This is not a new model and not proof of universal normalization; it is a local demonstration of marker sensitivity. |
-| `Program -> RouteClassifier` | `query="fix exception in Excel converter service"` | The query is passed to `Classify(string)`, the classifier normalizes tokens and calls the keyword route. | A label and confidence are printed to the console. | Confidence 0.95 is not a trained semantic confidence; it is a deterministic wrapper score. |
-| `Program -> RoleBasedTaskDecomposer` | `query="design the task lifecycle flow with authentication"` | The query is passed to `Decompose(string)`, where words get roles and possible split indices. | The number of sub-tasks and roles is printed to the console. | The sub-tasks are not an agent plan of a production orchestrator. |
-| `Helpers -> ConsoleEvidence` | Any successful helper result | The runner forms `StackDetector`, `RouteClassifier`, `TaskDecomposer` lines. | A person sees the comparison/evidence in the console. | Console output/log is not product readiness, model readiness, or phase done. |
+| `Program -> ExternalProjectRoots` | Launch of the exe without arguments | `Program.cs` takes three tuples: root, name, query. | The loop receives `GenieDynamicServer`, `genietasks`, `bizguid-server`. | This is not a configurable benchmark harness and not a coverage of all of Luba's projects. |
+| `Program -> FileEnumerator` | `root="C:\Projects\GenieDynamicServer"` | If the folder exists, `Directory.GetFiles(..., "*.cs", AllDirectories)` reads the list; otherwise it returns an empty array. | `csFiles.Length` is printed to the console. | Zero files do not prove that the project is empty; possibly the path is absent on the machine. |
+| `FileEnumerator -> StackDetector` | One `.cs` file with `Task<`, `namespace`, `using` | The runner reads the raw text and calls `Detect(src)`. | The `CSharp` counter grows if the detector is successful. | This is not accuracy on a labelled dataset; this is marker voting on the files found. |
+| `Program -> StackDetector` | The same file after `ToLowerInvariant()` | The runner specially spoils the case and calls the detector again for a baseline. | `baselineCs` shows how much CSharp stayed after lower-case normalization. | This is not a new model and not a proof of a universal normalization; this is a local demonstration of the sensitivity of the markers. |
+| `Program -> RouteClassifier` | `query="fix exception in Excel converter service"` | The query is passed into `Classify(string)`, the classifier normalizes the tokens and calls the keyword route. | The label and confidence are printed to the console. | Confidence 0.95 is not a trained semantic confidence; this is a deterministic wrapper score. |
+| `Program -> RoleBasedTaskDecomposer` | `query="design the task lifecycle flow with authentication"` | The query is passed into `Decompose(string)`, where words receive roles and possible split indices. | The number of subtasks and the roles are printed to the console. | The subtasks are not an agent plan of a production orchestrator. |
+| `Helpers -> ConsoleEvidence` | Any successful helper result | The runner forms the lines `StackDetector`, `RouteClassifier`, `TaskDecomposer`. | A person sees comparison/evidence in the console. | A console output/log is not product readiness, model readiness or a phase done. |
 
-## 3. No-code algorithms
+## 3. Algorithms without code
 
-### 3.1 Selecting external projects for comparison
+### 3.1 Choosing the external projects for the comparison
 
-Analogy: it is a notebook with three pre-written addresses. The runner does not ask the user where to go; it goes only to these addresses.
+Analogy: this is a notebook with three addresses written down in advance. The runner does not ask the user where to go; it goes only by these addresses.
 
 | Field | Value |
 |---|---|
 | Class/module | top-level `Program` |
 | Method/function | top-level statements in `Program.cs` |
-| Parameters | No CLI parameters; the `projects` array contains `(root, name, query)` |
-| Input | Running the console project |
-| Output | Three iterations of the comparison loop or empty file counts if the external folders are absent |
-| Status | Complete, hardcoded, historical |
+| Parameters | There are no CLI parameters; the array `projects` contains `(root, name, query)` |
+| Input | Launch of the console project |
+| Output | Three iterations of the comparison loop or empty file counts if there are no external folders |
+| Status | Full, hardcoded, historical |
 
 Steps:
-1. The `projects` array is created.
-2. For each element the `root`, human-readable `name`, and representative `query` are taken.
-3. These values are used by all subsequent helpers.
+1. The array `projects` is created.
+2. For every element the `root`, the human-readable `name` and the representative `query` are taken.
+3. All following helpers use these values.
 
 Branches:
 
 | Branch | Example input | Why it is chosen | Expected result | QA |
 |---|---|---|---|---|
-| External folder exists | `../bizguid-server` exists | `Directory.Exists(root)` true | The runner reads `.cs` files. | Documented from source; runtime was not run. |
-| External folder absent | the path is absent on the machine | `Directory.Exists(root)` false | `csFiles=[]`, ratios will be 0. | Honest runtime gap: the doc phase does not check local external folders. |
+| There is an external folder | `C:\Projects\bizguid-server` exists | `Directory.Exists(root)` true | The runner reads `.cs` files. | Documented by source; the runtime was not launched. |
+| There is no external folder | the path is absent on the machine | `Directory.Exists(root)` false | `csFiles=[]`, the ratios will be 0. | An honest runtime gap: the doc phase does not check local external folders. |
 
 What it does NOT do: it does not accept a path from the user, does not build a reproducible benchmark dataset, does not save a report.
 
-### 3.2 Enumerating `.cs` files
+### 3.2 Enumerating the `.cs` files
 
-Analogy: it is a cleaner who looks only at the working rooms and skips the trash folders `obj` and `bin`.
+Analogy: this is a cleaner who looks only at the working rooms and skips the rubbish folders `obj` and `bin`.
 
 | Field | Value |
 |---|---|
@@ -123,90 +123,90 @@ Analogy: it is a cleaner who looks only at the working rooms and skips the trash
 | Parameters | `root:string`, search pattern `"*.cs"`, `SearchOption.AllDirectories` |
 | Input | The path to an external .NET project |
 | Output | `string[] csFiles` |
-| Status | Complete local branch |
+| Status | Full local branch |
 
 Steps:
-1. Checks the existence of `root`.
-2. If the path exists, gets all `.cs` files recursively.
-3. Filters out paths containing `obj` or `bin`.
+1. Checks that `root` exists.
+2. If there is a path, receives all `.cs` files recursively.
+3. Filters out paths that contain `obj` or `bin`.
 4. If the path is absent, returns an empty array.
 
 What it does NOT do: it does not read `.csproj`, does not check the solution graph, does not exclude generated files by complex rules.
 
-### 3.3 Checking `StackDetector` on raw source and a lower-case baseline
+### 3.3 Checking `StackDetector` on the raw source and a lower-case baseline
 
-Analogy: the detector is like a person who recognizes a language by its characteristic words. If you lowercase all the letters in advance, some C# features are lost.
+Analogy: the detector resembles a person who recognizes a language by characteristic words. If all letters are made small in advance, some C# signs are lost.
 
 | Field | Value |
 |---|---|
 | Class | `StackDetector` |
 | Method | `Detect(string sourceText)` |
-| Parameters | `sourceText`: the full text of a single file |
+| Parameters | `sourceText`: the full text of one file |
 | Input | Raw `.cs` text, then a lower-case copy |
 | Output | `OperationResult<StackInfo>` with `Language` |
 | Status | Deterministic helper |
 
-Steps of the current runner:
-1. For each file reads the raw source via `File.ReadAllText(f)`.
+The steps of the current runner:
+1. For every file reads the raw source through `File.ReadAllText(f)`.
 2. Calls `stackDetector.Detect(src)`.
-3. If the result is successful, increases the language counter.
+3. If the result is successful, increases the counter of the language.
 4. Separately reads the same file as `ToLowerInvariant()`.
-5. Calls `Detect` again to show a baseline after normalization.
-6. Prints `csRatio`, `baseRatio`, and the difference.
+5. Calls `Detect` again to show the baseline after the normalization.
+6. Prints `csRatio`, `baseRatio` and the difference.
 
 Branches:
 
 | Branch | Example input | Why it is chosen | Expected result | QA |
 |---|---|---|---|---|
-| Raw C# markers | `namespace X { Task<int> Run(); }` | `Task<`, `namespace`, `using` give a CSharp score | `StackLanguage.CSharp` | `AgentInfrastructureTests` contains `StackDetector_*` tests. |
-| Lower-case baseline | `task<int>` instead of `Task<int>` | Some markers are case-sensitive | The CSharp score may drop | `AutonomousLearningTests` and `AgentInfrastructureTests` cover the "before normalization" rule. |
-| Empty/no markers | empty text or irrelevant text | All scores equal 0 | `StackLanguage.Unknown` | `StackDetector_Unknown_EmptySource`. |
+| Raw C# markers | `namespace X { Task<int> Run(); }` | `Task<`, `namespace`, `using` give a CSharp score | `StackLanguage.CSharp` | `AgentInfrastructureTests` contains the tests `StackDetector_*`. |
+| Lower-case baseline | `task<int>` instead of `Task<int>` | Some markers are case-sensitive | The CSharp score can fall | `AutonomousLearningTests` and `AgentInfrastructureTests` cover the rule "before the normalization". |
+| Empty/no markers | an empty text or an irrelevant text | All scores equal 0 | `StackLanguage.Unknown` | `StackDetector_Unknown_EmptySource`. |
 
-What it does NOT do: this is not a trained language detector, not an accuracy benchmark on a labeled sample, and not proof of quality on all languages.
+What it does NOT do: this is not a trained language detector, not an accuracy benchmark on a labelled sample and not a proof of quality on all languages.
 
 ### 3.4 Classifying the representative query
 
-Analogy: it is a sorter of incoming notes by keywords. It does not understand the task like a human; it calls the keyword classifier and assigns a nominal confidence.
+Analogy: this is a sorter of incoming notes by keywords. It does not understand a task like a person; it calls the keyword classifier and puts a conditional confidence.
 
 | Field | Value |
 |---|---|
 | Class | `RouteClassifier` |
 | Method | `Classify(string semanticTokens)` |
 | Parameters | `semanticTokens`: for example `"fix exception in Excel converter service"` |
-| Input | The representative query from a hardcoded project tuple |
+| Input | The representative query from the hardcoded project tuple |
 | Output | `OperationResult<DomainClassification>`: `Label`, `Confidence`, `Evidence` |
 | Status | Deterministic helper |
 
 Steps:
-1. Empty input returns fail `EMPTY`.
-2. Non-empty input is split into tokens, tokens are lowercased and cleaned of punctuation.
+1. An empty input returns the fail `EMPTY`.
+2. A non-empty input is split into tokens, the tokens are converted to lowercase and cleaned of punctuation.
 3. The label is taken from `SemanticCompiler29.RouteClassifier.ClassifyByKeywords`.
-4. The confidence is `0.95` if the label is not `UNKNOWN`, otherwise `0.2`.
-5. The runner prints the query, label, and confidence.
+4. The confidence equals `0.95` if the label is not `UNKNOWN`, otherwise `0.2`.
+5. The runner prints the query, label and confidence.
 
-What it does NOT do: it does not use a trained semantic router model, does not save the routing decision, does not prove quality on a real corpus.
+What it does NOT do: it does not use a trained semantic router model, does not save the routing decision, does not prove the quality on a real corpus.
 
-### 3.5 Decomposing the query into sub-tasks
+### 3.5 Decomposing the query into subtasks
 
-Analogy: it is an editor who looks for where in a sentence one job ended and another began. It looks at verbs, nouns, and conjunctions, not at a trained model.
+Analogy: this is an editor who looks for the place in a sentence where one job ended and another began. They look at verbs, nouns and conjunctions and not at a trained model.
 
 | Field | Value |
 |---|---|
 | Class | `RoleBasedTaskDecomposer` |
 | Method | `Decompose(string taskDescription)` |
 | Parameters | `taskDescription`: for example `"design the task lifecycle flow with authentication"` |
-| Input | The representative query |
+| Input | Representative query |
 | Output | `OperationResult<IReadOnlyList<SubTask>>` |
 | Status | Deterministic helper |
 
 Steps:
-1. An empty string returns fail `EMPTY_TASK`.
+1. An empty string returns the fail `EMPTY_TASK`.
 2. A non-empty string is split into words.
-3. Each word gets a role via `TagWord`.
-4. The hard-split words `then`, `also`, `additionally` always create a boundary.
-5. A conjunction `and/or/but/nor` creates a boundary only if both sides look like full tasks and the leading verbs differ.
-6. If there are no split indices, one sub-task with the role `InferRole` is returned.
-7. If there are split indices, the runner prints the number of sub-tasks and shortened descriptions.
+3. Every word receives a role through `TagWord`.
+4. The hard-split words `then`, `also`, `additionally` always give a boundary.
+5. The conjunction `and/or/but/nor` gives a boundary only if both sides resemble full tasks and the leading verbs differ.
+6. If there are no split indices, one subtask with the role `InferRole` is returned.
+7. If there are split indices, the runner prints the number of subtasks and shortened descriptions.
 
 What it does NOT do: it does not create an agent plan, does not call `AgentOrchestrator`, is not a trainable planner.
 
@@ -214,32 +214,28 @@ What it does NOT do: it does not create an agent plan, does not call `AgentOrche
 
 | Logic | File | Why this place matters | What it proves | What it does not prove |
 |---|---|---|---|---|
-| Hardcoded project inputs | `36.LibraryComparison/Program.cs:7-12` | Shows that the runner does not accept CLI args. | Three fixed root/query. | Not a benchmark suite. |
-| Helper construction | `36.LibraryComparison/Program.cs:14-16` | Shows the direct creation of concrete helpers. | No dependency injection or host runtime. | Not product orchestration. |
-| File enumeration | `36.LibraryComparison/Program.cs:26-30` | Shows the `.cs` scan and the `obj/bin` filter. | What exactly goes into the comparison. | Not a clean corpus. |
-| Stack detection call | `36.LibraryComparison/Program.cs:38-45` | Shows the raw file text to the detector. | Detect is called before baseline normalization. | Not trained detection. |
-| Route classification | `22.AgentAlgorithms/Routing/RouteClassifier.cs:16-29` | Explains the label/confidence. | A keyword classifier wrapper. | Not a semantic model confidence. |
-| Task decomposition | `22.AgentAlgorithms/Tasks/RoleBasedTaskDecomposer.cs:49-65` | Shows the empty branch and hard split. | A rule-based split path. | Not a learned planner. |
-| Project references | `36.LibraryComparison/LibraryComparison.csproj:10-13` | Shows the dependency boundary. | Uses the 21 and 22 projects. | Not a separate production library. |
+| Hardcoded project inputs | `36.LibraryComparison/Program.cs:7-12` | Shows that the runner accepts no CLI args. | Three fixed root/query. | Not a benchmark suite. |
+| Helper construction | `36.LibraryComparison/Program.cs:14-16` | Shows a direct creation of concrete helpers. | No dependency injection or host runtime. | Not product orchestration. |
+| File enumeration | `36.LibraryComparison/Program.cs:26-30` | Shows the `.cs` scan and the `obj/bin` filter. | What exactly gets into the comparison. | Not a clean corpus. |
+| Stack detection call | `36.LibraryComparison/Program.cs:38-45` | Shows raw file text to the detector. | Detect is called before the baseline normalization. | Not trained detection. |
+| Route classification | `22.AgentAlgorithms/Routing/RouteClassifier.cs:16-29` | Explains label/confidence. | Keyword classifier wrapper. | Not semantic model confidence. |
+| Task decomposition | `22.AgentAlgorithms/Tasks/RoleBasedTaskDecomposer.cs:49-65` | Shows the empty branch and the hard split. | Rule-based split path. | Not a learned planner. |
+| Project references | `36.LibraryComparison/LibraryComparison.csproj:10-13` | Shows the dependency boundary. | Uses projects 21 and 22. | Not a separate production library. |
 
-## 5. Short code quotations
+## 5. Short code quotes
 
-`36.LibraryComparison/Program.cs:17-26`
+`36.LibraryComparison/Program.cs:7-12`
 
 ```csharp
-var projectsRoot = args.Length > 0 && !string.IsNullOrWhiteSpace(args[0])
-    ? Path.GetFullPath(args[0])
-    : Path.GetFullPath(Path.Combine(ResolveRepoRoot(), ".."));
-
 var projects = new[]
 {
-    (Path.Combine(projectsRoot, "GenieDynamicServer"), "GenieDynamicServer", "fix exception in Excel converter service"),
-    (Path.Combine(projectsRoot, "genietasks", "A1ProjectManagement"), "genietasks", "design the task lifecycle flow with authentication"),
-    (Path.Combine(projectsRoot, "bizguid-server"), "bizguid-server", "how does the Excel converter work"),
+    (@"C:\Projects\GenieDynamicServer", "GenieDynamicServer", "fix exception in Excel converter service"),
+    (@"C:\Projects\genietasks\A1ProjectManagement", "genietasks", "design the task lifecycle flow with authentication"),
+    (@"C:\Projects\bizguid-server", "bizguid-server", "how does the Excel converter work"),
 };
 ```
 
-Why it matters: this shows the fixed input roots. Without CLI arguments the runner derives the three sibling projects from the repo layout (`ResolveRepoRoot()` then its parent); a caller may override the base directory via the first positional argument, but it still does not build a portable benchmark set.
+Why it matters: this proves a hardcoded input. The runner does not receive paths from the CLI and does not build a portable benchmark set.
 
 `36.LibraryComparison/Program.cs:14-16`
 
@@ -249,7 +245,7 @@ var routeClassifier = new RouteClassifier();
 var taskDecomposer  = new RoleBasedTaskDecomposer();
 ```
 
-Why it matters: concrete helpers from neighboring projects are created. This is a regular console comparison path, not host-managed runtime composition.
+Why it matters: concrete helpers from neighbouring projects are created. This is an ordinary console comparison path and not a host-managed runtime composition.
 
 `36.LibraryComparison/Program.cs:26-30`
 
@@ -261,7 +257,7 @@ Why it matters: concrete helpers from neighboring projects are created. This is 
         : [];
 ```
 
-Why it matters: here it is visible which files go into the check. If the external path is absent, the runner honestly works with an empty array, rather than crashing or proving the state of the external project.
+Why it matters: it is visible here which files get into the check. If an external path is absent, the runner honestly works with an empty array; it does not fail and does not prove the state of the external project.
 
 `36.LibraryComparison/Program.cs:38-45`
 
@@ -276,7 +272,7 @@ Why it matters: here it is visible which files go into the check. If the externa
                 stackCounts[r.Value!.Language.ToString()]++;
 ```
 
-Why it matters: this is the raw-source branch of `StackDetector`. The input is the text of one file; the output is an increment of the language counter. This is not a trained detector and not a held-out metric.
+Why it matters: this is the raw-source branch `StackDetector`. The input is the text of one file; the output is an increase of the counter of the language. This is not a trained detector and not a held-out metric.
 
 `21.AgentInfrastructure/Indexing/StackDetector.cs:26-39`
 
@@ -297,7 +293,7 @@ Why it matters: this is the raw-source branch of `StackDetector`. The input is t
         return OperationResult<StackInfo>.Ok(new StackInfo(language, []));
 ```
 
-Why it matters: the detector is a marker-count algorithm. It selects the maximum score, not a trained model and not a semantic parser.
+Why it matters: the detector is a marker-count algorithm. It chooses the maximum score and is neither a trained model nor a semantic parser.
 
 `22.AgentAlgorithms/Routing/RouteClassifier.cs:16-29`
 
@@ -318,7 +314,7 @@ Why it matters: the detector is a marker-count algorithm. It selects the maximum
             new DomainClassification(label, confidence, tokens));
 ```
 
-Why it matters: the confidence here is nominal and deterministic. It is not a trained semantic quality score.
+Why it matters: the confidence here is conditional and deterministic. It is not a trained semantic quality score.
 
 `22.AgentAlgorithms/Tasks/RoleBasedTaskDecomposer.cs:49-65`
 
@@ -342,7 +338,7 @@ Why it matters: the confidence here is nominal and deterministic. It is not a tr
             }
 ```
 
-Why it matters: the decomposer starts with rule-based role tagging and hard-split words. This is not a DPO-trained planner and not an agent orchestrator.
+Why it matters: the decomposer begins with rule-based role tagging and hard-split words. This is not a DPO-trained planner and not an agent orchestrator.
 
 `36.LibraryComparison/LibraryComparison.csproj:10-13`
 
@@ -353,39 +349,39 @@ Why it matters: the decomposer starts with rule-based role tagging and hard-spli
   </ItemGroup>
 ```
 
-Why it matters: D36 is a thin console over already-existing helpers from 21 and 22, not a separate ML library.
+Why it matters: D36 is a thin console over already existing helpers from 21 and 22 and not a separate ML library.
 
-## 6. Test, e2e, and QA mapping
+## 6. Test, e2e and QA mapping
 
-The tests were found and cross-referenced by helper, but not run in this documentation subphase. There is no direct test of `36.LibraryComparison` as a console application in the found anchors.
+The tests were found and mapped over the helpers but were not launched in this documentation subphase. There is no direct test of `36.LibraryComparison` as a console application in the anchors found.
 
-| Behavior | Verification level | Current evidence | Status | Next work order if gap |
+| Behaviour | Level of the check | Current evidence | Status | Next work order if there is a gap |
 |---|---|---|---|---|
-| `StackDetector.Detect(string)` raw source before normalization | unit/regression | `Tests/AgentInfrastructureTests.cs` contains `StackDetector_*`; `Tests/AutonomousLearningTests.cs` contains a preprocessing-order check. | covered by existing tests, not run now | Not needed for documentation; a runtime run separately if evidence is required. |
-| `RouteClassifier.Classify(string)` | unit/regression | `Tests/AgentAlgorithmsTests.cs` contains `RouteClassifier_*`. | covered by existing tests, not run now | No. |
-| `RoleBasedTaskDecomposer.Decompose(string)` | unit/regression | `Tests/AgentAlgorithmsTests.cs` contains decomposition, false conjunction, and boundary weight tests. | covered by existing tests, not run now | No. |
-| D36 console loop over external roots | manual/runtime gap | Source shows the loop; no direct test found for `36.LibraryComparison`. | gap honestly recorded | Add a focused console-runner test only if D36 becomes active tooling. |
-| Console output as evidence | documentation/static | Source prints comparison lines only. | not product evidence | Do not use as a readiness gate. |
+| `StackDetector.Detect(string)` raw source before the normalization | unit/regression | `Tests/AgentInfrastructureTests.cs` contains `StackDetector_*`; `Tests/AutonomousLearningTests.cs` contains a check of the preprocessing order. | covered by existing tests, not run now | Not needed for the documentation; a runtime run separately if evidence is needed. |
+| `RouteClassifier.Classify(string)` | unit/regression | `Tests/AgentAlgorithmsTests.cs` contains `RouteClassifier_*`. | covered by existing tests, not run now | None. |
+| `RoleBasedTaskDecomposer.Decompose(string)` | unit/regression | `Tests/AgentAlgorithmsTests.cs` contains decomposition, false conjunction and boundary weight tests. | covered by existing tests, not run now | None. |
+| D36 console loop over external roots | manual/runtime gap | Source shows loop; no direct test found for `36.LibraryComparison`. | gap honestly recorded | Add focused console-runner test only if D36 becomes active tooling. |
+| Console output as evidence | documentation/static | Source prints comparison lines only. | not product evidence | Do not use as readiness gate. |
 
-## 7. Component status
+## 7. The status of the components
 
-| Component | File | Status | What actually works now |
+| Component | File | Status | What really works now |
 |---|---|---|---|
 | `Program` | `36.LibraryComparison/Program.cs` | Legacy/comparison runner | Top-level console loop, hardcoded roots, helper calls, console prints. |
-| `LibraryComparison.csproj` | `36.LibraryComparison/LibraryComparison.csproj` | Complete project wiring | `Exe` on `net9.0`, references 21 and 22. |
+| `LibraryComparison.csproj` | `36.LibraryComparison/LibraryComparison.csproj` | Full project wiring | `Exe` on `net9.0`, references 21 and 22. |
 | `StackDetector` | `21.AgentInfrastructure/Indexing/StackDetector.cs` | Deterministic helper | `Detect(string sourceText)` counts markers and returns `StackInfo`. |
-| `RouteClassifier` | `22.AgentAlgorithms/Routing/RouteClassifier.cs` | Deterministic helper | `Classify(string semanticTokens)` wraps the keyword domain classifier. |
+| `RouteClassifier` | `22.AgentAlgorithms/Routing/RouteClassifier.cs` | Deterministic helper | `Classify(string semanticTokens)` wraps keyword domain classifier. |
 | `RoleBasedTaskDecomposer` | `22.AgentAlgorithms/Tasks/RoleBasedTaskDecomposer.cs` | Deterministic helper | `Decompose(string taskDescription)` uses roles, hard splits, conjunction boundary rules. |
-| Console evidence | `36.LibraryComparison/Program.cs` | Evidence only | Prints counts, ratios, labels, confidence, and sub-task summaries; no persisted report. |
+| Console evidence | `36.LibraryComparison/Program.cs` | Evidence only | Prints counts, ratios, labels, confidence and sub-task summaries; no persisted report. |
 
 ## 8. Anti-false-done and anti-determinism
 
-- `36.LibraryComparison` is historical/comparison/evidence tooling, not a product runtime.
-- Console output, logs, copied numbers, or comparison prints are not product readiness, not model readiness, and not phase completion proof.
-- `StackDetector`, `RouteClassifier`, and `RoleBasedTaskDecomposer` are deterministic/helper calls unless a separate source-backed trained lifecycle proves otherwise.
-- D36 is not an `ILearningMachine`, has no checkpoint, manifest, locator, export/import, fresh-load, or continue-training path.
-- Hard-coded external roots mean the results depend on the local machine state; missing folders or changed external repos change the output.
-- No `dotnet test`, build, runtime smoke, or training was run in this documentation phase.
+- `36.LibraryComparison` - historical/comparison/evidence tooling, not product runtime.
+- Console output, logs, copied numbers or comparison prints are not product readiness, not model readiness and not phase completion proof.
+- `StackDetector`, `RouteClassifier` and `RoleBasedTaskDecomposer` are deterministic/helper calls unless a separate source-backed trained lifecycle proves otherwise.
+- D36 is not an `ILearningMachine`, has no checkpoint, manifest, locator, export/import, fresh-load or continue-training path.
+- Hard-coded external roots mean results depend on local machine state; missing folders or changed external repos change the output.
+- No `dotnet test`, build, runtime smoke or training was run in this documentation phase.
 
 Documentation status: D36 documented - parent review passed.
 Last verified against source: 2026-06-08.

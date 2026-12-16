@@ -63,6 +63,18 @@ function Get-Sha256 {
     }
 }
 
+function ConvertTo-CanonicalScoredJsonProjection {
+    param([AllowNull()][string]$Text)
+
+    # The scored projection hash is an evidence identifier. Indented JSON
+    # newlines must not depend on the OS that generated or re-scored the row;
+    # canonical CRLF preserves the existing TOKEN-04 hashes and makes Linux/WSL
+    # and Windows generation agree.
+    $normalized = if ($null -eq $Text) { "" } else { [string]$Text }
+    $normalized = $normalized.Replace("`r`n", "`n").Replace("`r", "`n")
+    return $normalized.Replace("`n", "`r`n")
+}
+
 function Get-TokenCount {
     param([string]$Text)
     $count = 0
@@ -263,7 +275,7 @@ foreach (var scenario in scenarios)
         var tracePath = Path.Combine(rowDir, "trace.json");
         var promptHash = GetSha256(prompt);
         var promptTokenEstimate = GetTokenCount(prompt);
-        var outputProjection = JsonSerializer.Serialize(new
+        var outputProjection = CanonicalizeScoredJsonProjectionNewlines(JsonSerializer.Serialize(new
         {
             response.ChatDisplayText,
             response.SelectedSkills,
@@ -280,7 +292,7 @@ foreach (var scenario in scenarios)
             SkillSelectionMethodRationale = response.CheckSetResults.TryGetValue("skill_selection_method_rationale", out var skillSelectionMethodRationale) ? skillSelectionMethodRationale : "",
             SemanticQualityClaimed = response.CheckSetResults.TryGetValue("semantic_quality_claimed", out var projectionSemantic) ? projectionSemantic : "false",
             RuntimeExtensionClaimed = response.CheckSetResults.TryGetValue("runtime_extension_claimed", out var projectionRuntime) ? projectionRuntime : "false"
-        }, jsonOptions);
+        }, jsonOptions));
         File.WriteAllText(requestPath, JsonSerializer.Serialize(new
         {
             schema_version = "xiigen.extension_redacted_request_envelope.v1",
@@ -440,6 +452,17 @@ static string GetSha256(string value)
     return "sha256:" + Convert.ToHexString(sha.ComputeHash(bytes)).ToLowerInvariant();
 }
 
+static string CanonicalizeScoredJsonProjectionNewlines(string value)
+{
+    // System.Text.Json's indented writer follows the current platform newline.
+    // TOKEN-04 hashes the projection itself, so the generator stores a
+    // canonical CRLF projection before any later PowerShell scoring step.
+    var normalized = (value ?? string.Empty)
+        .Replace("\r\n", "\n", StringComparison.Ordinal)
+        .Replace("\r", "\n", StringComparison.Ordinal);
+    return normalized.Replace("\n", "\r\n", StringComparison.Ordinal);
+}
+
 static int GetTokenCount(string value)
 {
     var count = 0;
@@ -491,7 +514,7 @@ $pairs = New-Object System.Collections.Generic.List[object]
 $pairGroups = @{}
 
 foreach ($row in $capturedRows) {
-    $output = [string]$row.output
+    $output = ConvertTo-CanonicalScoredJsonProjection ([string]$row.output)
     $promptTokens = [int]$row.prompt_tokens
     $outputTokens = Get-TokenCount $output
     $promptHash = [string]$row.prompt_hash

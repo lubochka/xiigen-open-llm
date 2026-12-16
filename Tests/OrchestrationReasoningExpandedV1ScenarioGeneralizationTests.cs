@@ -160,7 +160,9 @@ public sealed class OrchestrationReasoningExpandedV1ScenarioGeneralizationTests
         Assert.Equal(0, boilerplateOnlyReport.StructureCorrectCount);
         Assert.Contains(report.DeterministicControlNotes, note => note.Contains("transparent baseline", StringComparison.OrdinalIgnoreCase));
 
-        var learnedStateText = JsonSerializer.Serialize(CreateState(trainRows).Patterns, JsonOptions);
+        var learnedStateText = JsonSerializer.Serialize(
+            CreateState(trainRows).State.LearnedPatterns,
+            JsonOptions);
         foreach (var heldOutRow in heldOutRows)
         {
             Assert.DoesNotContain(heldOutRow.TrainingPairId, learnedStateText);
@@ -214,11 +216,11 @@ public sealed class OrchestrationReasoningExpandedV1ScenarioGeneralizationTests
     public void ExpandedV1Decide_BlocksOneAnchorTransferableMatchEvenWhenEvalCountsIt()
     {
         var rows = ReadExpandedRows();
-        var authorityTrainRow = rows.Single(row => string.Equals(row.TrainingPairId, "or-expanded-v1-pair-001", StringComparison.Ordinal));
-        var unit = new OrchestrationReasoningScenarioUnit(CreateState([authorityTrainRow]));
+        var interruptTrainRow = rows.Single(row => string.Equals(row.TrainingPairId, "or-expanded-v1-pair-004", StringComparison.Ordinal));
+        var unit = new OrchestrationReasoningScenarioUnit(CreateState([interruptTrainRow]));
         var oneAnchorRequest = CreateRequest(
             requestId: "or-expanded-v1-one-anchor-transferable-control",
-            constraints: ["authority"],
+            constraints: ["interrupt"],
             requirements: [],
             deliverables: [],
             evidence: [],
@@ -236,8 +238,8 @@ public sealed class OrchestrationReasoningExpandedV1ScenarioGeneralizationTests
                 RowId: "one-anchor-transferable-eval-counts",
                 Request: oneAnchorRequest,
                 ExpectedPatternId: "",
-                ExpectedScenarioRef: "not-the-authority-train-scenario",
-                ExpectedDecisionStructureRefs: ["decision-token:authority"])
+                ExpectedScenarioRef: "not-the-interrupt-train-scenario",
+                ExpectedDecisionStructureRefs: ["decision-token:interrupt"])
         ]);
 
         var nearest = unit.FindNearestOrchestrationGuidePatterns(
@@ -258,14 +260,14 @@ public sealed class OrchestrationReasoningExpandedV1ScenarioGeneralizationTests
         Assert.Single(nearest);
         Assert.Equal("transferable_decision_structure_overlap_baseline", nearest[0].MatchKind);
         Assert.Single(nearest[0].DecisionStructureRefs!, item => item.StartsWith("decision-token:", StringComparison.Ordinal));
-        Assert.Contains("decision-token:authority", nearest[0].DecisionStructureRefs!);
+        Assert.Contains("decision-token:interrupt", nearest[0].DecisionStructureRefs!);
         Assert.False(decision.IsReady);
         Assert.Contains("at least two decision-token anchors", decision.BlockReason, StringComparison.OrdinalIgnoreCase);
         Assert.Empty(decision.DecisionStructureRefs!);
-        Assert.Contains(decision.NearestGuides, guide => guide.DecisionStructureRefs?.Contains("decision-token:authority", StringComparer.Ordinal) == true);
+        Assert.Contains(decision.NearestGuides, guide => guide.DecisionStructureRefs?.Contains("decision-token:interrupt", StringComparer.Ordinal) == true);
     }
 
-    private static OrchestrationReasoningScenarioUnitState CreateState(IReadOnlyList<ExpandedRow> trainRows)
+    private static OrchestrationReasoningAdmittedLearnedState CreateState(IReadOnlyList<ExpandedRow> trainRows)
     {
         var learnedState = new OrchestrationReasoningLearnedGuideStateDescriptor(
             StateId: "or-expanded-v1-generalization-repair-train-only-state",
@@ -278,12 +280,9 @@ public sealed class OrchestrationReasoningExpandedV1ScenarioGeneralizationTests
             StateSha256: "sha256:leaf-local-state",
             LearnedPatterns: trainRows.Select(BuildPattern).ToArray());
 
-        return OrchestrationReasoningScenarioUnit.FromLearnedState(
+        return OrchestrationReasoningSourceAdmissionTestFixture.Admit(
             learnedState,
-            acceptedPairRefs: trainRows.Select(row => row.ApprovedPairRef).ToArray(),
-            quarantinedPairRefs: [],
-            minimumConfidence: 0.01,
-            minimumTopTwoMargin: 0.01);
+            "expanded-v1-generalization-test");
     }
 
     private static OrchestrationReasoningLearnedPattern BuildPattern(ExpandedRow row, int index)

@@ -2,8 +2,8 @@ param()
 
 $ErrorActionPreference = "Stop"
 
-$CoreRoot = (Split-Path -Parent $PSScriptRoot)
-$PluginRoot = (Join-Path $env:USERPROFILE '.codex\plugins\cache\xiigen-local\codex-xiigen-smart-skills\0.1.0+codex.runtime04e-20260616-231500')
+$CoreRoot = "C:\Projects\llm_mvp_core"
+$PluginRoot = "$env:USERPROFILE\.codex\plugins\cache\xiigen-local\codex-xiigen-smart-skills\0.1.0+codex.runtime04e-20260616-231500"
 $ArtifactRoot = Join-Path $CoreRoot "artifacts\extension-runtime-token-quality-learnability\phase-11-codex-full-extension-live-proof"
 $RunnerPath = Join-Path $CoreRoot "tools\phase11-codex-plugin-proof-runner.ps1"
 $SkillPath = Join-Path $PluginRoot "skills\xiigen-smart-skills\SKILL.md"

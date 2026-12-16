@@ -864,7 +864,11 @@ public sealed class Phase08CommonUserTwoLegLifecycleService
             PersonalStateRelativeRoot: personalRoot,
             PersonalCheckpointRelativePath: $"{personalRoot}/adaptive-checkpoint.json",
             PersonalDpoSignalRelativePath: $"{personalRoot}/adaptive-dpo-signals.jsonl",
-            CommonLegRepoOwned: true,
+            CommonLegRepoOwned: !string.Equals(
+                    sphereId,
+                    "orchestration-reasoning",
+                    StringComparison.Ordinal)
+                || HasActiveRegistryEntry(commonRepoRoot, commonManifestRef),
             PersonalLegUserLocal: !IsPathInsideRoot(userLocalRoot, commonRepoRoot),
             BackupExportSupported: true,
             RestoreImportSupported: true,
@@ -873,6 +877,17 @@ public sealed class Phase08CommonUserTwoLegLifecycleService
             RollbackSupported: true,
             DeterministicShortcutSubstituted: false,
             ClaimBoundary: "lifecycle proof only; semantic quality and full extension readiness are not claimed");
+
+    private static bool HasActiveRegistryEntry(
+        string commonRepoRoot,
+        string commonManifestRef)
+    {
+        // Phase08 advertises a common leg only after the registry row is bound
+        // to the manifest and checkpoint bytes in this checkout.
+        return RepositoryModelIndexIntegrityGuard
+            .FindValidatedRowByManifestPath(commonRepoRoot, commonManifestRef)
+            .IsSuccess;
+    }
 
     private static Phase08StoreManifestEntry BuildStoreEntry(
         Phase08TrainableSphereLifecycleRow row,
@@ -1032,24 +1047,24 @@ public sealed class Phase08CommonUserTwoLegLifecycleService
     {
         var lines = new List<string>
         {
-            "# Phase 08: common/user two-leg learning lifecycle",
+            "# Фаза 08: common/user two-leg learning lifecycle",
             "",
-            "## What the phase decides",
+            "## Что решает фаза",
             report.WhatItSolvesRu,
             "",
-            "## Covered substeps"
+            "## Покрытые подшаги"
         };
         lines.AddRange(report.CoveredSubsteps.Select(step => $"- {step}"));
         lines.Add("");
-        lines.Add("## What is proven");
-        lines.Add("- SkillSelection has an executable lifecycle proof: user-local manifest, portable backup/export, fresh-profile import, approved anonymized share, continue-training and rollback/hash isolation.");
-        lines.Add("- PromptToTask, OrchestrationReasoning and ResultGap/correction remain required-but-not-yet-executed, so matrix.passed=false until separate executable probes.");
-        lines.Add("- Backup/export/import artifacts use portable refs and a remap table instead of absolute user/common paths.");
-        lines.Add("- The user-local manifest keeps personal state separate from common repo state and disables silent sync.");
-        lines.Add("- Share/copy requires approval, anonymization and contains no silent sync.");
-        lines.Add("- Common upgrade changes the common manifest, preserves the personal checkpoint hash and creates a rollback record for the verified SkillSelection path.");
+        lines.Add("## Что доказано");
+        lines.Add("- SkillSelection имеет executable lifecycle proof: user-local manifest, portable backup/export, fresh-profile import, approved anonymized share, continue-training and rollback/hash isolation.");
+        lines.Add("- PromptToTask, OrchestrationReasoning и ResultGap/correction остаются required-but-not-yet-executed, поэтому matrix.passed=false до отдельных executable probes.");
+        lines.Add("- Backup/export/import artifacts используют portable refs и remap table вместо абсолютных user/common paths.");
+        lines.Add("- User-local manifest хранит personal state отдельно от common repo state и отключает silent sync.");
+        lines.Add("- Share/copy требует approval, anonymization и не содержит silent sync.");
+        lines.Add("- Common upgrade меняет common manifest, сохраняет personal checkpoint hash и создает rollback record для проверенной SkillSelection path.");
         lines.Add("");
-        lines.Add("## Checks");
+        lines.Add("## Проверки");
         foreach (var check in report.Checks)
         {
             lines.Add($"- {check.Substep}: {(check.Passed ? "PASS" : "FAIL")} - {check.HumanEvidence}");
@@ -1060,7 +1075,7 @@ public sealed class Phase08CommonUserTwoLegLifecycleService
         lines.Add("## Dashboard/API QA boundary");
         lines.Add(report.DashboardApiQaBoundary);
         lines.Add("");
-        lines.Add("## What is not claimed");
+        lines.Add("## Что не заявлено");
         lines.AddRange(report.ExplicitNonClaims.Select(claim => $"- {claim}"));
         return string.Join('\n', lines) + "\n";
     }

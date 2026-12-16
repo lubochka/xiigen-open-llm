@@ -178,14 +178,18 @@ public class IntegrationTests2
     {
         var model   = new LlmModel(TinyCfg);
         var loraCfg = new LoraConfig { Rank = 2, Alpha = 4f, Dropout = 0f };
+        var baseParameters = model.BaseParameters.ToArray();
 
         var adapters = LoraApplicator.Apply(model, loraCfg);
 
-        // All model base params must be frozen
-        Assert.All(model.Parameters(), p =>
-            Assert.False(p.Value.RequiresGrad));
-
-        // Each adapter has exactly 2 trainable LoRA params (loraA, loraB); base weight is frozen
+        Assert.Equal(baseParameters, model.Parameters().Take(baseParameters.Length).ToArray());
+        Assert.All(baseParameters, parameter => Assert.False(parameter.Value.RequiresGrad));
+        Assert.Equal(
+            baseParameters.Length + (adapters.Count * 2),
+            model.Parameters().Count());
+        Assert.Equal(
+            model.Parameters().Count(),
+            model.Parameters().Distinct(ReferenceEqualityComparer.Instance).Count());
         foreach (var adapter in adapters)
             Assert.Equal(2, adapter.Parameters().Count(p => p.Value.RequiresGrad));
     }
@@ -195,14 +199,21 @@ public class IntegrationTests2
     {
         var model   = new LlmModel(TinyCfg);
         var loraCfg = new LoraConfig { Rank = 2, Alpha = 4f, Dropout = 0f };
+        var tokenIds = new Tensor([1f, 2f], new TensorShape(1, 2));
+        var before = model.Forward(tokenIds).Data.ToArray();
         var adapters = LoraApplicator.Apply(model, loraCfg);
 
         Assert.True(adapters.Count > 0);
+        Assert.Equal(before, model.Forward(tokenIds).Data);
+        var a = adapters[1].AdapterParameters[0].Parameter.Value;
+        var b = adapters[1].AdapterParameters[1].Parameter.Value;
+        Array.Fill(a.Data, 0.25f);
+        Array.Fill(b.Data, 0.25f);
 
-        var input  = new Tensor(new float[1 * TinyCfg.HiddenDim], new TensorShape(1, TinyCfg.HiddenDim));
-        var output = adapters[0].Forward(input);
+        var output = model.Forward(tokenIds);
 
-        Assert.All(output.Data, v => Assert.False(float.IsNaN(v)));
+        Assert.All(output.Data, value => Assert.False(float.IsNaN(value)));
+        Assert.NotEqual(before, output.Data);
     }
 
     // ──────────────────────────────────────────────────────────────────────────
@@ -213,7 +224,7 @@ public class IntegrationTests2
     public void Chain_ForwardBackwardStep_UpdatesLinearWeights()
     {
         var layer = new Linear(inFeatures: 4, outFeatures: 2);
-        var opt   = new TrainingLoop.Optimizers.AdamW(lr: 1e-2f, weightDecay: 0f);
+        var opt   = new TrainingLoop.Optimizers.AdamW(weightDecay: 0f);
 
         float[] before = layer.Weight.Value.Data.ToArray();
 

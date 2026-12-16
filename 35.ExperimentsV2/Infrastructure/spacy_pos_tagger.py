@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
 Reads sentences from stdin (one sentence per line),
-returns POS tags as JSON (an array of strings) on stdout.
-Used from C# via Process.
+returns POS tags as JSON (an array of strings) to stdout.
+Used from C# through Process.
 """
 import sys
 import json

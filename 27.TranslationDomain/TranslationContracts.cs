@@ -29,7 +29,13 @@ public enum TranslationDirection
     HE_EN,
 
     // EN_HE translates English source text to Hebrew.
-    EN_HE
+    EN_HE,
+
+    // ES_EN translates Spanish source text to English.
+    ES_EN,
+
+    // EN_ES translates English source text to Spanish.
+    EN_ES
 }
 
 // TranslationRoutingRequest is the input record for one translation request.

@@ -7,6 +7,8 @@ namespace DesignConversionDomain;
 
 using System.Globalization;
 using System.Net;
+using System.Net.Http;
+using System.Net.Http.Headers;
 using AgentInfrastructure;
 
 public sealed record DesignConversionExternalVisualProviderConfigInput(
@@ -38,6 +40,12 @@ public sealed record DesignConversionExternalVisualProviderConfigDescriptor(
     IReadOnlyList<string> EvidenceRefs,
     IReadOnlyList<string> Warnings);
 
+internal sealed record DesignConversionExternalVisualProviderApiKeyAuthConfig(
+    string ApiKey,
+    string ApiKeyHeaderName,
+    string ApiKeyScheme,
+    bool UsesAuthorizationHeader);
+
 public static class DesignConversionExternalVisualProviderConfigIntake
 {
     public const string EndpointSettingName = "DESIGN_CONVERSION_EXTERNAL_VISUAL_JUDGE_ENDPOINT";
@@ -61,6 +69,10 @@ public static class DesignConversionExternalVisualProviderConfigIntake
     internal const string EndpointCredentialsForbiddenErrorCode = "EXTERNAL_VISUAL_JUDGE_ENDPOINT_CREDENTIALS_FORBIDDEN";
     internal const string EndpointSchemeForbiddenErrorCode = "EXTERNAL_VISUAL_JUDGE_ENDPOINT_SCHEME_FORBIDDEN";
     internal const string EndpointDestinationForbiddenErrorCode = "EXTERNAL_VISUAL_JUDGE_ENDPOINT_DESTINATION_FORBIDDEN";
+    internal const string AuthApiKeyMissingErrorCode = "EXTERNAL_VISUAL_JUDGE_AUTH_API_KEY_MISSING";
+    internal const string AuthHeaderInvalidErrorCode = "EXTERNAL_VISUAL_JUDGE_AUTH_HEADER_INVALID";
+    internal const string AuthSchemeInvalidErrorCode = "EXTERNAL_VISUAL_JUDGE_AUTH_SCHEME_INVALID";
+    internal const string AuthCredentialInvalidErrorCode = "EXTERNAL_VISUAL_JUDGE_AUTH_CREDENTIAL_INVALID";
 
     public static readonly IReadOnlyList<string> RequiredSettingNames =
     [
@@ -112,10 +124,16 @@ public static class DesignConversionExternalVisualProviderConfigIntake
         var modelId = string.IsNullOrWhiteSpace(input?.ModelId)
             ? "missing"
             : SafeScalar(input!.ModelId, "external_visual_provider_model");
-        var headerName = string.IsNullOrWhiteSpace(input?.ApiKeyHeaderName)
+        var headerInvalid = invalid.Contains(ApiKeyHeaderSettingName, StringComparer.Ordinal);
+        var headerName = headerInvalid
+            ? "invalid"
+            : string.IsNullOrWhiteSpace(input?.ApiKeyHeaderName)
             ? "Authorization"
             : SafeScalar(input!.ApiKeyHeaderName, "external_visual_provider_api_key_header");
-        var scheme = string.IsNullOrWhiteSpace(input?.ApiKeyScheme)
+        var schemeInvalid = invalid.Contains(ApiKeySchemeSettingName, StringComparer.Ordinal);
+        var scheme = schemeInvalid
+            ? "invalid"
+            : string.IsNullOrWhiteSpace(input?.ApiKeyScheme)
             ? "Bearer"
             : SafeScalar(input!.ApiKeyScheme, "external_visual_provider_api_key_scheme");
         var apiKeyConfigured = !string.IsNullOrWhiteSpace(input?.ApiKey);
@@ -241,7 +259,7 @@ public static class DesignConversionExternalVisualProviderConfigIntake
 
         return TryCreateComparisonProvider(
             input,
-            new HttpClient(httpMessageHandler, disposeHandler: false));
+            CreateHandlerInjectedHttpClient(httpMessageHandler));
     }
 
     public static OperationResult<DesignConversionExternalVisualAiComparisonProvider> TryCreateComparisonProvider(
@@ -276,7 +294,7 @@ public static class DesignConversionExternalVisualProviderConfigIntake
 
         return TryCreateVisualJudge(
             input,
-            new HttpClient(httpMessageHandler, disposeHandler: false));
+            CreateHandlerInjectedHttpClient(httpMessageHandler));
     }
 
     public static OperationResult<ExternalHttpDesignConversionVisualJudge> TryCreateSecureProductionVisualJudge(
@@ -317,6 +335,12 @@ public static class DesignConversionExternalVisualProviderConfigIntake
         return OperationResult<ExternalHttpDesignConversionVisualJudge>.Ok(
             new ExternalHttpDesignConversionVisualJudge(options.Value!, httpClient, imageContentResolver.Value!));
     }
+
+    private static HttpClient CreateHandlerInjectedHttpClient(HttpMessageHandler httpMessageHandler)
+        => new(httpMessageHandler, disposeHandler: false)
+        {
+            Timeout = System.Threading.Timeout.InfiniteTimeSpan
+        };
 
     private static OperationResult<IDesignConversionVisualJudgeImageContentResolver> TryCreateImageContentResolver(
         DesignConversionExternalVisualProviderConfigInput? input)
@@ -410,6 +434,19 @@ public static class DesignConversionExternalVisualProviderConfigIntake
         if (!string.IsNullOrWhiteSpace(input.ServerOwnedImageArtifactRoot) &&
             !ValidateImageArtifactRoot(input.ServerOwnedImageArtifactRoot).IsSuccess)
             invalid.Add(ServerOwnedImageArtifactRootSettingName);
+        var authConfig = ValidateApiKeyAuthConfiguration(
+            input.ApiKey,
+            input.ApiKeyHeaderName,
+            input.ApiKeyScheme);
+        if (!authConfig.IsSuccess)
+        {
+            if (string.Equals(authConfig.ErrorCode, AuthHeaderInvalidErrorCode, StringComparison.Ordinal))
+                invalid.Add(ApiKeyHeaderSettingName);
+            else if (string.Equals(authConfig.ErrorCode, AuthSchemeInvalidErrorCode, StringComparison.Ordinal))
+                invalid.Add(ApiKeySchemeSettingName);
+            else if (string.Equals(authConfig.ErrorCode, AuthCredentialInvalidErrorCode, StringComparison.Ordinal))
+                invalid.Add(ApiKeySettingName);
+        }
 
         if (string.IsNullOrWhiteSpace(input.Endpoint))
             return invalid;
@@ -427,6 +464,171 @@ public static class DesignConversionExternalVisualProviderConfigIntake
             invalid.Add(EndpointSettingName);
 
         return invalid;
+    }
+
+    internal static OperationResult<DesignConversionExternalVisualProviderApiKeyAuthConfig> ValidateApiKeyAuthConfiguration(
+        string? apiKey,
+        string? headerName,
+        string? apiKeyScheme)
+    {
+        var normalizedHeaderName = string.IsNullOrWhiteSpace(headerName)
+            ? "Authorization"
+            : headerName.Trim();
+        if (!IsValidApiKeyRequestHeaderName(normalizedHeaderName))
+        {
+            return OperationResult<DesignConversionExternalVisualProviderApiKeyAuthConfig>.Fail(
+                "External visual judge API key header configuration is invalid.",
+                AuthHeaderInvalidErrorCode);
+        }
+
+        var usesAuthorizationHeader = UsesAuthorizationApiKeyHeader(normalizedHeaderName);
+        var normalizedScheme = string.IsNullOrWhiteSpace(apiKeyScheme)
+            ? "Bearer"
+            : apiKeyScheme.Trim();
+        if (usesAuthorizationHeader && !IsValidAuthorizationApiKeyScheme(normalizedScheme))
+        {
+            return OperationResult<DesignConversionExternalVisualProviderApiKeyAuthConfig>.Fail(
+                "External visual judge API key Authorization scheme configuration is invalid.",
+                AuthSchemeInvalidErrorCode);
+        }
+
+        if (string.IsNullOrWhiteSpace(apiKey))
+        {
+            return OperationResult<DesignConversionExternalVisualProviderApiKeyAuthConfig>.Fail(
+                "External visual judge API key is missing.",
+                AuthApiKeyMissingErrorCode);
+        }
+
+        if (!IsValidApiKeyCredentialValue(apiKey, normalizedHeaderName, normalizedScheme))
+        {
+            return OperationResult<DesignConversionExternalVisualProviderApiKeyAuthConfig>.Fail(
+                "External visual judge API key credential configuration is invalid.",
+                AuthCredentialInvalidErrorCode);
+        }
+
+        return OperationResult<DesignConversionExternalVisualProviderApiKeyAuthConfig>.Ok(
+            new DesignConversionExternalVisualProviderApiKeyAuthConfig(
+                apiKey,
+                normalizedHeaderName,
+                normalizedScheme,
+                usesAuthorizationHeader));
+    }
+
+    private static bool IsValidApiKeyRequestHeaderName(string? headerName)
+    {
+        var candidate = string.IsNullOrWhiteSpace(headerName)
+            ? "Authorization"
+            : headerName.Trim();
+        using var request = new HttpRequestMessage(HttpMethod.Get, "https://visual-provider-config.invalid/");
+        try
+        {
+            return request.Headers.TryAddWithoutValidation(candidate, "redacted-api-key-placeholder");
+        }
+        catch (FormatException)
+        {
+            return false;
+        }
+        catch (ArgumentException)
+        {
+            return false;
+        }
+    }
+
+    private static bool UsesAuthorizationApiKeyHeader(string? headerName)
+    {
+        var candidate = string.IsNullOrWhiteSpace(headerName)
+            ? "Authorization"
+            : headerName.Trim();
+        return string.Equals(candidate, "Authorization", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static bool IsValidAuthorizationApiKeyScheme(string? apiKeyScheme)
+    {
+        var candidate = string.IsNullOrWhiteSpace(apiKeyScheme)
+            ? "Bearer"
+            : apiKeyScheme.Trim();
+        try
+        {
+            _ = new AuthenticationHeaderValue(candidate, "redacted-api-key-placeholder");
+            return true;
+        }
+        catch (FormatException)
+        {
+            return false;
+        }
+        catch (ArgumentException)
+        {
+            return false;
+        }
+    }
+
+    private static bool IsValidApiKeyCredentialValue(
+        string apiKey,
+        string? headerName,
+        string? apiKeyScheme)
+    {
+        if (ContainsHttpHeaderControlCharacter(apiKey))
+            return false;
+
+        return UsesAuthorizationApiKeyHeader(headerName)
+            ? IsValidAuthorizationApiKeyCredentialValue(apiKeyScheme, apiKey)
+            : IsValidCustomApiKeyHeaderCredentialValue(headerName, apiKey);
+    }
+
+    private static bool IsValidAuthorizationApiKeyCredentialValue(
+        string? apiKeyScheme,
+        string apiKey)
+    {
+        var scheme = string.IsNullOrWhiteSpace(apiKeyScheme)
+            ? "Bearer"
+            : apiKeyScheme.Trim();
+        try
+        {
+            _ = new AuthenticationHeaderValue(scheme, apiKey);
+            return true;
+        }
+        catch (FormatException)
+        {
+            return false;
+        }
+        catch (ArgumentException)
+        {
+            return false;
+        }
+    }
+
+    private static bool IsValidCustomApiKeyHeaderCredentialValue(
+        string? headerName,
+        string apiKey)
+    {
+        var candidate = string.IsNullOrWhiteSpace(headerName)
+            ? "Authorization"
+            : headerName.Trim();
+        using var request = new HttpRequestMessage(HttpMethod.Get, "https://visual-provider-config.invalid/");
+        try
+        {
+            request.Headers.Add(candidate, apiKey);
+            return true;
+        }
+        catch (FormatException)
+        {
+            return false;
+        }
+        catch (ArgumentException)
+        {
+            return false;
+        }
+    }
+
+    private static bool ContainsHttpHeaderControlCharacter(string value)
+    {
+        foreach (var character in value)
+        {
+            if (char.IsControl(character) || character == '\u007f')
+                return true;
+        }
+
+        return false;
     }
 
     internal static OperationResult<bool> ValidateEndpoint(Uri endpoint)

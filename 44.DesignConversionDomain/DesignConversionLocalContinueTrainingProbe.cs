@@ -9,6 +9,7 @@ using System.Security.Cryptography;
 using System.Text;
 using AgentInfrastructure;
 using AgentInfrastructure.Logical;
+using ContinuousLearning;
 
 public sealed record DesignConversionLocalContinueTrainingProbeReport(
     string Status,
@@ -45,13 +46,48 @@ public static class DesignConversionLocalContinueTrainingProbe
 {
     public const string VerifiedStatus = "local_continue_training_probe_verified";
 
-    public static async Task<OperationResult<DesignConversionLocalContinueTrainingProbeReport>> VerifyFreshLoadedCheckpointAsync(
+    public static Task<OperationResult<DesignConversionLocalContinueTrainingProbeReport>> VerifyFreshLoadedCheckpointAsync(
         DesignConversionLocalFreshLoadProbeReport freshLoadProbe,
         DesignConversionTrainingBatch continuationBatch,
         IReadOnlyCollection<string> heldOutRecordIdentityHashes,
         string continuedCheckpointPath,
         bool datasetCountGatePassed,
         CancellationToken ct = default)
+        => Task.FromResult(OperationResult<
+            DesignConversionLocalContinueTrainingProbeReport>.Fail(
+                "Server-owned legal training authority is required for local continue-training.",
+                LegalTrainingTeacherAdmissionAuthority
+                    .ConfigurationRequiredErrorCode));
+
+    internal static async Task<OperationResult<
+        DesignConversionLocalContinueTrainingProbeReport>>
+        VerifyFreshLoadedCheckpointAdmittedAsync(
+            DesignConversionLocalFreshLoadProbeReport freshLoadProbe,
+            DesignConversionTrainingBatch continuationBatch,
+            IReadOnlyCollection<string> heldOutRecordIdentityHashes,
+            string continuedCheckpointPath,
+            bool datasetCountGatePassed,
+            DesignConversionMachineTrainingAdmission admission,
+            CancellationToken ct = default)
+        => await VerifyFreshLoadedCheckpointCoreAsync(
+            freshLoadProbe,
+            continuationBatch,
+            heldOutRecordIdentityHashes,
+            continuedCheckpointPath,
+            datasetCountGatePassed,
+            admission,
+            ct);
+
+    private static async Task<OperationResult<
+        DesignConversionLocalContinueTrainingProbeReport>>
+        VerifyFreshLoadedCheckpointCoreAsync(
+            DesignConversionLocalFreshLoadProbeReport freshLoadProbe,
+            DesignConversionTrainingBatch continuationBatch,
+            IReadOnlyCollection<string> heldOutRecordIdentityHashes,
+            string continuedCheckpointPath,
+            bool datasetCountGatePassed,
+            DesignConversionMachineTrainingAdmission admission,
+            CancellationToken ct)
     {
         if (ct.IsCancellationRequested)
             return OperationResult<DesignConversionLocalContinueTrainingProbeReport>.Fail(
@@ -142,12 +178,27 @@ public static class DesignConversionLocalContinueTrainingProbe
                 "Continuation batch id already exists in the source checkpoint training history.",
                 "DESIGN_CONVERSION_CONTINUE_TRAINING_REPLAY_BATCH_DETECTED");
 
-        var train = await load.Value.Machine.TrainBatchAsync(
-            new LearningBatch<DesignConversionDomain>(
+        var startingLearnedWeightArtifactCount =
+            DesignConversionMachine.CountRealLearnedWeightArtifacts(
+                load.Value.Checkpoint);
+        var startingLearnedWeightObservationCount =
+            DesignConversionMachine.CountRealLearnedWeightObservations(
+                load.Value.Checkpoint);
+
+        var machineBatch = new LearningBatch<DesignConversionDomain>(
                 BatchId: continuationBatch.BatchId,
                 DomainTag: DesignConversionMachine.DomainTag,
                 TrainingItems: continuationBatch.TrainingItems,
-                SourceIds: continuationBatch.SourceIds),
+                SourceIds: continuationBatch.SourceIds);
+        if (admission is null)
+        {
+            return OperationResult<DesignConversionLocalContinueTrainingProbeReport>.Fail(
+                "Exact admitted DesignConversion Machine training content is required.",
+                LegalTrainingTeacherAdmissionAuthority
+                    .TrainingContentInvalidErrorCode);
+        }
+        var train = await load.Value.Machine.TrainAdmittedBatchAsync(
+            admission,
             ct);
         if (!train.IsSuccess)
             return OperationResult<DesignConversionLocalContinueTrainingProbeReport>.Fail(train.ErrorMessage, train.ErrorCode);
@@ -194,7 +245,16 @@ public static class DesignConversionLocalContinueTrainingProbe
                 continuedExport.ErrorMessage,
                 continuedExport.ErrorCode);
 
-        var realWeightsContinued = DesignConversionMachine.CheckpointHasRealLearnedWeights(continuedCheckpoint.Value);
+        var continuedLearnedWeightArtifactCount =
+            DesignConversionMachine.CountRealLearnedWeightArtifacts(
+                continuedCheckpoint.Value);
+        var continuedLearnedWeightObservationCount =
+            DesignConversionMachine.CountRealLearnedWeightObservations(
+                continuedCheckpoint.Value);
+        var realWeightsContinued =
+            continuedLearnedWeightArtifactCount > 0 &&
+            continuedLearnedWeightArtifactCount >= startingLearnedWeightArtifactCount &&
+            continuedLearnedWeightObservationCount > startingLearnedWeightObservationCount;
         var metadataOnlyLocalProbe = !realWeightsContinued;
         var realWeightsEvidence = realWeightsContinued
             ? "DESIGN_CONVERSION_LOCAL_CONTINUE_TRAINING_REAL_TRAINED_WEIGHTS_CONTINUED"

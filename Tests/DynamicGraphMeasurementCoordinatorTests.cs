@@ -57,6 +57,10 @@ public sealed class DynamicGraphMeasurementCoordinatorTests
     private const string UntrainedHonestyUnitId = "untrained-honesty-l2-unit";
     private const string NoTrainedState = "NO_TRAINED_STATE_LOADED";
     private const string NoSemanticClassification = "NO_SEMANTIC_CLASSIFICATION_PERFORMED";
+    private const string SelectionEvaluationId = "edge-selection-coordinator-evaluation";
+    private const string A = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+    private const string B = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
+    private const string C = "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc";
 
     private static readonly string[] EdgeOrderQualityLeakageSignals =
         ["candidate_index", "source_path", "source_id", "file_order", "correlation_id", "exact_prompt"];
@@ -98,6 +102,23 @@ public sealed class DynamicGraphMeasurementCoordinatorTests
         AssertOwnedRecordShape<DynamicGraphTargetEdgeQualityEvidenceMeasurement>(
             ("Target", typeof(DynamicGraphMeasurementTarget)),
             ("EdgeQualityEvidence", typeof(DynamicGraphEdgeQualityEvidenceMeasurement)));
+        AssertOwnedRecordShape<
+            DynamicGraphTargetEdgeAuthoritySelectionQualityEvidenceMeasurement>(
+            ("Target", typeof(DynamicGraphMeasurementTarget)),
+            ("EdgeAuthoritySelectionQualityEvidence",
+                typeof(DynamicGraphEdgeAuthoritySelectionQualityEvidenceMeasurement)));
+        Assert.Null(typeof(DynamicGraphTargetEdgeAuthoritySelectionQualityEvidenceMeasurement)
+            .GetProperty("Verdict"));
+        Assert.Null(typeof(DynamicGraphTargetEdgeAuthoritySelectionQualityEvidenceMeasurement)
+            .GetProperty("MeetsOverallGate"));
+        Assert.All(
+            typeof(DynamicGraphTargetEdgeAuthoritySelectionQualityEvidenceMeasurement)
+                .GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            property => Assert.Null(property.SetMethod));
+        Assert.All(
+            typeof(DynamicGraphTargetEdgeAuthoritySelectionQualityEvidenceMeasurement)
+                .GetFields(BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            field => Assert.True(field.IsInitOnly));
         AssertRecordShape<DynamicGraphTargetNoveltyMeasurement>(
             ("Target", typeof(DynamicGraphMeasurementTarget)),
             ("Novelty", typeof(DynamicGraphNoveltyMeasurement)));
@@ -113,7 +134,7 @@ public sealed class DynamicGraphMeasurementCoordinatorTests
                 BindingFlags.Public | BindingFlags.Static | BindingFlags.DeclaredOnly)
             .OrderBy(method => method.Name)
             .ToArray();
-        Assert.Equal(10, methods.Length);
+        Assert.Equal(11, methods.Length);
 
         AssertMethodShape(
             methods[0],
@@ -146,18 +167,26 @@ public sealed class DynamicGraphMeasurementCoordinatorTests
             ("result", typeof(EdgeAuthorityExecutionResult)));
         AssertMethodShape(
             methods[4],
+            "MeasureEdgeAuthoritySelectionQualityEvidence",
+            typeof(OperationResult<
+                DynamicGraphTargetEdgeAuthoritySelectionQualityEvidenceMeasurement>),
+            ("target", typeof(DynamicGraphMeasurementTarget)),
+            ("authorityResult", typeof(EdgeAuthorityExecutionResult)),
+            ("noveltyRequest", typeof(DynamicGraphEdgeAuthorityNoveltyEvaluationRequest)));
+        AssertMethodShape(
+            methods[5],
             "MeasureEdgeIdentityQuality",
             typeof(OperationResult<DynamicGraphTargetEdgeIdentityQualityMeasurement>),
             ("target", typeof(DynamicGraphMeasurementTarget)),
             ("result", typeof(EdgeAuthorityExecutionResult)));
         AssertMethodShape(
-            methods[5],
+            methods[6],
             "MeasureEdgeOrderQuality",
             typeof(OperationResult<DynamicGraphTargetEdgeOrderQualityMeasurement>),
             ("target", typeof(DynamicGraphMeasurementTarget)),
             ("result", typeof(EdgeAuthorityExecutionResult)));
         AssertMethodShape(
-            methods[6],
+            methods[7],
             "MeasureEdgeQualityEvidence",
             typeof(OperationResult<DynamicGraphTargetEdgeQualityEvidenceMeasurement>),
             ("target", typeof(DynamicGraphMeasurementTarget)),
@@ -166,19 +195,19 @@ public sealed class DynamicGraphMeasurementCoordinatorTests
             ("subject", typeof(DynamicGraphAccuracyMeasurement)),
             ("ablated", typeof(DynamicGraphAccuracyMeasurement)));
         AssertMethodShape(
-            methods[7],
+            methods[8],
             "MeasureNovelty",
             typeof(OperationResult<DynamicGraphTargetNoveltyMeasurement>),
             ("target", typeof(DynamicGraphMeasurementTarget)),
             ("observation", typeof(DynamicGraphNoveltyObservation)));
         AssertMethodShape(
-            methods[8],
+            methods[9],
             "MeasureRunSpeed",
             typeof(OperationResult<DynamicGraphTargetRunSpeedMeasurement>),
             ("target", typeof(DynamicGraphMeasurementTarget)),
             ("observation", typeof(DynamicGraphRunSpeedObservation)));
         AssertMethodShape(
-            methods[9],
+            methods[10],
             "MeasureTrainingSpeed",
             typeof(OperationResult<DynamicGraphTargetTrainingSpeedMeasurement>),
             ("target", typeof(DynamicGraphMeasurementTarget)),
@@ -2323,6 +2352,268 @@ public sealed class DynamicGraphMeasurementCoordinatorTests
     }
 
     [Fact]
+    public void MeasureEdgeAuthoritySelectionQualityEvidence_MatchesDirect20AgFieldForField()
+    {
+        var target = Target(
+            EdgeOrderQualityId,
+            DynamicGraphMeasurementTargetLevel.L3LogicalFlow);
+        var authority = EdgeOrderQualityResult();
+        var request = SelectionNoveltyRequest(SelectionPaired());
+        var direct = DynamicGraphEdgeQualityEvidenceMeter.MeasureEdgeAuthoritySelection(
+            authority,
+            request);
+
+        var result = DynamicGraphMeasurementCoordinator
+            .MeasureEdgeAuthoritySelectionQualityEvidence(target, authority, request);
+
+        Assert.True(direct.IsSuccess, $"{direct.ErrorCode}: {direct.ErrorMessage}");
+        Assert.True(result.IsSuccess, $"{result.ErrorCode}: {result.ErrorMessage}");
+        Assert.NotSame(target, result.Value!.Target);
+        Assert.Equal(target, result.Value.Target);
+        AssertSelectionQualityEquivalent(
+            direct.Value!,
+            result.Value.EdgeAuthoritySelectionQualityEvidence);
+    }
+
+    [Theory]
+    [InlineData("null")]
+    [InlineData("malformed")]
+    [InlineData("shortcut")]
+    [InlineData("deterministic")]
+    [InlineData("non-l3")]
+    public void MeasureEdgeAuthoritySelectionQualityEvidence_TargetPrecedesHostileDownstream(
+        string targetCase)
+    {
+        var target = targetCase switch
+        {
+            "null" => null,
+            "malformed" => Target(
+                " malformed",
+                DynamicGraphMeasurementTargetLevel.L3LogicalFlow),
+            "shortcut" => Target(
+                EdgeOrderQualityId,
+                DynamicGraphMeasurementTargetLevel.L3LogicalFlow,
+                DynamicGraphMeasurementMechanismKind.Knn),
+            "deterministic" => Target(
+                EdgeOrderQualityId,
+                DynamicGraphMeasurementTargetLevel.L3LogicalFlow,
+                deterministicFinalAuthority: true),
+            "non-l3" => Target(
+                EdgeOrderQualityId,
+                DynamicGraphMeasurementTargetLevel.L2LogicalUnit),
+            _ => throw new ArgumentOutOfRangeException(nameof(targetCase))
+        };
+
+        var result = DynamicGraphMeasurementCoordinator
+            .MeasureEdgeAuthoritySelectionQualityEvidence(
+                target,
+                CorruptedEdgeAuthorityEvidenceResult(),
+                HostileSelectionNoveltyRequest(
+                    new BadImageFormatException("must not traverse downstream")));
+
+        AssertSelectionTargetFailure(
+            result,
+            targetCase switch
+            {
+                "shortcut" or "deterministic" => "FORBIDDEN_RUNTIME_SHORTCUT",
+                "non-l3" => InvalidEdgeQualityEvidenceTargetLevelCode,
+                _ => "INVALID_DYNAMIC_GRAPH_MEASUREMENT_TARGET"
+            },
+            targetCase switch
+            {
+                "shortcut" or "deterministic" =>
+                    "Dynamic graph measurement target is a forbidden runtime shortcut.",
+                "non-l3" => InvalidEdgeQualityEvidenceTargetLevelMessage,
+                _ => "Dynamic graph measurement target is invalid."
+            });
+    }
+
+    [Fact]
+    public void MeasureEdgeAuthoritySelectionQualityEvidence_DownstreamErrorsPrecedeFinalTargetBinding()
+    {
+        var mismatchedTarget = Target(
+            "different-target",
+            DynamicGraphMeasurementTargetLevel.L3LogicalFlow);
+
+        AssertSelectionTargetFailure(
+            DynamicGraphMeasurementCoordinator.MeasureEdgeAuthoritySelectionQualityEvidence(
+                mismatchedTarget,
+                null,
+                HostileSelectionNoveltyRequest(
+                    new BadImageFormatException("authority error must win"))),
+            "INVALID_EDGE_AUTHORITY_CONTROL_MEASUREMENT",
+            "Dynamic graph edge authority control measurement is invalid.");
+
+        AssertSelectionTargetFailure(
+            DynamicGraphMeasurementCoordinator.MeasureEdgeAuthoritySelectionQualityEvidence(
+                mismatchedTarget,
+                EdgeOrderQualityResult(),
+                null),
+            "EDGE_AUTHORITY_NOVELTY_REQUEST_REQUIRED",
+            "Dynamic graph edge authority novelty evaluation request is required.");
+    }
+
+    [Fact]
+    public void MeasureEdgeAuthoritySelectionQualityEvidence_Propagates20AgCorrelationFailure()
+    {
+        var result = DynamicGraphMeasurementCoordinator
+            .MeasureEdgeAuthoritySelectionQualityEvidence(
+                Target(EdgeOrderQualityId, DynamicGraphMeasurementTargetLevel.L3LogicalFlow),
+                EdgeOrderQualityResult(),
+                SelectionNoveltyRequest(SelectionPaired(edgeId: "different-paired-edge")));
+
+        AssertSelectionTargetFailure(
+            result,
+            "EDGE_AUTHORITY_SELECTION_QUALITY_EVIDENCE_MISMATCH",
+            "Dynamic graph edge authority selection quality evidence is not correlated.");
+    }
+
+    [Theory]
+    [InlineData("different-edge")]
+    [InlineData("EDGE-ORDER-QUALITY-COORDINATOR")]
+    [InlineData(EdgeOrderQualityUnitId)]
+    [InlineData(SelectionEvaluationId)]
+    public void MeasureEdgeAuthoritySelectionQualityEvidence_UsesOnlyOrdinalTargetToEdgeBinding(
+        string targetId)
+    {
+        var result = DynamicGraphMeasurementCoordinator
+            .MeasureEdgeAuthoritySelectionQualityEvidence(
+                Target(targetId, DynamicGraphMeasurementTargetLevel.L3LogicalFlow),
+                EdgeOrderQualityResult(),
+                SelectionNoveltyRequest(SelectionPaired()));
+
+        AssertSelectionTargetFailure(
+            result,
+            EdgeQualityEvidenceTargetMismatchCode,
+            EdgeQualityEvidenceTargetMismatchMessage);
+    }
+
+    [Fact]
+    public void MeasureEdgeAuthoritySelectionQualityEvidence_FalseComponentGatesRemainSuccess()
+    {
+        var paired = SelectionPaired(learnedCorrect: 1, baselineCorrect: 1);
+        var requested = paired.Rows.Select(row => row.RowId)
+            .Append("requested-but-missing")
+            .ToArray();
+
+        var result = DynamicGraphMeasurementCoordinator
+            .MeasureEdgeAuthoritySelectionQualityEvidence(
+                Target(EdgeOrderQualityId, DynamicGraphMeasurementTargetLevel.L3LogicalFlow),
+                EdgeOrderQualityResult(),
+                SelectionNoveltyRequest(paired, requestedRowIds: requested));
+
+        Assert.True(result.IsSuccess, $"{result.ErrorCode}: {result.ErrorMessage}");
+        var evidence = result.Value!.EdgeAuthoritySelectionQualityEvidence;
+        Assert.False(evidence.NoveltyEvaluation.Measurement.MeetsNoveltyGate);
+        Assert.False(evidence.SelectionAblation.MeetsQ11NumericalGate);
+    }
+
+    [Fact]
+    public void MeasureEdgeAuthoritySelectionQualityEvidence_DeepOwnsInputAndReturnedSnapshots()
+    {
+        var patterns = new List<string> { A };
+        var tokens = new List<string> { A };
+        var training = new List<DynamicGraphEdgeAuthorityNoveltyTrainingBinding>
+        {
+            new("train-a", "train-hash", patterns, tokens)
+        };
+        var requested = new List<string> { "row-000", "row-001" };
+        var rowTokens = new List<string> { B };
+        var noveltyRows = new List<DynamicGraphEdgeAuthorityNoveltyRowInput>
+        {
+            new("row-000", B, rowTokens),
+            new("row-001", C, [C])
+        };
+        var request = SelectionNoveltyRequest(
+            SelectionPaired(),
+            training,
+            requested,
+            noveltyRows);
+        var target = Target(
+            EdgeOrderQualityId,
+            DynamicGraphMeasurementTargetLevel.L3LogicalFlow);
+
+        var result = DynamicGraphMeasurementCoordinator
+            .MeasureEdgeAuthoritySelectionQualityEvidence(
+                target,
+                EdgeOrderQualityResult(),
+                request);
+        Assert.True(result.IsSuccess, $"{result.ErrorCode}: {result.ErrorMessage}");
+
+        patterns[0] = C;
+        tokens[0] = C;
+        requested[0] = "caller-mutated";
+        rowTokens[0] = A;
+        training[0] = new("caller-mutated", "caller-mutated", [C], [C]);
+        noveltyRows[0] = new("caller-mutated", A, [A]);
+        SetRecordProperty(target, nameof(DynamicGraphMeasurementTarget.TargetId), "caller-mutated");
+
+        var firstTarget = result.Value!.Target;
+        var firstEvidence = result.Value.EdgeAuthoritySelectionQualityEvidence;
+        var secondEvidence = result.Value.EdgeAuthoritySelectionQualityEvidence;
+        Assert.NotSame(firstEvidence, secondEvidence);
+        Assert.NotSame(firstEvidence.NoveltyEvaluation, secondEvidence.NoveltyEvaluation);
+        Assert.NotSame(
+            firstEvidence.NoveltyEvaluation.PairedSelection,
+            secondEvidence.NoveltyEvaluation.PairedSelection);
+        Assert.Equal("row-000", secondEvidence.NoveltyEvaluation.RequestedRowIds[0]);
+        Assert.Equal(
+            A,
+            secondEvidence.NoveltyEvaluation.TrainingEvidence[0]
+                .CallerAttestedPatternFingerprints[0]);
+        Assert.Equal(B, secondEvidence.NoveltyEvaluation.Rows[0].CallerAttestedTokenFingerprints[0]);
+
+        SetRecordProperty(firstTarget, nameof(DynamicGraphMeasurementTarget.TargetId),
+            "returned-copy-mutated");
+        var firstNovelty = GetPrivateCarrier<DynamicGraphEdgeAuthorityNoveltyEvaluationResult>(
+            firstEvidence,
+            "_noveltyEvaluation");
+        GetPrivateStringArray(firstNovelty, "_requestedRowIds")[0] = "returned-copy-mutated";
+        var firstPaired = GetPrivateCarrier<DynamicGraphEdgeAuthorityAblationEvaluationResult>(
+            firstNovelty,
+            "_pairedSelection");
+        SetRecordProperty(
+            firstPaired,
+            nameof(DynamicGraphEdgeAuthorityAblationEvaluationResult.EdgeId),
+            "returned-copy-mutated");
+
+        Assert.Equal(EdgeOrderQualityId, result.Value.Target.TargetId);
+        Assert.Equal(
+            "row-000",
+            result.Value.EdgeAuthoritySelectionQualityEvidence.NoveltyEvaluation.RequestedRowIds[0]);
+        Assert.Equal(
+            EdgeOrderQualityId,
+            result.Value.EdgeAuthoritySelectionQualityEvidence.NoveltyEvaluation.PairedSelection.EdgeId);
+    }
+
+    [Fact]
+    public void MeasureEdgeAuthoritySelectionQualityEvidence_HasExactSynchronousBoundary()
+    {
+        var method = Assert.IsAssignableFrom<MethodInfo>(
+            typeof(DynamicGraphMeasurementCoordinator).GetMethod(
+                nameof(DynamicGraphMeasurementCoordinator
+                    .MeasureEdgeAuthoritySelectionQualityEvidence),
+                BindingFlags.Public | BindingFlags.Static | BindingFlags.DeclaredOnly));
+        var body = Assert.IsAssignableFrom<MethodBody>(method.GetMethodBody());
+
+        Assert.False(method.IsGenericMethod);
+        Assert.Empty(body.ExceptionHandlingClauses);
+        Assert.Equal(
+            new[]
+            {
+                typeof(DynamicGraphMeasurementTarget),
+                typeof(EdgeAuthorityExecutionResult),
+                typeof(DynamicGraphEdgeAuthorityNoveltyEvaluationRequest)
+            },
+            method.GetParameters().Select(parameter => parameter.ParameterType).ToArray());
+        Assert.DoesNotContain(
+            method.GetParameters(),
+            parameter => parameter.ParameterType == typeof(CancellationToken)
+                || parameter.ParameterType == typeof(DynamicGraphAccuracyMeasurement)
+                || parameter.ParameterType == typeof(DynamicGraphNoveltyObservation));
+    }
+
+    [Fact]
     public void MeasureEdgeIdentityQuality_CanonicalL3TargetReturnsOwnedTargetAndAllMeterEvidence()
     {
         var target = Target(
@@ -2895,6 +3186,239 @@ public sealed class DynamicGraphMeasurementCoordinatorTests
             source.KnowledgeEdge,
             source.AuthoritySource,
             source.AblationBaselineRank.ToArray());
+
+    private static DynamicGraphEdgeAuthorityNoveltyEvaluationRequest SelectionNoveltyRequest(
+        DynamicGraphEdgeAuthorityAblationEvaluationResult paired,
+        IReadOnlyList<DynamicGraphEdgeAuthorityNoveltyTrainingBinding>? trainingBindings = null,
+        IReadOnlyList<string>? requestedRowIds = null,
+        IReadOnlyList<DynamicGraphEdgeAuthorityNoveltyRowInput>? noveltyRows = null)
+        => new(
+            paired,
+            trainingBindings ??
+            [
+                new DynamicGraphEdgeAuthorityNoveltyTrainingBinding(
+                    "train-a",
+                    "train-hash",
+                    [A],
+                    [A])
+            ],
+            requestedRowIds ?? paired.Rows.Select(row => row.RowId).ToArray(),
+            noveltyRows ?? Enumerable.Range(0, paired.Rows.Count)
+                .Select(index => new DynamicGraphEdgeAuthorityNoveltyRowInput(
+                    $"row-{index:D3}",
+                    index % 2 == 0 ? B : C,
+                    [index % 2 == 0 ? B : C]))
+                .ToArray(),
+            "fingerprint-normalization-v1",
+            "tokenization-v1");
+
+    private static DynamicGraphEdgeAuthorityNoveltyEvaluationRequest HostileSelectionNoveltyRequest(
+        Exception exception)
+        => new(
+            null,
+            new FaultingReadOnlyList<DynamicGraphEdgeAuthorityNoveltyTrainingBinding>(exception),
+            new FaultingReadOnlyList<string>(exception),
+            new FaultingReadOnlyList<DynamicGraphEdgeAuthorityNoveltyRowInput>(exception),
+            "normalization",
+            "tokenization");
+
+    private static DynamicGraphEdgeAuthorityAblationEvaluationResult SelectionPaired(
+        int rowCount = 2,
+        int learnedCorrect = 2,
+        int baselineCorrect = 1,
+        string evaluationId = SelectionEvaluationId,
+        string edgeId = EdgeOrderQualityId,
+        string authorityUnitId = EdgeOrderQualityUnitId)
+    {
+        var split = new DynamicGraphMeasurementSplitProof(
+            ["train-a"],
+            ["eval-a"],
+            ["train-hash", "eval-hash"],
+            0,
+            "simhash",
+            0.85d);
+        var rows = Enumerable.Range(0, rowCount)
+            .Select(index =>
+            {
+                var learnedMatches = index < learnedCorrect;
+                var baselineMatches = index < baselineCorrect;
+                return new DynamicGraphEdgeAuthorityAblationRowEvidence(
+                    $"row-{index:D3}",
+                    "eval-a",
+                    "eval-hash",
+                    "document-000",
+                    "repo://eval/a",
+                    $"label-{index:D3}",
+                    "target-a",
+                    learnedMatches ? "target-a" : "target-b",
+                    baselineMatches ? "target-a" : "target-b",
+                    learnedMatches,
+                    baselineMatches);
+            })
+            .ToArray();
+        var learnedAccuracy = (double)learnedCorrect / rowCount;
+        var baselineAccuracy = (double)baselineCorrect / rowCount;
+        var rawDrop = learnedAccuracy - baselineAccuracy;
+        var normalizedDrop = Math.Round(rawDrop, 12, MidpointRounding.AwayFromZero);
+        var constructor = Assert.Single(
+            typeof(DynamicGraphEdgeAuthorityAblationEvaluationResult)
+                .GetConstructors(BindingFlags.NonPublic | BindingFlags.Instance),
+            candidate => candidate.GetParameters().Length == 12);
+        return Assert.IsType<DynamicGraphEdgeAuthorityAblationEvaluationResult>(
+            constructor.Invoke(
+            [
+                evaluationId,
+                edgeId,
+                authorityUnitId,
+                split,
+                rows,
+                learnedCorrect,
+                learnedAccuracy,
+                baselineCorrect,
+                baselineAccuracy,
+                rawDrop,
+                normalizedDrop,
+                normalizedDrop >= DynamicGraphAblationMeter.MinimumAccuracyDrop
+            ]));
+    }
+
+    private static void AssertSelectionTargetFailure(
+        OperationResult<DynamicGraphTargetEdgeAuthoritySelectionQualityEvidenceMeasurement> result,
+        string expectedCode,
+        string expectedMessage)
+    {
+        Assert.False(result.IsSuccess);
+        Assert.Null(result.Value);
+        Assert.Equal(expectedCode, result.ErrorCode, StringComparer.Ordinal);
+        Assert.Equal(expectedMessage, result.ErrorMessage, StringComparer.Ordinal);
+    }
+
+    private static void AssertSelectionQualityEquivalent(
+        DynamicGraphEdgeAuthoritySelectionQualityEvidenceMeasurement expected,
+        DynamicGraphEdgeAuthoritySelectionQualityEvidenceMeasurement actual)
+    {
+        AssertEdgeAuthorityControlEquivalent(
+            expected.EdgeAuthorityControl,
+            actual.EdgeAuthorityControl);
+        var expectedNovelty = expected.NoveltyEvaluation;
+        var actualNovelty = actual.NoveltyEvaluation;
+        Assert.Equal(
+            expectedNovelty.CallerAttestedFingerprintNormalizationId,
+            actualNovelty.CallerAttestedFingerprintNormalizationId,
+            StringComparer.Ordinal);
+        Assert.Equal(
+            expectedNovelty.CallerAttestedTokenizationId,
+            actualNovelty.CallerAttestedTokenizationId,
+            StringComparer.Ordinal);
+        Assert.Equal(expectedNovelty.MaxAccuracyRuleId, actualNovelty.MaxAccuracyRuleId);
+        Assert.True(expectedNovelty.RequestedRowIds.SequenceEqual(
+            actualNovelty.RequestedRowIds,
+            StringComparer.Ordinal));
+        Assert.True(expectedNovelty.MissingRowIds.SequenceEqual(
+            actualNovelty.MissingRowIds,
+            StringComparer.Ordinal));
+        Assert.Equal(expectedNovelty.TrainingEvidence.Count, actualNovelty.TrainingEvidence.Count);
+        for (var index = 0; index < expectedNovelty.TrainingEvidence.Count; index++)
+        {
+            var expectedTraining = expectedNovelty.TrainingEvidence[index];
+            var actualTraining = actualNovelty.TrainingEvidence[index];
+            Assert.Equal(expectedTraining.TrainSourceRoot, actualTraining.TrainSourceRoot);
+            Assert.Equal(
+                expectedTraining.CallerAttestedSourceHash,
+                actualTraining.CallerAttestedSourceHash);
+            Assert.True(expectedTraining.CallerAttestedPatternFingerprints.SequenceEqual(
+                actualTraining.CallerAttestedPatternFingerprints,
+                StringComparer.Ordinal));
+            Assert.True(expectedTraining.CallerAttestedTokenFingerprints.SequenceEqual(
+                actualTraining.CallerAttestedTokenFingerprints,
+                StringComparer.Ordinal));
+        }
+
+        Assert.Equal(expectedNovelty.Rows.Count, actualNovelty.Rows.Count);
+        for (var index = 0; index < expectedNovelty.Rows.Count; index++)
+        {
+            var expectedRow = expectedNovelty.Rows[index];
+            var actualRow = actualNovelty.Rows[index];
+            Assert.Equal(expectedRow.RowId, actualRow.RowId);
+            Assert.Equal(expectedRow.EvalSourceRoot, actualRow.EvalSourceRoot);
+            Assert.Equal(expectedRow.CallerAttestedSourceHash, actualRow.CallerAttestedSourceHash);
+            Assert.Equal(expectedRow.TraversalDocumentId, actualRow.TraversalDocumentId);
+            Assert.Equal(expectedRow.TraversalSourcePath, actualRow.TraversalSourcePath);
+            Assert.Equal(
+                expectedRow.CallerAttestedLabelProvenanceId,
+                actualRow.CallerAttestedLabelProvenanceId);
+            Assert.Equal(
+                expectedRow.CallerAttestedPatternFingerprint,
+                actualRow.CallerAttestedPatternFingerprint);
+            Assert.True(expectedRow.CallerAttestedTokenFingerprints.SequenceEqual(
+                actualRow.CallerAttestedTokenFingerprints,
+                StringComparer.Ordinal));
+            Assert.Equal(expectedRow.IsNewPattern, actualRow.IsNewPattern);
+            Assert.True(expectedRow.SeenTrainingTokenFingerprints.SequenceEqual(
+                actualRow.SeenTrainingTokenFingerprints,
+                StringComparer.Ordinal));
+        }
+
+        AssertSelectionPairedEquivalent(
+            expectedNovelty.PairedSelection,
+            actualNovelty.PairedSelection);
+        AssertNoveltyObservationEquivalent(
+            expectedNovelty.Observation,
+            actualNovelty.Observation);
+        AssertNoveltyEquivalent(expectedNovelty.Measurement, actualNovelty.Measurement);
+        AssertAblationEquivalent(expected.SelectionAblation, actual.SelectionAblation);
+    }
+
+    private static void AssertNoveltyObservationEquivalent(
+        DynamicGraphNoveltyObservation expected,
+        DynamicGraphNoveltyObservation actual)
+    {
+        Assert.Equal(expected.EvaluationId, actual.EvaluationId, StringComparer.Ordinal);
+        Assert.Equal(expected.RequestedRows, actual.RequestedRows);
+        Assert.Equal(expected.RowsEvaluated, actual.RowsEvaluated);
+        Assert.Equal(expected.SelectionShortfall, actual.SelectionShortfall);
+        Assert.Equal(expected.NewPatternRate, actual.NewPatternRate);
+        Assert.Equal(expected.SourceTokenSeenRate, actual.SourceTokenSeenRate);
+        Assert.Equal(expected.MaxAccuracy, actual.MaxAccuracy);
+        Assert.Equal(expected.SplitProof.TrainSourceRoots, actual.SplitProof.TrainSourceRoots);
+        Assert.Equal(expected.SplitProof.EvalSourceRoots, actual.SplitProof.EvalSourceRoots);
+        Assert.Equal(expected.SplitProof.SourceHashes, actual.SplitProof.SourceHashes);
+        Assert.Equal(
+            expected.SplitProof.CrossSplitNearDuplicateCount,
+            actual.SplitProof.CrossSplitNearDuplicateCount);
+        Assert.Equal(expected.SplitProof.SimhashOrMinhash, actual.SplitProof.SimhashOrMinhash);
+        Assert.Equal(expected.SplitProof.NearDuplicateThreshold, actual.SplitProof.NearDuplicateThreshold);
+    }
+
+    private static void AssertSelectionPairedEquivalent(
+        DynamicGraphEdgeAuthorityAblationEvaluationResult expected,
+        DynamicGraphEdgeAuthorityAblationEvaluationResult actual)
+    {
+        Assert.Equal(expected.EvaluationId, actual.EvaluationId, StringComparer.Ordinal);
+        Assert.Equal(expected.EdgeId, actual.EdgeId, StringComparer.Ordinal);
+        Assert.Equal(expected.AuthorityUnitId, actual.AuthorityUnitId, StringComparer.Ordinal);
+        Assert.Equal(expected.ScorerId, actual.ScorerId, StringComparer.Ordinal);
+        Assert.Equal(expected.ScorerVersion, actual.ScorerVersion, StringComparer.Ordinal);
+        Assert.Equal(expected.ThresholdSetId, actual.ThresholdSetId, StringComparer.Ordinal);
+        Assert.Equal(expected.NormalizationId, actual.NormalizationId, StringComparer.Ordinal);
+        Assert.Equal(expected.RowsEvaluated, actual.RowsEvaluated);
+        Assert.Equal(expected.LearnedCorrectCount, actual.LearnedCorrectCount);
+        Assert.Equal(expected.LearnedSelectionAccuracy, actual.LearnedSelectionAccuracy);
+        Assert.Equal(expected.BaselineCorrectCount, actual.BaselineCorrectCount);
+        Assert.Equal(expected.BaselineSelectionAccuracy, actual.BaselineSelectionAccuracy);
+        Assert.Equal(expected.AccuracyDrop, actual.AccuracyDrop);
+        Assert.Equal(expected.NormalizedAccuracyDrop, actual.NormalizedAccuracyDrop);
+        Assert.Equal(expected.MeetsQ11NumericalGate, actual.MeetsQ11NumericalGate);
+        Assert.Equal(expected.Rows, actual.Rows);
+        Assert.Equal(expected.SplitProof.TrainSourceRoots, actual.SplitProof.TrainSourceRoots);
+        Assert.Equal(expected.SplitProof.EvalSourceRoots, actual.SplitProof.EvalSourceRoots);
+        Assert.Equal(expected.SplitProof.SourceHashes, actual.SplitProof.SourceHashes);
+        Assert.Equal(
+            expected.SplitProof.CrossSplitNearDuplicateCount,
+            actual.SplitProof.CrossSplitNearDuplicateCount);
+        Assert.Equal(expected.SplitProof.SimhashOrMinhash, actual.SplitProof.SimhashOrMinhash);
+        Assert.Equal(expected.SplitProof.NearDuplicateThreshold, actual.SplitProof.NearDuplicateThreshold);
+    }
 
     private static DynamicGraphMeasurementTarget Target(
         string targetId = "target-a",

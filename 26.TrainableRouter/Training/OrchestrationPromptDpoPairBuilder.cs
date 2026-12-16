@@ -40,7 +40,10 @@ public sealed class OrchestrationPromptDpoPairBuilder
             rejected,
             OrchestrationRoutingCurriculum.OrchestrationV309UnitId,
             rejectedUnit,
-            scenario.ExpectedPhaseTags);
+            scenario.ExpectedPhaseTags)
+        {
+            SourceKind = OrchestrationPromptDpoPairSourceKind.DeterministicSeed
+        };
     }
 
     private static string ChooseRejectedUnit(OrchestrationPromptAcceptanceCase scenario)
@@ -56,6 +59,14 @@ public sealed class OrchestrationPromptDpoPairBuilder
     }
 }
 
+public enum OrchestrationPromptDpoPairSourceKind
+{
+    Unknown = 0,
+    DeterministicSeed,
+    RealPromptFileCorpus,
+    UserFeedback
+}
+
 public sealed record OrchestrationPromptDpoPair(
     string PairId,
     string ScenarioId,
@@ -64,4 +75,8 @@ public sealed record OrchestrationPromptDpoPair(
     string Rejected,
     string ChosenUnitId,
     string RejectedUnitId,
-    string[] ExpectedPhaseTags);
+    string[] ExpectedPhaseTags)
+{
+    public OrchestrationPromptDpoPairSourceKind SourceKind { get; init; } =
+        OrchestrationPromptDpoPairSourceKind.Unknown;
+}

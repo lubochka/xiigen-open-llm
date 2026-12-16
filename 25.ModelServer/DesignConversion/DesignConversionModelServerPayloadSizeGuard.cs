@@ -7,6 +7,7 @@ namespace ModelServer.DesignConversion;
 
 using System.Globalization;
 using AgentInfrastructure;
+using DesignConversionDomain;
 
 public static class DesignConversionModelServerPayloadSizeGuard
 {
@@ -57,6 +58,14 @@ public static class DesignConversionModelServerPayloadSizeGuard
         var metadata = ValidateMetadata(subject, "metadata", request.Metadata);
         if (!metadata.IsSuccess)
             return metadata;
+
+        if (request.MeasurementGateRequest is not null)
+        {
+            var measurement = DesignConversionMeasurementAdmission.Capture(
+                request.MeasurementGateRequest);
+            if (!measurement.IsSuccess)
+                return measurement.MapError<bool>();
+        }
 
         return ValidatePackage(request.InitialPackage, subject + ".initialPackage");
     }
@@ -150,8 +159,16 @@ public static class DesignConversionModelServerPayloadSizeGuard
         string field,
         DesignConversionModelServerPayloadRef? payloadRef)
     {
-        if (payloadRef is null)
-            return OperationResult<bool>.Ok(true);
+        if (payloadRef is null || string.IsNullOrWhiteSpace(payloadRef.Payload))
+        {
+            return string.Equals(field, "designTree", StringComparison.Ordinal)
+                ? OperationResult<bool>.Fail(
+                    "DesignConversion inline design tree payload is required.",
+                    "DESIGN_CONVERSION_SOURCE_TREE_REQUIRED")
+                : OperationResult<bool>.Fail(
+                    "DesignConversion inline original tree payload is required.",
+                    "DESIGN_CONVERSION_ORIGINAL_TREE_REQUIRED");
+        }
 
         var refId = ValidateString(subject, field + ".refId", payloadRef.RefId, MaxScalarChars);
         if (!refId.IsSuccess)

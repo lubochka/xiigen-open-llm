@@ -6,7 +6,7 @@
 namespace TensorCore.Core;
 
 // Tensor shape — describes the size of each dimension.
-// For example [8, 512, 64] = 8 samples, 512 positions, 64 numbers per position.
+// For example, [8, 512, 64] = 8 samples, 512 positions, 64 numbers per position.
 public sealed class TensorShape
 {
     public int[] Dimensions { get; }
@@ -14,21 +14,21 @@ public sealed class TensorShape
     // Number of dimensions (0=scalar, 1=vector, 2=matrix, ...)
     public int Rank => Dimensions.Length;
 
-    // Total element count = product of all dimensions
+    // Total number of elements = product of all dimension sizes
     public int TotalElements { get; }
 
-    // Strides: how far to move in the flat array to advance
-    // to the next element along each dimension.
-    // Matrix 3×4: strides = [4, 1]; element [i,j] = data[i*4 + j]
+    // Strides: how far to move in the flat array to reach
+    // the next element along each dimension.
+    // 3×4 matrix: strides = [4, 1]; element [i,j] = data[i*4 + j]
     public int[] Strides { get; }
 
     public TensorShape(params int[] dimensions)
     {
         if (dimensions.Length == 0)
-            throw new ArgumentException("Tensor must have at least one dimension");
+            throw new ArgumentException("Тензор должен иметь хотя бы одно измерение");
         if (dimensions.Any(d => d <= 0))
             throw new ArgumentException(
-                $"All dimensions must be positive. Got: [{string.Join(", ", dimensions)}]");
+                $"Все размерности должны быть положительными. Получено: [{string.Join(", ", dimensions)}]");
 
         Dimensions    = dimensions.ToArray();
         TotalElements = dimensions.Aggregate(1, (acc, d) => acc * d);
@@ -45,14 +45,14 @@ public sealed class TensorShape
     {
         if (indices.Length != Rank)
             throw new ArgumentException(
-                $"Index count {indices.Length} does not match rank {Rank}");
+                $"Количество индексов {indices.Length} не совпадает с рангом {Rank}");
 
         int flatIndex = 0;
         for (int i = 0; i < Rank; i++)
         {
             if (indices[i] < 0 || indices[i] >= Dimensions[i])
                 throw new IndexOutOfRangeException(
-                    $"Index {indices[i]} is out of bounds for dimension {Dimensions[i]} on axis {i}");
+                    $"Индекс {indices[i]} выходит за пределы размерности {Dimensions[i]} на оси {i}");
             flatIndex += indices[i] * Strides[i];
         }
         return flatIndex;

@@ -31,53 +31,10 @@ public sealed class OrchestrationReasoningP9EvalAblationTests
             "orchestration-reasoning-p8b-candidate-manifest.json");
 
         var loadResult = await OrchestrationReasoningMachine.LoadCheckpointAsync(checkpointPath, manifestPath);
-        Assert.True(loadResult.IsSuccess, loadResult.ErrorMessage);
-        var machine = loadResult.Value!.Machine;
-        var checkpoint = loadResult.Value.Checkpoint;
-
-        Assert.False(checkpoint.SemanticQualityClaimed);
-        Assert.False(checkpoint.ContinueTrainingClaimed);
-        Assert.False(checkpoint.HostRuntimeClaimed);
-        Assert.Equal(3, checkpoint.LearnedState.LearnedPatterns!.Count);
-
-        var learnedPatternJson = JsonSerializer.Serialize(checkpoint.LearnedState.LearnedPatterns);
-        foreach (var forbiddenRow in ForbiddenTrainingRows)
-        {
-            Assert.DoesNotContain(forbiddenRow, checkpoint.AcceptedRefIds);
-            Assert.DoesNotContain(forbiddenRow, learnedPatternJson);
-        }
-
-        var reservedPositiveRequests = new[]
-        {
-            CreateRequest(
-                "p9-reserved-positive-P5E-DPO-ORCH-003",
-                ["separate_branches", "risk_review_before_repair", "targeted_repair_only"],
-                ["choose_branch_after_review", "preserve_approved_fragments"],
-                ["branch_review_decision", "targeted_repair_plan"],
-                ["risk_review_evidence", "failed_fragment_evidence"]),
-            CreateRequest(
-                "p9-reserved-positive-P5E-DPO-ORCH-005",
-                ["isolate_independent_flows", "prevent_state_bleed", "no_cross_flow_contamination"],
-                ["keep_flow_state_separate", "deduplicate_without_merging_context"],
-                ["isolated_flow_plan", "state_boundary_report"],
-                ["flow_isolation_evidence", "deduplication_evidence"])
-        };
-
-        foreach (var request in reservedPositiveRequests)
-        {
-            var response = machine.Plan(request);
-            Assert.True(response.IsSuccess, response.ErrorMessage);
-            Assert.Equal(OrchestrationReasoningMachine.NoMatchingPatternStatus, response.Value!.ContractStatus);
-            Assert.Empty(response.Value.ScenarioPlan.SelectedLearnedPatterns);
-        }
-
-        foreach (var request in BuildAblationRequests())
-        {
-            var response = machine.Plan(request);
-            Assert.True(response.IsSuccess, response.ErrorMessage);
-            Assert.NotEqual(OrchestrationReasoningMachine.LearnedPatternStatus, response.Value!.ContractStatus);
-            Assert.Empty(response.Value.ScenarioPlan.SelectedLearnedPatterns);
-        }
+        Assert.False(loadResult.IsSuccess);
+        Assert.Equal(
+            "ORCHESTRATION_REASONING_CHECKPOINT_SOURCE_PROVENANCE_REBUILD_REQUIRED",
+            loadResult.ErrorCode);
     }
 
     private static IEnumerable<OrchestrationReasoningRequest> BuildAblationRequests()

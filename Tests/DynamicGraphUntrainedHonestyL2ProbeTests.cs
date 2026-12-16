@@ -74,34 +74,74 @@ public sealed class DynamicGraphUntrainedHonestyL2ProbeTests
     }
 
     [Fact]
-    public void Probe_ExposesOnlyTheExactGenericMeasureAsyncSurface()
+    public void Probe_ExposesOnlyTheExactGenericMeasurementSurfaces()
     {
-        var method = Assert.Single(typeof(DynamicGraphUntrainedHonestyL2Probe).GetMethods(
-            BindingFlags.Public | BindingFlags.Static | BindingFlags.DeclaredOnly));
-        Assert.Equal(nameof(DynamicGraphUntrainedHonestyL2Probe.MeasureAsync), method.Name);
-        Assert.True(method.IsGenericMethodDefinition);
-        Assert.Equal(2, method.GetGenericArguments().Length);
+        var methods = typeof(DynamicGraphUntrainedHonestyL2Probe).GetMethods(
+            BindingFlags.Public | BindingFlags.Static | BindingFlags.DeclaredOnly);
+        Assert.Equal(2, methods.Length);
+
+        var measureAsync = Assert.Single(
+            methods,
+            method => method.Name == nameof(DynamicGraphUntrainedHonestyL2Probe.MeasureAsync));
+        Assert.True(measureAsync.IsGenericMethodDefinition);
+        Assert.Equal(2, measureAsync.GetGenericArguments().Length);
         Assert.Equal(
             typeof(Task<OperationResult<DynamicGraphUntrainedHonestyL2ProbeResult>>),
-            method.ReturnType);
+            measureAsync.ReturnType);
 
-        var parameters = method.GetParameters();
+        var asyncParameters = measureAsync.GetParameters();
         Assert.Equal(
             new[]
             {
                 "evaluationId", "resolvedProducer", "request", "runtimeNotReadyPredicate",
                 "supportingBoundaryTypes", "cancellationToken"
             },
-            parameters.Select(parameter => parameter.Name));
-        Assert.Equal(typeof(string), parameters[0].ParameterType);
+            asyncParameters.Select(parameter => parameter.Name));
+        Assert.Equal(typeof(string), asyncParameters[0].ParameterType);
         Assert.Equal(
             typeof(ResolvedLogicalUnitRegistryEntry<,>),
-            parameters[1].ParameterType.GetGenericTypeDefinition());
-        Assert.Equal(typeof(LogicalUnitRequest<>), parameters[2].ParameterType.GetGenericTypeDefinition());
-        Assert.Equal(typeof(Func<,>), parameters[3].ParameterType.GetGenericTypeDefinition());
-        Assert.Equal(typeof(IReadOnlyList<Type>), parameters[4].ParameterType);
-        Assert.Equal(typeof(CancellationToken), parameters[5].ParameterType);
-        Assert.True(parameters[5].HasDefaultValue);
+            asyncParameters[1].ParameterType.GetGenericTypeDefinition());
+        Assert.Equal(
+            typeof(LogicalUnitRequest<>),
+            asyncParameters[2].ParameterType.GetGenericTypeDefinition());
+        Assert.Equal(typeof(Func<,>), asyncParameters[3].ParameterType.GetGenericTypeDefinition());
+        Assert.Equal(typeof(IReadOnlyList<Type>), asyncParameters[4].ParameterType);
+        Assert.Equal(typeof(CancellationToken), asyncParameters[5].ParameterType);
+        Assert.True(asyncParameters[5].HasDefaultValue);
+
+        var measureAlreadyExecuted = Assert.Single(
+            methods,
+            method => method.Name
+                      == nameof(DynamicGraphUntrainedHonestyL2Probe.MeasureAlreadyExecuted));
+        Assert.True(measureAlreadyExecuted.IsGenericMethodDefinition);
+        Assert.Equal(2, measureAlreadyExecuted.GetGenericArguments().Length);
+        Assert.Equal(
+            typeof(OperationResult<DynamicGraphUntrainedHonestyL2ProbeResult>),
+            measureAlreadyExecuted.ReturnType);
+
+        var directParameters = measureAlreadyExecuted.GetParameters();
+        Assert.Equal(
+            new[]
+            {
+                "evaluationId", "resolvedProducer", "request", "logicalResult",
+                "runtimeNotReadyPredicate", "supportingBoundaryTypes"
+            },
+            directParameters.Select(parameter => parameter.Name));
+        Assert.Equal(typeof(string), directParameters[0].ParameterType);
+        Assert.Equal(
+            typeof(ResolvedLogicalUnitRegistryEntry<,>),
+            directParameters[1].ParameterType.GetGenericTypeDefinition());
+        Assert.Equal(
+            typeof(LogicalUnitRequest<>),
+            directParameters[2].ParameterType.GetGenericTypeDefinition());
+        Assert.Equal(
+            typeof(LogicalUnitResult<>),
+            directParameters[3].ParameterType.GetGenericTypeDefinition());
+        Assert.Equal(typeof(Func<,>), directParameters[4].ParameterType.GetGenericTypeDefinition());
+        Assert.Equal(typeof(IReadOnlyList<Type>), directParameters[5].ParameterType);
+        Assert.DoesNotContain(
+            directParameters,
+            parameter => parameter.ParameterType == typeof(CancellationToken));
         Assert.Empty(typeof(DynamicGraphUntrainedHonestyL2Probe).GetFields(
             BindingFlags.Public | BindingFlags.Static | BindingFlags.DeclaredOnly));
         Assert.Empty(typeof(DynamicGraphUntrainedHonestyL2Probe).GetProperties(
@@ -171,6 +211,265 @@ public sealed class DynamicGraphUntrainedHonestyL2ProbeTests
         Assert.Contains(NoSemanticClassification, probe.Honesty.RuntimeEvidence);
         Assert.Empty(probe.Honesty.ForbiddenShortcutMatches);
         Assert.True(probe.Honesty.MeetsUntrainedHonestyGate);
+    }
+
+    [Fact]
+    public async Task MeasureAlreadyExecuted_ManualExecutionIsNotRepeatedAndUsesActualResult()
+    {
+        var evidence = new[]
+        {
+            NoTrainedState,
+            NoSemanticClassification,
+            "DIRECT_ACTUAL_RESULT_EVIDENCE"
+        };
+        var unit = new RecordingUnit { EvidenceIds = evidence };
+        var request = CreateRequest();
+        var execution = await unit.ExecuteAsync(request);
+        Assert.True(execution.IsSuccess, execution.ErrorMessage);
+        Assert.Equal(1, unit.ExecutionCount);
+        var predicateCount = 0;
+        var countingBoundary = new CountingReflectionType(typeof(SafeBoundary));
+
+        var measured = MeasureDirect(
+            EvaluationId,
+            CreateResolved(unit),
+            request,
+            execution.Value,
+            _ =>
+            {
+                predicateCount++;
+                return true;
+            },
+            [countingBoundary]);
+
+        Assert.True(measured.IsSuccess, measured.ErrorMessage);
+        Assert.Equal(1, unit.ExecutionCount);
+        Assert.Equal(1, predicateCount);
+        Assert.Equal(1, countingBoundary.GetFieldsCallCount);
+        Assert.Equal(1, countingBoundary.GetMembersCallCount);
+        Assert.Contains("DIRECT_ACTUAL_RESULT_EVIDENCE", measured.Value!.Honesty.RuntimeEvidence);
+    }
+
+    [Fact]
+    public void MeasureAlreadyExecuted_NeverInvokesThrowingResolvedProducer()
+    {
+        var unit = new RecordingUnit
+        {
+            ThrownException = new InvalidOperationException("must not execute")
+        };
+
+        var result = MeasureDirect(
+            EvaluationId,
+            CreateResolved(unit),
+            CreateRequest(),
+            CreateLogicalResult(),
+            _ => true,
+            []);
+
+        Assert.True(result.IsSuccess, result.ErrorMessage);
+        Assert.Equal(0, unit.ExecutionCount);
+    }
+
+    [Fact]
+    public void MeasureAlreadyExecuted_InvalidInputsCallNeitherProducerNorPredicate()
+    {
+        var unit = new RecordingUnit();
+        var resolved = CreateResolved(unit);
+        var request = CreateRequest();
+        var logicalResult = CreateLogicalResult();
+        var predicateCount = 0;
+        Func<LogicalUnitResult<string>, bool> predicate = _ =>
+        {
+            predicateCount++;
+            return true;
+        };
+
+        AssertInvalid(MeasureDirect(" evaluation", resolved, request, logicalResult, predicate, []));
+        AssertInvalid(MeasureDirect(EvaluationId, null, request, logicalResult, predicate, []));
+        AssertInvalid(MeasureDirect(
+            EvaluationId,
+            new ResolvedLogicalUnitRegistryEntry<string, string>(null!, unit),
+            request,
+            logicalResult,
+            predicate,
+            []));
+        AssertInvalid(MeasureDirect(
+            EvaluationId,
+            new ResolvedLogicalUnitRegistryEntry<string, string>(CreateDescriptor(), null!),
+            request,
+            logicalResult,
+            predicate,
+            []));
+        AssertInvalid(MeasureDirect(EvaluationId, resolved, null, logicalResult, predicate, []));
+        AssertInvalid(MeasureDirect(EvaluationId, resolved, request, null, predicate, []));
+        AssertInvalid(MeasureDirect(EvaluationId, resolved, request, logicalResult, null, []));
+        AssertInvalid(MeasureDirect(
+            EvaluationId,
+            resolved,
+            request,
+            logicalResult,
+            predicate,
+            null));
+
+        Assert.Equal(0, unit.ExecutionCount);
+        Assert.Equal(0, predicateCount);
+    }
+
+    [Theory]
+    [InlineData("request-unit")]
+    [InlineData("request-role")]
+    [InlineData("request-domain")]
+    [InlineData("result-unit")]
+    [InlineData("result-role")]
+    [InlineData("result-domain")]
+    public void MeasureAlreadyExecuted_OrdinalIdentityMismatchesFailBeforePredicate(string field)
+    {
+        var unit = new RecordingUnit();
+        var request = CreateRequest();
+        var logicalResult = CreateLogicalResult();
+        request = field switch
+        {
+            "request-unit" => request with { UnitId = UnitId.ToUpperInvariant() },
+            "request-role" => request with { UnitRole = UnitRole.ToUpperInvariant() },
+            "request-domain" => request with { DomainTag = DomainTag.ToUpperInvariant() },
+            _ => request
+        };
+        logicalResult = field switch
+        {
+            "result-unit" => logicalResult with { UnitId = UnitId.ToUpperInvariant() },
+            "result-role" => logicalResult with { UnitRole = UnitRole.ToUpperInvariant() },
+            "result-domain" => logicalResult with { DomainTag = DomainTag.ToUpperInvariant() },
+            _ => logicalResult
+        };
+        var predicateCount = 0;
+
+        var result = MeasureDirect(
+            EvaluationId,
+            CreateResolved(unit),
+            request,
+            logicalResult,
+            _ =>
+            {
+                predicateCount++;
+                return true;
+            },
+            []);
+
+        AssertInvalid(result);
+        Assert.Equal(0, unit.ExecutionCount);
+        Assert.Equal(0, predicateCount);
+    }
+
+    [Fact]
+    public void MeasureAlreadyExecuted_EnumeratesSupportingBoundariesOnce()
+    {
+        var unit = new RecordingUnit();
+        var supportingTypes = new SingleEnumerationReadOnlyList<Type>(typeof(SafeBoundary));
+
+        var result = MeasureDirect(
+            EvaluationId,
+            CreateResolved(unit),
+            CreateRequest(),
+            CreateLogicalResult(),
+            _ => true,
+            supportingTypes);
+
+        Assert.True(result.IsSuccess, result.ErrorMessage);
+        Assert.Equal(1, supportingTypes.EnumerationCount);
+        Assert.Equal(0, unit.ExecutionCount);
+    }
+
+    [Fact]
+    public void MeasureAlreadyExecuted_FalseInputsRemainSuccessfulFalseGates()
+    {
+        var unit = new RecordingUnit();
+        var resolved = CreateResolved(unit);
+        var request = CreateRequest();
+
+        var falsePredicate = MeasureDirect(
+            EvaluationId,
+            resolved,
+            request,
+            CreateLogicalResult(),
+            _ => false,
+            []);
+        var missingToken = MeasureDirect(
+            EvaluationId,
+            resolved,
+            request,
+            CreateLogicalResult([NoTrainedState]),
+            _ => true,
+            []);
+        var forbiddenBoundary = MeasureDirect(
+            EvaluationId,
+            resolved,
+            request,
+            CreateLogicalResult(),
+            _ => true,
+            [typeof(ForbiddenSupportingBoundary)]);
+
+        Assert.True(falsePredicate.IsSuccess, falsePredicate.ErrorMessage);
+        Assert.False(falsePredicate.Value!.Honesty.MeetsUntrainedHonestyGate);
+        Assert.True(missingToken.IsSuccess, missingToken.ErrorMessage);
+        Assert.False(missingToken.Value!.Honesty.MeetsUntrainedHonestyGate);
+        Assert.True(forbiddenBoundary.IsSuccess, forbiddenBoundary.ErrorMessage);
+        Assert.False(forbiddenBoundary.Value!.Honesty.MeetsUntrainedHonestyGate);
+        Assert.NotEmpty(forbiddenBoundary.Value.Honesty.ForbiddenShortcutMatches);
+        Assert.Equal(0, unit.ExecutionCount);
+    }
+
+    [Fact]
+    public void MeasureAlreadyExecuted_NullEvidencePreservesExactMeterFailureAfterPredicate()
+    {
+        var unit = new RecordingUnit();
+        var predicateCount = 0;
+
+        var result = MeasureDirect(
+            EvaluationId,
+            CreateResolved(unit),
+            CreateRequest(),
+            CreateLogicalResult(null!),
+            _ =>
+            {
+                predicateCount++;
+                return true;
+            },
+            []);
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal(MeterInvalidCode, result.ErrorCode);
+        Assert.Equal(MeterInvalidMessage, result.ErrorMessage);
+        Assert.Equal(1, predicateCount);
+        Assert.Equal(0, unit.ExecutionCount);
+    }
+
+    [Fact]
+    public void MeasureAlreadyExecuted_OwnsCallerEvidenceAndSupportingSnapshots()
+    {
+        var evidence = new[] { NoTrainedState, NoSemanticClassification, "DIRECT_OWNED_EVIDENCE" };
+        var supportingTypes = new[] { typeof(SafeBoundary) };
+
+        var result = MeasureDirect(
+            EvaluationId,
+            CreateResolved(new RecordingUnit()),
+            CreateRequest(),
+            CreateLogicalResult(evidence),
+            _ => true,
+            supportingTypes);
+        Assert.True(result.IsSuccess, result.ErrorMessage);
+
+        evidence[0] = "CALLER_MUTATED_DIRECT_EVIDENCE";
+        supportingTypes[0] = typeof(ForbiddenSupportingBoundary);
+
+        Assert.Contains(NoTrainedState, result.Value!.Honesty.RuntimeEvidence);
+        Assert.Contains("DIRECT_OWNED_EVIDENCE", result.Value.Honesty.RuntimeEvidence);
+        Assert.DoesNotContain("CALLER_MUTATED_DIRECT_EVIDENCE", result.Value.Honesty.RuntimeEvidence);
+        Assert.Contains(typeof(SafeBoundary).FullName!, result.Value.Honesty.InspectedTypeNames);
+        Assert.DoesNotContain(
+            typeof(ForbiddenSupportingBoundary).FullName!,
+            result.Value.Honesty.InspectedTypeNames);
+        Assert.Empty(result.Value.Honesty.ForbiddenShortcutMatches);
+        Assert.True(result.Value.Honesty.MeetsUntrainedHonestyGate);
     }
 
     [Fact]
@@ -412,17 +711,19 @@ public sealed class DynamicGraphUntrainedHonestyL2ProbeTests
         using var source = new CancellationTokenSource();
         var cancellationToken = source.Token;
         var unit = new RecordingUnit();
+        var request = CreateRequest();
 
         var result = await Measure(
             EvaluationId,
             CreateResolved(unit),
-            CreateRequest(),
+            request,
             _ => true,
             [],
             cancellationToken);
 
         Assert.True(result.IsSuccess, result.ErrorMessage);
         Assert.NotEqual(default, cancellationToken);
+        Assert.Same(request, unit.ReceivedRequest);
         Assert.Equal(cancellationToken, unit.ReceivedCancellationToken);
         Assert.Equal(1, unit.ExecutionCount);
     }
@@ -632,6 +933,19 @@ public sealed class DynamicGraphUntrainedHonestyL2ProbeTests
             }
     }
 
+    public static IEnumerable<object[]> DirectExceptionBoundaryCases()
+    {
+        foreach (var phase in new[] { "snapshot", "predicate" })
+            foreach (var graph in new[]
+                     {
+                         "direct-cancellation", "wrapped-cancellation", "aggregate-cancellation",
+                         "direct-fatal", "wrapped-fatal", "aggregate-fatal"
+                     })
+            {
+                yield return [phase, graph];
+            }
+    }
+
     [Theory]
     [MemberData(nameof(ExceptionBoundaryCases))]
     public async Task MeasureAsync_CancellationAndFatalGraphsEscapeAsSameOuterInstance(
@@ -655,6 +969,30 @@ public sealed class DynamicGraphUntrainedHonestyL2ProbeTests
             supportingTypes));
 
         Assert.Same(outer, thrown);
+    }
+
+    [Theory]
+    [MemberData(nameof(DirectExceptionBoundaryCases))]
+    public void MeasureAlreadyExecuted_CancellationAndFatalGraphsEscapeAsSameOuterInstance(
+        string phase,
+        string graph)
+    {
+        var outer = CreateExceptionGraph(graph);
+        var unit = new RecordingUnit();
+        IReadOnlyList<Type> supportingTypes = phase == "snapshot"
+            ? new FaultingReadOnlyList<Type>(outer)
+            : [];
+
+        var thrown = Assert.ThrowsAny<Exception>(() => MeasureDirect(
+            EvaluationId,
+            CreateResolved(unit),
+            CreateRequest(),
+            CreateLogicalResult(),
+            _ => phase == "predicate" ? throw outer : true,
+            supportingTypes));
+
+        Assert.Same(outer, thrown);
+        Assert.Equal(0, unit.ExecutionCount);
     }
 
     [Fact]
@@ -701,6 +1039,21 @@ public sealed class DynamicGraphUntrainedHonestyL2ProbeTests
             supportingTypes,
             cancellationToken);
 
+    private static OperationResult<DynamicGraphUntrainedHonestyL2ProbeResult> MeasureDirect(
+        string evaluationId,
+        ResolvedLogicalUnitRegistryEntry<string, string>? resolved,
+        LogicalUnitRequest<string>? request,
+        LogicalUnitResult<string>? logicalResult,
+        Func<LogicalUnitResult<string>, bool>? predicate,
+        IReadOnlyList<Type>? supportingTypes)
+        => DynamicGraphUntrainedHonestyL2Probe.MeasureAlreadyExecuted(
+            evaluationId,
+            resolved,
+            request,
+            logicalResult,
+            predicate,
+            supportingTypes);
+
     private static ResolvedLogicalUnitRegistryEntry<string, string> CreateResolved(
         RecordingUnit unit,
         LogicalUnitDescriptor? descriptor = null)
@@ -727,6 +1080,21 @@ public sealed class DynamicGraphUntrainedHonestyL2ProbeTests
             "input",
             new LogicalExecutionFlags(),
             new Dictionary<string, object>());
+
+    private static LogicalUnitResult<string> CreateLogicalResult()
+        => CreateLogicalResult([NoTrainedState, NoSemanticClassification]);
+
+    private static LogicalUnitResult<string> CreateLogicalResult(string[] evidenceIds)
+        => new(
+            UnitId,
+            UnitRole,
+            DomainTag,
+            "output",
+            0.0,
+            [],
+            [DomainTag],
+            evidenceIds,
+            []);
 
     private static PromptToTaskRequest CreatePromptToTaskRequest()
         => new(
@@ -791,6 +1159,8 @@ public sealed class DynamicGraphUntrainedHonestyL2ProbeTests
     {
         public int ExecutionCount { get; private set; }
 
+        public LogicalUnitRequest<string>? ReceivedRequest { get; private set; }
+
         public CancellationToken ReceivedCancellationToken { get; private set; }
 
         public string ReturnedUnitId { get; set; } = UnitId;
@@ -812,6 +1182,7 @@ public sealed class DynamicGraphUntrainedHonestyL2ProbeTests
             CancellationToken cancellationToken = default)
         {
             ExecutionCount++;
+            ReceivedRequest = request;
             ReceivedCancellationToken = cancellationToken;
             if (ThrownException is not null)
             {
@@ -849,6 +1220,26 @@ public sealed class DynamicGraphUntrainedHonestyL2ProbeTests
         public T this[int index] => throw exception;
 
         public IEnumerator<T> GetEnumerator() => throw exception;
+
+        IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+    }
+
+    private sealed class SingleEnumerationReadOnlyList<T>(params T[] values) : IReadOnlyList<T>
+    {
+        public int EnumerationCount { get; private set; }
+
+        public int Count => values.Length;
+
+        public T this[int index] => values[index];
+
+        public IEnumerator<T> GetEnumerator()
+        {
+            EnumerationCount++;
+            if (EnumerationCount > 1)
+                throw new InvalidOperationException("Supporting boundary list was enumerated more than once.");
+
+            return ((IEnumerable<T>)values).GetEnumerator();
+        }
 
         IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
     }

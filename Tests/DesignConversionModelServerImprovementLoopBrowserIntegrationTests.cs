@@ -51,7 +51,7 @@ public sealed class DesignConversionModelServerImprovementLoopBrowserIntegration
         }
 
         var comparisonProvider = new Pass134ComparisonProvider(score: 0.96);
-        var composition = DesignConversionLocalServiceComposition.CreateBrowserBackedLocal(
+        var composition = DesignConversionLocalServiceComposition.CreateBrowserBackedLocalForLiveHostTesting(
             new LocalChromiumBrowserProcessAdapter(executable, TimeSpan.FromSeconds(20), artifactRoot),
             comparisonProvider);
         var registry = new DesignConversionModelServerEndpointRegistry();
@@ -250,7 +250,7 @@ public sealed class DesignConversionModelServerImprovementLoopBrowserIntegration
     private static IReadOnlyList<PngArtifactEvidence> InspectPngEvidence(string artifactRoot)
     {
         var pngPaths = Directory
-            .GetFiles(artifactRoot, "screenshot.png", SearchOption.AllDirectories)
+            .GetFiles(artifactRoot, "screenshot*.png", SearchOption.AllDirectories)
             .OrderBy(path => path, StringComparer.Ordinal)
             .ToArray();
         var evidence = new List<PngArtifactEvidence>();

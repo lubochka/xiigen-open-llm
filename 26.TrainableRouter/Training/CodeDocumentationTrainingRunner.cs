@@ -6,23 +6,81 @@
 namespace TrainableRouter.Training;
 
 using System.Diagnostics;
+using System.Globalization; // Encode the actual finite model/scorer values as round-trip strings.
 using AgentInfrastructure;
+using AgentInfrastructure.Logical;
+using ContinuousLearning;
 using ModelServer.Contracts;
 using ModelServer.Remote;
 
 public sealed class CodeDocumentationTrainingRunner
 {
     private readonly RoutingProfileTrainer _profileTrainer;
+    internal int SelectedProfileTrainCalls { get; private set; }
+    internal int SelectedProfileTrainExampleCount { get; private set; }
+    internal IReadOnlyDictionary<string, UnitScoringProfile>? SelectedProfileTrainResult { get; private set; }
 
     public CodeDocumentationTrainingRunner(RoutingProfileTrainer? profileTrainer = null)
     {
         _profileTrainer = profileTrainer ?? new RoutingProfileTrainer();
     }
 
+    /// <summary>Train the selected routing profile once without constructing a runtime or routing held-out rows.</summary>
+    internal OperationResult<IReadOnlyDictionary<string, UnitScoringProfile>> TrainSelectedProfileOnly(
+        CodeDocumentationBatchFileRunner.CodeDocumentationProfileInputsOpenResult material,
+        CodeDocumentationBatchFileRunner owner,
+        CodeDocumentationOneLessonSession custody,
+        CodeDocumentationBatchFileRunner.SelectedProfileFiles heldFiles,
+        CancellationToken cancellationToken)
+    {
+        if (material is null || !material.IsOwnedBy(owner, this) ||
+            heldFiles is null || !heldFiles.IsOwnedBy(owner, material) ||
+            material.TrainingExamples.Length != 50 || material.EvaluationExamples.Length != 50)
+            return OperationResult<IReadOnlyDictionary<string, UnitScoringProfile>>.Fail(
+                "The selected profile material belongs to a different runner or is incomplete.",
+                CodeDocumentationBatchFileRunner.ProfileMaterialUnavailableErrorCode);
+        var metadata = DescribeMetadata();
+        if (!metadata.IsSuccess || metadata.Value is null)
+            return metadata.MapError<IReadOnlyDictionary<string, UnitScoringProfile>>();
+        var selected = material.Selection.Snapshot;
+        var rebuilt = CodeDocumentationOneLessonProfileSelection.Create(selected with
+        {
+            UnitMetadata = metadata.Value,
+            RoutingConfiguration = DescribeConfiguration(),
+            RuntimeArtifactMap = DescribeRuntimeInputs("https://models.local"),
+        });
+        if (!rebuilt.IsSuccess || rebuilt.Value is null ||
+            !CodeDocumentationOneLessonV2Wire.CanonicalProfileSelectionBytes(material.Selection).AsSpan()
+                .SequenceEqual(CodeDocumentationOneLessonV2Wire.CanonicalProfileSelectionBytes(rebuilt.Value)))
+            return OperationResult<IReadOnlyDictionary<string, UnitScoringProfile>>.Fail(
+                "The current injected trainer metadata or runtime inputs changed.",
+                CodeDocumentationBatchFileRunner.ProfileMaterialUnavailableErrorCode);
+        cancellationToken.ThrowIfCancellationRequested();
+        if (!heldFiles.Validate())
+            return OperationResult<IReadOnlyDictionary<string, UnitScoringProfile>>.Fail(
+                "Selected profile input custody or full raw bytes changed before Train.",
+                CodeDocumentationBatchFileRunner.ProfileMaterialUnavailableErrorCode);
+        var guarded = custody.GuardProfileTrainV2(material.Selection);
+        if (!guarded.IsSuccess) return guarded.MapError<IReadOnlyDictionary<string, UnitScoringProfile>>();
+        var examples = material.TrainingExamples.Select(ToRoutingTrainingExample).ToArray();
+        SelectedProfileTrainCalls++;
+        SelectedProfileTrainExampleCount = examples.Length;
+        var result = _profileTrainer.Train(examples);
+        if (!heldFiles.Validate())
+            return OperationResult<IReadOnlyDictionary<string, UnitScoringProfile>>.Fail(
+                "Selected profile input custody or full raw bytes changed during Train.",
+                CodeDocumentationBatchFileRunner.ProfileMaterialUnavailableErrorCode);
+        guarded = custody.GuardProfileTrainV2(material.Selection);
+        if (!guarded.IsSuccess) return guarded.MapError<IReadOnlyDictionary<string, UnitScoringProfile>>();
+        if (result.IsSuccess) SelectedProfileTrainResult = result.Value;
+        return result;
+    }
+
     public async Task<OperationResult<CodeDocumentationTrainingRunResult>> TrainAndEvaluateAsync(
         IReadOnlyList<CodeDocumentationTrainingExample> trainingExamples,
         IReadOnlyList<CodeDocumentationTrainingExample> evaluationExamples,
-        CancellationToken ct = default)
+        CancellationToken ct = default,
+        CodeDocumentationRepositoryOwnedDpoRunOptions? repositoryOwnedDpo = null)
     {
         if (trainingExamples is null)
             return OperationResult<CodeDocumentationTrainingRunResult>.Fail("Training examples are required.", "TRAINING_EXAMPLES_REQUIRED");
@@ -35,6 +93,10 @@ public sealed class CodeDocumentationTrainingRunner
 
         if (evaluationExamples.Count != 50)
             return OperationResult<CodeDocumentationTrainingRunResult>.Fail("Code documentation held-out batches must contain exactly 50 examples.", "HELDOUT_BATCH_SIZE_NOT_50");
+
+        var repositoryAddress = ResolveRepositoryOwnedDpoAddress(repositoryOwnedDpo);
+        if (!repositoryAddress.IsSuccess)
+            return repositoryAddress.MapError<CodeDocumentationTrainingRunResult>();
 
         var stopwatch = Stopwatch.StartNew();
         var process = Process.GetCurrentProcess();
@@ -105,6 +167,15 @@ public sealed class CodeDocumentationTrainingRunner
         if (!pairs.IsSuccess)
             return pairs.MapError<CodeDocumentationTrainingRunResult>();
 
+        var repositoryDpo = await ResolveRepositoryOwnedDpoAsync(
+                repositoryOwnedDpo,
+                repositoryAddress.Value,
+                decisions,
+                ct)
+            .ConfigureAwait(false);
+        if (!repositoryDpo.IsSuccess)
+            return repositoryDpo.MapError<CodeDocumentationTrainingRunResult>();
+
         process.Refresh();
         stopwatch.Stop();
         var cpuMs = (process.TotalProcessorTime - cpuBefore).TotalMilliseconds;
@@ -131,23 +202,148 @@ public sealed class CodeDocumentationTrainingRunner
             peakWorkingSetMb,
             stopwatch.Elapsed.TotalMilliseconds,
             pairs.Value!,
+            repositoryDpo.Value?.Receipt,
+            repositoryDpo.Value?.RepositoryOwnedDpoPairs ?? [],
             cases.ToArray());
 
         return OperationResult<CodeDocumentationTrainingRunResult>.Ok(result);
     }
 
-    private static RoutingTrainingExample ToRoutingTrainingExample(CodeDocumentationTrainingExample example)
+    private static OperationResult<RepositoryOwnedDpoDatasetAddress?>
+        ResolveRepositoryOwnedDpoAddress(
+            CodeDocumentationRepositoryOwnedDpoRunOptions? options)
+    {
+        if (options is null)
+            return OperationResult<RepositoryOwnedDpoDatasetAddress?>.Ok(null);
+
+        if (string.IsNullOrWhiteSpace(options.RepositoryRoot) ||
+            options.AuthoringContext is null)
+        {
+            return OperationResult<RepositoryOwnedDpoDatasetAddress?>.Fail(
+                "Repository-owned code documentation DPO mode needs a repository root and authoring context.",
+                CodeDocumentationRepositoryOwnedDpoDatasetAuthoring
+                    .InvalidErrorCode);
+        }
+
+        var contextValidation = options.AuthoringContext.Validate();
+        if (!contextValidation.IsSuccess)
+            return contextValidation
+                .MapError<RepositoryOwnedDpoDatasetAddress?>();
+
+        var profile = CodeDocumentationRepositoryOwnedDpoDatasetAuthoring
+            .ResolveContextDomainProfile(options.AuthoringContext.DomainProfile);
+        if (!profile.IsSuccess || profile.Value is null)
+            return profile.MapError<RepositoryOwnedDpoDatasetAddress?>();
+
+        var address = CodeDocumentationRepositoryOwnedDpoDatasetAuthoring
+            .CreateAddress(
+                options.RepositoryRoot,
+                profile.Value,
+                options.DatasetVersion);
+        return address.IsSuccess && address.Value is not null
+            ? OperationResult<RepositoryOwnedDpoDatasetAddress?>.Ok(
+                address.Value)
+            : address.MapError<RepositoryOwnedDpoDatasetAddress?>();
+    }
+
+    private static async Task<OperationResult<
+        CodeDocumentationRepositoryOwnedDpoRunEvidence?>>
+        ResolveRepositoryOwnedDpoAsync(
+            CodeDocumentationRepositoryOwnedDpoRunOptions? options,
+            RepositoryOwnedDpoDatasetAddress? address,
+            IReadOnlyList<RoutingDecisionRecord> decisions,
+            CancellationToken cancellationToken)
+    {
+        if (options is null)
+            return OperationResult<CodeDocumentationRepositoryOwnedDpoRunEvidence?>
+                .Ok(null);
+
+        if (address is null)
+        {
+            return OperationResult<
+                CodeDocumentationRepositoryOwnedDpoRunEvidence?>.Fail(
+                "Repository-owned code documentation DPO address is invalid.",
+                CodeDocumentationRepositoryOwnedDpoDatasetAuthoring
+                    .InvalidErrorCode);
+        }
+
+        if (options.ResolveAuthoringSource is null)
+        {
+            return OperationResult<
+                CodeDocumentationRepositoryOwnedDpoRunEvidence?>.Fail(
+                "Repository-owned code documentation DPO authoring requires a server-owned validated teaching source resolver; raw evaluation decisions cannot grant teaching approval.",
+                CodeDocumentationRepositoryOwnedDpoDatasetAuthoring
+                    .AuthoringSourceRequiredErrorCode);
+        }
+
+        OperationResult<CodeDocumentationRepositoryOwnedDpoAuthoringSource>
+            authoringSource;
+        try
+        {
+            authoringSource = options.ResolveAuthoringSource(decisions);
+        }
+        catch (Exception exception)
+            when (SnapshotExceptionGraphClassifier.IsNonFatal(exception))
+        {
+            return OperationResult<
+                CodeDocumentationRepositoryOwnedDpoRunEvidence?>.Fail(
+                "The server-owned teaching source resolver failed closed before repository-owned DPO authoring.",
+                CodeDocumentationRepositoryOwnedDpoDatasetAuthoring
+                    .AuthoringSourceInvalidErrorCode);
+        }
+
+        if (!authoringSource.IsSuccess || authoringSource.Value is null)
+        {
+            return authoringSource.MapError<
+                CodeDocumentationRepositoryOwnedDpoRunEvidence?>();
+        }
+
+        if (!authoringSource.Value.MatchesReferenceRows(decisions))
+        {
+            return OperationResult<
+                CodeDocumentationRepositoryOwnedDpoRunEvidence?>.Fail(
+                "The server-owned teaching source is not bound to the exact routing decisions produced by this run.",
+                CodeDocumentationRepositoryOwnedDpoDatasetAuthoring
+                    .AuthoringSourceBindingMismatchErrorCode);
+        }
+
+        var resolved = await CodeDocumentationRepositoryOwnedDpoDatasetAuthoring
+            .ResolveOrAuthorAsync(
+                address,
+                authoringSource.Value,
+                options.AuthoringContext,
+                cancellationToken)
+            .ConfigureAwait(false);
+        if (!resolved.IsSuccess || resolved.Value is null)
+        {
+            return resolved.MapError<
+                CodeDocumentationRepositoryOwnedDpoRunEvidence?>();
+        }
+
+        var dataset = resolved.Value.Dataset;
+        var manifest = dataset.Manifest;
+        var receipt = new CodeDocumentationRepositoryOwnedDpoDatasetReceipt(
+            resolved.Value.Source,
+            manifest.ManifestSha256,
+            address.ManifestRelativePath,
+            manifest.PairCount,
+            manifest.RequestIdentity.RequestIdentitySha256,
+            manifest.OrderedPairs.ToArray());
+
+        return OperationResult<CodeDocumentationRepositoryOwnedDpoRunEvidence?>
+            .Ok(new CodeDocumentationRepositoryOwnedDpoRunEvidence(
+                receipt,
+                dataset.Pairs.ToArray()));
+    }
+
+    internal static RoutingTrainingExample ToRoutingTrainingExample(CodeDocumentationTrainingExample example) // SAME normal training projection is available to passive material admission.
         => new(
             example.ExampleId,
             BuildPrompt(example.Request),
             BuildTaskSlice(example.Request),
             null,
             "documentation",
-            [
-                OrchestrationRoutingCurriculum.OrchestrationV309UnitId,
-                OrchestrationRoutingCurriculum.TranslationRuEnUnitId,
-                OrchestrationRoutingCurriculum.DocumentationDotNetUnitId
-            ],
+            CodeDocumentationRoutingFlow.DescribeCandidateUnits(), // Copy the actual routing candidate order without an independent map.
             example.ExpectedUnitId,
             OrchestrationRoutingCurriculum.OrchestrationV309UnitId,
             example.CorrectReason,
@@ -166,16 +362,36 @@ public sealed class CodeDocumentationTrainingRunner
         }
 
         var flow = new TrainableRoutingFlow(
-            new KeywordUnitScorer(profiles),
+            new BaselineKeywordCandidateGenerator(profiles),
             new InMemoryRoutingDecisionLog());
 
         return OperationResult<DistributedRoutingRuntime>.Ok(new DistributedRoutingRuntime(flow, locator, profiles));
     }
 
+    internal OperationResult<CodeDocumentationProfileMetadataV2[]> DescribeMetadata() // Snapshot every actual candidate entry from this trainer injected registry.
+        => _profileTrainer.DescribeMetadata(CodeDocumentationRoutingFlow.DescribeCandidateUnits()); // Preserve injected trainer/registry identity on the owning runner.
+
+    internal static CodeDocumentationProfileConfigurationV2 DescribeConfiguration() // Project the same actual trainer, scorer and threshold inputs used by normal execution.
+    { // Project the same actual trainer, scorer and threshold inputs used by normal execution.
+        static string D(double value) => value.ToString("R", CultureInfo.InvariantCulture); // Project the same actual trainer, scorer and threshold inputs used by normal execution.
+        var thresholds = RoutingFlowThresholds.Default; // Describe the actual normal flow threshold input, not an external algorithm version.
+        return new(RoutingProfileTrainer.DescribeStopWords(), RoutingProfileTrainer.MinimumKeywordLength, RoutingProfileTrainer.KeywordSeparators, // Project the same actual trainer, scorer and threshold inputs used by normal execution.
+            RoutingProfileTrainer.CSharpFrom, RoutingProfileTrainer.CSharpTo, RoutingProfileTrainer.DotNetFrom, RoutingProfileTrainer.DotNetTo, // Project the same actual trainer, scorer and threshold inputs used by normal execution.
+            true, nameof(StringComparer.OrdinalIgnoreCase), nameof(StringComparer.OrdinalIgnoreCase), RoutingAuthorityVocabulary.BaselineCandidateGeneratorRole, // Project the same actual trainer, scorer and threshold inputs used by normal execution.
+            D(BaselineKeywordCandidateGenerator.DomainBoost), D(BaselineKeywordCandidateGenerator.DirectionBoost), D(BaselineKeywordCandidateGenerator.MaximumConfidence), // Project the same actual trainer, scorer and threshold inputs used by normal execution.
+            D(BaselineKeywordCandidateGenerator.BaseConfidence), D(BaselineKeywordCandidateGenerator.KeywordConfidenceMultiplier), // Project the same actual trainer, scorer and threshold inputs used by normal execution.
+            D(BaselineKeywordCandidateGenerator.DomainConfidenceMultiplier), D(BaselineKeywordCandidateGenerator.DirectionConfidenceMultiplier), // Project the same actual trainer, scorer and threshold inputs used by normal execution.
+            D(thresholds.MinimumRoutingConfidence), D(thresholds.MinimumScoreGap), thresholds.ThresholdsRef, // Project the same actual trainer, scorer and threshold inputs used by normal execution.
+            CodeDocumentationRoutingFlow.FlowId, CodeDocumentationRoutingFlow.ScenarioId); // Project the same actual trainer, scorer and threshold inputs used by normal execution.
+    } // Project the same actual trainer, scorer and threshold inputs used by normal execution.
+
     private static RemoteUnitManifest[] BuildDefaultManifests(string serverBaseUrl)
+        => DescribeRuntimeInputs(serverBaseUrl).Select(BuildManifest).ToArray(); // Normal runtime and admission share the stable model input map.
+
+    internal static CodeDocumentationProfileRuntimeV2[] DescribeRuntimeInputs(string serverBaseUrl) // Project the same complete stable manifest input map consumed by normal runtime construction.
         =>
         [
-            BuildManifest(
+            BuildRuntimeInput( // Project the same complete stable manifest input map consumed by normal runtime construction.
                 OrchestrationRoutingCurriculum.OrchestrationV309UnitId,
                 "orchestration-planning-unit",
                 "orchestration",
@@ -187,7 +403,7 @@ public sealed class CodeDocumentationTrainingRunner
                 OrchestrationRoutingCurriculum.V309TrainingRunId,
                 OrchestrationRoutingCurriculum.V309DatasetSha256,
                 "server://tokenizers/orchestration-v309/tokenizer.json"),
-            BuildManifest(
+            BuildRuntimeInput( // Project the same complete stable manifest input map consumed by normal runtime construction.
                 OrchestrationRoutingCurriculum.TranslationRuEnUnitId,
                 "translation-unit",
                 "translation",
@@ -199,7 +415,7 @@ public sealed class CodeDocumentationTrainingRunner
                 "translation-placeholder-run",
                 "translation-placeholder-dataset",
                 "server://tokenizers/translation-general/tokenizer.json"),
-            BuildManifest(
+            BuildRuntimeInput( // Project the same complete stable manifest input map consumed by normal runtime construction.
                 OrchestrationRoutingCurriculum.DocumentationDotNetUnitId,
                 "documentation-unit",
                 "documentation",
@@ -213,7 +429,7 @@ public sealed class CodeDocumentationTrainingRunner
                 "server://tokenizers/dotnet-doc/tokenizer.json")
         ];
 
-    private static RemoteUnitManifest BuildManifest(
+    private static CodeDocumentationProfileRuntimeV2 BuildRuntimeInput( // Retain every existing model and LoRA parameter without an output timestamp.
         string unitId,
         string unitRole,
         string domainTag,
@@ -236,10 +452,18 @@ public sealed class CodeDocumentationTrainingRunner
             trainingBranch,
             trainingRunId,
             sourceDatasetSha256,
-            new RemoteModelConfig(2048, 96, 64, 2, 4, 4, 128),
-            new RemoteLoraConfig(2, 4f, 0.05f, ["q_proj", "v_proj"]),
             tokenizerPath,
-            DateTimeOffset.UtcNow);
+            2048, 96, 64, 2, 4, 4, 128, false, "", false, "", // Retain every existing model and LoRA parameter without an output timestamp.
+            2, 4f.ToString("R", CultureInfo.InvariantCulture), 0.05f.ToString("R", CultureInfo.InvariantCulture), ["q_proj", "v_proj"]); // Stable input excludes only the output creation timestamp.
+
+    private static RemoteUnitManifest BuildManifest(CodeDocumentationProfileRuntimeV2 input) // Construct the normal runtime manifest from its same stable input projection.
+        => new(input.UnitId, input.UnitRole, input.DomainTag, input.Version, input.ServerBaseUrl, input.UnitEndpoint, // Construct the normal runtime manifest from its same stable input projection.
+            input.ManifestSha256, input.TrainingBranch, input.TrainingRunId, input.SourceDatasetSha256, // Construct the normal runtime manifest from its same stable input projection.
+            new RemoteModelConfig(input.VocabSize, input.ContextLen, input.HiddenDim, input.NumLayers, input.NumHeads, input.NumKvHeads, input.FfnHiddenDim, // Construct the normal runtime manifest from its same stable input projection.
+                input.RopeThetaPresent ? float.Parse(input.RopeTheta, CultureInfo.InvariantCulture) : null, // Construct the normal runtime manifest from its same stable input projection.
+                input.RmsNormEpsPresent ? float.Parse(input.RmsNormEps, CultureInfo.InvariantCulture) : null), // Construct the normal runtime manifest from its same stable input projection.
+            new RemoteLoraConfig(input.LoraRank, float.Parse(input.LoraAlpha, CultureInfo.InvariantCulture), float.Parse(input.LoraDropout, CultureInfo.InvariantCulture), input.LoraTargetModules.ToArray()), // Construct the normal runtime manifest from its same stable input projection.
+            input.TokenizerPath, DateTimeOffset.UtcNow); // Timestamp and locator identity remain runtime outputs, never selected input authority.
 
     private static UnitScoringResult[] BuildRejectedCandidates(string expectedUnitId)
         =>
@@ -313,7 +537,30 @@ public sealed record CodeDocumentationTrainingRunResult(
     double PeakWorkingSetMb,
     double ElapsedMilliseconds,
     RoutingDpoPair[] DpoPairs,
+    CodeDocumentationRepositoryOwnedDpoDatasetReceipt? RepositoryOwnedDpoReceipt,
+    ContinuousLearning.DpoPair[] RepositoryOwnedDpoPairs,
     CodeDocumentationTrainingCaseResult[] Cases);
+
+public sealed record CodeDocumentationRepositoryOwnedDpoRunOptions(
+    string RepositoryRoot,
+    CodeDocumentationRepositoryOwnedDpoDatasetAuthoringContext AuthoringContext,
+    string DatasetVersion =
+        CodeDocumentationRepositoryOwnedDpoDatasetAuthoring.DefaultDatasetVersion,
+    Func<IReadOnlyList<RoutingDecisionRecord>,
+        OperationResult<CodeDocumentationRepositoryOwnedDpoAuthoringSource>>?
+        ResolveAuthoringSource = null);
+
+public sealed record CodeDocumentationRepositoryOwnedDpoDatasetReceipt(
+    RepositoryOwnedDpoDatasetResolutionSource Source,
+    string ManifestSha256,
+    string RepositoryRelativeManifestPath,
+    int PairCount,
+    string RequestIdentitySha256,
+    RepositoryOwnedDpoDatasetManifestPair[] OrderedPairs);
+
+internal sealed record CodeDocumentationRepositoryOwnedDpoRunEvidence(
+    CodeDocumentationRepositoryOwnedDpoDatasetReceipt Receipt,
+    ContinuousLearning.DpoPair[] RepositoryOwnedDpoPairs);
 
 public sealed record CodeDocumentationTrainingCaseResult(
     string ExampleId,

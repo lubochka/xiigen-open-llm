@@ -2,7 +2,7 @@
 
 ## Luba Why / Loophole Repair-First Rule
 
-When Luba asks "why" (in any language), challenges an answer, or says a failure came
+When Luba asks "why", "почему", challenges an answer, or says a failure came
 from a loophole in plans, guides, skills, agent files, prompts, or governance
 rules, this is an answer-first repair trigger, not a normal status question and
 not permission to continue product work first.
@@ -44,7 +44,11 @@ Code reference sections must explain WHY and HOW, not just WHAT. A code block th
 
 ## Code Reference Evidence Classifier
 
-Any code reference or quote in a plan, review, or implementation document must be labelled with one current evidence class:
+Any code reference or quote in a plan, review, or implementation document must
+have one current evidence class in the internal review packet. Luba-facing text
+names the source in human language first; machine labels such as
+`PATH_EXISTS_ONLY` and `LINE_REF_VERIFIED` may appear only after that meaning or
+inside the internal packet.
 
 - `PATH_EXISTS_ONLY`: the file path exists, but no line number or quote was verified in the current pass.
 - `LINE_REF_VERIFIED`: the exact source line or range was opened and read in the current pass or in a cited owner document whose evidence boundary is preserved.
@@ -54,7 +58,10 @@ Any code reference or quote in a plan, review, or implementation document must b
 
 Do not invent `file:line` anchors, quotes, method signatures, or implementation status from plan prose. A source path check can prove only `PATH_EXISTS_ONLY`; it cannot prove `LINE_REF_VERIFIED`, `QUOTE_VERIFIED`, or that implementation exists.
 
-When a future implementer copies the latest updated branch into a `DPOLegalLearning` workdir, the first implementation work order must refresh the Code Reference Inventory against that copied source tree and downgrade all unverified anchors to `NEEDS_CODE_REF_INVENTORY`.
+Code references are refreshed against the current canonical repository tree.
+Do not require a frozen copy in a `DPOLegalLearning` workdir as a universal
+precondition. If a separate copied workdir is explicitly ordered for a task, its
+inventory must say it is a copy and must not replace canonical-tree verification.
 
 ## Three layers every code block must have
 
@@ -95,11 +102,11 @@ must use this adjacent structure:
 
 ```text
 file + line + short quote:
-current:
+now:
 why bad/ok:
 should become:
 which files/classes/records/methods/data rows:
-how it is trained/works:
+how it trains/works:
 which sets/checkpoints/manifests:
 which tests/e2e/qa:
 lifecycle:
@@ -118,7 +125,7 @@ or table-only reference is not enough.
 - ❌ schema-only or prompt/spec text such as "create schema",
   "chosen/rejected/quarantine", "wrap in ILogicalUnit", "add KNN", or
   "make typed state" without concrete files/classes/records/methods/tests/data
-  rows. It is not a decision.
+  rows. It is not a solution.
 
 ## Validation gate
 
@@ -134,9 +141,11 @@ For every code block in §3, verify:
 
 For learned dictionary/counter/map code, the validation gate also requires a
 concrete "current -> target" explanation: replacement `ILogicalUnit`, typed
-trained state, KNN/nearest role, DPO source and pair rule, user/cache load,
-repo/common fallback, backup/export/import/share, continue-training from
-checkpoint, affected sets, and tests. "Make trainable" is not enough.
+trained state, KNN/nearest role, DPO source and pair rule, storage route from
+the current contract, backup/export/import/share, continue-training from
+checkpoint when the contract supports it, affected sets, and tests. Do not force
+user/cache fallback when the current contract does not say so. "Make trainable"
+is not enough.
 
 ## Integration
 

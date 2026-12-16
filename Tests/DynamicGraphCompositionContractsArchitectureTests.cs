@@ -8,6 +8,7 @@ namespace LlmFromScratch.Tests;
 using System.Reflection;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
+using AgentInfrastructure;
 using AgentInfrastructure.Logical;
 using OrchestratorModel.Logical;
 
@@ -34,6 +35,12 @@ public sealed class DynamicGraphCompositionContractsArchitectureTests
         Assert.Equal(
             ContractsAssemblyName,
             typeof(IDynamicGraphLogicalOrchestratorCompositionSession).Assembly.GetName().Name);
+        Assert.Equal(
+            ContractsAssemblyName,
+            typeof(IDynamicGraphLogicalOrchestratorTopologyMutationSession).Assembly.GetName().Name);
+        Assert.Equal(
+            ContractsAssemblyName,
+            typeof(IDynamicGraphLogicalOrchestratorTopologyRunSession).Assembly.GetName().Name);
         Assert.Equal(
             ContractsAssemblyName,
             typeof(IDynamicGraphLogicalOrchestratorCompositionExecutor).Assembly.GetName().Name);
@@ -109,6 +116,15 @@ public sealed class DynamicGraphCompositionContractsArchitectureTests
                 ("EdgeCount", typeof(int)),
                 ("InitialRevisionAdvanced", typeof(bool))
             ]);
+
+        AssertCarrierShape(
+            typeof(DynamicGraphLogicalOrchestratorTopologyRunResult),
+            [
+                ("TopologyRevision", typeof(long)),
+                ("TopologySignalId", typeof(string)),
+                ("TopologySourceKind", typeof(DynamicGraphBuildSourceKind)),
+                ("Run", typeof(DynamicGraphLogicalOrchestratorRunResult))
+            ]);
     }
 
     [Fact]
@@ -118,7 +134,10 @@ public sealed class DynamicGraphCompositionContractsArchitectureTests
         {
             typeof(DynamicGraphLogicalOrchestratorSessionDescriptor),
             typeof(DynamicGraphLogicalOrchestratorSessionResult),
+            typeof(DynamicGraphLogicalOrchestratorTopologyRunResult),
             typeof(IDynamicGraphLogicalOrchestratorCompositionSession),
+            typeof(IDynamicGraphLogicalOrchestratorTopologyMutationSession),
+            typeof(IDynamicGraphLogicalOrchestratorTopologyRunSession),
             typeof(IDynamicGraphLogicalOrchestratorCompositionExecutor)
         };
         Assert.All(
@@ -134,7 +153,11 @@ public sealed class DynamicGraphCompositionContractsArchitectureTests
             || type.FullName?.Contains("IDynamicGraphTopologyRuntimeOwner", StringComparison.Ordinal) == true
             || type.FullName?.Contains("ISessionStorage", StringComparison.Ordinal) == true
             || type.FullName?.Contains("LogicalOrchestratorAssistant", StringComparison.Ordinal) == true
-            || type.FullName?.Contains("ProjectWikiTrainingFlowAdapter", StringComparison.Ordinal) == true);
+            || type.FullName?.Contains("ProjectWikiTrainingFlowAdapter", StringComparison.Ordinal) == true
+            || type.FullName?.Contains("Training", StringComparison.OrdinalIgnoreCase) == true
+            || type.FullName?.Contains("Dpo", StringComparison.OrdinalIgnoreCase) == true
+            || type.FullName?.Contains("Teacher", StringComparison.OrdinalIgnoreCase) == true
+            || type.FullName?.Contains("Judge", StringComparison.OrdinalIgnoreCase) == true);
 
         var resultProperties = typeof(DynamicGraphLogicalOrchestratorSessionResult)
             .GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly);
@@ -147,6 +170,104 @@ public sealed class DynamicGraphCompositionContractsArchitectureTests
         Assert.DoesNotContain(
             resultProperties,
             property => property.Name.Contains("Receipt", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public void TopologyRunContract_IsStandaloneExactOneMethodCoreOnlySurface()
+    {
+        var topologyRunSession = typeof(IDynamicGraphLogicalOrchestratorTopologyRunSession);
+        Assert.True(topologyRunSession.IsPublic);
+        Assert.True(topologyRunSession.IsInterface);
+        Assert.Empty(topologyRunSession.GetInterfaces());
+        Assert.Empty(topologyRunSession.GetProperties(
+            BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly));
+
+        var method = Assert.Single(
+            topologyRunSession.GetMethods(
+                BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            candidate => !candidate.IsSpecialName);
+        Assert.Equal("RunOnCurrentTopologyAsync", method.Name);
+        Assert.Equal(
+            ["request", "cancellationToken"],
+            method.GetParameters().Select(parameter => parameter.Name));
+        Assert.Equal(
+            [typeof(DynamicGraphLogicalOrchestratorRunRequest), typeof(CancellationToken)],
+            method.GetParameters().Select(parameter => parameter.ParameterType));
+        Assert.False(method.GetParameters()[0].HasDefaultValue);
+        Assert.True(method.GetParameters()[1].HasDefaultValue);
+        Assert.Equal(
+            typeof(Task<OperationResult<DynamicGraphLogicalOrchestratorTopologyRunResult>>),
+            method.ReturnType);
+
+        Assert.False(topologyRunSession.IsAssignableFrom(
+            typeof(IDynamicGraphLogicalOrchestratorCompositionSession)));
+        Assert.False(topologyRunSession.IsAssignableFrom(
+            typeof(IDynamicGraphLogicalOrchestratorTopologyMutationSession)));
+        Assert.False(topologyRunSession.IsAssignableFrom(
+            typeof(IDynamicGraphLogicalOrchestratorRunSession)));
+        Assert.DoesNotContain(
+            PublicSignatureTypes(topologyRunSession),
+            type => type == typeof(IDynamicGraphTopologyRuntimeOwner)
+                    || type == typeof(ISessionStorage)
+                    || type.FullName?.Contains("Training", StringComparison.OrdinalIgnoreCase) == true
+                    || type.FullName?.Contains("Dpo", StringComparison.OrdinalIgnoreCase) == true
+                    || type.FullName?.Contains("Teacher", StringComparison.OrdinalIgnoreCase) == true
+                    || type.FullName?.Contains("Judge", StringComparison.OrdinalIgnoreCase) == true);
+    }
+
+    [Fact]
+    public void TopologyMutationContract_IsSeparateExactOneMethodSurfaceAndReadSessionRemainsTwoMembers()
+    {
+        var readSession = typeof(IDynamicGraphLogicalOrchestratorCompositionSession);
+        Assert.Empty(readSession.GetInterfaces());
+        Assert.Equal(
+            ["Descriptor"],
+            readSession
+                .GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
+                .Select(property => property.Name));
+        Assert.Equal(
+            ["ReadCurrent"],
+            readSession
+                .GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
+                .Where(method => !method.IsSpecialName)
+                .Select(method => method.Name));
+
+        var mutationSession = typeof(IDynamicGraphLogicalOrchestratorTopologyMutationSession);
+        Assert.True(mutationSession.IsPublic);
+        Assert.True(mutationSession.IsInterface);
+        Assert.Empty(mutationSession.GetInterfaces());
+        Assert.Empty(
+            mutationSession.GetProperties(
+                BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly));
+        var method = Assert.Single(
+            mutationSession.GetMethods(
+                BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            candidate => !candidate.IsSpecialName);
+        Assert.Equal("ApplyRegistryProjection", method.Name);
+        Assert.Equal(
+            ["expectedRevision", "request", "budget"],
+            method.GetParameters().Select(parameter => parameter.Name));
+        Assert.Equal(
+            [typeof(long), typeof(DynamicGraphRegistryProjectionRequest), typeof(TopologyBuildBudget)],
+            method.GetParameters().Select(parameter => parameter.ParameterType));
+        Assert.All(method.GetParameters(), parameter => Assert.False(parameter.HasDefaultValue));
+        Assert.Equal(
+            typeof(OperationResult<DynamicGraphTopologyApplyResult>),
+            method.ReturnType);
+        Assert.False(mutationSession.IsAssignableFrom(readSession));
+        Assert.False(readSession.IsAssignableFrom(mutationSession));
+
+        Assert.Equal(
+            "Core",
+            typeof(DynamicGraphRegistryProjectionRequest).Assembly.GetName().Name);
+        Assert.Equal("Core", typeof(TopologyBuildBudget).Assembly.GetName().Name);
+        Assert.Equal("Core", typeof(DynamicGraphTopologyApplyResult).Assembly.GetName().Name);
+        Assert.DoesNotContain(
+            PublicSignatureTypes(mutationSession),
+            type => type == typeof(IDynamicGraphTopologyRuntimeOwner)
+                    || type == typeof(ISessionStorage)
+                    || type.FullName?.Contains("Training", StringComparison.OrdinalIgnoreCase) == true
+                    || type.FullName?.Contains("Dpo", StringComparison.OrdinalIgnoreCase) == true);
     }
 
     [Fact]
@@ -228,10 +349,9 @@ public sealed class DynamicGraphCompositionContractsArchitectureTests
                     || name.Contains("TranslationDomain", StringComparison.OrdinalIgnoreCase)
                     || name.Contains("DesignConversion", StringComparison.OrdinalIgnoreCase));
 
-        var contractFiles = Directory.EnumerateFiles(
+        var contractFiles = RepositorySourceScanner.EnumerateFiles(
                 Path.GetDirectoryName(contractsProject)!,
-                "*",
-                SearchOption.AllDirectories)
+                "*")
             .Where(path => !IsBuildArtifact(path))
             .ToArray();
         var forbiddenContent = new Regex(
@@ -264,7 +384,7 @@ public sealed class DynamicGraphCompositionContractsArchitectureTests
         }
 
         var root = FindRepositoryRoot();
-        var sourceFiles = Directory.EnumerateFiles(root, "*.cs", SearchOption.AllDirectories)
+        var sourceFiles = RepositorySourceScanner.EnumerateCSharpFiles(root)
             .Where(path => !IsBuildArtifact(path))
             .ToArray();
         foreach (var typeName in expectedNames.Select(name => name[(name.LastIndexOf('.') + 1)..]))
@@ -325,6 +445,68 @@ public sealed class DynamicGraphCompositionContractsArchitectureTests
             "DYNAMIC_GRAPH_LOGICAL_ORCHESTRATOR_SESSION_SOURCE_RESULT_REQUIRED",
             adapterSource,
             StringComparison.Ordinal);
+        var applyRegistryProjectionMethod = Regex.Match(
+            adapterSource,
+            @"public\s+OperationResult<DynamicGraphTopologyApplyResult>\s+ApplyRegistryProjection\(\s*long expectedRevision,\s*DynamicGraphRegistryProjectionRequest request,\s*TopologyBuildBudget budget\)\s*\{(?<body>[\s\S]*?)\n        \}\s*\n\s*public OperationResult<DynamicGraphLogicalOrchestratorCheckpointCapture>",
+            RegexOptions.CultureInvariant);
+        Assert.True(applyRegistryProjectionMethod.Success);
+        var applyRegistryProjectionBody = applyRegistryProjectionMethod.Groups["body"].Value;
+        Assert.Single(Regex.Matches(
+            applyRegistryProjectionBody,
+            @"_runtime\.ApplyRegistryProjection\(\s*expectedRevision,\s*request!,\s*budget!\s*\)")
+            .Cast<Match>());
+        Assert.Single(Regex.Matches(
+            applyRegistryProjectionBody,
+            @"candidate\s*=\s*CreateProfileFromProjection\(\s*request,\s*budget\s*\)\s*;")
+            .Cast<Match>());
+        Assert.Single(Regex.Matches(
+            applyRegistryProjectionBody,
+            @"if\s*\(\s*applied is null\s*\)\s*return\s+SessionSourceFailure<DynamicGraphTopologyApplyResult>\(\s*\)\s*;")
+            .Cast<Match>());
+        Assert.Single(Regex.Matches(
+            applyRegistryProjectionBody,
+            @"if\s*\(\s*applied\.IsSuccess\s*&&\s*applied\.Value is not null\s*&&\s*applied\.Value\.RevisionAdvanced\s*&&\s*candidate is not null\s*\)\s*\{\s*lock\s*\(\s*_profileGate\s*\)\s*_currentProfile\s*=\s*candidate\s*;\s*\}")
+            .Cast<Match>());
+        Assert.Single(Regex.Matches(
+            applyRegistryProjectionBody,
+            @"_currentProfile\s*=\s*candidate\s*;")
+            .Cast<Match>());
+        Assert.Single(Regex.Matches(
+            applyRegistryProjectionBody,
+            @"return\s+applied\s*;")
+            .Cast<Match>());
+
+        var topologyRunMethod = Regex.Match(
+            adapterSource,
+            @"RunOnCurrentTopologyAsync\([\s\S]*?\n        private static OperationResult<DynamicGraphLogicalOrchestratorRunResult> MapOwnedRunResult",
+            RegexOptions.CultureInvariant);
+        Assert.True(topologyRunMethod.Success);
+        Assert.Single(Regex.Matches(
+            topologyRunMethod.Value,
+            @"_runtime\.TopologySource\.ReadCurrent\(\)").Cast<Match>());
+        Assert.Contains(
+            "RunPreparedTopologyAsync",
+            topologyRunMethod.Value,
+            StringComparison.Ordinal);
+        Assert.Contains(
+            "scenarioId: AdaptiveLogicalOrchestrator.ScenarioId",
+            topologyRunMethod.Value,
+            StringComparison.Ordinal);
+        Assert.DoesNotContain(
+            "RunAsync(",
+            topologyRunMethod.Value,
+            StringComparison.Ordinal);
+
+        var legacyRunMethod = Regex.Match(
+            adapterSource,
+            @"public async Task<OperationResult<DynamicGraphLogicalOrchestratorRunResult>> RunAsync\([\s\S]*?\n        public async Task<OperationResult<DynamicGraphLogicalOrchestratorTopologyRunResult>>",
+            RegexOptions.CultureInvariant);
+        Assert.True(legacyRunMethod.Success);
+        Assert.DoesNotContain(
+            "_runtime.TopologySource.ReadCurrent()",
+            legacyRunMethod.Value,
+            StringComparison.Ordinal);
+        Assert.Contains("MapOwnedRunResult", legacyRunMethod.Value, StringComparison.Ordinal);
     }
 
     private static void AssertCarrierShape(

@@ -32,7 +32,7 @@ public static class DistributedRoutingBootstrap
         }
 
         var flow = new TrainableRoutingFlow(
-            new KeywordUnitScorer(training.Value!),
+            new BaselineKeywordCandidateGenerator(training.Value!),
             new InMemoryRoutingDecisionLog());
 
         return OperationResult<DistributedRoutingRuntime>.Ok(new DistributedRoutingRuntime(flow, locator, training.Value!));

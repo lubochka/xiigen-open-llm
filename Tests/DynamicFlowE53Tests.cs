@@ -5,6 +5,7 @@
 
 using ExperimentsV2;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 
 namespace LlmFromScratch.Tests;
 
@@ -13,32 +14,37 @@ public sealed class DynamicFlowE53Tests
     [Fact]
     public void E53_Run_WritesJsonMarkdownAndMermaidEvidence()
     {
-        var experiment = new E53HighLevelOrchestrationProof();
-        var result = experiment.WriteEvidence(Path.Combine(Environment.CurrentDirectory, "..", "..", "..", "..", "experiments-v2"));
-        Assert.True(result.IsSuccess, result.ErrorMessage);
-
-        string json = result.Value!;
-        string md = Path.ChangeExtension(json, ".md");
-        string mmd = Path.ChangeExtension(json, ".mmd");
-
-        Assert.True(File.Exists(json), json);
-        Assert.True(File.Exists(md), md);
-        Assert.True(File.Exists(mmd), mmd);
+        TestOwnedOutputRoot.Run(output =>
+        {
+            var experiment = new E53HighLevelOrchestrationProof();
+            var result = experiment.WriteEvidence(output.RootPath);
+            Assert.True(result.IsSuccess, result.ErrorMessage);
+            string json = output.RequireOwnedPath(result.Value!);
+            string md = output.RequireOwnedPath(Path.ChangeExtension(json, ".md"));
+            string mmd = output.RequireOwnedPath(Path.ChangeExtension(json, ".mmd"));
+            Assert.True(File.Exists(json), json);
+            Assert.True(File.Exists(md), md);
+            Assert.True(File.Exists(mmd), mmd);
+        });
     }
 
     [Fact]
     public void E53_EvidenceJson_Uses_RequiredMetricKeys()
     {
-        var experiment = new E53HighLevelOrchestrationProof();
-        var result = experiment.WriteEvidence(Path.Combine(Environment.CurrentDirectory, "..", "..", "..", "..", "experiments-v2"));
-        Assert.True(result.IsSuccess, result.ErrorMessage);
-
-        using var document = JsonDocument.Parse(File.ReadAllText(result.Value!));
-        var metrics = document.RootElement.GetProperty("metrics");
-
-        Assert.True(metrics.TryGetProperty("e2e_orchestration_success", out var success), "Missing e2e_orchestration_success");
-        Assert.True(success.GetBoolean());
-        Assert.False(metrics.TryGetProperty("e2_e_orchestration_success", out _), "Wrong split acronym key was emitted.");
+        TestOwnedOutputRoot.Run(output =>
+        {
+            var experiment = new E53HighLevelOrchestrationProof();
+            var result = experiment.WriteEvidence(output.RootPath);
+            Assert.True(result.IsSuccess, result.ErrorMessage);
+            var json = output.RequireOwnedPath(result.Value!);
+            output.RequireOwnedPath(Path.ChangeExtension(json, ".md"));
+            output.RequireOwnedPath(Path.ChangeExtension(json, ".mmd"));
+            using var document = JsonDocument.Parse(File.ReadAllText(json));
+            var metrics = document.RootElement.GetProperty("metrics");
+            Assert.True(metrics.TryGetProperty("e2e_orchestration_success", out var success), "Missing e2e_orchestration_success");
+            Assert.True(success.GetBoolean());
+            Assert.False(metrics.TryGetProperty("e2_e_orchestration_success", out _), "Wrong split acronym key was emitted.");
+        });
     }
 
     [Fact]
@@ -182,6 +188,57 @@ public sealed class DynamicFlowE53Tests
             d.TargetRequiresSourceState == "resolved_evidence_or_confirmed_boundary");
     }
 
+    [Fact]
+    public void E53_Source_UsesHonestNamesForHandAuthoredRules()
+    {
+        var sourcePath = Path.Combine(
+            FindRepositoryRoot(),
+            "35.ExperimentsV2",
+            "Experiments",
+            "E53HighLevelOrchestrationProof.cs");
+        var source = File.ReadAllText(sourcePath);
+
+        var falseNameMatches = Regex.Matches(
+            source,
+            @"\b(?:trained|learned)\b",
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        Assert.True(
+            falseNameMatches.Count == 0,
+            $"Expected zero whole-word trained/learned claims in {sourcePath}, but found {falseNameMatches.Count}: {string.Join(", ", falseNameMatches.Cast<Match>().Select(match => match.Value))}");
+
+        var acceptedTrainingMatches = Regex.Matches(
+            source,
+            @"\baccepted[^\r\n]*\btraining\s+(?:pairs|set)\b",
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        Assert.True(
+            acceptedTrainingMatches.Count == 0,
+            $"Expected zero accepted-training-pairs/set claims in {sourcePath}, but found {acceptedTrainingMatches.Count}: {string.Join(" | ", acceptedTrainingMatches.Cast<Match>().Select(match => match.Value))}");
+
+        var handAuthoredNodeClasses = Regex.Matches(
+            source,
+            @"^\s*private static class Flow01Node\d{2}HandAuthored\w+\s*$",
+            RegexOptions.Multiline | RegexOptions.CultureInvariant);
+        Assert.True(
+            handAuthoredNodeClasses.Count == 10,
+            $"Expected exactly 10 hand-authored Flow-01 node classes in {sourcePath}, but found {handAuthoredNodeClasses.Count}.");
+
+        var handAuthoredRuleRecords = Regex.Matches(
+            source,
+            @"^\s*private sealed record HandAuthored\w+Rule\(",
+            RegexOptions.Multiline | RegexOptions.CultureInvariant);
+        Assert.True(
+            handAuthoredRuleRecords.Count == 9,
+            $"Expected exactly 9 hand-authored private rule records in {sourcePath}, but found {handAuthoredRuleRecords.Count}.");
+
+        var handAuthoredRuleTables = Regex.Matches(
+            source,
+            @"^\s*private static readonly HandAuthored\w+Rule\[\] HandAuthoredRules\s*=",
+            RegexOptions.Multiline | RegexOptions.CultureInvariant);
+        Assert.True(
+            handAuthoredRuleTables.Count == 9,
+            $"Expected exactly 9 hand-authored private rule tables in {sourcePath}, but found {handAuthoredRuleTables.Count}.");
+    }
+
     private static E53HighLevelOrchestrationProof.Evidence BuildEvidence()
     {
         var experiment = new E53HighLevelOrchestrationProof();
@@ -189,5 +246,25 @@ public sealed class DynamicFlowE53Tests
         Assert.True(evidence.IsSuccess, evidence.ErrorMessage);
         Assert.True(evidence.Value!.Metrics.E2EOrchestrationSuccess);
         return evidence.Value;
+    }
+
+    private static string FindRepositoryRoot()
+    {
+        var current = new DirectoryInfo(AppContext.BaseDirectory);
+        while (current is not null)
+        {
+            var sourcePath = Path.Combine(
+                current.FullName,
+                "35.ExperimentsV2",
+                "Experiments",
+                "E53HighLevelOrchestrationProof.cs");
+            if (File.Exists(sourcePath))
+                return current.FullName;
+
+            current = current.Parent;
+        }
+
+        throw new DirectoryNotFoundException(
+            "Could not locate the repository root containing the E53 orchestration source.");
     }
 }

@@ -263,6 +263,42 @@ public sealed class OrchestrationPlanTests
     }
 
     [Fact]
+    public async Task Mode1Grounding_AfterRestore_DeliversTheBodyOfTheGroundedRoute()
+    {
+        // Repair R4 of the 27.10 transfer audit, IM row. The case above restores
+        // a machine and checks which route it grounds on. The audit's warning is
+        // about the step after that: the route can be right while the body handed
+        // back belongs to another route, or to an older pair. So the body is what
+        // is checked here, and against the training material rather than against
+        // the model's own opinion.
+        var machine = await TrainedMachineAsync();
+        var fresh = new OrchestrationPlanMachine();
+        Assert.True(fresh.ImportCheckpoint(machine.ExportCheckpoint()).IsSuccess);
+
+        var result = await fresh.GeneratePlanAsync("flow 33");
+        Assert.True(result.IsSuccess, result.ErrorMessage);
+        Assert.Equal(GenerationRouteMode.LearnedFlowGrounding, result.Value!.RouteMode);
+        Assert.Equal("FLOW-33", result.Value.FlowGrounding!.FlowRef);
+
+        // The body is composed rather than copied, so it is read for what it
+        // names. It must name the route that was grounded, and it must name no
+        // other: a body taken from another route's pair would carry that
+        // route's own identifier.
+        Assert.Contains("flow_ref=FLOW-33", result.Value.PlanText, StringComparison.Ordinal);
+
+        var otherRoutes = OrchestrationCorpusBuilder.BuildPairs(SyntheticSources())
+            .Where(pair => !pair.IsHeldOut && pair.Mode == PairMode.Mode1LearnedFlowGrounding)
+            .Select(pair => pair.FlowRef)
+            .Where(flowRef => !string.Equals(flowRef, "FLOW-33", StringComparison.Ordinal))
+            .Distinct(StringComparer.Ordinal)
+            .ToArray();
+
+        Assert.NotEmpty(otherRoutes);
+        foreach (var other in otherRoutes)
+            Assert.DoesNotContain(other, result.Value.PlanText, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task Mode1Grounding_Ablation_EmptyWeightsDegrade()
     {
         var machine = await TrainedMachineAsync();
@@ -635,6 +671,97 @@ public sealed class OrchestrationPlanTests
         var result = await (await TrainedMachineAsync()).GeneratePlanAsync("flow 33");
         Assert.Contains("LEARNED_FLOW_GROUNDING_PLAN", result.Value!.PlanText);
         Assert.Equal("FLOW-33", result.Value.FlowGrounding!.FlowRef);
+    }
+
+    [Fact]
+    public async Task TrainedPairIds_ExternalMutationOfTheHandedOutCollection_LeavesTheMachinesOwnSetIntact()
+    {
+        // The contract of the card about retaining the former paraphrase, the addition about protecting the consumption
+        // marks: the output of the learned identifiers must give out a separated snapshot.
+        // Otherwise foreign code casts the object given out to a mutable set and marks a pair
+        // as learned or removes a former mark, changing neither the pairs nor the weights.
+        // The ready trained state is taken from the already existing setup helper:
+        // this test adds no additional training. The limit of pairs of the second mode
+        // is passed explicitly, so that the expected content does not depend on the default value.
+        const int mode2Limit = 10;
+        var machine = await TrainedMachineAsync(mode2Limit);
+
+        // The expected content is derived from the same setup and not from an observed output
+        // of the machine: the training pass puts into the set the identifiers of all the pairs that are not held out, and
+        // the pairs of the second mode are limited by the same limit that is passed to the helper.
+        var all = OrchestrationCorpusBuilder.BuildPairs(SyntheticSources());
+        var allowedMode2 = all
+            .Where(pair => pair.Mode == PairMode.Mode2Generalization && !pair.IsHeldOut)
+            .Take(mode2Limit)
+            .Select(pair => pair.PairId)
+            .ToHashSet(StringComparer.Ordinal);
+        var expected = all
+            .Where(pair => !pair.IsHeldOut &&
+                           (pair.Mode != PairMode.Mode2Generalization ||
+                            allowedMode2.Contains(pair.PairId)))
+            .Select(pair => pair.PairId)
+            .Distinct(StringComparer.Ordinal)
+            .Order(StringComparer.Ordinal)
+            .ToArray();
+        Assert.NotEmpty(expected);
+
+        var handedOut = machine.TrainedPairIds;
+
+        // First it is pinned that the expectation is derived correctly: before any intervention the collection given
+        // out matches the set from the setup. If this assertion fails, the reason is
+        // a wrong derivation of the expectation and not the ownership of the set.
+        Assert.Equal(expected, handedOut.Order(StringComparer.Ordinal).ToArray());
+
+        const string forgedPairId = "outside-forged-lesson-id";
+
+        // An attempt of an external mark. Either the cast to a mutable set fails, and then
+        // the collection given out really is immutable, or it succeeds and changes only the copy.
+        if (handedOut is ISet<string> mutableHandedOut)
+        {
+            mutableHandedOut.Add(forgedPairId);
+            mutableHandedOut.Remove(expected[0]);
+        }
+
+        // The main assertion of the contract: a repeated reading of the internal identifiers gives out
+        // the original set by its CONTENT. The identity of the objects is deliberately not checked.
+        Assert.Equal(expected, machine.TrainedPairIds.Order(StringComparer.Ordinal).ToArray());
+        Assert.DoesNotContain(forgedPairId, machine.TrainedPairIds);
+        Assert.Contains(expected[0], machine.TrainedPairIds);
+    }
+
+    [Fact]
+    public async Task Mode1PromotedPairIds_ExternalMutationOfTheHandedOutCollection_LeavesTheMachinesOwnSetIntact()
+    {
+        // The three neighbouring outputs of promotion marks have the same form as the output of the learned
+        // identifiers, so they have one ownership contract. The output of the first mode is checked
+        // here: its expected content is derived from the setup without limits.
+        var machine = await TrainedMachineAsync();
+        var expected = OrchestrationCorpusBuilder.BuildPairs(SyntheticSources())
+            .Where(pair => !pair.IsHeldOut && pair.Mode == PairMode.Mode1LearnedFlowGrounding)
+            .Select(pair => pair.PairId)
+            .Distinct(StringComparer.Ordinal)
+            .Order(StringComparer.Ordinal)
+            .ToArray();
+        Assert.NotEmpty(expected);
+
+        var handedOut = machine.Mode1PromotedPairIds;
+
+        // The same protection against a false red: first the derivation of the expectation itself is compared.
+        Assert.Equal(expected, handedOut.Order(StringComparer.Ordinal).ToArray());
+
+        const string forgedPairId = "outside-forged-promotion-id";
+
+        // An attempt to remove a former promotion mark and to add a foreign one.
+        if (handedOut is ISet<string> mutableHandedOut)
+        {
+            mutableHandedOut.Add(forgedPairId);
+            mutableHandedOut.Remove(expected[0]);
+        }
+
+        // The internal set of promotion marks must keep the original content.
+        Assert.Equal(expected, machine.Mode1PromotedPairIds.Order(StringComparer.Ordinal).ToArray());
+        Assert.DoesNotContain(forgedPairId, machine.Mode1PromotedPairIds);
+        Assert.Contains(expected[0], machine.Mode1PromotedPairIds);
     }
 
     private static async Task<OrchestrationPlanMachine> TrainedMachineAsync(int mode2Limit = 200)

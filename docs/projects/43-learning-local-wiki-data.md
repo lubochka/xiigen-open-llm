@@ -2,17 +2,17 @@
 
 Documentation status: D43A documented - parent review passed.
 
-## 0. In brief for Luba
+## 0. Briefly for Luba
 
-This is documentation about the data folder for the local project wiki: here live the registry, reports, validation suites, runner metrics, manifest/checkpoint references, and evidence matrices. This is not the model itself and not the CLI/tool implementation. D43-A documents data/artifacts/registry/reports; the detailed algorithms of the tool implementation, CLI, harness runners, and command wrappers belong to the future document `D43-A-tools`. In this document the tools are mentioned only as consumers of these files.
+This is documentation about the data folder of a local project wiki: the registry, reports, validation suites, runner metrics, manifest/checkpoint references and evidence matrices live here. This is not the model itself and not a CLI/tool implementation. D43-A documents data/artifacts/registry/reports; the detailed algorithms of the tool implementation, the CLI, the harness runners and the command wiring belong to the future document `D43-A-tools`. In this document tools are mentioned only as consumers of these files.
 
-An important boundary: validation suites/contracts with `validation_only=true` are not execution/runtime evidence; they are expected-result/test-case contracts and must not be accepted as model/plugin readiness. In plain terms: a file with expected scenarios is like a checklist before an exam, not the passed exam itself. Model or plugin readiness begins only where a consumer/runner actually loads, opens, invokes, and records runtime/load/use/continue evidence.
+An important boundary: validation suites/contracts with `validation_only=true` are not execution/runtime evidence; they are expected-result/test-case contracts and must not be accepted as model/plugin readiness. In human terms: a file with expected scenarios resembles a checklist before an exam and not the passed exam itself. The readiness of a model or a plugin begins only where consumer/runner really loads, opens, calls and records runtime/load/use/continue evidence.
 
-## 1. Human explanation
+## 1. A human explanation
 
-`43.LearningLocalWikiData` is not a production library and not a place where a model runs. It is a folder of project artifacts: registry, validation suites, runner metrics, checkpoint/manifest references, readiness reports, and evidence matrices for the project-local wiki. The execution logic stays in `42.ProjectWikiDomain` and related tools/runner projects; D43A stores the data, statuses, and references by which such consumers decide whether a specific training run or readiness can be trusted.
+`43.LearningLocalWikiData` is not a production library and not a place where a model is executed. This is a folder of project artifacts: the registry, validation suites, runner metrics, checkpoint/manifest references, readiness reports and evidence matrices for the project-local wiki. The execution logic stays in `42.ProjectWikiDomain` and related tools/runner projects; D43A stores data, statuses and references by which such consumers decide whether a concrete training run or readiness can be trusted.
 
-The main boundary for Luba: the presence of JSON/report/registry/checkpoint helps to see what was written and classified, but by itself does not prove runtime/load/use/continue evidence. Full readiness of a trainable unit requires a consumer to actually open the checkpoint/manifest, load the unit, find it via the locator, run a runtime/use probe, and, if continued training is claimed, confirm the continue path.
+The main boundary for Luba: JSON/report/registry/checkpoint presence helps to see what was recorded and classified but by itself does not prove runtime/load/use/continue evidence. The full readiness of a trainable unit requires that a consumer really opened checkpoint/manifest, loaded the unit, found it through the locator, performed the runtime/use probe and, if a continuation of training is claimed, confirmed the continue path.
 
 ## 2. UML of the data flow
 
@@ -29,100 +29,100 @@ flowchart LR
     C --> H
 ```
 
-Legend: an arrow means the passing of a reference, a field, or a verification scenario. It does not mean that D43A itself runs a model or a plugin.
+Legend: an arrow means passing a reference, a field or a check scenario. It does not mean that D43A itself launches a model or a plugin.
 
-## 3. Connection simulations
+## 3. Simulations of the links
 
-| Connection | Example input | What is passed | Expected result | What must not be taken as proof |
+| Link | Example input | What is passed | Expected result | What must not be considered a proof |
 |---|---|---|---|---|
-| Runner metrics -> registry | a DPO run for `NegativeDpoGenerator` with `trainingRowCount=50`, `heldOutRowCount=50`, `finalAccuracy=0.572` | `runner_report_path`, `metrics`, `checkpoint_ref`, `status` | The registry classifies the run as accepted/rejected/experimental/blocked and saves the next action | You must not say the model is ready for the product: a metric summary without a load/use/held-out gate and registry acceptance is insufficient |
-| Registry -> continuation gate | an entry with `status=rejected` and `checkpoint_allowed_as_continuation=false` | the continuation flag and `allowed_next_action` | A consumer must not take the checkpoint as a source for continuation | A rejected checkpoint must not be used as an "almost ready" asset |
-| Validation suite -> tools/runtime runner | `ORCHESTRATOR-PROMPT-PLUGIN-EXPECTED-RESULTS-v1.json` with `validation_only=true`, `execution_complete=false` | expected plugin entrypoints, units, evidence requirements | The tool/runner knows which scenarios to execute | A validation suite must not be passed off as a runtime plugin invocation |
-| Manifest/checkpoint refs -> model locator/load/use gates | `generated_capability_manifest.json` with `policyCheckpointPath`, `tokenizerPath`, `trainingStepCount` | the model paths and parameters | A runtime consumer can try to open and register the unit | The presence of a manifest/checkpoint path does not prove that the checkpoint was opened, is loadable, and is used |
-| Plugin runtime report -> readiness claim | `PLUGIN-RUNTIME-INTEGRATION-GATE.json` with `validation_only=false`, runtime symbols and CPU/RAM/elapsed | a runtime evidence report | This is stronger evidence than a static build-only report | Even such a report may be stale; it must match the current commit/state and does not replace a product check of all claimed scenarios |
+| Runner metrics -> registry | A DPO run for `NegativeDpoGenerator` with `trainingRowCount=50`, `heldOutRowCount=50`, `finalAccuracy=0.572` | `runner_report_path`, `metrics`, `checkpoint_ref`, `status` | The registry classifies the run as accepted/rejected/experimental/blocked and saves the next action | It must not be said that the model is ready for the product: a metric summary without a load/use/held-out gate and a registry acceptance is insufficient |
+| Registry -> continuation gate | An entry with `status=rejected` and `checkpoint_allowed_as_continuation=false` | The continuation flag and `allowed_next_action` | The consumer must not take the checkpoint as a source of continuation | A rejected checkpoint must not be used as an "almost ready" asset |
+| Validation suite -> tools/runtime runner | `ORCHESTRATOR-PROMPT-PLUGIN-EXPECTED-RESULTS-v1.json` with `validation_only=true`, `execution_complete=false` | Expected plugin entrypoints, units, evidence requirements | Tool/runner knows which scenarios have to be executed | A validation suite must not be passed off as a runtime plugin invocation |
+| Manifest/checkpoint refs -> model locator/load/use gates | `generated_capability_manifest.json` with `policyCheckpointPath`, `tokenizerPath`, `trainingStepCount` | The paths and the parameters of the model | The runtime consumer can try to open and register the unit | The presence of a manifest/checkpoint path does not prove that the checkpoint is opened, loadable and used |
+| Plugin runtime report -> readiness claim | `PLUGIN-RUNTIME-INTEGRATION-GATE.json` with `validation_only=false`, runtime symbols and CPU/RAM/elapsed | Runtime evidence report | This is a stronger proof than a static build-only report | Even such a report can be stale; it must match the current commit/state and does not replace a product check of all claimed scenarios |
 | Completion matrix -> final readiness | `PROJECT-WIKI-COMPLETION-COVERAGE-MATRIX.json` with HOLE-* rows | Mapping literal requirement -> artifact -> passed | Shows which requirements were closed by artifacts | The matrix does not replace the runtime artifacts themselves and must not be used if the source is stale or validation_only |
 
-## 4. No-code algorithms
+## 4. Algorithms without code
 
 ### Algorithm A: the meaning of the training asset registry
 
-Where the data logic lives: `43.LearningLocalWikiData/registry/PROJECT-WIKI-TRAINING-ASSET-REGISTRY.json` and the schema `43.LearningLocalWikiData/registry/PROJECT-WIKI-TRAINING-ASSET-REGISTRY.schema.json`.
+Where the logic of the data lies: `43.LearningLocalWikiData/registry/PROJECT-WIKI-TRAINING-ASSET-REGISTRY.json` and the schema `43.LearningLocalWikiData/registry/PROJECT-WIKI-TRAINING-ASSET-REGISTRY.schema.json`.
 
-Input: runner metrics, DPO reports, checkpoint refs, manifests, source authority, and integrity data from `43.LearningLocalWikiData/artifacts/*`.
+Input: runner metrics, DPO reports, checkpoint refs, manifests, source authority and integrity data from `43.LearningLocalWikiData/artifacts/*`.
 
 Output: a registry entry with the fields `batch_id`, `unit_name`, `status`, `metrics`, `checkpoint_ref`, `manifest_ref`, `locator_key`, `remote_unit_id`, `checkpoint_allowed_as_continuation`, `allowed_next_action`, `warnings`.
 
-Current behavior:
-1. The registry keeps a common counter of statuses: accepted/rejected/experimental_no_authority/blocked.
-2. For each batch/run entry, the train/heldout rows, path to the runner report, metrics, checkpoint/manifest/locator refs, and integrity are recorded.
-3. If the status is `accepted` and `checkpoint_allowed_as_continuation=true`, the entry can be a candidate for a continuation consumer.
-4. If the entry is rejected/experimental/blocked or the warnings note a missing manifest/heldout evidence, it must not be passed off as a ready product unit.
+The current course:
+1. The registry stores a common counter of statuses: accepted/rejected/experimental_no_authority/blocked.
+2. For every batch/run record the train/heldout rows, the path to the runner report, metrics, checkpoint/manifest/locator refs and integrity are fixed.
+3. If the status is `accepted` and `checkpoint_allowed_as_continuation=true`, the record can be a candidate for a continuation consumer.
+4. If the record is rejected/experimental/blocked or the warnings mention the absence of manifest/heldout evidence, it must not be passed off as a ready product unit.
 
-What the algorithm does not do: the registry does not open a checkpoint, does not run inference, does not prove held-out generalization, and is not an `ILearningMachine`.
+What the algorithm does not do: the registry does not open a checkpoint, does not launch inference, does not prove held-out generalization and is not `ILearningMachine`.
 
-### Algorithm B: the meaning of the validation suites
+### Algorithm B: the meaning of validation suites
 
-Where the data logic lives: `validation/ORCHESTRATOR-PROMPT-PLANNING-SUITE-v1.json`, `validation/ORCHESTRATOR-PROMPT-PLUGIN-EXPECTED-RESULTS-v1.json`, `validation/ADVANCED-WIKI-QUESTION-SUITE-v1.json`, `validation/CROSS-STACK-SYSTEM-MAP.json` and their schemas.
+Where the logic of the data lies: `validation/ORCHESTRATOR-PROMPT-PLANNING-SUITE-v1.json`, `validation/ORCHESTRATOR-PROMPT-PLUGIN-EXPECTED-RESULTS-v1.json`, `validation/ADVANCED-WIKI-QUESTION-SUITE-v1.json`, `validation/CROSS-STACK-SYSTEM-MAP.json` and their schemas.
 
 Input: human/project prompt classes, plugin expected entrypoints, advanced wiki question classes, cross-stack project map evidence.
 
 Output: test-case/data contracts: prompt variations, required units, expected phase plan, expected wiki query series, pass assertions, cross-stack systems and known unknowns.
 
-Current behavior:
-1. The suite defines the scenarios that a runner/tool must execute or check.
-2. `validation_only=true` means the file describes a verification contract, not the fact of execution.
-3. `execution_complete=false` in the plugin expected results explicitly says the expected-results file is not yet a host invocation.
-4. The cross-stack map stores evidence and unknowns, without guessing connections without proof.
+The current course:
+1. A suite sets the scenarios that runner/tool must perform or check.
+2. `validation_only=true` means that the file describes the contract of a check and not the fact of execution.
+3. `execution_complete=false` in the plugin expected results explicitly says that an expected-results file is not yet a host invocation.
+4. The cross-stack map stores evidence and unknowns without guessing links without proofs.
 
-What the algorithm does not do: a validation suite does not select a runtime unit, does not train a model, does not execute a plugin host, and does not replace real-project prompt runtime evidence.
+What the algorithm does not do: a validation suite does not choose a runtime unit, does not train a model, does not execute a plugin host and does not replace real-project prompt runtime evidence.
 
 ### Algorithm C: the meaning of readiness/gate reports
 
-Where the data logic lives: `reports/PROJECT-WIKI-*-GATE.json`, `reports/PROJECT-WIKI-COMPLETION-COVERAGE-MATRIX.json`, `reports/PROJECT-WIKI-END-TO-END-READINESS-GATE.json`, `reports/PLUGIN-RUNTIME-INTEGRATION-GATE.json`.
+Where the logic of the data lies: `reports/PROJECT-WIKI-*-GATE.json`, `reports/PROJECT-WIKI-COMPLETION-COVERAGE-MATRIX.json`, `reports/PROJECT-WIKI-END-TO-END-READINESS-GATE.json`, `reports/PLUGIN-RUNTIME-INTEGRATION-GATE.json`.
 
 Input: references to the registry, validation suite gates, runtime gates, import/export gates, plugin integration gates, commit/state evidence.
 
-Output: a report with `passed`, `validation_only`, `metric_type`, CPU/RAM/elapsed, and source_of_truth.
+Output: a report with `passed`, `validation_only`, `metric_type`, CPU/RAM/elapsed and source_of_truth.
 
-Current behavior:
+The current course:
 1. Stronger reports explicitly set `validation_only=false` and `metric_type=runner_emitted_runtime_metric`.
 2. Reports gather references to child gates and name the failed checks.
-3. The completion matrix links a literal requirement to an artifact/evidence.
-4. A final readiness claim is allowed only when the report does not rely on static-only evidence for a runtime claim.
+3. The completion matrix links a literal requirement with artifact/evidence.
+4. A final readiness claim is permitted only when the report does not rest on static-only evidence for a runtime claim.
 
-What the algorithm does not do: a report does not automatically re-verify the freshness of all external paths and does not replace opening/loading checkpoints in consumer code.
+What the algorithm does not do: a report does not automatically recheck the freshness of all external paths and does not replace opening/loading checkpoints in the consumer code.
 
 ### Algorithm D: runner metrics and checkpoint/manifest refs
 
-Where the data logic lives: representative files under `artifacts/runner-metrics/*`, for example `project-wiki-dpo-metric-summary.json` and `generated_capability_manifest.json`.
+Where the logic of the data lies: representative files under `artifacts/runner-metrics/*`, for example `project-wiki-dpo-metric-summary.json` and `generated_capability_manifest.json`.
 
 Input: DPO pairs, training rows, held-out rows, checkpoint root, CPU/RAM/time metrics, manifest fields.
 
 Output: numeric runner metrics, checkpoint paths, tokenizer path, model shape, LoRA settings, trainingStepCount, sourceDatasetSha256.
 
-Current behavior:
-1. The runner metric summary records the run id, unit id, source path, checkpoint root, train/heldout row counts, and loss/accuracy/reward margin.
-2. The manifest records the unit identity, role, trust state, checkpoint/tokenizer paths, and shape parameters.
+The current course:
+1. The runner metric summary fixes the run id, unit id, source path, checkpoint root, train/heldout row counts and loss/accuracy/reward margin.
+2. The manifest fixes the unit identity, role, trust state, checkpoint/tokenizer paths and shape parameters.
 3. Registry/import-export gates use these files as pointers and evidence sources.
 
-What the algorithm does not do: a checkpoint path does not mean the model was freshly loaded, found via the locator, and used in a runtime answer. For that, reports/consumers outside D43A are needed.
+What the algorithm does not do: a checkpoint path does not mean that the model was freshly loaded, found through the locator and used in a runtime answer. This needs reports/consumers outside D43A.
 
 ### Algorithm E: boundary to tools and runtime consumers
 
-Where the logic sits: D43A stores files; the consuming logic belongs to `42.ProjectWikiDomain` and the later `43.LearningLocalWikiData/tools/*` documentation.
+Where the logic sits: D43A stores files; consuming logic belongs to `42.ProjectWikiDomain` and later `43.LearningLocalWikiData/tools/*` documentation.
 
-Input: a registry/report/validation file path.
+Input: registry/report/validation file path.
 
-Output: a consumer decision: can use, must reject, must review, or can only plan next training.
+Output: consumer decision: can use, must reject, must review, or can only plan next training.
 
-Current behavior:
-1. The consumer reads the JSON and report fields.
+The current course:
+1. The consumer reads JSON and report fields.
 2. The consumer must distinguish `validation_only=true` from runtime execution.
-3. The consumer must check the status, checkpoint continuation flag, manifest/locator refs, and actual runtime/load evidence.
+3. The consumer must check the status, the checkpoint continuation flag, manifest/locator refs and actual runtime/load evidence.
 
-What the algorithm does not do: D43A itself does not perform runtime validation, training, import/export, or plugin host invocation.
+What the algorithm does not do: D43A itself does not perform runtime validation, training, import/export or plugin host invocation.
 
-## 5. Short exact quotations
+## 5. Short exact quotes
 
 `43.LearningLocalWikiData/README.md:3-7`
 
@@ -134,7 +134,7 @@ manifests, and the training asset registry used by `42.ProjectWikiDomain`.
 It is data, not runtime logic.
 ```
 
-Why it matters: this is a direct source of the project boundary. D43A stores learning data/artifacts; the runtime logic is in the neighboring projects.
+Why it matters: this is a direct source of the boundary of the project. D43A stores the learning data/artifacts; the runtime logic is in neighbouring projects.
 
 `43.LearningLocalWikiData/registry/PROJECT-WIKI-TRAINING-ASSET-REGISTRY.schema.json:32-54`
 
@@ -165,7 +165,7 @@ Why it matters: this is a direct source of the project boundary. D43A stores lea
 ]
 ```
 
-Why it matters: the schema requires not only a checkpoint, but also manifest/locator/status/continuation fields. This protects against a false-done based on a single file.
+Why it matters: the schema requires not only a checkpoint but also the manifest/locator/status/continuation fields. This protects from a false-done by one file.
 
 `43.LearningLocalWikiData/registry/PROJECT-WIKI-TRAINING-ASSET-REGISTRY.json:5-11`
 
@@ -179,7 +179,7 @@ Why it matters: the schema requires not only a checkpoint, but also manifest/loc
                   },
 ```
 
-Why it matters: the registry already classifies many runs as not accepted. Most entries must not be automatically used as a ready model asset.
+Why it matters: the registry already classifies many runs as not accepted. Most records must not be used automatically as a ready model asset.
 
 `43.LearningLocalWikiData/validation/ORCHESTRATOR-PROMPT-PLUGIN-EXPECTED-RESULTS-v1.json:7-10`
 
@@ -190,7 +190,7 @@ Why it matters: the registry already classifies many runs as not accepted. Most 
 "execution_complete":  false,
 ```
 
-Why it matters: the expected-results suite is not runtime evidence. It is a contract for future/other probes.
+Why it matters: expected-results suite is not runtime evidence. It is a contract for future/other probes.
 
 `43.LearningLocalWikiData/reports/PLUGIN-RUNTIME-INTEGRATION-GATE.json:3-5`
 
@@ -200,7 +200,7 @@ Why it matters: the expected-results suite is not runtime evidence. It is a cont
 "metric_type": "runner_emitted_runtime_metric",
 ```
 
-Why it matters: the report explicitly claims runtime metric scope, unlike validation-only suites. This is stronger evidence, but it still must be tied to the current state/commit and source_of_truth.
+Why it matters: report explicitly claims runtime metric scope, unlike validation-only suites. This is stronger evidence but still has to be linked with the current state/commit and source_of_truth.
 
 `43.LearningLocalWikiData/reports/PROJECT-WIKI-IMPORT-EXPORT-GATE.json:42-54`
 
@@ -220,7 +220,7 @@ Why it matters: the report explicitly claims runtime metric scope, unlike valida
 "passed":  true,
 ```
 
-Why it matters: the import/export gate is registry/report evidence for asset references. It still does not mean D43A itself loaded every model; that proof must come from runtime consumers/gates.
+Why it matters: import/export gate is registry/report evidence for asset references. It still does not mean D43A itself loaded every model; that proof must come from runtime consumers/gates.
 
 `43.LearningLocalWikiData/artifacts/runner-metrics/2026-05-19-negative-dpo-generator-batch-010-reference-copy-runner/dpo-runs/negative-dpo-generator-unit/negative-dpo-generator-batch-010-reference-copy-negative-dpo-generator-unit-20260519114900/project-wiki-dpo-metric-summary.json:8-19`
 
@@ -239,13 +239,13 @@ Why it matters: the import/export gate is registry/report evidence for asset ref
 "totalElapsedMs": 165868.8942,
 ```
 
-Why it matters: the runner metrics give numeric training evidence, but not automatically product readiness or generalization for all prompts.
+Why it matters: runner metrics give numeric training evidence but not automatically product readiness or generalization for all prompts.
 
 `43.LearningLocalWikiData/artifacts/runner-metrics/2026-05-20-code-trace-builder-batch-001/code-trace-builder-unit/code-trace-builder-20260520210644/generated_capability_manifest.json:25-46`
 
 ```json
-"policyCheckpointPath": "%USERPROFILE%\\Documents\\xiigen\\llm mvp\\orchestrator extension\\runner-metrics\\2026-05-20-code-trace-builder-batch-001\\code-trace-builder-unit\\code-trace-builder-20260520210644\\policy.bin",
-"tokenizerPath": "%USERPROFILE%\\Documents\\xiigen\\llm mvp\\orchestrator extension\\runner-metrics\\2026-05-20-code-trace-builder-batch-001\\code-trace-builder-unit\\code-trace-builder-20260520210644\\tokenizer.json",
+"policyCheckpointPath": "C:\\Users\\usr01\\Documents\\xiigen\\llm mvp\\orchestrator extension\\runner-metrics\\2026-05-20-code-trace-builder-batch-001\\code-trace-builder-unit\\code-trace-builder-20260520210644\\policy.bin",
+"tokenizerPath": "C:\\Users\\usr01\\Documents\\xiigen\\llm mvp\\orchestrator extension\\runner-metrics\\2026-05-20-code-trace-builder-batch-001\\code-trace-builder-unit\\code-trace-builder-20260520210644\\tokenizer.json",
 "vocabSize": 4096,
 "contextLen": 128,
 "hiddenDim": 96,
@@ -268,16 +268,16 @@ Why it matters: the runner metrics give numeric training evidence, but not autom
 "trainingStepCount": 50,
 ```
 
-Why it matters: the manifest describes the model asset shape and paths. It does not prove that the asset was opened today or executed in the product.
+Why it matters: manifest describes model asset shape and paths. It does not prove that the asset was opened today or executed in the product.
 
 ## 6. QA/test/evidence mapping
 
 | File | What it checks as a data contract | What it does not check |
 |---|---|---|
-| `validation/ORCHESTRATOR-PROMPT-PLANNING-SUITE-v1.json` | Scenario classes, prompt variations, required phase plan and query planning shape | Does not execute the orchestration runtime |
+| `validation/ORCHESTRATOR-PROMPT-PLANNING-SUITE-v1.json` | Scenario classes, prompt variations, required phase plan and query planning shape | Does not execute an orchestration runtime |
 | `validation/ORCHESTRATOR-PROMPT-PLUGIN-EXPECTED-RESULTS-v1.json` | Expected VS Code/Visual Studio entrypoints and user-visible results | `validation_only=true`, `execution_complete=false`; not plugin invocation |
 | `validation/ADVANCED-WIKI-QUESTION-SUITE-v1.json` | Advanced wiki question classes and pass thresholds | Not model answer quality without runner execution |
-| `validation/CROSS-STACK-SYSTEM-MAP.json` | Cross-stack systems, evidence, unknowns recorded instead of guessed | Not a runtime query answer and not training data by itself |
+| `validation/CROSS-STACK-SYSTEM-MAP.json` | Cross-stack systems, evidence, unknowns recorded instead of guessed | Not runtime query answer and not training data by itself |
 | `registry/PROJECT-WIKI-TRAINING-ASSET-REGISTRY.json` | Accepted/rejected/experimental/blocked asset classification | Not checkpoint load/use evidence alone |
 | `reports/PROJECT-WIKI-IMPORT-EXPORT-GATE.json` | Registry-level import/export and locator reference completeness | Not actual model inference |
 | `reports/PLUGIN-RUNTIME-INTEGRATION-GATE.json` | Runtime/library integration evidence for plugin artifacts | Not broad product quality for every prompt unless linked gates cover them |
@@ -304,8 +304,8 @@ Status by family:
 
 - JSON/report/registry/checkpoint presence is not full trained-unit completion.
 - `validation_only=true` evidence cannot be used as runtime proof.
-- A static semantic helper audit, expected-results suite, schema pass, or smoke report cannot replace host/runtime invocation.
-- A checkpoint path without an opened/loadable checkpoint, locator entry, fresh-load probe, and use evidence is only a pointer.
-- An accepted registry status is stronger than raw artifact presence, but still depends on linked manifests, locator refs, integrity, and runtime consumer evidence.
+- Static semantic helper audit, expected-results suite, schema pass or smoke report cannot replace host/runtime invocation.
+- Checkpoint path without opened/loadable checkpoint, locator entry, fresh-load probe and use evidence is only a pointer.
+- Accepted registry status is stronger than raw artifact presence, but still depends on linked manifests, locator refs, integrity and runtime consumer evidence.
 - Rejected or experimental entries must not be silently used as continuation sources.
 - Stale reports must not be reused for current readiness claims unless the current consumer/state explicitly reconciles them.

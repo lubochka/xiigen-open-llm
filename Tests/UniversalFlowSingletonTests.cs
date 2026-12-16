@@ -274,13 +274,33 @@ public sealed class DeduplicationTests
         var flows = new InMemoryLogicalFlowRegistry();
         var units = new InMemoryLogicalUnitRegistry();
         var checkpointRoot = Path.Combine(Path.GetTempPath(), $"singleton-dedup-{Guid.NewGuid():N}");
-        var trainer = new DefaultLogicalCapabilityTrainer(checkpointRoot);
+        var trainer = new DefaultLogicalCapabilityTrainer(
+            checkpointRoot,
+            admissionAuthority: new RecordingLogicalCapabilityTrainingAdmissionAuthority());
 
         try
         {
-            var branches = Enumerable.Range(0, 3)
-                .SelectMany(index => new[] { BuildKnowledgeEdgeBranch("3.1", index), BuildKnowledgeEdgeBranch("3.4", index) })
+            var branches = BuildAuthorizedKnowledgeEdgeBranchGroup("3.1", 3)
+                .Concat(BuildAuthorizedKnowledgeEdgeBranchGroup("3.4", 3))
                 .ToArray();
+            Assert.Equal(6, branches.Length);
+            Assert.Equal(
+                6,
+                branches.Select(branch => branch.FlowId)
+                    .Distinct(StringComparer.Ordinal)
+                    .Count());
+            Assert.Equal(
+                3,
+                branches.Count(branch => string.Equals(
+                    branch.Metrics["missing_sub_phase"],
+                    "3.1",
+                    StringComparison.Ordinal)));
+            Assert.Equal(
+                3,
+                branches.Count(branch => string.Equals(
+                    branch.Metrics["missing_sub_phase"],
+                    "3.4",
+                    StringComparison.Ordinal)));
             var request = new LogicalCapabilityTrainingRequest(
                 "singleton-dedup-run",
                 new LogicalOrchestratorRequest(
@@ -346,7 +366,47 @@ public sealed class DeduplicationTests
         Assert.True(result.IsSuccess, result.ErrorMessage);
     }
 
-    private static LogicalFlowResult BuildKnowledgeEdgeBranch(string subPhaseId, int index)
+    private static LogicalFlowResult[] BuildAuthorizedKnowledgeEdgeBranchGroup(
+        string subPhaseId,
+        int branchCount)
+    {
+        var inputs = BuildKnowledgeEdgeTrainingInputs(subPhaseId);
+        var branches = Enumerable.Range(0, branchCount)
+            .Select(index => BuildKnowledgeEdgeBranch(subPhaseId, index))
+            .ToArray();
+        var provenance = LogicalCapabilityTrainingAuthorityTestFactory
+            .IssueGroup(branches.Select(branch => (branch, inputs)).ToArray());
+        var expectedBindings = provenance
+            .Select(item => item.BindingSha256)
+            .Order(StringComparer.Ordinal)
+            .ToArray();
+
+        Assert.Equal(branchCount, provenance.Length);
+        Assert.Equal(
+            branchCount,
+            expectedBindings.Distinct(StringComparer.Ordinal).Count());
+        Assert.Single(provenance
+            .Select(item => item.ReplaySealGroupSha256)
+            .Distinct(StringComparer.Ordinal));
+        Assert.All(provenance, item =>
+        {
+            Assert.True(item.IsCanonical);
+            Assert.Equal(
+                expectedBindings,
+                item.AuthorizedReplaySourceBindingSha256s);
+        });
+
+        return branches
+            .Select((branch, index) => branch with
+            {
+                TrainingContentProvenance = provenance[index]
+            })
+            .ToArray();
+    }
+
+    private static LogicalFlowResult BuildKnowledgeEdgeBranch(
+        string subPhaseId,
+        int index)
     {
         var summary = new LogicalFlowSummary(
             $"summary-{subPhaseId}-{index}",
@@ -364,7 +424,7 @@ public sealed class DeduplicationTests
             0,
             0);
 
-        return new LogicalFlowResult(
+        var branch = new LogicalFlowResult(
             $"missing-flow-{subPhaseId}-{index}",
             "missing-capability",
             "KNOWLEDGE_EDGE",
@@ -373,5 +433,26 @@ public sealed class DeduplicationTests
             new Dictionary<string, string> { ["missing_sub_phase"] = subPhaseId },
             [],
             []);
+        return branch;
+    }
+
+    private static LogicalTrainingContentDeterministicInputs
+        BuildKnowledgeEdgeTrainingInputs(string subPhaseId)
+    {
+        var name = subPhaseId == "3.1"
+            ? "Architecture and Component Topology"
+            : "Security and Authorization Model";
+        var predicates = subPhaseId == "3.1"
+            ? new[] { "ARCHITECTURE" }
+            : ["SECURITY", "AUTHORIZATION"];
+        return new LogicalTrainingContentDeterministicInputs(
+            "Design security architecture and authorization topology.",
+            Domain.ARCH.ToString(),
+            "3",
+            subPhaseId,
+            name,
+            $"Test sub-phase {subPhaseId}.",
+            predicates,
+            ["software-development"]);
     }
 }

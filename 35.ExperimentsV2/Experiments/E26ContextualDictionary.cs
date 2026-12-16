@@ -14,7 +14,7 @@ namespace ExperimentsV2;
 // Enhanced:  K-NN on context (neighboring POS tags)
 // Dataset:   15 fixed technical Russian words × multiple contexts
 // Primary metric: disambiguation_accuracy
-// Scaling signal: hard_word_accuracy (words with 3+ meanings: поток, запрос)
+// Scaling signal: hard_word_accuracy (words with 3+ meanings: potok, zapros)
 public sealed class E26ContextualDictionary
 {
     public OperationResult<ExperimentV2Result> Run(int tier = 1)
@@ -69,30 +69,30 @@ public sealed class E26ContextualDictionary
 
     private static List<TranslationTestCase> BuildTestCases() => new()
     {
-        // "записать" — log vs write vs record
+        // "zapisat'" — log vs write vs record
         new("записать", new[]{8}, new[]{7},  "log",        false),
         new("записать", new[]{8}, new[]{11}, "write",      false),
         new("запись",   new[]{7}, new[]{7},  "record",     false),
 
-        // "поток" — three meanings (hardest)
+        // "potok" — three meanings (hardest)
         new("поток",    new[]{8}, Nil,        "thread",    true),
         new("потоки",   Nil,      new[]{7},   "flow",      true),
         new("потоком",  new[]{9}, Nil,        "stream",    true),
 
-        // "запрос" — three meanings
+        // "zapros" — three meanings
         new("запрос",   Nil,      new[]{11},  "request",   true),
         new("запросу",  Nil,      new[]{7},   "query",     true),
         new("запрос",   new[]{7}, Nil,        "prompt",    true),
 
-        // "проверку" — two meanings
+        // "proverku" — two meanings
         new("проверку", new[]{8}, Nil,        "check",     false),
         new("проверка", Nil,      new[]{9},   "validation",false),
 
-        // "вернуть" — two meanings
+        // "vernut'" — two meanings
         new("вернуть",  Nil,      new[]{3},   "return",    false),
         new("вернуть",  Nil,      new[]{9},   "restore",   false),
 
-        // "обработку" — two meanings
+        // "obrabotku" — two meanings
         new("обработку", new[]{8,7}, Nil,      "processing",false),
         new("обработку", Nil,        new[]{7}, "handling",  false),
     };

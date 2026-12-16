@@ -72,7 +72,7 @@ public sealed class E42DiskManager
             PrimaryMetricName = "knowledge_retention",
             LowerIsBetter     = false,
             ScalingSignal     = enhDomains - baseDomains,
-            ScalingSignalNote = "domain_coverage_gain (more domains retained)",
+            ScalingSignalNote = "domain_coverage_gain (больше доменов сохранено)",
             ShouldScaleUp     = allChunks.Count < 20,
             BaselineTimeMs    = baselineMs,
             EnhancedTimeMs    = enhancedMs,

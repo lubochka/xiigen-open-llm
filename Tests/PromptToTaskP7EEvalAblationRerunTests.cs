@@ -16,6 +16,7 @@ public sealed class PromptToTaskP7EEvalAblationRerunTests
 {
     private const string FailStatus = "P7E_FAIL_NEEDS_MORE_REPAIR";
     private const string PassStatus = "P7E_PROMPT_TO_TASK_COMPONENT_EVAL_ABLATION_PASS_PENDING_PARENT_REVIEW";
+    private const string LineFeed = "\n";
     private static readonly Encoding Utf8NoBom = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
     {
@@ -66,12 +67,23 @@ public sealed class PromptToTaskP7EEvalAblationRerunTests
 
         WriteJsonLines(Path.Combine(p7eDir, "prompt-to-task-p7e-reserved-positive-results.jsonl"), positiveResults);
         WriteJsonLines(Path.Combine(p7eDir, "prompt-to-task-p7e-ablation-control-results.jsonl"), controlResults);
-        WriteEvalAblationReport(p7eDir, status, p7ePass, reservedRows, positiveResults, controlResults, checkpointPath, manifestPath);
+        WriteEvalAblationReport(
+            p7eDir,
+            status,
+            p7ePass,
+            reservedRows,
+            positiveResults,
+            controlResults,
+            Relative(repoRoot, checkpointPath),
+            Relative(repoRoot, manifestPath));
         WriteRepairActions(p7eDir, p7ePass, positiveCount, shortcutLeaks);
         WriteReviewCycles(p7eDir, p7ePass, positiveCount, reservedRows.Count, shortcutLeaks);
         WriteSelfCheck(p7eDir, status, p7ePass, reservedRows, positiveResults, controlResults);
         WriteEvidenceCard(p7eDir, status, p7ePass, positiveCount, reservedRows.Count, shortcutLeaks);
 
+        AssertNoPrivateAbsolutePaths(
+            Path.Combine(p7eDir, "prompt-to-task-p7e-eval-ablation-report.json"),
+            Path.Combine(p7eDir, "prompt-to-task-p7e-eval-ablation-report.md"));
         Assert.False(p7ePass);
         Assert.True(positiveCount < reservedRows.Count);
         Assert.Equal(0, shortcutLeaks);
@@ -165,8 +177,8 @@ public sealed class PromptToTaskP7EEvalAblationRerunTests
         IReadOnlyCollection<ReservedRow> reservedRows,
         IReadOnlyCollection<EvalRowResult> positiveResults,
         IReadOnlyCollection<ControlRowResult> controlResults,
-        string checkpointPath,
-        string manifestPath)
+        string checkpointRef,
+        string manifestRef)
     {
         int positiveCount = positiveResults.Count(result => result.PositiveReservedBehavior);
         int shortcutLeaks = controlResults.Count(result => result.ShortcutProducedLearnedOutput);
@@ -181,8 +193,8 @@ public sealed class PromptToTaskP7EEvalAblationRerunTests
             checkpointCreatedOrRewritten = false,
             finalModelOverwritten = false,
             checkpointLoadedThroughProjectCode = true,
-            checkpointPath,
-            manifestPath,
+            checkpointPath = checkpointRef,
+            manifestPath = manifestRef,
             reservedRowsEvaluated = reservedRows.Count,
             evalRows = reservedRows.Count(row => row.SplitRole == "eval_candidate"),
             holdoutRows = reservedRows.Count(row => row.SplitRole == "holdout_candidate"),
@@ -422,17 +434,25 @@ public sealed class PromptToTaskP7EEvalAblationRerunTests
 
     private static void WriteJson<T>(string path, T value)
     {
-        File.WriteAllText(path, JsonSerializer.Serialize(value, JsonOptions) + Environment.NewLine, Utf8NoBom);
+        File.WriteAllText(path, NormalizeLineEndings(JsonSerializer.Serialize(value, JsonOptions)) + LineFeed, Utf8NoBom);
     }
 
     private static void WriteJsonLines<T>(string path, IReadOnlyCollection<T> values)
     {
-        File.WriteAllLines(path, values.Select(value => JsonSerializer.Serialize(value, JsonLineOptions)), Utf8NoBom);
+        File.WriteAllText(
+            path,
+            string.Join(LineFeed, values.Select(value => JsonSerializer.Serialize(value, JsonLineOptions))) + LineFeed,
+            Utf8NoBom);
     }
 
     private static void WriteText(string path, string value)
     {
-        File.WriteAllText(path, value, Utf8NoBom);
+        File.WriteAllText(path, NormalizeLineEndings(value), Utf8NoBom);
+    }
+
+    private static string NormalizeLineEndings(string value)
+    {
+        return value.Replace("\r\n", LineFeed, StringComparison.Ordinal).Replace("\r", LineFeed, StringComparison.Ordinal);
     }
 
     private static string Sha256Hex(string text)
@@ -458,6 +478,9 @@ public sealed class PromptToTaskP7EEvalAblationRerunTests
         throw new DirectoryNotFoundException("Repository root with LlmFromScratch.sln was not found.");
     }
 
+    private static string Relative(string root, string fullPath)
+        => Path.GetRelativePath(root, fullPath).Replace('\\', '/');
+
     private static void AssertNoMojibakeInDirectory(string directory)
     {
         foreach (string path in Directory.EnumerateFiles(directory, "*", SearchOption.TopDirectoryOnly))
@@ -467,6 +490,18 @@ public sealed class PromptToTaskP7EEvalAblationRerunTests
             Assert.DoesNotContain(((char)0x00D1).ToString(), text);
             Assert.DoesNotContain("\uFFFD", text);
             Assert.DoesNotContain(new string('?', 4), text);
+        }
+    }
+
+    private static void AssertNoPrivateAbsolutePaths(params string[] paths)
+    {
+        foreach (string path in paths)
+        {
+            string text = File.ReadAllText(path, Utf8NoBom);
+            Assert.DoesNotContain("C:\\Projects", text, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("C:/Projects", text, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("llm_mvp_core-DpoImplementation", text, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("llm_mvp_core\\", text, StringComparison.OrdinalIgnoreCase);
         }
     }
 

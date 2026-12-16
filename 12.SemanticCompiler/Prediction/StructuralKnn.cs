@@ -36,10 +36,63 @@ public readonly record struct StructuralVector
 }
 
 // Builds E09 structural vectors from Roslyn syntax nodes.
+// FIX-AST: the sibling answers for one parsed file. Keyed on the identity of
+// the nodes of that one immutable tree — never on text, position, kind or a
+// hash — and never shared between files or kept beyond the walk that built it.
+internal sealed class SiblingFeatureCache
+{
+    private readonly Dictionary<SyntaxNode, byte> _countByParent = new(ReferenceEqualityComparer.Instance);
+    private readonly Dictionary<SyntaxNode, byte> _positionByChild = new(ReferenceEqualityComparer.Instance);
+
+    // How many parents this cache has enumerated. The whole point of the
+    // cache is that this stays at the number of distinct parents instead of
+    // growing with the number of nodes asked.
+    internal int ParentWalks { get; private set; }
+
+    internal (byte Count, byte Position) For(SyntaxNode node)
+    {
+        var parent = node.Parent;
+        if (parent is null)
+            return (0, 0);
+
+        if (!_countByParent.TryGetValue(parent, out var count))
+        {
+            // One pass over this parent, ever. Every child learns its position
+            // from it, with the same cap the uncached path applies.
+            var children = parent.ChildNodes().ToArray();
+            ParentWalks++;
+            count = (byte)Math.Min(children.Length, 255);
+            _countByParent[parent] = count;
+            for (var index = 0; index < children.Length; index++)
+                _positionByChild[children[index]] = (byte)Math.Min(index, 255);
+        }
+
+        // A node the parent did not list falls back to zero, exactly as the
+        // uncached path does when its search finds nothing.
+        return (count, _positionByChild.TryGetValue(node, out var position) ? position : (byte)0);
+    }
+}
+
 public static class StructuralVectorExtractor
 {
     // Extract one compact vector from a Roslyn node.
     public static StructuralVector Extract(SyntaxNode node, short fileId = 0)
+        => Extract(node, fileId, cache: null);
+
+    // FIX-AST transfer, plan 38-structural-knn-sibling-cache.md, from AST01.
+    //
+    // Training walks every node of a file and, for each one, asked its parent
+    // for the whole list of children and then searched that list for the node
+    // itself. A parent with N children therefore paid N list builds and N
+    // scans — quadratic work and N allocations for an answer that is the same
+    // every time.
+    //
+    // With a cache the parent is enumerated once and every one of its children
+    // learns its position from that single pass. The vector produced is
+    // identical; only how the two sibling fields are obtained changes. The
+    // public overload above keeps working with no cache at all, which is what
+    // prediction uses, since there a node is looked at once.
+    internal static StructuralVector Extract(SyntaxNode node, short fileId, SiblingFeatureCache? cache)
     {
         var ancestors = new List<SyntaxNode>();
         var current = node.Parent;
@@ -53,10 +106,17 @@ public static class StructuralVectorExtractor
         var siblingCount = (byte)0;
         if (node.Parent is not null)
         {
-            var siblings = node.Parent.ChildNodes().ToList();
-            siblingCount = (byte)Math.Min(siblings.Count, 255);
-            var index = siblings.IndexOf(node);
-            positionInParent = (byte)Math.Min(index >= 0 ? index : 0, 255);
+            if (cache is not null)
+            {
+                (siblingCount, positionInParent) = cache.For(node);
+            }
+            else
+            {
+                var siblings = node.Parent.ChildNodes().ToList();
+                siblingCount = (byte)Math.Min(siblings.Count, 255);
+                var index = siblings.IndexOf(node);
+                positionInParent = (byte)Math.Min(index >= 0 ? index : 0, 255);
+            }
         }
 
         var depthInMethod = 0;
@@ -130,10 +190,12 @@ public sealed class StructuralKnnPredictor
         }
 
         var nodes = CSharpSyntaxTree.ParseText(csharpSource).GetRoot().DescendantNodes().ToArray();
+        // FIX-AST: one cache for this one parsed file, discarded with it.
+        var cache = new SiblingFeatureCache();
         var pairs = new List<(StructuralVector vector, int nextToken)>(Math.Max(0, nodes.Length - 1));
         for (var index = 0; index < nodes.Length - 1; index++)
         {
-            var vector = StructuralVectorExtractor.Extract(nodes[index], fileId);
+            var vector = StructuralVectorExtractor.Extract(nodes[index], fileId, cache);
             var nextToken = StructuralVectorExtractor.NodeTypeId(nodes[index + 1]);
             pairs.Add((vector, nextToken));
         }

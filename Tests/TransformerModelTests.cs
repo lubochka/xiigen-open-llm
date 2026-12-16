@@ -5,6 +5,7 @@
 
 using TensorCore.Core;
 using TensorCore.Layers;
+using LoRA;
 using TransformerModel;
 using TransformerModel.Config;
 using TransformerModel.Layers;
@@ -146,33 +147,201 @@ public class TransformerModelTests
 
         var before = model.Forward(ids).Data.ToArray();
 
-        var tmp = Path.GetTempFileName() + ".bin";
-        model.SaveCheckpoint(tmp);
+        var root = Path.Combine(Path.GetTempPath(), $"llm-checkpoint-{Guid.NewGuid():N}");
+        var path = Path.Combine(root, "model.bin");
+        Directory.CreateDirectory(root);
 
-        // Corrupt the model weights
-        foreach (var p in model.Parameters())
-            Array.Fill(p.Value.Data, 0f);
+        try
+        {
+            model.SaveCheckpoint(path);
 
-        model.LoadCheckpoint(tmp);
-        File.Delete(tmp);
+            // Corrupt the model weights
+            foreach (var p in model.Parameters())
+                Array.Fill(p.Value.Data, 0f);
 
-        var after = model.Forward(ids).Data;
+            model.LoadCheckpoint(path);
+            var after = model.Forward(ids).Data;
 
-        for (int i = 0; i < before.Length; i++)
-            Assert.Equal(before[i], after[i], precision: 4);
+            for (int i = 0; i < before.Length; i++)
+                Assert.Equal(before[i], after[i], precision: 4);
+        }
+        finally
+        {
+            if (Directory.Exists(root))
+                Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void LlmModel_LoadCheckpointStream_RoundTripsTwiceAndLeavesCallerStreamOpen()
+    {
+        var source = new LlmModel(TinyCfg);
+        var ids = new Tensor(new float[] { 1f, 2f }, new TensorShape(1, 2));
+        var expected = source.Forward(ids).Data.ToArray();
+        var root = Path.Combine(Path.GetTempPath(), $"llm-checkpoint-{Guid.NewGuid():N}");
+        var path = Path.Combine(root, "model.bin");
+        Directory.CreateDirectory(root);
+
+        try
+        {
+            source.SaveCheckpoint(path);
+            using var stream = new FileStream(
+                path,
+                FileMode.Open,
+                FileAccess.Read,
+                FileShare.Read);
+            var first = new LlmModel(TinyCfg);
+            first.LoadCheckpoint(stream);
+            Assert.True(stream.CanRead);
+            Assert.Equal(stream.Length, stream.Position);
+
+            stream.Position = 0;
+            var second = new LlmModel(TinyCfg);
+            second.LoadCheckpoint(stream);
+            Assert.True(stream.CanRead);
+            Assert.Equal(stream.Length, stream.Position);
+            Assert.Equal(expected, first.Forward(ids).Data);
+            Assert.Equal(expected, second.Forward(ids).Data);
+        }
+        finally
+        {
+            if (Directory.Exists(root))
+                Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void LlmModel_CheckpointParameterCountClassifier_AcceptsOnlyTypedCountMismatch()
+    {
+        var loraConfig = new LoraConfig
+        {
+            Rank = 2,
+            Alpha = 4,
+            Dropout = 0f,
+            TargetModules = ["q_proj"]
+        };
+        using var checkpoint = new MemoryStream();
+        var source = new LlmModel(TinyCfg);
+        _ = LoraApplicator.Apply(source, loraConfig);
+        source.SaveCheckpointToStream(checkpoint);
+
+        checkpoint.Position = 0;
+        var baseOnly = new LlmModel(TinyCfg);
+        var mismatch = Assert.ThrowsAny<Exception>(
+            () => baseOnly.LoadCheckpoint(checkpoint));
+        Assert.True(LlmModel.IsCheckpointParameterCountMismatch(mismatch));
+
+        checkpoint.Position = 0;
+        var adapterAware = new LlmModel(TinyCfg);
+        _ = LoraApplicator.Apply(adapterAware, loraConfig);
+        adapterAware.LoadCheckpoint(checkpoint);
+    }
+
+    [Fact]
+    public void LlmModel_CheckpointParameterCountClassifier_RejectsOtherValidationFailures()
+    {
+        using var checkpoint = new MemoryStream();
+        new LlmModel(TinyCfg).SaveCheckpointToStream(checkpoint);
+        var checkpointBytes = checkpoint.ToArray();
+
+        using var truncated = new MemoryStream(
+            checkpointBytes.Take(checkpointBytes.Length - 1).ToArray());
+        var malformed = Assert.ThrowsAny<Exception>(
+            () => new LlmModel(TinyCfg).LoadCheckpoint(truncated));
+        Assert.False(LlmModel.IsCheckpointParameterCountMismatch(malformed));
+
+        using var compatibleBytes = new MemoryStream(checkpointBytes);
+        var configMismatch = Assert.ThrowsAny<Exception>(
+            () => new LlmModel(DifferentVocabularyConfig())
+                .LoadCheckpoint(compatibleBytes));
+        Assert.False(LlmModel.IsCheckpointParameterCountMismatch(configMismatch));
     }
 
     [Fact]
     public void LlmModel_SaveCheckpoint_NoTmpFileLeftBehind()
     {
         var model = new LlmModel(TinyCfg);
-        var path  = Path.GetTempFileName() + ".bin";
+        var root = Path.Combine(Path.GetTempPath(), $"llm-checkpoint-{Guid.NewGuid():N}");
+        var path = Path.Combine(root, "model.bin");
+        Directory.CreateDirectory(root);
 
-        model.SaveCheckpoint(path);
+        try
+        {
+            model.SaveCheckpoint(path);
 
-        Assert.True(File.Exists(path));
-        Assert.False(File.Exists(path + ".tmp"), ".tmp file must not remain after atomic save");
-        File.Delete(path);
+            Assert.True(File.Exists(path));
+            Assert.Empty(Directory.EnumerateFiles(
+                root,
+                $"{Path.GetFileName(path)}.*.tmp"));
+        }
+        finally
+        {
+            if (Directory.Exists(root))
+                Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void LlmModel_SaveCheckpoint_PublishesLoadableFileWithoutTouchingLegacyTempSentinel()
+    {
+        var root = Path.Combine(Path.GetTempPath(), $"llm-checkpoint-{Guid.NewGuid():N}");
+        var path = Path.Combine(root, "model.bin");
+        var legacyTemporaryPath = path + ".tmp";
+        var sentinel = new byte[] { 0x11, 0x22, 0x33 };
+        Directory.CreateDirectory(root);
+
+        try
+        {
+            File.WriteAllBytes(legacyTemporaryPath, sentinel);
+            var source = new LlmModel(TinyCfg);
+            var ids = new Tensor(new float[] { 1f, 2f }, new TensorShape(1, 2));
+            var expected = source.Forward(ids).Data.ToArray();
+
+            source.SaveCheckpoint(path);
+
+            Assert.True(File.Exists(path));
+            Assert.True(new FileInfo(path).Length > 0);
+            Assert.Equal(sentinel, File.ReadAllBytes(legacyTemporaryPath));
+            Assert.Empty(Directory.EnumerateFiles(
+                root,
+                $"{Path.GetFileName(path)}.*.tmp"));
+
+            var destination = new LlmModel(TinyCfg);
+            destination.LoadCheckpoint(path);
+            Assert.Equal(expected, destination.Forward(ids).Data);
+        }
+        finally
+        {
+            if (Directory.Exists(root))
+                Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void LlmModel_SaveCheckpoint_WhenPublicationFails_ThrowsIncompleteAndCleansOwnedTemp()
+    {
+        var root = Path.Combine(Path.GetTempPath(), $"llm-checkpoint-{Guid.NewGuid():N}");
+        var finalPath = Path.Combine(root, "published-directory");
+        Directory.CreateDirectory(finalPath);
+
+        try
+        {
+            var exception = Assert.ThrowsAny<Exception>(() => new LlmModel(TinyCfg).SaveCheckpoint(finalPath));
+
+            Assert.Equal("CheckpointValidationException", exception.GetType().Name);
+            Assert.StartsWith(
+                "LLM_CHECKPOINT_INCOMPLETE:",
+                exception.Message,
+                StringComparison.Ordinal);
+            Assert.Empty(Directory.EnumerateFiles(
+                root,
+                $"{Path.GetFileName(finalPath)}.*.tmp"));
+        }
+        finally
+        {
+            if (Directory.Exists(root))
+                Directory.Delete(root, recursive: true);
+        }
     }
 
     // ──────────────────────────────────────────────────────────────────────────
@@ -208,4 +377,18 @@ public class TransformerModelTests
         var cfg = new ModelConfig { NumHeads = 8, NumKvHeads = 2 };
         Assert.Equal(4, cfg.KvGroupSize);
     }
+
+    private static ModelConfig DifferentVocabularyConfig()
+        => new()
+        {
+            VocabSize = TinyCfg.VocabSize + 1,
+            ContextLen = TinyCfg.ContextLen,
+            HiddenDim = TinyCfg.HiddenDim,
+            NumLayers = TinyCfg.NumLayers,
+            NumHeads = TinyCfg.NumHeads,
+            NumKvHeads = TinyCfg.NumKvHeads,
+            FfnHiddenDim = TinyCfg.FfnHiddenDim,
+            RopeTheta = TinyCfg.RopeTheta,
+            RmsNormEps = TinyCfg.RmsNormEps,
+        };
 }

@@ -1,5 +1,5 @@
 param(
-    [string]$OutputRoot = (Join-Path (Split-Path -Parent $PSScriptRoot) 'artifacts\extension-runtime-token-quality-learnability\phase-14-fixes\claude-ui-proof')
+    [string]$OutputRoot = "C:\Projects\llm_mvp_core\artifacts\extension-runtime-token-quality-learnability\phase-14-fixes\claude-ui-proof"
 )
 
 $ErrorActionPreference = "Stop"

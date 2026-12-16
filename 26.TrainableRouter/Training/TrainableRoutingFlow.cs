@@ -27,10 +27,28 @@ public sealed class TrainableRoutingFlow : ITrainableRoutingFlow
         _thresholds = thresholds ?? RoutingFlowThresholds.Default;
     }
 
-    public Task<OperationResult<UnitScoringResult[]>> ScoreAsync(
+    public async Task<OperationResult<UnitScoringResult[]>> ScoreAsync(
         RoutingRequest request,
         CancellationToken ct = default)
-        => _scorer.ScoreAsync(request, ct);
+    {
+        var scored = await _scorer.ScoreAsync(request, ct);
+        if (!scored.IsSuccess)
+            return scored;
+
+        var ranked = scored.Value!;
+        if (ranked.Length > 0 && ranked.Any(candidate =>
+                string.IsNullOrWhiteSpace(candidate.AuthorityRole) ||
+                !StringComparer.Ordinal.Equals(
+                    candidate.AuthorityRole,
+                    RoutingAuthorityVocabulary.BaselineCandidateGeneratorRole)))
+        {
+            return OperationResult<UnitScoringResult[]>.Fail(
+                "Routing scorer candidate authority role is invalid.",
+                "ROUTING_SCORER_AUTHORITY_ROLE_INVALID");
+        }
+
+        return scored;
+    }
 
     public async Task<OperationResult<RoutingDecision>> RouteAsync(
         RoutingRequest request,
@@ -41,12 +59,11 @@ public sealed class TrainableRoutingFlow : ITrainableRoutingFlow
             return scored.MapError<RoutingDecision>();
 
         var ranked = scored.Value!;
-        var chosen = ranked.FirstOrDefault();
-        if (chosen is null)
+        if (ranked.Length == 0)
             return OperationResult<RoutingDecision>.Fail("No scored unit candidates were returned.", "NO_SCORED_UNITS");
 
         var scoreGap = ComputeScoreGap(ranked, _thresholds);
-        if (!TryChooseRoutableCandidate(ranked, _thresholds, out chosen, out scoreGap))
+        if (!TryChooseRoutableCandidate(ranked, _thresholds, out var chosen, out scoreGap))
             return OperationResult<RoutingDecision>.Ok(BuildKnowledgeEdgeDecision(request, ranked, chosen, scoreGap, _thresholds));
 
         var reason = $"Selected {chosen.UnitId} for domain {chosen.DomainTag} with score {chosen.Score:0.###}, confidence {chosen.Confidence:0.###}, and score gap {scoreGap.ScoreGap:0.###}.";
@@ -57,6 +74,7 @@ public sealed class TrainableRoutingFlow : ITrainableRoutingFlow
             chosen.Confidence,
             reason)
         {
+            AuthorityRole = chosen.AuthorityRole,
             ScoreGap = scoreGap,
             ThresholdsRef = _thresholds
         };
@@ -109,7 +127,8 @@ public sealed class TrainableRoutingFlow : ITrainableRoutingFlow
             ["minimum_routing_confidence"] = (decision.ThresholdsRef ?? _thresholds).MinimumRoutingConfidence.ToString("0.######"),
             ["minimum_score_gap"] = (decision.ThresholdsRef ?? _thresholds).MinimumScoreGap.ToString("0.######"),
             ["score_gap"] = (decision.ScoreGap?.ScoreGap ?? 0).ToString("0.######"),
-            ["thresholds_ref"] = (decision.ThresholdsRef ?? _thresholds).ThresholdsRef
+            ["thresholds_ref"] = (decision.ThresholdsRef ?? _thresholds).ThresholdsRef,
+            [RoutingAuthorityVocabulary.MetadataKey] = decision.AuthorityRole
         };
 
         var result = new LogicalFlowResult(
@@ -186,6 +205,7 @@ public sealed class TrainableRoutingFlow : ITrainableRoutingFlow
             topCandidate.Confidence,
             explanation)
         {
+            AuthorityRole = topCandidate.AuthorityRole,
             KnowledgeEdge = true,
             ScoreGap = scoreGap,
             ThresholdsRef = thresholds,

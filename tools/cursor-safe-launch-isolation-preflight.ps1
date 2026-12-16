@@ -1,6 +1,6 @@
 param(
-    [string]$CursorExePath = (Join-Path $env:LOCALAPPDATA 'Programs\Cursor\Cursor.exe'),
-    [string]$ExtensionDevelopmentPath = (Join-Path (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) 'cursor-xiigen-smart-skills'),
+    [string]$CursorExePath = "$env:LOCALAPPDATA\Programs\Cursor\Cursor.exe",
+    [string]$ExtensionDevelopmentPath = "C:\Projects\cursor-xiigen-smart-skills",
     [string]$UserDataDir = "",
     [string]$ExtensionsDir = "",
     [string]$RunId = "",

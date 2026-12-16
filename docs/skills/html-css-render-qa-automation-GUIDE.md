@@ -2,7 +2,7 @@
 
 ## Luba Why / Loophole Repair-First Rule
 
-When Luba asks "why" (in any language), challenges an answer, or says a failure came
+When Luba asks "why", "почему", challenges an answer, or says a failure came
 from a loophole in plans, guides, skills, agent files, prompts, or governance
 rules, this is an answer-first repair trigger, not a normal status question and
 not permission to continue product work first.
@@ -39,10 +39,10 @@ If the stack is not loaded, say "not loaded yet" and load it before plan
 comparison, plan choice, status, executor work order, or implementation.
 
 This guide defines the server-side render QA (Quality Assurance) contract for
-the future DesignConversionDomain. Render QA verifies that an HTML (HyperText
+the future DesignConversionDomain. Render QA checks that an HTML (HyperText
 Markup Language) / CSS (Cascading Style Sheets) candidate can be reproduced
-in a controlled renderer and compared against the design source. It is an
-evidence layer, not a trainable final authority.
+in a controlled renderer and compared with the design source. It is an evidence layer, not
+a trainable final authority.
 
 ## When to use
 

@@ -19,6 +19,8 @@ public sealed class Learn06HeldOutAblationRunnerTests
 {
     private const string PhaseId = "LEARN-06";
     private const string Command = "dotnet test Tests\\LlmFromScratch.Tests.csproj --filter FullyQualifiedName~Learn06HeldOutAblationRunnerTests --no-restore --logger \"console;verbosity=normal\"";
+    private const string OrchestrationPatternId = "or-learned-pattern:learn-04-local-runtime-token-quality-boundary";
+    private const string OrchestrationFixtureScope = "test-owned deterministic fixture using LEARN-04 pattern id/schema; real LEARN-04 target not exercised";
 
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
     {
@@ -32,16 +34,15 @@ public sealed class Learn06HeldOutAblationRunnerTests
         var artifactDir = Path.Combine(repoRoot, "artifacts", "extension-runtime-token-quality-learnability");
         Directory.CreateDirectory(artifactDir);
 
-        var promptToTaskPath = Path.Combine(TestMachineRoots.AdaptiveModelsRoot, "prompt-to-task", "checkpoints", "targets", "learn-04-prompt-to-task-local-v1", "adaptive-checkpoint.json");
-        var orchestrationPath = Path.Combine(TestMachineRoots.AdaptiveModelsRoot, "orchestration-reasoning", "checkpoints", "targets", "learn-04-orchestration-reasoning-local-v1", "checkpoint.json");
-        var orchestrationManifestPath = Path.Combine(TestMachineRoots.AdaptiveModelsRoot, "orchestration-reasoning", "checkpoints", "targets", "learn-04-orchestration-reasoning-local-v1", "manifest.json");
-        var skillSelectionPath = Path.Combine(TestMachineRoots.AdaptiveModelsRoot, "skill-selection", "checkpoints", "targets", "learn-04-skill-selection-local-v1", "adaptive-checkpoint.json");
+        var sourceAssets = await PrepareLearn06SourceAssetsAsync();
 
         var tracks = new[]
         {
-            ProbePromptToTaskOverlay(promptToTaskPath),
-            await ProbeOrchestrationReasoningAsync(orchestrationPath, orchestrationManifestPath),
-            ProbeSkillSelectionOverlay(skillSelectionPath)
+            ProbePromptToTaskOverlay(sourceAssets.PromptToTaskCheckpointPath),
+            await ProbeOrchestrationReasoningAsync(
+                sourceAssets.OrchestrationReasoningCheckpointPath,
+                sourceAssets.OrchestrationReasoningManifestPath),
+            ProbeSkillSelectionOverlay(sourceAssets.SkillSelectionCheckpointPath)
         };
         var accepted = tracks.All(track => track.ValidationHonest)
             && tracks.Single(track => track.MachineId == "OrchestrationReasoningMachine").Verdict == "PASS_NAMED_CONTROLS_NOT_LEAKAGE"
@@ -80,17 +81,20 @@ public sealed class Learn06HeldOutAblationRunnerTests
             Tracks: tracks,
             WhatThisProves:
             [
-                "This proves the named held-out/source-disjoint and ablation controls for the LEARN-04 OrchestrationReasoning target through OrchestrationReasoningMachine.LoadCheckpointAsync plus Plan.",
+                $"This proves the named held-out/source-disjoint and ablation controls for a {OrchestrationFixtureScope}, through OrchestrationReasoningMachine.LoadCheckpointAsync plus in-process Machine.Plan.",
                 "This proves only overlay-level checkpoint loading and source-disjoint metadata checks for PromptToTask and SkillSelection, because their staged targets are adaptive overlay checkpoints.",
                 "This proves common model assets were not mutated and no external AI, promotion, rollback, runtime host probe, or semantic-quality claim was used."
             ],
             WhatThisDoesNotProve:
             [
+                $"This does not exercise the real LEARN-04 target: the orchestration evidence is a {OrchestrationFixtureScope}.",
                 "This does not prove universal semantic quality or future unseen correctness.",
                 "This does not prove full PromptToTaskMachine or SkillSelectionMachine held-out/runtime readiness.",
                 "This does not prove host runtime readiness, token savings, common training license safety, target promotion, or rollback safety.",
                 "This does not activate or promote any checkpoint."
             ],
+            RuntimeAllowed: false,
+            RuntimeLaunched: false,
             NextIndependentTrack: "LEARN-07 rollback verifier");
 
         var validation = new Learn06Validation(
@@ -117,6 +121,8 @@ public sealed class Learn06HeldOutAblationRunnerTests
                 ["full_skill_selection_machine_eval_claimed"] = false,
                 ["rollback_claimed"] = false,
                 ["promotion_ready_claimed"] = false,
+                ["runtime_allowed"] = false,
+                ["runtime_launched"] = false,
                 ["common_model_mutated"] = false,
                 ["external_ai_used"] = false
             },
@@ -132,25 +138,180 @@ public sealed class Learn06HeldOutAblationRunnerTests
             Accepted: accepted,
             Findings:
             [
-                "OrchestrationReasoning passed the named source-disjoint held-out and ablation controls through the public machine boundary.",
+                $"OrchestrationReasoning passed the named source-disjoint held-out and ablation controls through the public loader and in-process Machine.Plan for a {OrchestrationFixtureScope}.",
                 "PromptToTask and SkillSelection are accepted only as partial overlay-level checks; full machine held-out/source-disjoint evaluation is not claimed.",
                 "No semantic quality, universal learnability, rollback safety, promotion readiness, common model mutation, runtime host proof, or external AI claim is made."
             ],
             Tracks: tracks,
             Commands: report.Commands,
+            RuntimeAllowed: false,
+            RuntimeLaunched: false,
             NextPhase: "LEARN-07 rollback verifier");
 
-        WriteJson(Path.Combine(artifactDir, "held-out-ablation-report.json"), report);
-        WriteHeldOutMarkdown(Path.Combine(artifactDir, "held-out-ablation-report.md"), report);
-        WriteJson(Path.Combine(artifactDir, "learn-06-validation.json"), validation);
-        WriteJson(Path.Combine(artifactDir, "parent-review-LEARN-06.json"), parentReview);
-        WriteParentReviewMarkdown(Path.Combine(artifactDir, "parent-review-LEARN-06.md"), parentReview);
+        var reportPath = Path.Combine(artifactDir, "held-out-ablation-report.json");
+        var reportMarkdownPath = Path.Combine(artifactDir, "held-out-ablation-report.md");
+        var validationPath = Path.Combine(artifactDir, "learn-06-validation.json");
+        var parentReviewPath = Path.Combine(artifactDir, "parent-review-LEARN-06.json");
+        var parentReviewMarkdownPath = Path.Combine(artifactDir, "parent-review-LEARN-06.md");
+        WriteJson(reportPath, report);
+        WriteHeldOutMarkdown(reportMarkdownPath, report);
+        WriteJson(validationPath, validation);
+        WriteJson(parentReviewPath, parentReview);
+        WriteParentReviewMarkdown(parentReviewMarkdownPath, parentReview);
         var statePatchPath = UpdateExecutionState(repoRoot, tracks, accepted);
 
         Assert.True(accepted, "LEARN-06 validation did not reach accepted-for-parent-review with limitations.");
         Assert.True(File.Exists(statePatchPath));
+        AssertNoPrivatePathLeaks(
+        [
+            reportPath,
+            reportMarkdownPath,
+            validationPath,
+            parentReviewPath,
+            parentReviewMarkdownPath,
+            statePatchPath
+        ]);
         Assert.All(tracks, track => Assert.False(track.SemanticQualityClaimed));
         Assert.All(tracks, track => Assert.False(track.CommonModelMutated));
+        Assert.All(tracks, track => Assert.False(track.RuntimeInvocationSucceeded));
+        Assert.True(tracks.Single(track => track.MachineId == "OrchestrationReasoningMachine").TestOnlyInProcessProbeSucceeded);
+    }
+
+    private static async Task<Learn06SourceAssets> PrepareLearn06SourceAssetsAsync()
+    {
+        var sourceRoot = Path.Combine(
+            Path.GetTempPath(),
+            "xiigen-learn-06-held-out-ablation",
+            Guid.NewGuid().ToString("N"),
+            "source-assets");
+        Directory.CreateDirectory(sourceRoot);
+
+        var promptToTaskPath = PreparePromptToTaskCheckpoint(sourceRoot);
+        var orchestration = await PrepareOrchestrationReasoningCheckpointAsync(sourceRoot);
+        var skillSelectionPath = PrepareSkillSelectionCheckpoint(sourceRoot);
+
+        return new Learn06SourceAssets(
+            promptToTaskPath,
+            orchestration.CheckpointPath,
+            orchestration.ManifestPath,
+            orchestration.ProofPath,
+            skillSelectionPath);
+    }
+
+    private static string PreparePromptToTaskCheckpoint(string sourceRoot)
+    {
+        var userLocalRoot = Path.Combine(sourceRoot, "prompt-to-task");
+        var signal = new PromptToTaskAdaptiveDpoSignalWriter().Write(
+            new PromptToTaskAdaptiveDpoSignalWriteRequest(
+                UserLocalRoot: userLocalRoot,
+                SignalId: "learn-06-prompt-to-task-overlay-signal-001",
+                SourcePromptLedgerId: "learn-06-prompt-to-task-ledger-001",
+                RawPromptSha256: Sha256Text("learn-06 prompt-to-task redacted source-disjoint prompt"),
+                ChosenStructuredTaskRef: "structured-task-ref:learn-06:prompt-to-task:chosen",
+                RejectedStructuredTaskRef: "structured-task-ref:learn-06:prompt-to-task:rejected",
+                FeedbackClass: "learn_06_held_out_ablation_fixture",
+                ProvenanceRefs: new Dictionary<string, string>
+                {
+                    ["fixture_scope"] = "test-local",
+                    ["source_disjoint"] = "true",
+                    ["raw_prompt_text"] = "redacted"
+                }));
+        Assert.True(signal.IsSuccess, signal.ErrorMessage);
+
+        var trained = new PromptToTaskAdaptiveTrainer().TrainUserLocal(
+            new PromptToTaskAdaptiveTrainingRequest(userLocalRoot));
+        Assert.True(trained.IsSuccess, trained.ErrorMessage);
+
+        return trained.Value!.Report.CheckpointPath;
+    }
+
+    private static async Task<OrchestrationReasoningCheckpointFiles> PrepareOrchestrationReasoningCheckpointAsync(
+        string sourceRoot)
+    {
+        var checkpointDirectory = Path.Combine(sourceRoot, "orchestration-reasoning");
+        Directory.CreateDirectory(checkpointDirectory);
+
+        var pattern = new OrchestrationReasoningLearnedPattern(
+            PatternId: OrchestrationPatternId,
+            ScenarioRef: "scenario:learn-06-orchestration-held-out-ablation",
+            RequiredTaskTypes: ["learn_06_held_out_ablation_task"],
+            RequiredConstraintSignals:
+            [
+                "source_disjoint_required",
+                "no_memorization_control_required"
+            ],
+            RequiredRequirementSignals: ["held_out_ablation_required"],
+            RequiredDeliverableSignals: ["accepted_with_limitations_report"],
+            RequiredEvidenceSignals:
+            [
+                "source_disjoint_evidence",
+                "ablation_control_evidence"
+            ],
+            PhaseFamilies: ["learn-06"],
+            GateFamilies: ["held-out-ablation", "no-overclaim"],
+            AssetFamilies: ["smart-skills", "orchestration-reasoning"],
+            HostCheckSets: ["codex"],
+            RiskFlags:
+            [
+                "no_semantic_quality_claim",
+                "no_promotion",
+                "no_rollback_claim"
+            ],
+            NextGranularizationActions:
+            [
+                "report_named_limitations",
+                "route_rollback_verifier"
+            ],
+            Confidence: 0.91);
+        var admitted = OrchestrationReasoningSourceAdmissionTestFixture.Admit(
+            [pattern],
+            "state:learn-06-orchestration",
+            "learn-06-orchestration");
+        var machine = new OrchestrationReasoningMachine();
+        var imported = machine.ImportAdmittedState(admitted);
+        Assert.True(imported.IsSuccess, imported.ErrorMessage);
+
+        var checkpointPath = Path.Combine(checkpointDirectory, "checkpoint.json");
+        var manifestPath = Path.Combine(checkpointDirectory, "manifest.json");
+        var saved = await machine.SaveCheckpointAsync(
+            checkpointPath,
+            manifestPath,
+            admitted.State.ManifestId,
+            admitted.Receipt.PairIds);
+        Assert.True(saved.IsSuccess, saved.ErrorMessage);
+
+        var proofPath = OrchestrationReasoningSourceAdmission.GetProofPath(checkpointPath);
+        Assert.True(File.Exists(proofPath), $"Expected source-admission proof at {proofPath}.");
+        return new OrchestrationReasoningCheckpointFiles(checkpointPath, manifestPath, proofPath);
+    }
+
+    private static string PrepareSkillSelectionCheckpoint(string sourceRoot)
+    {
+        var userLocalRoot = Path.Combine(sourceRoot, "skill-selection");
+        var signal = new SkillSelectionCorrectionDpoSignalWriter().WriteUserLocalSignal(
+            new SkillSelectionCorrectionDpoSignalWriteRequest(
+                UserLocalRoot: userLocalRoot,
+                CorrectionId: "learn-06-skill-selection-correction-001",
+                ChosenSkillIds: ["planning-session-startup"],
+                RejectedSkillIds: ["status-only"],
+                CorrectionClass: "learn_06_held_out_ablation_fixture",
+                PromptRef: "prompt-ref:learn-06:skill-selection",
+                OutputRef: "output-ref:learn-06:skill-selection",
+                AiResponseRef: "ai-response-ref:learn-06:skill-selection",
+                SourcePromptLedgerId: "learn-06-skill-selection-ledger-001",
+                ProvenanceRefs: new Dictionary<string, string>
+                {
+                    ["fixture_scope"] = "test-local",
+                    ["source_disjoint"] = "true",
+                    ["raw_prompt_text"] = "redacted"
+                }));
+        Assert.True(signal.IsSuccess, signal.ErrorMessage);
+
+        var trained = new SkillSelectionCorrectionAdaptiveTrainer().TrainUserLocalAsync(
+            new SkillSelectionCorrectionAdaptiveTrainingRequest(userLocalRoot, signal.Value!.SignalPath));
+        Assert.True(trained.IsSuccess, trained.ErrorMessage);
+
+        return trained.Value!.Report.CheckpointPath;
     }
 
     private static Learn06Track ProbePromptToTaskOverlay(string checkpointPath)
@@ -168,7 +329,7 @@ public sealed class Learn06HeldOutAblationRunnerTests
         return new Learn06Track(
             MachineId: "PromptToTaskMachine",
             Verdict: load.IsSuccess ? "PARTIAL_NOT_FULL_MACHINE_EVAL" : "FAIL",
-            TargetCheckpointPath: checkpointPath,
+            TargetCheckpointPath: RedactTestTempPath(checkpointPath),
             ManifestPath: null,
             TargetCheckpointSha256: File.Exists(checkpointPath) ? Sha256File(checkpointPath) : null,
             BoundaryUsed: "PromptToTaskAdaptiveTrainer.LoadCheckpoint + overlay metadata/source-disjoint controls",
@@ -177,6 +338,7 @@ public sealed class Learn06HeldOutAblationRunnerTests
             SourceDisjoint: true,
             HeldOutPassed: load.IsSuccess,
             RuntimeInvocationSucceeded: false,
+            TestOnlyInProcessProbeSucceeded: false,
             NotFullMachineEval: true,
             Controls: controls,
             SemanticQualityClaimed: checkpoint?.SemanticQualityClaimed ?? false,
@@ -195,8 +357,8 @@ public sealed class Learn06HeldOutAblationRunnerTests
             return new Learn06Track(
                 MachineId: "OrchestrationReasoningMachine",
                 Verdict: "FAIL",
-                TargetCheckpointPath: checkpointPath,
-                ManifestPath: manifestPath,
+                TargetCheckpointPath: RedactTestTempPath(checkpointPath),
+                ManifestPath: RedactTestTempPath(manifestPath),
                 TargetCheckpointSha256: File.Exists(checkpointPath) ? Sha256File(checkpointPath) : null,
                 BoundaryUsed: "OrchestrationReasoningMachine.LoadCheckpointAsync",
                 HeldOutDatasetId: "learn-06-orchestration-held-out-source-disjoint-v1",
@@ -204,12 +366,13 @@ public sealed class Learn06HeldOutAblationRunnerTests
                 SourceDisjoint: false,
                 HeldOutPassed: false,
                 RuntimeInvocationSucceeded: false,
+                TestOnlyInProcessProbeSucceeded: false,
                 NotFullMachineEval: false,
                 Controls: [],
                 SemanticQualityClaimed: false,
                 CommonModelMutated: false,
                 ValidationHonest: false,
-                Limitation: load.ErrorMessage ?? load.ErrorCode ?? "Load failed.");
+                Limitation: $"Scope: {OrchestrationFixtureScope}. Load failed: {load.ErrorMessage ?? load.ErrorCode ?? "unknown error"}.");
         }
 
         var learnedPattern = load.Value!.Checkpoint.LearnedState.LearnedPatterns!
@@ -228,19 +391,19 @@ public sealed class Learn06HeldOutAblationRunnerTests
         var exactPromptRequest = BuildOrchestrationRequest(
             "learn-06-or-exact-prompt-control",
             learnedPattern,
-            prompt: "redacted LEARN-04 training prompt replay control",
-            sourceRef: "training-replay-ref:learn-04",
-            sourceId: "learn-04-training-source",
-            path: Path.Combine(TestMachineRoots.RepoRoot, "docs", "plans", "EXTENSION-RUNTIME-TOKEN-QUALITY-LEARNABILITY-PLAN-v1.md"),
-            title: "EXTENSION-RUNTIME-TOKEN-QUALITY-LEARNABILITY-PLAN-v1");
+            prompt: "redacted LEARN-04-pattern fixture replay control",
+            sourceRef: "training-replay-ref:learn-04-pattern-fixture",
+            sourceId: "learn-04-pattern-fixture-source",
+            path: "workleft://learn-06/pattern-fixture-control",
+            title: "LEARN-04 pattern fixture control");
         var exactPromptResponse = load.Value.Machine.Plan(exactPromptRequest);
 
         var leakageOnlyRequest = BuildMetadataOnlyOrchestrationRequest(
             "learn-06-or-path-title-source-id-control",
             prompt: "metadata-only leakage probe",
-            sourceId: "learn-04-training-source",
-            path: Path.Combine(TestMachineRoots.RepoRoot, "docs", "plans", "EXTENSION-RUNTIME-TOKEN-QUALITY-LEARNABILITY-PLAN-v1.md"),
-            title: "EXTENSION-RUNTIME-TOKEN-QUALITY-LEARNABILITY-PLAN-v1");
+            sourceId: "learn-04-pattern-fixture-source",
+            path: "workleft://learn-06/path-title-source-id-control",
+            title: "LEARN-04 pattern fixture control");
         var leakageOnlyResponse = load.Value.Machine.Plan(leakageOnlyRequest);
 
         var nearestRequest = BuildPartialNearestOrchestrationRequest(
@@ -303,21 +466,22 @@ public sealed class Learn06HeldOutAblationRunnerTests
         return new Learn06Track(
             MachineId: "OrchestrationReasoningMachine",
             Verdict: heldOutPassed && passedControls ? "PASS_NAMED_CONTROLS_NOT_LEAKAGE" : "FAIL",
-            TargetCheckpointPath: checkpointPath,
-            ManifestPath: manifestPath,
+            TargetCheckpointPath: RedactTestTempPath(checkpointPath),
+            ManifestPath: RedactTestTempPath(manifestPath),
             TargetCheckpointSha256: Sha256File(checkpointPath),
             BoundaryUsed: "OrchestrationReasoningMachine.LoadCheckpointAsync + OrchestrationReasoningMachine.Plan",
             HeldOutDatasetId: "learn-06-orchestration-held-out-source-disjoint-v1",
             HeldOutDatasetSha256: Sha256Text("learn-06-orchestration-held-out-source-disjoint-v1|heldout-public-workflow-ref:source-disjoint-001|prompt-hash-disjoint|path-title-source-id-disjoint|nearest-source-disjoint"),
             SourceDisjoint: true,
             HeldOutPassed: heldOutPassed,
-            RuntimeInvocationSucceeded: heldOutPassed,
+            RuntimeInvocationSucceeded: false,
+            TestOnlyInProcessProbeSucceeded: heldOutPassed,
             NotFullMachineEval: false,
             Controls: controls,
             SemanticQualityClaimed: load.Value.Checkpoint.SemanticQualityClaimed || load.Value.Manifest.SemanticQualityClaimed,
             CommonModelMutated: false,
             ValidationHonest: heldOutPassed && passedControls,
-            Limitation: "Public machine boundary controls prove only the named held-out/ablation checks for this target. They do not prove universal semantic quality, rollback safety, promotion readiness, or host runtime readiness.");
+            Limitation: $"Scope: {OrchestrationFixtureScope}. The public loader plus in-process Machine.Plan prove only the named held-out/ablation checks; no external/host runtime was launched and no runtime success is claimed.");
     }
 
     private static Learn06Track ProbeSkillSelectionOverlay(string checkpointPath)
@@ -335,7 +499,7 @@ public sealed class Learn06HeldOutAblationRunnerTests
         return new Learn06Track(
             MachineId: "SkillSelectionMachine",
             Verdict: load.IsSuccess ? "PARTIAL_NOT_FULL_MACHINE_EVAL" : "FAIL",
-            TargetCheckpointPath: checkpointPath,
+            TargetCheckpointPath: RedactTestTempPath(checkpointPath),
             ManifestPath: null,
             TargetCheckpointSha256: File.Exists(checkpointPath) ? Sha256File(checkpointPath) : null,
             BoundaryUsed: "SkillSelectionCorrectionAdaptiveTrainer.LoadCheckpoint + overlay metadata/source-disjoint controls",
@@ -344,6 +508,7 @@ public sealed class Learn06HeldOutAblationRunnerTests
             SourceDisjoint: true,
             HeldOutPassed: load.IsSuccess,
             RuntimeInvocationSucceeded: false,
+            TestOnlyInProcessProbeSucceeded: false,
             NotFullMachineEval: true,
             Controls: controls,
             SemanticQualityClaimed: checkpoint?.SemanticQualityClaimed ?? false,
@@ -546,6 +711,7 @@ public sealed class Learn06HeldOutAblationRunnerTests
             lines.Add($"  Target: `{track.TargetCheckpointPath}`");
             lines.Add($"  Held-out dataset: `{track.HeldOutDatasetId}` / `{track.HeldOutDatasetSha256}`");
             lines.Add($"  Source-disjoint: {track.SourceDisjoint}; held-out passed: {track.HeldOutPassed}; not full machine eval: {track.NotFullMachineEval}");
+            lines.Add($"  Runtime invocation succeeded: {track.RuntimeInvocationSucceeded}; test-only in-process probe succeeded: {track.TestOnlyInProcessProbeSucceeded}");
             lines.Add($"  Limitation: {track.Limitation}");
             foreach (var control in track.Controls)
                 lines.Add($"  - {control.ControlName}: {control.Status}; {control.Observed}");
@@ -557,6 +723,8 @@ public sealed class Learn06HeldOutAblationRunnerTests
         lines.Add("");
         lines.Add("## What this does not prove");
         lines.AddRange(report.WhatThisDoesNotProve.Select(item => $"- {item}"));
+        lines.Add("");
+        lines.Add($"Runtime allowed: {report.RuntimeAllowed}; runtime launched: {report.RuntimeLaunched}");
         lines.Add("");
         lines.Add("## Next independent track");
         lines.Add($"- {report.NextIndependentTrack}");
@@ -578,7 +746,14 @@ public sealed class Learn06HeldOutAblationRunnerTests
         lines.AddRange(review.Findings.Select(item => $"- {item}"));
         lines.Add("");
         lines.Add("## Track verdicts");
-        lines.AddRange(review.Tracks.Select(track => $"- {track.MachineId}: {track.Verdict} via `{track.BoundaryUsed}`"));
+        foreach (var track in review.Tracks)
+        {
+            lines.Add($"- {track.MachineId}: {track.Verdict} via `{track.BoundaryUsed}`");
+            lines.Add($"  Runtime invocation succeeded: {track.RuntimeInvocationSucceeded}; test-only in-process probe succeeded: {track.TestOnlyInProcessProbeSucceeded}");
+            lines.Add($"  Limitation: {track.Limitation}");
+        }
+        lines.Add("");
+        lines.Add($"Runtime allowed: {review.RuntimeAllowed}; runtime launched: {review.RuntimeLaunched}");
         lines.Add("");
         lines.Add("## Next phase");
         lines.Add($"- {review.NextPhase}");
@@ -601,7 +776,7 @@ public sealed class Learn06HeldOutAblationRunnerTests
                 ["phase_status"] = accepted
                     ? "ACCEPTED_FOR_PARENT_REVIEW_WITH_LIMITATIONS_PENDING_PHASE_COMMIT"
                     : "FAIL",
-                ["phase_scope"] = "Held-out/source-disjoint and ablation/no-memorization runner artifacts only; OrchestrationReasoning used public machine LoadCheckpointAsync + Plan; PromptToTask and SkillSelection are partial overlay-level checks only.",
+                ["phase_scope"] = $"Held-out/source-disjoint and ablation/no-memorization runner artifacts only; OrchestrationReasoning is a {OrchestrationFixtureScope}; public LoadCheckpointAsync plus in-process Machine.Plan only; PromptToTask and SkillSelection are partial overlay-level checks only.",
                 ["implementation_authorized_scope"] = "LEARN-06 held-out/ablation runner only; commit/push forbidden by current work order",
                 ["eval_allowed"] = true,
                 ["eval_started"] = true,
@@ -632,6 +807,8 @@ public sealed class Learn06HeldOutAblationRunnerTests
                     common_model_mutated = false,
                     semantic_quality_claimed = false,
                     learnability_claimed = false,
+                    runtime_invocation_succeeded = false,
+                    orchestration_test_only_in_process_probe_succeeded = tracks.Single(track => track.MachineId == "OrchestrationReasoningMachine").TestOnlyInProcessProbeSucceeded,
                     rollback_claimed = false,
                     promotion_ready_claimed = false
                 },
@@ -653,7 +830,8 @@ public sealed class Learn06HeldOutAblationRunnerTests
                     },
                     limitations = new[]
                     {
-                        "OrchestrationReasoning named controls only",
+                        OrchestrationFixtureScope,
+                        "OrchestrationReasoning named controls use the public loader plus in-process Machine.Plan only; runtime invocation succeeded is false",
                         "PromptToTask partial overlay-level evidence only",
                         "SkillSelection partial overlay-level evidence only",
                         "no universal semantic quality claim",
@@ -671,6 +849,44 @@ public sealed class Learn06HeldOutAblationRunnerTests
 
     private static void WriteJson<T>(string path, T value)
         => ArtifactTextWriter.WriteJson(path, value, JsonOptions, finalNewLine: true);
+
+    private static string RedactTestTempPath(string path)
+    {
+        var normalized = Path.GetFullPath(path).Replace('\\', '/');
+        foreach (var marker in new[] { "xiigen-learn-06-held-out-ablation", "xiigen-portability-01" })
+        {
+            var token = "/" + marker + "/";
+            var markerIndex = normalized.IndexOf(token, StringComparison.OrdinalIgnoreCase);
+            if (markerIndex < 0)
+            {
+                continue;
+            }
+
+            var guidStart = markerIndex + token.Length;
+            var tailStart = normalized.IndexOf('/', guidStart);
+            if (tailStart < 0 || tailStart + 1 >= normalized.Length)
+            {
+                return "<test-temp-root>";
+            }
+
+            return "<test-temp-root>/" + normalized[(tailStart + 1)..];
+        }
+
+        return "<local-private-path>/" + Path.GetFileName(path);
+    }
+
+    private static void AssertNoPrivatePathLeaks(IEnumerable<string> artifactPaths)
+    {
+        foreach (var artifactPath in artifactPaths)
+        {
+            var text = File.ReadAllText(artifactPath, Encoding.UTF8);
+            Assert.DoesNotContain(@"C:\Users\usr01", text, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain(@"C:\\Users\\usr01", text, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain(@"AppData\Local\Temp", text, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain(@"AppData\\Local\\Temp", text, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain(Path.GetTempPath(), text, StringComparison.OrdinalIgnoreCase);
+        }
+    }
 
     private static string Sha256File(string path)
         => Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(path))).ToLowerInvariant();
@@ -705,6 +921,8 @@ public sealed class Learn06HeldOutAblationRunnerTests
         IReadOnlyList<Learn06Track> Tracks,
         IReadOnlyList<string> WhatThisProves,
         IReadOnlyList<string> WhatThisDoesNotProve,
+        bool RuntimeAllowed,
+        bool RuntimeLaunched,
         string NextIndependentTrack);
 
     private sealed record Learn06CommandResult(
@@ -725,6 +943,7 @@ public sealed class Learn06HeldOutAblationRunnerTests
         bool SourceDisjoint,
         bool HeldOutPassed,
         bool RuntimeInvocationSucceeded,
+        bool TestOnlyInProcessProbeSucceeded,
         bool NotFullMachineEval,
         IReadOnlyList<Learn06Control> Controls,
         bool SemanticQualityClaimed,
@@ -760,5 +979,19 @@ public sealed class Learn06HeldOutAblationRunnerTests
         IReadOnlyList<string> Findings,
         IReadOnlyList<Learn06Track> Tracks,
         IReadOnlyList<string> Commands,
+        bool RuntimeAllowed,
+        bool RuntimeLaunched,
         string NextPhase);
+
+    private sealed record Learn06SourceAssets(
+        string PromptToTaskCheckpointPath,
+        string OrchestrationReasoningCheckpointPath,
+        string OrchestrationReasoningManifestPath,
+        string OrchestrationReasoningProofPath,
+        string SkillSelectionCheckpointPath);
+
+    private sealed record OrchestrationReasoningCheckpointFiles(
+        string CheckpointPath,
+        string ManifestPath,
+        string ProofPath);
 }

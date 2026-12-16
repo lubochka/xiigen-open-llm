@@ -6,10 +6,15 @@
 namespace TrainableRouter.Training;
 
 using AgentInfrastructure;
+using ContinuousLearning; // Passive profile values cross the existing lower-assembly bridge.
+using System.Globalization; // Describe exact current binary64 metadata without locale aliases.
 
 public sealed class RoutingProfileTrainer
 {
     private readonly RoutingUnitMetadataRegistry _metadataRegistry;
+    internal const int MinimumKeywordLength = 3; // Normal extraction and pure projection consume the same constant.
+    internal const string KeywordSeparators = " \t\r\n.,:;/\\-_()[]{}\"'"; // Preserve all existing separator characters in their original order.
+    internal const string CSharpFrom = "C#", CSharpTo = "csharp", DotNetFrom = ".NET", DotNetTo = "dotnet"; // Share the existing language-token replacements between keyword extraction and input description.
 
     private static readonly HashSet<string> StopWords = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -67,16 +72,34 @@ public sealed class RoutingProfileTrainer
         return OperationResult<IReadOnlyDictionary<string, UnitScoringProfile>>.Ok(profiles);
     }
 
+    internal OperationResult<CodeDocumentationProfileMetadataV2[]> DescribeMetadata(IReadOnlyList<string> unitIds) // Snapshot every actual candidate entry from this trainer injected registry.
+    { // Snapshot every actual candidate entry from this trainer injected registry.
+        var values = new List<CodeDocumentationProfileMetadataV2>(); // Read this trainer's actual injected registry, never a replacement default.
+        foreach (var id in unitIds) // Snapshot every actual candidate entry from this trainer injected registry.
+        { // Snapshot every actual candidate entry from this trainer injected registry.
+            var found = _metadataRegistry.Require(id); // Snapshot every actual candidate entry from this trainer injected registry.
+            if (!found.IsSuccess || found.Value is null) return found.MapError<CodeDocumentationProfileMetadataV2[]>(); // Snapshot every actual candidate entry from this trainer injected registry.
+            var m = found.Value; // Snapshot every actual candidate entry from this trainer injected registry.
+            if (m.AllowedInputs is null || !double.IsFinite(m.ConfidenceFloor) || !double.IsFinite(m.BaselinePrior)) // Snapshot every actual candidate entry from this trainer injected registry.
+                return OperationResult<CodeDocumentationProfileMetadataV2[]>.Fail("Routing metadata is not finite/complete.", CodeDocumentationOneLessonProfileSelection.InvalidErrorCode); // Snapshot every actual candidate entry from this trainer injected registry.
+            values.Add(new(m.UnitId, m.Role, m.Domain, m.AllowedInputs.ToArray(), m.ConfidenceFloor.ToString("R", CultureInfo.InvariantCulture), // Snapshot every actual candidate entry from this trainer injected registry.
+                m.MetadataSourceRef, m.BaselinePrior.ToString("R", CultureInfo.InvariantCulture))); // Freeze every allowed input before returning the projection.
+        } // Snapshot every actual candidate entry from this trainer injected registry.
+        return OperationResult<CodeDocumentationProfileMetadataV2[]>.Ok(values.ToArray()); // Snapshot every actual candidate entry from this trainer injected registry.
+    } // Snapshot every actual candidate entry from this trainer injected registry.
+
+    internal static string[] DescribeStopWords() => StopWords.Order(StringComparer.Ordinal).ToArray(); // The actual set, projected deterministically without exposing it.
+
     private static IEnumerable<string> ExtractKeywords(RoutingTrainingExample example)
     {
         var text = $"{example.Prompt} {example.TaskSlice} {example.RequiredDirection} {example.DomainHint}"
-            .Replace("C#", "csharp", StringComparison.OrdinalIgnoreCase)
-            .Replace(".NET", "dotnet", StringComparison.OrdinalIgnoreCase)
-            .ToLowerInvariant();
+            .Replace(CSharpFrom, CSharpTo, StringComparison.OrdinalIgnoreCase) // Normalize C# spelling with the same case-insensitive replacement described in the profile inputs.
+            .Replace(DotNetFrom, DotNetTo, StringComparison.OrdinalIgnoreCase) // Normalize .NET spelling before tokenization, preserving the existing replacement order.
+            .ToLowerInvariant(); // Preserve culture-independent lowercase keyword extraction.
 
-        foreach (var token in text.Split([' ', '\t', '\r', '\n', '.', ',', ':', ';', '/', '\\', '-', '_', '(', ')', '[', ']', '{', '}', '"', '\''], StringSplitOptions.RemoveEmptyEntries))
+        foreach (var token in text.Split(KeywordSeparators.ToCharArray(), StringSplitOptions.RemoveEmptyEntries)) // Tokenize with the complete original delimiter set and discard only empty entries.
         {
-            if (token.Length < 3)
+            if (token.Length < MinimumKeywordLength) // Preserve the existing short-keyword filter using its shared minimum length.
                 continue;
 
             if (StopWords.Contains(token))

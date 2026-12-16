@@ -1,5 +1,11 @@
 # Local model lifecycle HOWTO
 
+## RP01 local caller cancellation
+
+Local Qwen startup supports exact opt-in authoring/evaluation passports with caller cancellation and client disposal, without an automatic inference timer. The [ContinuousLearning profile contract](projects/14-continuous-learning.md#rp01-an-explicit-cancellation-of-local-inference-by-the-calling-code) records both canonical ID/hash pairs and configuration selectors. Select each purpose explicitly; defaults and old identities retain their existing deadlines. These settings grant no source rights, teacher call, optimizer update or model promotion.
+
+With the manual evaluator, an omitted calibration duration has no series timer. The repository-owned training HTTP endpoint automatically passes `Timeout.InfiniteTimeSpan` for the exact selected `ManualEvaluation` profile and keeps five minutes for legacy evaluation. Direct quality-gate context callers must pass `Timeout.InfiniteTimeSpan` explicitly. A bounded positive duration in other APIs remains an explicit caller request. Cancellation must flow through the existing operation token, and the owned client must be disposed at shutdown. Context/output/call-count limits, model identity validation and retention/license admission continue to apply.
+
 This document explains the two-leg lifecycle: common repo assets and user-local adaptive assets. This is docs-only guidance. Currently trainable DPO rows 0/9 and actual lifecycle rows 0/9; no training, continue-training, checkpoint promotion, locator update or target mutation is claimed here.
 
 ## Total / Done / Now / Remaining

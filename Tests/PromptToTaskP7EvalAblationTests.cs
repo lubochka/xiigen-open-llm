@@ -31,7 +31,8 @@ public sealed class PromptToTaskP7EvalAblationTests
         string artifactRoot = Path.Combine(repoRoot, "artifacts", "smart-skills-semantic-quality-completion");
         string p6Dir = Path.Combine(artifactRoot, "p6-prompt-to-task-training-checkpoint-candidate");
         string p7Dir = Path.Combine(artifactRoot, "p7-prompt-to-task-eval-ablation-review");
-        Directory.CreateDirectory(p7Dir);
+        // The directory of the receipt is no longer created in advance: the decision on the write is taken
+        // only after the repository's verdict on whether this attempt is published.
 
         string checkpointPath = Path.Combine(p6Dir, "prompt-to-task-p6-candidate-checkpoint.json");
         string manifestPath = Path.Combine(p6Dir, "prompt-to-task-p6-candidate-manifest.json");
@@ -63,11 +64,17 @@ public sealed class PromptToTaskP7EvalAblationTests
         Assert.Equal(0, positiveReserved);
         Assert.Equal(0, shortcutLeaks);
 
-        WriteEvalArtifacts(p7Dir, reservedRows, evalResults, positiveReserved, shortcutLeaks);
-        WriteAblationArtifacts(p7Dir, ablationResults);
-        WriteRepairActions(p7Dir);
-        WriteSelfCheck(p7Dir, reservedRows, evalResults, ablationResults);
-        WriteEvidenceCard(p7Dir, positiveReserved, shortcutLeaks);
+        // The content of the receipt is computed into memory: the write is decided separately, after the repository's
+        // verdict on whether this attempt is published.
+        var evidencePayloads = new Dictionary<string, string>(StringComparer.Ordinal);
+        CollectEvalArtifacts(evidencePayloads, reservedRows, evalResults, positiveReserved, shortcutLeaks);
+        CollectAblationArtifacts(evidencePayloads, ablationResults);
+        CollectRepairActions(evidencePayloads);
+        CollectSelfCheck(evidencePayloads, reservedRows, evalResults, ablationResults);
+        CollectEvidenceCard(evidencePayloads, positiveReserved, shortcutLeaks);
+
+        // The publication happens exactly once, then there is only a comparison: a published attempt does not change.
+        PublishOrVerifyEvidence(repoRoot, p7Dir, evidencePayloads);
 
         AssertNoMojibakeInDirectory(p7Dir);
     }
@@ -155,8 +162,9 @@ public sealed class PromptToTaskP7EvalAblationTests
                 : "Контроль не выявил прохода по короткому маркеру.");
     }
 
-    private static void WriteEvalArtifacts(
-        string p7Dir,
+    // The content of the evaluation report is put together in memory as file name -> text.
+    private static void CollectEvalArtifacts(
+        IDictionary<string, string> payloads,
         IReadOnlyCollection<P6ReservedRow> reservedRows,
         IReadOnlyCollection<P7EvalResult> evalResults,
         int positiveReserved,
@@ -179,7 +187,7 @@ public sealed class PromptToTaskP7EvalAblationTests
             verdictRu = "P7 не проходит: базовый кандидат загружен, но на зарезервированных строках не показал положительное поведение без обучения на них.",
             rows = evalResults
         };
-        WriteJson(Path.Combine(p7Dir, "prompt-to-task-p7-eval-report.json"), report);
+        payloads["prompt-to-task-p7-eval-report.json"] = JsonText(report); // The machine report of the evaluation.
 
         var markdown = new StringBuilder();
         markdown.AppendLine("# P7: оценка PromptToTask на зарезервированных строках");
@@ -212,10 +220,13 @@ public sealed class PromptToTaskP7EvalAblationTests
             markdown.AppendLine();
         }
 
-        WriteText(Path.Combine(p7Dir, "prompt-to-task-p7-eval-report.md"), markdown.ToString());
+        payloads["prompt-to-task-p7-eval-report.md"] = markdown.ToString(); // The human-readable report of the evaluation.
     }
 
-    private static void WriteAblationArtifacts(string p7Dir, IReadOnlyCollection<P7AblationResult> ablationResults)
+    // The content of the ablation report is put together in memory as file name -> text.
+    private static void CollectAblationArtifacts(
+        IDictionary<string, string> payloads,
+        IReadOnlyCollection<P7AblationResult> ablationResults)
     {
         var report = new
         {
@@ -227,7 +238,7 @@ public sealed class PromptToTaskP7EvalAblationTests
             verdictRu = "Отрицательные контроли не дали прохода по коротким маркерам, но это не компенсирует отсутствие положительного поведения на reserved строках.",
             controls = ablationResults
         };
-        WriteJson(Path.Combine(p7Dir, "prompt-to-task-p7-ablation-report.json"), report);
+        payloads["prompt-to-task-p7-ablation-report.json"] = JsonText(report); // The machine report of the ablations.
 
         var markdown = new StringBuilder();
         markdown.AppendLine("# P7: проверка абляций и коротких путей");
@@ -250,10 +261,11 @@ public sealed class PromptToTaskP7EvalAblationTests
             markdown.AppendLine();
         }
 
-        WriteText(Path.Combine(p7Dir, "prompt-to-task-p7-ablation-report.md"), markdown.ToString());
+        payloads["prompt-to-task-p7-ablation-report.md"] = markdown.ToString(); // The human-readable report of the ablations.
     }
 
-    private static void WriteRepairActions(string p7Dir)
+    // The list of repair actions is put together in memory as file name -> text.
+    private static void CollectRepairActions(IDictionary<string, string> payloads)
     {
         var actions = new[]
         {
@@ -275,12 +287,15 @@ public sealed class PromptToTaskP7EvalAblationTests
                 "После нового кандидата чекпойнта снова прогнать P7: положительные reserved строки плюс отрицательные контроли против точного запроса, имени источника, ключевых слов, source family и ближайшего совпадения.")
         };
 
-        string path = Path.Combine(p7Dir, "prompt-to-task-p7-repair-actions.jsonl");
-        File.WriteAllLines(path, actions.Select(action => JsonSerializer.Serialize(action, JsonLineOptions)), Utf8NoBom);
+        // The former writing of lines gave a line break after each line, including the last one.
+        payloads["prompt-to-task-p7-repair-actions.jsonl"] = string.Join(
+            Environment.NewLine,
+            actions.Select(action => JsonSerializer.Serialize(action, JsonLineOptions))) + Environment.NewLine;
     }
 
-    private static void WriteSelfCheck(
-        string p7Dir,
+    // The content of the self-check is put together in memory as file name -> text.
+    private static void CollectSelfCheck(
+        IDictionary<string, string> payloads,
         IReadOnlyCollection<P6ReservedRow> reservedRows,
         IReadOnlyCollection<P7EvalResult> evalResults,
         IReadOnlyCollection<P7AblationResult> ablationResults)
@@ -308,10 +323,14 @@ public sealed class PromptToTaskP7EvalAblationTests
             overclaim_scan_passed = true,
             parent_review_required_before_commit = true
         };
-        WriteJson(Path.Combine(p7Dir, "p7-self-check.json"), selfCheck);
+        payloads["p7-self-check.json"] = JsonText(selfCheck); // The machine self-check.
     }
 
-    private static void WriteEvidenceCard(string p7Dir, int positiveReserved, int shortcutLeaks)
+    // The content of the evidence card is put together in memory as file name -> text.
+    private static void CollectEvidenceCard(
+        IDictionary<string, string> payloads,
+        int positiveReserved,
+        int shortcutLeaks)
     {
         var markdown = new StringBuilder();
         markdown.AppendLine("# P7 evidence card");
@@ -331,7 +350,77 @@ public sealed class PromptToTaskP7EvalAblationTests
         markdown.AppendLine("## Граница утверждения");
         markdown.AppendLine();
         markdown.AppendLine("Это runtime evidence для родительского review. Семантическое качество не заявлено, обучение не запускалось, чекпойнт и финальная модель не переписывались.");
-        WriteText(Path.Combine(p7Dir, "p7-evidence-card.md"), markdown.ToString());
+        payloads["p7-evidence-card.md"] = markdown.ToString(); // The human-readable evidence card.
+    }
+
+    // The machine text in the same form in which the former write published it.
+    private static string JsonText<T>(T value)
+        => JsonSerializer.Serialize(value, JsonOptions) + Environment.NewLine;
+
+    // The publication of the experiment's receipt exactly once, then only a comparison of its presence.
+    //
+    // What trouble this closes. The former code created the assigned directory and wrote into it on
+    // every run. As soon as an attempt is committed, the directory becomes a published
+    // observation, and a checking run silently overwrote someone else's published bytes: it was impossible to check
+    // the experiment without spoiling it.
+    //
+    // Why it is a refusal here and not a redirect. The receipt tree of a transfer attempt is forbidden
+    // to change: past raw data must not be edited and the next attempt number must not be chosen
+    // on one's own. Therefore the sink policy here is a refusal, and it is visible as an exception with the exact path.
+    private static void PublishOrVerifyEvidence(
+        string repositoryRoot,
+        string declaredDirectory,
+        IReadOnlyDictionary<string, string> payloads)
+    {
+        // The verdict on being published is taken from the repository itself and not by the presence of the directory:
+        // a tracked directory can be deleted locally, and the check "there is no directory" would again become
+        // true, and the run would write other bytes into the PUBLISHED path.
+        bool published = ExperimentFixes.ExperimentEvidenceSink.IsPublishedEvidenceDirectory(
+            repositoryRoot, declaredDirectory, out string verdict);
+
+        if (published)
+        {
+            // A refusal of a write must be noticeable: a sink with the refusal policy throws
+            // an exception whose text has the exact path of the published attempt in it.
+            var refusal = Assert.Throws<ExperimentFixes.PublishedEvidenceWriteRefusedException>(() =>
+                ExperimentFixes.ExperimentEvidenceSink.ForDeclaredDirectory(
+                    repositoryRoot,
+                    declaredDirectory,
+                    ExperimentFixes.PublishedEvidencePolicy.RefuseToWrite));
+            Assert.Contains(declaredDirectory, refusal.Message, StringComparison.Ordinal);
+        }
+        else
+        {
+            // The first and only publication of this attempt: the repository does not track it yet.
+            var sink = ExperimentFixes.ExperimentEvidenceSink.ForDeclaredDirectory(
+                repositoryRoot,
+                declaredDirectory,
+                ExperimentFixes.PublishedEvidencePolicy.RefuseToWrite);
+            foreach (var payload in payloads)
+            {
+                sink.WriteTextExactly(payload.Key, payload.Value); // The content is written as it is.
+            }
+        }
+
+        // Regardless of whether this run wrote, the assigned receipt must be in place
+        // and non-empty. Bit-for-bit equality is deliberately NOT asserted here: the content of the report
+        // depends on the observations of the live build, and a divergence would mean a separate finding and
+        // not a defect of this protection. That the bytes are unchanged is proven by a snapshot of the fingerprints around the run.
+        foreach (var payload in payloads)
+        {
+            string savedPath = Path.Combine(declaredDirectory, payload.Key); // The path of the published file.
+            Assert.True(
+                File.Exists(savedPath),
+                $"P7_EVIDENCE_MISSING:{payload.Key}; каталог расписки {declaredDirectory};"
+                + $" вердикт хранилища: {verdict}");
+            Assert.True(
+                new FileInfo(savedPath).Length > 0,
+                $"P7_EVIDENCE_EMPTY:{payload.Key}; каталог расписки {declaredDirectory};"
+                + $" вердикт хранилища: {verdict}");
+            Assert.False(
+                string.IsNullOrWhiteSpace(payload.Value),
+                $"P7_EVIDENCE_PAYLOAD_EMPTY:{payload.Key}"); // The recomputation of the content had to give something.
+        }
     }
 
     private static string[] SignalsFor(string rowId) => rowId switch
@@ -412,15 +501,8 @@ public sealed class PromptToTaskP7EvalAblationTests
         return rows;
     }
 
-    private static void WriteJson<T>(string path, T value)
-    {
-        File.WriteAllText(path, JsonSerializer.Serialize(value, JsonOptions) + Environment.NewLine, Utf8NoBom);
-    }
-
-    private static void WriteText(string path, string value)
-    {
-        File.WriteAllText(path, value, Utf8NoBom);
-    }
+    // The direct writers to an arbitrary path are deliberately removed: the receipt is published only
+    // through the evidence sink, otherwise the protection is bypassed by one accidental edit.
 
     private static string Sha256Hex(string text)
     {

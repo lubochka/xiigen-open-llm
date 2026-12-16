@@ -20,7 +20,7 @@ public sealed class SessionStateStore : ISessionStorage
 
     public SessionStateStore(string dbPath)
     {
-        _connectionString = $"Data Source={dbPath}";
+        _connectionString = new SqliteConnectionStringBuilder { DataSource = dbPath }.ToString();
         EnsureSchema();
     }
 

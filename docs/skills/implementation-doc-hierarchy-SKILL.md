@@ -2,7 +2,7 @@
 
 ## Luba Why / Loophole Repair-First Rule
 
-When Luba asks "why" (in any language), challenges an answer, or says a failure came
+When Luba asks "why", "почему", challenges an answer, or says a failure came
 from a loophole in plans, guides, skills, agent files, prompts, or governance
 rules, this is an answer-first repair trigger, not a normal status question and
 not permission to continue product work first.
@@ -72,7 +72,7 @@ When multiple ILogicalUnit implementations execute in sequence:
 
 ### 5.4 Sequence diagram for plugin/host path
 Show the full call chain from host entrypoint to final answer:
-- Use `sequenceDiagram` with participant labels in the operator's language
+- Use `sequenceDiagram` with participant labels in Russian
 - Label each arrow with the data type being passed (not just method name)
 - Note required metadata fields (e.g., `active_repo_path`)
 

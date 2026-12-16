@@ -1,0 +1,390 @@
+{
+  "check": "runner-bounded-deadline",
+  "date": "2026-11-08",
+  "contract": "codex-159-postq011-addressed-repair-plan-2026-11-04.md раздел 5; codex-135-post113-addressed-repair-plan-2026-11-02.md раздел 3 (R02), пункты 4 и 5",
+  "checked_module": "C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/_shared/BoundedRun.psm1",
+  "host_shell": "C:\\Users\\usr01\\.dotnet\\tools\\.store\\powershell\\7.6.7\\powershell\\7.6.7\\tools\\net10.0\\any\\win\\pwsh.exe",
+  "preflight_shell_probe": {
+    "requested_child_exit_code": 23,
+    "observed_child_exit_code": 23,
+    "observed_outer_exit_code": 23,
+    "note": "Проба доказывает, что выбранная оболочка запускается и её код выхода доходит наружу."
+  },
+  "declared_before_run": {
+    "termination_tolerance_seconds": 5.0,
+    "short_deadline_seconds": 20,
+    "timeout_deadline_seconds": 5,
+    "real_experiment_limits_seconds": {
+      "build": 600,
+      "run": 1200
+    },
+    "outer_exit_code_map": {
+      "start_failed": 125,
+      "timeout": 124,
+      "tree_not_stopped": 126
+    }
+  },
+  "proves": "Семантику ограниченного вызова на искусственном ребёнке: срок соблюдается и измеряется, код ребёнка хранится отдельно от кода внешнего запускателя, дерево детей останавливается и его исчезновение подтверждается по номеру и отметке старта, занятая заявка и сохранённый терминальный успех не допускают нового прогона, а отрицательный случай доказывает, что живой потомок действительно обнаруживается.",
+  "does_not_prove": "Это НЕ научный опыт. Модель не создавалась, обучения (BPE/SFT/DPO) здесь нет. Настоящие пределы 600 с сборки и 1200 с прогона не измерялись: в проверке применялись короткие сроки. Продуктовый код не собирался и не запускался. PRIMARY Run-Experiment.ps1 не запускался и не подставлялся как режим самопроверки.",
+  "cases": [
+    {
+      "case": 1,
+      "name": "обычный выход 0 до срока",
+      "input": "ребёнок child-exit.ps1 -Code 0 -SleepSeconds 1; срок 20 с",
+      "expected": "внешний код 0; код ребёнка 0; превышения срока нет; оба журнала сохранены; ребёнок запущен 1 раз; код-ноль-не-скрывает-срок = 124",
+      "actual": "внешний код 0; код ребёнка 0; превышение срока False; запусков ребёнка 1; проба подмены вернула 124",
+      "outer_exit_code": 0,
+      "child_exit_code": 0,
+      "child_pid": 18064,
+      "child_start_utc": "2026-11-08T17:57:59.2251957Z",
+      "grandchild": null,
+      "elapsed_seconds": 2.792,
+      "limit_seconds": 20,
+      "cleanup_outcome": "уборка не требовалась: ребёнок вышел сам",
+      "child_zero_does_not_mask_timeout": true,
+      "stdout_not_empty": true,
+      "stderr_not_empty": true,
+      "child_start_count": 1,
+      "matched": true,
+      "receipt": {
+        "file_path": "C:\\Users\\usr01\\.dotnet\\tools\\.store\\powershell\\7.6.7\\powershell\\7.6.7\\tools\\net10.0\\any\\win\\pwsh.exe",
+        "argument_list": [
+          "-NoProfile",
+          "-File",
+          "C:\\Projects\\llm_mvp_core\\training-artifacts\\engineering-checks\\runner-bounded-deadline-20261108\\fixtures\\child-exit.ps1",
+          "-Code",
+          "0",
+          "-SleepSeconds",
+          "1",
+          "-CounterPath",
+          "C:\\Projects\\llm_mvp_core\\training-artifacts\\engineering-checks\\runner-bounded-deadline-20261108\\work\\case1-starts.txt"
+        ],
+        "limit_seconds": 20,
+        "elapsed_seconds": 2.792,
+        "started": true,
+        "child_pid": 18064,
+        "child_start_utc": "2026-11-08T17:57:59.2251957Z",
+        "child_exit_code": 0,
+        "outer_exit_code": 0,
+        "timed_out": false,
+        "timed_out_after_child_exit": false,
+        "descendants_observed": [],
+        "descendants_alive_after_stop": [],
+        "tree_stop_attempted": false,
+        "tree_stop_results": [],
+        "tree_stop_confirmed": true,
+        "negative_control_skip_tree_stop": false,
+        "stdout_path": "C:\\Projects\\llm_mvp_core\\training-artifacts\\engineering-checks\\runner-bounded-deadline-20261108\\logs\\case1.stdout.log",
+        "stderr_path": "C:\\Projects\\llm_mvp_core\\training-artifacts\\engineering-checks\\runner-bounded-deadline-20261108\\logs\\case1.stderr.log",
+        "stdout_complete": true,
+        "stderr_complete": true,
+        "outstanding_runs": 0,
+        "error": null
+      }
+    },
+    {
+      "case": 2,
+      "name": "ненулевой код ребёнка виден снаружи",
+      "input": "ребёнок child-exit.ps1 -Code 7 -SleepSeconds 1; срок 20 с",
+      "expected": "внешний код 7; код ребёнка 7; превышения срока нет; журналы сохранены",
+      "actual": "внешний код 7; код ребёнка 7; превышение срока False",
+      "outer_exit_code": 7,
+      "child_exit_code": 7,
+      "child_pid": 2796,
+      "child_start_utc": "2026-11-08T17:58:02.0641718Z",
+      "grandchild": null,
+      "elapsed_seconds": 2.097,
+      "limit_seconds": 20,
+      "cleanup_outcome": "уборка не требовалась: ребёнок вышел сам",
+      "child_start_count": 1,
+      "matched": true,
+      "receipt": {
+        "file_path": "C:\\Users\\usr01\\.dotnet\\tools\\.store\\powershell\\7.6.7\\powershell\\7.6.7\\tools\\net10.0\\any\\win\\pwsh.exe",
+        "argument_list": [
+          "-NoProfile",
+          "-File",
+          "C:\\Projects\\llm_mvp_core\\training-artifacts\\engineering-checks\\runner-bounded-deadline-20261108\\fixtures\\child-exit.ps1",
+          "-Code",
+          "7",
+          "-SleepSeconds",
+          "1",
+          "-CounterPath",
+          "C:\\Projects\\llm_mvp_core\\training-artifacts\\engineering-checks\\runner-bounded-deadline-20261108\\work\\case2-starts.txt"
+        ],
+        "limit_seconds": 20,
+        "elapsed_seconds": 2.097,
+        "started": true,
+        "child_pid": 2796,
+        "child_start_utc": "2026-11-08T17:58:02.0641718Z",
+        "child_exit_code": 7,
+        "outer_exit_code": 7,
+        "timed_out": false,
+        "timed_out_after_child_exit": false,
+        "descendants_observed": [],
+        "descendants_alive_after_stop": [],
+        "tree_stop_attempted": false,
+        "tree_stop_results": [],
+        "tree_stop_confirmed": true,
+        "negative_control_skip_tree_stop": false,
+        "stdout_path": "C:\\Projects\\llm_mvp_core\\training-artifacts\\engineering-checks\\runner-bounded-deadline-20261108\\logs\\case2.stdout.log",
+        "stderr_path": "C:\\Projects\\llm_mvp_core\\training-artifacts\\engineering-checks\\runner-bounded-deadline-20261108\\logs\\case2.stderr.log",
+        "stdout_complete": true,
+        "stderr_complete": true,
+        "outstanding_runs": 0,
+        "error": null
+      }
+    },
+    {
+      "case": 3,
+      "name": "превышение срока с внуком; остановлено всё дерево",
+      "input": "ребёнок child-spawn.ps1 (внук child-sleep.ps1, сон 300 с); срок 5 с",
+      "expected": "превышение срока; внешний код 124; внук наблюдён по номеру и отметке старта; живых потомков после остановки 0; журналы сохранены",
+      "actual": "превышение срока True; внешний код 124; наблюдено потомков 3; живых после остановки 0; дерево остановлено True",
+      "outer_exit_code": 124,
+      "child_exit_code": null,
+      "child_pid": 2344,
+      "child_start_utc": "2026-11-08T17:58:04.1669045Z",
+      "grandchild": "номер 16768 (conhost.exe), старт 2026-11-08T17:58:04.1829460Z; номер 8564 (pwsh.exe), старт 2026-11-08T17:58:05.2568720Z; номер 15792 (conhost.exe), старт 2026-11-08T17:58:05.2952430Z",
+      "grandchild_creation_confirmed": true,
+      "grandchild_alive_after_stop": false,
+      "elapsed_seconds": 6.686,
+      "limit_seconds": 5,
+      "within_declared_tolerance": true,
+      "declared_tolerance_seconds": 5.0,
+      "cleanup_outcome": "остановка дерева выполнена самим помощником; отдельная аварийная уборка не потребовалась",
+      "child_start_count": 1,
+      "stdout_not_empty": true,
+      "matched": true,
+      "receipt": {
+        "file_path": "C:\\Users\\usr01\\.dotnet\\tools\\.store\\powershell\\7.6.7\\powershell\\7.6.7\\tools\\net10.0\\any\\win\\pwsh.exe",
+        "argument_list": [
+          "-NoProfile",
+          "-File",
+          "C:\\Projects\\llm_mvp_core\\training-artifacts\\engineering-checks\\runner-bounded-deadline-20261108\\fixtures\\child-spawn.ps1",
+          "-PwshPath",
+          "C:\\Users\\usr01\\.dotnet\\tools\\.store\\powershell\\7.6.7\\powershell\\7.6.7\\tools\\net10.0\\any\\win\\pwsh.exe",
+          "-GrandchildScript",
+          "C:\\Projects\\llm_mvp_core\\training-artifacts\\engineering-checks\\runner-bounded-deadline-20261108\\fixtures\\child-sleep.ps1",
+          "-HandoffPath",
+          "C:\\Projects\\llm_mvp_core\\training-artifacts\\engineering-checks\\runner-bounded-deadline-20261108\\work\\case3-grandchild.json",
+          "-SleepSeconds",
+          "120",
+          "-CounterPath",
+          "C:\\Projects\\llm_mvp_core\\training-artifacts\\engineering-checks\\runner-bounded-deadline-20261108\\work\\case3-starts.txt"
+        ],
+        "limit_seconds": 5,
+        "elapsed_seconds": 6.686,
+        "started": true,
+        "child_pid": 2344,
+        "child_start_utc": "2026-11-08T17:58:04.1669045Z",
+        "child_exit_code": null,
+        "outer_exit_code": 124,
+        "timed_out": true,
+        "timed_out_after_child_exit": false,
+        "descendants_observed": [
+          {
+            "pid": 16768,
+            "name": "conhost.exe",
+            "start_utc": "2026-11-08T17:58:04.1829460Z",
+            "parent_pid": 2344
+          },
+          {
+            "pid": 8564,
+            "name": "pwsh.exe",
+            "start_utc": "2026-11-08T17:58:05.2568720Z",
+            "parent_pid": 2344
+          },
+          {
+            "pid": 15792,
+            "name": "conhost.exe",
+            "start_utc": "2026-11-08T17:58:05.2952430Z",
+            "parent_pid": 8564
+          }
+        ],
+        "descendants_alive_after_stop": [],
+        "tree_stop_attempted": true,
+        "tree_stop_results": [
+          "TREE_KILL_REQUESTED",
+          "16768:ALREADY_GONE",
+          "8564:ALREADY_GONE",
+          "15792:ALREADY_GONE"
+        ],
+        "tree_stop_confirmed": true,
+        "negative_control_skip_tree_stop": false,
+        "stdout_path": "C:\\Projects\\llm_mvp_core\\training-artifacts\\engineering-checks\\runner-bounded-deadline-20261108\\logs\\case3.stdout.log",
+        "stderr_path": "C:\\Projects\\llm_mvp_core\\training-artifacts\\engineering-checks\\runner-bounded-deadline-20261108\\logs\\case3.stderr.log",
+        "stdout_complete": true,
+        "stderr_complete": true,
+        "outstanding_runs": 0,
+        "error": null
+      }
+    },
+    {
+      "case": 4,
+      "name": "повторный заход при занятой заявке не запускает ребёнка",
+      "input": "заявка C:\\Projects\\llm_mvp_core\\training-artifacts\\engineering-checks\\runner-bounded-deadline-20261108\\work\\case4.claim уже удерживается первым владельцем; второй заход вызывает Enter-ExperimentClaim",
+      "expected": "первая заявка получена; вторая отклонена с причиной BUSY; запусков ребёнка 0; заявка затем снята",
+      "actual": "первая получена True; вторая получена False причина BUSY; запусков ребёнка 0; заявка снята True",
+      "outer_exit_code": "вызова не было",
+      "child_exit_code": "вызова не было",
+      "child_pid": null,
+      "child_start_utc": null,
+      "grandchild": null,
+      "elapsed_seconds": 0,
+      "limit_seconds": 20,
+      "cleanup_outcome": "заявка снята штатно: released=True, forced=False",
+      "child_start_count": 0,
+      "matched": true,
+      "receipt": {
+        "first": {
+          "acquired": true,
+          "claim_path": "C:\\Projects\\llm_mvp_core\\training-artifacts\\engineering-checks\\runner-bounded-deadline-20261108\\work\\case4.claim",
+          "holder_pid": 19716,
+          "reason": null
+        },
+        "second": {
+          "acquired": false,
+          "claim_path": "C:\\Projects\\llm_mvp_core\\training-artifacts\\engineering-checks\\runner-bounded-deadline-20261108\\work\\case4.claim",
+          "holder_pid": null,
+          "reason": "BUSY"
+        },
+        "release": {
+          "released": true,
+          "forced": false,
+          "reason": null,
+          "outstanding_runs": 0
+        }
+      }
+    },
+    {
+      "case": 5,
+      "name": "сохранённый COMPLETED не запускает новый прогон",
+      "input": "приёмный документ C:\\Projects\\llm_mvp_core\\training-artifacts\\engineering-checks\\runner-bounded-deadline-20261108\\work\\case5-status.json со значением execution_status=COMPLETED",
+      "expected": "документ опознан как терминальный успех; запусков ребёнка 0",
+      "actual": "документ найден True; состояние COMPLETED; терминальный успех True; запусков ребёнка 0",
+      "outer_exit_code": "вызова не было",
+      "child_exit_code": "вызова не было",
+      "child_pid": null,
+      "child_start_utc": null,
+      "grandchild": null,
+      "elapsed_seconds": 0,
+      "limit_seconds": 20,
+      "cleanup_outcome": "уборка не требовалась: процессы не создавались",
+      "child_start_count": 0,
+      "matched": true,
+      "receipt": {
+        "status_file_present": true,
+        "execution_status": "COMPLETED",
+        "is_terminal_success": true,
+        "parse_error": null
+      }
+    },
+    {
+      "case": 6,
+      "name": "отрицательный случай: потомок намеренно не остановлен",
+      "input": "тот же сценарий, что случай 3, с ключом -NegativeControlSkipTreeStop; срок 5 с",
+      "expected": "проверка обязана стать красной: живой потомок обнаружен, дерево не подтверждено, внешний код 126",
+      "actual": "живых потомков 2; дерево остановлено False; внешний код 126",
+      "outer_exit_code": 126,
+      "child_exit_code": null,
+      "child_pid": 14500,
+      "child_start_utc": "2026-11-08T17:58:11.0165306Z",
+      "grandchild": "номер 5232 (pwsh.exe), старт 2026-11-08T17:58:12.3590790Z; номер 19200 (conhost.exe), старт 2026-11-08T17:58:12.3795660Z",
+      "grandchild_alive_after_stop": true,
+      "elapsed_seconds": 16.969,
+      "limit_seconds": 5,
+      "defect_detected": true,
+      "cleanup_outcome": "номер 5232: KILL_REQUESTED; номер 19200: ALREADY_GONE; живых потомков после аварийной уборки: 0",
+      "cleanup_left_alive": 0,
+      "outstanding_runs_after_reset": 0,
+      "child_start_count": 1,
+      "note": "Аварийная уборка отражена отдельно и НЕ превращает первоначальную неостановку дерева в успех. Прошедшее время здесь закономерно больше срока: помощник честно выжидает всё окно ожидания исчезновения потомков (10 с), потому что в этом случае они намеренно не остановлены. Объявленная погрешность завершения к этому случаю не применяется.",
+      "matched": true,
+      "receipt": {
+        "file_path": "C:\\Users\\usr01\\.dotnet\\tools\\.store\\powershell\\7.6.7\\powershell\\7.6.7\\tools\\net10.0\\any\\win\\pwsh.exe",
+        "argument_list": [
+          "-NoProfile",
+          "-File",
+          "C:\\Projects\\llm_mvp_core\\training-artifacts\\engineering-checks\\runner-bounded-deadline-20261108\\fixtures\\child-spawn.ps1",
+          "-PwshPath",
+          "C:\\Users\\usr01\\.dotnet\\tools\\.store\\powershell\\7.6.7\\powershell\\7.6.7\\tools\\net10.0\\any\\win\\pwsh.exe",
+          "-GrandchildScript",
+          "C:\\Projects\\llm_mvp_core\\training-artifacts\\engineering-checks\\runner-bounded-deadline-20261108\\fixtures\\child-sleep.ps1",
+          "-HandoffPath",
+          "C:\\Projects\\llm_mvp_core\\training-artifacts\\engineering-checks\\runner-bounded-deadline-20261108\\work\\case6-grandchild.json",
+          "-SleepSeconds",
+          "120",
+          "-CounterPath",
+          "C:\\Projects\\llm_mvp_core\\training-artifacts\\engineering-checks\\runner-bounded-deadline-20261108\\work\\case6-starts.txt"
+        ],
+        "limit_seconds": 5,
+        "elapsed_seconds": 16.969,
+        "started": true,
+        "child_pid": 14500,
+        "child_start_utc": "2026-11-08T17:58:11.0165306Z",
+        "child_exit_code": null,
+        "outer_exit_code": 126,
+        "timed_out": true,
+        "timed_out_after_child_exit": false,
+        "descendants_observed": [
+          {
+            "pid": 4304,
+            "name": "conhost.exe",
+            "start_utc": "2026-11-08T17:58:11.0533790Z",
+            "parent_pid": 14500
+          },
+          {
+            "pid": 5232,
+            "name": "pwsh.exe",
+            "start_utc": "2026-11-08T17:58:12.3590790Z",
+            "parent_pid": 14500
+          },
+          {
+            "pid": 19200,
+            "name": "conhost.exe",
+            "start_utc": "2026-11-08T17:58:12.3795660Z",
+            "parent_pid": 5232
+          }
+        ],
+        "descendants_alive_after_stop": [
+          {
+            "pid": 5232,
+            "name": "pwsh.exe",
+            "start_utc": "2026-11-08T17:58:12.3590790Z",
+            "parent_pid": 14500
+          },
+          {
+            "pid": 19200,
+            "name": "conhost.exe",
+            "start_utc": "2026-11-08T17:58:12.3795660Z",
+            "parent_pid": 5232
+          }
+        ],
+        "tree_stop_attempted": true,
+        "tree_stop_results": [
+          "NEGATIVE_CONTROL_CHILD_ONLY"
+        ],
+        "tree_stop_confirmed": false,
+        "negative_control_skip_tree_stop": true,
+        "stdout_path": "C:\\Projects\\llm_mvp_core\\training-artifacts\\engineering-checks\\runner-bounded-deadline-20261108\\logs\\case6.stdout.log",
+        "stderr_path": "C:\\Projects\\llm_mvp_core\\training-artifacts\\engineering-checks\\runner-bounded-deadline-20261108\\logs\\case6.stderr.log",
+        "stdout_complete": true,
+        "stderr_complete": true,
+        "outstanding_runs": 1,
+        "error": null
+      }
+    }
+  ],
+  "summary": {
+    "total_cases": 6,
+    "matched_cases": 6,
+    "unmatched_cases": 0,
+    "all_matched": true
+  },
+  "source_sha256": {
+    "C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/_shared/BoundedRun.psm1": "bda403d6320beb9aa9cd3dad30becd3a1506656dee13cec08fd660ef944658d5",
+    "C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/_checks/Check-BoundedRun.ps1": "75d9658cd16f4e0b342bfb1e98978b6724c1e0ceaeef351f5539f3a71aa11de7",
+    "C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/P0701/Run-Experiment.ps1": "4824fedc78d4b32acfe956e31a8b046de74fd428c9d62b80686ece5844ec6629",
+    "C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/P1001/Run-Experiment.ps1": "6059cdb2368be44b5426b6a25f09c360372d7ffac2b7528d05bedb1d8e6f6230"
+  }
+}

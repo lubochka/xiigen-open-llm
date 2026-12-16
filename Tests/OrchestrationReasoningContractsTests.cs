@@ -5,6 +5,7 @@
 
 using System.Text.Json;
 using System.Security.Cryptography;
+using AgentInfrastructure;
 using SmartSkillsDomain;
 
 public sealed class OrchestrationReasoningContractsTests
@@ -272,13 +273,19 @@ public sealed class OrchestrationReasoningContractsTests
                         ["review_ref"] = "scenario-review-ref:or-train-001"
                     }));
             Assert.True(writeResult.IsSuccess);
+            var admissionEvidence =
+                OrchestrationReasoningSourceAdmissionTestFixture.CreateAdaptiveEvidence(
+                    writeResult.Value!.SignalPath);
 
             var trainer = new OrchestrationReasoningAdaptiveTrainer();
             var trainResult = trainer.TrainUserLocal(
                 new OrchestrationReasoningAdaptiveTrainingRequest(
                     UserLocalRoot: tempRoot,
                     CheckpointPath: checkpointPath,
-                    ReportPath: reportPath));
+                    ReportPath: reportPath,
+                    SourceAdmissionManifestPath: admissionEvidence.ManifestPath,
+                    SourceAdmissionLedgerPath: admissionEvidence.LedgerPath,
+                    SourceAdmissionEvidencePath: admissionEvidence.EvidencePath));
 
             Assert.True(trainResult.IsSuccess);
             Assert.True(File.Exists(checkpointPath));
@@ -301,7 +308,10 @@ public sealed class OrchestrationReasoningContractsTests
                     UserLocalRoot: tempRoot,
                     CheckpointPath: checkpointPath,
                     ReportPath: reportPath,
-                    PreviousCheckpointPath: checkpointPath));
+                    PreviousCheckpointPath: checkpointPath,
+                    SourceAdmissionManifestPath: admissionEvidence.ManifestPath,
+                    SourceAdmissionLedgerPath: admissionEvidence.LedgerPath,
+                    SourceAdmissionEvidencePath: admissionEvidence.EvidencePath));
 
             Assert.True(replayResult.IsSuccess);
             Assert.True(replayResult.Value!.Report.NoOp);
@@ -318,6 +328,88 @@ public sealed class OrchestrationReasoningContractsTests
         {
             if (Directory.Exists(tempRoot))
                 Directory.Delete(tempRoot, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void OrchestrationReasoningAdaptiveTrainer_EligibleLookingJsonWithoutEvidenceFailsBeforePreviousCheckpointOrWrites()
+    {
+        var root = Path.Combine(Path.GetTempPath(), $"or-adaptive-unverified-{Guid.NewGuid():N}");
+        try
+        {
+            var write = WriteAdaptiveSignal(root, "unverified-signal");
+            Assert.True(write.IsSuccess);
+            var previous = Path.Combine(root, "previous.json");
+            File.WriteAllText(previous, """{"learnedState":{},"acceptedRefIds":[]}""");
+            var checkpoint = Path.Combine(root, "out", "checkpoint.json");
+            var report = Path.Combine(root, "out", "report.json");
+
+            var result = new OrchestrationReasoningAdaptiveTrainer().TrainUserLocal(
+                new OrchestrationReasoningAdaptiveTrainingRequest(
+                    root,
+                    checkpoint,
+                    report,
+                    previous));
+
+            Assert.False(result.IsSuccess);
+            Assert.Equal(
+                OrchestrationReasoningSourceAdmission.RebuildRequiredCode,
+                result.ErrorCode);
+            Assert.False(File.Exists(checkpoint));
+            Assert.False(File.Exists(report));
+            Assert.False(Directory.Exists(Path.GetDirectoryName(checkpoint)!));
+        }
+        finally
+        {
+            if (Directory.Exists(root))
+                Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Theory]
+    [InlineData("signalId")]
+    [InlineData("sourcePromptLedgerId")]
+    [InlineData("chosenRef")]
+    [InlineData("rejectedRef")]
+    public void OrchestrationReasoningAdaptiveTrainer_TamperedBoundSignalFailsWithoutWrites(
+        string propertyName)
+    {
+        var root = Path.Combine(Path.GetTempPath(), $"or-adaptive-tamper-{Guid.NewGuid():N}");
+        try
+        {
+            var write = WriteAdaptiveSignal(root, "bound-signal");
+            Assert.True(write.IsSuccess);
+            var evidence =
+                OrchestrationReasoningSourceAdmissionTestFixture.CreateAdaptiveEvidence(
+                    write.Value!.SignalPath);
+            var row = System.Text.Json.Nodes.JsonNode.Parse(
+                File.ReadAllText(write.Value.SignalPath))!.AsObject();
+            row[propertyName] = $"tampered-{propertyName}";
+            File.WriteAllText(write.Value.SignalPath, row.ToJsonString() + "\n");
+            var checkpoint = Path.Combine(root, "out", "checkpoint.json");
+            var report = Path.Combine(root, "out", "report.json");
+
+            var result = new OrchestrationReasoningAdaptiveTrainer().TrainUserLocal(
+                new OrchestrationReasoningAdaptiveTrainingRequest(
+                    root,
+                    checkpoint,
+                    report,
+                    SourceAdmissionManifestPath: evidence.ManifestPath,
+                    SourceAdmissionLedgerPath: evidence.LedgerPath,
+                    SourceAdmissionEvidencePath: evidence.EvidencePath));
+
+            Assert.False(result.IsSuccess);
+            Assert.Equal(
+                OrchestrationReasoningSourceAdmission.AdmissionRejectedCode,
+                result.ErrorCode);
+            Assert.False(File.Exists(checkpoint));
+            Assert.False(File.Exists(report));
+            Assert.False(Directory.Exists(Path.GetDirectoryName(checkpoint)!));
+        }
+        finally
+        {
+            if (Directory.Exists(root))
+                Directory.Delete(root, recursive: true);
         }
     }
 
@@ -426,7 +518,25 @@ public sealed class OrchestrationReasoningContractsTests
             CheckpointRewritten: false,
             HostRuntimeClaimed: false,
             SemanticQualityClaimed: false);
-        var unit = new OrchestrationReasoningScenarioUnit(state);
+        var admittedState = OrchestrationReasoningSourceAdmissionTestFixture.Admit(
+            state.Patterns.Select(pattern => new OrchestrationReasoningLearnedPattern(
+                pattern.PatternId,
+                pattern.ScenarioRef,
+                pattern.RequiredTaskTypes,
+                pattern.RequiredConstraintSignals,
+                pattern.RequiredRequirementSignals,
+                pattern.RequiredDeliverableSignals,
+                pattern.RequiredEvidenceSignals,
+                pattern.PhaseFamilies,
+                pattern.GateFamilies,
+                pattern.AssetFamilies,
+                pattern.HostCheckSets,
+                pattern.RiskFlags,
+                pattern.NextGranularizationActions,
+                pattern.Confidence)).ToArray(),
+            state.StateId,
+            "scenario-unit-contract");
+        var unit = new OrchestrationReasoningScenarioUnit(admittedState);
 
         var nearest = unit.FindNearestOrchestrationGuidePatterns(
             new OrchestrationReasoningNearestQuery(
@@ -562,6 +672,21 @@ public sealed class OrchestrationReasoningContractsTests
             CorpusBundleIds: ["corpus:orchestration-reasoning:common"],
             AdaptiveContextRefs: new Dictionary<string, string>(),
             RuntimePolicyRefs: new Dictionary<string, string>());
+
+    private static OperationResult<OrchestrationReasoningAdaptiveDpoSignalWriteResult>
+        WriteAdaptiveSignal(string root, string signalId)
+        => new OrchestrationReasoningAdaptiveDpoSignalWriter().Write(
+            new OrchestrationReasoningAdaptiveDpoSignalWriteRequest(
+                root,
+                signalId,
+                $"ledger:{signalId}",
+                OrchestrationReasoningSourceAdmissionTestFixture.Hash($"prompt:{signalId}"),
+                $"scenario://chosen/{signalId}",
+                $"scenario://rejected/{signalId}",
+                "plan-pattern-correction",
+                new Dictionary<string, string> { ["prompt"] = $"prompt://{signalId}" },
+                new Dictionary<string, string> { ["analysis"] = $"analysis://{signalId}" },
+                new Dictionary<string, string> { ["source"] = "verified-test-fixture" }));
 
     private static string HashFile(string path)
         => Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(path))).ToLowerInvariant();

@@ -1,9 +1,9 @@
 [CmdletBinding()]
 param(
-    [string]$CoreRoot = (Split-Path -Parent $PSScriptRoot),
-    [string]$ClaudeRepo = (Join-Path (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) 'claude-xiigen-smart-skills'),
-    [string]$CursorRepo = (Join-Path (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) 'cursor-xiigen-smart-skills'),
-    [string]$CodexRepo = (Join-Path (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) 'codex-xiigen-smart-skills')
+    [string]$CoreRoot = "C:\Projects\llm_mvp_core",
+    [string]$ClaudeRepo = "C:\Projects\claude-xiigen-smart-skills",
+    [string]$CursorRepo = "C:\Projects\cursor-xiigen-smart-skills",
+    [string]$CodexRepo = "C:\Projects\codex-xiigen-smart-skills"
 )
 
 Set-StrictMode -Version 2.0
@@ -218,8 +218,8 @@ $cursorSource = Get-Content -Raw -LiteralPath (Join-Path $CursorRepo "src\extens
 $cursorPackage = Get-Content -Raw -LiteralPath (Join-Path $CursorRepo "package.json") | ConvertFrom-Json
 $cursorStatic = [ordered]@{
     host = "cursor"
-    source_ref = ((Join-Path $CursorRepo "src\extension.ts") -replace '\\', '/')
-    package_ref = ((Join-Path $CursorRepo "package.json") -replace '\\', '/')
+    source_ref = "C:/Projects/cursor-xiigen-smart-skills/src/extension.ts"
+    package_ref = "C:/Projects/cursor-xiigen-smart-skills/package.json"
     source_static_checked = $true
     reason_not_directly_invoked_in_HOST_08A = "Cursor entrypoint is a VS Code Extension Host activation module; direct source invocation would bypass the real host path. Later HOST-08 harness must use Extension Host QA automation."
     command_entrypoint_declared = ($cursorPackage.activationEvents -contains "onCommand:xiigen.smartSkills.select")

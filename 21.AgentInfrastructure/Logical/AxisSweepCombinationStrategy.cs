@@ -161,23 +161,23 @@ public sealed class AxisSweepCombinationStrategy : IGraphCombinationStrategy
     private IReadOnlyList<LogicalExecutionFlags> CreateFlagProfiles()
         => Array.AsReadOnly(new[]
         {
-            CreateFlags(_useDeterministicFixtureBaseline, useContextCarryForward: false, useE35DependencyDetection: false, useConfidenceFloor: false),
-            CreateFlags(_useDeterministicFixtureBaseline, useContextCarryForward: true, useE35DependencyDetection: false, useConfidenceFloor: false),
-            CreateFlags(_useDeterministicFixtureBaseline, useContextCarryForward: true, useE35DependencyDetection: true, useConfidenceFloor: false),
-            CreateFlags(_useDeterministicFixtureBaseline, useContextCarryForward: true, useE35DependencyDetection: true, useConfidenceFloor: true)
+            CreateFlags(_useDeterministicFixtureBaseline, useContextCarryForward: false, useE35DependencyDetection: false, useLowConfidenceLessonSignal: false),
+            CreateFlags(_useDeterministicFixtureBaseline, useContextCarryForward: true, useE35DependencyDetection: false, useLowConfidenceLessonSignal: false),
+            CreateFlags(_useDeterministicFixtureBaseline, useContextCarryForward: true, useE35DependencyDetection: true, useLowConfidenceLessonSignal: false),
+            CreateFlags(_useDeterministicFixtureBaseline, useContextCarryForward: true, useE35DependencyDetection: true, useLowConfidenceLessonSignal: true)
         });
 
     private static LogicalExecutionFlags CreateFlags(
         bool useDeterministicFixtureBaseline,
         bool useContextCarryForward,
         bool useE35DependencyDetection,
-        bool useConfidenceFloor)
+        bool useLowConfidenceLessonSignal)
         => new()
         {
             UseDeterministicFixtureBaseline = useDeterministicFixtureBaseline,
             UseContextCarryForward = useContextCarryForward,
             UseE35DependencyDetection = useE35DependencyDetection,
-            UseConfidenceFloor = useConfidenceFloor
+            UseLowConfidenceLessonSignal = useLowConfidenceLessonSignal
         };
 
     private static string CreateCanonicalSignature(
@@ -198,7 +198,7 @@ public sealed class AxisSweepCombinationStrategy : IGraphCombinationStrategy
         {
             flags.UseCompiledPredicateRepresentation,
             flags.UseDomainScopedRetrieval,
-            flags.UseConfidenceFloor,
+            flags.UseLowConfidenceLessonSignal,
             flags.UseLearnedUnitWhenAvailable,
             flags.UseTraceEvidence,
             flags.UseContextCarryForward,

@@ -109,10 +109,29 @@ public sealed class WikiTraceAggregatorTrainingPipeline
             dpoMetrics));
     }
 
+    // Turns a finished training pair into the measurement row on which the
+    // preference model learns. All three content fields of the pair must get into
+    // the row: the source trace into the prompt, the correct summary into the chosen answer,
+    // the wrong summary into the rejected one. While only the number and the kind of
+    // defect were read, all lessons of one defect kind gave byte for byte one row, and
+    // different training situations merged into one task even before tokenization.
+    // The concatenation order is taken from the working pattern of a neighbour in this same project:
+    // CrossStackBusinessFlowGraphTrainingPipeline.ToMetricRows (lines 702-707):
+    // the pair content goes at the start of the prompt, and the preference tokens stay at
+    // the start of both sides of the answer.
     private static ProjectWikiDpoMetricPair ToDpoMetricPair(WikiTraceAggregatorDpoPair pair)
         => new(
+            // The pair number stays the key of the row: by it the saved rows and
+            // the diagnostics are matched with the source training pair.
             pair.PairId,
-            $"CODE_TRACE_DPO DEFECT_TYPE_{TokenSafe(pair.RejectedType)} choose complete source grounded trace aggregation reject failed trace aggregation. Primary gate failed units remediation stop decision.",
+            // The prompt starts with the source trace of the pair, and only then comes
+            // the former template task with the defect kind. The start matters more here
+            // than the end: the product tokenization keeps only
+            // the first max(8, context length / 4) words of the prompt (48 words at the product
+            // context length of 192), so the lesson content must stand
+            // first, otherwise lessons with one defect kind will again become for the model
+            // one and the same task.
+            $"{pair.A}\nTask: CODE_TRACE_DPO DEFECT_TYPE_{TokenSafe(pair.RejectedType)} choose complete source grounded trace aggregation reject failed trace aggregation. Primary gate failed units remediation stop decision.",
             string.Join(" ", [
                 PreferenceTokens("PREFERRED_CODE_TRACE_OUTPUT", PreferenceTokenCount),
                 $"DEFECT_TYPE_{TokenSafe(pair.RejectedType)}",
@@ -124,11 +143,22 @@ public sealed class WikiTraceAggregatorTrainingPipeline
                 "VALUE_FLOWS_COMPLETE_TRUE",
                 TraceCorrectionTokens(pair.RejectedType),
                 "FINAL_PASS",
-                PreferenceTokens("PREFERRED_CODE_TRACE_OUTPUT", PreferenceTokenCount)
+                PreferenceTokens("PREFERRED_CODE_TRACE_OUTPUT", PreferenceTokenCount),
+                // The real correct summary of this pair is appended at the end,
+                // after the former preference tokens: this way the preference signal
+                // stays at the former first positions, and the lesson content
+                // is no longer lost. The same technique is used by the neighbour that appends
+                // required_paths and evidence after its own tokens.
+                $"chosen_trace_summary: {pair.Chosen}"
             ]),
             string.Join(" ", [
                 PreferenceTokens("REJECTED_CODE_TRACE_OUTPUT", PreferenceTokenCount),
                 $"DEFECT_TYPE_{TokenSafe(pair.RejectedType)}",
+                // The template mark of the wrong answer stays in its former
+                // place and must come BEFORE the appended summary: the product code
+                // restores the defect kind by the first occurrence of "[WRONG:", and
+                // both the mixing of a batch by defect kinds and
+                // the writing of the defect kind into the diagnostics rest on this.
                 $"[WRONG: {pair.RejectedType}]",
                 "REJECTED_IS_WRONG",
                 "CHOSEN_IS_CORRECT",
@@ -136,7 +166,11 @@ public sealed class WikiTraceAggregatorTrainingPipeline
                 TraceDefectTokens(pair.RejectedType),
                 "CALL_EDGES_COMPLETE_FALSE",
                 "FINAL_FAIL",
-                PreferenceTokens("REJECTED_CODE_TRACE_OUTPUT", PreferenceTokenCount)
+                PreferenceTokens("REJECTED_CODE_TRACE_OUTPUT", PreferenceTokenCount),
+                // The real wrong summary of this pair is appended at the end;
+                // its own mark "[WRONG:" is no longer the first one, so the exact
+                // defect kind is still read from the template mark above.
+                $"rejected_trace_summary: {pair.Rejected}"
             ]));
 
     private static string TraceCorrectionTokens(string rejectedType)

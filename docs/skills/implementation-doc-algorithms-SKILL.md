@@ -2,7 +2,7 @@
 
 ## Luba Why / Loophole Repair-First Rule
 
-When Luba asks "why" (in any language), challenges an answer, or says a failure came
+When Luba asks "why", "почему", challenges an answer, or says a failure came
 from a loophole in plans, guides, skills, agent files, prompts, or governance
 rules, this is an answer-first repair trigger, not a normal status question and
 not permission to continue product work first.
@@ -46,22 +46,26 @@ Every component in an implementation document must have a human-language algorit
 
 For architecture/trainable/code audit artifacts, this is a no-code algorithm
 section. It explains what happens, where, and in what order, with class/function
-refs, but it does not dump code. The default language is the operator's language
-unless Luba asks otherwise.
+refs, but it does not dump code. The default language is Russian unless Luba
+asks otherwise.
 
-### 1. Human analogy first (mandatory)
-Start with an analogy that a non-programmer can understand:
-- ✅ "Picture a librarian who over years of work has memorized: when a request comes in with the words 'authentication, OAuth' — it is almost always a FLOW-05 task."
-- ❌ "This class implements a K-nearest-neighbor search by the Jaccard measure."
+### 1. Human purpose first; analogy only when it clarifies
+Start with the product purpose and human meaning. Add an analogy only when it
+helps a non-programmer understand the behavior; do not force a metaphor when a
+plain description is clearer:
+- ✅ "The component examines the programmer’s request and explains it as an OAuth sign-in task: it needs to choose a sign-in setup plan and add a result check. The code reference follows the meaning: `FLOW-05`."
+- ❌ "This class implements K-nearest-neighbor search using the Jaccard measure."
 
-### 2. What happens during training / initialization
+### 2. What happens during setup, storage, training, or initialization
 Concrete description of what data the component stores and how it changes:
 - Name the internal data structures (field names from the class)
 - If the structure is a suspected shortcut, show it as a risk and repair path,
-  not as the target algorithm. Example: "After 20 training pairs
-  `_candidatePositionWeights = {0: 12, 1: 3, 2: 5}` means a risk of candidate
-  order leakage; the target repair — `CandidateOrderLeakageGuardUnit` checks
-  permutations and blocks positional features."
+  not as the target algorithm. Example: "After 20 training pairs, it is clear that the model
+  chooses the first option too often, not because it is better, but because it
+  comes first. Target repair: a verification component reorders the options
+  and refuses the decision if the answer changes solely because of their order.
+  Technical references follow the meaning: `_candidatePositionWeights`,
+  `CandidateOrderLeakageGuardUnit`."
 
 ### 3. What happens during inference / request
 
@@ -70,7 +74,9 @@ also explain every deterministic-to-trainable replacement in plain language:
 
 - which concrete `ILogicalUnit` replaces each dictionary/counter/map;
 - what typed trained state replaces the raw dictionary;
-- what is loaded first from user/cache and second from repo/common fallback;
+- how storage is routed by the current contract. If the current contract says
+  user state loads before repo/common fallback, document that. If it does not,
+  do not force a cache fallback into the algorithm;
 - how backup/export/import/share works for user state;
 - how continue-training updates the loaded checkpoint instead of retraining
   from zero;
@@ -80,21 +86,26 @@ also explain every deterministic-to-trainable replacement in plain language:
   whether external common-training material has MIT or Apache-2.0 license.
 
 Step-by-step numbered list of what the component does:
-1. What comes in (with a real example value, not just type name)
+1. What comes in, with a real observed value or a clearly labelled test/
+   illustrative value, not just a type name
 2. What transformation happens
 3. What decision is made and why (threshold, condition)
-4. What comes out (with real example value)
+4. What comes out, with a real observed value or a clearly labelled test/
+   illustrative value
 
-### 4. "What the model does NOT do" section (mandatory)
-Explicitly state what the component does NOT use:
+### 4. Compact boundary: what this algorithm must not be confused with
+When the component could be mistaken for training, semantic reasoning, learned
+quality, or a different storage route, state the boundary compactly. This is a
+short clarification, not a mandatory wall of negative claims:
 - ❌ regex/template/dictionary lookup as semantic decision
 - ❌ exact prompt replay
 - ❌ if-else rules for semantic choices
 
-### 5. Parameter signatures with examples
+### 5. Parameter signatures with labelled examples
 After the text description, add a `**Signatures and data types:**` block:
 - Show the main method signature
-- Show what the return type contains with real field values
+- Show what the return type contains with real observed field values or clearly
+  labelled test/illustrative values
 - Show example of the most important input type
 
 **Example of correct parameter block:**
@@ -103,29 +114,37 @@ After the text description, add a `**Signatures and data types:**` block:
 FlowGroundingResult(
     FlowRef: "FLOW-05",            // which task type was found
     Confidence: 0.82,              // confidence 0..1
-    EvidenceFeatures: ["oauth", "authentication"],  // what gave the signal
+    EvidenceFeatures: ["oauth", "аутентификация"],  // signal features; the exact Russian data value means "authentication"
     PredictedPhaseSequence: ["planning", "implementation", "gate-b"])
 ```
 
 ## Status annotation
 
 Every component description must end with its implementation status:
-- **✅ Full** — all public methods implemented and tested
+- **✅ Complete** — all public methods implemented and tested
 - **⚠️ Partial** — state exactly which methods work and which are stubs
 - **🔶 Skeleton** — state what is saved (contract fields), what returns stub values, and WHY (for future training)
 
 ## Validation gate
 
 Before submitting §2, verify each component description:
-- [ ] Has a human analogy (not a technical summary)
-- [ ] Shows concrete example values (not just type names)
-- [ ] Has "What it does NOT do" section
-- [ ] Has parameter block with real example values
+- [ ] Starts with human product purpose; analogy is present only if it improves
+  clarity
+- [ ] Shows concrete example values and labels them as real observed, test, or
+  illustrative; invented values are not presented as measurements
+- [ ] Has a compact "do not confuse this with..." boundary when training,
+  quality, storage route, or semantic authority could be overclaimed
+- [ ] Has parameter block with labelled example values
 - [ ] States implementation status
 - [ ] For Human-Readable Architecture Artifact Gate outputs, explains the
   algorithm without code dumps and names concrete class/function refs
 - [ ] For trainable repairs, passes the Concrete Repair Blueprint Gate instead
   of using schema-only or prompt/spec text
+- [ ] Code-fence/table syntax is not used as a readability escape: comments,
+  diagram labels, table explanations, branch names, and expected outcomes remain
+  human-readable; exact identifiers appear as secondary references after meaning
+- [ ] For a post-challenge or large rewrite, the first compact live fragment
+  passes the semantic probe from `output-readability-gate-SKILL.md`
 
 ## Integration
 

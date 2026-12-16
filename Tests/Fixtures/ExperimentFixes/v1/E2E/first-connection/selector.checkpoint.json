@@ -1,0 +1,84 @@
+﻿{
+  "schema_version": 3,
+  "machine_id": "orchestration-plan-machine",
+  "domain_tag": "ProjectWikiDomain.OrchestrationPlan",
+  "version": "0.1.1",
+  "exported_at_utc": "2026-11-16T09:21:14.3988122+00:00",
+  "flow_grounding_knn": [
+    {
+      "pair_id": "E2E-T3",
+      "mode": "Mode1LearnedFlowGrounding",
+      "prompt": "select an approval ledger execution plan",
+      "chosen": {
+        "flow_ref": "TOPIC-ORCHESTRATION",
+        "title": "Endpoint dispatch",
+        "source_path": "fixture://FIX-E2E/E2E-T3",
+        "plan_text": "domain=orchestration;binding=fbe-orchestration-ret-v1"
+      },
+      "rejected_text": "domain=translation;binding=fbe-translation-v1",
+      "expected_route_mode": "LearnedFlowGrounding",
+      "expected_boundary_source": "Classifier",
+      "expected_ml_generated": true,
+      "expected_intent_kind": "ImplementationExecutionRequest",
+      "flow_ref": "TOPIC-ORCHESTRATION",
+      "source_bundle_id": "FIX-E2E-topics-v1",
+      "is_held_out": false
+    }
+  ],
+  "flow_grounding_weights": {
+    "TOPIC-ORCHESTRATION": {
+      "input_feature_weights": {
+        "select": 1,
+        "an": 1,
+        "approval": 1,
+        "ledger": 1,
+        "execution": 1,
+        "plan": 1
+      },
+      "allowed_scope_features": {
+        "topic": 1,
+        "orchestration": 1
+      },
+      "label_descriptor_features": {
+        "endpoint": 1,
+        "dispatch": 1
+      },
+      "evidence_only_target_features": {
+        "topic": 1,
+        "orchestration": 1
+      },
+      "phase_weights": {
+        "classification": 1,
+        "plan": 1,
+        "gate": 1
+      },
+      "artifact_weights": {
+        "learned-flow-plan": 1,
+        "state": 0.5
+      },
+      "gate_weights": {
+        "Gate B": 1,
+        "approval": 0.5
+      },
+      "stack_weights": {
+        "project-wiki": 1,
+        "orchestration": 1
+      }
+    }
+  },
+  "knn_store": [],
+  "pattern_map": {},
+  "human_explanation_knn": [],
+  "human_explanation_pattern_map": {},
+  "trained_pair_ids": [
+    "E2E-T3"
+  ],
+  "mode1_promoted_pair_ids": [
+    "E2E-T3"
+  ],
+  "mode2_promoted_pair_ids": [],
+  "mode3_promoted_pair_ids": [],
+  "orchestration_loop": null,
+  "training_progress_score": 0.051000000000000004,
+  "last_evaluation_gate": null
+}

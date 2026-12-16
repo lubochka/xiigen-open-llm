@@ -2,7 +2,7 @@
 
 ## Luba Why / Loophole Repair-First Rule
 
-When Luba asks "why" (or the same in the operator's language, e.g. "почему"), challenges an answer, or says a failure came
+When Luba asks "why", "почему", challenges an answer, or says a failure came
 from a loophole in plans, guides, skills, agent files, prompts, or governance
 rules, this is an answer-first repair trigger, not a normal status question and
 not permission to continue product work first.
@@ -152,15 +152,15 @@ Session type: IMPLEMENTATION | PLANNING | SKILL_TRANSLATION | REVIEW
 - [ ] Parent direct execution remains forbidden, and sub-agent execution is not
       parent direct execution.
 - [ ] Verification literals: `Spawned bounded sub-agent is already the sub-agent executor`; `codex.exe Access is denied is not a blocker`; `Parent direct execution remains forbidden`; `sub-agent execution is not parent direct execution`.
-- [ ] Every execution report/status board row is in the operator's language (plain language; Russian for the original author) and includes:
-      `Phase X of Y`, `phase meaning`, `Step X.Y`, `step meaning`,
-      and exact status literals in the operator's language. Example literals
-      for a Russian-speaking operator: `Фаза N из M: <человеческое название>. Смысл фазы: <что эта фаза решает для проекта/пользователя>.`
-      and `Шаг N.K из N.T: <человеческое название>. Смысл шага: <что этот шаг доказывает/чинит>.`;
+- [ ] Every execution report/status board row is Russian-first and includes:
+      `Phase X of Y`, `Phase purpose`, `Step X.Y`, `Step purpose`,
+      rule-file exact verification literals
+      `Phase N of M: <human-readable name>. Phase purpose: <what this phase solves for the project/user>.`
+      and `Step N.K of N.T: <human-readable name>. Step purpose: <what this step proves/fixes>.`;
       actual reports replace N, M, N.K, and N.T with concrete phase/step
       numbers,
       `Status: DONE | IN_PROGRESS | NEEDS_FIX | REVIEWING | BLOCKED_WITH_REASON`,
-      a plain-language status explanation in the operator's language, total project position, `Done`,
+      plain Russian status explanation, total project position, `Done`,
       `In progress`, numbered `Remaining`, optional `Review found`,
       `What was fixed`, `What remains`, `Next action`, and whether
       commit/continuation is allowed. Opaque codes may appear only after the
@@ -172,7 +172,7 @@ Session type: IMPLEMENTATION | PLANNING | SKILL_TRANSLATION | REVIEW
       next action before any machine label, path, packet id, JSON, STATE, or
       validator code.
 - [ ] `STATUS_FORMAT_HUMAN_GATE_ALWAYS_REQUIRED` passed: every visible progress/
-      status/review/final/worker packet uses the canonical operator-language human-gate
+      status/review/final/worker packet uses the canonical Russian human-gate
       block before machine evidence, or is rejected as
       `STATUS_FORMAT_HUMAN_GATE_FAILED`. A returned sub-agent packet is
       translated by the parent before being shown to Luba as status.
@@ -205,7 +205,7 @@ Session type: IMPLEMENTATION | PLANNING | SKILL_TRANSLATION | REVIEW
 - [ ] formal human opening plus raw claim/evidence/inventory/subagent packet
       dump is `STATUS_FORMAT_HUMAN_GATE_FAILED` when the raw packet is the main
       visible content or longer than 1-2 compact evidence lines.
-- [ ] If Luba challenged readability with an operator-language phrase like `не читабельно`, `нечитабельно`,
+- [ ] If Luba challenged readability with `не читабельно`, `нечитабельно`,
       `format lost`, or equivalent, the response answered first, classified the
       prior output as `STATUS_FORMAT_HUMAN_GATE_FAILED` or
       `status_format_governance_gap`, patched or verified the governing rule,
@@ -249,10 +249,10 @@ Session type: IMPLEMENTATION | PLANNING | SKILL_TRANSLATION | REVIEW
       alternate proof path, not terminal stop.
 - [ ] Completion output separates `evidence_accounting_done` from
       `product_requirement_proven`.
-- [ ] Operator-language status wording includes examples like (for a Russian-speaking operator):
-      `Сценарии: всего 12; полностью доказано 3; частично доказано 5; не сдвинуто 2; заблокировано с понятным следующим действием 2.`
+- [ ] Russian status wording includes examples like:
+      `Scenarios: 12 in total; 3 fully proven; 5 partly proven; 2 not moved; 2 blocked with a clear next action.`
       and
-      `Сдвинулся сценарий Codex prompt-to-task: automated boundary доказан, local proof частичный; продуктовая готовность ещё не доказана.`
+      `Scenario Codex prompt-to-task moved: automated boundary proven, local proof partial; product readiness is not proven yet.`
 - [ ] Parent Architect Subagent-Only Firewall phrases are present in every
       scoped governance/skill file: `parent local sidecar work ban`,
       `read-only verification after a sub-agent packet returns`,
@@ -272,7 +272,7 @@ scope creep ("while I'm here I'll also fix...") and prevents the next session fr
 assuming the current session already did something it didn't.
 
 For extension/runtime/product readiness sessions, the contract must include the
-Dual-Path Host Verification Rule.
+Dual-Path Host Verification Rule (dual-loop verification of host scenarios).
 Deliverables and verification commands must separately name: Automated boundary
 path evidence for adapter/API/core request-response, model logic, DPO/training,
 token measurement, quality scoring, backup/export/import/share/continue-

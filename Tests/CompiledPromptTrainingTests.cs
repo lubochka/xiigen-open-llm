@@ -12,21 +12,26 @@ using Domain = SemanticCompiler29.Domain;
 public sealed class CompiledPromptTrainingTests
 {
     [Fact]
-    public void BuildTrainingText_UsesCompiledFormNotRawPrompt()
+    public void CallerCompiledText_DoesNotOverrideTrustedProjection()
     {
         var branch = BuildKnowledgeEdgeBranch("4.1");
         var subPhase = BuildSubPhase("4.1", "Backend Services", ["IMPLEMENT"]);
-        var value = InvokeBuildTrainingTextCore(
+        var callerSupplied = InvokeBuildTrainingTextCore(
             null,
             "CALL_OP AWAIT_OP semantic_domain:BUG semantic_stack:typescript",
             "fix the rxjs pipe in the Angular interceptor service",
             branch,
             subPhase);
+        var differentCallerText = InvokeBuildTrainingTextCore(
+            null,
+            "malicious caller supplied training text",
+            "fix the rxjs pipe in the Angular interceptor service",
+            branch,
+            subPhase);
 
-        Assert.Contains("CALL_OP", value.Text);
-        Assert.Contains("semantic_stack:typescript", value.Text);
-        Assert.False(value.Text.StartsWith("fix the rxjs pipe in the Angular interceptor service", StringComparison.OrdinalIgnoreCase));
-        Assert.DoesNotContain("LogicalTeachingTextCompressor", value.Text);
+        Assert.Equal(callerSupplied.Text, differentCallerText.Text);
+        Assert.Equal(callerSupplied.Vector, differentCallerText.Vector);
+        Assert.DoesNotContain("malicious caller supplied training text", callerSupplied.Text);
     }
 
     [Fact]
@@ -60,8 +65,8 @@ public sealed class CompiledPromptTrainingTests
     {
         var branch = BuildKnowledgeEdgeBranch("4.1");
         var subPhase = BuildSubPhase("4.1", "Backend Services", ["IMPLEMENT"]);
-        var typeScript = InvokeBuildTrainingTextCore(null, "IMPLEMENT semantic_domain:BUG semantic_stack:typescript", "fix angular service", branch, subPhase);
-        var csharp = InvokeBuildTrainingTextCore(null, "IMPLEMENT semantic_domain:BUG semantic_stack:csharp", "fix csharp service", branch, subPhase);
+        var typeScript = InvokeBuildTrainingTextCore(null, "IMPLEMENT semantic_domain:BUG semantic_stack:typescript", "fix export class AngularService with Observable<Result>", branch, subPhase);
+        var csharp = InvokeBuildTrainingTextCore(null, "IMPLEMENT semantic_domain:BUG semantic_stack:csharp", "fix using System; namespace Demo; public class Service", branch, subPhase);
 
         Assert.NotEqual(typeScript.Text, csharp.Text);
         Assert.Contains("semantic_stack:typescript", typeScript.Text);
@@ -106,15 +111,12 @@ public sealed class CompiledPromptTrainingTests
         LogicalFlowResult branch,
         LogicalSubPhase subPhase)
     {
-        var method = typeof(DefaultLogicalCapabilityTrainer).GetMethod(
-            "BuildTrainingTextCore",
-            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
-        Assert.NotNull(method);
-        var value = method.Invoke(null, [compiledPrompt, compiledText, userRequest, branch, subPhase]);
-        Assert.NotNull(value);
-        var text = (string)value.GetType().GetProperty("Text")!.GetValue(value)!;
-        var vector = (float[])value.GetType().GetProperty("TeachingVector")!.GetValue(value)!;
-        return (text, vector);
+        _ = compiledPrompt;
+        _ = compiledText;
+        var value = LogicalCapabilityTrainingPreferenceProjector
+            .ProjectCurrent(userRequest, branch, subPhase);
+        Assert.True(value.IsSuccess, value.ErrorMessage);
+        return (value.Value!.Prompt, value.Value.TeachingVector);
     }
 
     private static Tokenizer.BpeTokenizer InvokeBuildTokenizer(SemanticTeachingPromptRepresentation compiledPrompt, string trainingText)

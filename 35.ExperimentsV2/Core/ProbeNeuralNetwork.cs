@@ -9,6 +9,37 @@ namespace ExperimentsV2;
 // Architecture: Embedding(vocabSize, 64) → Linear(64, 64) → ReLU → Linear(64, vocabSize)
 // Loss: CrossEntropy on the next token.
 // All operations are implemented by hand (no external libraries).
+//
+// The contract of the backward pass (a change of behaviour of 30.10.2026, work C04
+// of the addressed correction plan number 105 in the folder docs/plans/
+// replanning-possible-diffs/fixes-based-on-experiments). The forward pass and ALL
+// the derivatives are computed relative to one state of the weights, the one that was there
+// before the step. The order is strict: the derivative by the output, then the derivative by
+// the hidden state, then the derivative before the clipping of negatives, then
+// the derivative by the embedding, and only after this are the updates applied to
+// the second layer, the first layer and the embedding.
+//
+// What was there before the change and why it matters. The update of the second layer was applied
+// inside the same loop that accumulated the derivative by the hidden state, and
+// the update of the first layer inside the loop that accumulated the derivative by
+// the embedding. An extraneous term from an already applied update was mixed into both
+// derivatives, so the training step did not go where the loss function
+// points. The numbers of this divergence on a pinned network of three
+// tokens and two hidden neurons: the embeddings 0.0203, the weights of the first layer
+// 0.0113, the biases of the first layer 0.0283 with a right second layer at 1.6e-7. After
+// the change all the families go down to the order of the numeric precision.
+//
+// The consequence for the former measurements. Any result taken with this network before
+// 30.10.2026 (experiments E11, E28, E29, E31, E44, E45, E48 and their copies in
+// experiments-v2) was obtained on a wrong backward pass and cannot be compared
+// directly with the results after the change. A repeated scientific run is a separate
+// work and is not a part of this repair.
+//
+// The permanent test of the contract: Tests/ExperimentFixes/
+// ProbeNeuralNetworkGradientTests.cs, the finite differences by each parameter
+// against the applied update divided by the learning rate.
+//
+// The optimizer and the learning rate were deliberately not changed by this change.
 public sealed class ProbeNeuralNetwork
 {
     private readonly int _vocabSize;
@@ -76,33 +107,63 @@ public sealed class ProbeNeuralNetwork
         var dLogits = probs.ToArray();
         dLogits[nextToken] -= 1f;
 
-        var dH = new float[_hiddenSize];
-        for (int i = 0; i < _vocabSize; i++)
-        {
-            _b2[i] -= _lr * dLogits[i];
-            for (int j = 0; j < _hiddenSize; j++)
-            {
-                _w2[i, j] -= _lr * dLogits[i] * h[j];
-                dH[j]     += _w2[i, j] * dLogits[i];
-            }
-        }
+        // All the derivatives below are computed relative to ONE state of the weights,
+        // the one that was there before the step. Therefore not a single update is applied
+        // until the last derivative is computed: otherwise an extraneous term
+        // from an already made update is mixed into it, and the step does not go
+        // where the loss function points.
 
+        // The derivative of the loss by the hidden state: an accumulator for each neuron.
+        var dH = new float[_hiddenSize];
+        // Each output token of the vocabulary makes a contribution.
+        for (int i = 0; i < _vocabSize; i++)
+            // Inside is each coordinate of the hidden state.
+            for (int j = 0; j < _hiddenSize; j++)
+                // The weight of the second layer is taken BEFORE the step: its update is applied below.
+                dH[j] += _w2[i, j] * dLogits[i];
+
+        // The derivative before the clipping of negative values: an accumulator for each neuron.
         var dHPre = new float[_hiddenSize];
+        // The clipping lets the derivative through only where the input of the layer was positive.
         for (int i = 0; i < _hiddenSize; i++)
+            // The positivity is taken from the same "before the step" state as above.
             dHPre[i] = hPre[i] > 0 ? dH[i] : 0f;
 
+        // The derivative of the loss by the embedding of the input token: an accumulator per coordinate.
         var dEmb = new float[_hiddenSize];
+        // Each neuron of the hidden layer makes a contribution.
         for (int i = 0; i < _hiddenSize; i++)
-        {
-            _b1[i] -= _lr * dHPre[i];
+            // Inside is each coordinate of the embedding.
             for (int j = 0; j < _hiddenSize; j++)
-            {
-                _w1[i, j] -= _lr * dHPre[i] * emb[j];
-                dEmb[j]   += _w1[i, j] * dHPre[i];
-            }
+                // The weight of the first layer is taken BEFORE the step: its update is also applied below.
+                dEmb[j] += _w1[i, j] * dHPre[i];
+
+        // All the derivatives are computed on one "before the step" state, now the updates.
+        // The second layer: the biases and the weights.
+        for (int i = 0; i < _vocabSize; i++)
+        {
+            // The bias of an output token moves by its own derivative.
+            _b2[i] -= _lr * dLogits[i];
+            // The weights of this token move by the derivative multiplied by the hidden state.
+            for (int j = 0; j < _hiddenSize; j++)
+                // The hidden state h is taken in the forward pass, that is, also "before the step".
+                _w2[i, j] -= _lr * dLogits[i] * h[j];
         }
 
+        // The first layer: the biases and the weights.
+        for (int i = 0; i < _hiddenSize; i++)
+        {
+            // The bias of a neuron moves by its own derivative.
+            _b1[i] -= _lr * dHPre[i];
+            // The weights of a neuron move by the derivative multiplied by the embedding.
+            for (int j = 0; j < _hiddenSize; j++)
+                // The array emb is a copy of the embedding taken in the forward pass "before the step".
+                _w1[i, j] -= _lr * dHPre[i] * emb[j];
+        }
+
+        // The embedding of the input token is updated last.
         for (int j = 0; j < _hiddenSize; j++)
+            // Only the row of the input token moves: the others did not take part in this step.
             _embed[currentToken, j] -= _lr * dEmb[j];
 
         return loss;

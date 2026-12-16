@@ -1,0 +1,43 @@
+{
+  "mark": "simulation",
+  "purpose": "Третья часть: тот же выученный выбор темы доходит до настоящего Wiki-получателя.",
+  "honest_boundary": "Ответ Wiki-дирижёра — его собственный путь ответа по уликам проекта. Это не положительный учебный прогон Wiki и не измеренное обучение.",
+  "selector": {
+    "pair_id": "E2E-T2",
+    "train_prompt": "train system boundary mapper using project evidence",
+    "exam_prompt_not_in_train": "train system boundary mapper using project evidence now",
+    "flow_ref": "TOPIC-WIKI",
+    "chosen_plan_text": "domain=project-wiki;binding=fbe-wiki-wt-v1",
+    "rejected_text": "domain=orchestration;binding=fbe-orchestration-ret-v1",
+    "source_checkpoint_id": "orchestration-plan-machine/0.1.1",
+    "trained_pair_ids": [
+      "E2E-T2"
+    ],
+    "mode1_grounding_knn_size": 1,
+    "mode1_grounding_weights_size": 1
+  },
+  "wiki_recipient": {
+    "instance_type": "ProjectWikiDomain.ProjectLocalWikiOrchestrator",
+    "assembled_from": [
+      "ProjectWikiQueryPlanningFlow",
+      "WikiContextRetriever",
+      "ProjectLocalWikiModelUnit",
+      "ProjectAnswerVerifier",
+      "ProjectEvidenceIndex"
+    ],
+    "project_id": "llm_mvp_core-DpoImplementation",
+    "wiki_domain_root": ".xiigen/wiki-domain",
+    "evidence_record_count": 776,
+    "task_input": "Train system boundary mapper on API project evidence.",
+    "training_admission_unit": "project-wiki-request-routing-unit",
+    "training_admission_expectation": "deferred_no_route_without_trained_snapshot"
+  },
+  "catalog": {
+    "rows_count": 3,
+    "wiki": {
+      "flow_ref": "TOPIC-WIKI",
+      "domain_tag": "project-wiki",
+      "binding_id": "fbe-wiki-wt-v1"
+    }
+  }
+}

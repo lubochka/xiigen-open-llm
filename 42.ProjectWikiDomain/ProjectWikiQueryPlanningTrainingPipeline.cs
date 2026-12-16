@@ -73,7 +73,16 @@ public sealed class ProjectWikiQueryPlanningTrainingPipeline
 
         var publicationWarnings = await ValidatePublicationGateAsync(batchId, dpoMetrics.Value!, ct);
 
-        if (!string.Equals(run.Value!.Verdict, "PROJECT_WIKI_QUERY_PLANNING_GATE_PASSED", StringComparison.Ordinal) ||
+        // Whether the accuracy on the held-out sample was measured is asked of the common
+        // rule before the comparison with the threshold: a comparison with "not a number" is always false,
+        // so without this check "not a number" and plus infinity would silently
+        // be declared to have met the threshold, and the query plan would go into
+        // publication unchecked. Minus infinity was caught by the threshold before as well,
+        // but under the reason "below the threshold"; now it has its own reason.
+        var heldOutAccuracyNotMeasured = !ProjectWikiDpoPublicationMetricGate
+            .IsMeasured(dpoMetrics.Value!.HeldOutAccuracy);
+        if (heldOutAccuracyNotMeasured ||
+            !string.Equals(run.Value!.Verdict, "PROJECT_WIKI_QUERY_PLANNING_GATE_PASSED", StringComparison.Ordinal) ||
             dpoMetrics.Value!.HeldOutAccuracy < 0.75 ||
             publicationWarnings.Length > 0)
         {
@@ -84,7 +93,14 @@ public sealed class ProjectWikiQueryPlanningTrainingPipeline
                 run.Value,
                 null,
                 "Add 50-row remediation batch for ProjectWikiQueryPlanningFlow and rerun.",
-                [$"query_planning_case_diagnostics={caseDiagnostics.Value}", $"query_plan_accuracy={run.Value.QueryPlanAccuracy:0.######}", $"required_touchpoint_recall={run.Value.RequiredTouchpointRecall:0.######}", $"multi_hop_sequence_accuracy={run.Value.MultiHopSequenceAccuracy:0.######}", $"missing_evidence_detection={run.Value.MissingEvidenceDetection:0.######}", "query_planning_gate_failed_publication_skipped", .. publicationWarnings],
+                // The reason "the accuracy was not measured" stands next to the other
+                // human-readable reasons for skipping publication and differs from
+                // "below the threshold"; with a measured number the set of reasons is as before.
+                [$"query_planning_case_diagnostics={caseDiagnostics.Value}", $"query_plan_accuracy={run.Value.QueryPlanAccuracy:0.######}", $"required_touchpoint_recall={run.Value.RequiredTouchpointRecall:0.######}", $"multi_hop_sequence_accuracy={run.Value.MultiHopSequenceAccuracy:0.######}", $"missing_evidence_detection={run.Value.MissingEvidenceDetection:0.######}", "query_planning_gate_failed_publication_skipped",
+                    .. (heldOutAccuracyNotMeasured
+                        ? new[] { $"query_planning_heldout_accuracy_{ProjectWikiDpoPublicationMetricGate.NotMeasuredReasonSuffix}" }
+                        : []),
+                    .. publicationWarnings],
                 dpoMetrics.Value));
         }
 
@@ -174,10 +190,31 @@ public sealed class ProjectWikiQueryPlanningTrainingPipeline
             .Where(item => string.Equals(item.Split, "heldout", StringComparison.OrdinalIgnoreCase))
             .GroupBy(item => item.RejectedType, StringComparer.OrdinalIgnoreCase))
         {
-            if (group.Average(item => item.Accuracy) < 0.75)
+            // The average per kind of rejected plan is computed once and is first
+            // checked for being measured. This check closes exactly three
+            // cases: "not a number" and both infinities. Infinity in an average
+            // arises from an overflow of the sum, and an overflow needs TWO huge
+            // terms of the group: one huge term with the rest small gives
+            // a finite average.
+            // An open finding, not cured here: a finite huge average
+            // (for example with one term of the order of 1e308) passes the measured
+            // check and passes the threshold as well, because the range of values in
+            // this domain is not checked anywhere. Forbidding a meaningless
+            // range changes the meaning of acceptance and requires a decision of the owner.
+            var heldOutAccuracyAverage = group.Average(item => item.Accuracy);
+            if (!ProjectWikiDpoPublicationMetricGate.IsMeasured(heldOutAccuracyAverage))
+                warnings.Add($"query_planning_heldout_accuracy_{ProjectWikiDpoPublicationMetricGate.NotMeasuredReasonSuffix}_{group.Key}");
+
+            if (heldOutAccuracyAverage < 0.75)
                 warnings.Add($"query_planning_heldout_accuracy_below_gate_{group.Key}");
 
-            if (group.Average(item => item.RewardMargin) < 0)
+            // The same for the average preference margin: a difference of log
+            // probabilities is unbounded, so an overflow of the sum is real.
+            var heldOutMarginAverage = group.Average(item => item.RewardMargin);
+            if (!ProjectWikiDpoPublicationMetricGate.IsMeasured(heldOutMarginAverage))
+                warnings.Add($"query_planning_heldout_margin_{ProjectWikiDpoPublicationMetricGate.NotMeasuredReasonSuffix}_{group.Key}");
+
+            if (heldOutMarginAverage < 0)
                 warnings.Add($"query_planning_heldout_margin_negative_{group.Key}");
         }
 

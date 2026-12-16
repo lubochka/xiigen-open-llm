@@ -15,11 +15,27 @@ public sealed class OperationResult<T>
     public T?     Value        { get; }
     public string ErrorMessage { get; }
 
-    private OperationResult(bool ok, T? value, string error)
-        => (IsSuccess, Value, ErrorMessage) = (ok, value, error);
+    // ErrorCode is the NAMED refusal code of this assembly of experiments.
+    //
+    // Why it was added. A refusal that has only a human message cannot
+    // be checked without comparing the text: the test begins to depend on the wording and not on
+    // the reason. The repair section about the provenance of the pair's ends directly requires typed
+    // refusals instead of exceptions, so the refusal received a code.
+    //
+    // Why this is safe for the former callers. The field is added and not changed: for a success and
+    // for a refusal without a code it is an empty string, the former overload of the refusal works as before, and not
+    // a single signature has changed.
+    public string ErrorCode    { get; }
 
-    public static OperationResult<T> Ok(T value)          => new(true,  value, "");
-    public static OperationResult<T> Fail(string message) => new(false, default, message);
+    private OperationResult(bool ok, T? value, string error, string code)
+        => (IsSuccess, Value, ErrorMessage, ErrorCode) = (ok, value, error, code);
+
+    public static OperationResult<T> Ok(T value)          => new(true,  value, "", "");
+    public static OperationResult<T> Fail(string message) => new(false, default, message, "");
+
+    // A refusal with a named reason code: the text is for a human, the code is for a test.
+    public static OperationResult<T> Fail(string message, string code)
+        => new(false, default, message, code);
 }
 
 // ─── V2 experiment result record ───────────────────────────────────────────────

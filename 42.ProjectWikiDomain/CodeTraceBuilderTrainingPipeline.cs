@@ -31,6 +31,11 @@ public sealed class CodeTraceBuilderTrainingPipeline
     private readonly CodeTraceBuilderManifestPublisher _publisher;
     private readonly ProjectWikiDpoMetricRunner _dpoMetricRunner;
 
+    // Observer of one training batch. In the product it is null, and then the real batch
+    // runs below. The test of the ordinary training entry substitutes it in order to
+    // see the chosen branch and stop before the lessons and before the teacher.
+    internal Func<string, string, string, CancellationToken, Task<OperationResult<CodeTraceBuilderTrainingPipelineResult>>>? ObservedBatch { get; set; }
+
     public CodeTraceBuilderTrainingPipeline(
         CodeTraceBuilderDpoGenerator? generator = null,
         CodeTraceBuilderTrainingRunner? runner = null,
@@ -49,6 +54,10 @@ public sealed class CodeTraceBuilderTrainingPipeline
         string serverBaseUrl = "https://models.local",
         CancellationToken ct = default)
     {
+        // The observer takes the whole batch: the lessons and the teacher do not start here.
+        if (ObservedBatch is not null)
+            return await ObservedBatch(artifactRoot, batchId, serverBaseUrl, ct);
+
         if (ct.IsCancellationRequested)
             return OperationResult<CodeTraceBuilderTrainingPipelineResult>.Fail("Pipeline cancelled.", "PIPELINE_CANCELLED");
 
@@ -81,6 +90,21 @@ public sealed class CodeTraceBuilderTrainingPipeline
                 ["code_trace_gate_failed_publication_skipped"]));
         }
 
+        // The consumer's verdict already exists. A request to stop at it returns this
+        // verdict to the caller and does not open the metrics campaign and publication.
+        if (_runner.ReturnVerdictBeforeMetricCampaign)
+        {
+            // Publication and metrics are empty here: this exit does not call them.
+            return OperationResult<CodeTraceBuilderTrainingPipelineResult>.Ok(new CodeTraceBuilderTrainingPipelineResult(
+                batchId,
+                trainBatch,
+                heldOutBatch,
+                run.Value,
+                null,
+                "Return the code-trace runner verdict without the metric campaign.",
+                ["code_trace_runner_verdict_returned_before_metric_campaign"]));
+        }
+
         var dpoMetrics = await _dpoMetricRunner.TrainAndEvaluateAsync(
             CodeTraceBuilderUnit.UnitId,
             batchId,
@@ -91,7 +115,27 @@ public sealed class CodeTraceBuilderTrainingPipeline
         if (!dpoMetrics.IsSuccess)
             return dpoMetrics.MapError<CodeTraceBuilderTrainingPipelineResult>();
         var publicationGateWarnings = await ValidatePublicationGateAsync(batchId, dpoMetrics.Value!, ct);
-        if (dpoMetrics.Value!.HeldOutAccuracy < MinimumDpoHeldOutAccuracy ||
+        // First we ask the common rule whether the number was measured, and only then
+        // compare with the threshold: in C# a comparison with "not a number" is always false,
+        // so without this check an unmeasured metric would silently pass
+        // as "the threshold is met" and an unusable model would go into publication.
+        // More precisely: "not a number" and plus infinity passed silently; minus
+        // infinity was caught by the former comparison itself, but it was called
+        // "below the threshold", that is, a person was sent to improve the model instead
+        // of repairing the measurement. Now this case has its own reason.
+        var unmeasuredHeldOutReasons = new List<string>();
+        // Accuracy on the held-out sample: the reason is named by a separate word,
+        // so that a person sees "there is no number" and not "the number is small".
+        if (!ProjectWikiDpoPublicationMetricGate.IsMeasured(dpoMetrics.Value!.HeldOutAccuracy))
+            unmeasuredHeldOutReasons.Add($"code_trace_heldout_accuracy_{ProjectWikiDpoPublicationMetricGate.NotMeasuredReasonSuffix}");
+        // The preference margin on the held-out sample is a difference of log
+        // probabilities; its range is unbounded by nature, so
+        // infinity is more likely here than in accuracy. This is about the likelihood
+        // of the case, not about a guarantee: the code does not check the range of accuracy either.
+        if (!ProjectWikiDpoPublicationMetricGate.IsMeasured(dpoMetrics.Value.HeldOutRewardMargin))
+            unmeasuredHeldOutReasons.Add($"code_trace_heldout_margin_{ProjectWikiDpoPublicationMetricGate.NotMeasuredReasonSuffix}");
+        if (unmeasuredHeldOutReasons.Count > 0 ||
+            dpoMetrics.Value!.HeldOutAccuracy < MinimumDpoHeldOutAccuracy ||
             dpoMetrics.Value.HeldOutRewardMargin <= 0 ||
             publicationGateWarnings.Length > 0)
         {
@@ -102,7 +146,11 @@ public sealed class CodeTraceBuilderTrainingPipeline
                 run.Value,
                 null,
                 "Add 50-row CodeTraceBuilder negative-DPO remediation batch and rerun.",
-                ["code_trace_publication_skipped", .. publicationGateWarnings],
+                // The reasons "the number was not measured" go into the same human-readable list
+                // of reasons for skipping publication: without them the report would show a refusal
+                // without an explanation, while with measured numbers the list is empty and the set
+                // of warnings stays as before.
+                ["code_trace_publication_skipped", .. unmeasuredHeldOutReasons, .. publicationGateWarnings],
                 dpoMetrics.Value));
         }
 
@@ -229,8 +277,22 @@ public sealed class CodeTraceBuilderTrainingPipeline
             !File.Exists(metrics.ReferenceCheckpointPath))
             warnings.Add("code_trace_publication_requires_policy_and_reference_checkpoints");
 
+        // The initial divergence of the trained model and the reference model is a difference
+        // of log probabilities; its range is unbounded by nature.
+        // Therefore whether it was measured is asked before the comparison with zero: otherwise
+        // "not a number" and plus infinity would silently pass as a good
+        // divergence. Minus infinity was caught by the former comparison "less than zero"
+        // itself, but under a foreign reason, "there is no divergence".
+        if (!ProjectWikiDpoPublicationMetricGate.IsMeasured(metrics.InitialPolicyReferenceMaxAbsDelta))
+            warnings.Add($"code_trace_initial_policy_reference_delta_{ProjectWikiDpoPublicationMetricGate.NotMeasuredReasonSuffix}");
+
         if (metrics.InitialPolicyReferenceMaxAbsDelta < 0)
             warnings.Add("code_trace_initial_policy_reference_delta_missing");
+
+        // The same order for the preference margin on the held-out sample:
+        // first "is there a number", then "is it positive".
+        if (!ProjectWikiDpoPublicationMetricGate.IsMeasured(metrics.HeldOutRewardMargin))
+            warnings.Add($"code_trace_heldout_margin_{ProjectWikiDpoPublicationMetricGate.NotMeasuredReasonSuffix}");
 
         if (metrics.HeldOutRewardMargin <= 0)
             warnings.Add("code_trace_heldout_margin_not_positive");
@@ -266,10 +328,29 @@ public sealed class CodeTraceBuilderTrainingPipeline
                 continue;
             }
 
-            if (group.Average(item => item.Accuracy) < MinimumDpoHeldOutAccuracy)
+            // The diagnostic averages inherit being unmeasured from any unmeasured
+            // term of theirs, so the average is computed once and is first
+            // checked for being measured. Exactly three cases are closed: "not a number"
+            // and both infinities. Infinity in an average arises from an overflow
+            // of the sum, and an overflow needs TWO huge terms: one huge
+            // term with the rest small gives a finite average.
+            // An open finding, not cured here: a finite huge average
+            // passes both the measured check and the threshold, because the range
+            // of values is not checked anywhere in this domain.
+            var heldOutAccuracyAverage = group.Average(item => item.Accuracy);
+            if (!ProjectWikiDpoPublicationMetricGate.IsMeasured(heldOutAccuracyAverage))
+                warnings.Add($"code_trace_heldout_accuracy_{ProjectWikiDpoPublicationMetricGate.NotMeasuredReasonSuffix}_{rejectedType}");
+
+            if (heldOutAccuracyAverage < MinimumDpoHeldOutAccuracy)
                 warnings.Add($"code_trace_heldout_accuracy_below_gate_{rejectedType}");
 
-            if (group.Average(item => item.RewardMargin) <= 0)
+            // The same for the average preference margin per defect kind: its
+            // range is unbounded, so an overflow is more likely.
+            var heldOutMarginAverage = group.Average(item => item.RewardMargin);
+            if (!ProjectWikiDpoPublicationMetricGate.IsMeasured(heldOutMarginAverage))
+                warnings.Add($"code_trace_heldout_margin_{ProjectWikiDpoPublicationMetricGate.NotMeasuredReasonSuffix}_{rejectedType}");
+
+            if (heldOutMarginAverage <= 0)
                 warnings.Add($"code_trace_heldout_margin_not_positive_{rejectedType}");
         }
 

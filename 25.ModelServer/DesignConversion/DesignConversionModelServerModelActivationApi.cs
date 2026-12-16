@@ -209,6 +209,8 @@ public sealed class DesignConversionModelServerModelActivationApi
     public const string InternalLifecycleBoundary =
         "internal_modelserver_model_lifecycle_requires_tenant_id_idempotency_key_and_optional_local_token_no_public_anonymous_route";
     public const string LocalAuthorizationHeaderName = "x-design-conversion-model-lifecycle-token";
+    private const string EvaluatedDpoPromotionEvidence =
+        "DESIGN_CONVERSION_PROMOTION_GATE_FROM_VALIDATED_EVALUATED_DPO_CONTRACT";
 
     private readonly DesignConversionModelActivationRegistry _registry;
     private readonly DesignConversionModelServerModelLifecycleTokenKeyRing? _localAuthorizationTokens;
@@ -279,6 +281,43 @@ public sealed class DesignConversionModelServerModelActivationApi
             ct);
 
         return Annotate(result, durablePromotionAuthorityVerified: true);
+    }
+
+    public async Task<OperationResult<DesignConversionModelActivationResult>> ActivateLocalPromotionAsync(
+        DesignConversionModelServerModelActivationAuthorization authorization,
+        DesignConversionModelServerLocalPromotionActivationSelector selector,
+        string? expectedModelVersion = null,
+        DateTimeOffset? requestedAtUtc = null,
+        CancellationToken ct = default)
+    {
+        var auth = ValidateAuthorization(authorization);
+        if (!auth.IsSuccess)
+            return auth.MapError<DesignConversionModelActivationResult>();
+
+        var durableCandidate = await ResolveDurableLocalPromotionActivationRecordAsync(
+            authorization,
+            selector,
+            expectedModelVersion,
+            ct);
+        if (!durableCandidate.IsSuccess)
+            return durableCandidate.MapError<DesignConversionModelActivationResult>();
+
+        var result = await _registry.ActivateAsync(
+            new DesignConversionModelActivationCommand(
+                authorization.TenantId,
+                authorization.RequestedByRef,
+                authorization.Reason,
+                authorization.IdempotencyKey,
+                authorization.ExpectedGeneration,
+                durableCandidate.Value!,
+                durableCandidate.Value!.Model.Version,
+                requestedAtUtc),
+            ct);
+
+        return Annotate(
+            result,
+            durablePromotionAuthorityVerified: true,
+            refsOnlyLocalPromotionSelectorVerified: true);
     }
 
     public async Task<OperationResult<DesignConversionModelActivationResult>> ReadActiveModelAsync(
@@ -415,6 +454,10 @@ public sealed class DesignConversionModelServerModelActivationApi
 
         var durableCandidates = records.Value!
             .Where(IsReadyPromotionAuthorityRecord)
+            .Where(record => string.Equals(
+                ReadMetadata(record.BoundaryMetadata, "training_intake_tenant_id_ref"),
+                tenantIdRef,
+                StringComparison.Ordinal))
             .Where(record => MatchesClaimedPromotion(record, candidate))
             .ToArray();
         if (durableCandidates.Length == 0)
@@ -424,21 +467,445 @@ public sealed class DesignConversionModelServerModelActivationApi
                 "DESIGN_CONVERSION_MODEL_ACTIVATION_PROMOTION_RECORD_NOT_FOUND");
         }
 
-        foreach (var durableRecord in durableCandidates.Reverse())
+        var authorityRecords = records.Value!;
+        var currentState = JsonlDesignConversionLocalArtifactDb
+            .ResolveCurrentLocalPromotionActiveState(authorityRecords);
+        if (currentState.Kind ==
+            DesignConversionLocalPromotionActiveStateKind.Invalid)
         {
-            var binding = ValidateDurablePromotionBinding(durableRecord, candidate, tenantIdRef, expectedModelVersion);
-            if (!binding.IsSuccess)
-                continue;
+            return OperationResult<DesignConversionPromotedModelActivationRecord>.Fail(
+                "DesignConversion model activation local promotion authority state is invalid.",
+                "DESIGN_CONVERSION_MODEL_ACTIVATION_PROMOTION_AUTHORITY_STATE_INVALID");
+        }
+        var currentRecords = currentState.Kind ==
+            DesignConversionLocalPromotionActiveStateKind.Active
+            ? authorityRecords
+                .Where(IsReadyPromotionAuthorityRecord)
+                .Where(record => string.Equals(
+                    ReadMetadata(
+                        record.BoundaryMetadata,
+                        "local_promotion_active_local_model_ref"),
+                    currentState.Active!.ActiveLocalModelRef,
+                    StringComparison.Ordinal))
+                .ToArray()
+            : [];
+        if (currentRecords.Length > 1)
+        {
+            return OperationResult<DesignConversionPromotedModelActivationRecord>.Fail(
+                "DesignConversion model activation local promotion authority state is ambiguous.",
+                "DESIGN_CONVERSION_MODEL_ACTIVATION_PROMOTION_AUTHORITY_STATE_INVALID");
+        }
+        var durableRecord = currentRecords.SingleOrDefault();
+        if (durableRecord is null ||
+            !MatchesClaimedPromotion(durableRecord, candidate))
+        {
+            var bootstrapRecord = await ResolveBootstrapDurablePromotionRecordAsync(
+                authorization,
+                tenant.Value.TenantId,
+                authorityRecords,
+                durableCandidates,
+                ct);
+            if (!bootstrapRecord.IsSuccess)
+                return bootstrapRecord.MapError<DesignConversionPromotedModelActivationRecord>();
 
-            return OperationResult<DesignConversionPromotedModelActivationRecord>.Ok(
-                new DesignConversionPromotedModelActivationRecord(
-                    tenantIdRef,
-                    durableRecord.Publication!,
-                    durableRecord.PromotedLocalModel!));
+            durableRecord = bootstrapRecord.Value!;
         }
 
-        return DurablePromotionMismatch().MapError<DesignConversionPromotedModelActivationRecord>();
+        var binding = ValidateDurablePromotionBinding(
+            durableRecord,
+            candidate,
+            tenantIdRef,
+            expectedModelVersion);
+        if (!binding.IsSuccess)
+            return binding.MapError<DesignConversionPromotedModelActivationRecord>();
+
+        return OperationResult<DesignConversionPromotedModelActivationRecord>.Ok(
+            new DesignConversionPromotedModelActivationRecord(
+                tenantIdRef,
+                durableRecord.Publication!,
+                durableRecord.PromotedLocalModel!));
     }
+
+    private async Task<OperationResult<DesignConversionPromotedModelActivationRecord>>
+        ResolveDurableLocalPromotionActivationRecordAsync(
+            DesignConversionModelServerModelActivationAuthorization authorization,
+            DesignConversionModelServerLocalPromotionActivationSelector selector,
+            string? expectedModelVersion,
+            CancellationToken ct)
+    {
+        if (_localPromotionAuthority is null)
+        {
+            return OperationResult<DesignConversionPromotedModelActivationRecord>.Fail(
+                "DesignConversion local-promotion activation requires the server-owned local promotion authority.",
+                "DESIGN_CONVERSION_MODEL_ACTIVATION_PROMOTION_AUTHORITY_NOT_CONFIGURED");
+        }
+
+        var tenant = DesignConversionModelActivationRegistry.TryBuildTenantIdentity(authorization.TenantId);
+        if (!tenant.IsSuccess)
+            return tenant.MapError<DesignConversionPromotedModelActivationRecord>();
+        var tenantIdRef = tenant.Value!.TenantIdRef;
+
+        var selectorShape = ValidateLocalPromotionActivationSelector(
+            selector,
+            expectedModelVersion);
+        if (!selectorShape.IsSuccess)
+            return selectorShape.MapError<DesignConversionPromotedModelActivationRecord>();
+
+        var records = await _localPromotionAuthority.ListTrainingIntakeLocalPromotionRecordsAsync(ct);
+        if (!records.IsSuccess)
+        {
+            if (string.Equals(records.ErrorCode, "CANCELLED", StringComparison.Ordinal))
+                return records.MapError<DesignConversionPromotedModelActivationRecord>();
+
+            return OperationResult<DesignConversionPromotedModelActivationRecord>.Fail(
+                "DesignConversion local-promotion activation could not read the server-owned local promotion authority.",
+                "DESIGN_CONVERSION_MODEL_ACTIVATION_PROMOTION_AUTHORITY_READ_FAILED");
+        }
+
+        var authorityRecords = records.Value ??
+                               Array.Empty<DesignConversionTrainingIntakeLocalPromotionResult>();
+        var tenantAuthorityRecords = authorityRecords
+            .Where(record => string.Equals(
+                ReadMetadata(record.BoundaryMetadata, "training_intake_tenant_id_ref"),
+                tenantIdRef,
+                StringComparison.Ordinal))
+            .ToArray();
+
+        // Selection by selector is deliberately strict: one safe promotion upload ref
+        // plus model/version/checkpoint SHA must identify
+        // exactly one durable row for this tenant. Any ambiguity closes
+        // the path before mutation so the caller cannot select someone else's or a stale record.
+        var selectorMatches = tenantAuthorityRecords
+            .Where(IsReadyPromotionAuthorityRecord)
+            .Where(record => MatchesLocalPromotionActivationSelector(record, selector))
+            .ToArray();
+        if (selectorMatches.Length == 0)
+        {
+            return OperationResult<DesignConversionPromotedModelActivationRecord>.Fail(
+                "DesignConversion local-promotion activation could not find a matching server-owned local promotion record.",
+                "DESIGN_CONVERSION_MODEL_ACTIVATION_PROMOTION_RECORD_NOT_FOUND");
+        }
+
+        if (selectorMatches.Length > 1)
+        {
+            return OperationResult<DesignConversionPromotedModelActivationRecord>.Fail(
+                "DesignConversion local-promotion activation selector matched multiple server-owned durable records.",
+                "DESIGN_CONVERSION_MODEL_ACTIVATION_LOCAL_PROMOTION_SELECTOR_AMBIGUOUS");
+        }
+
+        var durableRecord = selectorMatches[0];
+        var currentState = JsonlDesignConversionLocalArtifactDb
+            .ResolveCurrentLocalPromotionActiveState(tenantAuthorityRecords);
+        if (currentState.Kind ==
+            DesignConversionLocalPromotionActiveStateKind.Invalid)
+        {
+            return OperationResult<DesignConversionPromotedModelActivationRecord>.Fail(
+                "DesignConversion local-promotion activation authority state is invalid.",
+                "DESIGN_CONVERSION_MODEL_ACTIVATION_PROMOTION_AUTHORITY_STATE_INVALID");
+        }
+
+        if (currentState.Kind !=
+                DesignConversionLocalPromotionActiveStateKind.Active ||
+            currentState.Active is null)
+        {
+            return PromotionNotCurrent()
+                .MapError<DesignConversionPromotedModelActivationRecord>();
+        }
+
+        var currentRecords = tenantAuthorityRecords
+            .Where(IsReadyPromotionAuthorityRecord)
+            .Where(record => string.Equals(
+                ReadMetadata(
+                    record.BoundaryMetadata,
+                    "local_promotion_active_local_model_ref"),
+                currentState.Active.ActiveLocalModelRef,
+                StringComparison.Ordinal))
+            .ToArray();
+        if (currentRecords.Length != 1 ||
+            !MatchesCurrentLocalPromotionState(currentRecords[0], currentState.Active))
+        {
+            return OperationResult<DesignConversionPromotedModelActivationRecord>.Fail(
+                "DesignConversion local-promotion activation current authority state is ambiguous.",
+                "DESIGN_CONVERSION_MODEL_ACTIVATION_PROMOTION_AUTHORITY_STATE_INVALID");
+        }
+
+        // Current is checked after the exact selector match: the private binding still
+        // comes only from the durable row, but a stale/rolled-back reference cannot
+        // open an old model even with a valid SHA.
+        if (!MatchesLocalPromotionActivationSelector(currentRecords[0], selector) ||
+            IsRolledBackPromotionTarget(tenantAuthorityRecords, durableRecord))
+        {
+            return PromotionNotCurrent()
+                .MapError<DesignConversionPromotedModelActivationRecord>();
+        }
+
+        var activationRecord = new DesignConversionPromotedModelActivationRecord(
+            tenantIdRef,
+            durableRecord.Publication!,
+            durableRecord.PromotedLocalModel!);
+        var candidateShape = ValidateCandidateShape(activationRecord);
+        if (!candidateShape.IsSuccess)
+            return candidateShape.MapError<DesignConversionPromotedModelActivationRecord>();
+
+        return OperationResult<DesignConversionPromotedModelActivationRecord>.Ok(
+            activationRecord);
+    }
+
+    private async Task<OperationResult<DesignConversionTrainingIntakeLocalPromotionResult>>
+        ResolveBootstrapDurablePromotionRecordAsync(
+            DesignConversionModelServerModelActivationAuthorization authorization,
+            string tenantId,
+            IReadOnlyList<DesignConversionTrainingIntakeLocalPromotionResult> authorityRecords,
+            IReadOnlyList<DesignConversionTrainingIntakeLocalPromotionResult> durableCandidates,
+            CancellationToken ct)
+    {
+        if (authorization.ExpectedGeneration != 0)
+        {
+            return PromotionNotCurrent();
+        }
+
+        var active = await _registry.ReadActiveAsync(tenantId, ct);
+        if (active.IsSuccess)
+        {
+            return PromotionNotCurrent();
+        }
+
+        if (!string.Equals(
+                active.ErrorCode,
+                "DESIGN_CONVERSION_MODEL_ACTIVATION_ACTIVE_VERSION_NOT_FOUND",
+                StringComparison.Ordinal))
+        {
+            return active.MapError<DesignConversionTrainingIntakeLocalPromotionResult>();
+        }
+
+        if (durableCandidates.Count != 1)
+        {
+            return OperationResult<DesignConversionTrainingIntakeLocalPromotionResult>.Fail(
+                "DesignConversion model activation local promotion authority state is ambiguous.",
+                "DESIGN_CONVERSION_MODEL_ACTIVATION_PROMOTION_AUTHORITY_STATE_INVALID");
+        }
+
+        var durableRecord = durableCandidates[0];
+        if (IsRolledBackPromotionTarget(authorityRecords, durableRecord))
+        {
+            return PromotionNotCurrent();
+        }
+
+        return OperationResult<DesignConversionTrainingIntakeLocalPromotionResult>.Ok(
+            durableRecord);
+    }
+
+    private static bool IsRolledBackPromotionTarget(
+        IReadOnlyList<DesignConversionTrainingIntakeLocalPromotionResult> authorityRecords,
+        DesignConversionTrainingIntakeLocalPromotionResult durableRecord)
+    {
+        var activeRef = ReadMetadata(
+            durableRecord.BoundaryMetadata,
+            "local_promotion_active_local_model_ref");
+        if (string.IsNullOrWhiteSpace(activeRef))
+            return false;
+
+        return (authorityRecords ?? [])
+            .Any(record =>
+                string.Equals(
+                    ReadMetadata(record.BoundaryMetadata, "local_promotion_record_kind"),
+                    "rollback",
+                    StringComparison.Ordinal) &&
+                string.Equals(
+                    ReadMetadata(
+                        record.BoundaryMetadata,
+                        "local_promotion_rollback_target_local_model_ref"),
+                    activeRef,
+                    StringComparison.Ordinal));
+    }
+
+    private static OperationResult<DesignConversionTrainingIntakeLocalPromotionResult>
+        PromotionNotCurrent()
+        => OperationResult<DesignConversionTrainingIntakeLocalPromotionResult>.Fail(
+            "DesignConversion model activation candidate is not the current active local promotion authority state.",
+            "DESIGN_CONVERSION_MODEL_ACTIVATION_PROMOTION_NOT_CURRENT_ACTIVE");
+
+    private static OperationResult<bool> ValidateLocalPromotionActivationSelector(
+        DesignConversionModelServerLocalPromotionActivationSelector? selector,
+        string? expectedModelVersion)
+    {
+        if (selector is null)
+        {
+            return OperationResult<bool>.Fail(
+                "DesignConversion local-promotion activation requires a refs-only selector.",
+                "DESIGN_CONVERSION_MODEL_ACTIVATION_LOCAL_PROMOTION_SELECTOR_REQUIRED");
+        }
+
+        // Selector security invariant: the caller can supply only the identities
+        // of an already-promoted local record. Even a local:// ref must not
+        // carry a path-shaped payload, otherwise the selector becomes a channel
+        // for passing private filesystem authority again.
+        if (!IsSafeLocalPromotionSelectorRef(selector.PromotionUploadRef) ||
+            !IsSafeSelectorValue(selector.PromotedModelId, allowForwardSlash: false) ||
+            !IsSafeSelectorValue(selector.Version, allowForwardSlash: false) ||
+            !DesignConversionDpoPolicyBaseMetadata.IsCanonicalSha256(selector.CheckpointSha256))
+        {
+            return OperationResult<bool>.Fail(
+                "DesignConversion local-promotion activation selector must contain only safe promotion refs, model/version refs, and a canonical checkpoint SHA-256.",
+                "DESIGN_CONVERSION_MODEL_ACTIVATION_LOCAL_PROMOTION_SELECTOR_INVALID");
+        }
+
+        if (!string.IsNullOrWhiteSpace(expectedModelVersion) &&
+            !Same(expectedModelVersion.Trim(), selector.Version))
+        {
+            return OperationResult<bool>.Fail(
+                "DesignConversion local-promotion activation expected model version does not match the selector version.",
+                "DESIGN_CONVERSION_MODEL_ACTIVATION_VERSION_SCOPE_MISMATCH");
+        }
+
+        return OperationResult<bool>.Ok(true);
+    }
+
+    private static bool MatchesLocalPromotionActivationSelector(
+        DesignConversionTrainingIntakeLocalPromotionResult durableRecord,
+        DesignConversionModelServerLocalPromotionActivationSelector selector)
+    {
+        var durable = durableRecord.PromotedLocalModel;
+        var publication = durableRecord.Publication;
+        var manifest = publication?.Manifest;
+        return durable is not null &&
+               manifest is not null &&
+               publication?.UploadReceipt is not null &&
+               Same(manifest.PromotionUploadRef, selector.PromotionUploadRef) &&
+               Same(publication.UploadReceipt.RemoteRef, selector.PromotionUploadRef) &&
+               Same(durable.ModelId, selector.PromotedModelId) &&
+               Same(durable.Version, selector.Version) &&
+               Same(manifest.Version, selector.Version) &&
+               Same(durable.CheckpointSha256, selector.CheckpointSha256);
+    }
+
+    private static bool MatchesCurrentLocalPromotionState(
+        DesignConversionTrainingIntakeLocalPromotionResult durableRecord,
+        DesignConversionLocalPromotionActive current)
+    {
+        var durable = durableRecord.PromotedLocalModel;
+        var manifest = durableRecord.Publication?.Manifest;
+        return durable is not null &&
+               manifest is not null &&
+               Same(
+                   ReadMetadata(
+                       durableRecord.BoundaryMetadata,
+                       "local_promotion_active_local_model_ref"),
+                   current.ActiveLocalModelRef) &&
+               Same(manifest.PromotionUploadRef, current.ActiveLocalModelRef) &&
+               Same(durable.ModelId, current.ActiveModelId) &&
+               Same(durable.CheckpointSha256, current.ActiveCheckpointSha256);
+    }
+
+    private static bool IsSafeLocalPromotionSelectorRef(string? value)
+    {
+        if (!IsLocalPromotionRef(value) ||
+            !IsSafeSelectorValue(value, allowForwardSlash: true))
+        {
+            return false;
+        }
+
+        var trimmed = value!.Trim();
+        var suffix = trimmed[DesignConversionPromotedLocalModelLoader
+            .LocalOnlyPromotionRefPrefix.Length..];
+        return IsSafeSelectorValue(suffix, allowForwardSlash: false);
+    }
+
+    private static bool IsSafeSelectorValue(string? value, bool allowForwardSlash)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            return false;
+
+        var trimmed = value.Trim();
+        return trimmed.Length <= 1024 &&
+               !trimmed.Any(char.IsControl) &&
+               !ContainsPathLikeSelectorShape(trimmed, allowForwardSlash) &&
+               !trimmed.Contains("<", StringComparison.Ordinal) &&
+               !trimmed.Contains("{", StringComparison.Ordinal) &&
+               !trimmed.Contains("file://", StringComparison.OrdinalIgnoreCase) &&
+               !trimmed.Contains("private", StringComparison.OrdinalIgnoreCase) &&
+               !trimmed.Contains("secret", StringComparison.OrdinalIgnoreCase) &&
+               !trimmed.Contains("token", StringComparison.OrdinalIgnoreCase) &&
+               !trimmed.Contains("checkpoint_path:", StringComparison.OrdinalIgnoreCase) &&
+               !trimmed.Contains("raw_provider_payload", StringComparison.OrdinalIgnoreCase) &&
+               !trimmed.Contains("provider_payload", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static bool ContainsPathLikeSelectorShape(
+        string value,
+        bool allowForwardSlash)
+    {
+        if (ContainsRawPathLikeSelectorShape(value, allowForwardSlash))
+            return true;
+
+        try
+        {
+            var decoded = Uri.UnescapeDataString(value);
+            return !Same(decoded, value) &&
+                   ContainsRawPathLikeSelectorShape(decoded, allowForwardSlash);
+        }
+        catch (UriFormatException)
+        {
+            return true;
+        }
+    }
+
+    private static bool ContainsRawPathLikeSelectorShape(
+        string value,
+        bool allowForwardSlash)
+        => value.Contains("\\", StringComparison.Ordinal) ||
+           ContainsDriveLetterPathShape(value) ||
+           ContainsTraversalSegment(value) ||
+           value.StartsWith("/", StringComparison.Ordinal) ||
+           value.StartsWith("~/", StringComparison.Ordinal) ||
+           value.StartsWith("./", StringComparison.Ordinal) ||
+           (!allowForwardSlash &&
+            value.Contains("/", StringComparison.Ordinal));
+
+    private static bool ContainsDriveLetterPathShape(string value)
+    {
+        for (var index = 0; index + 2 < value.Length; index++)
+        {
+            if (!char.IsAsciiLetter(value[index]) ||
+                value[index + 1] != ':' ||
+                value[index + 2] is not ('/' or '\\'))
+            {
+                continue;
+            }
+
+            if (index == 0 ||
+                value[index - 1] is '/' or '\\' or ':' ||
+                char.IsWhiteSpace(value[index - 1]))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static bool ContainsTraversalSegment(string value)
+    {
+        if (ContainsTraversalSegmentCore(value))
+            return true;
+
+        try
+        {
+            var decoded = Uri.UnescapeDataString(value);
+            return !Same(decoded, value) &&
+                   ContainsTraversalSegmentCore(decoded);
+        }
+        catch (UriFormatException)
+        {
+            return true;
+        }
+    }
+
+    private static bool ContainsTraversalSegmentCore(string value)
+        => value
+            .Replace('\\', '/')
+            .Split('/')
+            .Any(segment => string.Equals(segment, "..", StringComparison.Ordinal));
 
     private static bool IsReadyPromotionAuthorityRecord(DesignConversionTrainingIntakeLocalPromotionResult record)
         => record is
@@ -478,7 +945,9 @@ public sealed class DesignConversionModelServerModelActivationApi
         return HasUsableLocalPath(model.CheckpointPath) &&
                HasUsableLocalPath(artifacts.CheckpointPath) &&
                HasUsableLocalPath(artifacts.TokenizerPath) &&
-               HasUsableLocalPath(artifacts.PolicyPath);
+               HasUsableLocalPath(artifacts.PolicyPath) &&
+               (!IsEvaluatedDpoPromotion(publication.Manifest) ||
+                HasUsableLocalPath(artifacts.SourceEncoderPath));
     }
 
     private static bool MatchesClaimedPromotion(
@@ -597,6 +1066,14 @@ public sealed class DesignConversionModelServerModelActivationApi
             return DurablePromotionMismatch();
         }
 
+        if ((IsEvaluatedDpoPromotion(candidateManifest) || IsEvaluatedDpoPromotion(durableManifest)) &&
+            !SameOptionalPath(
+                candidateManifest.PromotionArtifacts?.SourceEncoderPath,
+                durableManifest.PromotionArtifacts?.SourceEncoderPath))
+        {
+            return DurablePromotionMismatch();
+        }
+
         if (!Same(candidatePublication.UploadReceipt?.UploadId, durablePublication.UploadReceipt?.UploadId) ||
             !Same(candidatePublication.UploadReceipt?.RemoteRef, durablePublication.UploadReceipt?.RemoteRef))
         {
@@ -685,6 +1162,14 @@ public sealed class DesignConversionModelServerModelActivationApi
                 "DESIGN_CONVERSION_MODEL_ACTIVATION_ARTIFACTS_REQUIRED");
         }
 
+        if (IsEvaluatedDpoPromotion(candidate.Publication.Manifest) &&
+            !HasUsableLocalPath(candidate.Publication.Manifest.PromotionArtifacts.SourceEncoderPath))
+        {
+            return OperationResult<bool>.Fail(
+                "DesignConversion model activation evaluated DPO promotion requires a source-encoder artifact path.",
+                "DESIGN_CONVERSION_MODEL_ACTIVATION_SOURCE_ENCODER_ARTIFACT_REQUIRED");
+        }
+
         if (!IsLocalPromotionRef(candidate.Publication.Manifest.PromotionUploadRef) ||
             !IsLocalPromotionRef(candidate.Publication.UploadReceipt.RemoteRef) ||
             !Same(candidate.Publication.Manifest.PromotionUploadRef, candidate.Publication.UploadReceipt.RemoteRef))
@@ -716,6 +1201,18 @@ public sealed class DesignConversionModelServerModelActivationApi
         return !string.IsNullOrWhiteSpace(normalizedLeft) &&
                string.Equals(normalizedLeft, normalizedRight, StringComparison.OrdinalIgnoreCase);
     }
+
+    private static bool SameOptionalPath(string? left, string? right)
+    {
+        var normalizedLeft = NormalizePathRef(left);
+        var normalizedRight = NormalizePathRef(right);
+        return string.IsNullOrWhiteSpace(normalizedLeft) || string.IsNullOrWhiteSpace(normalizedRight)
+            ? string.IsNullOrWhiteSpace(normalizedLeft) && string.IsNullOrWhiteSpace(normalizedRight)
+            : string.Equals(normalizedLeft, normalizedRight, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static bool IsEvaluatedDpoPromotion(DesignConversionTrainingManifest? manifest)
+        => manifest?.EvidenceRefs?.Contains(EvaluatedDpoPromotionEvidence, StringComparer.Ordinal) == true;
 
     private static bool HasUsableLocalPath(string? path)
         => TryNormalizePathRef(path, out _);
@@ -768,7 +1265,8 @@ public sealed class DesignConversionModelServerModelActivationApi
 
     private static OperationResult<DesignConversionModelActivationResult> Annotate(
         OperationResult<DesignConversionModelActivationResult> result,
-        bool durablePromotionAuthorityVerified = false)
+        bool durablePromotionAuthorityVerified = false,
+        bool refsOnlyLocalPromotionSelectorVerified = false)
     {
         if (!result.IsSuccess)
             return result;
@@ -790,6 +1288,12 @@ public sealed class DesignConversionModelServerModelActivationApi
             metadata["modelserver_model_lifecycle_durable_promotion_authority"] =
                 nameof(IDesignConversionLocalPromotionActivationAuthority);
         }
+        if (refsOnlyLocalPromotionSelectorVerified)
+        {
+            metadata["modelserver_model_lifecycle_refs_only_local_promotion_selector_verified"] = bool.TrueString;
+            metadata["modelserver_model_lifecycle_activation_record_source"] =
+                "server_owned_durable_local_promotion_authority_row";
+        }
 
         return OperationResult<DesignConversionModelActivationResult>.Ok(value with
         {
@@ -798,6 +1302,9 @@ public sealed class DesignConversionModelServerModelActivationApi
                 .Append("DESIGN_CONVERSION_MODEL_SERVER_MODEL_LIFECYCLE_INTERNAL_AUTH_BOUNDARY")
                 .Concat(durablePromotionAuthorityVerified
                     ? ["DESIGN_CONVERSION_MODEL_ACTIVATION_DURABLE_LOCAL_PROMOTION_AUTHORITY_VERIFIED"]
+                    : [])
+                .Concat(refsOnlyLocalPromotionSelectorVerified
+                    ? ["DESIGN_CONVERSION_MODEL_ACTIVATION_REFS_ONLY_LOCAL_PROMOTION_SELECTOR_VERIFIED"]
                     : [])
                 .Distinct(StringComparer.Ordinal)
                 .Order(StringComparer.Ordinal)

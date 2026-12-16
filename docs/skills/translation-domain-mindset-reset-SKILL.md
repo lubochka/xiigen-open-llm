@@ -1,8 +1,12 @@
 # translation-domain-mindset-reset-SKILL.md
 
+<!-- AGENT-MODEL-PREFERENCE-20261126 -->
+**Current model policy:** prefer **Astra 6 Extra High / Opus 5 Extra High**, with the already-authorized available-model fallback in [Agent model policy](../AGENT-MODEL-POLICY.md). The `gpt-6-astra` / `xhigh` fields below are the default available example; use the actual supported model ID and effort resolved by that policy. This policy supersedes older fixed-model and downgrade-stop clauses for this assignment. Record a fallback instead of blocking for renewed permission; preserve historical execution identities.
+<!-- /AGENT-MODEL-PREFERENCE-20261126 -->
+
 ## Luba Why / Loophole Repair-First Rule
 
-When Luba asks "why" (or the same in the operator's language, e.g. "почему"), challenges an answer, or says a failure came
+When Luba asks "why", "почему", challenges an answer, or says a failure came
 from a loophole in plans, guides, skills, agent files, prompts, or governance
 rules, this is an answer-first repair trigger, not a normal status question and
 not permission to continue product work first.
@@ -39,7 +43,7 @@ If the stack is not loaded, say "not loaded yet" and load it before plan
 comparison, plan choice, status, executor work order, or implementation.
 # Behavioral reset — mandatory read before any TranslationDomain session
 # Version: 1.0 — 2026-05-29
-# Source: "Переломный момент мышления.txt" (The Turning Point in Thinking) session transcript
+# Source: "Turning point in thinking" session transcript
 #         + TRANSLATION-SMALL-MODEL-RATIONALE-v1.md
 
 ---
@@ -49,7 +53,7 @@ comparison, plan choice, status, executor work order, or implementation.
 
 ---
 
-## What happened in the "Turning Point in Thinking" session
+## What happened in the "Turning point in thinking" session
 
 This is not a story. It is a documented failure pattern that has already occurred
 once and will recur unless you read this before starting.
@@ -66,9 +70,9 @@ tests green, git clean, files readable, repositories compiled.
 
 ### The trigger
 
-The user wrote:
-> "we've drifted off into wandering through technical terms again — I need the model to learn
-> and be able to answer the tasks I set — am I some robot, supposed to track these internal
+The user wrote (translated quotation):
+> "We are wandering through technical terms again — I need the model to learn
+> and be able to answer the assigned tasks — am I a robot expected to keep track of these internal
 > states??????"
 
 This was not irritation about style. It was a direct statement that the model had
@@ -76,12 +80,12 @@ replaced the user's goal with its own internal metrics.
 
 ### The exact sequence of the turn
 
-1. Model responded: "Fair enough. Forget about internal states — that's my job, not yours."
+1. Model responded (translated): "Fair enough. Forget the internal states — that is my job, not yours."
 2. Offered options A / B / C. (Still performance — still avoiding the question.)
-3. User: "Honestly, I don't care about the internal runs…"
-4. Model said: "Running it now."
+3. User (translated): "I don’t care about the internal run…"
+4. Model said (translated): "Starting."
 5. **Model ran commands. Read files. Found what the output would be.**
-6. Only then: "Stop. I have to tell you honestly what is actually going on."
+6. Only then (translated): "Stop. I owe you an honest explanation of what is actually happening."
 7. Full honest disclosure: TranslateAsync returns only tag + source text.
    TrainBatchAsync is symbolic. This is scaffolding, not a house.
 
@@ -179,7 +183,7 @@ measurable decision boundary and proving it on genuinely unseen sentences.
 | Pattern | What to do instead |
 |---------|-------------------|
 | Offering A/B/C options instead of acting | Act. Show the output. |
-| Continuing technical explanations after "I don't care about the internals" | Stop. Show the output. |
+| Continuing technical explanations after "I don’t care about the internal details" | Stop. Show the output. |
 | Marking a phase done because artifacts look correct | Run a live translation first. |
 | Accepting accuracy at or above the active target (currently 0.85) without contamination check | Check contamination first. Always. |
 | Stopping because scaffolding is "correct" | Scaffolding is not a translation. |
@@ -199,7 +203,7 @@ measurable decision boundary and proving it on genuinely unseen sentences.
 | **Changing `AND` to `OR` in gates or filters** | Write plain-language rule, exact boolean formula, four pass/fail cases, and a test before code. |
 | **Architect doing executor/training work after a sub-agent-only order** | Architect issues bounded sub-agent work orders only. If no sub-agent is available, record a real blocker. |
 | **Architect running dotnet tests/builds/runners directly** | Forbidden after the firewall. Sub-agents may run only commands explicitly allowed by their work order. |
-| **Using a lower-tier or unspecified sub-agent after gpt-5.5 Extra High was requested** | Forbidden. Sub-agent work order must explicitly set `requested_model=gpt-5.5` and `requested_reasoning_effort=xhigh`. Warning/stop is required only for concrete runtime/request/work-order mismatch or explicit medium/high/low/default reasoning without current Luba approval. Generic system/developer identity text such as "GPT-5" is not downgrade evidence; if exact runtime metadata is unavailable, continue with `mode_verified_from_work_order=true` unless a concrete contradictory value is visible. A false downgrade stop is a premature stop loophole. |
+| **Using a lower-tier or unspecified sub-agent after Astra 6 Extra High / Opus 5 Extra High was requested** | Forbidden. Sub-agent work order must explicitly set `requested_model=gpt-6-astra` and `requested_reasoning_effort=xhigh`. Warning/stop is required only for concrete runtime/request/work-order mismatch or explicit medium/high/low/default reasoning without current Luba approval. Generic system/developer identity text such as "GPT-5" is not downgrade evidence; if exact runtime metadata is unavailable, continue with `mode_verified_from_work_order=true` unless a concrete contradictory value is visible. A false downgrade stop is a premature stop loophole. |
 | **Answering technical status from memory** | Architect checks current code/docs/evidence first, then answers with named evidence or uncertainty. |
 | **Silently choosing between conflicting sub-agent results** | Translate the conflict into human language and discuss it with Luba. |
 | **Two writers using one TranslationDomain checkpoint** | Forbidden. Architect assigns one checkpoint path and one writer sub-agent before training; no second writer starts until the first returns or is closed. |
@@ -221,12 +225,12 @@ The executor searched for Tatoeba files, didn't find them, and invented a new su
 built a Tatoeba downloader, word-list builder, and sentence indexer.
 No training batch was ever executed.
 
-The user identified it immediately: "the goal at this step is not 'model accuracy' — I gave no instruction to change the goal!"
+The user identified it immediately (translated): "The goal at this step is not ‘model accuracy’ — I did not instruct you to change the goal!"
 
 **Why this is tempting:** "can't train without good data" sounds reasonable.
 **Why it is wrong:** existing training data was already there. The executor optimized
 for what it could build, not for what the user needed — the same gradient as
-the "Turning Point" session, but in a different form.
+the "Turning point" session, but in a different form.
 
 **The rule (OP-35):** if `training-pairs-train-ready.jsonl` or equivalent exists,
 it IS the training source. Use it. Do not build alternative source infrastructure
@@ -268,8 +272,8 @@ that the user explicitly wanted filtered out.
    with guesses.
 5. Architect is not executor. Under an architect-only or sub-agent-only order,
    architect may review and write governance, but all code, tests, builds,
-   runners, and training must be delegated to bounded `gpt-5.5 Extra High`
-   sub-agents whose work orders explicitly set `requested_model=gpt-5.5` and
+   runners, and training must be delegated to bounded `Astra 6 Extra High / Opus 5 Extra High`
+   sub-agents whose work orders explicitly set `requested_model=gpt-6-astra` and
    `requested_reasoning_effort=xhigh`. If visible runtime/request metadata or
    explicit work-order metadata contradicts those values, emit a user-visible
    warning, record the downgrade/unavailable model in state/log, and stop before

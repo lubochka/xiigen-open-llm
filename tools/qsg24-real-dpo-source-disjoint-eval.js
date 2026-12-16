@@ -1,15 +1,16 @@
 const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
-const os = require("os");
 
 const root = process.cwd();
-const xiigenDocsRoot = process.env.XIIGEN_DOCS_ROOT ?? path.join(os.homedir(), "Documents", "xiigen");
 const phaseId = "QUALITY-SEMANTIC-GATES-24";
 const generatedAtUtc = new Date().toISOString();
 const artifactRoot = "artifacts/extension-runtime-token-quality-learnability";
 const qsg24Ref = `${artifactRoot}/qsg24-real-dpo-source-disjoint-eval`;
 const qsg24Dir = path.join(root, qsg24Ref);
+
+// Private source material lives in the profile of whoever runs the evaluation.
+const homeFolder = require("os").homedir().replace(/\\/g, "/");
 
 const refs = {
   plan: "docs/plans/EXTENSION-RUNTIME-TOKEN-QUALITY-LEARNABILITY-PLAN-v1.md",
@@ -38,16 +39,16 @@ const refs = {
   skillSelectionCheckpoint: "models/skill-selection/skill-selection-v1/skill-selection-v1-checkpoint.json",
   skillSelectionManifest: "models/skill-selection/skill-selection-v1/manifest.json",
   modelIndex: "models/index.json",
-  externalAnalysisState: path.join(xiigenDocsRoot, "sonnet local - analyzes", "xiigen-file-analysis-state.json"),
-  externalPromptToTaskStrategy: path.join(xiigenDocsRoot, "extensions  - orchestration based on our data", "PROMPT-TO-TASK-DPO-NEGATIVE-STRATEGY-v1.md"),
-  externalOrchestrationStrategy: path.join(xiigenDocsRoot, "extensions  - orchestration based on our data", "ORCHESTRATION-REASONING-DPO-NEGATIVE-STRATEGY-v1.md"),
-  externalTranslationDpoGuidance: path.join(xiigenDocsRoot, "llm mvp", "translation_guidance_fixed", "DPO-PAIR-AUTHORING-GUIDANCE-TRANSLATION-v1.md"),
-  externalTranslationDpoRegistry: path.join(xiigenDocsRoot, "llm mvp", "translation_guidance_fixed", "TRANSLATION-DPO-REGISTRY-GUIDE-v1.md"),
-  sonnetApprovedOrchestration: path.join(xiigenDocsRoot, "claude-sessions", "sonnet-user-prompts", "sonnet - approved orchestration.md"),
-  sonnetAcceptedPrompts: path.join(xiigenDocsRoot, "claude-sessions", "sonnet-user-prompts", "sonnet - accepted user prompts.md"),
-  sonnetDeclinedOrchestration: path.join(xiigenDocsRoot, "claude-sessions", "sonnet-user-prompts", "sonnet - declined orchestration.md"),
-  userPrompts: path.join(xiigenDocsRoot, "claude-sessions", "user prompts", "user prompts.md"),
-  acceptedOrchestrationPatterns: path.join(xiigenDocsRoot, "claude-sessions", "user prompts", "accepted orchestration pattertns.md")
+  externalAnalysisState: homeFolder + "/Documents/xiigen/sonnet local - analyzes/xiigen-file-analysis-state.json",
+  externalPromptToTaskStrategy: homeFolder + "/Documents/xiigen/extensions  - orchestration based on our data/PROMPT-TO-TASK-DPO-NEGATIVE-STRATEGY-v1.md",
+  externalOrchestrationStrategy: homeFolder + "/Documents/xiigen/extensions  - orchestration based on our data/ORCHESTRATION-REASONING-DPO-NEGATIVE-STRATEGY-v1.md",
+  externalTranslationDpoGuidance: homeFolder + "/Documents/xiigen/llm mvp/translation_guidance_fixed/DPO-PAIR-AUTHORING-GUIDANCE-TRANSLATION-v1.md",
+  externalTranslationDpoRegistry: homeFolder + "/Documents/xiigen/llm mvp/translation_guidance_fixed/TRANSLATION-DPO-REGISTRY-GUIDE-v1.md",
+  sonnetApprovedOrchestration: homeFolder + "/Documents/xiigen/claude-sessions/sonnet-user-prompts/sonnet - approved orchestration.md",
+  sonnetAcceptedPrompts: homeFolder + "/Documents/xiigen/claude-sessions/sonnet-user-prompts/sonnet - accepted user prompts.md",
+  sonnetDeclinedOrchestration: homeFolder + "/Documents/xiigen/claude-sessions/sonnet-user-prompts/sonnet - declined orchestration.md",
+  userPrompts: homeFolder + "/Documents/xiigen/claude-sessions/user prompts/user prompts.md",
+  acceptedOrchestrationPatterns: homeFolder + "/Documents/xiigen/claude-sessions/user prompts/accepted orchestration pattertns.md"
 };
 
 const outputs = {

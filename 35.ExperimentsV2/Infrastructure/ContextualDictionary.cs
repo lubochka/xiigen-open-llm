@@ -32,25 +32,25 @@ public sealed class ContextualDictionary
         // POS indices: DET=0, PREP=1, CONJ=2, PRON=3, AUX=4, PUNCT=5, NUM=6
         //              NOUN=7, VERB=8, ADJ=9, ADV=10, WORD=11
 
-        // "запис" (записать/запись) — log vs write vs record
+        // "zapis" (zapisat'/zapis') — log vs write vs record
         dict.AddEntry(new("запис", new[]{8},    new[]{7},    "log",        10));
         dict.AddEntry(new("запис", new[]{8},    new[]{11},   "write",       8));
         dict.AddEntry(new("запис", new[]{7},    new[]{7},    "record",      7));
-        // "обработ" (обработка) — processing vs handling
+        // "obrabot" (obrabotka) — processing vs handling
         dict.AddEntry(new("обработ", new[]{7,9}, Empty,      "processing", 10));
         dict.AddEntry(new("обработ", Empty,      new[]{7},   "handling",    9));
-        // "поток" — thread vs flow vs stream
+        // "potok" — thread vs flow vs stream
         dict.AddEntry(new("поток", new[]{8},    Empty,       "thread",     10));
         dict.AddEntry(new("поток", Empty,        new[]{7},   "flow",        9));
         dict.AddEntry(new("поток", new[]{9},    Empty,       "stream",      8));
-        // "запрос" — request vs query vs prompt
+        // "zapros" — request vs query vs prompt
         dict.AddEntry(new("запрос", Empty,       new[]{11},  "request",    10));
         dict.AddEntry(new("запрос", Empty,       new[]{7},   "query",       9));
         dict.AddEntry(new("запрос", new[]{7},    Empty,      "prompt",      8));
-        // "проверк" (проверку/проверка) — check vs validation
+        // "proverk" (proverku/proverka) — check vs validation
         dict.AddEntry(new("проверк", new[]{8},   Empty,      "check",      10));
         dict.AddEntry(new("проверк", Empty,      new[]{7,9}, "validation",  9));
-        // "верн" (вернуть) — return vs restore
+        // "vern" (vernut') — return vs restore
         dict.AddEntry(new("верн",   Empty,      new[]{7,3},  "return",     10));
         dict.AddEntry(new("верн",   Empty,      new[]{9,7},  "restore",     9));
         // Fallback entries (no context → first-entry priority)

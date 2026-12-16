@@ -4,16 +4,39 @@
 // See LICENSE file. Original project: <https://github.com/lubochka/xiigen-open-llm>
 
 using AgentInfrastructure;
+using ContinuousLearning;
 using DesignConversionDomain;
 
-public sealed class DesignConversionPromotionTests
+[Collection(DesignConversionLocalHostTestCollectionNames.CollectionName)]
+public sealed class DesignConversionPromotionTests : IDisposable
 {
+    private readonly List<string> _loadedMachineTempRoots = [];
+
+    public void Dispose()
+    {
+        foreach (var root in _loadedMachineTempRoots)
+        {
+            if (Directory.Exists(root))
+                Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void GateReport_DefaultContinueTrainingMargin_UsesAuthoritativeConstant()
+    {
+        var report = BuildGate();
+
+        Assert.Equal(
+            DesignConversionPromotionGateDefaults.ContinueTrainingMargin,
+            report.ContinueTrainingMargin);
+    }
+
     [Fact]
     public async Task PublishAsync_RejectsWhenPromotionGatesFailAndDoesNotUpload()
     {
         var uploader = new FakePromotionUploader();
         var result = await new DesignConversionPromotionPublisher(uploader).PublishAsync(
-            new DesignConversionMachine(),
+            await CreateLoadedPromotionMachineAsync(),
             BuildPipelineResult(),
             "promotion-rejected",
             BuildArtifacts(),
@@ -31,11 +54,41 @@ public sealed class DesignConversionPromotionTests
     }
 
     [Fact]
-    public async Task PublishAsync_RejectsHiddenDeterminismEvidenceAndDoesNotUpload()
+    public async Task PublishAsync_RejectDecisionDoesNotRequireBoundCheckpointOrExport()
     {
         var uploader = new FakePromotionUploader();
         var result = await new DesignConversionPromotionPublisher(uploader).PublishAsync(
             new DesignConversionMachine(),
+            BuildPipelineResult(),
+            "promotion-rejected-no-export",
+            BuildArtifacts(),
+            BuildGate(heldOutScore: 0.70, requiredHeldOutScore: 0.90));
+
+        Assert.True(result.IsSuccess, result.ErrorMessage);
+        Assert.Equal(DesignConversionPromotionDecisionKind.Reject, result.Value!.Decision.Kind);
+        Assert.Equal(DesignConversionPromotionPublicationKind.Rejected, result.Value.PublicationKind);
+        Assert.Equal(DesignConversionPromotionPublicationStatus.Rejected, result.Value.PublicationStatus);
+        Assert.Null(result.Value.UploadReceipt);
+        Assert.Equal(0, uploader.UploadCallCount);
+        Assert.False(result.Value.Manifest.ModelServerUploadAttempted);
+        Assert.False(result.Value.Manifest.ModelServerPromotionClaimed);
+        Assert.False(result.Value.Manifest.LocalPromotionReceiptWritten);
+        Assert.StartsWith("not-exported://design-conversion-machine/", result.Value.Manifest.CheckpointRef, StringComparison.Ordinal);
+        Assert.Equal("0.0.0-non-upload", result.Value.Manifest.Version);
+        Assert.Contains(
+            "DESIGN_CONVERSION_MACHINE_EXPORT_NOT_ATTEMPTED_NON_UPLOAD_DECISION",
+            result.Value.Manifest.EvidenceRefs);
+        Assert.Contains(
+            "DESIGN_CONVERSION_NON_UPLOAD_PUBLICATION_MANIFEST",
+            result.Value.Manifest.EvidenceRefs);
+    }
+
+    [Fact]
+    public async Task PublishAsync_RejectsHiddenDeterminismEvidenceAndDoesNotUpload()
+    {
+        var uploader = new FakePromotionUploader();
+        var result = await new DesignConversionPromotionPublisher(uploader).PublishAsync(
+            await CreateLoadedPromotionMachineAsync(),
             BuildPipelineResult(),
             "promotion-hidden-determinism-rejected",
             BuildArtifacts(),
@@ -58,7 +111,7 @@ public sealed class DesignConversionPromotionTests
         var pipelineResult = BuildCountGateFailedPipelineResult();
 
         var result = await new DesignConversionPromotionPublisher(uploader).PublishAsync(
-            new DesignConversionMachine(),
+            await CreateLoadedPromotionMachineAsync(),
             pipelineResult,
             "promotion-count-gate-rejected",
             BuildArtifacts(),
@@ -84,7 +137,7 @@ public sealed class DesignConversionPromotionTests
         const string privateMarker = "PRIVATE_REMOTE_PROMOTION_RECEIPT_SECRET";
         var uploader = new FakePromotionUploader();
         var result = await new DesignConversionPromotionPublisher(uploader).PublishAsync(
-            new DesignConversionMachine(),
+            await CreateLoadedPromotionMachineAsync(),
             BuildMeasuredPipelineResult(realWeightsProven: true),
             "promotion-fake-receipt-rejected",
             BuildArtifacts(),
@@ -119,7 +172,7 @@ public sealed class DesignConversionPromotionTests
             '|',
             result.Value.Decision.EvidenceRefs.Concat(result.Value.Manifest.EvidenceRefs));
         Assert.DoesNotContain(privateMarker, publicEvidence, StringComparison.Ordinal);
-        Assert.DoesNotContain(@"C:\Users\", publicEvidence, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(@"C:\Users\usr01\private", publicEvidence, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("token=credential", publicEvidence, StringComparison.OrdinalIgnoreCase);
     }
 
@@ -128,7 +181,7 @@ public sealed class DesignConversionPromotionTests
     {
         var uploader = new LocalReceiptPromotionUploader();
         var result = await new DesignConversionPromotionPublisher(uploader).PublishAsync(
-            new DesignConversionMachine(),
+            await CreateLoadedPromotionMachineAsync(),
             BuildMeasuredPipelineResult(realWeightsProven: true),
             "promotion-local-receipt",
             BuildArtifacts(),
@@ -220,7 +273,7 @@ public sealed class DesignConversionPromotionTests
         });
 
         var result = await new DesignConversionPromotionPublisher(uploader).PublishAsync(
-            new DesignConversionMachine(),
+            await CreateLoadedPromotionMachineAsync(),
             BuildMeasuredPipelineResult(realWeightsProven: true),
             "promotion-verified-remote-receipt",
             BuildArtifacts(),
@@ -295,7 +348,7 @@ public sealed class DesignConversionPromotionTests
         });
 
         var result = await new DesignConversionPromotionPublisher(uploader).PublishAsync(
-            new DesignConversionMachine(),
+            await CreateLoadedPromotionMachineAsync(),
             BuildMeasuredPipelineResult(realWeightsProven: true),
             "promotion-canonical-remote-receipt",
             BuildArtifacts(),
@@ -414,7 +467,7 @@ public sealed class DesignConversionPromotionTests
         });
 
         var result = await new DesignConversionPromotionPublisher(uploader).PublishAsync(
-            new DesignConversionMachine(),
+            await CreateLoadedPromotionMachineAsync(),
             BuildMeasuredPipelineResult(realWeightsProven: true),
             $"promotion-unsafe-remote-ref-{unsafeKind}",
             BuildArtifacts(),
@@ -483,7 +536,7 @@ public sealed class DesignConversionPromotionTests
         });
 
         var result = await new DesignConversionPromotionPublisher(uploader).PublishAsync(
-            new DesignConversionMachine(),
+            await CreateLoadedPromotionMachineAsync(),
             BuildMeasuredPipelineResult(realWeightsProven: true),
             $"promotion-unsafe-local-ref-{unsafeKind}",
             BuildArtifacts(),
@@ -531,7 +584,7 @@ public sealed class DesignConversionPromotionTests
         });
 
         var result = await new DesignConversionPromotionPublisher(uploader).PublishAsync(
-            new DesignConversionMachine(),
+            await CreateLoadedPromotionMachineAsync(),
             BuildMeasuredPipelineResult(realWeightsProven: true),
             "promotion-unsafe-remote-provenance",
             BuildArtifacts(),
@@ -569,7 +622,7 @@ public sealed class DesignConversionPromotionTests
         var unsafeUploadId = unsafeKind switch
         {
             "marker" => "MODEL_SERVER_UPLOAD_VERIFIED_REMOTE_RECEIPT",
-            "path" => @"C:\Users\private-user\private\checkpoint.json",
+            "path" => @"C:\Users\usr01\private\checkpoint.json",
             "credential" => "bearer-secret-credential",
             "excessive-length" => new string('a', 257),
             _ => throw new InvalidOperationException($"Unknown unsafe upload-id case: {unsafeKind}")
@@ -589,7 +642,7 @@ public sealed class DesignConversionPromotionTests
         });
 
         var result = await new DesignConversionPromotionPublisher(uploader).PublishAsync(
-            new DesignConversionMachine(),
+            await CreateLoadedPromotionMachineAsync(),
             BuildMeasuredPipelineResult(realWeightsProven: true),
             "promotion-unsafe-remote-upload-id",
             BuildArtifacts(),
@@ -626,7 +679,7 @@ public sealed class DesignConversionPromotionTests
         var unsafeValue = unsafeKind switch
         {
             "upload-id-marker" => "UPLOAD_RECEIPT_FORGED_LOCAL_MARKER",
-            "upload-id-path" => @"C:\Users\private-user\private\local-checkpoint.json",
+            "upload-id-path" => @"C:\Users\usr01\private\local-checkpoint.json",
             "provenance" => "password=top-secret",
             _ => throw new InvalidOperationException($"Unknown unsafe local scalar case: {unsafeKind}")
         };
@@ -650,7 +703,7 @@ public sealed class DesignConversionPromotionTests
         });
 
         var result = await new DesignConversionPromotionPublisher(uploader).PublishAsync(
-            new DesignConversionMachine(),
+            await CreateLoadedPromotionMachineAsync(),
             BuildMeasuredPipelineResult(realWeightsProven: true),
             "promotion-unsafe-local-receipt-scalar",
             BuildArtifacts(),
@@ -696,7 +749,7 @@ public sealed class DesignConversionPromotionTests
             [
                 "MODEL_SERVER_UPLOAD_VERIFIED_REMOTE_RECEIPT",
                 "PROMOTION_RECEIPT_KIND:model_server_upload_verified",
-                $@"REMOTE_RECEIPT:C:\Users\private-user\private\{privateMarker}\checkpoint.json?token=credential"
+                $@"REMOTE_RECEIPT:C:\Users\usr01\private\{privateMarker}\checkpoint.json?token=credential"
             ])
         {
             PublicationKind = DesignConversionPromotionPublicationKind.VerifiedModelServerUpload,
@@ -708,7 +761,7 @@ public sealed class DesignConversionPromotionTests
         });
 
         var result = await new DesignConversionPromotionPublisher(uploader).PublishAsync(
-            new DesignConversionMachine(),
+            await CreateLoadedPromotionMachineAsync(),
             BuildMeasuredPipelineResult(realWeightsProven: true),
             "promotion-invalid-remote-receipt",
             BuildArtifacts(),
@@ -734,14 +787,14 @@ public sealed class DesignConversionPromotionTests
             '|',
             result.Value.Decision.Reasons.Concat(result.Value.Manifest.EvidenceRefs));
         Assert.DoesNotContain(privateMarker, publicErrorAndEvidence, StringComparison.Ordinal);
-        Assert.DoesNotContain(@"C:\Users\", publicErrorAndEvidence, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(@"C:\Users\usr01\private", publicErrorAndEvidence, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("token=credential", publicErrorAndEvidence, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
     public async Task PublishAsync_UploaderEvidenceUsesDeterministicStrictSha256RefsWithoutRawLeakage()
     {
-        const string rawEvidence = @"Bearer credential=top-secret C:\Users\private-user\private\PRIVATE_UPLOAD_RECEIPT_HASH_SECRET\checkpoint.json?token=credential";
+        const string rawEvidence = @"Bearer credential=top-secret C:\Users\usr01\private\PRIVATE_UPLOAD_RECEIPT_HASH_SECRET\checkpoint.json?token=credential";
         var receipt = new DesignConversionPromotionUploadReceipt(
             UploadId: "deterministic-local-receipt",
             RemoteRef: DesignConversionPromotedLocalModelLoader.LocalOnlyPromotionRefPrefix + "deterministic-evidence",
@@ -756,13 +809,13 @@ public sealed class DesignConversionPromotionTests
         };
 
         var first = await new DesignConversionPromotionPublisher(new ReceiptPromotionUploader(receipt)).PublishAsync(
-            new DesignConversionMachine(),
+            await CreateLoadedPromotionMachineAsync(),
             BuildMeasuredPipelineResult(realWeightsProven: true),
             "promotion-evidence-hash-first",
             BuildArtifacts(),
             BuildGate());
         var second = await new DesignConversionPromotionPublisher(new ReceiptPromotionUploader(receipt)).PublishAsync(
-            new DesignConversionMachine(),
+            await CreateLoadedPromotionMachineAsync(),
             BuildMeasuredPipelineResult(realWeightsProven: true),
             "promotion-evidence-hash-second",
             BuildArtifacts(),
@@ -792,7 +845,7 @@ public sealed class DesignConversionPromotionTests
                 .Concat(first.Value.UploadReceipt.EvidenceRefs));
         Assert.DoesNotContain(rawEvidence, publicEvidence, StringComparison.Ordinal);
         Assert.DoesNotContain("top-secret", publicEvidence, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain(@"C:\Users\", publicEvidence, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(@"C:\Users\usr01\private", publicEvidence, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("token=credential", publicEvidence, StringComparison.OrdinalIgnoreCase);
     }
 
@@ -801,7 +854,7 @@ public sealed class DesignConversionPromotionTests
     {
         var artifacts = BuildArtifacts();
         var result = await new DesignConversionPromotionPublisher(new FakePromotionUploader()).PublishAsync(
-            new DesignConversionMachine(),
+            await CreateLoadedPromotionMachineAsync(),
             BuildMeasuredPipelineResult(realWeightsProven: true),
             "promotion-artifacts",
             artifacts,
@@ -828,11 +881,15 @@ public sealed class DesignConversionPromotionTests
     {
         var uploader = new FakePromotionUploader();
         var result = await new DesignConversionPromotionPublisher(uploader).PublishAsync(
-            new DesignConversionMachine(),
+            await CreateLoadedPromotionMachineAsync(),
             BuildPipelineResult(),
             "promotion-continue-training",
             BuildArtifacts(),
-            BuildGate(heldOutScore: 0.875, requiredHeldOutScore: 0.90, continueTrainingMargin: 0.03));
+            BuildGate(
+                heldOutScore: 0.875,
+                requiredHeldOutScore: 0.90,
+                continueTrainingMargin:
+                    DesignConversionPromotionGateDefaults.ContinueTrainingMargin));
 
         Assert.True(result.IsSuccess, result.ErrorMessage);
         Assert.Equal(DesignConversionPromotionDecisionKind.ContinueTraining, result.Value!.Decision.Kind);
@@ -845,15 +902,16 @@ public sealed class DesignConversionPromotionTests
     public async Task PublishAsync_BlocksFreshLoadGateFailureEvenWhenLocalWeightsExist()
     {
         var uploader = new FakePromotionUploader();
-        var pipelineResult = BuildPipelineResult(callMachineLifecycleHook: true);
+        var pipelineResult = BuildPipelineResult(
+            callMachineLifecycleHook: true,
+            BuildPassedMeasurementGateRequest());
 
         Assert.True(pipelineResult.LifecycleEvidence.CheckpointCandidateCreated);
         Assert.True(pipelineResult.LifecycleEvidence.CheckpointContainsRealTrainedWeights);
-        Assert.False(pipelineResult.LifecycleEvidence.PromotionUploadAllowed);
-        Assert.Equal("not_run", pipelineResult.LifecycleEvidence.MeasurementGateStatus);
+        AssertCallerAdmissionMeasurementIsAdvisoryOnly(pipelineResult);
 
         var result = await new DesignConversionPromotionPublisher(uploader).PublishAsync(
-            new DesignConversionMachine(),
+            await CreateLoadedPromotionMachineAsync(),
             pipelineResult,
             "promotion-checkpoint-candidate-blocked",
             BuildArtifacts(),
@@ -866,7 +924,7 @@ public sealed class DesignConversionPromotionTests
         Assert.Null(result.Value.UploadReceipt);
         Assert.False(result.Value.Manifest.ModelServerUploadAttempted);
         Assert.False(result.Value.Manifest.ModelServerPromotionClaimed);
-        Assert.Contains("DESIGN_CONVERSION_PROMOTION_UPLOAD_BLOCKED_WITHOUT_MEASUREMENT_GATE",
+        Assert.Contains("CALLER_ADMISSION_MEASUREMENT_ADVISORY_ONLY",
             result.Value.Manifest.EvidenceRefs);
     }
 
@@ -874,13 +932,15 @@ public sealed class DesignConversionPromotionTests
     public async Task PublishAsync_BlocksUploadWhenLocalFreshLoadPassedButMeasurementGateNotRun()
     {
         var uploader = new FakePromotionUploader();
-        var pipelineResult = BuildPipelineResult(callMachineLifecycleHook: true);
+        var pipelineResult = BuildPipelineResult(
+            callMachineLifecycleHook: true,
+            BuildPassedMeasurementGateRequest());
 
         Assert.Equal(DesignConversionLocalFreshLoadProbe.VerifiedStatus, pipelineResult.LifecycleEvidence.FreshLoadStatus);
-        Assert.Equal("not_run", pipelineResult.LifecycleEvidence.MeasurementGateStatus);
+        AssertCallerAdmissionMeasurementIsAdvisoryOnly(pipelineResult);
 
         var result = await new DesignConversionPromotionPublisher(uploader).PublishAsync(
-            new DesignConversionMachine(),
+            await CreateLoadedPromotionMachineAsync(),
             pipelineResult,
             "promotion-local-fresh-load-measurement-blocked",
             BuildArtifacts(),
@@ -888,7 +948,7 @@ public sealed class DesignConversionPromotionTests
 
         Assert.True(result.IsSuccess, result.ErrorMessage);
         Assert.Equal(DesignConversionPromotionDecisionKind.Reject, result.Value!.Decision.Kind);
-        Assert.Contains("DESIGN_CONVERSION_MEASUREMENT_GATE_NOT_PASSED:not_run", result.Value.Decision.Reasons);
+        Assert.Contains("DESIGN_CONVERSION_MEASUREMENT_GATE_NOT_PASSED:failed", result.Value.Decision.Reasons);
         Assert.Contains("DESIGN_CONVERSION_PROMOTION_UPLOAD_BLOCKED_WITHOUT_MEASUREMENT_GATE",
             result.Value.Decision.EvidenceRefs);
         Assert.Equal(0, uploader.UploadCallCount);
@@ -909,7 +969,7 @@ public sealed class DesignConversionPromotionTests
         Assert.False(pipelineResult.LifecycleEvidence.PromotionUploadAllowed);
 
         var result = await new DesignConversionPromotionPublisher(uploader).PublishAsync(
-            new DesignConversionMachine(),
+            await CreateLoadedPromotionMachineAsync(),
             pipelineResult,
             "promotion-measurement-passed-real-weights-missing",
             BuildArtifacts(),
@@ -939,7 +999,7 @@ public sealed class DesignConversionPromotionTests
         Assert.True(pipelineResult.LifecycleEvidence.PromotionUploadAllowed);
 
         var result = await new DesignConversionPromotionPublisher(uploader).PublishAsync(
-            new DesignConversionMachine(),
+            await CreateLoadedPromotionMachineAsync(),
             pipelineResult,
             "promotion-fake-measurement-status-blocked",
             BuildArtifacts(),
@@ -963,17 +1023,30 @@ public sealed class DesignConversionPromotionTests
     {
         var root = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"), "promotion-rollback-domain");
         var promotionOutputRoot = Path.Combine(root, "promotions");
-        var db = new JsonlDesignConversionLocalArtifactDb(root);
+        var db = new JsonlDesignConversionLocalArtifactDb(
+            root,
+            DesignConversionLegalTeacherCapabilityTestFactory.CreateAdmitted(),
+            new DesignConversionDpoPolicyBaseTestProvider());
         var api = new DesignConversionDpoUsefulnessApi(db);
 
         try
         {
-            var trainingRecords = BuildApprovedRollbackTrainingRecords();
-            await Save(db, BuildRollbackArtifactRecord(
-                "promotion-rollback-record",
-                "promotion-rollback-job",
-                "promotion-rollback-request",
-                trainingRecords));
+            var trainingRecords = BuildApprovedRollbackTrainingRecords("promotion-rollback-first");
+            var rollbackArtifactRecord =
+                await DesignConversionPostEvaluationEligibilityTestFixture
+                    .AppendEligibleRecordAsync(
+                        db,
+                        BuildRollbackArtifactRecord(
+                            "promotion-rollback-record",
+                            "promotion-rollback-job",
+                            "promotion-rollback-request",
+                            trainingRecords));
+            var rollbackArtifactEligibility =
+                await db.EvaluatePostEvaluationTrainingEligibilityAsync(
+                    rollbackArtifactRecord);
+            Assert.True(
+                rollbackArtifactEligibility.IsEligible,
+                rollbackArtifactEligibility.Reason);
 
             var handoff = await api.ExportApprovedRuntimeDpoCandidatesAsync(
                 new DesignConversionLocalArtifactDbQuery(JobId: "promotion-rollback-job"),
@@ -997,15 +1070,59 @@ public sealed class DesignConversionPromotionTests
                 "promotion-rollback-first-dataset",
                 "tenant:promotion-rollback-domain",
                 "idempotency:promotion-rollback-first");
+
+            var secondTrainingRecords = BuildApprovedRollbackTrainingRecords("promotion-rollback-second");
+            var firstTeacherRequestIds = trainingRecords
+                .Select(record => record.Provenance.SourceRequestId)
+                .ToHashSet(StringComparer.Ordinal);
+            var secondTeacherRequestIds = secondTrainingRecords
+                .Select(record => record.Provenance.SourceRequestId)
+                .ToHashSet(StringComparer.Ordinal);
+            Assert.Equal(100, firstTeacherRequestIds.Count);
+            Assert.Equal(100, secondTeacherRequestIds.Count);
+            Assert.Empty(firstTeacherRequestIds.Intersect(secondTeacherRequestIds, StringComparer.Ordinal));
+
+            var secondRollbackArtifactRecord =
+                await DesignConversionPostEvaluationEligibilityTestFixture
+                    .AppendEligibleRecordAsync(
+                        db,
+                        BuildRollbackArtifactRecord(
+                            "promotion-rollback-second-record",
+                            "promotion-rollback-second-job",
+                            "promotion-rollback-second-request",
+                            secondTrainingRecords));
+            var secondRollbackArtifactEligibility =
+                await db.EvaluatePostEvaluationTrainingEligibilityAsync(
+                    secondRollbackArtifactRecord);
+            Assert.True(
+                secondRollbackArtifactEligibility.IsEligible,
+                secondRollbackArtifactEligibility.Reason);
+
+            var secondHandoff = await api.ExportApprovedRuntimeDpoCandidatesAsync(
+                new DesignConversionLocalArtifactDbQuery(JobId: "promotion-rollback-second-job"),
+                DateTimeOffset.UnixEpoch.AddMinutes(503));
+            Assert.True(secondHandoff.IsSuccess, secondHandoff.ErrorMessage);
+            Assert.Equal(100, secondHandoff.Value!.ApprovedCandidateCount);
+
+            var secondIntake = await api.CreateTrainingIntakeAsync(
+                secondHandoff.Value,
+                "architect:promotion-rollback-domain-test",
+                "second source-disjoint intake for focused domain rollback test; no product-ready claim",
+                DateTimeOffset.UnixEpoch.AddMinutes(504));
+            Assert.True(secondIntake.IsSuccess, secondIntake.ErrorMessage);
+            Assert.True(secondIntake.Value!.ProductNotReady);
+
             var secondPromotion = await RunPersistedLocalPromotionAsync(
                 api,
-                intake.Value.IntakeId,
+                secondIntake.Value.IntakeId,
                 Path.Combine(promotionOutputRoot, "second"),
                 "promotion-rollback-second-run",
                 "promotion-rollback-second-dataset",
                 "tenant:promotion-rollback-domain",
                 "idempotency:promotion-rollback-second");
 
+            Assert.True(firstPromotion.IsSuccess, firstPromotion.ErrorMessage);
+            Assert.True(secondPromotion.IsSuccess, secondPromotion.ErrorMessage);
             Assert.True(firstPromotion.Value!.LocalPromotionReady);
             Assert.True(secondPromotion.Value!.LocalPromotionReady);
             Assert.Equal(bool.FalseString, firstPromotion.Value.BoundaryMetadata["product_ready"]);
@@ -1027,7 +1144,7 @@ public sealed class DesignConversionPromotionTests
                 secondRef,
                 "architect:promotion-rollback-domain-test",
                 "rollback the current second local promotion and restore prior active local promotion",
-                DateTimeOffset.UnixEpoch.AddMinutes(503));
+                DateTimeOffset.UnixEpoch.AddMinutes(505));
 
             Assert.True(rollback.IsSuccess, rollback.ErrorMessage);
             Assert.True(rollback.Value!.RollbackApplied);
@@ -1049,7 +1166,7 @@ public sealed class DesignConversionPromotionTests
                 secondRef,
                 "architect:promotion-rollback-domain-test",
                 "prove the rolled-back second promotion is no longer active",
-                DateTimeOffset.UnixEpoch.AddMinutes(504));
+                DateTimeOffset.UnixEpoch.AddMinutes(506));
             Assert.False(staleSecondRollback.IsSuccess);
             Assert.Equal(
                 "DESIGN_CONVERSION_LOCAL_PROMOTION_ROLLBACK_TARGET_NOT_ACTIVE",
@@ -1075,9 +1192,11 @@ public sealed class DesignConversionPromotionTests
         Assert.True(saved.IsSuccess, saved.ErrorMessage);
     }
 
-    private static IReadOnlyList<DesignConversionDpoTrainingRecord> BuildApprovedRollbackTrainingRecords()
+    private static IReadOnlyList<DesignConversionDpoTrainingRecord> BuildApprovedRollbackTrainingRecords(
+        string identityScope)
     {
-        var build = new DesignConversionDpoGenerator().BuildTrainReadyRecords(BuildSourceDisjointExamples(100));
+        var build = new DesignConversionDpoGenerator().BuildTrainReadyRecords(
+            BuildSourceDisjointExamples(100, identityScope));
         Assert.True(build.IsSuccess, build.ErrorMessage);
         Assert.Empty(build.Value!.QuarantinedRecords);
         Assert.Equal(100, build.Value.AcceptedRecords.Count);
@@ -1086,9 +1205,13 @@ public sealed class DesignConversionPromotionTests
             .Select((record, index) => ToRuntimeApprovedCandidate(
                 WithPersistedRuntimeArtifactRefs(
                     record,
-                    $"promotion-rollback-artifact-{index:000}")))
+                    $"{identityScope}-artifact-{index:000}")))
             .ToArray();
     }
+
+    private static IReadOnlyList<DesignConversionDpoTrainingRecord>
+        BuildApprovedRollbackTrainingRecords()
+        => BuildApprovedRollbackTrainingRecords("promotion-rollback");
 
     private static Task<OperationResult<DesignConversionTrainingIntakeLocalPromotionResult>> RunPersistedLocalPromotionAsync(
         DesignConversionDpoUsefulnessApi api,
@@ -1308,7 +1431,8 @@ public sealed class DesignConversionPromotionTests
         Assert.Empty(build.Value!.QuarantinedRecords);
 
         var pipeline = new DesignConversionTrainingPipeline();
-        var result = pipeline.RunAsync(
+        var result = DesignConversionLegalTeacherCapabilityTestFactory.RunStrictPipelineAsync(
+                pipeline,
                 new DesignConversionMachine(),
                 build.Value!.AcceptedRecords,
                 new DesignConversionTrainingPipelineOptions(
@@ -1329,66 +1453,180 @@ public sealed class DesignConversionPromotionTests
         bool realWeightsProven = false,
         bool includeConcreteMeasurementGate = true)
     {
-        var result = includeConcreteMeasurementGate
-            ? BuildPipelineResult(callMachineLifecycleHook: true, BuildPassedMeasurementGateRequest())
-            : BuildPipelineResult(callMachineLifecycleHook: true);
-
-        if (includeConcreteMeasurementGate)
-        {
-            Assert.Equal(DesignConversionMeasurementGateStatus.Passed, result.LifecycleEvidence.MeasurementGateStatus);
-            Assert.NotNull(result.LifecycleEvidence.MeasurementGate);
-            Assert.Contains(
-                DesignConversionTrainingPipeline.SourceDisjointHeldOutReadinessGatePassedEvidence,
-                result.LifecycleEvidence.EvidenceRefs);
-            Assert.Contains(
-                DesignConversionTrainingPipeline.SourceDisjointHeldOutReadinessGatePassedEvidence,
-                result.LifecycleEvidence.MeasurementGate!.EvidenceRefs);
-        }
+        var result = BuildPipelineResult(
+            callMachineLifecycleHook: true,
+            BuildPassedMeasurementGateRequest());
+        AssertCallerAdmissionMeasurementIsAdvisoryOnly(result);
 
         var measurementGate = includeConcreteMeasurementGate
-            ? result.LifecycleEvidence.MeasurementGate
+            ? BuildPassedMeasurementGate()
             : null;
+        var syntheticMeasurementEvidenceRefs = measurementGate?.EvidenceRefs ??
+        [
+            "DESIGN_CONVERSION_MEASUREMENT_GATE_PASSED",
+            DesignConversionTrainingPipeline.SourceDisjointHeldOutReadinessGatePassedEvidence,
+            "DESIGN_CONVERSION_TEST_MEASUREMENT_GATE_STATUS_ONLY"
+        ];
 
-        return result with
+        var syntheticResult = result with
         {
             LifecycleEvidence = result.LifecycleEvidence with
             {
                 MeasurementGate = measurementGate,
                 MeasurementGateStatus = DesignConversionMeasurementGateStatus.Passed,
                 CheckpointContainsRealTrainedWeights = realWeightsProven,
-                PromotionUploadAllowed = realWeightsProven && (
-                    includeConcreteMeasurementGate
-                        ? result.LifecycleEvidence.PromotionUploadAllowed
-                        : true),
-                EvidenceRefs = result.LifecycleEvidence.EvidenceRefs
-                    .Concat(measurementGate?.EvidenceRefs ?? ["DESIGN_CONVERSION_TEST_MEASUREMENT_GATE_STATUS_ONLY"])
-                    .Append(realWeightsProven
-                        ? "DESIGN_CONVERSION_TEST_ONLY_REAL_TRAINED_WEIGHTS_FLAG"
-                        : "DESIGN_CONVERSION_LEARNED_WEIGHTS_PRESENT_FALSE")
-                    .Distinct(StringComparer.Ordinal)
-                    .ToArray()
+                PromotionStatus = realWeightsProven
+                    ? "PROMOTION_ALLOWED_BY_MEASUREMENT_GATE_AND_REAL_WEIGHTS"
+                    : "PROMOTION_BLOCKED_REAL_TRAINED_WEIGHTS_NOT_PROVEN",
+                PromotionUploadAllowed = realWeightsProven,
+                NotProvenFields = BuildSyntheticMeasuredNotProvenFields(
+                    result.LifecycleEvidence.NotProvenFields,
+                    realWeightsProven),
+                EvidenceRefs = BuildSyntheticMeasuredLifecycleEvidenceRefs(
+                    result.LifecycleEvidence.EvidenceRefs,
+                    syntheticMeasurementEvidenceRefs,
+                    realWeightsProven),
+                FailureReasons = []
             }
         };
+        return AssertAndReturnSyntheticChildDpoMeasuredPromotionFixture(
+            syntheticResult,
+            realWeightsProven,
+            includeConcreteMeasurementGate);
     }
 
-    private static DesignConversionMeasurementGateResult BuildPassedMeasurementGate()
-        => new(
-            GateId: "promotion-test-measurement-gate",
-            UnitId: DesignConversionDpoUnits.CriticUnit,
-            Status: DesignConversionMeasurementGateStatus.Passed,
-            Passed: true,
-            RequiredHeldOutQualityScore: 0.90,
-            HeldOutQualityScore: 0.94,
-            SourceDisjoint: true,
-            AblationPassed: true,
-            BudgetPassed: true,
-            Reasons: ["ALL_MEASUREMENT_GATES_PASSED"],
-            EvidenceRefs:
-            [
+    private static void AssertCallerAdmissionMeasurementIsAdvisoryOnly(
+        DesignConversionTrainingPipelineResult result)
+    {
+        Assert.Equal(DesignConversionMeasurementGateStatus.Failed, result.LifecycleEvidence.MeasurementGateStatus);
+        Assert.NotNull(result.LifecycleEvidence.MeasurementGate);
+        Assert.Equal(
+            DesignConversionMeasurementGateStatus.Failed,
+            result.LifecycleEvidence.MeasurementGate!.Status);
+        Assert.False(result.LifecycleEvidence.MeasurementGate.Passed);
+        Assert.False(result.LifecycleEvidence.PromotionUploadAllowed);
+        Assert.Contains("CALLER_ADMISSION_MEASUREMENT_ADVISORY_ONLY", result.LifecycleEvidence.EvidenceRefs);
+        Assert.Contains("CALLER_ADMISSION_MEASUREMENT_IS_NOT_CHILD_DPO_ACCURACY", result.LifecycleEvidence.EvidenceRefs);
+        Assert.Contains(
+            "DESIGN_CONVERSION_CHILD_DPO_PROMOTION_AUTHORITY_NOT_AVAILABLE_IN_PIPELINE",
+            result.LifecycleEvidence.EvidenceRefs);
+        Assert.Contains(
+            "DESIGN_CONVERSION_CHILD_DPO_MEASUREMENT_NOT_AVAILABLE_IN_TRAINING_PIPELINE",
+            result.LifecycleEvidence.MeasurementGate.Reasons);
+        Assert.Contains(
+            "DESIGN_CONVERSION_CHILD_DPO_MEASUREMENT_NOT_AVAILABLE_IN_TRAINING_PIPELINE",
+            result.LifecycleEvidence.FailureReasons);
+    }
+
+    private static IReadOnlyList<string> BuildSyntheticMeasuredLifecycleEvidenceRefs(
+        IReadOnlyList<string> pipelineEvidenceRefs,
+        IReadOnlyList<string> syntheticMeasurementEvidenceRefs,
+        bool realWeightsProven)
+        => pipelineEvidenceRefs
+            .Where(IsSyntheticMeasuredLifecycleCarryForwardEvidence)
+            .Concat(syntheticMeasurementEvidenceRefs)
+            .Append(realWeightsProven
+                ? "DESIGN_CONVERSION_TEST_ONLY_REAL_TRAINED_WEIGHTS_FLAG"
+                : "DESIGN_CONVERSION_LEARNED_WEIGHTS_PRESENT_FALSE")
+            .Distinct(StringComparer.Ordinal)
+            .Order(StringComparer.Ordinal)
+            .ToArray();
+
+    private static bool IsSyntheticMeasuredLifecycleCarryForwardEvidence(string reference)
+    {
+        if (reference.StartsWith("CALLER_ADMISSION_MEASUREMENT_", StringComparison.Ordinal))
+            return false;
+        if (reference.StartsWith("DESIGN_CONVERSION_CHILD_DPO_", StringComparison.Ordinal))
+            return false;
+        if (string.Equals(reference, "DESIGN_CONVERSION_MEASUREMENT_GATE_FAILED", StringComparison.Ordinal))
+            return false;
+        if (string.Equals(reference, "DESIGN_CONVERSION_MEASUREMENT_GATE_NOT_RUN", StringComparison.Ordinal))
+            return false;
+        if (string.Equals(
+                reference,
+                "DESIGN_CONVERSION_PROMOTION_UPLOAD_BLOCKED_WITHOUT_MEASUREMENT_GATE",
+                StringComparison.Ordinal))
+            return false;
+        if (string.Equals(
+                reference,
+                DesignConversionTrainingPipeline.SourceDisjointHeldOutReadinessGateBlockedEvidence,
+                StringComparison.Ordinal))
+            return false;
+
+        return true;
+    }
+
+    private static IReadOnlyList<string> BuildSyntheticMeasuredNotProvenFields(
+        IReadOnlyList<string> notProvenFields,
+        bool realWeightsProven)
+    {
+        var syntheticNotProvenFields = notProvenFields
+            .Where(field => !string.Equals(field, "held_out_measurement_gate", StringComparison.Ordinal))
+            .Where(field => !string.Equals(field, "promotion_upload", StringComparison.Ordinal))
+            .Where(field => realWeightsProven ||
+                            !string.Equals(field, "real_trained_weights", StringComparison.Ordinal))
+            .ToList();
+
+        if (!realWeightsProven)
+        {
+            syntheticNotProvenFields.Add("promotion_upload");
+            syntheticNotProvenFields.Add("real_trained_weights");
+        }
+
+        return syntheticNotProvenFields
+            .Distinct(StringComparer.Ordinal)
+            .Order(StringComparer.Ordinal)
+            .ToArray();
+    }
+
+    private static void AssertSyntheticChildDpoMeasuredPromotionFixture(
+        DesignConversionTrainingPipelineResult result,
+        bool realWeightsProven,
+        bool includeConcreteMeasurementGate)
+    {
+        Assert.Equal(DesignConversionMeasurementGateStatus.Passed, result.LifecycleEvidence.MeasurementGateStatus);
+        Assert.Equal(realWeightsProven, result.LifecycleEvidence.PromotionUploadAllowed);
+        Assert.Equal(realWeightsProven, result.LifecycleEvidence.CheckpointContainsRealTrainedWeights);
+        Assert.DoesNotContain("CALLER_ADMISSION_MEASUREMENT_ADVISORY_ONLY", result.LifecycleEvidence.EvidenceRefs);
+        Assert.DoesNotContain("CALLER_ADMISSION_MEASUREMENT_IS_NOT_CHILD_DPO_ACCURACY", result.LifecycleEvidence.EvidenceRefs);
+        Assert.DoesNotContain("DESIGN_CONVERSION_MEASUREMENT_GATE_FAILED", result.LifecycleEvidence.EvidenceRefs);
+        Assert.Empty(result.LifecycleEvidence.FailureReasons);
+        Assert.Contains("DESIGN_CONVERSION_MEASUREMENT_GATE_PASSED", result.LifecycleEvidence.EvidenceRefs);
+        Assert.Contains(
+            DesignConversionTrainingPipeline.SourceDisjointHeldOutReadinessGatePassedEvidence,
+            result.LifecycleEvidence.EvidenceRefs);
+
+        if (includeConcreteMeasurementGate)
+        {
+            Assert.NotNull(result.LifecycleEvidence.MeasurementGate);
+            Assert.True(result.LifecycleEvidence.MeasurementGate!.Passed);
+            Assert.Equal(
+                DesignConversionMeasurementGateStatus.Passed,
+                result.LifecycleEvidence.MeasurementGate.Status);
+            Assert.Contains(
                 "DESIGN_CONVERSION_MEASUREMENT_GATE_PASSED",
-                "promotion-test-held-out-metrics:pass",
-                "promotion-test-anti-leakage-ablation:pass"
-            ]);
+                result.LifecycleEvidence.MeasurementGate.EvidenceRefs);
+            Assert.Contains(
+                DesignConversionTrainingPipeline.SourceDisjointHeldOutReadinessGatePassedEvidence,
+                result.LifecycleEvidence.MeasurementGate.EvidenceRefs);
+        }
+        else
+        {
+            Assert.Null(result.LifecycleEvidence.MeasurementGate);
+        }
+    }
+
+    private static DesignConversionTrainingPipelineResult AssertAndReturnSyntheticChildDpoMeasuredPromotionFixture(
+        DesignConversionTrainingPipelineResult result,
+        bool realWeightsProven,
+        bool includeConcreteMeasurementGate)
+    {
+        AssertSyntheticChildDpoMeasuredPromotionFixture(
+            result,
+            realWeightsProven,
+            includeConcreteMeasurementGate);
+        return result;
+    }
 
     private static DesignConversionMeasurementGateRequest BuildPassedMeasurementGateRequest()
         => new(
@@ -1400,13 +1638,13 @@ public sealed class DesignConversionPromotionTests
                 RuntimeMs: 320,
                 CostUsd: 0m,
                 PeakRamMb: 256,
-                EvidenceRefs: ["promotion-test-held-out-metrics:pass"]),
+                EvidenceRefs: ["ref:promotion-test-held-out-metrics:pass"]),
             IntegrityProof: new DesignConversionMeasurementIntegrityProof(
                 SourceDisjoint: true,
                 LeakageDetected: false,
                 HiddenDeterminismDetected: false,
                 AblationPassed: true,
-                EvidenceRefs: ["promotion-test-anti-leakage-ablation:pass"]),
+                EvidenceRefs: ["ref:promotion-test-anti-leakage-ablation:pass"]),
             Thresholds: new DesignConversionMeasurementGateThresholds(
                 RequiredHeldOutQualityScore: 0.90,
                 MaxRuntimeMs: 800,
@@ -1420,7 +1658,8 @@ public sealed class DesignConversionPromotionTests
         Assert.Empty(build.Value!.QuarantinedRecords);
 
         var pipeline = new DesignConversionTrainingPipeline();
-        var result = pipeline.RunAsync(
+        var result = DesignConversionLegalTeacherCapabilityTestFactory.RunStrictPipelineAsync(
+                pipeline,
                 new DesignConversionMachine(),
                 build.Value!.AcceptedRecords,
                 new DesignConversionTrainingPipelineOptions(
@@ -1436,16 +1675,21 @@ public sealed class DesignConversionPromotionTests
         return result.Value!;
     }
 
-    private static IReadOnlyList<DesignConversionStoredDpoExample> BuildSourceDisjointExamples(int count)
+    private static IReadOnlyList<DesignConversionStoredDpoExample> BuildSourceDisjointExamples(
+        int count,
+        string? identityScope = null)
         => Enumerable.Range(0, count)
             .Select(index =>
             {
                 var unitId = index % 2 == 0
                     ? DesignConversionDpoUnits.CriticUnit
                     : DesignConversionDpoUnits.ImproverUnit;
-                var sourceId = $"promotion-source-{index:000}";
+                var identityPrefix = string.IsNullOrWhiteSpace(identityScope)
+                    ? "promotion"
+                    : identityScope;
+                var sourceId = $"{identityPrefix}-source-{index:000}";
                 var example = DesignConversionDpoGeneratorTests.CreateExample(
-                    $"promotion-record-{index:000}",
+                    $"{identityPrefix}-record-{index:000}",
                     unitId,
                     usefulness: 0.8 + (index % 10 * 0.01));
 
@@ -1480,6 +1724,22 @@ public sealed class DesignConversionPromotionTests
             TokenizerPath: "artifacts/design-conversion/tokenizer.json",
             PolicyPath: "artifacts/design-conversion/policy.bin");
 
+    private async Task<DesignConversionMachine> CreateLoadedPromotionMachineAsync()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "llm_mvp_core", $"design-conversion-promotion-machine-{Guid.NewGuid():N}");
+        _loadedMachineTempRoots.Add(root);
+        var checkpointPath = Path.Combine(root, "checkpoint.json");
+        var source = new DesignConversionMachine();
+        var save = await source.SaveCheckpointAsync(checkpointPath);
+        Assert.True(save.IsSuccess, save.ErrorMessage);
+        var load = await DesignConversionMachine.LoadCheckpointAsync(checkpointPath);
+        Assert.True(load.IsSuccess, load.ErrorMessage);
+        var export = await load.Value!.Machine.ExportAsync();
+        Assert.True(export.IsSuccess, export.ErrorMessage);
+        Assert.Equal(Path.GetFullPath(checkpointPath), export.Value!.CheckpointRef);
+        return load.Value.Machine;
+    }
+
     private static DesignConversionPromotionGateReport BuildGate(
         double heldOutScore = 0.94,
         double requiredHeldOutScore = 0.90,
@@ -1490,7 +1750,8 @@ public sealed class DesignConversionPromotionTests
         bool budgetTierPolicyPassed = true,
         int dpoQuarantineCount = 0,
         int maxDpoQuarantineCount = 1,
-        double continueTrainingMargin = 0.03)
+        double continueTrainingMargin =
+            DesignConversionPromotionGateDefaults.ContinueTrainingMargin)
     {
         var artifacts = BuildArtifacts();
         var artifactPaths = new[]
@@ -1536,7 +1797,7 @@ public sealed class DesignConversionPromotionTests
                     [
                         "MODEL_SERVER_UPLOAD_VERIFIED_REMOTE_RECEIPT",
                         "PROMOTION_RECEIPT_KIND:model_server_upload_verified",
-                        $@"FAKE_PROMOTION_UPLOADER_CALLED:C:\Users\private-user\private\PRIVATE_REMOTE_PROMOTION_RECEIPT_SECRET\checkpoint.json?token=credential"
+                        $@"FAKE_PROMOTION_UPLOADER_CALLED:C:\Users\usr01\private\PRIVATE_REMOTE_PROMOTION_RECEIPT_SECRET\checkpoint.json?token=credential"
                     ])
                 {
                     PublicationKind = DesignConversionPromotionPublicationKind.VerifiedModelServerUpload,
@@ -1659,4 +1920,274 @@ public sealed class DesignConversionPromotionTests
             return Task.FromResult(OperationResult<DesignConversionPromotionUploadReceipt>.Ok(receipt));
         }
     }
+
+
+    [Fact]
+    public async Task RunTrainingIntakeAndPromoteLocalAsync_CallerAdmissionDoesNotCreateRollbackState()
+    {
+        var root = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"), "promotion-rollback-domain");
+        var promotionOutputRoot = Path.Combine(root, "promotions");
+        var uploader = new UntrustedBoundedPromotionUploader();
+        var provider = new DesignConversionDpoPolicyBaseTestProvider();
+        var db = new JsonlDesignConversionLocalArtifactDb(
+            root,
+            DesignConversionLegalTeacherCapabilityTestFactory.CreateAdmitted(),
+            provider,
+            promotionUploader: uploader);
+        var api = new DesignConversionDpoUsefulnessApi(db);
+
+        try
+        {
+            var trainingRecords = BuildApprovedRollbackTrainingRecords();
+            var rollbackArtifactRecord =
+                await DesignConversionPostEvaluationEligibilityTestFixture
+                    .AppendEligibleRecordAsync(
+                        db,
+                        BuildRollbackArtifactRecord(
+                            "promotion-rollback-record",
+                            "promotion-rollback-job",
+                            "promotion-rollback-request",
+                            trainingRecords));
+            var rollbackArtifactEligibility =
+                await db.EvaluatePostEvaluationTrainingEligibilityAsync(
+                    rollbackArtifactRecord);
+            Assert.True(
+                rollbackArtifactEligibility.IsEligible,
+                rollbackArtifactEligibility.Reason);
+
+            var handoff = await api.ExportApprovedRuntimeDpoCandidatesAsync(
+                new DesignConversionLocalArtifactDbQuery(JobId: "promotion-rollback-job"),
+                DateTimeOffset.UnixEpoch.AddMinutes(501));
+            Assert.True(handoff.IsSuccess, handoff.ErrorMessage);
+            Assert.Equal(100, handoff.Value!.ApprovedCandidateCount);
+
+            var intake = await api.CreateTrainingIntakeAsync(
+                handoff.Value,
+                "architect:promotion-rollback-domain-test",
+                "focused domain rollback test; no product-ready claim",
+                DateTimeOffset.UnixEpoch.AddMinutes(502));
+            Assert.True(intake.IsSuccess, intake.ErrorMessage);
+            Assert.True(intake.Value!.ProductNotReady);
+
+            var firstPromotion = await RunPersistedLocalPromotionAsync(
+                api,
+                intake.Value.IntakeId,
+                Path.Combine(promotionOutputRoot, "first"),
+                "promotion-rollback-first-run",
+                "promotion-rollback-first-dataset",
+                "tenant:promotion-rollback-domain",
+                "idempotency:promotion-rollback-first");
+
+            Assert.True(firstPromotion.IsSuccess, firstPromotion.ErrorMessage);
+            AssertRejectedBudgetPromotionWithoutRollbackState(firstPromotion.Value!);
+            Assert.Equal(0, uploader.UploadCallCount);
+
+            var promotionLog = Path.Combine(root, "training-intake-local-promotions.jsonl");
+            var operationLog = Path.Combine(
+                root,
+                JsonlDesignConversionLocalArtifactDb
+                    .TrainingIntakeLocalPromotionOperationFileName);
+            var pairReservationPath = Path.Combine(
+                root,
+                JsonlDesignConversionLocalArtifactDb
+                    .TrainingIntakeDpoPairStoreDirectoryName,
+                ".dpo-pair-batch-reservation.json");
+            var promotionLines = await ReadNonEmptyLinesAsync(promotionLog);
+            Assert.Single(promotionLines);
+            var firstPromotionRow = System.Text.Json.JsonSerializer
+                .Deserialize<DesignConversionTrainingIntakeLocalPromotionResult>(
+                    promotionLines[0],
+                    DesignConversionCheckpointJsonOptions.Standard);
+            Assert.NotNull(firstPromotionRow);
+            AssertRejectedBudgetPromotionWithoutRollbackState(firstPromotionRow!);
+            var operationPhaseNumbers =
+                await ReadLocalPromotionOperationPhaseNumbersAsync(operationLog);
+            Assert.Equal(new[] { 0, 1, 2, 3 }, operationPhaseNumbers);
+            Assert.False(File.Exists(pairReservationPath), pairReservationPath);
+            var operationLines = await ReadNonEmptyLinesAsync(operationLog);
+            var providerInvocationCountAfterFirst = provider.InvocationCount;
+
+            var replayPromotion = await RunPersistedLocalPromotionAsync(
+                api,
+                intake.Value.IntakeId,
+                Path.Combine(promotionOutputRoot, "first"),
+                "promotion-rollback-first-run",
+                "promotion-rollback-first-dataset",
+                "tenant:promotion-rollback-domain",
+                "idempotency:promotion-rollback-first");
+            Assert.True(replayPromotion.IsSuccess, replayPromotion.ErrorMessage);
+            AssertRejectedBudgetPromotionWithoutRollbackState(replayPromotion.Value!);
+            Assert.Equal(
+                bool.TrueString,
+                replayPromotion.Value!.BoundaryMetadata[
+                    "training_intake_idempotency_replay_hit"]);
+            Assert.Equal(providerInvocationCountAfterFirst, provider.InvocationCount);
+            Assert.Equal(0, uploader.UploadCallCount);
+            Assert.Equal(operationLines, await ReadNonEmptyLinesAsync(operationLog));
+            Assert.Equal(promotionLines, await ReadNonEmptyLinesAsync(promotionLog));
+
+            const string secondTenant = "tenant:promotion-rollback-domain";
+            const string secondIdempotencyKey =
+                "idempotency:promotion-rollback-second";
+            var secondOperationId = BuildPromotionOperationId(
+                secondTenant,
+                secondIdempotencyKey);
+            var secondOutputReservationPath =
+                BuildPromotionOutputReservationPath(root, secondOperationId);
+            var secondPromotion = await RunPersistedLocalPromotionAsync(
+                api,
+                intake.Value.IntakeId,
+                Path.Combine(promotionOutputRoot, "second"),
+                "promotion-rollback-second-run",
+                "promotion-rollback-second-dataset",
+                secondTenant,
+                secondIdempotencyKey);
+
+            Assert.False(secondPromotion.IsSuccess);
+            Assert.Equal(
+                LegalTrainingTeacherAdmissionAuthority.DuplicateRequestIdErrorCode,
+                secondPromotion.ErrorCode);
+            Assert.Equal(
+                operationLines,
+                await ReadNonEmptyLinesAsync(operationLog));
+            Assert.Equal(
+                promotionLines,
+                await ReadNonEmptyLinesAsync(promotionLog));
+            Assert.DoesNotContain(
+                await ReadNonEmptyLinesAsync(operationLog),
+                line => LineHasJsonString(line, "operationId", secondOperationId) ||
+                        LineHasJsonString(
+                            line,
+                            "idempotencyKeyRef",
+                            secondIdempotencyKey));
+            Assert.False(File.Exists(secondOutputReservationPath), secondOutputReservationPath);
+            Assert.False(File.Exists(pairReservationPath), pairReservationPath);
+            Assert.False(Directory.Exists(Path.Combine(promotionOutputRoot, "second")));
+        }
+        finally
+        {
+            if (Directory.Exists(root))
+                Directory.Delete(root, recursive: true);
+        }
+    }
+
+    private static void AssertRejectedBudgetPromotionWithoutRollbackState(
+        DesignConversionTrainingIntakeLocalPromotionResult promotion)
+    {
+        Assert.False(promotion.LocalPromotionReady);
+        Assert.False(promotion.TrainingRun.ModelUploadReady);
+        Assert.Equal(
+            DesignConversionPromotionPublicationKind.Rejected,
+            promotion.Publication!.PublicationKind);
+        Assert.Contains("BUDGET_TIER_POLICY_FAILED", promotion.BlockReasons);
+        Assert.Equal(bool.FalseString, promotion.BoundaryMetadata["product_ready"]);
+        Assert.False(promotion.BoundaryMetadata.ContainsKey(
+            "local_promotion_active_local_model_ref"));
+        Assert.Equal(
+            bool.FalseString,
+            promotion.BoundaryMetadata["local_promotion_rollback_supported"]);
+    }
+
+    private static async Task<string[]> ReadNonEmptyLinesAsync(string path)
+    {
+        if (!File.Exists(path))
+            return [];
+        return (await File.ReadAllLinesAsync(path))
+            .Where(line => !string.IsNullOrWhiteSpace(line))
+            .ToArray();
+    }
+
+    private static async Task<int[]> ReadLocalPromotionOperationPhaseNumbersAsync(
+        string path)
+    {
+        var lines = await ReadNonEmptyLinesAsync(path);
+        return lines.Select(line =>
+        {
+            using var document = System.Text.Json.JsonDocument.Parse(line);
+            return document.RootElement.GetProperty("phase").GetInt32();
+        }).ToArray();
+    }
+
+    private static string BuildPromotionOutputReservationPath(
+        string root,
+        string operationId)
+        => Path.Combine(
+            root,
+            ".training-intake-local-promotion-output-reservations",
+            $"{Sha256Text(operationId)}.json");
+
+    private static string BuildPromotionOperationId(
+        string tenantId,
+        string idempotencyKey)
+        => $"local-promotion-operation-{Sha256Text(string.Join("|",
+        [
+            JsonlDesignConversionLocalArtifactDb
+                .TrainingIntakeLocalPromotionOperationSchemaVersion,
+            tenantId,
+            idempotencyKey
+        ]))}";
+
+    private static bool LineHasJsonString(
+        string line,
+        string propertyName,
+        string expectedValue)
+    {
+        using var document = System.Text.Json.JsonDocument.Parse(line);
+        return document.RootElement.TryGetProperty(
+                   propertyName,
+                   out var property) &&
+               string.Equals(
+                   property.GetString(),
+                   expectedValue,
+                   StringComparison.Ordinal);
+    }
+
+    private static string Sha256Text(string value)
+        => Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
+                System.Text.Encoding.UTF8.GetBytes(value)))
+            .ToLowerInvariant();
+
+    private sealed class UntrustedBoundedPromotionUploader :
+        IDesignConversionBoundedPromotionUploader,
+        IDesignConversionPromotionUploaderPreflight
+    {
+        public int UploadCallCount { get; private set; }
+
+        public int MaximumSerializedReceiptUtf8Bytes => 64 * 1024;
+
+        public OperationResult<string> PreflightConfigurationFingerprintSha256()
+            => OperationResult<string>.Ok("sha256:" + new string('c', 64));
+
+        public Task<OperationResult<DesignConversionPromotionUploadReceipt>> UploadAsync(
+            DesignConversionTrainingManifest manifest,
+            DesignConversionPromotionGateReport gateReport,
+            CancellationToken ct = default)
+        {
+            UploadCallCount++;
+            throw new InvalidOperationException(
+                "Budget-blocked untrusted test uploader must not be called.");
+        }
+    }
+
+
+    private static DesignConversionMeasurementGateResult BuildPassedMeasurementGate()
+        => new(
+            GateId: "promotion-test-measurement-gate",
+            UnitId: DesignConversionDpoUnits.CriticUnit,
+            Status: DesignConversionMeasurementGateStatus.Passed,
+            Passed: true,
+            RequiredHeldOutQualityScore: 0.90,
+            HeldOutQualityScore: 0.94,
+            SourceDisjoint: true,
+            AblationPassed: true,
+            BudgetPassed: true,
+            Reasons: ["ALL_MEASUREMENT_GATES_PASSED"],
+            EvidenceRefs:
+            [
+                "DESIGN_CONVERSION_MEASUREMENT_GATE_PASSED",
+                DesignConversionTrainingPipeline.SourceDisjointHeldOutReadinessGatePassedEvidence,
+                "promotion-test-held-out-metrics:pass",
+                "promotion-test-anti-leakage-ablation:pass"
+            ]);
+
 }

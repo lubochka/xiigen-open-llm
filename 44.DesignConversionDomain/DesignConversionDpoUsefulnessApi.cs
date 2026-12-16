@@ -141,10 +141,24 @@ public sealed record DesignConversionLocalArtifactReadbackApiResult(
     IReadOnlyList<string> Warnings,
     IReadOnlyDictionary<string, string> BoundaryMetadata);
 
+public sealed record DesignConversionApprovedRuntimeDpoCandidateTrainingIntakePreflightResult(
+    string LocalArtifactRecordId, string CandidateId, string TrainingRecordId, string UnitId,
+    string SourceHandoffArtifactRef, string IntakeId, string IntakeRef,
+    string StableIntakeIdRef, string IdempotencyKeyRef,
+    bool IdempotencyReplayHit, bool IdempotencyCreatedNewSideEffect,
+    string PreflightId, string PreflightStatus, bool MayStartTraining,
+    int AcceptedCandidateCount, int DpoStepCount,
+    string MeasurementGateId, string MeasurementGateUnitId, string MeasurementGateContractRef,
+    DateTimeOffset PersistedRequestedAtUtc,
+    bool TrainingRunnerInvoked, bool TrainingStarted, bool CheckpointMutated,
+    bool WeightsProduced, bool ModelUploadReady,
+    IReadOnlyList<string> EvidenceRefs, IReadOnlyList<string> Warnings);
+
 public sealed class DesignConversionDpoUsefulnessApi
 {
     public const string ApiShape = "design_conversion_dpo_usefulness_display_api_v1";
     public const string LocalArtifactReadbackApiShape = "design_conversion_local_artifact_readback_api_v1";
+    public const string ApprovedRuntimeDpoCandidateTrainingIntakePreflightSchemaVersion = "design-conversion-approved-runtime-dpo-candidate-training-intake-preflight-v1";
     public const string RuntimeSurface = "in_process_design_conversion_dpo_usefulness_api";
     public const string LocalArtifactReadbackRuntimeSurface = "in_process_design_conversion_local_artifact_readback_api";
     public const string ProductNotReadyBoundary = "product_not_ready";
@@ -152,6 +166,7 @@ public sealed class DesignConversionDpoUsefulnessApi
     public const string RuntimeCandidateReviewApprovedStatus = "runtime-candidate-review-approved";
     public const string ApprovalPendingStatus = "pending";
     public const string ApprovalApprovedStatus = "approved";
+    private const int ApprovedRuntimeDpoCandidatePreflightDpoStepCount = 1;
 
     private readonly IDesignConversionLocalArtifactDb _artifactDb;
 
@@ -173,6 +188,18 @@ public sealed class DesignConversionDpoUsefulnessApi
             reviewerRef,
             reason,
             approvedAtUtc,
+            ct);
+
+    /// <summary>
+    /// Approves a list of runtime candidates through the public usefulness boundary without bypassing
+    /// the right of admission: the store checks the whole batch and makes one atomic rewrite of the journal.
+    /// </summary>
+    public Task<OperationResult<DesignConversionDpoCandidateApprovalBatchResult>>
+        ApproveRuntimeCreatedDpoCandidatesAsync(
+            IReadOnlyList<DesignConversionDpoCandidateApprovalRequest> requests,
+            CancellationToken ct = default)
+        => _artifactDb.ApproveRuntimeCreatedDpoCandidatesAsync(
+            requests,
             ct);
 
     public Task<OperationResult<DesignConversionApprovedDpoHandoffArtifact>> ExportApprovedRuntimeDpoCandidatesAsync(
@@ -235,16 +262,154 @@ public sealed class DesignConversionDpoUsefulnessApi
             requestedAtUtc,
             ct);
 
-    public async Task<OperationResult<DesignConversionDpoUsefulnessApiResult>> QueryAsync(
+    public async Task<OperationResult<DesignConversionApprovedRuntimeDpoCandidateTrainingIntakePreflightResult>>
+        RunApprovedRuntimeDpoCandidateTrainingIntakePreflightAsync(
+        string localArtifactRecordId,
+        string candidateOrTrainingRecordId,
+        string requestedByRef,
+        string reason,
+        DateTimeOffset? requestedAtUtc = null,
+        CancellationToken ct = default)
+    {
+        if (ct.IsCancellationRequested)
+            return OperationResult<DesignConversionApprovedRuntimeDpoCandidateTrainingIntakePreflightResult>.Fail(
+                "DesignConversion approved runtime DPO candidate preflight was cancelled.",
+                "CANCELLED");
+
+        if (new[] { localArtifactRecordId, candidateOrTrainingRecordId, requestedByRef, reason }
+            .Any(value => string.IsNullOrWhiteSpace(value)
+                          || !string.Equals(value, value.Trim(), StringComparison.Ordinal)))
+        {
+            return OperationResult<DesignConversionApprovedRuntimeDpoCandidateTrainingIntakePreflightResult>.Fail(
+                "DesignConversion approved runtime DPO candidate preflight requires canonical nonblank exact inputs.",
+                "DESIGN_CONVERSION_APPROVED_RUNTIME_DPO_PREFLIGHT_INPUT_NOT_CANONICAL");
+        }
+
+        var requestedAt = (requestedAtUtc ?? DateTimeOffset.UtcNow).ToUniversalTime();
+
+        var query = new DesignConversionLocalArtifactDbQuery(ApprovedTrainingOnly: true, LocalArtifactRecordId: localArtifactRecordId, CandidateOrTrainingRecordId: candidateOrTrainingRecordId);
+        var handoff = await ExportApprovedRuntimeDpoCandidatesAsync(query, requestedAt, ct);
+        if (!handoff.IsSuccess)
+            return handoff.MapError<DesignConversionApprovedRuntimeDpoCandidateTrainingIntakePreflightResult>();
+
+        var handoffValue = handoff.Value!;
+        if (handoffValue.ApprovedCandidateCount != 1 || handoffValue.Rows.Count != 1)
+            return OperationResult<DesignConversionApprovedRuntimeDpoCandidateTrainingIntakePreflightResult>.Fail(
+                "DesignConversion approved runtime DPO candidate preflight requires exactly one already-approved runtime candidate.",
+                "DESIGN_CONVERSION_APPROVED_RUNTIME_DPO_PREFLIGHT_EXACT_APPROVED_ROW_REQUIRED");
+
+        var row = handoffValue.Rows[0];
+        if (!IsExactApprovedRuntimePreflightRow(row, localArtifactRecordId, candidateOrTrainingRecordId))
+            return OperationResult<DesignConversionApprovedRuntimeDpoCandidateTrainingIntakePreflightResult>.Fail(
+                "DesignConversion approved runtime DPO candidate preflight handoff row did not match the exact requested record/candidate identity.",
+                "DESIGN_CONVERSION_APPROVED_RUNTIME_DPO_PREFLIGHT_EXACT_IDENTITY_MISMATCH");
+
+        var gate = BuildApprovedRuntimeDpoCandidatePreflightMeasurementGate(row);
+        var gateContractRef = DesignConversionImprovementLoopCoordinator
+            .BuildTrainingIntakePreflightMeasurementGateContractRef(gate);
+        var stableIdentity = BuildApprovedRuntimeDpoCandidatePreflightStableIdentity(row);
+        var stableIntakeIdRef = DesignConversionDpoLeakageGuard.HashRef(
+            "dcm-approved-runtime-dpo-preflight-stable-intake",
+            stableIdentity);
+        var idempotencyKeyRef = DesignConversionDpoLeakageGuard.HashRef(
+            "dcm-approved-runtime-dpo-preflight-idempotency",
+            stableIdentity);
+        var admissionMetadata = BuildApprovedRuntimeDpoCandidatePreflightAdmissionMetadata(
+            row,
+            handoffValue,
+            gate,
+            gateContractRef,
+            stableIntakeIdRef,
+            idempotencyKeyRef);
+
+        var existing = await ListTrainingIntakeRequestsAsync(ct);
+        if (!existing.IsSuccess)
+            return existing.MapError<DesignConversionApprovedRuntimeDpoCandidateTrainingIntakePreflightResult>();
+        var replayMatches = existing.Value!
+            .Where(intake => MetadataMatches(intake.BoundaryMetadata, admissionMetadata,
+                "training_intake_tenant_id_ref", "training_intake_idempotency_key_ref"))
+            .ToArray();
+        if (replayMatches.Length > 1)
+            return OperationResult<DesignConversionApprovedRuntimeDpoCandidateTrainingIntakePreflightResult>.Fail(
+                "DesignConversion approved runtime DPO candidate preflight found ambiguous durable idempotency state.",
+                "DESIGN_CONVERSION_APPROVED_RUNTIME_DPO_PREFLIGHT_IDEMPOTENCY_AMBIGUOUS");
+
+        var replayHit = replayMatches.Length == 1;
+        DesignConversionTrainingIntakeRecord intakeValue;
+        if (replayHit)
+        {
+            intakeValue = replayMatches[0];
+        }
+        else
+        {
+            var created = await CreateTrainingIntakeAsync(
+                handoffValue, requestedByRef, reason, requestedAt, ct, admissionMetadata);
+            if (!created.IsSuccess)
+                return created.MapError<DesignConversionApprovedRuntimeDpoCandidateTrainingIntakePreflightResult>();
+            intakeValue = created.Value!;
+            replayHit = IsTruthy(intakeValue.BoundaryMetadata, "training_intake_idempotency_replay_hit");
+        }
+
+        if (!ValidateApprovedRuntimeDpoCandidatePreflightIntake(
+                intakeValue, row, requestedByRef, reason, admissionMetadata))
+            return OperationResult<DesignConversionApprovedRuntimeDpoCandidateTrainingIntakePreflightResult>.Fail(
+                "DesignConversion approved runtime DPO candidate preflight intake did not preserve its exact durable contract.",
+                "DESIGN_CONVERSION_APPROVED_RUNTIME_DPO_PREFLIGHT_INTAKE_CONTRACT_MISMATCH");
+
+        var preflight = await RunTrainingIntakePreflightAsync(intakeValue.IntakeId, ct);
+        if (!preflight.IsSuccess)
+            return preflight.MapError<DesignConversionApprovedRuntimeDpoCandidateTrainingIntakePreflightResult>();
+        var preflightValue = preflight.Value!;
+        if (!string.Equals(preflightValue.TrainingIntakeId, intakeValue.IntakeId, StringComparison.Ordinal)
+            || preflightValue.TrainingStarted
+            || preflightValue.CheckpointMutated
+            || preflightValue.WeightsProduced
+            || preflightValue.ModelUploadReady)
+            return OperationResult<DesignConversionApprovedRuntimeDpoCandidateTrainingIntakePreflightResult>.Fail(
+                "DesignConversion approved runtime DPO candidate preflight crossed the preflight-only boundary.",
+                "DESIGN_CONVERSION_APPROVED_RUNTIME_DPO_PREFLIGHT_MUTATION_BOUNDARY_VIOLATED");
+
+        return OperationResult<DesignConversionApprovedRuntimeDpoCandidateTrainingIntakePreflightResult>.Ok(
+            BuildApprovedRuntimeDpoCandidatePreflightResult(
+                row, handoffValue, intakeValue, preflightValue, gate, gateContractRef,
+                stableIntakeIdRef, idempotencyKeyRef, replayHit));
+    }
+
+    public Task<OperationResult<DesignConversionDpoUsefulnessApiResult>> QueryAsync(
         DesignConversionDpoUsefulnessApiRequest? request = null,
         CancellationToken ct = default)
+        => QueryCoreAsync(request, requiredTenantIdRef: null, ct);
+
+    public Task<OperationResult<DesignConversionDpoUsefulnessApiResult>> QueryForAdmittedTenantAsync(
+        DesignConversionDpoUsefulnessApiRequest? request,
+        string admittedTenantIdRef,
+        CancellationToken ct = default)
+    {
+        if (!DesignConversionThinClientJobRuntime.IsCanonicalRouteAdmissionTenantIdRef(
+                admittedTenantIdRef))
+        {
+            return Task.FromResult(
+                OperationResult<DesignConversionDpoUsefulnessApiResult>.Fail(
+                    "DesignConversion DPO usefulness admitted tenant authority is invalid.",
+                    "DESIGN_CONVERSION_DPO_USEFULNESS_ADMITTED_TENANT_ID_REF_INVALID"));
+        }
+
+        return QueryCoreAsync(request, admittedTenantIdRef, ct);
+    }
+
+    private async Task<OperationResult<DesignConversionDpoUsefulnessApiResult>> QueryCoreAsync(
+        DesignConversionDpoUsefulnessApiRequest? request,
+        string? requiredTenantIdRef,
+        CancellationToken ct)
     {
         if (ct.IsCancellationRequested)
             return OperationResult<DesignConversionDpoUsefulnessApiResult>.Fail(
                 "DesignConversion DPO usefulness API query cancelled.",
                 "CANCELLED");
 
-        var display = await _artifactDb.QueryDisplayRowsAsync(ToDisplayQuery(request), ct);
+        var display = await _artifactDb.QueryDisplayRowsAsync(
+            ToDisplayQuery(request, requiredTenantIdRef),
+            ct);
         if (!display.IsSuccess)
             return display.MapError<DesignConversionDpoUsefulnessApiResult>();
 
@@ -344,7 +509,12 @@ public sealed class DesignConversionDpoUsefulnessApi
                 ["training_grade_boundary"] = "api_runtime_surface_not_training_grade",
                 ["model_readiness_claimed"] = bool.FalseString,
                 ["retrain_decision_surface"] = "row_status_plus_refs_only",
-                ["retrain_decision_product_ready"] = bool.FalseString
+                ["retrain_decision_product_ready"] = bool.FalseString,
+                ["tenant_scope_applied"] =
+                    (requiredTenantIdRef is not null).ToString(),
+                ["tenant_scope_source"] = requiredTenantIdRef is null
+                    ? "legacy_unscoped_query"
+                    : "server_admission_context"
             });
 
         return OperationResult<DesignConversionDpoUsefulnessApiResult>.Ok(result);
@@ -360,12 +530,32 @@ public sealed class DesignConversionDpoUsefulnessApi
                 "CANCELLED");
 
         var effective = request ?? new DesignConversionLocalArtifactReadbackApiRequest();
-        var records = await _artifactDb.ListRecordsAsync(ToLocalArtifactDbQuery(effective), ct);
-        if (!records.IsSuccess)
-            return records.MapError<DesignConversionLocalArtifactReadbackApiResult>();
+        var snapshot =
+            await _artifactDb
+                .ListRecordsWithPostEvaluationTrainingEligibilityAsync(
+                    ToLocalArtifactDbQuery(effective),
+                    ct);
+        if (!snapshot.IsSuccess)
+        {
+            return snapshot.MapError<
+                DesignConversionLocalArtifactReadbackApiResult>();
+        }
 
-        var rows = records.Value!
-            .Select(ToLocalArtifactReadbackRow)
+        var eligibleRows = snapshot.Value!.Records
+            .Select((record, index) =>
+                ToLocalArtifactReadbackRow(
+                    record,
+                    index < snapshot.Value.Eligibility.Count
+                        ? snapshot.Value.Eligibility[index]
+                        : DesignConversionPostEvaluationTrainingEligibility
+                            .Denied(
+                                DesignConversionPostEvaluationTrainingEligibilityPolicy
+                                    .EvaluatorUnavailableReason,
+                                DesignConversionPostEvaluationTrainingEligibilityPolicy
+                                    .EvaluatorUnavailableErrorCode)))
+            .ToArray();
+
+        var rows = eligibleRows
             .OrderByDescending(row => row.CreatedAtUtc)
             .ThenBy(row => row.RecordId, StringComparer.Ordinal)
             .Take(effective.Limit is > 0 ? effective.Limit.Value : int.MaxValue)
@@ -376,7 +566,7 @@ public sealed class DesignConversionDpoUsefulnessApi
         var runtimeReviewPendingCount = rows.Count(row =>
             string.Equals(row.DpoReviewStatus, RuntimeCandidateReviewPendingStatus, StringComparison.Ordinal));
         var runtimeReviewApprovedCount = rows.Count(row =>
-            string.Equals(row.DpoApprovalStatus, ApprovalApprovedStatus, StringComparison.Ordinal));
+            IsTruthy(row.BoundaryMetadata, "approved_for_training"));
         var warnings = rows
             .SelectMany(row => row.Warnings)
             .Concat(
@@ -435,7 +625,8 @@ public sealed class DesignConversionDpoUsefulnessApi
     }
 
     private static DesignConversionDpoDisplayQuery ToDisplayQuery(
-        DesignConversionDpoUsefulnessApiRequest? request)
+        DesignConversionDpoUsefulnessApiRequest? request,
+        string? requiredTenantIdRef = null)
     {
         var effective = request ?? new DesignConversionDpoUsefulnessApiRequest();
         return new DesignConversionDpoDisplayQuery(
@@ -443,7 +634,8 @@ public sealed class DesignConversionDpoUsefulnessApi
             IncludeBlocked: effective.IncludeBlocked,
             MinimumUsefulnessScore: effective.MinimumUsefulnessScore,
             MaximumUsefulnessScore: effective.MaximumUsefulnessScore,
-            Limit: effective.Limit);
+            Limit: effective.Limit,
+            RequiredTenantIdRef: requiredTenantIdRef);
     }
 
     private static DesignConversionLocalArtifactDbQuery ToLocalArtifactDbQuery(
@@ -453,12 +645,196 @@ public sealed class DesignConversionDpoUsefulnessApi
             RequestId: request.RequestId,
             SourceKind: request.SourceKind);
 
+    private static bool IsExactApprovedRuntimePreflightRow(
+        DesignConversionApprovedDpoHandoffRow row,
+        string localArtifactRecordId,
+        string candidateOrTrainingRecordId)
+        => row is not null
+           && string.Equals(row.LocalArtifactRecordId, localArtifactRecordId, StringComparison.Ordinal)
+           && (string.Equals(row.CandidateId, candidateOrTrainingRecordId, StringComparison.Ordinal)
+               || string.Equals(row.TrainingRecordId, candidateOrTrainingRecordId, StringComparison.Ordinal))
+           && !string.IsNullOrWhiteSpace(row.CandidateId) && !string.IsNullOrWhiteSpace(row.TrainingRecordId)
+           && !string.IsNullOrWhiteSpace(row.UnitId) && row.ApprovedForTraining && row.TrainingHandoffOnly
+           && string.Equals(row.ApprovalStatus, ApprovalApprovedStatus, StringComparison.OrdinalIgnoreCase)
+           && string.Equals(row.ReviewStatus, RuntimeCandidateReviewApprovedStatus, StringComparison.Ordinal)
+           && !string.IsNullOrWhiteSpace(row.ApprovedByRef) && !string.IsNullOrWhiteSpace(row.ApprovalReason)
+           && !string.IsNullOrWhiteSpace(row.ApprovedAtUtc)
+           && IsTruthy(row.BoundaryMetadata, "approved_for_training")
+           && IsTruthy(row.BoundaryMetadata, "runtime_created_dpo_candidate")
+           && !IsTruthy(row.BoundaryMetadata, "model_readiness_claimed")
+           && !IsTruthy(row.BoundaryMetadata, "trained_model_ready")
+           && !IsTruthy(row.BoundaryMetadata, "production_dpo");
+
+    private static DesignConversionMeasurementGateRequest BuildApprovedRuntimeDpoCandidatePreflightMeasurementGate(
+        DesignConversionApprovedDpoHandoffRow row)
+    {
+        var stableIdentity = BuildApprovedRuntimeDpoCandidatePreflightStableIdentity(row);
+        var evidenceRefs = BuildApprovedRuntimeDpoCandidatePreflightGateEvidenceRefs(row);
+        return new DesignConversionMeasurementGateRequest(
+            GateId: DesignConversionDpoLeakageGuard.HashRef(
+                "dcm-approved-runtime-dpo-preflight-gate",
+                stableIdentity),
+            UnitId: row.UnitId,
+            HeldOutMetrics: new DesignConversionHeldOutMeasurementMetrics(
+                HeldOutRecordCount: null, HeldOutQualityScore: null,
+                RuntimeMs: null, CostUsd: null, PeakRamMb: null,
+                EvidenceRefs: evidenceRefs),
+            IntegrityProof: new DesignConversionMeasurementIntegrityProof(
+                SourceDisjoint: false, LeakageDetected: null,
+                HiddenDeterminismDetected: null, AblationPassed: null,
+                EvidenceRefs: evidenceRefs),
+            Thresholds: new DesignConversionMeasurementGateThresholds(
+                RequiredHeldOutQualityScore: 1d, MaxRuntimeMs: 1,
+                MaxCostUsd: 0m, MaxPeakRamMb: 1));
+    }
+
+    private static IReadOnlyList<string> BuildApprovedRuntimeDpoCandidatePreflightGateEvidenceRefs(
+        DesignConversionApprovedDpoHandoffRow row)
+        => BuildApprovedRuntimeDpoCandidatePreflightPublicEvidenceRefs(row)
+            .Select(reference => DesignConversionMeasurementAdmission.ProjectIdentifierRef(
+                "approved-runtime-dpo-preflight-evidence",
+                reference))
+            .Distinct(StringComparer.Ordinal)
+            .Order(StringComparer.Ordinal)
+            .ToArray();
+
+    private static IReadOnlyList<string> BuildApprovedRuntimeDpoCandidatePreflightPublicEvidenceRefs(
+        DesignConversionApprovedDpoHandoffRow row)
+        => (row.EvidenceRefs ?? [])
+            .Concat(row.BoundaryMetadata.Select(pair => $"{pair.Key}={pair.Value}"))
+            .Concat(["approved_runtime_dpo_candidate_preflight:durable_handoff_row",
+                "held_out_measurement:not_durably_proven", "source_disjoint:not_durably_proven",
+                "training_mutation:not_started"])
+            .Distinct(StringComparer.Ordinal)
+            .Order(StringComparer.Ordinal)
+            .ToArray();
+
+    private static string BuildApprovedRuntimeDpoCandidatePreflightStableIdentity(
+        DesignConversionApprovedDpoHandoffRow row)
+        => string.Join("|",
+        [
+            ApprovedRuntimeDpoCandidateTrainingIntakePreflightSchemaVersion,
+            DesignConversionDpoLeakageGuard.HashRef("dcm-approved-runtime-dpo-preflight-record", row.LocalArtifactRecordId),
+            DesignConversionDpoLeakageGuard.HashRef("dcm-approved-runtime-dpo-preflight-candidate", row.CandidateId),
+            DesignConversionDpoLeakageGuard.HashRef("dcm-approved-runtime-dpo-preflight-training", row.TrainingRecordId),
+            DesignConversionDpoLeakageGuard.HashRef("dcm-approved-runtime-dpo-preflight-unit", row.UnitId),
+            DesignConversionDpoLeakageGuard.HashRef("dcm-approved-runtime-dpo-preflight-handoff", row.RecordHash)
+        ]);
+
+    private static IReadOnlyDictionary<string, string> BuildApprovedRuntimeDpoCandidatePreflightAdmissionMetadata(
+        DesignConversionApprovedDpoHandoffRow row,
+        DesignConversionApprovedDpoHandoffArtifact handoff,
+        DesignConversionMeasurementGateRequest gate,
+        string gateContractRef,
+        string stableIntakeIdRef,
+        string idempotencyKeyRef)
+        => new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["approved_runtime_dpo_candidate_preflight_schema_version"] = ApprovedRuntimeDpoCandidateTrainingIntakePreflightSchemaVersion,
+            ["training_intake_tenant_id_ref"] = DesignConversionDpoLeakageGuard.HashRef(
+                "dcm-approved-runtime-dpo-preflight-tenant", row.LocalArtifactRecordId),
+            ["training_intake_idempotency_key_ref"] = idempotencyKeyRef, ["coordinator_stable_intake_id"] = stableIntakeIdRef,
+            ["coordinator_dpo_step_count"] = ApprovedRuntimeDpoCandidatePreflightDpoStepCount.ToString(CultureInfo.InvariantCulture),
+            ["coordinator_measurement_gate_id"] = gate.GateId, ["coordinator_measurement_gate_unit_id"] = gate.UnitId,
+            ["coordinator_measurement_gate_contract_ref"] = gateContractRef,
+            ["approved_runtime_dpo_local_artifact_record_id"] = row.LocalArtifactRecordId,
+            ["approved_runtime_dpo_candidate_id"] = row.CandidateId, ["approved_runtime_dpo_training_record_id"] = row.TrainingRecordId,
+            ["approved_runtime_dpo_handoff_record_hash"] = row.RecordHash,
+            ["approved_runtime_dpo_handoff_artifact_ref"] = handoff.ArtifactRef,
+            ["approved_runtime_dpo_approved_by_ref"] = row.ApprovedByRef, ["approved_runtime_dpo_approval_reason"] = row.ApprovalReason,
+            ["approved_runtime_dpo_approved_at_utc"] = row.ApprovedAtUtc,
+            ["training_runner_invoked"] = bool.FalseString, ["training_started"] = bool.FalseString,
+            ["checkpoint_mutated"] = bool.FalseString, ["weights_produced"] = bool.FalseString,
+            ["model_upload_ready"] = bool.FalseString,
+            ["measurement_gate_held_out_metrics_proven"] = bool.FalseString, ["measurement_gate_integrity_proven"] = bool.FalseString
+        };
+
+    private static bool ValidateApprovedRuntimeDpoCandidatePreflightIntake(
+        DesignConversionTrainingIntakeRecord intake,
+        DesignConversionApprovedDpoHandoffRow row,
+        string requestedByRef,
+        string reason,
+        IReadOnlyDictionary<string, string> expectedMetadata)
+    {
+        var candidate = intake.CandidateRefs.Count == 1 ? intake.CandidateRefs[0] : null;
+        return intake.AcceptedCandidateCount == 1
+               && candidate is not null
+               && string.Equals(candidate.LocalArtifactRecordId, row.LocalArtifactRecordId, StringComparison.Ordinal)
+               && string.Equals(candidate.CandidateId, row.CandidateId, StringComparison.Ordinal)
+               && string.Equals(candidate.TrainingRecordId, row.TrainingRecordId, StringComparison.Ordinal)
+               && string.Equals(intake.RequestedByRef, requestedByRef, StringComparison.Ordinal)
+               && string.Equals(intake.RequestReason, reason, StringComparison.Ordinal)
+               && intake.TrainingIntakeOnly
+               && intake.TrainingNotStarted
+               && intake.NotTrained
+               && intake.WeightsNotProduced
+               && intake.CheckpointNotMutated
+               && intake.ModelUploadNotReady
+               && MetadataMatches(intake.BoundaryMetadata, expectedMetadata, expectedMetadata.Keys.ToArray());
+    }
+
+    private static bool MetadataMatches(
+        IReadOnlyDictionary<string, string> actual,
+        IReadOnlyDictionary<string, string> expected,
+        params string[] keys)
+        => keys.All(key => actual.TryGetValue(key, out var actualValue)
+                           && expected.TryGetValue(key, out var expectedValue)
+                           && string.Equals(actualValue, expectedValue, StringComparison.Ordinal));
+
+    private static DesignConversionApprovedRuntimeDpoCandidateTrainingIntakePreflightResult
+        BuildApprovedRuntimeDpoCandidatePreflightResult(
+        DesignConversionApprovedDpoHandoffRow row,
+        DesignConversionApprovedDpoHandoffArtifact handoff,
+        DesignConversionTrainingIntakeRecord intake,
+        DesignConversionTrainingIntakePreflightResult preflight,
+        DesignConversionMeasurementGateRequest gate,
+        string gateContractRef,
+        string stableIntakeIdRef,
+        string idempotencyKeyRef,
+        bool replayHit)
+    {
+        var evidenceRefs = BuildApprovedRuntimeDpoCandidatePreflightPublicEvidenceRefs(row)
+            .Concat([handoff.ArtifactRef, intake.IntakeRef, preflight.PreflightId, gateContractRef,
+                "approved_runtime_dpo_candidate_training_intake_preflight_only"])
+            .Distinct(StringComparer.Ordinal)
+            .Order(StringComparer.Ordinal)
+            .ToArray();
+        var warnings = (handoff.Warnings ?? [])
+            .Concat(intake.Warnings ?? [])
+            .Concat(preflight.Warnings ?? [])
+            .Concat(["post_approval_preflight_only", "training_runner_invoked=false",
+                "training_started=false", "checkpoint_mutated=false", "weights_produced=false",
+                "model_upload_ready=false"])
+            .Distinct(StringComparer.Ordinal)
+            .Order(StringComparer.Ordinal)
+            .ToArray();
+        return new DesignConversionApprovedRuntimeDpoCandidateTrainingIntakePreflightResult(
+            LocalArtifactRecordId: row.LocalArtifactRecordId, CandidateId: row.CandidateId,
+            TrainingRecordId: row.TrainingRecordId, UnitId: row.UnitId,
+            SourceHandoffArtifactRef: handoff.ArtifactRef, IntakeId: intake.IntakeId,
+            IntakeRef: intake.IntakeRef, StableIntakeIdRef: stableIntakeIdRef,
+            IdempotencyKeyRef: idempotencyKeyRef, IdempotencyReplayHit: replayHit,
+            IdempotencyCreatedNewSideEffect: !replayHit, PreflightId: preflight.PreflightId,
+            PreflightStatus: preflight.MayStartTraining ? "may_start_training" : "blocked",
+            MayStartTraining: preflight.MayStartTraining, AcceptedCandidateCount: preflight.AcceptedCandidateCount,
+            DpoStepCount: ApprovedRuntimeDpoCandidatePreflightDpoStepCount, MeasurementGateId: gate.GateId,
+            MeasurementGateUnitId: gate.UnitId, MeasurementGateContractRef: gateContractRef,
+            PersistedRequestedAtUtc: intake.RequestedAtUtc,
+            TrainingRunnerInvoked: false, TrainingStarted: false, CheckpointMutated: false,
+            WeightsProduced: false, ModelUploadReady: false,
+            EvidenceRefs: evidenceRefs, Warnings: warnings);
+    }
+
     private static DesignConversionLocalArtifactReadbackApiRow ToLocalArtifactReadbackRow(
-        DesignConversionLocalArtifactDbRecord record)
+        DesignConversionLocalArtifactDbRecord record,
+        DesignConversionPostEvaluationTrainingEligibility eligibility)
     {
         var redactions = new SortedSet<string>(StringComparer.Ordinal);
-        var boundaryMetadata = BuildReadbackRowBoundaryMetadata(record, redactions);
-        var warnings = BuildReadbackWarnings(record);
+        var boundaryMetadata = BuildReadbackRowBoundaryMetadata(
+            record,
+            redactions,
+            eligibility);
+        var warnings = BuildReadbackWarnings(record, eligibility);
         var reviewStatus = ReadMetadata(boundaryMetadata, "review_status");
         var approvalStatus = ReadMetadata(boundaryMetadata, "approval_status");
 
@@ -524,7 +900,9 @@ public sealed class DesignConversionDpoUsefulnessApi
                 "render_metadata",
                 redactions));
 
-    private static IReadOnlyList<string> BuildReadbackWarnings(DesignConversionLocalArtifactDbRecord record)
+    private static IReadOnlyList<string> BuildReadbackWarnings(
+        DesignConversionLocalArtifactDbRecord record,
+        DesignConversionPostEvaluationTrainingEligibility eligibility)
     {
         var warnings = new List<string>
         {
@@ -537,6 +915,11 @@ public sealed class DesignConversionDpoUsefulnessApi
             "trained_model_ready=false",
             ProductNotReadyBoundary
         };
+        if (!eligibility.IsEligible)
+        {
+            warnings.Add(eligibility.Reason);
+            warnings.Add("post_evaluation_training_eligible=false");
+        }
 
         if (HasPendingRuntimeCreatedDpoCandidate(record))
         {
@@ -549,11 +932,24 @@ public sealed class DesignConversionDpoUsefulnessApi
             warnings.Add("held_out_not_proven=true");
             warnings.Add("source_disjoint_not_proven=true");
         }
-        if (HasApprovedRuntimeCreatedDpoCandidate(record))
+        if (eligibility.IsEligible &&
+            HasApprovedRuntimeCreatedDpoCandidate(record))
         {
             warnings.Add("runtime_created_dpo_candidate_approved_for_training");
             warnings.Add("approval_status=approved");
             warnings.Add("approved_for_training=true");
+            warnings.Add("production_dpo=false");
+            warnings.Add("model_readiness_claimed=false");
+            warnings.Add("held_out_not_proven=true");
+            warnings.Add("source_disjoint_not_proven=true");
+        }
+        else if (HasApprovedRuntimeCreatedDpoCandidate(record))
+        {
+            warnings.Add(
+                "runtime_created_dpo_candidate_review_approved_but_training_ineligible");
+            warnings.Add(
+                "approval_status=review-approved-training-ineligible");
+            warnings.Add("approved_for_training=false");
             warnings.Add("production_dpo=false");
             warnings.Add("model_readiness_claimed=false");
             warnings.Add("held_out_not_proven=true");
@@ -568,10 +964,15 @@ public sealed class DesignConversionDpoUsefulnessApi
 
     private static IReadOnlyDictionary<string, string> BuildReadbackRowBoundaryMetadata(
         DesignConversionLocalArtifactDbRecord record,
-        SortedSet<string> redactions)
+        SortedSet<string> redactions,
+        DesignConversionPostEvaluationTrainingEligibility eligibility)
     {
         var hasRuntimeCreatedDpoCandidate = HasRuntimeCreatedDpoCandidate(record);
-        var hasApprovedRuntimeCreatedDpoCandidate = HasApprovedRuntimeCreatedDpoCandidate(record);
+        var hasReviewApprovedRuntimeCreatedDpoCandidate =
+            HasApprovedRuntimeCreatedDpoCandidate(record);
+        var hasApprovedRuntimeCreatedDpoCandidate =
+            eligibility.IsEligible &&
+            hasReviewApprovedRuntimeCreatedDpoCandidate;
         var hasPendingRuntimeCreatedDpoCandidate = HasPendingRuntimeCreatedDpoCandidate(record);
         var trainingCandidateOnly = record.DpoCandidates.Any(candidate => candidate.TrainingCandidateOnly);
         var metadata = new Dictionary<string, string>(
@@ -591,7 +992,11 @@ public sealed class DesignConversionDpoUsefulnessApi
             ["review_required"] = hasRuntimeCreatedDpoCandidate.ToString(),
             ["approval_required"] = hasRuntimeCreatedDpoCandidate.ToString(),
             ["approval_status"] = hasRuntimeCreatedDpoCandidate
-                ? hasPendingRuntimeCreatedDpoCandidate ? ApprovalPendingStatus : ApprovalApprovedStatus
+                ? hasPendingRuntimeCreatedDpoCandidate
+                    ? ApprovalPendingStatus
+                    : hasApprovedRuntimeCreatedDpoCandidate
+                        ? ApprovalApprovedStatus
+                        : "review-approved-training-ineligible"
                 : "not-required",
             ["review_status"] = hasRuntimeCreatedDpoCandidate
                 ? hasPendingRuntimeCreatedDpoCandidate ? RuntimeCandidateReviewPendingStatus : RuntimeCandidateReviewApprovedStatus
@@ -616,6 +1021,11 @@ public sealed class DesignConversionDpoUsefulnessApi
             ["exact_prompt_included"] = bool.FalseString,
             ["provider_payload_included"] = bool.FalseString
         };
+        metadata["post_evaluation_training_eligible"] =
+            eligibility.IsEligible.ToString();
+        metadata["post_evaluation_eligibility_reason"] = eligibility.Reason;
+        metadata["post_evaluation_eligibility_error_code"] =
+            eligibility.ErrorCode;
         AppendSourceEncodingReadbackMetadata(record, metadata, redactions);
         if (!metadata.ContainsKey("artifact_db_record_source"))
             metadata["artifact_db_record_source"] = "unknown";
@@ -700,6 +1110,11 @@ public sealed class DesignConversionDpoUsefulnessApi
             string.Equals(row.DpoReviewStatus, RuntimeCandidateReviewPendingStatus, StringComparison.Ordinal));
         var runtimeReviewApprovedCount = rows.Count(row =>
             string.Equals(row.DpoApprovalStatus, ApprovalApprovedStatus, StringComparison.Ordinal));
+        var runtimeReviewApprovedButTrainingIneligibleCount = rows.Count(row =>
+            string.Equals(
+                row.DpoApprovalStatus,
+                "review-approved-training-ineligible",
+                StringComparison.Ordinal));
 
         return new Dictionary<string, string>(StringComparer.Ordinal)
         {
@@ -710,18 +1125,32 @@ public sealed class DesignConversionDpoUsefulnessApi
             ["dpo_candidate_count"] = rows.Sum(row => row.DpoCandidateCount).ToString(),
             ["runtime_review_pending_count"] = runtimeReviewPendingCount.ToString(),
             ["runtime_review_approved_count"] = runtimeReviewApprovedCount.ToString(),
+            ["runtime_review_approved_but_training_ineligible_count"] =
+                runtimeReviewApprovedButTrainingIneligibleCount.ToString(),
             ["review_required_count"] = rows.Count(row => row.DpoReviewRequired).ToString(),
             ["approval_status"] = runtimeReviewPendingCount > 0
                 ? ApprovalPendingStatus
-                : runtimeReviewApprovedCount > 0 ? ApprovalApprovedStatus : "not-required",
+                : runtimeReviewApprovedCount > 0
+                    ? ApprovalApprovedStatus
+                    : runtimeReviewApprovedButTrainingIneligibleCount > 0
+                        ? "review-approved-training-ineligible"
+                        : "not-required",
             ["approved_for_training_count"] = runtimeReviewApprovedCount.ToString(),
             ["local_artifact_db"] = bool.TrueString,
             ["product_ready"] = bool.FalseString,
             ["product_not_ready"] = bool.TrueString,
             ["production_dpo"] = bool.FalseString,
             ["model_readiness_claimed"] = bool.FalseString,
-            ["held_out_not_proven"] = (runtimeReviewPendingCount + runtimeReviewApprovedCount > 0).ToString(),
-            ["source_disjoint_not_proven"] = (runtimeReviewPendingCount + runtimeReviewApprovedCount > 0).ToString(),
+            ["held_out_not_proven"] =
+                (runtimeReviewPendingCount +
+                 runtimeReviewApprovedCount +
+                 runtimeReviewApprovedButTrainingIneligibleCount > 0)
+                .ToString(),
+            ["source_disjoint_not_proven"] =
+                (runtimeReviewPendingCount +
+                 runtimeReviewApprovedCount +
+                 runtimeReviewApprovedButTrainingIneligibleCount > 0)
+                .ToString(),
             ["public_api_verified"] = bool.FalseString,
             ["production_db_ready"] = bool.FalseString,
             ["trained_model_ready"] = bool.FalseString,

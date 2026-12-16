@@ -27,8 +27,13 @@ public sealed class SmartSkillsSemanticQualityP12ContinueTrainingTests
     public async Task P12RecordsNoOpContinueAndPreservesHeldOutBehavior()
     {
         var reportPath = Path.Combine(P12Dir, "smart-skills-p12-continue-training-report.json");
+        var reportMarkdownPath = Path.Combine(P12Dir, "smart-skills-p12-continue-training-report.md");
         var resultRowsPath = Path.Combine(P12Dir, "smart-skills-p12-per-component-results.jsonl");
         var selfCheckPath = Path.Combine(P12Dir, "p12-self-check.json");
+        var parentReviewPath = Path.Combine(P12Dir, "p12-parent-review.json");
+        var parentReviewMarkdownPath = Path.Combine(P12Dir, "p12-parent-review.md");
+        var evidenceCardPath = Path.Combine(P12Dir, "p12-evidence-card.md");
+        var reviewCyclesPath = Path.Combine(P12Dir, "p12-review-cycles.jsonl");
         var p10ManifestPath = Path.Combine(
             RepoRoot,
             "artifacts",
@@ -38,11 +43,16 @@ public sealed class SmartSkillsSemanticQualityP12ContinueTrainingTests
 
         using var reportDoc = JsonDocument.Parse(File.ReadAllText(reportPath, Encoding.UTF8));
         using var selfCheckDoc = JsonDocument.Parse(File.ReadAllText(selfCheckPath, Encoding.UTF8));
+        using var parentReviewDoc = JsonDocument.Parse(File.ReadAllText(parentReviewPath, Encoding.UTF8));
         using var p10ManifestDoc = JsonDocument.Parse(File.ReadAllText(p10ManifestPath, Encoding.UTF8));
 
-        Assert.Equal("PASS_CANDIDATE_READY_FOR_PARENT_REVIEW", reportDoc.RootElement.GetProperty("verdict").GetString());
+        Assert.Equal(
+            "PARTIAL_PASS_PROMPT_TO_TASK_ONLY_ORCHESTRATION_PROVENANCE_REBUILD_REQUIRED",
+            reportDoc.RootElement.GetProperty("verdict").GetString());
         Assert.Equal(0, reportDoc.RootElement.GetProperty("delta_path_component_count").GetInt32());
-        Assert.Equal(2, reportDoc.RootElement.GetProperty("no_op_path_component_count").GetInt32());
+        Assert.Equal(1, reportDoc.RootElement.GetProperty("no_op_path_component_count").GetInt32());
+        Assert.Equal(1, reportDoc.RootElement.GetProperty("component_pass_count").GetInt32());
+        Assert.Equal(1, reportDoc.RootElement.GetProperty("component_blocked_count").GetInt32());
         Assert.True(reportDoc.RootElement.GetProperty("no_op_continue_marker").GetBoolean());
         var focusedTestResult = reportDoc.RootElement
             .GetProperty("focused_test")
@@ -59,6 +69,30 @@ public sealed class SmartSkillsSemanticQualityP12ContinueTrainingTests
         Assert.False(GetSafetyFlag(reportDoc.RootElement, "skillSelectionReadinessClaimed"));
         Assert.False(GetSafetyFlag(reportDoc.RootElement, "extensionRuntimeReadinessClaimed"));
         Assert.False(GetSafetyFlag(reportDoc.RootElement, "finalModelReadyClaimed"));
+        Assert.Equal(
+            "PARTIAL_PROMPT_TO_TASK_PASS_ORCHESTRATION_REBUILD_REQUIRED",
+            parentReviewDoc.RootElement.GetProperty("verdict").GetString());
+        Assert.False(parentReviewDoc.RootElement.GetProperty("accepted_as_continue_training_lifecycle_evidence").GetBoolean());
+        Assert.True(parentReviewDoc.RootElement.GetProperty("accepted_as_prompt_to_task_no_op_continue_evidence").GetBoolean());
+        var parentVerifiedFacts = parentReviewDoc.RootElement.GetProperty("verified_facts");
+        Assert.Equal(1, parentVerifiedFacts.GetProperty("component_pass_count").GetInt32());
+        Assert.Equal(1, parentVerifiedFacts.GetProperty("component_blocked_count").GetInt32());
+        Assert.True(parentVerifiedFacts.GetProperty("orchestration_reasoning_provenance_rebuild_required").GetBoolean());
+        Assert.False(parentVerifiedFacts.TryGetProperty("git_diff_check_passed", out _));
+        Assert.Contains(
+            "bounded P11/P12/P7 artifact and test paths only",
+            parentVerifiedFacts.GetProperty("diff_check_scope").GetString(),
+            StringComparison.Ordinal);
+        AssertPartialBoundaryMarkdown(reportMarkdownPath);
+        AssertPartialBoundaryMarkdown(parentReviewMarkdownPath);
+        AssertPartialBoundaryMarkdown(evidenceCardPath);
+        var reviewCycleLines = File.ReadAllLines(reviewCyclesPath, Encoding.UTF8)
+            .Where(line => !string.IsNullOrWhiteSpace(line))
+            .ToArray();
+        Assert.Equal(4, reviewCycleLines.Length);
+        Assert.Contains(reviewCycleLines, line => line.Contains("provenance rebuild", StringComparison.OrdinalIgnoreCase)
+            || line.Contains("provenance_rebuild", StringComparison.Ordinal));
+        Assert.DoesNotContain(reviewCycleLines, line => line.Contains("both components use explicit no-op continue", StringComparison.OrdinalIgnoreCase));
 
         var resultRows = File.ReadAllLines(resultRowsPath, Encoding.UTF8)
             .Where(line => !string.IsNullOrWhiteSpace(line))
@@ -71,7 +105,7 @@ public sealed class SmartSkillsSemanticQualityP12ContinueTrainingTests
 
         await VerifyPromptToTaskNoOpContinueAsync(promptToTaskComponent, resultRows.Single(row =>
             row.RootElement.GetProperty("component_id").GetString() == "PromptToTask"));
-        await VerifyOrchestrationNoOpContinueAsync(orchestrationComponent, resultRows.Single(row =>
+        await VerifyOrchestrationProvenanceRebuildRequiredAsync(orchestrationComponent, resultRows.Single(row =>
             row.RootElement.GetProperty("component_id").GetString() == "OrchestrationReasoning"));
 
         Assert.Empty(Directory.EnumerateFiles(P12Dir, "*continued*.*", SearchOption.AllDirectories));
@@ -111,16 +145,18 @@ public sealed class SmartSkillsSemanticQualityP12ContinueTrainingTests
         Assert.True(resultRow.RootElement.GetProperty("held_out_non_regression_passed").GetBoolean());
     }
 
-    private static async Task VerifyOrchestrationNoOpContinueAsync(JsonElement component, JsonDocument resultRow)
+    private static async Task VerifyOrchestrationProvenanceRebuildRequiredAsync(JsonElement component, JsonDocument resultRow)
     {
         Assert.NotNull(typeof(OrchestrationReasoningMachine).GetMethod(
             "ContinueTrainingFromLearnedState",
             BindingFlags.Instance | BindingFlags.Public));
-        Assert.Equal("explicit_no_op", resultRow.RootElement.GetProperty("continue_path").GetString());
+        Assert.Equal("provenance_rebuild_required", resultRow.RootElement.GetProperty("continue_path").GetString());
+        Assert.Equal("ORCHESTRATION_REASONING_CHECKPOINT_SOURCE_PROVENANCE_REBUILD_REQUIRED", resultRow.RootElement.GetProperty("blocked_error_code").GetString());
+        Assert.True(resultRow.RootElement.GetProperty("verification_blocked").GetBoolean());
         Assert.False(resultRow.RootElement.GetProperty("approved_delta_material_found").GetBoolean());
         Assert.False(resultRow.RootElement.GetProperty("continue_api_invoked").GetBoolean());
-        Assert.True(resultRow.RootElement.GetProperty("no_op_marker_recorded").GetBoolean());
-        Assert.True(resultRow.RootElement.GetProperty("checkpoint_sha_stable_with_no_op_marker").GetBoolean());
+        Assert.False(resultRow.RootElement.GetProperty("no_op_marker_recorded").GetBoolean());
+        Assert.True(resultRow.RootElement.GetProperty("checkpoint_sha_stable_with_blocked_marker").GetBoolean());
         Assert.False(resultRow.RootElement.GetProperty("continued_checkpoint_created").GetBoolean());
         Assert.Equal(JsonValueKind.Null, resultRow.RootElement.GetProperty("continued_checkpoint_ref").ValueKind);
 
@@ -131,18 +167,12 @@ public sealed class SmartSkillsSemanticQualityP12ContinueTrainingTests
         Assert.Equal(expectedHash, resultRow.RootElement.GetProperty("actual_previous_checkpoint_sha256").GetString());
 
         var load = await OrchestrationReasoningMachine.LoadCheckpointAsync(checkpointPath, manifestPath);
-        Assert.True(load.IsSuccess, load.ErrorMessage);
-        Assert.Equal(resultRow.RootElement.GetProperty("previous_accepted_ref_count").GetInt32(), load.Value!.Checkpoint.AcceptedRefIds.Count);
-        Assert.Equal(resultRow.RootElement.GetProperty("learned_pattern_count_before").GetInt32(), load.Value.Checkpoint.LearnedState.LearnedPatterns!.Count);
-        Assert.Equal(resultRow.RootElement.GetProperty("learned_pattern_count_after").GetInt32(), load.Value.Checkpoint.LearnedState.LearnedPatterns!.Count);
-
-        var request = BuildOrchestrationHeldOutRequest();
-        var response = load.Value.Machine.Plan(request);
-        Assert.True(response.IsSuccess, response.ErrorMessage);
-        Assert.Equal(OrchestrationReasoningMachine.LearnedPatternStatus, response.Value!.ContractStatus);
-        Assert.Equal("or-p9a-pattern-branch-review-targeted-repair", response.Value.ScenarioPlan.SelectedLearnedPatterns.Single());
-        Assert.Equal("scenario:branch-review-targeted-repair", response.Value.ScenarioPlan.ScenarioId);
-        Assert.True(resultRow.RootElement.GetProperty("held_out_non_regression_passed").GetBoolean());
+        Assert.False(load.IsSuccess);
+        Assert.Equal(
+            "ORCHESTRATION_REASONING_CHECKPOINT_SOURCE_PROVENANCE_REBUILD_REQUIRED",
+            load.ErrorCode);
+        Assert.False(resultRow.RootElement.GetProperty("held_out_non_regression_checked").GetBoolean());
+        Assert.False(resultRow.RootElement.GetProperty("held_out_non_regression_passed").GetBoolean());
     }
 
     private static PromptToTaskRequest BuildPromptToTaskHeldOutRequest()
@@ -265,6 +295,17 @@ public sealed class SmartSkillsSemanticQualityP12ContinueTrainingTests
             Assert.DoesNotContain('\u00C3', text);
             Assert.DoesNotContain(new string('?', 4), text);
         }
+    }
+
+    private static void AssertPartialBoundaryMarkdown(string path)
+    {
+        var text = File.ReadAllText(path, Encoding.UTF8);
+        Assert.Contains("PARTIAL_PROMPT_TO_TASK_PASS_ORCHESTRATION_REBUILD_REQUIRED", text, StringComparison.Ordinal);
+        Assert.Contains("ORCHESTRATION_REASONING_CHECKPOINT_SOURCE_PROVENANCE_REBUILD_REQUIRED", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("PASS_AFTER_PARENT_REVIEW", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("PASS_CANDIDATE_READY_FOR_PARENT_REVIEW", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("both components use the explicit no-op continue path", text, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("held-out component samples remain passing", text, StringComparison.OrdinalIgnoreCase);
     }
 
     private static string FindRepoRoot()

@@ -358,8 +358,15 @@ public sealed record GraphFanInMergeResult
             Warnings: source.Warnings.ToArray())
         {
             TransitionSignals = source.TransitionSignals.Select(CopyTransitionSignal).ToArray(),
-            EdgeTargetHandoff = CopyTargetHandoff(source.EdgeTargetHandoff)
+            EdgeTargetHandoff = CopyTargetHandoff(source.EdgeTargetHandoff),
+            TrainingContentProvenance = CopyTrainingContentProvenance(
+                source.TrainingContentProvenance)
         };
+
+    private static LogicalTrainingContentProvenance?
+        CopyTrainingContentProvenance(
+            LogicalTrainingContentProvenance? source)
+        => source?.Snapshot();
 
     private static DynamicGraphEdgeTargetHandoff? CopyTargetHandoff(
         DynamicGraphEdgeTargetHandoff? source)

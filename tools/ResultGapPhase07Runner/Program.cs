@@ -328,7 +328,7 @@ WriteJson(Path.Combine(leaf, "test-command-summary.json"), new
 {
     status = focusedTestStatus,
     runner_command = "dotnet run --project tools/ResultGapPhase07Runner/ResultGapPhase07Runner.csproj",
-    focused_test_command = "dotnet test Tests/LlmFromScratch.Tests.csproj --filter \"FullyQualifiedName~ResultGapPhase07DpoWriterTests|FullyQualifiedName~ResultGapAdaptiveSignalWriter|FullyQualifiedName~SkillSelectionCorrection\"",
+    focused_test_command = "dotnet test Tests/LlmFromScratch.Tests.csproj --filter \"FullyQualifiedName~ResultGapPhase07DpoWriterTests|FullyQualifiedName~ResultGapAdaptiveSignalWriter|FullyQualifiedName~SkillSelectionCorrection\" --blame-hang --blame-hang-timeout 10m --blame-hang-dump-type none -- RunConfiguration.TestSessionTimeout=600000",
     writer_level_taxonomy_rejection = "PASS: missing-pattern and correction generic_bad_output were quarantined and not written",
     runner_output_leaf = leaf
 });
@@ -337,7 +337,7 @@ WriteText(Path.Combine(leaf, "test-command-summary.md"),
     # Test command summary
 
     - Runner: `dotnet run --project tools/ResultGapPhase07Runner/ResultGapPhase07Runner.csproj`
-    - Focused tests to confirm: `dotnet test Tests/LlmFromScratch.Tests.csproj --filter "FullyQualifiedName~ResultGapPhase07DpoWriterTests|FullyQualifiedName~ResultGapAdaptiveSignalWriter|FullyQualifiedName~SkillSelectionCorrection"`
+    - Focused tests to confirm: `dotnet test Tests/LlmFromScratch.Tests.csproj --filter "FullyQualifiedName~ResultGapPhase07DpoWriterTests|FullyQualifiedName~ResultGapAdaptiveSignalWriter|FullyQualifiedName~SkillSelectionCorrection" --blame-hang --blame-hang-timeout 10m --blame-hang-dump-type none -- RunConfiguration.TestSessionTimeout=600000`
     - Runner status: PASS
     - Dotnet test status: {focusedTestStatus}
     - Writer-level taxonomy rejection: PASS, missing-pattern and correction `generic_bad_output` were quarantined and not written.
@@ -383,7 +383,7 @@ WriteJson(Path.Combine(leaf, "completion-report.json"), new
 {
     decision = "PHASE_07_FIX_READY_FOR_REVIEW",
     phase = "07",
-    human_status_before_fix = "Phase 07/14, step 07.06/07.07, status NEEDS_FIX.",
+    human_status_before_fix = "Фаза 07/14, шаг 07.06/07.07, статус NEEDS_FIX.",
     substeps = new { total = 4, done = 4, remaining = 0, failed = 0 },
     missing_pattern_candidates = CountJsonl(missingPath),
     correction_signals = CountJsonl(correctionPath),
@@ -399,21 +399,21 @@ WriteJson(Path.Combine(leaf, "completion-report.json"), new
 });
 WriteText(Path.Combine(leaf, "completion-report-ru.md"),
     $"""
-    # Phase 07: ResultGap, missing pattern and correction DPO
+    # Фаза 07: ResultGap, missing pattern и correction DPO
 
-    Status: PHASE_07_FIX_READY_FOR_REVIEW.
+    Статус: PHASE_07_FIX_READY_FOR_REVIEW.
 
-    Substeps 07.02-07.05: total 4, done 4, remaining 0, failed 0.
+    Подшаги 07.02-07.05: всего 4, сделано 4, осталось 0, провалено 0.
 
-    What was done:
-    - 07.02: missing-pattern writer created a structured DPO candidate: {CountJsonl(missingPath)} row.
-    - 07.03: correction writer created a structured adaptive signal: {CountJsonl(correctionPath)} row.
-    - 07.04: source/privacy route checked allowed, private/adaptive, vendor/external and quarantine cases: {routeRows.Length} routes.
-    - 07.05: near-miss taxonomy checked plausible rejected rows and blocked generic bad output.
-    - 07.06: P1 fixed: writer-level paths now quarantine `generic_bad_output` before train-ready append.
-    - 07.06: P2 fixed: tests and runner prove missing-pattern and correction writer-path rejection.
+    Что сделано:
+    - 07.02: missing-pattern writer создал структурированный DPO-кандидат: {CountJsonl(missingPath)} строка.
+    - 07.03: correction writer создал структурированный адаптивный сигнал: {CountJsonl(correctionPath)} строка.
+    - 07.04: source/privacy route проверил allowed, private/adaptive, vendor/external и quarantine случаи: {routeRows.Length} маршрута.
+    - 07.05: near-miss taxonomy проверила правдоподобные rejected строки и заблокировала generic bad output.
+    - 07.06: P1 исправлен: writer-level пути теперь карантинят `generic_bad_output` до train-ready append.
+    - 07.06: P2 исправлен: тесты и runner доказывают missing-pattern и correction writer-path rejection.
 
-    Important boundaries: raw private/vendor output did not become a chosen target; the common checkpoint was not mutated; the user adaptive store was not promoted; `generic_bad_output` was not written as train-ready.
+    Важные границы: raw private/vendor output не стал chosen target; common checkpoint не мутировал; user adaptive store не продвигался; `generic_bad_output` не записан как train-ready.
     """);
 WriteJson(Path.Combine(leaf, "state-entry.json"), new
 {

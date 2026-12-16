@@ -38,10 +38,16 @@ public sealed class DynamicFlowE51Tests
     [Fact]
     public void E51A_WriteEvidence_Creates_Json_File()
     {
-        var experiment = new E51ACodeContextPipeline();
-        var result = experiment.WriteEvidence(Path.Combine(Environment.CurrentDirectory, "..", "..", "..", "..", "experiments-v2"), tier: E51ATier);
-        Assert.True(result.IsSuccess, result.ErrorMessage);
-        Assert.True(File.Exists(result.Value), result.Value);
+        TestOwnedOutputRoot.Run(output =>
+        {
+            var experiment = new E51ACodeContextPipeline();
+            var result = experiment.WriteEvidence(output.RootPath, tier: E51ATier);
+            Assert.True(result.IsSuccess, result.ErrorMessage);
+            var json = output.RequireOwnedPath(result.Value!);
+            var md = output.RequireOwnedPath(Path.ChangeExtension(json, ".md"));
+            Assert.True(File.Exists(json), json);
+            Assert.True(File.Exists(md), md);
+        });
     }
 
     [Fact]
@@ -315,10 +321,16 @@ return OperationResult<string>.Ok(row.Body);
     [Fact]
     public void E51B_WriteEvidence_Creates_Json_File()
     {
-        var experiment = new E51BDynamicFlowMiniE2E();
-        var result = experiment.WriteEvidence(Path.Combine(Environment.CurrentDirectory, "..", "..", "..", "..", "experiments-v2"));
-        Assert.True(result.IsSuccess, result.ErrorMessage);
-        Assert.True(File.Exists(result.Value), result.Value);
+        TestOwnedOutputRoot.Run(output =>
+        {
+            var experiment = new E51BDynamicFlowMiniE2E();
+            var result = experiment.WriteEvidence(output.RootPath);
+            Assert.True(result.IsSuccess, result.ErrorMessage);
+            var json = output.RequireOwnedPath(result.Value!);
+            var md = output.RequireOwnedPath(Path.ChangeExtension(json, ".md"));
+            Assert.True(File.Exists(json), json);
+            Assert.True(File.Exists(md), md);
+        });
     }
 
     [Fact]
@@ -338,9 +350,15 @@ return OperationResult<string>.Ok(row.Body);
     [Fact]
     public void E52_WriteEvidence_Creates_Json_File()
     {
-        var experiment = new E52Projects2123CycleComparison();
-        var result = experiment.WriteEvidence(Path.Combine(Environment.CurrentDirectory, "..", "..", "..", "..", "experiments-v2"));
-        Assert.True(result.IsSuccess, result.ErrorMessage);
-        Assert.True(File.Exists(result.Value), result.Value);
+        TestOwnedOutputRoot.Run(output =>
+        {
+            var experiment = new E52Projects2123CycleComparison();
+            var result = experiment.WriteEvidence(output.RootPath);
+            Assert.True(result.IsSuccess, result.ErrorMessage);
+            var json = output.RequireOwnedPath(result.Value!);
+            var md = output.RequireOwnedPath(Path.ChangeExtension(json, ".md"));
+            Assert.True(File.Exists(json), json);
+            Assert.True(File.Exists(md), md);
+        });
     }
 }

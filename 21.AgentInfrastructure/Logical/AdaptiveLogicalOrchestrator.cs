@@ -93,6 +93,10 @@ public sealed class AdaptiveLogicalOrchestrator : ILogicalOrchestrator
     private const string NodeOutputCandidateSourceNodeMismatchCode = "DYNAMIC_GRAPH_NODE_OUTPUT_CANDIDATE_SOURCE_NODE_MISMATCH";
     private const string NodeOutputProjectionResultRequiredCode = "DYNAMIC_GRAPH_NODE_OUTPUT_PROJECTION_RESULT_REQUIRED";
     private const string NodeOutputInvocationScenarioInvalidCode = "DYNAMIC_GRAPH_NODE_OUTPUT_INVOCATION_SCENARIO_INVALID";
+    private const string TopologyInvocationScenarioInvalidCode = "DYNAMIC_GRAPH_L4_TOPOLOGY_INVOCATION_SCENARIO_INVALID";
+    private const string TopologySnapshotRequiredCode = "DYNAMIC_GRAPH_L4_TOPOLOGY_SNAPSHOT_REQUIRED";
+    private const string TopologyRevisionInvalidCode = "DYNAMIC_GRAPH_L4_TOPOLOGY_REVISION_INVALID";
+    private const string TopologyInvalidCode = "DYNAMIC_GRAPH_L4_TOPOLOGY_INVALID";
     private const string ProjectedEdgeFlowId = "dynamic-graph-projected-edge-flow";
     private const string ProjectedEdgeScenarioId = "dynamic-graph-projected-edge-traversal";
     private const string ProjectedEdgeTopologyRequiredCode = "DYNAMIC_GRAPH_PROJECTED_EDGE_TOPOLOGY_REQUIRED";
@@ -109,6 +113,7 @@ public sealed class AdaptiveLogicalOrchestrator : ILogicalOrchestrator
     private const string ProjectedEdgeExecutionFailedCode = "DYNAMIC_GRAPH_PROJECTED_EDGE_EXECUTION_FAILED";
     private const string ProjectedEdgeResultRequiredCode = "DYNAMIC_GRAPH_PROJECTED_EDGE_RESULT_REQUIRED";
     private const string ProjectedEdgeHandoffRequiredCode = "DYNAMIC_GRAPH_PROJECTED_EDGE_HANDOFF_REQUIRED";
+    private const string FlowRegistryNotConfiguredCode = "FLOW_REGISTRY_NOT_CONFIGURED";
     // Transition chains are useful, but unbounded chains are cycles in disguise.
     public const int MaxTransitionDepth = 3;
 
@@ -215,14 +220,36 @@ public sealed class AdaptiveLogicalOrchestrator : ILogicalOrchestrator
         _dynamicGraphNodeOutputSource = dynamicGraphNodeOutputSource;
     }
 
+    // Resolve a registered scenario by exact input type without exposing registry mutation.
+    public OperationResult<ILogicalFlow<TInput>> ResolveRegisteredFlowByScenario<TInput>(string scenarioId)
+        => _flows is null
+            ? OperationResult<ILogicalFlow<TInput>>.Fail(
+                "Logical flow registry is not configured.",
+                FlowRegistryNotConfiguredCode)
+            : _flows.ResolveByScenario<TInput>(scenarioId);
+
     // Run one assistant request through either explicit scenario selection or adaptive topology routing.
     public Task<OperationResult<LogicalOrchestratorResult>> RunAsync(
         LogicalOrchestratorRequest request,
         CancellationToken cancellationToken = default)
         => RunCoreAsync(
             request,
+            useProvidedTopologySnapshot: false,
             useProvidedNodeOutputs: false,
             providedTopologySnapshot: null,
+            providedNodeOutputSource: null,
+            cancellationToken);
+
+    // Run one adaptive request against an exact caller-owned topology snapshot without consulting the constructor source.
+    public Task<OperationResult<LogicalOrchestratorResult>> RunWithTopologySnapshotAsync(
+        LogicalOrchestratorRequest request,
+        DynamicGraphTopologyRuntimeSnapshot topologySnapshot,
+        CancellationToken cancellationToken = default)
+        => RunCoreAsync(
+            request,
+            useProvidedTopologySnapshot: true,
+            useProvidedNodeOutputs: false,
+            topologySnapshot,
             providedNodeOutputSource: null,
             cancellationToken);
 
@@ -234,6 +261,7 @@ public sealed class AdaptiveLogicalOrchestrator : ILogicalOrchestrator
         CancellationToken cancellationToken = default)
         => RunCoreAsync(
             request,
+            useProvidedTopologySnapshot: true,
             useProvidedNodeOutputs: true,
             topologySnapshot,
             nodeOutputSource,
@@ -242,6 +270,7 @@ public sealed class AdaptiveLogicalOrchestrator : ILogicalOrchestrator
     // Preserve one execution pipeline while keeping provided invocation state method-local.
     private async Task<OperationResult<LogicalOrchestratorResult>> RunCoreAsync(
         LogicalOrchestratorRequest request,
+        bool useProvidedTopologySnapshot,
         bool useProvidedNodeOutputs,
         DynamicGraphTopologyRuntimeSnapshot? providedTopologySnapshot,
         IDynamicGraphNodeOutputSource? providedNodeOutputSource,
@@ -288,6 +317,29 @@ public sealed class AdaptiveLogicalOrchestrator : ILogicalOrchestrator
                     NodeOutputInvocationSourceRequiredCode);
             }
         }
+        else if (useProvidedTopologySnapshot)
+        {
+            if (!StringComparer.Ordinal.Equals(request.ScenarioId, ScenarioId))
+            {
+                return OperationResult<LogicalOrchestratorResult>.Fail(
+                    "Dynamic graph topology invocation requires the adaptive scenario.",
+                    TopologyInvocationScenarioInvalidCode);
+            }
+
+            if (providedTopologySnapshot is null)
+            {
+                return OperationResult<LogicalOrchestratorResult>.Fail(
+                    "Dynamic graph L4 topology snapshot is required.",
+                    TopologySnapshotRequiredCode);
+            }
+
+            if (providedTopologySnapshot.Revision <= 0)
+            {
+                return OperationResult<LogicalOrchestratorResult>.Fail(
+                    "Dynamic graph L4 topology revision must be positive.",
+                    TopologyRevisionInvalidCode);
+            }
+        }
         // An explicitly requested legacy source must fail through the result envelope before any injected unit runs.
         else if (_dynamicGraphNodeOutputSourceRequested && _dynamicGraphNodeOutputSource is null)
         {
@@ -328,6 +380,8 @@ public sealed class AdaptiveLogicalOrchestrator : ILogicalOrchestrator
                     request.RunId,
                     providedTopologySnapshot!,
                     providedNodeOutputSource!)
+                : useProvidedTopologySnapshot
+                    ? ReadProvidedTopologyTransitionView(providedTopologySnapshot!)
                 : ReadTransitionView(request.RunId);
         if (!transitionView.IsSuccess)
             return OperationResult<LogicalOrchestratorResult>.Fail(transitionView.ErrorMessage, transitionView.ErrorCode);
@@ -390,6 +444,7 @@ public sealed class AdaptiveLogicalOrchestrator : ILogicalOrchestrator
             request,
             flags,
             branches,
+            useProvidedTopologySnapshot,
             useProvidedNodeOutputs,
             providedTopologySnapshot,
             providedNodeOutputSource,
@@ -429,19 +484,37 @@ public sealed class AdaptiveLogicalOrchestrator : ILogicalOrchestrator
         var trainingDomain = TryReadDomainFromResult(firstRun.Value!, out var resultDomain)
             ? resultDomain
             : PromptDomainClassifier.Classify(request.UserRequest, request.Metadata).Domain;
-        var compiledPrompt = new SemanticTeachingPromptCompiler().Compile(request.UserRequest);
+        var trainingBranches = PrepareTrainingKnowledgeEdges(
+            knowledgeEdges,
+            request.UserRequest,
+            trainingDomain.ToString());
+        if (!trainingBranches.IsSuccess)
+            return trainingBranches.MapError<LogicalOrchestratorResult>();
+        if (trainingBranches.Value!.Length == 0)
+            return firstRun;
         var training = await _capabilityTrainer.TrainAndRegisterAsync(new LogicalCapabilityTrainingRequest(
             request.RunId,
             request,
-            knowledgeEdges,
+            trainingBranches.Value,
             _topology!,
             _flows!,
             _units!)
         {
-            Domain = trainingDomain,
-            CompiledPrompt = compiledPrompt.IsSuccess ? compiledPrompt.Value : null
+            Domain = trainingDomain
         }, cancellationToken);
-        if (!training.IsSuccess || !training.Value!.CapabilityRegistered)
+        if (!training.IsSuccess)
+        {
+            return OperationResult<LogicalOrchestratorResult>.Fail(
+                training.ErrorMessage,
+                training.ErrorCode);
+        }
+        if (training.Value is null)
+        {
+            return OperationResult<LogicalOrchestratorResult>.Fail(
+                "Logical capability training result is required.",
+                "LOGICAL_CAPABILITY_TRAINING_RESULT_REQUIRED");
+        }
+        if (!training.Value.CapabilityRegistered)
             return firstRun;
 
         // Retry with training evidence in metadata so downstream flows can inspect the generated capability.
@@ -455,6 +528,165 @@ public sealed class AdaptiveLogicalOrchestrator : ILogicalOrchestrator
         // Return the retry result if it succeeds; otherwise preserve the original visible knowledge edge.
         var retry = await RunAsync(retryRequest, cancellationToken);
         return retry.IsSuccess ? retry : firstRun;
+    }
+
+    private OperationResult<LogicalFlowResult[]> PrepareTrainingKnowledgeEdges(
+        IReadOnlyList<LogicalFlowResult> branches,
+        string originalUserRequest,
+        string domainAdapterTag)
+    {
+        const int maximumBranchCount = 256;
+        try
+        {
+            if (branches.Count > maximumBranchCount)
+            {
+                return OperationResult<LogicalFlowResult[]>.Fail(
+                    "Logical capability training branch count is invalid.",
+                    "LOGICAL_CAPABILITY_TRAINING_SNAPSHOT_INVALID");
+            }
+            var candidates = new List<(
+                LogicalFlowResult Snapshot,
+                LogicalTrainingContentDeterministicInputs Inputs,
+                LogicalSubPhase SubPhase,
+                LogicalCapabilityTrainingCurrentProjection Current,
+                string BindingSha256,
+                string ReplaySealGroupSha256)>(branches.Count);
+            foreach (var branch in branches)
+            {
+                var prior = branch?.TrainingContentProvenance;
+                if (branch is null || prior is null ||
+                    !prior.IsCanonical || prior.BindsTrainingInputs ||
+                    !prior.Attests(branch))
+                {
+                    return OperationResult<LogicalFlowResult[]>.Fail(
+                        "Logical training branch provenance is invalid.",
+                        "LOGICAL_CAPABILITY_TRAINING_PROVENANCE_INVALID");
+                }
+                var subPhaseId = ExtractTrainingSubPhaseId(branch);
+                var resolved = _topology!.ResolveSubPhase(subPhaseId);
+                if (!resolved.IsSuccess || resolved.Value?.SubPhase is null)
+                    continue;
+                var subPhase = resolved.Value.SubPhase;
+                var snapshot = branch with
+                {
+                    Summary = branch.Summary with { },
+                    Metrics = new Dictionary<string, string>(
+                        branch.Metrics,
+                        StringComparer.Ordinal),
+                    EvidenceIds = branch.EvidenceIds.ToArray(),
+                    Warnings = branch.Warnings.ToArray(),
+                    TransitionSignals = branch.TransitionSignals.ToArray(),
+                    TrainingContentProvenance = null
+                };
+                var inputs = new LogicalTrainingContentDeterministicInputs(
+                    originalUserRequest,
+                    domainAdapterTag,
+                    subPhase.PhaseId,
+                    subPhase.SubPhaseId,
+                    subPhase.Name,
+                    subPhase.Purpose,
+                    subPhase.PredicateIds,
+                    subPhase.DomainIds);
+                var current = LogicalCapabilityTrainingPreferenceProjector
+                    .ProjectCurrent(
+                        originalUserRequest,
+                        snapshot,
+                        subPhase);
+                if (!current.IsSuccess || current.Value is null ||
+                    !LogicalTrainingContentProvenance
+                        .TryComputeDeterministicTrainingIdentities(
+                            snapshot,
+                            inputs,
+                            out var bindingSha256,
+                            out var replaySealGroupSha256))
+                {
+                    return OperationResult<LogicalFlowResult[]>.Fail(
+                        "Logical capability training projection is invalid.",
+                        "LOGICAL_CAPABILITY_TRAINING_PROVENANCE_INVALID");
+                }
+                candidates.Add((
+                    snapshot,
+                    inputs,
+                    subPhase,
+                    current.Value,
+                    bindingSha256,
+                    replaySealGroupSha256));
+            }
+
+            var replayByGroup = new Dictionary<string,
+                LogicalCapabilityTrainingReplayProjection>(
+                StringComparer.Ordinal);
+            foreach (var group in candidates.GroupBy(
+                         static candidate => candidate.ReplaySealGroupSha256,
+                         StringComparer.Ordinal))
+            {
+                var groupCandidates = group.ToArray();
+                var sourceBindings = groupCandidates
+                    .Select(static candidate => candidate.BindingSha256)
+                    .Distinct(StringComparer.Ordinal)
+                    .OrderBy(static value => value, StringComparer.Ordinal)
+                    .ToArray();
+                var replay = LogicalCapabilityTrainingPreferenceProjector
+                    .ProjectAuthorizedReplay(
+                        groupCandidates
+                            .Select(static candidate => candidate.Current)
+                            .ToArray(),
+                        sourceBindings,
+                        group.Key,
+                        domainAdapterTag,
+                        groupCandidates[0].SubPhase);
+                if (!replay.IsSuccess || replay.Value is null ||
+                    !replayByGroup.TryAdd(group.Key, replay.Value))
+                {
+                    return OperationResult<LogicalFlowResult[]>.Fail(
+                        "Logical capability replay projection is invalid.",
+                        "LOGICAL_CAPABILITY_TRAINING_PROVENANCE_INVALID");
+                }
+            }
+
+            var prepared = new List<LogicalFlowResult>(candidates.Count);
+            foreach (var candidate in candidates)
+            {
+                var replay = replayByGroup[candidate.ReplaySealGroupSha256];
+                prepared.Add(candidate.Snapshot with
+                {
+                    TrainingContentProvenance = LogicalTrainingContentProvenance
+                        .IssueDeterministicSynthetic(
+                            candidate.Snapshot,
+                            candidate.Inputs,
+                            candidate.Current.DpoPreferenceSha256,
+                            replay.Descriptor.SourceBindings.Values,
+                            replay.Descriptor.ReplayPayloadSha256,
+                            replay.Descriptor.DpoPreferenceSha256)
+                });
+            }
+            return OperationResult<LogicalFlowResult[]>.Ok(prepared.ToArray());
+        }
+        catch (Exception exception)
+            when (SnapshotExceptionGraphClassifier.IsNonFatal(exception))
+        {
+            return OperationResult<LogicalFlowResult[]>.Fail(
+                "Logical capability training branches could not be attested.",
+                "LOGICAL_CAPABILITY_TRAINING_PROVENANCE_INVALID");
+        }
+    }
+
+    private static string ExtractTrainingSubPhaseId(LogicalFlowResult branch)
+    {
+        foreach (var key in new[]
+                 {
+                     "missing_sub_phase",
+                     "routed_sub_phase_id",
+                     "sub_phase_id"
+                 })
+        {
+            if (branch.Metrics.TryGetValue(key, out var value) &&
+                !string.IsNullOrWhiteSpace(value))
+            {
+                return value.Trim();
+            }
+        }
+        return string.Empty;
     }
 
     // Resolve the active compiled domain classifier through the unit registry, falling back to the deterministic semantic compiler core.
@@ -1077,6 +1309,28 @@ public sealed class AdaptiveLogicalOrchestrator : ILogicalOrchestrator
                     RouterResultInvalidCode);
             }
 
+            var hasLearnedRoute = ownedDecisions.Any(decision =>
+                StringComparer.Ordinal.Equals(
+                    decision.AuthorityRole,
+                    RoutingAuthorityVocabulary.TrainedEdgeUnitRole));
+            var hasLearnedCutoverEvidence = routed.Value.Warnings is not null
+                && routed.Value.Warnings.Contains(
+                    "learned_edge_authority_final=true",
+                    StringComparer.Ordinal);
+            if (hasLearnedRoute
+                && (_multiRouter is not MultiSubPhaseRouterUnit
+                    || !hasLearnedCutoverEvidence
+                    || ownedDecisions.Length > MaxAdaptiveBranchCount))
+            {
+                return OperationResult<SubPhaseRoutingDecision[]>.Fail(
+                    "Sub-phase router result is invalid.",
+                    RouterResultInvalidCode);
+            }
+
+            // A learned route is already final authority: preserve its exact order, confidence, and target set.
+            if (hasLearnedRoute)
+                return OperationResult<SubPhaseRoutingDecision[]>.Ok(ownedDecisions);
+
             // Return routed decisions plus topology bridge branches when the graph shows a missing expert handoff.
             var expanded = ExpandRoutedDecisions(ownedDecisions, structuralTransitions);
             if (cancellationToken.IsCancellationRequested)
@@ -1131,6 +1385,9 @@ public sealed class AdaptiveLogicalOrchestrator : ILogicalOrchestrator
 
         var hasValidSingleResult = IsValidRouterCarrierConfidence(single.Value.Confidence)
             && IsValidRouterDecision(ownedDecision)
+            && StringComparer.Ordinal.Equals(
+                ownedDecision.AuthorityRole,
+                RoutingAuthorityVocabulary.BaselineCandidateGeneratorRole)
             && single.Value.Confidence.Equals(ownedDecision.Confidence);
         if (cancellationToken.IsCancellationRequested)
             return OperationResult<SubPhaseRoutingDecision[]>.Fail("Cancelled.", "CANCELLED");
@@ -1319,9 +1576,7 @@ public sealed class AdaptiveLogicalOrchestrator : ILogicalOrchestrator
            && IsCanonicalL4Value(decision.PredictedPhaseId)
            && IsCanonicalL4Value(decision.PredictedSubPhaseId)
            && IsCanonicalL4Value(decision.FailureClassification)
-           && StringComparer.Ordinal.Equals(
-               decision.AuthorityRole,
-               RoutingAuthorityVocabulary.BaselineCandidateGeneratorRole)
+           && RoutingAuthorityVocabulary.IsCanonicalRole(decision.AuthorityRole)
            && double.IsFinite(decision.Confidence)
            && decision.Confidence is >= 0.0d and <= 1.0d
            && double.IsFinite(decision.NearestWrongSubPhaseScore)
@@ -1334,6 +1589,7 @@ public sealed class AdaptiveLogicalOrchestrator : ILogicalOrchestrator
         LogicalOrchestratorRequest request,
         LogicalExecutionFlags flags,
         LogicalFlowResult[] branches,
+        bool useProvidedTopologySnapshot,
         bool useProvidedNodeOutputs,
         DynamicGraphTopologyRuntimeSnapshot? providedTopologySnapshot,
         IDynamicGraphNodeOutputSource? providedNodeOutputSource,
@@ -1408,6 +1664,7 @@ public sealed class AdaptiveLogicalOrchestrator : ILogicalOrchestrator
             var transitionRequest = classificationRequest with { Metadata = transitionMetadata };
             var transitionRun = await RunCoreAsync(
                 transitionRequest,
+                useProvidedTopologySnapshot,
                 useProvidedNodeOutputs,
                 providedTopologySnapshot,
                 providedNodeOutputSource,
@@ -1443,8 +1700,14 @@ public sealed class AdaptiveLogicalOrchestrator : ILogicalOrchestrator
         if (decisions.Length == 0)
             return OperationResult<RoutedLogicalFlowResult[]>.Fail("No routed sub-phases were produced.", "NO_ROUTED_SUB_PHASES");
 
-        // Order decisions by declared topology transitions when any dependency exists.
-        var orderedDecisions = OrderByTransitions(decisions, flags, dependencyTransitions);
+        // Learned authority order is already final. Baseline routes retain topology dependency ordering.
+        var hasLearnedAuthority = decisions.Any(decision =>
+            StringComparer.Ordinal.Equals(
+                decision.AuthorityRole,
+                RoutingAuthorityVocabulary.TrainedEdgeUnitRole));
+        var orderedDecisions = hasLearnedAuthority
+            ? decisions
+            : OrderByTransitions(decisions, flags, dependencyTransitions);
 
         // Run independent branches concurrently.
         if (!HasTransitionDependency(decisions, flags, dependencyTransitions))
@@ -3395,6 +3658,26 @@ public sealed class AdaptiveLogicalOrchestrator : ILogicalOrchestrator
         }
     }
 
+    // Build one transition view from an already selected topology-only snapshot.
+    private OperationResult<DynamicGraphTransitionView> ReadProvidedTopologyTransitionView(
+        DynamicGraphTopologyRuntimeSnapshot topologySnapshot)
+    {
+        try
+        {
+            return ValidateAndBuildTransitionView(
+                runId: string.Empty,
+                topologySnapshot,
+                nodeOutputSource: null,
+                requested: false);
+        }
+        catch (Exception exception) when (IsNonFatalNodeOutputSourceException(exception))
+        {
+            return OperationResult<DynamicGraphTransitionView>.Fail(
+                "Dynamic graph L4 topology is invalid.",
+                TopologyInvalidCode);
+        }
+    }
+
     // Build one transition view from an already selected snapshot and exact invocation source.
     private OperationResult<DynamicGraphTransitionView> ValidateAndBuildTransitionView(
         string runId,
@@ -3893,10 +4176,27 @@ public sealed class AdaptiveLogicalOrchestrator : ILogicalOrchestrator
             // E38V2 exposes skill-retriever evidence to selected flows without changing the default path.
             if (flags.UseSkillRetriever)
             {
-                var retrieval = new SkillRetriever().Retrieve(request.UserRequest);
-                metadata["skill_retriever.is_fallback"] = retrieval.IsFallback;
-                metadata["skill_retriever.selected_skills"] = retrieval.Skills.Select(skill => skill.SkillName).ToArray();
-                metadata["skill_retriever.knn_signal"] = retrieval.IsFallback ? 0.0 : 1.0;
+                // The normal skill-route consumer lives in the core, not here: it reads
+                // the learned signal and selected configuration from request metadata itself,
+                // binds the signal to the configuration, and only then selects a skill.
+                // Requests contain no signal by default, so the default product path stays
+                // unchanged: the full catalogue and rollback compatibility for this bridge have not yet
+                // been accepted, and enabling it in the default product node is forbidden.
+                var selection = LearnedSkillRouteConsumer.Select(
+                    new SkillRetriever(),
+                    request.UserRequest,
+                    request.Metadata);
+
+                // Record truthfully whether the learned term was applied.
+                metadata[LearnedSkillRouteSignalBinder.AppliedMetadataKey] = selection.LearnedSignalApplied;
+
+                // Refusal receives a separate code: silently falling back to the previous
+                // order is not presented as a training result.
+                metadata[LearnedSkillRouteSignalBinder.RefusalMetadataKey] = selection.RefusalCode;
+
+                metadata["skill_retriever.is_fallback"] = selection.IsFallback;
+                metadata["skill_retriever.selected_skills"] = selection.Skills.Select(skill => skill.SkillName).ToArray();
+                metadata["skill_retriever.knn_signal"] = selection.IsFallback ? 0.0 : 1.0;
             }
 
             // Use the registry scenario id when it exists because flow adapters validate it.
@@ -4151,10 +4451,16 @@ public sealed class AdaptiveLogicalOrchestrator : ILogicalOrchestrator
             decision.EvidencePredicates,
             ["knowledge_edge"]);
 
-        // Return the synthetic flow result with the same domain and routing-authority metrics real branches receive.
-        return EnrichFlowResultWithRouteAuthority(
+        // Issue the opaque deterministic attestation only after every domain
+        // and route-authority field in the accepted branch snapshot is final.
+        var enriched = EnrichFlowResultWithRouteAuthority(
             EnrichFlowResultWithDomain(flowResult, request.Metadata),
             decision);
+        return enriched with
+        {
+            TrainingContentProvenance = LogicalTrainingContentProvenance
+                .IssueDeterministicSynthetic(enriched)
+        };
     }
 
     // Copy domain classification metadata into flow metrics for result-level traceability.

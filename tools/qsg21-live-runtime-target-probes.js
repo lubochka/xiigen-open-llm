@@ -20,15 +20,12 @@ const qsg16TargetManifestCandidatePath = path.join(artifactRoot, "quality-semant
 const qsg16RollbackCandidatePath = path.join(artifactRoot, "quality-semantic-gates-16-rollback-checkpoint-candidate.json");
 const qsg16TargetRollbackProbePath = path.join(artifactRoot, "quality-semantic-gates-16-target-rollback-probe.json");
 
-const siblingRoot = path.dirname(coreRoot);
-const localAppData = process.env.LOCALAPPDATA ?? path.join(os.homedir(), "AppData", "Local");
-const roamingAppData = process.env.APPDATA ?? path.join(os.homedir(), "AppData", "Roaming");
-const claudeRoot = path.join(siblingRoot, "claude-xiigen-smart-skills");
-const cursorRoot = path.join(siblingRoot, "cursor-xiigen-smart-skills");
-const codexRoot = path.join(siblingRoot, "codex-xiigen-smart-skills");
-const claudeExe = path.join(roamingAppData, "Claude", "claude-code", "2.1.170", "claude.exe");
-const cursorExe = path.join(localAppData, "Programs", "cursor", "resources", "app", "bin", "cursor.cmd");
-const codexExe = path.join(localAppData, "OpenAI", "Codex", "bin", "codex.exe");
+const claudeRoot = "C:\\Projects\\claude-xiigen-smart-skills";
+const cursorRoot = "C:\\Projects\\cursor-xiigen-smart-skills";
+const codexRoot = "C:\\Projects\\codex-xiigen-smart-skills";
+const claudeExe = require("os").homedir() + "\\AppData\\Roaming\\Claude\\claude-code\\2.1.170\\claude.exe";
+const cursorExe = require("os").homedir() + "\\AppData\\Local\\Programs\\cursor\\resources\\app\\bin\\cursor.cmd";
+const codexExe = require("os").homedir() + "\\AppData\\Local\\OpenAI\\Codex\\bin\\codex.exe";
 
 const sentinel = "QSG21_TARGET_LOCATOR_SENTINEL_REDACTED_VISIBLE_TRACE";
 const nextQsg22Action = [
@@ -803,7 +800,7 @@ function codexPrompt(childRoot) {
     `ROLE: bounded Codex app-server QSG-21 runtime probe.`,
     ``,
     `Use the installed xiigen-smart-skills skill from codex-xiigen-smart-skills:xiigen-smart-skills.`,
-    `Run exactly this local command from ${codexRoot}:`,
+    `Run exactly this local command from C:\\Projects\\codex-xiigen-smart-skills:`,
     command,
     ``,
     `Allowed writes: ${childRoot}\\** only.`,
@@ -1144,10 +1141,10 @@ function markdownReport(report) {
   const lines = [];
   lines.push("# QSG-21 live runtime target probes");
   lines.push("");
-  lines.push("## Human-readable summary");
+  lines.push("## Итог по-человечески");
   lines.push("");
-  lines.push("QSG-21 collected fresh target-bound evidence for Claude, Cursor and Codex on surfaces closer to the host runtime than QSG-20.");
-  lines.push("This does not open full live UI/chat readiness, token savings, quality improvement, learnability or production promotion.");
+  lines.push("QSG-21 собрал свежие target-bound evidence для Claude, Cursor и Codex на более близких к host runtime поверхностях, чем QSG-20.");
+  lines.push("Это не открывает full live UI/chat readiness, token savings, quality improvement, learnability или production promotion.");
   lines.push("");
   lines.push("## Host evidence");
   lines.push("");
@@ -1294,9 +1291,9 @@ function main() {
       state_ref: artifactRef(statePath),
       qsg20_report_ref: artifactRef(qsg20ReportPath),
       active_locator_ref: artifactRef(activeLocatorPath),
-      claude_entrypoint_ref: `${claudeRoot}\\src\\claude-entrypoint.js`,
-      cursor_entrypoint_ref: `${cursorRoot}\\src\\extension.ts`,
-      codex_entrypoint_ref: `${codexRoot}\\src\\codex-entrypoint.js`
+      claude_entrypoint_ref: "C:\\Projects\\claude-xiigen-smart-skills\\src\\claude-entrypoint.js",
+      cursor_entrypoint_ref: "C:\\Projects\\cursor-xiigen-smart-skills\\src\\extension.ts",
+      codex_entrypoint_ref: "C:\\Projects\\codex-xiigen-smart-skills\\src\\codex-entrypoint.js"
     },
     hosts,
     host_reports: hostReports.map((host) => ({

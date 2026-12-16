@@ -307,7 +307,7 @@ public sealed class ResultGapPhase07DpoWriterTests
         var write = writer.WriteUserLocalSignal(new ResultGapAdaptiveSignalWriteRequest(
             UserLocalRoot: Path.Combine(Path.GetTempPath(), $"phase07-raw-ref-{Guid.NewGuid():N}"),
             ResultGap: resultGap,
-            PromptRef: @"C:\Users\private-user\private-prompt.txt",
+            PromptRef: @"C:\Users\luba\private-prompt.txt",
             OutputRef: "raw output text",
             SourcePromptLedgerId: "UPS-P07-RAW-REF-001"));
 

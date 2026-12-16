@@ -9,11 +9,16 @@ using AgentInfrastructure;
 using AgentInfrastructure.Logical;
 using ProjectWikiDomain;
 
-internal delegate OperationResult<DynamicGraphLogicalOrchestratorCompositionResult>
-    DynamicGraphLogicalOrchestratorCompositionFunction(
+internal delegate OperationResult<DynamicGraphLogicalOrchestratorCompositionCoreResult>
+    DynamicGraphLogicalOrchestratorCoreCompositionFunction(
         ISessionStorage storage,
         DynamicGraphLogicalOrchestratorBootstrapProfile profile,
         ProjectWikiTrainingFlowAdapter? projectWikiTrainingFlowAdapter);
+
+internal sealed record DynamicGraphMachineCompositionOwnedResult(
+    DynamicGraphLogicalOrchestratorSessionDescriptor Descriptor,
+    DynamicGraphLogicalOrchestratorRuntime Runtime,
+    DynamicGraphMachine Machine);
 
 // Bridges one explicit, fully untrained L4 composition into the honest-untrained L5 scaffold.
 public static class DynamicGraphMachineCompositionFactory
@@ -40,22 +45,29 @@ public static class DynamicGraphMachineCompositionFactory
         ISessionStorage storage,
         DynamicGraphLogicalOrchestratorBootstrapProfile profile,
         ProjectWikiTrainingFlowAdapter? projectWikiTrainingFlowAdapter = null)
-        => CreateHonestUntrainedCore(
+    {
+        var owned = CreateHonestUntrainedCore(
             storage,
             profile,
             projectWikiTrainingFlowAdapter,
-            DynamicGraphLogicalOrchestratorComposition.Create);
+            DynamicGraphLogicalOrchestratorComposition.CreateCore);
+        if (!owned.IsSuccess)
+            return owned.MapError<DynamicGraphMachine>();
+
+        return OperationResult<DynamicGraphMachine>.Ok(owned.Value!.Machine);
+    }
 
     // Internal test seam keeps the public API fixed while allowing exact one-call composition evidence.
-    internal static OperationResult<DynamicGraphMachine> CreateHonestUntrainedCore(
+    internal static OperationResult<DynamicGraphMachineCompositionOwnedResult>
+        CreateHonestUntrainedCore(
         ISessionStorage storage,
         DynamicGraphLogicalOrchestratorBootstrapProfile profile,
         ProjectWikiTrainingFlowAdapter? projectWikiTrainingFlowAdapter,
-        DynamicGraphLogicalOrchestratorCompositionFunction compositionFunction)
+        DynamicGraphLogicalOrchestratorCoreCompositionFunction compositionFunction)
     {
         if (compositionFunction is null)
         {
-            return OperationResult<DynamicGraphMachine>.Fail(
+            return OperationResult<DynamicGraphMachineCompositionOwnedResult>.Fail(
                 "A dynamic graph logical orchestrator composition function is required.",
                 CompositionFunctionRequiredCode);
         }
@@ -65,12 +77,12 @@ public static class DynamicGraphMachineCompositionFactory
         {
             var profileSnapshot = SnapshotProfile(profile);
             if (!profileSnapshot.IsSuccess)
-                return profileSnapshot.MapError<DynamicGraphMachine>();
+                return profileSnapshot.MapError<DynamicGraphMachineCompositionOwnedResult>();
 
             ownedProfile = profileSnapshot.Value!;
         }
 
-        OperationResult<DynamicGraphLogicalOrchestratorCompositionResult>? composition;
+        OperationResult<DynamicGraphLogicalOrchestratorCompositionCoreResult>? composition;
         try
         {
             composition = compositionFunction(
@@ -80,53 +92,64 @@ public static class DynamicGraphMachineCompositionFactory
         }
         catch (Exception exception) when (SnapshotExceptionGraphClassifier.IsNonFatal(exception))
         {
-            return OperationResult<DynamicGraphMachine>.Fail(
+            return OperationResult<DynamicGraphMachineCompositionOwnedResult>.Fail(
                 "Dynamic graph logical orchestrator composition failed.",
                 CompositionFailedCode);
         }
 
         if (composition is null || (composition.IsSuccess && composition.Value is null))
         {
-            return OperationResult<DynamicGraphMachine>.Fail(
+            return OperationResult<DynamicGraphMachineCompositionOwnedResult>.Fail(
                 "Dynamic graph logical orchestrator composition result is required.",
                 CompositionResultRequiredCode);
         }
 
         // Existing composition failures own their exact error code and message.
         if (!composition.IsSuccess)
-            return composition.MapError<DynamicGraphMachine>();
+            return composition.MapError<DynamicGraphMachineCompositionOwnedResult>();
 
-        var runtime = composition.Value!.Runtime;
+        var core = composition.Value!;
+        if (core.Descriptor is null)
+        {
+            return OperationResult<DynamicGraphMachineCompositionOwnedResult>.Fail(
+                "Dynamic graph logical orchestrator composition result is required.",
+                CompositionResultRequiredCode);
+        }
+
+        var runtime = core.Runtime;
         if (runtime is null || runtime.Assistant is null || runtime.TopologySource is null)
         {
-            return OperationResult<DynamicGraphMachine>.Fail(
+            return OperationResult<DynamicGraphMachineCompositionOwnedResult>.Fail(
                 "A composed dynamic graph logical orchestrator runtime is required.",
                 RuntimeRequiredCode);
         }
 
         if (ownedProfile is null)
-            return ProfileSnapshotFailed().MapError<DynamicGraphMachine>();
+            return ProfileSnapshotFailed().MapError<DynamicGraphMachineCompositionOwnedResult>();
 
         var profileAdmission = ValidateHonestUntrainedProfile(ownedProfile);
         if (!profileAdmission.IsSuccess)
-            return profileAdmission.MapError<DynamicGraphMachine>();
+            return profileAdmission.MapError<DynamicGraphMachineCompositionOwnedResult>();
 
         var runtimeAdmission = ValidateHonestUntrainedRuntime(runtime);
         if (!runtimeAdmission.IsSuccess)
-            return runtimeAdmission.MapError<DynamicGraphMachine>();
+            return runtimeAdmission.MapError<DynamicGraphMachineCompositionOwnedResult>();
 
         var orchestrator = runtime.Assistant.ReadConfiguredOrchestrator();
         if (orchestrator is null || !orchestrator.IsSuccess || orchestrator.Value is null)
         {
-            return OperationResult<DynamicGraphMachine>.Fail(
+            return OperationResult<DynamicGraphMachineCompositionOwnedResult>.Fail(
                 "The composed logical orchestrator is required.",
                 OrchestratorRequiredCode);
         }
 
-        var retainedOrchestrator = orchestrator.Value;
-        var retainedResult = OperationResult<ILogicalOrchestrator>.Ok(retainedOrchestrator);
-        return OperationResult<DynamicGraphMachine>.Ok(
-            new DynamicGraphMachine(_ => Task.FromResult(retainedResult)));
+        var retainedResult = orchestrator;
+        var machine = new DynamicGraphMachine(_ => Task.FromResult(retainedResult));
+        return OperationResult<DynamicGraphMachineCompositionOwnedResult>.Ok(
+            new DynamicGraphMachineCompositionOwnedResult(
+                core.Descriptor,
+                runtime,
+                machine));
     }
 
     private static OperationResult<DynamicGraphLogicalOrchestratorBootstrapProfile> SnapshotProfile(

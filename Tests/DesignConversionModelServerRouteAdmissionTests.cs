@@ -1859,12 +1859,10 @@ public sealed class DesignConversionModelServerRouteAdmissionTests
         Assert.Equal(1, overflowExecuteCount);
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task DisabledAdmission_HandlerFailureIsSanitizedAndReleasesWorkloadLease(bool cancelHandler)
+    [Fact]
+    public async Task DisabledAdmission_OrdinaryHandlerFailureIsSanitizedAndReleasesWorkloadLease()
     {
-        var failureKind = cancelHandler ? "CANCEL" : "EXCEPTION";
+        const string failureKind = "EXCEPTION";
         var privateRoutePath = "/api/design-conversion/PRIVATE_DISABLED_" + failureKind +
                                "/C:\\private\\tenant-route?secret=PRIVATE_DISABLED_ROUTE_QUERY";
         var privateBodyJson = $$"""{"requestId":"disabled-{{failureKind}}","private":"PRIVATE_DISABLED_{{failureKind}}_BODY","html":"<main>PRIVATE_DISABLED_{{failureKind}}_HTML</main>"}""";
@@ -1885,16 +1883,8 @@ public sealed class DesignConversionModelServerRouteAdmissionTests
         Task<DesignConversionModelServerHttpResponse> Fail(CancellationToken _)
         {
             Interlocked.Increment(ref failureExecuteCount);
-            if (!cancelHandler)
-            {
-                return Task.FromException<DesignConversionModelServerHttpResponse>(
-                    new InvalidOperationException(privateMessage));
-            }
-
-            using var canceledSource = new CancellationTokenSource();
-            canceledSource.Cancel();
             return Task.FromException<DesignConversionModelServerHttpResponse>(
-                new OperationCanceledException(privateMessage, null, canceledSource.Token));
+                new InvalidOperationException(privateMessage));
         }
 
         var failure = await admission.ExecuteEvaluateOnceAsync(
@@ -1907,11 +1897,9 @@ public sealed class DesignConversionModelServerRouteAdmissionTests
 
         AssertSanitizedHandlerFailure(
             failure,
-            cancelHandler ? 499 : 500,
-            cancelHandler
-                ? DesignConversionModelServerEndpointRegistry.EndpointCancelledErrorCode
-                : DesignConversionModelServerEndpointRegistry.EndpointUnhandledErrorCode,
-            cancelHandler ? "handler_cancellation_failed_closed" : "handler_exception_failed_closed",
+            500,
+            DesignConversionModelServerEndpointRegistry.EndpointUnhandledErrorCode,
+            "handler_exception_failed_closed",
             privateRoutePath,
             privateMessage,
             privateBodyJson,
@@ -1935,6 +1923,47 @@ public sealed class DesignConversionModelServerRouteAdmissionTests
         Assert.Equal(200, later.StatusCode);
         Assert.Equal(1, failureExecuteCount);
         Assert.Equal(1, laterExecuteCount);
+        Assert.Equal(0, PrivateActiveWorkloadCount(admission));
+    }
+
+    [Theory]
+    [InlineData("foreign-cancellation")]
+    [InlineData("fatal-graph")]
+    public async Task DisabledAdmission_ForeignCancellationOrFatalGraphEscapesAndReleasesWorkloadLease(
+        string exceptionKind)
+    {
+        var admission = DesignConversionModelServerRouteAdmission.Create(
+            new DesignConversionModelServerRouteAdmissionOptions(
+                enabled: false,
+                maxConcurrentWorkloads: 1),
+            () => FixedNow);
+        var failedDecision = admission.AdmitEvaluate(
+            MutationRequest("POST", "/api/design-conversion/disabled-escape", Header(Idempotency: "disabled-escape")));
+        var laterDecision = admission.AdmitEvaluate(
+            MutationRequest("POST", "/api/design-conversion/disabled-escape-later", Header(Idempotency: "disabled-escape-later")));
+        var expected = CreateEscapingRouteException(exceptionKind);
+
+        var thrown = await Record.ExceptionAsync(() => admission.ExecuteEvaluateOnceAsync(
+            failedDecision,
+            """{"requestId":"disabled-escape"}""",
+            _ => Task.FromException<DesignConversionModelServerHttpResponse>(expected),
+            Conflict,
+            InvalidJson,
+            CancellationToken.None));
+
+        Assert.Same(expected, thrown);
+        AssertEscapingRouteExceptionGraph(thrown, exceptionKind);
+        Assert.Equal(0, PrivateActiveWorkloadCount(admission));
+
+        var later = await admission.ExecuteEvaluateOnceAsync(
+            laterDecision,
+            """{"requestId":"disabled-escape-later"}""",
+            _ => Task.FromResult(JsonResponse(200, """{"jobId":"thin-job-disabled-escape-later"}""")),
+            Conflict,
+            InvalidJson,
+            CancellationToken.None);
+
+        Assert.Equal(200, later.StatusCode);
         Assert.Equal(0, PrivateActiveWorkloadCount(admission));
     }
 
@@ -2084,7 +2113,7 @@ public sealed class DesignConversionModelServerRouteAdmissionTests
     }
 
     [Fact]
-    public async Task ExecuteEvaluateOnceAsync_WorkloadLeaseReleasesAfterExceptionAndCancellation()
+    public async Task ExecuteEvaluateOnceAsync_WorkloadLeaseReleasesAfterOrdinaryExceptionAndForeignCancellation()
     {
         var faultAdmission = CreateAdmission(idempotencyCapacity: 16, maxConcurrentWorkloads: 1);
         var faultDecision = faultAdmission.AdmitEvaluate(EvaluateRequest(headers: Header(Token: CurrentToken, Idempotency: "workload-fault")));
@@ -2140,31 +2169,29 @@ public sealed class DesignConversionModelServerRouteAdmissionTests
         const string privateCanceledBodyJson = """{"requestId":"workload-canceled","private":"PRIVATE_WORKLOAD_CANCELED_BODY","css":".PRIVATE_WORKLOAD_CANCELED_CSS{}"}""";
         var canceledExecuteCount = 0;
         var afterCanceledExecuteCount = 0;
+        var expectedCancellation = new OperationCanceledException(
+            "scripted foreign workload cancellation",
+            new CancellationToken(canceled: true));
         Assert.True(canceledDecision.IsAccepted);
         Assert.True(afterCanceledDecision.IsAccepted);
 
-        var canceledResponse = await canceledAdmission.ExecuteEvaluateOnceAsync(
-            canceledDecision,
-            privateCanceledBodyJson,
-            _ =>
-            {
-                Interlocked.Increment(ref canceledExecuteCount);
-                using var canceledSource = new CancellationTokenSource();
-                canceledSource.Cancel();
-                return Task.FromCanceled<DesignConversionModelServerHttpResponse>(canceledSource.Token);
-            },
-            Conflict,
-            InvalidJson,
-            CancellationToken.None);
-        AssertSanitizedHandlerFailure(
-            canceledResponse,
-            499,
-            DesignConversionModelServerEndpointRegistry.EndpointCancelledErrorCode,
-            "handler_cancellation_failed_closed",
-            privateCanceledBodyJson,
-            CurrentToken,
-            PreviousToken,
-            TenantA);
+        var canceledThrown = await Record.ExceptionAsync(() =>
+            canceledAdmission.ExecuteEvaluateOnceAsync(
+                canceledDecision,
+                privateCanceledBodyJson,
+                _ =>
+                {
+                    Interlocked.Increment(ref canceledExecuteCount);
+                    return Task.FromException<DesignConversionModelServerHttpResponse>(expectedCancellation);
+                },
+                Conflict,
+                InvalidJson,
+                CancellationToken.None));
+        Assert.Same(expectedCancellation, canceledThrown);
+        Assert.Null(PrivateIdempotencyResponseTask(
+            canceledAdmission,
+            canceledDecision.Scope,
+            canceledDecision.IdempotencyKey!));
 
         var afterCanceled = await canceledAdmission.ExecuteEvaluateOnceAsync(
             afterCanceledDecision,
@@ -2180,6 +2207,59 @@ public sealed class DesignConversionModelServerRouteAdmissionTests
         Assert.Equal(200, afterCanceled.StatusCode);
         Assert.Equal(1, canceledExecuteCount);
         Assert.Equal(1, afterCanceledExecuteCount);
+    }
+
+    [Theory]
+    [InlineData("foreign-cancellation")]
+    [InlineData("fatal-graph")]
+    public async Task EnabledAdmission_ForeignCancellationOrFatalGraphFaultsWaiterAndEvictsIdempotencyEntry(
+        string exceptionKind)
+    {
+        var admission = CreateAdmission(idempotencyCapacity: 16, maxConcurrentWorkloads: 1);
+        var decision = admission.AdmitEvaluate(
+            EvaluateRequest(headers: Header(Token: CurrentToken, Idempotency: $"enabled-escape-{exceptionKind}")));
+        Assert.True(decision.IsAccepted);
+        var expected = CreateEscapingRouteException(exceptionKind);
+        var executeCount = 0;
+
+        var thrown = await Record.ExceptionAsync(() => admission.ExecuteEvaluateOnceAsync(
+                decision,
+                $$"""{"requestId":"enabled-escape-{{exceptionKind}}"}""",
+                _ =>
+                {
+                    Interlocked.Increment(ref executeCount);
+                    return Task.FromException<DesignConversionModelServerHttpResponse>(expected);
+                },
+                Conflict,
+                InvalidJson,
+                CancellationToken.None)
+            .WaitAsync(TimeSpan.FromSeconds(5)));
+
+        Assert.Same(expected, thrown);
+        AssertEscapingRouteExceptionGraph(thrown, exceptionKind);
+        Assert.Equal(1, executeCount);
+        Assert.Equal(0, PrivateActiveWorkloadCount(admission));
+        Assert.Null(PrivateIdempotencyResponseTask(
+            admission,
+            decision.Scope,
+            decision.IdempotencyKey!));
+
+        var retry = await admission.ExecuteEvaluateOnceAsync(
+            decision,
+            $$"""{"requestId":"enabled-escape-{{exceptionKind}}"}""",
+            _ =>
+            {
+                Interlocked.Increment(ref executeCount);
+                return Task.FromResult(JsonResponse(
+                    200,
+                    $$"""{"jobId":"thin-job-enabled-escape-{{exceptionKind}}"}"""));
+            },
+            Conflict,
+            InvalidJson,
+            CancellationToken.None);
+
+        Assert.Equal(200, retry.StatusCode);
+        Assert.Equal(2, executeCount);
     }
 
     [Fact]
@@ -2782,7 +2862,7 @@ public sealed class DesignConversionModelServerRouteAdmissionTests
     }
 
     [Fact]
-    public async Task ExecuteEvaluateOnceAsync_RemovesFaultedAndCanceledUnderlyingEntriesBeforeReplay()
+    public async Task ExecuteEvaluateOnceAsync_RemovesOrdinaryAndForeignCancellationEntriesBeforeReplay()
     {
         var faultAdmission = CreateAdmission();
         var faultDecision = faultAdmission.AdmitEvaluate(EvaluateRequest(headers: Header(Token: CurrentToken, Idempotency: "fault-key")));
@@ -2839,33 +2919,31 @@ public sealed class DesignConversionModelServerRouteAdmissionTests
         Assert.True(canceledDecision.IsAccepted);
         const string privateCanceledBodyJson = """{"requestId":"underlying-cancel","private":"PRIVATE_CANCEL_RETRY_BODY","css":"PRIVATE_CANCEL_RETRY_CSS"}""";
         var canceledExecuteCount = 0;
+        var expectedCancellation = new OperationCanceledException(
+            "scripted foreign underlying cancellation",
+            new CancellationToken(canceled: true));
 
         Task<DesignConversionModelServerHttpResponse> CancelThenSucceed(CancellationToken _)
         {
             if (Interlocked.Increment(ref canceledExecuteCount) != 1)
                 return Task.FromResult(JsonResponse(200, """{"jobId":"thin-job-underlying-cancel","requestId":"underlying-cancel"}"""));
 
-            using var canceledSource = new CancellationTokenSource();
-            canceledSource.Cancel();
-            return Task.FromCanceled<DesignConversionModelServerHttpResponse>(canceledSource.Token);
+            return Task.FromException<DesignConversionModelServerHttpResponse>(expectedCancellation);
         }
 
-        var canceledFailure = await canceledAdmission.ExecuteEvaluateOnceAsync(
-            canceledDecision,
-            privateCanceledBodyJson,
-            CancelThenSucceed,
-            Conflict,
-            InvalidJson,
-            CancellationToken.None);
-        AssertSanitizedHandlerFailure(
-            canceledFailure,
-            499,
-            DesignConversionModelServerEndpointRegistry.EndpointCancelledErrorCode,
-            "handler_cancellation_failed_closed",
-            privateCanceledBodyJson,
-            CurrentToken,
-            PreviousToken,
-            TenantA);
+        var canceledThrown = await Record.ExceptionAsync(() =>
+            canceledAdmission.ExecuteEvaluateOnceAsync(
+                canceledDecision,
+                privateCanceledBodyJson,
+                CancelThenSucceed,
+                Conflict,
+                InvalidJson,
+                CancellationToken.None));
+        Assert.Same(expectedCancellation, canceledThrown);
+        Assert.Null(PrivateIdempotencyResponseTask(
+            canceledAdmission,
+            canceledDecision.Scope,
+            canceledDecision.IdempotencyKey!));
         var canceledRetry = await canceledAdmission.ExecuteEvaluateOnceAsync(
             canceledDecision,
             privateCanceledBodyJson,
@@ -3173,6 +3251,34 @@ public sealed class DesignConversionModelServerRouteAdmissionTests
         Assert.Equal(bool.FalseString, metadata.GetProperty("product_ready").GetString());
         Assert.Equal(bool.FalseString, metadata.GetProperty("training_ready").GetString());
         AssertNoLeak(response.BodyJson, forbidden);
+    }
+
+    private static Exception CreateEscapingRouteException(string exceptionKind)
+        => exceptionKind switch
+        {
+            "foreign-cancellation" => new OperationCanceledException(
+                "PRIVATE_ROUTE_ADMISSION_FOREIGN_CANCELLATION_SECRET",
+                new CancellationToken(canceled: true)),
+            "fatal-graph" => new AggregateException(
+                "PRIVATE_ROUTE_ADMISSION_FATAL_GRAPH_SECRET",
+                new OutOfMemoryException("Constructed fatal node; no memory pressure used.")),
+            _ => throw new ArgumentOutOfRangeException(nameof(exceptionKind))
+        };
+
+    private static void AssertEscapingRouteExceptionGraph(
+        Exception? exception,
+        string exceptionKind)
+    {
+        Assert.NotNull(exception);
+        if (string.Equals(exceptionKind, "foreign-cancellation", StringComparison.Ordinal))
+        {
+            var cancellation = Assert.IsType<OperationCanceledException>(exception);
+            Assert.True(cancellation.CancellationToken.IsCancellationRequested);
+            return;
+        }
+
+        var aggregate = Assert.IsType<AggregateException>(exception);
+        Assert.IsType<OutOfMemoryException>(Assert.Single(aggregate.InnerExceptions));
     }
 
     private static void AssertSanitizedDurableFailure(

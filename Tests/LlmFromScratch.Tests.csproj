@@ -5,6 +5,8 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <IsPackable>false</IsPackable>
+    <!-- Local installed-resource Facts require an explicit compile/discovery opt-in; product and portable consumers always compile. -->
+    <XiigenEnableConfiguredQwenNativeResourceTests Condition="'$(XiigenEnableConfiguredQwenNativeResourceTests)' == ''">false</XiigenEnableConfiguredQwenNativeResourceTests>
   </PropertyGroup>
 
   <ItemGroup>
@@ -24,6 +26,12 @@
 
   <ItemGroup>
     <Compile Remove="**\bin\**\*.cs;**\obj\**\*.cs;**\NuGet\**\*.cs" />
+    <Compile Remove="CodeDocumentationConfiguredQwenNativeResourceTests.cs" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(XiigenEnableConfiguredQwenNativeResourceTests)' == 'true'">
+    <!-- Explicit opt-in includes genuine resource Facts on every platform; missing assets or unsupported ABI fail at execution. -->
+    <Compile Include="CodeDocumentationConfiguredQwenNativeResourceTests.cs" />
   </ItemGroup>
 
   <ItemGroup>
@@ -32,6 +40,12 @@
     <ProjectReference Include="..\02.DatasetPipeline\DatasetPipeline.csproj" />
     <ProjectReference Include="..\03.TransformerModel\TransformerModel.csproj" />
     <ProjectReference Include="..\04.TrainingLoop\TrainingLoop.csproj" />
+    <ProjectReference Include="..\tools\ContinuousLearningBaseBootstrap\ContinuousLearningBaseBootstrap.csproj"
+                      ReferenceOutputAssembly="false" />
+    <ProjectReference Include="..\tools\ContinuousLearningTp1EvaluationRunner\ContinuousLearningTp1EvaluationRunner.csproj" />
+    <ProjectReference Include="..\tools\OrchestrationReasoningPhase05Runner\OrchestrationReasoningPhase05Runner.csproj"
+                      ReferenceOutputAssembly="false" />
+    <ProjectReference Include="..\tools\PretrainingRunner\PretrainingRunner.csproj" />
     <ProjectReference Include="..\05.Embeddings\Embeddings.csproj" />
     <ProjectReference Include="..\06.VectorSearch\VectorSearch.csproj" />
     <ProjectReference Include="..\07.GraphEngine\GraphEngine.csproj" />
@@ -60,17 +74,119 @@
     <ProjectReference Include="..\25.ModelServer\ModelServer.csproj" />
     <ProjectReference Include="..\26.TrainableRouter\TrainableRouter.csproj" />
     <ProjectReference Include="..\27.TranslationDomain\27.TranslationDomain.csproj" />
+    <ProjectReference Include="..\27.TranslationDomain.Tools\27.TranslationDomain.Tools.csproj" />
     <ProjectReference Include="..\42.ProjectWikiDomain\42.ProjectWikiDomain.csproj" />
     <ProjectReference Include="..\43.SmartSkillsDomain\43.SmartSkillsDomain.csproj" />
-    <ProjectReference Include="..\43.SmartSkillsDomain.Dashboard\43.SmartSkillsDomain.Dashboard.csproj" />
+    <ProjectReference Include="..\43.SmartSkillsDomain.Dashboard\43.SmartSkillsDomain.Dashboard.csproj"
+                      SetTargetFramework="TargetFramework=net9.0" />
     <ProjectReference Include="..\44.DesignConversionDomain\44.DesignConversionDomain.csproj" />
+    <ProjectReference Include="..\50.ProductHost\ProductHost.csproj" />
     <ProjectReference Include="..\experiments-v2\TEACHING-20-ROWS-CURRENT\runner\Teaching20RowsCurrentRunner\Teaching20RowsCurrentRunner.csproj" />
+    <ProjectReference Include="..\experiments-v2\CODE-DOC-BATCH-RUNNER\runner\CodeDocBatchRunner\CodeDocBatchRunner.csproj" />
     <ProjectReference Include="..\LlmInspector.Core\LlmInspector.Core.csproj" />
+    <!-- Q01: the separate reader is built together with the tests, without a manual env precondition. -->
+    <ProjectReference Include="..\Tests.Tools\TranslationLostCandidateReader\TranslationLostCandidateReader.csproj"
+                      ReferenceOutputAssembly="false" />
+    <ProjectReference Include="..\Tests.Tools\RegistryLockHolder\RegistryLockHolder.csproj"
+                      ReferenceOutputAssembly="false" />
+    <ProjectReference Include="..\tools\DynamicGraphCompositionLiveLocalServer\DynamicGraphCompositionLiveLocalServer.csproj"
+                      Aliases="productiondgc" />
   </ItemGroup>
 
   <ItemGroup>
     <Compile Include="..\tools\DynamicGraphCompositionLiveLocalServer\DynamicGraphCompositionSessionRegistry.cs"
              Link="LiveLocalServer\DynamicGraphCompositionSessionRegistry.cs" />
+    <Compile Include="..\tools\DynamicGraphCompositionLiveLocalServer\PromptToTaskUntrainedHonestyExecutionService.cs"
+             Link="LiveLocalServer\PromptToTaskUntrainedHonestyExecutionService.cs" />
+    <Compile Include="..\tools\ContinuousLearningBaseBootstrap\Program.cs"
+             Link="ContinuousLearningBaseBootstrap\Program.cs" />
+    <!-- The live builder of the separated readings of experiment P02-PRIMARY-01. The same
+         file is compiled into the experiment host; the check must call exactly it
+         and not repeat the formula in the test. -->
+    <Compile Include="..\experiments-v2\RP01-MICRO\P0201\src\PreferenceSeparationReport.cs"
+             Link="P0201\PreferenceSeparationReport.cs" />
+    <!-- The live builder of the separated training qualification of experiment P05-PRIMARY-01.
+         The same file is compiled into the experiment host; the check must call exactly it
+         and not repeat the qualification rule in the test. It contains no calls to the model. -->
+    <Compile Include="..\experiments-v2\RP01-MICRO\P0501\src\P0501LearningQualificationReport.cs"
+             Link="P0501\P0501LearningQualificationReport.cs" />
+    <!-- The live builder of the acceptance receipt of experiment P11-PRIMARY-01. The same file
+         is compiled into the experiment host; the check must call exactly it and not repeat
+         the acceptance rule in the test. It contains no calls to the model. -->
+    <Compile Include="..\experiments-v2\RP01-MICRO\P1101\src\P1101DiagnosticReceipt.cs"
+             Link="P1101\P1101DiagnosticReceipt.cs" />
+    <!-- A narrow adapter of experiment P11-PRIMARY-01 to the assigned closed members of the product,
+         its assigned ablation "the declared untrainable view of the same table",
+         an independent oracle of addition over the rows of the table and a verbatim seam of two
+         product loss formulas. The same files are compiled into the experiment host;
+         the regression check calls exactly them and not its own copy of the native
+         backward pass of the embedding layer. They do not change the product code. -->
+    <Compile Include="..\experiments-v2\RP01-MICRO\P1101\src\NativeAccess.cs"
+             Link="P1101\NativeAccess.cs" />
+    <Compile Include="..\experiments-v2\RP01-MICRO\P1101\src\EmbeddingReachabilityAblation.cs"
+             Link="P1101\EmbeddingReachabilityAblation.cs" />
+    <Compile Include="..\experiments-v2\RP01-MICRO\P1101\src\ScatterAddOracle.cs"
+             Link="P1101\ScatterAddOracle.cs" />
+    <Compile Include="..\experiments-v2\RP01-MICRO\P1101\src\ProductLossSeam.cs"
+             Link="P1101\ProductLossSeam.cs" />
+    <!-- The live builder of the derived accuracy numbers of experiment P10-PRIMARY-01. The same
+         file is compiled into the experiment host; the check must call exactly it and not
+         repeat the rule of comparing the bounds in the test. It contains no calls to the model. -->
+    <Compile Include="..\experiments-v2\RP01-MICRO\P1001\src\P1001DerivativeAccuracySummary.cs"
+             Link="P1001\P1001DerivativeAccuracySummary.cs" />
+    <!-- The live finaliser of the final fitness and the full comparison of the panels of experiment
+         P115-PRIMARY-01 together with the type of the panel row that they compare. The same files
+         are compiled into the experiment host; the check must call exactly them and not repeat
+         the acceptance rule in the test. They contain no calls to the model or to training. -->
+    <Compile Include="..\experiments-v2\RP01-MICRO\P11501\src\MandatoryControlFinalizer.cs"
+             Link="P11501\MandatoryControlFinalizer.cs" />
+    <Compile Include="..\experiments-v2\RP01-MICRO\P11501\src\Bm25StatisticsCopy.cs"
+             Link="P11501\Bm25StatisticsCopy.cs" />
+    <!-- The live completion of the run of experiment P117-PRIMARY-01: strict acceptance of the receipt,
+         accounting of the assigned stages, the full cost and observation of the process tree. The same
+         file is compiled into the experiment host and is called by its program; the check must
+         call exactly it and not repeat the acceptance rule in the test. It contains no calls to the model,
+         to training, to the file system or to processes. -->
+    <Compile Include="..\experiments-v2\RP01-MICRO\P11701\src\RunCompletionFinalizer.cs"
+             Link="P11701\RunCompletionFinalizer.cs" />
+    <!-- Two arms of the second attempt of experiment P52-PRIMARY-01: exactly one part removed
+         from the product is copied: extracting the rule marker from the text of the rejected side. Both
+         arms call the real product constructor of training batches, so the experiment
+         must call exactly this file and not repeat the rule in the test. It contains no calls to
+         the model or to the network; it does not change the product code. -->
+    <Compile Include="..\experiments-v2\RP01-MICRO\P5201\src\RejectedAnnotationAddressArms.cs"
+             Link="P5201\RejectedAnnotationAddressArms.cs" />
+    <!-- The measuring harness of the second attempt of experiment P58-PRIMARY-01: it assembles the arms
+         with the real product builder of training batches and counts the fitness of the counterexample
+         in the corrective lesson. It contains no copies of product logic at all, because
+         nothing needed has been removed from the product. The experiment must call exactly this file
+         and not repeat the metric in the test; it contains no calls to the model or to the network. -->
+    <Compile Include="..\experiments-v2\RP01-MICRO\P5801\src\CorrectiveLessonCounterExampleArms.cs"
+             Link="P5801\CorrectiveLessonCounterExampleArms.cs" />
+    <!-- The harness of the third attempt of experiment P48-PRIMARY-01: a frozen set, the ceilings of the panel
+         by the actual model input, the overlap of the exam with training, an independent oracle
+         of the derivative through the central difference, and a count of the finiteness of the trained state.
+         Only the forward pass for computing the loss is copied from the product: the oracle
+         needs it, because the product does not compute the loss at a perturbed weight, and an oracle on
+         the product backward pass would be checking itself. Training goes by the real
+         product step; no weight parameter is added to the product. -->
+    <Compile Include="..\experiments-v2\RP01-MICRO\P4801\src\WeightingCeilingAndOracle.cs"
+             Link="P4801\WeightingCeilingAndOracle.cs" />
+    <!-- The harness of the third attempt of experiment P49-PRIMARY-01 about the warm start of a probe network.
+         The first file is a line-by-line copy of the product probe network, published by the second
+         attempt of this same experiment; it is taken as it is, is not changed by a single byte and is switched on
+         in the mode of the correct order of derivatives. A third copy of the network of our own is not made:
+         diverging copies would only add doubts about what the arms compute. The second
+         file is mine: a frozen set, a panel, the ceilings of distinguishability by the actual model
+         input, the overlap of the exam with training and TWO verdict contracts side by side: the new one, where
+         the finiteness of the numbers of both arms governs the fitness of the comparison, and the former one, where it
+         was only recorded. The former contract is reproduced anew and not by calling the summary
+         check of the second attempt: otherwise the comparison of the contracts would check itself.
+         These files change neither the product code nor the published attempts. -->
+    <Compile Include="..\experiments-v2\RP01-MICRO\P4901\attempt-0002\src\ProbeNeuralNetworkCopy.cs"
+             Link="P4901\ProbeNeuralNetworkCopy.cs" />
+    <Compile Include="..\experiments-v2\RP01-MICRO\P4901\src\FinitenessGovernedVerdict.cs"
+             Link="P4901\FinitenessGovernedVerdict.cs" />
   </ItemGroup>
 
 </Project>

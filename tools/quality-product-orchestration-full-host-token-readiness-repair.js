@@ -7,8 +7,6 @@ const crypto = require("crypto");
 const { spawnSync } = require("child_process");
 
 const repoRoot = path.resolve(__dirname, "..");
-const siblingRoot = path.dirname(repoRoot);
-const codexRoot = path.join(siblingRoot, "codex-xiigen-smart-skills");
 const workOrderId = "QUALITY-PRODUCT-ORCHESTRATION-FULL-HOST-TOKEN-READINESS-REPAIR-01";
 const statePath = path.join(repoRoot, "docs", "plans", "EXTENSION-RUNTIME-TOKEN-QUALITY-LEARNABILITY-EXECUTION-STATE.json");
 const outputRoot = path.join(
@@ -114,7 +112,7 @@ const codexRuntimeProofPath = path.join(
   "quality-semantic-gates-21-host-runtime-claim-scope",
   "codex-runtime-proof-04g.json"
 );
-const codexPluginEntrypoint = `${codexRoot}\\src\\codex-entrypoint.js`;
+const codexPluginEntrypoint = "C:\\Projects\\codex-xiigen-smart-skills\\src\\codex-entrypoint.js";
 const selectedFollowUpWorkOrderId = "QUALITY-PRODUCT-ORCHESTRATION-EXPANDED-V1-TRAINING-AUTHORIZATION-EVAL-02";
 
 const requiredFiles = [
@@ -407,7 +405,7 @@ function runCodexInstalledSkillSmoke(leaf) {
     "--core-root",
     repoRoot,
     "--extension-root",
-    codexRoot,
+    "C:\\Projects\\codex-xiigen-smart-skills",
     "--request-path",
     requestPath,
     "--response-path",
@@ -670,30 +668,30 @@ function repairReviewFindings(leaf) {
   writeText(
     path.join(leaf, "completion-report-ru.md"),
     [
-      "# Bounded repair packet report",
+      "# Отчёт по bounded repair packet",
       "",
       `Work order: ${workOrderId}`,
-      `Decision: ${completion.decision}`,
+      `Решение: ${completion.decision}`,
       "",
-      "## What was done",
+      "## Что сделано",
       "",
-      "- Rebuilt the evidence packet for OrchestrationReasoning, host readiness and token readiness without external AI/web/model calls.",
-      "- Confirmed: OrchestrationReasoning expanded-v1 material source-disjoint=true (8 train / 4 held-out).",
-      "- Trained runtime eval for expanded-v1 is not claimed: trained_runtime_eval_claimed=false.",
-      "- OrchestrationReasoning readiness remains false, because trained runtime eval/ablation proof is missing.",
+      "- Пересобран evidence packet для OrchestrationReasoning, host readiness и token readiness без внешних AI/web/model вызовов.",
+      "- Подтверждено: OrchestrationReasoning expanded-v1 материал source-disjoint=true (8 train / 4 held-out).",
+      "- Trained runtime eval для expanded-v1 не заявлен: trained_runtime_eval_claimed=false.",
+      "- OrchestrationReasoning readiness остаётся false, потому что trained runtime eval/ablation proof отсутствует.",
       "",
-      "## Counters",
+      "## Счётчики",
       "",
-      "- Core runtime readiness previously: 108/108 PASS.",
+      "- Core runtime readiness ранее: 108/108 PASS.",
       "- PromptToTask held-out: 4/4 PASS.",
       "- SkillSelection source-disjoint: 10/12 PASS.",
-      "- OrchestrationReasoning expanded-v1 material: 8 train / 4 held-out; trained runtime eval is not claimed here.",
+      "- OrchestrationReasoning expanded-v1 материал: 8 train / 4 held-out; trained runtime eval здесь не заявлен.",
       "- P9B OrchestrationReasoning reserved positives: 2/2.",
       "- P9B ablation shortcut leaks: 0/16.",
       "- Token savings claim-allowed pairs: 0/54.",
       "- Full chat/UI host runtime claim: 0/3.",
       "",
-      "## What is not claimed",
+      "## Что не заявлено",
       "",
       "- product_ready=false.",
       "- semantic_quality_claimed=false.",
@@ -701,12 +699,12 @@ function repairReviewFindings(leaf) {
       "- token_savings_claim_allowed=false.",
       "- full_host_runtime_claim_allowed=false.",
       "",
-      "## What remains",
+      "## Что осталось",
       "",
-      `- Exact next work order: ${selectedFollowUpWorkOrderId}.`,
-      "- A separate bounded work order is needed for OrchestrationReasoning expanded-v1 training/runtime eval or proof of an already-existing trained artifact.",
-      "- A separate full chat/UI host readiness proof is needed for Claude/Cursor/Codex.",
-      "- After the semantic/product repair, same-pair token readiness must be re-run without weakening the rubric/threshold."
+      `- Точный следующий work order: ${selectedFollowUpWorkOrderId}.`,
+      "- Нужен отдельный bounded work order для OrchestrationReasoning expanded-v1 training/runtime eval или доказательства уже существующего trained artifact.",
+      "- Нужен отдельный full chat/UI host readiness proof для Claude/Cursor/Codex.",
+      "- После semantic/product repair нужно заново прогнать same-pair token readiness без ослабления rubric/threshold."
     ].join("\n")
   );
 
@@ -1133,7 +1131,7 @@ function main() {
       },
       {
         name: "codex_installed_skill_adapter_smoke",
-        command_line: `node ${codexRoot}\\src\\codex-entrypoint.js --method prompt-to-task ...`,
+        command_line: "node C:\\Projects\\codex-xiigen-smart-skills\\src\\codex-entrypoint.js --method prompt-to-task ...",
         cwd: rel(repoRoot),
         exit_code: codexSmoke.status,
         passed: codexSmoke.passed,
@@ -1208,30 +1206,30 @@ function main() {
   writeText(
     path.join(leaf, "completion-report-ru.md"),
     [
-      "# Bounded repair packet report",
+      "# Отчёт по bounded repair packet",
       "",
       `Work order: ${workOrderId}`,
-      `Decision: ${decision}`,
+      `Решение: ${decision}`,
       "",
-      "## What was done",
+      "## Что сделано",
       "",
-      "- Rebuilt an honest evidence packet for OrchestrationReasoning, host readiness and token readiness without external AI/web/model calls.",
-      `- Re-ran the focused test P9B OrchestrationReasoning: ${focusedTest.status === 0 ? "PASS" : "FAIL"}.`,
-      `- Ran a local Codex installed-skill adapter smoke: ${codexSmoke.passed ? "PASS" : "NEEDS_REPAIR"}.`,
-      "- Token readiness recomputed from the existing same-pair quality report.",
+      "- Пересобран честный evidence packet для OrchestrationReasoning, host readiness и token readiness без внешних AI/web/model вызовов.",
+      `- Перезапущен focused test P9B OrchestrationReasoning: ${focusedTest.status === 0 ? "PASS" : "FAIL"}.`,
+      `- Выполнен локальный Codex installed-skill adapter smoke: ${codexSmoke.passed ? "PASS" : "NEEDS_REPAIR"}.`,
+      "- Token readiness пересчитан по существующему same-pair quality report.",
       "",
-      "## Counters",
+      "## Счётчики",
       "",
-      `- Core runtime readiness previously: 108/108 PASS.`,
+      `- Core runtime readiness ранее: 108/108 PASS.`,
       `- PromptToTask held-out: 4/4 PASS.`,
       `- SkillSelection source-disjoint: 10/12 PASS.`,
-      `- OrchestrationReasoning expanded-v1 material: ${split.train?.length ?? 8} train / ${split.held_out?.length ?? 4} held-out; trained runtime eval is not claimed here.`,
+      `- OrchestrationReasoning expanded-v1 материал: ${split.train?.length ?? 8} train / ${split.held_out?.length ?? 4} held-out; trained runtime eval здесь не заявлен.`,
       `- P9B OrchestrationReasoning reserved positives: ${leakageChecks.p9b_reserved_positive_counts.passed}/${leakageChecks.p9b_reserved_positive_counts.total}.`,
       `- P9B ablation shortcut leaks: ${leakageChecks.p9b_ablation_counts.shortcut_leaks}/${leakageChecks.p9b_ablation_counts.total}.`,
       `- Token savings claim-allowed pairs: ${tokenReadiness.token_savings_claim_allowed_pairs}/${tokenReadiness.pairs_evaluated}.`,
       "- Full chat/UI host runtime claim: 0/3.",
       "",
-      "## What is not claimed",
+      "## Что не заявлено",
       "",
       "- product_ready=false.",
       "- semantic_quality_claimed=false.",
@@ -1239,12 +1237,12 @@ function main() {
       "- token_savings_claim_allowed=false.",
       "- full_host_runtime_claim_allowed=false.",
       "",
-      "## What remains",
+      "## Что осталось",
       "",
-      `- Exact next work order: ${selectedFollowUp.work_order_id}.`,
-      "- A separate bounded work order is needed for OrchestrationReasoning expanded-v1 training/runtime eval or proof of an already-existing trained artifact.",
-      "- A separate full chat/UI host readiness proof is needed for Claude/Cursor/Codex.",
-      "- After the semantic/product repair, same-pair token readiness must be re-run without weakening the rubric/threshold."
+      `- Точный следующий work order: ${selectedFollowUp.work_order_id}.`,
+      "- Нужен отдельный bounded work order для OrchestrationReasoning expanded-v1 training/runtime eval или доказательства уже существующего trained artifact.",
+      "- Нужен отдельный full chat/UI host readiness proof для Claude/Cursor/Codex.",
+      "- После semantic/product repair нужно заново прогнать same-pair token readiness без ослабления rubric/threshold."
     ].join("\n")
   );
   writeJsonl(path.join(leaf, "orchestration-runtime-eval-results.jsonl"), orchestrationRows);

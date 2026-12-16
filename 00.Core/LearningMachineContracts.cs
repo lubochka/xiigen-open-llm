@@ -112,7 +112,10 @@ public sealed record LearningEvaluationResult(
 // ---------------------------------------------------------------------------
 
 // LearningMachineExport is the portable transfer record for a trained machine checkpoint.
-// CheckpointRef and ManifestRef point into 25.ModelServer (IModelRepository / RemoteUnitManifest).
+// CheckpointRef points to the model weights published by 25.ModelServer. ManifestRef points
+// to the same server-owned publication record, while the shared RemoteUnitManifest transport
+// type is physically stored under 21.AgentInfrastructure/ModelServer so clients can read it
+// without depending on the server executable.
 // AccuracyAtExport must be a real measured value — not a placeholder.
 public sealed record LearningMachineExport(
     // MachineId is the stable identifier for this machine across versions.
@@ -121,9 +124,10 @@ public sealed record LearningMachineExport(
     string DomainTag,
     // Version is the semver (Semantic Versioning) string of this checkpoint (e.g. "1.0.0").
     string Version,
-    // CheckpointRef is the storage key pointing to the model weights in 25.ModelServer.
+    // CheckpointRef is the storage key pointing to model weights published by 25.ModelServer.
     string CheckpointRef,
-    // ManifestRef is the storage key pointing to the RemoteUnitManifest in 25.ModelServer.
+    // ManifestRef is the storage key for the shared remote-unit passport: 25 owns
+    // publication/checkpoint authority, and 21 owns the transport DTO used by readers.
     string ManifestRef,
     // AccuracyAtExport is the held-out accuracy that was current when this checkpoint was exported.
     double AccuracyAtExport,
@@ -223,7 +227,8 @@ public interface ILearningMachine<TDomain>
         LearningEvaluationSet<TDomain> evalSet, CancellationToken ct = default);
 
     // ExportAsync serialises the current trained checkpoint into a portable transfer record.
-    // The record's CheckpointRef and ManifestRef point into 25.ModelServer.
+    // The record's CheckpointRef and ManifestRef describe 25.ModelServer publication state;
+    // shared remote transport contracts live under 21.AgentInfrastructure/ModelServer.
     Task<OperationResult<LearningMachineExport>> ExportAsync(
         CancellationToken ct = default);
 

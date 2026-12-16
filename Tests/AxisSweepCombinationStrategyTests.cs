@@ -55,10 +55,10 @@ public sealed class AxisSweepCombinationStrategyTests
                 "combination-2731e181a1bddb54d885eff36dc89069f2a7af55a261853964e515c90c5b6726"
             ],
             plans.Select(plan => plan.CombinationId));
-        AssertProfile(plans[0].Flags, carry: false, e35: false, confidenceFloor: false);
-        AssertProfile(plans[1].Flags, carry: true, e35: false, confidenceFloor: false);
-        AssertProfile(plans[2].Flags, carry: true, e35: true, confidenceFloor: false);
-        AssertProfile(plans[3].Flags, carry: true, e35: true, confidenceFloor: true);
+        AssertProfile(plans[0].Flags, carry: false, e35: false, lessonSignal: false);
+        AssertProfile(plans[1].Flags, carry: true, e35: false, lessonSignal: false);
+        AssertProfile(plans[2].Flags, carry: true, e35: true, lessonSignal: false);
+        AssertProfile(plans[3].Flags, carry: true, e35: true, lessonSignal: true);
     }
 
     [Fact]
@@ -125,7 +125,7 @@ public sealed class AxisSweepCombinationStrategyTests
                 $"{plan.NodeSetIds[0]}|{plan.EdgeOrderKey}|"
                 + $"{Bit(plan.Flags.UseContextCarryForward)}"
                 + $"{Bit(plan.Flags.UseE35DependencyDetection)}"
-                + $"{Bit(plan.Flags.UseConfidenceFloor)}"));
+                + $"{Bit(plan.Flags.UseLowConfidenceLessonSignal)}"));
     }
 
     [Fact]
@@ -250,7 +250,7 @@ public sealed class AxisSweepCombinationStrategyTests
         => $"{plan.Index}|{plan.CombinationId}|{plan.NodeSetIds[0]}|{plan.EdgeOrderKey}|"
            + $"{Bit(plan.Flags.UseContextCarryForward)}"
            + $"{Bit(plan.Flags.UseE35DependencyDetection)}"
-           + $"{Bit(plan.Flags.UseConfidenceFloor)}";
+           + $"{Bit(plan.Flags.UseLowConfidenceLessonSignal)}";
 
     private static char Bit(bool value) => value ? '1' : '0';
 
@@ -258,11 +258,11 @@ public sealed class AxisSweepCombinationStrategyTests
         LogicalExecutionFlags flags,
         bool carry,
         bool e35,
-        bool confidenceFloor)
+        bool lessonSignal)
     {
         Assert.Equal(carry, flags.UseContextCarryForward);
         Assert.Equal(e35, flags.UseE35DependencyDetection);
-        Assert.Equal(confidenceFloor, flags.UseConfidenceFloor);
+        Assert.Equal(lessonSignal, flags.UseLowConfidenceLessonSignal);
         Assert.True(flags.UseDeterministicFixtureBaseline);
     }
 

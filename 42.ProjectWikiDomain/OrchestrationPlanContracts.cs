@@ -8,6 +8,9 @@ namespace ProjectWikiDomain;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+// The contract of the typed decision handoff lives in the common core, because both the plan
+// domain and the orchestrator read it; the plan domain knows nothing about the orchestrator.
+using AgentInfrastructure.Logical;
 
 public sealed record FlowDetectionResult(
     IReadOnlyList<string> AllRefs,
@@ -89,12 +92,39 @@ public sealed record OrchestrationGenerationResult(
     bool MlGenerated,
     IntentKind IntentKind,
     FlowGroundingResult? FlowGrounding,
-    IReadOnlyList<string> Warnings)
+    IReadOnlyList<string> Warnings,
+    // The typed handoff of the learned topic choice decision. The field is added LAST and with
+    // the default value "no handoff": otherwise all existing places that create
+    // this record and pass seven fields in order would break. A null value means
+    // exactly one thing: there was no learned decision about the recipient on this route.
+    LearnedDomainHandoff? Handoff = null)
 {
     public bool ExpectedMlGeneratedByRoute => RouteMode.RequiresMlGenerated();
 
     public bool SatisfiesMlGeneratedContract => !ExpectedMlGeneratedByRoute || MlGenerated;
 }
+
+// FIX-RET-ACTIVE-REVISION: the active revision of the target of one route. The human meaning is
+// "exactly which plan this route teaches right now and which lessons belong to this target".
+// Former lessons with another target stay as history in the neighbour memory: they take part neither in the
+// admission of feature accumulation nor in the choice of the body that is output. The record is a service one and
+// is compared only by an explicit tuple of fields; it is not an assessment of plan quality, and the order of
+// revisions is not derived from the pair identity.
+public sealed record ActiveFlowTargetRevision(
+    // The route to which the revision belongs: the same key under which the trained weights lie.
+    string FlowRef,
+    // The change number of this route's accepted target: the first target is 1, each correction gives
+    // the next number. It only identifies the revision and nowhere serves to choose a pair.
+    int RevisionId,
+    // The route of the lesson's positive target: one of the three values by which the target is compared.
+    string ChosenFlowRef,
+    // The expected route mode of the lesson: the second compared value.
+    GenerationRouteMode ExpectedRouteMode,
+    // The plan body of the active target after whitespace normalisation: the third compared value.
+    string NormalizedPlanText,
+    // The members of the revision: the identities of the lessons that teach exactly this target. The plan body
+    // to output is chosen only among them.
+    IReadOnlyList<string> MemberPairIds);
 
 public sealed record OrchestrationFlowGroundingWeights(
     IReadOnlyDictionary<string, float> InputFeatureWeights,
@@ -104,7 +134,14 @@ public sealed record OrchestrationFlowGroundingWeights(
     IReadOnlyDictionary<string, float> PhaseWeights,
     IReadOnlyDictionary<string, float> ArtifactWeights,
     IReadOnlyDictionary<string, float> GateWeights,
-    IReadOnlyDictionary<string, float> StackWeights);
+    IReadOnlyDictionary<string, float> StackWeights,
+    // The ninth field is added LAST and with the value "no revision": otherwise all
+    // existing places that create this record and pass eight dictionaries in order would break, and
+    // already saved checkpoints would stop being readable, because they do not have this field. The revision
+    // lives here because it is the state of ONE route, exactly like the weights, and together with them
+    // it already travels through the existing export and import of the plan machine state. A null value
+    // means exactly one thing: no active revision of the target is recorded for this route.
+    ActiveFlowTargetRevision? ActiveTargetRevision = null);
 
 public sealed record OrchestrationPlanChosen(
     string FlowRef,

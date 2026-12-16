@@ -67,7 +67,7 @@ public sealed class E34HybridMatcher
             PrimaryMetricName = "hit_at_1",
             LowerIsBetter     = false,
             ScalingSignal     = enhAcc3,
-            ScalingSignalNote = "hit@3 (sufficient for the orchestrator)",
+            ScalingSignalNote = "hit@3 (достаточно для оркестратора)",
             ShouldScaleUp     = val.Count < 15,
             BaselineTimeMs    = baselineMs,
             EnhancedTimeMs    = enhancedMs,

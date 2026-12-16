@@ -8,6 +8,7 @@ namespace ModelServer.DesignConversion;
 using System.Globalization;
 using System.Security.Cryptography;
 using AgentInfrastructure;
+using DesignConversionDomain;
 
 public sealed record DesignConversionModelServerArtifactUploadRequest(
     string ArtifactId,
@@ -40,13 +41,29 @@ public sealed class DesignConversionModelServerArtifactUploadStore
     public const string PngValidationErrorCode = "DESIGN_CONVERSION_ARTIFACT_UPLOAD_PNG_INVALID";
     public const string IoErrorCode = "DESIGN_CONVERSION_ARTIFACT_UPLOAD_IO_ERROR";
     public const string PublishRaceErrorCode = "DESIGN_CONVERSION_ARTIFACT_UPLOAD_PUBLISH_RACE";
+    public const string ViewportWidthMetadataKey = "viewport_width";
+    public const string ViewportHeightMetadataKey = "viewport_height";
+    public const string PngWidthMetadataKey = "png_width";
+    public const string PngHeightMetadataKey = "png_height";
+    public const string DeviceScaleFactorMetadataKey = "device_scale_factor";
+    public const string ViewportIdMetadataKey = "viewport_id";
 
     private const string PngMediaType = "image/png";
     private const string Sha256Prefix = "sha256:";
     private const int BufferSize = 81920;
     private const int MaxLogicalTokenLength = 96;
+    private const int MaxMetadataValueLength = 128;
     private const int PublishGateCount = 64;
     private const int PublishedArtifactValidationAttemptCount = 6;
+    private static readonly string[] CanonicalCallerMetadataKeys =
+    [
+        ViewportWidthMetadataKey,
+        ViewportHeightMetadataKey,
+        PngWidthMetadataKey,
+        PngHeightMetadataKey,
+        DeviceScaleFactorMetadataKey,
+        ViewportIdMetadataKey
+    ];
     private static readonly TimeSpan PublishedArtifactValidationRetryDelay = TimeSpan.FromMilliseconds(25);
     private static readonly StringComparer PublishPathComparer = OperatingSystem.IsWindows()
         ? StringComparer.OrdinalIgnoreCase
@@ -77,6 +94,51 @@ public sealed class DesignConversionModelServerArtifactUploadStore
     }
 
     public long MaxUploadBytes => _maxBytes;
+
+    public static OperationResult<IReadOnlyDictionary<string, string>> ValidateUploadMetadata(
+        IReadOnlyDictionary<string, string>? metadata,
+        int width,
+        int height)
+    {
+        if (width <= 0 || height <= 0)
+        {
+            return OperationResult<IReadOnlyDictionary<string, string>>.Fail(
+                "DesignConversion artifact upload metadata dimensions must be positive.",
+                MetadataInvalidErrorCode);
+        }
+
+        var normalized = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var pair in metadata ?? new Dictionary<string, string>())
+        {
+            var canonicalKey = CanonicalCallerMetadataKey(pair.Key);
+            if (canonicalKey is null)
+            {
+                return OperationResult<IReadOnlyDictionary<string, string>>.Fail(
+                    "DesignConversion artifact upload metadata contains an unsupported key.",
+                    MetadataInvalidErrorCode);
+            }
+
+            if (normalized.ContainsKey(canonicalKey))
+            {
+                return OperationResult<IReadOnlyDictionary<string, string>>.Fail(
+                    "DesignConversion artifact upload metadata contains a duplicate key.",
+                    MetadataInvalidErrorCode);
+            }
+
+            var value = NormalizeMetadataValue(pair.Value);
+            if (!value.IsSuccess)
+                return value.MapError<IReadOnlyDictionary<string, string>>();
+
+            normalized[canonicalKey] = value.Value!;
+        }
+
+        var validated = ValidateCanonicalUploadMetadata(normalized, width, height);
+        if (!validated.IsSuccess)
+            return validated.MapError<IReadOnlyDictionary<string, string>>();
+
+        return OperationResult<IReadOnlyDictionary<string, string>>.Ok(
+            CanonicalizeMetadataOrder(normalized));
+    }
 
     public async Task<OperationResult<DesignConversionModelServerArtifactUploadReceipt>> StoreAsync(
         Stream upload,
@@ -395,13 +457,18 @@ public sealed class DesignConversionModelServerArtifactUploadStore
         if (!sha256.IsSuccess)
             return sha256.MapError<ValidatedUploadRequest>();
 
+        var uploadMetadata = ValidateUploadMetadata(metadata.Metadata, metadata.Width, metadata.Height);
+        if (!uploadMetadata.IsSuccess)
+            return uploadMetadata.MapError<ValidatedUploadRequest>();
+
         return OperationResult<ValidatedUploadRequest>.Ok(
             new ValidatedUploadRequest(
                 artifactId.Value!,
                 kind.Value!,
                 sha256.Value!,
                 metadata.Width,
-                metadata.Height));
+                metadata.Height,
+                uploadMetadata.Value!));
     }
 
     private OperationResult<bool> PreparePublishDirectory(string finalDirectory)
@@ -470,19 +537,25 @@ public sealed class DesignConversionModelServerArtifactUploadStore
         ValidatedUploadRequest request,
         long byteCount,
         string sha256)
-        => new(
+    {
+        var metadata = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["media_type"] = PngMediaType,
+            ["byte_count"] = byteCount.ToString(CultureInfo.InvariantCulture),
+            ["ingress_boundary"] = DesignConversionServerOwnedLocalArtifactRefResolver.Boundary
+        };
+        foreach (var pair in request.Metadata)
+            metadata[pair.Key] = pair.Value;
+
+        return new DesignConversionModelServerArtifactRef(
             ArtifactId: request.ArtifactId,
             Kind: request.Kind,
             Width: request.Width,
             Height: request.Height,
             Uri: new Uri(path).AbsoluteUri,
             Sha256: sha256,
-            Metadata: new Dictionary<string, string>(StringComparer.Ordinal)
-            {
-                ["media_type"] = PngMediaType,
-                ["byte_count"] = byteCount.ToString(CultureInfo.InvariantCulture),
-                ["ingress_boundary"] = DesignConversionServerOwnedLocalArtifactRefResolver.Boundary
-            });
+            Metadata: metadata);
+    }
 
     private string BuildFinalDirectory(ValidatedUploadRequest request)
         => Path.Combine(_ingressRoot, request.Kind, request.ArtifactId);
@@ -558,6 +631,215 @@ public sealed class DesignConversionModelServerArtifactUploadStore
         }
 
         return OperationResult<string>.Ok(value);
+    }
+
+    private static string? CanonicalCallerMetadataKey(string? key)
+    {
+        if (string.IsNullOrEmpty(key))
+            return null;
+
+        foreach (var candidate in CanonicalCallerMetadataKeys)
+        {
+            if (string.Equals(key, candidate, StringComparison.OrdinalIgnoreCase))
+                return candidate;
+        }
+
+        return null;
+    }
+
+    private static OperationResult<string> NormalizeMetadataValue(string? value)
+    {
+        if (string.IsNullOrEmpty(value) ||
+            value.Length > MaxMetadataValueLength ||
+            value.Contains(',', StringComparison.Ordinal) ||
+            !string.Equals(value, value.Trim(), StringComparison.Ordinal) ||
+            value.Any(char.IsControl))
+        {
+            return OperationResult<string>.Fail(
+                "DesignConversion artifact upload metadata value is not canonical.",
+                MetadataInvalidErrorCode);
+        }
+
+        return OperationResult<string>.Ok(value);
+    }
+
+    private static OperationResult<bool> ValidateCanonicalUploadMetadata(
+        IReadOnlyDictionary<string, string> metadata,
+        int width,
+        int height)
+    {
+        var viewport = ValidateCompletePositiveIntPair(
+            metadata,
+            ViewportWidthMetadataKey,
+            ViewportHeightMetadataKey,
+            "viewport",
+            out var viewportWidth,
+            out var viewportHeight,
+            out var hasViewportDimensions);
+        if (!viewport.IsSuccess)
+            return viewport;
+        if (hasViewportDimensions &&
+            (viewportWidth != width || viewportHeight != height))
+        {
+            return OperationResult<bool>.Fail(
+                "DesignConversion artifact upload viewport metadata must match the declared logical artifact dimensions.",
+                MetadataInvalidErrorCode);
+        }
+
+        var png = ValidateCompletePositiveIntPair(
+            metadata,
+            PngWidthMetadataKey,
+            PngHeightMetadataKey,
+            "PNG",
+            out var pngWidth,
+            out var pngHeight,
+            out var hasPngDimensions);
+        if (!png.IsSuccess)
+            return png;
+
+        if (metadata.TryGetValue(ViewportIdMetadataKey, out var viewportId) &&
+            !IsStructurallySafeViewportIdentity(viewportId))
+        {
+            return InvalidUploadMetadata<bool>();
+        }
+
+        double? explicitDeviceScaleFactor = null;
+        if (metadata.TryGetValue(DeviceScaleFactorMetadataKey, out var scaleValue))
+        {
+            var parsedScale = ParseCanonicalDeviceScaleFactor(scaleValue);
+            if (!parsedScale.IsSuccess)
+                return parsedScale.MapError<bool>();
+            explicitDeviceScaleFactor = parsedScale.Value;
+        }
+
+        var grouped = DesignConversionRenderResolutionFactory.CreateGrouped(
+        [
+            new DesignRenderArtifact(
+                ArtifactId: "artifact-upload-metadata",
+                Kind: "screenshot",
+                Width: width,
+                Height: height,
+                Uri: "artifact-upload-metadata",
+                Sha256: "artifact-upload-metadata",
+                Metadata: metadata)
+        ]);
+        if (!grouped.IsSuccess || grouped.Value is not { Count: 1 })
+            return InvalidUploadMetadata<bool>();
+
+        var resolution = grouped.Value[0];
+        if (resolution.Width != width ||
+            resolution.Height != height ||
+            resolution.DeviceScaleFactor != (explicitDeviceScaleFactor ?? 1.0))
+        {
+            return InvalidUploadMetadata<bool>();
+        }
+
+        var physical = DesignConversionBrowserPhysicalScreenshotResolution.Resolve(
+            resolution,
+            MetadataInvalidErrorCode,
+            "DesignConversion artifact upload metadata");
+        if (!physical.IsSuccess)
+            return InvalidUploadMetadata<bool>();
+
+        var declaredPngWidth = hasPngDimensions ? pngWidth : width;
+        var declaredPngHeight = hasPngDimensions ? pngHeight : height;
+        if (declaredPngWidth != physical.Value!.PhysicalWidth ||
+            declaredPngHeight != physical.Value.PhysicalHeight)
+        {
+            return InvalidUploadMetadata<bool>();
+        }
+
+        return OperationResult<bool>.Ok(true);
+    }
+
+    private static OperationResult<bool> ValidateCompletePositiveIntPair(
+        IReadOnlyDictionary<string, string> metadata,
+        string widthKey,
+        string heightKey,
+        string pairName,
+        out int width,
+        out int height,
+        out bool hasPair)
+    {
+        width = 0;
+        height = 0;
+        hasPair = false;
+        var hasWidth = metadata.ContainsKey(widthKey);
+        var hasHeight = metadata.ContainsKey(heightKey);
+        if (hasWidth != hasHeight)
+        {
+            return OperationResult<bool>.Fail(
+                $"DesignConversion artifact upload {pairName} metadata must be a complete dimension pair.",
+                MetadataInvalidErrorCode);
+        }
+
+        if (!hasWidth)
+            return OperationResult<bool>.Ok(true);
+
+        var parsedWidth = ParseCanonicalPositiveInt(metadata[widthKey], widthKey);
+        if (!parsedWidth.IsSuccess)
+            return parsedWidth.MapError<bool>();
+        var parsedHeight = ParseCanonicalPositiveInt(metadata[heightKey], heightKey);
+        if (!parsedHeight.IsSuccess)
+            return parsedHeight.MapError<bool>();
+
+        width = parsedWidth.Value;
+        height = parsedHeight.Value;
+        hasPair = true;
+        return OperationResult<bool>.Ok(true);
+    }
+
+    private static OperationResult<int> ParseCanonicalPositiveInt(string value, string fieldName)
+    {
+        if (value.Length > 10 ||
+            !int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var parsed) ||
+            parsed <= 0 ||
+            !string.Equals(value, parsed.ToString(CultureInfo.InvariantCulture), StringComparison.Ordinal))
+        {
+            return OperationResult<int>.Fail(
+                $"DesignConversion artifact upload {fieldName} metadata must be a canonical positive integer.",
+                MetadataInvalidErrorCode);
+        }
+
+        return OperationResult<int>.Ok(parsed);
+    }
+
+    private static OperationResult<double> ParseCanonicalDeviceScaleFactor(string value)
+    {
+        if (!double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out var parsed) ||
+            !double.IsFinite(parsed) ||
+            parsed <= 0 ||
+            !string.Equals(value, parsed.ToString("R", CultureInfo.InvariantCulture), StringComparison.Ordinal))
+        {
+            return OperationResult<double>.Fail(
+                "DesignConversion artifact upload device scale factor metadata must be canonical.",
+                MetadataInvalidErrorCode);
+        }
+
+        return OperationResult<double>.Ok(parsed);
+    }
+
+    private static bool IsStructurallySafeViewportIdentity(string value)
+        => value.All(static ch =>
+            char.IsAsciiLetterOrDigit(ch) ||
+            ch is '.' or '_' or '-' or '@' or '~');
+
+    private static OperationResult<T> InvalidUploadMetadata<T>()
+        => OperationResult<T>.Fail(
+            "DesignConversion artifact upload metadata is invalid.",
+            MetadataInvalidErrorCode);
+
+    private static IReadOnlyDictionary<string, string> CanonicalizeMetadataOrder(
+        IReadOnlyDictionary<string, string> metadata)
+    {
+        var ordered = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var key in CanonicalCallerMetadataKeys)
+        {
+            if (metadata.TryGetValue(key, out var value))
+                ordered[key] = value;
+        }
+
+        return ordered;
     }
 
     private static string NormalizeAndPrepareArtifactRoot(string artifactRoot)
@@ -637,7 +919,8 @@ public sealed class DesignConversionModelServerArtifactUploadStore
         string Kind,
         string ExpectedSha256,
         int Width,
-        int Height);
+        int Height,
+        IReadOnlyDictionary<string, string> Metadata);
 
     private sealed record StreamedUpload(long ByteCount, string Sha256);
 }

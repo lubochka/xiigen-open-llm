@@ -123,7 +123,7 @@ public sealed class ExtensionQualitySemanticGates18LiveHostTargetRollbackClosure
                 PhaseId: PhaseId,
                 HostName: "Claude",
                 HostType: "claude-code",
-                InstalledRuntimeDetected: File.Exists(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Claude", "claude-code", "2.1.170", "claude.exe")),
+                InstalledRuntimeDetected: File.Exists(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), @"Claude\claude-code\2.1.170\claude.exe")),
                 HistoricalLiveRuntimePacketRef: Rel(claudeProofPath),
                 HistoricalRuntimeScope: "RUNTIME-02 Claude Code SessionStart hook smoke; not QSG-16 target-bound.",
                 TargetCandidateId: targetCandidateId,
@@ -141,7 +141,7 @@ public sealed class ExtensionQualitySemanticGates18LiveHostTargetRollbackClosure
                 PhaseId: PhaseId,
                 HostName: "Cursor",
                 HostType: "cursor-extension-host",
-                InstalledRuntimeDetected: File.Exists(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "cursor", "Cursor.exe")),
+                InstalledRuntimeDetected: File.Exists(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Programs\cursor\Cursor.exe")),
                 HistoricalLiveRuntimePacketRef: Rel(cursorProofPath),
                 HistoricalRuntimeScope: "RUNTIME-03-RERUN Cursor Extension Host command path; not QSG-16 target-bound.",
                 TargetCandidateId: targetCandidateId,
@@ -160,7 +160,7 @@ public sealed class ExtensionQualitySemanticGates18LiveHostTargetRollbackClosure
                 HostName: "Codex",
                 HostType: "codex-app-server",
                 InstalledRuntimeDetected: File.Exists(@"C:\Program Files\WindowsApps\OpenAI.Codex_26.609.4994.0_x64__2p2nqsd0c76g0\app\resources\codex.exe")
-                    || File.Exists(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "OpenAI", "Codex", "bin", "codex.exe")),
+                    || File.Exists(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"OpenAI\Codex\bin\codex.exe")),
                 HistoricalLiveRuntimePacketRef: Rel(codexProofPath),
                 HistoricalRuntimeScope: "RUNTIME-04G Codex app-server/chat adapter core-boundary proof; not QSG-16 target-bound.",
                 TargetCandidateId: targetCandidateId,
@@ -370,16 +370,15 @@ public sealed class ExtensionQualitySemanticGates18LiveHostTargetRollbackClosure
             FinalReadinessPassesActual: finalReadinessRows.Count(row => row.CountsAsFinalReadinessPass),
             FinalReadinessInProgressActual: finalReadinessRows.Count(row => !row.CountsAsFinalReadinessPass),
             NoOverclaimVerified: true,
-            OutputFiles:
-            [
-                Path.GetFullPath(outputPaths.HostRowsPath),
-                Path.GetFullPath(outputPaths.RollbackClosurePath),
-                Path.GetFullPath(outputPaths.FinalReadinessRowsPath),
-                Path.GetFullPath(outputPaths.ReportPath),
-                Path.GetFullPath(outputPaths.ReportMdPath),
-                Path.GetFullPath(outputPaths.ValidationPath),
-                Path.GetFullPath(outputPaths.StatePatchPath)
-            ]);
+            OutputFiles: ExtensionRuntimeTokenQualityArtifactPaths.ToCanonicalWindowsRepoRefs(
+                "QUALITY-SEMANTIC-GATES-18 output artifact",
+                outputPaths.HostRowsPath,
+                outputPaths.RollbackClosurePath,
+                outputPaths.FinalReadinessRowsPath,
+                outputPaths.ReportPath,
+                outputPaths.ReportMdPath,
+                outputPaths.ValidationPath,
+                outputPaths.StatePatchPath));
 
     private static void WriteMarkdown(
         string path,
@@ -428,7 +427,15 @@ public sealed class ExtensionQualitySemanticGates18LiveHostTargetRollbackClosure
             outputPaths.ReportMdPath,
             outputPaths.ValidationPath,
             outputPaths.StatePatchPath
-        };
+        }
+            // The publication list becomes a part of the tracked evidence.
+            // Therefore we record repo-owned paths in one canonical Windows form
+            // and not in the spelling of the current launch shell.
+            .Select(path => ExtensionRuntimeTokenQualityArtifactPaths.ToCanonicalWindowsRepoRefIfOwned(
+                path,
+                "QUALITY-SEMANTIC-GATES-18 pending commit files"))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
 
         return ExtensionExecutionStatePatchWriter.WritePatch(
             StatePath,
@@ -474,7 +481,7 @@ public sealed class ExtensionQualitySemanticGates18LiveHostTargetRollbackClosure
                     commit_push_forbidden_by_current_work_order = true,
                     parent_will_perform_commit_push_after_review = true,
                     exact_commit_message = "phase QUALITY-SEMANTIC-GATES-18: record live host target blockers and rollback closure",
-                    files_to_stage = filesToStage.Select(Path.GetFullPath).Distinct(StringComparer.OrdinalIgnoreCase).ToArray(),
+                    files_to_stage = filesToStage,
                     phase_commit_accepted_by_worker_evidence = true
                 }
             },

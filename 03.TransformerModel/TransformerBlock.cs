@@ -5,6 +5,7 @@
 
 using TensorCore.Core;
 using TensorCore.Layers;
+using TransformerModel.Caching;
 using TransformerModel.Config;
 using TransformerModel.Layers;
 
@@ -37,11 +38,63 @@ public class TransformerBlock : Module
         RegisterModule("ffn",   _ffn);
     }
 
-    public Tensor Forward(Tensor x)
+    public Tensor Forward(Tensor x) => Forward(x, training: false);
+
+    public Tensor Forward(Tensor x, bool training)
+        => Forward(x, training, CancellationToken.None);
+
+    public Tensor Forward(Tensor x, bool training, CancellationToken cancellationToken)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         // Pre-norm residual block: normalize before the operation
-        x = TensorOps.Add(x, _attn.Forward(_norm1.Forward(x)));
-        x = TensorOps.Add(x, _ffn.Forward(_norm2.Forward(x)));
+        var normalizedAttentionInput = _norm1.Forward(x, cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
+        x = TensorOps.Add(
+            x,
+            _attn.Forward(normalizedAttentionInput, training, cancellationToken),
+            cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
+        var normalizedFeedForwardInput = _norm2.Forward(x, cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
+        x = TensorOps.Add(
+            x,
+            // FIX-SSR transfer, plan 47-silu-sigmoid-reuse.md, from SILU01.
+            // The training flag already available here is passed to the feed-forward
+            // network: only on a training pass does the smooth gate
+            // keep its denominator until the backward pass.
+            _ffn.Forward(normalizedFeedForwardInput, training, cancellationToken),
+            cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
+        return x;
+    }
+
+    internal Tensor ForwardWithCache(
+        Tensor x,
+        ITransformerKvCache cache,
+        int layerIndex,
+        int positionOffset,
+        CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var normalizedAttentionInput = _norm1.Forward(x, cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
+        x = TensorOps.Add(
+            x,
+            _attn.ForwardWithCache(
+                normalizedAttentionInput,
+                cache,
+                layerIndex,
+                positionOffset,
+                cancellationToken),
+            cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
+        var normalizedFeedForwardInput = _norm2.Forward(x, cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
+        x = TensorOps.Add(
+            x,
+            _ffn.Forward(normalizedFeedForwardInput, cancellationToken),
+            cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
         return x;
     }
 }

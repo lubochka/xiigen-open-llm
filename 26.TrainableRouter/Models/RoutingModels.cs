@@ -19,7 +19,10 @@ public sealed record UnitScoringResult(
     string UnitRole,
     string DomainTag,
     double Score,
-    double Confidence);
+    double Confidence)
+{
+    public string AuthorityRole { get; init; } = string.Empty;
+}
 
 public sealed record RoutingFlowThresholds(
     double MinimumRoutingConfidence,
@@ -49,6 +52,8 @@ public sealed record RoutingDecision(
     double Confidence,
     string Reason)
 {
+    public string AuthorityRole { get; init; } = string.Empty;
+
     public bool KnowledgeEdge { get; init; }
 
     public RoutingScoreGapEvidence? ScoreGap { get; init; }

@@ -115,7 +115,9 @@ public sealed class OrchestratorFacade : BaseService
         }
 
         // Step 8: store episode in memory for future recall.
-        _memory.Store(taskDescription, subTasks);
+        var storeResult = _memory.Store(taskDescription, subTasks);
+        if (!storeResult.IsSuccess)
+            return storeResult.MapError<string>();
 
         return OperationResult<string>.Ok(mergeResult.Value!);
     }

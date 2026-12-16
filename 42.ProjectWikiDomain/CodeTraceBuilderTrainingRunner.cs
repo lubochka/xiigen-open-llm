@@ -12,6 +12,15 @@ public sealed class CodeTraceBuilderTrainingRunner
 {
     private readonly CodeTraceBuilderUnit _builder;
 
+    // How many times the body of this method actually started working. The number grows
+    // here, inside the assigned consumer, and not in a variable of the caller.
+    internal int TrainAndEvaluateCallCount { get; private set; }
+
+    // The ordinary product leaves this false: after a good verdict the pipeline
+    // goes into the metrics campaign and may publish. The handover test sets
+    // it to true in order to return the already obtained verdict and stop there.
+    internal bool ReturnVerdictBeforeMetricCampaign { get; set; }
+
     public CodeTraceBuilderTrainingRunner(CodeTraceBuilderUnit? builder = null)
     {
         _builder = builder ?? new CodeTraceBuilderUnit();
@@ -22,6 +31,9 @@ public sealed class CodeTraceBuilderTrainingRunner
         IReadOnlyList<CodeTraceBuilderDpoPair> heldOutRows,
         CancellationToken ct = default)
     {
+        // The real entry into the consumer is counted before the size checks and before the measurement.
+        TrainAndEvaluateCallCount++;
+
         if (ct.IsCancellationRequested)
             return Task.FromResult(OperationResult<CodeTraceBuilderTrainingRunResult>.Fail("Training cancelled.", "CODE_TRACE_TRAINING_CANCELLED"));
 

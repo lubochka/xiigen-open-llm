@@ -22,7 +22,8 @@ public sealed record OrchestrationReasoningTrainerReport(
     bool CheckpointCreated,
     bool SemanticQualityClaimed,
     bool ExcludedTechnicalRefsTrainable,
-    OrchestrationReasoningLearnedGuideStateDescriptor LearnedState);
+    OrchestrationReasoningLearnedGuideStateDescriptor LearnedState,
+    OrchestrationReasoningAdmittedLearnedState AdmittedState);
 
 public sealed class OrchestrationReasoningTrainer
 {
@@ -34,6 +35,9 @@ public sealed class OrchestrationReasoningTrainer
     public async Task<OperationResult<OrchestrationReasoningTrainerReport>> MaterializeAsync(
         string payloadPath,
         string manifestPath,
+        string? sourceAdmissionLedgerPath = null,
+        string? sourceAdmissionEvidencePath = null,
+        string? learnedStateManifestRef = null,
         CancellationToken ct = default)
     {
         if (ct.IsCancellationRequested)
@@ -49,6 +53,17 @@ public sealed class OrchestrationReasoningTrainer
 
         try
         {
+            var admission = await OrchestrationReasoningSourceAdmission.AdmitAsync(
+                payloadPath,
+                manifestPath,
+                sourceAdmissionLedgerPath,
+                sourceAdmissionEvidencePath,
+                ct);
+            if (!admission.IsSuccess)
+                return OperationResult<OrchestrationReasoningTrainerReport>.Fail(
+                    admission.ErrorMessage,
+                    admission.ErrorCode);
+
             var manifestJson = await File.ReadAllTextAsync(manifestPath, Encoding.UTF8, ct);
             using var manifestDocument = JsonDocument.Parse(manifestJson);
             var manifest = manifestDocument.RootElement;
@@ -86,7 +101,19 @@ public sealed class OrchestrationReasoningTrainer
                 return OperationResult<OrchestrationReasoningTrainerReport>.Fail("No learned patterns were materialized.", "ORCHESTRATION_REASONING_TRAINER_NO_LEARNED_PATTERNS");
 
             var sourcePairsSha = RequiredString(manifest, "source_pairs_sha256");
-            var learnedState = BuildLearnedState(patterns, payloadSha, sourcePairsSha, manifestPath);
+            var learnedStateManifestId = ResolveLearnedStateManifestId(
+                admission.Value!.ManifestPath,
+                learnedStateManifestRef);
+            if (!learnedStateManifestId.IsSuccess)
+                return learnedStateManifestId.MapError<OrchestrationReasoningTrainerReport>();
+            var learnedState = BuildLearnedState(
+                patterns,
+                admission.Value.Decision.ManifestSha256,
+                sourcePairsSha,
+                learnedStateManifestId.Value!);
+            var admittedState = OrchestrationReasoningSourceAdmission.CreateAdmitted(
+                learnedState,
+                [admission.Value]);
             var report = new OrchestrationReasoningTrainerReport(
                 TrainerRunId: "or-04b-trainer-implementation-01",
                 RowCount: payloadRows.Count,
@@ -99,7 +126,8 @@ public sealed class OrchestrationReasoningTrainer
                 CheckpointCreated: false,
                 SemanticQualityClaimed: false,
                 ExcludedTechnicalRefsTrainable: false,
-                LearnedState: learnedState);
+                LearnedState: learnedState,
+                AdmittedState: admittedState);
 
             return OperationResult<OrchestrationReasoningTrainerReport>.Ok(report);
         }
@@ -127,6 +155,37 @@ public sealed class OrchestrationReasoningTrainer
         }
 
         return rows;
+    }
+
+    internal static OperationResult<IReadOnlyList<OrchestrationReasoningLearnedPattern>>
+        MaterializePatternsFromPayload(byte[] payloadBytes)
+    {
+        try
+        {
+            var rows = new List<JsonElement>();
+            foreach (var line in Encoding.UTF8.GetString(payloadBytes).Split('\n'))
+            {
+                if (string.IsNullOrWhiteSpace(line))
+                    continue;
+                using var document = JsonDocument.Parse(line);
+                rows.Add(document.RootElement.Clone());
+            }
+            var patterns = new List<OrchestrationReasoningLearnedPattern>();
+            foreach (var row in rows)
+            {
+                var result = BuildPattern(row);
+                if (!result.IsSuccess)
+                    return result.MapError<IReadOnlyList<OrchestrationReasoningLearnedPattern>>();
+                patterns.Add(result.Value!);
+            }
+            return OperationResult<IReadOnlyList<OrchestrationReasoningLearnedPattern>>.Ok(patterns);
+        }
+        catch (JsonException ex)
+        {
+            return OperationResult<IReadOnlyList<OrchestrationReasoningLearnedPattern>>.Fail(
+                ex.Message,
+                "ORCHESTRATION_REASONING_TRAINER_JSON_INVALID");
+        }
     }
 
     private static OperationResult<OrchestrationReasoningLearnedPattern> BuildPattern(JsonElement row)
@@ -170,6 +229,19 @@ public sealed class OrchestrationReasoningTrainer
         if (intentSignals.Count == 0 || reasoningSteps.Count == 0 || evidenceExpectations.Count == 0 || decisionGuards.Count == 0 || rejectedSignals.Count == 0)
             return OperationResult<OrchestrationReasoningLearnedPattern>.Fail("Chosen/rejected feature payloads must be concrete.", "ORCHESTRATION_REASONING_TRAINER_FEATURES_REQUIRED");
 
+        if (row.TryGetProperty("learned_pattern", out var learnedPattern)
+            && learnedPattern.ValueKind == JsonValueKind.Object)
+        {
+            var fixturePattern = JsonSerializer.Deserialize<OrchestrationReasoningLearnedPattern>(
+                learnedPattern.GetRawText(),
+                JsonOptions);
+            if (fixturePattern is null)
+                return OperationResult<OrchestrationReasoningLearnedPattern>.Fail(
+                    "Bound learned pattern could not be parsed.",
+                    "ORCHESTRATION_REASONING_TRAINER_FEATURES_REQUIRED");
+            return OperationResult<OrchestrationReasoningLearnedPattern>.Ok(fixturePattern);
+        }
+
         var pattern = new OrchestrationReasoningLearnedPattern(
             PatternId: $"or-learned-pattern:{pairId}",
             ScenarioRef: chosenRef,
@@ -189,24 +261,50 @@ public sealed class OrchestrationReasoningTrainer
         return OperationResult<OrchestrationReasoningLearnedPattern>.Ok(pattern);
     }
 
-    private static OrchestrationReasoningLearnedGuideStateDescriptor BuildLearnedState(
+    internal static OrchestrationReasoningLearnedGuideStateDescriptor BuildLearnedState(
         IReadOnlyList<OrchestrationReasoningLearnedPattern> patterns,
-        string payloadSha,
+        string manifestSha,
         string sourcePairsSha,
-        string manifestPath)
+        string manifestId)
+        => OrchestrationReasoningCanonicalState.CreateDescriptor(
+            stateId: "orchestration-reasoning-state:common:or-04b-trainer-implementation-01",
+            guideStateRef: "guide-state:orchestration-reasoning:common:trainer-materialized:v2",
+            manifestId: manifestId.Replace('\\', '/'),
+            manifestSha256: manifestSha,
+            sourceBaseCommit: $"source-pairs-sha256:{sourcePairsSha}",
+            patterns);
+
+    private static OperationResult<string> ResolveLearnedStateManifestId(
+        string verifiedManifestPath,
+        string? learnedStateManifestRef)
     {
-        var stateMaterial = JsonSerializer.Serialize(patterns, JsonOptions);
-        var stateSha = HashBytes(Encoding.UTF8.GetBytes(stateMaterial));
-        return new OrchestrationReasoningLearnedGuideStateDescriptor(
-            StateId: "orchestration-reasoning-state:common:or-04b-trainer-implementation-01",
-            GuideStateRef: "guide-state:orchestration-reasoning:common:trainer-materialized:v1",
-            ManifestId: manifestPath.Replace('\\', '/'),
-            ManifestSha256: payloadSha,
-            MachineType: nameof(OrchestrationReasoningMachine),
-            SchemaVersion: "orchestration-reasoning-state-v1",
-            SourceBaseCommit: $"source-pairs-sha256:{sourcePairsSha}",
-            StateSha256: stateSha,
-            LearnedPatterns: patterns);
+        if (string.IsNullOrWhiteSpace(learnedStateManifestRef))
+            return OperationResult<string>.Ok(verifiedManifestPath);
+
+        var portableRef = learnedStateManifestRef.Trim().Replace('\\', '/');
+        if (portableRef.StartsWith("/", StringComparison.Ordinal)
+            || portableRef.Contains(":/", StringComparison.Ordinal)
+            || portableRef.Contains(":\\", StringComparison.Ordinal)
+            || portableRef.Contains(':')
+            || portableRef.Contains(';'))
+        {
+            return OperationResult<string>.Fail(
+                "Portable learned-state manifest ref must be a plain bundle-local path without drive, URI, or merge syntax.",
+                "ORCHESTRATION_REASONING_TRAINER_PORTABLE_MANIFEST_REF_INVALID");
+        }
+
+        var segments = portableRef
+            .Split('/', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        if (segments.Length == 0
+            || segments.Any(segment => string.Equals(segment, ".", StringComparison.Ordinal)
+                || string.Equals(segment, "..", StringComparison.Ordinal)))
+        {
+            return OperationResult<string>.Fail(
+                "Portable learned-state manifest ref must name a file inside the checkpoint bundle.",
+                "ORCHESTRATION_REASONING_TRAINER_PORTABLE_MANIFEST_REF_INVALID");
+        }
+
+        return OperationResult<string>.Ok(string.Join('/', segments)); // The persisted id is platform-neutral, bundle-local, and still bound by the verified manifest hash.
     }
 
     private static bool ContainsExcludedTechnicalRef(

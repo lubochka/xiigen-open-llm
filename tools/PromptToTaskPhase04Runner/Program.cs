@@ -19,7 +19,8 @@ var outputDirectory = GetArg(args, "--output")
         "phase-04-prompt-to-task-universal-contract",
         timestamp);
 var focusedTestCommand = GetArg(args, "--focused-test-command")
-    ?? "dotnet test Tests/LlmFromScratch.Tests.csproj --filter PromptToTaskPhase04UniversalContract --nologo";
+    // The command in the report includes hang protection, so that a manual repeat does not leave the run without a result.
+    ?? "dotnet test Tests/LlmFromScratch.Tests.csproj --filter PromptToTaskPhase04UniversalContract --nologo --blame-hang --blame-hang-timeout 10m --blame-hang-dump-type none -- RunConfiguration.TestSessionTimeout=600000";
 var focusedTestResult = GetArg(args, "--focused-test-result") ?? "UNKNOWN";
 Directory.CreateDirectory(outputDirectory);
 
@@ -189,7 +190,7 @@ WriteJson(
         {
             adaptiveTrainingRun = false,
             adaptiveCheckpointWritten = false,
-            reasonRu = "This slice checks the universal PromptToTask contract and source-disjoint behavior; the user adaptive model was not trained.",
+            reasonRu = "Этот срез проверяет универсальный PromptToTask контракт и source-disjoint поведение; пользовательская адаптивная модель не обучалась.",
             proven = "common checkpoint load and no common mutation",
             notProven = "user adaptive before/after improvement, fresh-load adaptive path, backup/export/import/share for this phase"
         },
@@ -202,7 +203,7 @@ WriteJson(
     {
         schemaVersion = 1,
         addedScenario = false,
-        justificationRu = "No new dashboard scenario was added: the existing ApiDashboardSourceDisjointGuard already checks 12 PromptToTask fixture rows parse-only without eval/training. Slice 04 is limited to the core/evidence contract.",
+        justificationRu = "Новый dashboard сценарий не добавлялся: существующий ApiDashboardSourceDisjointGuard уже проверяет 12 PromptToTask fixture rows parse-only без eval/training. Срез 04 ограничен core/evidence контрактом.",
         guardRun = dashboardReport.IsSuccess,
         guardError = dashboardReport.ErrorCode,
         promptToTaskFixtureCount = dashboardReport.IsSuccess && dashboardReport.Value!.CountsByMachine.TryGetValue("PromptToTask", out var promptToTaskCount)
@@ -629,8 +630,8 @@ static void WriteCompletionReports(
         schemaVersion = 1,
         decision = done ? "PHASE_04_SLICE_READY_FOR_REVIEW" : "NEEDS_FIX",
         statusLine = done
-            ? "Phase 04/14, step 04.06/04.08, status READY_FOR_REVIEW"
-            : "Phase 04/14, step 04.06/04.08, status NEEDS_FIX",
+            ? "Фаза 04/14, шаг 04.06/04.08, статус READY_FOR_REVIEW"
+            : "Фаза 04/14, шаг 04.06/04.08, статус NEEDS_FIX",
         substepCounts = new
         {
             total = substeps.Length,
@@ -654,38 +655,38 @@ static void WriteCompletionReports(
         Path.Combine(outputDirectory, "completion-report-ru.md"),
         string.Join("\n",
         [
-            "# Phase 04: PromptToTask universal task contract",
+            "# Фаза 04: PromptToTask universal task contract",
             "",
-            $"Decision: {(done ? "PHASE_04_SLICE_READY_FOR_REVIEW" : "NEEDS_FIX")}",
+            $"Решение: {(done ? "PHASE_04_SLICE_READY_FOR_REVIEW" : "NEEDS_FIX")}",
             "",
-            $"Status: {(done ? "Phase 04/14, step 04.06/04.08, status READY_FOR_REVIEW" : "Phase 04/14, step 04.06/04.08, status NEEDS_FIX")}",
+            $"Статус: {(done ? "Фаза 04/14, шаг 04.06/04.08, статус READY_FOR_REVIEW" : "Фаза 04/14, шаг 04.06/04.08, статус NEEDS_FIX")}",
             "",
-            "## Counters",
+            "## Счетчики",
             "",
-            $"- Total substeps 04.02-04.06: {substeps.Length}",
-            $"- Done: {substeps.Count(step => step.done)}",
-            $"- Remaining: {substeps.Count(step => !step.done && !step.failed)}",
-            $"- Failed: {substeps.Count(step => step.failed)}",
-            $"- Positive scenarios: {evalResults.Count(result => result.Polarity == "positive")}",
-            $"- Negative authority scenarios: {evalResults.Count(result => result.Polarity == "negative")}",
-            $"- Failed eval rows: {evalResults.Count(result => !result.Passed)}",
+            $"- Всего подшагов 04.02-04.06: {substeps.Length}",
+            $"- Сделано: {substeps.Count(step => step.done)}",
+            $"- Осталось: {substeps.Count(step => !step.done && !step.failed)}",
+            $"- Провалено: {substeps.Count(step => step.failed)}",
+            $"- Положительные сценарии: {evalResults.Count(result => result.Polarity == "positive")}",
+            $"- Негативные authority-сценарии: {evalResults.Count(result => result.Polarity == "negative")}",
+            $"- Проваленные eval rows: {evalResults.Count(result => !result.Passed)}",
             "",
-            "## What is proven",
+            "## Что доказано",
             "",
-            "- PromptToTask builds a structured task contract from the current raw prompt on source-disjoint positive scenarios.",
-            "- QUOTE/attachment/prior assistant/state next_action/old approval remain evidence-only without current unquoted reactivation.",
-            "- Source id, family id, pair id and prompt id do not change the decision in leakage ablation.",
-            "- The common checkpoint was loaded and did not mutate.",
+            "- PromptToTask строит структурированный task contract из текущего raw prompt на source-disjoint положительных сценариях.",
+            "- QUOTE/attachment/prior assistant/state next_action/old approval остаются evidence-only без текущей unquoted реактивации.",
+            "- Source id, family id, pair id и prompt id не меняют решение в leakage ablation.",
+            "- Общий checkpoint загружался и не мутировал.",
             "",
-            "## What is not proven",
+            "## Что не доказано",
             "",
-            "- Full semantic quality was not claimed.",
-            "- The user adaptive model was not trained in this slice.",
-            "- Claude/Cursor/Codex host UI/runtime readiness was not checked.",
+            "- Full semantic quality не заявлялась.",
+            "- Пользовательская adaptive модель в этом срезе не обучалась.",
+            "- Claude/Cursor/Codex host UI/runtime readiness не проверялась.",
             "",
-            "## Baseline boundary",
+            "## Граница baseline",
             "",
-            "A transparent nearest-signal baseline inside PromptToTaskTaskPatternUnit was used. It is labeled baseline/internal and is not a semantic quality claim."
+            "Использован прозрачный nearest-signal baseline внутри PromptToTaskTaskPatternUnit. Он помечен как baseline/internal и не является semantic quality claim."
         ]) + "\n");
 }
 

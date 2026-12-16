@@ -32,7 +32,7 @@ public sealed class RoutingTrainingRunner
             return profiles.MapError<RoutingTrainingRunResult>();
 
         var log = new InMemoryRoutingDecisionLog();
-        var flow = new TrainableRoutingFlow(new KeywordUnitScorer(profiles.Value!), log);
+        var flow = new TrainableRoutingFlow(new BaselineKeywordCandidateGenerator(profiles.Value!), log);
         var cases = new List<RoutingCaseResult>();
         var decisions = new List<RoutingDecisionRecord>();
 

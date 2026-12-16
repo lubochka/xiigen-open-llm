@@ -52,7 +52,43 @@ public sealed record DesignConversionActivatedModelVersion(
     bool CheckpointFreshLoadVerified,
     bool CheckpointContainsRealTrainedWeights,
     bool LocalOnly,
-    IReadOnlyList<string> EvidenceRefs);
+    IReadOnlyList<string> EvidenceRefs)
+{
+    private string? _localCheckpointWeightsSource;
+
+    public string LocalCheckpointWeightsSource
+    {
+        get => NormalizeLocalCheckpointWeightsSource(
+            _localCheckpointWeightsSource,
+            EvidenceRefs,
+            CheckpointContainsRealTrainedWeights);
+        init => _localCheckpointWeightsSource = NormalizeLocalCheckpointWeightsSource(
+            value,
+            EvidenceRefs,
+            CheckpointContainsRealTrainedWeights);
+    }
+
+    private static string NormalizeLocalCheckpointWeightsSource(
+        string? value,
+        IReadOnlyList<string>? evidenceRefs,
+        bool checkpointContainsRealTrainedWeights)
+    {
+        if (!string.IsNullOrWhiteSpace(value))
+            return value.Trim();
+
+        return HasDpoTrainerPolicyCheckpointEvidence(evidenceRefs)
+            ? "11.DPO/DpoTrainer:dpo_policy_checkpoint_converted"
+            : checkpointContainsRealTrainedWeights ? "local_checkpoint_feature_weights" : "none";
+    }
+
+    private static bool HasDpoTrainerPolicyCheckpointEvidence(IReadOnlyList<string>? evidenceRefs)
+        => evidenceRefs?.Contains(
+               DesignConversionMachine.DpoTrainerPolicyCheckpointConvertedEvidence,
+               StringComparer.Ordinal) == true ||
+           evidenceRefs?.Contains(
+               DesignConversionMachine.DpoTrainerPolicyCheckpointFreshLoadedEvidence,
+               StringComparer.Ordinal) == true;
+}
 
 public sealed record DesignConversionModelActivationResult(
     string OperationKind,
@@ -85,6 +121,8 @@ public sealed class DesignConversionModelActivationRegistry
     public const long MaximumActivationStoreBytes = 16L * 1024 * 1024;
 
     private const string TenantIdRefScope = "design-conversion-model-activation-tenant";
+    private const string EvaluatedDpoPromotionEvidence =
+        "DESIGN_CONVERSION_PROMOTION_GATE_FROM_VALIDATED_EVALUATED_DPO_CONTRACT";
     private const int ActivationStoreReadBufferSize = 81920;
     private const int MaximumStableReadAttempts = 2;
     private static readonly TimeSpan MutationLeaseRetryDelay = TimeSpan.FromMilliseconds(25);
@@ -101,6 +139,7 @@ public sealed class DesignConversionModelActivationRegistry
     private readonly string _allowedArtifactRootDirectoryWithSeparator;
     private readonly StringComparison _pathComparison;
     private readonly Func<string, FileAttributes> _getAttributes;
+    private readonly Action? _beforeStorePublicationCallbackForTesting;
     private readonly SemaphoreSlim _gate;
     private ActivationStoreCacheSnapshot? _cachedSnapshot;
 
@@ -125,7 +164,8 @@ public sealed class DesignConversionModelActivationRegistry
         DesignConversionModelActivationOperationRetentionLimits? operationRetentionLimits = null,
         SemaphoreSlim? gate = null,
         string? allowedArtifactRootDirectory = null,
-        Func<string, FileAttributes>? getAttributes = null)
+        Func<string, FileAttributes>? getAttributes = null,
+        Action? beforeStorePublicationCallbackForTesting = null)
     {
         if (string.IsNullOrWhiteSpace(rootDirectory))
             throw new ArgumentException("Activation registry root directory is required.", nameof(rootDirectory));
@@ -145,6 +185,7 @@ public sealed class DesignConversionModelActivationRegistry
         _readAllTextAsync = readAllTextAsync;
         _operationRetentionLimits = ValidateOperationRetentionLimits(operationRetentionLimits);
         _gate = gate ?? new SemaphoreSlim(1, 1);
+        _beforeStorePublicationCallbackForTesting = beforeStorePublicationCallbackForTesting;
     }
 
     public async Task<OperationResult<DesignConversionModelActivationResult>> ActivateAsync(
@@ -550,6 +591,34 @@ public sealed class DesignConversionModelActivationRegistry
         var policyPath = ValidateLocalSupportingArtifactPath(manifest.PromotionArtifacts.PolicyPath);
         if (!policyPath.IsSuccess)
             return policyPath.MapError<ValidatedActivationCommand>();
+        if (IsEvaluatedDpoPromotion(manifest) &&
+            string.IsNullOrWhiteSpace(manifest.PromotionArtifacts.SourceEncoderPath))
+        {
+            return OperationResult<ValidatedActivationCommand>.Fail(
+                "DesignConversion model activation evaluated DPO promotion requires a source-encoder artifact path.",
+                "DESIGN_CONVERSION_MODEL_ACTIVATION_SOURCE_ENCODER_ARTIFACT_REQUIRED");
+        }
+        if (!string.IsNullOrWhiteSpace(manifest.PromotionArtifacts.SourceEncoderPath))
+        {
+            var sourceEncoderPath = ValidateLocalSupportingArtifactPath(manifest.PromotionArtifacts.SourceEncoderPath);
+            if (!sourceEncoderPath.IsSuccess)
+                return sourceEncoderPath.MapError<ValidatedActivationCommand>();
+        }
+
+        DesignConversionDpoEvaluatedArtifactUploadLease? evaluatedArtifactLease = null;
+        if (IsEvaluatedDpoPromotion(manifest))
+        {
+            var acquiredArtifacts = DesignConversionDpoPromotionArtifactContractCodec
+                .AcquireValidatedEvaluatedArtifactUpload(manifest.PromotionArtifacts);
+            if (!acquiredArtifacts.IsSuccess || acquiredArtifacts.Value is null)
+            {
+                return OperationResult<ValidatedActivationCommand>.Fail(
+                    "DesignConversion model activation evaluated artifact authority is invalid.",
+                    "DESIGN_CONVERSION_MODEL_ACTIVATION_ARTIFACT_AUTHORITY_INVALID");
+            }
+            evaluatedArtifactLease = acquiredArtifacts.Value;
+        }
+        using var evaluatedArtifactLeaseScope = evaluatedArtifactLease;
 
         var checkpointSha = await ReadSha256Async(verifiedCheckpointPath, ct);
         if (!checkpointSha.IsSuccess)
@@ -575,14 +644,28 @@ public sealed class DesignConversionModelActivationRegistry
                 "DesignConversion model activation checkpoint could not be loaded as the promoted model.",
                 "DESIGN_CONVERSION_MODEL_ACTIVATION_CHECKPOINT_LOAD_FAILED");
         }
+        var loadedWeightAuthority = checkpointLoad.Value!.Machine
+            .GetLoadedLearnedWeightAuthoritySummary();
+        var evaluatedDpoWeightAuthority =
+            evaluatedArtifactLease?.MatchesLoadedCheckpoint(checkpointLoad.Value) == true;
+        var hasAcceptedWeightAuthority =
+            loadedWeightAuthority.EmbeddedLearnedWeightArtifactCount > 0 ||
+            evaluatedDpoWeightAuthority;
         if (!string.Equals(checkpointLoad.Value!.Checkpoint.MachineId, model.MachineId, StringComparison.Ordinal) ||
             !string.Equals(checkpointLoad.Value.Checkpoint.DomainTag, model.DomainTag, StringComparison.Ordinal) ||
             !string.Equals(checkpointLoad.Value.Checkpoint.Version, model.Version, StringComparison.Ordinal) ||
-            !DesignConversionMachine.CheckpointHasRealLearnedWeights(checkpointLoad.Value.Checkpoint))
+            !hasAcceptedWeightAuthority)
         {
             return OperationResult<ValidatedActivationCommand>.Fail(
                 "DesignConversion model activation checkpoint metadata does not match the promoted model.",
                 "DESIGN_CONVERSION_MODEL_ACTIVATION_CHECKPOINT_MODEL_MISMATCH");
+        }
+        if (evaluatedArtifactLease is not null &&
+            !evaluatedArtifactLease.MatchesLoadedCheckpoint(checkpointLoad.Value))
+        {
+            return OperationResult<ValidatedActivationCommand>.Fail(
+                "DesignConversion model activation evaluated artifacts changed after checkpoint load.",
+                "DESIGN_CONVERSION_MODEL_ACTIVATION_ARTIFACT_AUTHORITY_INVALID");
         }
 
         var modelEvidenceRefs = model.EvidenceRefs ?? [];
@@ -595,7 +678,14 @@ public sealed class DesignConversionModelActivationRegistry
 
         var activationRef = ToHashRef(
             "design-conversion-model-activation-ref",
-            string.Join("|", tenantIdRef, model.ModelId, model.ManifestId, model.Version, model.CheckpointSha256));
+            string.Join(
+                "|",
+                tenantIdRef,
+                model.ModelId,
+                model.ManifestId,
+                model.Version,
+                model.CheckpointSha256,
+                model.LocalCheckpointWeightsSource));
         var activeVersion = new DesignConversionActivatedModelVersion(
             ActivationRef: activationRef,
             ModelId: model.ModelId,
@@ -618,7 +708,10 @@ public sealed class DesignConversionModelActivationRegistry
                 .Append("DESIGN_CONVERSION_MODEL_ACTIVATION_RECORD_VERIFIED")
                 .Distinct(StringComparer.Ordinal)
                 .Order(StringComparer.Ordinal)
-                .ToArray());
+                .ToArray())
+        {
+            LocalCheckpointWeightsSource = model.LocalCheckpointWeightsSource
+        };
         return OperationResult<ValidatedActivationCommand>.Ok(new ValidatedActivationCommand(tenant, activeVersion));
     }
 
@@ -678,10 +771,12 @@ public sealed class DesignConversionModelActivationRegistry
         }
 
         var checkpoint = checkpointLoad.Value!.Checkpoint;
+        var loadedWeightAuthority = checkpointLoad.Value.Machine
+            .GetLoadedLearnedWeightAuthoritySummary();
         if (!string.Equals(checkpoint.MachineId, restored.MachineId, StringComparison.Ordinal) ||
             !string.Equals(checkpoint.DomainTag, restored.DomainTag, StringComparison.Ordinal) ||
             !string.Equals(checkpoint.Version, restored.Version, StringComparison.Ordinal) ||
-            !DesignConversionMachine.CheckpointHasRealLearnedWeights(checkpoint))
+            !loadedWeightAuthority.HasRealLearnedWeightAuthority)
         {
             return OperationResult<string>.Fail(
                 "DesignConversion model rollback restored checkpoint metadata or learned-weight contents do not match the stored previous-version metadata.",
@@ -790,6 +885,9 @@ public sealed class DesignConversionModelActivationRegistry
             invalidCode: "DESIGN_CONVERSION_MODEL_ACTIVATION_SUPPORTING_ARTIFACT_PATH_INVALID",
             notFoundCode: "DESIGN_CONVERSION_MODEL_ACTIVATION_SUPPORTING_ARTIFACTS_NOT_FOUND",
             safeMessage: "DesignConversion model activation supporting artifact path is not a valid server-owned local artifact.");
+
+    private static bool IsEvaluatedDpoPromotion(DesignConversionTrainingManifest? manifest)
+        => manifest?.EvidenceRefs?.Contains(EvaluatedDpoPromotionEvidence, StringComparer.Ordinal) == true;
 
     private OperationResult<string> ValidateLocalArtifactFilePath(
         string? path,
@@ -1033,6 +1131,7 @@ public sealed class DesignConversionModelActivationRegistry
             ["model_activation_active_version"] = active.Version,
             ["model_activation_active_checkpoint_sha256"] = active.CheckpointSha256,
             ["model_activation_active_checkpoint_path_ref"] = active.CheckpointPathRef,
+            ["model_activation_checkpoint_weights_source"] = active.LocalCheckpointWeightsSource,
             ["model_activation_checkpoint_fresh_load_verified"] = active.CheckpointFreshLoadVerified.ToString(),
             ["model_activation_checkpoint_real_weights_verified"] = active.CheckpointContainsRealTrainedWeights.ToString(),
             ["model_activation_generation_cas_used"] = bool.TrueString,
@@ -1110,7 +1209,8 @@ public sealed class DesignConversionModelActivationRegistry
             version.ManifestId,
             version.ManifestRef,
             version.Version,
-            version.CheckpointSha256));
+            version.CheckpointSha256,
+            version.LocalCheckpointWeightsSource));
 
     private static string BuildRollbackPayloadHash(
         DesignConversionModelRollbackCommand command,
@@ -1292,7 +1392,23 @@ public sealed class DesignConversionModelActivationRegistry
                 return FailActivationStoreMutation<bool>();
 
             tempPath = _statePath + "." + Guid.NewGuid().ToString("N") + ".tmp";
-            await File.WriteAllBytesAsync(tempPath, bytes, ct);
+            await using (var stream = new FileStream(
+                tempPath,
+                FileMode.CreateNew,
+                FileAccess.Write,
+                FileShare.None,
+                ActivationStoreReadBufferSize,
+                FileOptions.Asynchronous | FileOptions.WriteThrough))
+            {
+                await stream.WriteAsync(bytes.AsMemory(), ct);
+                await stream.FlushAsync(ct);
+                stream.Flush(flushToDisk: true);
+            }
+
+            ct.ThrowIfCancellationRequested();
+            // The test seam stands after the reliable write of the temporary file but before the publication:
+            // this way the failure is tested identically on Windows and Linux and does not reveal the registry data.
+            _beforeStorePublicationCallbackForTesting?.Invoke();
             File.Move(tempPath, _statePath, overwrite: true);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
@@ -1380,7 +1496,7 @@ public sealed class DesignConversionModelActivationRegistry
         }
     }
 
-    private async Task<OperationResult<FileStream>> AcquireStoreMutationFileLeaseAsync(CancellationToken ct)
+    private async Task<OperationResult<DesignConversionDeterministicMutationLease>> AcquireStoreMutationFileLeaseAsync(CancellationToken ct)
     {
         try
         {
@@ -1388,44 +1504,24 @@ public sealed class DesignConversionModelActivationRegistry
             if (!string.IsNullOrWhiteSpace(directory))
                 Directory.CreateDirectory(directory);
 
-            while (true)
-            {
-                ct.ThrowIfCancellationRequested();
-
-                try
-                {
-                    return OperationResult<FileStream>.Ok(new FileStream(
-                        _mutationLockPath,
-                        FileMode.OpenOrCreate,
-                        FileAccess.ReadWrite,
-                        FileShare.None,
-                        bufferSize: 1,
-                        FileOptions.Asynchronous));
-                }
-                catch (IOException ex) when (IsWindowsSharingOrLockViolation(ex))
-                {
-                    await Task.Delay(MutationLeaseRetryDelay, ct);
-                }
-            }
+            return OperationResult<DesignConversionDeterministicMutationLease>.Ok(
+                await DesignConversionDeterministicMutationLock.WaitUntilAcquiredAsync(
+                    _mutationLockPath,
+                    MutationLeaseRetryDelay,
+                    ct));
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
-            return FailActivationMutationCancelled<FileStream>();
+            return FailActivationMutationCancelled<DesignConversionDeterministicMutationLease>();
         }
         catch (IOException)
         {
-            return FailActivationStoreMutation<FileStream>();
+            return FailActivationStoreMutation<DesignConversionDeterministicMutationLease>();
         }
         catch (UnauthorizedAccessException)
         {
-            return FailActivationStoreMutation<FileStream>();
+            return FailActivationStoreMutation<DesignConversionDeterministicMutationLease>();
         }
-    }
-
-    private static bool IsWindowsSharingOrLockViolation(IOException ex)
-    {
-        var lowWord = ex.HResult & 0xFFFF;
-        return lowWord is 32 or 33;
     }
 
     private static void TryDeleteTempFile(string? tempPath)
@@ -1686,10 +1782,10 @@ public sealed class DesignConversionModelActivationRegistry
     private sealed class ActivationStoreMutationLease : IDisposable
     {
         private readonly SemaphoreSlim _gate;
-        private readonly FileStream _fileLease;
+        private readonly DesignConversionDeterministicMutationLease _fileLease;
         private bool _disposed;
 
-        public ActivationStoreMutationLease(SemaphoreSlim gate, FileStream fileLease)
+        public ActivationStoreMutationLease(SemaphoreSlim gate, DesignConversionDeterministicMutationLease fileLease)
         {
             _gate = gate;
             _fileLease = fileLease;

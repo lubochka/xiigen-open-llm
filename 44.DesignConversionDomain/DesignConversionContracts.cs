@@ -5,6 +5,9 @@
 
 namespace DesignConversionDomain;
 
+using ContinuousLearning;
+using DPO.Models;
+
 public enum DesignConversionSourceKind
 {
     Figma,
@@ -18,7 +21,10 @@ public sealed record DesignConversionBudgetMetadata(
     int MaxImprovementCandidates,
     int MaxRenderQaRuns,
     decimal BudgetUsd,
-    IReadOnlyDictionary<string, string> Metadata);
+    IReadOnlyDictionary<string, string> Metadata,
+    double? RenderQaPassThreshold = null,
+    int? MaxImprovementIterations = null,
+    int? MaxTeacherCalls = null);
 
 public sealed record DesignTreePayload(
     string PayloadId,
@@ -46,7 +52,20 @@ public sealed record SubmittedDesignConversionRequest(
     IReadOnlyList<DesignRenderArtifact> Screenshots,
     IReadOnlyList<DesignRenderArtifact> DesignRenders,
     DesignConversionBudgetMetadata Budget,
-    IReadOnlyDictionary<string, string> Provenance);
+    IReadOnlyDictionary<string, string> Provenance)
+{
+    /// <summary>
+    /// Carries the repository-owned DPO transaction authority beside the submitted
+    /// request so the thin-client runtime can thread it into the live teacher path
+    /// without mutating the legacy internal evaluation DTO.
+    /// </summary>
+    public DesignConversionRepositoryOwnedDpoTransactionContext?
+        RepositoryOwnedDpoTransactionContext
+    {
+        get;
+        init;
+    }
+}
 
 public static class DesignConversionThinClientStatus
 {
@@ -54,8 +73,38 @@ public static class DesignConversionThinClientStatus
     public const string Submitted = "submitted";
     public const string Running = "running";
     public const string Completed = "completed";
+    public const string Quarantined = "quarantined";
+    public const string NotReady = "not_ready";
     public const string Failed = "failed";
     public const string Cancelled = "cancelled";
+
+    public static string FromVisualQaDecision(string? visualDecision)
+        => TryFromKnownVisualQaDecision(visualDecision, out var status)
+            ? status
+            : NotReady;
+
+    public static bool TryFromKnownVisualQaDecision(string? visualDecision, out string status)
+    {
+        status = NotReady;
+        if (string.IsNullOrWhiteSpace(visualDecision))
+            return false;
+
+        switch (visualDecision.Trim())
+        {
+            case DesignConversionVisualQaBoundaryPolicy.DecisionAccepted:
+                status = Completed;
+                return true;
+            case DesignConversionVisualQaBoundaryPolicy.DecisionQuarantine:
+                status = Quarantined;
+                return true;
+            case DesignConversionVisualQaBoundaryPolicy.DecisionRetry:
+            case DesignConversionVisualQaBoundaryPolicy.DecisionBlocked:
+                status = NotReady;
+                return true;
+            default:
+                return false;
+        }
+    }
 }
 
 public sealed record DesignConversionThinClientJob(
@@ -75,13 +124,55 @@ public sealed record DesignConversionThinClientArtifactRef(
     string MediaType,
     IReadOnlyDictionary<string, string> Metadata);
 
+public sealed record DesignConversionThinClientStatusQualityMetrics(
+    bool Available,
+    double? Score,
+    double? RequiredThreshold,
+    bool? Passed,
+    bool? ThresholdMet,
+    int DefectCount,
+    string Source,
+    string? ThresholdSource,
+    string? UnavailableReason)
+{
+    public static DesignConversionThinClientStatusQualityMetrics Unavailable(
+        string source,
+        string unavailableReason)
+        => new(
+            Available: false,
+            Score: null,
+            RequiredThreshold: null,
+            Passed: null,
+            ThresholdMet: null,
+            DefectCount: 0,
+            Source: source,
+            ThresholdSource: null,
+            UnavailableReason: unavailableReason);
+}
+
+public sealed record DesignConversionThinClientStatusDefect(
+    string DefectRef,
+    string Category,
+    string Severity,
+    string Message,
+    int Ordinal,
+    IReadOnlyList<string> EvidenceRefs);
+
 public sealed record DesignConversionThinClientStatusResult(
     DesignConversionThinClientJob Job,
     string ContractStatus,
     string Message,
     IReadOnlyList<DesignConversionThinClientArtifactRef> Artifacts,
     IReadOnlyList<string> Warnings,
-    IReadOnlyDictionary<string, string> Provenance);
+    IReadOnlyDictionary<string, string> Provenance)
+{
+    public DesignConversionThinClientStatusQualityMetrics QualityMetrics { get; init; } =
+        DesignConversionThinClientStatusQualityMetrics.Unavailable(
+            source: "status_not_completed",
+            unavailableReason: "quality_metrics_not_available_for_status");
+
+    public IReadOnlyList<DesignConversionThinClientStatusDefect> Defects { get; init; } = [];
+}
 
 public sealed record RenderQaResolution(
     string ResolutionId,
@@ -163,6 +254,89 @@ public sealed record DesignConversionQuarantineState(
     string Reason,
     IReadOnlyList<string> EvidenceRefs);
 
+/// <summary>
+/// Process-private teacher payload.  This type is deliberately not a public
+/// contract: durable access is granted only by the custody store after the
+/// matching authority record has committed.
+/// </summary>
+[System.Diagnostics.DebuggerDisplay("{DebuggerDisplay,nq}")]
+internal sealed class DesignConversionDpoPayloadCustodySecret
+{
+    private readonly string _prompt;
+    private readonly string _chosenResponse;
+    private readonly string _rejectedResponse;
+
+    internal DesignConversionDpoPayloadCustodySecret(
+        string version,
+        string prompt,
+        string chosenResponse,
+        string rejectedResponse,
+        string promptSha256,
+        string chosenResponseSha256,
+        string rejectedResponseSha256,
+        string governanceSha256,
+        string trainingRecordBindingSha256)
+    {
+        Version = version;
+        _prompt = prompt;
+        _chosenResponse = chosenResponse;
+        _rejectedResponse = rejectedResponse;
+        PromptSha256 = promptSha256;
+        ChosenResponseSha256 = chosenResponseSha256;
+        RejectedResponseSha256 = rejectedResponseSha256;
+        GovernanceSha256 = governanceSha256;
+        TrainingRecordBindingSha256 = trainingRecordBindingSha256;
+    }
+
+    internal string Version { get; }
+    [System.Text.Json.Serialization.JsonIgnore]
+    internal string Prompt => _prompt;
+    [System.Text.Json.Serialization.JsonIgnore]
+    internal string ChosenResponse => _chosenResponse;
+    [System.Text.Json.Serialization.JsonIgnore]
+    internal string RejectedResponse => _rejectedResponse;
+    internal string PromptSha256 { get; }
+    internal string ChosenResponseSha256 { get; }
+    internal string RejectedResponseSha256 { get; }
+    internal string GovernanceSha256 { get; }
+    internal string TrainingRecordBindingSha256 { get; }
+
+    internal DesignConversionDpoPayloadCustodySecret Rebind(
+        string governanceSha256,
+        string trainingRecordBindingSha256)
+        => new(
+            Version,
+            _prompt,
+            _chosenResponse,
+            _rejectedResponse,
+            PromptSha256,
+            ChosenResponseSha256,
+            RejectedResponseSha256,
+            governanceSha256,
+            trainingRecordBindingSha256);
+
+    private string DebuggerDisplay =>
+        $"PayloadCustodySecret(binding={TrainingRecordBindingSha256}, raw=[REDACTED])";
+
+    public override string ToString() => DebuggerDisplay;
+}
+
+public sealed record DesignConversionDpoTrainingRecordSummary(
+    string RecordId,
+    string UnitId,
+    string Status,
+    string PayloadCustodyStatus,
+    string PromptSha256,
+    string ChosenResponseSha256,
+    string RejectedResponseSha256,
+    string TrainingRecordBindingSha256);
+
+public sealed record DesignConversionLearningTrainingItemSummary(
+    string ItemId,
+    string PromptSha256,
+    string ChosenResponseSha256,
+    string RejectedResponseSha256);
+
 public sealed record DesignConversionDpoTrainingRecord(
     string RecordId,
     string UnitId,
@@ -177,4 +351,17 @@ public sealed record DesignConversionDpoTrainingRecord(
     string NegativeReasonTaxonomy,
     DesignConversionDpoProvenance Provenance,
     DesignConversionLicenseScope License,
-    DesignConversionQuarantineState Quarantine);
+    DesignConversionQuarantineState Quarantine,
+    TrainingTeacherProvenance? TeacherProvenance = null)
+{
+    // The authorship of the sides is stored in init fields: the old positional constructors
+    // stay compatible, while the training bridge gets a passport.
+    public DpoPairSideAuthorKind? ChosenAuthorKind { get; init; }
+
+    // The rejected side is checked separately: the direction of the pair cannot be derived
+    // from the score without losing the legal meaning of the source.
+    public DpoPairSideAuthorKind? RejectedAuthorKind { get; init; }
+
+    [System.Text.Json.Serialization.JsonIgnore]
+    internal DesignConversionDpoPayloadCustodySecret? PayloadCustodySecret { get; init; }
+}

@@ -1,12 +1,12 @@
 # 27.TranslationDomain.Tools - implementation documentation
 
-## 1. Map for Luba
+## 1. A map for Luba
 
-`27.TranslationDomain.Tools` is the console CLI surface for packaging, checking, publishing, loading, and continuing the training of `27.TranslationDomain` artifacts. It is not the translation model itself: the real training, checkpoint save/load, and inference live in `27.TranslationDomain`, while `Program.cs` assembles arguments, reads/writes JSON/GZip artifacts, calls model APIs, and returns an exit code.
+`27.TranslationDomain.Tools` is a console CLI surface for packing, checking, publishing, loading and continuing the training of `27.TranslationDomain` artifacts. This is not the translation model itself: the real training, the checkpoint save/load and the inference live in `27.TranslationDomain`, while `Program.cs` assembles arguments, reads/writes JSON/GZip artifacts, calls the model APIs and returns an exit code.
 
-The single `Program.cs` also hosts orchestration and skill-selection commands. For D27-B the translation commands matter: `export-translation-model`, `regenerate-translation-model-from-training-data`, `import-translation-model`, `publish-translation-model`, `load-translation-model`, `continue-translation-training`. There are currently no separate `audit-translation-corpus`, `build-translation-corpus`, or `export-translation-training-data` commands in the `Main` switch; translation training data is expected as an already-prepared `training-manifest.json` + `corpus.jsonl.gz`.
+The same `Program.cs` also holds the orchestration and skill-selection commands. For D27-B the translation commands matter: `export-translation-model`, `regenerate-translation-model-from-training-data`, `import-translation-model`, `publish-translation-model`, `load-translation-model`, `continue-translation-training`. There are no separate commands `audit-translation-corpus`, `build-translation-corpus` or `export-translation-training-data` in the `Main` switch now; translation training data is expected as an already prepared `training-manifest.json` + `corpus.jsonl.gz`.
 
-The main honest boundary: a successful CLI exit, a JSON report, a manifest, or copying a checkpoint are not model readiness by themselves. The machine-checkable phrasing for review: **CLI is not the model**; **JSON/report/registry/copy is not model readiness**. Readiness requires source-backed checkpoint load/use/continue evidence from the `TranslationMachine` path and an honest separation of exact memory from held-out/generalization. For training data, the tool reads manifest fields as JSON; the compatible contract lives in `TranslationTrainingDataContract`, but `Program.cs` in these translation paths does not call this class directly.
+The main honest boundary: a successful CLI exit, a JSON report, a manifest or a copied checkpoint are not model readiness by themselves. The machine-checkable wording for review: **CLI is not the model**; **JSON/report/registry/copy is not model readiness**. Readiness requires source-backed checkpoint load/use/continue evidence from the `TranslationMachine` path and an honest separation of exact memory from held-out/generalization. For training data the tool reads the manifest fields as JSON; a compatible contract lives in `TranslationTrainingDataContract`, but `Program.cs` does not call this class directly in these translation paths.
 
 ## 2. UML for draw.io
 
@@ -46,80 +46,80 @@ flowchart TD
 
 | Node | What it does | Status | Where it lives |
 |---|---|---|---|
-| `Program.Main` | Selects a command by the first argument and returns `0`, `2`, or `3` | ✅ Complete CLI dispatch logic | `27.TranslationDomain.Tools/Program.cs` |
-| `ParseKeyValueArgs` / `Required` | Parses `--key value`, throws an error on a missing/unknown shape | ✅ Complete validation helper | `27.TranslationDomain.Tools/Program.cs` |
-| `ExportTranslationModelAsync` | Copies checkpoint/report to output and creates a model manifest | ✅ Complete packaging path | `27.TranslationDomain.Tools/Program.cs` |
-| `RegenerateTranslationModelFromTrainingDataAsync` | Reads the training manifest/corpus, trains one committed row, writes checkpoint/report/manifest | ✅ Complete narrow regeneration path | `27.TranslationDomain.Tools/Program.cs` |
-| `ImportTranslationModelAsync` / `ProbeTranslationManifestAsync` | Loads the manifest/checkpoint and runs a fixture route probe | ✅ Complete probe path | `27.TranslationDomain.Tools/Program.cs` |
-| `PublishTranslationModelAsync` | Adds an entry to `models/index.json` | ✅ Complete registry write path | `27.TranslationDomain.Tools/Program.cs` |
-| `LoadTranslationModelAsync` | Finds the manifest via the registry and runs import/probe | ✅ Complete registry load probe path | `27.TranslationDomain.Tools/Program.cs` |
-| `ContinueTranslationTrainingAsync` | Loads the checkpoint, reads the corpus, excludes old pair ids, trains new rows | ✅ Complete continue path with an anti-replay gate | `27.TranslationDomain.Tools/Program.cs` |
-| `TranslationMachine` | The real model logic, train/checkpoint/load/orchestrator | ✅ Implemented in the model project | `27.TranslationDomain/TranslationMachine.cs` |
+| `Program.Main` | Chooses the command by the first argument and returns `0`, `2` or `3` | ✅ Full CLI dispatch logic | `27.TranslationDomain.Tools/Program.cs` |
+| `ParseKeyValueArgs` / `Required` | Parses `--key value`, throws an error on the missing/unknown shape | ✅ Full validation helper | `27.TranslationDomain.Tools/Program.cs` |
+| `ExportTranslationModelAsync` | Copies checkpoint/report into the output and creates a model manifest | ✅ Full packaging path | `27.TranslationDomain.Tools/Program.cs` |
+| `RegenerateTranslationModelFromTrainingDataAsync` | Reads the training manifest/corpus, trains one committed row, writes checkpoint/report/manifest | ✅ Full narrow regeneration path | `27.TranslationDomain.Tools/Program.cs` |
+| `ImportTranslationModelAsync` / `ProbeTranslationManifestAsync` | Loads manifest/checkpoint and makes a fixture route probe | ✅ Full probe path | `27.TranslationDomain.Tools/Program.cs` |
+| `PublishTranslationModelAsync` | Adds a record to `models/index.json` | ✅ Full registry write path | `27.TranslationDomain.Tools/Program.cs` |
+| `LoadTranslationModelAsync` | Finds the manifest by the registry and launches import/probe | ✅ Full registry load probe path | `27.TranslationDomain.Tools/Program.cs` |
+| `ContinueTranslationTrainingAsync` | Loads the checkpoint, reads the corpus, excludes old pair ids, trains new rows | ✅ Full continue path with an anti-replay gate | `27.TranslationDomain.Tools/Program.cs` |
+| `TranslationMachine` | The real model logic, train/checkpoint/load/orchestrator | ✅ Implemented in model project | `27.TranslationDomain/TranslationMachine.cs` |
 
-### Connection simulations
+### Simulations of the links
 
-| Connection | Example input | Branch simulation | Expected result | What must not be taken as the result |
+| Connection | Example input | Simulation of the branch | Expected result | What must not be taken for the result |
 |---|---|---|---|---|
-| `Args -> Main` | `export-translation-model --checkpoint c.json --report r.json --output out` | `Main` selects `ExportTranslationModelAsync` | The command writes JSON to stdout and exit `0` on success | A single exit `0` must not be taken as proof of model quality |
-| `Main -> Parser` | `--manifest` without a value | `Required`/parser throws an `ArgumentException` | `Main` prints an error to stderr and returns `3` | This is not a runtime model failure, only bad CLI input |
-| `Export -> Files` | checkpoint/report exist | Files copied to `translation-v1-checkpoint.json`, `runner-report.json`, `manifest.json` | Artifact package is created | Copying does not prove fresh-load |
-| `Regen -> Domain` | training manifest + corpus hash + `initial-pair-id` | A `TranslationMachine` is created, a `TranslationLearningBatch` is built, `TrainStructuredBatchAsync` is called; the manifest shape matches `TranslationTrainingDataContract`, but is read as JSON | New checkpoint/report/manifest | Training one row does not prove generalization |
-| `Import -> Domain` | manifest points to a checkpoint | `ProbeTranslationManifestAsync` calls `TranslationMachine.LoadCheckpointAsync` and fixture probes | A probe report with `passed` true/false | A fixture does not replace a full product held-out |
-| `Publish -> Files` | `--manifest out/manifest.json` | `PublishModelAsync` updates `models/index.json` | Registry entry for `translation-v1` | A registry entry is not model lifecycle proof |
-| `Load -> Files` | `--model-id translation-v1` | Registry resolves the manifest, then import/probe | Load probe output | A registry resolve does not prove continue-training |
+| `Args -> Main` | `export-translation-model --checkpoint c.json --report r.json --output out` | `Main` chooses `ExportTranslationModelAsync` | The command writes JSON to stdout and exits `0` on success | A single exit `0` must not be considered a proof of the quality of the model |
+| `Main -> Parser` | `--manifest` without a value | `Required`/parser throws `ArgumentException` | `Main` prints the error to stderr and returns `3` | This is not a runtime model failure, only bad CLI input |
+| `Export -> Files` | checkpoint/report exist | Files copied to `translation-v1-checkpoint.json`, `runner-report.json`, `manifest.json` | The artifact package is created | Copying does not prove fresh-load |
+| `Regen -> Domain` | training manifest + corpus hash + `initial-pair-id` | `TranslationMachine` is created, `TranslationLearningBatch` is built, `TrainStructuredBatchAsync` is called; the manifest shape corresponds to `TranslationTrainingDataContract` but is read as JSON | A new checkpoint/report/manifest | Training on one row does not prove generalization |
+| `Import -> Domain` | the manifest points to a checkpoint | `ProbeTranslationManifestAsync` calls `TranslationMachine.LoadCheckpointAsync` and fixture probes | A probe report with `passed` true/false | A fixture does not replace a full product held-out |
+| `Publish -> Files` | `--manifest out/manifest.json` | `PublishModelAsync` updates `models/index.json` | A registry entry for `translation-v1` | A registry entry is not model lifecycle proof |
+| `Load -> Files` | `--model-id translation-v1` | The registry resolves the manifest, then import/probe | Load probe output | A registry resolve does not prove continue-training |
 | `Continue -> Domain` | manifest + training-manifest + output | Load checkpoint, exclude old pair ids, train new rows, save continued checkpoint/report | `continue-report.json` and `translation-v1-continued-checkpoint.json` | A continue report does not prove quality without route/held-out evidence |
 
-## 3. No-code algorithms
+## 3. Algorithms without code
 
-### Algorithm A: command dispatch `Program.Main(string[] args)`
+### Algorithm A: dispatch of the commands `Program.Main(string[] args)`
 
 - File: `27.TranslationDomain.Tools/Program.cs`.
 - Signature: `Main(string[] args)`.
 - Input: an array of CLI arguments; example: `["continue-translation-training", "--manifest", "models/translation-v1/manifest.json", "--training-manifest", "training-data/translation/translation-v1/training-manifest.json", "--output", "out"]`.
-- Output: an integer exit code: `0` success, `2` usage error, `3` runtime error.
-- Steps: if there are no arguments or there is `--help`, it prints usage; otherwise it takes `args[0].ToLowerInvariant()` and selects a handler; an unknown command prints to stderr and returns a usage error; an exception is printed to stderr, and for `continue-translation-training` and `regenerate-translation-model-from-training-data` the full exception is printed.
-- What it does not do: it does not run the model itself; it only selects a handler.
+- Output: integer exit code: `0` success, `2` usage error, `3` runtime error.
+- Steps: if there are no arguments or there is `--help`, writes the usage; otherwise takes `args[0].ToLowerInvariant()` and chooses a handler; an unknown command writes to stderr and returns a usage error; an exception is printed to stderr, and for `continue-translation-training` and `regenerate-translation-model-from-training-data` the full exception is printed.
+- What it does not do: it does not launch a model by itself; it only chooses a handler.
 
 ### Algorithm B: argument validation `ParseKeyValueArgs` / `Required`
 
 - File: `27.TranslationDomain.Tools/Program.cs`.
 - Signatures: `ParseKeyValueArgs(IReadOnlyList<string> args, IReadOnlyCollection<string> flagNames)`, `Required(IReadOnlyDictionary<string,string> values, string key)`.
-- Input: `--name value` pairs, optional flag names.
+- Input: pairs `--name value`, optional flag names.
 - Output: `ParsedArgs` or an exception.
-- Steps: checks that each key starts with `--`; puts flag names into `Flags`; a normal key requires the next value; `Required` requires a non-empty value.
-- What it does not do: it does not validate the semantics of the checkpoint/manifest; the handlers and contracts do that.
+- Steps: checks that every key begins with `--`; puts flag names into `Flags`; an ordinary key requires a following value; `Required` requires a non-empty value.
+- What it does not do: it does not validate the semantics of checkpoint/manifest; handlers and contracts do this.
 
 ### Algorithm C: export artifact package `ExportTranslationModelAsync`
 
 - Signature: `ExportTranslationModelAsync(IReadOnlyList<string> args)`.
 - Parameters: `--checkpoint`, `--report`, `--output`.
-- Input/output: input checkpoint/report files -> output directory with `translation-v1-checkpoint.json`, `manifest.json`, `runner-report.json`.
-- Steps: copies checkpoint/report; reads the metric from the report (`best_runtime_product_accuracy`, `accuracy_at_export`, `runtime_product_accuracy`, `target_accuracy`); creates a `TranslationModelManifestContract`; checks `IsValidSharedAssetManifest`; writes the manifest; stdout contains paths and model id.
-- What it does not do: it does not check fresh-load or route behavior; it packages already-existing artifacts.
+- Input/output: the input checkpoint/report files -> an output directory with `translation-v1-checkpoint.json`, `manifest.json`, `runner-report.json`.
+- Steps: copies checkpoint/report; reads the metric from the report (`best_runtime_product_accuracy`, `accuracy_at_export`, `runtime_product_accuracy`, `target_accuracy`); creates `TranslationModelManifestContract`; checks `IsValidSharedAssetManifest`; writes the manifest; stdout contains paths and model id.
+- What it does not do: it does not check fresh-load or route behavior; it packs already existing artifacts.
 
 ### Algorithm D: regenerate from committed training data
 
 - Signature: `RegenerateTranslationModelFromTrainingDataAsync(IReadOnlyList<string> args)`.
 - Parameters: `--training-manifest`, `--output`, `--initial-pair-id`.
 - Input/output: `training-manifest.json` + `corpus.jsonl.gz` -> checkpoint/report/manifest.
-- Steps: reads the manifest, verifies the corpus sha256, finds exactly one `initial-pair-id` row, creates a `TranslationMachine`, builds a `TranslationLearningBatch`, calls `TrainStructuredBatchAsync`, saves the checkpoint via `SaveCheckpointAsync`, verifies the persisted structured identity, writes the report.
-- What it does not do: it does not train the whole corpus; this is a narrow regeneration path for one committed row.
+- Steps: reads the manifest, checks the corpus sha256, looks for exactly one row `initial-pair-id`, creates `TranslationMachine`, builds `TranslationLearningBatch`, calls `TrainStructuredBatchAsync`, saves the checkpoint through `SaveCheckpointAsync`, checks the persisted structured identity, writes the report.
+- What it does not do: it does not train on the whole corpus; this is a narrow regeneration path for one committed row.
 
 ### Algorithm E: import/load probe `ImportTranslationModelAsync`, `LoadTranslationModelAsync`, `ProbeTranslationManifestAsync`
 
 - Signatures: `ImportTranslationModelAsync(IReadOnlyList<string> args)`, `LoadTranslationModelAsync(IReadOnlyList<string> args)`, `ProbeTranslationManifestAsync(string manifestPath)`.
-- Parameters: import takes `--manifest`; load takes `--model-id`.
+- Parameters: import accepts `--manifest`; load accepts `--model-id`.
 - Input/output: manifest/registry -> probe JSON to stdout.
-- Steps: the manifest path resolves the checkpoint; the checkpoint JSON is deserialized; `TranslationMachine.LoadCheckpointAsync` does a fresh load; the orchestrator runs an exact fixture and a non-exact fixture; passed requires manifest/model id, structured training, a non-empty KNN store, a non-bootstrap exact fixture, and a non-exact generalization probe.
-- What it does not do: it does not publish the model and does not train it.
+- Steps: the manifest path resolves the checkpoint; the checkpoint JSON is deserialized; `TranslationMachine.LoadCheckpointAsync` does a fresh load; the orchestrator launches an exact fixture and a non-exact fixture; passed requires a manifest/model id, structured training, a non-empty KNN store, a non-bootstrap exact fixture and a non-exact generalization probe.
+- What it does not do: it neither publishes the model nor trains it.
 
 ### Algorithm F: publish registry `PublishTranslationModelAsync`
 
 - Signature: `PublishTranslationModelAsync(IReadOnlyList<string> args)`.
 - Parameters: `--manifest`.
 - Input/output: manifest -> `models/index.json`.
-- Steps: calls `PublishModelAsync` with `TranslationModelManifestContract.ModelId`, `Domain`, `Version`; the registry entry gets the manifest path, version, accuracy.
-- What it does not do: it does not load a checkpoint and does not check inference; a registry row is not equal to a ready model.
+- Steps: calls `PublishModelAsync` with `TranslationModelManifestContract.ModelId`, `Domain`, `Version`; the registry entry receives the manifest path, version, accuracy.
+- What it does not do: it does not load the checkpoint and does not check inference; a registry row is not equal to a ready model.
 
 ### Algorithm G: continue training `ContinueTranslationTrainingAsync`
 
@@ -127,24 +127,26 @@ flowchart TD
 - Parameters: `--manifest`, `--training-manifest`, `--output`, optional `--max-cycles`.
 - Input/output: manifest + checkpoint + training manifest/corpus -> `translation-v1-continued-checkpoint.json` and `continue-report.json`.
 - Steps: resolves checkpoint from manifest; reads training manifest and corpus path; verifies corpus sha256; loads checkpoint through `TranslationMachine.LoadCheckpointAsync`; exports before state; reads old structured identities; selects new rows excluding old pair ids; if replay proof is unavailable or overlaps, writes failed `continue-report.json`; otherwise builds `TranslationLearningBatch`, calls `TrainStructuredBatchAsync`, saves continued checkpoint, exports after state, builds route evidence, and returns success only when rows trained, no replay proven, and exact-memory leakage check passes.
-- What it does not do: does not claim product quality by report alone; route evidence is a probe, not broad held-out evaluation.
+- What it does not do: it claims no product quality by report alone; route evidence is a probe, not broad held-out evaluation.
 
 ### Algorithm G2: route evidence helpers for the continue probe
 
 - File: `27.TranslationDomain.Tools/Program.cs`.
 - Signatures: `BuildTranslationRouteEvidenceAsync(TranslationMachine machine)`, `RunTranslationRouteProbeAsync(ILogicalOrchestrator orchestrator, string source)`.
-- Input: an already-loaded/continued `TranslationMachine`; inside, the helper requests the orchestrator and runs two source prompts: exact `add null check ValidateToken` and non-exact `add a null check before ValidateToken`.
-- Output: `Dictionary<string, object?>` with `route_probe_available`, `route_ids`, exact/non-exact adapter ids, output, and `exact_memory_leakage_proven`; a separate helper returns `TranslationRouteProbeResult`.
-- Steps: if the orchestrator is unavailable, returns route evidence with `route_probe_available=false`; otherwise runs the exact and non-exact probes, reads `adapter_id`, counts exact-source hits, checks that the non-exact probe is successful, not bootstrap, and not exact-source. These are support helpers for the `continue-translation-training` report, not separate CLI commands.
-- What it does not do: it does not download data, does not train the model, and does not prove full held-out/product quality; it is a narrow route-evidence check so that exact-memory replay is not hidden under the guise of generalization.
+- Input: an already loaded/further trained `TranslationMachine`; inside, the helper requests the orchestrator and launches two source prompts: the exact `add null check ValidateToken` and the non-exact `add a null check before ValidateToken`.
+- Output: `Dictionary<string, object?>` with `route_probe_available`, `route_ids`, exact/non-exact adapter ids, output and `exact_memory_leakage_proven`; a separate helper returns `TranslationRouteProbeResult`.
+- Steps: if the orchestrator is unavailable, returns route evidence with `route_probe_available=false`; otherwise launches the exact and non-exact probes, reads `adapter_id`, counts exact-source hits, checks that the non-exact probe is successful, not bootstrap and not exact-source. These are support helpers for the `continue-translation-training` report and not separate CLI commands.
+- What it does not do: it does not download data, does not train a model and does not prove full held-out/product quality; this is a narrow route-evidence check, so as not to hide an exact-memory replay under the guise of generalization.
 
 ### Algorithm H: translation training corpus commands
 
-- Current status: there is no separate `audit-translation-corpus`, `build-translation-corpus`, or `export-translation-training-data` command in the `Main` switch.
-- How the data still passes through: `regenerate-translation-model-from-training-data` and `continue-translation-training` require a ready `training-manifest.json`, read `corpus_filename`, verify `corpus_sha256`, then read `corpus.jsonl.gz`; this must be a manifest compatible with `TranslationTrainingDataContract`, although the current tool path accesses the fields through a dictionary.
+- Current status: there is no separate command `audit-translation-corpus`, `build-translation-corpus` or `export-translation-training-data` in the `Main` switch.
+- How the data pass all the same: `regenerate-translation-model-from-training-data` and `continue-translation-training` require a ready `training-manifest.json`, read `corpus_filename`, check `corpus_sha256`, then read `corpus.jsonl.gz`; this must be a manifest compatible with `TranslationTrainingDataContract`, although the current tool path accesses the fields through a dictionary.
 - What it does not do: the CLI does not build a translation corpus from private pairs in a separate callable command path; if this is needed, it is a separate work order.
 
-## 4. Exact quotations from the code
+A `corpus.jsonl.gz` row can additionally contain `phrase_mappings`: an array of correspondences between parts of the lesson given in advance, for example `"phrase_mappings": [{"source_phrase": "delete", "target_phrase": "удали"}, {"source_phrase": "the file", "target_phrase": "файл"}]`. `ReadTranslationCorpusRowsAsync` reads these pairs, and `BuildTranslationContinueExample` passes them into `ExecutorOutput.PhraseMappings` to the existing training component. The field is used in regeneration and continue training through a common converter; the memory algorithm does not change. When the field is absent or its value is `null`, the former `null` is passed; an empty array stays empty. The other obligatory fields of the row are kept.
+
+## 4. Exact quotes from the code
 
 ### The dispatcher explicitly contains translation commands
 
@@ -211,7 +213,7 @@ flowchart TD
     }
 ```
 
-Why it matters: this is the list of actually callable commands. There is no translation-specific corpus audit/build command here, but there are export/import/publish/load/continue paths.
+Why it matters: this is the list of really callable commands. There is no translation-specific corpus audit/build command here, but there are export/import/publish/load/continue paths.
 
 ### Export copies checkpoint/report and creates a manifest
 
@@ -258,9 +260,9 @@ Why it matters: this is the list of actually callable commands. There is no tran
     }
 ```
 
-Why it matters: the export command is packaging. It copies existing files and validates manifest shape; it does not train or fresh-load.
+Why it matters: export command is packaging. It copies existing files and validates manifest shape; it does not train or fresh-load.
 
-### Regenerate verifies the training manifest hash and trains one committed row
+### Regenerate checks the training manifest hash and trains one committed row
 
 `27.TranslationDomain.Tools/Program.cs:1981-2020`
 
@@ -307,9 +309,9 @@ Why it matters: the export command is packaging. It copies existing files and va
             throw new InvalidOperationException(save.ErrorMessage);
 ```
 
-Why it matters: here the CLI actually calls `TranslationMachine.TrainStructuredBatchAsync` and `SaveCheckpointAsync`; readiness is still limited to one selected row.
+Why it matters: here the CLI really calls `TranslationMachine.TrainStructuredBatchAsync` and `SaveCheckpointAsync`; readiness is still limited by one chosen row.
 
-### Publish only writes a registry entry
+### Publish only writes registry entry
 
 `27.TranslationDomain.Tools/Program.cs:2197-2213`
 
@@ -333,7 +335,7 @@ Why it matters: here the CLI actually calls `TranslationMachine.TrainStructuredB
     }
 ```
 
-Why it matters: publish writes model registry metadata. It does not load a checkpoint and does not prove translation quality.
+Why it matters: publish writes model registry metadata. It does not load checkpoint and does not prove translation quality.
 
 ### PublishModelAsync writes the registry file, not a model
 
@@ -357,7 +359,7 @@ Why it matters: publish writes model registry metadata. It does not load a check
     }
 ```
 
-Why it matters: the helper updates `models/index.json` and takes accuracy from the manifest, but does not call `TranslationMachine.LoadCheckpointAsync`; registry/copy is not model readiness.
+Why it matters: the helper updates `models/index.json` and takes accuracy from the manifest but does not call `TranslationMachine.LoadCheckpointAsync`; registry/copy is not model readiness.
 
 ### ResolveModelManifestAsync resolves registry metadata only
 
@@ -378,7 +380,7 @@ Why it matters: the helper updates `models/index.json` and takes accuracy from t
     }
 ```
 
-Why it matters: `load-translation-model` gets the manifest path from the registry; this is only a lookup, not model readiness.
+Why it matters: `load-translation-model` receives the manifest path from the registry; this is only a lookup and not model readiness.
 
 ### ParseKeyValueArgs enforces CLI shape
 
@@ -412,9 +414,9 @@ Why it matters: `load-translation-model` gets the manifest path from the registr
     }
 ```
 
-Why it matters: the parser proves only the shape of the CLI arguments; it does not check the quality of the checkpoint, registry, or model.
+Why it matters: the parser proves only the form of the CLI arguments; it does not check the quality of the checkpoint, the registry or the model.
 
-### Load resolves the registry then runs a manifest probe
+### Load resolves registry then runs manifest probe
 
 `27.TranslationDomain.Tools/Program.cs:2353-2363`
 
@@ -496,9 +498,9 @@ Why it matters: load is registry + probe, not training.
         {
 ```
 
-Why it matters: the continue path refuses to claim no-replay without structured identities; this is an anti-masquerade guard.
+Why it matters: continue path refuses to claim no-replay without structured identities; this is an anti-masquerade guard.
 
-### Route evidence helpers separate exact memory from a non-exact probe
+### Route evidence helpers separate exact memory from non-exact probe
 
 `27.TranslationDomain.Tools/Program.cs:3405-3450`
 
@@ -583,7 +585,7 @@ Why it matters: the continue path refuses to claim no-replay without structured 
 
 Why it matters: these helpers add evidence to the continue report and separate the exact-source route from the non-exact probe. They are not a separate command and do not prove broad model readiness.
 
-### Import/load probe checks the checkpoint, KNN, and non-exact route
+### Import/load probe checks checkpoint, KNN and non-exact route
 
 `27.TranslationDomain.Tools/Program.cs:2941-3022`
 
@@ -692,9 +694,9 @@ Why it matters: this is the strongest CLI readiness probe in the tool. It still 
     <Nullable>enable</Nullable>
 ```
 
-Why it matters: the tool project directly references the model/domain projects and builds as an executable, not as a library model.
+Why it matters: tool project directly references model/domain projects and builds as an executable, not as a library model.
 
-## 5. Files and data flow
+## 5. Files and the data flow
 
 | Command | Input files | Output files | Real boundary |
 |---|---|---|---|
@@ -705,13 +707,13 @@ Why it matters: the tool project directly references the model/domain projects a
 | `load-translation-model` | `--model-id` | stdout probe JSON | Registry resolve + manifest probe |
 | `continue-translation-training` | manifest, checkpoint, training manifest, corpus | `translation-v1-continued-checkpoint.json`, `continue-report.json` | Fresh load + new-row training + anti-replay report |
 | route evidence helpers | loaded `TranslationMachine` inside continue path | route fields inside `continue-report.json` | Support probe only: exact/non-exact route evidence, not standalone CLI/model readiness |
-| translation corpus audit/build | No separate callable command | None | Known documentation/CLI gap |
+| translation corpus audit/build | There is no separate callable command | None | Known documentation/CLI gap |
 
 ## 6. QA / test mapping
 
-The tests were not run in D5B. A focused search over `export-translation-model`, `continue-translation-training`, `load-translation-model`, `publish-translation-model`, `regenerate-translation-model-from-training-data` in `Tests` found no direct tests for `Program.cs` CLI commands. Existing D5A tests for `27.TranslationDomain` cover model-side checkpoint/load/continue concepts, but do not prove CLI stdout/stderr/exit-code behavior.
+The tests were not launched in D5B. A focused search for `export-translation-model`, `continue-translation-training`, `load-translation-model`, `publish-translation-model`, `regenerate-translation-model-from-training-data` in `Tests` found no direct tests of the `Program.cs` CLI commands. The existing D5A tests for `27.TranslationDomain` cover model-side checkpoint/load/continue concepts but do not prove CLI stdout/stderr/exit-code behavior.
 
-| Behavior | Evidence now | Status |
+| Behaviour | Evidence now | Status |
 |---|---|---|
 | Command dispatch | Source quote `Program.Main` | Source-covered, not runtime-tested in D5B |
 | Manifest/checkpoint packaging | Source quote `ExportTranslationModelAsync` | Source-covered, no CLI test run |
@@ -725,24 +727,24 @@ The tests were not run in D5B. A focused search over `export-translation-model`,
 - CLI exit `0` is not product quality by itself.
 - CLI is not the model.
 - JSON/report/registry/copy is not model readiness.
-- A JSON report, `manifest.json`, `models/index.json`, a PowerShell wrapper, or a copied checkpoint is evidence only, not a substitute for model readiness.
+- JSON report, `manifest.json`, `models/index.json`, PowerShell wrapper or copied checkpoint is evidence only, not a substitute for model readiness.
 - `publish-translation-model` writes registry metadata; it does not load or evaluate the model.
-- `export-translation-model` packages existing artifacts; it does not prove the checkpoint can fresh-load.
+- `export-translation-model` packages existing artifacts; it does not prove checkpoint can fresh-load.
 - `import-translation-model` / `load-translation-model` run fixture probes; fixture probes are useful but narrower than full held-out/product evaluation.
 - `continue-translation-training` writes `continue-report.json`; the report must be read with its anti-replay fields and route evidence, not treated as blanket quality.
 - Missing translation-specific corpus audit/build commands must not be hidden by orchestration commands with similar names.
 
 ## 8. Current status
 
-| Component | File | Status | What actually works now |
+| Component | File | Status | What really works now |
 |---|---|---|---|
-| `Program.Main` | `27.TranslationDomain.Tools/Program.cs` | ✅ Complete | Dispatches translation/orchestration/skill commands; unknown command returns usage error |
-| `ExportTranslationModelAsync` | `27.TranslationDomain.Tools/Program.cs` | ✅ Complete | Copies checkpoint/report, writes manifest, prints paths |
-| `RegenerateTranslationModelFromTrainingDataAsync` | `27.TranslationDomain.Tools/Program.cs` | ✅ Complete narrow path | Trains one committed row from corpus and writes checkpoint/report/manifest |
-| `ImportTranslationModelAsync` / `ProbeTranslationManifestAsync` | `27.TranslationDomain.Tools/Program.cs` | ✅ Complete fixture probe | Loads checkpoint and checks exact/non-exact fixture probes |
-| `PublishTranslationModelAsync` | `27.TranslationDomain.Tools/Program.cs` | ✅ Complete registry path | Updates model index through `PublishModelAsync` |
-| `LoadTranslationModelAsync` | `27.TranslationDomain.Tools/Program.cs` | ✅ Complete registry probe | Resolves model id to manifest and reuses import probe |
-| `ContinueTranslationTrainingAsync` | `27.TranslationDomain.Tools/Program.cs` | ✅ Complete guarded continue path | Loads checkpoint, verifies corpus hash, excludes old pair ids, trains new rows, writes continued checkpoint/report |
+| `Program.Main` | `27.TranslationDomain.Tools/Program.cs` | ✅ Full | Dispatches translation/orchestration/skill commands; unknown command returns usage error |
+| `ExportTranslationModelAsync` | `27.TranslationDomain.Tools/Program.cs` | ✅ Full | Copies checkpoint/report, writes manifest, prints paths |
+| `RegenerateTranslationModelFromTrainingDataAsync` | `27.TranslationDomain.Tools/Program.cs` | ✅ Full narrow path | Trains one committed row from corpus and writes checkpoint/report/manifest |
+| `ImportTranslationModelAsync` / `ProbeTranslationManifestAsync` | `27.TranslationDomain.Tools/Program.cs` | ✅ Full fixture probe | Loads checkpoint and checks exact/non-exact fixture probes |
+| `PublishTranslationModelAsync` | `27.TranslationDomain.Tools/Program.cs` | ✅ Full registry path | Updates model index through `PublishModelAsync` |
+| `LoadTranslationModelAsync` | `27.TranslationDomain.Tools/Program.cs` | ✅ Full registry probe | Resolves model id to manifest and reuses import probe |
+| `ContinueTranslationTrainingAsync` | `27.TranslationDomain.Tools/Program.cs` | ✅ Full guarded continue path | Loads checkpoint, verifies corpus hash, excludes old pair ids, trains new rows, writes continued checkpoint/report |
 | `BuildTranslationRouteEvidenceAsync` / `RunTranslationRouteProbeAsync` | `27.TranslationDomain.Tools/Program.cs` | ✅ Support helpers for the continue report | Runs exact/non-exact route probes and records exact-memory leakage fields; not standalone CLI/model readiness |
 | Translation corpus audit/build CLI | `27.TranslationDomain.Tools/Program.cs` | ⚠️ Absent | No `audit-translation-corpus` / `build-translation-corpus` / `export-translation-training-data` command in `Main` switch |
 

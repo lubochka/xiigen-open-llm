@@ -512,10 +512,12 @@ public sealed class OssEquivalentsTests
         Assert.False(ExternalAiStateGuards.ShouldRequestExternalAiApproval(state));
     }
 
-    [Fact]
-    public async Task StateCheckpointer_SaveAndLoadLatest_RoundTrips()
+    [Theory]
+    [InlineData("")]
+    [InlineData(";checkpoint")]
+    public async Task StateCheckpointer_SaveAndLoadLatest_RoundTrips(string fileNameSuffix)
     {
-        var dbPath = Path.Combine(Path.GetTempPath(), $"cp_{Guid.NewGuid()}.db");
+        var dbPath = Path.Combine(Path.GetTempPath(), $"cp_{Guid.NewGuid()}{fileNameSuffix}.db");
         try
         {
             await using var checkpointer = new StateCheckpointer(dbPath);
@@ -527,6 +529,8 @@ public sealed class OssEquivalentsTests
             var loadResult = await checkpointer.LoadLatestAsync();
             Assert.True(loadResult.IsSuccess);
             Assert.Equal("state-a", loadResult.Value.StateName);
+            Assert.Equal("value", ((JsonElement)loadResult.Value.StateData["key"]).GetString());
+            Assert.True(File.Exists(dbPath));
         }
         finally
         {
@@ -664,7 +668,7 @@ public sealed class OssEquivalentsV4Tests
     [Fact]
     public void PromptTranslator_Russian_Imperative_SOV()
     {
-        // E25+E27: Russian imperative "Добавь проверку null" → "Add null check"
+        // E25+E27: Russian imperative "Dobav' proverku null" → "Add null check"
         var translator = new PromptTranslator();
         var result = translator.ToEnglish("Добавь проверку null");
         Assert.True(result.IsSuccess);
@@ -694,7 +698,7 @@ public sealed class OssEquivalentsV4Tests
     [Fact]
     public void PromptTranslator_ContextDict_Stream_vs_Flow()
     {
-        // E26: "потоком" (ADJ before) → "stream" (not "flow") via POS context
+        // E26: "potokom" (ADJ before) → "stream" (not "flow") via POS context
         // Direct TranslationDictionary test to verify E26 disambiguation
         var dict = TranslationDictionary.BuildDefault();
         string stream = dict.TranslateWithContext("потоком", new[] { 9 }, Array.Empty<int>());

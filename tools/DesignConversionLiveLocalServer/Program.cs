@@ -5,7 +5,6 @@
 
 using System.Diagnostics;
 using System.Net;
-using System.Net.Http;
 using System.Globalization;
 using System.Reflection;
 using System.Security;
@@ -14,12 +13,17 @@ using System.Text;
 using System.Text.Json;
 using AgentInfrastructure;
 using AgentInfrastructure.Logical;
+using ContinuousLearning;
 using DesignConversionDomain;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using ModelServer.DesignConversion;
+
+var preParseReadyFile = Pass143ReadyFileCleanup.TryExtractReadyFileForCleanup(args);
+Pass143ReadyFileCleanup.TryDelete(preParseReadyFile);
 
 Pass143Options options;
 try
@@ -39,57 +43,115 @@ catch (ArgumentException ex)
     return;
 }
 
-var sourceIdentity = Pass143SourceIdentitySnapshot.Create(options.ExpectedSourceCommit);
-using var externalVisualProviderSharedHttpClient =
-    DesignConversionExternalVisualJudgeNetwork.CreateSecureHttpClient();
-Pass143LiveLocalRuntime runtime;
+DesignConversionRetainedDpoPolicyBaseActivationLease? retainedDpoPolicyBaseLease = null;
+if (Pass143RetainedDpoPolicyBaseActivationDecision.ShouldActivate(options))
+{
+    var activation = await DesignConversionRetainedDpoPolicyBaseActivation
+        .ActivateAsync();
+    if (!activation.IsSuccess)
+    {
+        Console.Error.WriteLine(
+            activation.ErrorCode + ": " + activation.ErrorMessage);
+        Environment.ExitCode = 64;
+        return;
+    }
+
+    retainedDpoPolicyBaseLease = activation.Lease;
+}
+await using var ownedRetainedDpoPolicyBaseLease = retainedDpoPolicyBaseLease;
+
 try
 {
-    runtime = await Pass143LiveLocalRuntime.CreateAsync(
-        options,
-        externalVisualProviderSharedHttpClient);
+    var sourceIdentity = Pass143SourceIdentitySnapshot.Create(options.ExpectedSourceCommit);
+    Pass143LiveLocalRuntime runtime;
+    try
+    {
+        runtime = await Pass143LiveLocalRuntime.CreateAsync(
+            options,
+            dpoPolicyBaseProvider: ownedRetainedDpoPolicyBaseLease?.Provider,
+            legalTeacherAdmissionAuthority:
+                ownedRetainedDpoPolicyBaseLease?.LegalTeacherAdmissionAuthority);
+    }
+    catch (Pass143ArtifactDbRootUnavailableException ex)
+    {
+        Console.Error.WriteLine(ex.Message);
+        Environment.ExitCode = 64;
+        return;
+    }
+    catch (Pass143TrainingIntakeDpoPairStoreRootUnavailableException ex)
+    {
+        Console.Error.WriteLine(ex.Message);
+        Environment.ExitCode = 64;
+        return;
+    }
+    catch (Pass143MachineBootstrapCheckpointException ex)
+    {
+        Console.Error.WriteLine(ex.Message);
+        Environment.ExitCode = 64;
+        return;
+    }
+
+    if (runtime is null)
+        throw new InvalidOperationException("Pass143 live-local runtime creation returned null.");
+
+    var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+    {
+        Args = []
+    });
+    builder.WebHost.UseKestrel().UseUrls("http://127.0.0.1:0");
+    var accountingReconciliation = CreateAccountingReconciliationHostedService(
+        runtime,
+        options);
+    builder.Services.AddSingleton(accountingReconciliation);
+    builder.Services.AddSingleton<IHostedService>(accountingReconciliation);
+
+    await using var app = builder.Build();
+    switch (runtime.RouteProfile)
+    {
+        case Pass143LiveLocalRouteProfile.NonTraining:
+            app.ConfigureNonTrainingDesignConversionModelServer(runtime.Registry);
+            break;
+        case Pass143LiveLocalRouteProfile.NonDurable:
+            app.ConfigureNonDurableDesignConversionModelServer(runtime.Registry);
+            break;
+        case Pass143LiveLocalRouteProfile.Full:
+            app.ConfigureDesignConversionModelServer(runtime.Registry);
+            break;
+        default:
+            throw new InvalidOperationException($"Unsupported Pass143 live-local route profile: {runtime.RouteProfile}.");
+    }
+    if (runtime.ArtifactUploadHandler is { } artifactUploadHandler)
+        app.MapDesignConversionModelServerArtifactUpload(artifactUploadHandler);
+    app.MapGet(
+        "/__pass143/health",
+        () => Results.Json(
+            CreateHealthBody(
+                runtime,
+                sourceIdentity,
+                accountingReconciliation.Status)));
+
+    await DesignConversionLiveLocalReadyFileLifecycle.RunAsync(
+        startAsync: () => app.StartAsync(),
+        writeReadyFile: () =>
+        {
+            var baseAddress = ResolveStartedAddress(app);
+            WriteReadyFile(
+                options.ReadyFile,
+                baseAddress,
+                runtime,
+                sourceIdentity,
+                accountingReconciliation.Status);
+            Console.WriteLine($"PASS143_SERVER_READY {baseAddress}");
+            Console.Out.Flush();
+        },
+        waitForShutdownAsync: () => app.WaitForShutdownAsync(),
+        cleanupReadyFile: () =>
+            Pass143ReadyFileCleanup.TryDelete(options.ReadyFile));
 }
-catch (Pass143ArtifactDbRootUnavailableException ex)
+finally
 {
-    Console.Error.WriteLine(ex.Message);
-    Environment.ExitCode = 64;
-    return;
+    Pass143ReadyFileCleanup.TryDelete(options.ReadyFile);
 }
-
-if (runtime is null)
-    throw new InvalidOperationException("Pass143 live-local runtime creation returned null.");
-
-var builder = WebApplication.CreateBuilder(new WebApplicationOptions
-{
-    Args = []
-});
-builder.WebHost.UseKestrel().UseUrls("http://127.0.0.1:0");
-
-await using var app = builder.Build();
-switch (runtime.RouteProfile)
-{
-    case Pass143LiveLocalRouteProfile.NonTraining:
-        app.ConfigureNonTrainingDesignConversionModelServer(runtime.Registry);
-        break;
-    case Pass143LiveLocalRouteProfile.NonDurable:
-        app.ConfigureNonDurableDesignConversionModelServer(runtime.Registry);
-        break;
-    case Pass143LiveLocalRouteProfile.Full:
-        app.ConfigureDesignConversionModelServer(runtime.Registry);
-        break;
-    default:
-        throw new InvalidOperationException($"Unsupported Pass143 live-local route profile: {runtime.RouteProfile}.");
-}
-if (runtime.ArtifactUploadHandler is { } artifactUploadHandler)
-    app.MapDesignConversionModelServerArtifactUpload(artifactUploadHandler);
-app.MapGet("/__pass143/health", () => Results.Json(CreateHealthBody(runtime, sourceIdentity)));
-
-await app.StartAsync();
-var baseAddress = ResolveStartedAddress(app);
-WriteReadyFile(options.ReadyFile, baseAddress, runtime, sourceIdentity);
-Console.WriteLine($"PASS143_SERVER_READY {baseAddress}");
-Console.Out.Flush();
-await app.WaitForShutdownAsync();
 
 static Uri ResolveStartedAddress(WebApplication app)
 {
@@ -111,7 +173,8 @@ static void WriteReadyFile(
     string readyFile,
     Uri baseAddress,
     Pass143LiveLocalRuntime runtime,
-    Pass143SourceIdentitySnapshot sourceIdentity)
+    Pass143SourceIdentitySnapshot sourceIdentity,
+    DesignConversionAccountingReconciliationStatus accountingReconciliation)
 {
     var directory = Path.GetDirectoryName(readyFile);
     if (!string.IsNullOrWhiteSpace(directory))
@@ -120,7 +183,12 @@ static void WriteReadyFile(
     var endpointPath = runtime.RoutePaths.Contains(DesignConversionModelServerEndpointRegistry.EndpointPath, StringComparer.Ordinal)
         ? DesignConversionModelServerEndpointRegistry.EndpointPath
         : DesignConversionModelServerEndpointRegistry.ImprovementLoopEndpointPath;
-    var body = CreateReadyBody(baseAddress, endpointPath, runtime, sourceIdentity);
+    var body = CreateReadyBody(
+        baseAddress,
+        endpointPath,
+        runtime,
+        sourceIdentity,
+        accountingReconciliation);
     var readyJson = JsonSerializer.Serialize(body, DesignConversionModelServerHttpHandler.JsonOptions);
     var tempReadyFile = readyFile + "." + Guid.NewGuid().ToString("N") + ".tmp";
     try
@@ -140,13 +208,18 @@ static void WriteReadyFile(
 
 static Dictionary<string, object?> CreateHealthBody(
     Pass143LiveLocalRuntime runtime,
-    Pass143SourceIdentitySnapshot sourceIdentity)
+    Pass143SourceIdentitySnapshot sourceIdentity,
+    DesignConversionAccountingReconciliationStatus accountingReconciliation)
 {
     var body = new Dictionary<string, object?>
     {
-        ["status"] = "ok"
+        ["status"] = accountingReconciliation.Degraded ? "degraded" : "ok"
     };
-    AddPublicRuntimeFields(body, runtime, sourceIdentity);
+    AddPublicRuntimeFields(
+        body,
+        runtime,
+        sourceIdentity,
+        accountingReconciliation);
     return body;
 }
 
@@ -154,30 +227,39 @@ static Dictionary<string, object?> CreateReadyBody(
     Uri baseAddress,
     string endpointPath,
     Pass143LiveLocalRuntime runtime,
-    Pass143SourceIdentitySnapshot sourceIdentity)
+    Pass143SourceIdentitySnapshot sourceIdentity,
+    DesignConversionAccountingReconciliationStatus accountingReconciliation)
 {
     var body = new Dictionary<string, object?>
     {
         ["baseUrl"] = baseAddress.ToString().TrimEnd('/'),
         ["endpointPath"] = endpointPath
     };
-    AddPublicRuntimeFields(body, runtime, sourceIdentity);
+    AddPublicRuntimeFields(
+        body,
+        runtime,
+        sourceIdentity,
+        accountingReconciliation);
     return body;
 }
 
 static void AddPublicRuntimeFields(
     IDictionary<string, object?> body,
     Pass143LiveLocalRuntime runtime,
-    Pass143SourceIdentitySnapshot sourceIdentity)
+    Pass143SourceIdentitySnapshot sourceIdentity,
+    DesignConversionAccountingReconciliationStatus accountingReconciliation)
 {
     var renderArtifactRootRef = PublicRenderArtifactRootRef(runtime);
     body["sourceIdentity"] = sourceIdentity;
     body["machineBackedLocal"] = runtime.MachineBackedLocal;
     body["fullLocalRouteSet"] = runtime.FullLocalRouteSet;
+    body["measurementGateThresholdsConfigured"] =
+        runtime.MeasurementGateThresholdsConfigured;
     body["routePaths"] = runtime.RoutePaths;
     foreach (var pair in runtime.Flow38PublicBoundary.ToPublicFields())
         body[pair.Key] = pair.Value;
     body["artifactUploadRouteMapped"] = runtime.ArtifactUploadRouteMapped;
+    body["accountingReconciliation"] = accountingReconciliation;
     body["artifactUploadConfigured"] = runtime.ArtifactUploadConfigured;
     body["artifactUploadEndpointPath"] = runtime.ArtifactUploadEndpointPath;
     body["artifactUploadFailClosedAdmissionRequired"] = runtime.ArtifactUploadFailClosedAdmissionRequired;
@@ -197,15 +279,27 @@ static void AddPublicRuntimeFields(
         runtime.BrowserExecutablePath,
         runtime.BrowserRendererConfigured,
         runtime.BrowserRendererRuntimeAvailable);
+    body["browserRendererPngProofRequired"] = runtime.BrowserRendererPngProofRequired;
+    body["browserRendererPngProofAttempted"] = runtime.BrowserRendererPngProofAttempted;
+    body["browserRendererPngProofValid"] = runtime.BrowserRendererPngProofValid;
+    body["browserRendererPngProofStartupStatus"] = runtime.BrowserRendererPngProofStartupStatus;
+    body["browserRendererPngProofNonReadyCode"] = runtime.BrowserRendererPngProofNonReadyCode;
+    body["browserRendererPngProofNonReadyReason"] = runtime.BrowserRendererPngProofNonReadyReason;
+    body["browserRendererPngProofEvidenceCount"] = runtime.BrowserRendererPngProofEvidenceCount;
+    body["browserRendererPngProofRequiredArtifactCount"] = runtime.BrowserRendererPngProofRequiredArtifactCount;
+    body["browserRendererPngProofRequiredViewportCount"] = runtime.BrowserRendererPngProofRequiredViewportCount;
+    body["browserRendererPngProofObservedViewportCount"] = runtime.BrowserRendererPngProofObservedViewportCount;
     body["scaffoldRendererMode"] = runtime.ScaffoldRendererMode;
     body["renderProviderStartupStatus"] = runtime.RenderProviderStartupStatus;
     body["renderProviderNonReadyCode"] = runtime.RenderProviderNonReadyCode;
     body["renderProviderNonReadyReason"] = runtime.RenderProviderNonReadyReason;
-    body["visualJudgeProviderKind"] = runtime.ExternalVisualProvider.ProviderKind;
-    body["visualJudgeProviderConfigured"] = runtime.ExternalVisualProvider.Configured;
-    body["visualJudgeProviderAvailable"] = runtime.ExternalVisualProvider.Available;
+    body["visualJudgeProviderKind"] = "server_owned_local_evaluation_only";
     body["machineTrainingRows"] = runtime.MachineTrainingRows;
     body["learnedWeightArtifactCount"] = runtime.LearnedWeightArtifactCount;
+    body["machineTrainingExecutedAtStartup"] = runtime.MachineTrainingExecutedAtStartup;
+    body["machineBootstrapCheckpointIdentity"] = runtime.MachineBootstrapCheckpointIdentity;
+    body["machineBootstrapCheckpointSha256"] = runtime.MachineBootstrapCheckpointSha256;
+    body["deterministicLogicClaimedAsLearning"] = runtime.DeterministicLogicClaimedAsLearning;
     body["machineBackedApiFactoryCaller"] = runtime.MachineBackedApiFactoryCaller;
     body["machineBackedApiRuntimeProbeAttempted"] = runtime.MachineBackedApiRuntimeProbeAttempted;
     body["machineBackedApiRuntimeProbeExecuted"] = runtime.MachineBackedApiRuntimeProbeExecuted;
@@ -227,28 +321,14 @@ static void AddPublicRuntimeFields(
         .Select(evidence => evidence.ToPublicJsonObject())
         .ToArray();
     body["localArtifactDbConfigured"] = runtime.LocalArtifactDbConfigured;
-    body["externalVisualProvider"] = runtime.ExternalVisualProvider.ToPublicJsonObject();
-    body["externalVisualProviderKind"] = runtime.ExternalVisualProvider.ProviderKind;
-    body["externalVisualProviderConfigured"] = runtime.ExternalVisualProvider.Configured;
-    body["externalVisualProviderAvailable"] = runtime.ExternalVisualProvider.Available;
-    body["externalVisualProviderConfigComplete"] = runtime.ExternalVisualProvider.ConfigComplete;
-    body["externalVisualProviderFactoryReady"] = runtime.ExternalVisualProvider.FactoryReady;
-    body["externalVisualProviderNetworkCallExecuted"] = runtime.ExternalVisualProvider.NetworkCallExecuted;
-    body["externalVisualProviderRealProviderExecuted"] = runtime.ExternalVisualProvider.RealExternalProviderExecuted;
-    body["externalVisualProviderRequestScopedResolverConfigured"] =
-        runtime.ExternalVisualProviderRequestScopedResolverConfigured;
-    body["externalVisualProviderSharedHttpClientInjected"] =
-        runtime.ExternalVisualProviderSharedHttpClientInjected;
-    body["externalVisualProviderSharedHttpClientOwnedByServerProcess"] =
-        runtime.ExternalVisualProviderSharedHttpClientOwnedByServerProcess;
-    body["externalVisualProviderSharedHttpClientDisposedByRegistry"] =
-        runtime.ExternalVisualProviderSharedHttpClientDisposedByRegistry;
+    body["externalJudgeCarrierPresent"] = false;
+    body["externalVisualJudgeRuntimeRemoved"] = true;
+    body["serverOwnedLocalEvaluationOnly"] = true;
     foreach (var pair in runtime.RouteAdmissionPublicMetadata)
         body[pair.Key] = pair.Value;
 
     body["localhostOnly"] = true;
     body["publicDeploymentVerified"] = false;
-    body["externalProviderCalled"] = runtime.ExternalVisualProvider.NetworkCallExecuted;
     body["trainedModelAuthority"] = false;
     body["productReady"] = false;
 }
@@ -256,7 +336,106 @@ static void AddPublicRuntimeFields(
 static string PublicRenderArtifactRootRef(Pass143LiveLocalRuntime runtime)
     => string.IsNullOrWhiteSpace(runtime.RenderArtifactRoot)
         ? string.Empty
-        : "artifact://pass143/live-local/render-artifacts/root";
+        // The public ref does not repeat the root/home/tmp directory name: it is only a stable
+        // logical label, not part of a local path.
+        : "artifact://pass143/live-local/render-artifacts/store";
+
+static DesignConversionAccountingReconciliationHostedService
+    CreateAccountingReconciliationHostedService(
+        Pass143LiveLocalRuntime runtime,
+        Pass143Options options)
+{
+    if (runtime.RouteProfile != Pass143LiveLocalRouteProfile.Full)
+        return DesignConversionAccountingReconciliationHostedService.Disabled();
+
+    var reconciliationRuntime = runtime.Registry.AccountingReconciliationRuntime
+        ?? throw new InvalidOperationException(
+            DesignConversionAccountingReconciliationHostedService.ConfigurationInvalidErrorCode +
+            ": the full production route did not expose its exact accounting runtime.");
+    if (reconciliationRuntime.LocalArtifactDb is not
+        IDesignConversionPostEvaluationStateRootProvider postEvaluationRootProvider)
+    {
+        throw new InvalidOperationException(
+            DesignConversionAccountingReconciliationHostedService.ConfigurationInvalidErrorCode +
+            ": the full production route did not expose a durable post-evaluation state root.");
+    }
+
+    return new DesignConversionAccountingReconciliationHostedService(
+        reconciliationRuntime,
+        postEvaluationRootProvider.PostEvaluationStateRootDirectory,
+        options.VisualCostBudgetStoreRootDirectory);
+}
+
+file static class Pass143ReadyFileCleanup
+{
+    private const string ReadyFileOption = "--ready-file";
+
+    public static string? TryExtractReadyFileForCleanup(string[] args)
+    {
+        var optionIndexes = args
+            .Select((argument, index) => (argument, index))
+            .Where(item => string.Equals(item.argument, ReadyFileOption, StringComparison.Ordinal))
+            .Select(item => item.index)
+            .ToArray();
+        if (optionIndexes.Length != 1)
+            return null;
+
+        var valueIndex = optionIndexes[0] + 1;
+        if (valueIndex >= args.Length
+            || string.IsNullOrWhiteSpace(args[valueIndex])
+            || args[valueIndex].StartsWith("--", StringComparison.Ordinal))
+        {
+            return null;
+        }
+
+        return args[valueIndex];
+    }
+
+    public static void TryDelete(string? path)
+    {
+        if (string.IsNullOrWhiteSpace(path))
+            return;
+
+        try
+        {
+            var fullPath = Path.GetFullPath(path);
+            if (Directory.Exists(fullPath)
+                || !File.Exists(fullPath)
+                || AnyExistingPathSegmentIsReparsePoint(fullPath))
+            {
+                return;
+            }
+
+            var attributes = File.GetAttributes(fullPath);
+            if ((attributes & (FileAttributes.Directory | FileAttributes.Device | FileAttributes.ReparsePoint)) != 0)
+                return;
+
+            File.Delete(fullPath);
+        }
+        catch (Exception exception) when (
+            exception is ArgumentException or NotSupportedException or PathTooLongException or SecurityException
+                or IOException or UnauthorizedAccessException)
+        {
+            // Cleanup is deliberately best-effort and never exposes the configured path.
+        }
+    }
+
+    private static bool AnyExistingPathSegmentIsReparsePoint(string fullPath)
+    {
+        if ((File.GetAttributes(fullPath) & FileAttributes.ReparsePoint) != 0)
+            return true;
+
+        var directory = new DirectoryInfo(Path.GetDirectoryName(fullPath)!);
+        while (directory is not null)
+        {
+            if (directory.Exists && (directory.Attributes & FileAttributes.ReparsePoint) != 0)
+                return true;
+            directory = directory.Parent;
+        }
+
+        return false;
+    }
+}
 
 sealed record Pass143ArtifactUploadStartup(
     DesignConversionModelServerArtifactUploadHttpHandler? Handler,
@@ -298,6 +477,28 @@ sealed class Pass143ArtifactDbRootUnavailableException : Exception
     }
 }
 
+sealed class Pass143TrainingIntakeDpoPairStoreRootUnavailableException : Exception
+{
+    public const string Code =
+        "DESIGN_CONVERSION_TRAINING_INTAKE_DPO_STATE_ROOT_UNAVAILABLE";
+    public const string SafeMessage =
+        Code +
+        ": Pass143 live-local training-intake DPO pair-store could not prepare a native state root or prove the migration boundary before ready.";
+
+    public Pass143TrainingIntakeDpoPairStoreRootUnavailableException()
+        : base(SafeMessage)
+    {
+    }
+
+    public Pass143TrainingIntakeDpoPairStoreRootUnavailableException(
+        string safeMessage)
+        : base(string.IsNullOrWhiteSpace(safeMessage)
+            ? SafeMessage
+            : safeMessage)
+    {
+    }
+}
+
 static class Pass143ArtifactDbRootStartup
 {
     public static string NormalizeRootOrThrowUnavailable(string artifactDbRoot)
@@ -328,12 +529,23 @@ static class Pass143ArtifactDbRootStartup
            path.Any(character => char.IsControl(character) || character is '"' or '<' or '>' or '|' or '?' or '*');
 }
 
+static class Pass143RetainedDpoPolicyBaseActivationDecision
+{
+    public static bool ShouldActivate(Pass143Options options)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        return !options.ScaffoldRenderer
+            && !string.IsNullOrWhiteSpace(options.ArtifactDbRoot);
+    }
+}
+
 sealed record Pass143Options(
     string ReadyFile,
     bool MachineBackedLocal,
     bool ScaffoldRenderer,
     string? ArtifactDbRoot,
-    bool ExternalVisualProviderFromEnv,
+    DesignConversionTrainingIntakeDpoPairStoreOptions?
+        TrainingIntakeDpoPairStoreOptions,
     string? ExpectedSourceCommit,
     DesignConversionModelServerRouteAdmissionOptions? RouteAdmissionOptions,
     string? ModelActivationStateRootDirectory,
@@ -342,7 +554,9 @@ sealed record Pass143Options(
     string VisualCostBudgetStoreRootDirectory,
     DesignConversionModelServerModelLifecycleTokenKeyRingOptions? ModelLifecycleTokenKeyRingOptions,
     string Flow38QuarantineStateRootDirectory,
-    string? Flow38QuarantineBearerToken)
+    string? Flow38QuarantineBearerToken,
+    DesignConversionModelServerMeasurementGateThresholdConfiguration?
+        MeasurementGateThresholdConfiguration)
 {
     private const string ExpectedSourceCommitEnvironmentName = "DESIGN_CONVERSION_EXPECTED_SOURCE_COMMIT";
     private const string RouteAdmissionEnabledEnvironmentName = "DESIGN_CONVERSION_LIVE_ROUTE_ADMISSION_ENABLED";
@@ -357,13 +571,58 @@ sealed record Pass143Options(
     private const string Flow38QuarantineBearerTokenEnvironmentName =
         DesignConversionModelServerFlow38QuarantineHandler.BearerTokenEnvironmentName;
     private const string ArtifactDbRootRequiredCode = "DESIGN_CONVERSION_LIVE_LOCAL_ARTIFACT_DB_ROOT_REQUIRED";
+    private const string MeasurementGateThresholdsFileOption =
+        "--measurement-gate-thresholds-file";
+    private const string TrainingIntakeDpoStateRootOption =
+        "--training-intake-dpo-state-root";
+    private const string TrainingIntakeDpoStateRootEnvironmentName =
+        "DESIGN_CONVERSION_TRAINING_INTAKE_DPO_STATE_ROOT";
+    private const string TrainingIntakeDpoStateRootSplitBrainCode =
+        "DESIGN_CONVERSION_TRAINING_INTAKE_DPO_STATE_ROOT_SPLIT_BRAIN";
+    private const string TrainingIntakeDpoStateRootInvalidCode =
+        "DESIGN_CONVERSION_TRAINING_INTAKE_DPO_STATE_ROOT_INVALID";
 
     public static Pass143Options Parse(string[] args)
     {
+        if (ReadFlag(args, string.Concat("--external-visual-", "provider-from-env")))
+        {
+            throw new ArgumentException(
+                "External visual-provider selection was removed; Pass143 uses server-owned local evaluation only.");
+        }
+
         var readyFile = ReadValue(args, "--ready-file");
         if (string.IsNullOrWhiteSpace(readyFile))
             throw new ArgumentException("Pass143 live-local server requires --ready-file <path>.");
+        var measurementGateThresholdsFile = ReadOptionalSingleExactValue(
+            args,
+            MeasurementGateThresholdsFileOption);
+        DesignConversionModelServerMeasurementGateThresholdConfiguration?
+            measurementGateThresholdConfiguration = null;
+        if (measurementGateThresholdsFile is not null)
+        {
+            var loaded =
+                DesignConversionModelServerMeasurementGateThresholdConfiguration.LoadFromFile(
+                    measurementGateThresholdsFile);
+            if (!loaded.IsSuccess)
+            {
+                throw new ArgumentException(
+                    (loaded.ErrorCode ??
+                     DesignConversionModelServerMeasurementGateThresholdConfiguration.ErrorCodePrefix +
+                     "READ_FAILED") +
+                    ": Measurement gate threshold configuration is invalid.");
+            }
+
+            measurementGateThresholdConfiguration = loaded.Value!;
+        }
+
         var artifactDbRoot = NormalizeArtifactDbRoot(ReadValue(args, "--artifact-db-root"));
+        // Live-local receives the same explicit state root from the command line or
+        // environment so that the operator
+        // does not depend on `/tmp` or create split-brain between two paths.
+        var trainingIntakeDpoPairStoreOptions =
+            ParseTrainingIntakeDpoPairStoreOptions(
+                args,
+                Environment.GetEnvironmentVariable);
         var privateRuntimeDataRoot = ResolvePrivateRuntimeDataRoot(readyFile, artifactDbRoot);
         var modelLifecycleTokenKeyRingOptions = ParseModelLifecycleTokenKeyRingOptions(
             privateRuntimeDataRoot,
@@ -400,7 +659,7 @@ sealed record Pass143Options(
             machineBackedLocal,
             scaffoldRenderer,
             artifactDbRoot,
-            ReadFlag(args, "--external-visual-provider-from-env"),
+            trainingIntakeDpoPairStoreOptions,
             ReadValue(args, "--expected-source-commit") ??
                 Environment.GetEnvironmentVariable(ExpectedSourceCommitEnvironmentName),
             ParseRouteAdmissionOptions(args, privateRuntimeDataRoot),
@@ -410,13 +669,77 @@ sealed record Pass143Options(
             visualCostBudgetStoreRootDirectory,
             modelLifecycleTokenKeyRingOptions,
             Path.Combine(privateRuntimeDataRoot, "flow38-quarantine"),
-            Environment.GetEnvironmentVariable(Flow38QuarantineBearerTokenEnvironmentName));
+            Environment.GetEnvironmentVariable(Flow38QuarantineBearerTokenEnvironmentName),
+            measurementGateThresholdConfiguration);
     }
 
     private static string? NormalizeArtifactDbRoot(string? artifactDbRoot)
         => string.IsNullOrWhiteSpace(artifactDbRoot)
             ? artifactDbRoot
             : Pass143ArtifactDbRootStartup.NormalizeRootOrThrowUnavailable(artifactDbRoot);
+
+    private static DesignConversionTrainingIntakeDpoPairStoreOptions?
+        ParseTrainingIntakeDpoPairStoreOptions(
+            string[] args,
+            Func<string, string?> getEnvironmentVariable)
+    {
+        var cliRoot = NormalizeTrainingIntakeDpoStateRoot(
+            ReadOptionalSingleExactValue(args, TrainingIntakeDpoStateRootOption));
+        var environmentRoot = NormalizeTrainingIntakeDpoStateRoot(
+            getEnvironmentVariable(TrainingIntakeDpoStateRootEnvironmentName));
+        if (cliRoot is not null &&
+            environmentRoot is not null &&
+            !PathEquals(cliRoot, environmentRoot))
+        {
+            // Two different explicit roots mean operator split-brain; startup is
+            // fail-closed before writing the manifest or DPO pair state.
+            throw new ArgumentException(
+                TrainingIntakeDpoStateRootSplitBrainCode +
+                $": Pass143 live-local server received different training-intake DPO state roots from {TrainingIntakeDpoStateRootOption} and {TrainingIntakeDpoStateRootEnvironmentName}; choose one native state root.");
+        }
+
+        var effectiveRoot = cliRoot ?? environmentRoot;
+        return effectiveRoot is null
+            ? null
+            : new DesignConversionTrainingIntakeDpoPairStoreOptions(
+                effectiveRoot);
+    }
+
+    private static string? NormalizeTrainingIntakeDpoStateRoot(string? stateRoot)
+    {
+        if (string.IsNullOrWhiteSpace(stateRoot))
+            return null;
+
+        var trimmedStateRoot = stateRoot.Trim();
+        if (!Path.IsPathFullyQualified(trimmedStateRoot))
+        {
+            // The explicit training-intake state root must already be Linux-absolute
+            // on input; otherwise live-local would hide the error through GetFullPath.
+            throw new ArgumentException(
+                TrainingIntakeDpoStateRootInvalidCode +
+                ": Pass143 live-local training-intake DPO state root must be absolute before normalization.");
+        }
+
+        try
+        {
+            return Pass143ArtifactDbRootStartup.NormalizeRootOrThrowUnavailable(
+                trimmedStateRoot);
+        }
+        catch (Pass143ArtifactDbRootUnavailableException)
+        {
+            throw new ArgumentException(
+                TrainingIntakeDpoStateRootInvalidCode +
+                ": Pass143 live-local training-intake DPO state root must be one valid path value.");
+        }
+    }
+
+    private static bool PathEquals(string left, string right)
+        => string.Equals(
+            Path.TrimEndingDirectorySeparator(left),
+            Path.TrimEndingDirectorySeparator(right),
+            OperatingSystem.IsWindows()
+                ? StringComparison.OrdinalIgnoreCase
+                : StringComparison.Ordinal);
 
     private static DesignConversionModelServerModelLifecycleTokenKeyRingOptions? ParseModelLifecycleTokenKeyRingOptions(
         string privateRuntimeDataRoot,
@@ -520,6 +843,29 @@ sealed record Pass143Options(
         return null;
     }
 
+    private static string? ReadOptionalSingleExactValue(string[] args, string name)
+    {
+        var optionIndexes = args
+            .Select((argument, index) => (argument, index))
+            .Where(item => string.Equals(item.argument, name, StringComparison.Ordinal))
+            .Select(item => item.index)
+            .ToArray();
+        if (optionIndexes.Length == 0)
+            return null;
+        if (optionIndexes.Length != 1)
+            throw new ArgumentException($"{name} may be supplied at most once.");
+
+        var valueIndex = optionIndexes[0] + 1;
+        if (valueIndex >= args.Length
+            || string.IsNullOrWhiteSpace(args[valueIndex])
+            || args[valueIndex].StartsWith("--", StringComparison.Ordinal))
+        {
+            throw new ArgumentException($"{name} requires one non-empty file path value.");
+        }
+
+        return args[valueIndex];
+    }
+
     private static bool ReadFlag(string[] args, string name)
         => args.Any(arg => string.Equals(arg, name, StringComparison.Ordinal));
 
@@ -546,11 +892,14 @@ sealed record Pass143SourceIdentitySnapshot(
     public static Pass143SourceIdentitySnapshot Create(string? expectedSourceCommit)
     {
         var entryAssembly = Assembly.GetEntryAssembly() ?? typeof(Pass143SourceIdentitySnapshot).Assembly;
+        // Git is read only as the last source of the actual commit: the expected value
+        // must not substitute for the identity of the running code.
+        var currentGitSourceCommit = Pass143SourceCommit.TryReadFromCurrentGitHead();
         var assemblies = new[]
         {
-            Pass143AssemblySourceIdentity.Create(entryAssembly),
-            Pass143AssemblySourceIdentity.Create(typeof(DesignConversionModelServerAspNetHostStartup).Assembly),
-            Pass143AssemblySourceIdentity.Create(typeof(DesignConversionLocalServiceComposition).Assembly)
+            Pass143AssemblySourceIdentity.Create(entryAssembly, currentGitSourceCommit),
+            Pass143AssemblySourceIdentity.Create(typeof(DesignConversionModelServerAspNetHostStartup).Assembly, currentGitSourceCommit),
+            Pass143AssemblySourceIdentity.Create(typeof(DesignConversionLocalServiceComposition).Assembly, currentGitSourceCommit)
         };
         var commits = assemblies
             .Select(assembly => assembly.SourceCommit)
@@ -590,7 +939,7 @@ sealed record Pass143AssemblySourceIdentity(
     string Sha256,
     bool Sha256Available)
 {
-    public static Pass143AssemblySourceIdentity Create(Assembly assembly)
+    public static Pass143AssemblySourceIdentity Create(Assembly assembly, string? fallbackSourceCommit)
     {
         var name = assembly.GetName();
         var informationalVersion =
@@ -599,6 +948,7 @@ sealed record Pass143AssemblySourceIdentity(
         var sourceCommit =
             Pass143SourceCommit.TryReadFromAssemblyMetadata(assembly) ??
             Pass143SourceCommit.TryParseFromInformationalVersion(informationalVersion) ??
+            fallbackSourceCommit ??
             string.Empty;
         var sha256 = TryHashAssemblyFile(assembly, out var shaAvailable);
 
@@ -675,6 +1025,137 @@ static class Pass143SourceCommit
 
         return null;
     }
+
+    public static string? TryReadFromCurrentGitHead()
+    {
+        var workingDirectory = Directory.GetCurrentDirectory();
+        return TryReadGitHeadWithProcess(workingDirectory, gitDirectory: null) ??
+               TryReadGitHeadFromResolvedGitDirectory(workingDirectory);
+    }
+
+    private static string? TryReadGitHeadFromResolvedGitDirectory(string workingDirectory)
+    {
+        var gitDirectory = TryResolveGitDirectory(workingDirectory);
+        return string.IsNullOrWhiteSpace(gitDirectory)
+            ? null
+            : TryReadGitHeadWithProcess(workingDirectory, gitDirectory);
+    }
+
+    private static string? TryReadGitHeadWithProcess(string workingDirectory, string? gitDirectory)
+    {
+        try
+        {
+            using var process = new Process
+            {
+                StartInfo = new ProcessStartInfo
+                {
+                    FileName = "git",
+                    WorkingDirectory = workingDirectory,
+                    RedirectStandardOutput = true,
+                    RedirectStandardError = true,
+                    UseShellExecute = false,
+                    CreateNoWindow = true
+                }
+            };
+            if (!string.IsNullOrWhiteSpace(gitDirectory))
+            {
+                process.StartInfo.ArgumentList.Add("--git-dir");
+                process.StartInfo.ArgumentList.Add(gitDirectory);
+            }
+
+            process.StartInfo.ArgumentList.Add("rev-parse");
+            process.StartInfo.ArgumentList.Add("HEAD");
+            process.Start();
+            var stdout = process.StandardOutput.ReadToEndAsync();
+            var stderrDrain = process.StandardError.ReadToEndAsync();
+            if (!process.WaitForExit(5000))
+            {
+                process.Kill(entireProcessTree: true);
+                return null;
+            }
+
+            // Only the normalized stdout commit enters public JSON;
+            // stderr is only drained, not read as a value, to avoid leaking Git paths.
+            _ = stderrDrain.GetAwaiter().GetResult();
+            return process.ExitCode == 0
+                ? TryNormalizeCommit(stdout.GetAwaiter().GetResult())
+                : null;
+        }
+        catch (Exception ex) when (
+            ex is InvalidOperationException or
+                IOException or
+                UnauthorizedAccessException or
+                SecurityException or
+                System.ComponentModel.Win32Exception)
+        {
+            return null;
+        }
+    }
+
+    private static string? TryResolveGitDirectory(string workingDirectory)
+    {
+        try
+        {
+            var directory = new DirectoryInfo(workingDirectory);
+            while (directory is not null)
+            {
+                var dotGit = Path.Combine(directory.FullName, ".git");
+                if (Directory.Exists(dotGit))
+                    return dotGit;
+
+                if (File.Exists(dotGit))
+                {
+                    var firstLine = File.ReadLines(dotGit).FirstOrDefault();
+                    const string GitDirPrefix = "gitdir:";
+                    if (firstLine?.StartsWith(GitDirPrefix, StringComparison.OrdinalIgnoreCase) == true)
+                    {
+                        var gitDirectory = firstLine[GitDirPrefix.Length..].Trim();
+                        if (string.IsNullOrWhiteSpace(gitDirectory))
+                            return null;
+
+                        // WSL sees the Windows worktree gitdir as the text `C:/...`; convert it
+                        // to /mnt/c/... only for a repeated rev-parse, not for public JSON.
+                        var resolved = LooksLikeWindowsDrivePath(gitDirectory)
+                            ? gitDirectory
+                            : Path.IsPathRooted(gitDirectory)
+                                ? gitDirectory
+                                : Path.GetFullPath(Path.Combine(directory.FullName, gitDirectory));
+                        return NormalizeGitDirectoryForCurrentRuntime(resolved);
+                    }
+                }
+
+                directory = directory.Parent;
+            }
+
+            return null;
+        }
+        catch (Exception ex) when (
+            ex is IOException or
+                UnauthorizedAccessException or
+                SecurityException or
+                ArgumentException or
+                NotSupportedException)
+        {
+            return null;
+        }
+    }
+
+    private static string NormalizeGitDirectoryForCurrentRuntime(string gitDirectory)
+    {
+        if (!LooksLikeWindowsDrivePath(gitDirectory) || Directory.Exists(gitDirectory))
+            return gitDirectory;
+
+        var drive = char.ToLowerInvariant(gitDirectory[0]);
+        var rest = gitDirectory[2..].Replace('\\', '/').TrimStart('/');
+        var wslPath = $"/mnt/{drive}/{rest}";
+        return Directory.Exists(wslPath) ? wslPath : gitDirectory;
+    }
+
+    private static bool LooksLikeWindowsDrivePath(string value)
+        => value.Length >= 3 &&
+           char.IsLetter(value[0]) &&
+           value[1] == ':' &&
+           value[2] is '\\' or '/';
 
     public static ExpectedSourceCommit NormalizeExpected(string? expectedSourceCommit)
     {
@@ -754,6 +1235,7 @@ sealed record Pass143LiveLocalRuntime(
     Pass143LiveLocalRouteProfile RouteProfile,
     bool MachineBackedLocal,
     bool FullLocalRouteSet,
+    bool MeasurementGateThresholdsConfigured,
     IReadOnlyList<string> RoutePaths,
     string RenderArtifactRoot,
     string RenderProviderKind,
@@ -766,6 +1248,10 @@ sealed record Pass143LiveLocalRuntime(
     string RenderProviderNonReadyReason,
     int MachineTrainingRows,
     int LearnedWeightArtifactCount,
+    bool MachineTrainingExecutedAtStartup,
+    string MachineBootstrapCheckpointIdentity,
+    string MachineBootstrapCheckpointSha256,
+    bool DeterministicLogicClaimedAsLearning,
     bool MachineBackedApiFactoryCaller,
     bool MachineBackedApiRuntimeProbeAttempted,
     bool MachineBackedApiRuntimeProbeExecuted,
@@ -785,7 +1271,6 @@ sealed record Pass143LiveLocalRuntime(
     IReadOnlyList<Pass143MachineBackedApiProbeArtifactEvidence> MachineBackedApiProbeArtifactEvidence,
     bool LocalArtifactDbConfigured,
     IReadOnlyDictionary<string, object?> RouteAdmissionPublicMetadata,
-    Pass143ExternalVisualProviderRuntimeBoundary ExternalVisualProvider,
     Pass143ArtifactUploadStartup ArtifactUploadStartup)
 {
     // Allows bounded cold/concurrent Chromium starts without changing retry policy.
@@ -823,42 +1308,70 @@ sealed record Pass143LiveLocalRuntime(
         new("pass143-live-local-desktop", 1440, 900, 1d),
         new("pass143-live-local-mobile", 390, 844, 1d)
     ];
-    private static readonly IReadOnlyDictionary<string, string> EmptyBoundaryMetadata =
-        new Dictionary<string, string>(StringComparer.Ordinal);
 
-    public bool ExternalVisualProviderRequestScopedResolverConfigured
-        => ReadBoolMetadata(
-            ImprovementLoopRouteBoundaryMetadata,
-            "external_visual_provider_request_scoped_resolver_configured");
+    // Executable readiness and PNG rendering readiness are deliberately separate:
+    // the presence of chrome.exe does not prove that the server obtained actual PNG bytes.
+    public bool BrowserRendererPngProofRequired
+        => MachineBackedLocal && BrowserRendererConfigured && !ScaffoldRendererMode;
 
-    public bool ExternalVisualProviderSharedHttpClientInjected
-        => ReadBoolMetadata(
-            ImprovementLoopRouteBoundaryMetadata,
-            "external_visual_provider_shared_http_client_injected");
+    public bool BrowserRendererPngProofAttempted
+        => BrowserRendererPngProofRequired &&
+           (MachineBackedApiRuntimeProbeAttempted ||
+            MachineBackedApiProbeArtifactEvidence.Count > 0 ||
+            (BrowserRendererRuntimeAvailable &&
+             !string.Equals(
+                 MachineBackedApiNonReadyCode,
+                 Pass143MachineBackedApiPublicNonReady.BrowserRuntimeUnavailable.Code,
+                 StringComparison.Ordinal)));
 
-    public bool ExternalVisualProviderSharedHttpClientOwnedByServerProcess
-        => ExternalVisualProviderSharedHttpClientInjected &&
-           ReadBoolMetadata(
-               ImprovementLoopRouteBoundaryMetadata,
-               "external_visual_provider_http_client_owned_by_caller");
+    public bool BrowserRendererPngProofValid
+        => BrowserRendererPngProofRequired && MachineBackedApiPngProofValid;
 
-    public bool ExternalVisualProviderSharedHttpClientDisposedByRegistry
-        => ReadBoolMetadata(
-            ImprovementLoopRouteBoundaryMetadata,
-            "external_visual_provider_http_client_disposed_by_registry");
+    public string BrowserRendererPngProofStartupStatus
+        => !BrowserRendererPngProofRequired
+            ? "not_required"
+            : BrowserRendererPngProofValid
+                ? "png_proof_verified"
+                : "bounded_non_ready";
 
-    private IReadOnlyDictionary<string, string> ImprovementLoopRouteBoundaryMetadata
-    {
-        get
-        {
-            var resolved = Registry.Resolve(
-                DesignConversionModelServerEndpointRegistry.EndpointMethod,
-                DesignConversionModelServerEndpointRegistry.ImprovementLoopEndpointPath);
-            return resolved.IsSuccess
-                ? resolved.Value!.BoundaryMetadata
-                : EmptyBoundaryMetadata;
-        }
-    }
+    public string BrowserRendererPngProofNonReadyCode
+        => !BrowserRendererPngProofRequired
+            ? "BROWSER_RENDERER_PNG_PROOF_NOT_REQUIRED"
+            : BrowserRendererPngProofValid
+                ? "none"
+                : string.IsNullOrWhiteSpace(MachineBackedApiNonReadyCode)
+                    ? Pass143MachineBackedApiPublicNonReady.PngProofNotReady.Code
+                    : MachineBackedApiNonReadyCode;
+
+    public string BrowserRendererPngProofNonReadyReason
+        => !BrowserRendererPngProofRequired
+            ? "Machine-backed local browser PNG startup proof was not required for this route profile."
+            : BrowserRendererPngProofValid
+                ? "none"
+                : string.IsNullOrWhiteSpace(MachineBackedApiNonReadyReason)
+                    ? Pass143MachineBackedApiPublicNonReady.PngProofNotReady.Reason
+                    : MachineBackedApiNonReadyReason;
+
+    public int BrowserRendererPngProofEvidenceCount
+        => MachineBackedApiProbeArtifactEvidence.Count;
+
+    public int BrowserRendererPngProofRequiredArtifactCount
+        => BrowserRendererPngProofRequired
+            ? MachineBackedApiProbeExpectedArtifactCount
+            : 0;
+
+    public int BrowserRendererPngProofRequiredViewportCount
+        => BrowserRendererPngProofRequired
+            ? MachineBackedApiProbeResolutions.Count
+            : 0;
+
+    public int BrowserRendererPngProofObservedViewportCount
+        => BrowserRendererPngProofRequired
+            ? MachineBackedApiProbeArtifactEvidence
+                .Select(evidence => evidence.ViewportId)
+                .Distinct(StringComparer.Ordinal)
+                .Count()
+            : 0;
 
     public bool MachineBackedApiPngProofValid
         => MachineBackedApiProbeArtifactEvidence.Count == MachineBackedApiProbeExpectedArtifactCount &&
@@ -880,26 +1393,18 @@ sealed record Pass143LiveLocalRuntime(
 
     public static async Task<Pass143LiveLocalRuntime> CreateAsync(
         Pass143Options options,
-        HttpClient externalVisualProviderSharedHttpClient)
+        IDesignConversionDpoPolicyBaseProvider? dpoPolicyBaseProvider = null,
+        ServerOwnedLegalTrainingTeacherAdmissionAuthority?
+            legalTeacherAdmissionAuthority = null)
     {
-        if (externalVisualProviderSharedHttpClient is null)
-            throw new ArgumentNullException(nameof(externalVisualProviderSharedHttpClient));
-
         var routeAdmissionPublicMetadata = DesignConversionModelServerRouteAdmission
             .Create(options.RouteAdmissionOptions, () => DateTimeOffset.UtcNow)
             .PublicMetadata();
         var renderArtifactRoot = ResolveRenderArtifactRoot(options);
-        var visualProviderSelection = Pass143VisualProviderSelection.Create(
-            options.ExternalVisualProviderFromEnv,
-            renderArtifactRoot,
-            externalVisualProviderSharedHttpClient);
-        var externalVisualProvider = visualProviderSelection.RuntimeBoundary;
         var browserExecutablePath = ResolveBrowserExecutablePath();
         var browserRendererRuntimeAvailable =
             !string.IsNullOrWhiteSpace(browserExecutablePath) &&
             File.Exists(browserExecutablePath);
-        var comparisonProvider = visualProviderSelection.ComparisonProvider;
-        var visualJudge = visualProviderSelection.VisualJudge;
         var candidateStrategy = new DesignConversionRuntimeImprovementCandidateStrategy();
         var visualCostLedger = new JsonlDesignConversionVisualCostLedger(options.VisualCostLedgerRootDirectory);
         var visualCostBudgetStore =
@@ -907,15 +1412,12 @@ sealed record Pass143LiveLocalRuntime(
 
         if (options.ScaffoldRenderer)
         {
-            var composition = DesignConversionLocalServiceComposition.CreateDeterministicLocalPng(
-                renderArtifactRoot,
-                comparisonProvider,
-                visualJudge);
+            var composition = DesignConversionLocalServiceComposition
+                .CreateServerOwnedDeterministicLocalPng(renderArtifactRoot);
             var registry = DesignConversionModelServerAspNetHostStartup
-                .CreateNonTrainingLocalRouteRegistryWithRequestScopedExternalVisualProvider(
+                .CreateNonTrainingLocalRouteRegistry(
                 composition,
                 candidateStrategy,
-                externalVisualProviderSharedHttpClient,
                 new JsonlDesignConversionFlow38QuarantineStore(
                     options.Flow38QuarantineStateRootDirectory),
                 options.Flow38QuarantineBearerToken);
@@ -925,6 +1427,8 @@ sealed record Pass143LiveLocalRuntime(
                 RouteProfile: Pass143LiveLocalRouteProfile.NonTraining,
                 MachineBackedLocal: false,
                 FullLocalRouteSet: false,
+                MeasurementGateThresholdsConfigured:
+                    options.MeasurementGateThresholdConfiguration is not null,
                 RoutePaths: DesignConversionModelServerAspNetHostStartup.NonTrainingLocalRouteSet(),
                 RenderArtifactRoot: renderArtifactRoot,
                 RenderProviderKind: DeterministicLocalDesignConversionPngRenderProvider.ProviderKind,
@@ -937,6 +1441,10 @@ sealed record Pass143LiveLocalRuntime(
                 RenderProviderNonReadyReason: "Explicit scaffold renderer mode was requested; deterministic local PNG output is non-trusted and not approval evidence.",
                 MachineTrainingRows: 0,
                 LearnedWeightArtifactCount: 0,
+                MachineTrainingExecutedAtStartup: false,
+                MachineBootstrapCheckpointIdentity: string.Empty,
+                MachineBootstrapCheckpointSha256: string.Empty,
+                DeterministicLogicClaimedAsLearning: false,
                 MachineBackedApiFactoryCaller: false,
                 MachineBackedApiRuntimeProbeAttempted: false,
                 MachineBackedApiRuntimeProbeExecuted: false,
@@ -956,24 +1464,25 @@ sealed record Pass143LiveLocalRuntime(
                 MachineBackedApiProbeArtifactEvidence: [],
                 LocalArtifactDbConfigured: false,
                 RouteAdmissionPublicMetadata: routeAdmissionPublicMetadata,
-                ExternalVisualProvider: externalVisualProvider,
                 ArtifactUploadStartup: Pass143ArtifactUploadStartup.NotConfigured);
         }
 
         if (!options.MachineBackedLocal)
         {
-            var composition = DesignConversionLocalServiceComposition.CreateBrowserBackedLocalDefault(
-                CreateServerOwnedBrowserAdapter(browserExecutablePath, renderArtifactRoot),
-                comparisonProvider,
-                visualJudge: visualJudge);
+            var composition = DesignConversionLocalServiceComposition
+                .CreateServerOwnedBrowserBackedLocalDefault(
+                    CreateServerOwnedBrowserAdapter(browserExecutablePath, renderArtifactRoot),
+                    renderArtifactRoot);
             var defaultArtifactRefResolver = new DesignConversionServerOwnedLocalArtifactRefResolver(renderArtifactRoot);
-            var defaultArtifactDb = CreateConfiguredArtifactDb(options);
+            var defaultArtifactDb = CreateConfiguredArtifactDb(
+                options,
+                dpoPolicyBaseProvider,
+                legalTeacherAdmissionAuthority);
             var defaultRouteRegistry = DesignConversionModelServerAspNetHostStartup
-                .CreateLocalRouteRegistryWithRequestScopedExternalVisualProvider(
+                .CreateLocalRouteRegistry(
                 composition,
                 candidateStrategy,
                 defaultArtifactDb,
-                externalVisualProviderSharedHttpClient,
                 () => DateTimeOffset.UtcNow,
                 activationStateRootDirectory: options.ModelActivationStateRootDirectory,
                 modelLifecycleTokenKeyRing: options.ModelLifecycleTokenKeyRingOptions,
@@ -984,7 +1493,9 @@ sealed record Pass143LiveLocalRuntime(
                 visualCostBudgetStore: visualCostBudgetStore,
                 flow38QuarantineStore: new JsonlDesignConversionFlow38QuarantineStore(
                     options.Flow38QuarantineStateRootDirectory),
-                flow38QuarantineBearerToken: options.Flow38QuarantineBearerToken);
+                flow38QuarantineBearerToken: options.Flow38QuarantineBearerToken,
+                measurementGateThresholdConfiguration:
+                    options.MeasurementGateThresholdConfiguration);
             var defaultArtifactUploadStartup = CreateArtifactUploadStartup(
                 defaultRouteRegistry,
                 renderArtifactRoot);
@@ -999,6 +1510,8 @@ sealed record Pass143LiveLocalRuntime(
                     : Pass143LiveLocalRouteProfile.Full,
                 MachineBackedLocal: false,
                 FullLocalRouteSet: defaultArtifactDb is not null,
+                MeasurementGateThresholdsConfigured:
+                    options.MeasurementGateThresholdConfiguration is not null,
                 RoutePaths: BuildLocalRouteSet(
                     defaultArtifactDb is not null,
                     defaultArtifactUploadStartup.Handler is not null),
@@ -1015,6 +1528,10 @@ sealed record Pass143LiveLocalRuntime(
                 RenderProviderNonReadyReason: renderProviderNonReady.Reason,
                 MachineTrainingRows: 0,
                 LearnedWeightArtifactCount: 0,
+                MachineTrainingExecutedAtStartup: false,
+                MachineBootstrapCheckpointIdentity: string.Empty,
+                MachineBootstrapCheckpointSha256: string.Empty,
+                DeterministicLogicClaimedAsLearning: false,
                 MachineBackedApiFactoryCaller: false,
                 MachineBackedApiRuntimeProbeAttempted: false,
                 MachineBackedApiRuntimeProbeExecuted: false,
@@ -1034,23 +1551,24 @@ sealed record Pass143LiveLocalRuntime(
                 MachineBackedApiProbeArtifactEvidence: [],
                 LocalArtifactDbConfigured: defaultArtifactDb is not null,
                 RouteAdmissionPublicMetadata: routeAdmissionPublicMetadata,
-                ExternalVisualProvider: externalVisualProvider,
                 ArtifactUploadStartup: defaultArtifactUploadStartup);
         }
 
-        var trainedMachine = await CreateTinyMachineBackedLocalMachineAsync();
-        var checkpoint = trainedMachine.ExportCheckpoint();
-        if (!checkpoint.IsSuccess)
-            throw new InvalidOperationException(checkpoint.ErrorMessage ?? "DesignConversion machine checkpoint export failed.");
+        var machineBootstrap = await Pass143MachineBootstrapCheckpoint.LoadAsync();
+        var machineBackedLocalMachine = machineBootstrap.Machine;
 
         var renderProvider = CreateBrowserBackedRenderProvider(browserExecutablePath, renderArtifactRoot);
         var artifactRefResolver = new DesignConversionServerOwnedLocalArtifactRefResolver(renderArtifactRoot);
+        var machineBackedApiComparisonProvider =
+            new ServerOwnedLocalPngComparisonProvider(renderArtifactRoot);
+        IDesignConversionVisualJudge machineBackedApiVisualJudge =
+            new DefaultLocalDesignConversionVisualJudge();
         var machineBackedApi = DesignConversionModelServerApi.CreateMachineBackedLocal(
-            trainedMachine,
+            machineBackedLocalMachine,
             renderProvider,
-            comparisonProvider,
+            machineBackedApiComparisonProvider,
             utcNow: () => DateTimeOffset.UtcNow,
-            visualJudge: visualJudge,
+            visualJudge: machineBackedApiVisualJudge,
             artifactRefResolver: artifactRefResolver,
             visualCostLedger: visualCostLedger,
             visualCostBudgetStore: visualCostBudgetStore);
@@ -1113,18 +1631,20 @@ sealed record Pass143LiveLocalRuntime(
             machineBackedApiNonReadyReason = nonReady.Reason;
         }
 
-        var compositionWithRuntimeFlow = DesignConversionLocalServiceComposition.CreateBrowserBackedMachineLocalDefault(
-            CreateServerOwnedBrowserAdapter(browserExecutablePath, renderArtifactRoot),
-            trainedMachine,
-            comparisonProvider,
-            visualJudge: visualJudge);
-        var artifactDb = CreateConfiguredArtifactDb(options);
+        var compositionWithRuntimeFlow = DesignConversionLocalServiceComposition
+            .CreateServerOwnedBrowserBackedMachineLocalWithDefaultJudge(
+                CreateServerOwnedBrowserAdapter(browserExecutablePath, renderArtifactRoot),
+                machineBackedLocalMachine,
+                renderArtifactRoot);
+        var artifactDb = CreateConfiguredArtifactDb(
+            options,
+            dpoPolicyBaseProvider,
+            legalTeacherAdmissionAuthority);
         var fullRouteRegistry = DesignConversionModelServerAspNetHostStartup
-            .CreateLocalRouteRegistryWithRequestScopedExternalVisualProvider(
+            .CreateLocalRouteRegistry(
             compositionWithRuntimeFlow,
             candidateStrategy,
             artifactDb,
-            externalVisualProviderSharedHttpClient,
             () => DateTimeOffset.UtcNow,
             activationStateRootDirectory: options.ModelActivationStateRootDirectory,
             modelLifecycleTokenKeyRing: options.ModelLifecycleTokenKeyRingOptions,
@@ -1135,13 +1655,12 @@ sealed record Pass143LiveLocalRuntime(
             visualCostBudgetStore: visualCostBudgetStore,
             flow38QuarantineStore: new JsonlDesignConversionFlow38QuarantineStore(
                 options.Flow38QuarantineStateRootDirectory),
-            flow38QuarantineBearerToken: options.Flow38QuarantineBearerToken);
+            flow38QuarantineBearerToken: options.Flow38QuarantineBearerToken,
+            measurementGateThresholdConfiguration:
+                options.MeasurementGateThresholdConfiguration);
         var artifactUploadStartup = CreateArtifactUploadStartup(
             fullRouteRegistry,
             renderArtifactRoot);
-
-        var observedExternalVisualProvider = externalVisualProvider.WithExecutionEvidence(
-            machineBackedApiProbeValue?.BoundaryMetadata);
 
         return new Pass143LiveLocalRuntime(
             fullRouteRegistry,
@@ -1150,6 +1669,8 @@ sealed record Pass143LiveLocalRuntime(
                 : Pass143LiveLocalRouteProfile.Full,
             MachineBackedLocal: true,
             FullLocalRouteSet: artifactDb is not null,
+            MeasurementGateThresholdsConfigured:
+                options.MeasurementGateThresholdConfiguration is not null,
             RoutePaths: BuildLocalRouteSet(
                 artifactDb is not null,
                 artifactUploadStartup.Handler is not null),
@@ -1168,8 +1689,12 @@ sealed record Pass143LiveLocalRuntime(
             RenderProviderNonReadyReason: browserRendererRuntimeAvailable
                 ? Pass143RenderProviderPublicNonReady.None.Reason
                 : Pass143RenderProviderPublicNonReady.BrowserRuntimeUnavailable.Reason,
-            MachineTrainingRows: 1,
-            LearnedWeightArtifactCount: DesignConversionMachine.CountRealLearnedWeightArtifacts(checkpoint.Value),
+            MachineTrainingRows: machineBootstrap.TrainingRows,
+            LearnedWeightArtifactCount: machineBootstrap.LearnedWeightArtifactCount,
+            MachineTrainingExecutedAtStartup: false,
+            MachineBootstrapCheckpointIdentity: machineBootstrap.CheckpointIdentity,
+            MachineBootstrapCheckpointSha256: machineBootstrap.CheckpointSha256,
+            DeterministicLogicClaimedAsLearning: false,
             MachineBackedApiFactoryCaller: true,
             MachineBackedApiRuntimeProbeAttempted: machineBackedApiProbeAttempted,
             MachineBackedApiRuntimeProbeExecuted: machineBackedApiProbeValue is not null,
@@ -1202,7 +1727,7 @@ sealed record Pass143LiveLocalRuntime(
                 machineBackedApiProbeValue is null
                     ? "machine_backed_api_probe_not_completed"
                     : "unknown"),
-            MachineBackedApiProductReady: machineBackedApiProbeValue?.ProductReady ?? false,
+            MachineBackedApiProductReady: false,
             MachineBackedApiPublicHttpEndpointVerified: machineBackedApiProbeValue?.PublicHttpEndpointVerified ?? false,
             MachineBackedApiStartupStatus: machineBackedApiStartupStatus,
             MachineBackedApiNonReadyCode: machineBackedApiNonReadyCode,
@@ -1210,7 +1735,6 @@ sealed record Pass143LiveLocalRuntime(
             MachineBackedApiProbeArtifactEvidence: probeArtifacts.Value?.AllEvidence ?? [],
             LocalArtifactDbConfigured: artifactDb is not null,
             RouteAdmissionPublicMetadata: routeAdmissionPublicMetadata,
-            ExternalVisualProvider: observedExternalVisualProvider,
             ArtifactUploadStartup: artifactUploadStartup);
     }
 
@@ -1266,14 +1790,40 @@ sealed record Pass143LiveLocalRuntime(
         return routePaths;
     }
 
-    private static JsonlDesignConversionLocalArtifactDb? CreateConfiguredArtifactDb(Pass143Options options)
+    private static JsonlDesignConversionLocalArtifactDb? CreateConfiguredArtifactDb(
+        Pass143Options options,
+        IDesignConversionDpoPolicyBaseProvider? dpoPolicyBaseProvider,
+        ServerOwnedLegalTrainingTeacherAdmissionAuthority?
+            legalTeacherAdmissionAuthority)
     {
         if (string.IsNullOrWhiteSpace(options.ArtifactDbRoot))
             return null;
 
         var durableRoot = EnsureConfiguredArtifactDbRootDurable(options.ArtifactDbRoot);
-        return new JsonlDesignConversionLocalArtifactDb(durableRoot);
+        try
+        {
+            // The durable artifact DB decides for itself whether a native WSL pair-store
+            // root is needed; live-local only passes the validated explicit setting.
+            return new JsonlDesignConversionLocalArtifactDb(
+                durableRoot,
+                legalTeacherAdmissionAuthority,
+                dpoPolicyBaseProvider: dpoPolicyBaseProvider,
+                trainingIntakeDpoPairStoreOptions:
+                    options.TrainingIntakeDpoPairStoreOptions);
+        }
+        catch (InvalidOperationException ex)
+            when (IsExpectedTrainingIntakeDpoPairStoreStartupException(ex))
+        {
+            throw new Pass143TrainingIntakeDpoPairStoreRootUnavailableException(
+                ex.Message);
+        }
     }
+
+    private static bool IsExpectedTrainingIntakeDpoPairStoreStartupException(
+        InvalidOperationException exception)
+        => exception.Message.StartsWith(
+            "DESIGN_CONVERSION_TRAINING_INTAKE_DPO_PAIR_STORE_",
+            StringComparison.Ordinal);
 
     private static string EnsureConfiguredArtifactDbRootDurable(string artifactDbRoot)
     {
@@ -1600,43 +2150,6 @@ sealed record Pass143LiveLocalRuntime(
                 ["external_provider_called"] = bool.FalseString,
                 ["product_ready"] = bool.FalseString
             });
-
-    private static async Task<DesignConversionMachine> CreateTinyMachineBackedLocalMachineAsync()
-    {
-        var machine = new DesignConversionMachine();
-        var training = await machine.TrainBatchAsync(new LearningBatch<DesignConversionDomain.DesignConversionDomain>(
-            BatchId: "pass143-live-local-machine-backed-batch",
-            DomainTag: DesignConversionMachine.DomainTag,
-            TrainingItems:
-            [
-                new LearningTrainingItem(
-                    ItemId: "pass143-live-local-machine-backed-critic",
-                    Prompt: JsonSerializer.Serialize(new Dictionary<string, object>
-                    {
-                        ["unit_id"] = DesignConversionRuntimeScaffoldCriticUnit.UnitId,
-                        ["source_kind"] = nameof(DesignConversionSourceKind.Figma),
-                        ["source_manifest_hash"] = "pass143-live-local-source-manifest",
-                        ["source_identity_hash"] = "pass143-live-local-source-identity",
-                        ["source_structure_hash"] = "pass143-live-local-source-structure",
-                        ["pair_family"] = "visual"
-                    }),
-                    ChosenResponse: JsonSerializer.Serialize(new Dictionary<string, object>
-                    {
-                        ["visual_score"] = 0.97,
-                        ["accepted"] = true
-                    }),
-                    RejectedResponse: JsonSerializer.Serialize(new Dictionary<string, object>
-                    {
-                        ["visual_score"] = 0.11,
-                        ["accepted"] = false
-                    }))
-            ],
-            SourceIds: ["pass143-live-local-source-disjoint"]));
-        if (!training.IsSuccess)
-            throw new InvalidOperationException(training.ErrorMessage ?? "DesignConversion tiny local machine training failed.");
-
-        return machine;
-    }
 
     private static bool IsExpectedProbeViewport(Pass143MachineBackedApiProbeArtifactEvidence evidence)
         => MachineBackedApiProbeResolutions.Any(resolution =>
@@ -1994,322 +2507,6 @@ sealed record Pass143MachineBackedApiProbeArtifactEvidence(
                 ["png_non_white_pixel_count"] = NonWhitePixelCount.ToString(CultureInfo.InvariantCulture),
                 ["png_distinct_color_count"] = DistinctColorCount.ToString(CultureInfo.InvariantCulture)
             });
-}
-
-sealed record Pass143VisualProviderSelection(
-    Pass143ExternalVisualProviderRuntimeBoundary RuntimeBoundary,
-    IDesignConversionComparisonProvider ComparisonProvider,
-    IDesignConversionVisualJudge? VisualJudge)
-{
-    public static Pass143VisualProviderSelection Create(
-        bool externalVisualProviderFromEnv,
-        string renderArtifactRoot,
-        HttpClient externalVisualProviderSharedHttpClient)
-    {
-        if (externalVisualProviderSharedHttpClient is null)
-            throw new ArgumentNullException(nameof(externalVisualProviderSharedHttpClient));
-
-        var boundary = Pass143ExternalVisualProviderRuntimeBoundary.Create(
-            externalVisualProviderFromEnv,
-            renderArtifactRoot,
-            externalVisualProviderSharedHttpClient);
-        if (!externalVisualProviderFromEnv)
-        {
-            return new Pass143VisualProviderSelection(
-                boundary,
-                new ServerOwnedLocalPngComparisonProvider(renderArtifactRoot),
-                VisualJudge: null);
-        }
-
-        if (!boundary.ConfigComplete || !boundary.FactoryReady)
-        {
-            var noConfigured = new NoConfiguredVisualJudge();
-            return new Pass143VisualProviderSelection(
-                boundary,
-                new DesignConversionExternalVisualAiComparisonProvider(noConfigured),
-                noConfigured);
-        }
-
-        var input = Pass143ExternalVisualProviderRuntimeBoundary.CreateConfigInput(renderArtifactRoot);
-        var judge = DesignConversionExternalVisualProviderConfigIntake.TryCreateVisualJudge(
-            input,
-            externalVisualProviderSharedHttpClient);
-        if (!judge.IsSuccess)
-        {
-            var noConfigured = new NoConfiguredVisualJudge();
-            return new Pass143VisualProviderSelection(
-                boundary,
-                new DesignConversionExternalVisualAiComparisonProvider(noConfigured),
-                noConfigured);
-        }
-
-        return new Pass143VisualProviderSelection(
-            boundary,
-            new DesignConversionExternalVisualAiComparisonProvider(judge.Value!),
-            judge.Value!);
-    }
-}
-
-sealed record Pass143ExternalVisualProviderRuntimeBoundary(
-    bool Requested,
-    string Status,
-    bool ConfigComplete,
-    bool FactoryReady,
-    bool FactoryConstructionSucceeded,
-    bool RealExternalProviderExecutableWhenNetworkAuthorized,
-    bool RealExternalProviderExecuted,
-    bool NetworkCallExecuted,
-    string EndpointHost,
-    string ProviderName,
-    string ModelId,
-    string ApiKeyHeaderName,
-    string ApiKeyScheme,
-    IReadOnlyList<string> MissingSettingNames,
-    IReadOnlyList<string> InvalidSettingNames,
-    IReadOnlyDictionary<string, string> BoundaryMetadata,
-    IReadOnlyList<string> EvidenceRefs,
-    IReadOnlyList<string> Warnings)
-{
-    public string ProviderKind
-        => ConfigComplete
-            ? DesignConversionExternalVisualAiComparisonProvider.ProviderKind
-            : "none";
-
-    public bool Configured => ConfigComplete;
-
-    public bool Available => FactoryReady;
-
-    public static Pass143ExternalVisualProviderRuntimeBoundary Create(
-        bool requested,
-        string renderArtifactRoot,
-        HttpClient externalVisualProviderSharedHttpClient)
-    {
-        if (externalVisualProviderSharedHttpClient is null)
-            throw new ArgumentNullException(nameof(externalVisualProviderSharedHttpClient));
-
-        if (!requested)
-            return FromDescriptor(
-                requested: false,
-                DesignConversionExternalVisualProviderConfigIntake.Describe(null),
-                factoryConstructionSucceeded: false,
-                factoryConstructionErrorCode: "not_requested");
-
-        var input = CreateConfigInput(renderArtifactRoot);
-        var descriptor = DesignConversionExternalVisualProviderConfigIntake.Describe(input);
-        var provider = descriptor.IsComplete
-            ? DesignConversionExternalVisualProviderConfigIntake.TryCreateVisualJudge(
-                input,
-                externalVisualProviderSharedHttpClient)
-            : null;
-
-        return FromDescriptor(
-            requested: true,
-            descriptor,
-            factoryConstructionSucceeded: provider?.IsSuccess == true,
-            factoryConstructionErrorCode: provider is null ? "config_incomplete" : provider.ErrorCode);
-    }
-
-    public static DesignConversionExternalVisualProviderConfigInput CreateConfigInput(string renderArtifactRoot)
-        => DesignConversionExternalVisualProviderConfigIntake.FromSettings(
-            ReadExternalVisualProviderEnvironmentSettings()) with
-        {
-            ServerOwnedImageArtifactRoot = renderArtifactRoot
-        };
-
-    public object ToPublicJsonObject()
-        => new
-        {
-            requested = Requested,
-            status = Status,
-            config_complete = ConfigComplete,
-            factory_ready = FactoryReady,
-            factory_construction_succeeded = FactoryConstructionSucceeded,
-            real_external_provider_executable_when_network_authorized =
-                RealExternalProviderExecutableWhenNetworkAuthorized,
-            real_external_provider_executed = RealExternalProviderExecuted,
-            network_call_executed = NetworkCallExecuted,
-            endpoint_host = EndpointHost,
-            provider_name = ProviderName,
-            provider_model = ModelId,
-            provider_selection_policy = ReadBoundary(
-                DesignConversionVisualAiProviderSelectionPolicy.ProviderSelectionPolicyKey,
-                DesignConversionVisualAiProviderSelectionPolicy.PolicyName),
-            requested_provider = ReadBoundary(
-                DesignConversionVisualAiProviderSelectionPolicy.RequestedProviderKey,
-                "auto"),
-            selected_provider = ReadBoundary(
-                DesignConversionVisualAiProviderSelectionPolicy.SelectedProviderKey,
-                "none"),
-            selected_provider_status = ReadBoundary(
-                DesignConversionVisualAiProviderSelectionPolicy.SelectedProviderStatusKey,
-                "not_selected"),
-            provider_mode = ReadBoundary(
-                DesignConversionVisualAiProviderSelectionPolicy.ProviderModeKey,
-                "not_configured"),
-            provider_fallback_status = ReadBoundary(
-                DesignConversionVisualAiProviderSelectionPolicy.ProviderFallbackStatusKey,
-                "fallback_unavailable"),
-            provider_fallback_reason = ReadBoundary(
-                DesignConversionVisualAiProviderSelectionPolicy.ProviderFallbackReasonKey,
-                "not_configured"),
-            unavailable_provider_names = SplitCsv(ReadBoundary(
-                DesignConversionVisualAiProviderSelectionPolicy.UnavailableProvidersKey,
-                DesignConversionVisualAiProviderSelectionPolicy.CandidateProviders)),
-            api_key_header_name = ApiKeyHeaderName,
-            api_key_scheme = ApiKeyScheme,
-            missing_setting_names = MissingSettingNames,
-            invalid_setting_names = InvalidSettingNames,
-            boundary_metadata = BoundaryMetadata,
-            evidence_refs = EvidenceRefs,
-            warnings = Warnings,
-            api_key_value_included = false,
-            secret_value_included = false,
-            provider_payload_included = false
-        };
-
-    public Pass143ExternalVisualProviderRuntimeBoundary WithExecutionEvidence(
-        IReadOnlyDictionary<string, string>? probeMetadata)
-    {
-        if (probeMetadata is null ||
-            !IsTruthy(probeMetadata, "network_call_executed"))
-        {
-            return this;
-        }
-
-        var realExternalProviderExecuted =
-            IsTruthy(probeMetadata, "real_external_provider_executed") ||
-            IsTruthy(probeMetadata, "external_visual_ai_executed") ||
-            IsTruthy(probeMetadata, "external_ai_visual_judge_executed");
-        var metadata = new Dictionary<string, string>(BoundaryMetadata, StringComparer.Ordinal)
-        {
-            ["real_external_provider_executed"] = realExternalProviderExecuted.ToString(),
-            ["network_call_executed"] = bool.TrueString,
-            ["external_visual_provider_runtime_execution_observed"] = bool.TrueString,
-            ["external_visual_provider_api_key_value_included"] = bool.FalseString,
-            ["secret_value_included"] = bool.FalseString,
-            ["provider_payload_included"] = bool.FalseString
-        };
-
-        return this with
-        {
-            Status = realExternalProviderExecuted ? "executed" : Status,
-            RealExternalProviderExecuted = realExternalProviderExecuted,
-            NetworkCallExecuted = true,
-            BoundaryMetadata = metadata,
-            EvidenceRefs = EvidenceRefs
-                .Append("external_visual_provider_runtime_execution_observed:true")
-                .Append("network_call_executed:true")
-                .Append($"real_external_provider_executed:{realExternalProviderExecuted.ToString()}")
-                .Distinct(StringComparer.Ordinal)
-                .OrderBy(reference => reference, StringComparer.Ordinal)
-                .ToArray()
-        };
-    }
-
-    private static Pass143ExternalVisualProviderRuntimeBoundary FromDescriptor(
-        bool requested,
-        DesignConversionExternalVisualProviderConfigDescriptor descriptor,
-        bool factoryConstructionSucceeded,
-        string factoryConstructionErrorCode)
-    {
-        var metadata = new Dictionary<string, string>(descriptor.BoundaryMetadata, StringComparer.Ordinal)
-        {
-            ["external_visual_provider_runtime_requested"] = requested.ToString(),
-            ["external_visual_provider_factory_construction_succeeded"] = factoryConstructionSucceeded.ToString(),
-            ["external_visual_provider_factory_construction_error_code"] =
-                string.IsNullOrWhiteSpace(factoryConstructionErrorCode) ? "none" : factoryConstructionErrorCode,
-            ["external_visual_provider_api_key_value_included"] = bool.FalseString,
-            ["secret_value_included"] = bool.FalseString,
-            ["provider_payload_included"] = bool.FalseString,
-            ["real_external_provider_executed"] = bool.FalseString,
-            ["network_call_executed"] = bool.FalseString
-        };
-        if (!requested)
-        {
-            DesignConversionVisualAiProviderSelectionPolicy.CopyPublicMetadata(
-                metadata,
-                DesignConversionVisualAiProviderSelectionPolicy.DescribeNotConfigured(
-                    fallbackReason: "not_requested"));
-        }
-
-        var factoryReady = descriptor.FactoryReady && factoryConstructionSucceeded;
-
-        return new Pass143ExternalVisualProviderRuntimeBoundary(
-            Requested: requested,
-            Status: requested ? descriptor.Status : "not_requested_network_not_executed",
-            ConfigComplete: descriptor.IsComplete,
-            FactoryReady: factoryReady,
-            FactoryConstructionSucceeded: factoryConstructionSucceeded,
-            RealExternalProviderExecutableWhenNetworkAuthorized:
-                descriptor.RealExternalProviderExecutableWhenNetworkAuthorized && factoryReady,
-            RealExternalProviderExecuted: false,
-            NetworkCallExecuted: false,
-            EndpointHost: descriptor.EndpointHost,
-            ProviderName: descriptor.ProviderName,
-            ModelId: descriptor.ModelId,
-            ApiKeyHeaderName: descriptor.ApiKeyHeaderName,
-            ApiKeyScheme: descriptor.ApiKeyScheme,
-            MissingSettingNames: descriptor.MissingSettingNames,
-            InvalidSettingNames: descriptor.InvalidSettingNames,
-            BoundaryMetadata: metadata,
-            EvidenceRefs: descriptor.EvidenceRefs
-                .Append("external_visual_provider_runtime_env_boundary")
-                .Append("factory_ready:" + factoryReady.ToString())
-                .Append("network_call_executed:false")
-                .Append("real_external_provider_executed:false")
-                .Distinct(StringComparer.Ordinal)
-                .OrderBy(reference => reference, StringComparer.Ordinal)
-                .ToArray(),
-            Warnings: descriptor.Warnings);
-    }
-
-    private string ReadBoundary(string key, string fallback)
-        => BoundaryMetadata.TryGetValue(key, out var value) && !string.IsNullOrWhiteSpace(value)
-            ? value
-            : fallback;
-
-    private static IReadOnlyList<string> SplitCsv(string value)
-        => string.IsNullOrWhiteSpace(value) || string.Equals(value, "none", StringComparison.Ordinal)
-            ? []
-            : value
-                .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-                .Distinct(StringComparer.Ordinal)
-                .ToArray();
-
-    public static IReadOnlyDictionary<string, string> ReadExternalVisualProviderEnvironmentSettings()
-    {
-        var settings = new Dictionary<string, string>(StringComparer.Ordinal);
-        foreach (var name in ExternalVisualProviderSettingNames())
-        {
-            var value = Environment.GetEnvironmentVariable(name);
-            if (!string.IsNullOrWhiteSpace(value))
-                settings[name] = value;
-        }
-
-        return settings;
-    }
-
-    public static IReadOnlyList<string> ExternalVisualProviderSettingNames()
-        =>
-        [
-            DesignConversionExternalVisualProviderConfigIntake.EndpointSettingName,
-            DesignConversionExternalVisualProviderConfigIntake.ProviderSettingName,
-            DesignConversionExternalVisualProviderConfigIntake.ModelSettingName,
-            DesignConversionExternalVisualProviderConfigIntake.ApiKeySettingName,
-            DesignConversionExternalVisualProviderConfigIntake.ApiKeyHeaderSettingName,
-            DesignConversionExternalVisualProviderConfigIntake.ApiKeySchemeSettingName,
-            DesignConversionExternalVisualProviderConfigIntake.ServerOwnedCostPerRequestUsdSettingName,
-            DesignConversionExternalVisualProviderConfigIntake.LegacyEndpointSettingName,
-            DesignConversionExternalVisualProviderConfigIntake.LegacyProviderSettingName,
-            DesignConversionExternalVisualProviderConfigIntake.LegacyModelSettingName,
-            DesignConversionExternalVisualProviderConfigIntake.LegacyApiKeySettingName
-        ];
-
-    private static bool IsTruthy(IReadOnlyDictionary<string, string> metadata, string key)
-        => metadata.TryGetValue(key, out var value) &&
-           (string.Equals(value, bool.TrueString, StringComparison.OrdinalIgnoreCase) ||
-            string.Equals(value, "1", StringComparison.Ordinal) ||
-            string.Equals(value, "yes", StringComparison.OrdinalIgnoreCase));
 }
 
 sealed class Pass143RecordingBrowserAdapter : IDesignConversionBrowserProcessAdapter

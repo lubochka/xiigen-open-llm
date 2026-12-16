@@ -21,11 +21,11 @@ public sealed class E09StructuralKnn
         int tier = 1)
     {
         if (string.IsNullOrWhiteSpace(csharpSource))
-            return OperationResult<ExperimentV2Result>.Fail("No source for E09");
+            return OperationResult<ExperimentV2Result>.Fail("Нет источника для E09");
 
         var tokenVectors = BuildTokenVectors(files);
         if (tokenVectors.Count < 10)
-            return OperationResult<ExperimentV2Result>.Fail("Too few AST nodes");
+            return OperationResult<ExperimentV2Result>.Fail("Слишком мало AST узлов");
 
         int split = (int)(tokenVectors.Count * 0.8);
         var train = tokenVectors.Take(split).ToList();
@@ -89,7 +89,7 @@ public sealed class E09StructuralKnn
             PrimaryMetricName = "top1_accuracy",
             LowerIsBetter     = false,
             ScalingSignal     = avgDist,
-            ScalingSignalNote = "avg_nearest_neighbor_dist (lower = neighbors closer = K-NN works)",
+            ScalingSignalNote = "avg_nearest_neighbor_dist (меньше = соседи ближе = K-NN работает)",
             BaselineTimeMs    = baselineMs,
             EnhancedTimeMs    = enhancedMs,
             ShouldScaleUp     = avgDist > 3.0,

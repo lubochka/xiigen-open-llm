@@ -98,10 +98,14 @@ public sealed class DesignConversionExternalVisualAiReceiptTrustTests
         ReceiptMutationKind mutation,
         string expectedReason)
     {
+        Assert.False(string.IsNullOrWhiteSpace(caseName));
         await using var server = await LoopbackVisualJudgeServer.StartAsync(score: 0.94);
-        var root = DesignConversionExternalVisualAiReceiptTestHarness.NewRoot(caseName);
+        const string neutralBaselineName = "invalid-receipt-mutation-baseline";
+        var root = DesignConversionExternalVisualAiReceiptTestHarness.NewRoot(neutralBaselineName);
         var provider = DesignConversionExternalVisualAiReceiptTestHarness.CreateExternalHttpComparisonProvider(server, root);
-        var request = DesignConversionExternalVisualAiReceiptTestHarness.CreateDirectComparisonRequest(caseName, root);
+        var request = DesignConversionExternalVisualAiReceiptTestHarness.CreateDirectComparisonRequest(
+            neutralBaselineName,
+            root);
         var artifact = await CreateTrustedExternalVisualAiComparisonArtifactAsync(provider, request);
         var mutated = MutateReceiptArtifact(request, artifact, mutation);
 

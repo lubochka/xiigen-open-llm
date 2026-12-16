@@ -1,0 +1,23 @@
+{
+  "fixture_id": "predicate-dataset-router-native-v1",
+  "section": "EXAM",
+  "purpose": "Четыре экзаменационных исходника без разметки. Здесь намеренно нет ожидаемых корзин, ожидаемых соседей и любых подсказок о маршруте: этот файл читает только тот, кто предъявляет вход маршрутизатору.",
+  "rows": [
+    {
+      "id": "ev-b01",
+      "source": "using System;\nnamespace Corpus;\npublic static class GuardDelta\n{\n    public static object Keep(object value)\n    {\n        var present = value;\n        if (present is null) throw new ArgumentNullException(nameof(value));\n        return present;\n    }\n}\n"
+    },
+    {
+      "id": "ev-b02",
+      "source": "using System;\nnamespace Corpus;\npublic static class GuardEpsilon\n{\n    public static object Keep(object value, object alternative, bool left)\n    {\n        if (value is null) throw new ArgumentNullException(nameof(value));\n        if (left) return value;\n        return alternative;\n    }\n}\n"
+    },
+    {
+      "id": "ev-o01",
+      "source": "using System;\nnamespace Corpus;\npublic static class PipelineDelta\n{\n    public static int Process(int[] values)\n    {\n        if (values is null) return 0;\n        var total = 0;\n        foreach (var value in values)\n        {\n            if (value > 0) total += value;\n        }\n        return total;\n    }\n}\n"
+    },
+    {
+      "id": "ev-o02",
+      "source": "using System;\nnamespace Corpus;\npublic static class PipelineEpsilon\n{\n    public static int Perform(int[] values)\n    {\n        if (values is null) return 0;\n        var total = 0;\n        foreach (var value in values) total += Math.Abs(value);\n        return total;\n    }\n}\n"
+    }
+  ]
+}

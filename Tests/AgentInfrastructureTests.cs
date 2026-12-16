@@ -931,10 +931,12 @@ public sealed class AgentInfrastructureTests
 
     // ── SessionStateStore (SQLite) ────────────────────────────────────────────
 
-    [Fact]
-    public async Task SessionStateStore_SaveAndLoad_RoundTrips()
+    [Theory]
+    [InlineData("")]
+    [InlineData(";session")]
+    public async Task SessionStateStore_SaveAndLoad_RoundTrips(string fileNameSuffix)
     {
-        var dbPath = Path.Combine(Path.GetTempPath(), $"test_{Guid.NewGuid()}.db");
+        var dbPath = Path.Combine(Path.GetTempPath(), $"test_{Guid.NewGuid()}{fileNameSuffix}.db");
         try
         {
             var store = new SessionStateStore(dbPath);
@@ -957,6 +959,7 @@ public sealed class AgentInfrastructureTests
             Assert.Equal("build feature X", loadResult.Value!.CurrentTask);
             Assert.Equal(2, loadResult.Value.MessageHistory.Count);
             Assert.Single(loadResult.Value.TodoList);
+            Assert.True(File.Exists(dbPath));
         }
         finally
         {

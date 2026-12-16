@@ -34,6 +34,7 @@ public sealed class ProjectEvidenceIndex
         if (string.IsNullOrWhiteSpace(wikiDomainRoot))
             return AgentInfrastructure.OperationResult<ProjectEvidenceIndex>.Fail("Wiki domain root is required.", "WIKI_ROOT_REQUIRED");
 
+        wikiDomainRoot = NormalizeHostPathForCurrentRuntime(wikiDomainRoot);
         var evidencePath = Path.Combine(wikiDomainRoot, "evidence", "evidence-index.jsonl");
         return LoadFromEvidenceFileCore(evidencePath, wikiDomainRoot);
     }
@@ -70,6 +71,11 @@ public sealed class ProjectEvidenceIndex
     {
         if (string.IsNullOrWhiteSpace(evidencePath))
             return AgentInfrastructure.OperationResult<ProjectEvidenceIndex>.Fail("Evidence index path is required.", "EVIDENCE_PATH_REQUIRED");
+
+        evidencePath = NormalizeHostPathForCurrentRuntime(evidencePath);
+        wikiDomainRoot = string.IsNullOrWhiteSpace(wikiDomainRoot)
+            ? wikiDomainRoot
+            : NormalizeHostPathForCurrentRuntime(wikiDomainRoot);
 
         if (!File.Exists(evidencePath))
             return AgentInfrastructure.OperationResult<ProjectEvidenceIndex>.Fail($"Evidence index not found: {evidencePath}", "EVIDENCE_INDEX_NOT_FOUND");
@@ -337,6 +343,37 @@ public sealed class ProjectEvidenceIndex
         var path = Path.Combine(wikiDomainRoot, relative);
         return File.Exists(path) ? File.ReadAllText(path) : "";
     }
+
+    private static string NormalizeHostPathForCurrentRuntime(string path)
+    {
+        if (OperatingSystem.IsWindows() || string.IsNullOrWhiteSpace(path))
+            return path;
+
+        if (!TryMapWindowsDrivePathToWslMount(path, out var mappedPath))
+            return path;
+
+        // Comment: under Linux the string `C:\...` is not a root.
+        // We convert it before reading files so that WSL does not glue the Windows path
+        // to the current directory as an ordinary relative tail.
+        return mappedPath;
+    }
+
+    private static bool TryMapWindowsDrivePathToWslMount(string path, out string mappedPath)
+    {
+        mappedPath = "";
+        if (path.Length < 3 || !char.IsLetter(path[0]) || path[1] != ':' || !IsWindowsSeparator(path[2]))
+            return false;
+
+        var drive = char.ToLowerInvariant(path[0]);
+        var tail = path[3..].Replace('\\', '/').TrimStart('/');
+        mappedPath = string.IsNullOrEmpty(tail)
+            ? $"/mnt/{drive}"
+            : $"/mnt/{drive}/{tail}";
+        return true;
+    }
+
+    private static bool IsWindowsSeparator(char value)
+        => value is '\\' or '/';
 
     private static string ReadString(JsonElement element, string property)
         => element.TryGetProperty(property, out var value) && value.ValueKind == JsonValueKind.String

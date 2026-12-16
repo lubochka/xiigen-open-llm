@@ -6,10 +6,10 @@
 namespace TensorCore.Core;
 
 // Flat storage for tensor data.
-// Separated from the shape so that future view operations can share a single storage.
+// Separate from the shape so future view operations can share the same storage.
 public sealed class TensorStorage
 {
-    // All tensor numbers in row-major order
+    // All tensor values in row-major order
     public float[] Data { get; }
 
     public TensorStorage(int totalElements)
@@ -17,7 +17,7 @@ public sealed class TensorStorage
         Data = new float[totalElements];
     }
 
-    // Constructor with initial data — copied so there are no external aliases
+    // Constructor with initial data — copy it to avoid external aliases
     public TensorStorage(float[] data)
     {
         Data = data.ToArray();

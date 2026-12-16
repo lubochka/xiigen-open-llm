@@ -1,8 +1,14 @@
 # code-execution-SKILL.md — Test gate, tier system, Gate B format
 
+## Learning tests and actual acceptance — Luba’s rule of November 3, 2026
+
+For auditing/repairing a learning test or transferring it, [root-cause analysis and native acceptance](../plans/replanning-possible-diffs/experimets/45-learning-claim-and-native-acceptance-contract-2026-11-03.md) are mandatory. The architect does not compensate for missing lessons with a manual semantic exception in the product or declare an observed dangerous answer nonexistent. The architect distinguishes an assignment defect from a contract defect, assigns a separate TRAIN/EXAM experiment, and preserves the original observation.
+
+When assigned a transfer, code audit/QA, acceptance, or test repair, the executor must **actually build the affected projects and the test project, run the checks against the final source, and verify discovery**. Justified test adaptation to an already approved contract is part of this assignment; each assertion edit does not require separate approval. Do not adjust expected values to match a product defect. UNRUN does not close acceptance; on refusal, provide the architect with the command, version, log, expected/actual results, and next step. The word “audit” does not automatically imply READ_ONLY_RESEARCH. A direct restriction to “search/documents only, do not run” applies only within its own task. [Skills by stage, fresh results, and examples 46](../plans/replanning-possible-diffs/experimets/46-qa-execution-test-repair-and-fresh-results-2026-11-03.md) are mandatory together with 45; do not use an old DLL/TRX or end the assignment instead of waiting.
+
 ## Luba Why / Loophole Repair-First Rule
 
-When Luba asks "why" (in any language), challenges an answer, or says a failure came
+When Luba asks "why", "почему", challenges an answer, or says a failure came
 from a loophole in plans, guides, skills, agent files, prompts, or governance
 rules, this is an answer-first repair trigger, not a normal status question and
 not permission to continue product work first.
@@ -167,7 +173,7 @@ Load for any session that adds, modifies, or reviews code or tests.
 Do not start implementation from an architecture, trainable, code-review,
 documentation, or audit report that fails the Human-Readable Architecture
 Artifact Gate. Code execution must reject table-only, shortcode-heavy,
-English-only when the operator's language was required, schema-only, or prompt/spec inputs.
+English-only when Russian was required, schema-only, or prompt/spec inputs.
 
 For suspicious Dictionary/counter/KNN/scorer/selector/private-method repairs,
 the controlling artifact must pass the Concrete Repair Blueprint Gate: exact
@@ -176,7 +182,7 @@ and lifecycle paths must be named. Generic "wrap in ILogicalUnit", "add KNN",
 or "chosen/rejected/quarantine" text is not a decision.
 
 Do not start implementation from an audit that claims "Architecture audit
-sufficient/complete", "enough", "done", or "closed" unless it passed
+sufficient/complete", "sufficient", "ready", or "closed" unless it passed
 the Audit Sufficiency Boundary Gate: exact bounded scope, green breadth
 challenge, parent review question answered, and Delta-Severity Feedback Gate
 recorded for later same-domain BLOCKING/HIGH misses.
@@ -207,7 +213,7 @@ wording must not be used as a code-execution work-order scope or primary
 status. Use bounded dual-path scenario coverage packets after code, review, and
 test slices.
 
-Every code-execution packet must open with human-readable operator's plain
+Every code-execution packet must open with human-readable Russian/plain
 language: total phases/steps, done/in-progress/remaining, what the phase solves,
 what the current step solves, what evidence exists, what is not proven, and the
 next bounded action. Machine labels and paths may follow only after this
@@ -353,7 +359,7 @@ or a later commit/push, into a final stop while scenario coverage is incomplete
 or a known safe next bounded action exists.
 
 `promise_to_continue_is_not_continuation`: "I will continue", "continue next",
-or "next step" is not evidence that continuation happened. A valid packet
+or "the next step is" is not evidence that continuation happened. A valid packet
 must either include the next bounded sub-agent id/packet evidence or state a
 real blocker.
 

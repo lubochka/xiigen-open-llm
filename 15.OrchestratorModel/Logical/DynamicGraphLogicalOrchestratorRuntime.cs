@@ -6,6 +6,7 @@
 using System.Runtime.CompilerServices;
 
 [assembly: InternalsVisibleTo("LlmFromScratch.Tests")]
+[assembly: InternalsVisibleTo("DynamicGraphCompositionLiveLocalServer")]
 
 namespace OrchestratorModel.Logical;
 
@@ -42,6 +43,12 @@ public sealed class DynamicGraphLogicalOrchestratorRuntime
     private const string EdgeAuthorityPreloadValidationFailedCode =
         "DYNAMIC_GRAPH_EDGE_AUTHORITY_PRELOAD_VALIDATION_FAILED";
     private const string EdgeAuthorityRole = "edge-authority";
+
+    // Refusal: the composition setting named a snapshot of the trained state of the Wiki router, but
+    // the chosen link of the assistant assembly does not accept this unit. Silently losing the configured
+    // unit is forbidden: then the composition would look configured while the seam stayed empty.
+    private const string ProjectWikiRequestRoutingUnitUnsupportedCompositionCode =
+        "PROJECT_WIKI_REQUEST_ROUTING_UNIT_UNSUPPORTED_COMPOSITION";
 
     private readonly ILogicalRegistryDynamicGraphProjector _projector;
     private readonly IDynamicGraphTopologyRuntimeOwner _runtimeOwner;
@@ -84,7 +91,34 @@ public sealed class DynamicGraphLogicalOrchestratorRuntime
             budget,
             projectWikiTrainingFlowAdapter,
             null,
-            null);
+            null,
+            // The product entry reads the composition settings from the environment, in the same way in which
+            // the product host reads them. This is exactly how the injection point of the admitting
+            // Wiki route selection unit is filled when the trained state snapshot is named.
+            Environment.GetEnvironmentVariable);
+
+    // The same assembly link, but the way of reading the composition settings is passed explicitly.
+    //
+    // Why this entry exists. The public entries above read the settings from the environment, that is,
+    // from the state of the whole process. This does not suit a test: it must prove BOTH the filled
+    // AND the empty seam, and a process-wide setting would leak into neighbouring tests. Therefore the settings
+    // reader becomes an ordinary dependency through a contract here, the same technique by which
+    // the product host already accepts environment reading as a parameter. No other part of the assembly
+    // is changed by this entry: exactly the same single implementation is called below.
+    internal static OperationResult<DynamicGraphLogicalOrchestratorRuntime> CreateDefaultWithCompositionSettings(
+        ISessionStorage storage,
+        DynamicGraphRegistryProjectionRequest projectionRequest,
+        TopologyBuildBudget budget,
+        ProjectWikiTrainingFlowAdapter? projectWikiTrainingFlowAdapter,
+        Func<string, string?> readCompositionSetting)
+        => CreateDefaultImplementation(
+            storage,
+            projectionRequest,
+            budget,
+            projectWikiTrainingFlowAdapter,
+            null,
+            null,
+            readCompositionSetting);
 
     // Build the same runtime with one explicit invocation-scoped source of actual node outputs.
     public static OperationResult<DynamicGraphLogicalOrchestratorRuntime> CreateDefault(
@@ -107,7 +141,9 @@ public sealed class DynamicGraphLogicalOrchestratorRuntime
             budget,
             projectWikiTrainingFlowAdapter,
             dynamicGraphNodeOutputSource,
-            null);
+            null,
+            // The same product way of reading the composition settings as in the entry above.
+            Environment.GetEnvironmentVariable);
     }
 
     // Build the same runtime from a trusted host's already-loaded learned edge-authority units.
@@ -136,7 +172,9 @@ public sealed class DynamicGraphLogicalOrchestratorRuntime
             budget,
             projectWikiTrainingFlowAdapter,
             dynamicGraphNodeOutputSource,
-            preloadSnapshot.Value!);
+            preloadSnapshot.Value!,
+            // The same product way of reading the composition settings as in the entries above.
+            Environment.GetEnvironmentVariable);
     }
 
     // Build the same runtime with trusted edge authorities and invocation-scoped node outputs only.
@@ -157,7 +195,9 @@ public sealed class DynamicGraphLogicalOrchestratorRuntime
             budget,
             projectWikiTrainingFlowAdapter,
             null,
-            preloadSnapshot.Value!);
+            preloadSnapshot.Value!,
+            // The same product way of reading the composition settings as in the entries above.
+            Environment.GetEnvironmentVariable);
     }
 
     private static OperationResult<DynamicGraphLogicalOrchestratorRuntime> CreateDefaultImplementation(
@@ -166,7 +206,10 @@ public sealed class DynamicGraphLogicalOrchestratorRuntime
         TopologyBuildBudget budget,
         ProjectWikiTrainingFlowAdapter? projectWikiTrainingFlowAdapter,
         IDynamicGraphNodeOutputSource? dynamicGraphNodeOutputSource,
-        ResolvedLogicalUnitRegistryEntry<EdgeAuthorityInput, EdgeAuthorityDecision>[]? edgeAuthorityPreload)
+        ResolvedLogicalUnitRegistryEntry<EdgeAuthorityInput, EdgeAuthorityDecision>[]? edgeAuthorityPreload,
+        // The way of reading the composition settings. The product entries pass environment reading here;
+        // a test passes its own isolated reader so as not to touch the process state.
+        Func<string, string?> readCompositionSetting)
     {
         if (projectionRequest is null)
         {
@@ -180,6 +223,42 @@ public sealed class DynamicGraphLogicalOrchestratorRuntime
             return OperationResult<DynamicGraphLogicalOrchestratorRuntime>.Fail(
                 "A dynamic graph topology budget is required.",
                 BudgetRequiredCode);
+        }
+
+        // The only question to the composition settings during this assembly: whether the file of the saved
+        // snapshot of the trained state of the Wiki request router is named. The owner of the snapshot is
+        // the domain loader; this composition only asks it and carries the answer further.
+        var projectWikiRequestRoutingUnit =
+            ProjectWikiRequestRoutingSnapshotLoader.ResolveConfiguredUnit(readCompositionSetting);
+
+        // A refusal to read the setting or the snapshot is carried over as is: neither the reason code nor the
+        // text is substituted here, and a composition with a configured but unusable snapshot is not assembled.
+        if (!projectWikiRequestRoutingUnit.IsSuccess)
+            return projectWikiRequestRoutingUnit.MapError<DynamicGraphLogicalOrchestratorRuntime>();
+
+        // A configured unit is accepted only by the link of the assistant assembly that has this
+        // injection point. The other links do not have it, so a configured unit would be silently
+        // lost there: instead, a separate refusal reason is named.
+        //
+        // REACHABILITY, narrowed to what is proven. Through the INTERNAL settings entry this branch is
+        // unreachable: it leads exactly to the assembly link below that does have the injection point.
+        // Through the PUBLIC entries it is REACHABLE: all four pass environment reading into this same
+        // single assembly implementation, so when the environment variable is set to
+        // a valid snapshot file, the public entry with a graph output source and the public entry with
+        // preloaded guards yield a non-empty unit AND a non-empty second argument, and this
+        // guard fires. This branch is NOT pinned by a run.
+        //
+        // THE CONSEQUENCE OF THE SETTING, stated directly. Turning on the environment variable turns
+        // the public entry with a graph output source and the public entry with preloaded
+        // guards into an unconditional refusal in the same process. Today these two entries are not
+        // called in the product (only tests call them), so this is a latent contract trap, not
+        // an active breakage.
+        if (projectWikiRequestRoutingUnit.Value is not null
+            && (dynamicGraphNodeOutputSource is not null || edgeAuthorityPreload is not null))
+        {
+            return OperationResult<DynamicGraphLogicalOrchestratorRuntime>.Fail(
+                "A configured project wiki request routing snapshot cannot be composed with this assistant composition.",
+                ProjectWikiRequestRoutingUnitUnsupportedCompositionCode);
         }
 
         ILogicalRegistryDynamicGraphProjector? capturedProjector = null;
@@ -242,7 +321,17 @@ public sealed class DynamicGraphLogicalOrchestratorRuntime
             assistantResult = LogicalOrchestratorAssistant.CreateDefaultCore(
                 storage,
                 projectWikiTrainingFlowAdapter,
-                topologySourceFactory);
+                topologySourceFactory,
+                // The admission unit reaches the existing link of the assistant assembly as the last
+                // link of the chain. A null value means "the snapshot is not configured", and then
+                // the ordinary assistant entry stays as it was.
+                //
+                // The argument is passed BY NAME deliberately. Positional passing would rest
+                // only on the expression being typed: a bare null argument in this place gives
+                // an ambiguity error between the overload with an admission unit and the overload with
+                // a graph output source. The argument name removes this trap for the next
+                // caller.
+                projectWikiRequestRoutingUnit: projectWikiRequestRoutingUnit.Value);
         }
         else if (dynamicGraphNodeOutputSource is null)
         {
@@ -339,6 +428,25 @@ public sealed class DynamicGraphLogicalOrchestratorRuntime
         }
 
         return applied;
+    }
+
+    // Restores one authenticated retained checkpoint through the concrete private owner without
+    // adding restore authority to the public IDynamicGraphTopologyRuntimeOwner contract.
+    internal OperationResult<DynamicGraphTopologyRuntimeSnapshot> RestoreCheckpoint(
+        DynamicGraphTopologyRuntimeSnapshot current,
+        bool initialRevisionAdvanced)
+    {
+        if (_runtimeOwner is not InMemoryDynamicGraphTopologyRuntime owner)
+        {
+            return OperationResult<DynamicGraphTopologyRuntimeSnapshot>.Fail(
+                "Dynamic graph topology restore owner is unavailable.",
+                "DYNAMIC_GRAPH_LOGICAL_ORCHESTRATOR_RESTORE_OWNER_UNAVAILABLE");
+        }
+
+        return owner.RestoreCheckpoint(
+            new InMemoryDynamicGraphTopologyRestoreState(
+                current,
+                initialRevisionAdvanced));
     }
 
     private static OperationResult<DynamicGraphBuildSignal> ProjectValidatedSignal(

@@ -7,13 +7,22 @@ using TensorCore.Core;
 
 namespace DPO.Models;
 
-// DPO data batch: the preferred (chosen) and rejected (rejected) responses.
+// A DPO data batch: preferred (chosen) and rejected responses.
 public record DpoBatch
 {
-    // Token IDs: [1, T] — integers stored as float
+    // Token IDs: [1, T] — integers represented as floats
     public required Tensor ChosenIds    { get; init; }
     public required Tensor RejectedIds  { get; init; }
     // Attention masks: [1, T] — 1 for real tokens, 0 for padding
     public required Tensor ChosenMask   { get; init; }
     public required Tensor RejectedMask { get; init; }
+    // Admission is carried alongside the tensor batch; null remains valid only
+    // for evaluation/legacy reads, while mutating trainer entry points fail closed.
+    public DpoTrainerPairAdmission? Admission { get; init; }
+    // Legacy callers keep the full-sequence mean. Exact CodeDocumentation
+    // material explicitly selects response targets and the matching sum objective.
+    public string MaterialVersion { get; init; } = DpoExactPairMaterial.LegacyVersion;
+    public DpoExactPairMaterial? ExactMaterial { get; init; }
+    public Tensor? ChosenResponseMask { get; init; }
+    public Tensor? RejectedResponseMask { get; init; }
 }

@@ -17,11 +17,54 @@ namespace Experiments;
 //
 // SVD computed with power iteration (no external dependency).
 // Scale 3 recommended (~55K tokens for a dense 500×500 PPMI matrix).
+// FIX-SVD: both sides of the factorisation, named so neither can be mistaken
+// for the other. SourceFactors is L = U√Σ, TargetFactors is R = V√Σ.
+internal sealed record E10Factorization(double[] SourceFactors, double[] TargetFactors, int Vocab, int Rank);
+
 public sealed class E10SvdPmiEmbedding
 {
     private const int VocabSize  = 500;
     private const int SvdRank    = 30;
     private const int PowerIters = 10;
+
+    // FIX-SVD seam: the counts → PPMI → factorisation core that Run already
+    // performed inline, named so a fixed training set can be fitted directly
+    // without the run's own split. The arithmetic is unchanged.
+    internal static E10Factorization FitFixedTraining(IReadOnlyList<int> train)
+    {
+        var cooccur = new double[VocabSize * VocabSize];
+        var rowSums = new double[VocabSize];
+        var colSums = new double[VocabSize];
+        double total = 0;
+
+        for (int i = 0; i < train.Count - 1; i++)
+        {
+            int a = train[i], b = train[i + 1];
+            cooccur[a * VocabSize + b]++;
+            rowSums[a]++;
+            colSums[b]++;
+            total++;
+        }
+
+        var ppmi = new double[VocabSize * VocabSize];
+        for (int a = 0; a < VocabSize; a++)
+        for (int b = 0; b < VocabSize; b++)
+        {
+            double cnt = cooccur[a * VocabSize + b];
+            if (cnt <= 0 || rowSums[a] <= 0 || colSums[b] <= 0) continue;
+            double pmi = Math.Log2((cnt / total) / ((rowSums[a] / total) * (colSums[b] / total)));
+            ppmi[a * VocabSize + b] = Math.Max(0, pmi);
+        }
+
+        return TruncatedSvd(ppmi, VocabSize, VocabSize, SvdRank);
+    }
+
+    // FIX-SVD seam: answer a fixed panel of queries with the named reader. The
+    // mode is chosen by the caller, never by looking at the expected answer.
+    internal static int[] EvaluateFixedPanel(E10Factorization factors, IReadOnlyList<int> queries, bool directed)
+        => queries
+            .Select(query => directed ? ArgmaxDirected(factors, query) : ArgmaxSourceSimilarity(factors, query))
+            .ToArray();
 
     public OperationResult<ExperimentResult> Run(IReadOnlyList<int> bpeTokens, int scale = 3)
     {
@@ -57,41 +100,21 @@ public sealed class E10SvdPmiEmbedding
         long enhMemStart = GC.GetAllocatedBytesForCurrentThread();
         var  t1          = System.Diagnostics.Stopwatch.GetTimestamp();
 
-        // Build co-occurrence counts
-        var cooccur = new double[VocabSize * VocabSize];
-        var rowSums = new double[VocabSize];
-        var colSums = new double[VocabSize];
-        double total = 0;
+        // Repair R3 of the 27.10 transfer audit, finding F4 / M4. This run used
+        // to carry its own copy of counts → PPMI → factorisation while the
+        // fitted-panel seam carried another. Two copies meant a test could be
+        // green against one of them while the real run drifted. There is now
+        // one core and this is the caller: the split and the identifier cap
+        // above stay here, where they belong to the run.
+        var factors = FitFixedTraining(train);
 
-        for (int i = 0; i < train.Count - 1; i++)
-        {
-            int a = train[i], b = train[i + 1];
-            cooccur[a * VocabSize + b]++;
-            rowSums[a]++;
-            colSums[b]++;
-            total++;
-        }
-
-        // PPMI: max(0, log2(P(a,b) / (P(a) * P(b))))
-        var ppmi = new double[VocabSize * VocabSize];
-        for (int a = 0; a < VocabSize; a++)
-        for (int b = 0; b < VocabSize; b++)
-        {
-            double cnt = cooccur[a * VocabSize + b];
-            if (cnt <= 0 || rowSums[a] <= 0 || colSums[b] <= 0) continue;
-            double pmi = Math.Log2((cnt / total) / ((rowSums[a] / total) * (colSums[b] / total)));
-            ppmi[a * VocabSize + b] = Math.Max(0, pmi);
-        }
-
-        // Truncated SVD via power iteration: find SvdRank left singular vectors
-        var embeddings = TruncatedSvd(ppmi, VocabSize, VocabSize, SvdRank);
-
-        // Precompute all embeddings dot-products for fast prediction
+        // FIX-HCL sibling FIX-SVD: this run measures the NEXT token, which is a
+        // directed question, so it must name the directed reader explicitly.
         int enhCorrect = 0, enhTotal = val.Count - 1;
         for (int i = 0; i < enhTotal; i++)
         {
             int cur  = val[i];
-            int predicted = ArgmaxDot(embeddings, cur, VocabSize, SvdRank);
+            int predicted = ArgmaxDirected(factors, cur);
             if (predicted == val[i + 1]) enhCorrect++;
         }
         double enhancedAcc   = enhTotal > 0 ? enhCorrect / (double)enhTotal : 0;
@@ -121,12 +144,15 @@ public sealed class E10SvdPmiEmbedding
         });
     }
 
-    // Power-iteration SVD: returns embeddings matrix [vocab × rank] (row-major).
-    // Each row i is the embedding vector for token i.
-    private static double[] TruncatedSvd(double[] A, int rows, int cols, int rank)
+    // Power-iteration SVD: both sides of M ≈ UΣVᵀ = (U√Σ)(V√Σ)ᵀ = L·Rᵀ.
+    // The left side alone can only form L·Lᵀ, which is symmetric, so it cannot
+    // represent a non-symmetric transition matrix at all — hence the right side
+    // is kept by the same loop, at the cost of one more [vocab × rank] array.
+    internal static E10Factorization TruncatedSvd(double[] A, int rows, int cols, int rank)
     {
         var rng  = new Random(42);
-        var U    = new double[rows * rank];  // result: rows × rank embeddings
+        var U    = new double[rows * rank];  // L: source side, rows × rank
+        var V    = new double[cols * rank];  // R: target side, cols × rank
         var work = (double[])A.Clone();      // deflation working copy
 
         for (int k = 0; k < rank; k++)
@@ -174,28 +200,42 @@ public sealed class E10SvdPmiEmbedding
             sigma = Math.Abs(sigma);
             double sqrtSigma = Math.Sqrt(Math.Max(sigma, 0));
 
-            // Store embedding for this component: U[row, k] = u[row] * sqrt(sigma)
+            // Store both sides of this component with the same √sigma split.
             for (int i = 0; i < rows; i++)
                 U[i * rank + k] = u[i] * sqrtSigma;
+            for (int j = 0; j < cols; j++)
+                V[j * rank + k] = v[j] * sqrtSigma;
 
             // Deflate: work -= sigma * u * v^T
             for (int i = 0; i < rows; i++)
                 for (int j = 0; j < cols; j++)
                     work[i * cols + j] -= sigma * u[i] * v[j];
         }
-        return U;
+        return new E10Factorization(U, V, rows, rank);
     }
 
-    // Predict next token: argmax over all tokens of dot(embed[cur], embed[b])
-    private static int ArgmaxDot(double[] embeddings, int cur, int vocab, int rank)
+    // Directed reader: which token follows this one. Source side for the given
+    // token, target side for each candidate — the two sides are not the same
+    // thing, and using one for both is what loses the direction.
+    internal static int ArgmaxDirected(E10Factorization factors, int cur)
+        => Argmax(factors.SourceFactors, factors.TargetFactors, factors, cur);
+
+    // Similarity reader: which token resembles this one. This is the previous
+    // meaning of the score and is kept under its own name as a compatibility
+    // contract; it is not silently repurposed for the directed question.
+    internal static int ArgmaxSourceSimilarity(E10Factorization factors, int cur)
+        => Argmax(factors.SourceFactors, factors.SourceFactors, factors, cur);
+
+    private static int Argmax(double[] left, double[] right, E10Factorization factors, int cur)
     {
         int    best      = 0;
         double bestScore = double.MinValue;
-        for (int b = 0; b < vocab; b++)
+        for (int b = 0; b < factors.Vocab; b++)
         {
             double dot = 0;
-            for (int k = 0; k < rank; k++)
-                dot += embeddings[cur * rank + k] * embeddings[b * rank + k];
+            for (int k = 0; k < factors.Rank; k++)
+                dot += left[cur * factors.Rank + k] * right[b * factors.Rank + k];
+            // Strict comparison keeps the previous first-wins tie behaviour.
             if (dot > bestScore) { bestScore = dot; best = b; }
         }
         return best;

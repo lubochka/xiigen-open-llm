@@ -283,7 +283,7 @@ public sealed class ExtensionEvalOnlyQualityRunnerTests
         Assert.Equal("local_private_eval_only", document.RootElement.GetProperty("evidence_scope").GetString());
         Assert.True(document.RootElement.GetProperty("synthetic_fixture_only").GetBoolean());
         Assert.False(document.RootElement.GetProperty("actual_approved_eval_executed").GetBoolean());
-        Assert.Contains("Total:", document.RootElement.GetProperty("human_board_ru").GetString(), StringComparison.Ordinal);
+        Assert.Contains("Vsego:", document.RootElement.GetProperty("human_board_ru").GetString(), StringComparison.Ordinal);
         var line = Assert.Single(File.ReadLines(rowsJsonl, Encoding.UTF8));
         using var rowDocument = JsonDocument.Parse(line);
         Assert.Equal(1, rowDocument.RootElement.GetProperty("total_input_rows").GetInt32());

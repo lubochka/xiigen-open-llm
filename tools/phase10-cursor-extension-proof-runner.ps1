@@ -1,6 +1,6 @@
 param(
-    [string]$ExtensionRoot = (Join-Path $env:USERPROFILE 'Documents\xiigen\extensions reasearch\cursor-xiigen-smart-skills'),
-    [string]$EvidenceRoot = (Join-Path (Split-Path -Parent $PSScriptRoot) 'artifacts\extension-runtime-token-quality-learnability\phase-10-cursor-full-extension-live-proof'),
+    [string]$ExtensionRoot = "$env:USERPROFILE\Documents\xiigen\extensions reasearch\cursor-xiigen-smart-skills",
+    [string]$EvidenceRoot = "C:\Projects\llm_mvp_core\artifacts\extension-runtime-token-quality-learnability\phase-10-cursor-full-extension-live-proof",
     [int]$TimeoutSeconds = 240
 )
 
@@ -138,9 +138,9 @@ function Invoke-Phase10Host {
     )
 
     $preferredExe = if ($CliName -eq "cursor") {
-        (Join-Path $env:LOCALAPPDATA 'Programs\cursor\Cursor.exe')
+        "$env:LOCALAPPDATA\Programs\cursor\Cursor.exe"
     } elseif ($CliName -eq "code") {
-        (Join-Path $env:LOCALAPPDATA 'Programs\Microsoft VS Code\Code.exe')
+        "$env:LOCALAPPDATA\Programs\Microsoft VS Code\Code.exe"
     } else {
         ""
     }

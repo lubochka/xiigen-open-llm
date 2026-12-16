@@ -4,34 +4,34 @@ obj/
 
 **/bin/
 **/obj/
+# Build output of the experiments: the same class as bin and obj, rebuilt from the sources.
+**/libbin/
 
 # Q1 raw source-ledger local evidence; commit pointer manifests instead.
 /artifacts/smart-skills-quality-uplift/intake/source-ledger.jsonl
 /artifacts/smart-skills-quality-uplift/intake/review-cycle-1-regenerated/source-ledger.jsonl
 
-# Release hygiene — removed for the public AGPL release (see transfer-prep protocol)
-.claude/worktrees/
-xiigen-codex-request.json
-xiigen-codex-response.json
-xiigen-codex-trace.json
-35.ExperimentsV2.zip
-# Test-run artifacts (memory dumps / trx) — never ship
-Tests/TestResults/
-TestResults/
-*.dmp
-*.trx
+# Generated Python/tool caches.
+**/__pycache__/
+*.py[cod]
+**/.pytest_cache/
+**/.mypy_cache/
 
-# Browser-QA profile stores — never ship (credential stores)
-# (TestResults/ already ignored above — not duplicated here)
-**/Login Data
-**/Cookies
-**/Web Data
-**/Local State
-**/ClientCertificates
-**/*.vscdb
+# Generated local build/test/QA artifacts.
+/.codex-remote-png-build/
+/.codex-test-temp/
+**/NuGet/Migrations/
+**/TestResults/
+/artifacts/evidence/
+/artifacts/test-results/
+/artifacts/merge-full-tests/
+/evidence/run/
 
-# Editor/browser profile trees (Cursor/VS Code/Chromium) — never ship
-**/user-data/
-**/globalStorage/
-**/workspaceStorage/
-**/Crashpad/
+*.stackdump
+
+# Repository-owned training artifacts are product data, not throwaway output.
+# Luba's rule is literal: every file under training-artifacts must stay visible
+# to Git, even if its name looks like a lock, log, temp, TestResults, bin, obj,
+# NuGet migration, crash dump, model weight, or DPO dataset.
+!/training-artifacts/
+!/training-artifacts/**

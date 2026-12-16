@@ -13,7 +13,21 @@ public sealed record DesignConversionRuntimeFlowInput(
     IReadOnlyList<RenderQaResultRecord> QaResults,
     IReadOnlyList<DesignConversionQaComparisonArtifact> ComparisonArtifacts,
     IReadOnlyList<string> AiTeacherEvidenceRefs,
-    IReadOnlyDictionary<string, string> DeterministicEvidenceRefs);
+    IReadOnlyDictionary<string, string> DeterministicEvidenceRefs,
+    // SceneGeometry: the relative rectangles of the scene that the flow passes to the critic.
+    //
+    // The argument is optional and last, so not a single current construction of the flow input
+    // changes, while a calling side that has the scene geometry can now pass it:
+    // it is exactly this path that did not exist at all before the edit.
+    IReadOnlyList<DesignConversionRelativeGeometry>? SceneGeometry = null)
+{
+    [System.Text.Json.Serialization.JsonIgnore]
+    internal DesignConversionDpoPolicyRuntimePair? DpoPolicyRuntimePair
+    {
+        get;
+        init;
+    }
+}
 
 public sealed record DesignConversionRuntimeFlowResult(
     SubmittedDesignConversionRequest Request,
@@ -79,13 +93,35 @@ public sealed class DesignConversionRoutingFlow : ILogicalFlow<DesignConversionR
     private readonly IDesignConversionCriticUnit _criticUnit;
     private readonly IDesignConversionImproverUnit _improverUnit;
 
+    // Building the flow. The third argument is the single geometric memory of the critic; it is
+    // optional and stands LAST, so every former construction of the flow with one or
+    // two arguments compiles and behaves exactly as before.
     public DesignConversionRoutingFlow(
         IDesignConversionCriticUnit? criticUnit = null,
-        IDesignConversionImproverUnit? improverUnit = null)
+        IDesignConversionImproverUnit? improverUnit = null,
+        DesignConversionGeometryCriticMemory? geometryCriticMemory = null)
     {
-        _criticUnit = criticUnit ?? new DesignConversionRuntimeScaffoldCriticUnit();
+        // The caller's own critic unit stays the caller's unit: the memory has no right to replace it.
+        // The default critic gets the same single memory if it was passed.
+        _criticUnit = criticUnit ?? new DesignConversionRuntimeScaffoldCriticUnit(geometryCriticMemory);
         _improverUnit = improverUnit ?? new DesignConversionRuntimeScaffoldImproverUnit();
     }
+
+    // The same flow with the geometric memory connected.
+    //
+    // Why this method exists. The machine snapshot factory returns the passed flow as is
+    // when there are no weights and no policy scorer. Without this method the memory installed on the machine
+    // would not reach the critic on such a branch. The caller's units are NOT lost in the process: the improver
+    // is carried over as is, and the caller's own critic stays the caller's critic.
+    public DesignConversionRoutingFlow WithGeometryCriticMemory(
+        DesignConversionGeometryCriticMemory geometryCriticMemory)
+        => new(
+            // The scaffold critic gets the same single memory; we do not touch someone else's unit.
+            _criticUnit is DesignConversionRuntimeScaffoldCriticUnit scaffoldCritic
+                ? scaffoldCritic.WithGeometryCriticMemory(geometryCriticMemory)
+                : _criticUnit,
+            _improverUnit,
+            geometryCriticMemory);
 
     public async Task<OperationResult<DesignConversionRuntimeFlowResult>> RunAsync(
         DesignConversionRuntimeFlowInput input,
@@ -113,7 +149,13 @@ public sealed class DesignConversionRoutingFlow : ILogicalFlow<DesignConversionR
             QaResults: input.QaResults,
             ComparisonArtifacts: input.ComparisonArtifacts,
             AiTeacherEvidenceRefs: input.AiTeacherEvidenceRefs,
-            DeterministicEvidenceRefs: input.DeterministicEvidenceRefs);
+            DeterministicEvidenceRefs: input.DeterministicEvidenceRefs,
+            // The scene geometry is passed to the critic as is, without reworking and without conjecture:
+            // what was not given, the critic will not see, and this will be visible in its evidence.
+            SceneGeometry: input.SceneGeometry)
+        {
+            DpoPolicyRuntimePair = input.DpoPolicyRuntimePair
+        };
 
         var criticResult = await _criticUnit.ExecuteAsync(new LogicalUnitRequest<DesignConversionCriticUnitInput>(
             RunId: runId,

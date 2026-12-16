@@ -25,7 +25,7 @@ public sealed class E13MethodLevelKnn
         int tier = 1)
     {
         if (files.Count == 0)
-            return OperationResult<ExperimentV2Result>.Fail("No files for E13");
+            return OperationResult<ExperimentV2Result>.Fail("Нет файлов для E13");
 
         var allMethods = new List<PackedMethod>();
         for (short fid = 0; fid < (short)Math.Min(files.Count, short.MaxValue); fid++)
@@ -36,7 +36,7 @@ public sealed class E13MethodLevelKnn
 
         if (allMethods.Count < 4)
             return OperationResult<ExperimentV2Result>.Fail(
-                $"Too few methods: {allMethods.Count}. Need ≥ 4.");
+                $"Слишком мало методов: {allMethods.Count}. Нужно ≥ 4.");
 
         var pairs = new List<(PackedMethod Current, PackedMethod Next)>();
         for (int i = 0; i < allMethods.Count - 1; i++)
@@ -46,7 +46,7 @@ public sealed class E13MethodLevelKnn
 
         if (pairs.Count < 4)
             return OperationResult<ExperimentV2Result>.Fail(
-                $"Too few method pairs: {pairs.Count}. Need ≥ 4.");
+                $"Слишком мало пар методов: {pairs.Count}. Нужно ≥ 4.");
 
         int split      = (int)(pairs.Count * 0.8);
         var trainPairs = pairs.Take(split).ToList();

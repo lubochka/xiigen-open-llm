@@ -7,12 +7,16 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
+using System.Reflection;
+using System.Reflection.Emit;
+using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using System.Collections.Concurrent;
+using ContinuousLearning;
 using DesignConversionDomain;
 using ModelServer.DesignConversion;
 
@@ -35,6 +39,910 @@ public sealed class DesignConversionLiveLocalServerTests
     private const string ModelLifecyclePreviousTokenExpiresEnvironmentName =
         "DESIGN_CONVERSION_LIVE_MODEL_LIFECYCLE_PREVIOUS_TOKEN_EXPIRES_AT_UTC";
     private static readonly ConcurrentDictionary<int, ServerProcessOutputCapture> ServerProcessOutputs = new();
+
+    [Fact(Timeout = 120000)]
+    public async Task FullLiveHost_MeasurementGateConfigurationControlsFailClosedTrainingBoundaryAndPublicBoolean()
+    {
+        var repoRoot = FindRepoRoot();
+        var projectPath = Path.Combine(
+            repoRoot,
+            "tools",
+            "DesignConversionLiveLocalServer",
+            "DesignConversionLiveLocalServer.csproj");
+        var tempRoot = Path.Combine(
+            Path.GetTempPath(),
+            "design-conversion-live-local-server-tests",
+            Guid.NewGuid().ToString("N"));
+        var absentReadyFile = Path.Combine(tempRoot, "absent-ready.json");
+        var configuredReadyFile = Path.Combine(tempRoot, "configured-ready.json");
+        var configurationFile = Path.Combine(tempRoot, "private-measurement-thresholds.json");
+        Directory.CreateDirectory(tempRoot);
+        await WriteMeasurementGateThresholdConfigurationAsync(configurationFile);
+
+        Process? absentProcess = null;
+        Process? configuredProcess = null;
+        try
+        {
+            absentProcess = StartServerProcess(
+                repoRoot,
+                projectPath,
+                absentReadyFile,
+                Path.Combine(tempRoot, "absent-artifact-db"),
+                machineBackedLocal: false,
+                routeAdmissionEnabled: false);
+            using (var readyDocument = await WaitForReadyFileAsync(
+                       absentProcess,
+                       absentReadyFile,
+                       TimeSpan.FromSeconds(75)))
+            {
+                AssertMeasurementGateThresholdPublicBoolean(
+                    readyDocument.RootElement,
+                    expectedConfigured: false,
+                    configurationFile);
+                using var client = new HttpClient
+                {
+                    BaseAddress = new Uri(readyDocument.RootElement.GetProperty("baseUrl").GetString()!),
+                    Timeout = TimeSpan.FromSeconds(10)
+                };
+                using var healthResponse = await client.GetAsync("/__pass143/health");
+                var healthJson = await healthResponse.Content.ReadAsStringAsync();
+                Assert.Equal(HttpStatusCode.OK, healthResponse.StatusCode);
+                using var healthDocument = JsonDocument.Parse(healthJson);
+                AssertMeasurementGateThresholdPublicBoolean(
+                    healthDocument.RootElement,
+                    expectedConfigured: false,
+                    configurationFile);
+
+                using var trainingResponse = await PostLiveThresholdTrainingRequestAsync(
+                    client,
+                    includeMeasurementGateRequest: true);
+                var trainingJson = await trainingResponse.Content.ReadAsStringAsync();
+                Assert.Equal(HttpStatusCode.ServiceUnavailable, trainingResponse.StatusCode);
+                Assert.Equal(
+                    "TRAINING_INTAKE_MEASUREMENT_GATE_THRESHOLDS_NOT_CONFIGURED",
+                    JsonNode.Parse(trainingJson)!["errorCode"]!.GetValue<string>());
+                Assert.DoesNotContain(configurationFile, trainingJson, StringComparison.OrdinalIgnoreCase);
+            }
+
+            await StopProcessAsync(absentProcess);
+            absentProcess = null;
+
+            configuredProcess = StartServerProcess(
+                repoRoot,
+                projectPath,
+                configuredReadyFile,
+                Path.Combine(tempRoot, "configured-artifact-db"),
+                machineBackedLocal: false,
+                routeAdmissionEnabled: false,
+                measurementGateThresholdsFile: configurationFile);
+            using (var readyDocument = await WaitForReadyFileAsync(
+                       configuredProcess,
+                       configuredReadyFile,
+                       TimeSpan.FromSeconds(75)))
+            {
+                AssertMeasurementGateThresholdPublicBoolean(
+                    readyDocument.RootElement,
+                    expectedConfigured: true,
+                    configurationFile);
+                using var client = new HttpClient
+                {
+                    BaseAddress = new Uri(readyDocument.RootElement.GetProperty("baseUrl").GetString()!),
+                    Timeout = TimeSpan.FromSeconds(10)
+                };
+                using var healthResponse = await client.GetAsync("/__pass143/health");
+                var healthJson = await healthResponse.Content.ReadAsStringAsync();
+                Assert.Equal(HttpStatusCode.OK, healthResponse.StatusCode);
+                using var healthDocument = JsonDocument.Parse(healthJson);
+                AssertMeasurementGateThresholdPublicBoolean(
+                    healthDocument.RootElement,
+                    expectedConfigured: true,
+                    configurationFile);
+
+                using var trainingResponse = await PostLiveThresholdTrainingRequestAsync(
+                    client,
+                    includeMeasurementGateRequest: false);
+                var trainingJson = await trainingResponse.Content.ReadAsStringAsync();
+                Assert.Equal(HttpStatusCode.BadRequest, trainingResponse.StatusCode);
+                Assert.Equal(
+                    "TRAINING_INTAKE_MEASUREMENT_GATE_REQUEST_REQUIRED",
+                    JsonNode.Parse(trainingJson)!["errorCode"]!.GetValue<string>());
+                Assert.DoesNotContain(configurationFile, trainingJson, StringComparison.OrdinalIgnoreCase);
+            }
+        }
+        finally
+        {
+            if (configuredProcess is not null)
+                await StopProcessAsync(configuredProcess);
+            if (absentProcess is not null)
+                await StopProcessAsync(absentProcess);
+            if (Directory.Exists(tempRoot))
+                Directory.Delete(tempRoot, recursive: true);
+        }
+    }
+
+    [Fact(Timeout = 120000)]
+    public async Task ScaffoldLiveHost_ConfiguredThresholdFileExposesBooleanButDoesNotMapTrainingRoutes()
+    {
+        var repoRoot = FindRepoRoot();
+        var projectPath = Path.Combine(
+            repoRoot,
+            "tools",
+            "DesignConversionLiveLocalServer",
+            "DesignConversionLiveLocalServer.csproj");
+        var tempRoot = Path.Combine(
+            Path.GetTempPath(),
+            "design-conversion-live-local-server-tests",
+            Guid.NewGuid().ToString("N"));
+        var readyFile = Path.Combine(tempRoot, "ready.json");
+        var configurationFile = Path.Combine(tempRoot, "private-scaffold-measurement-thresholds.json");
+        Directory.CreateDirectory(tempRoot);
+        await WriteMeasurementGateThresholdConfigurationAsync(configurationFile);
+
+        using var process = StartServerProcess(
+            repoRoot,
+            projectPath,
+            readyFile,
+            artifactDbRoot: null,
+            machineBackedLocal: false,
+            scaffoldRenderer: true,
+            routeAdmissionEnabled: false,
+            measurementGateThresholdsFile: configurationFile);
+        try
+        {
+            using var readyDocument = await WaitForReadyFileAsync(
+                process,
+                readyFile,
+                TimeSpan.FromSeconds(75));
+            var readyRoot = readyDocument.RootElement;
+            AssertMeasurementGateThresholdPublicBoolean(
+                readyRoot,
+                expectedConfigured: true,
+                configurationFile);
+            Assert.DoesNotContain(
+                DesignConversionModelServerEndpointRegistry.TrainingIntakeEndpointPath,
+                ReadStringArray(readyRoot, "routePaths"));
+
+            using var client = CreateLoopbackClient(readyRoot);
+            await AssertNonTrainingPhysicalRouteSetAsync(client);
+            using var healthResponse = await client.GetAsync("/__pass143/health");
+            var healthJson = await healthResponse.Content.ReadAsStringAsync();
+            Assert.Equal(HttpStatusCode.OK, healthResponse.StatusCode);
+            using var healthDocument = JsonDocument.Parse(healthJson);
+            AssertMeasurementGateThresholdPublicBoolean(
+                healthDocument.RootElement,
+                expectedConfigured: true,
+                configurationFile);
+        }
+        finally
+        {
+            await StopProcessAndDeleteTempRootAsync(process, tempRoot);
+        }
+    }
+
+    [Theory(Timeout = 60000)]
+    [InlineData("duplicate")]
+    [InlineData("missing")]
+    [InlineData("empty")]
+    [InlineData("next-flag")]
+    public async Task MeasurementGateThresholdOption_MalformedCardinalityFails64BeforeReady(
+        string scenario)
+    {
+        var repoRoot = FindRepoRoot();
+        var projectPath = Path.Combine(
+            repoRoot,
+            "tools",
+            "DesignConversionLiveLocalServer",
+            "DesignConversionLiveLocalServer.csproj");
+        var tempRoot = Path.Combine(
+            Path.GetTempPath(),
+            "design-conversion-live-local-server-tests",
+            Guid.NewGuid().ToString("N"));
+        var readyFile = Path.Combine(tempRoot, "ready.json");
+        var configurationFile = Path.Combine(tempRoot, "private-cli-cardinality-thresholds.json");
+        Directory.CreateDirectory(tempRoot);
+        await WriteMeasurementGateThresholdConfigurationAsync(configurationFile);
+        IReadOnlyList<string> additionalArguments = scenario switch
+        {
+            "duplicate" =>
+            [
+                "--measurement-gate-thresholds-file",
+                configurationFile
+            ],
+            "missing" => ["--measurement-gate-thresholds-file"],
+            "empty" => ["--measurement-gate-thresholds-file", ""],
+            "next-flag" => ["--measurement-gate-thresholds-file", "--scaffold-renderer"],
+            _ => throw new InvalidOperationException(scenario)
+        };
+
+        using var process = StartServerProcess(
+            repoRoot,
+            projectPath,
+            readyFile,
+            Path.Combine(tempRoot, "artifact-db"),
+            machineBackedLocal: false,
+            routeAdmissionEnabled: false,
+            additionalArguments: additionalArguments,
+            measurementGateThresholdsFile: scenario == "duplicate" ? configurationFile : null);
+        try
+        {
+            await process.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(30));
+
+            Assert.Equal(64, process.ExitCode);
+            Assert.False(File.Exists(readyFile));
+            var processOutput = DescribeProcessOutput(process);
+            Assert.Contains("--measurement-gate-thresholds-file", processOutput, StringComparison.Ordinal);
+            Assert.Contains(
+                scenario == "duplicate" ? "at most once" : "one non-empty file path value",
+                processOutput,
+                StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain(configurationFile, processOutput, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("9876543210", processOutput, StringComparison.Ordinal);
+            Assert.DoesNotContain("1234.56789", processOutput, StringComparison.Ordinal);
+        }
+        finally
+        {
+            await StopProcessAndDeleteTempRootAsync(process, tempRoot);
+        }
+    }
+
+    [Fact]
+    public void ProgramSource_UsesSingleBalancedReadyFileLifecycleInvocation()
+    {
+        AssertProgramReadyFileLifecycleWiring(ReadLiveLocalProgramSource());
+    }
+
+    [Fact]
+    public void ProgramSource_MachineBackedStartupUsesPinnedCheckpointAndNoTrainingEntryPoint()
+    {
+        var source = ReadLiveLocalProgramSource();
+        var codeOnly = MaskNonCodeCSharpTextPreservingStructure(source);
+
+        Assert.DoesNotContain(".TrainBatchAsync(", codeOnly, StringComparison.Ordinal);
+        Assert.DoesNotContain(
+            "DesignConversionMachineTrainingAuthority.ExecuteExactAsync(",
+            codeOnly,
+            StringComparison.Ordinal);
+        Assert.DoesNotContain(
+            "CreateTinyMachineBackedLocalMachineAsync(",
+            codeOnly,
+            StringComparison.Ordinal);
+        Assert.Contains(
+            "Pass143MachineBootstrapCheckpoint.LoadAsync()",
+            codeOnly,
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ProgramSource_MachineBackedStartupDoesNotEmbedTrainingPayload()
+    {
+        var codeOnly = MaskNonCodeCSharpTextPreservingStructure(
+            ReadLiveLocalProgramSource());
+
+        Assert.DoesNotContain("LearningBatch<", codeOnly, StringComparison.Ordinal);
+        Assert.DoesNotContain("LearningTrainingItem(", codeOnly, StringComparison.Ordinal);
+        Assert.DoesNotContain(
+            "DesignConversionDpoPolicyCheckpointBridge.SerializePolicySideText(",
+            codeOnly,
+            StringComparison.Ordinal);
+        Assert.DoesNotContain("pass143-machine-backed-local", codeOnly, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ProgramSource_MachineBackedStartupCannotReceiveOrMintTrainingAuthority()
+    {
+        var source = ReadLiveLocalProgramSource();
+        var codeOnly = MaskNonCodeCSharpTextPreservingStructure(source);
+
+        Assert.Contains(
+            "Pass143MachineBootstrapCheckpoint.LoadAsync()",
+            codeOnly,
+            StringComparison.Ordinal);
+        Assert.DoesNotContain(
+            "Pass143MachineBootstrapCheckpoint.LoadAsync(legalTeacherAdmissionAuthority",
+            codeOnly,
+            StringComparison.Ordinal);
+        Assert.DoesNotContain(
+            "new ServerOwnedLegalTrainingTeacherAdmissionAuthority",
+            codeOnly,
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ProgrammaticComposition_ThreadsExactNullableDpoProviderThroughBothInternalDbPaths()
+    {
+        var assembly = LoadBuiltLiveLocalAssembly();
+        var optionsType = assembly.GetType("Pass143Options", throwOnError: true)!;
+        var activationDecisionType = assembly.GetType(
+            "Pass143RetainedDpoPolicyBaseActivationDecision",
+            throwOnError: true)!;
+        var runtimeType = assembly.GetType("Pass143LiveLocalRuntime", throwOnError: true)!;
+        var createAsync = runtimeType.GetMethod(
+            "CreateAsync",
+            BindingFlags.Public | BindingFlags.Static)!;
+        var createConfiguredArtifactDb = runtimeType.GetMethod(
+            "CreateConfiguredArtifactDb",
+            BindingFlags.NonPublic | BindingFlags.Static)!;
+
+        var createAsyncProviderParameter = Assert.Single(
+            createAsync.GetParameters(),
+            parameter =>
+                parameter.Name == "dpoPolicyBaseProvider" &&
+                parameter.ParameterType ==
+                    typeof(IDesignConversionDpoPolicyBaseProvider));
+        Assert.Equal("dpoPolicyBaseProvider", createAsyncProviderParameter.Name);
+        Assert.Equal(
+            typeof(IDesignConversionDpoPolicyBaseProvider),
+            createAsyncProviderParameter.ParameterType);
+        Assert.True(createAsyncProviderParameter.HasDefaultValue);
+        Assert.Null(createAsyncProviderParameter.DefaultValue);
+        Assert.Equal(
+            NullabilityState.Nullable,
+            new NullabilityInfoContext().Create(createAsyncProviderParameter).ReadState);
+
+        var createAsyncAuthorityParameter = Assert.Single(
+            createAsync.GetParameters(),
+            parameter =>
+                parameter.Name == "legalTeacherAdmissionAuthority" &&
+                parameter.ParameterType == typeof(
+                    ServerOwnedLegalTrainingTeacherAdmissionAuthority));
+        Assert.True(createAsyncAuthorityParameter.HasDefaultValue);
+        Assert.Null(createAsyncAuthorityParameter.DefaultValue);
+        Assert.Equal(
+            NullabilityState.Nullable,
+            new NullabilityInfoContext().Create(createAsyncAuthorityParameter).ReadState);
+
+        var configuredProviderParameter = Assert.Single(
+            createConfiguredArtifactDb.GetParameters(),
+            parameter =>
+                parameter.Name == "dpoPolicyBaseProvider" &&
+                parameter.ParameterType ==
+                    typeof(IDesignConversionDpoPolicyBaseProvider));
+        Assert.Equal("dpoPolicyBaseProvider", configuredProviderParameter.Name);
+        Assert.Equal(
+            typeof(IDesignConversionDpoPolicyBaseProvider),
+            configuredProviderParameter.ParameterType);
+        Assert.False(configuredProviderParameter.HasDefaultValue);
+        Assert.Equal(
+            NullabilityState.Nullable,
+            new NullabilityInfoContext().Create(configuredProviderParameter).ReadState);
+        var configuredAuthorityParameter = Assert.Single(
+            createConfiguredArtifactDb.GetParameters(),
+            parameter =>
+                parameter.Name == "legalTeacherAdmissionAuthority" &&
+                parameter.ParameterType == typeof(
+                    ServerOwnedLegalTrainingTeacherAdmissionAuthority));
+        Assert.False(configuredAuthorityParameter.HasDefaultValue);
+        Assert.Equal(
+            NullabilityState.Nullable,
+            new NullabilityInfoContext().Create(configuredAuthorityParameter).ReadState);
+
+        var stateMachine = createAsync.GetCustomAttribute<AsyncStateMachineAttribute>();
+        Assert.NotNull(stateMachine);
+        var moveNext = stateMachine!.StateMachineType.GetMethod(
+            nameof(IAsyncStateMachine.MoveNext),
+            BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public)!;
+        var providerStateField = Assert.Single(
+            stateMachine.StateMachineType.GetFields(
+                BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic),
+            field =>
+                field.FieldType == typeof(IDesignConversionDpoPolicyBaseProvider)
+                && field.Name.Contains("dpoPolicyBaseProvider", StringComparison.Ordinal));
+        var authorityStateField = Assert.Single(
+            stateMachine.StateMachineType.GetFields(
+                BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic),
+            field =>
+                field.FieldType == typeof(
+                    ServerOwnedLegalTrainingTeacherAdmissionAuthority)
+                && field.Name.Contains(
+                    "legalTeacherAdmissionAuthority",
+                    StringComparison.Ordinal));
+        AssertExactArgumentStoredInStateMachineField(
+            createAsync,
+            createAsyncProviderParameter.Position,
+            providerStateField);
+        AssertExactArgumentStoredInStateMachineField(
+            createAsync,
+            createAsyncAuthorityParameter.Position,
+            authorityStateField);
+        AssertExactInstanceFieldsPassedAsFinalArgumentsAtEveryCall(
+            moveNext,
+            createConfiguredArtifactDb,
+            [providerStateField, authorityStateField],
+            expectedCallCount: 2);
+        AssertStateMachineFieldIsNeverReassigned(moveNext, providerStateField);
+        AssertStateMachineFieldIsNeverReassigned(moveNext, authorityStateField);
+        AssertProviderFieldFlowAnalyzerControls();
+
+        var parse = optionsType.GetMethod(
+            "Parse",
+            BindingFlags.Public | BindingFlags.Static)!;
+        var shouldActivate = activationDecisionType.GetMethod(
+            "ShouldActivate",
+            BindingFlags.Public | BindingFlags.Static)!;
+        var tempRoot = Path.Combine(
+            Path.GetTempPath(),
+            nameof(DesignConversionLiveLocalServerTests),
+            "dpo-provider-reflection",
+            Guid.NewGuid().ToString("N"));
+        var configuredRoot = Path.Combine(tempRoot, "configured-artifact-db");
+        var unconfiguredRoot = Path.Combine(tempRoot, "unconfigured-artifact-db");
+        var provider = new DesignConversionDpoPolicyBaseTestProvider();
+
+        try
+        {
+            var configuredOptions = parse.Invoke(
+                null,
+                [new[]
+                {
+                    "--ready-file", Path.Combine(tempRoot, "configured-ready.json"),
+                    "--artifact-db-root", configuredRoot,
+                    "--no-machine-backed-local"
+                }])!;
+            Assert.True(Assert.IsType<bool>(
+                shouldActivate.Invoke(null, [configuredOptions])));
+            var configuredDb = Assert.IsType<JsonlDesignConversionLocalArtifactDb>(
+                createConfiguredArtifactDb.Invoke(
+                    null,
+                    [configuredOptions, provider, null]));
+            Assert.Same(provider, ReadDpoPolicyBaseProvider(configuredDb));
+
+            var scaffoldOptions = parse.Invoke(
+                null,
+                [new[]
+                {
+                    "--ready-file", Path.Combine(tempRoot, "scaffold-ready.json"),
+                    "--artifact-db-root", Path.Combine(tempRoot, "scaffold-artifact-db"),
+                    "--scaffold-renderer"
+                }])!;
+            Assert.False(Assert.IsType<bool>(
+                shouldActivate.Invoke(null, [scaffoldOptions])));
+
+            var unconfiguredOptions = parse.Invoke(
+                null,
+                [new[]
+                {
+                    "--ready-file", Path.Combine(tempRoot, "unconfigured-ready.json"),
+                    "--artifact-db-root", unconfiguredRoot,
+                    "--no-machine-backed-local"
+                }])!;
+            var unconfiguredDb = Assert.IsType<JsonlDesignConversionLocalArtifactDb>(
+                createConfiguredArtifactDb.Invoke(
+                    null,
+                    [unconfiguredOptions, null, null]));
+            Assert.Null(ReadDpoPolicyBaseProvider(unconfiguredDb));
+        }
+        finally
+        {
+            if (Directory.Exists(tempRoot))
+                Directory.Delete(tempRoot, recursive: true);
+        }
+
+        Assert.Equal(0, provider.InvocationCount);
+        Assert.DoesNotContain(
+            assembly.GetTypes(),
+            type =>
+                typeof(IDesignConversionDpoPolicyBaseProvider).IsAssignableFrom(type)
+                && type is { IsInterface: false, IsAbstract: false });
+
+        var source = ReadLiveLocalProgramSource();
+        Assert.DoesNotContain(
+            "dpoPolicyBaseProvider: null",
+            source,
+            StringComparison.Ordinal);
+        Assert.Contains(
+            "Pass143RetainedDpoPolicyBaseActivationDecision.ShouldActivate(options)",
+            source,
+            StringComparison.Ordinal);
+        Assert.Contains(
+            "return !options.ScaffoldRenderer",
+            source,
+            StringComparison.Ordinal);
+        Assert.Contains(
+            "&& !string.IsNullOrWhiteSpace(options.ArtifactDbRoot)",
+            source,
+            StringComparison.Ordinal);
+        Assert.Contains(
+            "DesignConversionRetainedDpoPolicyBaseActivation",
+            source,
+            StringComparison.Ordinal);
+        Assert.Contains(
+            "await using var ownedRetainedDpoPolicyBaseLease",
+            source,
+            StringComparison.Ordinal);
+        Assert.Contains(
+            "dpoPolicyBaseProvider: ownedRetainedDpoPolicyBaseLease?.Provider",
+            source,
+            StringComparison.Ordinal);
+        Assert.Contains(
+            "activation.ErrorCode + \": \" + activation.ErrorMessage",
+            source,
+            StringComparison.Ordinal);
+        Assert.DoesNotContain(
+            "new DesignConversionRetainedDpoPolicyBaseProviderGateway",
+            source,
+            StringComparison.Ordinal);
+        Assert.DoesNotContain("Qwen", source, StringComparison.OrdinalIgnoreCase);
+        var codeOnlyWithoutWhitespace = string.Concat(
+            MaskNonCodeCSharpTextPreservingStructure(source)
+                .Where(character => !char.IsWhiteSpace(character)));
+        Assert.True(
+            codeOnlyWithoutWhitespace.IndexOf(
+                "DesignConversionRetainedDpoPolicyBaseActivation.ActivateAsync()",
+                StringComparison.Ordinal)
+            < codeOnlyWithoutWhitespace.IndexOf(
+                "Pass143LiveLocalRuntime.CreateAsync(",
+                StringComparison.Ordinal));
+        Assert.Equal(
+            2,
+            CountOccurrences(
+                codeOnlyWithoutWhitespace,
+                "CreateConfiguredArtifactDb(options,dpoPolicyBaseProvider,legalTeacherAdmissionAuthority)"));
+    }
+
+    [Theory]
+    [InlineData("block-comment")]
+    [InlineData("normal-string")]
+    [InlineData("escaped-normal-string")]
+    [InlineData("verbatim-string")]
+    [InlineData("raw-string")]
+    [InlineData("interpolated-string")]
+    [InlineData("interpolated-verbatim-string")]
+    [InlineData("interpolated-raw-string")]
+    public void ProgramSource_LifecycleCleanupTokenOutsideCodeCannotSatisfyWiringAssertion(
+        string literalKind)
+    {
+        var source = ReadLiveLocalProgramSource().ReplaceLineEndings("\n");
+        const string executableCleanup =
+            """
+            cleanupReadyFile: () =>
+                        Pass143ReadyFileCleanup.TryDelete(options.ReadyFile)
+            """;
+        var fakeCleanup = literalKind switch
+        {
+            "block-comment" =>
+                "cleanupReadyFile: () => { /* Pass143ReadyFileCleanup.TryDelete(options.ReadyFile) */ }",
+            "normal-string" =>
+                "cleanupReadyFile: () => { _ = \"Pass143ReadyFileCleanup.TryDelete(options.ReadyFile)\"; }",
+            "escaped-normal-string" =>
+                "cleanupReadyFile: () => { _ = \"\\\"Pass143ReadyFileCleanup.TryDelete(options.ReadyFile)\\\"\"; }",
+            "verbatim-string" =>
+                "cleanupReadyFile: () => { _ = @\"Pass143ReadyFileCleanup.TryDelete(options.ReadyFile)\"; }",
+            "raw-string" =>
+                "cleanupReadyFile: () => { _ = \"\"\"Pass143ReadyFileCleanup.TryDelete(options.ReadyFile)\"\"\"; }",
+            "interpolated-string" =>
+                "cleanupReadyFile: () => { _ = $\"Pass143ReadyFileCleanup.TryDelete(options.ReadyFile)\"; }",
+            "interpolated-verbatim-string" =>
+                "cleanupReadyFile: () => { _ = $@\"Pass143ReadyFileCleanup.TryDelete(options.ReadyFile)\"; }",
+            "interpolated-raw-string" =>
+                "cleanupReadyFile: () => { _ = $\"\"\"Pass143ReadyFileCleanup.TryDelete(options.ReadyFile)\"\"\"; }",
+            _ => throw new InvalidOperationException(literalKind)
+        };
+        var mutated = source.Replace(
+            executableCleanup,
+            fakeCleanup,
+            StringComparison.Ordinal);
+        Assert.NotEqual(source, mutated);
+
+        Assert.ThrowsAny<Xunit.Sdk.XunitException>(
+            () => AssertProgramReadyFileLifecycleWiring(mutated));
+    }
+
+    [Fact]
+    public void ProgramSource_FakeLifecycleInvocationInCommentCannotReplaceProductionInvocation()
+    {
+        var source = ReadLiveLocalProgramSource();
+        var mutated = source.Replace(
+            "DesignConversionLiveLocalReadyFileLifecycle.RunAsync",
+            "BypassedReadyFileLifecycle.RunAsync",
+            StringComparison.Ordinal)
+            + """
+
+              /*
+              DesignConversionLiveLocalReadyFileLifecycle.RunAsync(
+                  app.StartAsync(),
+                  WriteReadyFile(options.ReadyFile),
+                  app.WaitForShutdownAsync(),
+                  Pass143ReadyFileCleanup.TryDelete(options.ReadyFile));
+              */
+              """;
+        Assert.NotEqual(source, mutated);
+
+        Assert.ThrowsAny<Xunit.Sdk.XunitException>(
+            () => AssertProgramReadyFileLifecycleWiring(mutated));
+    }
+
+    [Fact]
+    public async Task ReadyFileLifecycle_NormalCompletionRunsOrderedPhasesAndRemovesMarker()
+    {
+        var tempRoot = CreateReadyFileLifecycleTempRoot();
+        var readyFile = Path.Combine(tempRoot, "normal-ready.json");
+        var operations = new List<string>();
+
+        try
+        {
+            await DesignConversionLiveLocalReadyFileLifecycle.RunAsync(
+                startAsync: () =>
+                {
+                    operations.Add("start");
+                    return Task.CompletedTask;
+                },
+                writeReadyFile: () =>
+                {
+                    operations.Add("write");
+                    File.WriteAllText(readyFile, "{\"ready\":true}", Encoding.UTF8);
+                },
+                waitForShutdownAsync: () =>
+                {
+                    operations.Add("wait");
+                    return Task.CompletedTask;
+                },
+                cleanupReadyFile: () =>
+                {
+                    operations.Add("cleanup");
+                    File.Delete(readyFile);
+                });
+
+            Assert.Equal(["start", "write", "wait", "cleanup"], operations);
+            Assert.False(File.Exists(readyFile));
+        }
+        finally
+        {
+            DeleteReadyFileLifecycleTempRoot(tempRoot);
+        }
+    }
+
+    [Theory]
+    [InlineData("start")]
+    [InlineData("write")]
+    [InlineData("wait")]
+    public async Task ReadyFileLifecycle_PrimaryPhaseFailureCleansMarkerAndRethrowsSameException(
+        string failingPhase)
+    {
+        var tempRoot = CreateReadyFileLifecycleTempRoot();
+        var readyFile = Path.Combine(tempRoot, $"{failingPhase}-ready.json");
+        File.WriteAllText(readyFile, "{\"stale\":true}", Encoding.UTF8);
+        var operations = new List<string>();
+        var primary = new InvalidOperationException($"primary-{failingPhase}");
+
+        try
+        {
+            var actual = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                DesignConversionLiveLocalReadyFileLifecycle.RunAsync(
+                    startAsync: () =>
+                    {
+                        operations.Add("start");
+                        if (string.Equals(failingPhase, "start", StringComparison.Ordinal))
+                            throw primary;
+                        return Task.CompletedTask;
+                    },
+                    writeReadyFile: () =>
+                    {
+                        operations.Add("write");
+                        File.WriteAllText(readyFile, "{\"ready\":true}", Encoding.UTF8);
+                        if (string.Equals(failingPhase, "write", StringComparison.Ordinal))
+                            throw primary;
+                    },
+                    waitForShutdownAsync: () =>
+                    {
+                        operations.Add("wait");
+                        if (string.Equals(failingPhase, "wait", StringComparison.Ordinal))
+                            throw primary;
+                        return Task.CompletedTask;
+                    },
+                    cleanupReadyFile: () =>
+                    {
+                        operations.Add("cleanup");
+                        File.Delete(readyFile);
+                    }));
+
+            Assert.Same(primary, actual);
+            Assert.Equal(
+                failingPhase switch
+                {
+                    "start" => ["start", "cleanup"],
+                    "write" => ["start", "write", "cleanup"],
+                    "wait" => ["start", "write", "wait", "cleanup"],
+                    _ => throw new InvalidOperationException(failingPhase)
+                },
+                operations);
+            Assert.False(File.Exists(readyFile));
+        }
+        finally
+        {
+            DeleteReadyFileLifecycleTempRoot(tempRoot);
+        }
+    }
+
+    [Fact]
+    public async Task ReadyFileLifecycle_PrimaryFailureExpectedCleanupIOExceptionCannotReplaceOrLeak()
+    {
+        var tempRoot = CreateReadyFileLifecycleTempRoot();
+        var readyFile = Path.Combine(tempRoot, "private-ready-marker.json");
+        File.WriteAllText(readyFile, "{\"ready\":true}", Encoding.UTF8);
+        var operations = new List<string>();
+        var primary = new InvalidOperationException("primary-wait-failure");
+
+        try
+        {
+            var actual = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                DesignConversionLiveLocalReadyFileLifecycle.RunAsync(
+                    startAsync: () =>
+                    {
+                        operations.Add("start");
+                        return Task.CompletedTask;
+                    },
+                    writeReadyFile: () => operations.Add("write"),
+                    waitForShutdownAsync: () =>
+                    {
+                        operations.Add("wait");
+                        throw primary;
+                    },
+                    cleanupReadyFile: () =>
+                    {
+                        operations.Add("cleanup");
+                        throw new IOException($"cannot remove private path {readyFile}");
+                    }));
+
+            Assert.Same(primary, actual);
+            Assert.Equal(["start", "write", "wait", "cleanup"], operations);
+            Assert.DoesNotContain(readyFile, actual.ToString(), StringComparison.OrdinalIgnoreCase);
+            Assert.True(File.Exists(readyFile));
+        }
+        finally
+        {
+            DeleteReadyFileLifecycleTempRoot(tempRoot);
+        }
+    }
+
+    [Fact]
+    public async Task ReadyFileLifecycle_NormalCompletionExpectedCleanupFailureIsBestEffort()
+    {
+        var tempRoot = CreateReadyFileLifecycleTempRoot();
+        var readyFile = Path.Combine(tempRoot, "best-effort-ready-marker.json");
+        var operations = new List<string>();
+
+        try
+        {
+            await DesignConversionLiveLocalReadyFileLifecycle.RunAsync(
+                startAsync: () =>
+                {
+                    operations.Add("start");
+                    return Task.CompletedTask;
+                },
+                writeReadyFile: () =>
+                {
+                    operations.Add("write");
+                    File.WriteAllText(readyFile, "{\"ready\":true}", Encoding.UTF8);
+                },
+                waitForShutdownAsync: () =>
+                {
+                    operations.Add("wait");
+                    return Task.CompletedTask;
+                },
+                cleanupReadyFile: () =>
+                {
+                    operations.Add("cleanup");
+                    throw new UnauthorizedAccessException(
+                        $"private cleanup path {readyFile}");
+                });
+
+            Assert.Equal(["start", "write", "wait", "cleanup"], operations);
+            Assert.True(File.Exists(readyFile));
+        }
+        finally
+        {
+            DeleteReadyFileLifecycleTempRoot(tempRoot);
+        }
+    }
+
+    [Fact]
+    public async Task ReadyFileLifecycle_NormalCompletionUnexpectedCleanupFailureEscapesUnchanged()
+    {
+        var tempRoot = CreateReadyFileLifecycleTempRoot();
+        var readyFile = Path.Combine(tempRoot, "unexpected-cleanup-ready-marker.json");
+        var operations = new List<string>();
+        var unexpected = new InvalidOperationException(
+            $"unexpected cleanup failure for {readyFile}");
+
+        try
+        {
+            var actual = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                DesignConversionLiveLocalReadyFileLifecycle.RunAsync(
+                    startAsync: () =>
+                    {
+                        operations.Add("start");
+                        return Task.CompletedTask;
+                    },
+                    writeReadyFile: () =>
+                    {
+                        operations.Add("write");
+                        File.WriteAllText(readyFile, "{\"ready\":true}", Encoding.UTF8);
+                    },
+                    waitForShutdownAsync: () =>
+                    {
+                        operations.Add("wait");
+                        return Task.CompletedTask;
+                    },
+                    cleanupReadyFile: () =>
+                    {
+                        operations.Add("cleanup");
+                        throw unexpected;
+                    }));
+
+            Assert.Same(unexpected, actual);
+            Assert.Contains(readyFile, actual.Message, StringComparison.OrdinalIgnoreCase);
+            Assert.Equal(["start", "write", "wait", "cleanup"], operations);
+            Assert.True(File.Exists(readyFile));
+        }
+        finally
+        {
+            DeleteReadyFileLifecycleTempRoot(tempRoot);
+        }
+    }
+
+    [Fact(Timeout = 60000)]
+    public async Task InvalidMeasurementGateThresholdConfiguration_Fails64BeforeReadyWithoutPrivateLeak()
+    {
+        const string privateMarker = "PRIVATE_INVALID_MEASUREMENT_THRESHOLD_CONFIGURATION";
+        var repoRoot = FindRepoRoot();
+        var projectPath = Path.Combine(
+            repoRoot,
+            "tools",
+            "DesignConversionLiveLocalServer",
+            "DesignConversionLiveLocalServer.csproj");
+        var tempRoot = Path.Combine(
+            Path.GetTempPath(),
+            "design-conversion-live-local-server-tests",
+            Guid.NewGuid().ToString("N"));
+        var readyFile = Path.Combine(tempRoot, "ready.json");
+        var invalidConfigurationFile = Path.Combine(
+            tempRoot,
+            privateMarker,
+            "invalid-thresholds.json");
+        Directory.CreateDirectory(Path.GetDirectoryName(invalidConfigurationFile)!);
+        await File.WriteAllTextAsync(
+            readyFile,
+            "{\"stale\":true}",
+            new UTF8Encoding(false));
+        await File.WriteAllTextAsync(
+            invalidConfigurationFile,
+            $$"""{"unknown_key":"{{privateMarker}}"}""",
+            new UTF8Encoding(false));
+
+        using var process = StartServerProcess(
+            repoRoot,
+            projectPath,
+            readyFile,
+            Path.Combine(tempRoot, "artifact-db"),
+            machineBackedLocal: false,
+            routeAdmissionEnabled: false,
+            measurementGateThresholdsFile: invalidConfigurationFile);
+        try
+        {
+            await process.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(30));
+
+            Assert.Equal(64, process.ExitCode);
+            Assert.False(File.Exists(readyFile));
+            var processOutput = DescribeProcessOutput(process);
+            Assert.Contains(
+                "DESIGN_CONVERSION_MEASUREMENT_GATE_THRESHOLD_CONFIGURATION_SCHEMA_INVALID",
+                processOutput,
+                StringComparison.Ordinal);
+            Assert.DoesNotContain("PASS143_SERVER_READY", processOutput, StringComparison.Ordinal);
+            Assert.DoesNotContain(tempRoot, processOutput, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain(readyFile, processOutput, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain(invalidConfigurationFile, processOutput, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain(privateMarker, processOutput, StringComparison.Ordinal);
+            Assert.DoesNotContain("unknown_key", processOutput, StringComparison.Ordinal);
+        }
+        finally
+        {
+            if (!process.HasExited)
+                await StopProcessAsync(process);
+            if (Directory.Exists(tempRoot))
+                Directory.Delete(tempRoot, recursive: true);
+        }
+    }
 
     [Fact(Timeout = 120000)]
     public async Task NoFlagOptions_DefaultToMachineBackedLocalAndWriteReadyFileWithHonestyFlags()
@@ -108,10 +1016,21 @@ public sealed class DesignConversionLiveLocalServerTests
                 StringComparison.OrdinalIgnoreCase);
             var internalRenderArtifactRoot = Path.Combine(tempRoot, "render-artifacts");
             AssertMachineBackedPngProof(readyRoot, internalRenderArtifactRoot);
+            AssertBrowserRendererPngProofPublicFields(
+                readyRoot,
+                expectedRequired: true,
+                expectedAttempted: true,
+                expectedValid: true,
+                expectedStartupStatus: "png_proof_verified",
+                expectedNonReadyCode: "none",
+                expectedEvidenceCount: 4,
+                expectedRequiredArtifactCount: 4,
+                expectedRequiredViewportCount: 2,
+                expectedObservedViewportCount: 2);
             AssertPublicHealthReadyStringsDoNotLeakLocalPaths(readyRoot, repoRoot, tempRoot);
             Assert.True(readyRoot.GetProperty("localhostOnly").GetBoolean());
             Assert.False(readyRoot.GetProperty("publicDeploymentVerified").GetBoolean());
-            Assert.False(readyRoot.GetProperty("externalProviderCalled").GetBoolean());
+            AssertServerOwnedLocalEvaluationOnlyWithoutExternalJudgeCarrier(readyRoot);
             Assert.False(readyRoot.GetProperty("trainedModelAuthority").GetBoolean());
             Assert.False(readyRoot.GetProperty("productReady").GetBoolean());
             Assert.Equal(1, readyRoot.GetProperty("machineTrainingRows").GetInt32());
@@ -190,7 +1109,19 @@ public sealed class DesignConversionLiveLocalServerTests
                 "DESIGN_CONVERSION_ARTIFACT_REF_PROOF_REQUIRED",
                 healthRoot.GetProperty("machineBackedApiNonReadyCode").GetString());
             AssertMachineBackedPngProof(healthRoot, internalRenderArtifactRoot);
+            AssertBrowserRendererPngProofPublicFields(
+                healthRoot,
+                expectedRequired: true,
+                expectedAttempted: true,
+                expectedValid: true,
+                expectedStartupStatus: "png_proof_verified",
+                expectedNonReadyCode: "none",
+                expectedEvidenceCount: 4,
+                expectedRequiredArtifactCount: 4,
+                expectedRequiredViewportCount: 2,
+                expectedObservedViewportCount: 2);
             AssertPublicHealthReadyStringsDoNotLeakLocalPaths(healthRoot, repoRoot, tempRoot);
+            AssertServerOwnedLocalEvaluationOnlyWithoutExternalJudgeCarrier(healthRoot);
             AssertNoRouteAdmissionSecretLeakage(healthJson);
             Assert.False(healthRoot.GetProperty("productReady").GetBoolean());
             await AssertHumanApprovalChallengeRouteConfiguredAsync(client, tempRoot);
@@ -227,8 +1158,15 @@ public sealed class DesignConversionLiveLocalServerTests
             Assert.Equal(ingressBeforeUpload + 1, PublishedIngressPngFiles(internalRenderArtifactRoot).Length);
             Assert.Empty(TempFiles(internalRenderArtifactRoot));
 
-            using var dpoResponse = await client.GetAsync(
-                DesignConversionModelServerEndpointRegistry.DpoUsefulnessEndpointPath + "?includeBlocked=true&limit=1");
+            using var dpoRequest = new HttpRequestMessage(
+                HttpMethod.Get,
+                DesignConversionModelServerEndpointRegistry.DpoUsefulnessEndpointPath +
+                "?includeBlocked=true&limit=1");
+            AddRouteAdmissionHeaders(
+                dpoRequest,
+                RouteAdmissionCurrentToken,
+                idempotencyKey: null);
+            using var dpoResponse = await client.SendAsync(dpoRequest);
             var dpoJson = await dpoResponse.Content.ReadAsStringAsync();
             Assert.Equal(HttpStatusCode.OK, dpoResponse.StatusCode);
             using var dpoDocument = JsonDocument.Parse(dpoJson);
@@ -295,6 +1233,58 @@ public sealed class DesignConversionLiveLocalServerTests
                 expectedSourceCommit: mismatchedCommit,
                 expectedSourceCommitMatches: false,
                 expectedIdentityConsistency: false);
+            Assert.Equal("ok", healthDocument.RootElement.GetProperty("status").GetString());
+        }
+        finally
+        {
+            await StopProcessAndDeleteTempRootAsync(process, tempRoot);
+        }
+    }
+
+    [Fact(Timeout = 120000)]
+    public async Task ActualSourceCommit_IsReportedWithoutExpectedCommitAndPublicJsonDoesNotLeakGitDiagnostics()
+    {
+        var repoRoot = FindRepoRoot();
+        var projectPath = Path.Combine(
+            repoRoot,
+            "tools",
+            "DesignConversionLiveLocalServer",
+            "DesignConversionLiveLocalServer.csproj");
+        var tempRoot = Path.Combine(
+            Path.GetTempPath(),
+            "design-conversion-live-local-server-tests",
+            Guid.NewGuid().ToString("N"));
+        var readyFile = Path.Combine(tempRoot, "ready.json");
+        var artifactDbRoot = Path.Combine(tempRoot, "artifact-db");
+        Directory.CreateDirectory(tempRoot);
+
+        // The non-training mode leaves the test within the source-identity contract:
+        // the browser/PNG families must not decide the fate of this check.
+        using var process = StartServerProcess(
+            repoRoot,
+            projectPath,
+            readyFile,
+            artifactDbRoot,
+            machineBackedLocal: false,
+            routeAdmissionEnabled: false);
+        try
+        {
+            using var readyDocument = await WaitForReadyFileAsync(process, readyFile, TimeSpan.FromSeconds(75));
+            var readyRoot = readyDocument.RootElement;
+            AssertSourceIdentity(readyRoot, repoRoot);
+            AssertActualSourceCommitPublicSurface(readyRoot, repoRoot, tempRoot);
+
+            using var client = new HttpClient
+            {
+                BaseAddress = new Uri(readyRoot.GetProperty("baseUrl").GetString()!),
+                Timeout = TimeSpan.FromSeconds(10)
+            };
+            using var healthResponse = await client.GetAsync("/__pass143/health");
+            var healthJson = await healthResponse.Content.ReadAsStringAsync();
+            Assert.Equal(HttpStatusCode.OK, healthResponse.StatusCode);
+            using var healthDocument = JsonDocument.Parse(healthJson);
+            AssertSourceIdentity(healthDocument.RootElement, repoRoot);
+            AssertActualSourceCommitPublicSurface(healthDocument.RootElement, repoRoot, tempRoot);
             Assert.Equal("ok", healthDocument.RootElement.GetProperty("status").GetString());
         }
         finally
@@ -508,6 +1498,7 @@ public sealed class DesignConversionLiveLocalServerTests
             Assert.False(readyRoot.GetProperty("browserRendererRuntimeAvailable").GetBoolean());
             AssertPublicBrowserExecutableMetadata(readyRoot, configured: false, runtimeAvailable: false);
             AssertPublicHealthReadyStringsDoNotLeakLocalPaths(readyRoot, repoRoot, tempRoot);
+            AssertServerOwnedLocalEvaluationOnlyWithoutExternalJudgeCarrier(readyRoot);
             Assert.False(readyRoot.GetProperty("machineBackedApiPngProofValid").GetBoolean());
             Assert.Equal("not_requested", readyRoot.GetProperty("machineBackedApiStartupStatus").GetString());
             Assert.Equal(
@@ -533,6 +1524,7 @@ public sealed class DesignConversionLiveLocalServerTests
             Assert.DoesNotContain(DesignConversionModelServerArtifactUploadHttpHandler.EndpointPath, healthRoutePaths);
             AssertFlow38PublicFields(healthRoot, expectedMapped: true, expectedConfigured: false);
             AssertArtifactUploadPublicFields(healthRoot, expectedMapped: false);
+            AssertServerOwnedLocalEvaluationOnlyWithoutExternalJudgeCarrier(healthRoot);
         }
         finally
         {
@@ -1273,19 +2265,34 @@ public sealed class DesignConversionLiveLocalServerTests
                 privateMarker,
                 stableArtifactRoot,
                 requestId: requestId);
+            var activeCandidate = await CreateLiveActiveModelCandidateAsync(
+                tempRoot,
+                "configured-artifact-db-active");
 
             process1 = StartServerProcess(
                 repoRoot,
                 projectPath,
                 readyFile1,
                 artifactDbRoot,
-                machineBackedLocal: false);
+                machineBackedLocal: false,
+                environment: ModelLifecycleEnvironment());
             using var readyDocument1 = await WaitForReadyFileAsync(process1, readyFile1, TimeSpan.FromSeconds(75));
             var readyRoot1 = readyDocument1.RootElement;
             var readyBaseUrl1 = new Uri(readyRoot1.GetProperty("baseUrl").GetString()!);
             Assert.True(readyRoot1.GetProperty("localArtifactDbConfigured").GetBoolean());
             Assert.False(readyRoot1.GetProperty("productReady").GetBoolean());
             AssertPublicRenderArtifactRootRef(readyRoot1);
+            AssertBrowserRendererPngProofPublicFields(
+                readyRoot1,
+                expectedRequired: false,
+                expectedAttempted: false,
+                expectedValid: false,
+                expectedStartupStatus: "not_required",
+                expectedNonReadyCode: "BROWSER_RENDERER_PNG_PROOF_NOT_REQUIRED",
+                expectedEvidenceCount: 0,
+                expectedRequiredArtifactCount: 0,
+                expectedRequiredViewportCount: 0,
+                expectedObservedViewportCount: 0);
             AssertPublicHealthReadyStringsDoNotLeakLocalPaths(readyRoot1, repoRoot, tempRoot);
 
             using var serverOwnedArtifactRewriteHandler1 = new ServerOwnedArtifactRefRewriteHandler(new HttpClientHandler());
@@ -1294,6 +2301,10 @@ public sealed class DesignConversionLiveLocalServerTests
                 BaseAddress = readyBaseUrl1,
                 Timeout = LiveBrowserBackedSubmitTimeout
             };
+            await ActivateLiveModelAsync(
+                httpClient1,
+                activeCandidate,
+                "activate:configured-artifact-db-active");
             var uploadedPackage = await UploadPackageScreenshotsForLiveSubmitAsync(
                 httpClient1,
                 readyRoot1.GetProperty("artifactUploadEndpointPath").GetString()!,
@@ -1334,6 +2345,17 @@ public sealed class DesignConversionLiveLocalServerTests
             Assert.True(readyRoot2.GetProperty("localArtifactDbConfigured").GetBoolean());
             Assert.False(readyRoot2.GetProperty("productReady").GetBoolean());
             AssertPublicRenderArtifactRootRef(readyRoot2);
+            AssertBrowserRendererPngProofPublicFields(
+                readyRoot2,
+                expectedRequired: false,
+                expectedAttempted: false,
+                expectedValid: false,
+                expectedStartupStatus: "not_required",
+                expectedNonReadyCode: "BROWSER_RENDERER_PNG_PROOF_NOT_REQUIRED",
+                expectedEvidenceCount: 0,
+                expectedRequiredArtifactCount: 0,
+                expectedRequiredViewportCount: 0,
+                expectedObservedViewportCount: 0);
             AssertPublicHealthReadyStringsDoNotLeakLocalPaths(readyRoot2, repoRoot, tempRoot);
 
             using var httpClient2 = new HttpClient
@@ -1433,10 +2455,13 @@ public sealed class DesignConversionLiveLocalServerTests
             "design-conversion-live-local-server-tests",
             Guid.NewGuid().ToString("N"));
         var readyFile = Path.Combine(tempRoot, "ready.json");
-        var blockedParent = Path.Combine(tempRoot, "blocked-render-parent");
-        var artifactDbRoot = Path.Combine(blockedParent, "artifact-db");
+        var artifactDbRoot = Path.Combine(tempRoot, "artifact-db");
+        var blockedRenderArtifactRoot = Path.Combine(tempRoot, "render-artifacts");
         Directory.CreateDirectory(tempRoot);
-        File.WriteAllText(blockedParent, "This file blocks render-artifacts directory creation.", Encoding.UTF8);
+        File.WriteAllText(
+            blockedRenderArtifactRoot,
+            "This file blocks only render-artifacts directory creation.",
+            Encoding.UTF8);
 
         using var process = StartServerProcess(repoRoot, projectPath, readyFile, artifactDbRoot);
         try
@@ -1470,6 +2495,17 @@ public sealed class DesignConversionLiveLocalServerTests
             Assert.False(readyRoot.GetProperty("machineBackedApiLearnedInferenceApplied").GetBoolean());
             Assert.False(readyRoot.GetProperty("machineBackedApiProductReady").GetBoolean());
             Assert.False(readyRoot.GetProperty("machineBackedApiPngProofValid").GetBoolean());
+            AssertBrowserRendererPngProofPublicFields(
+                readyRoot,
+                expectedRequired: true,
+                expectedAttempted: true,
+                expectedValid: false,
+                expectedStartupStatus: "bounded_non_ready",
+                expectedNonReadyCode: "MACHINE_BACKED_API_PNG_MATERIALIZATION_FAILED",
+                expectedEvidenceCount: 0,
+                expectedRequiredArtifactCount: 4,
+                expectedRequiredViewportCount: 2,
+                expectedObservedViewportCount: 0);
             Assert.Empty(readyRoot.GetProperty("machineBackedApiProbeArtifactEvidence").EnumerateArray());
             Assert.Equal("bounded_non_ready", readyRoot.GetProperty("machineBackedApiStartupStatus").GetString());
             Assert.Equal(
@@ -1504,6 +2540,17 @@ public sealed class DesignConversionLiveLocalServerTests
                 expectedStartupStatus: "bounded_non_ready",
                 expectedNonReadyCode: "DESIGN_CONVERSION_ARTIFACT_UPLOAD_STARTUP_FAILED",
                 expectedNonReadyReason: "DesignConversion artifact upload startup could not prepare safe local storage; upload route was not mapped.");
+            AssertBrowserRendererPngProofPublicFields(
+                healthRoot,
+                expectedRequired: true,
+                expectedAttempted: true,
+                expectedValid: false,
+                expectedStartupStatus: "bounded_non_ready",
+                expectedNonReadyCode: "MACHINE_BACKED_API_PNG_MATERIALIZATION_FAILED",
+                expectedEvidenceCount: 0,
+                expectedRequiredArtifactCount: 4,
+                expectedRequiredViewportCount: 2,
+                expectedObservedViewportCount: 0);
             AssertPublicHealthReadyStringsDoNotLeakLocalPaths(healthRoot, repoRoot, tempRoot);
             Assert.DoesNotContain("ArgumentException", healthJson, StringComparison.OrdinalIgnoreCase);
             Assert.DoesNotContain("This file blocks", healthJson, StringComparison.Ordinal);
@@ -1575,6 +2622,17 @@ public sealed class DesignConversionLiveLocalServerTests
                 routePaths.Order(StringComparer.Ordinal));
             AssertArtifactUploadPublicFields(readyRoot, expectedMapped: true);
             AssertMachineBackedPngProof(readyRoot, internalRenderArtifactRoot);
+            AssertBrowserRendererPngProofPublicFields(
+                readyRoot,
+                expectedRequired: true,
+                expectedAttempted: true,
+                expectedValid: true,
+                expectedStartupStatus: "png_proof_verified",
+                expectedNonReadyCode: "none",
+                expectedEvidenceCount: 4,
+                expectedRequiredArtifactCount: 4,
+                expectedRequiredViewportCount: 2,
+                expectedObservedViewportCount: 2);
             AssertPublicHealthReadyStringsDoNotLeakLocalPaths(readyRoot, repoRoot, tempRoot);
             Assert.False(readyRoot.GetProperty("productReady").GetBoolean());
 
@@ -1589,6 +2647,17 @@ public sealed class DesignConversionLiveLocalServerTests
             using var healthDocument = JsonDocument.Parse(healthJson);
             var healthRoot = healthDocument.RootElement;
             AssertArtifactUploadPublicFields(healthRoot, expectedMapped: true);
+            AssertBrowserRendererPngProofPublicFields(
+                healthRoot,
+                expectedRequired: true,
+                expectedAttempted: true,
+                expectedValid: true,
+                expectedStartupStatus: "png_proof_verified",
+                expectedNonReadyCode: "none",
+                expectedEvidenceCount: 4,
+                expectedRequiredArtifactCount: 4,
+                expectedRequiredViewportCount: 2,
+                expectedObservedViewportCount: 2);
             AssertPublicHealthReadyStringsDoNotLeakLocalPaths(healthRoot, repoRoot, tempRoot);
 
             var uploadPng = SelectUploadPngFixture(internalRenderArtifactRoot);
@@ -1614,6 +2683,193 @@ public sealed class DesignConversionLiveLocalServerTests
         }
     }
 
+    [Fact(Timeout = 180000)]
+    public async Task ReadyJsonSubmitClient_LiveLocalUploadThenEvaluate_UsesRealServerOwnedResolverWithoutRewriteHandler()
+    {
+        const string privateMarker = "PRIVATE_READY_JSON_LIVE_UPLOAD_RESOLVER_SECRET";
+        const string requestId = "ready-json-live-upload-resolver";
+        const string idempotencyKey = "ready-json-live-upload-resolver-key";
+        var repoRoot = FindRepoRoot();
+        var projectPath = Path.Combine(
+            repoRoot,
+            "tools",
+            "DesignConversionLiveLocalServer",
+            "DesignConversionLiveLocalServer.csproj");
+        var tempRoot = Path.Combine(
+            Path.GetTempPath(),
+            "design-conversion-live-local-server-tests",
+            Guid.NewGuid().ToString("N"));
+        var serverRoot = Path.Combine(tempRoot, "server");
+        var readyFile = Path.Combine(serverRoot, "ready.json");
+        var artifactDbRoot = Path.Combine(serverRoot, "artifact-db");
+        var serverArtifactRoot = Path.Combine(serverRoot, "render-artifacts");
+        var callerArtifactRoot = Path.Combine(tempRoot, "caller-local-artifacts");
+        Directory.CreateDirectory(serverRoot);
+
+        var package = CreateConfiguredReadyJsonSubmitPackage(
+            privateMarker,
+            includeMobileViewport: true,
+            requestId: requestId);
+        var renderer = new BrowserBackedDesignConversionRenderProvider(
+            LocalChromiumBrowserProcessAdapter.CreateServerOwnedDefault(
+                timeout: TimeSpan.FromSeconds(30),
+                artifactRoot: callerArtifactRoot));
+        var resolution = new RenderQaResolution("source-1440x900", 1440, 900, 1d);
+        var mobileResolution = new RenderQaResolution("source-390x844", 390, 844, 3d);
+        var screenshotFixture = await CreateConfiguredReadyJsonServerOwnedArtifactRefAsync(
+            renderer,
+            package,
+            "ready-json-live-local-source-screenshot",
+            "screenshot",
+            resolution);
+        var designRenderFixture = await CreateConfiguredReadyJsonServerOwnedArtifactRefAsync(
+            renderer,
+            package,
+            "ready-json-live-local-design-render",
+            "design-render",
+            resolution);
+        var mobileScreenshotFixture = await CreateConfiguredReadyJsonServerOwnedArtifactRefAsync(
+            renderer,
+            package,
+            "ready-json-live-local-source-screenshot-mobile",
+            "screenshot",
+            mobileResolution);
+        var mobileDesignRenderFixture = await CreateConfiguredReadyJsonServerOwnedArtifactRefAsync(
+            renderer,
+            package,
+            "ready-json-live-local-design-render-mobile",
+            "design-render",
+            mobileResolution);
+        var callerSourceUris = new[]
+        {
+            screenshotFixture.ServerOwnedFileUri,
+            designRenderFixture.ServerOwnedFileUri,
+            mobileScreenshotFixture.ServerOwnedFileUri,
+            mobileDesignRenderFixture.ServerOwnedFileUri
+        };
+        var callerSourcePaths = callerSourceUris
+            .Select(uri => new Uri(uri).LocalPath)
+            .ToArray();
+        var callerSourceBase64 = await Task.WhenAll(callerSourcePaths.Select(async path =>
+            Convert.ToBase64String(await File.ReadAllBytesAsync(path))));
+        package = package with
+        {
+            Screenshots =
+            [
+                screenshotFixture.PublicRef with { Uri = screenshotFixture.ServerOwnedFileUri },
+                mobileScreenshotFixture.PublicRef with { Uri = mobileScreenshotFixture.ServerOwnedFileUri }
+            ],
+            DesignRenders =
+            [
+                designRenderFixture.PublicRef with { Uri = designRenderFixture.ServerOwnedFileUri },
+                mobileDesignRenderFixture.PublicRef with { Uri = mobileDesignRenderFixture.ServerOwnedFileUri }
+            ]
+        };
+
+        Assert.All(callerSourcePaths, sourcePath => Assert.False(
+            Path.GetFullPath(sourcePath).StartsWith(
+                Path.GetFullPath(serverArtifactRoot) + Path.DirectorySeparatorChar,
+                StringComparison.OrdinalIgnoreCase)));
+
+        var activeCandidate = await CreateLiveActiveModelCandidateAsync(
+            serverRoot,
+            "ready-json-upload-resolver-active");
+        using var process = StartServerProcess(
+            repoRoot,
+            projectPath,
+            readyFile,
+            artifactDbRoot,
+            machineBackedLocal: false,
+            environment: ModelLifecycleEnvironment());
+        try
+        {
+            using var readyDocument = await WaitForReadyFileAsync(process, readyFile, TimeSpan.FromSeconds(75));
+            var readyRoot = readyDocument.RootElement;
+            var readyBaseUrl = new Uri(readyRoot.GetProperty("baseUrl").GetString()!);
+            AssertReadyJsonBaseUrlForSubmit(readyRoot, readyBaseUrl);
+            Assert.True(readyRoot.GetProperty("artifactUploadConfigured").GetBoolean());
+            Assert.True(readyRoot.GetProperty("artifactUploadRouteMapped").GetBoolean());
+            Assert.Contains(
+                DesignConversionModelServerArtifactUploadHttpHandler.EndpointPath,
+                ReadStringArray(readyRoot, "routePaths"));
+            Assert.Empty(PublishedIngressPngFiles(serverArtifactRoot));
+
+            using (var activationClient = new HttpClient
+                   {
+                       BaseAddress = readyBaseUrl,
+                       Timeout = LiveBrowserBackedSubmitTimeout
+                   })
+            {
+                await ActivateLiveModelAsync(
+                    activationClient,
+                    activeCandidate,
+                    "activate:ready-json-upload-resolver-active");
+            }
+
+            using var httpClient = new HttpClient
+            {
+                Timeout = LiveBrowserBackedSubmitTimeout
+            };
+            var submitClient = new DesignConversionModelServerReadyJsonSubmitClient(httpClient);
+            var result = await submitClient.TrySubmitReadyFileAsync(
+                readyFile,
+                package,
+                routeAdmissionToken: RouteAdmissionCurrentToken,
+                idempotencyKey: idempotencyKey);
+
+            Assert.True(result.IsSuccess, result.ErrorMessage);
+            var submitted = result.Value!;
+            AssertConfiguredArtifactDbAutowriteEnvelope(submitted.Envelope, requestId);
+            var ingressFiles = PublishedIngressPngFiles(serverArtifactRoot);
+            Assert.Equal(4, ingressFiles.Length);
+            Assert.Contains(ingressFiles, path =>
+                path.Contains(
+                    Path.Combine("screenshot", "ready-json-live-local-source-screenshot"),
+                    StringComparison.OrdinalIgnoreCase));
+            Assert.Contains(ingressFiles, path =>
+                path.Contains(
+                    Path.Combine("design-render", "ready-json-live-local-design-render"),
+                    StringComparison.OrdinalIgnoreCase));
+            Assert.Contains(ingressFiles, path =>
+                path.Contains(
+                    Path.Combine("screenshot", "ready-json-live-local-source-screenshot-mobile"),
+                    StringComparison.OrdinalIgnoreCase));
+            Assert.Contains(ingressFiles, path =>
+                path.Contains(
+                    Path.Combine("design-render", "ready-json-live-local-design-render-mobile"),
+                    StringComparison.OrdinalIgnoreCase));
+            Assert.Empty(TempFiles(serverArtifactRoot));
+
+            using var statusResponse = await GetAuthorizedAsync(
+                httpClient,
+                readyBaseUrl,
+                DesignConversionModelServerStatusHandler.EndpointPathPrefix + submitted.Envelope.ParsedJobId);
+            var statusJson = await statusResponse.Content.ReadAsStringAsync();
+            Assert.Equal(HttpStatusCode.OK, statusResponse.StatusCode);
+
+            var publicSurface = string.Join(
+                '\n',
+                readyRoot.GetRawText(),
+                submitted.Envelope.ResponseBodyJson,
+                JsonSerializer.Serialize(
+                    submitted.Envelope.BoundaryMetadata,
+                    DesignConversionModelServerHttpHandler.JsonOptions),
+                statusJson);
+            Assert.All(callerSourcePaths, sourcePath =>
+                Assert.DoesNotContain(sourcePath, publicSurface, StringComparison.OrdinalIgnoreCase));
+            Assert.All(callerSourceUris, sourceUri =>
+                Assert.DoesNotContain(sourceUri, publicSurface, StringComparison.OrdinalIgnoreCase));
+            Assert.All(callerSourceBase64, sourceBase64 =>
+                Assert.DoesNotContain(sourceBase64, publicSurface, StringComparison.Ordinal));
+            Assert.DoesNotContain(RouteAdmissionCurrentToken, publicSurface, StringComparison.Ordinal);
+            Assert.DoesNotContain(privateMarker, publicSurface, StringComparison.Ordinal);
+        }
+        finally
+        {
+            await StopProcessAndDeleteTempRootAsync(process, tempRoot);
+        }
+    }
+
     [Fact(Timeout = 120000)]
     public async Task ReadyJson_ReturnsConcreteLoopbackBaseUrlForSubmit()
     {
@@ -1632,7 +2888,15 @@ public sealed class DesignConversionLiveLocalServerTests
         var artifactDbRoot = Path.Combine(tempRoot, "artifact-db");
         Directory.CreateDirectory(tempRoot);
 
-        using var process = StartServerProcess(repoRoot, projectPath, readyFile, artifactDbRoot);
+        var activeCandidate = await CreateLiveActiveModelCandidateAsync(
+            tempRoot,
+            "ready-json-loopback-active");
+        using var process = StartServerProcess(
+            repoRoot,
+            projectPath,
+            readyFile,
+            artifactDbRoot,
+            environment: ModelLifecycleEnvironment());
         try
         {
             using var readyDocument = await WaitForReadyFileAsync(process, readyFile, TimeSpan.FromSeconds(75));
@@ -1664,6 +2928,18 @@ public sealed class DesignConversionLiveLocalServerTests
                     expectedPreviousTokenConfigured: true,
                     expectedPreviousTokenActive: true);
                 AssertNoRouteAdmissionSecretLeakage(healthJson);
+            }
+
+            using (var activationClient = new HttpClient
+                   {
+                       BaseAddress = readyBaseUrl,
+                       Timeout = LiveBrowserBackedSubmitTimeout
+                   })
+            {
+                await ActivateLiveModelAsync(
+                    activationClient,
+                    activeCandidate,
+                    "activate:ready-json-loopback-active");
             }
 
             var submitClient = new DesignConversionModelServerReadyJsonSubmitClient(httpClient);
@@ -1745,7 +3021,11 @@ public sealed class DesignConversionLiveLocalServerTests
             var recordsFile = Path.Combine(artifactDbRoot, "conversion-results.jsonl");
             Assert.Equal(0, await CountPersistedRecordsAsync(recordsFile, failClosedRequestId));
 
-            var packageFixture = await CreateConfiguredReadyJsonSubmitPackageAsync(privateMarker, strictArtifactRoot);
+            var expectedArtifactRoot = Path.Combine(strictArtifactRoot, "expected-input");
+            var packageFixture = await CreateConfiguredReadyJsonSubmitPackageAsync(
+                privateMarker,
+                expectedArtifactRoot,
+                includeServerOwnedNegativeDelta: true);
             serverOwnedArtifactRewriteHandler.AddMappings(packageFixture.ServerOwnedArtifactUrisBySha256);
             var package = packageFixture.Package;
             const string replayIdempotencyKey = "flow47-ready-json-replay-key";
@@ -1778,6 +3058,7 @@ public sealed class DesignConversionLiveLocalServerTests
             Assert.True(envelope.RegistryInvokeSucceeded);
             Assert.True(envelope.RuntimeInvoked);
             Assert.Equal(DesignConversionThinClientStatus.Completed, envelope.ParsedContractStatus);
+            AssertCompletedQualityThreshold(envelope);
             Assert.Equal(package.RequestId, envelope.ParsedRequestId);
             Assert.Equal(DesignConversionModelServerEndpointRegistry.EndpointPath, envelope.EndpointPath);
             Assert.False(envelope.PublicHttpEndpointVerified);
@@ -1824,15 +3105,28 @@ public sealed class DesignConversionLiveLocalServerTests
                 DesignConversionModelServerReadyJsonSubmitClient.ConfiguredSubmitStatus,
                 metadata["default_submit_base_url_status"]);
             Assert.Equal(string.Empty, metadata["default_submit_base_url_missing_setting"]);
-            Assert.Equal(bool.TrueString, metadata["flow47_verified"]);
+            Assert.Equal(DesignConversionModelServerReadyJsonSubmitClient.ConfiguredSubmitStatus, metadata["ready_json_submit_status"]);
+            Assert.Equal(bool.TrueString, metadata["ready_json_submit_http_request_sent"]);
+            Assert.Equal(HttpMethod.Post.Method, metadata["ready_json_submit_http_method"]);
+            Assert.Equal(bool.FalseString, metadata["flow47_verified"]);
             Assert.Equal(
-                DesignConversionModelServerReadyJsonSubmitClient.ConfiguredFlow47SubmitStatus,
+                DesignConversionModelServerCallerContract.Flow47VerificationAuthority,
+                metadata["flow47_verification_authority"]);
+            Assert.Equal(
+                DesignConversionModelServerReadyJsonSubmitClient.Flow47VerificationStateNotEvaluatedInReadyJson,
+                metadata["flow47_verification_state"]);
+            Assert.Equal(
+                "public_flow47_post_conversion_submit_not_evaluated_at_ready_json_loopback_boundary",
                 metadata["flow47_submit_status"]);
             Assert.Equal(string.Empty, metadata["flow47_missing_setting_names"]);
-            Assert.Equal("ready.json", metadata["flow47_base_url_source"]);
-            Assert.Equal(DesignConversionModelServerEndpointRegistry.EndpointPath, metadata["flow47_endpoint_path"]);
-            Assert.Equal(submitted.RequestUri.ToString(), metadata["flow47_submit_request_uri"]);
-            Assert.Equal(bool.TrueString, metadata["flow47_live_local_loopback_verified"]);
+            Assert.Equal("xiigen_platform_post_conversion_submit_live_proof", metadata["flow47_missing_proof_name"]);
+            Assert.Equal(
+                "verify_xiigen_platform_post_conversion_submit_delegates_to_flow47_and_returns_202_job_status",
+                metadata["flow47_next_action"]);
+            Assert.Equal(string.Empty, metadata["flow47_base_url_source"]);
+            Assert.Equal(string.Empty, metadata["flow47_endpoint_path"]);
+            Assert.Equal(string.Empty, metadata["flow47_submit_request_uri"]);
+            Assert.Equal(bool.FalseString, metadata["flow47_live_local_loopback_verified"]);
             Assert.Equal(bool.TrueString, metadata["asp_net_host_verified"]);
             Assert.Equal(bool.TrueString, metadata["asp_net_route_matched"]);
             Assert.Equal(bool.TrueString, metadata["asp_net_route_verified"]);
@@ -1893,13 +3187,13 @@ public sealed class DesignConversionLiveLocalServerTests
                 var responseRoot = responseDocument.RootElement;
                 Assert.False(responseRoot.GetProperty("trainedModelAuthority").GetBoolean());
                 Assert.True(responseRoot.GetProperty("notTrainedModelAuthority").GetBoolean());
-                Assert.False(responseRoot.GetProperty("modelTrainingVerified").GetBoolean());
+                Assert.True(responseRoot.GetProperty("modelTrainingVerified").GetBoolean());
                 Assert.False(responseRoot.GetProperty("modelUploadReady").GetBoolean());
                 Assert.False(responseRoot.GetProperty("productReady").GetBoolean());
                 Assert.False(responseRoot.GetProperty("deploymentVerified").GetBoolean());
                 Assert.False(responseRoot.GetProperty("publicHttpEndpointVerified").GetBoolean());
                 Assert.False(responseRoot.GetProperty("platformIntegrationVerified").GetBoolean());
-                Assert.False(responseRoot.GetProperty("trainingReadiness").GetProperty("modelTrainingVerified").GetBoolean());
+                Assert.True(responseRoot.GetProperty("trainingReadiness").GetProperty("modelTrainingVerified").GetBoolean());
                 Assert.False(responseRoot.GetProperty("trainingReadiness").GetProperty("modelUploadReady").GetBoolean());
                 Assert.False(responseRoot.GetProperty("trainingReadiness").GetProperty("productReady").GetBoolean());
 
@@ -1916,16 +3210,19 @@ public sealed class DesignConversionLiveLocalServerTests
                     responseContributionCount > 0,
                     $"Expected positive response LocalCheckpointFeatureContributionCount, got '{responseContributionCountText}'.");
                 Assert.True(bool.Parse(responseMetadata.GetProperty("local_checkpoint_weights_configured").GetString()!));
+                Assert.Equal(
+                    "production_activated_runtime_registry_checkpoint_load",
+                    responseMetadata.GetProperty("local_model_verification_authority").GetString());
                 Assert.Equal(bool.FalseString, responseMetadata.GetProperty("trained_model_authority").GetString());
                 Assert.Equal(bool.TrueString, responseMetadata.GetProperty("not_trained_model_authority").GetString());
                 Assert.Equal(bool.FalseString, responseMetadata.GetProperty("product_ready").GetString());
 
                 var responseEvidenceRefs = ReadStringArray(responseRoot, "evidenceRefs");
                 Assert.Contains(
-                    "tier_policy:stop_reason=" + DesignConversionVisualQaBoundaryPolicy.BudgetCapReached,
+                    "tier_policy:stop_reason=" + DesignConversionVisualQaBoundaryPolicy.QualityReached,
                     responseEvidenceRefs);
                 Assert.DoesNotContain(
-                    "tier_policy:stop_reason=" + DesignConversionVisualQaBoundaryPolicy.QualityReached,
+                    "tier_policy:stop_reason=" + DesignConversionVisualQaBoundaryPolicy.BudgetCapReached,
                     responseEvidenceRefs);
                 Assert.Contains(ServerOwnedLocalPngComparisonProvider.ProviderKind, responseEvidenceRefs);
                 Assert.DoesNotContain(
@@ -1956,6 +3253,7 @@ public sealed class DesignConversionLiveLocalServerTests
                 Assert.DoesNotContain("private_marker", envelope.ResponseBodyJson, StringComparison.Ordinal);
                 Assert.DoesNotContain(tempRoot, envelope.ResponseBodyJson, StringComparison.OrdinalIgnoreCase);
                 Assert.DoesNotContain(strictArtifactRoot, envelope.ResponseBodyJson, StringComparison.OrdinalIgnoreCase);
+                Assert.DoesNotContain(expectedArtifactRoot, envelope.ResponseBodyJson, StringComparison.OrdinalIgnoreCase);
             }
 
             var replayResult = await submitClient.TrySubmitReadyFileAsync(
@@ -2159,28 +3457,41 @@ public sealed class DesignConversionLiveLocalServerTests
             Assert.Equal(bool.TrueString, storedRecord.Metadata["local_artifact_db"]);
             Assert.Equal(bool.TrueString, storedRecord.Metadata["storage_training_artifact_db"]);
             Assert.Equal(bool.FalseString, storedRecord.Metadata["external_ai_visual_judge_executed"]);
-            Assert.Equal(DesignConversionVisualQaBoundaryPolicy.BudgetCapReached, storedRecord.Metadata["tier_policy_stop_reason"]);
-            Assert.Equal(DesignConversionVisualQaBoundaryPolicy.BudgetCapReached, storedRecord.VisualJudgeStatus.TierDecision);
+            Assert.Equal(DesignConversionVisualQaBoundaryPolicy.QualityReached, storedRecord.Metadata["tier_policy_stop_reason"]);
+            Assert.Equal(DesignConversionVisualQaBoundaryPolicy.QualityReached, storedRecord.VisualJudgeStatus.TierDecision);
             Assert.False(storedRecord.VisualJudgeStatus.ExternalCallExecuted);
             Assert.Equal(DesignConversionVisualQaBoundaryPolicy.LocalVisualLabelerMarker, storedRecord.VisualJudgeStatus.ProviderBoundary);
             Assert.Contains(
-                "tier_policy:stop_reason=" + DesignConversionVisualQaBoundaryPolicy.BudgetCapReached,
+                "tier_policy:stop_reason=" + DesignConversionVisualQaBoundaryPolicy.QualityReached,
                 storedRecord.VisualJudgeStatus.EvidenceRefs);
             Assert.DoesNotContain(
-                "tier_policy:stop_reason=" + DesignConversionVisualQaBoundaryPolicy.QualityReached,
+                "tier_policy:stop_reason=" + DesignConversionVisualQaBoundaryPolicy.BudgetCapReached,
                 storedRecord.VisualJudgeStatus.EvidenceRefs);
             Assert.DoesNotContain(
                 storedRecord.VisualJudgeStatus.EvidenceRefs,
                 reference => reference.Contains(
                     DeterministicDesignConversionComparisonProvider.VisualComparisonNotProvenMarker,
                     StringComparison.Ordinal));
-            Assert.Equal(bool.TrueString, storedRecord.Metadata["runtime_created_dpo_candidate"]);
+            Assert.True(
+                string.Equals(
+                    bool.TrueString,
+                    storedRecord.Metadata["runtime_created_dpo_candidate"],
+                    StringComparison.Ordinal),
+                storedRecord.Metadata.TryGetValue(
+                    "runtime_created_dpo_candidate_warnings",
+                    out var runtimeCreatedDpoCandidateWarnings)
+                    ? runtimeCreatedDpoCandidateWarnings
+                    : "runtime_created_dpo_candidate_warnings missing");
             Assert.Equal("1", storedRecord.Metadata["runtime_created_dpo_candidate_count"]);
             Assert.Equal(bool.TrueString, storedRecord.Metadata["review_required"]);
             Assert.Equal("pending", storedRecord.Metadata["approval_status"]);
             Assert.Equal(bool.FalseString, storedRecord.Metadata["approved_for_training"]);
             Assert.Equal(bool.FalseString, storedRecord.Metadata["production_dpo"]);
             Assert.Equal(bool.FalseString, storedRecord.Metadata["model_readiness_claimed"]);
+            Assert.Contains(
+                "runtime_created_dpo_candidate_review_pending",
+                storedRecord.Metadata["runtime_created_dpo_candidate_warnings"],
+                StringComparison.Ordinal);
             var storedCandidate = Assert.Single(storedRecord.DpoCandidates);
             Assert.Equal(DesignConversionDpoUnits.ImproverUnit, storedCandidate.UnitId);
             Assert.True(storedCandidate.TrainingCandidateOnly);
@@ -2188,9 +3499,15 @@ public sealed class DesignConversionLiveLocalServerTests
             Assert.False(storedCandidate.IsQuarantined);
             Assert.True(storedCandidate.UsefulnessScore > 0);
             Assert.Equal("pending", storedCandidate.TrainingRecord.Provenance.Metadata["approval_status"]);
-            Assert.Equal(bool.FalseString, storedCandidate.TrainingRecord.Provenance.Metadata["approved_for_training"]);
-            Assert.Equal(bool.FalseString, storedCandidate.TrainingRecord.Provenance.Metadata["production_dpo"]);
-            Assert.Equal(bool.FalseString, storedCandidate.TrainingRecord.Provenance.Metadata["model_readiness_claimed"]);
+            Assert.Equal(
+                bool.FalseString,
+                storedCandidate.TrainingRecord.Provenance.Metadata["approved_for_training"]);
+            Assert.Equal(
+                bool.FalseString,
+                storedCandidate.TrainingRecord.Provenance.Metadata["production_dpo"]);
+            Assert.Equal(
+                bool.FalseString,
+                storedCandidate.TrainingRecord.Provenance.Metadata["model_readiness_claimed"]);
             var persistedText = string.Join("\n", persistedJsonLines);
             Assert.DoesNotContain(privateMarker, persistedText, StringComparison.Ordinal);
             Assert.DoesNotContain(package.Html!, persistedText, StringComparison.Ordinal);
@@ -2239,6 +3556,9 @@ public sealed class DesignConversionLiveLocalServerTests
                 strictArtifactRoot,
                 requestId: "flow47-durable-live-restart-submit");
             var package = packageFixture.Package;
+            var activeCandidate = await CreateLiveActiveModelCandidateAsync(
+                tempRoot,
+                "durable-replay-active");
 
             process1 = StartServerProcess(
                 repoRoot,
@@ -2249,13 +3569,25 @@ public sealed class DesignConversionLiveLocalServerTests
                 routeAdmissionCurrentToken: RouteAdmissionCurrentToken,
                 routeAdmissionPreviousToken: RouteAdmissionPreviousToken,
                 routeAdmissionPreviousTokenExpiresAtUtc: RouteAdmissionPreviousTokenExpiresAtUtc,
-                routeAdmissionTenantId: RouteAdmissionTenantId);
+                routeAdmissionTenantId: RouteAdmissionTenantId,
+                environment: ModelLifecycleEnvironment());
 
             using var readyDocument1 = await WaitForReadyFileAsync(process1, readyFile, TimeSpan.FromSeconds(75));
             var readyRoot1 = readyDocument1.RootElement;
             var readyBaseUrl1 = new Uri(readyRoot1.GetProperty("baseUrl").GetString()!);
             AssertReadyJsonBaseUrlForSubmit(readyRoot1, readyBaseUrl1);
             AssertDurableReplayPublicMetadata(readyRoot1, expectedCompletedRecordCount: 0);
+            AssertBrowserRendererPngProofPublicFields(
+                readyRoot1,
+                expectedRequired: true,
+                expectedAttempted: true,
+                expectedValid: true,
+                expectedStartupStatus: "png_proof_verified",
+                expectedNonReadyCode: "none",
+                expectedEvidenceCount: 4,
+                expectedRequiredArtifactCount: 4,
+                expectedRequiredViewportCount: 2,
+                expectedObservedViewportCount: 2);
             AssertPublicHealthReadyStringsDoNotLeakLocalPaths(readyRoot1, repoRoot, tempRoot);
 
             using var serverOwnedArtifactRewriteHandler1 = new ServerOwnedArtifactRefRewriteHandler(new HttpClientHandler());
@@ -2264,6 +3596,17 @@ public sealed class DesignConversionLiveLocalServerTests
             {
                 Timeout = LiveBrowserBackedSubmitTimeout
             };
+            using (var activationClient = new HttpClient
+                   {
+                       BaseAddress = readyBaseUrl1,
+                       Timeout = LiveBrowserBackedSubmitTimeout
+                   })
+            {
+                await ActivateLiveModelAsync(
+                    activationClient,
+                    activeCandidate,
+                    "activate:durable-replay-active");
+            }
 
             string healthJson1;
             using (var healthResponse1 = await httpClient1.GetAsync(new Uri(readyBaseUrl1, "/__pass143/health")))
@@ -2272,6 +3615,17 @@ public sealed class DesignConversionLiveLocalServerTests
                 Assert.Equal(HttpStatusCode.OK, healthResponse1.StatusCode);
                 using var healthDocument1 = JsonDocument.Parse(healthJson1);
                 AssertDurableReplayPublicMetadata(healthDocument1.RootElement, expectedCompletedRecordCount: 0);
+                AssertBrowserRendererPngProofPublicFields(
+                    healthDocument1.RootElement,
+                    expectedRequired: true,
+                    expectedAttempted: true,
+                    expectedValid: true,
+                    expectedStartupStatus: "png_proof_verified",
+                    expectedNonReadyCode: "none",
+                    expectedEvidenceCount: 4,
+                    expectedRequiredArtifactCount: 4,
+                    expectedRequiredViewportCount: 2,
+                    expectedObservedViewportCount: 2);
                 AssertPublicHealthReadyStringsDoNotLeakLocalPaths(healthDocument1.RootElement, repoRoot, tempRoot);
             }
 
@@ -2341,13 +3695,25 @@ public sealed class DesignConversionLiveLocalServerTests
                 routeAdmissionCurrentToken: RouteAdmissionCurrentToken,
                 routeAdmissionPreviousToken: RouteAdmissionPreviousToken,
                 routeAdmissionPreviousTokenExpiresAtUtc: RouteAdmissionPreviousTokenExpiresAtUtc,
-                routeAdmissionTenantId: RouteAdmissionTenantId);
+                routeAdmissionTenantId: RouteAdmissionTenantId,
+                environment: ModelLifecycleEnvironment());
 
             using var readyDocument2 = await WaitForReadyFileAsync(process2, readyFile, TimeSpan.FromSeconds(75));
             var readyRoot2 = readyDocument2.RootElement;
             var readyBaseUrl2 = new Uri(readyRoot2.GetProperty("baseUrl").GetString()!);
             AssertReadyJsonBaseUrlForSubmit(readyRoot2, readyBaseUrl2);
             AssertDurableReplayPublicMetadata(readyRoot2, expectedCompletedRecordCount: 1);
+            AssertBrowserRendererPngProofPublicFields(
+                readyRoot2,
+                expectedRequired: true,
+                expectedAttempted: true,
+                expectedValid: true,
+                expectedStartupStatus: "png_proof_verified",
+                expectedNonReadyCode: "none",
+                expectedEvidenceCount: 4,
+                expectedRequiredArtifactCount: 4,
+                expectedRequiredViewportCount: 2,
+                expectedObservedViewportCount: 2);
             AssertPublicHealthReadyStringsDoNotLeakLocalPaths(readyRoot2, repoRoot, tempRoot);
 
             using var serverOwnedArtifactRewriteHandler2 = new ServerOwnedArtifactRefRewriteHandler(new HttpClientHandler());
@@ -2364,6 +3730,17 @@ public sealed class DesignConversionLiveLocalServerTests
                 Assert.Equal(HttpStatusCode.OK, healthResponse2.StatusCode);
                 using var healthDocument2 = JsonDocument.Parse(healthJson2);
                 AssertDurableReplayPublicMetadata(healthDocument2.RootElement, expectedCompletedRecordCount: 1);
+                AssertBrowserRendererPngProofPublicFields(
+                    healthDocument2.RootElement,
+                    expectedRequired: true,
+                    expectedAttempted: true,
+                    expectedValid: true,
+                    expectedStartupStatus: "png_proof_verified",
+                    expectedNonReadyCode: "none",
+                    expectedEvidenceCount: 4,
+                    expectedRequiredArtifactCount: 4,
+                    expectedRequiredViewportCount: 2,
+                    expectedObservedViewportCount: 2);
                 AssertPublicHealthReadyStringsDoNotLeakLocalPaths(healthDocument2.RootElement, repoRoot, tempRoot);
             }
 
@@ -2373,7 +3750,22 @@ public sealed class DesignConversionLiveLocalServerTests
                        DesignConversionModelServerStatusHandler.EndpointPathPrefix + firstEnvelope.ParsedJobId))
             {
                 var preReplayStatusJson = await preReplayStatusResponse.Content.ReadAsStringAsync();
-                Assert.Equal(HttpStatusCode.NotFound, preReplayStatusResponse.StatusCode);
+                Assert.Equal(HttpStatusCode.OK, preReplayStatusResponse.StatusCode);
+                using var preReplayStatusDocument = JsonDocument.Parse(preReplayStatusJson);
+                Assert.Equal(
+                    firstEnvelope.ParsedJobId,
+                    preReplayStatusDocument.RootElement.GetProperty("jobId").GetString());
+                Assert.Equal(
+                    package.RequestId,
+                    preReplayStatusDocument.RootElement.GetProperty("requestId").GetString());
+                var preReplayStatusMetadata =
+                    preReplayStatusDocument.RootElement.GetProperty("boundaryMetadata");
+                Assert.Equal(
+                    bool.TrueString,
+                    preReplayStatusMetadata.GetProperty("local_artifact_db_status_restored").GetString());
+                Assert.Equal(
+                    bool.FalseString,
+                    preReplayStatusMetadata.GetProperty("status_restore_executed_runtime").GetString());
                 AssertNoRouteAdmissionSecretLeakage(preReplayStatusJson, replayIdempotencyKey, privateMarker);
             }
 
@@ -2476,6 +3868,27 @@ public sealed class DesignConversionLiveLocalServerTests
             if (Directory.Exists(tempRoot))
                 Directory.Delete(tempRoot, recursive: true);
         }
+    }
+
+    [Fact]
+    public void RouteAdmissionPublicLeakageGuard_HashesWslTmpCheckpointPathFragments()
+    {
+        var redactions = new SortedSet<string>(StringComparer.Ordinal);
+        var rawPublicWarning =
+            "CHECKPOINT_PATH:/tmp/design-conversion-live-local-server-tests/example/runtime-data/model-activation/checkpoint.bin";
+
+        var sanitized = DesignConversionDpoLeakageGuard.SanitizeScalar(
+            rawPublicWarning,
+            "route_admission_public_warning",
+            redactions);
+
+        // This test protects precisely the WSL/root branch: a /tmp path is not a model secret,
+        // but it gives away the local file topology and must not go out into public JSON.
+        Assert.Contains("CHECKPOINT_PATH:redacted-local-path-", sanitized, StringComparison.Ordinal);
+        Assert.DoesNotContain("/tmp/design-conversion-live-local-server-tests", sanitized, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("route_admission_public_warning:local_path", redactions);
+        Assert.True(DesignConversionDpoLeakageGuard.ContainsForbiddenLeakage(rawPublicWarning));
+        Assert.False(DesignConversionDpoLeakageGuard.ContainsForbiddenLeakage(sanitized));
     }
 
     [Fact(Timeout = 120000)]
@@ -2678,7 +4091,7 @@ public sealed class DesignConversionLiveLocalServerTests
     }
 
     [Fact(Timeout = 120000)]
-    public async Task ExternalVisualProviderFromEnv_WritesFactoryReadyRuntimeBoundaryWithoutSecrets()
+    public async Task RemovedExternalVisualProviderFlag_FailsClosedBeforeReadyFileWithoutSecretLeakage()
     {
         var repoRoot = FindRepoRoot();
         var projectPath = Path.Combine(
@@ -2692,10 +4105,7 @@ public sealed class DesignConversionLiveLocalServerTests
             Guid.NewGuid().ToString("N"));
         var readyFile = Path.Combine(tempRoot, "ready.json");
         var artifactDbRoot = Path.Combine(tempRoot, "artifact-db");
-        var trustedRenderArtifactRoot = Path.Combine(tempRoot, "render-artifacts");
-        const string invalidEnvRootMustNotOverrideTrustedRoot = "relative-env-root-must-not-be-used";
-        var secret = "pass-runtime-secret-" + Guid.NewGuid().ToString("N");
-        var rawPrice = "0.03791";
+        var secret = "removed-external-provider-secret-" + Guid.NewGuid().ToString("N");
         Directory.CreateDirectory(tempRoot);
 
         using var process = StartServerProcess(
@@ -2708,54 +4118,21 @@ public sealed class DesignConversionLiveLocalServerTests
             environment: new Dictionary<string, string>
             {
                 [DesignConversionExternalVisualProviderConfigIntake.EndpointSettingName] =
-                    "https://visual-judge.example/v1/judge",
-                [DesignConversionExternalVisualProviderConfigIntake.ProviderSettingName] =
-                    "safe-runtime-vision-provider",
-                [DesignConversionExternalVisualProviderConfigIntake.ModelSettingName] =
-                    "safe-runtime-vision-model",
-                [DesignConversionExternalVisualProviderConfigIntake.ApiKeySettingName] = secret,
-                [DesignConversionExternalVisualProviderConfigIntake.ApiKeyHeaderSettingName] = "X-Test-Key",
-                [DesignConversionExternalVisualProviderConfigIntake.ServerOwnedCostPerRequestUsdSettingName] = rawPrice,
-                [DesignConversionExternalVisualProviderConfigIntake.ServerOwnedImageArtifactRootSettingName] =
-                    invalidEnvRootMustNotOverrideTrustedRoot
+                    "https://removed-visual-judge.example/v1/private",
+                [DesignConversionExternalVisualProviderConfigIntake.ProviderSettingName] = "removed-provider",
+                [DesignConversionExternalVisualProviderConfigIntake.ModelSettingName] = "removed-model",
+                [DesignConversionExternalVisualProviderConfigIntake.ApiKeySettingName] = secret
             });
         try
         {
-            using var readyDocument = await WaitForReadyFileAsync(process, readyFile, TimeSpan.FromSeconds(75));
-            var readyRoot = readyDocument.RootElement;
-            var readyJson = readyRoot.GetRawText();
-            var readyProvider = readyRoot.GetProperty("externalVisualProvider");
-            Assert.True(readyRoot.GetProperty("externalVisualProviderConfigComplete").GetBoolean());
-            Assert.True(readyRoot.GetProperty("externalVisualProviderFactoryReady").GetBoolean());
-            Assert.False(readyRoot.GetProperty("externalVisualProviderNetworkCallExecuted").GetBoolean());
-            Assert.False(readyRoot.GetProperty("externalVisualProviderRealProviderExecuted").GetBoolean());
-            AssertExternalVisualProviderCompleteBoundary(readyProvider, secret, rawPrice, trustedRenderArtifactRoot);
-            Assert.DoesNotContain(secret, readyJson, StringComparison.Ordinal);
-            Assert.DoesNotContain(rawPrice, readyJson, StringComparison.Ordinal);
-            Assert.DoesNotContain(trustedRenderArtifactRoot, readyJson, StringComparison.OrdinalIgnoreCase);
-            Assert.DoesNotContain(invalidEnvRootMustNotOverrideTrustedRoot, readyJson, StringComparison.OrdinalIgnoreCase);
-            Assert.DoesNotContain("/v1/judge", readyJson, StringComparison.Ordinal);
-
-            using var client = new HttpClient
-            {
-                BaseAddress = new Uri(readyRoot.GetProperty("baseUrl").GetString()!),
-                Timeout = TimeSpan.FromSeconds(10)
-            };
-            using var healthResponse = await client.GetAsync("/__pass143/health");
-            var healthJson = await healthResponse.Content.ReadAsStringAsync();
-            Assert.Equal(HttpStatusCode.OK, healthResponse.StatusCode);
-            using var healthDocument = JsonDocument.Parse(healthJson);
-            var healthProvider = healthDocument.RootElement.GetProperty("externalVisualProvider");
-            Assert.True(healthDocument.RootElement.GetProperty("externalVisualProviderConfigComplete").GetBoolean());
-            Assert.True(healthDocument.RootElement.GetProperty("externalVisualProviderFactoryReady").GetBoolean());
-            Assert.False(healthDocument.RootElement.GetProperty("externalVisualProviderNetworkCallExecuted").GetBoolean());
-            Assert.False(healthDocument.RootElement.GetProperty("externalVisualProviderRealProviderExecuted").GetBoolean());
-            AssertExternalVisualProviderCompleteBoundary(healthProvider, secret, rawPrice, trustedRenderArtifactRoot);
-            Assert.DoesNotContain(secret, healthJson, StringComparison.Ordinal);
-            Assert.DoesNotContain(rawPrice, healthJson, StringComparison.Ordinal);
-            Assert.DoesNotContain(trustedRenderArtifactRoot, healthJson, StringComparison.OrdinalIgnoreCase);
-            Assert.DoesNotContain(invalidEnvRootMustNotOverrideTrustedRoot, healthJson, StringComparison.OrdinalIgnoreCase);
-            Assert.DoesNotContain("/v1/judge", healthJson, StringComparison.Ordinal);
+            await process.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(30));
+            Assert.Equal(64, process.ExitCode);
+            Assert.False(File.Exists(readyFile));
+            var processOutput = DescribeProcessOutput(process);
+            Assert.Contains("selection was removed", processOutput, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("local evaluation only", processOutput, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain(secret, processOutput, StringComparison.Ordinal);
+            Assert.DoesNotContain("/v1/private", processOutput, StringComparison.OrdinalIgnoreCase);
         }
         finally
         {
@@ -2763,16 +4140,11 @@ public sealed class DesignConversionLiveLocalServerTests
         }
     }
 
+
+
     [Fact(Timeout = 120000)]
-    public async Task RequestScopedExternalVisualProvider_InvalidRequestConfigFailsClosedThroughActualLiveLocalRoute()
+    public async Task ProductionHostStartup_ReconcilesExactDurableStoresAndRestartIsIdempotent()
     {
-        const string privateMarker = "PRIVATE_LIVE_LOCAL_REQUEST_SCOPED_INVALID_CONFIG_SECRET";
-        const string invalidEndpoint = "http://10.253.0.19:43187/v1/private-judge";
-        const string providerName = "live-local-invalid-request-provider";
-        const string modelId = "live-local-invalid-request-model";
-        const string apiKeyHeaderName = "X-Live-Local-Invalid-Key";
-        const string idempotencyKey = "live-local-request-scoped-invalid-provider-config-key";
-        var providerSecret = "live-local-invalid-provider-secret-" + Guid.NewGuid().ToString("N");
         var repoRoot = FindRepoRoot();
         var projectPath = Path.Combine(
             repoRoot,
@@ -2785,9 +4157,230 @@ public sealed class DesignConversionLiveLocalServerTests
             Guid.NewGuid().ToString("N"));
         var readyFile = Path.Combine(tempRoot, "ready.json");
         var artifactDbRoot = Path.Combine(tempRoot, "artifact-db");
-        var providerArtifactRoot = Path.Combine(tempRoot, "request-scoped-provider-artifacts");
+        var stateRoot = Path.Combine(
+            artifactDbRoot,
+            JsonDesignConversionPostEvaluationStateStore.DirectoryName);
+        var budgetRoot = Path.Combine(
+            tempRoot,
+            "runtime-data",
+            "visual-cost-budget-store");
         Directory.CreateDirectory(tempRoot);
-        Directory.CreateDirectory(providerArtifactRoot);
+        var stateStore = new JsonDesignConversionPostEvaluationStateStore(stateRoot);
+        var budgetStore = new JsonlDesignConversionVisualCostBudgetStore(budgetRoot);
+        var pending = await CreateAccountingReconciliationPendingSettlementAsync(
+            stateStore,
+            budgetStore,
+            "live-host-startup-reconciliation");
+        var journalPath = budgetStore.RecordsPath;
+
+        using var firstProcess = StartServerProcess(
+            repoRoot,
+            projectPath,
+            readyFile,
+            artifactDbRoot,
+            machineBackedLocal: false);
+        try
+        {
+            using var firstReady = await WaitForReadyFileAsync(
+                firstProcess,
+                readyFile,
+                TimeSpan.FromSeconds(75));
+            var firstStatus = firstReady.RootElement.GetProperty(
+                "accountingReconciliation");
+            Assert.True(firstStatus.GetProperty("enabled").GetBoolean());
+            Assert.Equal("startup_one_shot", firstStatus.GetProperty("schedule").GetString());
+            Assert.Equal("completed", firstStatus.GetProperty("status").GetString());
+            Assert.Equal(1, firstStatus.GetProperty("examinedCount").GetInt32());
+            Assert.Equal(1, firstStatus.GetProperty("reconciledCount").GetInt32());
+            Assert.Equal(0, firstStatus.GetProperty("failedCount").GetInt32());
+            Assert.Equal(0, firstStatus.GetProperty("remainingPendingCount").GetInt32());
+            Assert.False(firstStatus.GetProperty("trainingEnabledByReconciliation").GetBoolean());
+            Assert.False(firstStatus.GetProperty("degraded").GetBoolean());
+            var afterFirst = await stateStore.ReadAsync(pending.StateRef);
+            Assert.True(afterFirst.IsSuccess, afterFirst.ErrorMessage);
+            Assert.Equal(
+                JsonDesignConversionPostEvaluationStateStore.AccountingSettled,
+                afterFirst.Value!.AccountingStatus);
+            var journalLinesAfterFirst = File.ReadAllLines(journalPath).Length;
+            Assert.Equal(2, journalLinesAfterFirst);
+
+            using var client = new HttpClient
+            {
+                BaseAddress = new Uri(
+                    firstReady.RootElement.GetProperty("baseUrl").GetString()!)
+            };
+            using var healthResponse = await client.GetAsync("/__pass143/health");
+            using var health = JsonDocument.Parse(
+                await healthResponse.Content.ReadAsStringAsync());
+            Assert.Equal(HttpStatusCode.OK, healthResponse.StatusCode);
+            Assert.Equal("ok", health.RootElement.GetProperty("status").GetString());
+            Assert.Equal(
+                "completed",
+                health.RootElement
+                    .GetProperty("accountingReconciliation")
+                    .GetProperty("status")
+                    .GetString());
+
+            await StopProcessAsync(firstProcess);
+            File.Delete(readyFile);
+
+            using var secondProcess = StartServerProcess(
+                repoRoot,
+                projectPath,
+                readyFile,
+                artifactDbRoot,
+                machineBackedLocal: false);
+            try
+            {
+                using var secondReady = await WaitForReadyFileAsync(
+                    secondProcess,
+                    readyFile,
+                    TimeSpan.FromSeconds(75));
+                var secondStatus = secondReady.RootElement.GetProperty(
+                    "accountingReconciliation");
+                Assert.Equal("completed", secondStatus.GetProperty("status").GetString());
+                Assert.Equal(0, secondStatus.GetProperty("examinedCount").GetInt32());
+                Assert.Equal(0, secondStatus.GetProperty("reconciledCount").GetInt32());
+                Assert.Equal(
+                    journalLinesAfterFirst,
+                    File.ReadAllLines(journalPath).Length);
+                var afterRestart = await stateStore.ReadAsync(pending.StateRef);
+                Assert.True(afterRestart.IsSuccess, afterRestart.ErrorMessage);
+                Assert.Equal(
+                    JsonDesignConversionPostEvaluationStateStore.AccountingSettled,
+                    afterRestart.Value!.AccountingStatus);
+            }
+            finally
+            {
+                await StopProcessAsync(secondProcess);
+            }
+        }
+        finally
+        {
+            await StopProcessAndDeleteTempRootAsync(firstProcess, tempRoot);
+        }
+    }
+
+    [Fact(Timeout = 120000)]
+    public async Task ProductionHostStartup_ActualChildProcessCannotEnterWhileExactLeaseIsHeld()
+    {
+        var repoRoot = FindRepoRoot();
+        var projectPath = Path.Combine(
+            repoRoot,
+            "tools",
+            "DesignConversionLiveLocalServer",
+            "DesignConversionLiveLocalServer.csproj");
+        var tempRoot = Path.Combine(
+            Path.GetTempPath(),
+            "design-conversion-live-local-server-tests",
+            Guid.NewGuid().ToString("N"));
+        var readyFile = Path.Combine(tempRoot, "ready.json");
+        var artifactDbRoot = Path.Combine(tempRoot, "artifact-db");
+        var stateRoot = Path.Combine(
+            artifactDbRoot,
+            JsonDesignConversionPostEvaluationStateStore.DirectoryName);
+        var budgetRoot = Path.Combine(
+            tempRoot,
+            "runtime-data",
+            "visual-cost-budget-store");
+        Directory.CreateDirectory(tempRoot);
+
+        var acquired = await DesignConversionAccountingReconciliationLease
+            .TryAcquireAsync(
+                stateRoot,
+                budgetRoot,
+                DesignConversionAccountingReconciliationHostedService
+                    .ProductionHostScope,
+                TimeSpan.Zero,
+                TimeSpan.FromMilliseconds(10));
+        Assert.True(acquired.IsSuccess, acquired.ErrorMessage);
+        var heldLease = acquired.Value!;
+        using var process = StartServerProcess(
+            repoRoot,
+            projectPath,
+            readyFile,
+            artifactDbRoot,
+            machineBackedLocal: false);
+        try
+        {
+            using var ready = await WaitForReadyFileAsync(
+                process,
+                readyFile,
+                TimeSpan.FromSeconds(75));
+            var readyRoot = ready.RootElement;
+            var status = readyRoot.GetProperty("accountingReconciliation");
+            Assert.True(status.GetProperty("enabled").GetBoolean());
+            Assert.Equal(
+                "skipped_cross_process_lease_held",
+                status.GetProperty("status").GetString());
+            Assert.False(status.GetProperty("completedBatchResult").GetBoolean());
+            Assert.Equal(
+                DesignConversionAccountingReconciliationLease.LeaseHeldErrorCode,
+                status.GetProperty("lastErrorCode").GetString());
+            Assert.Equal(
+                DesignConversionAccountingReconciliationLease.LeaseHeldErrorCode,
+                status.GetProperty("terminalErrorCode").GetString());
+            Assert.Equal(0, status.GetProperty("examinedCount").GetInt32());
+            Assert.Equal(0, status.GetProperty("reconciledCount").GetInt32());
+            Assert.Equal(0, status.GetProperty("failedCount").GetInt32());
+            Assert.False(
+                status.GetProperty("trainingEnabledByReconciliation").GetBoolean());
+            Assert.True(status.GetProperty("degraded").GetBoolean());
+            Assert.False(readyRoot.GetProperty("productReady").GetBoolean());
+
+            using var client = new HttpClient
+            {
+                BaseAddress = new Uri(readyRoot.GetProperty("baseUrl").GetString()!)
+            };
+            using var healthResponse = await client.GetAsync("/__pass143/health");
+            using var health = JsonDocument.Parse(
+                await healthResponse.Content.ReadAsStringAsync());
+            Assert.Equal(HttpStatusCode.OK, healthResponse.StatusCode);
+            Assert.Equal(
+                "degraded",
+                health.RootElement.GetProperty("status").GetString());
+            var healthStatus = health.RootElement.GetProperty(
+                "accountingReconciliation");
+            Assert.Equal(
+                DesignConversionAccountingReconciliationLease.LeaseHeldErrorCode,
+                healthStatus.GetProperty("terminalErrorCode").GetString());
+            Assert.False(
+                healthStatus
+                    .GetProperty("trainingEnabledByReconciliation")
+                    .GetBoolean());
+        }
+        finally
+        {
+            await StopProcessAsync(process);
+            heldLease.Dispose();
+            if (Directory.Exists(tempRoot))
+                Directory.Delete(tempRoot, recursive: true);
+        }
+    }
+
+    [Fact(Timeout = 120000)]
+    public async Task ProductionHostStartup_CorruptStateInventoryIsDegradedNotReadyAndNeverEnablesTraining()
+    {
+        var repoRoot = FindRepoRoot();
+        var projectPath = Path.Combine(
+            repoRoot,
+            "tools",
+            "DesignConversionLiveLocalServer",
+            "DesignConversionLiveLocalServer.csproj");
+        var tempRoot = Path.Combine(
+            Path.GetTempPath(),
+            "design-conversion-live-local-server-tests",
+            Guid.NewGuid().ToString("N"));
+        var readyFile = Path.Combine(tempRoot, "ready.json");
+        var artifactDbRoot = Path.Combine(tempRoot, "artifact-db");
+        var stateRoot = Path.Combine(
+            artifactDbRoot,
+            JsonDesignConversionPostEvaluationStateStore.DirectoryName);
+        Directory.CreateDirectory(stateRoot);
+        await File.WriteAllTextAsync(
+            Path.Combine(stateRoot, "unexpected-inventory-entry.txt"),
+            "corrupt-inventory",
+            new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
 
         using var process = StartServerProcess(
             repoRoot,
@@ -2797,132 +4390,50 @@ public sealed class DesignConversionLiveLocalServerTests
             machineBackedLocal: false);
         try
         {
-            using var readyDocument = await WaitForReadyFileAsync(process, readyFile, TimeSpan.FromSeconds(75));
-            var readyRoot = readyDocument.RootElement;
-            var readyJson = readyRoot.GetRawText();
-            AssertRequestScopedExternalVisualProviderLiveLocalPublicFields(readyRoot);
-            AssertNoRouteAdmissionSecretLeakage(readyJson, privateMarker, providerSecret, invalidEndpoint, providerArtifactRoot);
+            using var ready = await WaitForReadyFileAsync(
+                process,
+                readyFile,
+                TimeSpan.FromSeconds(75));
+            var readyRoot = ready.RootElement;
+            var status = readyRoot.GetProperty("accountingReconciliation");
+            Assert.True(status.GetProperty("enabled").GetBoolean());
+            Assert.Equal("failed", status.GetProperty("status").GetString());
+            Assert.False(status.GetProperty("completedBatchResult").GetBoolean());
+            Assert.Equal(
+                JsonDesignConversionPostEvaluationStateStore.TrustBoundaryErrorCode,
+                status.GetProperty("lastErrorCode").GetString());
+            Assert.Equal(
+                JsonDesignConversionPostEvaluationStateStore.TrustBoundaryErrorCode,
+                status.GetProperty("terminalErrorCode").GetString());
+            Assert.Equal(0, status.GetProperty("examinedCount").GetInt32());
+            Assert.Equal(0, status.GetProperty("reconciledCount").GetInt32());
+            Assert.Equal(0, status.GetProperty("failedCount").GetInt32());
+            Assert.Equal(0, status.GetProperty("remainingPendingCount").GetInt32());
+            Assert.False(
+                status.GetProperty("trainingEnabledByReconciliation").GetBoolean());
+            Assert.True(status.GetProperty("degraded").GetBoolean());
+            Assert.False(readyRoot.GetProperty("productReady").GetBoolean());
 
             using var client = new HttpClient
             {
-                BaseAddress = new Uri(readyRoot.GetProperty("baseUrl").GetString()!),
-                Timeout = TimeSpan.FromSeconds(10)
+                BaseAddress = new Uri(readyRoot.GetProperty("baseUrl").GetString()!)
             };
-
             using var healthResponse = await client.GetAsync("/__pass143/health");
-            var healthJson = await healthResponse.Content.ReadAsStringAsync();
+            using var health = JsonDocument.Parse(
+                await healthResponse.Content.ReadAsStringAsync());
             Assert.Equal(HttpStatusCode.OK, healthResponse.StatusCode);
-            using (var healthDocument = JsonDocument.Parse(healthJson))
-            {
-                AssertRequestScopedExternalVisualProviderLiveLocalPublicFields(healthDocument.RootElement);
-                AssertNoRouteAdmissionSecretLeakage(healthJson, privateMarker, providerSecret, invalidEndpoint, providerArtifactRoot);
-            }
-
-            var package = CreateConfiguredReadyJsonSubmitPackage(
-                privateMarker,
-                includeMobileViewport: false,
-                requestId: "live-local-request-scoped-invalid-config-package");
-            Assert.NotNull(package.Budget);
-            var requestScopedMetadata = new Dictionary<string, string>(StringComparer.Ordinal);
-            foreach (var pair in package.Metadata ?? new Dictionary<string, string>())
-                requestScopedMetadata[pair.Key] = pair.Value;
-            requestScopedMetadata["tenant_id"] = RouteAdmissionTenantId;
-            requestScopedMetadata[DesignConversionModelServerApi.ServerAssignedDesignTierMetadataKey] = "free";
-            requestScopedMetadata[DesignConversionModelServerApi.ServerAssignedMonthlyVisualCostLimitUsdMetadataKey] = "25";
-            requestScopedMetadata[DesignConversionModelServerApi.DesignTierAuthorityMetadataKey] =
-                DesignConversionModelServerApi.PlatformTenantConfigurationAuthority;
-            requestScopedMetadata[DesignConversionModelServerApi.MonthlyVisualCostLimitAuthorityMetadataKey] =
-                DesignConversionModelServerApi.PlatformTenantConfigurationAuthority;
-            requestScopedMetadata[DesignConversionModelServerApi.UserIdentityAuthorityMetadataKey] =
-                DesignConversionModelServerApi.VerifiedInboundPrincipalAuthority;
-            var requestScopedPackage = package with
-            {
-                Budget = package.Budget with
-                {
-                    UserId = "live-local-request-scoped-user",
-                    Tier = "free"
-                },
-                Metadata = requestScopedMetadata
-            };
-            var loopRequest = new DesignConversionModelServerImprovementLoopRequest(
-                LoopId: "live-local-request-scoped-invalid-config-loop",
-                InitialPackage: requestScopedPackage with
-                {
-                    Budget = requestScopedPackage.Budget with
-                    {
-                        MaxImprovementCandidates = 1,
-                        MaxRenderQaRuns = 1,
-                        BudgetUsd = 1.00m
-                    }
-                },
-                MaxAttempts: 1,
-                Metadata: new Dictionary<string, string>
-                {
-                    ["caller_private_marker"] = privateMarker
-                },
-                ExternalVisualProviderConfig: new DesignConversionExternalVisualProviderConfigInput(
-                    Endpoint: invalidEndpoint,
-                    ProviderName: providerName,
-                    ModelId: modelId,
-                    ApiKey: providerSecret,
-                    ApiKeyHeaderName: apiKeyHeaderName,
-                    ApiKeyScheme: "Bearer",
-                    ServerOwnedCostPerRequestUsd: "0.0125",
-                    ServerOwnedImageArtifactRoot: providerArtifactRoot));
-            using var request = new HttpRequestMessage(
-                HttpMethod.Post,
-                DesignConversionModelServerEndpointRegistry.ImprovementLoopEndpointPath)
-            {
-                Content = new StringContent(
-                    JsonSerializer.Serialize(loopRequest, DesignConversionModelServerHttpHandler.JsonOptions),
-                    Encoding.UTF8,
-                    "application/json")
-            };
-            AddRouteAdmissionHeaders(request, RouteAdmissionCurrentToken, idempotencyKey);
-
-            using var response = await client.SendAsync(request);
-            var bodyJson = await response.Content.ReadAsStringAsync();
-
-            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-            AssertNoRouteAdmissionSecretLeakage(
-                bodyJson,
-                privateMarker,
-                requestScopedPackage.Html!,
-                requestScopedPackage.Css!,
-                requestScopedPackage.DesignTree!.Payload!,
-                requestScopedPackage.OriginalTree!.Payload!,
-                invalidEndpoint,
-                "10.253.0.19",
-                "43187",
-                "/v1/private-judge",
-                providerSecret,
-                providerArtifactRoot,
-                providerName,
-                modelId,
-                apiKeyHeaderName,
-                idempotencyKey);
-
-            using var document = JsonDocument.Parse(bodyJson);
-            var root = document.RootElement;
             Assert.Equal(
-                DesignConversionModelServerImprovementLoopHandler.ExternalVisualProviderConfigInvalidErrorCode,
-                root.GetProperty("errorCode").GetString());
-            Assert.Equal(400, root.GetProperty("statusCode").GetInt32());
-            var boundaryMetadata = root.GetProperty("boundaryMetadata");
-            AssertRequestScopedExternalVisualProviderRouteBoundaryMetadata(boundaryMetadata);
-            Assert.Equal(bool.FalseString, boundaryMetadata.GetProperty("runtime_invoked").GetString());
-            Assert.Equal(bool.FalseString, boundaryMetadata.GetProperty("external_provider_called").GetString());
-            Assert.Equal(bool.FalseString, boundaryMetadata.GetProperty("external_ai_visual_judge_executed").GetString());
-            Assert.Equal(bool.FalseString, boundaryMetadata.GetProperty("network_call_executed").GetString());
-            Assert.Equal(bool.FalseString, boundaryMetadata.GetProperty("provider_payload_included").GetString());
-            Assert.Equal(bool.FalseString, boundaryMetadata.GetProperty("raw_html_included").GetString());
-            Assert.Equal(bool.FalseString, boundaryMetadata.GetProperty("raw_css_included").GetString());
-            Assert.Equal(bool.FalseString, boundaryMetadata.GetProperty("raw_design_tree_included").GetString());
-            Assert.Equal(bool.FalseString, boundaryMetadata.GetProperty("response_contains_raw_private_data").GetString());
-            Assert.False(boundaryMetadata.TryGetProperty("external_visual_provider_endpoint_host", out _));
-            Assert.False(boundaryMetadata.TryGetProperty("external_visual_provider_name", out _));
-            Assert.False(boundaryMetadata.TryGetProperty("external_visual_provider_model", out _));
-            Assert.False(boundaryMetadata.TryGetProperty("external_visual_provider_api_key_header_name", out _));
+                "degraded",
+                health.RootElement.GetProperty("status").GetString());
+            var healthStatus = health.RootElement.GetProperty(
+                "accountingReconciliation");
+            Assert.Equal(
+                JsonDesignConversionPostEvaluationStateStore.TrustBoundaryErrorCode,
+                healthStatus.GetProperty("terminalErrorCode").GetString());
+            Assert.False(
+                healthStatus
+                    .GetProperty("trainingEnabledByReconciliation")
+                    .GetBoolean());
         }
         finally
         {
@@ -2930,76 +4441,1020 @@ public sealed class DesignConversionLiveLocalServerTests
         }
     }
 
-    [Fact(Timeout = 120000)]
-    public async Task ExternalVisualProviderFromEnv_MissingConfigReportsMissingNamesWithoutSecrets()
+    private static async Task<DesignConversionPostEvaluationState>
+        CreateAccountingReconciliationPendingSettlementAsync(
+            JsonDesignConversionPostEvaluationStateStore states,
+            JsonlDesignConversionVisualCostBudgetStore budget,
+            string seed)
+    {
+        var userRef = JsonlDesignConversionVisualCostLedger
+            .BuildPseudonymousUserRef("live-host-reconciliation-user")
+            .Value!;
+        var period = JsonlDesignConversionVisualCostLedger.BuildUtcCalendarMonthPeriod(
+            new DateTimeOffset(2026, 7, 15, 12, 0, 0, TimeSpan.Zero));
+        var reservationRef =
+            JsonlDesignConversionVisualCostBudgetStore.BuildCanonicalReservationRef(seed);
+        var reserved = await budget.TryReserveAsync(
+            new DesignConversionVisualCostReservationRequest(
+                reservationRef,
+                userRef,
+                "paid",
+                period.StartUtc,
+                period.EndExclusiveUtc,
+                1m,
+                0.10m,
+                new DateTimeOffset(2026, 7, 15, 12, 0, 0, TimeSpan.Zero)));
+        Assert.True(reserved.IsSuccess, reserved.ErrorMessage);
+        Assert.True(reserved.Value!.Reserved);
+
+        var initial = new DesignConversionPostEvaluationState(
+            JsonDesignConversionPostEvaluationStateStore.BuildStateRef(reservationRef),
+            reservationRef,
+            userRef,
+            period.StartUtc,
+            period.EndExclusiveUtc,
+            0.08m,
+            JsonDesignConversionPostEvaluationStateStore.AccountingPending,
+            JsonDesignConversionPostEvaluationStateStore.DesiredSettle,
+            SettlementAttempted: false,
+            SettlementDefinitivelyNotApplied: false,
+            ReleaseAttempted: false,
+            JsonDesignConversionPostEvaluationStateStore.PersistenceProvisional,
+            LedgerRecordId: string.Empty,
+            ArtifactRecordId: string.Empty,
+            CompletionBindingKind: string.Empty,
+            CompletionBindingRef: string.Empty,
+            LastErrorCode: string.Empty,
+            new DateTimeOffset(2026, 7, 15, 12, 0, 1, TimeSpan.Zero),
+            Version: 1);
+        var created = await states.WriteAsync(initial);
+        Assert.True(created.IsSuccess, created.ErrorMessage);
+        var pending = await states.WriteAsync(
+            created.Value! with
+            {
+                AccountingStatus =
+                    JsonDesignConversionPostEvaluationStateStore.AccountingReconciliationRequired,
+                SettlementAttempted = true,
+                LastErrorCode =
+                    DesignConversionThinClientJobRuntime.AccountingReconciliationRequiredErrorCode,
+                UpdatedAtUtc = initial.UpdatedAtUtc.AddSeconds(1)
+            });
+        Assert.True(pending.IsSuccess, pending.ErrorMessage);
+        return pending.Value!;
+    }
+
+    private static async Task WriteMeasurementGateThresholdConfigurationAsync(string path)
+    {
+        await File.WriteAllTextAsync(
+            path,
+            """
+            {
+              "required_held_out_quality_score": 0.95,
+              "max_runtime_ms": 1000,
+              "max_cost_usd": 1.5,
+              "max_peak_ram_mb": 1024
+            }
+            """,
+            new UTF8Encoding(false));
+    }
+
+    private static async Task<HttpResponseMessage> PostLiveThresholdTrainingRequestAsync(
+        HttpClient client,
+        bool includeMeasurementGateRequest)
+    {
+        var options = new DesignConversionTrainingPipelineOptions(
+            RunId: "live-measurement-threshold-run",
+            BatchSize: 1,
+            MeasurementGateRequest: includeMeasurementGateRequest
+                ? new DesignConversionMeasurementGateRequest(
+                    GateId: "live-measurement-threshold-gate",
+                    UnitId: DesignConversionDpoUnits.CriticUnit,
+                    HeldOutMetrics: new DesignConversionHeldOutMeasurementMetrics(
+                        HeldOutRecordCount: 1,
+                        HeldOutQualityScore: 0.99,
+                        RuntimeMs: 1,
+                        CostUsd: 0m,
+                        PeakRamMb: 1,
+                        EvidenceRefs:
+                        ["artifact://caller-measurement/live-threshold/heldout.json"]),
+                    IntegrityProof: new DesignConversionMeasurementIntegrityProof(
+                        SourceDisjoint: true,
+                        LeakageDetected: false,
+                        HiddenDeterminismDetected: false,
+                        AblationPassed: true,
+                        EvidenceRefs:
+                        ["artifact://caller-measurement/live-threshold/integrity.json"]),
+                    Thresholds: new DesignConversionMeasurementGateThresholds(
+                        RequiredHeldOutQualityScore: 0.1,
+                        MaxRuntimeMs: long.MaxValue,
+                        MaxCostUsd: decimal.MaxValue,
+                        MaxPeakRamMb: long.MaxValue))
+                : null);
+        var json = JsonSerializer.Serialize(
+            new
+            {
+                action = DesignConversionModelServerTrainingIntakeHandler.ActionRun,
+                intakeId = "live-measurement-threshold-intake",
+                tenantId = "tenant:live-measurement-threshold-intake",
+                idempotencyKey = "idempotency:live-measurement-threshold-intake:run",
+                options
+            },
+            DesignConversionModelServerHttpHandler.JsonOptions);
+
+        return await client.PostAsync(
+            DesignConversionModelServerTrainingIntakeHandler.EndpointPath,
+            new StringContent(json, Encoding.UTF8, "application/json"));
+    }
+
+    private static void AssertMeasurementGateThresholdPublicBoolean(
+        JsonElement root,
+        bool expectedConfigured,
+        string privateConfigurationPath)
+    {
+        var fields = root
+            .EnumerateObject()
+            .Where(property => property.Name.Contains(
+                "measurementGateThreshold",
+                StringComparison.Ordinal))
+            .ToArray();
+        var field = Assert.Single(fields);
+        Assert.Equal("measurementGateThresholdsConfigured", field.Name);
+        Assert.Equal(
+            expectedConfigured ? JsonValueKind.True : JsonValueKind.False,
+            field.Value.ValueKind);
+        Assert.DoesNotContain(
+            privateConfigurationPath,
+            root.GetRawText(),
+            StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static string ReadLiveLocalProgramSource()
+        => File.ReadAllText(
+            Path.Combine(
+                FindRepoRoot(),
+                "tools",
+                "DesignConversionLiveLocalServer",
+                "Program.cs"),
+            Encoding.UTF8);
+
+    private static Assembly LoadBuiltLiveLocalAssembly()
     {
         var repoRoot = FindRepoRoot();
-        var projectPath = Path.Combine(
-            repoRoot,
-            "tools",
-            "DesignConversionLiveLocalServer",
-            "DesignConversionLiveLocalServer.csproj");
-        var tempRoot = Path.Combine(
-            Path.GetTempPath(),
-            "design-conversion-live-local-server-tests",
-            Guid.NewGuid().ToString("N"));
-        var readyFile = Path.Combine(tempRoot, "ready.json");
-        var artifactDbRoot = Path.Combine(tempRoot, "artifact-db");
-        var secret = "pass-runtime-missing-secret-" + Guid.NewGuid().ToString("N");
-        Directory.CreateDirectory(tempRoot);
+        var testOutputDirectory = new DirectoryInfo(AppContext.BaseDirectory);
+        var currentConfiguration = testOutputDirectory.Parent?.Name;
+        var configurations = new[] { currentConfiguration, "Debug", "Release" }
+            .Where(configuration => !string.IsNullOrWhiteSpace(configuration))
+            .Distinct(StringComparer.OrdinalIgnoreCase);
+        var candidates = configurations
+            .Select(configuration => Path.Combine(
+                repoRoot,
+                "tools",
+                "DesignConversionLiveLocalServer",
+                "bin",
+                configuration!,
+                "net9.0",
+                "DesignConversionLiveLocalServer.dll"))
+            .ToArray();
+        var assemblyPath = candidates.FirstOrDefault(File.Exists);
+        Assert.True(
+            assemblyPath is not null,
+            "Build DesignConversionLiveLocalServer before running its reflection-only composition test. " +
+            "Checked: " + string.Join(", ", candidates));
+        return Assembly.LoadFrom(assemblyPath!);
+    }
 
-        using var process = StartServerProcess(
-            repoRoot,
-            projectPath,
-            readyFile,
-            artifactDbRoot,
-            machineBackedLocal: false,
-            externalVisualProviderFromEnv: true,
-            environment: new Dictionary<string, string>
+    private static void AssertExactArgumentStoredInStateMachineField(
+        MethodInfo asyncStub,
+        int parameterPosition,
+        FieldInfo expectedField)
+    {
+        var instructions = DecodeIlFailClosed(asyncStub);
+        var matchingStores = instructions
+            .Select((instruction, index) => (instruction, index))
+            .Where(candidate =>
+                candidate.instruction.OpCode == OpCodes.Stfld
+                && candidate.instruction.Operand is FieldInfo field
+                && IsSameField(field, expectedField))
+            .ToArray();
+        var store = Assert.Single(matchingStores);
+        var sourceIndex = PreviousNonNopInstructionIndex(instructions, store.index);
+        var argumentIndex = parameterPosition + (asyncStub.IsStatic ? 0 : 1);
+        Assert.True(
+            IsLoadArgument(instructions[sourceIndex], argumentIndex),
+            $"State-machine field {expectedField.Name} must be initialized directly from " +
+            $"argument {argumentIndex}; observed {instructions[sourceIndex].OpCode.Name}.");
+    }
+
+    private static void AssertExactInstanceFieldPassedAsFinalArgumentAtEveryCall(
+        MethodInfo caller,
+        MethodInfo target,
+        FieldInfo expectedField,
+        int expectedCallCount)
+    {
+        var instructions = DecodeIlFailClosed(caller);
+        var calls = instructions
+            .Select((instruction, index) => (instruction, index))
+            .Where(candidate =>
+                candidate.instruction.OpCode is var opCode
+                && (opCode == OpCodes.Call || opCode == OpCodes.Callvirt)
+                && candidate.instruction.Operand is MethodBase calledMethod
+                && IsSameMethod(calledMethod, target))
+            .ToArray();
+        Assert.Equal(expectedCallCount, calls.Length);
+
+        foreach (var call in calls)
+        {
+            var fieldLoadIndex = PreviousNonNopInstructionIndex(instructions, call.index);
+            var fieldLoad = instructions[fieldLoadIndex];
+            Assert.True(
+                fieldLoad.OpCode == OpCodes.Ldfld
+                && fieldLoad.Operand is FieldInfo loadedField
+                && IsSameField(loadedField, expectedField),
+                $"Call to {target.Name} at IL_{call.instruction.Offset:x4} must load its final " +
+                $"argument directly from state-machine field {expectedField.Name}; observed " +
+                $"{fieldLoad.OpCode.Name}.");
+            var receiverLoadIndex = PreviousNonNopInstructionIndex(instructions, fieldLoadIndex);
+            Assert.True(
+                IsLoadArgument(instructions[receiverLoadIndex], argumentIndex: 0),
+                $"Field {expectedField.Name} must be loaded from the current state-machine instance.");
+        }
+    }
+
+    private static void AssertExactInstanceFieldsPassedAsFinalArgumentsAtEveryCall(
+        MethodInfo caller,
+        MethodInfo target,
+        IReadOnlyList<FieldInfo> expectedFields,
+        int expectedCallCount)
+    {
+        var instructions = DecodeIlFailClosed(caller);
+        var calls = instructions
+            .Select((instruction, index) => (instruction, index))
+            .Where(candidate =>
+                candidate.instruction.OpCode is var opCode
+                && (opCode == OpCodes.Call || opCode == OpCodes.Callvirt)
+                && candidate.instruction.Operand is MethodBase calledMethod
+                && IsSameMethod(calledMethod, target))
+            .ToArray();
+        Assert.Equal(expectedCallCount, calls.Length);
+
+        foreach (var call in calls)
+        {
+            var cursor = call.index;
+            foreach (var expectedField in expectedFields.Reverse())
             {
-                [DesignConversionExternalVisualProviderConfigIntake.ApiKeySettingName] = secret
-            });
-        try
-        {
-            using var readyDocument = await WaitForReadyFileAsync(process, readyFile, TimeSpan.FromSeconds(75));
-            var readyRoot = readyDocument.RootElement;
-            var provider = readyRoot.GetProperty("externalVisualProvider");
-            var missing = ReadStringArray(provider, "missing_setting_names");
-            var metadata = provider.GetProperty("boundary_metadata");
+                var fieldLoadIndex = PreviousNonNopInstructionIndex(
+                    instructions,
+                    cursor);
+                var fieldLoad = instructions[fieldLoadIndex];
+                Assert.True(
+                    fieldLoad.OpCode == OpCodes.Ldfld
+                    && fieldLoad.Operand is FieldInfo loadedField
+                    && IsSameField(loadedField, expectedField),
+                    $"Call to {target.Name} at IL_{call.instruction.Offset:x4} must load " +
+                    $"trailing field {expectedField.Name}; observed {fieldLoad.OpCode.Name}.");
+                var receiverLoadIndex = PreviousNonNopInstructionIndex(
+                    instructions,
+                    fieldLoadIndex);
+                Assert.True(
+                    IsLoadArgument(instructions[receiverLoadIndex], argumentIndex: 0),
+                    $"Field {expectedField.Name} must be loaded from the current " +
+                    "state-machine instance.");
+                cursor = receiverLoadIndex;
+            }
+        }
+    }
 
-            Assert.False(readyRoot.GetProperty("externalVisualProviderConfigComplete").GetBoolean());
-            Assert.False(readyRoot.GetProperty("externalVisualProviderFactoryReady").GetBoolean());
-            Assert.False(provider.GetProperty("config_complete").GetBoolean());
-            Assert.False(provider.GetProperty("factory_ready").GetBoolean());
-            Assert.False(provider.GetProperty("factory_construction_succeeded").GetBoolean());
-            Assert.False(provider.GetProperty("network_call_executed").GetBoolean());
-            Assert.False(provider.GetProperty("real_external_provider_executed").GetBoolean());
-            Assert.False(provider.GetProperty("api_key_value_included").GetBoolean());
-            Assert.False(provider.GetProperty("secret_value_included").GetBoolean());
-            Assert.False(provider.GetProperty("provider_payload_included").GetBoolean());
-            Assert.Equal("none", provider.GetProperty("selected_provider").GetString());
-            Assert.Equal("not_configured", provider.GetProperty("provider_mode").GetString());
-            Assert.Equal("fallback_unavailable", provider.GetProperty("provider_fallback_status").GetString());
-            Assert.Equal("provider_config_incomplete", provider.GetProperty("provider_fallback_reason").GetString());
-            Assert.Equal(
-                ["claude", "openai", "gemini"],
-                ReadStringArray(provider, "unavailable_provider_names"));
-            Assert.Contains(DesignConversionExternalVisualProviderConfigIntake.EndpointSettingName, missing);
-            Assert.Contains(DesignConversionExternalVisualProviderConfigIntake.ProviderSettingName, missing);
-            Assert.Contains(DesignConversionExternalVisualProviderConfigIntake.ModelSettingName, missing);
-            Assert.DoesNotContain(DesignConversionExternalVisualProviderConfigIntake.ApiKeySettingName, missing);
-            Assert.Equal(bool.TrueString, metadata.GetProperty("external_visual_provider_api_key_configured").GetString());
-            Assert.Equal(bool.FalseString, metadata.GetProperty("external_visual_provider_api_key_value_included").GetString());
-            Assert.Equal(bool.FalseString, metadata.GetProperty("secret_value_included").GetString());
-            Assert.Equal("none", metadata.GetProperty(DesignConversionVisualAiProviderSelectionPolicy.SelectedProviderKey).GetString());
-            Assert.Equal("not_configured", metadata.GetProperty(DesignConversionVisualAiProviderSelectionPolicy.ProviderModeKey).GetString());
-            Assert.Equal(bool.FalseString, metadata.GetProperty(DesignConversionVisualAiProviderSelectionPolicy.RealCloudProviderClaimedKey).GetString());
-            Assert.DoesNotContain(secret, readyRoot.GetRawText(), StringComparison.Ordinal);
-        }
-        finally
+    private static void AssertStateMachineFieldIsNeverReassigned(
+        MethodInfo moveNext,
+        FieldInfo expectedField)
+    {
+        var instructions = DecodeIlFailClosed(moveNext);
+        Assert.DoesNotContain(
+            instructions,
+            instruction =>
+                (instruction.OpCode == OpCodes.Stfld || instruction.OpCode == OpCodes.Ldflda)
+                && instruction.Operand is FieldInfo field
+                && IsSameField(field, expectedField));
+    }
+
+    private static void AssertProviderFieldFlowAnalyzerControls()
+    {
+        const BindingFlags instanceFlags = BindingFlags.Instance | BindingFlags.NonPublic;
+        const BindingFlags staticFlags = BindingFlags.Static | BindingFlags.NonPublic;
+        var fixtureType = typeof(ProviderFieldFlowIlFixture);
+        var sink = fixtureType.GetMethod("Consume", staticFlags)!;
+        var expectedField = fixtureType.GetField("_expectedProvider", instanceFlags)!;
+        var forwardExpected = fixtureType.GetMethod("ForwardExpected", instanceFlags)!;
+        AssertExactInstanceFieldPassedAsFinalArgumentAtEveryCall(
+            forwardExpected,
+            sink,
+            expectedField,
+            expectedCallCount: 1);
+        AssertStateMachineFieldIsNeverReassigned(forwardExpected, expectedField);
+        Assert.ThrowsAny<Xunit.Sdk.XunitException>(() =>
+            AssertExactInstanceFieldPassedAsFinalArgumentAtEveryCall(
+                fixtureType.GetMethod("ForwardNull", instanceFlags)!,
+                sink,
+                expectedField,
+                expectedCallCount: 1));
+        var overwriteThenForward = fixtureType.GetMethod("OverwriteThenForward", instanceFlags)!;
+        AssertExactInstanceFieldPassedAsFinalArgumentAtEveryCall(
+            overwriteThenForward,
+            sink,
+            expectedField,
+            expectedCallCount: 1);
+        Assert.ThrowsAny<Xunit.Sdk.XunitException>(() =>
+            AssertStateMachineFieldIsNeverReassigned(overwriteThenForward, expectedField));
+        Assert.ThrowsAny<Xunit.Sdk.XunitException>(() =>
+            AssertExactInstanceFieldPassedAsFinalArgumentAtEveryCall(
+                fixtureType.GetMethod("ForwardOther", instanceFlags)!,
+                sink,
+                expectedField,
+                expectedCallCount: 1));
+    }
+
+    private static IReadOnlyList<DecodedIlInstruction> DecodeIlFailClosed(MethodInfo method)
+    {
+        var body = method.GetMethodBody();
+        Assert.NotNull(body);
+        var il = body!.GetILAsByteArray();
+        Assert.NotNull(il);
+        var opCodes = typeof(OpCodes)
+            .GetFields(BindingFlags.Public | BindingFlags.Static)
+            .Where(field => field.FieldType == typeof(OpCode))
+            .Select(field => (OpCode)field.GetValue(null)!)
+            .ToDictionary(opCode => unchecked((ushort)opCode.Value));
+        var instructions = new List<DecodedIlInstruction>();
+        var offset = 0;
+
+        while (offset < il!.Length)
         {
-            await StopProcessAndDeleteTempRootAsync(process, tempRoot);
+            var instructionOffset = offset;
+            RequireIlBytes(method, il, offset, 1);
+            ushort encoded = il[offset++];
+            if (encoded == 0xfe)
+            {
+                RequireIlBytes(method, il, offset, 1);
+                encoded = (ushort)(0xfe00 | il[offset++]);
+            }
+            Assert.True(
+                opCodes.TryGetValue(encoded, out var opCode),
+                $"Unknown IL opcode 0x{encoded:x4} in {method.Name} at IL_{instructionOffset:x4}.");
+
+            object? operand;
+            try
+            {
+                operand = ReadIlOperand(method, opCode, il, ref offset);
+            }
+            catch (Xunit.Sdk.XunitException)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                throw new Xunit.Sdk.XunitException(
+                    $"Failed to resolve {opCode.Name} operand in {method.Name} at " +
+                    $"IL_{instructionOffset:x4}: {ex.GetType().Name}: {ex.Message}");
+            }
+
+            instructions.Add(new DecodedIlInstruction(instructionOffset, opCode, operand));
         }
+
+        Assert.Equal(il.Length, offset);
+        return instructions;
+    }
+
+    private static object? ReadIlOperand(
+        MethodInfo method,
+        OpCode opCode,
+        byte[] il,
+        ref int offset)
+    {
+        var typeArguments = method.DeclaringType?.GetGenericArguments();
+        var methodArguments = method.GetGenericArguments();
+        switch (opCode.OperandType)
+        {
+            case OperandType.InlineNone:
+                return null;
+            case OperandType.ShortInlineI:
+                RequireIlBytes(method, il, offset, 1);
+                return unchecked((sbyte)il[offset++]);
+            case OperandType.ShortInlineVar:
+                RequireIlBytes(method, il, offset, 1);
+                return il[offset++];
+            case OperandType.InlineVar:
+                RequireIlBytes(method, il, offset, 2);
+                var variable = BitConverter.ToUInt16(il, offset);
+                offset += 2;
+                return variable;
+            case OperandType.InlineI:
+                return ReadIlInt32(method, il, ref offset);
+            case OperandType.InlineI8:
+                RequireIlBytes(method, il, offset, 8);
+                var int64 = BitConverter.ToInt64(il, offset);
+                offset += 8;
+                return int64;
+            case OperandType.ShortInlineR:
+                RequireIlBytes(method, il, offset, 4);
+                var single = BitConverter.ToSingle(il, offset);
+                offset += 4;
+                return single;
+            case OperandType.InlineR:
+                RequireIlBytes(method, il, offset, 8);
+                var @double = BitConverter.ToDouble(il, offset);
+                offset += 8;
+                return @double;
+            case OperandType.ShortInlineBrTarget:
+                RequireIlBytes(method, il, offset, 1);
+                var shortDelta = unchecked((sbyte)il[offset++]);
+                return offset + shortDelta;
+            case OperandType.InlineBrTarget:
+                var branchDelta = ReadIlInt32(method, il, ref offset);
+                return offset + branchDelta;
+            case OperandType.InlineSwitch:
+                var count = ReadIlInt32(method, il, ref offset);
+                Assert.True(count >= 0, $"Negative switch target count in {method.Name}.");
+                Assert.True(
+                    count <= (il.Length - offset) / 4,
+                    $"Truncated switch target table in {method.Name}.");
+                var switchBase = offset + (count * 4);
+                var targets = new int[count];
+                for (var index = 0; index < count; index++)
+                    targets[index] = switchBase + ReadIlInt32(method, il, ref offset);
+                return targets;
+            case OperandType.InlineString:
+                return method.Module.ResolveString(ReadIlInt32(method, il, ref offset));
+            case OperandType.InlineSig:
+                return method.Module.ResolveSignature(ReadIlInt32(method, il, ref offset));
+            case OperandType.InlineMethod:
+                return method.Module.ResolveMethod(
+                    ReadIlInt32(method, il, ref offset),
+                    typeArguments,
+                    methodArguments)
+                    ?? throw new Xunit.Sdk.XunitException(
+                        $"Unresolved method token in {method.Name}.");
+            case OperandType.InlineField:
+                return method.Module.ResolveField(
+                    ReadIlInt32(method, il, ref offset),
+                    typeArguments,
+                    methodArguments)
+                    ?? throw new Xunit.Sdk.XunitException(
+                        $"Unresolved field token in {method.Name}.");
+            case OperandType.InlineType:
+                return method.Module.ResolveType(
+                    ReadIlInt32(method, il, ref offset),
+                    typeArguments,
+                    methodArguments);
+            case OperandType.InlineTok:
+                return method.Module.ResolveMember(
+                    ReadIlInt32(method, il, ref offset),
+                    typeArguments,
+                    methodArguments)
+                    ?? throw new Xunit.Sdk.XunitException(
+                        $"Unresolved member token in {method.Name}.");
+            default:
+                throw new Xunit.Sdk.XunitException(
+                    $"Unsupported IL operand type {opCode.OperandType} in {method.Name}.");
+        }
+    }
+
+    private static int ReadIlInt32(MethodInfo method, byte[] il, ref int offset)
+    {
+        RequireIlBytes(method, il, offset, 4);
+        var value = BitConverter.ToInt32(il, offset);
+        offset += 4;
+        return value;
+    }
+
+    private static void RequireIlBytes(
+        MethodInfo method,
+        byte[] il,
+        int offset,
+        int count)
+        => Assert.True(
+            offset >= 0 && count >= 0 && offset <= il.Length - count,
+            $"Truncated IL for {method.Name}: need {count} bytes at offset {offset}, " +
+            $"length is {il.Length}.");
+
+    private static int PreviousNonNopInstructionIndex(
+        IReadOnlyList<DecodedIlInstruction> instructions,
+        int exclusiveIndex)
+    {
+        for (var index = exclusiveIndex - 1; index >= 0; index--)
+        {
+            if (instructions[index].OpCode != OpCodes.Nop)
+                return index;
+        }
+
+        throw new Xunit.Sdk.XunitException(
+            $"No preceding non-nop IL instruction before instruction index {exclusiveIndex}.");
+    }
+
+    private static bool IsLoadArgument(DecodedIlInstruction instruction, int argumentIndex)
+        => instruction.OpCode == OpCodes.Ldarg_0 && argumentIndex == 0
+           || instruction.OpCode == OpCodes.Ldarg_1 && argumentIndex == 1
+           || instruction.OpCode == OpCodes.Ldarg_2 && argumentIndex == 2
+           || instruction.OpCode == OpCodes.Ldarg_3 && argumentIndex == 3
+           || (instruction.OpCode == OpCodes.Ldarg
+               || instruction.OpCode == OpCodes.Ldarg_S)
+           && Convert.ToInt32(instruction.Operand, CultureInfo.InvariantCulture) == argumentIndex;
+
+    private static bool IsSameMethod(MethodBase candidate, MethodInfo expected)
+        => candidate.Module == expected.Module
+           && candidate.MetadataToken == expected.MetadataToken;
+
+    private static bool IsSameField(FieldInfo candidate, FieldInfo expected)
+        => candidate.Module == expected.Module
+           && candidate.MetadataToken == expected.MetadataToken;
+
+    private sealed record DecodedIlInstruction(
+        int Offset,
+        OpCode OpCode,
+        object? Operand);
+
+    private sealed class ProviderFieldFlowIlFixture
+    {
+        private object? _expectedProvider = new();
+        private readonly object _otherProvider = new();
+
+        private object? ForwardExpected()
+            => Consume(_expectedProvider);
+
+        private object? ForwardNull()
+            => Consume(null);
+
+        private object? ForwardOther()
+            => Consume(_otherProvider);
+
+        private object? OverwriteThenForward()
+        {
+            _expectedProvider = null;
+            return Consume(_expectedProvider);
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static object? Consume(object? provider)
+            => provider;
+    }
+
+    private static IDesignConversionDpoPolicyBaseProvider? ReadDpoPolicyBaseProvider(
+        JsonlDesignConversionLocalArtifactDb artifactDb)
+        => (IDesignConversionDpoPolicyBaseProvider?)
+            typeof(JsonlDesignConversionLocalArtifactDb)
+                .GetField(
+                    "_dpoPolicyBaseProvider",
+                    BindingFlags.Instance | BindingFlags.NonPublic)!
+                .GetValue(artifactDb);
+
+    private static void AssertProgramReadyFileLifecycleWiring(string source)
+    {
+        var codeOnly = MaskNonCodeCSharpTextPreservingStructure(source);
+        const string lifecycleInvocation =
+            "DesignConversionLiveLocalReadyFileLifecycle.RunAsync";
+        var invocationArguments = ReadSingleBalancedInvocationArguments(
+            codeOnly,
+            lifecycleInvocation);
+
+        var startIndex = invocationArguments.IndexOf(
+            "app.StartAsync()",
+            StringComparison.Ordinal);
+        var writeIndex = invocationArguments.IndexOf(
+            "WriteReadyFile(",
+            StringComparison.Ordinal);
+        var waitIndex = invocationArguments.IndexOf(
+            "app.WaitForShutdownAsync()",
+            StringComparison.Ordinal);
+        var cleanupIndex = invocationArguments.IndexOf(
+            "Pass143ReadyFileCleanup.TryDelete(options.ReadyFile)",
+            StringComparison.Ordinal);
+
+        Assert.True(startIndex >= 0);
+        Assert.True(writeIndex > startIndex);
+        Assert.True(waitIndex > writeIndex);
+        Assert.True(cleanupIndex > waitIndex);
+        Assert.Equal(1, CountOccurrences(codeOnly, lifecycleInvocation));
+        Assert.Equal(1, CountOccurrences(codeOnly, "app.StartAsync()"));
+        Assert.Equal(1, CountOccurrences(codeOnly, "app.WaitForShutdownAsync()"));
+        Assert.Equal(2, CountOccurrences(codeOnly, "WriteReadyFile("));
+        Assert.Equal(
+            2,
+            CountOccurrences(
+                codeOnly,
+                "Pass143ReadyFileCleanup.TryDelete(options.ReadyFile)"));
+    }
+
+    private static string MaskNonCodeCSharpTextPreservingStructure(string source)
+    {
+        var codeOnly = source.ToCharArray();
+        var index = 0;
+        while (index < source.Length)
+        {
+            if (source[index] == '/'
+                && index + 1 < source.Length
+                && source[index + 1] == '/')
+            {
+                var end = index + 2;
+                while (end < source.Length && source[end] is not '\r' and not '\n')
+                    end++;
+                MaskNonNewlineCharacters(codeOnly, index, end);
+                index = end;
+                continue;
+            }
+
+            if (source[index] == '/'
+                && index + 1 < source.Length
+                && source[index + 1] == '*')
+            {
+                var end = source.IndexOf("*/", index + 2, StringComparison.Ordinal);
+                end = end < 0 ? source.Length : end + 2;
+                MaskNonNewlineCharacters(codeOnly, index, end);
+                index = end;
+                continue;
+            }
+
+            if (TryFindStringLiteralEnd(source, index, out var stringEnd))
+            {
+                MaskNonNewlineCharacters(codeOnly, index, stringEnd);
+                index = stringEnd;
+                continue;
+            }
+
+            if (source[index] == '\'')
+            {
+                var characterEnd = FindCharacterLiteralEnd(source, index);
+                MaskNonNewlineCharacters(codeOnly, index, characterEnd);
+                index = characterEnd;
+                continue;
+            }
+
+            index++;
+        }
+
+        return new string(codeOnly);
+    }
+
+    private static bool TryFindStringLiteralEnd(
+        string source,
+        int start,
+        out int endExclusive)
+    {
+        endExclusive = start;
+        var cursor = start;
+        var interpolated = false;
+        var verbatim = false;
+
+        if (source[cursor] == '@')
+        {
+            verbatim = true;
+            cursor++;
+            if (cursor < source.Length && source[cursor] == '$')
+            {
+                interpolated = true;
+                cursor++;
+            }
+        }
+        else
+        {
+            while (cursor < source.Length && source[cursor] == '$')
+            {
+                interpolated = true;
+                cursor++;
+            }
+
+            if (cursor < source.Length && source[cursor] == '@')
+            {
+                verbatim = true;
+                cursor++;
+            }
+        }
+
+        if (cursor >= source.Length || source[cursor] != '"')
+            return false;
+
+        var quoteCount = CountRun(source, cursor, '"');
+        if (quoteCount >= 3)
+        {
+            var rawDelimiterLength = quoteCount;
+            cursor += rawDelimiterLength;
+            while (cursor < source.Length)
+            {
+                if (source[cursor] == '"')
+                {
+                    var closingQuoteCount = CountRun(source, cursor, '"');
+                    if (closingQuoteCount >= rawDelimiterLength)
+                    {
+                        endExclusive = cursor + closingQuoteCount;
+                        return true;
+                    }
+                    cursor += closingQuoteCount;
+                    continue;
+                }
+                cursor++;
+            }
+
+            endExclusive = source.Length;
+            return true;
+        }
+
+        cursor++;
+        var interpolationBraceDepth = 0;
+        while (cursor < source.Length)
+        {
+            var current = source[cursor];
+            var next = cursor + 1 < source.Length ? source[cursor + 1] : '\0';
+
+            if (interpolated && current == '{')
+            {
+                if (interpolationBraceDepth == 0 && next == '{')
+                {
+                    cursor += 2;
+                    continue;
+                }
+                interpolationBraceDepth++;
+                cursor++;
+                continue;
+            }
+
+            if (interpolated && current == '}' && interpolationBraceDepth > 0)
+            {
+                interpolationBraceDepth--;
+                cursor++;
+                continue;
+            }
+
+            if (interpolationBraceDepth > 0)
+            {
+                if (current == '/'
+                    && next == '/')
+                {
+                    cursor += 2;
+                    while (cursor < source.Length && source[cursor] is not '\r' and not '\n')
+                        cursor++;
+                    continue;
+                }
+
+                if (current == '/'
+                    && next == '*')
+                {
+                    var commentEnd = source.IndexOf(
+                        "*/",
+                        cursor + 2,
+                        StringComparison.Ordinal);
+                    cursor = commentEnd < 0 ? source.Length : commentEnd + 2;
+                    continue;
+                }
+
+                if (TryFindStringLiteralEnd(source, cursor, out var nestedStringEnd))
+                {
+                    cursor = nestedStringEnd;
+                    continue;
+                }
+
+                if (current == '\'')
+                {
+                    cursor = FindCharacterLiteralEnd(source, cursor);
+                    continue;
+                }
+
+                cursor++;
+                continue;
+            }
+
+            if (verbatim && current == '"' && next == '"')
+            {
+                cursor += 2;
+                continue;
+            }
+
+            if (current == '"' && (verbatim || !IsEscaped(source, cursor)))
+            {
+                endExclusive = cursor + 1;
+                return true;
+            }
+
+            if (!verbatim && current == '\\')
+            {
+                cursor = Math.Min(cursor + 2, source.Length);
+                continue;
+            }
+
+            cursor++;
+        }
+
+        endExclusive = source.Length;
+        return true;
+    }
+
+    private static int FindCharacterLiteralEnd(string source, int start)
+    {
+        var cursor = start + 1;
+        while (cursor < source.Length)
+        {
+            if (source[cursor] == '\'' && !IsEscaped(source, cursor))
+                return cursor + 1;
+            if (source[cursor] == '\\')
+                cursor = Math.Min(cursor + 2, source.Length);
+            else
+                cursor++;
+        }
+        return source.Length;
+    }
+
+    private static int CountRun(string source, int start, char value)
+    {
+        var end = start;
+        while (end < source.Length && source[end] == value)
+            end++;
+        return end - start;
+    }
+
+    private static void MaskNonNewlineCharacters(
+        char[] codeOnly,
+        int start,
+        int endExclusive)
+    {
+        for (var index = start; index < endExclusive; index++)
+        {
+            if (codeOnly[index] is not '\r' and not '\n')
+                codeOnly[index] = ' ';
+        }
+    }
+
+    private static string ReadSingleBalancedInvocationArguments(
+        string source,
+        string qualifiedMethodName)
+    {
+        var invocationStarts = new List<int>();
+        var searchIndex = 0;
+        while (searchIndex < source.Length)
+        {
+            var invocationStart = source.IndexOf(
+                qualifiedMethodName,
+                searchIndex,
+                StringComparison.Ordinal);
+            if (invocationStart < 0)
+                break;
+
+            invocationStarts.Add(invocationStart);
+            searchIndex = invocationStart + qualifiedMethodName.Length;
+        }
+
+        var singleStart = Assert.Single(invocationStarts);
+        var openParenthesis = source.IndexOf(
+            '(',
+            singleStart + qualifiedMethodName.Length);
+        Assert.True(openParenthesis >= 0);
+
+        var parenthesisDepth = 1;
+        var braceDepth = 0;
+        var bracketDepth = 0;
+        var inLineComment = false;
+        var inBlockComment = false;
+        var inString = false;
+        var inVerbatimString = false;
+        var inCharacter = false;
+
+        for (var index = openParenthesis + 1; index < source.Length; index++)
+        {
+            var current = source[index];
+            var next = index + 1 < source.Length ? source[index + 1] : '\0';
+
+            if (inLineComment)
+            {
+                if (current is '\r' or '\n')
+                    inLineComment = false;
+                continue;
+            }
+
+            if (inBlockComment)
+            {
+                if (current == '*' && next == '/')
+                {
+                    inBlockComment = false;
+                    index++;
+                }
+                continue;
+            }
+
+            if (inString)
+            {
+                if (inVerbatimString && current == '"' && next == '"')
+                {
+                    index++;
+                    continue;
+                }
+
+                if (current == '"' && (inVerbatimString || !IsEscaped(source, index)))
+                {
+                    inString = false;
+                    inVerbatimString = false;
+                }
+                continue;
+            }
+
+            if (inCharacter)
+            {
+                if (current == '\'' && !IsEscaped(source, index))
+                    inCharacter = false;
+                continue;
+            }
+
+            if (current == '/' && next == '/')
+            {
+                inLineComment = true;
+                index++;
+                continue;
+            }
+
+            if (current == '/' && next == '*')
+            {
+                inBlockComment = true;
+                index++;
+                continue;
+            }
+
+            if (current == '"')
+            {
+                inString = true;
+                inVerbatimString = index > 0 && source[index - 1] == '@';
+                continue;
+            }
+
+            if (current == '\'')
+            {
+                inCharacter = true;
+                continue;
+            }
+
+            switch (current)
+            {
+                case '(':
+                    parenthesisDepth++;
+                    break;
+                case ')':
+                    parenthesisDepth--;
+                    if (parenthesisDepth == 0)
+                    {
+                        Assert.Equal(0, braceDepth);
+                        Assert.Equal(0, bracketDepth);
+                        return source[(openParenthesis + 1)..index];
+                    }
+                    break;
+                case '{':
+                    braceDepth++;
+                    break;
+                case '}':
+                    braceDepth--;
+                    Assert.True(braceDepth >= 0);
+                    break;
+                case '[':
+                    bracketDepth++;
+                    break;
+                case ']':
+                    bracketDepth--;
+                    Assert.True(bracketDepth >= 0);
+                    break;
+            }
+        }
+
+        throw new Xunit.Sdk.XunitException(
+            $"Could not find a balanced invocation for {qualifiedMethodName}.");
+    }
+
+    private static bool IsEscaped(string source, int index)
+    {
+        var slashCount = 0;
+        for (var cursor = index - 1; cursor >= 0 && source[cursor] == '\\'; cursor--)
+            slashCount++;
+        return slashCount % 2 != 0;
+    }
+
+    private static int CountOccurrences(string source, string value)
+    {
+        var count = 0;
+        var index = 0;
+        while ((index = source.IndexOf(value, index, StringComparison.Ordinal)) >= 0)
+        {
+            count++;
+            index += value.Length;
+        }
+        return count;
+    }
+
+    private static string CreateReadyFileLifecycleTempRoot()
+    {
+        var root = Path.Combine(
+            Path.GetTempPath(),
+            "design-conversion-ready-file-lifecycle-tests",
+            Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        return root;
+    }
+
+    private static void DeleteReadyFileLifecycleTempRoot(string root)
+    {
+        if (Directory.Exists(root))
+            Directory.Delete(root, recursive: true);
     }
 
     private static Process StartServerProcess(
@@ -3019,7 +5474,8 @@ public sealed class DesignConversionLiveLocalServerTests
         string? routeAdmissionPreviousTokenExpiresAtUtc = RouteAdmissionPreviousTokenExpiresAtUtc,
         string? routeAdmissionTenantId = RouteAdmissionTenantId,
         IReadOnlyDictionary<string, string>? environment = null,
-        IReadOnlyList<string>? additionalArguments = null)
+        IReadOnlyList<string>? additionalArguments = null,
+        string? measurementGateThresholdsFile = null)
     {
         var process = new Process
         {
@@ -3074,6 +5530,12 @@ public sealed class DesignConversionLiveLocalServerTests
 
         if (externalVisualProviderFromEnv)
             process.StartInfo.ArgumentList.Add("--external-visual-provider-from-env");
+        if (!string.IsNullOrWhiteSpace(measurementGateThresholdsFile))
+        {
+            process.StartInfo.ArgumentList.Add("--measurement-gate-thresholds-file");
+            process.StartInfo.ArgumentList.Add(measurementGateThresholdsFile);
+        }
+
         foreach (var argument in additionalArguments ?? [])
             process.StartInfo.ArgumentList.Add(argument);
         if (routeAdmissionEnabled)
@@ -3174,6 +5636,30 @@ public sealed class DesignConversionLiveLocalServerTests
         Assert.DoesNotContain(".dll", sourceIdentityJson, StringComparison.OrdinalIgnoreCase);
     }
 
+    private static void AssertActualSourceCommitPublicSurface(
+        JsonElement root,
+        string repoRoot,
+        string tempRoot)
+    {
+        var identity = root.GetProperty("sourceIdentity");
+        var entryCommit = identity.GetProperty("entryAssembly").GetProperty("sourceCommit").GetString();
+        var gitHead = TryReadGitHead(repoRoot);
+        Assert.False(
+            string.IsNullOrWhiteSpace(gitHead),
+            "Focused source-identity test requires readable git HEAD to prove the actual commit without expected fallback.");
+        Assert.True(
+            CommitsMatch(entryCommit!, gitHead!),
+            $"Expected public sourceCommit {entryCommit} to match git HEAD {gitHead} without --expected-source-commit.");
+        AssertPublicHealthReadyStringsDoNotLeakLocalPaths(root, repoRoot, tempRoot);
+
+        var sourceIdentityJson = identity.GetRawText();
+        Assert.DoesNotContain("fatal:", sourceIdentityJson, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("rev-parse", sourceIdentityJson, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("not a git repository", sourceIdentityJson, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("stderr", sourceIdentityJson, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("file://", sourceIdentityJson, StringComparison.OrdinalIgnoreCase);
+    }
+
     private static void AssertAssemblySourceIdentity(JsonElement assembly, string expectedName)
     {
         Assert.Equal(expectedName, assembly.GetProperty("name").GetString());
@@ -3209,10 +5695,10 @@ public sealed class DesignConversionLiveLocalServerTests
     {
         Assert.True(root.GetProperty("renderArtifactRootConfigured").GetBoolean());
         Assert.Equal(
-            "artifact://pass143/live-local/render-artifacts/root",
+            "artifact://pass143/live-local/render-artifacts/store",
             root.GetProperty("renderArtifactRoot").GetString());
         Assert.Equal(
-            "artifact://pass143/live-local/render-artifacts/root",
+            "artifact://pass143/live-local/render-artifacts/store",
             root.GetProperty("renderArtifactRootRef").GetString());
     }
 
@@ -3560,7 +6046,13 @@ public sealed class DesignConversionLiveLocalServerTests
 
         Assert.Equal("success", envelope.EnvelopeKind);
         Assert.True(envelope.RuntimeInvoked);
-        Assert.Equal(DesignConversionThinClientStatus.Completed, envelope.ParsedContractStatus);
+        Assert.True(
+            string.Equals(
+                DesignConversionThinClientStatus.Completed,
+                envelope.ParsedContractStatus,
+                StringComparison.Ordinal),
+            BuildConfiguredArtifactDbAutowriteEnvelopeDiagnostic(envelope));
+        AssertCompletedQualityThreshold(envelope);
         Assert.Equal(expectedRequestId, envelope.ParsedRequestId);
 
         var metadata = envelope.BoundaryMetadata;
@@ -3577,10 +6069,28 @@ public sealed class DesignConversionLiveLocalServerTests
         Assert.Equal(bool.FalseString, metadata["product_ready"]);
     }
 
+    private static void AssertCompletedQualityThreshold(
+        DesignConversionModelServerLocalCallerAdapterResponse envelope)
+    {
+        using var document = JsonDocument.Parse(envelope.ResponseBodyJson);
+        var qualityMetrics = document.RootElement
+            .GetProperty("runtimeStatus")
+            .GetProperty("qualityMetrics");
+        var score = qualityMetrics.GetProperty("score").GetDouble();
+        var requiredThreshold = qualityMetrics.GetProperty("requiredThreshold").GetDouble();
+
+        Assert.Equal(ServerOwnedLocalPngComparisonProvider.PassThreshold, requiredThreshold);
+        Assert.True(
+            score >= requiredThreshold,
+            $"Expected completed browser-backed quality score {score:R} to meet unchanged threshold {requiredThreshold:R}.");
+        Assert.True(qualityMetrics.GetProperty("passed").GetBoolean());
+        Assert.True(qualityMetrics.GetProperty("thresholdMet").GetBoolean());
+    }
+
     private static string BuildConfiguredArtifactDbAutowriteEnvelopeDiagnostic(
         DesignConversionModelServerLocalCallerAdapterResponse envelope)
     {
-        const int maxSummaryLength = 768;
+        const int maxSummaryLength = 2048;
         var summary = new StringBuilder("Configured artifact DB autowrite status assertion failed");
 
         AppendField("status", envelope.StatusCode.ToString(CultureInfo.InvariantCulture));
@@ -3601,6 +6111,10 @@ public sealed class DesignConversionLiveLocalServerTests
         AppendMetadataField("handler_failure_kind");
         AppendMetadataField("multi_viewport_complete");
         AppendMetadataField("browser_render_executed");
+        AppendMetadataField("final_visual_decision");
+        AppendMetadataField("tier_policy_stop_reason");
+        AppendMetadataField("thin_client_terminal_status");
+        AppendResponseDiagnostics();
 
         return summary.Length <= maxSummaryLength
             ? summary.ToString()
@@ -3610,6 +6124,50 @@ public sealed class DesignConversionLiveLocalServerTests
         {
             envelope.BoundaryMetadata.TryGetValue(key, out var value);
             AppendField($"metadata.{key}", value);
+        }
+
+        void AppendResponseDiagnostics()
+        {
+            try
+            {
+                using var document = JsonDocument.Parse(envelope.ResponseBodyJson);
+                if (!document.RootElement.TryGetProperty("runtimeStatus", out var runtimeStatus))
+                    return;
+
+                if (runtimeStatus.TryGetProperty("message", out var message))
+                    AppendField("runtime_status.message", message.GetString());
+                if (runtimeStatus.TryGetProperty("qualityMetrics", out var qualityMetrics))
+                {
+                    if (qualityMetrics.TryGetProperty("score", out var score))
+                        AppendField("runtime_status.quality_score", score.GetRawText());
+                    if (qualityMetrics.TryGetProperty("requiredThreshold", out var threshold))
+                        AppendField("runtime_status.required_threshold", threshold.GetRawText());
+                    if (qualityMetrics.TryGetProperty("thresholdMet", out var thresholdMet))
+                        AppendField("runtime_status.threshold_met", thresholdMet.GetRawText());
+                }
+                if (runtimeStatus.TryGetProperty("warnings", out var warnings) &&
+                    warnings.ValueKind == JsonValueKind.Array)
+                {
+                    AppendField(
+                        "runtime_status.decision_warnings",
+                        string.Join(
+                            ',',
+                            warnings.EnumerateArray()
+                                .Select(item => item.GetString())
+                                .Where(item =>
+                                    item is not null &&
+                                    (item.StartsWith("final_visual_decision=", StringComparison.Ordinal) ||
+                                     item.StartsWith("tier_policy_stop_reason=", StringComparison.Ordinal) ||
+                                     item.StartsWith("thin_client_terminal_status=", StringComparison.Ordinal) ||
+                                     item.Contains("submit_path", StringComparison.Ordinal) ||
+                                     item.Contains("improvement_loop", StringComparison.Ordinal) ||
+                                     item.Contains("max_attempt", StringComparison.Ordinal)))));
+                }
+            }
+            catch (JsonException)
+            {
+                AppendField("runtime_status.response_parse", "invalid_json");
+            }
         }
 
         void AppendField(string name, string? value)
@@ -3896,6 +6454,16 @@ public sealed class DesignConversionLiveLocalServerTests
                 tempRoot,
                 Path.GetTempPath(),
                 Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+                "/tmp/design-conversion-private",
+                "/root/design-conversion-private",
+                "/home/user/design-conversion-private",
+                @"\/tmp\/design-conversion-private",
+                @"\/root\/design-conversion-private",
+                @"\/home\/user\/design-conversion-private",
+                @"C:\Users\design-user\design-conversion-private",
+                @"C:\\Users\\design-user\\design-conversion-private",
+                @"\\server\share\design-conversion-private",
+                "file:///tmp/design-conversion-private",
                 Environment.UserName
             }
             .Where(fragment => !string.IsNullOrWhiteSpace(fragment))
@@ -3912,6 +6480,72 @@ public sealed class DesignConversionLiveLocalServerTests
             {
                 Assert.DoesNotContain(fragment, value, StringComparison.OrdinalIgnoreCase);
             }
+        }
+    }
+
+    private static void AssertBrowserRendererPngProofPublicFields(
+        JsonElement root,
+        bool expectedRequired,
+        bool expectedAttempted,
+        bool expectedValid,
+        string expectedStartupStatus,
+        string expectedNonReadyCode,
+        int expectedEvidenceCount,
+        int expectedRequiredArtifactCount,
+        int expectedRequiredViewportCount,
+        int expectedObservedViewportCount)
+    {
+        Assert.Equal(expectedRequired, root.GetProperty("browserRendererPngProofRequired").GetBoolean());
+        Assert.Equal(expectedAttempted, root.GetProperty("browserRendererPngProofAttempted").GetBoolean());
+        Assert.Equal(expectedValid, root.GetProperty("browserRendererPngProofValid").GetBoolean());
+        Assert.Equal(expectedStartupStatus, root.GetProperty("browserRendererPngProofStartupStatus").GetString());
+        Assert.Equal(expectedNonReadyCode, root.GetProperty("browserRendererPngProofNonReadyCode").GetString());
+        Assert.False(string.IsNullOrWhiteSpace(root.GetProperty("browserRendererPngProofNonReadyReason").GetString()));
+        Assert.Equal(expectedEvidenceCount, root.GetProperty("browserRendererPngProofEvidenceCount").GetInt32());
+        Assert.Equal(
+            expectedRequiredArtifactCount,
+            root.GetProperty("browserRendererPngProofRequiredArtifactCount").GetInt32());
+        Assert.Equal(
+            expectedRequiredViewportCount,
+            root.GetProperty("browserRendererPngProofRequiredViewportCount").GetInt32());
+        Assert.Equal(
+            expectedObservedViewportCount,
+            root.GetProperty("browserRendererPngProofObservedViewportCount").GetInt32());
+    }
+
+    private static void AssertServerOwnedLocalEvaluationOnlyWithoutExternalJudgeCarrier(
+        JsonElement root)
+    {
+        Assert.Equal(
+            "server_owned_local_evaluation_only",
+            root.GetProperty("visualJudgeProviderKind").GetString());
+        Assert.False(root.GetProperty("externalJudgeCarrierPresent").GetBoolean());
+        Assert.True(root.GetProperty("externalVisualJudgeRuntimeRemoved").GetBoolean());
+        Assert.True(root.GetProperty("serverOwnedLocalEvaluationOnly").GetBoolean());
+
+        var obsoleteExternalCarrierProperties = new[]
+        {
+            "visualJudgeProviderConfigured",
+            "visualJudgeProviderAvailable",
+            "externalVisualProvider",
+            "externalVisualProviderKind",
+            "externalVisualProviderConfigured",
+            "externalVisualProviderAvailable",
+            "externalVisualProviderConfigComplete",
+            "externalVisualProviderFactoryReady",
+            "externalVisualProviderNetworkCallExecuted",
+            "externalVisualProviderRealProviderExecuted",
+            "externalVisualProviderRequestScopedResolverConfigured",
+            "externalVisualProviderSharedHttpClientInjected",
+            "externalVisualProviderSharedHttpClientOwnedByServerProcess",
+            "externalVisualProviderSharedHttpClientDisposedByRegistry",
+            "externalProviderCalled"
+        };
+        foreach (var propertyName in obsoleteExternalCarrierProperties)
+        {
+            Assert.False(
+                root.TryGetProperty(propertyName, out _),
+                $"Obsolete external-judge carrier '{propertyName}' must be absent from live public metadata.");
         }
     }
 
@@ -3959,6 +6593,49 @@ public sealed class DesignConversionLiveLocalServerTests
             token);
         AddRouteAdmissionHeaders(request, RouteAdmissionCurrentToken, idempotencyKey: null);
         return await client.SendAsync(request);
+    }
+
+    private static IReadOnlyDictionary<string, string> ModelLifecycleEnvironment()
+        => new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            [ModelLifecycleCurrentTokenEnvironmentName] = ModelLifecycleCurrentToken
+        };
+
+    private static Task<DesignConversionPromotedModelActivationRecord> CreateLiveActiveModelCandidateAsync(
+        string serverRoot,
+        string name)
+        => DesignConversionModelActivationRouteRuntimeTests.BuildActivationRecordAsync(
+            serverRoot,
+            RouteAdmissionTenantId,
+            name,
+            batchCount: 1);
+
+    private static async Task ActivateLiveModelAsync(
+        HttpClient client,
+        DesignConversionPromotedModelActivationRecord candidate,
+        string idempotencyKey)
+    {
+        var bodyJson = SerializeModelActivationRequest(
+            new DesignConversionModelServerModelActivationRequest(
+                Action: DesignConversionModelServerModelActivationHandler.ActionActivate,
+                TenantId: RouteAdmissionTenantId,
+                RequestedByRef: "architect:live-local-real-activation-fixture",
+                Reason: "activate a valid learned checkpoint before admitted live evaluation",
+                IdempotencyKey: idempotencyKey,
+                ExpectedGeneration: 0,
+                Candidate: candidate,
+                ExpectedModelVersion: candidate.Model.Version,
+                RequestedAtUtc: DateTimeOffset.Parse("2026-07-29T08:00:00Z")));
+        using var response = await PostModelActivationAsync(client, bodyJson, ModelLifecycleCurrentToken);
+        var responseJson = await response.Content.ReadAsStringAsync();
+        Assert.True(
+            response.StatusCode == HttpStatusCode.OK,
+            $"Expected model activation OK; status={(int)response.StatusCode}; body={responseJson}");
+        using var document = JsonDocument.Parse(responseJson);
+        Assert.Equal(200, document.RootElement.GetProperty("statusCode").GetInt32());
+        Assert.True(document.RootElement.GetProperty("applied").GetBoolean());
+        AssertNoModelLifecycleTokenLeakage(responseJson);
+        AssertNoRouteAdmissionSecretLeakage(responseJson);
     }
 
     private static async Task AssertHumanApprovalChallengeRouteConfiguredAsync(
@@ -4736,7 +7413,23 @@ public sealed class DesignConversionLiveLocalServerTests
     private static bool LooksLikePublicLocalPathLeak(string value)
         => value.StartsWith("file:", StringComparison.OrdinalIgnoreCase) ||
            value.StartsWith(@"\\", StringComparison.Ordinal) ||
-           ContainsWindowsDriveRoot(value);
+           ContainsWindowsDriveRoot(value) ||
+           ContainsLocalPosixPath(value);
+
+    // Ready/health JSON is read from outside, so we catch the Linux home/tmp forms as strictly
+    // as Windows/UNC: a public ref must not accidentally contain a private path segment.
+    private static bool ContainsLocalPosixPath(string value)
+    {
+        var normalized = value
+            .Replace(@"\/", "/", StringComparison.Ordinal)
+            .Replace('\\', '/');
+        return normalized.Contains("/tmp/", StringComparison.OrdinalIgnoreCase) ||
+               normalized.Contains("/root/", StringComparison.OrdinalIgnoreCase) ||
+               normalized.Contains("/home/", StringComparison.OrdinalIgnoreCase) ||
+               normalized.Contains("/mnt/", StringComparison.OrdinalIgnoreCase) ||
+               normalized.StartsWith("/tmp", StringComparison.OrdinalIgnoreCase) ||
+               normalized.StartsWith("/root", StringComparison.OrdinalIgnoreCase);
+    }
 
     private static bool ContainsWindowsDriveRoot(string value)
     {
@@ -4755,6 +7448,18 @@ public sealed class DesignConversionLiveLocalServerTests
     }
 
     private static string? TryReadGitHead(string repoRoot)
+        => TryReadGitHeadWithProcess(repoRoot, gitDirectory: null) ??
+           TryReadGitHeadFromResolvedGitDirectory(repoRoot);
+
+    private static string? TryReadGitHeadFromResolvedGitDirectory(string repoRoot)
+    {
+        var gitDirectory = TryResolveGitDirectory(repoRoot);
+        return string.IsNullOrWhiteSpace(gitDirectory)
+            ? null
+            : TryReadGitHeadWithProcess(repoRoot, gitDirectory);
+    }
+
+    private static string? TryReadGitHeadWithProcess(string repoRoot, string? gitDirectory)
     {
         try
         {
@@ -4769,45 +7474,138 @@ public sealed class DesignConversionLiveLocalServerTests
                     UseShellExecute = false
                 }
             };
+            if (!string.IsNullOrWhiteSpace(gitDirectory))
+            {
+                process.StartInfo.ArgumentList.Add("--git-dir");
+                process.StartInfo.ArgumentList.Add(gitDirectory);
+            }
+
             process.StartInfo.ArgumentList.Add("rev-parse");
             process.StartInfo.ArgumentList.Add("HEAD");
             process.Start();
+            var stdout = process.StandardOutput.ReadToEndAsync();
+            var stderrDrain = process.StandardError.ReadToEndAsync();
             if (!process.WaitForExit(5000))
             {
                 process.Kill(entireProcessTree: true);
                 return null;
             }
 
+            _ = stderrDrain.GetAwaiter().GetResult();
             return process.ExitCode == 0
-                ? process.StandardOutput.ReadToEnd().Trim().ToLowerInvariant()
+                ? TryNormalizeCommit(stdout.GetAwaiter().GetResult())
                 : null;
         }
-        catch (Exception ex) when (ex is InvalidOperationException or IOException)
+        catch (Exception ex) when (
+            ex is InvalidOperationException or
+                IOException or
+                UnauthorizedAccessException or
+                System.ComponentModel.Win32Exception)
         {
             return null;
         }
     }
 
+    private static string? TryResolveGitDirectory(string repoRoot)
+    {
+        try
+        {
+            var dotGit = Path.Combine(repoRoot, ".git");
+            if (Directory.Exists(dotGit))
+                return dotGit;
+
+            if (!File.Exists(dotGit))
+                return null;
+
+            var firstLine = File.ReadLines(dotGit).FirstOrDefault();
+            const string GitDirPrefix = "gitdir:";
+            if (firstLine?.StartsWith(GitDirPrefix, StringComparison.OrdinalIgnoreCase) != true)
+                return null;
+
+            var gitDirectory = firstLine[GitDirPrefix.Length..].Trim();
+            if (string.IsNullOrWhiteSpace(gitDirectory))
+                return null;
+
+            // Tests often run from WSL on top of a Windows worktree: the gitdir file
+            // stores `C:/...`, while Linux git accepts the same path as `/mnt/c/...`.
+            var resolved = LooksLikeWindowsDrivePath(gitDirectory)
+                ? gitDirectory
+                : Path.IsPathRooted(gitDirectory)
+                    ? gitDirectory
+                    : Path.GetFullPath(Path.Combine(repoRoot, gitDirectory));
+            return NormalizeGitDirectoryForCurrentRuntime(resolved);
+        }
+        catch (Exception ex) when (
+            ex is IOException or
+                UnauthorizedAccessException or
+                ArgumentException or
+                NotSupportedException)
+        {
+            return null;
+        }
+    }
+
+    private static string NormalizeGitDirectoryForCurrentRuntime(string gitDirectory)
+    {
+        if (!LooksLikeWindowsDrivePath(gitDirectory) || Directory.Exists(gitDirectory))
+            return gitDirectory;
+
+        var drive = char.ToLowerInvariant(gitDirectory[0]);
+        var rest = gitDirectory[2..].Replace('\\', '/').TrimStart('/');
+        var wslPath = $"/mnt/{drive}/{rest}";
+        return Directory.Exists(wslPath) ? wslPath : gitDirectory;
+    }
+
+    private static bool LooksLikeWindowsDrivePath(string value)
+        => value.Length >= 3 &&
+           char.IsLetter(value[0]) &&
+           value[1] == ':' &&
+           value[2] is '\\' or '/';
+
     private static bool CommitsMatch(string sourceCommit, string expectedCommit)
     {
-        if (string.IsNullOrWhiteSpace(sourceCommit) || string.IsNullOrWhiteSpace(expectedCommit))
+        var source = TryNormalizeCommit(sourceCommit);
+        var expected = TryNormalizeCommit(expectedCommit);
+        if (source is null || expected is null)
             return false;
 
-        return sourceCommit.Length == expectedCommit.Length
-            ? string.Equals(sourceCommit, expectedCommit, StringComparison.OrdinalIgnoreCase)
-            : sourceCommit.Length < expectedCommit.Length
-                ? expectedCommit.StartsWith(sourceCommit, StringComparison.OrdinalIgnoreCase)
-                : sourceCommit.StartsWith(expectedCommit, StringComparison.OrdinalIgnoreCase);
+        return source.Length == expected.Length
+            ? string.Equals(source, expected, StringComparison.OrdinalIgnoreCase)
+            : source.Length < expected.Length
+                ? expected.StartsWith(source, StringComparison.OrdinalIgnoreCase)
+                : source.StartsWith(expected, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static string? TryNormalizeCommit(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            return null;
+
+        var trimmed = value.Trim();
+        if (trimmed.StartsWith("sha256:", StringComparison.OrdinalIgnoreCase))
+            return null;
+
+        if (trimmed.Length is < 7 or > 64)
+            return null;
+
+        return trimmed.All(Uri.IsHexDigit)
+            ? trimmed.ToLowerInvariant()
+            : null;
     }
 
     private static string ResolveServerAssemblyPath(string projectPath)
     {
         var projectDirectory = Path.GetDirectoryName(projectPath)
             ?? throw new DirectoryNotFoundException($"Could not resolve project directory for {projectPath}.");
+        var configuration = AppContext.BaseDirectory.Contains(
+            $"{Path.DirectorySeparatorChar}Release{Path.DirectorySeparatorChar}",
+            StringComparison.OrdinalIgnoreCase)
+            ? "Release"
+            : "Debug";
         var assemblyPath = Path.Combine(
             projectDirectory,
             "bin",
-            "Debug",
+            configuration,
             "net9.0",
             "DesignConversionLiveLocalServer.dll");
 
@@ -4936,101 +7734,8 @@ public sealed class DesignConversionLiveLocalServerTests
 
     private sealed record InternalPngEvidence(long ByteLength, string Sha256Ref);
 
-    private static void AssertExternalVisualProviderCompleteBoundary(
-        JsonElement provider,
-        string secret,
-        string rawPrice,
-        string trustedRenderArtifactRoot)
-    {
-        var metadata = provider.GetProperty("boundary_metadata");
 
-        Assert.True(provider.GetProperty("requested").GetBoolean());
-        Assert.Equal(
-            DesignConversionExternalVisualProviderConfigIntake.DescriptorStatusComplete,
-            provider.GetProperty("status").GetString());
-        Assert.True(provider.GetProperty("config_complete").GetBoolean());
-        Assert.True(provider.GetProperty("factory_ready").GetBoolean());
-        Assert.True(provider.GetProperty("factory_construction_succeeded").GetBoolean());
-        Assert.True(provider.GetProperty("real_external_provider_executable_when_network_authorized").GetBoolean());
-        Assert.False(provider.GetProperty("network_call_executed").GetBoolean());
-        Assert.False(provider.GetProperty("real_external_provider_executed").GetBoolean());
-        Assert.False(provider.GetProperty("api_key_value_included").GetBoolean());
-        Assert.False(provider.GetProperty("secret_value_included").GetBoolean());
-        Assert.False(provider.GetProperty("provider_payload_included").GetBoolean());
-        Assert.Empty(ReadStringArray(provider, "missing_setting_names"));
-        Assert.Empty(ReadStringArray(provider, "invalid_setting_names"));
-        Assert.Equal("visual-judge.example", provider.GetProperty("endpoint_host").GetString());
-        Assert.Equal("safe-runtime-vision-provider", provider.GetProperty("provider_name").GetString());
-        Assert.Equal("safe-runtime-vision-model", provider.GetProperty("provider_model").GetString());
-        Assert.Equal(DesignConversionVisualAiProviderSelectionPolicy.PolicyName, provider.GetProperty("provider_selection_policy").GetString());
-        Assert.Equal("custom", provider.GetProperty("requested_provider").GetString());
-        Assert.Equal("custom", provider.GetProperty("selected_provider").GetString());
-        Assert.Equal("configured_not_called", provider.GetProperty("selected_provider_status").GetString());
-        Assert.Equal("external_configured_not_called", provider.GetProperty("provider_mode").GetString());
-        Assert.Equal("not_needed", provider.GetProperty("provider_fallback_status").GetString());
-        Assert.Equal("none", provider.GetProperty("provider_fallback_reason").GetString());
-        Assert.Equal(
-            ["claude", "openai", "gemini"],
-            ReadStringArray(provider, "unavailable_provider_names"));
-        Assert.Equal("X-Test-Key", provider.GetProperty("api_key_header_name").GetString());
-        Assert.Equal(bool.TrueString, metadata.GetProperty("external_visual_provider_config_complete").GetString());
-        Assert.Equal(bool.TrueString, metadata.GetProperty("external_visual_provider_factory_ready").GetString());
-        Assert.Equal(bool.TrueString, metadata.GetProperty("external_visual_provider_factory_construction_succeeded").GetString());
-        Assert.Equal(bool.TrueString, metadata.GetProperty("external_visual_provider_image_content_resolver_configured").GetString());
-        Assert.Equal(bool.FalseString, metadata.GetProperty("external_visual_provider_image_artifact_root_value_included").GetString());
-        Assert.Equal(
-            DesignConversionExternalVisualProviderConfigIntake.ServerOwnedImageArtifactRootSettingName,
-            metadata.GetProperty("external_visual_provider_image_artifact_root_setting_name").GetString());
-        Assert.Equal(bool.FalseString, metadata.GetProperty("external_visual_provider_api_key_value_included").GetString());
-        Assert.Equal(bool.FalseString, metadata.GetProperty("secret_value_included").GetString());
-        Assert.Equal(bool.FalseString, metadata.GetProperty("provider_payload_included").GetString());
-        Assert.Equal(bool.FalseString, metadata.GetProperty("network_call_executed").GetString());
-        Assert.Equal(bool.FalseString, metadata.GetProperty("real_external_provider_executed").GetString());
-        Assert.Equal(bool.TrueString, metadata.GetProperty("server_owned_pricing_configured").GetString());
-        Assert.Equal(bool.TrueString, metadata.GetProperty("server_owned_pricing_valid").GetString());
-        Assert.Equal("configured", metadata.GetProperty("server_owned_pricing_status").GetString());
-        Assert.Equal(
-            DesignConversionExternalVisualProviderConfigIntake.ServerOwnedCostSourceFixedPerRequest,
-            metadata.GetProperty("server_owned_pricing_cost_source").GetString());
-        Assert.Equal(bool.FalseString, metadata.GetProperty("server_owned_pricing_raw_value_included").GetString());
-        Assert.Equal("custom", metadata.GetProperty(DesignConversionVisualAiProviderSelectionPolicy.SelectedProviderKey).GetString());
-        Assert.Equal("external_configured_not_called", metadata.GetProperty(DesignConversionVisualAiProviderSelectionPolicy.ProviderModeKey).GetString());
-        Assert.Equal(bool.FalseString, metadata.GetProperty(DesignConversionVisualAiProviderSelectionPolicy.RealCloudProviderClaimedKey).GetString());
 
-        var serialized = provider.GetRawText();
-        Assert.DoesNotContain(secret, serialized, StringComparison.Ordinal);
-        Assert.DoesNotContain(rawPrice, serialized, StringComparison.Ordinal);
-        Assert.DoesNotContain(trustedRenderArtifactRoot, serialized, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("/v1/judge", serialized, StringComparison.Ordinal);
-    }
-
-    private static void AssertRequestScopedExternalVisualProviderLiveLocalPublicFields(JsonElement root)
-    {
-        Assert.True(root.GetProperty("externalVisualProviderRequestScopedResolverConfigured").GetBoolean());
-        Assert.True(root.GetProperty("externalVisualProviderSharedHttpClientInjected").GetBoolean());
-        Assert.True(root.GetProperty("externalVisualProviderSharedHttpClientOwnedByServerProcess").GetBoolean());
-        Assert.False(root.GetProperty("externalVisualProviderSharedHttpClientDisposedByRegistry").GetBoolean());
-    }
-
-    private static void AssertRequestScopedExternalVisualProviderRouteBoundaryMetadata(JsonElement metadata)
-    {
-        Assert.Equal(
-            bool.TrueString,
-            metadata.GetProperty("external_visual_provider_request_config_supported").GetString());
-        Assert.Equal(
-            bool.TrueString,
-            metadata.GetProperty("external_visual_provider_request_scoped_resolver_configured").GetString());
-        Assert.Equal(
-            bool.TrueString,
-            metadata.GetProperty("external_visual_provider_shared_http_client_injected").GetString());
-        Assert.Equal(
-            bool.TrueString,
-            metadata.GetProperty("external_visual_provider_http_client_owned_by_caller").GetString());
-        Assert.Equal(
-            bool.FalseString,
-            metadata.GetProperty("external_visual_provider_http_client_disposed_by_registry").GetString());
-        Assert.False(metadata.TryGetProperty("raw_external_visual_provider_config_in_route_metadata", out _));
-    }
 
     private static string[] ReadStringArray(JsonElement root, string propertyName)
         => root.GetProperty(propertyName)
@@ -5085,6 +7790,8 @@ public sealed class DesignConversionLiveLocalServerTests
         Assert.Equal("flow47-platform-user", budget.UserId);
         Assert.DoesNotContain(privateMarker, budget.UserId, StringComparison.Ordinal);
         Assert.Equal("paid", budget.Tier);
+        Assert.Equal(0.25m, budget.BudgetUsd);
+        Assert.Equal(1, budget.MaxImprovementIterations);
 
         Assert.NotNull(package.Metadata);
         var metadata = package.Metadata!;
@@ -5128,6 +7835,7 @@ public sealed class DesignConversionLiveLocalServerTests
     {
         const string canonicalPlatformUserId = "flow47-platform-user";
         const string canonicalTier = "paid";
+        const decimal canonicalPerJobBudgetUsd = 0.25m;
         const string canonicalMonthlyCapUsd = "125.75";
 
         var screenshots = new List<DesignConversionModelServerArtifactRef>
@@ -5196,8 +7904,8 @@ public sealed class DesignConversionLiveLocalServerTests
                 {
                     ["private_marker"] = privateMarker
                 }),
-            Html: $"<main data-secret=\"{privateMarker}\">Flow47 configured ready.json submit</main>",
-            Css: $".flow47{{background-image:url('{privateMarker}');}}",
+            Html: $"<main class=\"flow47\" data-secret=\"{privateMarker}\"><strong>Flow47 configured ready.json submit</strong></main>",
+            Css: $":root{{--private-marker:'{privateMarker}';}}html,body{{margin:0;min-height:100%;}}.flow47{{min-height:100vh;background:#2463eb;color:#fff;display:grid;place-items:center;font:700 32px/1.2 Arial,sans-serif;}}",
             Screenshots: screenshots,
             DesignRenders: designRenders,
             Budget: new DesignConversionModelServerBudget(
@@ -5205,11 +7913,12 @@ public sealed class DesignConversionLiveLocalServerTests
                 Tier: canonicalTier,
                 MaxImprovementCandidates: 1,
                 MaxRenderQaRuns: includeMobileViewport ? 2 : 1,
-                BudgetUsd: 0m,
+                BudgetUsd: canonicalPerJobBudgetUsd,
                 Metadata: new Dictionary<string, string>
                 {
                     ["private_marker"] = privateMarker
-                }),
+                },
+                MaxImprovementIterations: 1),
             Metadata: new Dictionary<string, string>
             {
                 ["caller_private_marker"] = privateMarker,
@@ -5231,13 +7940,25 @@ public sealed class DesignConversionLiveLocalServerTests
         string privateMarker,
         string strictArtifactRoot,
         bool includeMobileViewport = true,
-        string? requestId = null)
+        string? requestId = null,
+        bool includeServerOwnedNegativeDelta = false)
     {
         var package = CreateConfiguredReadyJsonSubmitPackage(
             privateMarker,
             includeMobileViewport,
             requestId);
-        var renderer = new DeterministicLocalDesignConversionPngRenderProvider(strictArtifactRoot);
+        var serverOwnedBaselinePackage = includeServerOwnedNegativeDelta
+            ? package with
+            {
+                RequestId = package.RequestId + "-server-owned-baseline",
+                Css = package.Css +
+                      ".flow47{box-shadow:inset 0 0 0 1px #000}"
+            }
+            : package;
+        var renderer = new BrowserBackedDesignConversionRenderProvider(
+            LocalChromiumBrowserProcessAdapter.CreateServerOwnedDefault(
+                timeout: TimeSpan.FromSeconds(30),
+                artifactRoot: strictArtifactRoot));
         var desktop = new RenderQaResolution("source-1440x900", 1440, 900, 1d);
         var serverOwnedArtifactUrisBySha256 = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         var desktopScreenshot = await CreateConfiguredReadyJsonServerOwnedArtifactRefAsync(
@@ -5249,7 +7970,7 @@ public sealed class DesignConversionLiveLocalServerTests
         serverOwnedArtifactUrisBySha256[desktopScreenshot.PublicRef.Sha256] = desktopScreenshot.ServerOwnedFileUri;
         var desktopDesignRender = await CreateConfiguredReadyJsonServerOwnedArtifactRefAsync(
             renderer,
-            package,
+            serverOwnedBaselinePackage,
             "flow47-ready-json-design-render",
             "design-render",
             desktop);
@@ -5262,6 +7983,12 @@ public sealed class DesignConversionLiveLocalServerTests
         {
             desktopDesignRender.PublicRef
         };
+        if (includeServerOwnedNegativeDelta)
+        {
+            Assert.NotEqual(
+                desktopScreenshot.PublicRef.Sha256,
+                desktopDesignRender.PublicRef.Sha256);
+        }
 
         if (includeMobileViewport)
         {
@@ -5277,7 +8004,7 @@ public sealed class DesignConversionLiveLocalServerTests
 
             var mobileDesignRender = await CreateConfiguredReadyJsonServerOwnedArtifactRefAsync(
                 renderer,
-                package,
+                serverOwnedBaselinePackage,
                 "flow47-ready-json-design-render-mobile",
                 "design-render",
                 mobile);
@@ -5295,7 +8022,7 @@ public sealed class DesignConversionLiveLocalServerTests
     }
 
     private static async Task<ConfiguredReadyJsonServerOwnedArtifactRefFixture> CreateConfiguredReadyJsonServerOwnedArtifactRefAsync(
-        DeterministicLocalDesignConversionPngRenderProvider renderer,
+        IDesignConversionRenderProvider renderer,
         DesignConversionModelServerLocalCallerPackage package,
         string artifactId,
         string kind,

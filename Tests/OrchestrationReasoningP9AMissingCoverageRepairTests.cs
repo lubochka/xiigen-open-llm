@@ -32,37 +32,10 @@ public sealed class OrchestrationReasoningP9AMissingCoverageRepairTests
 
         var loadResult = await OrchestrationReasoningMachine.LoadCheckpointAsync(checkpointPath, manifestPath);
 
-        Assert.True(loadResult.IsSuccess, loadResult.ErrorMessage);
-        var checkpoint = loadResult.Value!.Checkpoint;
-        Assert.Equal(5, checkpoint.LearnedState.LearnedPatterns!.Count);
-        Assert.False(checkpoint.SemanticQualityClaimed);
-        Assert.False(checkpoint.ContinueTrainingClaimed);
-        Assert.False(checkpoint.HostRuntimeClaimed);
-        Assert.False(loadResult.Value.Manifest.SemanticQualityClaimed);
-
-        var learnedPatternJson = JsonSerializer.Serialize(checkpoint.LearnedState.LearnedPatterns);
-        foreach (var forbiddenRow in ForbiddenTrainingRows)
-        {
-            Assert.DoesNotContain(forbiddenRow, checkpoint.AcceptedRefIds);
-            Assert.DoesNotContain(forbiddenRow, learnedPatternJson);
-        }
-
-        Assert.Contains("P9A-ORCH-TRAIN-001", checkpoint.AcceptedRefIds);
-        Assert.Contains("P9A-ORCH-TRAIN-002", checkpoint.AcceptedRefIds);
-
-        var repairPatterns = checkpoint.LearnedState.LearnedPatterns
-            .Where(pattern => pattern.PatternId.StartsWith("or-p9a-pattern-", StringComparison.Ordinal))
-            .ToArray();
-        Assert.Equal(2, repairPatterns.Length);
-
-        foreach (var pattern in repairPatterns)
-        {
-            var response = loadResult.Value.Machine.Plan(CreateMatchingRequest(pattern));
-            Assert.True(response.IsSuccess, response.ErrorMessage);
-            Assert.Equal(OrchestrationReasoningMachine.LearnedPatternStatus, response.Value!.ContractStatus);
-            Assert.Equal([pattern.PatternId], response.Value.ScenarioPlan.SelectedLearnedPatterns);
-            Assert.Contains("SEMANTIC_QUALITY_CLAIMED_FALSE", response.Value.ContractEvidence);
-        }
+        Assert.False(loadResult.IsSuccess);
+        Assert.Equal(
+            "ORCHESTRATION_REASONING_CHECKPOINT_SOURCE_PROVENANCE_REBUILD_REQUIRED",
+            loadResult.ErrorCode);
     }
 
     private static OrchestrationReasoningRequest CreateMatchingRequest(

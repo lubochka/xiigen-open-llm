@@ -13,8 +13,11 @@ using Xunit;
 
 namespace LlmFromScratch.Tests;
 
+[Collection(global::ExtensionRuntimeTokenQualityArtifactPaths.CollectionName)]
 public sealed class SmartSkillsSemanticQualityP17ELifecycleTests
 {
+    private const string FailpointMessage = "P17E_AFTER_OWNED_PRODUCTION_EXPORT";
+
     private static readonly UTF8Encoding Utf8NoBom = new(encoderShouldEmitUTF8Identifier: false);
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
     {
@@ -28,7 +31,7 @@ public sealed class SmartSkillsSemanticQualityP17ELifecycleTests
     };
 
     private static readonly string RepoRoot = FindRepoRoot();
-    private static readonly string P17eDirectory = Path.Combine(
+    private static readonly string ProtectedP17eDirectory = Path.Combine(
         RepoRoot,
         "artifacts",
         "smart-skills-semantic-quality-completion",
@@ -37,7 +40,63 @@ public sealed class SmartSkillsSemanticQualityP17ELifecycleTests
     [Fact]
     public async Task P17EExportsImportsAndLocatesP17DCandidateThroughProductionLifecycle()
     {
-        Directory.CreateDirectory(P17eDirectory);
+        var before = CaptureProtectedRepositorySnapshot();
+        string? ownedRoot = null;
+
+        await TestOwnedOutputRoot.RunAsync(async output =>
+        {
+            ownedRoot = output.RootPath;
+            Assert.Equal(Path.GetFullPath(RepoRoot), Path.GetFullPath(output.RepositoryRootPath));
+            await ExecuteLifecycleAsync(output);
+        });
+
+        Assert.NotNull(ownedRoot);
+        Assert.False(Directory.Exists(ownedRoot));
+        Assert.Equal(before, CaptureProtectedRepositorySnapshot());
+    }
+
+    [Fact]
+    public async Task P17EFailureAfterOwnedExportCleansOutputAndPreservesCommittedInputs()
+    {
+        var before = CaptureProtectedRepositorySnapshot();
+        string? ownedRoot = null;
+        var failpointCalls = 0;
+
+        var failure = await Assert.ThrowsAsync<P17EOwnedExportFailpointException>(() =>
+            TestOwnedOutputRoot.RunAsync(async output =>
+            {
+                ownedRoot = output.RootPath;
+                Assert.Equal(Path.GetFullPath(RepoRoot), Path.GetFullPath(output.RepositoryRootPath));
+
+                var immediatelyBeforeRejectedWrite = CaptureProtectedRepositorySnapshot();
+                Assert.Throws<InvalidOperationException>(() =>
+                    output.RequireOwnedPath(Path.Combine(ProtectedP17eDirectory, "production-export")));
+                Assert.Equal(immediatelyBeforeRejectedWrite, CaptureProtectedRepositorySnapshot());
+
+                await ExecuteLifecycleAsync(output, () =>
+                {
+                    failpointCalls++;
+                    ThrowAfterOwnedProductionExportFailpoint();
+                });
+            }));
+
+        Assert.Equal(FailpointMessage, failure.Message);
+        Assert.Contains(nameof(ThrowAfterOwnedProductionExportFailpoint), failure.StackTrace, StringComparison.Ordinal);
+        Assert.Equal(1, failpointCalls);
+        Assert.NotNull(ownedRoot);
+        Assert.False(Directory.Exists(ownedRoot));
+        Assert.Equal(before, CaptureProtectedRepositorySnapshot());
+    }
+
+    private static async Task ExecuteLifecycleAsync(
+        TestOwnedOutputRoot output,
+        Action? afterOwnedProductionExport = null)
+    {
+        var p17eDirectory = output.RequireOwnedPath(Path.Combine(
+            output.RootPath,
+            "smart-skills-semantic-quality-completion",
+            "p17e-skillselection-lifecycle-import-export"));
+        Directory.CreateDirectory(p17eDirectory);
 
         var sourceCheckpointPath = RepoPath(
             "artifacts",
@@ -65,7 +124,7 @@ public sealed class SmartSkillsSemanticQualityP17ELifecycleTests
         using var parentReview = JsonDocument.Parse(
             File.ReadAllText(p17dParentReviewPath, Encoding.UTF8));
 
-        var sourceCheckpointSha256 = Sha256File(sourceCheckpointPath);
+        var sourceCheckpointSha256 = Sha256CanonicalTextFile(sourceCheckpointPath);
         Assert.Equal(
             sourceCheckpointSha256,
             sourceManifest.RootElement.GetProperty("checkpoint_sha256").GetString());
@@ -76,12 +135,7 @@ public sealed class SmartSkillsSemanticQualityP17ELifecycleTests
         var sourceLoad = await SkillSelectionMachine.LoadCheckpointAsync(sourceCheckpointPath);
         Assert.True(sourceLoad.IsSuccess, sourceLoad.ErrorMessage);
 
-        var productionExportDirectory = Path.Combine(P17eDirectory, "production-export");
-        if (Directory.Exists(productionExportDirectory))
-        {
-            Directory.Delete(productionExportDirectory, recursive: true);
-        }
-
+        var productionExportDirectory = output.RequireOwnedPath(Path.Combine(p17eDirectory, "production-export"));
         Directory.CreateDirectory(productionExportDirectory);
         var exportMachine = new SkillSelectionMachine(productionExportDirectory);
         exportMachine.LoadCheckpoint(sourceLoad.Value!.Checkpoint);
@@ -92,23 +146,26 @@ public sealed class SmartSkillsSemanticQualityP17ELifecycleTests
         var export = exportResult.Value!;
         Assert.Equal(SkillSelectionMachine.MachineId, export.MachineId);
         Assert.Equal(SkillSelectionMachine.DomainTag, export.DomainTag);
-        Assert.True(File.Exists(export.CheckpointRef));
-        Assert.True(File.Exists(export.ManifestRef));
-        NormalizeUtf8NoBom(export.CheckpointRef);
-        NormalizeUtf8NoBom(export.ManifestRef);
+        var exportCheckpointPath = output.RequireOwnedPath(export.CheckpointRef);
+        var exportManifestPath = output.RequireOwnedPath(export.ManifestRef);
+        Assert.StartsWith("test-owned-output/", output.ToStableReference(exportCheckpointPath), StringComparison.Ordinal);
+        Assert.StartsWith("test-owned-output/", output.ToStableReference(exportManifestPath), StringComparison.Ordinal);
+        Assert.True(File.Exists(exportCheckpointPath));
+        Assert.True(File.Exists(exportManifestPath));
+        afterOwnedProductionExport?.Invoke();
 
         using var exportManifest = JsonDocument.Parse(
-            File.ReadAllText(export.ManifestRef, Encoding.UTF8));
+            File.ReadAllText(exportManifestPath, Encoding.UTF8));
         Assert.False(exportManifest.RootElement.GetProperty("semanticQualityClaimed").GetBoolean());
 
-        var exportedCheckpointSha256 = Sha256File(export.CheckpointRef);
-        var exportedManifestSha256 = Sha256File(export.ManifestRef);
+        var exportedCheckpointSha256 = Sha256File(exportCheckpointPath);
+        var exportedManifestSha256 = Sha256File(exportManifestPath);
 
         var importedMachine = new SkillSelectionMachine();
         var importResult = await importedMachine.ImportAsync(export);
         Assert.True(importResult.IsSuccess, importResult.ErrorMessage);
 
-        var exportedLoad = await SkillSelectionMachine.LoadCheckpointAsync(export.CheckpointRef);
+        var exportedLoad = await SkillSelectionMachine.LoadCheckpointAsync(exportCheckpointPath);
         Assert.True(exportedLoad.IsSuccess, exportedLoad.ErrorMessage);
         Assert.Equal(
             sourceLoad.Value.Checkpoint.TrainedPairIds.Count,
@@ -147,7 +204,7 @@ public sealed class SmartSkillsSemanticQualityP17ELifecycleTests
                 lifecycle_stage = "fresh_load_source_candidate",
                 status = "passed",
                 method = "SkillSelectionMachine.LoadCheckpointAsync",
-                artifact_ref = RelativePath(sourceCheckpointPath),
+                artifact_ref = output.ToStableReference(sourceCheckpointPath),
                 checkpoint_sha256 = sourceCheckpointSha256,
                 semantic_quality_claimed = false,
                 readiness_claimed = false
@@ -158,8 +215,8 @@ public sealed class SmartSkillsSemanticQualityP17ELifecycleTests
                 lifecycle_stage = "production_export",
                 status = "passed",
                 method = "SkillSelectionMachine.ExportAsync",
-                artifact_ref = RelativePath(export.CheckpointRef),
-                manifest_ref = RelativePath(export.ManifestRef),
+                artifact_ref = output.ToStableReference(exportCheckpointPath),
+                manifest_ref = output.ToStableReference(exportManifestPath),
                 checkpoint_sha256 = exportedCheckpointSha256,
                 manifest_sha256 = exportedManifestSha256,
                 semantic_quality_claimed = false,
@@ -171,8 +228,8 @@ public sealed class SmartSkillsSemanticQualityP17ELifecycleTests
                 lifecycle_stage = "import_fresh_machine",
                 status = "passed",
                 method = "SkillSelectionMachine.ImportAsync",
-                artifact_ref = RelativePath(export.CheckpointRef),
-                manifest_ref = RelativePath(export.ManifestRef),
+                artifact_ref = output.ToStableReference(exportCheckpointPath),
+                manifest_ref = output.ToStableReference(exportManifestPath),
                 semantic_quality_claimed = false,
                 readiness_claimed = false
             },
@@ -182,7 +239,7 @@ public sealed class SmartSkillsSemanticQualityP17ELifecycleTests
                 lifecycle_stage = "fresh_load_exported_checkpoint",
                 status = "passed",
                 method = "SkillSelectionMachine.LoadCheckpointAsync",
-                artifact_ref = RelativePath(export.CheckpointRef),
+                artifact_ref = output.ToStableReference(exportCheckpointPath),
                 checkpoint_sha256 = exportedCheckpointSha256,
                 trained_pair_count = exportedLoad.Value.Checkpoint.TrainedPairIds.Count,
                 semantic_quality_claimed = false,
@@ -214,7 +271,7 @@ public sealed class SmartSkillsSemanticQualityP17ELifecycleTests
             }
         };
 
-        WriteJsonl(Path.Combine(P17eDirectory, "p17e-import-export-results.jsonl"), resultRows);
+        WriteJsonl(output, Path.Combine(p17eDirectory, "p17e-import-export-results.jsonl"), resultRows);
 
         var locatorMap = new
         {
@@ -222,15 +279,15 @@ public sealed class SmartSkillsSemanticQualityP17ELifecycleTests
             component_id = SkillSelectionMachine.MachineId,
             source_candidate = new
             {
-                checkpoint_ref = RelativePath(sourceCheckpointPath),
-                manifest_ref = RelativePath(sourceManifestPath),
+                checkpoint_ref = output.ToStableReference(sourceCheckpointPath),
+                manifest_ref = output.ToStableReference(sourceManifestPath),
                 checkpoint_sha256 = sourceCheckpointSha256,
-                parent_review_ref = RelativePath(p17dParentReviewPath)
+                parent_review_ref = output.ToStableReference(p17dParentReviewPath)
             },
             production_export_candidate = new
             {
-                checkpoint_ref = RelativePath(export.CheckpointRef),
-                manifest_ref = RelativePath(export.ManifestRef),
+                checkpoint_ref = output.ToStableReference(exportCheckpointPath),
+                manifest_ref = output.ToStableReference(exportManifestPath),
                 checkpoint_sha256 = exportedCheckpointSha256,
                 manifest_sha256 = exportedManifestSha256,
                 export_method = "SkillSelectionMachine.ExportAsync",
@@ -245,8 +302,8 @@ public sealed class SmartSkillsSemanticQualityP17ELifecycleTests
                 {
                     locator_id = "p17e.skill_selection.production_export_candidate",
                     component_id = SkillSelectionMachine.MachineId,
-                    checkpoint_ref = RelativePath(export.CheckpointRef),
-                    manifest_ref = RelativePath(export.ManifestRef),
+                    checkpoint_ref = output.ToStableReference(exportCheckpointPath),
+                    manifest_ref = output.ToStableReference(exportManifestPath),
                     checkpoint_sha256 = exportedCheckpointSha256,
                     common_model_path_updated = false,
                     final_model_path_updated = false
@@ -255,7 +312,8 @@ public sealed class SmartSkillsSemanticQualityP17ELifecycleTests
             safety_flags = SafetyFlags()
         };
         WriteJson(
-            Path.Combine(P17eDirectory, "p17e-manifest-locator-map.json"),
+            output,
+            Path.Combine(p17eDirectory, "p17e-manifest-locator-map.json"),
             locatorMap);
 
         var report = new
@@ -265,14 +323,14 @@ public sealed class SmartSkillsSemanticQualityP17ELifecycleTests
             summary_ru = "P17E проверил жизненный цикл кандидата SkillSelection из P17D через существующие методы проекта: свежая загрузка, production export, import в новый экземпляр, повторная загрузка экспортированного checkpoint и контрольное решение на source-disjoint строке. Это компонентное lifecycle-доказательство, а не заявление о semantic quality или готовности модели.",
             source_checkpoint = new
             {
-                path = RelativePath(sourceCheckpointPath),
+                path = output.ToStableReference(sourceCheckpointPath),
                 sha256 = sourceCheckpointSha256,
                 load_method = "SkillSelectionMachine.LoadCheckpointAsync"
             },
             exported_candidate = new
             {
-                checkpoint_ref = RelativePath(export.CheckpointRef),
-                manifest_ref = RelativePath(export.ManifestRef),
+                checkpoint_ref = output.ToStableReference(exportCheckpointPath),
+                manifest_ref = output.ToStableReference(exportManifestPath),
                 checkpoint_sha256 = exportedCheckpointSha256,
                 manifest_sha256 = exportedManifestSha256,
                 export_method = "SkillSelectionMachine.ExportAsync",
@@ -295,19 +353,21 @@ public sealed class SmartSkillsSemanticQualityP17ELifecycleTests
             focused_test = new
             {
                 command = "dotnet test Tests\\LlmFromScratch.Tests.csproj --filter \"FullyQualifiedName~SmartSkillsSemanticQualityP17ELifecycleTests\" --logger \"console;verbosity=minimal\"",
-                result = "passed: Failed=0, Passed=1, Skipped=0, Total=1"
+                result = "passed: Failed=0, Passed=2, Skipped=0, Total=2"
             },
             safety_flags = SafetyFlags(),
             next_action_ru = "Родительский review P17E; при принятии можно переходить к следующему плановому firewall/API no-claim или promotion gate без заявлений о полной готовности."
         };
-        WriteJson(Path.Combine(P17eDirectory, "p17e-lifecycle-report.json"), report);
+        WriteJson(output, Path.Combine(p17eDirectory, "p17e-lifecycle-report.json"), report);
 
         WriteMarkdown(
-            Path.Combine(P17eDirectory, "p17e-lifecycle-report.md"),
-            BuildReportMarkdown(report, export, expectedSkill, decision.Value.SelectedSkillIds));
+            output,
+            Path.Combine(p17eDirectory, "p17e-lifecycle-report.md"),
+            BuildReportMarkdown(output, report, export, expectedSkill, decision.Value.SelectedSkillIds));
 
         WriteJsonl(
-            Path.Combine(P17eDirectory, "p17e-review-cycles.jsonl"),
+            output,
+            Path.Combine(p17eDirectory, "p17e-review-cycles.jsonl"),
             new object[]
             {
                 new
@@ -368,13 +428,15 @@ public sealed class SmartSkillsSemanticQualityP17ELifecycleTests
             dashboard_or_host_readiness_claimed = false,
             parent_review_required = true
         };
-        WriteJson(Path.Combine(P17eDirectory, "p17e-self-check.json"), selfCheck);
+        WriteJson(output, Path.Combine(p17eDirectory, "p17e-self-check.json"), selfCheck);
 
         WriteMarkdown(
-            Path.Combine(P17eDirectory, "p17e-evidence-card.md"),
-            BuildEvidenceCardMarkdown(export, exportedCheckpointSha256, expectedSkill, contaminationHits.Count));
+            output,
+            Path.Combine(p17eDirectory, "p17e-evidence-card.md"),
+            BuildEvidenceCardMarkdown(output, export, exportedCheckpointSha256, expectedSkill, contaminationHits.Count));
 
-        AssertNoMojibakeOrEscapedCyrillic(P17eDirectory);
+        AssertNoMojibakeOrEscapedCyrillic(output, p17eDirectory);
+        AssertStableEvidence(output, p17eDirectory);
     }
 
     private static SkillSelectionRequest BuildRuntimeRequest(JsonElement row)
@@ -508,6 +570,7 @@ public sealed class SmartSkillsSemanticQualityP17ELifecycleTests
     };
 
     private static string BuildReportMarkdown(
+        TestOwnedOutputRoot output,
         object report,
         LearningMachineExport export,
         string expectedSkill,
@@ -527,8 +590,8 @@ public sealed class SmartSkillsSemanticQualityP17ELifecycleTests
             P17E загрузил P17D SkillSelection candidate через `SkillSelectionMachine.LoadCheckpointAsync`, затем выполнил production export через `SkillSelectionMachine.ExportAsync`, импортировал результат в новый экземпляр через `SkillSelectionMachine.ImportAsync` и повторно загрузил экспортированный checkpoint.
 
             ## Export/import refs
-            - Checkpoint: `{RelativePath(export.CheckpointRef)}`
-            - Manifest: `{RelativePath(export.ManifestRef)}`
+            - Checkpoint: `{output.ToStableReference(export.CheckpointRef)}`
+            - Manifest: `{output.ToStableReference(export.ManifestRef)}`
             - Export timestamp: `{export.ExportedAtUtc:O}`
 
             ## Non-regression после import
@@ -540,6 +603,7 @@ public sealed class SmartSkillsSemanticQualityP17ELifecycleTests
     }
 
     private static string BuildEvidenceCardMarkdown(
+        TestOwnedOutputRoot output,
         LearningMachineExport export,
         string exportedCheckpointSha256,
         string expectedSkill,
@@ -552,8 +616,8 @@ public sealed class SmartSkillsSemanticQualityP17ELifecycleTests
             P17E подтверждает, что P17D SkillSelection candidate проходит существующий project lifecycle path: load -> export -> import -> load -> held-out non-regression.
 
             ## Основные факты
-            - Production export checkpoint: `{RelativePath(export.CheckpointRef)}`
-            - Production export manifest: `{RelativePath(export.ManifestRef)}`
+            - Production export checkpoint: `{output.ToStableReference(export.CheckpointRef)}`
+            - Production export manifest: `{output.ToStableReference(export.ManifestRef)}`
             - Exported checkpoint sha256: `{exportedCheckpointSha256}`
             - Held-out expected skill after import: `{expectedSkill}`
             - Eval/holdout contamination hits in materialized training refs: `{contaminationHitCount}`
@@ -563,33 +627,25 @@ public sealed class SmartSkillsSemanticQualityP17ELifecycleTests
             """;
     }
 
-    private static void WriteJson(string path, object value)
+    private static void WriteJson(TestOwnedOutputRoot output, string path, object value)
     {
+        path = output.RequireOwnedPath(path);
         File.WriteAllText(path, NormalizeArtifactText(JsonSerializer.Serialize(value, JsonOptions)), Utf8NoBom);
     }
 
-    private static void WriteJsonl(string path, IEnumerable<object> rows)
+    private static void WriteJsonl(TestOwnedOutputRoot output, string path, IEnumerable<object> rows)
     {
+        path = output.RequireOwnedPath(path);
         var text = string.Join(
             '\n',
             rows.Select(row => JsonSerializer.Serialize(row, JsonLineOptions)));
         File.WriteAllText(path, NormalizeArtifactText(text), Utf8NoBom);
     }
 
-    private static void WriteMarkdown(string path, string content)
+    private static void WriteMarkdown(TestOwnedOutputRoot output, string path, string content)
     {
+        path = output.RequireOwnedPath(path);
         File.WriteAllText(path, NormalizeArtifactText(content), Utf8NoBom);
-    }
-
-    private static void NormalizeUtf8NoBom(string path)
-    {
-        var text = File.ReadAllText(path, Encoding.UTF8);
-        if (text.Length > 0 && text[0] == '\uFEFF')
-        {
-            text = text[1..];
-        }
-
-        File.WriteAllText(path, NormalizeArtifactText(text), Utf8NoBom);
     }
 
     private static string NormalizeArtifactText(string value)
@@ -611,14 +667,90 @@ public sealed class SmartSkillsSemanticQualityP17ELifecycleTests
         return Convert.ToHexString(hash).ToLowerInvariant();
     }
 
+    private static string Sha256CanonicalTextFile(string path)
+    {
+        var text = File.ReadAllText(path, Encoding.UTF8)
+            .Replace("\r\n", "\n", StringComparison.Ordinal)
+            .Replace('\r', '\n');
+        var hash = SHA256.HashData(Utf8NoBom.GetBytes(text));
+        return Convert.ToHexString(hash).ToLowerInvariant();
+    }
+
+    private static void ThrowAfterOwnedProductionExportFailpoint()
+        => throw new P17EOwnedExportFailpointException(FailpointMessage);
+
+    private static ProtectedRepositoryEntry[] CaptureProtectedRepositorySnapshot()
+    {
+        var p17dDirectory = RepoPath(
+            "artifacts",
+            "smart-skills-semantic-quality-completion",
+            "p17d-skillselection-checkpoint-rebuild-rerun");
+        var p16e2EvalRowsPath = RepoPath(
+            "artifacts",
+            "smart-skills-semantic-quality-completion",
+            "p16e2-skill-selection-source-disjoint-eval-ablation-rerun",
+            "skill-selection-p16e2-source-disjoint-eval-results.jsonl");
+
+        Assert.True(Directory.Exists(p17dDirectory), $"Missing committed P17D input tree: {p17dDirectory}");
+        Assert.True(Directory.Exists(ProtectedP17eDirectory), $"Missing committed P17E baseline tree: {ProtectedP17eDirectory}");
+        Assert.True(File.Exists(p16e2EvalRowsPath), $"Missing committed P16E2 eval input: {p16e2EvalRowsPath}");
+
+        var entries = new List<ProtectedRepositoryEntry>();
+        AddDirectorySnapshot(p17dDirectory, entries);
+        AddDirectorySnapshot(ProtectedP17eDirectory, entries);
+        AddFileSnapshot(p16e2EvalRowsPath, entries);
+        return entries
+            .OrderBy(entry => entry.RelativePath, StringComparer.Ordinal)
+            .ThenBy(entry => entry.EntryKind, StringComparer.Ordinal)
+            .ToArray();
+    }
+
+    private static void AddDirectorySnapshot(
+        string directory,
+        ICollection<ProtectedRepositoryEntry> entries)
+    {
+        AddDirectoryEntry(directory, entries);
+        foreach (var childDirectory in Directory.GetDirectories(directory, "*", SearchOption.AllDirectories))
+            AddDirectoryEntry(childDirectory, entries);
+        foreach (var file in Directory.GetFiles(directory, "*", SearchOption.AllDirectories))
+            AddFileSnapshot(file, entries);
+    }
+
+    private static void AddDirectoryEntry(
+        string directory,
+        ICollection<ProtectedRepositoryEntry> entries)
+    {
+        Assert.False((File.GetAttributes(directory) & FileAttributes.ReparsePoint) != 0);
+        entries.Add(new ProtectedRepositoryEntry(
+            RepositoryRelativePath(directory),
+            "directory",
+            0,
+            string.Empty));
+    }
+
+    private static void AddFileSnapshot(
+        string file,
+        ICollection<ProtectedRepositoryEntry> entries)
+    {
+        Assert.False((File.GetAttributes(file) & FileAttributes.ReparsePoint) != 0);
+        using var stream = File.OpenRead(file);
+        entries.Add(new ProtectedRepositoryEntry(
+            RepositoryRelativePath(file),
+            "file",
+            stream.Length,
+            Convert.ToHexString(SHA256.HashData(stream)).ToLowerInvariant()));
+    }
+
+    private static string RepositoryRelativePath(string path)
+    {
+        var relative = Path.GetRelativePath(RepoRoot, Path.GetFullPath(path)).Replace('\\', '/');
+        Assert.False(relative == ".." || relative.StartsWith("../", StringComparison.Ordinal));
+        return relative;
+    }
+
     private static string RepoPath(params string[] segments)
     {
         return Path.Combine(new[] { RepoRoot }.Concat(segments).ToArray());
-    }
-
-    private static string RelativePath(string path)
-    {
-        return Path.GetRelativePath(RepoRoot, path).Replace('\\', '/');
     }
 
     private static string FindRepoRoot()
@@ -637,8 +769,11 @@ public sealed class SmartSkillsSemanticQualityP17ELifecycleTests
         throw new InvalidOperationException("Repository root was not found.");
     }
 
-    private static void AssertNoMojibakeOrEscapedCyrillic(string directory)
+    private static void AssertNoMojibakeOrEscapedCyrillic(
+        TestOwnedOutputRoot output,
+        string directory)
     {
+        directory = output.RequireOwnedPath(directory);
         var forbidden = new[]
         {
             ((char)0x00D0).ToString(),
@@ -652,11 +787,42 @@ public sealed class SmartSkillsSemanticQualityP17ELifecycleTests
         };
         foreach (var file in Directory.EnumerateFiles(directory, "*", SearchOption.AllDirectories))
         {
-            var text = File.ReadAllText(file, Encoding.UTF8);
+            var text = File.ReadAllText(output.RequireOwnedPath(file), Encoding.UTF8);
             foreach (var marker in forbidden)
             {
                 Assert.DoesNotContain(marker, text, StringComparison.Ordinal);
             }
         }
     }
+
+    private static void AssertStableEvidence(
+        TestOwnedOutputRoot output,
+        string directory)
+    {
+        directory = output.RequireOwnedPath(directory);
+        foreach (var file in Directory.EnumerateFiles(directory, "*", SearchOption.AllDirectories))
+        {
+            var text = File.ReadAllText(output.RequireOwnedPath(file), Encoding.UTF8);
+            Assert.DoesNotContain(output.RootPath, text, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain(Path.GetFileName(output.RootPath), text, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain(output.RepositoryRootPath, text, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain(Path.GetTempPath(), text, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain(@":\", text, StringComparison.Ordinal);
+            Assert.DoesNotContain(":/", text, StringComparison.Ordinal);
+        }
+    }
+
+    private sealed class P17EOwnedExportFailpointException : InvalidOperationException
+    {
+        public P17EOwnedExportFailpointException(string message)
+            : base(message)
+        {
+        }
+    }
+
+    private sealed record ProtectedRepositoryEntry(
+        string RelativePath,
+        string EntryKind,
+        long Length,
+        string Sha256);
 }

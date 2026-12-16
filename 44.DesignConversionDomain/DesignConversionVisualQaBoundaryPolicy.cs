@@ -30,6 +30,40 @@ public static class DesignConversionVisualQaBoundaryPolicy
     public const string TestProviderOnlyMarker = "test_provider_only";
     public const string ConfiguredOrLocalLabelerBoundary = "configured_or_local_labeler_test_double";
     public const string LocalVisualLabelerMarker = "local_visual_labeler_default";
+    public const string ProvisionalTierQualityThresholdPolicyMarker = "provisional_tier_quality_threshold_policy";
+    public const string ProvisionalTierQualityThresholdPolicyStatus = "provisional_pending_luba_confirmation";
+    public const string ProvisionalTierQualityThresholdSource = "server_owned_provisional_tier_default";
+    public const string CanonicalQualityThresholdMetadataOverrideSource = "canonical_quality_threshold_metadata_override";
+    public const string TypedRenderQaPassThresholdSource = "typed_render_qa_pass_threshold_override";
+    public const string RenderQaPassThresholdInvalidErrorCode = "DESIGN_CONVERSION_RENDER_QA_PASS_THRESHOLD_INVALID";
+    public const string TypedMaxImprovementIterationsSource = "typed_max_improvement_iterations_override";
+    public const string LegacyMaxImprovementCandidatesIterationSource = "legacy_max_improvement_candidates_iteration_budget";
+    public const string DirectImprovementLoopMaxAttemptsSource = "direct_improvement_loop_max_attempts";
+    public const string MaxImprovementIterationsInvalidErrorCode = "DESIGN_CONVERSION_MAX_IMPROVEMENT_ITERATIONS_INVALID";
+    public const string MaxTeacherCallsInvalidErrorCode = "DESIGN_CONVERSION_MAX_TEACHER_CALLS_INVALID";
+    public const string MaxTeacherCallsContractBoundary =
+        "contract_transport_with_dpo_attestation_teacher_calls_request_scoped_cap_v2";
+    public const string NonTierQualityThresholdFallbackSource = "server_owned_non_tier_fallback";
+    public const double ProvisionalFreeTierQualityThreshold = 0.75;
+    public const double ProvisionalPaidTierQualityThreshold = 0.85;
+    public const double ProvisionalProTierQualityThreshold = 0.90;
+    public const double ProvisionalDevTierQualityThreshold = 0.80;
+
+    public static bool IsValidConfiguredRenderQaPassThreshold(double? threshold, string? tier)
+        => !threshold.HasValue || IsValidQualityThresholdForTier(threshold.Value, tier);
+
+    public static bool IsValidConfiguredMaxImprovementIterations(int? maxImprovementIterations)
+        => !maxImprovementIterations.HasValue ||
+           maxImprovementIterations.Value is >= 0 and < DesignConversionImprovementLoopCoordinator.MaxAllowedAttempts;
+
+    public static string MaxImprovementIterationsInvalidErrorMessage()
+        => $"DesignConversion max improvement iterations must be between 0 and {(DesignConversionImprovementLoopCoordinator.MaxAllowedAttempts - 1).ToString(CultureInfo.InvariantCulture)} when supplied.";
+
+    public static bool IsValidConfiguredMaxTeacherCalls(int? maxTeacherCalls)
+        => !maxTeacherCalls.HasValue || maxTeacherCalls.Value >= 0;
+
+    public static string MaxTeacherCallsInvalidErrorMessage()
+        => "DesignConversion max teacher calls must be greater than or equal to zero when supplied.";
 
     public static bool IsServerOwnedEntitlementTier(string? tier)
         => NormalizeTier(tier) is "free" or "paid" or "pro";
@@ -69,8 +103,14 @@ public static class DesignConversionVisualQaBoundaryPolicy
         IReadOnlyList<DesignConversionRenderResult> renderResults,
         IReadOnlyList<DesignConversionVisualJudgeResult> visualJudgeResults,
         IReadOnlyList<DesignConversionViewportFailure>? viewportFailures = null,
-        int improvementAttemptCount = 1)
+        int improvementAttemptCount = 1,
+        IReadOnlyList<DesignConversionQaComparisonArtifact>? comparisonArtifacts = null,
+        bool includeTrustedExternalComparisonCosts = true)
     {
+        comparisonArtifacts ??= [];
+        var comparisonArtifactsForCost = includeTrustedExternalComparisonCosts
+            ? comparisonArtifacts
+            : Array.Empty<DesignConversionQaComparisonArtifact>();
         var viewportCoverage = EvaluateViewportCoverage(requiredResolutions, renderResults);
         var viewportOperationFailed = viewportFailures is { Count: > 0 };
         var externalProviderCallFailed = visualJudgeResults.Any(IsExternalProviderCallFailed);
@@ -96,12 +136,16 @@ public static class DesignConversionVisualQaBoundaryPolicy
         var acceptanceScore = visualJudgeResults.Count == 0
             ? 0.0
             : visualJudgeResults.Min(result => result.Verdict.Score);
-        var externalCostMeasurement = EvaluateExternalCostMeasurement(visualJudgeResults);
+        var externalCostMeasurement = EvaluateExternalCostMeasurement(visualJudgeResults, comparisonArtifactsForCost);
         var estimatedCost = visualJudgeResults
             .Where(ShouldIncludeEstimatedCost)
             .Select(result => result.EstimatedCostUsd!.Value)
+            .Concat(comparisonArtifactsForCost
+                .Select(TryReadTrustedExternalComparisonCost)
+                .Where(cost => cost.HasValue)
+                .Select(cost => cost!.Value))
             .Sum();
-        var threshold = ResolveQualityThreshold(budget);
+        var threshold = ResolveQualityThresholdResolution(budget);
         var tierDecision = DecideTierPolicy(
             budget,
             viewportCoverage,
@@ -109,6 +153,7 @@ public static class DesignConversionVisualQaBoundaryPolicy
             viewportOperationFailed,
             bestScore,
             acceptanceScore,
+            threshold.Value,
             threshold,
             estimatedCost,
             externalCostMeasurement.IsComplete,
@@ -215,6 +260,7 @@ public static class DesignConversionVisualQaBoundaryPolicy
         double bestScore,
         double acceptanceScore,
         double requiredScore,
+        QualityThresholdResolution qualityThreshold,
         decimal estimatedCost,
         bool externalCostMeasurementComplete,
         int missingExternalCostMeasurementCount,
@@ -224,15 +270,25 @@ public static class DesignConversionVisualQaBoundaryPolicy
         var tier = string.IsNullOrWhiteSpace(budget.Tier) ? "unspecified" : budget.Tier.Trim();
         var normalizedTier = NormalizeTier(tier);
         var configuredBudgetUsd = Math.Max(0m, budget.BudgetUsd);
-        var configuredMaxAttempts = Math.Max(0, budget.MaxImprovementCandidates);
+        var submittedMaxImprovementCandidates =
+            Math.Max(0, budget.MaxImprovementCandidates);
+        var configuredMaxAttempts = ResolveConfiguredMaxAttempts(budget);
+        var maxAttemptsSource = budget.MaxImprovementIterations.HasValue
+            ? TypedMaxImprovementIterationsSource
+            : LegacyMaxImprovementCandidatesIterationSource;
         var tierBudgetCapUsd = ResolveTierBudgetCapUsd(normalizedTier);
         var tierMaxAttemptsCap = ResolveTierMaxImprovementCandidatesCap(normalizedTier);
         var budgetUsd = ResolveEffectiveTierBudgetUsd(configuredBudgetUsd, tier);
         var maxAttempts = ResolveEffectiveTierMaxImprovementCandidates(configuredMaxAttempts, tier);
         var tierBudgetCapApplied = budgetUsd < configuredBudgetUsd;
         var tierIterationCapApplied = maxAttempts < configuredMaxAttempts;
-        var tierBudgetEntitlementDefaultApplied = configuredBudgetUsd <= 0m && tierBudgetCapUsd.HasValue;
-        var tierIterationEntitlementDefaultApplied = configuredMaxAttempts <= 0 && tierMaxAttemptsCap.HasValue;
+        var tierBudgetEntitlementDefaultApplied =
+            configuredBudgetUsd <= 0m &&
+            tierBudgetCapUsd.HasValue;
+        var tierIterationEntitlementDefaultApplied =
+            !budget.MaxImprovementIterations.HasValue &&
+            submittedMaxImprovementCandidates <= 0 &&
+            tierMaxAttemptsCap.HasValue;
         string stopReason;
         bool shouldContinue;
         string retryMode;
@@ -287,6 +343,10 @@ public static class DesignConversionVisualQaBoundaryPolicy
             $"tier_policy:stop_reason={stopReason}",
             $"tier_policy:retry_mode={retryMode}",
             $"tier_policy:tier={tier}",
+            $"tier_policy:quality_threshold={requiredScore.ToString("0.####", CultureInfo.InvariantCulture)}",
+            $"tier_policy:quality_threshold_source={qualityThreshold.Source}",
+            $"tier_policy:quality_threshold_policy_status={qualityThreshold.PolicyStatus}",
+            $"tier_policy:quality_threshold_pending_luba_confirmation={BoolToken(qualityThreshold.PendingLubaConfirmation)}",
             "tier_policy:quality_score_aggregation=minimum_all_visual_judge_results",
             $"tier_policy:best_visual_score={bestScore.ToString("0.####", CultureInfo.InvariantCulture)}",
             $"tier_policy:acceptance_visual_score={acceptanceScore.ToString("0.####", CultureInfo.InvariantCulture)}",
@@ -294,12 +354,15 @@ public static class DesignConversionVisualQaBoundaryPolicy
             $"tier_policy:external_cost_measurement_complete={BoolToken(externalCostMeasurementComplete)}",
             $"tier_policy:missing_external_cost_measurement_count={missingExternalCostMeasurementCount.ToString(CultureInfo.InvariantCulture)}",
             $"tier_policy:cost_source={costSource}",
-            $"tier_policy:submitted_max_improvement_candidates={configuredMaxAttempts.ToString(CultureInfo.InvariantCulture)}",
+            $"tier_policy:submitted_max_improvement_candidates={submittedMaxImprovementCandidates.ToString(CultureInfo.InvariantCulture)}",
+            $"tier_policy:max_attempts_source={maxAttemptsSource}",
             $"tier_policy:effective_max_improvement_candidates={maxAttempts.ToString(CultureInfo.InvariantCulture)}",
             $"tier_policy:budget_entitlement_default_applied={BoolToken(tierBudgetEntitlementDefaultApplied)}",
             $"tier_policy:iteration_entitlement_default_applied={BoolToken(tierIterationEntitlementDefaultApplied)}",
             ProductNotReadyMarker
         };
+        if (qualityThreshold.PendingLubaConfirmation)
+            evidenceRefs.Add(ProvisionalTierQualityThresholdPolicyMarker);
         if (retryMode == RetryModeRetrySameCandidate)
             evidenceRefs.Add(CoverageRetryMarker);
         if (tierBudgetCapApplied)
@@ -339,6 +402,10 @@ public static class DesignConversionVisualQaBoundaryPolicy
             {
                 ["tier"] = tier,
                 ["quality_threshold"] = requiredScore.ToString("0.###", CultureInfo.InvariantCulture),
+                ["quality_threshold_source"] = qualityThreshold.Source,
+                ["quality_threshold_policy_status"] = qualityThreshold.PolicyStatus,
+                ["quality_threshold_policy_marker"] = qualityThreshold.PolicyMarker,
+                ["quality_threshold_pending_luba_confirmation"] = BoolToken(qualityThreshold.PendingLubaConfirmation),
                 ["quality_score_aggregation"] = "minimum_all_visual_judge_results",
                 ["best_visual_score"] = bestScore.ToString("0.###", CultureInfo.InvariantCulture),
                 ["acceptance_visual_score"] = acceptanceScore.ToString("0.###", CultureInfo.InvariantCulture),
@@ -354,7 +421,12 @@ public static class DesignConversionVisualQaBoundaryPolicy
                 ["attempt_count"] = attemptCount.ToString(CultureInfo.InvariantCulture),
                 ["max_improvement_candidates"] = maxAttempts.ToString(CultureInfo.InvariantCulture),
                 ["submitted_budget_usd"] = configuredBudgetUsd.ToString("0.####", CultureInfo.InvariantCulture),
-                ["submitted_max_improvement_candidates"] = configuredMaxAttempts.ToString(CultureInfo.InvariantCulture),
+                ["submitted_max_improvement_candidates"] =
+                    submittedMaxImprovementCandidates.ToString(CultureInfo.InvariantCulture),
+                ["typed_max_improvement_iterations"] =
+                    budget.MaxImprovementIterations?.ToString(CultureInfo.InvariantCulture) ??
+                    "not_supplied",
+                ["max_attempts_source"] = maxAttemptsSource,
                 ["effective_budget_usd"] = budgetUsd.ToString("0.####", CultureInfo.InvariantCulture),
                 ["effective_max_improvement_candidates"] = maxAttempts.ToString(CultureInfo.InvariantCulture),
                 ["tier_budget_cap_usd"] = tierBudgetCapUsd.HasValue
@@ -585,24 +657,92 @@ public static class DesignConversionVisualQaBoundaryPolicy
     }
 
     internal static double ResolveQualityThreshold(DesignConversionBudgetMetadata budget)
+        => ResolveQualityThresholdResolution(budget).Value;
+
+    internal static string ResolveQualityThresholdSource(DesignConversionBudgetMetadata budget)
+        => ResolveQualityThresholdResolution(budget).Source;
+
+    private static QualityThresholdResolution ResolveQualityThresholdResolution(DesignConversionBudgetMetadata budget)
     {
-        if (budget.Metadata is not null &&
-            budget.Metadata.TryGetValue("quality_threshold", out var configured) &&
-            double.TryParse(configured, NumberStyles.Float, CultureInfo.InvariantCulture, out var parsed))
+        if (budget.RenderQaPassThreshold.HasValue &&
+            IsValidQualityThresholdForTier(budget.RenderQaPassThreshold.Value, budget.Tier))
         {
-            return Clamp01(parsed);
+            return new QualityThresholdResolution(
+                budget.RenderQaPassThreshold.Value,
+                TypedRenderQaPassThresholdSource,
+                TypedRenderQaPassThresholdSource,
+                TypedRenderQaPassThresholdSource,
+                PendingLubaConfirmation: false);
+        }
+
+        if (TryResolveLegacyQualityThreshold(budget, out var legacyThreshold))
+        {
+            return new QualityThresholdResolution(
+                legacyThreshold,
+                CanonicalQualityThresholdMetadataOverrideSource,
+                CanonicalQualityThresholdMetadataOverrideSource,
+                CanonicalQualityThresholdMetadataOverrideSource,
+                PendingLubaConfirmation: false);
         }
 
         return (budget.Tier ?? string.Empty).Trim().ToLowerInvariant() switch
         {
-            "free" => 0.80,
-            "paid" => 0.86,
-            "pro" => 0.90,
-            "internal" => 0.85,
-            "thin-client" => 0.85,
-            _ => 0.85
+            "free" => ProvisionalQualityThreshold(ProvisionalFreeTierQualityThreshold),
+            "paid" => ProvisionalQualityThreshold(ProvisionalPaidTierQualityThreshold),
+            "pro" => ProvisionalQualityThreshold(ProvisionalProTierQualityThreshold),
+            "dev" => ProvisionalQualityThreshold(ProvisionalDevTierQualityThreshold),
+            "internal" => NonTierFallbackQualityThreshold(),
+            "thin-client" => NonTierFallbackQualityThreshold(),
+            _ => NonTierFallbackQualityThreshold()
         };
     }
+
+    private static bool TryResolveLegacyQualityThreshold(DesignConversionBudgetMetadata budget, out double threshold)
+    {
+        threshold = 0.0;
+        if (budget.Metadata is null ||
+            !budget.Metadata.TryGetValue("quality_threshold", out var configured) ||
+            !double.TryParse(configured, NumberStyles.Float, CultureInfo.InvariantCulture, out var parsed) ||
+            !IsValidQualityThresholdForTier(parsed, budget.Tier))
+        {
+            return false;
+        }
+
+        threshold = parsed;
+        return true;
+    }
+
+    private static bool IsValidQualityThresholdForTier(double threshold, string? tier)
+        => !double.IsNaN(threshold) &&
+           !double.IsInfinity(threshold) &&
+           threshold > 0.0 &&
+           threshold <= 1.0 &&
+           !LowersServerOwnedTierThreshold(tier, threshold);
+
+    private static bool LowersServerOwnedTierThreshold(string? tier, double threshold)
+        => NormalizeTier(tier) switch
+        {
+            "free" => threshold < ProvisionalFreeTierQualityThreshold,
+            "paid" => threshold < ProvisionalPaidTierQualityThreshold,
+            "pro" => threshold < ProvisionalProTierQualityThreshold,
+            _ => false
+        };
+
+    private static QualityThresholdResolution ProvisionalQualityThreshold(double threshold)
+        => new(
+            threshold,
+            ProvisionalTierQualityThresholdSource,
+            ProvisionalTierQualityThresholdPolicyStatus,
+            ProvisionalTierQualityThresholdPolicyMarker,
+            PendingLubaConfirmation: true);
+
+    private static QualityThresholdResolution NonTierFallbackQualityThreshold()
+        => new(
+            0.85,
+            NonTierQualityThresholdFallbackSource,
+            NonTierQualityThresholdFallbackSource,
+            NonTierQualityThresholdFallbackSource,
+            PendingLubaConfirmation: false);
 
     private static string NormalizeTier(string? tier)
         => (tier ?? string.Empty).Trim().ToLowerInvariant();
@@ -645,13 +785,32 @@ public static class DesignConversionVisualQaBoundaryPolicy
             : configuredMaxAttempts;
     }
 
-    private static ExternalCostMeasurement EvaluateExternalCostMeasurement(
-        IReadOnlyList<DesignConversionVisualJudgeResult> visualJudgeResults)
+    private static int ResolveConfiguredMaxAttempts(
+        DesignConversionBudgetMetadata budget)
     {
-        var externalCallCount = visualJudgeResults.Count(result =>
+        if (!budget.MaxImprovementIterations.HasValue)
+            return Math.Max(0, budget.MaxImprovementCandidates);
+
+        var configuredIterations = budget.MaxImprovementIterations.Value;
+        return IsValidConfiguredMaxImprovementIterations(configuredIterations)
+            ? checked(configuredIterations + 1)
+            : 0;
+    }
+
+    private static ExternalCostMeasurement EvaluateExternalCostMeasurement(
+        IReadOnlyList<DesignConversionVisualJudgeResult> visualJudgeResults,
+        IReadOnlyList<DesignConversionQaComparisonArtifact> comparisonArtifacts)
+    {
+        var externalJudgeCallCount = visualJudgeResults.Count(result =>
             result.Provider.ExternalCallExecuted);
-        var missingCount = visualJudgeResults.Count(result =>
+        var externalComparisonCallCount = comparisonArtifacts.Count(IsChargeableExternalComparisonAttempt);
+        var missingJudgeCostCount = visualJudgeResults.Count(result =>
             result.Provider.ExternalCallExecuted && !HasTrustedExternalCostMeasurement(result));
+        var missingComparisonCostCount = comparisonArtifacts.Count(artifact =>
+            IsChargeableExternalComparisonAttempt(artifact) &&
+            !TryReadTrustedExternalComparisonCost(artifact).HasValue);
+        var externalCallCount = externalJudgeCallCount + externalComparisonCallCount;
+        var missingCount = missingJudgeCostCount + missingComparisonCostCount;
         return new ExternalCostMeasurement(
             IsComplete: missingCount == 0,
             MissingCount: missingCount,
@@ -700,13 +859,114 @@ public static class DesignConversionVisualQaBoundaryPolicy
             HasServerOwnedFixedPerRequestCostSource(result.Provider.Metadata);
     }
 
+    private static decimal? TryReadTrustedExternalComparisonCost(DesignConversionQaComparisonArtifact artifact)
+    {
+        if (!IsTrustedExternalComparisonArtifact(artifact))
+            return null;
+
+        var metadata = artifact.Metadata;
+        if (!IsChargeableExternalComparisonAttempt(artifact) ||
+            !TryReadDecimal(metadata, "estimated_cost_usd", out var cost) ||
+            !TryReadDecimal(metadata, ExternalHttpDesignConversionVisualJudge.ServerOwnedCostPerAttemptUsdKey, out var costPerAttempt) ||
+            !TryReadDecimal(metadata, ExternalHttpDesignConversionVisualJudge.ServerOwnedTotalCostUsdKey, out var totalCost) ||
+            !HasServerOwnedFixedPerRequestCostSource(metadata) ||
+            !MetadataIsTruthy(metadata, "server_owned_pricing_valid") ||
+            !MetadataEquals(
+                metadata,
+                ExternalHttpDesignConversionVisualJudge.ServerOwnedCostAccountingKey,
+                ExternalHttpDesignConversionVisualJudge.ServerOwnedCostAccountingFixedPerAttempt) ||
+            cost != totalCost)
+        {
+            return null;
+        }
+
+        if (!TryReadTrustedServerOwnedAttemptCount(
+                metadata,
+                metadata,
+                out var attemptCount))
+        {
+            return null;
+        }
+
+        var expectedTotalCost = costPerAttempt * attemptCount;
+        return costPerAttempt >= 0m &&
+               costPerAttempt <= DesignConversionExternalVisualProviderConfigIntake.MaxServerOwnedCostPerRequestUsd &&
+               totalCost == expectedTotalCost &&
+               cost == totalCost
+            ? cost
+            : null;
+    }
+
+    private static bool IsServerCanonicalizedExternalComparisonArtifact(DesignConversionQaComparisonArtifact artifact)
+        => artifact.Metadata is not null &&
+           MetadataIsTruthy(artifact.Metadata, DesignConversionComparisonEvidenceTrustBoundary.ServerCanonicalizedKey) &&
+           MetadataEquals(
+                artifact.Metadata,
+                "provider_kind",
+                DesignConversionExternalVisualAiComparisonProvider.ProviderKind) &&
+           MetadataEquals(
+                artifact.Metadata,
+                "comparison_provider_kind",
+                DesignConversionExternalVisualAiComparisonProvider.ProviderKind);
+
+    private static bool IsChargeableExternalComparisonAttempt(DesignConversionQaComparisonArtifact artifact)
+        => IsServerCanonicalizedExternalComparisonArtifact(artifact) &&
+           artifact.Metadata is not null &&
+           MetadataIsTruthy(artifact.Metadata, ExternalHttpDesignConversionVisualJudge.ServerCallReceiptKey) &&
+           MetadataEquals(
+               artifact.Metadata,
+               ExternalHttpDesignConversionVisualJudge.ServerCallReceiptVersionKey,
+               ExternalHttpDesignConversionVisualJudge.ServerCallReceiptVersion) &&
+           MetadataIsTruthy(artifact.Metadata, ExternalHttpDesignConversionVisualJudge.ServerCallReceiptExternalCallExecutedKey) &&
+           MetadataIsTruthy(artifact.Metadata, ExternalHttpDesignConversionVisualJudge.NetworkCallAttemptedKey) &&
+           (MetadataIsTruthy(artifact.Metadata, ExternalHttpDesignConversionVisualJudge.NetworkCallExecutionVerifiedKey) ||
+            MetadataIsTruthy(artifact.Metadata, "network_call_executed") ||
+            MetadataIsTruthy(artifact.Metadata, "real_external_provider_executed"));
+
+    private static bool IsTrustedExternalComparisonArtifact(DesignConversionQaComparisonArtifact artifact)
+        => IsServerCanonicalizedExternalComparisonArtifact(artifact) &&
+           MetadataEquals(
+               artifact.Metadata,
+               DesignConversionComparisonEvidenceTrustBoundary.TrustClassificationKey,
+               DesignConversionComparisonEvidenceTrustBoundary.ServerOwnedExternalVisualAiReceiptValidatedClassification) &&
+           MetadataEquals(artifact.Metadata, "comparison_artifact_kind", "server_owned_external_visual_ai_receipt") &&
+           MetadataIsTruthy(artifact.Metadata, "server_owned_external_visual_ai_receipt_validated") &&
+           MetadataIsTruthy(artifact.Metadata, "server_owned_external_visual_ai_comparison_trust_verified") &&
+           MetadataIsTruthy(artifact.Metadata, "network_call_executed") &&
+           MetadataIsTruthy(artifact.Metadata, "real_external_provider_executed") &&
+           MetadataIsTruthy(artifact.Metadata, "external_ai_visual_judge_executed") &&
+           artifact.EvidenceRefs.Contains(
+               DesignConversionExternalVisualAiReceiptValidator.ValidatedEvidenceRef,
+               StringComparer.Ordinal);
+
     private static bool HasServerOwnedFixedPerRequestCostSource(IReadOnlyDictionary<string, string>? metadata)
         => metadata is not null &&
            metadata.TryGetValue("cost_source", out var source) &&
            string.Equals(
                source,
-               DesignConversionExternalVisualProviderConfigIntake.ServerOwnedCostSourceFixedPerRequest,
-               StringComparison.Ordinal);
+                DesignConversionExternalVisualProviderConfigIntake.ServerOwnedCostSourceFixedPerRequest,
+                StringComparison.Ordinal);
+
+    private static bool MetadataIsTruthy(IReadOnlyDictionary<string, string>? metadata, string key)
+        => metadata is not null &&
+           metadata.TryGetValue(key, out var value) &&
+           IsTruthy(value);
+
+    private static bool MetadataEquals(IReadOnlyDictionary<string, string>? metadata, string key, string expected)
+        => metadata is not null &&
+           metadata.TryGetValue(key, out var value) &&
+           string.Equals(value, expected, StringComparison.Ordinal);
+
+    private static bool TryReadDecimal(
+        IReadOnlyDictionary<string, string>? metadata,
+        string key,
+        out decimal value)
+    {
+        value = 0m;
+        return metadata is not null &&
+               metadata.TryGetValue(key, out var text) &&
+               decimal.TryParse(text, NumberStyles.Number, CultureInfo.InvariantCulture, out value);
+    }
 
     private static bool HasServerOwnedAttemptMetadata(IReadOnlyDictionary<string, string>? metadata)
         => metadata is not null &&
@@ -793,9 +1053,6 @@ public static class DesignConversionVisualQaBoundaryPolicy
         return trimmedId;
     }
 
-    private static double Clamp01(double value)
-        => Math.Min(1.0, Math.Max(0.0, value));
-
     private static bool IsTruthy(string value)
         => string.Equals(value, bool.TrueString, StringComparison.OrdinalIgnoreCase)
            || string.Equals(value, "1", StringComparison.Ordinal)
@@ -823,6 +1080,13 @@ public static class DesignConversionVisualQaBoundaryPolicy
         bool IsComplete,
         int MissingCount,
         string CostSource);
+
+    private sealed record QualityThresholdResolution(
+        double Value,
+        string Source,
+        string PolicyStatus,
+        string PolicyMarker,
+        bool PendingLubaConfirmation);
 }
 
 public sealed record DesignConversionViewportCoverage(

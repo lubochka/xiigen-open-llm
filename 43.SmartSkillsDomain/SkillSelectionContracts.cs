@@ -655,6 +655,7 @@ public sealed record SkillSelectionCheckpointManifest(
     string Version,
     string CheckpointRef,
     string ManifestRef,
+    string CheckpointSha256,
     int CheckpointSchemaVersion,
     string RouteMode,
     double AccuracyAtExport,

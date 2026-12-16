@@ -1,7 +1,7 @@
 # Translation Project — Mindset Reset FAQ
 ## Required reading before every new session
 ## Version 1.1 — updated 2026-05-29: added a new "review-stop" pattern + what to do after Bootstrap
-## Based on: "Переломный момент мышления.txt" + TRANSLATION-SMALL-MODEL-RATIONALE-v1.md + 35.ExperimentsV2
+## Based on: "Переломный момент мышления.txt" ("The turning point in thinking") + TRANSLATION-SMALL-MODEL-RATIONALE-v1.md + 35.ExperimentsV2
 
 This FAQ is embedded in the skills of all agents and is attached to every new session
 as the first message.

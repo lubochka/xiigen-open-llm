@@ -1,8 +1,18 @@
 # test-integrity-SKILL.md — xUnit test correctness guard
 
+<!-- AGENT-MODEL-PREFERENCE-20261126 -->
+**Current model policy:** prefer **Astra 6 Extra High / Opus 5 Extra High**, with the already-authorized available-model fallback in [Agent model policy](../AGENT-MODEL-POLICY.md). The `gpt-6-astra` / `xhigh` fields below are the default available example; use the actual supported model ID and effort resolved by that policy. This policy supersedes older fixed-model and downgrade-stop clauses for this assignment. Record a fallback instead of blocking for renewed permission; preserve historical execution identities.
+<!-- /AGENT-MODEL-PREFERENCE-20261126 -->
+
+## Learning tests and actual acceptance — Luba’s rule of November 3, 2026
+
+For auditing/repairing a learning test or transferring it, [root-cause analysis and native acceptance](../plans/replanning-possible-diffs/experimets/45-learning-claim-and-native-acceptance-contract-2026-11-03.md) are mandatory. The architect does not compensate for missing lessons with a manual semantic exception in the product or declare an observed dangerous answer nonexistent. The architect distinguishes an assignment defect from a contract defect, assigns a separate TRAIN/EXAM experiment, and preserves the original observation.
+
+When assigned a transfer, code audit/QA, acceptance, or test repair, the executor must **actually build the affected projects and the test project, run the checks against the final source, and verify discovery**. Justified test adaptation to an already approved contract is part of this assignment; each assertion edit does not require separate approval. Do not adjust expected values to match a product defect. UNRUN does not close acceptance; on refusal, provide the architect with the command, version, log, expected/actual results, and next step. The word “audit” does not automatically imply READ_ONLY_RESEARCH. A direct restriction to “search/documents only, do not run” applies only within its own task. [Skills by stage, fresh results, and examples 46](../plans/replanning-possible-diffs/experimets/46-qa-execution-test-repair-and-fresh-results-2026-11-03.md) are mandatory together with 45; do not use an old DLL/TRX or end the assignment instead of waiting.
+
 ## Luba Why / Loophole Repair-First Rule
 
-When Luba asks "why" (or the same in the operator's language, e.g. "почему"), challenges an answer, or says a failure came
+When Luba asks "why", "почему", challenges an answer, or says a failure came
 from a loophole in plans, guides, skills, agent files, prompts, or governance
 rules, this is an answer-first repair trigger, not a normal status question and
 not permission to continue product work first.
@@ -94,7 +104,7 @@ code path is silently unguarded.
 | FM-8: Pseudo-Trainable Pattern Passes Tests | Tests pass a scorer/selector/classifier/router/KNN/dictionary/pattern matcher and report semantic learning without proving it is inside an allowed `ILearningMachine`/`ILogical*` level with lifecycle gates | Deterministic or counter baselines can be accepted as trained semantic units | trainable-architecture-evidence |
 | FM-9: Sub-Agent Firewall Test Substitute | Textual checks prove phrases exist somewhere, but do not prove parent avoided local sidecar work or that exact target files contain the firewall | Governance repair can be reported complete while the parent still used waiting time for substantive local work | subagent-firewall-evidence |
 | FM-10: Full Extension Evidence Substitute | JSON, PowerShell, manifest, static validator, helper-call, dashboard-to-core, or handler-only evidence is reported as a full Claude/Cursor/Codex extension | Completion claims full host runtime without real host entrypoint, settings/debug, core API path, prompt/task/orchestration/skills path, adaptive learning, lifecycle, and QA evidence | full-extension-evidence |
-| FM-11: Model Downgrade Evidence Substitute | A review, execution, or completion packet is counted even though concrete runtime/request metadata shows medium/high/low/default/lower-tier/unspecified settings without explicit current Luba approval | Lower-quality review evidence is accepted as if it had `requested_model=gpt-5.5`, `requested_reasoning_effort=xhigh`, and valid runtime metadata or `mode_verified_from_work_order=true` | model-reasoning-evidence |
+| FM-11: Model Downgrade Evidence Substitute | A review, execution, or completion packet is counted even though concrete runtime/request metadata shows medium/high/low/default/lower-tier/unspecified settings without explicit current Luba approval | Lower-quality review evidence is accepted as if it had `requested_model=gpt-6-astra`, `requested_reasoning_effort=xhigh`, and valid runtime metadata or `mode_verified_from_work_order=true` | model-reasoning-evidence |
 | FM-12: Failed Verification Masked By Commit | `git diff --check`, tests, JSON/JSONL parse, schema checks, builds, or another required verification prints failure output or exits nonzero, then a wrapper still stages/commits/pushes | Commit success hides a red verification gate | verification-abort-boundary |
 | FM-13: Glob Commit Group Miss | Commit staging uses a broad `glob` instead of exact `required_commit_group` paths from the reviewer/validation ledger | A required `validation artifact`, especially a dot/dash naming variant, is absent from `git diff --cached --name-only` and needs a follow-up commit | commit-group-staging-evidence |
 | FM-14: Machine Log Visibility Substitute | QSG/STATE/JSON/log output is used as the user-facing status for long execution or 10-review admission | Luba cannot see the plan, stage, 10 records, accepted evidence, open gaps, or next action even though machine artifacts exist | human-readable-visibility-evidence |
@@ -123,7 +133,7 @@ code path is silently unguarded.
 | Learned/semantic model tests pass, but the runtime authority is a scorer/selector/KNN/dictionary/pattern matcher | trainable-architecture-evidence | coverage-vs-execution |
 | Sub-agent-only firewall repair claims done from broad grep or parent self-review | subagent-firewall-evidence | coverage-vs-execution |
 | Claude/Cursor/Codex extension claim has only JSON/PowerShell/static/helper evidence | full-extension-evidence | coverage-vs-execution |
-| Sub-agent plan/execution review packet lacks `requested_model=gpt-5.5`, `requested_reasoning_effort=xhigh`, and runtime metadata or `mode_verified_from_work_order=true` evidence | model-reasoning-evidence | coverage-vs-execution |
+| Sub-agent plan/execution review packet lacks `requested_model=gpt-6-astra`, `requested_reasoning_effort=xhigh`, and runtime metadata or `mode_verified_from_work_order=true` evidence | model-reasoning-evidence | coverage-vs-execution |
 | Required verification failed before commit/push, but a later commit/push succeeded | verification-abort-boundary | coverage-vs-execution |
 | Commit group missed a required validation artifact because staging relied on a broad glob | commit-group-staging-evidence | verification-abort-boundary |
 | Luba cannot see the plan, 10 review records, current stage, or human-readable progress board | human-readable-visibility-evidence | coverage-vs-execution |
@@ -156,7 +166,9 @@ Option B: The stub is too strict for a valid code path.
   → Update the stub to match the real interface contract. Do not weaken it.
 
 Option C: The assertion tests the wrong thing.
-  → Only change the assertion if Luba explicitly approves the behavior change.
+  → Correct it against an independently approved contract within the assigned
+    repair; record old/new expectations and preserve a discriminating control.
+    A change to the product requirement itself needs its own decision.
 ```
 
 ```
@@ -542,7 +554,7 @@ Plan review, execution review, code review, and governance repair packets count
 only when they include required model/reasoning evidence:
 
 ```text
-requested_model = gpt-5.5
+requested_model = gpt-6-astra
 requested_reasoning_effort = xhigh
 runtime_model_or_unavailable:
 runtime_reasoning_effort_or_unavailable:
@@ -560,7 +572,7 @@ Review Gate.
 
 Generic system/developer identity text such as "GPT-5" is not downgrade
 evidence by itself. If exact runtime metadata is unavailable but the work order
-explicitly requests `gpt-5.5` / `xhigh`, the packet can be evaluated with
+explicitly requests `gpt-6-astra` / `xhigh`, the packet can be evaluated with
 `mode_verified_from_work_order=true` unless a concrete contradictory
 runtime/request value is visible. A false downgrade stop based only on generic
 identity text is a premature stop loophole.
@@ -608,7 +620,7 @@ next scenario, slice, repair, or review packet. This is not a stop for the chat.
 A sub-agent running over 10 minutes without a protocol/evidence packet is
 over-scoped. Request or interrupt for the packet, close if needed, split the
 scope, and continue with the next bounded work order. A valid packet must start
-in the operator's language (plain language; Russian for the original author) with total phases/steps,
+in Russian/plain human language with total phases/steps,
 done/in-progress/remaining, what the phase solves, what the current step solves,
 what evidence exists, what is not proven, and the next bounded action before
 machine labels or paths. Every bounded test/QA work order must set
@@ -621,7 +633,7 @@ Machine evidence does not prove user-visible protocol compliance.
 Checklist:
 
 ```text
-☐ The status includes an operator-language plain human-readable execution board
+☐ The status includes a Russian/plain human-readable execution board
 ☐ Total task count, completed count and names, current task and owner/sub-agent, remaining count and names are visible
 ☐ Current result type is visible: code, artifact, review, policy, evidence-only, or commit boundary
 ☐ Accepted evidence, open gaps, claims still closed with reasons, and next bounded action are visible

@@ -1,13 +1,13 @@
 # Project Documentation Index
 
-Status: D0 index. The documents below are gradually filled in per work order. D0 sets the common standard, future paths, and coverage matrix.
+Status: D0 index. The documents below are gradually filled by work orders. D0 sets the common standard, the future paths and the coverage matrix.
 
 ## D0 Standard Artifacts
 
 | Artifact | Status | Purpose |
 |---|---|---|
-| [PROJECT-DOCUMENTATION-TEMPLATE.md](PROJECT-DOCUMENTATION-TEMPLATE.md) | D0-created | Common standard for human-readable project docs |
-| [_status/coverage-matrix.json](_status/coverage-matrix.json) | D0-created | Machine-readable matrix of all targets from plan Section 4 |
+| [PROJECT-DOCUMENTATION-TEMPLATE.md](PROJECT-DOCUMENTATION-TEMPLATE.md) | D0-created | The common standard for human-readable project docs |
+| [_status/coverage-matrix.json](_status/coverage-matrix.json) | D0-created | A machine matrix of all goals of plan Section 4 |
 
 ## D1 - Foundation Stack
 
@@ -93,34 +93,34 @@ Status: D0 index. The documents below are gradually filled in per work order. D0
 
 | ID | Target | Future doc path | Status |
 |---|---|---|---|
-| E-Claude | `../claude-xiigen-smart-skills` | `../claude-xiigen-smart-skills/docs/PROJECT-DOC.md` | E-Claude documented - parent review passed |
-| E-Cursor | `../cursor-xiigen-smart-skills` | `../cursor-xiigen-smart-skills/docs/PROJECT-DOC.md` | E-Cursor documented - parent review passed |
-| E-Codex | `../codex-xiigen-smart-skills` | `../codex-xiigen-smart-skills/docs/PROJECT-DOC.md` | E-Codex documented - parent review passed |
+| E-Claude | `C:\Projects\claude-xiigen-smart-skills` | `C:\Projects\claude-xiigen-smart-skills\docs\PROJECT-DOC.md` | E-Claude documented - parent review passed |
+| E-Cursor | `C:\Projects\cursor-xiigen-smart-skills` | `C:\Projects\cursor-xiigen-smart-skills\docs\PROJECT-DOC.md` | E-Cursor documented - parent review passed |
+| E-Codex | `C:\Projects\codex-xiigen-smart-skills` | `C:\Projects\codex-xiigen-smart-skills\docs\PROJECT-DOC.md` | E-Codex documented - parent review passed |
 
 ## XIIGen Extension Runtime/Token/Quality/Learnability Docs
 
-These documents provide human-readable documentation coverage for the current execution line. They help people read API/dashboard usage, Claude/Cursor/Codex runtime proof boundaries, debug/evidence scopes, local model lifecycle, and the operator-language status format. They are not readiness evidence: the docs themselves do not prove live host runtime, token savings, quality improvement, semantic quality, learnability, target promotion, locator update, or final readiness.
+These documents give human-readable documentation coverage for the current execution line. They help people to read API/dashboard usage, Claude/Cursor/Codex runtime proof boundaries, debug/evidence scopes, the local model lifecycle and the Russian status format. They are not readiness evidence: the docs themselves do not prove a live host runtime, token savings, quality improvement, semantic quality, learnability, target promotion, a locator update or final readiness.
 
 ### Total / Done / Now / Remaining
 
 | Field | Status |
 |---|---|
-| Total | 6 tracks must be brought to packet-backed evidence: runtime Claude/Cursor/Codex, token 9 pairs, quality 9 rows, DPO/lifecycle 9 rows, docs/QA, and 10 final reviews. |
+| Total | 6 tracks have to be brought to packet-backed evidence: runtime Claude/Cursor/Codex, 9 token pairs, 9 quality rows, DPO/lifecycle 9 rows, docs/QA and 10 final reviews. |
 | Done | Index links the documentation coverage docs and labels them as docs/supporting coverage only. |
 | Now | Full UI/chat readiness is not closed; token pairs 0/9; quality rows 0/9; trainable DPO rows 0/9; lifecycle rows 0/9; final reviews 0/10; claim locks false. |
-| Remaining | Real evidence tracks must proceed as separate bounded work orders; the documentation index cannot close product readiness. |
+| Remaining | Real evidence tracks must go by separate bounded work orders; documentation index cannot close product readiness. |
 
 | Doc | Purpose | Boundary |
 |---|---|---|
-| [EXTENSION-RUNTIME-TOKEN-QUALITY-LEARNABILITY-HOWTO-ru.md](../EXTENSION-RUNTIME-TOKEN-QUALITY-LEARNABILITY-HOWTO-ru.md) | Overall map of the 6 tracks, status board, UML, and the next bounded work order. | Documentation coverage only. |
-| [CLAUDE-XIIGEN-HOWTO-ru.md](../CLAUDE-XIIGEN-HOWTO-ru.md) | Claude host path and proof checklist. | Current Claude proof remains narrow/no-eval unless a live Claude packet says otherwise. |
+| [EXTENSION-RUNTIME-TOKEN-QUALITY-LEARNABILITY-HOWTO-ru.md](../EXTENSION-RUNTIME-TOKEN-QUALITY-LEARNABILITY-HOWTO-ru.md) | A common map of the 6 tracks, the status board, UML and the next bounded work order. | Documentation coverage only. |
+| [CLAUDE-XIIGEN-HOWTO-ru.md](../CLAUDE-XIIGEN-HOWTO-ru.md) | The Claude host path and the proof checklist. | Current Claude proof remains narrow/no-eval unless a live Claude packet says otherwise. |
 | [CURSOR-XIIGEN-HOWTO-ru.md](../CURSOR-XIIGEN-HOWTO-ru.md) | Cursor/VS Code Extension Host path, safe launch boundary and evidence checklist. | Cursor full UI proof remains blocked/deferred until safe launch and live evidence exist. |
 | [CODEX-XIIGEN-HOWTO-ru.md](../CODEX-XIIGEN-HOWTO-ru.md) | Codex plugin/app/chat/app-server path and adapter-smoke boundary. | Plugin/cache smoke remains narrow evidence only. |
 | [API-DASHBOARD-QA-HOWTO-ru.md](../API-DASHBOARD-QA-HOWTO-ru.md) | Dashboard/API explorer workflow with method examples, inputs, results, warnings/errors/debug/raw JSON. | Dashboard/API evidence is not live host runtime evidence. |
 | [XIIGEN-DEBUG-TRACE-HOWTO-ru.md](../XIIGEN-DEBUG-TRACE-HOWTO-ru.md) | Debug trace fields, positive and controlled error examples, redaction boundary. | Debug trace is a verification aid only. |
 | [LOCAL-MODEL-LIFECYCLE-HOWTO-ru.md](../LOCAL-MODEL-LIFECYCLE-HOWTO-ru.md) | Common repo leg vs user-local adaptive leg and lifecycle checklist. | Trainable DPO rows 0/9 and lifecycle rows 0/9 remain current. |
 | [EVIDENCE-SCOPES-HOWTO-ru.md](../EVIDENCE-SCOPES-HOWTO-ru.md) | Glossary that prevents narrow evidence from becoming final readiness silently. | Every scope says what it proves and what it cannot prove. |
-| [RUSSIAN-STATUS-AND-EXECUTION-LOG-TEMPLATE.md](../RUSSIAN-STATUS-AND-EXECUTION-LOG-TEMPLATE.md) | Copyable operator-language status/log template for future reports. | A status template does not claim product behavior. |
+| [RUSSIAN-STATUS-AND-EXECUTION-LOG-TEMPLATE.md](../RUSSIAN-STATUS-AND-EXECUTION-LOG-TEMPLATE.md) | Copyable Russian status/log template for future reports. | A status template does not claim product behavior. |
 
 ## Required Standard for Every Target
 
@@ -128,7 +128,7 @@ Every future document must include:
 
 - simple PlantUML or Mermaid UML importable to draw.io;
 - per-connection branch examples/simulations and expected results;
-- no-code algorithms in the operator's language (plain language; Russian for the original author) with actual class, method/function, parameters, input DTO and output DTO;
+- no-code algorithms in Russian with actual class, method/function, parameters, input DTO and output DTO;
 - where the logic sits in the code;
 - short important code quotations with exact file/line references and explanations;
 - test/e2e/QA mapping;

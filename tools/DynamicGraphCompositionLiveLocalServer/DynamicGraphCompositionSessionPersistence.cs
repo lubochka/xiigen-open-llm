@@ -21,7 +21,12 @@ namespace LlmFromScratch.DynamicGraphCompositionLiveLocalServer;
 
 public sealed class DynamicGraphCompositionSessionPersistence : IDisposable
 {
-    internal const string CheckpointSchema = "dynamic-graph-composition-session.v1";
+    internal const string LegacyCheckpointSchema = "dynamic-graph-composition-session.v1";
+    internal const string CheckpointSchema = "dynamic-graph-composition-session.v2";
+    private const string BootstrapDescriptorDigestDomain =
+        "dynamic-graph-composition-bootstrap-descriptor.v1";
+    private const string DerivedInitialMode = "derived_initial";
+    private const string ExplicitDeltaV1Mode = "explicit_delta_v1";
     private const string LockFileName = "host.lock";
     private const string IndexKeyFileName = "index.key";
     private const string SessionsDirectoryName = "sessions";
@@ -261,15 +266,12 @@ public sealed class DynamicGraphCompositionSessionPersistence : IDisposable
                     minimumBytes: 1,
                     maximumBytes: (int)Math.Min(MaxCheckpointBytes, remainingAggregateBytes));
                 aggregateBytes += checkpointBytes.Length;
-                PersistedCompositionSessionEnvelope envelope;
+                PersistedCompositionSession checkpoint;
                 Exception? checkpointFailure = null;
                 try
                 {
                     EnsureStrictJson(checkpointBytes);
-                    envelope = JsonSerializer.Deserialize<PersistedCompositionSessionEnvelope>(
-                                   checkpointBytes,
-                                   DynamicGraphCompositionJson.CheckpointOptions)
-                               ?? throw InvalidState("A session checkpoint envelope is required.");
+                    checkpoint = ReadCheckpoint(checkpointBytes, path);
                 }
                 catch (Exception exception)
                 {
@@ -281,81 +283,12 @@ public sealed class DynamicGraphCompositionSessionPersistence : IDisposable
                     if (checkpointFailure is null || IsNonFatalException(checkpointFailure))
                         CryptographicOperations.ZeroMemory(checkpointBytes);
                 }
-                var hmacSha256 = envelope.HmacSha256;
-                if (!string.Equals(envelope.Schema, CheckpointSchema, StringComparison.Ordinal)
-                    || envelope.Payload is null
-                    || hmacSha256 is null
-                    || !DigestPattern.IsMatch(hmacSha256))
-                {
-                    throw InvalidState("A session checkpoint envelope is invalid.");
-                }
-
-                var canonicalPayload = DynamicGraphCompositionProfilePolicy.Canonicalize(envelope.Payload);
-                Exception? canonicalFailure = null;
-                try
-                {
-                    var expectedMac = ComputeCheckpointMac(canonicalPayload);
-                    byte[]? providedMac = null;
-                    Exception? macFailure = null;
-                    try
-                    {
-                        providedMac = Convert.FromHexString(hmacSha256);
-                        if (!CryptographicOperations.FixedTimeEquals(
-                                expectedMac,
-                                providedMac))
-                        {
-                            throw InvalidState("A session checkpoint signature is invalid.");
-                        }
-                    }
-                    catch (Exception exception)
-                    {
-                        macFailure = exception;
-                        throw;
-                    }
-                    finally
-                    {
-                        if (macFailure is null || IsNonFatalException(macFailure))
-                        {
-                            Exception? providedMacZeroingFailure = null;
-                            try
-                            {
-                                if (providedMac is not null)
-                                    CryptographicOperations.ZeroMemory(providedMac);
-                            }
-                            catch (Exception exception)
-                            {
-                                providedMacZeroingFailure = exception;
-                                throw;
-                            }
-                            finally
-                            {
-                                if (providedMacZeroingFailure is null
-                                    || IsNonFatalException(providedMacZeroingFailure))
-                                {
-                                    CryptographicOperations.ZeroMemory(expectedMac);
-                                }
-                            }
-                        }
-                    }
-                }
-                catch (Exception exception)
-                {
-                    canonicalFailure = exception;
-                    throw;
-                }
-                finally
-                {
-                    if (canonicalFailure is null || IsNonFatalException(canonicalFailure))
-                        CryptographicOperations.ZeroMemory(canonicalPayload);
-                }
-
-                ValidatePayload(envelope.Payload, path);
-                if (!sessionIds.Add(envelope.Payload.SessionId)
-                    || !idempotencyIndexes.Add(envelope.Payload.OpaqueIdempotencyIndex))
+                if (!sessionIds.Add(checkpoint.SessionId)
+                    || !idempotencyIndexes.Add(checkpoint.OpaqueIdempotencyIndex))
                 {
                     throw InvalidState("Duplicate persisted session identity was found.");
                 }
-                restored.Add(envelope.Payload);
+                restored.Add(checkpoint);
             }
             AssertStateTreeIdentity();
             return restored;
@@ -387,15 +320,14 @@ public sealed class DynamicGraphCompositionSessionPersistence : IDisposable
         try
         {
             AssertStateTreeIdentity();
-            var ownedProfile = SnapshotProfile(session.Profile);
-            var ownedSession = session with { Profile = ownedProfile };
-            ValidatePayload(ownedSession, ExpectedPath(ownedSession.SessionId));
-            var canonicalPayload = DynamicGraphCompositionProfilePolicy.Canonicalize(ownedSession);
+            ArgumentNullException.ThrowIfNull(session);
+            var payload = CreateV2Payload(session, ExpectedPath(session.SessionId));
+            var canonicalPayload = DynamicGraphCompositionProfilePolicy.Canonicalize(payload);
             string mac;
             Exception? canonicalFailure = null;
             try
             {
-                var macBytes = ComputeCheckpointMac(canonicalPayload);
+                var macBytes = ComputeCheckpointMac(CheckpointSchema, canonicalPayload);
                 Exception? macFailure = null;
                 try
                 {
@@ -423,9 +355,9 @@ public sealed class DynamicGraphCompositionSessionPersistence : IDisposable
                     CryptographicOperations.ZeroMemory(canonicalPayload);
             }
 
-            var envelope = new PersistedCompositionSessionEnvelope(
+            var envelope = new PersistedCompositionSessionV2Envelope(
                 CheckpointSchema,
-                ownedSession,
+                payload,
                 mac);
             byte[]? checkpointBytes = null;
             var checkpointOwnershipTransferred = false;
@@ -439,7 +371,7 @@ public sealed class DynamicGraphCompositionSessionPersistence : IDisposable
                     throw InvalidState("A session checkpoint exceeds the bounded size.");
                 WriteNewAtomic(
                     _sessionsDirectory!,
-                    $"{ownedSession.SessionId}.json",
+                    $"{payload.SessionId}.json",
                     checkpointBytes);
                 checkpointOwnershipTransferred = true;
                 AssertStateTreeIdentity();
@@ -504,25 +436,148 @@ public sealed class DynamicGraphCompositionSessionPersistence : IDisposable
         }
     }
 
-    private void ValidatePayload(PersistedCompositionSession payload, string path)
+    private PersistedCompositionSession ReadCheckpoint(byte[] checkpointBytes, string path)
+    {
+        using var document = JsonDocument.Parse(checkpointBytes, new JsonDocumentOptions
+        {
+            AllowTrailingCommas = false,
+            CommentHandling = JsonCommentHandling.Disallow,
+            MaxDepth = 64
+        });
+        if (document.RootElement.ValueKind != JsonValueKind.Object
+            || !document.RootElement.TryGetProperty("schema", out var schemaElement)
+            || schemaElement.ValueKind != JsonValueKind.String)
+        {
+            throw InvalidState("A session checkpoint envelope is invalid.");
+        }
+
+        var schema = schemaElement.GetString();
+        if (string.Equals(schema, LegacyCheckpointSchema, StringComparison.Ordinal))
+        {
+            var envelope = JsonSerializer.Deserialize<PersistedCompositionSessionV1Envelope>(
+                               checkpointBytes,
+                               DynamicGraphCompositionJson.CheckpointOptions)
+                           ?? throw InvalidState("A session checkpoint envelope is required.");
+            if (!string.Equals(envelope.Schema, LegacyCheckpointSchema, StringComparison.Ordinal)
+                || envelope.Payload is null
+                || !string.Equals(
+                    envelope.Payload.Schema,
+                    LegacyCheckpointSchema,
+                    StringComparison.Ordinal))
+            {
+                throw InvalidState("A session checkpoint envelope is invalid.");
+            }
+            VerifyCheckpointMac(
+                LegacyCheckpointSchema,
+                envelope.Payload,
+                envelope.HmacSha256);
+            ValidateV1Payload(envelope.Payload, path);
+            return new PersistedCompositionSession(
+                LegacyCheckpointSchema,
+                envelope.Payload.SessionId,
+                envelope.Payload.TenantIndex,
+                envelope.Payload.OpaqueIdempotencyIndex,
+                envelope.Payload.CanonicalDigest,
+                envelope.Payload.CreatedAtUtc,
+                envelope.Payload.ExpiresAtUtc,
+                SnapshotProfile(envelope.Payload.Profile),
+                envelope.Payload.Evidence with { },
+                Capture: null,
+                AuthenticatedCheckpoint: null);
+        }
+
+        if (!string.Equals(schema, CheckpointSchema, StringComparison.Ordinal))
+            throw InvalidState("A session checkpoint schema is unsupported.");
+
+        var v2Envelope = JsonSerializer.Deserialize<PersistedCompositionSessionV2Envelope>(
+                             checkpointBytes,
+                             DynamicGraphCompositionJson.CheckpointOptions)
+                         ?? throw InvalidState("A session checkpoint envelope is required.");
+        if (!string.Equals(v2Envelope.Schema, CheckpointSchema, StringComparison.Ordinal)
+            || v2Envelope.Payload is null
+            || !string.Equals(
+                v2Envelope.Payload.Schema,
+                CheckpointSchema,
+                StringComparison.Ordinal))
+        {
+            throw InvalidState("A session checkpoint envelope is invalid.");
+        }
+
+        var normalizedPayload = NormalizeV2MutationProof(v2Envelope.Payload);
+        VerifyCheckpointMac(
+            CheckpointSchema,
+            normalizedPayload,
+            v2Envelope.HmacSha256);
+        return ValidateAndNormalizeV2Payload(normalizedPayload, path);
+    }
+
+    private void VerifyCheckpointMac<T>(string schema, T payload, string? hmacSha256)
+    {
+        if (hmacSha256 is null || !DigestPattern.IsMatch(hmacSha256))
+            throw InvalidState("A session checkpoint envelope is invalid.");
+
+        var canonicalPayload = DynamicGraphCompositionProfilePolicy.Canonicalize(payload);
+        Exception? canonicalFailure = null;
+        try
+        {
+            var expectedMac = ComputeCheckpointMac(schema, canonicalPayload);
+            byte[]? providedMac = null;
+            Exception? macFailure = null;
+            try
+            {
+                providedMac = Convert.FromHexString(hmacSha256);
+                if (!CryptographicOperations.FixedTimeEquals(expectedMac, providedMac))
+                    throw InvalidState("A session checkpoint signature is invalid.");
+            }
+            catch (Exception exception)
+            {
+                macFailure = exception;
+                throw;
+            }
+            finally
+            {
+                if (macFailure is null || IsNonFatalException(macFailure))
+                {
+                    if (providedMac is not null)
+                        CryptographicOperations.ZeroMemory(providedMac);
+                    CryptographicOperations.ZeroMemory(expectedMac);
+                }
+            }
+        }
+        catch (Exception exception)
+        {
+            canonicalFailure = exception;
+            throw;
+        }
+        finally
+        {
+            if (canonicalFailure is null || IsNonFatalException(canonicalFailure))
+                CryptographicOperations.ZeroMemory(canonicalPayload);
+        }
+    }
+
+    private void ValidateV1Payload(
+        PersistedCompositionSessionV1Payload payload,
+        string path)
     {
         var sessionId = payload.SessionId;
-        if (!string.Equals(payload.Schema, CheckpointSchema, StringComparison.Ordinal)
-            || sessionId is null
-            || !SessionIdPattern.IsMatch(sessionId)
-            || !string.Equals(path, ExpectedPath(sessionId), StringComparison.Ordinal)
-            || !DigestPattern.IsMatch(payload.TenantIndex ?? string.Empty)
-            || !DigestPattern.IsMatch(payload.OpaqueIdempotencyIndex ?? string.Empty)
+        if (!string.Equals(payload.Schema, LegacyCheckpointSchema, StringComparison.Ordinal)
+            || !HasValidCommonPayload(
+                sessionId,
+                payload.TenantIndex,
+                payload.OpaqueIdempotencyIndex,
+                payload.CreatedAtUtc,
+                payload.ExpiresAtUtc,
+                path)
             || !DigestPattern.IsMatch(payload.CanonicalDigest ?? string.Empty)
-            || payload.CreatedAtUtc.Offset != TimeSpan.Zero
-            || payload.ExpiresAtUtc.Offset != TimeSpan.Zero
-            || payload.ExpiresAtUtc <= payload.CreatedAtUtc
             || payload.Profile is null
             || payload.Evidence is null
             || payload.Evidence.Revision != 1
             || !payload.Evidence.InitialRevisionAdvanced
-            || payload.Evidence.NodeCount is < 0 or > DynamicGraphCompositionServerOptions.MaxGraphNodes
-            || payload.Evidence.EdgeCount is < 0 or > DynamicGraphCompositionServerOptions.MaxGraphEdges
+            || payload.Evidence.NodeCount is < 0
+                or > DynamicGraphCompositionServerOptions.MaxGraphNodes
+            || payload.Evidence.EdgeCount is < 0
+                or > DynamicGraphCompositionServerOptions.MaxGraphEdges
             || !IsKnownSourceKind(payload.Evidence.SourceKind))
         {
             throw InvalidState("A session checkpoint payload is invalid.");
@@ -532,20 +587,360 @@ public sealed class DynamicGraphCompositionSessionPersistence : IDisposable
             payload.Profile,
             payload.Profile.TenantId);
         if (!admission.IsAccepted
-            || !string.Equals(admission.CanonicalDigest, payload.CanonicalDigest, StringComparison.Ordinal)
+            || !string.Equals(
+                admission.CanonicalDigest,
+                payload.CanonicalDigest,
+                StringComparison.Ordinal)
             || !string.Equals(
                 DeriveIndex("tenant", payload.Profile.TenantId),
                 payload.TenantIndex,
                 StringComparison.Ordinal)
-            || !string.Equals(payload.Profile.ProfileId, payload.Evidence.ProfileId, StringComparison.Ordinal))
+            || !string.Equals(
+                payload.Profile.ProfileId,
+                payload.Evidence.ProfileId,
+                StringComparison.Ordinal))
         {
             throw InvalidState("A persisted composition profile is invalid.");
         }
     }
 
-    private byte[] ComputeCheckpointMac(byte[] canonicalPayload)
+    private PersistedCompositionSessionV2Payload CreateV2Payload(
+        PersistedCompositionSession session,
+        string path)
     {
-        var domain = Encoding.UTF8.GetBytes(CheckpointSchema);
+        if (!string.Equals(session.Schema, CheckpointSchema, StringComparison.Ordinal)
+            || session.Profile is null
+            || session.Evidence is null
+            || session.Capture is null
+            || session.AuthenticatedCheckpoint is not null
+            || !HasValidCommonPayload(
+                session.SessionId,
+                session.TenantIndex,
+                session.OpaqueIdempotencyIndex,
+                session.CreatedAtUtc,
+                session.ExpiresAtUtc,
+                path)
+            || !DigestPattern.IsMatch(session.CanonicalDigest ?? string.Empty))
+        {
+            throw InvalidState("A session checkpoint payload is invalid.");
+        }
+
+        var profile = SnapshotProfile(session.Profile);
+        var capture = session.Capture;
+        var currentAdmission = DynamicGraphCompositionProfilePolicy.ValidateOwnedSnapshot(
+            profile,
+            profile.TenantId);
+        if (!currentAdmission.IsAccepted
+            || !ProfilesCanonicalEqual(profile, capture.CurrentProfile)
+            || !string.Equals(
+                DeriveIndex("tenant", profile.TenantId),
+                session.TenantIndex,
+                StringComparison.Ordinal)
+            || capture.Revision != 1
+            || capture.SourceKind != DynamicGraphBuildSourceKind.LogicalRegistryProjection
+            || !capture.InitialRevisionAdvanced
+            || !CaptureMatchesProfileAndInitialEvidence(
+                capture,
+                profile,
+                session.Evidence))
+        {
+            throw InvalidState("A persisted composition checkpoint capture is invalid.");
+        }
+
+        var derived = new PersistedTopologyDerivedInitialMutationProof(DerivedInitialMode);
+        var mutationElement = JsonSerializer.SerializeToElement(
+            derived,
+            DynamicGraphCompositionJson.CheckpointOptions);
+        var payload = new PersistedCompositionSessionV2Payload(
+            CheckpointSchema,
+            session.SessionId,
+            session.TenantIndex,
+            session.OpaqueIdempotencyIndex,
+            session.CreatedAtUtc,
+            session.ExpiresAtUtc,
+            new PersistedCompositionBootstrapV2(
+                session.CanonicalDigest!,
+                ComputeDescriptorSha256(profile),
+                1,
+                nameof(DynamicGraphBuildSourceKind.LogicalRegistryProjection),
+                session.Evidence.NodeCount,
+                session.Evidence.EdgeCount,
+                true),
+            new PersistedCompositionCurrentV2(
+                currentAdmission.CanonicalDigest!,
+                profile,
+                new PersistedCompositionCurrentProofV2(
+                    capture.Revision,
+                    nameof(DynamicGraphBuildSourceKind.LogicalRegistryProjection),
+                    ToPersistedBudgetProof(capture.BudgetProof),
+                    true,
+                    mutationElement)));
+        _ = ValidateAndNormalizeV2Payload(payload, path);
+        return payload;
+    }
+
+    private PersistedCompositionSession ValidateAndNormalizeV2Payload(
+        PersistedCompositionSessionV2Payload payload,
+        string path)
+    {
+        if (!string.Equals(payload.Schema, CheckpointSchema, StringComparison.Ordinal)
+            || payload.Bootstrap is null
+            || payload.Current is null
+            || payload.Current.Profile is null
+            || payload.Current.Proof is null
+            || payload.Current.Proof.BudgetProof is null
+            || !HasValidCommonPayload(
+                payload.SessionId,
+                payload.TenantIndex,
+                payload.OpaqueIdempotencyIndex,
+                payload.CreatedAtUtc,
+                payload.ExpiresAtUtc,
+                path)
+            || !DigestPattern.IsMatch(payload.Bootstrap.CanonicalDigest ?? string.Empty)
+            || !DigestPattern.IsMatch(payload.Bootstrap.DescriptorSha256 ?? string.Empty)
+            || !DigestPattern.IsMatch(payload.Current.CanonicalDigest ?? string.Empty)
+            || payload.Bootstrap.Revision != 1
+            || !payload.Bootstrap.InitialRevisionAdvanced
+            || !payload.Current.Proof.InitialRevisionAdvanced
+            || !string.Equals(
+                payload.Bootstrap.SourceKind,
+                nameof(DynamicGraphBuildSourceKind.LogicalRegistryProjection),
+                StringComparison.Ordinal)
+            || !string.Equals(
+                payload.Current.Proof.SourceKind,
+                nameof(DynamicGraphBuildSourceKind.LogicalRegistryProjection),
+                StringComparison.Ordinal)
+            || payload.Bootstrap.NodeCount is < 0
+                or > DynamicGraphCompositionServerOptions.MaxGraphNodes
+            || payload.Bootstrap.EdgeCount is < 0
+                or > DynamicGraphCompositionServerOptions.MaxGraphEdges
+            || payload.Current.Proof.Revision is < 1 or long.MaxValue)
+        {
+            throw InvalidState("A version-two session checkpoint payload is invalid.");
+        }
+
+        var profile = SnapshotProfile(payload.Current.Profile);
+        var admission = DynamicGraphCompositionProfilePolicy.ValidateOwnedSnapshot(
+            profile,
+            profile.TenantId);
+        if (!admission.IsAccepted
+            || !string.Equals(
+                admission.CanonicalDigest,
+                payload.Current.CanonicalDigest,
+                StringComparison.Ordinal)
+            || !string.Equals(
+                ComputeDescriptorSha256(profile),
+                payload.Bootstrap.DescriptorSha256,
+                StringComparison.Ordinal)
+            || !string.Equals(
+                DeriveIndex("tenant", profile.TenantId),
+                payload.TenantIndex,
+                StringComparison.Ordinal))
+        {
+            throw InvalidState("A persisted version-two composition profile is invalid.");
+        }
+
+        var budget = payload.Current.Proof.BudgetProof;
+        if (budget.ExceededDimensions is null
+            || budget.MaxNodes != profile.Budget.MaxNodes
+            || budget.MaxEdges != profile.Budget.MaxEdges
+            || budget.MaxDepth != profile.Budget.MaxDepth
+            || budget.MaxParallelBranches != profile.Budget.MaxParallelBranches
+            || budget.ActualNodes != profile.NodeDefinitions.Length
+            || budget.ActualEdges != profile.EdgeBindings.Length
+            || budget.ActualDepth < 0
+            || budget.ActualParallelBranches < 0
+            || !budget.WithinBudget
+            || budget.ExceededDimensions.Length != 0)
+        {
+            throw InvalidState("A persisted version-two topology budget proof is invalid.");
+        }
+
+        var evidence = CreateMutationEvidence(payload.Current, profile);
+        if (payload.Current.Proof.Revision == 1)
+        {
+            if (!string.Equals(
+                    payload.Bootstrap.CanonicalDigest,
+                    payload.Current.CanonicalDigest,
+                    StringComparison.Ordinal)
+                || payload.Bootstrap.NodeCount != profile.NodeDefinitions.Length
+                || payload.Bootstrap.EdgeCount != profile.EdgeBindings.Length
+                || !IsExactDerivedInitialEvidence(evidence, profile))
+            {
+                throw InvalidState("A derived initial topology proof is invalid.");
+            }
+        }
+        else if (!IsValidExplicitDeltaEvidence(evidence, profile))
+        {
+            throw InvalidState("An explicit topology delta proof is invalid.");
+        }
+
+        var budgetProof = new TopologyBudgetProof(
+            budget.MaxNodes,
+            budget.ActualNodes,
+            budget.MaxEdges,
+            budget.ActualEdges,
+            budget.MaxDepth,
+            budget.ActualDepth,
+            budget.MaxParallelBranches,
+            budget.ActualParallelBranches,
+            budget.WithinBudget,
+            Array.AsReadOnly(budget.ExceededDimensions.ToArray()));
+        var authenticated = new DynamicGraphLogicalOrchestratorAuthenticatedCheckpoint(
+            payload.Current.Proof.Revision,
+            DynamicGraphBuildSourceKind.LogicalRegistryProjection,
+            budgetProof,
+            evidence,
+            true);
+        var bootstrapEvidence = new CompositionEvidenceHttpResponse(
+            profile.ProfileId,
+            1,
+            payload.Bootstrap.SourceKind,
+            payload.Bootstrap.NodeCount,
+            payload.Bootstrap.EdgeCount,
+            true);
+        return new PersistedCompositionSession(
+            CheckpointSchema,
+            payload.SessionId,
+            payload.TenantIndex,
+            payload.OpaqueIdempotencyIndex,
+            payload.Bootstrap.CanonicalDigest!,
+            payload.CreatedAtUtc,
+            payload.ExpiresAtUtc,
+            profile,
+            bootstrapEvidence,
+            Capture: null,
+            authenticated);
+    }
+
+    private static PersistedCompositionSessionV2Payload NormalizeV2MutationProof(
+        PersistedCompositionSessionV2Payload payload)
+    {
+        if (payload.Current?.Proof is null
+            || payload.Current.Proof.MutationProof.ValueKind != JsonValueKind.Object
+            || !payload.Current.Proof.MutationProof.TryGetProperty(
+                "mode",
+                out var modeElement)
+            || modeElement.ValueKind != JsonValueKind.String)
+        {
+            throw InvalidState("A version-two topology mutation proof is invalid.");
+        }
+
+        var mode = modeElement.GetString();
+        JsonElement normalized;
+        if (string.Equals(mode, DerivedInitialMode, StringComparison.Ordinal)
+            && payload.Current.Proof.Revision == 1)
+        {
+            var derived =
+                payload.Current.Proof.MutationProof.Deserialize<
+                    PersistedTopologyDerivedInitialMutationProof>(
+                    DynamicGraphCompositionJson.CheckpointOptions)
+                ?? throw InvalidState("A derived initial topology proof is required.");
+            if (!string.Equals(derived.Mode, DerivedInitialMode, StringComparison.Ordinal))
+                throw InvalidState("A derived initial topology proof is invalid.");
+            normalized = JsonSerializer.SerializeToElement(
+                derived,
+                DynamicGraphCompositionJson.CheckpointOptions);
+        }
+        else if (string.Equals(mode, ExplicitDeltaV1Mode, StringComparison.Ordinal)
+                 && payload.Current.Proof.Revision > 1)
+        {
+            var explicitDelta =
+                payload.Current.Proof.MutationProof.Deserialize<
+                    PersistedTopologyExplicitDeltaV1MutationProof>(
+                    DynamicGraphCompositionJson.CheckpointOptions)
+                ?? throw InvalidState("An explicit topology delta proof is required.");
+            if (!string.Equals(
+                    explicitDelta.Mode,
+                    ExplicitDeltaV1Mode,
+                    StringComparison.Ordinal))
+            {
+                throw InvalidState("An explicit topology delta proof is invalid.");
+            }
+            normalized = JsonSerializer.SerializeToElement(
+                explicitDelta,
+                DynamicGraphCompositionJson.CheckpointOptions);
+        }
+        else
+        {
+            throw InvalidState("The topology mutation proof mode does not match its revision.");
+        }
+
+        return payload with
+        {
+            Current = payload.Current with
+            {
+                Proof = payload.Current.Proof with { MutationProof = normalized }
+            }
+        };
+    }
+
+    private static TopologyMutationEvidence CreateMutationEvidence(
+        PersistedCompositionCurrentV2 current,
+        DynamicGraphLogicalOrchestratorBootstrapProfile profile)
+    {
+        if (current.Proof.Revision == 1)
+        {
+            return new TopologyMutationEvidence(
+                profile.SignalId,
+                DynamicGraphBuildSourceKind.LogicalRegistryProjection,
+                profile.SourceRef,
+                profile.TraceRef,
+                Array.AsReadOnly(profile.NodeDefinitions
+                    .Select(definition => definition.Descriptor.NodeId)
+                    .OrderBy(value => value, StringComparer.Ordinal)
+                    .ToArray()),
+                Array.AsReadOnly(Array.Empty<string>()),
+                Array.AsReadOnly(Array.Empty<string>()),
+                Array.AsReadOnly(profile.EdgeBindings
+                    .Select(binding => binding.EdgeId)
+                    .OrderBy(value => value, StringComparer.Ordinal)
+                    .ToArray()),
+                Array.AsReadOnly(Array.Empty<string>()),
+                Array.AsReadOnly(Array.Empty<string>()),
+                Array.AsReadOnly(Array.Empty<string>()),
+                true);
+        }
+
+        var explicitDelta =
+            current.Proof.MutationProof.Deserialize<
+                PersistedTopologyExplicitDeltaV1MutationProof>(
+                DynamicGraphCompositionJson.CheckpointOptions)
+            ?? throw InvalidState("An explicit topology delta proof is required.");
+        return new TopologyMutationEvidence(
+            profile.SignalId,
+            DynamicGraphBuildSourceKind.LogicalRegistryProjection,
+            profile.SourceRef,
+            profile.TraceRef,
+            Array.AsReadOnly(explicitDelta.ProposedAddedNodeIds.ToArray()),
+            Array.AsReadOnly(explicitDelta.ProposedRemovedNodeIds.ToArray()),
+            Array.AsReadOnly(explicitDelta.ProposedUpdatedNodeIds.ToArray()),
+            Array.AsReadOnly(explicitDelta.ProposedAddedEdgeIds.ToArray()),
+            Array.AsReadOnly(explicitDelta.ProposedRemovedEdgeIds.ToArray()),
+            Array.AsReadOnly(explicitDelta.ProposedUpdatedEdgeIds.ToArray()),
+            Array.AsReadOnly(explicitDelta.ProposedReorderedNodeIds.ToArray()),
+            explicitDelta.MutationApplied);
+    }
+
+    private bool HasValidCommonPayload(
+        string? sessionId,
+        string? tenantIndex,
+        string? idempotencyIndex,
+        DateTimeOffset createdAtUtc,
+        DateTimeOffset expiresAtUtc,
+        string path)
+        => sessionId is not null
+           && SessionIdPattern.IsMatch(sessionId)
+           && string.Equals(path, ExpectedPath(sessionId), StringComparison.Ordinal)
+           && DigestPattern.IsMatch(tenantIndex ?? string.Empty)
+           && DigestPattern.IsMatch(idempotencyIndex ?? string.Empty)
+           && createdAtUtc.Offset == TimeSpan.Zero
+           && expiresAtUtc.Offset == TimeSpan.Zero
+           && expiresAtUtc > createdAtUtc;
+
+    private byte[] ComputeCheckpointMac(string schema, byte[] canonicalPayload)
+    {
+        var domain = Encoding.UTF8.GetBytes(schema);
         var signed = new byte[sizeof(int) + domain.Length + canonicalPayload.Length];
         Exception? computationFailure = null;
         try
@@ -587,6 +982,327 @@ public sealed class DynamicGraphCompositionSessionPersistence : IDisposable
         => Enum.TryParse<DynamicGraphBuildSourceKind>(sourceKind, ignoreCase: false, out var parsed)
            && Enum.IsDefined(parsed)
            && string.Equals(sourceKind, parsed.ToString(), StringComparison.Ordinal);
+
+    internal static string ComputeDescriptorSha256(
+        DynamicGraphLogicalOrchestratorBootstrapProfile profile)
+    {
+        ArgumentNullException.ThrowIfNull(profile);
+        var domain = Encoding.UTF8.GetBytes(BootstrapDescriptorDigestDomain);
+        var profileId = Encoding.UTF8.GetBytes(profile.ProfileId);
+        var tenantId = Encoding.UTF8.GetBytes(profile.TenantId);
+        var domainTag = Encoding.UTF8.GetBytes(profile.DomainTag);
+        var contextId = Encoding.UTF8.GetBytes(profile.ContextId);
+        var length = checked(
+            sizeof(int) + domain.Length
+            + sizeof(int) + profileId.Length
+            + sizeof(int) + tenantId.Length
+            + sizeof(int) + domainTag.Length
+            + sizeof(int) + contextId.Length);
+        var payload = new byte[length];
+        byte[]? digest = null;
+        try
+        {
+            var offset = 0;
+            WriteLengthPrefixed(domain, payload, ref offset);
+            WriteLengthPrefixed(profileId, payload, ref offset);
+            WriteLengthPrefixed(tenantId, payload, ref offset);
+            WriteLengthPrefixed(domainTag, payload, ref offset);
+            WriteLengthPrefixed(contextId, payload, ref offset);
+            digest = SHA256.HashData(payload);
+            return Convert.ToHexString(digest);
+        }
+        finally
+        {
+            if (digest is not null)
+                CryptographicOperations.ZeroMemory(digest);
+            CryptographicOperations.ZeroMemory(payload);
+            CryptographicOperations.ZeroMemory(domain);
+            CryptographicOperations.ZeroMemory(profileId);
+            CryptographicOperations.ZeroMemory(tenantId);
+            CryptographicOperations.ZeroMemory(domainTag);
+            CryptographicOperations.ZeroMemory(contextId);
+        }
+    }
+
+    private static void WriteLengthPrefixed(byte[] value, byte[] destination, ref int offset)
+    {
+        BinaryPrimitives.WriteInt32BigEndian(
+            destination.AsSpan(offset, sizeof(int)),
+            value.Length);
+        offset += sizeof(int);
+        value.CopyTo(destination, offset);
+        offset += value.Length;
+    }
+
+    private static PersistedTopologyBudgetProofV2 ToPersistedBudgetProof(
+        TopologyBudgetProof proof)
+        => new(
+            proof.MaxNodes,
+            proof.ActualNodes,
+            proof.MaxEdges,
+            proof.ActualEdges,
+            proof.MaxDepth,
+            proof.ActualDepth,
+            proof.MaxParallelBranches,
+            proof.ActualParallelBranches,
+            proof.WithinBudget,
+            proof.ExceededDimensions.ToArray());
+
+    private static bool ProfilesCanonicalEqual(
+        DynamicGraphLogicalOrchestratorBootstrapProfile left,
+        DynamicGraphLogicalOrchestratorBootstrapProfile? right)
+    {
+        if (right is null)
+            return false;
+        var leftBytes = DynamicGraphCompositionProfilePolicy.Canonicalize(left);
+        var rightBytes = DynamicGraphCompositionProfilePolicy.Canonicalize(right);
+        try
+        {
+            return leftBytes.AsSpan().SequenceEqual(rightBytes);
+        }
+        finally
+        {
+            CryptographicOperations.ZeroMemory(leftBytes);
+            CryptographicOperations.ZeroMemory(rightBytes);
+        }
+    }
+
+    private static bool CaptureMatchesProfileAndInitialEvidence(
+        DynamicGraphLogicalOrchestratorCheckpointCapture capture,
+        DynamicGraphLogicalOrchestratorBootstrapProfile profile,
+        CompositionEvidenceHttpResponse evidence)
+    {
+        if (capture.Topology is null
+            || capture.BudgetProof is null
+            || capture.MutationEvidence is null
+            || capture.MutationEvidence.ProposedAddedNodeIds is null
+            || capture.MutationEvidence.ProposedRemovedNodeIds is null
+            || capture.MutationEvidence.ProposedUpdatedNodeIds is null
+            || capture.MutationEvidence.ProposedAddedEdgeIds is null
+            || capture.MutationEvidence.ProposedRemovedEdgeIds is null
+            || capture.MutationEvidence.ProposedUpdatedEdgeIds is null
+            || capture.MutationEvidence.ProposedReorderedNodeIds is null
+            || capture.BudgetProof.ExceededDimensions is null
+            || evidence.Revision != 1
+            || !evidence.InitialRevisionAdvanced
+            || !string.Equals(evidence.ProfileId, profile.ProfileId, StringComparison.Ordinal)
+            || !string.Equals(
+                evidence.SourceKind,
+                nameof(DynamicGraphBuildSourceKind.LogicalRegistryProjection),
+                StringComparison.Ordinal)
+            || evidence.NodeCount != capture.NodeCount
+            || evidence.EdgeCount != capture.EdgeCount
+            || capture.NodeCount != capture.Topology.Nodes.Count
+            || capture.EdgeCount != capture.Topology.Edges.Count
+            || capture.Revision != 1
+            || capture.SourceKind != DynamicGraphBuildSourceKind.LogicalRegistryProjection
+            || !string.Equals(capture.SignalId, profile.SignalId, StringComparison.Ordinal)
+            || !string.Equals(capture.SourceRef, profile.SourceRef, StringComparison.Ordinal)
+            || !string.Equals(capture.TraceRef, profile.TraceRef, StringComparison.Ordinal)
+            || !string.Equals(capture.Topology.TenantId, profile.TenantId, StringComparison.Ordinal)
+            || !string.Equals(capture.Topology.DomainTag, profile.DomainTag, StringComparison.Ordinal)
+            || !string.Equals(capture.Topology.ContextId, profile.ContextId, StringComparison.Ordinal)
+            || capture.BudgetProof.MaxNodes != profile.Budget.MaxNodes
+            || capture.BudgetProof.MaxEdges != profile.Budget.MaxEdges
+            || capture.BudgetProof.MaxDepth != profile.Budget.MaxDepth
+            || capture.BudgetProof.MaxParallelBranches != profile.Budget.MaxParallelBranches
+            || capture.BudgetProof.ActualNodes != capture.NodeCount
+            || capture.BudgetProof.ActualEdges != capture.EdgeCount
+            || capture.BudgetProof.ActualDepth != CalculateOrdinaryDepth(capture.Topology)
+            || capture.BudgetProof.ActualParallelBranches
+                != CalculateParallelBranchWidth(capture.Topology)
+            || !capture.BudgetProof.WithinBudget
+            || capture.BudgetProof.ExceededDimensions.Count != 0
+            || !string.Equals(
+                capture.MutationEvidence.SignalId,
+                profile.SignalId,
+                StringComparison.Ordinal)
+            || capture.MutationEvidence.SourceKind
+                != DynamicGraphBuildSourceKind.LogicalRegistryProjection
+            || !string.Equals(
+                capture.MutationEvidence.SourceRef,
+                profile.SourceRef,
+                StringComparison.Ordinal)
+            || !string.Equals(
+                capture.MutationEvidence.TraceRef,
+                profile.TraceRef,
+                StringComparison.Ordinal)
+            || !capture.MutationEvidence.MutationApplied)
+        {
+            return false;
+        }
+
+        var profileNodes = profile.NodeDefinitions
+            .Select(definition => definition.Descriptor.NodeId)
+            .OrderBy(value => value, StringComparer.Ordinal)
+            .ToArray();
+        var profileEdges = profile.EdgeBindings
+            .Select(binding => binding.EdgeId)
+            .OrderBy(value => value, StringComparer.Ordinal)
+            .ToArray();
+        return profileNodes.SequenceEqual(
+                   capture.MutationEvidence.ProposedAddedNodeIds,
+                   StringComparer.Ordinal)
+               && profileEdges.SequenceEqual(
+                   capture.MutationEvidence.ProposedAddedEdgeIds,
+                   StringComparer.Ordinal)
+               && capture.MutationEvidence.ProposedRemovedNodeIds.Count == 0
+               && capture.MutationEvidence.ProposedUpdatedNodeIds.Count == 0
+               && capture.MutationEvidence.ProposedRemovedEdgeIds.Count == 0
+               && capture.MutationEvidence.ProposedUpdatedEdgeIds.Count == 0
+               && capture.MutationEvidence.ProposedReorderedNodeIds.Count == 0;
+    }
+
+    private static bool IsExactDerivedInitialEvidence(
+        TopologyMutationEvidence evidence,
+        DynamicGraphLogicalOrchestratorBootstrapProfile profile)
+        => evidence.MutationApplied
+           && IsCanonicalList(evidence.ProposedAddedNodeIds)
+           && IsCanonicalList(evidence.ProposedAddedEdgeIds)
+           && evidence.ProposedAddedNodeIds.SequenceEqual(
+               profile.NodeDefinitions
+                   .Select(definition => definition.Descriptor.NodeId)
+                   .OrderBy(value => value, StringComparer.Ordinal),
+               StringComparer.Ordinal)
+           && evidence.ProposedAddedEdgeIds.SequenceEqual(
+               profile.EdgeBindings
+                   .Select(binding => binding.EdgeId)
+                   .OrderBy(value => value, StringComparer.Ordinal),
+               StringComparer.Ordinal)
+           && evidence.ProposedRemovedNodeIds.Count == 0
+           && evidence.ProposedUpdatedNodeIds.Count == 0
+           && evidence.ProposedRemovedEdgeIds.Count == 0
+           && evidence.ProposedUpdatedEdgeIds.Count == 0
+           && evidence.ProposedReorderedNodeIds.Count == 0;
+
+    private static bool IsValidExplicitDeltaEvidence(
+        TopologyMutationEvidence evidence,
+        DynamicGraphLogicalOrchestratorBootstrapProfile profile)
+    {
+        var lists = new[]
+        {
+            evidence.ProposedAddedNodeIds,
+            evidence.ProposedRemovedNodeIds,
+            evidence.ProposedUpdatedNodeIds,
+            evidence.ProposedAddedEdgeIds,
+            evidence.ProposedRemovedEdgeIds,
+            evidence.ProposedUpdatedEdgeIds,
+            evidence.ProposedReorderedNodeIds
+        };
+        if (lists.Any(list => list is null || !IsCanonicalList(list)))
+            return false;
+
+        var nodeIds = profile.NodeDefinitions
+            .Select(definition => definition.Descriptor.NodeId)
+            .ToHashSet(StringComparer.Ordinal);
+        var edgeIds = profile.EdgeBindings
+            .Select(binding => binding.EdgeId)
+            .ToHashSet(StringComparer.Ordinal);
+        var addedNodes = evidence.ProposedAddedNodeIds.ToHashSet(StringComparer.Ordinal);
+        var removedNodes = evidence.ProposedRemovedNodeIds.ToHashSet(StringComparer.Ordinal);
+        var updatedNodes = evidence.ProposedUpdatedNodeIds.ToHashSet(StringComparer.Ordinal);
+        var reorderedNodes = evidence.ProposedReorderedNodeIds.ToHashSet(StringComparer.Ordinal);
+        var addedEdges = evidence.ProposedAddedEdgeIds.ToHashSet(StringComparer.Ordinal);
+        var removedEdges = evidence.ProposedRemovedEdgeIds.ToHashSet(StringComparer.Ordinal);
+        var updatedEdges = evidence.ProposedUpdatedEdgeIds.ToHashSet(StringComparer.Ordinal);
+        var any = lists.Any(list => list.Count > 0);
+        return addedNodes.IsSubsetOf(nodeIds)
+               && updatedNodes.IsSubsetOf(nodeIds)
+               && reorderedNodes.IsSubsetOf(nodeIds)
+               && !removedNodes.Overlaps(nodeIds)
+               && !addedNodes.Overlaps(removedNodes)
+               && !addedNodes.Overlaps(updatedNodes)
+               && !addedNodes.Overlaps(reorderedNodes)
+               && !removedNodes.Overlaps(updatedNodes)
+               && !removedNodes.Overlaps(reorderedNodes)
+               && addedEdges.IsSubsetOf(edgeIds)
+               && updatedEdges.IsSubsetOf(edgeIds)
+               && !removedEdges.Overlaps(edgeIds)
+               && !addedEdges.Overlaps(removedEdges)
+               && !addedEdges.Overlaps(updatedEdges)
+               && !removedEdges.Overlaps(updatedEdges)
+               && any
+               && evidence.MutationApplied == any;
+    }
+
+    private static bool IsCanonicalList(IReadOnlyList<string> values)
+        => values.All(value =>
+               !string.IsNullOrWhiteSpace(value)
+               && string.Equals(value, value.Trim(), StringComparison.Ordinal))
+           && values.SequenceEqual(
+               values.OrderBy(value => value, StringComparer.Ordinal),
+               StringComparer.Ordinal)
+           && values.Distinct(StringComparer.Ordinal).Count() == values.Count;
+
+    private static int CalculateOrdinaryDepth(DynamicGraphTopology topology)
+    {
+        var positions = topology.Order.ToDictionary(
+            entry => entry.NodeId,
+            entry => entry.Position,
+            StringComparer.Ordinal);
+        var adjacency = topology.Nodes.ToDictionary(
+            node => node.NodeId,
+            _ => new List<string>(),
+            StringComparer.Ordinal);
+        var indegree = topology.Nodes.ToDictionary(
+            node => node.NodeId,
+            _ => 0,
+            StringComparer.Ordinal);
+        var depths = topology.Nodes.ToDictionary(
+            node => node.NodeId,
+            _ => 0,
+            StringComparer.Ordinal);
+        foreach (var edge in topology.Edges.Where(edge => edge.Kind != GraphEdgeKind.ReturnLoop))
+        {
+            foreach (var target in edge.ToNodeIds)
+            {
+                adjacency[edge.FromNodeId].Add(target);
+                indegree[target]++;
+            }
+        }
+
+        var comparer = Comparer<string>.Create((left, right) =>
+        {
+            if (StringComparer.Ordinal.Equals(left, right))
+                return 0;
+            var byPosition = positions[left].CompareTo(positions[right]);
+            return byPosition != 0 ? byPosition : StringComparer.Ordinal.Compare(left, right);
+        });
+        var ready = new SortedSet<string>(comparer);
+        foreach (var nodeId in indegree.Where(pair => pair.Value == 0).Select(pair => pair.Key))
+            ready.Add(nodeId);
+        while (ready.Count > 0)
+        {
+            var nodeId = ready.Min!;
+            ready.Remove(nodeId);
+            foreach (var target in adjacency[nodeId]
+                         .OrderBy(value => positions[value])
+                         .ThenBy(value => value, StringComparer.Ordinal))
+            {
+                depths[target] = Math.Max(depths[target], depths[nodeId] + 1);
+                if (--indegree[target] == 0)
+                    ready.Add(target);
+            }
+        }
+        return depths.Count == 0 ? 0 : depths.Values.Max();
+    }
+
+    private static int CalculateParallelBranchWidth(DynamicGraphTopology topology)
+    {
+        var targets = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
+        foreach (var edge in topology.Edges.Where(
+                     edge => edge.Kind != GraphEdgeKind.ReturnLoop && edge.ParallelEligible))
+        {
+            if (!targets.TryGetValue(edge.FromNodeId, out var edgeTargets))
+            {
+                edgeTargets = new HashSet<string>(StringComparer.Ordinal);
+                targets.Add(edge.FromNodeId, edgeTargets);
+            }
+            foreach (var target in edge.ToNodeIds)
+                edgeTargets.Add(target);
+        }
+        return Math.Max(1, targets.Count == 0 ? 0 : targets.Values.Max(set => set.Count));
+    }
 
     private static void EnsureStrictJson(byte[] payload)
     {
@@ -1091,13 +1807,13 @@ internal sealed class ManagedDirectoryTreeLease : IDisposable
 }
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
-internal sealed record PersistedCompositionSessionEnvelope(
+internal sealed record PersistedCompositionSessionV1Envelope(
     [property: JsonPropertyName("schema")] string Schema,
-    [property: JsonPropertyName("payload")] PersistedCompositionSession Payload,
+    [property: JsonPropertyName("payload")] PersistedCompositionSessionV1Payload Payload,
     [property: JsonPropertyName("hmac_sha256")] string HmacSha256);
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
-internal sealed record PersistedCompositionSession(
+internal sealed record PersistedCompositionSessionV1Payload(
     [property: JsonPropertyName("schema")] string Schema,
     [property: JsonPropertyName("session_id")] string SessionId,
     [property: JsonPropertyName("tenant_index")] string TenantIndex,
@@ -1107,6 +1823,91 @@ internal sealed record PersistedCompositionSession(
     [property: JsonPropertyName("expires_at_utc")] DateTimeOffset ExpiresAtUtc,
     [property: JsonPropertyName("profile")] DynamicGraphLogicalOrchestratorBootstrapProfile Profile,
     [property: JsonPropertyName("evidence")] CompositionEvidenceHttpResponse Evidence);
+
+// Internal normalized restore/write carrier. It is deliberately not serialized directly so the
+// exact v1 and compact v2 wire shapes stay disjoint.
+internal sealed record PersistedCompositionSession(
+    string Schema,
+    string SessionId,
+    string TenantIndex,
+    string OpaqueIdempotencyIndex,
+    string CanonicalDigest,
+    DateTimeOffset CreatedAtUtc,
+    DateTimeOffset ExpiresAtUtc,
+    DynamicGraphLogicalOrchestratorBootstrapProfile Profile,
+    CompositionEvidenceHttpResponse Evidence,
+    DynamicGraphLogicalOrchestratorCheckpointCapture? Capture,
+    DynamicGraphLogicalOrchestratorAuthenticatedCheckpoint? AuthenticatedCheckpoint);
+
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+internal sealed record PersistedCompositionSessionV2Envelope(
+    [property: JsonPropertyName("schema")] string Schema,
+    [property: JsonPropertyName("payload")] PersistedCompositionSessionV2Payload Payload,
+    [property: JsonPropertyName("hmac_sha256")] string HmacSha256);
+
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+internal sealed record PersistedCompositionSessionV2Payload(
+    [property: JsonPropertyName("schema")] string Schema,
+    [property: JsonPropertyName("session_id")] string SessionId,
+    [property: JsonPropertyName("tenant_index")] string TenantIndex,
+    [property: JsonPropertyName("opaque_idempotency_index")] string OpaqueIdempotencyIndex,
+    [property: JsonPropertyName("created_at_utc")] DateTimeOffset CreatedAtUtc,
+    [property: JsonPropertyName("expires_at_utc")] DateTimeOffset ExpiresAtUtc,
+    [property: JsonPropertyName("bootstrap")] PersistedCompositionBootstrapV2 Bootstrap,
+    [property: JsonPropertyName("current")] PersistedCompositionCurrentV2 Current);
+
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+internal sealed record PersistedCompositionBootstrapV2(
+    [property: JsonPropertyName("canonical_digest")] string CanonicalDigest,
+    [property: JsonPropertyName("descriptor_sha256")] string DescriptorSha256,
+    [property: JsonPropertyName("revision")] long Revision,
+    [property: JsonPropertyName("source_kind")] string SourceKind,
+    [property: JsonPropertyName("node_count")] int NodeCount,
+    [property: JsonPropertyName("edge_count")] int EdgeCount,
+    [property: JsonPropertyName("initial_revision_advanced")] bool InitialRevisionAdvanced);
+
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+internal sealed record PersistedCompositionCurrentV2(
+    [property: JsonPropertyName("canonical_digest")] string CanonicalDigest,
+    [property: JsonPropertyName("profile")] DynamicGraphLogicalOrchestratorBootstrapProfile Profile,
+    [property: JsonPropertyName("proof")] PersistedCompositionCurrentProofV2 Proof);
+
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+internal sealed record PersistedCompositionCurrentProofV2(
+    [property: JsonPropertyName("revision")] long Revision,
+    [property: JsonPropertyName("source_kind")] string SourceKind,
+    [property: JsonPropertyName("budget_proof")] PersistedTopologyBudgetProofV2 BudgetProof,
+    [property: JsonPropertyName("initial_revision_advanced")] bool InitialRevisionAdvanced,
+    [property: JsonPropertyName("mutation_proof")] JsonElement MutationProof);
+
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+internal sealed record PersistedTopologyBudgetProofV2(
+    [property: JsonPropertyName("max_nodes")] int MaxNodes,
+    [property: JsonPropertyName("actual_nodes")] int ActualNodes,
+    [property: JsonPropertyName("max_edges")] int MaxEdges,
+    [property: JsonPropertyName("actual_edges")] int ActualEdges,
+    [property: JsonPropertyName("max_depth")] int MaxDepth,
+    [property: JsonPropertyName("actual_depth")] int ActualDepth,
+    [property: JsonPropertyName("max_parallel_branches")] int MaxParallelBranches,
+    [property: JsonPropertyName("actual_parallel_branches")] int ActualParallelBranches,
+    [property: JsonPropertyName("within_budget")] bool WithinBudget,
+    [property: JsonPropertyName("exceeded_dimensions")] string[] ExceededDimensions);
+
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+internal sealed record PersistedTopologyDerivedInitialMutationProof(
+    [property: JsonPropertyName("mode")] string Mode);
+
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+internal sealed record PersistedTopologyExplicitDeltaV1MutationProof(
+    [property: JsonPropertyName("mode")] string Mode,
+    [property: JsonPropertyName("proposed_added_node_ids")] string[] ProposedAddedNodeIds,
+    [property: JsonPropertyName("proposed_removed_node_ids")] string[] ProposedRemovedNodeIds,
+    [property: JsonPropertyName("proposed_updated_node_ids")] string[] ProposedUpdatedNodeIds,
+    [property: JsonPropertyName("proposed_added_edge_ids")] string[] ProposedAddedEdgeIds,
+    [property: JsonPropertyName("proposed_removed_edge_ids")] string[] ProposedRemovedEdgeIds,
+    [property: JsonPropertyName("proposed_updated_edge_ids")] string[] ProposedUpdatedEdgeIds,
+    [property: JsonPropertyName("proposed_reordered_node_ids")] string[] ProposedReorderedNodeIds,
+    [property: JsonPropertyName("mutation_applied")] bool MutationApplied);
 
 internal static class DynamicGraphCompositionFileSystemPolicy
 {

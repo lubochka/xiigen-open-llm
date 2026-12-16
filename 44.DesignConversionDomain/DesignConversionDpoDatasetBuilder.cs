@@ -5,9 +5,12 @@
 
 namespace DesignConversionDomain;
 
+using System.Globalization;
+using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using AgentInfrastructure;
 
@@ -310,27 +313,132 @@ public sealed record DesignConversionDpoDatasetManifest(
     IReadOnlyList<DesignConversionDpoDatasetExcludedRecord> ExcludedRecords,
     IReadOnlyList<string> EvidenceRefs);
 
+/// <summary>
+/// Optimizer-only JSONL schema. Its five-field public constructor is an intentional
+/// security boundary; restoring audit fields for constructor compatibility would
+/// reintroduce outcome and identity shortcuts into optimizer input.
+/// </summary>
 public sealed record DesignConversionDpoDatasetJsonlRow(
+    string DomainTag,
+    string UnitId,
+    string Prompt,
+    string Chosen,
+    string Rejected);
+
+public sealed record DesignConversionDpoDatasetAuditIdentity(
     string DatasetId,
-    string Split,
     string RowId,
+    string RecordIdentityHash,
     string DomainTag,
     string UnitId,
     string SourceKind,
     string SourceIdentityHash,
-    string SourceGroupId,
+    string SourceGroupId);
+
+public sealed record DesignConversionDpoDatasetAuditCustody(
+    bool Required,
+    string Version,
+    string OptimizerPromptSha256,
+    string PreferredResponseSha256,
+    string NonPreferredResponseSha256,
+    string GovernanceSha256,
+    string TrainingRecordBindingSha256,
+    bool RawPayloadInPublicRecord);
+
+public sealed record DesignConversionDpoDatasetAuditResult(
+    string PreferredResultHash,
+    string NonPreferredResultHash,
+    double PreferredScore,
+    double NonPreferredScore,
+    bool PreferredAccepted,
+    bool NonPreferredAccepted,
+    IReadOnlyList<string> DefectCategories);
+
+public sealed record DesignConversionDpoDatasetAuditLabels(
+    string PreferredResultRef,
+    string NonPreferredResultRef,
+    string PreferenceLabel,
+    double ScoreMargin,
     string PairFamily,
-    double UsefulnessScore,
-    string Prompt,
-    DesignConversionDpoDatasetSafeCandidateResult Chosen,
-    DesignConversionDpoDatasetSafeCandidateResult Rejected,
-    DesignConversionDpoDatasetResultMetadata Result,
-    [property: JsonPropertyName("candidate_result")] DesignConversionDpoDatasetCandidateResult CandidateResult,
-    [property: JsonPropertyName("teacher_labels")] DesignConversionDpoDatasetTeacherLabels TeacherLabels,
-    [property: JsonPropertyName("teaching_point")] string TeachingPoint,
-    [property: JsonPropertyName("curriculum_tier")] string CurriculumTier,
-    [property: JsonPropertyName("validation_outcome")] DesignConversionDpoDatasetValidationOutcome ValidationOutcome,
-    IReadOnlyDictionary<string, string> Metadata);
+    IReadOnlyList<string> DefectCategories);
+
+public sealed record DesignConversionDpoDatasetAuditReview(
+    string ReviewerIdentityHash,
+    string ApprovalStatus,
+    string ReviewStatus,
+    bool ApprovedForTraining,
+    bool RawReviewerReferenceIncluded);
+
+public sealed record DesignConversionDpoDatasetAuditJsonlRow(
+    string Split,
+    DesignConversionDpoDatasetAuditIdentity Identity,
+    DesignConversionDpoDatasetAuditCustody Custody,
+    DesignConversionDpoDatasetAuditResult Result,
+    DesignConversionDpoDatasetAuditLabels Labels,
+    DesignConversionDpoDatasetAuditReview Review,
+    DesignConversionDpoDatasetValidationOutcome Validation,
+    bool TrainingGrade);
+
+internal static class DesignConversionDpoDatasetAuditProjection
+{
+    internal const int MaximumDefectCategoryCount = 16;
+    internal const int MaximumInputDefectCategoryCount = 32;
+    internal const int MaximumDefectCategoryLength = 128;
+    internal const int MaximumDefectCategoryUtf8ByteLength = 256;
+    internal const string DefectCategoryInputOverflowMarker = "category_input_overflow";
+    internal const string DefectCategoryInvalidMarker = "category_invalid_or_oversized";
+
+    internal static string NormalizeSha256Reference(string? value)
+    {
+        var candidate = value ?? string.Empty;
+        var hex = candidate.Length == 64
+            ? candidate
+            : candidate.Length == "sha256:".Length + 64
+              && candidate.StartsWith("sha256:", StringComparison.Ordinal)
+                ? candidate["sha256:".Length..]
+                : string.Empty;
+        return hex.Length == 64 && hex.All(IsAsciiHexDigit)
+            ? $"sha256:{hex.ToLowerInvariant()}"
+            : string.Empty;
+    }
+
+    internal static IReadOnlyList<string> ProjectDefectCategories(IEnumerable<string>? categories)
+    {
+        var snapshot = new List<string?>(MaximumInputDefectCategoryCount + 1);
+        using var enumerator = (categories ?? []).GetEnumerator();
+        while (snapshot.Count <= MaximumInputDefectCategoryCount && enumerator.MoveNext())
+            snapshot.Add(enumerator.Current);
+        if (snapshot.Count > MaximumInputDefectCategoryCount)
+            return [DefectCategoryInputOverflowMarker];
+
+        return snapshot
+            .Select(ProjectDefectCategory)
+            .Distinct(StringComparer.Ordinal)
+            .Order(StringComparer.Ordinal)
+            .Take(MaximumDefectCategoryCount)
+            .ToArray();
+    }
+
+    private static string ProjectDefectCategory(string? category)
+    {
+        if (category is null || category.Length == 0 || category.Length > MaximumDefectCategoryLength)
+            return DefectCategoryInvalidMarker;
+        if (Encoding.UTF8.GetByteCount(category) > MaximumDefectCategoryUtf8ByteLength)
+            return DefectCategoryInvalidMarker;
+
+        var bounded = category.Trim();
+        if (bounded.Length == 0)
+            return DefectCategoryInvalidMarker;
+        return DesignConversionNegativeReasonTaxonomy.IsAllowed(bounded)
+            ? bounded
+            : $"unknown:{DesignConversionDpoGenerator.Sha256Ref(bounded)}";
+    }
+
+    private static bool IsAsciiHexDigit(char value)
+        => value is >= '0' and <= '9'
+           or >= 'a' and <= 'f'
+           or >= 'A' and <= 'F';
+}
 
 public sealed record DesignConversionDpoDataset(
     string DatasetId,
@@ -338,6 +446,9 @@ public sealed record DesignConversionDpoDataset(
     IReadOnlyList<DesignConversionDpoDatasetRow> TrainRows,
     IReadOnlyList<DesignConversionDpoDatasetRow> HeldOutRows)
 {
+    internal const string OptimizerJsonlSchemaVersion = "dcm-dpo-optimizer-jsonl-v3";
+    internal const string AuditJsonlSchemaVersion = "dcm-dpo-audit-jsonl-v1";
+
     private static readonly JsonSerializerOptions JsonlOptions = new(DesignConversionCheckpointJsonOptions.Standard)
     {
         WriteIndented = false
@@ -347,36 +458,137 @@ public sealed record DesignConversionDpoDataset(
         TrainRows.Concat(HeldOutRows).ToArray();
 
     public IReadOnlyList<DesignConversionDpoDatasetJsonlRow> ToJsonlRows()
-        => Rows.Select(row => new DesignConversionDpoDatasetJsonlRow(
-            DatasetId: DatasetId,
-            Split: row.Split,
-            RowId: row.RowId,
+        => TrainRows.Select(row => new DesignConversionDpoDatasetJsonlRow(
             DomainTag: row.DomainTag,
             UnitId: row.UnitId,
-            SourceKind: row.SourceKind,
-            SourceIdentityHash: row.SourceIdentityHash,
-            SourceGroupId: row.SourceGroupId,
-            PairFamily: row.PairFamily,
-            UsefulnessScore: row.UsefulnessScore,
             Prompt: row.Prompt,
-            Chosen: row.CandidateResult.Chosen,
-            Rejected: row.CandidateResult.Rejected,
-            Result: row.Result,
-            CandidateResult: row.CandidateResult,
-            TeacherLabels: row.TeacherLabels,
-            TeachingPoint: row.TeachingPoint,
-            CurriculumTier: row.CurriculumTier,
-            ValidationOutcome: row.ValidationOutcome,
-            Metadata: row.Metadata)).ToArray();
+            Chosen: row.Chosen,
+            Rejected: row.Rejected)).ToArray();
 
     public IReadOnlyList<string> ToJsonlLines()
         => ToJsonlRows()
             .Select(row => JsonSerializer.Serialize(row, JsonlOptions))
             .ToArray();
+
+    public IReadOnlyList<DesignConversionDpoDatasetAuditJsonlRow> ToAuditJsonlRows()
+        => Rows.Select(ToAuditJsonlRow).ToArray();
+
+    private DesignConversionDpoDatasetAuditJsonlRow ToAuditJsonlRow(DesignConversionDpoDatasetRow row)
+    {
+        var defectCategories = DesignConversionDpoDatasetAuditProjection.ProjectDefectCategories(
+            row.Result.DefectCategories.Concat(row.TeacherLabels.DefectCategories));
+        return new DesignConversionDpoDatasetAuditJsonlRow(
+            Split: row.Split,
+            Identity: new DesignConversionDpoDatasetAuditIdentity(
+                DatasetId: DatasetId,
+                RowId: row.RowId,
+                RecordIdentityHash: row.RecordIdentityHash,
+                DomainTag: row.DomainTag,
+                UnitId: row.UnitId,
+                SourceKind: row.SourceKind,
+                SourceIdentityHash: row.SourceIdentityHash,
+                SourceGroupId: row.SourceGroupId),
+            Custody: new DesignConversionDpoDatasetAuditCustody(
+                Required: ReadAuditBoolean(row.Metadata, "payload_custody_required"),
+                Version: ReadAuditToken(row.Metadata, "payload_custody_version"),
+                OptimizerPromptSha256: ReadAuditSha256Reference(row.Metadata, "payload_custody_prompt_sha256"),
+                PreferredResponseSha256: ReadAuditSha256Reference(row.Metadata, "payload_custody_chosen_response_sha256"),
+                NonPreferredResponseSha256: ReadAuditSha256Reference(row.Metadata, "payload_custody_rejected_response_sha256"),
+                GovernanceSha256: ReadAuditSha256Reference(row.Metadata, "payload_custody_governance_sha256"),
+                TrainingRecordBindingSha256: ReadAuditSha256Reference(row.Metadata, "payload_custody_training_record_binding_sha256"),
+                RawPayloadInPublicRecord: ReadAuditBoolean(row.Metadata, "payload_custody_raw_in_public_record")),
+            Result: new DesignConversionDpoDatasetAuditResult(
+                PreferredResultHash: row.Result.ChosenResultHash,
+                NonPreferredResultHash: row.Result.RejectedResultHash,
+                PreferredScore: row.Result.ChosenScore,
+                NonPreferredScore: row.Result.RejectedScore,
+                PreferredAccepted: row.Result.ChosenAccepted,
+                NonPreferredAccepted: row.Result.RejectedAccepted,
+                DefectCategories: defectCategories),
+            Labels: new DesignConversionDpoDatasetAuditLabels(
+                PreferredResultRef: row.TeacherLabels.PreferredResultRef,
+                NonPreferredResultRef: row.TeacherLabels.RejectedResultRef,
+                PreferenceLabel: row.TeacherLabels.PreferenceLabel,
+                ScoreMargin: row.TeacherLabels.ScoreMargin,
+                PairFamily: row.TeacherLabels.PairFamily,
+                DefectCategories: defectCategories),
+            Review: new DesignConversionDpoDatasetAuditReview(
+                ReviewerIdentityHash: ReadAuditSha256Reference(row.Metadata, "reviewer_identity_hash"),
+                ApprovalStatus: ReadAuditToken(row.Metadata, "approval_status"),
+                ReviewStatus: ReadAuditToken(row.Metadata, "review_status"),
+                ApprovedForTraining: ReadAuditBoolean(row.Metadata, "approved_for_training"),
+                RawReviewerReferenceIncluded: ReadAuditBoolean(row.Metadata, "raw_reviewer_ref_included")),
+            Validation: row.ValidationOutcome,
+            TrainingGrade: row.ValidationOutcome.TrainingGrade);
+    }
+
+    public IReadOnlyList<string> ToAuditJsonlLines()
+        => ToAuditJsonlRows()
+            .Select(row => JsonSerializer.Serialize(row, JsonlOptions))
+            .ToArray();
+
+    private static string ReadAuditSha256Reference(IReadOnlyDictionary<string, string> metadata, string key)
+        => DesignConversionDpoDatasetAuditProjection.NormalizeSha256Reference(
+            metadata.TryGetValue(key, out var value) ? value : null);
+
+    private static string ReadAuditToken(IReadOnlyDictionary<string, string> metadata, string key)
+        => metadata.TryGetValue(key, out var value)
+           && value.Length is > 0 and <= 96
+           && value.All(character => char.IsLetterOrDigit(character) || character is '-' or '_' or '.' or ':')
+            ? value
+            : string.Empty;
+
+    private static bool ReadAuditBoolean(IReadOnlyDictionary<string, string> metadata, string key)
+        => metadata.TryGetValue(key, out var value)
+           && bool.TryParse(value, out var parsed)
+           && parsed;
 }
 
 public sealed class DesignConversionDpoDatasetBuilder
 {
+    private static readonly ConditionalWeakTable<
+        DesignConversionDpoDataset,
+        CanonicalSourceProof> CanonicalSourceProofs = new();
+
+    private static readonly string[] AllowedSemanticSourceFeatureNames =
+    [
+        "target_unit_is_critic",
+        "target_unit_is_improver",
+        "source_json_node_count",
+        "source_json_max_depth",
+        "source_object_property_count",
+        "source_array_item_count",
+        "source_frame_like_count",
+        "source_text_like_count",
+        "source_image_like_count",
+        "source_component_like_count",
+        "source_layout_hint_count",
+        "source_breakpoint_hint_count",
+        "source_size_hint_count"
+    ];
+
+    private static readonly string[] AllowedStructureSummaryKeys =
+    [
+        "nodes",
+        "depth",
+        "properties",
+        "arrays",
+        "layout_hints",
+        "breakpoint_hints",
+        "size_hints"
+    ];
+
+    private static readonly HashSet<string> ForbiddenPromptIdentityTokens = new(StringComparer.Ordinal)
+    {
+        "id", "identifier", "identity", "ref", "reference", "hash", "digest", "checksum",
+        "sha", "sha256", "path", "filepath", "filename", "file", "uri", "url", "manifest",
+        "checkpoint", "artifact", "output", "result", "reviewer", "score", "verdict", "accepted",
+        "rejected", "passed", "failed", "approval"
+    };
+
+    private const string CanonicalSemanticShortcutGuard =
+        "source_kind_source_id_not_vector_features";
+
     private static readonly JsonSerializerOptions CompactJsonOptions = new(DesignConversionCheckpointJsonOptions.Standard)
     {
         WriteIndented = false
@@ -465,12 +677,319 @@ public sealed class DesignConversionDpoDatasetBuilder
             ExcludedRecords: excluded,
             EvidenceRefs: evidenceRefs);
 
-        return OperationResult<DesignConversionDpoDataset>.Ok(new DesignConversionDpoDataset(
+        var dataset = new DesignConversionDpoDataset(
             DatasetId: effectiveOptions.DatasetId,
             Manifest: manifest,
             TrainRows: trainRows,
-            HeldOutRows: heldOutRows));
+            HeldOutRows: heldOutRows);
+        RegisterCanonicalSourceProof(dataset);
+        return OperationResult<DesignConversionDpoDataset>.Ok(dataset);
     }
+
+    /// <summary>
+    /// Converts one server-minted admission into the only dataset projection
+    /// that can carry training-grade rows. The source records and handoff rows
+    /// remain review-only and custody-identical.
+    /// </summary>
+    internal OperationResult<DesignConversionDpoAdmittedCorpus>
+        BuildAdmittedCorpus(
+            DesignConversionDpoCorpusAdmission admission,
+            DesignConversionTrainingPipelineOptions? callerSnapshotOptions = null)
+    {
+        if (admission is null ||
+            !TryAuthorizeCanonicalSourceProof(
+                admission.SourceProof,
+                admission.Originals,
+                out var proofSha256) ||
+            !string.Equals(
+                proofSha256,
+                admission.SourceProofSha256,
+                StringComparison.Ordinal))
+        {
+            return OperationResult<DesignConversionDpoAdmittedCorpus>.Fail(
+                "A live server-owned corpus admission and its canonical source proof are required.",
+                DesignConversionDpoCorpusAdmissionAuthority.InvalidErrorCode);
+        }
+
+        var admittedRecordHashes = admission.Originals
+            .Select(ComputeRecordIdentityHash)
+            .ToHashSet(StringComparer.Ordinal);
+        var trainRows = admission.SourceProof.TrainRows.Select(row =>
+        {
+            if (!admittedRecordHashes.Contains(row.RecordIdentityHash))
+                return row;
+
+            var metadata = new Dictionary<string, string>(row.Metadata, StringComparer.Ordinal)
+            {
+                ["runtime_teacher_authored_candidate"] = bool.TrueString,
+                ["runtime_teacher_selected_preference"] = bool.FalseString,
+                ["training_candidate_only"] = bool.FalseString,
+                ["training_grade"] = bool.TrueString,
+                ["not_training_grade"] = bool.FalseString,
+                ["training_grade_boundary"] = "server_owned_corpus_admission",
+                ["corpus_admission_authority"] = "server_owned_one_shot",
+                ["corpus_admission_receipt_sha256"] = admission.ReceiptSha256,
+                ["corpus_admission_source_proof_sha256"] = admission.SourceProofSha256,
+                ["product_not_ready"] = bool.TrueString,
+                ["trained_feature_claimed"] = bool.FalseString,
+                ["product_ready_verified"] = bool.FalseString
+            };
+            return row with
+            {
+                ValidationOutcome = row.ValidationOutcome with
+                {
+                    TrainingGrade = true,
+                    NotTrainingGrade = false,
+                    TrainingGradeBoundary = "server_owned_corpus_admission",
+                    Outcome = "accepted_training_grade_record"
+                },
+                Metadata = metadata
+            };
+        }).ToArray();
+
+        if (trainRows.Length != 2 ||
+            trainRows.Any(row => !admittedRecordHashes.Contains(row.RecordIdentityHash) ||
+                                 !row.ValidationOutcome.TrainingGrade) ||
+            admission.SourceProof.HeldOutRows.Count == 0)
+        {
+            return OperationResult<DesignConversionDpoAdmittedCorpus>.Fail(
+                "The corpus proof must contain exactly the admitted pair in train and a disjoint held-out witness.",
+                DesignConversionDpoCorpusAdmissionAuthority.InvalidErrorCode);
+        }
+
+        var preflight = admission.SourceProof.Manifest.Preflight with
+        {
+            TrainingCandidateOnly = false,
+            ProductReady = false,
+            RouteClassifier = "server_owned_corpus_admission",
+            Reasons = admission.SourceProof.Manifest.Preflight.Reasons
+                .Append("server_owned_corpus_admission")
+                .Append("product_not_ready")
+                .Distinct(StringComparer.Ordinal)
+                .ToArray(),
+            EvidenceRefs = admission.SourceProof.Manifest.Preflight.EvidenceRefs
+                .Append(admission.SourceProofSha256)
+                .Append(admission.ReceiptSha256)
+                .Distinct(StringComparer.Ordinal)
+                .Order(StringComparer.Ordinal)
+                .ToArray()
+        };
+        var manifest = admission.SourceProof.Manifest with
+        {
+            Preflight = preflight,
+            EvidenceRefs = admission.SourceProof.Manifest.EvidenceRefs
+                .Append("server_owned_corpus_admission")
+                .Append(admission.SourceProofSha256)
+                .Append(admission.ReceiptSha256)
+                .Distinct(StringComparer.Ordinal)
+                .Order(StringComparer.Ordinal)
+                .ToArray()
+        };
+        var dataset = admission.SourceProof with
+        {
+            Manifest = manifest,
+            TrainRows = trainRows
+        };
+        var options = new DesignConversionTrainingPipelineOptions(
+            RunId: $"corpus-admission:{admission.ReceiptSha256[7..23]}",
+            BatchSize: 2,
+            CallMachineLifecycleHook: true,
+            RequireDatasetCountGate: true,
+            DatasetOptions: new DesignConversionDpoDatasetOptions(
+                DatasetId: dataset.DatasetId,
+                MinimumTrainRecords: dataset.Manifest.CountGate.RequiredTrainRecords,
+                MinimumHeldOutRecords: dataset.Manifest.CountGate.RequiredHeldOutRecords,
+                HeldOutRecordFraction: 0.2,
+                Preflight: preflight),
+            MeasurementGateRequest: callerSnapshotOptions?.MeasurementGateRequest,
+            DpoPolicyBridgeOptions: callerSnapshotOptions?.DpoPolicyBridgeOptions);
+        var corpus = new DesignConversionDpoAdmittedCorpus(admission, dataset, options);
+        if (!admission.TryBindCorpus(corpus))
+        {
+            return OperationResult<DesignConversionDpoAdmittedCorpus>.Fail(
+                "The corpus admission was already projected or consumed.",
+                DesignConversionDpoCorpusAdmissionAuthority.ReplayErrorCode);
+        }
+
+        return OperationResult<DesignConversionDpoAdmittedCorpus>.Ok(corpus);
+    }
+
+    internal static bool TryAuthorizeCanonicalSourceProof(
+        DesignConversionDpoDataset dataset,
+        IReadOnlyList<DesignConversionDpoTrainingRecord> exactTrainRecords,
+        out string proofSha256)
+    {
+        proofSha256 = string.Empty;
+        if (dataset is null || exactTrainRecords is null ||
+            !CanonicalSourceProofs.TryGetValue(dataset, out var proof) ||
+            exactTrainRecords.Count != 2)
+            return false;
+
+        if (!TryComputeCanonicalSourceProofDatasetFingerprint(
+                dataset,
+                out var currentDatasetFingerprintSha256))
+            return false;
+
+        if (!string.Equals(
+                proof.DatasetFingerprintSha256,
+                currentDatasetFingerprintSha256,
+                StringComparison.Ordinal))
+            return false;
+
+        var exactHashes = exactTrainRecords
+            .Select(ComputeRecordIdentityHash)
+            .Order(StringComparer.Ordinal)
+            .ToArray();
+        if (!proof.TrainRecordIdentityHashes.SequenceEqual(
+                exactHashes,
+                StringComparer.Ordinal))
+            return false;
+
+        proofSha256 = proof.ProofSha256;
+        return true;
+    }
+
+    private static void RegisterCanonicalSourceProof(DesignConversionDpoDataset dataset)
+    {
+        if (!dataset.Manifest.CountGate.Passed ||
+            dataset.TrainRows.Count == 0 ||
+            dataset.HeldOutRows.Count == 0 ||
+            !dataset.Manifest.CountGate.SourceDisjoint ||
+            dataset.TrainRows.Any(static row => row.ValidationOutcome.TrainingGrade) ||
+            dataset.Manifest.TrainSources.Select(static source => source.SourceIdentityHash)
+                .Intersect(
+                    dataset.Manifest.HeldOutSources.Select(static source => source.SourceIdentityHash),
+                    StringComparer.Ordinal)
+                .Any())
+            return;
+
+        var trainHashes = dataset.TrainRows
+            .Select(static row => row.RecordIdentityHash)
+            .Order(StringComparer.Ordinal)
+            .ToArray();
+        var heldOutHashes = dataset.HeldOutRows
+            .Select(static row => row.RecordIdentityHash)
+            .Order(StringComparer.Ordinal)
+            .ToArray();
+        if (!TryComputeCanonicalSourceProofDatasetFingerprint(
+                dataset,
+                out var datasetFingerprintSha256))
+            return;
+
+        var proofSha256 = DesignConversionDpoGenerator.Sha256Ref(string.Join(
+            "|",
+            new[]
+            {
+                "dcm-canonical-source-disjoint-proof-v2",
+                dataset.DatasetId,
+                datasetFingerprintSha256,
+                string.Join(",", trainHashes),
+                string.Join(",", heldOutHashes),
+                string.Join(",", dataset.Manifest.TrainSources
+                    .Select(static source => source.SourceIdentityHash)
+                    .Order(StringComparer.Ordinal)),
+                string.Join(",", dataset.Manifest.HeldOutSources
+                    .Select(static source => source.SourceIdentityHash)
+                    .Order(StringComparer.Ordinal))
+            }));
+        CanonicalSourceProofs.Add(
+            dataset,
+            new CanonicalSourceProof(
+                proofSha256,
+                datasetFingerprintSha256,
+                trainHashes));
+    }
+
+    private static bool TryComputeCanonicalSourceProofDatasetFingerprint(
+        DesignConversionDpoDataset dataset,
+        out string fingerprintSha256)
+    {
+        fingerprintSha256 = string.Empty;
+        if (dataset.Manifest is null ||
+            dataset.TrainRows is null ||
+            dataset.HeldOutRows is null ||
+            dataset.TrainRows.Any(static row => !IsCanonicalSourceProofRowWellFormed(row)) ||
+            dataset.HeldOutRows.Any(static row => !IsCanonicalSourceProofRowWellFormed(row)))
+        {
+            return false;
+        }
+
+        // The canonical proof of origin is bound not only to the
+        // object and to the identity fingerprints of the records: the repeated check
+        // recomputes the full content snapshot, so that a row substituted inside
+        // the same array does not get the former admission.
+        var payload = new CanonicalSourceProofDatasetFingerprint(
+            dataset.DatasetId,
+            dataset.Manifest,
+            dataset.TrainRows
+                .Select(ToCanonicalSourceProofRowFingerprint)
+                .ToArray(),
+            dataset.HeldOutRows
+                .Select(ToCanonicalSourceProofRowFingerprint)
+                .ToArray());
+        fingerprintSha256 = DesignConversionDpoGenerator.Sha256Ref(
+            JsonSerializer.Serialize(payload, CompactJsonOptions));
+        return true;
+    }
+
+    private static bool IsCanonicalSourceProofRowWellFormed(
+        DesignConversionDpoDatasetRow? row)
+        => row is not null &&
+           row.Metadata is not null &&
+           row.Result is not null &&
+           row.CandidateResult is not null &&
+           row.TeacherLabels is not null &&
+           row.ValidationOutcome is not null &&
+           double.IsFinite(row.UsefulnessScore) &&
+           AllSourceProofStringsPresent(
+               row.Split,
+               row.RowId,
+               row.RecordIdentityHash,
+               row.UnitId,
+               row.DomainTag,
+               row.SourceKind,
+               row.SourceIdentityHash,
+               row.SourceGroupId,
+               row.PairFamily,
+               row.Prompt,
+               row.Chosen,
+               row.Rejected,
+               row.TeachingPoint,
+               row.CurriculumTier) &&
+           row.Metadata.All(static pair => pair.Key is not null &&
+                                           pair.Value is not null);
+
+    private static bool AllSourceProofStringsPresent(params string[] values)
+        => values.All(static value => value is not null);
+
+    private static CanonicalSourceProofRowFingerprint
+        ToCanonicalSourceProofRowFingerprint(DesignConversionDpoDatasetRow row)
+        => new(
+            row.Split,
+            row.RowId,
+            row.RecordIdentityHash,
+            row.UnitId,
+            row.DomainTag,
+            row.SourceKind,
+            row.SourceIdentityHash,
+            row.SourceGroupId,
+            row.PairFamily,
+            row.UsefulnessScore,
+            row.Prompt,
+            row.Chosen,
+            row.Rejected,
+            row.Result,
+            row.CandidateResult,
+            row.TeacherLabels,
+            row.TeachingPoint,
+            row.CurriculumTier,
+            row.ValidationOutcome,
+            row.Metadata
+                .OrderBy(static pair => pair.Key, StringComparer.Ordinal)
+                .Select(static pair => new CanonicalSourceProofMetadataFingerprint(
+                    pair.Key,
+                    pair.Value))
+                .ToArray());
 
     private static OperationResult<DesignConversionDpoDataset> BuildPreflightBlockedDataset(
         IReadOnlyList<DesignConversionDpoTrainingRecord> records,
@@ -593,7 +1112,7 @@ public sealed class DesignConversionDpoDatasetBuilder
         string split,
         DesignConversionDpoDatasetOptions options)
     {
-        var recordHash = HashIdentity($"record|{record.RecordId}|{record.UnitId}");
+        var recordHash = ComputeRecordIdentityHash(record);
         var rowId = $"dcm-dpo-row-{HashIdentity($"{options.DatasetId}|{split}|{recordHash}")[..16]}";
         var pairFamily = string.IsNullOrWhiteSpace(record.NegativeReasonTaxonomy)
             ? "unknown"
@@ -653,7 +1172,21 @@ public sealed class DesignConversionDpoDatasetBuilder
             ["raw_reviewer_ref_included"] = bool.FalseString,
             ["raw_license_id_included"] = bool.FalseString,
             ["raw_candidate_ids_included"] = bool.FalseString,
-            ["local_paths_included"] = bool.FalseString
+            ["local_paths_included"] = bool.FalseString,
+            ["reviewer_identity_hash"] = string.IsNullOrWhiteSpace(record.Provenance.ReviewerRef)
+                ? string.Empty
+                : HashIdentity(record.Provenance.ReviewerRef),
+            ["approval_status"] = ToAuditToken(TryGetMetadata(record.Provenance.Metadata, "approval_status")),
+            ["review_status"] = ToAuditToken(TryGetMetadata(record.Provenance.Metadata, "review_status")),
+            ["approved_for_training"] = ToAuditBooleanString(TryGetMetadata(record.Provenance.Metadata, "approved_for_training")),
+            ["payload_custody_required"] = ToAuditBooleanString(TryGetMetadata(record.Provenance.Metadata, "payload_custody_required")),
+            ["payload_custody_version"] = ToAuditToken(TryGetMetadata(record.Provenance.Metadata, "payload_custody_version")),
+            ["payload_custody_prompt_sha256"] = DesignConversionDpoDatasetAuditProjection.NormalizeSha256Reference(TryGetMetadata(record.Provenance.Metadata, "payload_custody_prompt_sha256")),
+            ["payload_custody_chosen_response_sha256"] = DesignConversionDpoDatasetAuditProjection.NormalizeSha256Reference(TryGetMetadata(record.Provenance.Metadata, "payload_custody_chosen_response_sha256")),
+            ["payload_custody_rejected_response_sha256"] = DesignConversionDpoDatasetAuditProjection.NormalizeSha256Reference(TryGetMetadata(record.Provenance.Metadata, "payload_custody_rejected_response_sha256")),
+            ["payload_custody_governance_sha256"] = DesignConversionDpoDatasetAuditProjection.NormalizeSha256Reference(TryGetMetadata(record.Provenance.Metadata, "payload_custody_governance_sha256")),
+            ["payload_custody_training_record_binding_sha256"] = DesignConversionDpoDatasetAuditProjection.NormalizeSha256Reference(TryGetMetadata(record.Provenance.Metadata, "payload_custody_training_record_binding_sha256")),
+            ["payload_custody_raw_in_public_record"] = ToAuditBooleanString(TryGetMetadata(record.Provenance.Metadata, "payload_custody_raw_in_public_record"))
         };
 
         return new DesignConversionDpoDatasetRow(
@@ -668,8 +1201,8 @@ public sealed class DesignConversionDpoDatasetBuilder
             PairFamily: pairFamily,
             UsefulnessScore: record.UsefulnessScore,
             Prompt: BuildPromptPayload(record, sourceGroup, options),
-            Chosen: BuildResponsePayload(record.Chosen),
-            Rejected: BuildResponsePayload(record.Rejected),
+            Chosen: BuildOptimizerResponsePayload(record.Chosen),
+            Rejected: BuildOptimizerResponsePayload(record.Rejected),
             Result: result,
             CandidateResult: candidateResult,
             TeacherLabels: teacherLabels,
@@ -679,14 +1212,31 @@ public sealed class DesignConversionDpoDatasetBuilder
             Metadata: metadata);
     }
 
+    private static string ToAuditToken(string? value)
+        => value is not null
+           && value.Length is > 0 and <= 96
+           && value.All(character => char.IsLetterOrDigit(character) || character is '-' or '_' or '.' or ':')
+            ? value
+            : string.Empty;
+
+    private static string ToAuditBooleanString(string? value)
+        => bool.TryParse(value, out var parsed) ? parsed.ToString() : bool.FalseString;
+
     private static string BuildPromptPayload(
         DesignConversionDpoTrainingRecord record,
         SourceGroup sourceGroup,
         DesignConversionDpoDatasetOptions options)
+        => BuildOptimizerPromptPayload(record, options.DomainTag);
+
+    internal static string BuildOptimizerPromptPayload(
+        DesignConversionDpoTrainingRecord record,
+        string domainTag)
         => JsonSerializer.Serialize(new
         {
-            domain_tag = options.DomainTag,
+            domain_tag = domainTag,
             unit_id = record.UnitId,
+            source_kind = NormalizeSourceKind(record.Provenance.SourceKind),
+            internal_vector = (record.InternalVectorPayload ?? []).Take(16).ToArray(),
             target = new
             {
                 unit_id = record.UnitId,
@@ -695,50 +1245,205 @@ public sealed class DesignConversionDpoDatasetBuilder
             source = new
             {
                 kind = NormalizeSourceKind(record.Provenance.SourceKind),
-                identity_hash = sourceGroup.SourceIdentityHash,
-                structure_hash = HashPayload(record.SourceStructurePayload),
-                structure_payload = record.SourceStructurePayload
-            },
-            internal_unit_state_hash = HashPayload(record.InternalUnitStatePayload),
-            internal_vector_dimensions = record.InternalVectorPayload.Count,
-            result_features = new
-            {
-                @namespace = "result_features",
-                source_authority = false,
-                role = "outcome_label_aggregate_not_source_authority",
-                chosen_result_ref = ToResultRef(HashOutput(record.Chosen)),
-                rejected_result_ref = ToResultRef(HashOutput(record.Rejected)),
-                visual_score_margin = Math.Round(record.Chosen.Verdict.Score - record.Rejected.Verdict.Score, 6),
-                defect_categories = DefectCategories(record.Chosen)
-                    .Concat(DefectCategories(record.Rejected))
-                    .Distinct(StringComparer.Ordinal)
-                    .Order(StringComparer.Ordinal)
-                    .ToArray(),
-                negative_quality_reason_hash = HashPayload(record.NegativeQualityReason),
-                pair_family = string.IsNullOrWhiteSpace(record.NegativeReasonTaxonomy)
-                    ? "unknown"
-                    : record.NegativeReasonTaxonomy
+                structure_payload = SanitizeSemanticSourceStructurePayload(record.SourceStructurePayload)
             },
             source_encoder = new
             {
-                name = TryGetMetadata(record.Provenance.Metadata, "source_encoder")
-                    ?? DesignConversionDefaultSourceEncoder.EncoderName,
-                schema = TryGetMetadata(record.Provenance.Metadata, "source_encoder_schema")
-                    ?? DesignConversionDefaultSourceEncoder.PayloadSchema,
-                redaction_codes = SplitMetadataList(TryGetMetadata(record.Provenance.Metadata, "source_encoder_redaction_codes"))
-            },
-            pair_family = string.IsNullOrWhiteSpace(record.NegativeReasonTaxonomy)
-                ? "unknown"
-                : record.NegativeReasonTaxonomy
+                feature_names = BuildSemanticFeatureNames(
+                    TryGetMetadata(record.Provenance.Metadata, "source_encoder_feature_names")),
+                structure_summary = SanitizeSemanticStructureSummary(
+                    TryGetMetadata(record.Provenance.Metadata, "source_structure_signal_summary")),
+                vector_prefix = (record.InternalVectorPayload ?? []).Take(16).ToArray(),
+                dimensions = record.InternalVectorPayload?.Count ?? 0,
+                shortcut_guard = CanonicalSemanticShortcutGuard,
+            }
         }, CompactJsonOptions);
 
-    private static string BuildResponsePayload(DesignConversionImprovementOutput output)
+    private static IReadOnlyList<string> BuildSemanticFeatureNames(string? metadataValue)
+    {
+        var requested = SplitMetadataList(metadataValue)
+            .Where(IsSafeSemanticIdentifier)
+            .ToHashSet(StringComparer.Ordinal);
+        return AllowedSemanticSourceFeatureNames
+            .Where(requested.Contains)
+            .ToArray();
+    }
+
+    private static bool IsSafeSemanticIdentifier(string value)
+        => !string.IsNullOrWhiteSpace(value) &&
+           value.Length <= 64 &&
+           value.All(character => char.IsLetterOrDigit(character) || character == '_') &&
+           !TokenizeSemanticIdentifier(value).Any(ForbiddenPromptIdentityTokens.Contains);
+
+    private static string SanitizeSemanticStructureSummary(string? metadataValue)
+    {
+        var values = new Dictionary<string, int>(StringComparer.Ordinal);
+        foreach (var segment in (metadataValue ?? string.Empty).Split(
+                     ';',
+                     StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            var separator = segment.IndexOf('=');
+            if (separator <= 0 || separator == segment.Length - 1)
+                continue;
+
+            var key = segment[..separator].Trim();
+            var value = segment[(separator + 1)..].Trim();
+            if (!AllowedStructureSummaryKeys.Contains(key, StringComparer.Ordinal) ||
+                !int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var parsed) ||
+                parsed < 0)
+            {
+                continue;
+            }
+
+            values[key] = Math.Min(parsed, 1_000_000);
+        }
+
+        return string.Join(
+            ";",
+            AllowedStructureSummaryKeys
+                .Where(values.ContainsKey)
+                .Select(key => $"{key}={values[key].ToString(CultureInfo.InvariantCulture)}"));
+    }
+
+    internal static string SanitizeSemanticSourceStructurePayload(string? payload)
+    {
+        if (string.IsNullOrWhiteSpace(payload))
+            return "{}";
+
+        try
+        {
+            var sanitized = SanitizeSemanticSourceNode(JsonNode.Parse(payload));
+            return sanitized?.ToJsonString(CompactJsonOptions) ?? "{}";
+        }
+        catch (JsonException)
+        {
+            return "{}";
+        }
+    }
+
+    private static JsonNode? SanitizeSemanticSourceNode(JsonNode? node)
+    {
+        if (node is null)
+            return null;
+
+        if (node is JsonObject obj)
+        {
+            var sanitized = new JsonObject();
+            foreach (var property in obj)
+            {
+                if (IsOpaqueOrOutcomeSourceKey(property.Key))
+                    continue;
+
+                sanitized[property.Key] = SanitizeSemanticSourceNode(property.Value);
+            }
+
+            return sanitized;
+        }
+
+        if (node is JsonArray array)
+        {
+            var sanitized = new JsonArray();
+            foreach (var item in array)
+                sanitized.Add(SanitizeSemanticSourceNode(item));
+            return sanitized;
+        }
+
+        var element = node.GetValue<JsonElement>();
+        if (element.ValueKind != JsonValueKind.String)
+            return node.DeepClone();
+
+        var rawValue = element.GetString() ?? string.Empty;
+        if (IsOpaqueScalarValue(rawValue))
+            return JsonValue.Create("[redacted]");
+
+        var redactions = new SortedSet<string>(StringComparer.Ordinal);
+        var sanitizedValue = DesignConversionDpoLeakageGuard.SanitizeScalar(
+            rawValue,
+            "optimizer_prompt_source_structure",
+            redactions);
+        return JsonValue.Create(
+            sanitizedValue.Contains("redacted-local-path-", StringComparison.Ordinal) ||
+            sanitizedValue.Contains("redacted-user-", StringComparison.Ordinal) ||
+            sanitizedValue.Contains("redacted-binary-", StringComparison.Ordinal)
+                ? "[redacted]"
+                : sanitizedValue);
+    }
+
+    private static bool IsOpaqueOrOutcomeSourceKey(string key)
+        => TokenizeSemanticIdentifier(key).Any(ForbiddenPromptIdentityTokens.Contains);
+
+    private static IReadOnlyList<string> TokenizeSemanticIdentifier(string value)
+    {
+        var tokens = new List<string>();
+        var current = new StringBuilder();
+        for (var index = 0; index < value.Length; index++)
+        {
+            var character = value[index];
+            if (!char.IsLetterOrDigit(character))
+            {
+                FlushToken(tokens, current);
+                continue;
+            }
+
+            if (char.IsUpper(character) && current.Length > 0)
+            {
+                var previous = value[index - 1];
+                var nextIsLower = index + 1 < value.Length && char.IsLower(value[index + 1]);
+                if (char.IsLower(previous) || char.IsDigit(previous) ||
+                    (char.IsUpper(previous) && nextIsLower))
+                {
+                    FlushToken(tokens, current);
+                }
+            }
+
+            current.Append(char.ToLowerInvariant(character));
+        }
+
+        FlushToken(tokens, current);
+        return tokens;
+    }
+
+    private static void FlushToken(ICollection<string> tokens, StringBuilder current)
+    {
+        if (current.Length == 0)
+            return;
+
+        tokens.Add(current.ToString());
+        current.Clear();
+    }
+
+    private static bool IsOpaqueScalarValue(string value)
+    {
+        var trimmed = value.Trim();
+        if (trimmed.Length == 0)
+            return false;
+
+        if (trimmed.StartsWith("artifact://", StringComparison.OrdinalIgnoreCase) ||
+            trimmed.StartsWith("manifest://", StringComparison.OrdinalIgnoreCase) ||
+            trimmed.StartsWith("checkpoint://", StringComparison.OrdinalIgnoreCase) ||
+            trimmed.StartsWith("file://", StringComparison.OrdinalIgnoreCase) ||
+            trimmed.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ||
+            trimmed.StartsWith("https://", StringComparison.OrdinalIgnoreCase) ||
+            trimmed.StartsWith("\\\\", StringComparison.Ordinal) ||
+            (trimmed.Length >= 3 && char.IsLetter(trimmed[0]) && trimmed[1] == ':' &&
+             (trimmed[2] == '\\' || trimmed[2] == '/')) ||
+            trimmed.StartsWith("/Users/", StringComparison.OrdinalIgnoreCase) ||
+            trimmed.StartsWith("/home/", StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        var digest = trimmed.StartsWith("sha256:", StringComparison.OrdinalIgnoreCase)
+            ? trimmed[7..]
+            : trimmed;
+        return digest.Length == 64 && digest.All(Uri.IsHexDigit);
+    }
+
+    internal static string BuildOptimizerResponsePayload(DesignConversionImprovementOutput output)
         => JsonSerializer.Serialize(new
         {
-            result_hash = HashOutput(output),
-            visual_score = output.Verdict.Score,
-            accepted = output.Accepted,
-            defect_categories = DefectCategories(output)
+            html = output.Html,
+            css = output.Css
         }, CompactJsonOptions);
 
     private static DesignConversionDpoDatasetResultMetadata ToResultMetadata(DesignConversionDpoTrainingRecord record)
@@ -817,12 +1522,9 @@ public sealed class DesignConversionDpoDatasetBuilder
     private static bool IsTrainingGradeDatasetRow(
         DesignConversionDpoTrainingRecord record,
         DesignConversionDpoDatasetOptions options)
-        => DesignConversionTrainingMeasurementGatePolicy.IsRecordAllowedForTrainingCandidate(record)
-           && options.Preflight is { ProductReady: true, TrainingCandidateOnly: false }
-           && string.Equals(
-               TryGetMetadata(record.Provenance.Metadata, "training_grade"),
-               bool.TrueString,
-               StringComparison.OrdinalIgnoreCase);
+        // Mutable record/preflight metadata is never corpus authority.  Only
+        // BuildAdmittedCorpus can stamp a derivative dataset row training-grade.
+        => false;
 
     private static bool IsSyntheticNegative(DesignConversionDpoTrainingRecord record)
         => string.Equals(record.NegativeReasonTaxonomy, DesignConversionNegativeReasonTaxonomy.SyntheticRuntimeNotTrainReady, StringComparison.Ordinal)
@@ -868,7 +1570,7 @@ public sealed class DesignConversionDpoDatasetBuilder
             reason = AppendReason(reason, preflightReason);
 
         return new DesignConversionDpoDatasetExcludedRecord(
-            RecordIdentityHash: HashIdentity($"record|{record.RecordId}|{record.UnitId}"),
+            RecordIdentityHash: ComputeRecordIdentityHash(record),
             UnitId: string.IsNullOrWhiteSpace(record.UnitId) ? "unknown" : record.UnitId,
             Reason: reason);
     }
@@ -996,6 +1698,14 @@ public sealed class DesignConversionDpoDatasetBuilder
         return "unknown_source|unknown-source";
     }
 
+    internal static string ComputeRecordIdentityHash(
+        DesignConversionDpoTrainingRecord record)
+        => HashIdentity($"record|{record.RecordId}|{record.UnitId}");
+
+    internal static string ComputeSourceIdentityHash(
+        DesignConversionDpoTrainingRecord record)
+        => HashIdentity(BuildSourceIdentity(record));
+
     private static string? TryGetMetadata(IReadOnlyDictionary<string, string>? metadata, string key)
         => metadata is not null && metadata.TryGetValue(key, out var value) ? value : null;
 
@@ -1063,4 +1773,41 @@ public sealed class DesignConversionDpoDatasetBuilder
     private sealed record SplitResult(
         IReadOnlyList<SourceGroup> TrainGroups,
         IReadOnlyList<SourceGroup> HeldOutGroups);
+
+    private sealed record CanonicalSourceProofDatasetFingerprint(
+        string DatasetId,
+        DesignConversionDpoDatasetManifest Manifest,
+        IReadOnlyList<CanonicalSourceProofRowFingerprint> TrainRows,
+        IReadOnlyList<CanonicalSourceProofRowFingerprint> HeldOutRows);
+
+    private sealed record CanonicalSourceProofRowFingerprint(
+        string Split,
+        string RowId,
+        string RecordIdentityHash,
+        string UnitId,
+        string DomainTag,
+        string SourceKind,
+        string SourceIdentityHash,
+        string SourceGroupId,
+        string PairFamily,
+        double UsefulnessScore,
+        string Prompt,
+        string Chosen,
+        string Rejected,
+        DesignConversionDpoDatasetResultMetadata Result,
+        DesignConversionDpoDatasetCandidateResult CandidateResult,
+        DesignConversionDpoDatasetTeacherLabels TeacherLabels,
+        string TeachingPoint,
+        string CurriculumTier,
+        DesignConversionDpoDatasetValidationOutcome ValidationOutcome,
+        IReadOnlyList<CanonicalSourceProofMetadataFingerprint> Metadata);
+
+    private sealed record CanonicalSourceProofMetadataFingerprint(
+        string Key,
+        string Value);
+
+    private sealed record CanonicalSourceProof(
+        string ProofSha256,
+        string DatasetFingerprintSha256,
+        IReadOnlyList<string> TrainRecordIdentityHashes);
 }

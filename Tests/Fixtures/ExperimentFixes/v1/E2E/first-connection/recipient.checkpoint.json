@@ -1,0 +1,83 @@
+﻿{
+  "schema_version": 3,
+  "machine_id": "orchestration-plan-machine",
+  "domain_tag": "ProjectWikiDomain.OrchestrationPlan",
+  "version": "0.1.1",
+  "exported_at_utc": "2026-11-16T09:21:14.4721532+00:00",
+  "flow_grounding_knn": [
+    {
+      "pair_id": "10-a1",
+      "mode": "Mode1LearnedFlowGrounding",
+      "prompt": "validate payment approval ledger",
+      "chosen": {
+        "flow_ref": "LAB-A",
+        "title": "Approval ledger plan",
+        "source_path": "simulation:RETENTION/10-a1",
+        "plan_text": "Validate approval, then persist the ledger."
+      },
+      "rejected_text": "Persist the ledger before validating approval.",
+      "expected_route_mode": "LearnedFlowGrounding",
+      "expected_boundary_source": "Classifier",
+      "expected_ml_generated": true,
+      "expected_intent_kind": "ImplementationExecutionRequest",
+      "flow_ref": "LAB-A",
+      "source_bundle_id": "simulation:RETENTION/10-a1",
+      "is_held_out": false
+    }
+  ],
+  "flow_grounding_weights": {
+    "LAB-A": {
+      "input_feature_weights": {
+        "validate": 1,
+        "payment": 1,
+        "approval": 1,
+        "ledger": 1
+      },
+      "allowed_scope_features": {
+        "lab": 1,
+        "a": 1
+      },
+      "label_descriptor_features": {
+        "approval": 1,
+        "ledger": 1,
+        "plan": 1
+      },
+      "evidence_only_target_features": {
+        "lab": 1,
+        "a": 1
+      },
+      "phase_weights": {
+        "classification": 1,
+        "plan": 1,
+        "gate": 1
+      },
+      "artifact_weights": {
+        "learned-flow-plan": 1,
+        "state": 0.5
+      },
+      "gate_weights": {
+        "Gate B": 1,
+        "approval": 0.5
+      },
+      "stack_weights": {
+        "project-wiki": 1,
+        "orchestration": 1
+      }
+    }
+  },
+  "knn_store": [],
+  "pattern_map": {},
+  "human_explanation_knn": [],
+  "human_explanation_pattern_map": {},
+  "trained_pair_ids": [
+    "10-a1"
+  ],
+  "mode1_promoted_pair_ids": [
+    "10-a1"
+  ],
+  "mode2_promoted_pair_ids": [],
+  "mode3_promoted_pair_ids": [],
+  "orchestration_loop": null,
+  "training_progress_score": 0.051000000000000004,
+  "last_evaluation_gate": null
+}

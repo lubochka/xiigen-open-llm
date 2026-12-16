@@ -1,8 +1,12 @@
 # AI Model Selection
 
+<!-- AGENT-MODEL-PREFERENCE-20261126 -->
+**Current model policy:** prefer **Astra 6 Extra High / Opus 5 Extra High**, with the already-authorized available-model fallback in [Agent model policy](../AGENT-MODEL-POLICY.md). The `gpt-6-astra` / `xhigh` fields below are the default available example; use the actual supported model ID and effort resolved by that policy. This policy supersedes older fixed-model and downgrade-stop clauses for this assignment. Record a fallback instead of blocking for renewed permission; preserve historical execution identities.
+<!-- /AGENT-MODEL-PREFERENCE-20261126 -->
+
 ## Luba Why / Loophole Repair-First Rule
 
-When Luba asks "why" (in any language), challenges an answer, or says a failure came
+When Luba asks "why", "почему", challenges an answer, or says a failure came
 from a loophole in plans, guides, skills, agent files, prompts, or governance
 rules, this is an answer-first repair trigger, not a normal status question and
 not permission to continue product work first.
@@ -53,7 +57,7 @@ Project override - Model/Reasoning Configuration Gate:
 This skill does not authorize downgrading project governance, planning,
 plan-review, execution, code-review, execution-review, or completion-review
 sub-agents. For this project, every such work order must set explicit
-`requested_model=gpt-5.5` and `requested_reasoning_effort=xhigh` fields unless
+`requested_model=gpt-6-astra` and `requested_reasoning_effort=xhigh` fields unless
 Luba explicitly authorizes a
 downgrade in the current unquoted instruction. If visible runtime/request
 metadata or explicit work-order metadata differs from those requested values,
@@ -62,7 +66,7 @@ user-visible warning, record the downgrade/unavailable model in state/log,
 classify it as a governance violation, and stop before execution continues.
 Generic system/developer identity text such as "GPT-5" is not downgrade evidence
 by itself; when exact runtime metadata is unavailable but the work order
-explicitly requests `gpt-5.5` / `xhigh`, continue with
+explicitly requests `gpt-6-astra` / `xhigh`, continue with
 `mode_verified_from_work_order=true` unless a concrete contradictory value is
 visible. The tier-selection rules below apply only to explicitly authorized
 AI-pipeline experiments or product model-pool design, not to bounded project
@@ -86,7 +90,7 @@ governs cost vs. capability trade-off per capability class.
 
 | Tier | Model | Use case |
 |---|---|---|
-| TIER 1 — PREMIUM | claude-opus-4-7 | Complex orchestration, architectural decisions, ambiguous constraints |
+| TIER 1 — PREMIUM | Opus 5 Extra High or Astra 6 Extra High when advertised; otherwise the available premium alternative under the model policy | Complex orchestration, architectural decisions, ambiguous constraints |
 | TIER 2 — STANDARD | claude-sonnet-4-6 | Default implementor and arbiter role |
 | TIER 3 — FAST | claude-haiku-4-5 | High-volume scoring, mechanical checks, DPO triple generation |
 

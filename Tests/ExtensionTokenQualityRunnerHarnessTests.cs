@@ -151,20 +151,13 @@ public sealed class ExtensionTokenQualityRunnerHarnessTests
     private static RunnerResult RunRunner(string scenarioPackPath, string outputDir)
     {
         Directory.CreateDirectory(outputDir);
-        var scriptPath = Path.Combine(FindRepoRoot(), "tools", "token-quality-runner.ps1");
-        var startInfo = new ProcessStartInfo
-        {
-            FileName = "powershell",
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            UseShellExecute = false,
-            WorkingDirectory = FindRepoRoot()
-        };
-        startInfo.ArgumentList.Add("-NoProfile");
-        startInfo.ArgumentList.Add("-ExecutionPolicy");
-        startInfo.ArgumentList.Add("Bypass");
-        startInfo.ArgumentList.Add("-File");
-        startInfo.ArgumentList.Add(scriptPath);
+        var repoRoot = FindRepoRoot();
+        var scriptPath = Path.Combine(repoRoot, "tools", "token-quality-runner.ps1");
+        var startInfo = global::PowerShellTestHarness.CreateScriptStartInfo(
+            scriptPath,
+            repoRoot);
+        startInfo.RedirectStandardOutput = true;
+        startInfo.RedirectStandardError = true;
         startInfo.ArgumentList.Add("-ScenarioPackPath");
         startInfo.ArgumentList.Add(scenarioPackPath);
         startInfo.ArgumentList.Add("-OutputDir");

@@ -26,6 +26,187 @@ public sealed class DesignConversionModelServerFlow38QuarantineTests
     private const string EventId = "flow38-feedback:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 
     [Fact]
+    public void Handler_SourceCategoryCanon_ContainsEightExactValues()
+    {
+        Assert.Equal(
+            [
+                "local",
+                "human",
+                "open_weight",
+                "hosted",
+                "deterministic_baseline",
+                "self_judge",
+                "client_unverified",
+                "third_party"
+            ],
+            DesignConversionFlow38SourceCategoryCanon.CanonicalValues);
+        Assert.Equal(
+            DesignConversionFlow38SourceCategory.ClientUnverified,
+            DesignConversionFlow38SourceCategoryCanon.ParseExact("client_unverified"));
+        Assert.Equal(
+            DesignConversionFlow38SourceCategory.ThirdParty,
+            DesignConversionFlow38SourceCategoryCanon.ParseExact("third_party"));
+    }
+
+    [Fact]
+    public async Task Handler_SourceCategoryCanon_OnlyClientOriginCategoriesPersistInQuarantineIntake()
+    {
+        var root = CreateTemporaryRoot();
+        try
+        {
+            var handler = CreateHandler(root);
+            var accepted = new[] { "client_unverified", "third_party" };
+            var rejected = DesignConversionFlow38SourceCategoryCanon.CanonicalValues
+                .Except(accepted, StringComparer.Ordinal)
+                .ToArray();
+            var rejectedEventIdSuffixes = new[] { 'c', 'd', 'e', 'f', '1', '2' };
+
+            for (var index = 0; index < accepted.Length; index++)
+            {
+                var row = CreateRow() with
+                {
+                    EventId = FlowEventId((char)('a' + index)),
+                    SourceCategory = accepted[index]
+                };
+                var response = await handler.HandleAsync(CreateRequest(row));
+
+                Assert.Equal(202, response.StatusCode);
+                using var document = JsonDocument.Parse(response.BodyJson);
+                Assert.False(document.RootElement.GetProperty("dpoPairCreated").GetBoolean());
+                Assert.False(document.RootElement.GetProperty("trainingTriggered").GetBoolean());
+                Assert.False(document.RootElement.GetProperty("dpoTrainReady").GetBoolean());
+            }
+
+            for (var index = 0; index < rejected.Length; index++)
+            {
+                var row = CreateRow() with
+                {
+                    EventId = FlowEventId(rejectedEventIdSuffixes[index]),
+                    SourceCategory = rejected[index]
+                };
+                var response = await handler.HandleAsync(CreateRequest(row));
+
+                Assert.Equal(422, response.StatusCode);
+                AssertErrorCode(response, "FLOW38_SOURCE_CATEGORY_INVALID");
+            }
+
+            Assert.Equal(accepted.Length, File.ReadAllLines(
+                Path.Combine(root, JsonlDesignConversionFlow38QuarantineStore.FileName)).Length);
+        }
+        finally
+        {
+            DeleteTemporaryRoot(root);
+        }
+    }
+
+    [Fact]
+    public async Task Handler_SourceCategoryCanon_RejectsUnknownWrongCaseAndMissingWithoutPersistence()
+    {
+        var root = CreateTemporaryRoot();
+        try
+        {
+            var handler = CreateHandler(root);
+            foreach (var category in new[] { "Client_Unverified", "unknown", string.Empty, " " })
+            {
+                var response = await handler.HandleAsync(CreateRequest(CreateRow() with
+                {
+                    SourceCategory = category
+                }));
+
+                Assert.Equal(422, response.StatusCode);
+                AssertErrorCode(response, "FLOW38_SOURCE_CATEGORY_INVALID");
+            }
+
+            var payload = JsonNode.Parse(JsonSerializer.Serialize(CreateRow(), JsonOptions))!.AsObject();
+            payload.Remove("sourceCategory");
+            var missing = await handler.HandleAsync(CreateRequest(CreateRow()) with
+            {
+                BodyJson = payload.ToJsonString(JsonOptions)
+            });
+
+            Assert.Equal(400, missing.StatusCode);
+            AssertErrorCode(missing, "FLOW38_QUARANTINE_SCHEMA_INVALID");
+            Assert.False(File.Exists(Path.Combine(root, JsonlDesignConversionFlow38QuarantineStore.FileName)));
+        }
+        finally
+        {
+            DeleteTemporaryRoot(root);
+        }
+    }
+
+    [Fact]
+    public async Task Handler_ClientOriginCannotBeWashedIntoTrainReadyCommonAcceptOrSemanticQuality()
+    {
+        var root = CreateTemporaryRoot();
+        try
+        {
+            var handler = CreateHandler(root);
+            var categories = new[] { "client_unverified", "third_party" };
+            foreach (var category in categories)
+            {
+                foreach (var row in new[]
+                         {
+                             CreateRow() with
+                             {
+                                 EventId = FlowEventId('d'),
+                                 SourceCategory = category,
+                                 LegalVerdict = "ACCEPT",
+                                 ProvenanceRefs = ["provenance://flow38/allowlisted-common-training"]
+                             },
+                             CreateRow() with
+                             {
+                                 EventId = FlowEventId('e'),
+                                 SourceCategory = category,
+                                 AllowedUse = "CommonGlobal",
+                                 ProvenanceRefs = ["provenance://flow38/allowlisted-common-training"]
+                             },
+                             CreateRow() with
+                             {
+                                 EventId = FlowEventId('1'),
+                                 SourceCategory = category,
+                                 Route = "common",
+                                 ProvenanceRefs = ["provenance://flow38/allowlisted-common-training"]
+                             },
+                             CreateRow() with
+                             {
+                                 EventId = FlowEventId('2'),
+                                 SourceCategory = category,
+                                 AllowedUse = "CommonGlobal",
+                                 Route = "common",
+                                 ProvenanceRefs = ["provenance://flow38/allowlisted-common-training"]
+                             },
+                             CreateRow() with
+                             {
+                                 EventId = FlowEventId('f'),
+                                 SourceCategory = category,
+                                 SemanticQualityClaimed = true,
+                                 ProvenanceRefs = ["provenance://flow38/allowlisted-common-training"]
+                             },
+                             CreateRow() with
+                             {
+                                 EventId = FlowEventId('0'),
+                                 SourceCategory = category,
+                                 DpoTrainReady = true,
+                                 ProvenanceRefs = ["provenance://flow38/allowlisted-common-training"]
+                             }
+                         })
+                {
+                    var response = await handler.HandleAsync(CreateRequest(row));
+
+                    Assert.Equal(422, response.StatusCode);
+                    AssertErrorCode(response, "FLOW38_QUARANTINE_INVARIANT_VIOLATION");
+                }
+            }
+
+            Assert.False(File.Exists(Path.Combine(root, JsonlDesignConversionFlow38QuarantineStore.FileName)));
+        }
+        finally
+        {
+            DeleteTemporaryRoot(root);
+        }
+    }
+
+    [Fact]
     public async Task Handler_ValidQuarantine_PersistsAndReplaysAcrossStoreRestart()
     {
         var root = CreateTemporaryRoot();

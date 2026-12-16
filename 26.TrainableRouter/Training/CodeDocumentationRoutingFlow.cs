@@ -40,14 +40,7 @@ public sealed class CodeDocumentationRoutingFlow : ILogicalFlow<CodeDocumentatio
         if (string.IsNullOrWhiteSpace(request.DocumentationLevel))
             return OperationResult<CodeDocumentationRoutingResult>.Fail("Documentation level is required.", "DOCUMENTATION_LEVEL_REQUIRED");
 
-        var routingRequest = new RoutingRequest(
-            request.RequestId,
-            BuildPrompt(request),
-            BuildTaskSlice(request),
-            null,
-            "documentation",
-            CandidateUnits,
-            BuildRoutingContext(request));
+        var routingRequest = DescribeRoutingRequest(request); // The admission projection and normal routing consume the same complete request inputs.
 
         var routed = await DistributedRoutingBootstrap.RouteAndLocateAsync(_runtime, routingRequest, ct);
         if (!routed.IsSuccess)
@@ -89,7 +82,10 @@ public sealed class CodeDocumentationRoutingFlow : ILogicalFlow<CodeDocumentatio
             transitGate,
             routed.Value.Decision.Confidence,
             verdict,
-            warnings);
+            warnings)
+        {
+            AuthorityRole = routed.Value.Decision.AuthorityRole
+        };
 
         return OperationResult<CodeDocumentationRoutingResult>.Ok(result);
     }
@@ -134,7 +130,8 @@ public sealed class CodeDocumentationRoutingFlow : ILogicalFlow<CodeDocumentatio
             ["missing_callee_summary_count"] = value.TransitGate.MissingCalleeSummaryCount.ToString(System.Globalization.CultureInfo.InvariantCulture),
             ["wrong_version_count"] = value.VersionGate.WrongVersionCount.ToString(System.Globalization.CultureInfo.InvariantCulture),
             ["stage_tags"] = string.Join(";", value.Stages.Select(stage => stage.StageTag)),
-            ["routing_confidence"] = value.RoutingConfidence.ToString("0.######", System.Globalization.CultureInfo.InvariantCulture)
+            ["routing_confidence"] = value.RoutingConfidence.ToString("0.######", System.Globalization.CultureInfo.InvariantCulture),
+            [RoutingAuthorityVocabulary.MetadataKey] = value.AuthorityRole
         };
 
         var primaryScore = Math.Min(value.SourceGate.Score, Math.Min(value.VersionGate.Score, value.TransitGate.CalleeTransitScore));
@@ -170,6 +167,12 @@ public sealed class CodeDocumentationRoutingFlow : ILogicalFlow<CodeDocumentatio
 
         return OperationResult<LogicalFlowResult>.Ok(flowResult);
     }
+
+    internal static string[] DescribeCandidateUnits() => CandidateUnits.ToArray(); // Never expose the actual private static candidate vector.
+
+    internal static RoutingRequest DescribeRoutingRequest(CodeDocumentationRequest request) // Project complete normal routing inputs without executing routing or gates.
+        => new(request.RequestId, BuildPrompt(request), BuildTaskSlice(request), null, "documentation", // Project complete normal routing inputs without executing routing or gates.
+            DescribeCandidateUnits(), BuildRoutingContext(request)); // Pure input projection contains no routing, scorer, locator or gate execution.
 
     private static string BuildPrompt(CodeDocumentationRequest request)
         => $"Document legacy C# code bottom-up for {request.StackLabel} {request.TargetFramework} {request.CSharpLanguageVersion}. Symbol: {request.SymbolId}. Level: {request.DocumentationLevel}.";
@@ -508,7 +511,10 @@ public sealed record CodeDocumentationRoutingResult(
     CodeDocumentationTransitGate TransitGate,
     double RoutingConfidence,
     string Verdict,
-    string[] Warnings);
+    string[] Warnings)
+{
+    public string AuthorityRole { get; init; } = string.Empty;
+}
 
 public sealed record CodeDocumentationStage(
     string StageTag,

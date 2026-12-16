@@ -361,6 +361,55 @@ public class TensorCoreTests
     }
 
     [Fact]
+    public void Initializers_DeterministicSeedScope_ReplaysNestedSequenceAndRestoresOuter()
+    {
+        float[] outerFirst;
+        float[] innerFirst;
+        float[] outerSecond;
+        using (Initializers.UseDeterministicSeed(17UL))
+        {
+            outerFirst = Initializers.Normal(4, 4, std: 0.5f);
+            using (Initializers.UseDeterministicSeed(99UL))
+                innerFirst = Initializers.KaimingUniform(3, 5);
+            // After a nested scope the outer stream must continue its own
+            // sequence, otherwise the provider again depends on the order of the tests.
+            outerSecond = Initializers.KaimingUniform(3, 5);
+        }
+
+        float[] replayOuterFirst;
+        float[] replayInnerFirst;
+        float[] replayOuterSecond;
+        using (Initializers.UseDeterministicSeed(17UL))
+        {
+            replayOuterFirst = Initializers.Normal(4, 4, std: 0.5f);
+            using (Initializers.UseDeterministicSeed(99UL))
+                replayInnerFirst = Initializers.KaimingUniform(3, 5);
+            replayOuterSecond = Initializers.KaimingUniform(3, 5);
+        }
+
+        Assert.Equal(outerFirst, replayOuterFirst);
+        Assert.Equal(innerFirst, replayInnerFirst);
+        Assert.Equal(outerSecond, replayOuterSecond);
+        Assert.NotEqual(outerSecond, innerFirst);
+    }
+
+    [Fact]
+    public void Initializers_DeterministicSeedScope_RejectsOutOfOrderDispose()
+    {
+        var outer = Initializers.UseDeterministicSeed(1UL);
+        var inner = Initializers.UseDeterministicSeed(2UL);
+        try
+        {
+            Assert.Throws<InvalidOperationException>(() => outer.Dispose());
+        }
+        finally
+        {
+            inner.Dispose();
+            outer.Dispose();
+        }
+    }
+
+    [Fact]
     public void Zeros_AllElementsZero()
     {
         var data = Initializers.Zeros(4, 4);

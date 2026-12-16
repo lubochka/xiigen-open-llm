@@ -68,9 +68,9 @@ public static class DesignConversionLocalFreshLoadProbe
             string.Equals(checkpoint.DomainTag, loaded.DomainTag, StringComparison.Ordinal) &&
             string.Equals(checkpoint.Version, loaded.Version, StringComparison.Ordinal) &&
             string.Equals(manifestRef, loaded.ManifestRef, StringComparison.Ordinal);
-        var containsRealWeights =
-            metadataContinuityVerified &&
-            DesignConversionMachine.CheckpointHasRealLearnedWeights(checkpoint);
+        var containsRealWeights = metadataContinuityVerified &&
+                                  DesignConversionMachine
+                                      .CheckpointHasRealLearnedWeights(checkpoint);
         IReadOnlyList<string> failures = metadataContinuityVerified
             ? []
             : ["DESIGN_CONVERSION_LOCAL_FRESH_LOAD_METADATA_CONTINUITY_FAILED"];

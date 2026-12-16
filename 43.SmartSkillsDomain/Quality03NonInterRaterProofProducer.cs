@@ -1076,23 +1076,23 @@ public sealed class Quality03NonInterRaterProofProducer
         var builder = new StringBuilder();
         builder.AppendLine("# QUALITY-03 non-inter-rater proof producer");
         builder.AppendLine();
-        builder.AppendLine("This is a local deterministic producer of proof data. It is not a semantic scorer, a learning proof or a product readiness gate.");
+        builder.AppendLine("Это локальный deterministic producer proof-data. Он не является semantic scorer, learning proof или product readiness gate.");
         builder.AppendLine();
         builder.AppendLine($"- total proof refs: {report.TotalProofRefs}");
-        builder.AppendLine($"- PASS before work: {report.PassBeforeWork}");
-        builder.AppendLine($"- non-inter-rater PASS after producer: {report.NonInterRaterProofRefsPassProduced}/{report.NonInterRaterProofRefsTotal}");
-        builder.AppendLine($"- expected proof PASS after producer plus carried inter-rater: {report.BlockingProofRefsPassAfterProducer}/{report.TotalProofRefs}");
+        builder.AppendLine($"- PASS до работы: {report.PassBeforeWork}");
+        builder.AppendLine($"- non-inter-rater PASS после producer: {report.NonInterRaterProofRefsPassProduced}/{report.NonInterRaterProofRefsTotal}");
+        builder.AppendLine($"- ожидаемый proof PASS после producer плюс carried inter-rater: {report.BlockingProofRefsPassAfterProducer}/{report.TotalProofRefs}");
         builder.AppendLine($"- runner-ready rows: {report.RunnerReadyRows}");
         builder.AppendLine($"- quality-pass rows: {report.QualityPassRows}");
         builder.AppendLine();
-        builder.AppendLine("## By category");
+        builder.AppendLine("## По категориям");
         foreach (var category in report.CountsByCategory)
             builder.AppendLine($"- {category.Key}: PASS {category.Value.PassProduced}/{category.Value.TotalRows}; RISK/DEFER {category.Value.RiskOrDeferred}/{category.Value.TotalRows}");
         builder.AppendLine();
-        builder.AppendLine("## What this proves");
+        builder.AppendLine("## Что это доказывает");
         builder.AppendLine(report.WhatThisProves);
         builder.AppendLine();
-        builder.AppendLine("## What this does not prove");
+        builder.AppendLine("## Чего это не доказывает");
         builder.AppendLine(report.WhatThisDoesNotProve);
         builder.AppendLine();
         builder.AppendLine("## CLI examples");
@@ -1101,7 +1101,7 @@ public sealed class Quality03NonInterRaterProofProducer
         builder.AppendLine("dotnet run --project 43.SmartSkillsDomain.Tools/Quality03ProofContractRunner/Quality03ProofContractRunner.csproj -- --evidence-pack <evidence-pack> --proof-contract-pack <new-quality-scoring-dir> --second-rater-packet <authorized-second-rater-packet-dir-or-file> --output-dir <runner-output-dir>");
         builder.AppendLine("```");
         builder.AppendLine();
-        builder.AppendLine($"Next bounded work order: {report.NextBoundedWorkOrder}");
+        builder.AppendLine($"Следующий bounded work order: {report.NextBoundedWorkOrder}");
         return builder.ToString();
     }
 
@@ -1112,7 +1112,7 @@ public sealed class Quality03NonInterRaterProofProducer
         var builder = new StringBuilder();
         builder.AppendLine("# QUALITY-03 gap note");
         builder.AppendLine();
-        builder.AppendLine("PASS was not fabricated. Every row with insufficient corpus/prompt/output/private refs is left RISK/DEFER.");
+        builder.AppendLine("PASS не был сфабрикован. Каждая строка с недостаточными corpus/prompt/output/private refs оставлена RISK/DEFER.");
         builder.AppendLine();
         foreach (var row in rows)
         {
@@ -1135,7 +1135,7 @@ public sealed class Quality03NonInterRaterProofProducer
         }
 
         builder.AppendLine();
-        builder.AppendLine($"Next bounded work order: {report.NextBoundedWorkOrder}");
+        builder.AppendLine($"Следующий bounded work order: {report.NextBoundedWorkOrder}");
         return builder.ToString();
     }
 

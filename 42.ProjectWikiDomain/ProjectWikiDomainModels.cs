@@ -6,6 +6,7 @@
 namespace ProjectWikiDomain;
 
 using System.Text.Json.Serialization;
+using ContinuousLearning;
 using GraphRag.Models;
 
 public enum ProjectWikiRetrievalMode
@@ -459,7 +460,15 @@ public sealed record NegativeDpoGeneratorTrainingPipelineResult(
     NegativeDpoGeneratorPublicationResult? Publication,
     string NextAction,
     string[] Warnings,
-    ProjectWikiDpoMetricRunResult? DpoMetrics = null);
+    ProjectWikiDpoMetricRunResult? DpoMetrics = null)
+{
+    public NegativeDpoGeneratorRepositoryOwnedDpoDatasetTrainingBatch?
+        RepositoryOwnedDpoDataset { get; init; }
+
+    public ProjectWikiRepositoryOwnedModelCheckpointEvidence?
+        RepositoryOwnedModelCheckpointEvidence
+        => DpoMetrics?.RepositoryOwnedModelCheckpointEvidence;
+}
 
 public enum ProjectWikiRequestRouteKind
 {
@@ -586,6 +595,68 @@ public sealed record ProjectWikiRequestRoutingModelSnapshot(
     bool PublishAllowed,
     string[] GateWarnings)
 {
+    /// <summary>
+    /// Which coordinate name encoder wrote the weights of this saved state.
+    ///
+    /// Why this field appeared at all. Coordinate names are the very addresses at which
+    /// the learned weights lie. While the name of a single word and of a pair of adjacent words was built
+    /// in the same way, the word `load_customer` and the pair `load`+`customer` were written to one address, and
+    /// training put two different meanings into one weight. Repairing only the building of names
+    /// was not possible: every ALREADY saved state has old addresses, and after a change of
+    /// the rule its learned weights would simply stop being found: routing would silently
+    /// go differently, and not a single test would turn red by itself. Therefore the state now
+    /// carries the name of its encoder with it, and the reader chooses the same branch by which
+    /// the state was written.
+    ///
+    /// Why the property is added to the record body and not to the positional constructor. The positional
+    /// constructor is a public contract: it is read by archived copies of experiments under
+    /// `experiments-v2` that assemble this same state by positions. Adding a parameter
+    /// would break their build, so the version axis is added as a separate property with
+    /// initialisation, and the order and the set of positional fields are not touched.
+    ///
+    /// A missing value (and no state written before this edit will have
+    /// one) means the old concatenating encoder. This is deliberate: old states
+    /// must be read exactly as they were read, without renaming coordinates and without
+    /// further training at load. An empty string and an unfamiliar name mean neither "old" nor
+    /// "new" but a corrupted state: the reader refuses and does not guess the encoder
+    /// from the look of the addresses.
+    ///
+    /// The model kind (`ModelKind`) is not changed by this field: the new axis describes the encoder of the INPUT
+    /// coordinate names, not the set of the route's output labels.
+    /// </summary>
+    public string? FeatureKeyCodecVersion { get; init; }
+
+    /// <summary>
+    /// Which order of the names of the route's OUTPUT labels is recorded in this saved state.
+    ///
+    /// Why this field appeared. The position of a label name in the list is the very address of the learned
+    /// weight of the corresponding route. While the label list did not change, the reader could ignore
+    /// it altogether: it silently fitted the vector length to the current number of labels, and the fitting
+    /// was an identity. The moment the list grew, the same fitting would have started
+    /// to carry learned meaning into a foreign coordinate for any state written in
+    /// another order, and not a single test would have turned red by itself: the lengths would have matched,
+    /// while a route would have been chosen confidently and wrongly. Therefore the state now carries the name
+    /// of its label order next to the order itself.
+    ///
+    /// Why the property is added to the record body and not to the positional constructor. The same
+    /// reason as for the feature encoder version above: the positional constructor is
+    /// a public contract, it is read by archived copies of experiments under `experiments-v2`
+    /// that assemble this same state by positions. Adding a parameter would break their
+    /// build, so the version axis is added as a separate property with initialisation, and the order
+    /// and the set of positional fields are not touched.
+    ///
+    /// A missing value means a state written before this axis appeared. Such
+    /// a state is read by the `Labels` list itself: the reader compares it by exact comparison
+    /// with the two known orders of names and refuses if the order is not recognised. Therefore
+    /// the absence of this field breaks nothing and permits nothing: the list of names itself stays
+    /// the main thing, and this field serves as its short human name.
+    ///
+    /// How this axis differs from the feature encoder version. That one describes the INPUT names
+    /// of the request feature coordinates, this one the set and the order of the route's OUTPUT labels. The model
+    /// kind (`ModelKind`) is changed by neither of them.
+    /// </summary>
+    public string? LabelOrderVersion { get; init; }
+
     public ProjectWikiRequestRoutingGateEvidence ToGateEvidence()
         => new(
             EvaluationId,
@@ -626,6 +697,43 @@ public sealed record ProjectWikiRequestRoutingTrainingPipelineResult(
     string[] Warnings,
     ProjectWikiDpoMetricRunResult? DpoMetrics = null);
 
+public sealed record ProjectWikiRepositoryOwnedDpoDatasetEvidence(
+    RepositoryOwnedDpoDatasetResolutionSource Source,
+    string ManifestRelativePath,
+    string ManifestSha256,
+    string ReopenedProjectPairsSha256);
+
+/// <summary>
+/// Human-facing proof that the live NegativeDpo route continued/published a
+/// repository-owned model checkpoint, rather than treating a per-run artifact
+/// directory as the source of model truth.
+/// </summary>
+public sealed record ProjectWikiRepositoryOwnedModelCheckpointEvidence(
+    bool Enabled,
+    string Authority,
+    string StartMode,
+    string RepositoryRoot,
+    string DomainSlug,
+    string DesignPatternSlug,
+    string ModelIdSlug,
+    string ModelVersion,
+    int PublishedStep,
+    string PublishedManifestPath,
+    string PublishedManifestRelativePath,
+    string PublishedWeightsPath,
+    string PublishedWeightsRelativePath,
+    string PublishedWeightsSha256,
+    long PublishedWeightsByteLength,
+    int? ParentStep,
+    string? ParentManifestRelativePath,
+    string? ParentWeightsSha256,
+    long? ParentWeightsByteLength,
+    string? ColdStartReason,
+    string DpoManifestRelativePath,
+    string DpoManifestSha256,
+    IReadOnlyList<string> LoaderDiagnostics,
+    string Boundary);
+
 public sealed record ProjectWikiTrainingOrchestratorResult(
     ProjectWikiRequestRoutingDecision RoutingDecision,
     string BatchId,
@@ -653,7 +761,11 @@ public sealed record ProjectWikiTrainingOrchestratorResult(
     double? DpoCpuTimeMs = null,
     double? DpoPeakWorkingSetMb = null,
     double? DpoTotalElapsedMs = null,
-    string? DpoPairDiagnosticsPath = null);
+    string? DpoPairDiagnosticsPath = null,
+    ProjectWikiRepositoryOwnedDpoDatasetEvidence?
+        RepositoryOwnedDpoDatasetEvidence = null,
+    ProjectWikiRepositoryOwnedModelCheckpointEvidence?
+        RepositoryOwnedModelCheckpointEvidence = null);
 
 public sealed record ProjectWikiDpoMetricPair(
     string PairId,
@@ -684,6 +796,26 @@ public sealed record ProjectWikiDpoMetricPairDiagnostic(
     int ChosenTokenCount,
     int RejectedTokenCount);
 
+/// <summary>
+/// Two different things that used to be mixed up in the same fields.
+///
+/// Final values are one measurement of the already trained model after it leaves
+/// the training loop. It is they that answer the question "what did the model learn by the
+/// end", and only they are read by the publication threshold.
+///
+/// Trajectory averages are the weighted average over all steps of all epochs,
+/// including the very first step on freshly created weights. They answer
+/// another question: "how did the model behave on average during training". This
+/// is useful diagnostics, but it is not a statement about the final state.
+/// </summary>
+public sealed record ProjectWikiDpoMetricPublishedTrainingMetrics(
+    double FinalLoss,
+    double FinalAccuracy,
+    double FinalRewardMargin,
+    double TrajectoryAverageLoss,
+    double TrajectoryAverageAccuracy,
+    double TrajectoryAverageRewardMargin);
+
 public sealed record ProjectWikiDpoMetricRunResult(
     string RunId,
     string UnitId,
@@ -711,7 +843,46 @@ public sealed record ProjectWikiDpoMetricRunResult(
     double PeakWorkingSetMb,
     double TotalElapsedMs,
     string PairDiagnosticsPath,
-    ProjectWikiDpoMetricBatchSummary[] BatchSummaries);
+    ProjectWikiDpoMetricBatchSummary[] BatchSummaries)
+{
+    public CrossStackBusinessFlowGraphBaselineDisposition? CrossStackBaselineDisposition { get; init; }
+
+    public string CrossStackTrainingBatchId { get; init; } = "";
+
+    public string CrossStackHeldOutBatchId { get; init; } = "";
+
+    public string CrossStackTrainingRowsSha256 { get; init; } = "";
+
+    public string CrossStackHeldOutRowsSha256 { get; init; } = "";
+
+    public string CrossStackTrainingValidationFingerprintSha256 { get; init; } = "";
+
+    public string CrossStackHeldOutValidationFingerprintSha256 { get; init; } = "";
+
+    public ProjectWikiRepositoryOwnedModelCheckpointEvidence?
+        RepositoryOwnedModelCheckpointEvidence { get; init; }
+
+    /// <summary>
+    /// Average loss over the whole training trajectory: the average weighted by the number
+    /// of pairs over all steps of all epochs. Diagnostics of the training run, not a statement about
+    /// the final state; the publication threshold does not read this field.
+    /// </summary>
+    public double TrajectoryAverageLoss { get; init; }
+
+    /// <summary>
+    /// Average accuracy over the whole training trajectory, including the weak start on
+    /// freshly created weights. Diagnostics, not the final result:
+    /// a trajectory that grew gives an average BELOW the final state, and
+    /// one that degraded gives an average ABOVE the final state.
+    /// </summary>
+    public double TrajectoryAverageAccuracy { get; init; }
+
+    /// <summary>
+    /// Average preference margin over the whole training trajectory. Diagnostics of the training
+    /// run; the publication decision is made by the final margin.
+    /// </summary>
+    public double TrajectoryAverageRewardMargin { get; init; }
+}
 
 public sealed record StackAndVersionClassification(
     string RuntimeFamily,
@@ -920,6 +1091,28 @@ public sealed record CrossStackBusinessFlowGraph(
     double ClientToStoredProcedurePathRecall,
     string[] Warnings);
 
+public enum DpoBatchSourceKind
+{
+    Unknown = 0,
+    DeterministicSeed,
+    RealRepositoryCorpus,
+    UserFeedback
+}
+
+public enum DpoBatchSplitRole
+{
+    Unknown = 0,
+    Training,
+    HeldOut
+}
+
+public enum CrossStackBusinessFlowGraphArtifactDisposition
+{
+    Unknown = 0,
+    BaselineOnlyNotPromotable,
+    SemanticPromotionCandidate
+}
+
 public sealed record CrossStackBusinessFlowGraphDpoPair(
     string PairId,
     SystemBoundaryMapResult BoundaryMap,
@@ -933,9 +1126,77 @@ public sealed record CrossStackBusinessFlowGraphDpoPair(
 public sealed record CrossStackBusinessFlowGraphDpoBatch(
     string BatchId,
     int RowCount,
+    // Historical self-measurement of the generator: this is not an independent acceptance signal.
     double WrongAnnotationRate,
     CrossStackBusinessFlowGraphDpoPair[] Pairs,
-    string[] Warnings);
+    string[] Warnings)
+{
+    public DpoBatchSourceKind SourceKind { get; init; } = DpoBatchSourceKind.Unknown;
+
+    public DpoBatchSplitRole SplitRole { get; init; } = DpoBatchSplitRole.Unknown;
+
+    public bool IndependentlyEvaluated { get; init; }
+
+    public CrossStackFlowPairBatchValidationResult? IndependentValidation { get; init; }
+
+    internal CrossStackBusinessFlowGraphBatchProvenanceProof? SourceProvenanceProof { get; init; }
+}
+
+public sealed record CrossStackFlowPairBatchValidationResult(
+    DpoBatchSourceKind SourceKind,
+    int ExpectedRowCount,
+    int ActualRowCount,
+    string[] ExpectedMatrixCells,
+    string[] ActualMatrixCells,
+    bool MatrixComplete,
+    string[] MissingMatrixCells,
+    string[] DuplicateMatrixCells,
+    string[] UnknownRejectedTypes,
+    double RecomputedWrongAnnotationRate,
+    bool Accepted,
+    string ErrorCode)
+{
+    public string BatchId { get; init; } = "";
+
+    public DpoBatchSplitRole SplitRole { get; init; } = DpoBatchSplitRole.Unknown;
+
+    public string RowFingerprintSha256 { get; init; } = "";
+
+    public string SourceProvenanceFingerprintSha256 { get; init; } = "";
+
+    public string ValidationCodeVersion { get; init; } = "";
+
+    public string ValidationFingerprintSha256 { get; init; } = "";
+
+    public string ExpectedMatrixCellsSha256 { get; init; } = "";
+
+    public string ActualMatrixCellsSha256 { get; init; } = "";
+}
+
+public sealed record CrossStackBusinessFlowGraphBaselineDisposition(
+    string UnitId,
+    string ScopeName,
+    CrossStackBusinessFlowGraphArtifactDisposition Disposition,
+    DpoBatchSourceKind SourceKind,
+    string TrainingBatchId,
+    string HeldOutBatchId,
+    string TrainingRowsSha256,
+    string HeldOutRowsSha256,
+    string TrainingValidationFingerprintSha256,
+    string HeldOutValidationFingerprintSha256,
+    string AllowlistVersion,
+    string[] AllowedArtifactPatterns,
+    string[] ForbiddenPromotionArtifactNames,
+    string CreatedAtUtc)
+{
+    public string TrainingExpectedMatrixCellsSha256 { get; init; } = "";
+
+    public string TrainingActualMatrixCellsSha256 { get; init; } = "";
+
+    public string HeldOutExpectedMatrixCellsSha256 { get; init; } = "";
+
+    public string HeldOutActualMatrixCellsSha256 { get; init; } = "";
+}
 
 public sealed record CrossStackBusinessFlowGraphTrainingCaseResult(
     string PairId,
@@ -958,7 +1219,28 @@ public sealed record CrossStackBusinessFlowGraphTrainingRunResult(
     double ElapsedMilliseconds,
     string Verdict,
     CrossStackBusinessFlowGraphTrainingCaseResult[] Cases,
-    WikiUnitTrace UnitTrace);
+    WikiUnitTrace UnitTrace)
+{
+    public string TrainingBatchId { get; init; } = "";
+
+    public string HeldOutBatchId { get; init; } = "";
+
+    public string TrainingRowsSha256 { get; init; } = "";
+
+    public string HeldOutRowsSha256 { get; init; } = "";
+
+    public string TrainingValidationFingerprintSha256 { get; init; } = "";
+
+    public string HeldOutValidationFingerprintSha256 { get; init; } = "";
+
+    public string TrainingExpectedMatrixCellsSha256 { get; init; } = "";
+
+    public string TrainingActualMatrixCellsSha256 { get; init; } = "";
+
+    public string HeldOutExpectedMatrixCellsSha256 { get; init; } = "";
+
+    public string HeldOutActualMatrixCellsSha256 { get; init; } = "";
+}
 
 public sealed record CrossStackBusinessFlowGraphPublicationResult(
     string UnitId,
@@ -979,7 +1261,28 @@ public sealed record CrossStackBusinessFlowGraphTrainingPipelineResult(
     CrossStackBusinessFlowGraphPublicationResult? Publication,
     string NextAction,
     string[] Warnings,
-    ProjectWikiDpoMetricRunResult? DpoMetrics = null);
+    ProjectWikiDpoMetricRunResult? DpoMetrics = null)
+{
+    public CrossStackFlowPairBatchValidationResult? TrainingValidation { get; init; }
+
+    public CrossStackFlowPairBatchValidationResult? HeldOutValidation { get; init; }
+
+    /// <summary>
+    /// Exact sealed training split that was reopened from repository-owned DPO
+    /// files before the CrossStack metric/training path started.
+    /// </summary>
+    public CrossStackBusinessFlowGraphRepositoryOwnedDpoDatasetTrainingBatch?
+        RepositoryOwnedTrainingDpoDataset { get; init; }
+
+    /// <summary>
+    /// Exact sealed held-out split that was reopened from repository-owned DPO
+    /// files before the CrossStack metric/training path started.
+    /// </summary>
+    public CrossStackBusinessFlowGraphRepositoryOwnedDpoDatasetTrainingBatch?
+        RepositoryOwnedHeldOutDpoDataset { get; init; }
+
+    public bool SemanticPublisherInvoked { get; init; }
+}
 
 public sealed record CodeTraceBuilderAnalysis(
     string ProjectId,

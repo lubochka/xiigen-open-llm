@@ -9,6 +9,43 @@ using AgentInfrastructure.Logical;
 
 public sealed class WdaOrchestrationExperimentTests
 {
+    private const string Wda01RepositoryRootOverrideVariable = "XIIGEN_WDA01_REPOSITORY_ROOT";
+
+    private const string Wda01ExperimentRootOverrideVariable = "XIIGEN_WDA01_ORCHESTRATOR_EXPERIMENT_ROOT";
+
+    private const string Wda01LegacyExperimentRootOverrideVariable = "XIIGEN_ORCHESTRATOR_EXPERIMENT_ROOT";
+
+    private const string Wda01ExternalSourceRootOverrideVariable = "XIIGEN_WDA01_EXTERNAL_SOURCE_ROOT";
+
+    private static readonly string[] Wda01RequiredSourceFileNames =
+    [
+        "DEVELOPMENT-PHASES-AND-DOCUMENT-IDENTIFICATION-GUIDE-v1.md",
+        "MULTI-PHASE-ORCHESTRATION-DESIGN-AND-EXPERIMENT-PLAN-v1.md",
+        "LOGICAL-UNIT-FLOW-ORCHESTRATOR-IMPLEMENTATION-PHASE-PLAN-v1.md",
+        "ARTIFACT-EXAMINATION-PROTOCOL-EXPERIMENT-PLAN-v1.0.md",
+        "CORPUS-EXPANSION-PLAN-v4.md"
+    ];
+
+    private static readonly string[] Wda01RequiredExperimentRootFileNames =
+    [
+        .. Wda01RequiredSourceFileNames,
+        "ORCHESTRATOR-INSPECTOR-DESIGN-v3-final.md",
+        "WDA-01-SUB-PHASE-ROUTER-UNIT-CONTRACT-v1.md"
+    ];
+
+    private static readonly string[] Wda01RequiredRepositoryRootRelativePaths =
+    [
+        "LlmFromScratch.sln",
+        Path.Combine("Tests", "WdaOrchestrationExperimentTests.cs"),
+        Path.Combine("35.ExperimentsV2", "LogicalFlow", "SecurityVerification34FlowAdapter.cs"),
+        Path.Combine("35.ExperimentsV2", "LogicalFlow", "SecurityArbiterSelectorUnit.cs")
+    ];
+
+    private static readonly string[] Wda01RequiredExternalSourceFileNames =
+    [
+        "node-pipeline-chain-set-ext25.md"
+    ];
+
     [Fact]
     public async Task WDA01_DocumentClassification_ClassifiesAllCanonicalSubPhases()
     {
@@ -21,13 +58,13 @@ public sealed class WdaOrchestrationExperimentTests
         // Build the real router unit that replaces the WDA-01 deterministic fixture.
         var router = new SubPhaseRouterUnit(topologyRegistry);
 
-        // Classify each real-source probe through the router unit boundary.
+        // Classify each source-ledger probe through the router unit boundary.
         var results = new List<Wda01ClassificationResult>();
 
         // Execute each classification probe through the logical unit surface.
         foreach (var probe in probes)
         {
-            // Build the compiled source document that the router receives.
+            // Build the router input from source-ledger fields rather than document body text.
             var sourceDocument = BuildWda01SourceDocument(probe);
 
             // Build the unit request with default optimization and safety flags enabled.
@@ -82,7 +119,7 @@ public sealed class WdaOrchestrationExperimentTests
         // Count wrong-domain scores that cross the E51A-derived confidence guard.
         var wrongDomainHighConfidenceCount = resultArray.Count(result => result.NearestWrongSubPhaseScore >= 0.50);
 
-        // Count source packets backed by selected local source documents.
+        // Count source-ledger packets whose exact source path exists on this machine.
         var readySourceCount = resultArray.Count(result => result.SourceStatus == Wda01SourceStatus.Ready);
 
         // Count source packets that are explicit source knowledge edges.
@@ -244,6 +281,153 @@ public sealed class WdaOrchestrationExperimentTests
 
         // Assert that the router did not mark any held-out row as a knowledge edge.
         Assert.Equal(0, routerKnowledgeEdgeCount);
+    }
+
+    [Fact]
+    public void WDA01_SourceRootResolver_TranslatesWindowsOverrideToWslMount()
+    {
+        const string windowsRoot = @"C:\Users\usr01\Documents\xiigen\llm mvp\orchestrator experiment";
+        const string translatedRoot = "/mnt/c/Users/usr01/Documents/xiigen/llm mvp/orchestrator experiment";
+
+        // Model the exact files at the translated WSL mount without mutating process-wide environment variables.
+        var existingFiles = Wda01RequiredExperimentRootFileNames
+            .Select(fileName => $"{translatedRoot}/{fileName}")
+            .ToHashSet(StringComparer.Ordinal);
+
+        // Resolve a Windows drive-qualified override while pretending to run on Linux; no wslpath process is involved.
+        var resolvedRoot = ResolveWda01Root(
+            "orchestrator experiment source root",
+            "WDA01_ORCHESTRATOR_EXPERIMENT_ROOT_NOT_FOUND",
+            [new Wda01RootCandidate($"env {Wda01ExperimentRootOverrideVariable}", windowsRoot)],
+            Wda01RequiredExperimentRootFileNames,
+            isWindows: false,
+            fileExists: path => existingFiles.Contains(path.Replace('\\', '/')));
+
+        // The accepted root must be the native WSL path, not the Windows path string treated as a Linux filename.
+        Assert.Equal(translatedRoot, resolvedRoot);
+    }
+
+    [Fact]
+    public void WDA01_SourceRootResolver_DiscoversMountedWindowsDocumentsProfileOnLinux()
+    {
+        const string mountedUsersRoot = "/mnt/c/Users";
+        const string profileRoot = "/mnt/c/Users/usr01";
+        const string expectedRoot = "/mnt/c/Users/usr01/Documents/xiigen/llm mvp/orchestrator experiment";
+
+        // Model only one bounded profile enumeration under /mnt/c/Users so the resolver cannot pass by broad scanning.
+        var profileDirectories = new[]
+        {
+            "/mnt/c/Users/Default",
+            profileRoot
+        };
+
+        // Model the required WDA-01 files only under Luba's Windows Documents-backed xiigen library.
+        var existingFiles = Wda01RequiredExperimentRootFileNames
+            .Select(fileName => $"{expectedRoot}/{fileName}")
+            .ToHashSet(StringComparer.Ordinal);
+
+        // Build Linux candidates from a non-useful Linux MyDocuments folder plus the deterministic Windows profile mount.
+        var candidates = BuildWda01DocumentsLibraryCandidates(
+            ["orchestrator experiment"],
+            "orchestrator experiment source root",
+            isWindows: false,
+            getMyDocuments: () => "/home/root/Documents",
+            directoryExists: path => path == mountedUsersRoot,
+            enumerateDirectories: path => path == mountedUsersRoot ? profileDirectories : []);
+
+        // Resolve must select the validated profile candidate and ignore the missing Linux MyDocuments candidate.
+        var resolvedRoot = ResolveWda01Root(
+            "orchestrator experiment source root",
+            "WDA01_ORCHESTRATOR_EXPERIMENT_ROOT_NOT_FOUND",
+            candidates,
+            Wda01RequiredExperimentRootFileNames,
+            isWindows: false,
+            fileExists: path => existingFiles.Contains(path.Replace('\\', '/')));
+
+        // The resolver must find the native /mnt/c Documents library candidate deterministically.
+        Assert.Equal(expectedRoot, resolvedRoot);
+    }
+
+    [Fact]
+    public void WDA01_SourceRootResolver_RejectsInvalidNewOverrideBeforeLegacy()
+    {
+        const string invalidNewRoot = "/missing/wda-01/orchestrator experiment";
+        const string validLegacyRoot = "/mnt/c/Users/usr01/Documents/xiigen/llm mvp/orchestrator experiment";
+
+        // Model a valid legacy library so the regression proves the new override fails closed instead of falling back.
+        var existingFiles = Wda01RequiredExperimentRootFileNames
+            .Select(fileName => $"{validLegacyRoot}/{fileName}")
+            .ToHashSet(StringComparer.Ordinal);
+
+        // The first non-empty environment override wins; legacy is not a second candidate when the new override is set.
+        var candidates = BuildFirstPresentEnvironmentOverrideCandidates(
+            variableName => variableName switch
+            {
+                Wda01ExperimentRootOverrideVariable => invalidNewRoot,
+                Wda01LegacyExperimentRootOverrideVariable => validLegacyRoot,
+                _ => null
+            },
+            Wda01ExperimentRootOverrideVariable,
+            Wda01LegacyExperimentRootOverrideVariable);
+
+        Assert.Single(candidates);
+
+        var exception = Assert.Throws<InvalidOperationException>(() => ResolveWda01Root(
+            "orchestrator experiment source root",
+            "WDA01_SOURCE_ROOT_NOT_FOUND",
+            candidates,
+            Wda01RequiredExperimentRootFileNames,
+            isWindows: false,
+            fileExists: path => existingFiles.Contains(path.Replace('\\', '/')),
+            ambiguityOverrideVariable: Wda01ExperimentRootOverrideVariable));
+
+        Assert.Contains("WDA01_SOURCE_ROOT_NOT_FOUND", exception.Message);
+        Assert.Contains(invalidNewRoot, exception.Message);
+        Assert.DoesNotContain(validLegacyRoot, exception.Message);
+    }
+
+    [Fact]
+    public void WDA01_SourceRootResolver_FailsClosedWhenTwoMountedWindowsProfilesAreValid()
+    {
+        const string mountedUsersRoot = "/mnt/c/Users";
+        const string firstProfileRoot = "/mnt/c/Users/alice";
+        const string secondProfileRoot = "/mnt/c/Users/usr01";
+        const string firstExpectedRoot = "/mnt/c/Users/alice/Documents/xiigen/llm mvp/orchestrator experiment";
+        const string secondExpectedRoot = "/mnt/c/Users/usr01/Documents/xiigen/llm mvp/orchestrator experiment";
+
+        // Model two valid Windows-profile Documents libraries without scanning beyond the one allowed profile level.
+        var profileDirectories = new[]
+        {
+            firstProfileRoot,
+            secondProfileRoot
+        };
+
+        // Both profile roots contain the exact required files, so silently picking the first one would be ambiguous.
+        var existingFiles = Wda01RequiredExperimentRootFileNames
+            .SelectMany(fileName => new[] { $"{firstExpectedRoot}/{fileName}", $"{secondExpectedRoot}/{fileName}" })
+            .ToHashSet(StringComparer.Ordinal);
+
+        var candidates = BuildWda01DocumentsLibraryCandidates(
+            ["orchestrator experiment"],
+            "orchestrator experiment source root",
+            isWindows: false,
+            getMyDocuments: () => "/home/root/Documents",
+            directoryExists: path => path == mountedUsersRoot,
+            enumerateDirectories: path => path == mountedUsersRoot ? profileDirectories : []);
+
+        var exception = Assert.Throws<InvalidOperationException>(() => ResolveWda01Root(
+            "orchestrator experiment source root",
+            "WDA01_SOURCE_ROOT_NOT_FOUND",
+            candidates,
+            Wda01RequiredExperimentRootFileNames,
+            isWindows: false,
+            fileExists: path => existingFiles.Contains(path.Replace('\\', '/')),
+            ambiguityOverrideVariable: Wda01ExperimentRootOverrideVariable));
+
+        Assert.Contains("WDA01_AMBIGUOUS_SOURCE_ROOT", exception.Message);
+        Assert.Contains(firstExpectedRoot, exception.Message);
+        Assert.Contains(secondExpectedRoot, exception.Message);
+        Assert.Contains(Wda01ExperimentRootOverrideVariable, exception.Message);
     }
 
     [Fact]
@@ -596,7 +780,7 @@ public sealed class WdaOrchestrationExperimentTests
 
     private static SubPhaseRouterSourceDocument BuildWda01SourceDocument(Wda01Probe probe)
     {
-        // Build the compiled source text from the real source-ledger row and expected predicate profile.
+        // Build the compiled source text from source-ledger semantic fields and the expected predicate profile.
         var compiledText = string.Join(
             " ",
             [
@@ -909,7 +1093,7 @@ public sealed class WdaOrchestrationExperimentTests
                 // Report the number of correct sub-phase classifications.
                 $"correct_sub_phase_count: {correctSubPhaseCount}",
 
-                // Report the number of ready real source rows.
+                // Report the number of ready source-ledger rows.
                 $"ready_source_count: {readySourceCount}",
 
                 // Report the number of source knowledge edges.
@@ -1028,14 +1212,17 @@ public sealed class WdaOrchestrationExperimentTests
 
     private static Wda01Probe[] BuildWave2CenterBatch001HeldOutRows()
     {
-        // Define the folder that contains the Wave 2 source documents.
-        var experimentRoot = Path.Combine(TestMachineRoots.SiblingRoot("xiigen-planning"), "llm mvp", "orchestrator experiment");
+        // Resolve every held-out source root through one validator so Windows and WSL read the same source library.
+        var sourceRoots = ResolveWda01SourceRoots();
 
-        // Define the repository root for source-backed held-out rows.
-        var repositoryRoot = TestMachineRoots.RepoRoot;
+        // Use the validated orchestrator experiment root for local planning documents.
+        var experimentRoot = sourceRoots.OrchestratorExperimentRoot;
 
-        // Define the accepted external-source folder for security held-out rows.
-        var externalSourceRoot = Path.Combine(TestMachineRoots.SiblingRoot("xiigen-planning"), "llm mvp", "external-sources-training-sets", "wave-1", "CB4-stage-3-pairs");
+        // Use the repository root derived from the executing test assembly instead of a user checkout literal.
+        var repositoryRoot = sourceRoots.RepositoryRoot;
+
+        // Use the validated external-source root so permissive corpus rows stay outside the repository.
+        var externalSourceRoot = sourceRoots.ExternalSourceRoot;
 
         // Return the five held-out rows from Wave 2 Center Phase Batch 001.
         return
@@ -1119,7 +1306,7 @@ public sealed class WdaOrchestrationExperimentTests
 
     private static Wda01Probe BuildProbe(string probeId, string expectedPhaseId, string expectedSubPhaseId, string[] expectedPredicates)
     {
-        // Build one source-ledger probe backed by a local project document.
+        // Build one source-ledger probe whose exact local project path is validated separately.
         return new Wda01Probe(
             probeId,
             $"WDA-01-SOURCE-{probeId[^2..]}",
@@ -1137,8 +1324,8 @@ public sealed class WdaOrchestrationExperimentTests
 
     private static string SelectWda01SourcePath(string expectedPhaseId)
     {
-        // Define the folder that contains the WDA and corpus planning documents.
-        var experimentRoot = Path.Combine(TestMachineRoots.SiblingRoot("xiigen-planning"), "llm mvp", "orchestrator experiment");
+        // Resolve the folder that contains the WDA and corpus planning documents.
+        var experimentRoot = ResolveWda01ExperimentRoot();
 
         // Select a local project document whose vocabulary belongs to the requested lifecycle phase.
         return expectedPhaseId switch
@@ -1168,6 +1355,358 @@ public sealed class WdaOrchestrationExperimentTests
             _ => Path.Combine(experimentRoot, "DEVELOPMENT-PHASES-AND-DOCUMENT-IDENTIFICATION-GUIDE-v1.md")
         };
     }
+
+    private static string ResolveWda01ExperimentRoot()
+    {
+        // Resolve the canonical classification source root with legacy env compatibility for existing callers.
+        return ResolveWda01OrchestratorExperimentRoot();
+    }
+
+    private static Wda01SourceRoots ResolveWda01SourceRoots()
+    {
+        // Resolve the three roots used by WDA-01 held-out rows through the same fail-closed path validator.
+        return new Wda01SourceRoots(
+            ResolveWda01RepositoryRoot(),
+            ResolveWda01OrchestratorExperimentRoot(),
+            ResolveWda01ExternalSourceRoot());
+    }
+
+    private static string ResolveWda01RepositoryRoot()
+    {
+        // Repository overrides are explicit, but the default is derived from the running test assembly and solution marker.
+        var envCandidates = BuildEnvironmentOverrideCandidates(
+            Environment.GetEnvironmentVariable,
+            Wda01RepositoryRootOverrideVariable);
+
+        // If an explicit override is present, fail on that override instead of silently accepting a different checkout.
+        var candidates = envCandidates.Length > 0
+            ? envCandidates
+            : BuildWda01RepositoryRootCandidates(AppContext.BaseDirectory);
+
+        // Validate both the solution marker and the held-out source files that will be read from the repo root.
+        return ResolveWda01Root(
+            "repository source root",
+            "WDA01_REPOSITORY_ROOT_NOT_FOUND",
+            candidates,
+            Wda01RequiredRepositoryRootRelativePaths);
+    }
+
+    private static string ResolveWda01OrchestratorExperimentRoot()
+    {
+        // Prefer the new WDA-01-specific env name; legacy is considered only when the new value is absent or empty.
+        var envCandidates = BuildFirstPresentEnvironmentOverrideCandidates(
+            Environment.GetEnvironmentVariable,
+            Wda01ExperimentRootOverrideVariable,
+            Wda01LegacyExperimentRootOverrideVariable);
+
+        // If an explicit override is present, validate it exactly instead of silently falling back to another library.
+        var candidates = envCandidates.Length > 0
+            ? envCandidates
+            : BuildWda01DocumentsLibraryCandidates(
+                ["orchestrator experiment"],
+                "orchestrator experiment source root");
+
+        // Validate every planning path referenced by the canonical and held-out WDA-01 source-ledger rows.
+        return ResolveWda01Root(
+            "orchestrator experiment source root",
+            "WDA01_SOURCE_ROOT_NOT_FOUND",
+            candidates,
+            Wda01RequiredExperimentRootFileNames,
+            ambiguityOverrideVariable: Wda01ExperimentRootOverrideVariable);
+    }
+
+    private static string ResolveWda01ExternalSourceRoot()
+    {
+        // The external corpus has its own override so it does not inherit the planning-document root by accident.
+        var envCandidates = BuildEnvironmentOverrideCandidates(
+            Environment.GetEnvironmentVariable,
+            Wda01ExternalSourceRootOverrideVariable);
+
+        // If no override is provided, discover the external source library beside the Windows Documents-backed xiigen tree.
+        var candidates = envCandidates.Length > 0
+            ? envCandidates
+            : BuildWda01DocumentsLibraryCandidates(
+                ["external-sources-training-sets", "wave-1", "CB4-stage-3-pairs"],
+                "external source root");
+
+        // Validate the exact external source file used by the held-out security row before returning the root.
+        return ResolveWda01Root(
+            "external source root",
+            "WDA01_EXTERNAL_SOURCE_ROOT_NOT_FOUND",
+            candidates,
+            Wda01RequiredExternalSourceFileNames);
+    }
+
+    private static Wda01RootCandidate[] BuildEnvironmentOverrideCandidates(
+        Func<string, string?> getEnvironmentVariable,
+        params string[] variableNames)
+    {
+        var candidates = new List<Wda01RootCandidate>();
+
+        foreach (var variableName in variableNames)
+        {
+            // Keep empty environment variables out of the candidate set so error messages point at real attempted paths.
+            var value = getEnvironmentVariable(variableName);
+            if (!string.IsNullOrWhiteSpace(value))
+                candidates.Add(new Wda01RootCandidate($"env {variableName}", value));
+        }
+
+        return candidates.ToArray();
+    }
+
+    private static Wda01RootCandidate[] BuildFirstPresentEnvironmentOverrideCandidates(
+        Func<string, string?> getEnvironmentVariable,
+        params string[] variableNames)
+    {
+        foreach (var variableName in variableNames)
+        {
+            // Use strict priority: a bad higher-priority override must fail closed instead of falling back.
+            var value = getEnvironmentVariable(variableName);
+            if (!string.IsNullOrWhiteSpace(value))
+                return [new Wda01RootCandidate($"env {variableName}", value)];
+        }
+
+        return [];
+    }
+
+    private static Wda01RootCandidate[] BuildWda01RepositoryRootCandidates(string appBaseDirectory)
+    {
+        var candidates = new List<Wda01RootCandidate>();
+
+        foreach (var directory in EnumerateSelfAndParents(appBaseDirectory))
+        {
+            // Walk upward from AppContext.BaseDirectory until the solution marker validates the repo root.
+            candidates.Add(new Wda01RootCandidate("AppContext.BaseDirectory parent", directory));
+        }
+
+        return candidates.ToArray();
+    }
+
+    private static Wda01RootCandidate[] BuildWda01DocumentsLibraryCandidates(
+        string[] relativeSegments,
+        string rootPurpose,
+        bool? isWindows = null,
+        Func<string?>? getMyDocuments = null,
+        Func<string, bool>? directoryExists = null,
+        Func<string, IEnumerable<string>>? enumerateDirectories = null)
+    {
+        var runtimeIsWindows = isWindows ?? OperatingSystem.IsWindows();
+        var documentsGetter = getMyDocuments ?? (() => Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments));
+        var directoryExistsProbe = directoryExists ?? Directory.Exists;
+        var directoryEnumerator = enumerateDirectories ?? Directory.EnumerateDirectories;
+        var candidates = new List<Wda01RootCandidate>();
+        var documentsRoot = documentsGetter();
+
+        if (!string.IsNullOrWhiteSpace(documentsRoot))
+        {
+            // First try the current runtime's MyDocuments path because it is native on Windows.
+            candidates.Add(new Wda01RootCandidate(
+                $"current MyDocuments {rootPurpose}",
+                CombineCandidateRoot(runtimeIsWindows, documentsRoot, ["xiigen", "llm mvp", .. relativeSegments])));
+        }
+
+        if (!runtimeIsWindows && directoryExistsProbe("/mnt/c/Users"))
+        {
+            IEnumerable<string> profileDirectories;
+            try
+            {
+                // Enumerate only one level under /mnt/c/Users; this is bounded discovery, not a drive scan.
+                profileDirectories = directoryEnumerator("/mnt/c/Users").ToArray();
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                // If the Windows users mount cannot be listed, the resolver will fail later with checked candidates.
+                profileDirectories = [];
+            }
+
+            foreach (var profileDirectory in profileDirectories.OrderBy(path => path, StringComparer.OrdinalIgnoreCase))
+            {
+                var profileName = Path.GetFileName(profileDirectory.TrimEnd('\\', '/'));
+                if (string.IsNullOrWhiteSpace(profileName))
+                    continue;
+
+                // Try each bounded Windows profile's Documents-backed xiigen library under the native WSL mount.
+                candidates.Add(new Wda01RootCandidate(
+                    $"WSL Windows Documents profile {profileName} {rootPurpose}",
+                    CombineCandidateRoot(false, profileDirectory, ["Documents", "xiigen", "llm mvp", .. relativeSegments]),
+                    IsMountedWindowsProfileDiscovery: true));
+            }
+        }
+
+        return candidates.ToArray();
+    }
+
+    private static string ResolveWda01Root(
+        string rootPurpose,
+        string errorCode,
+        IEnumerable<Wda01RootCandidate> rootCandidates,
+        IReadOnlyCollection<string> requiredRelativePaths,
+        bool? isWindows = null,
+        Func<string, bool>? fileExists = null,
+        string? ambiguityOverrideVariable = null)
+    {
+        var runtimeIsWindows = isWindows ?? OperatingSystem.IsWindows();
+        var fileExistsProbe = fileExists ?? File.Exists;
+        var checkedRoots = new List<string>();
+        var validRoots = new List<Wda01RootCandidate>();
+        var validMountedWindowsProfileRoots = new List<Wda01RootCandidate>();
+        var seenRoots = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var rootCandidate in rootCandidates.SelectMany(candidate => ExpandWda01RootCandidate(candidate, runtimeIsWindows)))
+        {
+            if (!seenRoots.Add(rootCandidate.RootPath))
+                continue;
+
+            // Accept a root only when every exact file needed by this purpose exists under that candidate.
+            var missingFiles = requiredRelativePaths
+                .Where(relativePath => !fileExistsProbe(CombineResolvedPath(rootCandidate.RootPath, relativePath, runtimeIsWindows)))
+                .ToArray();
+            if (missingFiles.Length == 0)
+            {
+                validRoots.Add(rootCandidate);
+                if (rootCandidate.IsMountedWindowsProfileDiscovery)
+                    validMountedWindowsProfileRoots.Add(rootCandidate);
+                continue;
+            }
+
+            checkedRoots.Add(
+                $"{rootCandidate.Label}: {rootCandidate.RootPath} (missing required files for {rootPurpose}: {string.Join(", ", missingFiles)})");
+        }
+
+        var distinctValidMountedWindowsProfileRoots = validMountedWindowsProfileRoots
+            .GroupBy(candidate => candidate.RootPath, StringComparer.OrdinalIgnoreCase)
+            .Select(group => group.First())
+            .ToArray();
+        if (distinctValidMountedWindowsProfileRoots.Length > 1)
+        {
+            var overrideVariable = ambiguityOverrideVariable ?? "an exact WDA-01 root environment override";
+            var ambiguousRoots = string.Join(
+                "; ",
+                distinctValidMountedWindowsProfileRoots.Select(candidate => $"{candidate.Label}: {candidate.RootPath}"));
+            throw new InvalidOperationException(
+                $"WDA01_AMBIGUOUS_SOURCE_ROOT; purpose: {rootPurpose}; multiple valid /mnt/c/Users Documents candidates: {ambiguousRoots}; set {overrideVariable} to the exact intended root.");
+        }
+
+        if (validRoots.Count > 0)
+            return validRoots[0].RootPath;
+
+        if (checkedRoots.Count == 0)
+            checkedRoots.Add($"no candidates generated for {rootPurpose}");
+
+        throw new InvalidOperationException(
+            $"{errorCode}; purpose: {rootPurpose}; checked candidates: {string.Join("; ", checkedRoots)}");
+    }
+
+    private static IEnumerable<Wda01RootCandidate> ExpandWda01RootCandidate(Wda01RootCandidate candidate, bool isWindows)
+    {
+        // Yield the candidate as a native path first so existing Windows and Linux absolute paths keep working.
+        yield return candidate with { RootPath = NormalizeWda01CandidatePath(candidate.RootPath, isWindows) };
+
+        if (!isWindows && TryTranslateWindowsDriveQualifiedPathToWslMount(candidate.RootPath, out var translatedPath))
+        {
+            // On Linux/WSL, a Windows drive-qualified path is also tried as /mnt/<drive>/... without shelling out.
+            yield return new Wda01RootCandidate(
+                $"{candidate.Label} translated to WSL mount",
+                translatedPath,
+                candidate.IsMountedWindowsProfileDiscovery);
+        }
+    }
+
+    private static string NormalizeWda01CandidatePath(string candidatePath, bool isWindows)
+    {
+        var trimmedPath = candidatePath.Trim();
+
+        if (!isWindows && IsWindowsDriveQualifiedPath(trimmedPath))
+        {
+            // Keep the original Windows string visible in failure output; the translated candidate is emitted separately.
+            return trimmedPath;
+        }
+
+        if (!isWindows && trimmedPath.StartsWith("/", StringComparison.Ordinal))
+        {
+            // Normalize already-native Linux/WSL absolute paths without invoking Windows path semantics in focused tests.
+            return NormalizeUnixAbsolutePath(trimmedPath);
+        }
+
+        return Path.GetFullPath(trimmedPath);
+    }
+
+    private static bool TryTranslateWindowsDriveQualifiedPathToWslMount(string candidatePath, out string translatedPath)
+    {
+        translatedPath = string.Empty;
+        var trimmedPath = candidatePath.Trim();
+
+        if (!IsWindowsDriveQualifiedPath(trimmedPath))
+            return false;
+
+        // Translate C:\a\b and C:/a/b into /mnt/c/a/b using only string operations.
+        var drive = char.ToLowerInvariant(trimmedPath[0]);
+        var rest = trimmedPath[2..].TrimStart('\\', '/').Replace('\\', '/');
+        translatedPath = string.IsNullOrEmpty(rest)
+            ? $"/mnt/{drive}"
+            : $"/mnt/{drive}/{rest}";
+        return true;
+    }
+
+    private static bool IsWindowsDriveQualifiedPath(string candidatePath)
+    {
+        return candidatePath.Length >= 3
+            && char.IsLetter(candidatePath[0])
+            && candidatePath[1] == ':'
+            && (candidatePath[2] == '\\' || candidatePath[2] == '/');
+    }
+
+    private static string NormalizeUnixAbsolutePath(string candidatePath)
+    {
+        var segments = candidatePath
+            .Replace('\\', '/')
+            .Split('/', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+        return "/" + string.Join("/", segments);
+    }
+
+    private static string CombineCandidateRoot(bool isWindows, string root, params string[] pathSegments)
+    {
+        if (isWindows)
+            return Path.Combine([root, .. pathSegments]);
+
+        // Compose simulated Linux/WSL candidates with forward slashes even when the focused test runs on Windows.
+        return $"{NormalizeUnixAbsolutePath(root)}/{string.Join("/", pathSegments.SelectMany(segment => segment.Replace('\\', '/').Split('/', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)))}";
+    }
+
+    private static string CombineResolvedPath(string root, string requiredRelativePath, bool isWindows)
+    {
+        if (isWindows)
+            return Path.Combine(root, requiredRelativePath);
+
+        // On Linux/WSL, required relative paths are joined with forward slashes so Windows separators never become filenames.
+        var normalizedRelativePath = requiredRelativePath
+            .Replace('\\', '/')
+            .TrimStart('/');
+        return $"{root.TrimEnd('/')}/{normalizedRelativePath}";
+    }
+
+    private static IEnumerable<string> EnumerateSelfAndParents(string startDirectory)
+    {
+        var directory = new DirectoryInfo(Path.GetFullPath(startDirectory));
+
+        while (directory is not null)
+        {
+            // Each parent is a bounded repo-root candidate; validation stops only at the solution marker.
+            yield return directory.FullName;
+            directory = directory.Parent;
+        }
+    }
+
+    private sealed record Wda01SourceRoots(
+        string RepositoryRoot,
+        string OrchestratorExperimentRoot,
+        string ExternalSourceRoot);
+
+    private sealed record Wda01RootCandidate(
+        string Label,
+        string RootPath,
+        bool IsMountedWindowsProfileDiscovery = false);
 
     private static string BuildSourceTitle(string expectedSubPhaseId)
     {
@@ -1225,10 +1764,10 @@ public sealed class WdaOrchestrationExperimentTests
 
     private static class Wda01SourceStatus
     {
-        // This status marks a probe backed by a ready real source document.
+        // This status marks a probe whose source-ledger path is validated and ready.
         public const string Ready = "ready";
 
-        // This status marks a probe backed by a hand-authored packet because the real source has not been selected yet.
+        // This status marks a probe backed by a hand-authored packet because an exact source path has not been selected yet.
         public const string KnowledgeEdge = "knowledge_edge";
     }
 

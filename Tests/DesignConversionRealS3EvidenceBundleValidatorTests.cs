@@ -36,7 +36,7 @@ public sealed class DesignConversionRealS3EvidenceBundleValidatorTests
         using var bundle = CreateMinimalMarkedRealBundle();
         var sourceManifestPath = Path.Combine(bundle.Root, DesignConversionRealS3EvidenceBundleValidator.SourceManifestFileName);
         var content = File.ReadAllText(sourceManifestPath)
-            .Replace("bundle://sources/source-a", @"C:\Users\private-user\Documents\private-source.json", StringComparison.Ordinal);
+            .Replace("bundle://sources/source-a", @"C:\Users\usr01\Documents\private-source.json", StringComparison.Ordinal);
         File.WriteAllText(sourceManifestPath, content);
 
         var result = await new DesignConversionRealS3EvidenceBundleValidator().ValidateDirectoryAsync(bundle.Root);

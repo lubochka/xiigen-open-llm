@@ -6,11 +6,15 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using AgentInfrastructure.Logical;
+using LlmFromScratch.Tests;
 using SmartSkillsDomain;
 
+[Collection(global::ExtensionRuntimeTokenQualityArtifactPaths.CollectionName)]
 public sealed class SkillSelectionPhase06TrainedSelectorEvidenceTests
 {
+    private const string FailpointMessage = "PHASE06_AFTER_FIRST_OWNED_ARTIFACT_EXISTS";
     private static readonly Encoding Utf8NoBom = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
     {
@@ -27,11 +31,94 @@ public sealed class SkillSelectionPhase06TrainedSelectorEvidenceTests
         "planning-dpo-authoring",
         "trainable-architecture-decision"
     ];
+    private static readonly string RepositoryRoot = FindRepositoryRoot();
+    private static readonly string ProtectedEvidenceDirectory = Path.Combine(
+        RepositoryRoot,
+        "artifacts",
+        "extension-runtime-token-quality-learnability",
+        "phase-06-skillselection-trained-selector");
 
     [Fact]
     public async Task Phase06SkillSelectionTrainedSelectorCreatesCheckpointHeldoutAndFreshLoadEvidence()
     {
-        var evidenceDir = CreateEvidenceDirectory();
+        var before = CaptureProtectedRepositorySnapshot();
+        string? ownedRoot = null;
+
+        await TestOwnedOutputRoot.RunAsync(async output =>
+        {
+            ownedRoot = output.RootPath;
+            Assert.Equal(Path.GetFullPath(RepositoryRoot), Path.GetFullPath(output.RepositoryRootPath));
+            await ExecutePhase06Async(output);
+        });
+
+        Assert.NotNull(ownedRoot);
+        Assert.False(Directory.Exists(ownedRoot));
+        Assert.Equal(before, CaptureProtectedRepositorySnapshot());
+    }
+
+    [Fact]
+    public async Task Phase06FailureAfterFirstOwnedArtifactExistsCleansOutputAndPreservesCommittedEvidence()
+    {
+        var before = CaptureProtectedRepositorySnapshot();
+        string? ownedRoot = null;
+        var failpointCalls = 0;
+
+        var failure = await Assert.ThrowsAsync<Phase06OwnedArtifactFailpointException>(() =>
+            TestOwnedOutputRoot.RunAsync(async output =>
+            {
+                ownedRoot = output.RootPath;
+                Assert.Equal(Path.GetFullPath(RepositoryRoot), Path.GetFullPath(output.RepositoryRootPath));
+
+                var immediatelyBeforeRejectedWrite = CaptureProtectedRepositorySnapshot();
+                Assert.Throws<InvalidOperationException>(() => WriteText(
+                    output,
+                    Path.Combine(ProtectedEvidenceDirectory, "forbidden-write.json"),
+                    "{}"));
+                Assert.Equal(immediatelyBeforeRejectedWrite, CaptureProtectedRepositorySnapshot());
+
+                var expectedFirstArtifactPath = output.RequireOwnedPath(Path.Combine(
+                    output.RootPath,
+                    "artifacts",
+                    "extension-runtime-token-quality-learnability",
+                    "phase-06-skillselection-trained-selector",
+                    "run",
+                    "phase06-execution-started.json"));
+                Assert.False(File.Exists(expectedFirstArtifactPath));
+
+                await ExecutePhase06Async(output, firstArtifactPath =>
+                {
+                    Assert.Equal(Path.GetFullPath(expectedFirstArtifactPath), Path.GetFullPath(firstArtifactPath));
+                    Assert.Equal(firstArtifactPath, output.RequireOwnedPath(firstArtifactPath));
+                    Assert.True(File.Exists(firstArtifactPath));
+                    failpointCalls++;
+                    ThrowAfterOwnedArtifactFailpoint();
+                });
+            }));
+
+        Assert.Equal(FailpointMessage, failure.Message);
+        Assert.Contains(nameof(ThrowAfterOwnedArtifactFailpoint), failure.StackTrace, StringComparison.Ordinal);
+        Assert.Equal(1, failpointCalls);
+        Assert.NotNull(ownedRoot);
+        Assert.False(Directory.Exists(ownedRoot));
+        Assert.Equal(before, CaptureProtectedRepositorySnapshot());
+    }
+
+    private static async Task ExecutePhase06Async(
+        TestOwnedOutputRoot output,
+        Action<string>? afterFirstOwnedArtifactExists = null)
+    {
+        var evidenceDir = output.RequireOwnedPath(Path.Combine(
+            output.RootPath,
+            "artifacts",
+            "extension-runtime-token-quality-learnability",
+            "phase-06-skillselection-trained-selector",
+            "run"));
+        Directory.CreateDirectory(output.RequireOwnedPath(evidenceDir));
+        var firstArtifactPath = OwnedEvidencePath(output, evidenceDir, "phase06-execution-started.json");
+        Assert.False(File.Exists(firstArtifactPath));
+        WriteText(output, firstArtifactPath, "{\"phase\":\"06\",\"status\":\"started\"}");
+        afterFirstOwnedArtifactExists?.Invoke(firstArtifactPath);
+
         var trainingRows = CreateTrainingRows();
         var heldoutRows = CreateHeldoutRows();
         var trainItems = trainingRows.Select(ToLearningTrainingItem).ToArray();
@@ -50,8 +137,8 @@ public sealed class SkillSelectionPhase06TrainedSelectorEvidenceTests
         var machine = new SkillSelectionMachine(evidenceDir);
         var trainResult = await machine.TrainBatchAsync(batch);
         var evalResult = await machine.EvaluateAsync(evalSet);
-        var checkpointPath = Path.Combine(evidenceDir, "selector-checkpoint.json");
-        var manifestPath = Path.Combine(evidenceDir, "selector-checkpoint-manifest.json");
+        var checkpointPath = OwnedEvidencePath(output, evidenceDir, "selector-checkpoint.json");
+        var manifestPath = OwnedEvidencePath(output, evidenceDir, "selector-checkpoint-manifest.json");
         var exportResult = await machine.SaveCheckpointAsync(checkpointPath, manifestPath);
         var importedMachine = new SkillSelectionMachine();
         var importResult = await importedMachine.ImportAsync(exportResult.Value!);
@@ -65,7 +152,9 @@ public sealed class SkillSelectionPhase06TrainedSelectorEvidenceTests
             .ToArray();
         var sourceControl = EvaluateSourceIdOnlyControl(machine);
         var requiredFiles = WriteEvidenceFiles(
+            output,
             evidenceDir,
+            firstArtifactPath,
             trainingRows,
             heldoutRows,
             trainResult.Value!,
@@ -91,21 +180,9 @@ public sealed class SkillSelectionPhase06TrainedSelectorEvidenceTests
         Assert.All(leakageRows, row => Assert.True(row.CandidateOrderInvariant));
         Assert.False(sourceControl.SelectedFromSourceIdOnly);
         Assert.All(requiredFiles, file => Assert.True(File.Exists(file), file));
-        AssertNoBomCrOrTrailingWhitespace(requiredFiles);
-        AssertJsonFilesParse(requiredFiles);
-    }
-
-    private static string CreateEvidenceDirectory()
-    {
-        var leaf = DateTimeOffset.UtcNow.ToString("yyyyMMdd-HHmmss");
-        var path = Path.Combine(
-            FindRepositoryRoot(),
-            "artifacts",
-            "extension-runtime-token-quality-learnability",
-            "phase-06-skillselection-trained-selector",
-            leaf);
-        Directory.CreateDirectory(path);
-        return path;
+        AssertNoBomCrOrTrailingWhitespace(output, requiredFiles);
+        AssertJsonFilesParse(output, requiredFiles);
+        AssertStableEvidenceText(output, requiredFiles);
     }
 
     private static string FindRepositoryRoot()
@@ -119,7 +196,7 @@ public sealed class SkillSelectionPhase06TrainedSelectorEvidenceTests
             current = current.Parent;
         }
 
-        return Directory.GetCurrentDirectory();
+        throw new InvalidOperationException("Repository root was not found.");
     }
 
     private static IReadOnlyList<Phase06SkillSelectionRow> CreateTrainingRows()
@@ -322,7 +399,9 @@ public sealed class SkillSelectionPhase06TrainedSelectorEvidenceTests
             UserPromptSourceEntryId: row.SourcePromptEntryId);
 
     private static IReadOnlyList<string> WriteEvidenceFiles(
+        TestOwnedOutputRoot output,
         string evidenceDir,
+        string firstArtifactPath,
         IReadOnlyList<Phase06SkillSelectionRow> trainingRows,
         IReadOnlyList<Phase06SkillSelectionRow> heldoutRows,
         LearningBatchResult trainResult,
@@ -338,10 +417,14 @@ public sealed class SkillSelectionPhase06TrainedSelectorEvidenceTests
     {
         var files = new List<string>
         {
-            export.CheckpointRef,
-            export.ManifestRef
+            output.RequireOwnedPath(firstArtifactPath),
+            output.RequireOwnedPath(export.CheckpointRef),
+            output.RequireOwnedPath(export.ManifestRef)
         };
-        AddJsonl(files, evidenceDir, "train-set.jsonl", trainingRows.Select(row => new
+        var stableCheckpointRef = output.ToStableReference(export.CheckpointRef);
+        var stableManifestRef = output.ToStableReference(export.ManifestRef);
+        var stableEvidenceLeaf = output.ToStableReference(evidenceDir);
+        AddJsonl(output, files, evidenceDir, "train-set.jsonl", trainingRows.Select(row => new
         {
             row.RowId,
             row.SourcePromptEntryId,
@@ -352,7 +435,7 @@ public sealed class SkillSelectionPhase06TrainedSelectorEvidenceTests
             UniversalOnly = true,
             CandidateOrderInvariantRequired = true
         }));
-        AddJsonl(files, evidenceDir, "heldout-set.jsonl", heldoutRows.Select(row => new
+        AddJsonl(output, files, evidenceDir, "heldout-set.jsonl", heldoutRows.Select(row => new
         {
             row.RowId,
             row.SourcePromptEntryId,
@@ -362,7 +445,7 @@ public sealed class SkillSelectionPhase06TrainedSelectorEvidenceTests
             SourceDisjointAgainstTrain = trainingRows.All(train => train.SourcePromptEntryId != row.SourcePromptEntryId),
             UniversalOnly = true
         }));
-        AddJsonl(files, evidenceDir, "positive-negative-examples.jsonl", trainingRows.Select(row => new
+        AddJsonl(output, files, evidenceDir, "positive-negative-examples.jsonl", trainingRows.Select(row => new
         {
             ExampleId = $"positive-negative-{row.RowId}",
             Positive = row.ChosenSkillIds,
@@ -370,8 +453,8 @@ public sealed class SkillSelectionPhase06TrainedSelectorEvidenceTests
             Teaches = "universal prompt/plan to skill behavior",
             ForbiddenSignals = new[] { "candidate_position", "source_id", "pair_id", "file_path", "exact_prompt_replay" }
         }));
-        AddJsonl(files, evidenceDir, "heldout-eval-results.jsonl", heldoutResults);
-        AddJson(files, evidenceDir, "semantic-unit-coverage-matrix.json", new
+        AddJsonl(output, files, evidenceDir, "heldout-eval-results.jsonl", heldoutResults);
+        AddJson(output, files, evidenceDir, "semantic-unit-coverage-matrix.json", new
         {
             Phase = "06",
             KnownUnitCount = SmartSkillsSemanticUnitCatalog.ExpectedDomainIds.Count,
@@ -389,7 +472,7 @@ public sealed class SkillSelectionPhase06TrainedSelectorEvidenceTests
             SelectorRuntimeUnit = SkillSelectionMachine.SkillSelectionUnitId,
             CoverageResult = "PASS_ALL_UNITS_KNOWN_BEFORE_IMPLEMENTATION"
         });
-        AddJson(files, evidenceDir, "heldout-eval-summary.json", new
+        AddJson(output, files, evidenceDir, "heldout-eval-summary.json", new
         {
             evalResult.EvaluationId,
             evalResult.RowsEvaluated,
@@ -402,11 +485,11 @@ public sealed class SkillSelectionPhase06TrainedSelectorEvidenceTests
             SourceDisjoint = true,
             SemanticQualityClaimed = false
         });
-        AddJson(files, evidenceDir, "export-import-fresh-load-report.json", new
+        AddJson(output, files, evidenceDir, "export-import-fresh-load-report.json", new
         {
             ExportPassed = File.Exists(export.CheckpointRef) && File.Exists(export.ManifestRef),
-            export.CheckpointRef,
-            export.ManifestRef,
+            CheckpointRef = stableCheckpointRef,
+            ManifestRef = stableManifestRef,
             export.AccuracyAtExport,
             ImportPassed = importResult.IsSuccess,
             FreshLoadPassed = freshLoad.IsSuccess,
@@ -415,7 +498,7 @@ public sealed class SkillSelectionPhase06TrainedSelectorEvidenceTests
             ManifestSha256 = Sha256(export.ManifestRef),
             LoadedWithoutRetrain = true
         });
-        AddJson(files, evidenceDir, "leakage-ablation-report.json", new
+        AddJson(output, files, evidenceDir, "leakage-ablation-report.json", new
         {
             EmptyMachineAccuracy = emptyEval.Accuracy,
             TrainedMachineAccuracy = evalResult.Accuracy,
@@ -427,29 +510,29 @@ public sealed class SkillSelectionPhase06TrainedSelectorEvidenceTests
             HiddenDeterministicShortcutAudit = "PASS_NO_CANDIDATE_POSITION_SOURCE_ID_PAIR_ID_FILE_PATH_OR_EXACT_PROMPT_FINAL_AUTHORITY",
             BaselineInternalBoundary = "Counter and nearest structures remain internal/support evidence; semantic_quality_claimed=false."
         });
-        AddJson(files, evidenceDir, "model-lifecycle-evidence.json", new
+        AddJson(output, files, evidenceDir, "model-lifecycle-evidence.json", new
         {
             Machine = SkillSelectionMachine.MachineId,
             Domain = SkillSelectionMachine.DomainTag,
             TrainPath = "ILearningMachine<SkillSelectionDomain>.TrainBatchAsync -> SkillSelectionMachinePair -> SkillSelectionSkillUnitState",
             EvalPath = "ILearningMachine<SkillSelectionDomain>.EvaluateAsync -> DecideFromTrainedState",
             RuntimePath = "ILearningMachine.GetOrchestratorAsync -> SkillSelectionLogicalOrchestrator -> SkillSelectionLogicalFlow -> SkillSelectionSkillUnit",
-            ExportPath = export.CheckpointRef,
-            ImportPath = export.ManifestRef,
+            ExportPath = stableCheckpointRef,
+            ImportPath = stableManifestRef,
             FreshLoadWithoutRetrain = freshLoad.IsSuccess,
             ContinueTrainingFromCheckpointReady = true,
             CommonAssetOnly = true,
             UserAdaptivePromotion = false,
             SemanticQualityClaimed = false
         });
-        AddJson(files, evidenceDir, "dashboard-qa-addition-result.json", new
+        AddJson(output, files, evidenceDir, "dashboard-qa-addition-result.json", new
         {
             Applicable = false,
             Reason = "SkillSelection core train/eval/export behavior changed; API/dashboard behavior and UI surface were not changed in this bounded slice.",
             DashboardCodeChanged = false,
             AdditionalScenarioAdded = false
         });
-        AddJson(files, evidenceDir, "test-command-summary.json", new
+        AddJson(output, files, evidenceDir, "test-command-summary.json", new
         {
             Commands = new[]
             {
@@ -460,7 +543,7 @@ public sealed class SkillSelectionPhase06TrainedSelectorEvidenceTests
             Focus = "SkillSelection phase 06 trained selector, checkpoint, held-out eval, fresh load, leakage ablation",
             Expected = "0 failed"
         });
-        AddMarkdown(files, evidenceDir, "test-command-summary.md", """
+        AddMarkdown(output, files, evidenceDir, "test-command-summary.md", """
         # Phase 06 SkillSelection test commands
 
         - Focused regression: `dotnet test Tests\LlmFromScratch.Tests.csproj --filter "FullyQualifiedName~SkillSelectionLogicalHierarchyTests|FullyQualifiedName~SkillSelectionMachineTests" --logger "console;verbosity=minimal"`
@@ -469,7 +552,7 @@ public sealed class SkillSelectionPhase06TrainedSelectorEvidenceTests
 
         Expected result: 0 failed.
         """);
-        AddJson(files, evidenceDir, "code-review-notes.json", new
+        AddJson(output, files, evidenceDir, "code-review-notes.json", new
         {
             ReviewFixCycleCount = 4,
             Cycles = new[]
@@ -484,7 +567,7 @@ public sealed class SkillSelectionPhase06TrainedSelectorEvidenceTests
             DeterministicHelpersLabelled = "baseline/internal/support evidence only",
             DashboardImpactChecked = "not applicable"
         });
-        AddMarkdown(files, evidenceDir, "code-review-notes.md", """
+        AddMarkdown(output, files, evidenceDir, "code-review-notes.md", """
         # Code review notes, 4 cycles
 
         1. Generic `ILearningMachine` training/evaluation was scaffold-only. Fixed by routing generic rows into `SkillSelectionMachinePair` and scoring held-out requests through `DecideFromTrainedState`.
@@ -492,7 +575,7 @@ public sealed class SkillSelectionPhase06TrainedSelectorEvidenceTests
         3. Shortcut audit needed ablation evidence. Fixed by writing empty-machine, candidate-order reversal, and source-id-only controls.
         4. Lifecycle proof needed fresh load without retrain. Fixed by checkpoint/manifest save, import into a fresh machine, direct checkpoint load, and held-out rerun.
         """);
-        AddJson(files, evidenceDir, "completion-report.json", new
+        AddJson(output, files, evidenceDir, "completion-report.json", new
         {
             Decision = "PHASE_06_SLICE_READY_FOR_REVIEW",
             StatusLine = "Фаза 06/14, шаг 06.06/06.08, статус READY_FOR_REVIEW",
@@ -500,10 +583,10 @@ public sealed class SkillSelectionPhase06TrainedSelectorEvidenceTests
             Train = trainResult,
             Heldout = evalResult,
             FreshLoad = freshEval,
-            EvidenceLeaf = Path.GetFullPath(evidenceDir),
+            EvidenceLeaf = stableEvidenceLeaf,
             GitUsed = false
         });
-        AddMarkdown(files, evidenceDir, "completion-report-ru.md", $"""
+        AddMarkdown(output, files, evidenceDir, "completion-report-ru.md", $"""
         # Фаза 06/14, шаг 06.06/06.08, статус READY_FOR_REVIEW
 
         Выполнен bounded slice 06.02-06.06 для SkillSelection.
@@ -523,7 +606,7 @@ public sealed class SkillSelectionPhase06TrainedSelectorEvidenceTests
         - Candidate-position, source id, pair id, file path и exact prompt replay не являются final authority.
         - Dashboard/API поведение не менялось, поэтому dashboard QA scenario не применим.
         """);
-        AddJson(files, evidenceDir, "manifest.json", new
+        AddJson(output, files, evidenceDir, "manifest.json", new
         {
             Phase = "06",
             Slice = "06.02-06.06",
@@ -534,24 +617,24 @@ public sealed class SkillSelectionPhase06TrainedSelectorEvidenceTests
             SemanticQualityClaimed = false,
             GitUsed = false
         });
-        AddJson(files, evidenceDir, "selected-next-work-order.json", new
+        AddJson(output, files, evidenceDir, "selected-next-work-order.json", new
         {
             Owner = "parent",
             PhaseStep = "06.07",
             WorkOrder = "Review phase 06 SkillSelection trained-selector evidence leaf, changed core/test files, held-out/source-disjoint and lifecycle gates before 06.08 commit/status boundary.",
             GitAuthority = "parent_only"
         });
-        AddMarkdown(files, evidenceDir, "selected-next-work-order.md", """
+        AddMarkdown(output, files, evidenceDir, "selected-next-work-order.md", """
         # Selected next work order
 
         Parent should run 06.07 review over this evidence leaf and changed files, then perform 06.08 commit/status boundary if accepted. No phase 07 work is started by this packet.
         """);
-        AddJson(files, evidenceDir, "state-entry.json", new
+        AddJson(output, files, evidenceDir, "state-entry.json", new
         {
             Phase = "06",
             Step = "06.06/06.08",
             Status = "READY_FOR_REVIEW",
-            EvidenceLeaf = Path.GetFullPath(evidenceDir),
+            EvidenceLeaf = stableEvidenceLeaf,
             NextAction = "parent_review_06_07",
             GitUsed = false,
             ForeignPlanTouched = false
@@ -559,57 +642,79 @@ public sealed class SkillSelectionPhase06TrainedSelectorEvidenceTests
         return files;
     }
 
-    private static void AddJson<T>(List<string> files, string evidenceDir, string fileName, T value)
+    private static void AddJson<T>(
+        TestOwnedOutputRoot output,
+        List<string> files,
+        string evidenceDir,
+        string fileName,
+        T value)
     {
-        var path = Path.Combine(evidenceDir, fileName);
-        WriteText(path, JsonSerializer.Serialize(value, JsonOptions));
+        var path = OwnedEvidencePath(output, evidenceDir, fileName);
+        WriteText(output, path, JsonSerializer.Serialize(value, JsonOptions));
         files.Add(path);
     }
 
-    private static void AddJsonl<T>(List<string> files, string evidenceDir, string fileName, IEnumerable<T> rows)
+    private static void AddJsonl<T>(
+        TestOwnedOutputRoot output,
+        List<string> files,
+        string evidenceDir,
+        string fileName,
+        IEnumerable<T> rows)
     {
-        var path = Path.Combine(evidenceDir, fileName);
-        WriteText(path, string.Join("\n", rows.Select(row => JsonSerializer.Serialize(row, JsonLineOptions))));
+        var path = OwnedEvidencePath(output, evidenceDir, fileName);
+        WriteText(output, path, string.Join("\n", rows.Select(row => JsonSerializer.Serialize(row, JsonLineOptions))));
         files.Add(path);
     }
 
-    private static void AddMarkdown(List<string> files, string evidenceDir, string fileName, string text)
+    private static void AddMarkdown(
+        TestOwnedOutputRoot output,
+        List<string> files,
+        string evidenceDir,
+        string fileName,
+        string text)
     {
-        var path = Path.Combine(evidenceDir, fileName);
-        WriteText(path, text);
+        var path = OwnedEvidencePath(output, evidenceDir, fileName);
+        WriteText(output, path, text);
         files.Add(path);
     }
 
-    private static void WriteText(string path, string text)
+    private static void WriteText(TestOwnedOutputRoot output, string path, string text)
     {
+        var ownedPath = output.RequireOwnedPath(path);
         var normalized = text.Replace("\r\n", "\n").Replace("\r", "\n");
         var lines = normalized.Split('\n').Select(line => line.TrimEnd()).ToArray();
-        File.WriteAllText(path, string.Join("\n", lines).TrimEnd() + "\n", Utf8NoBom);
+        File.WriteAllText(ownedPath, string.Join("\n", lines).TrimEnd() + "\n", Utf8NoBom);
     }
 
-    private static void AssertNoBomCrOrTrailingWhitespace(IEnumerable<string> paths)
+    private static void AssertNoBomCrOrTrailingWhitespace(
+        TestOwnedOutputRoot output,
+        IEnumerable<string> paths)
     {
         foreach (var path in paths)
         {
-            var bytes = File.ReadAllBytes(path);
+            var ownedPath = output.RequireOwnedPath(path);
+            var bytes = File.ReadAllBytes(ownedPath);
             Assert.False(bytes.Length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF, path);
-            var text = File.ReadAllText(path, Utf8NoBom);
+            var text = File.ReadAllText(ownedPath, Utf8NoBom);
             Assert.DoesNotContain("\r", text, StringComparison.Ordinal);
             Assert.All(text.Split('\n').Where(line => line.Length > 0), line => Assert.Equal(line, line.TrimEnd()));
         }
     }
 
-    private static void AssertJsonFilesParse(IEnumerable<string> paths)
+    private static void AssertJsonFilesParse(
+        TestOwnedOutputRoot output,
+        IEnumerable<string> paths)
     {
         foreach (var path in paths)
         {
+            var ownedPath = output.RequireOwnedPath(path);
             if (path.EndsWith(".json", StringComparison.Ordinal))
             {
-                using var _ = JsonDocument.Parse(File.ReadAllText(path, Utf8NoBom));
+                using var _ = JsonDocument.Parse(File.ReadAllText(ownedPath, Utf8NoBom));
             }
             else if (path.EndsWith(".jsonl", StringComparison.Ordinal))
             {
-                foreach (var line in File.ReadLines(path, Utf8NoBom).Where(line => !string.IsNullOrWhiteSpace(line)))
+                foreach (var line in File.ReadLines(ownedPath, Utf8NoBom).Where(line => !string.IsNullOrWhiteSpace(line)))
                     using (JsonDocument.Parse(line))
                     {
                     }
@@ -617,9 +722,78 @@ public sealed class SkillSelectionPhase06TrainedSelectorEvidenceTests
         }
     }
 
+    private static void AssertStableEvidenceText(
+        TestOwnedOutputRoot output,
+        IEnumerable<string> paths)
+    {
+        foreach (var path in paths)
+        {
+            var text = File.ReadAllText(output.RequireOwnedPath(path), Utf8NoBom);
+            Assert.DoesNotContain(Path.GetFullPath(RepositoryRoot), text, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain(Path.GetFullPath(output.RootPath), text, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain(Path.GetFullPath(Path.GetTempPath()), text, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotMatch(new Regex(@"llm-from-scratch-test-output-[0-9a-fA-F]{32}"), text);
+        }
+    }
+
+    private static string OwnedEvidencePath(
+        TestOwnedOutputRoot output,
+        string evidenceDir,
+        string fileName)
+        => output.RequireOwnedPath(Path.Combine(output.RequireOwnedPath(evidenceDir), fileName));
+
+    private static ProtectedRepositoryEntry[] CaptureProtectedRepositorySnapshot()
+    {
+        var entries = new List<ProtectedRepositoryEntry>();
+        AddDirectorySnapshot(ProtectedEvidenceDirectory, entries);
+        return entries
+            .OrderBy(entry => entry.RelativePath, StringComparer.Ordinal)
+            .ToArray();
+    }
+
+    private static void AddDirectorySnapshot(
+        string directory,
+        ICollection<ProtectedRepositoryEntry> entries)
+    {
+        Assert.True(Directory.Exists(directory), $"Missing protected repository directory: {directory}");
+        RejectReparsePoint(directory);
+        entries.Add(new ProtectedRepositoryEntry(
+            StableRepositoryPath(directory),
+            "directory",
+            0,
+            ""));
+
+        foreach (var childDirectory in Directory.EnumerateDirectories(directory).Order(StringComparer.Ordinal))
+            AddDirectorySnapshot(childDirectory, entries);
+
+        foreach (var file in Directory.EnumerateFiles(directory).Order(StringComparer.Ordinal))
+        {
+            RejectReparsePoint(file);
+            var info = new FileInfo(file);
+            entries.Add(new ProtectedRepositoryEntry(
+                StableRepositoryPath(file),
+                "file",
+                info.Length,
+                Sha256(file)));
+        }
+    }
+
+    private static void RejectReparsePoint(string path)
+    {
+        if ((File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0)
+            throw new InvalidOperationException($"Protected Phase06 evidence must not contain a reparse point: {path}");
+    }
+
+    private static string StableRepositoryPath(string path)
+        => Path.GetRelativePath(RepositoryRoot, path).Replace('\\', '/');
+
+    private static void ThrowAfterOwnedArtifactFailpoint()
+        => throw new Phase06OwnedArtifactFailpointException(FailpointMessage);
+
     private static string[] RequiredEvidenceFileNames()
         =>
         [
+            "phase06-execution-started.json",
             "completion-report-ru.md",
             "completion-report.json",
             "semantic-unit-coverage-matrix.json",
@@ -681,4 +855,18 @@ public sealed class SkillSelectionPhase06TrainedSelectorEvidenceTests
         bool SelectedFromSourceIdOnly,
         IReadOnlyList<string> SelectedSkillIds,
         IReadOnlyList<string> EvidenceFeatures);
+
+    private sealed record ProtectedRepositoryEntry(
+        string RelativePath,
+        string EntryType,
+        long Length,
+        string Sha256);
+
+    private sealed class Phase06OwnedArtifactFailpointException : Exception
+    {
+        public Phase06OwnedArtifactFailpointException(string message)
+            : base(message)
+        {
+        }
+    }
 }

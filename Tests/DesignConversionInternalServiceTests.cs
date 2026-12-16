@@ -4,14 +4,24 @@
 // See LICENSE file. Original project: <https://github.com/lubochka/xiigen-open-llm>
 
 using System.Collections.Concurrent;
+using System.Net;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
 using AgentInfrastructure;
 using AgentInfrastructure.Logical;
 using DesignConversionDomain;
 
 public sealed class DesignConversionInternalServiceTests
 {
+    private const string FakeableVisualJudgeDeterministicEvidence =
+        "deterministic-input-evidence:visual_judge_provider=optional_injected_fakeable";
+
+    private const string ProviderRequiredVisualJudgeDeterministicEvidence =
+        "deterministic-input-evidence:visual_judge_provider=provider_required_not_configured";
+
     [Fact]
-    public async Task EvaluateAsync_MapsInternalRequestToSubmittedRequestAndProviderEvidence()
+    public async Task EvaluateAsync_OmittedVisualJudgeFailsClosedWithProviderRequiredSignal()
     {
         var renderProvider = new RecordingRenderProvider();
         var comparisonProvider = new RecordingComparisonProvider(CreateVerdict("comparison-pass", 0.91, passed: true));
@@ -33,13 +43,18 @@ public sealed class DesignConversionInternalServiceTests
         Assert.Equal("expected-design-render", comparisonProvider.Requests[0].Expected.Label);
         Assert.Single(result.Value.RenderResults);
         Assert.Single(result.Value.ComparisonArtifacts);
-        Assert.Single(result.Value.VisualJudgeResults);
-        Assert.Single(result.Value.QaResults);
-        Assert.False(result.Value.VisualJudgeResults[0].IsBlocked);
-        Assert.Equal(DefaultLocalDesignConversionVisualJudge.StatusOk, result.Value.VisualJudgeResults[0].Status);
-        Assert.False(result.Value.VisualJudgeResults[0].Provider.ExternalCallExecuted);
-        Assert.False(result.Value.VisualJudgeResults[0].Verdict.Passed);
-        Assert.Equal(0.0, result.Value.VisualJudgeResults[0].Verdict.Score);
+        var visualJudgeResult = Assert.Single(result.Value.VisualJudgeResults);
+        var qaResult = Assert.Single(result.Value.QaResults);
+        Assert.True(visualJudgeResult.IsBlocked);
+        Assert.Equal(DesignConversionVisualQaBoundaryPolicy.ProviderRequired, visualJudgeResult.Status);
+        Assert.Equal(NoConfiguredVisualJudge.Status, visualJudgeResult.Status);
+        Assert.False(visualJudgeResult.Provider.ExternalCallExecuted);
+        Assert.False(visualJudgeResult.Verdict.Passed);
+        Assert.Equal(0.0, visualJudgeResult.Verdict.Score);
+        Assert.Contains(DesignConversionVisualQaBoundaryPolicy.VisualJudgeProviderRequiredMarker, visualJudgeResult.EvidenceRefs);
+        Assert.Contains(DesignConversionVisualQaBoundaryPolicy.ExternalProviderNotConfiguredMarker, visualJudgeResult.EvidenceRefs);
+        Assert.Equal(1.0, qaResult.Metrics["visual_judge_blocked"]);
+        Assert.Contains(NoConfiguredVisualJudge.Status, qaResult.Warnings);
         Assert.Equal(
             "untrusted_injected_comparison_provider_evidence",
             result.Value.ComparisonArtifacts[0].Metadata["comparison_evidence_trust_classification"]);
@@ -47,9 +62,89 @@ public sealed class DesignConversionInternalServiceTests
         Assert.Equal(bool.FalseString, result.Value.ComparisonArtifacts[0].Metadata["visual_comparison_proven"]);
         Assert.Contains(DesignConversionInternalService.InjectedRendererMarker, result.Value.EvidenceRefs);
         Assert.Contains(DesignConversionInternalService.InjectedComparisonMarker, result.Value.EvidenceRefs);
+        Assert.DoesNotContain(DesignConversionInternalService.InjectedVisualJudgeMarker, result.Value.EvidenceRefs);
+        Assert.Contains(DesignConversionVisualQaBoundaryPolicy.VisualJudgeProviderRequiredMarker, result.Value.EvidenceRefs);
+        Assert.Contains(DesignConversionVisualQaBoundaryPolicy.ExternalProviderNotConfiguredMarker, result.Value.EvidenceRefs);
+        Assert.DoesNotContain(DefaultLocalDesignConversionVisualJudge.EvidenceMarker, result.Value.EvidenceRefs);
+        var runtimeEvidenceRefs = result.Value.RuntimeFlowResult.EvidenceRefs
+            .Concat(result.Value.RuntimeFlowResult.Output.Verdict.EvidenceRefs)
+            .Concat(result.Value.EvidenceRefs)
+            .ToArray();
+        Assert.DoesNotContain(FakeableVisualJudgeDeterministicEvidence, runtimeEvidenceRefs);
+        Assert.DoesNotContain(
+            runtimeEvidenceRefs,
+            evidenceRef => evidenceRef.Contains("local_visual_labeler", StringComparison.Ordinal));
+        Assert.Contains(ProviderRequiredVisualJudgeDeterministicEvidence, runtimeEvidenceRefs);
+        Assert.Contains(
+            $"deterministic-input-evidence:visual_judge_provider_injected={bool.FalseString}",
+            runtimeEvidenceRefs);
+        Assert.Contains(
+            $"deterministic-input-evidence:visual_judge_provider_required={bool.TrueString}",
+            runtimeEvidenceRefs);
+        Assert.Contains(
+            $"deterministic-input-evidence:visual_judge_not_configured={bool.TrueString}",
+            runtimeEvidenceRefs);
+        Assert.Equal(bool.FalseString, result.Value.ScaffoldMarkers["visual_judge_provider_injected"]);
+        Assert.Equal(bool.FalseString, result.Value.ScaffoldMarkers["external_ai_visual_judge_configured"]);
+        Assert.Equal(bool.FalseString, result.Value.ScaffoldMarkers["local_visual_judge_explicitly_injected"]);
+        Assert.Equal(bool.TrueString, result.Value.ScaffoldMarkers["visual_judge_not_configured_fallback"]);
+        Assert.Equal(DesignConversionVisualQaBoundaryPolicy.ProviderRequired, result.Value.VisualQaBoundaryTrace.VisualJudgeStatus);
+        Assert.Equal(DesignConversionVisualQaBoundaryPolicy.ProviderRequired, result.Value.VisualQaBoundaryTrace.VisualJudgeProviderBoundary);
+        Assert.Equal(DesignConversionVisualQaBoundaryPolicy.ProviderRequired, result.Value.VisualQaBoundaryTrace.TierPolicy.StopReason);
+        Assert.Equal(DesignConversionVisualQaBoundaryPolicy.DecisionBlocked, result.Value.VisualQaBoundaryTrace.VisualDecision.Decision);
+        Assert.False(result.Value.VisualQaBoundaryTrace.VisualDecision.CanPersistTrainingCandidate);
+        Assert.False(result.Value.VisualQaBoundaryTrace.ProductReady);
+        Assert.Contains("VISUAL_JUDGE_PROVIDER_REQUIRED_EXTERNAL_PROVIDER_NOT_CONFIGURED", result.Value.Warnings);
+    }
+
+    [Fact]
+    public async Task EvaluateAsync_ExplicitDefaultLocalVisualJudgeRunsOnlyWhenSupplied()
+    {
+        var renderProvider = new RecordingRenderProvider();
+        var comparisonProvider = new RecordingComparisonProvider(CreateVerdict("comparison-pass", 0.91, passed: true));
+        var service = new DesignConversionInternalService(
+            renderProvider,
+            comparisonProvider,
+            new DefaultLocalDesignConversionVisualJudge());
+
+        var result = await service.EvaluateAsync(CreateRequest());
+
+        Assert.True(result.IsSuccess, result.ErrorMessage);
+        Assert.Single(renderProvider.Requests);
+        Assert.Single(comparisonProvider.Requests);
+        var visualJudgeResult = Assert.Single(result.Value!.VisualJudgeResults);
+        var qaResult = Assert.Single(result.Value.QaResults);
+        Assert.False(visualJudgeResult.IsBlocked);
+        Assert.Equal(DefaultLocalDesignConversionVisualJudge.StatusOk, visualJudgeResult.Status);
+        Assert.False(visualJudgeResult.Provider.ExternalCallExecuted);
+        Assert.False(visualJudgeResult.Verdict.Passed);
+        Assert.Equal(0.0, qaResult.Metrics["visual_judge_blocked"]);
+        Assert.Contains(DefaultLocalDesignConversionVisualJudge.EvidenceMarker, visualJudgeResult.EvidenceRefs);
+        Assert.Contains(DefaultLocalDesignConversionVisualJudge.ExternalProviderNotUsedMarker, visualJudgeResult.EvidenceRefs);
         Assert.Contains(DesignConversionInternalService.InjectedVisualJudgeMarker, result.Value.EvidenceRefs);
         Assert.Contains(DesignConversionVisualQaBoundaryPolicy.LocalVisualLabelerMarker, result.Value.EvidenceRefs);
+        var runtimeEvidenceRefs = result.Value.RuntimeFlowResult.EvidenceRefs
+            .Concat(result.Value.RuntimeFlowResult.Output.Verdict.EvidenceRefs)
+            .Concat(result.Value.EvidenceRefs)
+            .ToArray();
+        Assert.Contains(FakeableVisualJudgeDeterministicEvidence, runtimeEvidenceRefs);
+        Assert.Contains(
+            $"deterministic-input-evidence:visual_judge_provider_injected={bool.TrueString}",
+            runtimeEvidenceRefs);
+        Assert.Contains(
+            $"deterministic-input-evidence:visual_judge_provider_kind={nameof(DefaultLocalDesignConversionVisualJudge)}",
+            runtimeEvidenceRefs);
+        Assert.DoesNotContain(DesignConversionVisualQaBoundaryPolicy.VisualJudgeProviderRequiredMarker, result.Value.EvidenceRefs);
+        Assert.DoesNotContain(DesignConversionVisualQaBoundaryPolicy.ExternalProviderNotConfiguredMarker, result.Value.EvidenceRefs);
         Assert.DoesNotContain(NoConfiguredVisualJudge.Status, result.Value.Warnings);
+        Assert.Equal(bool.TrueString, result.Value.ScaffoldMarkers["visual_judge_provider_injected"]);
+        Assert.Equal(bool.FalseString, result.Value.ScaffoldMarkers["external_ai_visual_judge_configured"]);
+        Assert.Equal(bool.TrueString, result.Value.ScaffoldMarkers["local_visual_judge_explicitly_injected"]);
+        Assert.Equal(bool.FalseString, result.Value.ScaffoldMarkers["local_visual_judge_default_wired"]);
+        Assert.Equal(bool.FalseString, result.Value.ScaffoldMarkers["visual_judge_not_configured_fallback"]);
+        Assert.Equal(DefaultLocalDesignConversionVisualJudge.StatusOk, result.Value.VisualQaBoundaryTrace.VisualJudgeStatus);
+        Assert.Equal(DesignConversionVisualQaBoundaryPolicy.LocalVisualLabelerMarker, result.Value.VisualQaBoundaryTrace.VisualJudgeProviderBoundary);
+        Assert.Equal(DesignConversionVisualQaBoundaryPolicy.LocalVisualLabelerMarker, result.Value.VisualQaBoundaryTrace.VisualDecision.ProviderBoundaryStatus);
     }
 
     [Fact]
@@ -99,6 +194,133 @@ public sealed class DesignConversionInternalServiceTests
         Assert.Equal("fake-visual-judge-verdict", result.Value.QaResults[0].Verdict.VerdictId);
         Assert.Equal(0.67, result.Value.QaResults[0].Metrics["visual_judge_score"]);
         Assert.Contains("visual-judge:fake-provider", result.Value.EvidenceRefs);
+        Assert.Equal(bool.TrueString, result.Value.ScaffoldMarkers["visual_judge_provider_injected"]);
+        Assert.Equal(bool.FalseString, result.Value.ScaffoldMarkers["external_ai_visual_judge_configured"]);
+        Assert.Equal(bool.FalseString, result.Value.ScaffoldMarkers["local_visual_judge_explicitly_injected"]);
+        Assert.Equal(bool.FalseString, result.Value.ScaffoldMarkers["local_visual_judge_default_wired"]);
+        Assert.Equal(bool.FalseString, result.Value.ScaffoldMarkers["visual_judge_not_configured_fallback"]);
+    }
+
+    [Fact]
+    public async Task EvaluateAsync_IncludesCanonicalizedExternalComparisonCostInVisualQaBoundary()
+    {
+        var handler = new SuccessfulExternalVisualJudgeHandler();
+        using var httpClient = new HttpClient(handler);
+        var externalJudge = new ExternalHttpDesignConversionVisualJudge(
+            new DesignConversionExternalVisualJudgeOptions(
+                Endpoint: new Uri("https://visual-provider.example.test/v1/judge"),
+                ProviderName: "openai",
+                ModelId: "gpt-visual-boundary",
+                ApiKey: "test-api-key",
+                ServerOwnedCostPerRequestUsd: 0.0042m),
+            httpClient,
+            new ConstantVisualJudgeImageContentResolver());
+        var comparisonProvider = new DesignConversionExternalVisualAiComparisonProvider(externalJudge);
+        var service = new DesignConversionInternalService(
+            new ExternalCostAccountingRenderProvider(),
+            comparisonProvider,
+            new RecordingVisualJudge(CreateVerdict("local-visual-low-score", 0.70, passed: false)));
+        var baseRequest = CreateRequest();
+        var request = baseRequest with
+        {
+            DesignRenders =
+            [
+                baseRequest.DesignRenders[0] with
+                {
+                    Sha256 = $"sha256:{ExternalVisualJudgePngSha256}"
+                }
+            ],
+            Screenshots =
+            [
+                baseRequest.Screenshots[0] with
+                {
+                    Sha256 = $"sha256:{ExternalVisualJudgePngSha256}"
+                }
+            ],
+            Budget = baseRequest.Budget with
+            {
+                MaxImprovementCandidates = 3,
+                BudgetUsd = 0.003m
+            }
+        };
+
+        var result = await service.EvaluateAsync(request);
+
+        Assert.True(result.IsSuccess, result.ErrorMessage);
+        Assert.Equal(1, handler.CallCount);
+        Assert.Single(result.Value!.ComparisonArtifacts);
+        var comparisonMetadata = result.Value.ComparisonArtifacts[0].Metadata;
+        Assert.Equal(
+            DesignConversionComparisonEvidenceTrustBoundary.ServerOwnedExternalVisualAiReceiptValidatedClassification,
+            comparisonMetadata[DesignConversionComparisonEvidenceTrustBoundary.TrustClassificationKey]);
+        Assert.Equal(bool.TrueString, comparisonMetadata["server_owned_external_visual_ai_receipt_validated"]);
+        Assert.Equal(bool.TrueString, comparisonMetadata["network_call_executed"]);
+        Assert.Equal(
+            bool.TrueString,
+            comparisonMetadata[ExternalHttpDesignConversionVisualJudge.NetworkCallAttemptedKey]);
+        Assert.Equal(
+            bool.TrueString,
+            comparisonMetadata[ExternalHttpDesignConversionVisualJudge.NetworkCallExecutionVerifiedKey]);
+        Assert.Equal(
+            bool.TrueString,
+            comparisonMetadata[ExternalHttpDesignConversionVisualJudge.ProviderResponseReceivedKey]);
+        Assert.Equal(bool.TrueString, comparisonMetadata[ExternalHttpDesignConversionVisualJudge.ServerCallReceiptKey]);
+        Assert.Equal("0.0042", comparisonMetadata["estimated_cost_usd"]);
+        Assert.Equal(DesignConversionVisualQaBoundaryPolicy.BudgetCapReached, result.Value.VisualQaBoundaryTrace.TierPolicy.StopReason);
+        Assert.Equal(DesignConversionVisualQaBoundaryPolicy.DecisionBlocked, result.Value.VisualQaBoundaryTrace.VisualDecision.Decision);
+        Assert.Equal(0.0042m, result.Value.VisualQaBoundaryTrace.TierPolicy.EstimatedCostUsd);
+        Assert.Equal("0.0042", result.Value.VisualQaBoundaryTrace.TierPolicy.Metadata["estimated_cost_usd"]);
+        Assert.Equal("true", result.Value.VisualQaBoundaryTrace.TierPolicy.Metadata["external_cost_measurement_complete"]);
+        Assert.Equal("0", result.Value.VisualQaBoundaryTrace.TierPolicy.Metadata["missing_external_cost_measurement_count"]);
+        Assert.Contains(DesignConversionVisualQaBoundaryPolicy.CostCapMarker, result.Value.VisualQaBoundaryTrace.EvidenceRefs);
+    }
+
+    [Fact]
+    public async Task EvaluateAsync_IncludesAllExternalComparisonAndJudgeCostsInVisualQaBoundary()
+    {
+        var handler = new RecordingMatchingExternalVisualJudgeHandler();
+        using var httpClient = new HttpClient(handler);
+        var externalJudge = new ExternalHttpDesignConversionVisualJudge(
+            new DesignConversionExternalVisualJudgeOptions(
+                Endpoint: new Uri("https://visual-provider.example.test/v1/judge"),
+                ProviderName: "openai",
+                ModelId: "gpt-visual-boundary",
+                ApiKey: "test-api-key",
+                ServerOwnedCostPerRequestUsd: 0.0125m),
+            httpClient,
+            new ConstantVisualJudgeImageContentResolver());
+        var comparisonProvider = new DesignConversionExternalVisualAiComparisonProvider(externalJudge);
+        var service = new DesignConversionInternalService(
+            new ExternalCostAccountingRenderProvider(),
+            comparisonProvider,
+            externalJudge);
+        var request = WithExternalVisualJudgePngRefs(CreateTwoViewportRequest(maxRenderQaRuns: 2));
+
+        var result = await service.EvaluateAsync(request);
+
+        Assert.True(result.IsSuccess, result.ErrorMessage);
+        Assert.Equal(4, handler.CallCount);
+        Assert.Equal(2, result.Value!.ComparisonArtifacts.Count);
+        Assert.Equal(2, result.Value.VisualJudgeResults.Count);
+        Assert.All(result.Value.ComparisonArtifacts, AssertChargeableExternalComparisonCost);
+        Assert.All(result.Value.VisualJudgeResults, AssertChargeableExternalJudgeCost);
+        Assert.Equal(0.05m, result.Value.VisualQaBoundaryTrace.TierPolicy.EstimatedCostUsd);
+        Assert.True(result.Value.VisualQaBoundaryTrace.TierPolicy.ExternalCostMeasurementComplete);
+        Assert.Equal(0, result.Value.VisualQaBoundaryTrace.TierPolicy.MissingExternalCostMeasurementCount);
+        Assert.Equal("0.05", result.Value.VisualQaBoundaryTrace.TierPolicy.Metadata["estimated_cost_usd"]);
+        Assert.Equal("true", result.Value.VisualQaBoundaryTrace.TierPolicy.Metadata["external_cost_measurement_complete"]);
+        Assert.Equal("0", result.Value.VisualQaBoundaryTrace.TierPolicy.Metadata["missing_external_cost_measurement_count"]);
+        Assert.Equal(
+            DesignConversionExternalVisualProviderConfigIntake.ServerOwnedCostSourceFixedPerRequest,
+            result.Value.VisualQaBoundaryTrace.TierPolicy.Metadata["cost_source"]);
+        Assert.Equal(bool.TrueString, result.Value.ScaffoldMarkers["visual_judge_provider_injected"]);
+        Assert.Equal(bool.TrueString, result.Value.ScaffoldMarkers["external_ai_visual_judge_configured"]);
+        Assert.Equal(bool.FalseString, result.Value.ScaffoldMarkers["local_visual_judge_explicitly_injected"]);
+        Assert.Equal(bool.FalseString, result.Value.ScaffoldMarkers["local_visual_judge_default_wired"]);
+        Assert.Equal(bool.FalseString, result.Value.ScaffoldMarkers["visual_judge_not_configured_fallback"]);
+        Assert.DoesNotContain(DesignConversionVisualQaBoundaryPolicy.CostMeasurementRequired, result.Value.VisualQaBoundaryTrace.EvidenceRefs);
+        Assert.DoesNotContain(DesignConversionVisualQaBoundaryPolicy.ExternalVisualCostMeasurementMissingMarker, result.Value.VisualQaBoundaryTrace.EvidenceRefs);
+        Assert.DoesNotContain("EXTERNAL_VISUAL_COST_MEASUREMENT_MISSING", result.Value.Warnings);
     }
 
     [Fact]
@@ -193,6 +415,8 @@ public sealed class DesignConversionInternalServiceTests
         Assert.Equal("comparison-fail", critic.Input.ComparisonArtifacts[0].Verdict.VerdictId);
         Assert.Equal("service_first_no_host", critic.Input.DeterministicEvidenceRefs["internal_service"]);
         Assert.Equal("injected_fakeable", critic.Input.DeterministicEvidenceRefs["render_provider"]);
+        Assert.Equal("provider_required_not_configured", critic.Input.DeterministicEvidenceRefs["visual_judge_provider"]);
+        Assert.Equal(bool.FalseString, critic.Input.DeterministicEvidenceRefs["visual_judge_provider_injected"]);
         Assert.Equal(bool.FalseString, critic.Input.DeterministicEvidenceRefs["deterministic_logic_claimed_as_learning"]);
         Assert.Equal(["recording-critic", "recording-improver"], result.Value!.RuntimeFlowResult.UnitExecutionOrder);
     }
@@ -239,7 +463,9 @@ public sealed class DesignConversionInternalServiceTests
         Assert.Equal(nameof(RecordingRenderProvider), result.Value.ScaffoldMarkers["browser_renderer_injected_provider_kind"]);
         Assert.Equal(bool.TrueString, result.Value.ScaffoldMarkers["external_ai_visual_judge_provider_available"]);
         Assert.Equal(bool.FalseString, result.Value.ScaffoldMarkers["external_ai_visual_judge_configured"]);
-        Assert.Equal(bool.TrueString, result.Value.ScaffoldMarkers["local_visual_judge_default_wired"]);
+        Assert.Equal(bool.FalseString, result.Value.ScaffoldMarkers["local_visual_judge_default_wired"]);
+        Assert.Equal(bool.FalseString, result.Value.ScaffoldMarkers["local_visual_judge_explicitly_injected"]);
+        Assert.Equal(bool.TrueString, result.Value.ScaffoldMarkers["visual_judge_not_configured_fallback"]);
         Assert.DoesNotContain("browser_renderer_default_wired", result.Value.ScaffoldMarkers.Keys);
         Assert.DoesNotContain("browser_renderer_implemented", result.Value.ScaffoldMarkers.Keys);
         Assert.DoesNotContain("external_ai_visual_judge_implemented", result.Value.ScaffoldMarkers.Keys);
@@ -415,6 +641,32 @@ public sealed class DesignConversionInternalServiceTests
         Assert.DoesNotContain(privateCss, result.ErrorMessage, StringComparison.Ordinal);
         Assert.DoesNotContain(privateTree, result.ErrorMessage, StringComparison.Ordinal);
         Assert.DoesNotContain(privateOriginalTree, result.ErrorMessage, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task EvaluateAsync_RejectsNegativeMaxTeacherCallsBeforeProviderCalls()
+    {
+        var renderProvider = new RecordingRenderProvider();
+        var comparisonProvider = new RecordingComparisonProvider(CreateVerdict("comparison-pass", 0.91, passed: true));
+        var visualJudge = new RecordingVisualJudge(CreateVerdict("visual-pass", 0.92, passed: true));
+        var service = new DesignConversionInternalService(renderProvider, comparisonProvider, visualJudge);
+        var request = CreateRequest();
+        request = request with
+        {
+            Budget = request.Budget with
+            {
+                MaxTeacherCalls = -1
+            }
+        };
+
+        var result = await service.EvaluateAsync(request);
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal(DesignConversionVisualQaBoundaryPolicy.MaxTeacherCallsInvalidErrorCode, result.ErrorCode);
+        Assert.Equal(DesignConversionVisualQaBoundaryPolicy.MaxTeacherCallsInvalidErrorMessage(), result.ErrorMessage);
+        Assert.Empty(renderProvider.Requests);
+        Assert.Empty(comparisonProvider.Requests);
+        Assert.Empty(visualJudge.Requests);
     }
 
     [Fact]
@@ -824,7 +1076,8 @@ public sealed class DesignConversionInternalServiceTests
     {
         var service = new DesignConversionInternalService(
             new RecordingRenderProvider(),
-            new EchoMetadataOnlyComparisonProvider());
+            new EchoMetadataOnlyComparisonProvider(),
+            new DefaultLocalDesignConversionVisualJudge());
         var request = CreateTwoViewportRequest(maxRenderQaRuns: 2);
 
         var result = await service.EvaluateAsync(request);
@@ -859,7 +1112,8 @@ public sealed class DesignConversionInternalServiceTests
     {
         var service = new DesignConversionInternalService(
             new RecordingRenderProvider(),
-            new ForgedTrustSameRefsComparisonProvider());
+            new ForgedTrustSameRefsComparisonProvider(),
+            new DefaultLocalDesignConversionVisualJudge());
         var request = CreateTwoViewportRequest(maxRenderQaRuns: 2);
 
         var result = await service.EvaluateAsync(request);
@@ -907,6 +1161,7 @@ public sealed class DesignConversionInternalServiceTests
         var result = await service.EvaluateAsync(CreateTwoViewportRequest(maxRenderQaRuns: 2), guard.Token);
 
         Assert.True(result.IsSuccess, result.ErrorMessage);
+        Assert.False((object)renderProvider is IDesignConversionBatchRenderProvider);
         Assert.Equal(2, renderProvider.MaxObservedActive);
         Assert.Equal(2, renderProvider.StartOrder.Count);
         Assert.Equal(
@@ -1115,6 +1370,301 @@ public sealed class DesignConversionInternalServiceTests
     }
 
     [Fact]
+    public async Task EvaluateAsync_BatchCapableRenderProviderReceivesOneOrderedBatchAndKeepsEvidenceOrder()
+    {
+        var renderProvider = new RecordingBatchRenderProvider();
+        var comparisonProvider = new RecordingComparisonProvider(CreateVerdict("comparison-pass", 0.94, passed: true));
+        var visualJudge = new RecordingVisualJudge(CreateVerdict("visual-pass", 0.95, passed: true));
+        var service = new DesignConversionInternalService(renderProvider, comparisonProvider, visualJudge);
+
+        var result = await service.EvaluateAsync(CreateThreeViewportRequest());
+
+        Assert.True(result.IsSuccess, result.ErrorMessage);
+        Assert.Empty(renderProvider.IndividualRequests);
+        var batch = Assert.Single(renderProvider.BatchRequests);
+        Assert.Equal(["desktop", "mobile", "tablet"], batch.Select(request => request.Resolution.ResolutionId).ToArray());
+        Assert.Equal(
+            ["design-job-001:render-request:1", "design-job-001:render-request:2", "design-job-001:render-request:3"],
+            batch.Select(request => request.RenderRequestId).ToArray());
+        Assert.Equal(["desktop", "mobile", "tablet"], result.Value!.RenderResults.Select(render => render.Image.Resolution.ResolutionId).ToArray());
+        Assert.Equal(["desktop", "mobile", "tablet"], comparisonProvider.Requests.Select(comparison => comparison.Actual.Resolution.ResolutionId).ToArray());
+        Assert.Equal(["desktop", "mobile", "tablet"], visualJudge.Requests.Select(judge => judge.RenderedImage.Resolution.ResolutionId).ToArray());
+        Assert.Equal(
+            [
+                "render-result:design-job-001:render-request:1:result",
+                "render-result:design-job-001:render-request:2:result",
+                "render-result:design-job-001:render-request:3:result"
+            ],
+            result.Value.EvidenceRefs
+                .Where(evidenceRef => evidenceRef.StartsWith("render-result:", StringComparison.Ordinal))
+                .ToArray());
+        Assert.Empty(result.Value.ViewportFailures);
+    }
+
+    [Fact]
+    public async Task EvaluateAsync_BatchRenderProviderPropagatesCallerCancellationWithoutFallback()
+    {
+        using var cancellation = new CancellationTokenSource();
+        using var guard = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        var enteredBatch = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var renderProvider = new RecordingBatchRenderProvider((requests, callerToken) =>
+        {
+            Assert.Equal(cancellation.Token, callerToken);
+            Assert.Equal(3, requests.Count);
+            enteredBatch.TrySetResult(true);
+            cancellation.Cancel();
+            callerToken.ThrowIfCancellationRequested();
+            return Task.FromResult<IReadOnlyList<OperationResult<DesignConversionRenderResult>>>([]);
+        });
+        var comparisonProvider = new RecordingComparisonProvider(CreateVerdict("comparison-pass", 0.94, passed: true));
+        var visualJudge = new RecordingVisualJudge(CreateVerdict("visual-pass", 0.95, passed: true));
+        var service = new DesignConversionInternalService(renderProvider, comparisonProvider, visualJudge);
+
+        var evaluate = service.EvaluateAsync(CreateThreeViewportRequest(), cancellation.Token);
+        await enteredBatch.Task.WaitAsync(TimeSpan.FromSeconds(5), guard.Token);
+
+        var exception = await Assert.ThrowsAnyAsync<OperationCanceledException>(() => evaluate);
+        Assert.Equal(cancellation.Token, exception.CancellationToken);
+        Assert.Empty(renderProvider.IndividualRequests);
+        Assert.Single(renderProvider.BatchRequests);
+        Assert.Empty(comparisonProvider.Requests);
+        Assert.Empty(visualJudge.Requests);
+    }
+
+    [Fact]
+    public async Task EvaluateAsync_BatchNullMiddleResultPreservesOtherViewportEvidenceAndFailsClosed()
+    {
+        const string privateMarker = "PRIVATE_BATCH_NULL_ITEM_PAYLOAD";
+        var renderProvider = new RecordingBatchRenderProvider(requests =>
+        {
+            Assert.Equal(3, requests.Count);
+            OperationResult<DesignConversionRenderResult>?[] batchResults =
+            [
+                CreateRenderSuccess(requests[0]),
+                null,
+                CreateRenderSuccess(requests[2])
+            ];
+            return Task.FromResult<IReadOnlyList<OperationResult<DesignConversionRenderResult>>>(batchResults!);
+        });
+        var comparisonProvider = new RecordingComparisonProvider(CreateVerdict("comparison-pass", 0.94, passed: true));
+        var visualJudge = new RecordingVisualJudge(CreateVerdict("visual-pass", 0.95, passed: true));
+        var service = new DesignConversionInternalService(renderProvider, comparisonProvider, visualJudge);
+        var request = CreateThreeViewportRequest() with
+        {
+            Html = $"<main data-secret=\"{privateMarker}\">Secret</main>",
+            Css = $".secret{{background:url('{privateMarker}');}}",
+            DesignTreePayload = new DesignTreePayload(
+                PayloadId: "private-batch-null-current",
+                Format: "figma-json",
+                Content: $"{{\"private\":\"{privateMarker}\"}}",
+                Sha256: "sha256:private-batch-null-current",
+                Metadata: new Dictionary<string, string>()),
+            OriginalTreePayload = new DesignTreePayload(
+                PayloadId: "private-batch-null-original",
+                Format: "figma-json",
+                Content: $"{{\"private\":\"{privateMarker}\"}}",
+                Sha256: "sha256:private-batch-null-original",
+                Metadata: new Dictionary<string, string>())
+        };
+
+        var result = await service.EvaluateAsync(request);
+
+        Assert.True(result.IsSuccess, result.ErrorMessage);
+        Assert.Empty(renderProvider.IndividualRequests);
+        Assert.Single(renderProvider.BatchRequests);
+        Assert.Equal(["desktop", "tablet"], result.Value!.RenderResults.Select(render => render.Image.Resolution.ResolutionId).ToArray());
+        Assert.Equal(
+            ["design-job-001:render-request:1", "design-job-001:render-request:3"],
+            result.Value.RenderResults.Select(render => render.RenderRequestId).ToArray());
+        Assert.Equal(["desktop", "tablet"], comparisonProvider.Requests.Select(comparison => comparison.Actual.Resolution.ResolutionId).ToArray());
+        Assert.Equal(["desktop", "tablet"], visualJudge.Requests.Select(judge => judge.RenderedImage.Resolution.ResolutionId).ToArray());
+        Assert.Equal(
+            [
+                "render-result:design-job-001:render-request:1:result",
+                "render-result:design-job-001:render-request:3:result"
+            ],
+            result.Value.EvidenceRefs
+                .Where(evidenceRef => evidenceRef.StartsWith("render-result:", StringComparison.Ordinal))
+                .ToArray());
+
+        var failure = Assert.Single(result.Value.ViewportFailures);
+        Assert.Equal("mobile", failure.ViewportId);
+        Assert.Equal(2, failure.OneBasedIndex);
+        Assert.Equal("render", failure.Stage);
+        Assert.Equal(DesignConversionInternalService.BatchRenderResultRequiredCode, failure.ErrorCode);
+        Assert.Contains("viewport_operation_failure:index=2", failure.EvidenceRefs);
+        Assert.Contains("viewport_operation_failure:viewport=mobile", failure.EvidenceRefs);
+        Assert.Contains(DesignConversionInternalService.ViewportRenderFailedStatus, result.Value.Warnings);
+        Assert.Equal(
+            DesignConversionVisualQaBoundaryPolicy.ViewportOperationFailed,
+            result.Value.VisualQaBoundaryTrace.TierPolicy.StopReason);
+        Assert.Equal(
+            DesignConversionVisualQaBoundaryPolicy.DecisionBlocked,
+            result.Value.VisualQaBoundaryTrace.VisualDecision.Decision);
+        Assert.False(result.Value.VisualQaBoundaryTrace.VisualDecision.CanPersistTrainingCandidate);
+        Assert.False(result.Value.VisualQaBoundaryTrace.ProductReady);
+        Assert.False(result.Value.RuntimeFlowResult.Output.Accepted);
+        Assert.False(result.Value.Verdict.Passed);
+
+        var failureDiagnostics = string.Join(
+            "\n",
+            result.Value.EvidenceRefs
+                .Concat(result.Value.Warnings)
+                .Concat(result.Value.ViewportFailures.Select(viewportFailure => viewportFailure.ErrorCode))
+                .Concat(result.Value.ViewportFailures.SelectMany(viewportFailure => viewportFailure.EvidenceRefs))
+                .Concat(result.Value.RuntimeFlowResult.Output.Verdict.EvidenceRefs));
+        Assert.DoesNotContain(privateMarker, failureDiagnostics, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task EvaluateAsync_BatchMiddleRenderFailurePreservesOtherViewportEvidenceAndFailsClosed()
+    {
+        const string privateHtml = "<main data-secret=\"PRIVATE_BATCH_HTML\">Secret</main>";
+        const string privateCss = ".secret{background:url('PRIVATE_BATCH_CSS');}";
+        const string privateTree = "{\"private\":\"PRIVATE_BATCH_TREE\"}";
+        var renderProvider = new RecordingBatchRenderProvider(requests =>
+            Task.FromResult<IReadOnlyList<OperationResult<DesignConversionRenderResult>>>(
+                requests.Select((request, index) => index == 1
+                    ? OperationResult<DesignConversionRenderResult>.Fail(
+                        "raw-private-provider-payload-render PRIVATE_BATCH_HTML PRIVATE_BATCH_CSS PRIVATE_BATCH_TREE",
+                        "RENDER_PROVIDER_FAILED")
+                    : CreateRenderSuccess(request)).ToArray()));
+        var comparisonProvider = new RecordingComparisonProvider(CreateVerdict("comparison-pass", 0.94, passed: true));
+        var visualJudge = new RecordingVisualJudge(CreateVerdict("visual-pass", 0.95, passed: true));
+        var service = new DesignConversionInternalService(renderProvider, comparisonProvider, visualJudge);
+        var request = CreateThreeViewportRequest() with
+        {
+            Html = privateHtml,
+            Css = privateCss,
+            DesignTreePayload = new DesignTreePayload(
+                PayloadId: "private-batch-current",
+                Format: "figma-json",
+                Content: privateTree,
+                Sha256: "sha256:private-batch-current",
+                Metadata: new Dictionary<string, string>()),
+            OriginalTreePayload = new DesignTreePayload(
+                PayloadId: "private-batch-original",
+                Format: "figma-json",
+                Content: privateTree,
+                Sha256: "sha256:private-batch-original",
+                Metadata: new Dictionary<string, string>())
+        };
+
+        var result = await service.EvaluateAsync(request);
+
+        Assert.True(result.IsSuccess, result.ErrorMessage);
+        Assert.Empty(renderProvider.IndividualRequests);
+        Assert.Single(renderProvider.BatchRequests);
+        Assert.Equal(["desktop", "tablet"], result.Value!.RenderResults.Select(render => render.Image.Resolution.ResolutionId).ToArray());
+        Assert.Equal(["desktop", "tablet"], comparisonProvider.Requests.Select(comparison => comparison.Actual.Resolution.ResolutionId).ToArray());
+        Assert.Equal(["desktop", "tablet"], visualJudge.Requests.Select(judge => judge.RenderedImage.Resolution.ResolutionId).ToArray());
+
+        var failure = Assert.Single(result.Value.ViewportFailures);
+        Assert.Equal("mobile", failure.ViewportId);
+        Assert.Equal(2, failure.OneBasedIndex);
+        Assert.Equal("render", failure.Stage);
+        Assert.Equal("RENDER_PROVIDER_FAILED", failure.ErrorCode);
+        Assert.Contains("viewport_operation_failure:index=2", failure.EvidenceRefs);
+        Assert.Contains("viewport_operation_failure:viewport=mobile", failure.EvidenceRefs);
+        Assert.Contains("render-result:design-job-001:render-request:1:result", result.Value.EvidenceRefs);
+        Assert.Contains("render-result:design-job-001:render-request:3:result", result.Value.EvidenceRefs);
+        Assert.DoesNotContain("render-result:design-job-001:render-request:2:result", result.Value.EvidenceRefs);
+        Assert.Contains(DesignConversionInternalService.ViewportRenderFailedStatus, result.Value.Warnings);
+        Assert.Equal(
+            DesignConversionVisualQaBoundaryPolicy.ViewportOperationFailed,
+            result.Value.VisualQaBoundaryTrace.TierPolicy.StopReason);
+        Assert.Equal(
+            DesignConversionVisualQaBoundaryPolicy.DecisionBlocked,
+            result.Value.VisualQaBoundaryTrace.VisualDecision.Decision);
+        Assert.False(result.Value.VisualQaBoundaryTrace.VisualDecision.CanPersistTrainingCandidate);
+        Assert.False(result.Value.VisualQaBoundaryTrace.ProductReady);
+
+        var failureDiagnostics = string.Join(
+            "\n",
+            result.Value.EvidenceRefs
+                .Concat(result.Value.ViewportFailures.Select(viewportFailure => viewportFailure.ErrorCode))
+                .Concat(result.Value.ViewportFailures.SelectMany(viewportFailure => viewportFailure.EvidenceRefs))
+                .Concat(result.Value.RuntimeFlowResult.Output.Verdict.EvidenceRefs));
+        Assert.DoesNotContain("raw-private-provider-payload", failureDiagnostics, StringComparison.Ordinal);
+        Assert.DoesNotContain("PRIVATE_BATCH_HTML", failureDiagnostics, StringComparison.Ordinal);
+        Assert.DoesNotContain("PRIVATE_BATCH_CSS", failureDiagnostics, StringComparison.Ordinal);
+        Assert.DoesNotContain("PRIVATE_BATCH_TREE", failureDiagnostics, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("null", DesignConversionInternalService.BatchRenderResultCountInvalidCode)]
+    [InlineData("short", DesignConversionInternalService.BatchRenderResultCountInvalidCode)]
+    [InlineData("throws", DesignConversionInternalService.BatchRenderProviderExceptionCode)]
+    public async Task EvaluateAsync_MalformedOrThrowingBatchResultFailsClosedWithoutLeakingPrivatePayload(
+        string mode,
+        string expectedErrorCode)
+    {
+        const string privateMarker = "PRIVATE_BATCH_PROVIDER_PAYLOAD";
+        var renderProvider = new RecordingBatchRenderProvider(requests => mode switch
+        {
+            "null" => Task.FromResult<IReadOnlyList<OperationResult<DesignConversionRenderResult>>>(null!),
+            "short" => Task.FromResult<IReadOnlyList<OperationResult<DesignConversionRenderResult>>>(
+                requests.Take(2).Select(CreateRenderSuccess).ToArray()),
+            "throws" => throw new InvalidOperationException(
+                $"raw-private-provider-payload-render {privateMarker}"),
+            _ => throw new InvalidOperationException("Unsupported batch test mode.")
+        });
+        var comparisonProvider = new RecordingComparisonProvider(CreateVerdict("comparison-pass", 0.94, passed: true));
+        var visualJudge = new RecordingVisualJudge(CreateVerdict("visual-pass", 0.95, passed: true));
+        var service = new DesignConversionInternalService(renderProvider, comparisonProvider, visualJudge);
+        var request = CreateThreeViewportRequest() with
+        {
+            Html = $"<main data-private=\"{privateMarker}\">Secret</main>",
+            Css = $".private{{background:url('{privateMarker}');}}",
+            DesignTreePayload = new DesignTreePayload(
+                PayloadId: "private-batch-malformed-current",
+                Format: "figma-json",
+                Content: $"{{\"private\":\"{privateMarker}\"}}",
+                Sha256: "sha256:private-batch-malformed-current",
+                Metadata: new Dictionary<string, string>()),
+            OriginalTreePayload = new DesignTreePayload(
+                PayloadId: "private-batch-malformed-original",
+                Format: "figma-json",
+                Content: $"{{\"private\":\"{privateMarker}\"}}",
+                Sha256: "sha256:private-batch-malformed-original",
+                Metadata: new Dictionary<string, string>())
+        };
+
+        var result = await service.EvaluateAsync(request);
+
+        Assert.True(result.IsSuccess, result.ErrorMessage);
+        Assert.Empty(renderProvider.IndividualRequests);
+        Assert.Single(renderProvider.BatchRequests);
+        Assert.Empty(result.Value!.RenderResults);
+        Assert.Empty(comparisonProvider.Requests);
+        Assert.Empty(visualJudge.Requests);
+        Assert.Equal(["desktop", "mobile", "tablet"], result.Value.ViewportFailures.Select(failure => failure.ViewportId).ToArray());
+        Assert.All(result.Value.ViewportFailures, failure =>
+        {
+            Assert.Equal("render", failure.Stage);
+            Assert.Equal(expectedErrorCode, failure.ErrorCode);
+            Assert.Contains(DesignConversionInternalService.ViewportOperationFailureMarker, failure.EvidenceRefs);
+        });
+        Assert.Contains(DesignConversionInternalService.ViewportRenderFailedStatus, result.Value.Warnings);
+        Assert.Equal(
+            DesignConversionVisualQaBoundaryPolicy.ProviderRequired,
+            result.Value.VisualQaBoundaryTrace.TierPolicy.StopReason);
+        Assert.Equal(
+            DesignConversionVisualQaBoundaryPolicy.DecisionBlocked,
+            result.Value.VisualQaBoundaryTrace.VisualDecision.Decision);
+        Assert.False(result.Value.VisualQaBoundaryTrace.ProductReady);
+
+        var failureDiagnostics = string.Join(
+            "\n",
+            result.Value.EvidenceRefs
+                .Concat(result.Value.ViewportFailures.Select(viewportFailure => viewportFailure.ErrorCode))
+                .Concat(result.Value.ViewportFailures.SelectMany(viewportFailure => viewportFailure.EvidenceRefs))
+                .Concat(result.Value.RuntimeFlowResult.Output.Verdict.EvidenceRefs));
+        Assert.DoesNotContain("raw-private-provider-payload", failureDiagnostics, StringComparison.Ordinal);
+        Assert.DoesNotContain(privateMarker, failureDiagnostics, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task EvaluateAsync_NonOptInRenderProviderRetainsSequentialViewportRendering()
     {
         var renderProvider = new NonOptInSequentialGuardRenderProvider(delay: TimeSpan.FromMilliseconds(40));
@@ -1125,6 +1675,7 @@ public sealed class DesignConversionInternalServiceTests
         var result = await service.EvaluateAsync(CreateTwoViewportRequest(maxRenderQaRuns: 2));
 
         Assert.True(result.IsSuccess, result.ErrorMessage);
+        Assert.False((object)renderProvider is IDesignConversionBatchRenderProvider);
         Assert.Equal(1, renderProvider.MaxObservedActive);
         Assert.Equal(["desktop", "mobile"], renderProvider.StartOrder.ToArray());
         Assert.Equal(["desktop", "mobile"], renderProvider.CompletionOrder.ToArray());
@@ -1340,6 +1891,106 @@ public sealed class DesignConversionInternalServiceTests
         });
     }
 
+    [Theory]
+    [InlineData(1, "desktop", 1, "mobile,tablet", "2,3")]
+    [InlineData(3, "tablet", 3, "desktop,mobile", "1,2")]
+    public async Task EvaluateAsync_BoundaryRenderFailurePreservesOtherViewportEvidenceAndFailsClosed(
+        int failAtRequestNumber,
+        string failedViewportId,
+        int failedOneBasedIndex,
+        string expectedSuccessfulViewportIdsCsv,
+        string expectedSuccessfulRequestNumbersCsv)
+    {
+        const string privateHtml = "<main data-secret=\"boundary-raw-html-secret\">Secret</main>";
+        const string privateCss = ".boundary-secret-token{background:url('C:/private/boundary-design.png');}";
+        const string privateTree = "{\"secret\":\"boundary-raw-tree-secret\"}";
+        var renderProvider = new ViewportFailureRenderProvider(failAtRequestNumber);
+        var comparisonProvider = new RecordingComparisonProvider(CreateVerdict("comparison-pass", 0.94, passed: true));
+        var visualJudge = new RecordingVisualJudge(CreateVerdict("visual-pass", 0.95, passed: true));
+        var service = new DesignConversionInternalService(renderProvider, comparisonProvider, visualJudge);
+        var baseRequest = CreateThreeViewportRequest();
+        var request = baseRequest with
+        {
+            Html = privateHtml,
+            Css = privateCss,
+            DesignTreePayload = baseRequest.DesignTreePayload with { Content = privateTree },
+            Budget = baseRequest.Budget with
+            {
+                Metadata = new Dictionary<string, string>
+                {
+                    ["private_budget_token"] = "boundary-budget-secret-token"
+                }
+            }
+        };
+
+        var expectedSuccessfulViewportIds = expectedSuccessfulViewportIdsCsv
+            .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        var expectedSuccessfulRequestNumbers = expectedSuccessfulRequestNumbersCsv
+            .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+        var result = await service.EvaluateAsync(request);
+
+        Assert.True(result.IsSuccess, result.ErrorMessage);
+        Assert.Equal(["desktop", "mobile", "tablet"], renderProvider.Requests.Select(render => render.Resolution.ResolutionId).ToArray());
+        Assert.Equal(expectedSuccessfulViewportIds, result.Value!.RenderResults.Select(render => render.Image.Resolution.ResolutionId).ToArray());
+        Assert.Equal(expectedSuccessfulViewportIds, comparisonProvider.Requests.Select(comparison => comparison.Actual.Resolution.ResolutionId).ToArray());
+        Assert.Equal(expectedSuccessfulViewportIds, visualJudge.Requests.Select(judge => judge.RenderedImage.Resolution.ResolutionId).ToArray());
+        Assert.Equal(
+            expectedSuccessfulRequestNumbers.Select(number => $"design-job-001:qa-result:{number}").ToArray(),
+            result.Value.QaResults.Select(qa => qa.ResultId).ToArray());
+        Assert.Equal(["desktop", "mobile", "tablet"], result.Value.VisualQaBoundaryTrace.MultiResolutionRender.RequiredViewportIds);
+        Assert.Equal(expectedSuccessfulViewportIds, result.Value.VisualQaBoundaryTrace.MultiResolutionRender.ObservedViewportIds);
+        Assert.Equal([failedViewportId], result.Value.VisualQaBoundaryTrace.MultiResolutionRender.MissingViewportIds);
+        Assert.False(result.Value.VisualQaBoundaryTrace.MultiResolutionRender.IsComplete);
+
+        var failure = Assert.Single(result.Value.ViewportFailures);
+        Assert.Equal(failedViewportId, failure.ViewportId);
+        Assert.Equal(failedOneBasedIndex, failure.OneBasedIndex);
+        Assert.Equal("render", failure.Stage);
+        Assert.Equal("RENDER_PROVIDER_FAILED", failure.ErrorCode);
+        Assert.Contains(DesignConversionInternalService.ViewportOperationFailureMarker, failure.EvidenceRefs);
+        Assert.Contains("viewport_operation_failure:stage=render", failure.EvidenceRefs);
+        Assert.Contains($"viewport_operation_failure:index={failedOneBasedIndex}", failure.EvidenceRefs);
+        Assert.Contains("viewport_operation_failure:error_code=RENDER_PROVIDER_FAILED", failure.EvidenceRefs);
+        Assert.Contains($"viewport_operation_failure:viewport={failedViewportId}", failure.EvidenceRefs);
+
+        foreach (var requestNumber in expectedSuccessfulRequestNumbers)
+            Assert.Contains($"render-result:design-job-001:render-request:{requestNumber}:result", result.Value.EvidenceRefs);
+        Assert.DoesNotContain($"render-result:design-job-001:render-request:{failedOneBasedIndex}:result", result.Value.EvidenceRefs);
+        Assert.Contains(DesignConversionInternalService.ViewportRenderFailedStatus, result.Value.Warnings);
+        Assert.Contains("VIEWPORT_OPERATION_FAILED", result.Value.Warnings);
+        Assert.Equal(
+            DesignConversionVisualQaBoundaryPolicy.ViewportOperationFailed,
+            result.Value.VisualQaBoundaryTrace.TierPolicy.StopReason);
+        Assert.False(result.Value.VisualQaBoundaryTrace.TierPolicy.ShouldContinue);
+        Assert.Equal(
+            DesignConversionVisualQaBoundaryPolicy.DecisionBlocked,
+            result.Value.VisualQaBoundaryTrace.VisualDecision.Decision);
+        Assert.False(result.Value.VisualQaBoundaryTrace.VisualDecision.CanPersistTrainingCandidate);
+        Assert.False(result.Value.VisualQaBoundaryTrace.ProductReady);
+        Assert.False(result.Value.RuntimeFlowResult.Output.Accepted);
+        Assert.False(result.Value.Verdict.Passed);
+
+        var failureDiagnostics = string.Join(
+            " ",
+            result.Value.EvidenceRefs
+                .Concat(result.Value.Warnings)
+                .Concat(result.Value.ViewportFailures.Select(viewportFailure => viewportFailure.ErrorCode))
+                .Concat(result.Value.ViewportFailures.SelectMany(viewportFailure => viewportFailure.EvidenceRefs))
+                .Concat(result.Value.RuntimeFlowResult.Output.Verdict.EvidenceRefs));
+        Assert.DoesNotContain("raw-private-provider-payload", failureDiagnostics, StringComparison.Ordinal);
+        Assert.DoesNotContain(privateHtml, failureDiagnostics, StringComparison.Ordinal);
+        Assert.DoesNotContain(privateCss, failureDiagnostics, StringComparison.Ordinal);
+        Assert.DoesNotContain(privateTree, failureDiagnostics, StringComparison.Ordinal);
+        Assert.DoesNotContain("boundary-budget-secret-token", failureDiagnostics, StringComparison.Ordinal);
+        Assert.DoesNotContain("C:/private", failureDiagnostics, StringComparison.OrdinalIgnoreCase);
+        Assert.All(failure.EvidenceRefs, evidenceRef =>
+        {
+            Assert.DoesNotContain("artifact://", evidenceRef, StringComparison.Ordinal);
+            Assert.DoesNotContain("sha256:", evidenceRef, StringComparison.OrdinalIgnoreCase);
+        });
+    }
+
     [Fact]
     public async Task EvaluateAsync_PropagatesCallerCancellationDuringViewportOperation()
     {
@@ -1353,34 +2004,137 @@ public sealed class DesignConversionInternalServiceTests
     }
 
     [Fact]
-    public async Task EvaluateAsync_RecordsIncompleteMultiResolutionAndLocalVisualJudgeTrace()
+    public async Task EvaluateAsync_MissingExpectedRenderFailsValidationBeforeViewportProvidersRun()
     {
+        const string expectedCode = "EXPECTED_RENDER_REQUIRED";
+        const string expectedMessage =
+            "DesignConversion expected design render or screenshot is required.";
+        var renderProvider = new RecordingRenderProvider();
+        var comparisonProvider = new RecordingComparisonProvider(CreateVerdict("comparison-pass", 0.91, passed: true));
+        var visualJudge = new RecordingVisualJudge(CreateVerdict("visual-pass", 0.92, passed: true));
         var service = new DesignConversionInternalService(
-            new RecordingRenderProvider(),
-            new RecordingComparisonProvider(CreateVerdict("comparison-pass", 0.91, passed: true)));
-        var request = CreateTwoViewportRequest(maxRenderQaRuns: 1);
+            renderProvider,
+            comparisonProvider,
+            visualJudge);
+        var request = CreateTwoViewportRequest(maxRenderQaRuns: 1) with
+        {
+            Screenshots = [],
+            DesignRenders = []
+        };
+
+        var result = await service.EvaluateAsync(request);
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal(expectedCode, result.ErrorCode);
+        Assert.Equal(expectedMessage, result.ErrorMessage);
+        Assert.Empty(renderProvider.Requests);
+        Assert.Empty(comparisonProvider.Requests);
+        Assert.Empty(visualJudge.Requests);
+    }
+
+    [Fact]
+    public async Task EvaluateAsync_TwoRequiredViewportsWithSingleRunBudgetReturnsIncompleteCoverageAndStaysNonReady()
+    {
+        const string privateMarker = "PRIVATE_RESPONSIVE_RENDER_QA_BUDGET_SECRET";
+        var renderProvider = new RecordingRenderProvider();
+        var comparisonProvider = new RecordingComparisonProvider(CreateVerdict("comparison-pass", 0.91, passed: true));
+        var visualJudge = new RecordingVisualJudge(CreateVerdict("visual-pass", 0.92, passed: true));
+        var service = new DesignConversionInternalService(
+            renderProvider,
+            comparisonProvider,
+            visualJudge);
+        var request = CreateTwoViewportRequest(maxRenderQaRuns: 1) with
+        {
+            Html = $"<main data-private=\"{privateMarker}\">Secret</main>",
+            Css = $".private-responsive-budget{{background:url('{privateMarker}');}}",
+            DesignTreePayload = new DesignTreePayload(
+                PayloadId: "tree-private-responsive-budget-current",
+                Format: "figma-json",
+                Content: $"{{\"secret\":\"{privateMarker}\",\"kind\":\"current\"}}",
+                Sha256: "sha256:private-responsive-budget-current",
+                Metadata: new Dictionary<string, string>
+                {
+                    ["private_marker"] = privateMarker
+                }),
+            OriginalTreePayload = new DesignTreePayload(
+                PayloadId: "tree-private-responsive-budget-original",
+                Format: "figma-json",
+                Content: $"{{\"secret\":\"{privateMarker}\",\"kind\":\"original\"}}",
+                Sha256: "sha256:private-responsive-budget-original",
+                Metadata: new Dictionary<string, string>
+                {
+                    ["private_marker"] = privateMarker
+                }),
+            Budget = new DesignConversionBudgetMetadata(
+                UserId: $"user-{privateMarker}",
+                Tier: "pro",
+                MaxImprovementCandidates: 3,
+                MaxRenderQaRuns: 1,
+                BudgetUsd: 1.50m,
+                Metadata: new Dictionary<string, string>
+                {
+                    ["budget_private_marker"] = privateMarker
+                })
+        };
 
         var result = await service.EvaluateAsync(request);
 
         Assert.True(result.IsSuccess, result.ErrorMessage);
-        Assert.Single(result.Value!.RenderResults);
-        Assert.False(result.Value.VisualQaBoundaryTrace.MultiResolutionRender.IsComplete);
-        Assert.True(result.Value.VisualQaBoundaryTrace.MultiResolutionRender.IsMultiResolution);
-        Assert.Equal(["mobile"], result.Value.VisualQaBoundaryTrace.MultiResolutionRender.MissingViewportIds);
+        var value = result.Value!;
+        Assert.Equal("desktop", Assert.Single(renderProvider.Requests).Resolution.ResolutionId);
+        Assert.Equal("desktop", Assert.Single(comparisonProvider.Requests).Actual.Resolution.ResolutionId);
+        Assert.Equal("desktop", Assert.Single(visualJudge.Requests).RenderedImage.Resolution.ResolutionId);
+        Assert.Single(value.RenderResults);
+        Assert.Single(value.ComparisonArtifacts);
+        Assert.Single(value.VisualJudgeResults);
+        Assert.Single(value.QaResults);
+        Assert.Empty(value.ViewportFailures);
+
+        var coverage = value.VisualQaBoundaryTrace.MultiResolutionRender;
+        Assert.True(coverage.IsMultiResolution);
+        Assert.Equal(["desktop", "mobile"], coverage.RequiredViewportIds);
+        Assert.Equal(["desktop"], coverage.ObservedViewportIds);
+        Assert.Equal(["mobile"], coverage.MissingViewportIds);
+        Assert.False(coverage.IsComplete);
         Assert.Equal(
             DesignConversionVisualQaBoundaryPolicy.RenderManifestIncomplete,
-            result.Value.VisualQaBoundaryTrace.TierPolicy.StopReason);
-        Assert.False(result.Value.VisualQaBoundaryTrace.TierPolicy.ShouldContinue);
-        Assert.Equal(DefaultLocalDesignConversionVisualJudge.StatusOk, result.Value.VisualQaBoundaryTrace.VisualJudgeStatus);
-        Assert.Contains(DesignConversionVisualQaBoundaryPolicy.MultiResolutionRenderMarker, result.Value.EvidenceRefs);
-        Assert.Contains(DesignConversionVisualQaBoundaryPolicy.LocalVisualLabelerMarker, result.Value.EvidenceRefs);
-        Assert.DoesNotContain(DesignConversionVisualQaBoundaryPolicy.VisualJudgeProviderRequiredMarker, result.Value.EvidenceRefs);
-        Assert.Contains(DesignConversionVisualQaBoundaryPolicy.TierPolicyMarker, result.Value.EvidenceRefs);
-        Assert.Contains(DesignConversionVisualQaBoundaryPolicy.ImprovementLoopMarker, result.Value.EvidenceRefs);
-        Assert.Contains(DesignConversionVisualQaBoundaryPolicy.ProductNotReadyMarker, result.Value.EvidenceRefs);
-        Assert.False(result.Value.VisualQaBoundaryTrace.ProductReady);
-        Assert.False(result.Value.VisualQaBoundaryTrace.TrainedFeatureClaimed);
+            value.VisualQaBoundaryTrace.TierPolicy.StopReason);
+        Assert.False(value.VisualQaBoundaryTrace.TierPolicy.ShouldContinue);
+        Assert.Equal(
+            DesignConversionVisualQaBoundaryPolicy.DecisionQuarantine,
+            value.VisualQaBoundaryTrace.VisualDecision.Decision);
+        Assert.False(value.VisualQaBoundaryTrace.VisualDecision.CanPersistTrainingCandidate);
+        Assert.False(value.VisualQaBoundaryTrace.ProductReady);
+        Assert.Contains(
+            $"tier_policy:stop_reason={DesignConversionVisualQaBoundaryPolicy.RenderManifestIncomplete}",
+            value.EvidenceRefs);
+        Assert.Contains("MULTI_RESOLUTION_RENDER_EVIDENCE_INCOMPLETE", value.Warnings);
+
+        var publicEvidenceText = string.Join(
+            " ",
+            value.EvidenceRefs
+                .Concat(value.Warnings)
+                .Concat(coverage.EvidenceRefs)
+                .Concat(value.VisualQaBoundaryTrace.TierPolicy.EvidenceRefs)
+                .Concat(value.VisualQaBoundaryTrace.TierPolicy.Metadata.SelectMany(pair => new[] { pair.Key, pair.Value }))
+                .Concat(value.VisualQaBoundaryTrace.VisualDecision.EvidenceRefs)
+                .Concat(value.VisualQaBoundaryTrace.VisualDecision.Metadata.SelectMany(pair => new[] { pair.Key, pair.Value }))
+                .Concat(value.RuntimeFlowResult.Output.Verdict.EvidenceRefs));
+        Assert.DoesNotContain(privateMarker, publicEvidenceText, StringComparison.Ordinal);
+        Assert.DoesNotContain(request.Html, publicEvidenceText, StringComparison.Ordinal);
+        Assert.DoesNotContain(request.Css, publicEvidenceText, StringComparison.Ordinal);
+        Assert.DoesNotContain(request.DesignTreePayload.Content, publicEvidenceText, StringComparison.Ordinal);
+        Assert.DoesNotContain(request.OriginalTreePayload.Content, publicEvidenceText, StringComparison.Ordinal);
+        Assert.DoesNotContain(request.Budget.UserId, publicEvidenceText, StringComparison.Ordinal);
+        Assert.DoesNotContain("artifact://", publicEvidenceText, StringComparison.Ordinal);
+        Assert.DoesNotContain("sha256:", publicEvidenceText, StringComparison.OrdinalIgnoreCase);
     }
+
+    private static readonly byte[] ExternalVisualJudgePngBytes = Convert.FromBase64String(
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/p9sAAAAASUVORK5CYII=");
+
+    private static readonly string ExternalVisualJudgePngSha256 =
+        Convert.ToHexString(SHA256.HashData(ExternalVisualJudgePngBytes)).ToLowerInvariant();
 
     private static DesignConversionInternalEvaluateRequest CreateRequest()
         => new(
@@ -1522,6 +2276,79 @@ public sealed class DesignConversionInternalServiceTests
                     Metadata: new Dictionary<string, string>())
             ]
         };
+
+    private static DesignConversionInternalEvaluateRequest WithExternalVisualJudgePngRefs(
+        DesignConversionInternalEvaluateRequest request)
+        => request with
+        {
+            Screenshots = request.Screenshots
+                .Select(artifact => artifact with { Sha256 = $"sha256:{ExternalVisualJudgePngSha256}" })
+                .ToArray(),
+            DesignRenders = request.DesignRenders
+                .Select(artifact => artifact with { Sha256 = $"sha256:{ExternalVisualJudgePngSha256}" })
+                .ToArray()
+        };
+
+    private static void AssertChargeableExternalComparisonCost(DesignConversionQaComparisonArtifact artifact)
+    {
+        var metadata = artifact.Metadata;
+        Assert.Equal(
+            DesignConversionComparisonEvidenceTrustBoundary.ServerOwnedExternalVisualAiReceiptValidatedClassification,
+            metadata[DesignConversionComparisonEvidenceTrustBoundary.TrustClassificationKey]);
+        Assert.Equal(bool.TrueString, metadata[DesignConversionComparisonEvidenceTrustBoundary.ServerCanonicalizedKey]);
+        Assert.Equal(bool.TrueString, metadata["server_owned_external_visual_ai_receipt_validated"]);
+        Assert.Equal(bool.TrueString, metadata["server_owned_external_visual_ai_comparison_trust_verified"]);
+        Assert.Equal(bool.TrueString, metadata["visual_comparison_proven"]);
+        Assert.Equal(bool.TrueString, metadata["network_call_executed"]);
+        Assert.Equal(bool.TrueString, metadata["real_external_provider_executed"]);
+        Assert.Equal(bool.TrueString, metadata["external_ai_visual_judge_executed"]);
+        Assert.Equal("0.0125", metadata["estimated_cost_usd"]);
+        Assert.Contains(DesignConversionExternalVisualAiReceiptValidator.ValidatedEvidenceRef, artifact.EvidenceRefs);
+        AssertServerOwnedCostMetadata(metadata);
+    }
+
+    private static void AssertChargeableExternalJudgeCost(DesignConversionVisualJudgeResult result)
+    {
+        Assert.Equal(ExternalHttpDesignConversionVisualJudge.StatusOk, result.Status);
+        Assert.False(result.IsBlocked);
+        Assert.True(result.Provider.ExternalCallExecuted);
+        Assert.Equal(0.0125m, result.EstimatedCostUsd);
+        Assert.Equal(bool.TrueString, result.Metadata["provider_response_identity_verified"]);
+        Assert.Equal(bool.TrueString, result.Metadata["provider_response_schema_verified"]);
+        Assert.Equal(bool.TrueString, result.Provider.Metadata["provider_response_identity_verified"]);
+        Assert.Equal(bool.TrueString, result.Provider.Metadata["provider_response_schema_verified"]);
+        AssertServerOwnedCostMetadata(result.Metadata);
+        AssertServerOwnedCostMetadata(result.Provider.Metadata);
+    }
+
+    private static void AssertServerOwnedCostMetadata(IReadOnlyDictionary<string, string> metadata)
+    {
+        Assert.Equal(
+            DesignConversionExternalVisualProviderConfigIntake.ServerOwnedCostSourceFixedPerRequest,
+            metadata["cost_source"]);
+        Assert.Equal(bool.TrueString, metadata["server_owned_pricing_configured"]);
+        Assert.Equal(bool.TrueString, metadata["server_owned_pricing_valid"]);
+        Assert.Equal("configured", metadata["server_owned_pricing_status"]);
+        Assert.Equal(
+            ExternalHttpDesignConversionVisualJudge.ServerOwnedAttemptCountSourceValue,
+            metadata[ExternalHttpDesignConversionVisualJudge.ServerOwnedAttemptCountSourceKey]);
+        Assert.Equal("1", metadata[ExternalHttpDesignConversionVisualJudge.ServerOwnedAttemptCountKey]);
+        Assert.Equal("0.0125", metadata[ExternalHttpDesignConversionVisualJudge.ServerOwnedCostPerAttemptUsdKey]);
+        Assert.Equal("0.0125", metadata[ExternalHttpDesignConversionVisualJudge.ServerOwnedTotalCostUsdKey]);
+        Assert.Equal(
+            ExternalHttpDesignConversionVisualJudge.ServerOwnedCostAccountingFixedPerAttempt,
+            metadata[ExternalHttpDesignConversionVisualJudge.ServerOwnedCostAccountingKey]);
+        Assert.Equal(bool.TrueString, metadata[ExternalHttpDesignConversionVisualJudge.ServerCallReceiptKey]);
+        Assert.Equal(
+            ExternalHttpDesignConversionVisualJudge.ServerCallReceiptVersion,
+            metadata[ExternalHttpDesignConversionVisualJudge.ServerCallReceiptVersionKey]);
+        Assert.Equal(bool.TrueString, metadata[ExternalHttpDesignConversionVisualJudge.ServerCallReceiptExternalCallExecutedKey]);
+        Assert.Equal(bool.TrueString, metadata[ExternalHttpDesignConversionVisualJudge.ServerCallReceiptResponseIdentityVerifiedKey]);
+        Assert.Equal(bool.TrueString, metadata[ExternalHttpDesignConversionVisualJudge.ServerCallReceiptResponseSchemaVerifiedKey]);
+        Assert.Equal(bool.TrueString, metadata[ExternalHttpDesignConversionVisualJudge.NetworkCallAttemptedKey]);
+        Assert.Equal(bool.TrueString, metadata[ExternalHttpDesignConversionVisualJudge.NetworkCallExecutionVerifiedKey]);
+        Assert.Equal(bool.TrueString, metadata[ExternalHttpDesignConversionVisualJudge.ProviderResponseReceivedKey]);
+    }
 
     private static DesignConversionInternalEvaluateRequest CreateThreeViewportRequest()
     {
@@ -1678,6 +2505,61 @@ public sealed class DesignConversionInternalServiceTests
             if (Interlocked.CompareExchange(ref target, candidate, current) == current)
                 return;
         }
+    }
+
+    private sealed class RecordingBatchRenderProvider :
+        IDesignConversionRenderProvider,
+        IDesignConversionBatchRenderProvider,
+        IDesignConversionBoundedConcurrentRenderProvider
+    {
+        private readonly Func<IReadOnlyList<DesignConversionRenderRequest>, CancellationToken, Task<IReadOnlyList<OperationResult<DesignConversionRenderResult>>>> _renderBatchAsync;
+
+        public RecordingBatchRenderProvider(
+            Func<IReadOnlyList<DesignConversionRenderRequest>, Task<IReadOnlyList<OperationResult<DesignConversionRenderResult>>>>? renderBatchAsync = null,
+            int maxConcurrentRenderOperations = 2)
+            : this(
+                renderBatchAsync is null
+                    ? DefaultRenderBatchAsync
+                    : (requests, _) => renderBatchAsync(requests),
+                maxConcurrentRenderOperations)
+        {
+        }
+
+        public RecordingBatchRenderProvider(
+            Func<IReadOnlyList<DesignConversionRenderRequest>, CancellationToken, Task<IReadOnlyList<OperationResult<DesignConversionRenderResult>>>> renderBatchAsync,
+            int maxConcurrentRenderOperations = 2)
+        {
+            _renderBatchAsync = renderBatchAsync;
+            MaxConcurrentRenderOperations = maxConcurrentRenderOperations;
+        }
+
+        public int MaxConcurrentRenderOperations { get; }
+
+        public List<IReadOnlyList<DesignConversionRenderRequest>> BatchRequests { get; } = [];
+
+        public List<DesignConversionRenderRequest> IndividualRequests { get; } = [];
+
+        public Task<OperationResult<DesignConversionRenderResult>> RenderAsync(
+            DesignConversionRenderRequest request,
+            CancellationToken cancellationToken = default)
+        {
+            IndividualRequests.Add(request);
+            throw new InvalidOperationException("Individual RenderAsync must not be called for a batch-capable provider.");
+        }
+
+        public async Task<IReadOnlyList<OperationResult<DesignConversionRenderResult>>> RenderBatchAsync(
+            IReadOnlyList<DesignConversionRenderRequest> requests,
+            CancellationToken cancellationToken = default)
+        {
+            BatchRequests.Add(requests.ToArray());
+            return await _renderBatchAsync(requests, cancellationToken);
+        }
+
+        private static Task<IReadOnlyList<OperationResult<DesignConversionRenderResult>>> DefaultRenderBatchAsync(
+            IReadOnlyList<DesignConversionRenderRequest> requests,
+            CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<OperationResult<DesignConversionRenderResult>>>(
+                requests.Select(CreateRenderSuccess).ToArray());
     }
 
     private abstract class ConcurrentRenderProviderBase(int maxConcurrentRenderOperations)
@@ -1980,6 +2862,111 @@ public sealed class DesignConversionInternalServiceTests
                 DiffImageSha256: $"sha256:diff-{request.Actual.Resolution.ResolutionId}",
                 Metrics: new Dictionary<string, double> { ["visual_distance"] = 1.0 - verdict.Score },
                 EvidenceRefs: ["comparison:fake-provider"])));
+        }
+    }
+
+    private sealed class ExternalCostAccountingRenderProvider : IDesignConversionRenderProvider
+    {
+        public Task<OperationResult<DesignConversionRenderResult>> RenderAsync(
+            DesignConversionRenderRequest request,
+            CancellationToken cancellationToken = default)
+        {
+            var image = new RenderQaImageRecord(
+                ImageId: $"{request.RenderRequestId}:actual",
+                Label: "actual-render",
+                Resolution: request.Resolution,
+                Uri: "artifact://actual-render.png",
+                Sha256: $"sha256:{ExternalVisualJudgePngSha256}",
+                Metadata: new Dictionary<string, string>
+                {
+                    ["png_byte_length"] = ExternalVisualJudgePngBytes.Length.ToString()
+                });
+
+            return Task.FromResult(OperationResult<DesignConversionRenderResult>.Ok(new DesignConversionRenderResult(
+                RenderResultId: $"{request.RenderRequestId}:result",
+                RenderRequestId: request.RenderRequestId,
+                Image: image,
+                ElapsedMs: 11,
+                Warnings: ["external-cost-accounting-render-provider"])));
+        }
+    }
+
+    private sealed class ConstantVisualJudgeImageContentResolver : IDesignConversionVisualJudgeImageContentResolver
+    {
+        public Task<OperationResult<DesignConversionVisualJudgeImageContent>> ResolveAsync(
+            RenderQaImageRecord image,
+            string role,
+            long maxBytes,
+            CancellationToken cancellationToken = default)
+            => Task.FromResult(OperationResult<DesignConversionVisualJudgeImageContent>.Ok(
+                new DesignConversionVisualJudgeImageContent(
+                    MediaType: "image/png",
+                    Sha256: ExternalVisualJudgePngSha256,
+                    Bytes: ExternalVisualJudgePngBytes)));
+    }
+
+    private sealed class SuccessfulExternalVisualJudgeHandler : HttpMessageHandler
+    {
+        public int CallCount { get; private set; }
+
+        protected override Task<HttpResponseMessage> SendAsync(
+            HttpRequestMessage request,
+            CancellationToken cancellationToken)
+        {
+            CallCount++;
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent("""
+                    {
+                      "judge_request_id": "design-job-001:comparison-request:1",
+                      "request_id": "design-request-internal-001",
+                      "provider": "openai",
+                      "model_id": "gpt-visual-boundary",
+                      "score": 0.70,
+                      "passed": false,
+                      "tokens": { "total": 7 },
+                      "defects": []
+                    }
+                    """, Encoding.UTF8, "application/json")
+            });
+        }
+    }
+
+    private sealed class RecordingMatchingExternalVisualJudgeHandler : HttpMessageHandler
+    {
+        public int CallCount { get; private set; }
+
+        protected override async Task<HttpResponseMessage> SendAsync(
+            HttpRequestMessage request,
+            CancellationToken cancellationToken)
+        {
+            CallCount++;
+            var body = request.Content is null
+                ? "{}"
+                : await request.Content.ReadAsStringAsync(cancellationToken);
+            using var document = JsonDocument.Parse(body);
+            var root = document.RootElement;
+            var judgeRequestId = root.GetProperty("judge_request_id").GetString() ?? string.Empty;
+            var requestId = root.GetProperty("request_id").GetString() ?? string.Empty;
+            var provider = root.GetProperty("provider").GetString() ?? "openai";
+            var model = root.GetProperty("model").GetString() ?? "gpt-visual-boundary";
+            var response = new
+            {
+                judge_request_id = judgeRequestId,
+                request_id = requestId,
+                provider,
+                model_id = model,
+                score = 0.70,
+                passed = false,
+                evidence_refs = new[] { $"recording-external-visual-judge-call:{CallCount}" },
+                tokens = new { total = 7 },
+                defects = Array.Empty<object>()
+            };
+
+            return new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent(JsonSerializer.Serialize(response), Encoding.UTF8, "application/json")
+            };
         }
     }
 

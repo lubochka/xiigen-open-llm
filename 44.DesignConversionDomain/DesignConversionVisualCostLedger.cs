@@ -68,6 +68,7 @@ public sealed class JsonlDesignConversionVisualCostLedger : IDesignConversionVis
     public const string LedgerKind = "design_conversion_visual_cost_operational_ledger";
     public const string SchemaVersion = "design-conversion-visual-cost-ledger-v1";
     public const string RecordsFileName = "visual-cost-ledger.jsonl";
+    public const string SegmentFileNamePrefix = RecordsFileName + ".segment-";
     public const long DefaultMaxJournalBytes = 1L * 1024L * 1024L * 1024L;
     public const string AppendFailedErrorCode = "DESIGN_CONVERSION_VISUAL_COST_LEDGER_APPEND_FAILED";
     public const string AppendFailedSafeMessage = "DesignConversion visual-cost ledger record could not be written.";
@@ -216,13 +217,30 @@ public sealed class JsonlDesignConversionVisualCostLedger : IDesignConversionVis
                 return OperationResult<DesignConversionVisualCostLedgerRecord>.Ok(existing.Value);
             }
 
+            var pathBoundary = EnsureJournalPathBoundaryNoLock();
+            if (!pathBoundary.IsSuccess)
+                return pathBoundary.MapError<DesignConversionVisualCostLedgerRecord>();
+
             Directory.CreateDirectory(_rootDirectory);
+            pathBoundary = EnsureJournalPathBoundaryNoLock();
+            if (!pathBoundary.IsSuccess)
+                return pathBoundary.MapError<DesignConversionVisualCostLedgerRecord>();
+
             var appendedBytes = StrictUtf8Encoding.GetBytes(line + Environment.NewLine);
-            var quota = EnsureAppendWithinJournalQuotaNoLock(appendedBytes);
+            var quota = EnsureAppendOrRolloverNoLock(appendedBytes);
             if (!quota.IsSuccess)
                 return quota.MapError<DesignConversionVisualCostLedgerRecord>();
 
-            await CommitCopyOnWriteAppendAsync(appendedBytes, cancellationToken);
+            var append = await DesignConversionBoundedJsonlAppendJournal.AppendNoLockAsync(
+                _rootDirectory,
+                _recordsPath,
+                RecordsFileName,
+                appendedBytes,
+                TryGetRecoverableRecordIdentity,
+                cancellationToken);
+            if (!append)
+                return AppendFailed<DesignConversionVisualCostLedgerRecord>();
+
             return OperationResult<DesignConversionVisualCostLedgerRecord>.Ok(normalized.Value);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -413,55 +431,101 @@ public sealed class JsonlDesignConversionVisualCostLedger : IDesignConversionVis
     private async Task<OperationResult<IReadOnlyList<DesignConversionVisualCostLedgerRecord>>> ReadRecordsNoLockAsync(
         CancellationToken cancellationToken)
     {
-        if (!File.Exists(_recordsPath))
-            return OperationResult<IReadOnlyList<DesignConversionVisualCostLedgerRecord>>.Ok([]);
+        var pathBoundary = EnsureJournalPathBoundaryNoLock();
+        if (!pathBoundary.IsSuccess)
+            return pathBoundary.MapError<IReadOnlyList<DesignConversionVisualCostLedgerRecord>>();
 
-        var quota = EnsureExistingJournalWithinQuotaNoLock();
-        if (!quota.IsSuccess)
-            return quota.MapError<IReadOnlyList<DesignConversionVisualCostLedgerRecord>>();
+        var recovery = await RecoverBoundedAppendNoLockAsync(cancellationToken);
+        if (!recovery.IsSuccess)
+            return recovery.MapError<IReadOnlyList<DesignConversionVisualCostLedgerRecord>>();
 
-        string[] lines;
-        try
+        var journalPaths = TryGetReadableJournalPathsNoLock();
+        if (!journalPaths.IsSuccess)
+            return journalPaths.MapError<IReadOnlyList<DesignConversionVisualCostLedgerRecord>>();
+
+        var records = new List<DesignConversionVisualCostLedgerRecord>();
+        var recordIds = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var journalPath in journalPaths.Value!)
         {
-            lines = await File.ReadAllLinesAsync(_recordsPath, StrictUtf8Encoding, cancellationToken);
-        }
-        catch (DecoderFallbackException)
-        {
-            return ReadFailed<IReadOnlyList<DesignConversionVisualCostLedgerRecord>>();
-        }
+            var quota = EnsureExistingJournalWithinQuotaNoLock(journalPath);
+            if (!quota.IsSuccess)
+                return quota.MapError<IReadOnlyList<DesignConversionVisualCostLedgerRecord>>();
 
-        var records = new List<DesignConversionVisualCostLedgerRecord>(lines.Length);
-        foreach (var line in lines)
-        {
-            if (string.IsNullOrWhiteSpace(line))
-                continue;
-
-            DesignConversionVisualCostLedgerRecord? record;
+            string[] lines;
             try
             {
-                record = JsonSerializer.Deserialize<DesignConversionVisualCostLedgerRecord>(line, JsonOptions);
+                lines = await File.ReadAllLinesAsync(journalPath, StrictUtf8Encoding, cancellationToken);
             }
-            catch (JsonException)
+            catch (DecoderFallbackException)
             {
                 return ReadFailed<IReadOnlyList<DesignConversionVisualCostLedgerRecord>>();
             }
 
-            if (record is null)
-                return ReadFailed<IReadOnlyList<DesignConversionVisualCostLedgerRecord>>();
+            foreach (var line in lines)
+            {
+                if (string.IsNullOrWhiteSpace(line))
+                    return ReadFailed<IReadOnlyList<DesignConversionVisualCostLedgerRecord>>();
 
-            var normalized = TryNormalizeReadRecord(record);
-            if (!normalized.IsSuccess)
-                return ReadFailed<IReadOnlyList<DesignConversionVisualCostLedgerRecord>>();
+                DesignConversionVisualCostLedgerRecord? record;
+                try
+                {
+                    record = JsonSerializer.Deserialize<DesignConversionVisualCostLedgerRecord>(line, JsonOptions);
+                }
+                catch (JsonException)
+                {
+                    return ReadFailed<IReadOnlyList<DesignConversionVisualCostLedgerRecord>>();
+                }
 
-            records.Add(normalized.Value!);
+                if (record is null)
+                    return ReadFailed<IReadOnlyList<DesignConversionVisualCostLedgerRecord>>();
+
+                var normalized = TryNormalizeReadRecord(record);
+                if (!normalized.IsSuccess || !recordIds.Add(normalized.Value!.RecordId))
+                    return ReadFailed<IReadOnlyList<DesignConversionVisualCostLedgerRecord>>();
+
+                records.Add(normalized.Value!);
+            }
         }
 
         return OperationResult<IReadOnlyList<DesignConversionVisualCostLedgerRecord>>.Ok(records);
     }
 
-    private OperationResult<bool> EnsureExistingJournalWithinQuotaNoLock()
+    private async Task<OperationResult<bool>> RecoverBoundedAppendNoLockAsync(CancellationToken cancellationToken)
     {
-        var length = TryReadExistingJournalLengthNoLock();
+        try
+        {
+            var recovered = await DesignConversionBoundedJsonlAppendJournal.RecoverNoLockAsync(
+                _rootDirectory,
+                _recordsPath,
+                RecordsFileName,
+                _maxJournalBytes,
+                TryGetRecoverableRecordIdentity,
+                cancellationToken);
+            return recovered
+                ? OperationResult<bool>.Ok(true)
+                : ReadFailed<bool>();
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            return Cancelled<bool>();
+        }
+        catch (IOException)
+        {
+            return ReadFailed<bool>();
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return ReadFailed<bool>();
+        }
+        catch (SecurityException)
+        {
+            return ReadFailed<bool>();
+        }
+    }
+
+    private OperationResult<bool> EnsureExistingJournalWithinQuotaNoLock(string journalPath)
+    {
+        var length = TryReadExistingJournalLengthNoLock(journalPath);
         if (!length.IsSuccess)
             return length.MapError<bool>();
 
@@ -470,34 +534,195 @@ public sealed class JsonlDesignConversionVisualCostLedger : IDesignConversionVis
             : JournalQuotaExceeded<bool>();
     }
 
-    private OperationResult<bool> EnsureAppendWithinJournalQuotaNoLock(byte[] appendedBytes)
+    private OperationResult<bool> EnsureAppendOrRolloverNoLock(byte[] appendedBytes)
     {
-        var length = TryReadExistingJournalLengthNoLock();
+        if (appendedBytes.LongLength > _maxJournalBytes)
+            return JournalQuotaExceeded<bool>();
+
+        var length = TryReadExistingJournalLengthNoLock(_recordsPath);
         if (!length.IsSuccess)
             return length.MapError<bool>();
+        if (length.Value > _maxJournalBytes)
+            return JournalQuotaExceeded<bool>();
 
         try
         {
             var projectedLength = checked(length.Value + appendedBytes.LongLength);
-            return projectedLength <= _maxJournalBytes
-                ? OperationResult<bool>.Ok(true)
-                : JournalQuotaExceeded<bool>();
+            if (projectedLength <= _maxJournalBytes)
+                return OperationResult<bool>.Ok(true);
         }
         catch (OverflowException)
         {
+            // A full valid active segment can still roll before appending a bounded record.
+        }
+
+        return RolloverActiveJournalNoLock();
+    }
+
+    private OperationResult<bool> RolloverActiveJournalNoLock()
+    {
+        var length = TryReadExistingJournalLengthNoLock(_recordsPath);
+        if (!length.IsSuccess)
+            return length.MapError<bool>();
+        if (length.Value > _maxJournalBytes)
             return JournalQuotaExceeded<bool>();
+        if (length.Value == 0L)
+            return OperationResult<bool>.Ok(true);
+
+        var target = TryBuildNextSegmentPathNoLock();
+        if (!target.IsSuccess)
+            return target.MapError<bool>();
+
+        try
+        {
+            File.Move(_recordsPath, target.Value!, overwrite: false);
+            return OperationResult<bool>.Ok(true);
+        }
+        catch (FileNotFoundException)
+        {
+            return OperationResult<bool>.Ok(true);
+        }
+        catch (DirectoryNotFoundException)
+        {
+            return OperationResult<bool>.Ok(true);
+        }
+        catch (IOException)
+        {
+            return AppendFailed<bool>();
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return AppendFailed<bool>();
+        }
+        catch (SecurityException)
+        {
+            return AppendFailed<bool>();
         }
     }
 
-    private OperationResult<long> TryReadExistingJournalLengthNoLock()
+    private OperationResult<string> TryBuildNextSegmentPathNoLock()
+    {
+        var segments = TryGetSegmentEntriesNoLock();
+        if (!segments.IsSuccess)
+            return segments.MapError<string>();
+
+        long nextIndex;
+        try
+        {
+            nextIndex = segments.Value!.Count == 0
+                ? 1L
+                : checked(segments.Value.Max(segment => segment.Index) + 1L);
+        }
+        catch (OverflowException)
+        {
+            return AppendFailed<string>();
+        }
+
+        for (var candidate = nextIndex; candidate > 0L && candidate < long.MaxValue; candidate++)
+        {
+            var path = BuildSegmentPath(candidate);
+            if (!File.Exists(path) && !Directory.Exists(path))
+                return OperationResult<string>.Ok(path);
+        }
+
+        return AppendFailed<string>();
+    }
+
+    private OperationResult<IReadOnlyList<string>> TryGetReadableJournalPathsNoLock()
+    {
+        var segments = TryGetSegmentEntriesNoLock();
+        if (!segments.IsSuccess)
+            return segments.MapError<IReadOnlyList<string>>();
+
+        var paths = segments.Value!
+            .Select(segment => segment.Path)
+            .ToList();
+        if (File.Exists(_recordsPath))
+            paths.Add(_recordsPath);
+        return OperationResult<IReadOnlyList<string>>.Ok(paths);
+    }
+
+    private OperationResult<IReadOnlyList<JournalSegment>> TryGetSegmentEntriesNoLock()
+    {
+        var pathBoundary = EnsureJournalPathBoundaryNoLock();
+        if (!pathBoundary.IsSuccess)
+            return pathBoundary.MapError<IReadOnlyList<JournalSegment>>();
+
+        if (!Directory.Exists(_rootDirectory))
+            return OperationResult<IReadOnlyList<JournalSegment>>.Ok([]);
+
+        try
+        {
+            var segments = new List<JournalSegment>();
+            var segmentIndices = new HashSet<long>();
+            foreach (var path in Directory.EnumerateFileSystemEntries(
+                         _rootDirectory,
+                         SegmentFileNamePrefix + "*",
+                         SearchOption.TopDirectoryOnly))
+            {
+                var attributes = File.GetAttributes(path);
+                if ((attributes & (FileAttributes.Directory | FileAttributes.ReparsePoint)) != 0)
+                    return ReadFailed<IReadOnlyList<JournalSegment>>();
+
+                var fileName = Path.GetFileName(path);
+                if (!TryParseSegmentIndex(fileName, out var index))
+                    return ReadFailed<IReadOnlyList<JournalSegment>>();
+                if (!string.Equals(fileName, BuildSegmentFileName(index), StringComparison.Ordinal))
+                    return ReadFailed<IReadOnlyList<JournalSegment>>();
+                if (!segmentIndices.Add(index))
+                    return ReadFailed<IReadOnlyList<JournalSegment>>();
+
+                segments.Add(new JournalSegment(index, path));
+            }
+
+            return OperationResult<IReadOnlyList<JournalSegment>>.Ok(
+                segments
+                    .OrderBy(segment => segment.Index)
+                    .Select(segment => segment with { Path = Path.GetFullPath(segment.Path) })
+                    .ToArray());
+        }
+        catch (IOException)
+        {
+            return ReadFailed<IReadOnlyList<JournalSegment>>();
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return ReadFailed<IReadOnlyList<JournalSegment>>();
+        }
+        catch (SecurityException)
+        {
+            return ReadFailed<IReadOnlyList<JournalSegment>>();
+        }
+    }
+
+    private string BuildSegmentPath(long segmentIndex)
+        => Path.Combine(_rootDirectory, BuildSegmentFileName(segmentIndex));
+
+    private static string BuildSegmentFileName(long segmentIndex)
+        => $"{SegmentFileNamePrefix}{segmentIndex:000000}";
+
+    private static bool TryParseSegmentIndex(string fileName, out long index)
+    {
+        index = 0L;
+        if (!fileName.StartsWith(SegmentFileNamePrefix, StringComparison.Ordinal))
+            return false;
+
+        var suffix = fileName[SegmentFileNamePrefix.Length..];
+        return suffix.Length > 0 &&
+               suffix.All(char.IsDigit) &&
+               long.TryParse(suffix, NumberStyles.None, CultureInfo.InvariantCulture, out index) &&
+               index > 0L;
+    }
+
+    private OperationResult<long> TryReadExistingJournalLengthNoLock(string journalPath)
     {
         try
         {
-            var attributes = File.GetAttributes(_recordsPath);
-            if ((attributes & FileAttributes.Directory) != 0)
+            var attributes = File.GetAttributes(journalPath);
+            if ((attributes & (FileAttributes.Directory | FileAttributes.ReparsePoint)) != 0)
                 return ReadFailed<long>();
 
-            return OperationResult<long>.Ok(new FileInfo(_recordsPath).Length);
+            return OperationResult<long>.Ok(new FileInfo(journalPath).Length);
         }
         catch (FileNotFoundException)
         {
@@ -521,67 +746,54 @@ public sealed class JsonlDesignConversionVisualCostLedger : IDesignConversionVis
         }
     }
 
-    private async Task CommitCopyOnWriteAppendAsync(byte[] appendedBytes, CancellationToken cancellationToken)
+    private sealed record JournalSegment(long Index, string Path);
+
+    private OperationResult<bool> EnsureJournalPathBoundaryNoLock()
     {
-        var tempPath = Path.Combine(_rootDirectory, $"{RecordsFileName}.{Guid.NewGuid():N}.append.tmp");
-        FileStream? source = null;
-        var commitSucceeded = false;
         try
         {
-            await using (var temp = new FileStream(
-                tempPath,
-                FileMode.CreateNew,
-                FileAccess.Write,
-                FileShare.None,
-                bufferSize: 81920,
-                FileOptions.Asynchronous | FileOptions.WriteThrough))
+            if (Directory.Exists(_rootDirectory))
             {
-                if (File.Exists(_recordsPath))
+                var rootAttributes = File.GetAttributes(_rootDirectory);
+                if ((rootAttributes & FileAttributes.Directory) == 0 ||
+                    (rootAttributes & FileAttributes.ReparsePoint) != 0)
                 {
-                    source = new FileStream(
-                        _recordsPath,
-                        FileMode.Open,
-                        FileAccess.Read,
-                        FileShare.Read | FileShare.Delete,
-                        bufferSize: 81920,
-                        FileOptions.Asynchronous | FileOptions.SequentialScan);
-                    await source.CopyToAsync(temp, cancellationToken);
+                    return ReadFailed<bool>();
                 }
-
-                await temp.WriteAsync(appendedBytes, cancellationToken);
-                await temp.FlushAsync(cancellationToken);
-                temp.Flush(flushToDisk: true);
+            }
+            else if (File.Exists(_rootDirectory))
+            {
+                return ReadFailed<bool>();
             }
 
-            cancellationToken.ThrowIfCancellationRequested();
-            if (source is not null)
-                File.Replace(tempPath, _recordsPath, destinationBackupFileName: null);
-            else
-                File.Move(tempPath, _recordsPath);
-            commitSucceeded = true;
-        }
-        finally
-        {
             try
             {
-                if (source is not null)
-                {
-                    try
-                    {
-                        await source.DisposeAsync();
-                    }
-                    catch (IOException) when (commitSucceeded)
-                    {
-                    }
-                    catch (UnauthorizedAccessException) when (commitSucceeded)
-                    {
-                    }
-                }
+                var activeAttributes = File.GetAttributes(_recordsPath);
+                if ((activeAttributes & (FileAttributes.Directory | FileAttributes.ReparsePoint)) != 0)
+                    return ReadFailed<bool>();
             }
-            finally
+            catch (FileNotFoundException)
             {
-                DeleteTempBestEffort(tempPath);
+                // A missing active journal is valid before the first append.
             }
+            catch (DirectoryNotFoundException)
+            {
+                // A missing root is valid before the first append.
+            }
+
+            return OperationResult<bool>.Ok(true);
+        }
+        catch (IOException)
+        {
+            return ReadFailed<bool>();
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return ReadFailed<bool>();
+        }
+        catch (SecurityException)
+        {
+            return ReadFailed<bool>();
         }
     }
 
@@ -656,7 +868,7 @@ public sealed class JsonlDesignConversionVisualCostLedger : IDesignConversionVis
             CostSource: accounting.CostSource,
             RecordedAtUtc: record.RecordedAtUtc.ToUniversalTime(),
             EvidenceRefs: BuildEvidenceRefs(recordId),
-            Metadata: BuildFixedMetadata()) with
+            Metadata: BuildFixedMetadata(record.Metadata)) with
             {
                 UserRef = IsLegacyReadOnlyRecord(record) ? LegacyUnattributedUserRef : record.UserRef,
                 SubmittedTier = NormalizeSubmittedTier(record.SubmittedTier),
@@ -679,8 +891,10 @@ public sealed class JsonlDesignConversionVisualCostLedger : IDesignConversionVis
                    IsCanonicalRef(pair.First, EvidenceRefPrefix));
     }
 
-    private static IReadOnlyDictionary<string, string> BuildFixedMetadata()
-        => new Dictionary<string, string>(StringComparer.Ordinal)
+    private static IReadOnlyDictionary<string, string> BuildFixedMetadata(
+        IReadOnlyDictionary<string, string>? source = null)
+    {
+        var metadata = new Dictionary<string, string>(StringComparer.Ordinal)
         {
             ["ledger_purpose"] = "operational_visual_cost",
             ["training_artifact_db"] = bool.FalseString,
@@ -693,6 +907,22 @@ public sealed class JsonlDesignConversionVisualCostLedger : IDesignConversionVis
             ["monthly_cap_enforcement"] = bool.FalseString,
             ["ledger_scope"] = "record_and_aggregate_only"
         };
+        if (source is not null &&
+            source.TryGetValue(
+                JsonDesignConversionPostEvaluationStateStore.StateRefMetadataKey,
+                out var stateRef) &&
+            JsonDesignConversionPostEvaluationStateStore.IsCanonicalStateRef(stateRef))
+        {
+            metadata[JsonDesignConversionPostEvaluationStateStore.StateRefMetadataKey] =
+                stateRef;
+            metadata[JsonDesignConversionPostEvaluationStateStore.PersistenceStatusMetadataKey] =
+                JsonDesignConversionPostEvaluationStateStore.PersistenceProvisional;
+            metadata[JsonDesignConversionPostEvaluationStateStore.TrainingEligibleMetadataKey] =
+                bool.FalseString;
+        }
+
+        return metadata;
+    }
 
     private static string NormalizeCostSource(string? costSource)
     {
@@ -710,21 +940,20 @@ public sealed class JsonlDesignConversionVisualCostLedger : IDesignConversionVis
         };
     }
 
-    private static void DeleteTempBestEffort(string tempPath)
+    private static string? TryGetRecoverableRecordIdentity(string line)
     {
         try
         {
-            if (File.Exists(tempPath))
-                File.Delete(tempPath);
+            var record = JsonSerializer.Deserialize<DesignConversionVisualCostLedgerRecord>(line, JsonOptions);
+            if (record is null)
+                return null;
+
+            var normalized = TryNormalizeReadRecord(record);
+            return normalized.IsSuccess ? normalized.Value!.RecordId : null;
         }
-        catch (IOException)
+        catch (JsonException)
         {
-        }
-        catch (UnauthorizedAccessException)
-        {
-        }
-        catch (SecurityException)
-        {
+            return null;
         }
     }
 

@@ -267,7 +267,8 @@ public sealed class RegistryDynamicGraphEdgeAuthorityResolverTests
 
         if (canUseValidatedLoad)
         {
-            var load = registry.LoadEntries([new LogicalUnitRegistryLoadedEntry(descriptor, unit)]);
+            // State the historical replace behaviour explicitly now that an omitted flag merges instead.
+            var load = registry.LoadEntries([new LogicalUnitRegistryLoadedEntry(descriptor, unit)], replaceExisting: true);
             Assert.True(load.IsSuccess, load.ErrorMessage);
             Assert.Equal(1, load.Value);
             return registry;

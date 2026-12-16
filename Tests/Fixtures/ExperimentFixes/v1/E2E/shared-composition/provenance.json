@@ -1,0 +1,79 @@
+{
+  "mark": "simulation",
+  "purpose": "Шестая часть: ОДНА память выбора темы на три прежних урока и ОДИН состав трёх настоящих получателей, до и после штатного восстановления.",
+  "honest_boundary": "Это проверка переноса доставки и восстановления, а не новая оценка обобщения. Новых уроков, новых получателей и новых наборов данных здесь нет; три урока — прежние.",
+  "shared_selector": {
+    "lesson_pair_ids": [
+      "E2E-T1",
+      "E2E-T2",
+      "E2E-T3"
+    ],
+    "train_calls_in_minimal_preparation": 3,
+    "source_checkpoint_id": "orchestration-plan-machine/0.1.3",
+    "mode1_grounding_knn_size": 3,
+    "mode1_grounding_weights_size": 3,
+    "exam_prompts_not_in_train": [
+      "select an approval ledger execution plan now",
+      "translate a Russian greeting into English please",
+      "train system boundary mapper using project evidence now"
+    ]
+  },
+  "recipients": {
+    "orchestration": {
+      "restored_from": "Tests/Fixtures/ExperimentFixes/v1/E2E/first-connection/recipient.checkpoint.json",
+      "lesson_pair_id": "10-a1",
+      "task_input": "validate payment approval ledger audit",
+      "own_evidence_ids_expected": 0
+    },
+    "translation": {
+      "restored_from": "Tests/Fixtures/ExperimentFixes/v1/E2E/translation-recipient/translation.checkpoint.json",
+      "lesson_row_ids": [
+        "product-b001-001",
+        "product-b001-002"
+      ],
+      "metadata": {
+        "source_language": "ru",
+        "target_language": "en",
+        "topic_domain": "general"
+      }
+    },
+    "wiki": {
+      "instance_type": "ProjectWikiDomain.ProjectLocalWikiOrchestrator",
+      "restored_from": "пересборка из настоящего указателя улик .xiigen/wiki-domain; состояния на диске этот получатель не держит",
+      "project_id": "llm_mvp_core-DpoImplementation",
+      "evidence_record_count": 776,
+      "task_input": "Train system boundary mapper on API project evidence.",
+      "training_admission_expectation": "deferred_no_route_without_trained_snapshot"
+    }
+  },
+  "restore": {
+    "selector": "save plus fresh load",
+    "orchestration_and_translation": "load only; обучающей ветви в этом пути нет",
+    "wiki": "новый экземпляр из того же настоящего указателя улик",
+    "new_training_expected": 0
+  },
+  "wiki_metrics_comparison": {
+    "rule": "сверяются ВСЕ фактические родные показания получателя, кроме контейнерных ключей состава и кроме перечисленных ниже изменчивых; контейнерные вычитаются по явному списку восьми ключей ContainerOwnedMetricKeys, сегодня все они несут приставку learned_domain_, но вычитание идёт по списку, а не по приставке, поэтому девятый ключ с той же приставкой вычтен не будет; перечень сверяемых ключей вычисляется во время прогона, а не перечислен литералами",
+    "declared_versus_actual_relation": "по построению следует только вложение фактически исключённых в объявленный перечень; равенство двух множеств утверждается сверкой и доказано красным контролем с выдуманным изменчивым ключом",
+    "comparable_key_list_is_computed_at_run_time": true,
+    "every_actual_key_is_accounted_for": "структурная гарантия, не отдельная проверка: сверяемый перечень по построению равен фактическим ключам минус объявленные изменчивые, а множество фактически исключённых ключей утверждается РАВНЫМ всему объявленному перечню; отсюда каждое фактическое показание либо сверено по значению, либо входит ровно в объявленные изменчивые, и молча пропустить показание нельзя",
+    "assertion_that_holds_the_guarantee": "равенство фактически исключённых ключей объявленному перечню изменчивых внутри AssertWikiOwnMetricsCarried (Assert.Equal по WikiVolatileMetricKeys против actuallyExcluded)",
+    "key_set_equality_across_readings": "состав ключей сверяется между тремя чтениями: прямое чтение дирижёра, ответ состава до восстановления, ответ состава после восстановления",
+    "volatile_keys_still_checked": "каждый изменчивый ключ обязан присутствовать во всех трёх чтениях и разбираться как число не меньше нуля",
+    "unstable_metrics_excluded_from_comparison": [
+      {
+        "key": "wiki_query_trace_cpu_ms",
+        "reason": "расход процессора измеряется секундомером на каждом вызове заново; два разных значения наблюдаются в каждом прогоне и печатаются в панели границы сверки"
+      },
+      {
+        "key": "wiki_query_trace_elapsed_ms",
+        "reason": "прошедшее время измеряется на каждом вызове заново; три чтения дают разные значения, и они печатаются в панели границы сверки"
+      },
+      {
+        "key": "wiki_query_trace_peak_ram_mb",
+        "reason": "пик памяти зависит от состояния среды прогона, а не от содержания ответа; разные значения наблюдаются в каждом прогоне и печатаются в панели границы сверки"
+      }
+    ],
+    "unstable_metrics_excluded_count": 3
+  }
+}

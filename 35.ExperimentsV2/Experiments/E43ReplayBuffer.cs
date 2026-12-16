@@ -13,9 +13,14 @@ public sealed class E43ReplayBuffer
 {
     private const float ReplayRatio = 0.3f;
 
+    // projectId is the project to which the given files belong. The argument is optional and stands
+    // last, so all the former callers work without edits. It is needed because the key
+    // of a stream's provenance is the project AND the file: without the project the same file label in two
+    // projects would look like one and the same material.
     public OperationResult<ExperimentV2Result> Run(
         IReadOnlyList<(string Path, string Text)> files,
-        int tier = 1)
+        int tier = 1,
+        string projectId = DefaultProjectId)
     {
         if (files.Count < 4)
             return OperationResult<ExperimentV2Result>.Fail("Need >= 4 files");
@@ -25,8 +30,24 @@ public sealed class E43ReplayBuffer
         var oldDomain = files.Take(split).ToList();
         var newDomain = files.Skip(split).ToList();
 
-        var oldPairs = ExtractPairs(oldDomain);
-        var newPairs = ExtractPairs(newDomain);
+        // The pairs are sliced BY FILES with a checked provenance and not from one concatenated
+        // list. A provenance refusal is returned with its named code and is not thrown outside.
+        var oldExtracted = ExtractPairs(oldDomain, projectId);
+        if (!oldExtracted.IsSuccess)
+            return OperationResult<ExperimentV2Result>.Fail(oldExtracted.ErrorMessage, oldExtracted.ErrorCode);
+        var newExtracted = ExtractPairs(newDomain, projectId);
+        if (!newExtracted.IsSuccess)
+            return OperationResult<ExperimentV2Result>.Fail(newExtracted.ErrorMessage, newExtracted.ErrorCode);
+
+        // The model itself needs only the values of the pair's ends; the provenance stays with
+        // the checked pairs and is used for the count of seams below.
+        var oldPairs = oldExtracted.Value!.Select(pair => (pair.Current, pair.Next)).ToList();
+        var newPairs = newExtracted.Value!.Select(pair => (pair.Current, pair.Next)).ToList();
+
+        // How many pairs the former concatenation of all files into one list would give. The difference from the current
+        // number is exactly the seam pairs that are not in the material: one for each file
+        // boundary that gave a non-empty stream.
+        var seamsRemoved = SeamCount(oldDomain) + SeamCount(newDomain);
 
         if (oldPairs.Count < 5 || newPairs.Count < 5)
             return OperationResult<ExperimentV2Result>.Fail("Too few pairs");
@@ -64,26 +85,70 @@ public sealed class E43ReplayBuffer
             PrimaryMetricName = "retention_accuracy",
             LowerIsBetter     = false,
             ScalingSignal     = retention,
-            ScalingSignalNote = "retention_rate (1.0 = full retention, < 0.7 = poor)",
+            ScalingSignalNote = "retention_rate (1.0 = полное сохранение, < 0.7 = плохо)",
             ShouldScaleUp     = oldVal.Count < 10,
             BaselineTimeMs    = baselineMs,
             EnhancedTimeMs    = enhancedMs,
             Notes = $"oldPairs={oldPairs.Count}, newPairs={newPairs.Count}, " +
                     $"replay={replayBuffer.Count}, baseOnOld={baseAccOnOld:P1}, " +
                     $"noReplay={noReplayAcc:P1}(forgot={forgetting:+.1%}), " +
-                    $"withReplay={replayAcc:P1}(retained={retention:P1})"
+                    $"withReplay={replayAcc:P1}(retained={retention:P1}), " +
+                    $"seamsRemoved={seamsRemoved}, project={projectId}"
         });
     }
 
-    private static List<(int, int)> ExtractPairs(IReadOnlyList<(string, string)> files)
+    // DefaultProjectId is the default project for the former callers that do not name a project.
+    // It is named by an explicit constant and not by an empty string: the key of the provenance must not be empty,
+    // and the substituted value must be visible in the report and not look like a real project.
+    public const string DefaultProjectId = "experiments-v2-local";
+
+    // ExtractPairs slices pairs BY FILES with a checked provenance.
+    //
+    // What was wrong. The former slicing put the predicates of all files into one list and
+    // took neighbouring elements. At each file boundary this gave a seam pair: the last predicate
+    // of one file became "previous" for the first predicate of the next one. There is no such pair in
+    // the material: the concatenation invented it, while the training considered it a legitimate transition.
+    // The pair had no provenance at all: neither a project, nor a file, nor a position.
+    //
+    // What it became. Each file is declared a trusted stream with its own project and file key and
+    // a fingerprint recomputed from the actual identifiers; pairs are taken only inside a stream.
+    // Seams do not arise by construction, and each pair has a checkable provenance.
+    private static OperationResult<IReadOnlyList<E43TrustedPair>> ExtractPairs(
+        IReadOnlyList<(string Path, string Text)> files,
+        string projectId)
     {
-        var preds = new List<int>();
+        var streams = new List<E43TrustedStream>();   // The trusted streams, one per file.
+        foreach (var (path, text) in files)
+        {
+            var extracted = LogicExtractor.Extract(text); // The predicates of one file.
+            if (!extracted.IsSuccess) continue;           // An unreadable file does not become a stream.
+
+            var stream = E43PairProvenance.BuildStream(projectId, path, extracted.Value!);
+            // A stream without a key is a named refusal and not a silent skip of the material.
+            if (!stream.IsSuccess)
+                return OperationResult<IReadOnlyList<E43TrustedPair>>.Fail(
+                    stream.ErrorMessage, stream.ErrorCode);
+
+            streams.Add(stream.Value!); // The stream is accepted together with its provenance.
+        }
+
+        // The slicing inside streams: the check of the provenance goes before it and a refusal is given outside.
+        return E43PairProvenance.ExtractPairsWithinStreams(streams);
+    }
+
+    // SeamCount counts how many seam pairs the former concatenation of all files into one list would give:
+    // one for each boundary between two non-empty streams of predicates.
+    private static int SeamCount(IReadOnlyList<(string Path, string Text)> files)
+    {
+        var nonEmpty = 0; // How many files gave a non-empty stream of predicates.
         foreach (var (_, text) in files)
         {
-            var r = LogicExtractor.Extract(text);
-            if (r.IsSuccess) preds.AddRange(r.Value!);
+            var extracted = LogicExtractor.Extract(text); // The predicates of one file.
+            if (extracted.IsSuccess && extracted.Value!.Count > 0) nonEmpty++; // A non-empty stream.
         }
-        return preds.Zip(preds.Skip(1)).Select(p => (p.First, p.Second)).ToList();
+
+        // There is one boundary fewer between non-empty streams than there are streams themselves.
+        return nonEmpty > 1 ? nonEmpty - 1 : 0;
     }
 
     private static Dictionary<int, Dictionary<int, int>> BuildBigram(

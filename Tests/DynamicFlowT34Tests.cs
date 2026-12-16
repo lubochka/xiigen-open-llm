@@ -13,60 +13,38 @@ public sealed class DynamicFlowT34Tests
     [Fact]
     public void T34_Run_WritesJsonMarkdownAndMermaidEvidence()
     {
-        // Build the experiment through the public writer so artifact paths use the production evidence path.
-        var experiment = new T34PhaseTransitionProof();
-
-        // Write the evidence into the shared experiments-v2 folder used by artifact review.
-        var result = experiment.WriteEvidence(Path.Combine(Environment.CurrentDirectory, "..", "..", "..", "..", "experiments-v2"));
-
-        // Prove the write path succeeded before checking individual files.
-        Assert.True(result.IsSuccess, result.ErrorMessage);
-
-        // Keep the JSON path as the anchor artifact for the two sibling review files.
-        string json = result.Value!;
-
-        // The Markdown and Mermaid artifacts must use the same run id as the JSON artifact.
-        string md = Path.ChangeExtension(json, ".md");
-
-        // The Mermaid file is the topology view of the same transition proof.
-        string mmd = Path.ChangeExtension(json, ".mmd");
-
-        // The JSON artifact is the machine-readable evidence.
-        Assert.True(File.Exists(json), json);
-
-        // The Markdown artifact is the human-review evidence.
-        Assert.True(File.Exists(md), md);
-
-        // The Mermaid artifact is the transition graph evidence.
-        Assert.True(File.Exists(mmd), mmd);
+        TestOwnedOutputRoot.Run(output =>
+        {
+            // Exercise the public writer while keeping all generated artifacts test-owned.
+            var experiment = new T34PhaseTransitionProof();
+            var result = experiment.WriteEvidence(output.RootPath);
+            Assert.True(result.IsSuccess, result.ErrorMessage);
+            string json = output.RequireOwnedPath(result.Value!);
+            string md = output.RequireOwnedPath(Path.ChangeExtension(json, ".md"));
+            string mmd = output.RequireOwnedPath(Path.ChangeExtension(json, ".mmd"));
+            Assert.True(File.Exists(json), json);
+            Assert.True(File.Exists(md), md);
+            Assert.True(File.Exists(mmd), mmd);
+        });
     }
 
     [Fact]
     public void T34_EvidenceJson_UsesRequiredMetricKeys()
     {
-        // Write evidence rather than only building it so JSON serialization is under test.
-        var experiment = new T34PhaseTransitionProof();
-
-        // Place the output in the shared experiment evidence folder.
-        var result = experiment.WriteEvidence(Path.Combine(Environment.CurrentDirectory, "..", "..", "..", "..", "experiments-v2"));
-
-        // Stop on write failure so the JSON assertion reports the real cause.
-        Assert.True(result.IsSuccess, result.ErrorMessage);
-
-        // Parse the emitted JSON exactly as artifact reviewers will read it.
-        using var document = JsonDocument.Parse(File.ReadAllText(result.Value!));
-
-        // Metrics must be present as the machine gate collection.
-        var metrics = document.RootElement.GetProperty("metrics");
-
-        // The success key must use the canonical transition_success spelling.
-        Assert.True(metrics.TryGetProperty("transition_success", out var success), "Missing transition_success");
-
-        // The transition proof must report success after all gates pass.
-        Assert.True(success.GetBoolean());
-
-        // The prior E53 split-acronym regression must not reappear under a T34 name.
-        Assert.False(metrics.TryGetProperty("transition_sucess", out _), "Wrong misspelled transition success key was emitted.");
+        TestOwnedOutputRoot.Run(output =>
+        {
+            var experiment = new T34PhaseTransitionProof();
+            var result = experiment.WriteEvidence(output.RootPath);
+            Assert.True(result.IsSuccess, result.ErrorMessage);
+            var json = output.RequireOwnedPath(result.Value!);
+            output.RequireOwnedPath(Path.ChangeExtension(json, ".md"));
+            output.RequireOwnedPath(Path.ChangeExtension(json, ".mmd"));
+            using var document = JsonDocument.Parse(File.ReadAllText(json));
+            var metrics = document.RootElement.GetProperty("metrics");
+            Assert.True(metrics.TryGetProperty("transition_success", out var success), "Missing transition_success");
+            Assert.True(success.GetBoolean());
+            Assert.False(metrics.TryGetProperty("transition_sucess", out _), "Wrong misspelled transition success key was emitted.");
+        });
     }
 
     [Fact]

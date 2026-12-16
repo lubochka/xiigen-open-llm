@@ -2,7 +2,7 @@
 
 ## Luba Why / Loophole Repair-First Rule
 
-When Luba asks "why" (in any language), challenges an answer, or says a failure came
+When Luba asks "why", "почему", challenges an answer, or says a failure came
 from a loophole in plans, guides, skills, agent files, prompts, or governance
 rules, this is an answer-first repair trigger, not a normal status question and
 not permission to continue product work first.
@@ -54,8 +54,8 @@ This project has no container layer. Every implementation — BM25Scorer, HnswIn
 ISessionStorage, IAgentMessageBus, PermissionGate — is pure in-process .NET.
 
 This means integration tests are simpler: create real instances directly in test code.
-No containers, no sidecar services, no network. Each test creates its own fresh instance
-with no shared state.
+No containers, no sidecar services, no network are required by those product components. Each test creates its own fresh instance
+with no shared state. This statement does not describe VSTest/testhost transport. Apply the [narrow runner contract](../plans/replanning-possible-diffs/fixes-based-on-experiments/03-test-and-execution-contract.md#runner-discovery-contract-20261126) to the assigned invocation; loopback alone does not prove channel authentication or encryption.
 
 ---
 
@@ -64,8 +64,7 @@ with no shared state.
 A test that wires two or more real implementations together and exercises a cross-class code path.
 No stubs on the interfaces directly involved in the behaviour being tested.
 
-The xUnit project (`Tests/LlmFromScratch.Tests.csproj`) is the only test host.
-Every integration test is a `[Fact]` or `[Theory]` in that project.
+The main product integration host is `Tests/LlmFromScratch.Tests.csproj`. An experiment may have its own assigned Checks project; it does not silently inherit the product's full acceptance program. Use the real boundary, project and commands in the card and [QA46](../plans/replanning-possible-diffs/experimets/46-qa-execution-test-repair-and-fresh-results-2026-11-03.md).
 
 ---
 
@@ -82,7 +81,7 @@ coverage check from xiigen.
 | BM25Scorer | Score two documents against a query; top document must have higher score | `Assert.True(score1 > score2)` |
 | InvertedIndex | Index two documents, search a term; only the correct document returned | `Assert.Contains(expected, results)` |
 | BruteForceIndex | Add two vectors; nearest-neighbour query returns the closer one | `Assert.Equal(expectedId, result[0].Id)` |
-| HnswIndex | Add 10 vectors; nearest-neighbour query returns top-k correct results | `Assert.Equal(k, results.Count)` |
+| HnswIndex | Add known vectors and query independently expected neighbours | Check expected IDs/order where contractual and count; count alone does not prove correctness |
 | HybridRetriever | Feed BM25 + vector results; combined output respects hybrid weight | `Assert.True(hybridScore > 0)` |
 | SearchEngineFacade | Full pipeline: index text, search a query, get ranked results | `Assert.True(results[0].Score > 0)` |
 
@@ -168,9 +167,11 @@ Stubs are NOT allowed for:
 Every plan phase that includes integration tests must have a Gate B in the form:
 
 ```
-Gate B: dotnet test --filter "FullyQualifiedName~<ClassName>" exits 0;
-        <ClassName>.cs contains [Fact] covering <specific behaviour>;
-        test count >= <N> (was <M>)
+Gate B: run the card-assigned exact required test identities on the current build;
+        discovery terminates without infrastructure failure/abort and finds all required identities;
+        executed results match those identities and required outcomes; runner/outer exits agree;
+        exit 0, source-level [Fact] presence or an increased count alone is insufficient.
+        Discovery-only commands need no TRX; executed tests need their matching result evidence.
 ```
 
 ---

@@ -10,6 +10,13 @@ using AgentInfrastructure.Logical;
 
 public interface IModelRepository
 {
+    /// <summary>
+    /// Returns a stable canonical SHA-256 identity for the repository's
+    /// non-secret configuration and logical destination. Fresh instances that
+    /// address the same repository must return the same identity.
+    /// </summary>
+    OperationResult<string> PreflightStableConfigurationIdentitySha256();
+
     Task<OperationResult<Stream>> LoadWeightsAsync(
         string unitId,
         string? serverBaseUrl,

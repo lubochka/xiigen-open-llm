@@ -86,7 +86,7 @@ public sealed class E40TrustScorer
             PrimaryMetricName = "trust_accuracy",
             LowerIsBetter     = false,
             ScalingSignal     = (double)val.Count(x => x.TrustLevel == LOW) / val.Count,
-            ScalingSignalNote = "low_trust_ratio (more LOW = harder task)",
+            ScalingSignalNote = "low_trust_ratio (больше LOW = сложнее задача)",
             ShouldScaleUp     = val.Count < 15,
             BaselineTimeMs    = baselineMs,
             EnhancedTimeMs    = enhancedMs,

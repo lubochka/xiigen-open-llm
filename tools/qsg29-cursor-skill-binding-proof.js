@@ -11,9 +11,8 @@ const subphaseId = "CURSOR_AVAILABLE_REQUESTED_SKILLS_BINDING";
 const artifactRoot = path.join(coreRoot, "artifacts", "extension-runtime-token-quality-learnability");
 const outDir = path.join(artifactRoot, "qsg29-cursor-skill-binding");
 const statePath = path.join(coreRoot, "docs", "plans", "EXTENSION-RUNTIME-TOKEN-QUALITY-LEARNABILITY-EXECUTION-STATE.json");
-const siblingRoot = path.dirname(coreRoot);
-const cursorRoot = path.join(siblingRoot, "cursor-xiigen-smart-skills");
-const cursorExe = path.join(process.env.LOCALAPPDATA ?? path.join(os.homedir(), "AppData", "Local"), "Programs", "cursor", "resources", "app", "bin", "cursor.cmd");
+const cursorRoot = "C:\\Projects\\cursor-xiigen-smart-skills";
+const cursorExe = os.homedir() + "\\AppData\\Local\\Programs\\cursor\\resources\\app\\bin\\cursor.cmd";
 
 const refs = {
   qsg26Eval: path.join(artifactRoot, "qsg26-adaptive-delta-eval", "trained-checkpoint-heldout-ablation-eval.json"),

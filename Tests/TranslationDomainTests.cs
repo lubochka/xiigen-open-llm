@@ -13,15 +13,6 @@ using TranslationDomain;
 
 public sealed class TranslationDomainTests
 {
-    /// <summary>
-    /// Machine-neutral root for the local Russian/English translation corpus,
-    /// derived at runtime from <see cref="TestMachineRoots.XiigenDocsRoot"/> so
-    /// the corpus-backed tests resolve to a byte-identical location on the
-    /// machine that owns the checkout without embedding an absolute path.
-    /// </summary>
-    private static readonly string TranslationCorpusRoot =
-        Path.Combine(TestMachineRoots.XiigenDocsRoot, "llm mvp", "language translate learning");
-
     [Fact]
     public void TranslationMachine_ImplementsILearningMachineOfTranslationDomain()
     {
@@ -46,6 +37,203 @@ public sealed class TranslationDomainTests
         Assert.True(result.Value!.AccuracyAfter > 0.0);
         Assert.True(result.Value.AccuracyAfter >= result.Value.AccuracyBefore);
         Assert.Equal(50, result.Value.RowsTrained);
+    }
+
+    [Fact]
+    public async Task TrainBatchAsync_LegacyPath_ReturnsCompatibilityZeroMargin()
+    {
+        var machine = new TranslationMachine();
+
+        var result = await machine.TrainBatchAsync(BuildTrainingBatch("r19-legacy-margin", 1));
+
+        Assert.True(result.IsSuccess, result.ErrorMessage);
+        Assert.Equal(0.0, result.Value!.RewardMargin);
+    }
+
+    [Fact]
+    public async Task TrainStructuredBatchAsync_WrongAnnotations_DoNotCreateRewardMargin()
+    {
+        var machine = new TranslationMachine();
+        var example = BuildExecutorExample(
+            "r19-structured-margin",
+            "source command",
+            "R19|SOURCE|COMMAND",
+            "target command",
+            "wrong target",
+            "wrong_target");
+        Assert.Contains("[WRONG:", example.RejectedOutputJson, StringComparison.Ordinal);
+
+        var result = await machine.TrainStructuredBatchAsync(new TranslationLearningBatch(
+            BatchId: "r19-structured-margin",
+            DomainTag: TranslationMachine.DomainTag,
+            Examples: [example],
+            SourceIds: ["r19-test"]));
+
+        Assert.True(result.IsSuccess, result.ErrorMessage);
+        Assert.Equal(1, result.Value!.RowsTrained);
+        Assert.True(result.Value.AccuracyAfter > 0.0);
+        Assert.Contains(TranslationUnitIds.ExecutorRuEn, result.Value.PromotedUnitIds);
+        Assert.Equal(0.0, result.Value.RewardMargin);
+    }
+
+    [Fact]
+    public async Task EvaluateAsync_HeldOutAccuracyPassesDomainGateWithoutRewardMargin()
+    {
+        var machine = new TranslationMachine();
+        var source = "r19 evaluation source";
+        var expected = "r19 evaluation target";
+        var train = await machine.TrainStructuredBatchAsync(new TranslationLearningBatch(
+            BatchId: "r19-evaluation-margin",
+            DomainTag: TranslationMachine.DomainTag,
+            Examples:
+            [
+                BuildExecutorExample(
+                    "r19-evaluation-margin",
+                    source,
+                    "R19|EVALUATION|SOURCE",
+                    expected,
+                    "wrong target",
+                    "wrong_target")
+            ],
+            SourceIds: ["r19-test"]));
+        Assert.True(train.IsSuccess, train.ErrorMessage);
+
+        var result = await machine.EvaluateAsync(new LearningEvaluationSet<TranslationDomain>(
+            EvaluationId: "r19-evaluation-margin",
+            DomainTag: TranslationMachine.DomainTag,
+            EvaluationItems: [new LearningEvaluationItem("r19-row", source, expected)]));
+
+        Assert.True(result.IsSuccess, result.ErrorMessage);
+        Assert.Equal(1.0, result.Value!.Accuracy);
+        Assert.Equal(0.0, result.Value.RewardMargin);
+        Assert.True(result.Value.PassesGate);
+        Assert.StartsWith("REWARD_MARGIN_UNAVAILABLE", result.Value.GateNote, StringComparison.Ordinal);
+        Assert.Contains("held_out_accuracy_measured=true", result.Value.GateNote, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task EvaluateAsync_HeldOutAccuracyMissFailsDomainGateWithoutRewardMargin()
+    {
+        var machine = new TranslationMachine();
+        const string trainedSource = "r19 evaluation trained source";
+        const string trainedTarget = "r19 evaluation trained target";
+        var train = await machine.TrainStructuredBatchAsync(new TranslationLearningBatch(
+            BatchId: "r19-evaluation-accuracy-miss",
+            DomainTag: TranslationMachine.DomainTag,
+            Examples:
+            [
+                BuildExecutorExample(
+                    "r19-evaluation-accuracy-miss",
+                    trainedSource,
+                    "R19|EVALUATION|TRAINED",
+                    trainedTarget,
+                    "wrong target",
+                    "wrong_target")
+            ],
+            SourceIds: ["r19-test"]));
+        Assert.True(train.IsSuccess, train.ErrorMessage);
+
+        var result = await machine.EvaluateAsync(new LearningEvaluationSet<TranslationDomain>(
+            EvaluationId: "r19-evaluation-accuracy-miss",
+            DomainTag: TranslationMachine.DomainTag,
+            EvaluationItems:
+            [
+                new LearningEvaluationItem("trained", trainedSource, trainedTarget),
+                new LearningEvaluationItem("miss", "untrained source", "unreachable expected target")
+            ]));
+
+        Assert.True(result.IsSuccess, result.ErrorMessage);
+        Assert.Equal(0.5, result.Value!.Accuracy);
+        Assert.Equal(0.0, result.Value.RewardMargin);
+        Assert.False(result.Value.PassesGate);
+        Assert.StartsWith("REWARD_MARGIN_UNAVAILABLE", result.Value.GateNote, StringComparison.Ordinal);
+        Assert.Contains("held_out_accuracy_measured=true", result.Value.GateNote, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task EvaluateAsync_LegacyScaffoldCannotPassHeldOutGate()
+    {
+        var machine = new TranslationMachine();
+        var train = await machine.TrainBatchAsync(BuildTrainingBatch("legacy-unmeasured-evaluation", 1));
+        Assert.True(train.IsSuccess, train.ErrorMessage);
+        Assert.True(train.Value!.AccuracyAfter > 0.0);
+
+        var result = await machine.EvaluateAsync(new LearningEvaluationSet<TranslationDomain>(
+            EvaluationId: "legacy-unmeasured-evaluation",
+            DomainTag: TranslationMachine.DomainTag,
+            EvaluationItems:
+            [
+                new LearningEvaluationItem(
+                    "deliberate-miss",
+                    "legacy scaffold has no held-out execution path",
+                    "this deliberately wrong expectation must not pass")
+            ]));
+
+        Assert.True(result.IsSuccess, result.ErrorMessage);
+        Assert.Equal(0.0, result.Value!.Accuracy);
+        Assert.Equal(0.0, result.Value.RewardMargin);
+        Assert.False(result.Value.PassesGate);
+        Assert.StartsWith("REWARD_MARGIN_UNAVAILABLE", result.Value.GateNote, StringComparison.Ordinal);
+        Assert.Contains("legacy scaffold", result.Value.GateNote, StringComparison.Ordinal);
+        Assert.Contains("held_out_accuracy_measured=false", result.Value.GateNote, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task TrainStructuredBatchAsync_HeldOutOnlyBatch_DoesNotEraseAccumulatedTrainingFact()
+    {
+        // The accumulated fact of training does not depend on the number of training rows of the LAST batch.
+        // A regular batch of held-out rows only (zero new training rows) must
+        // keep the fact of training, and the next measurement must go by the trained reader
+        // and not fall to the path "untrained bootstrap".
+        var machine = new TranslationMachine();
+        var source = "r19 evaluation source";
+        var expected = "r19 evaluation target";
+
+        // The same SINGLE lesson as in the existing measurement test next to it: there are no new lessons,
+        // no new corpus is introduced. The lesson is declared as a separate value because below the same one
+        // serves as a held-out row of the measurement.
+        var lesson = BuildExecutorExample(
+            "r19-evaluation-margin",
+            source,
+            "R19|EVALUATION|SOURCE",
+            expected,
+            "wrong target",
+            "wrong_target");
+
+        var train = await machine.TrainStructuredBatchAsync(new TranslationLearningBatch(
+            BatchId: "r19-heldout-only-lesson",
+            DomainTag: TranslationMachine.DomainTag,
+            Examples: [lesson],
+            SourceIds: ["r19-test"]));
+        Assert.True(train.IsSuccess, train.ErrorMessage);
+
+        // A regular batch of held-out rows ONLY. The flag of a held-out row is set in the
+        // way that already exists in the project: a training row is a record, and a copy with a changed
+        // flag is created by an ordinary with expression, without a new helper.
+        var heldOutOnly = await machine.TrainStructuredBatchAsync(new TranslationLearningBatch(
+            BatchId: "r19-heldout-only-measurement",
+            DomainTag: TranslationMachine.DomainTag,
+            Examples: [lesson with { ExampleId = "r19-evaluation-margin-heldout", HeldOut = true }],
+            SourceIds: ["r19-test"]));
+        Assert.True(heldOutOnly.IsSuccess, heldOutOnly.ErrorMessage);
+
+        // Zero new training rows is precisely the case being examined: the batch is accepted in the regular way,
+        // but there was nothing to train in it.
+        Assert.Equal(0, heldOutOnly.Value!.RowsTrained);
+
+        // The former EvaluateAsync on the same familiar request.
+        var result = await machine.EvaluateAsync(new LearningEvaluationSet<TranslationDomain>(
+            EvaluationId: "r19-heldout-only-evaluation",
+            DomainTag: TranslationMachine.DomainTag,
+            EvaluationItems: [new LearningEvaluationItem("r19-row", source, expected)]));
+
+        Assert.True(result.IsSuccess, result.ErrorMessage);
+
+        // The same accuracy as in the existing measurement test: the trained reader was reading.
+        Assert.Equal(1.0, result.Value!.Accuracy);
+
+        // The measurement mark in the gate's note says that the measurement really took place.
+        Assert.Contains("held_out_accuracy_measured=true", result.Value.GateNote, StringComparison.Ordinal);
     }
 
     [Theory]
@@ -203,7 +391,8 @@ public sealed class TranslationDomainTests
             ]));
 
         Assert.True(eval.IsSuccess, eval.ErrorMessage);
-        Assert.True(eval.Value!.PassesGate, eval.Value.GateNote);
+        Assert.True(eval.Value!.PassesGate);
+        Assert.StartsWith("REWARD_MARGIN_UNAVAILABLE", eval.Value.GateNote, StringComparison.Ordinal);
         Assert.Equal(1.0, eval.Value.Accuracy);
     }
 
@@ -230,7 +419,12 @@ public sealed class TranslationDomainTests
         Assert.NotNull(chosen.WordMappings);
         Assert.NotEmpty(chosen.WordMappings!);
         Assert.DoesNotContain("intrepidly", rejected!.Text, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("PAIR:ru-en-general-l1-b029-001", executor.SemanticSignature);
+        // The provenance of the lesson is still named in full but lives in a separate field of the row and
+        // not inside the working search key: the key must depend only on the meaning and the structure
+        // of the text. The meaning of this assertion has not changed; only the place where
+        // the provenance is kept has changed (the repair "a single lesson key", item M03b of the addressed plan).
+        Assert.Equal("ru-en-general-l1-b029-001", executor.PairId);
+        Assert.DoesNotContain("PAIR:", executor.SemanticSignature);
     }
 
     [Fact]
@@ -362,7 +556,10 @@ public sealed class TranslationDomainTests
                     new ExecutorStringMapEntryCheckpoint("friend", "друг")
                 ],
                 [new ExecutorStringMapEntryCheckpoint("good morning", "доброе утро")],
-                [new ExecutorStringMapEntryCheckpoint("exact hello", "точный привет")]);
+                // The original request of this data set is really a general one: below it
+                // is translated without a named topic. Therefore the exact memory is set
+                // by the explicit topic "general", while the reference of the translation stayed the former one.
+                [new ExecutorTopicSourceMapEntryCheckpoint("general", "exact hello", "точный привет")]);
             await File.WriteAllTextAsync(
                 tmpPath,
                 JsonSerializer.Serialize(checkpoint, TranslationCheckpointJsonOptions.Standard),
@@ -413,7 +610,13 @@ public sealed class TranslationDomainTests
             Assert.Contains(enRuExecutor.SurfaceWordMap, entry => entry.Key == "fire" && entry.Value == "\u043e\u0433\u043e\u043d\u044c");
             Assert.Contains(enRuExecutor.SurfaceWordMap, entry => entry.Key == "good" && entry.Value == "доброе");
             Assert.Contains(enRuExecutor.PhraseMap, entry => entry.Key == "good morning" && entry.Value == "доброе утро");
-            Assert.Contains(enRuExecutor.ExactSourceMap, entry => entry.Key == "exact hello" && entry.Value == "точный привет");
+            // The exact memory is read by the current address "topic and source"; the reference
+            // of the translation is the former one, only the address of the cell has changed.
+            Assert.Contains(
+                enRuExecutor.TopicSourceMap ?? [],
+                entry => entry.TopicDomain == "general" &&
+                         entry.Source == "exact hello" &&
+                         entry.Target == "точный привет");
 
             var polluted = await RunTranslationAsync(loadResult.Value!.Machine, "able boston accept", "en", "ru");
             Assert.Contains("[EN_RU:BOOTSTRAP]", polluted);
@@ -1070,8 +1273,12 @@ public sealed class TranslationDomainTests
     }
 
     [Fact]
-    public void TranslationStructuredBatchBuilder_AppendsRejectedRuleTagsToUnitSignatures()
+    public void TranslationStructuredBatchBuilder_AppendsVerifiedRuleTagsToUnitSignatures()
     {
+        // The source sentence is in the past tense, and the verified row says so explicitly.
+        // The rejected variant deliberately claims the opposite tense: if the builder ever read
+        // the "how it is wrong" side again, the stored lesson would carry the present-tense mark
+        // and this test would fail.
         var pair = new TranslationTrainReadyPair(
             Id: "rule-tag-row-001",
             Source: "rule-tag-proof",
@@ -1080,9 +1287,10 @@ public sealed class TranslationDomainTests
             Prompt: "Translate the following Russian sentence to English:",
             ASide: "Она пошла к морю",
             Chosen: "She went to the sea",
-            Rejected: "[WRONG: agreement_context_lost.] [RULE: tense=past] [RULE: case=dative] [AGREEMENT: Она => She] [AGREEMENT: пошла => went]",
+            Rejected: "[WRONG: agreement_context_lost.] [RULE: tense=present] [AGREEMENT: Она => She] [AGREEMENT: пошла => went]",
             ValidationOutcome: "train_ready",
-            ValidationErrors: []);
+            ValidationErrors: [],
+            VerifiedRuleTags: ["TENSE=PAST", "CASE=DATIVE"]);
 
         var batch = TranslationStructuredBatchBuilder.BuildRuEnGeneralBatch(
             "rule-tag-proof-001",
@@ -1093,6 +1301,7 @@ public sealed class TranslationDomainTests
         {
             Assert.Contains("RULE:TENSE=PAST", example.SemanticSignature);
             Assert.Contains("RULE:CASE=DATIVE", example.SemanticSignature);
+            Assert.DoesNotContain("RULE:TENSE=PRESENT", example.SemanticSignature);
         });
     }
 
@@ -1249,7 +1458,7 @@ public sealed class TranslationDomainTests
         // No shared tokens → overlap = 0.0.
         Assert.Equal(0.0, TranslationStructuredBatchBuilder.ComputeTokenOverlap("абвгд", "ежзик"));
 
-        // Partial overlap: "Он пошёл домой" (3 tokens) vs "Он пошёл домой вчера" (4 tokens).
+        // Partial overlap: "On poshyol domoy" (3 tokens) vs "On poshyol domoy vchera" (4 tokens).
         // Intersection = 3, Union = 4 → Jaccard = 0.75.
         var overlap = TranslationStructuredBatchBuilder.ComputeTokenOverlap(
             "Он пошёл домой",
@@ -1320,8 +1529,8 @@ public sealed class TranslationDomainTests
     [Fact]
     public async Task ExecutorUnit_GenderAlternateForm_FeminineVerbTransfersFromMasculineTraining()
     {
-        // Train on masculine verb form "ответил" via AGREEMENT annotation.
-        // The gender alternate derivation should store "ответила" → "answered" automatically,
+        // Train on masculine verb form "otvetil" via AGREEMENT annotation.
+        // The gender alternate derivation should store "otvetila" → "answered" automatically,
         // enabling inference on the feminine form without a separate training pair.
         var machine = new TranslationMachine();
         var mascPair = new TranslationTrainReadyPair(
@@ -1344,11 +1553,11 @@ public sealed class TranslationDomainTests
         var trainResult = await machine.TrainStructuredBatchAsync(batch);
         Assert.True(trainResult.IsSuccess, trainResult.ErrorMessage);
 
-        // Now run inference on the FEMININE form ("ответила") which was NOT in training data.
-        // Gender alternate derivation: "ответила" ends in -ла → stored as "ответил" → "answered".
+        // Now run inference on the FEMININE form ("otvetila") which was NOT in training data.
+        // Gender alternate derivation: "otvetila" ends in -la → stored as "otvetil" → "answered".
         var actual = await RunTranslationAsync(machine, "Она ответила");
 
-        // The verb "ответила" (feminine past) should transfer "answered" from trained "ответил".
+        // The verb "otvetila" (feminine past) should transfer "answered" from trained "otvetil".
         Assert.DoesNotContain("[RU_EN:BOOTSTRAP]", actual);
         Assert.DoesNotContain("Она", actual);
         Assert.DoesNotContain("ответила", actual);
@@ -1450,17 +1659,15 @@ public sealed class TranslationDomainTests
         Assert.Contains("[RU_EN:BOOTSTRAP]", unseenSource);
     }
 
+    // The local corpora live in the profile of whoever runs the tests; a machine without them skips the check.
+    private static string UnderUserProfile(string relativePath) =>
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), relativePath);
+
     [Fact]
     public async Task TrainStructuredBatchAsync_LocalBatch029Smoke_WhenAvailable()
     {
-        var localBatchPath = Path.Combine(
-            TranslationCorpusRoot,
-            "translation-runs",
-            "2026-05-11",
-            "ru-en-general",
-            "level-1",
-            "batch-029",
-            "training-pairs-train-ready.jsonl");
+        var localBatchPath =
+            UnderUserProfile(@"Documents\xiigen\llm mvp\language translate learning\translation-runs\2026-05-11\ru-en-general\level-1\batch-029\training-pairs-train-ready.jsonl");
 
         if (!File.Exists(localBatchPath))
             return;
@@ -1493,14 +1700,8 @@ public sealed class TranslationDomainTests
     [Fact]
     public async Task TranslationBatch029Runner_LocalHeldOutReport_WhenAvailable()
     {
-        var localBatchPath = Path.Combine(
-            TranslationCorpusRoot,
-            "translation-runs",
-            "2026-05-11",
-            "ru-en-general",
-            "level-1",
-            "batch-029",
-            "training-pairs-train-ready.jsonl");
+        var localBatchPath =
+            UnderUserProfile(@"Documents\xiigen\llm mvp\language translate learning\translation-runs\2026-05-11\ru-en-general\level-1\batch-029\training-pairs-train-ready.jsonl");
 
         if (!File.Exists(localBatchPath))
             return;
@@ -1578,8 +1779,30 @@ public sealed class TranslationDomainTests
             Assert.Equal(heldOut.Id, heldOutResult.PairId);
             Assert.False(heldOutResult.ExactMatch);
             Assert.False(heldOutResult.ProductMatch);
-            Assert.False(report.PassesGate);
+            var independentlyRecomputedAccuracyTargets =
+                report.UnitAccuracyAfter >= report.UnitAccuracyBefore + 0.02 &&
+                report.RuntimeProductAccuracy >= 0.95 &&
+                report.RuntimeBootstrapRate <= 0.15;
+            Assert.Equal(independentlyRecomputedAccuracyTargets, report.MeetsAccuracyTargets);
+            Assert.Null(report.RewardMargin);
+            Assert.False(report.RewardMarginAvailable);
+            Assert.Equal(0, report.RewardMarginEvidenceCount);
+            Assert.Null(report.RewardMarginSource);
+            Assert.Equal(independentlyRecomputedAccuracyTargets, report.PassesGate);
+            Assert.False(report.PassesPromotionGate);
+            Assert.StartsWith("REWARD_MARGIN_UNAVAILABLE", report.GateNote, StringComparison.Ordinal);
             Assert.NotEqual(heldOut.Chosen, heldOutResult.ActualTranslation);
+
+            var roundTrip = JsonSerializer.Deserialize<TranslationBatch029RunReport>(
+                JsonSerializer.Serialize(report, JsonOptions),
+                JsonOptions);
+            Assert.NotNull(roundTrip);
+            Assert.Null(roundTrip!.RewardMargin);
+            Assert.False(roundTrip.RewardMarginAvailable);
+            Assert.Equal(0, roundTrip.RewardMarginEvidenceCount);
+            Assert.Null(roundTrip.RewardMarginSource);
+            Assert.Equal(roundTrip.MeetsAccuracyTargets, roundTrip.PassesGate);
+            Assert.False(roundTrip.PassesPromotionGate);
         }
         finally
         {
@@ -1591,15 +1814,10 @@ public sealed class TranslationDomainTests
     [Fact]
     public async Task TranslationBatch029Runner_LocalTrainReadyCorpus_RejectsExactHeldOutContamination_WhenAvailable()
     {
-        var localBatchPath = Path.Combine(
-            TranslationCorpusRoot,
-            "translation-runs",
-            "2026-05-11",
-            "ru-en-general",
-            "level-1",
-            "batch-029",
-            "training-pairs-train-ready.jsonl");
-        var localCorpusRoot = TranslationCorpusRoot;
+        var localBatchPath =
+            UnderUserProfile(@"Documents\xiigen\llm mvp\language translate learning\translation-runs\2026-05-11\ru-en-general\level-1\batch-029\training-pairs-train-ready.jsonl");
+        var localCorpusRoot =
+            UnderUserProfile(@"Documents\xiigen\llm mvp\language translate learning");
 
         if (!File.Exists(localBatchPath) || !Directory.Exists(localCorpusRoot))
             return;
@@ -1619,20 +1837,10 @@ public sealed class TranslationDomainTests
     [Fact]
     public async Task TranslationBatch029Runner_StrictCorpusWithSupplementalRepairRows_DoesNotPromoteBelow95_WhenAvailable()
     {
-        var localBatchPath = Path.Combine(
-            TranslationCorpusRoot,
-            "translation-runs",
-            "2026-05-11",
-            "ru-en-general",
-            "level-1",
-            "batch-029",
-            "training-pairs-train-ready.jsonl");
-        var strictCorpusRoot = Path.Combine(
-            TranslationCorpusRoot,
-            "translation-runs",
-            "2026-05-11",
-            "ru-en-general",
-            "level-1");
+        var localBatchPath =
+            UnderUserProfile(@"Documents\xiigen\llm mvp\language translate learning\translation-runs\2026-05-11\ru-en-general\level-1\batch-029\training-pairs-train-ready.jsonl");
+        var strictCorpusRoot =
+            UnderUserProfile(@"Documents\xiigen\llm mvp\language translate learning\translation-runs\2026-05-11\ru-en-general\level-1");
 
         if (!File.Exists(localBatchPath) || !Directory.Exists(strictCorpusRoot))
             return;
@@ -1647,8 +1855,9 @@ public sealed class TranslationDomainTests
         Assert.True(reportResult.IsSuccess, reportResult.ErrorMessage);
         var report = reportResult.Value!;
 
-        Assert.False(report.PassesGate);
-        Assert.Contains("Held-out runtime gate failed", report.GateNote, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(report.MeetsAccuracyTargets, report.PassesGate);
+        Assert.False(report.PassesPromotionGate);
+        Assert.StartsWith("REWARD_MARGIN_UNAVAILABLE", report.GateNote, StringComparison.Ordinal);
         Assert.True(report.RuntimeProductAccuracy < 0.95, $"Product accuracy unexpectedly reached {report.RuntimeProductAccuracy:0.000}");
         Assert.True(report.RuntimeExactAccuracy < 0.95, "This repair should not pretend to solve exact sentence translation.");
         Assert.All(report.HeldOutResults, row => Assert.DoesNotContain("I am twenty years old.", row.ActualTranslation));
@@ -1677,20 +1886,10 @@ public sealed class TranslationDomainTests
     [Fact]
     public async Task TranslationBatch029Runner_StrictCorpusWithSupplementalPhraseArtifact_RejectsSimilarityContamination_WhenAvailable()
     {
-        var localBatchPath = Path.Combine(
-            TranslationCorpusRoot,
-            "translation-runs",
-            "2026-05-11",
-            "ru-en-general",
-            "level-1",
-            "batch-029",
-            "training-pairs-train-ready.jsonl");
-        var strictCorpusRoot = Path.Combine(
-            TranslationCorpusRoot,
-            "translation-runs",
-            "2026-05-11",
-            "ru-en-general",
-            "level-1");
+        var localBatchPath =
+            UnderUserProfile(@"Documents\xiigen\llm mvp\language translate learning\translation-runs\2026-05-11\ru-en-general\level-1\batch-029\training-pairs-train-ready.jsonl");
+        var strictCorpusRoot =
+            UnderUserProfile(@"Documents\xiigen\llm mvp\language translate learning\translation-runs\2026-05-11\ru-en-general\level-1");
         var phraseArtifactPath = GetRepoTrainingDataPath("ru-en-general-l1-b029-phrase-repair-train-ready.jsonl");
 
         if (!File.Exists(localBatchPath) || !Directory.Exists(strictCorpusRoot) || !File.Exists(phraseArtifactPath))
@@ -1742,7 +1941,14 @@ public sealed class TranslationDomainTests
         Assert.True(reportResult.IsSuccess, reportResult.ErrorMessage);
         var report = reportResult.Value!;
 
-        Assert.True(report.PassesGate, report.GateNote);
+        Assert.True(report.MeetsAccuracyTargets, report.GateNote);
+        Assert.Null(report.RewardMargin);
+        Assert.False(report.RewardMarginAvailable);
+        Assert.Equal(0, report.RewardMarginEvidenceCount);
+        Assert.Null(report.RewardMarginSource);
+        Assert.True(report.PassesGate);
+        Assert.False(report.PassesPromotionGate);
+        Assert.StartsWith("REWARD_MARGIN_UNAVAILABLE", report.GateNote, StringComparison.Ordinal);
         Assert.Equal(8, report.HeldOutRows);
         Assert.True(report.RuntimeProductAccuracy >= 0.95, $"Product accuracy was {report.RuntimeProductAccuracy:0.000}");
         Assert.True(report.RuntimeExactAccuracy >= 0.95, $"Exact accuracy was {report.RuntimeExactAccuracy:0.000}");
@@ -1753,6 +1959,18 @@ public sealed class TranslationDomainTests
         Assert.Equal(1.0, report.EmojiPreservationAccuracy);
         Assert.Equal(1.0, report.NamedEntityPreservationAccuracy);
         Assert.All(report.CaseResults, row => Assert.True(row.ProductMatch, row.CaseId));
+
+        var roundTrip = JsonSerializer.Deserialize<TranslationProductHeldOutRunReport>(
+            JsonSerializer.Serialize(report, JsonOptions),
+            JsonOptions);
+        Assert.NotNull(roundTrip);
+        Assert.True(roundTrip!.MeetsAccuracyTargets);
+        Assert.Null(roundTrip.RewardMargin);
+        Assert.False(roundTrip.RewardMarginAvailable);
+        Assert.Equal(0, roundTrip.RewardMarginEvidenceCount);
+        Assert.Null(roundTrip.RewardMarginSource);
+        Assert.True(roundTrip.PassesGate);
+        Assert.False(roundTrip.PassesPromotionGate);
     }
 
     [Fact]
@@ -1872,7 +2090,14 @@ public sealed class TranslationDomainTests
         Assert.True(reportResult.IsSuccess, reportResult.ErrorMessage);
         var report = reportResult.Value!;
 
-        Assert.True(report.PassesGate, BuildProductGateFailureMessage(report));
+        Assert.True(report.MeetsAccuracyTargets, BuildProductGateFailureMessage(report));
+        Assert.Null(report.RewardMargin);
+        Assert.False(report.RewardMarginAvailable);
+        Assert.Equal(0, report.RewardMarginEvidenceCount);
+        Assert.Null(report.RewardMarginSource);
+        Assert.True(report.PassesGate);
+        Assert.False(report.PassesPromotionGate);
+        Assert.StartsWith("REWARD_MARGIN_UNAVAILABLE", report.GateNote, StringComparison.Ordinal);
         Assert.Equal("product-prompt-b002-expanded-train-ready", report.BatchId);
         Assert.Equal(16, report.HeldOutRows);
         Assert.True(report.RuntimeProductAccuracy >= 0.95, $"Product accuracy was {report.RuntimeProductAccuracy:0.000}");
@@ -2407,7 +2632,11 @@ public sealed class TranslationDomainTests
         IReadOnlyList<ExecutorWordMapEntryCheckpoint> wordMap,
         IReadOnlyList<ExecutorStringMapEntryCheckpoint> surfaceWordMap,
         IReadOnlyList<ExecutorStringMapEntryCheckpoint> phraseMap,
-        IReadOnlyList<ExecutorStringMapEntryCheckpoint> exactSourceMap)
+        // The exact memory is set by the pair "topic and source": this is the current form
+        // of the saved state. The former list, addressed only by the text
+        // of the source, is no longer accepted here: separate obsolete data
+        // sets build it themselves and check the established refusal of the load.
+        IReadOnlyList<ExecutorTopicSourceMapEntryCheckpoint> topicSourceMap)
     {
         var export = new TranslationMachine().ExportCheckpoint();
         Assert.True(export.IsSuccess, export.ErrorMessage);
@@ -2419,7 +2648,10 @@ public sealed class TranslationDomainTests
                     WordMap = wordMap,
                     SurfaceWordMap = surfaceWordMap,
                     PhraseMap = phraseMap,
-                    ExactSourceMap = exactSourceMap
+                    // The old source map must be empty in the current form:
+                    // there must be one authoritative set of the exact memory.
+                    ExactSourceMap = [],
+                    TopicSourceMap = topicSourceMap
                 }
                 : executor)
             .ToList();
@@ -2813,7 +3045,7 @@ public sealed class TranslationDomainTests
     [Fact]
     public async Task TranslationMachine_CheckpointRoundTrip_ExecutorWordMap()
     {
-        // Test 2: "запустить поток" → "launch thread" word mapping survives save→load.
+        // Test 2: "zapustit' potok" → "launch thread" word mapping survives save→load.
         var tmpPath = Path.GetTempFileName() + ".json";
         try
         {
@@ -2885,10 +3117,15 @@ public sealed class TranslationDomainTests
             // Train with an exact source sentence so the exact-source map is populated.
             var machine = new TranslationMachine();
             var source = "записать данные в файл";
+            // The translation that the machine is taught here. It is declared once and below serves at once as
+            // the lesson and as the expectation of the test: this way the expectation cannot diverge from what is really
+            // put into the exact memory, and it cannot be silently fitted to the actual answer.
+            var trainedTarget = "write data to file";
             var batch = new TranslationLearningBatch(
                 "checkpoint-exact-001", TranslationMachine.DomainTag,
                 [BuildExecutorExampleWithMappings("exact-pair", source,
-                    "IMPERATIVE_V|WRITE_OP|DATA_ENTITY", "write data to file",
+                    // This same text is put by the lesson into the exact memory as the translation of the given source.
+                    "IMPERATIVE_V|WRITE_OP|DATA_ENTITY", trainedTarget,
                     "wrong_word",
                     [new ExecutorWordMapping("записать", SemanticConcept.WRITE_OP, "write"),
                      new ExecutorWordMapping("данные", SemanticConcept.DATA_ENTITY, "data")])],
@@ -2901,6 +3138,15 @@ public sealed class TranslationDomainTests
             // Translate the exact source — must not return Bootstrap.
             var actual = await RunTranslationAsync(loadResult.Value!.Machine, source);
             Assert.DoesNotContain("[RU_EN:BOOTSTRAP]", actual);
+            // The absence of the fallback mark above does not by itself tell a surviving exact memory from
+            // an answer that came by another path and as another text: only the fallback adapter attributes the
+            // mark, while the other branches of the executor return their text without it. Therefore
+            // the restored text of the familiar phrase itself is compared next to it.
+            // The comparison is character by character and case-sensitive, and this is justified by the reading contract: on
+            // the branch of the exact memory the product gives out the saved string verbatim, without changing the case,
+            // the spaces and the characters (exact memory -> trained adapter -> the answer field of the flow), so
+            // normalising the case would be a weakening without a basis here.
+            Assert.Equal(trainedTarget, actual);
         }
         finally { if (File.Exists(tmpPath)) File.Delete(tmpPath); }
     }
@@ -2924,16 +3170,84 @@ public sealed class TranslationDomainTests
                      new ExecutorWordMapping("поток", SemanticConcept.STREAM_REF, "stream")])],
                 ["checkpoint-test"]);
             Assert.True((await machine.TrainStructuredBatchAsync(executorBatch)).IsSuccess);
-            // Add a verifier example so verifier rules are populated.
+            // A text that carries BOTH concepts of the lesson: "null" gives the concept "nothing", "метод" (method)
+            // gives the concept of a method, and both are in the parser's dictionary unconditionally, without Russian morphology.
+            var conceptRuleSource = "добавь проверку null в метод ValidateToken";
+            // The claim of the lesson is written as ONE literal of exactly the format that the verifier
+            // parses: the required word in quotes, the role of the source right after the pointer word
+            // "concept", the role of the context right after the pointer word "context". In the enumeration
+            // of concepts "nothing" is declared BEFORE "method", so the order of the concepts here is the reverse
+            // of the declaration order, and the former assignment of the roles by the declaration order would give
+            // reversed roles: it is precisely this that the comparison of the named fields below catches.
+            const string conceptLessonIssue =
+                "expected 'method' for concept METHOD_REF in context NULL_LITERAL";
+            // The verifier's lesson is assembled HERE and not by the common helper of the verifier's examples:
+            // that one gives the sign "passed" and an empty list of claims, so the condition of training the concept
+            // rule inside the verifier was not fulfilled even once, and this test carried an EMPTY rule
+            // through saving and loading. The common helper is not changed: it has other
+            // call sites whose behaviour must not change.
+            var conceptLesson = BuildExample(
+                // The former name of the example is kept: only its meaning has changed, now this is a rejection.
+                "verifier-rule",
+                // The unit stays the verifier of the translation quality.
+                TranslationUnitIds.QualityVerifier,
+                // A text with both concepts and a translation that lost the word "method" are given to the input of the lesson.
+                new VerifierInput(conceptRuleSource, "add a null check to the ValidateToken"),
+                // The preferred answer of the lesson is a REAL rejection: the sign "did not pass" and a non-empty
+                // claim about a pair of concepts, that is, the condition of training the rule is now fulfilled.
+                new VerifierOutput(
+                    0.42,
+                    [conceptLessonIssue],
+                    false,
+                    "add a null check to the ValidateToken method"),
+                // The rejected answer of the lesson is a false admission of the same bad translation.
+                AddWrong(
+                    JsonSerializer.Serialize(new VerifierOutput(0.91, [], true, null), JsonOptions),
+                    "verifier_false_acceptance"),
+                // The kind of the lesson's error is the same false admission.
+                "verifier_false_acceptance",
+                // The training signature knowingly does not match any signature of the run below, so
+                // the branch of the requirement by the canonical key cannot stand in for the branch of concepts.
+                "TRAIN_ONLY_SIGNATURE_WITH_NO_RUNTIME_OVERLAP");
+            // A batch with this rejection lesson, so that the verifier's rules are really filled in.
             var verifierBatch = new TranslationLearningBatch(
                 "checkpoint-verifier-rule-001", TranslationMachine.DomainTag,
-                [BuildVerifierExample("verifier-rule", source, "handle stream")],
+                // The only example of the batch is the rejection lesson assembled above and not an example with an admission.
+                [conceptLesson],
                 ["checkpoint-test"]);
             Assert.True((await machine.TrainStructuredBatchAsync(verifierBatch)).IsSuccess);
             // Save and load checkpoint.
             await SaveAndReloadAsync(machine, tmpPath);
             var loadResult = await TranslationMachine.LoadCheckpointAsync(tmpPath);
             Assert.True(loadResult.IsSuccess);
+            // The state of the LOADED machine is read by its own checkpoint export.
+            var loadedState = loadResult.Value!.Machine.ExportCheckpoint();
+            Assert.True(loadedState.IsSuccess, loadedState.ErrorMessage);
+            // The concept rules of the loaded verifier are the subject of this test.
+            var loadedConceptRules = loadedState.Value!.QualityVerifier.ConceptRules;
+            // A comparison by a NUMBER: without a real rejection the rule is not trained, and this assertion
+            // fails by the value (0 against 1) and not by an access to an empty list.
+            Assert.Equal(1, loadedConceptRules.Count);
+            // The only surviving rule is precisely the one learned by this lesson.
+            var loadedConceptRule = loadedConceptRules[0];
+            // The role of the source in the loaded state is the concept NAMED in the text of the lesson after
+            // the pointer word "concept". The expectation is written as a literal of the enumeration and not obtained
+            // by enumeration: going over the names in the declaration order would give the concept "nothing" here.
+            Assert.Equal(SemanticConcept.METHOD_REF, loadedConceptRule.SourceConcept);
+            // The role of the context is the concept named after the pointer word "context"; the same going over
+            // the names in the declaration order would put the concept of a method here, that is, would reverse the roles.
+            Assert.Equal(SemanticConcept.NULL_LITERAL, loadedConceptRule.ContextConcept);
+            // The required word is taken as a literal from the quotes of the lesson's text.
+            Assert.Equal("method", loadedConceptRule.Required);
+            // There is deliberately NO separate read "a translation without the required word is rejected" here.
+            // It was written and measured by a corruption: with the concept rule absent it stayed
+            // green, because the executor of this test is trained only on the words "обработать" (process) and
+            // "поток" (flow), and a text with "null" and "метод" (method) goes to the initial bootstrap for a lack
+            // of confidence and not by the rule. An assertion that is green for a foreign reason is not
+            // a proof, so it is deleted. The link with an ordinary consumer is held by the read below: it
+            // goes by the same trained adapter of the direction, which calls the loaded
+            // verifier, and shows that the rule is silent when its concepts are not in the text.
+            // The discriminating power of the rule itself is proven by a separate set of admission tests.
             // Translate on loaded machine — must not return Bootstrap.
             var actual = await RunTranslationAsync(loadResult.Value!.Machine, source);
             Assert.DoesNotContain("[RU_EN:BOOTSTRAP]", actual);
@@ -3569,5 +3883,355 @@ public sealed class TranslationDomainTests
             Assert.NotSame(load1.Value!.Machine, load2.Value!.Machine);
         }
         finally { if (File.Exists(tmpPath)) File.Delete(tmpPath); }
+    }
+
+    [Fact]
+    public void TranslationRunnerReport_CommittedArtifact_QuarantinesRewardMarginAndPreservesHashes()
+    {
+        var reportPath = GetRepoPath("models", "translation", "translation-v1", "runner-report.json");
+        using var document = JsonDocument.Parse(File.ReadAllText(reportPath));
+        var root = document.RootElement;
+
+        Assert.Equal(JsonValueKind.Null, root.GetProperty("reward_margin").ValueKind);
+        Assert.False(root.GetProperty("reward_margin_available").GetBoolean());
+        Assert.Equal(0, root.GetProperty("reward_margin_evidence_count").GetInt32());
+        Assert.Equal(JsonValueKind.Null, root.GetProperty("reward_margin_source").ValueKind);
+        Assert.False(root.GetProperty("passes_promotion_gate").GetBoolean());
+        Assert.Equal("REWARD_MARGIN_UNAVAILABLE", root.GetProperty("promotion_gate_reason").GetString());
+        Assert.Equal(
+            "artifact_regeneration_only_not_model_promotion",
+            root.GetProperty("pass_scope").GetString());
+        Assert.True(root.GetProperty("passed").GetBoolean());
+        Assert.Equal(
+            "53559e02f6f0a5eb54d85e6e424afb97c8bd1d364f5a7c8aa10c891430abd9ac",
+            root.GetProperty("corpus_sha256").GetString());
+        Assert.Equal(
+            "95b5d1c6de1d70a6bba4adbafdf57ffafa0735b7c52d193e79f64acad7e84887",
+            root.GetProperty("checkpoint_sha256").GetString());
+        Assert.Equal(
+            "95b5d1c6de1d70a6bba4adbafdf57ffafa0735b7c52d193e79f64acad7e84887",
+            root.GetProperty("export_input_sha256").GetString());
+    }
+
+    [Fact]
+    public async Task LoadCheckpointAsync_Schema1LegacyMargin_NormalizesTelemetryAndPreservesState()
+    {
+        var (machine, source, expectedTranslation) = await BuildR19LearnedMachineAsync();
+        var path = Path.GetTempFileName() + ".json";
+        try
+        {
+            var field = typeof(TranslationMachine).GetField(
+                "LegacyUnverifiedRewardMargin",
+                BindingFlags.NonPublic | BindingFlags.Static);
+            Assert.NotNull(field);
+            Assert.True(field!.IsLiteral);
+            Assert.False(field.IsInitOnly);
+            var legacyUnverifiedMargin = (double)field.GetRawConstantValue()!;
+
+            var loop = new TatoebaPilotLoopCheckpoint(
+                PrivatePairsPath: "r19-private-pairs.jsonl",
+                TrainSetSize: 17,
+                TestSetSize: 19,
+                LastCompletedCycle: 23,
+                Cursor: 29,
+                TrainRows: 31,
+                BestRuntimeProductAccuracy: 0.87,
+                AcceptedTrainingRows:
+                [
+                    new TatoebaPilotPairRefCheckpoint("RU_EN", 101, 201, "R19_ACCEPTED_A"),
+                    new TatoebaPilotPairRefCheckpoint("EN_RU", 102, 202, "R19_ACCEPTED_B")
+                ],
+                SkippedRows:
+                [
+                    new TatoebaPilotPairRefCheckpoint("HE_EN", 103, 203, "R19_SKIPPED_A")
+                ]);
+
+            var save = await machine.SaveCheckpointAsync(path, loop);
+            Assert.True(save.IsSuccess, save.ErrorMessage);
+            var saved = JsonSerializer.Deserialize<TranslationMachineCheckpoint>(
+                await File.ReadAllTextAsync(path),
+                TranslationCheckpointJsonOptions.Standard);
+            Assert.NotNull(saved);
+            Assert.NotEmpty(saved!.TrainingHistory);
+
+            var legacyHistory = saved.TrainingHistory
+                .Select((entry, index) => index == 0
+                    ? entry with { RewardMargin = legacyUnverifiedMargin }
+                    : entry)
+                .ToList();
+            var legacyCheckpoint = saved with { TrainingHistory = legacyHistory };
+            var expectedMachineState = legacyCheckpoint with
+            {
+                TrainingHistory = legacyHistory
+                    .Select((entry, index) => index == 0
+                        ? entry with { RewardMargin = 0.0 }
+                        : entry)
+                    .ToList(),
+                TatoebaLoop = null
+            };
+            await File.WriteAllTextAsync(
+                path,
+                JsonSerializer.Serialize(legacyCheckpoint, TranslationCheckpointJsonOptions.Standard));
+
+            var load = await TranslationMachine.LoadCheckpointAsync(path);
+
+            Assert.True(load.IsSuccess, load.ErrorMessage);
+            var loadedLoop = load.Value!.TatoebaLoop;
+            Assert.NotNull(loadedLoop);
+            Assert.Equal(loop.PrivatePairsPath, loadedLoop!.PrivatePairsPath);
+            Assert.Equal(loop.TrainSetSize, loadedLoop.TrainSetSize);
+            Assert.Equal(loop.TestSetSize, loadedLoop.TestSetSize);
+            Assert.Equal(loop.LastCompletedCycle, loadedLoop.LastCompletedCycle);
+            Assert.Equal(loop.Cursor, loadedLoop.Cursor);
+            Assert.Equal(loop.TrainRows, loadedLoop.TrainRows);
+            Assert.Equal(loop.BestRuntimeProductAccuracy, loadedLoop.BestRuntimeProductAccuracy);
+            Assert.Equal(loop.AcceptedTrainingRows, loadedLoop.AcceptedTrainingRows);
+            Assert.Equal(loop.SkippedRows, loadedLoop.SkippedRows);
+
+            var reExport = load.Value.Machine.ExportCheckpoint();
+            Assert.True(reExport.IsSuccess, reExport.ErrorMessage);
+            Assert.Equal(1, reExport.Value!.SchemaVersion);
+            Assert.All(reExport.Value.TrainingHistory, entry => Assert.Equal(0.0, entry.RewardMargin));
+            Assert.Equal(
+                CanonicalCheckpointHash(expectedMachineState),
+                CanonicalCheckpointHash(reExport.Value));
+
+            var actualTranslation = await RunTranslationAsync(load.Value.Machine, source);
+            Assert.Equal(expectedTranslation, actualTranslation);
+            Assert.DoesNotContain("[RU_EN:BOOTSTRAP]", actualTranslation, StringComparison.Ordinal);
+        }
+        finally
+        {
+            if (File.Exists(path))
+                File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public async Task ImportCheckpoint_MissingExecutorDirection_FailsBeforeMutation()
+    {
+        var state = await BuildR19LearnedMachineAsync();
+        var checkpoint = ExportCheckpoint(new TranslationMachine());
+        var malformed = checkpoint with { Executors = checkpoint.Executors.Skip(1).ToList() };
+
+        await AssertRejectedCheckpointDoesNotMutateAsync(
+            state,
+            malformed,
+            "EXECUTOR_DIRECTIONS_INCOMPLETE");
+    }
+
+    [Fact]
+    public async Task ImportCheckpoint_DuplicateExecutorDirection_FailsBeforeMutation()
+    {
+        var state = await BuildR19LearnedMachineAsync();
+        var checkpoint = ExportCheckpoint(state.Machine);
+        var malformed = checkpoint with
+        {
+            Executors = checkpoint.Executors.Concat([checkpoint.Executors[0]]).ToList()
+        };
+
+        await AssertRejectedCheckpointDoesNotMutateAsync(
+            state,
+            malformed,
+            "EXECUTOR_DIRECTION_DUPLICATE");
+    }
+
+    [Fact]
+    public async Task ImportCheckpoint_UnknownExecutorDirection_FailsBeforeMutation()
+    {
+        var state = await BuildR19LearnedMachineAsync();
+        var checkpoint = ExportCheckpoint(state.Machine);
+        var unknown = checkpoint.Executors[0] with
+        {
+            Direction = (TranslationDirection)int.MaxValue
+        };
+        var malformed = checkpoint with
+        {
+            Executors = checkpoint.Executors.Select((entry, index) => index == 0 ? unknown : entry).ToList()
+        };
+
+        await AssertRejectedCheckpointDoesNotMutateAsync(
+            state,
+            malformed,
+            "EXECUTOR_DIRECTION_UNKNOWN");
+    }
+
+    [Fact]
+    public async Task ImportCheckpoint_NullNestedCollectionFromSchema1Json_FailsBeforeMutation()
+    {
+        var state = await BuildR19LearnedMachineAsync();
+        var checkpoint = ExportCheckpoint(state.Machine);
+        var node = System.Text.Json.Nodes.JsonNode.Parse(
+            JsonSerializer.Serialize(checkpoint, TranslationCheckpointJsonOptions.Standard))!.AsObject();
+        node["knn_store"]!.AsObject()["entries"] = null;
+        var malformed = JsonSerializer.Deserialize<TranslationMachineCheckpoint>(
+            node.ToJsonString(),
+            TranslationCheckpointJsonOptions.Standard);
+        Assert.NotNull(malformed);
+
+        await AssertRejectedCheckpointDoesNotMutateAsync(
+            state,
+            malformed!,
+            "CHECKPOINT_STRUCTURE_INVALID");
+    }
+
+    [Fact]
+    public async Task ImportCheckpoint_NonFiniteHistoryMetric_FailsBeforeMutation()
+    {
+        var state = await BuildR19LearnedMachineAsync();
+        var checkpoint = ExportCheckpoint(state.Machine);
+        Assert.NotEmpty(checkpoint.TrainingHistory);
+        var malformed = checkpoint with
+        {
+            TrainingHistory = checkpoint.TrainingHistory
+                .Select((entry, index) => index == 0
+                    ? entry with { AccuracyAfter = double.NaN }
+                    : entry)
+                .ToList()
+        };
+
+        await AssertRejectedCheckpointDoesNotMutateAsync(
+            state,
+            malformed,
+            "CHECKPOINT_STRUCTURE_INVALID");
+    }
+
+    [Fact]
+    public void TranslationRewardMarginQuarantine_StaticGuardsHold()
+    {
+        var machinePath = GetRepoPath("27.TranslationDomain", "TranslationMachine.cs");
+        var batchRunnerPath = GetRepoPath("27.TranslationDomain", "TranslationBatch029Runner.cs");
+        var productRunnerPath = GetRepoPath("27.TranslationDomain", "TranslationProductHeldOutRunner.cs");
+        var machineSource = File.ReadAllText(machinePath);
+        var batchRunnerSource = File.ReadAllText(batchRunnerPath);
+        var productRunnerSource = File.ReadAllText(productRunnerPath);
+
+        var literalMatches = System.Text.RegularExpressions.Regex.Matches(
+            machineSource,
+            @"0\.03d?");
+        var literal = Assert.Single(literalMatches.Cast<System.Text.RegularExpressions.Match>());
+        var declarationLine = machineSource
+            .Split('\n')
+            .Single(line => line.Contains(literal.Value, StringComparison.Ordinal));
+        Assert.Contains(
+            "LegacyUnverifiedRewardMargin = 0.03d",
+            declarationLine,
+            StringComparison.Ordinal);
+
+        var nameMatches = System.Text.RegularExpressions.Regex.Matches(
+            machineSource,
+            "LegacyUnverifiedRewardMargin");
+        Assert.Equal(2, nameMatches.Count);
+        Assert.DoesNotContain(
+            "LegacyUnverifiedRewardMargin",
+            SourceBetween(machineSource, "TrainBatchAsync(", "TrainStructuredBatchAsync("),
+            StringComparison.Ordinal);
+        Assert.DoesNotContain(
+            "LegacyUnverifiedRewardMargin",
+            SourceBetween(machineSource, "TrainStructuredBatchAsync(", "EvaluateAsync("),
+            StringComparison.Ordinal);
+        Assert.DoesNotContain(
+            "LegacyUnverifiedRewardMargin",
+            SourceBetween(machineSource, "EvaluateAsync(", "ExportAsync("),
+            StringComparison.Ordinal);
+        Assert.DoesNotContain("LegacyUnverifiedRewardMargin", batchRunnerSource, StringComparison.Ordinal);
+        Assert.DoesNotContain("LegacyUnverifiedRewardMargin", productRunnerSource, StringComparison.Ordinal);
+        Assert.DoesNotMatch(@"RewardMargin\s*>=\s*0\.025", batchRunnerSource);
+        Assert.DoesNotMatch(@"RewardMargin\s*>=\s*0\.025", productRunnerSource);
+    }
+
+    private static async Task<(
+        TranslationMachine Machine,
+        string Source,
+        string ExpectedTranslation)> BuildR19LearnedMachineAsync()
+    {
+        const string source = "r19 learned source";
+        const string expectedTranslation = "r19 learned target";
+        var machine = new TranslationMachine();
+        var train = await machine.TrainStructuredBatchAsync(new TranslationLearningBatch(
+            BatchId: "r19-checkpoint-state",
+            DomainTag: TranslationMachine.DomainTag,
+            Examples:
+            [
+                BuildExecutorExample(
+                    "r19-checkpoint-state",
+                    source,
+                    "R19|CHECKPOINT|STATE",
+                    expectedTranslation,
+                    "wrong target",
+                    "wrong_target")
+            ],
+            SourceIds: ["r19-test"]));
+        Assert.True(train.IsSuccess, train.ErrorMessage);
+        var actual = await RunTranslationAsync(machine, source);
+        Assert.Equal(expectedTranslation, actual);
+        Assert.DoesNotContain("[RU_EN:BOOTSTRAP]", actual, StringComparison.Ordinal);
+        return (machine, source, expectedTranslation);
+    }
+
+    private static TranslationMachineCheckpoint ExportCheckpoint(TranslationMachine machine)
+    {
+        var export = machine.ExportCheckpoint();
+        Assert.True(export.IsSuccess, export.ErrorMessage);
+        return export.Value!;
+    }
+
+    private static async Task AssertRejectedCheckpointDoesNotMutateAsync(
+        (TranslationMachine Machine, string Source, string ExpectedTranslation) state,
+        TranslationMachineCheckpoint malformed,
+        string expectedErrorCode)
+    {
+        var beforeHash = CanonicalCheckpointHash(ExportCheckpoint(state.Machine));
+        var beforeTranslation = await RunTranslationAsync(state.Machine, state.Source);
+
+        var result = state.Machine.ImportCheckpoint(malformed);
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal(expectedErrorCode, result.ErrorCode);
+        Assert.Equal(beforeHash, CanonicalCheckpointHash(ExportCheckpoint(state.Machine)));
+        var afterTranslation = await RunTranslationAsync(state.Machine, state.Source);
+        Assert.Equal(beforeTranslation, afterTranslation);
+        Assert.Equal(state.ExpectedTranslation, afterTranslation);
+        Assert.DoesNotContain("[RU_EN:BOOTSTRAP]", afterTranslation, StringComparison.Ordinal);
+    }
+
+    private static string CanonicalCheckpointHash(TranslationMachineCheckpoint checkpoint)
+    {
+        var normalized = checkpoint with
+        {
+            ExportedAtUtc = DateTimeOffset.UnixEpoch,
+            Executors = checkpoint.Executors.OrderBy(executor => executor.Direction).ToList(),
+            TatoebaLoop = null
+        };
+        var json = JsonSerializer.Serialize(normalized, TranslationCheckpointJsonOptions.Standard);
+        return Convert.ToHexString(
+                System.Security.Cryptography.SHA256.HashData(
+                    System.Text.Encoding.UTF8.GetBytes(json)))
+            .ToLowerInvariant();
+    }
+
+    private static string GetRepoPath(params string[] components)
+    {
+        var directory = new DirectoryInfo(AppContext.BaseDirectory);
+        while (directory is not null)
+        {
+            var candidate = components.Aggregate(
+                directory.FullName,
+                Path.Combine);
+            if (File.Exists(candidate))
+                return candidate;
+            directory = directory.Parent;
+        }
+
+        return components.Aggregate(AppContext.BaseDirectory, Path.Combine);
+    }
+
+    private static string SourceBetween(string source, string startMarker, string endMarker)
+    {
+        var start = source.IndexOf(startMarker, StringComparison.Ordinal);
+        var end = source.IndexOf(endMarker, start + startMarker.Length, StringComparison.Ordinal);
+        Assert.True(start >= 0, $"Missing start marker: {startMarker}");
+        Assert.True(end > start, $"Missing end marker after {startMarker}: {endMarker}");
+        return source[start..end];
     }
 }
