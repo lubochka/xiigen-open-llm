@@ -1,0 +1,324 @@
+[
+  {
+    "caseId": "embedding",
+    "a": {
+      "Output": [
+        0.3,
+        0.4,
+        0.3,
+        0.4,
+        -0.5,
+        0.6
+      ],
+      "Loss": 5,
+      "OutputRequiresGrad": false,
+      "LossRequiresGrad": false,
+      "LossGraphNodes": 1,
+      "Reachable": {
+        "weight": false
+      },
+      "BeforeGradNull": {
+        "weight": true
+      },
+      "Gradients": {
+        "weight": null
+      },
+      "Trainable": {
+        "weight": true
+      },
+      "Oracle": {
+        "weight": [
+          0,
+          0,
+          4,
+          1,
+          -2,
+          4,
+          0,
+          0
+        ]
+      },
+      "ExpectedForward": [
+        0.3,
+        0.4,
+        0.3,
+        0.4,
+        -0.5,
+        0.6
+      ],
+      "MaxForwardError": 0,
+      "ComponentLayers": 1,
+      "TrainableScalars": 8
+    },
+    "b": {
+      "Output": [
+        0.3,
+        0.4,
+        0.3,
+        0.4,
+        -0.5,
+        0.6
+      ],
+      "Loss": 5,
+      "OutputRequiresGrad": true,
+      "LossRequiresGrad": true,
+      "LossGraphNodes": 5,
+      "Reachable": {
+        "weight": true
+      },
+      "BeforeGradNull": {
+        "weight": true
+      },
+      "Gradients": {
+        "weight": [
+          0,
+          0,
+          4,
+          1,
+          -2,
+          4,
+          0,
+          0
+        ]
+      },
+      "Trainable": {
+        "weight": true
+      },
+      "Oracle": {
+        "weight": [
+          0,
+          0,
+          4,
+          1,
+          -2,
+          4,
+          0,
+          0
+        ]
+      },
+      "ExpectedForward": [
+        0.3,
+        0.4,
+        0.3,
+        0.4,
+        -0.5,
+        0.6
+      ],
+      "MaxForwardError": 0,
+      "ComponentLayers": 1,
+      "TrainableScalars": 8
+    },
+    "forwardBitwiseEqual": true
+  },
+  {
+    "caseId": "scalar_bias",
+    "a": {
+      "Output": [
+        0.1,
+        -1.15
+      ],
+      "Loss": 3.6499999,
+      "OutputRequiresGrad": true,
+      "LossRequiresGrad": true,
+      "LossGraphNodes": 8,
+      "Reachable": {
+        "weight": true,
+        "bias": false
+      },
+      "BeforeGradNull": {
+        "weight": true,
+        "bias": true
+      },
+      "Gradients": {
+        "weight": [
+          5,
+          -5
+        ],
+        "bias": null
+      },
+      "Trainable": {
+        "weight": true,
+        "bias": true
+      },
+      "Oracle": {
+        "weight": [
+          5,
+          -5
+        ],
+        "bias": [
+          -1
+        ]
+      },
+      "ExpectedForward": [
+        0.1,
+        -1.15
+      ],
+      "MaxForwardError": 0,
+      "ComponentLayers": 1,
+      "TrainableScalars": 3
+    },
+    "b": {
+      "Output": [
+        0.1,
+        -1.15
+      ],
+      "Loss": 3.6499999,
+      "OutputRequiresGrad": true,
+      "LossRequiresGrad": true,
+      "LossGraphNodes": 9,
+      "Reachable": {
+        "weight": true,
+        "bias": true
+      },
+      "BeforeGradNull": {
+        "weight": true,
+        "bias": true
+      },
+      "Gradients": {
+        "weight": [
+          5,
+          -5
+        ],
+        "bias": [
+          -1
+        ]
+      },
+      "Trainable": {
+        "weight": true,
+        "bias": true
+      },
+      "Oracle": {
+        "weight": [
+          5,
+          -5
+        ],
+        "bias": [
+          -1
+        ]
+      },
+      "ExpectedForward": [
+        0.1,
+        -1.15
+      ],
+      "MaxForwardError": 0,
+      "ComponentLayers": 1,
+      "TrainableScalars": 3
+    },
+    "forwardBitwiseEqual": true
+  },
+  {
+    "caseId": "vector_bias",
+    "a": {
+      "Output": [
+        0.1,
+        0.3,
+        -1.15,
+        1.1000001
+      ],
+      "Loss": 7.7500005,
+      "OutputRequiresGrad": true,
+      "LossRequiresGrad": true,
+      "LossGraphNodes": 8,
+      "Reachable": {
+        "weight": true,
+        "bias": false
+      },
+      "BeforeGradNull": {
+        "weight": true,
+        "bias": true
+      },
+      "Gradients": {
+        "weight": [
+          5,
+          -5,
+          -5,
+          10
+        ],
+        "bias": null
+      },
+      "Trainable": {
+        "weight": true,
+        "bias": true
+      },
+      "Oracle": {
+        "weight": [
+          5,
+          -5,
+          -5,
+          10
+        ],
+        "bias": [
+          -1,
+          3
+        ]
+      },
+      "ExpectedForward": [
+        0.1,
+        0.3,
+        -1.15,
+        1.1
+      ],
+      "MaxForwardError": 1.1920929E-07,
+      "ComponentLayers": 1,
+      "TrainableScalars": 6
+    },
+    "b": {
+      "Output": [
+        0.1,
+        0.3,
+        -1.15,
+        1.1000001
+      ],
+      "Loss": 7.7500005,
+      "OutputRequiresGrad": true,
+      "LossRequiresGrad": true,
+      "LossGraphNodes": 9,
+      "Reachable": {
+        "weight": true,
+        "bias": true
+      },
+      "BeforeGradNull": {
+        "weight": true,
+        "bias": true
+      },
+      "Gradients": {
+        "weight": [
+          5,
+          -5,
+          -5,
+          10
+        ],
+        "bias": [
+          -1,
+          3
+        ]
+      },
+      "Trainable": {
+        "weight": true,
+        "bias": true
+      },
+      "Oracle": {
+        "weight": [
+          5,
+          -5,
+          -5,
+          10
+        ],
+        "bias": [
+          -1,
+          3
+        ]
+      },
+      "ExpectedForward": [
+        0.1,
+        0.3,
+        -1.15,
+        1.1
+      ],
+      "MaxForwardError": 1.1920929E-07,
+      "ComponentLayers": 1,
+      "TrainableScalars": 6
+    },
+    "forwardBitwiseEqual": true
+  }
+]

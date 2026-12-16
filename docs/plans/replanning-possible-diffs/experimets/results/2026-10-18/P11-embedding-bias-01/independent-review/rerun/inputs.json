@@ -1,0 +1,17 @@
+{
+  "head":"7be28a0d24937e3100af8ffa7701518e1022745c",
+  "embedding":{"ids":[1,1,2],"weight":[0.1,-0.2,0.3,0.4,-0.5,0.6,0.7,-0.8],"upstream":[1,2,3,-1,-2,4],"expectedForward":[0.3,0.4,0.3,0.4,-0.5,0.6],"oracleWeight":[0,0,4,1,-2,4,0,0]},
+  "linearCases":[
+    {"id":"scalar_bias","input":[1,2,-1,3],"outFeatures":1,"weight":[0.5,-0.25],"bias":[0.1],"upstream":[2,-3],"expectedForward":[0.1,-1.15],"oracleBias":[-1],"oracleWeight":[5,-5]},
+    {"id":"vector_bias","input":[1,2,-1,3],"outFeatures":2,"weight":[0.5,-0.25,-0.2,0.4],"bias":[0.1,-0.3],"upstream":[2,-1,-3,4],"expectedForward":[0.1,0.3,-1.15,1.1],"oracleBias":[-1,3],"oracleWeight":[5,-5,-5,10]}
+  ],
+  "dtype":"float32",
+  "steps":[0.01,0.003,0.001],
+  "tiny":1e-7,
+  "absTolerance":0.0003,
+  "relTolerance":0.005,
+  "forwardTolerance":1e-6,
+  "warmups":100,
+  "timingIterations":1000,
+  "updates":0
+}

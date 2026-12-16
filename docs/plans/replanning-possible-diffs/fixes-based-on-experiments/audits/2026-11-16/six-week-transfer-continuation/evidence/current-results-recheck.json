@@ -1,0 +1,98 @@
+{
+  "source_ref": "98c4239e4a0c6f333ad326bfbab478326d0c7202",
+  "planning_ref": "54881728696ffb087ac1f0d9b910229124190906",
+  "period": {
+    "from": "2026-10-05",
+    "through": "2026-11-16"
+  },
+  "history": {
+    "previous_unique_commits": 1251,
+    "additional_unique_commits": 7,
+    "current_unique_commits": 1258,
+    "all_patches_independently_reviewed": false,
+    "registry_work_ids": 124
+  },
+  "this_session": {
+    "native_test_runs": 0,
+    "builds": 0,
+    "training_runs": 0,
+    "product_source_changes": 0,
+    "runtime_reproduction_of_new_findings": false
+  },
+  "saved_results_rechecked": [
+    {
+      "scope": "Q11 server metadata ownership",
+      "path": "artifacts/fbe/FIX-E2E/attempt-0004/tests/metadata-ownership-final.trx",
+      "git_blob": "e2aec9bcc42e9deec86db08b1278e7fe1e86941d",
+      "total": 9,
+      "executed": 9,
+      "passed": 9,
+      "failed": 0
+    },
+    {
+      "scope": "Q11 recipient metrics and evidence",
+      "path": "artifacts/fbe/FIX-E2E/attempt-0005/tests/recipient-metrics.trx",
+      "git_blob": "5e5a532ab61c887231ead033bc94b9e6662b1076",
+      "total": 8,
+      "executed": 8,
+      "passed": 8,
+      "failed": 0
+    },
+    {
+      "scope": "Q60 accepted narrow guard and marker alternatives; new whole-word case not executed",
+      "path": "artifacts/fbe/FIX-N60/attempt-0001/tests/clean-final/q60-clean-final.trx",
+      "git_blob": "be83e389802862e089883bcc049b73df71bf5d33",
+      "total": 2,
+      "executed": 2,
+      "passed": 2,
+      "failed": 0
+    },
+    {
+      "scope": "P56 signature reader only; source-marker/concept readers unmeasured",
+      "path": "experiments-v2/RP01-MICRO/P5601/results/attempt-0001/report.md",
+      "git_blob": "dc3a13e2816ba124d2126fbc5e96be2dcdee948c",
+      "main_before": "3/4",
+      "main_after": "4/4",
+      "edge_before": "2/4",
+      "edge_after": "4/4",
+      "false_accept_before": 1,
+      "false_accept_after": 0
+    }
+  ],
+  "preserved_result": {
+    "scope": "Q01 CAS, late cancellation and ordinary candidate-store wiring",
+    "report": "qa-results/q01-concurrency-2026-11-04-20261104091631764/codex-report.md",
+    "saved_pass_count": "29/29",
+    "covers_new_cache_save_failure": false
+  },
+  "new_findings": [
+    {
+      "id": "C1",
+      "owner": "Q01 / codex-146#r128-01",
+      "classification": "source-deduced",
+      "scope": "Tatoeba public RunAsync with explicit Cache; default Cache=null excluded",
+      "fix": "Evict before EACH actual TrainRowsAsync mutation; recache only after successful save"
+    },
+    {
+      "id": "V1",
+      "owner": "11-translation-verifier-admission",
+      "classification": "source-deduced",
+      "scope": "structured concept lessons or loaded concept-rule checkpoints",
+      "fix": "Apply rule only when both saved source and context concepts are present"
+    },
+    {
+      "id": "V2",
+      "owner": "11-translation-verifier-admission",
+      "classification": "source-deduced",
+      "scope": "existing named concept/context issue format",
+      "fix": "Parse named fields independently; do not infer roles from enum enumeration order"
+    }
+  ],
+  "test_evidence_limit": {
+    "method": "TranslationMachine_CheckpointRoundTrip_QualityVerifierConceptRule",
+    "actual_helper": "BuildVerifierExample chooses Pass=true and empty Issues",
+    "consequence": "does not train a concept rule; test name is not concept-branch proof"
+  },
+  "adjacent_hypothesis_rejected": "GetOrchestratorAsync resolves current state version rather than freezing the initial orchestrator",
+  "product_readiness_claimed": false
+}

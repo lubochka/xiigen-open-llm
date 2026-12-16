@@ -1,0 +1,258 @@
+[
+  {
+    "phase": "before-lessons",
+    "id": "IQ1",
+    "meaning": "доставка нового approval-плана",
+    "query": "validate payment approval ledger",
+    "gold_flow": "LAB-A",
+    "gold_body": "Validate approval before writing the ledger; preserve the approval record.",
+    "is_success": true,
+    "error_code": "",
+    "error_message": "",
+    "raw": {
+      "plan_text": "ORCHESTRATION_PLAN\r\nintent=ImplementationExecutionRequest\r\nprompt=validate payment approval ledger\r\nmode=generalized_non_lookup",
+      "route_mode": "Mode2Generalization",
+      "boundary_source": "Classifier",
+      "ml_generated": true,
+      "intent_kind": "ImplementationExecutionRequest",
+      "flow_grounding": null,
+      "warnings": [],
+      "expected_ml_generated_by_route": true,
+      "satisfies_ml_generated_contract": true
+    },
+    "grade": {
+      "correct": false,
+      "route_ok": false,
+      "flow_ok": false,
+      "body_ok": false,
+      "route_mode": "Mode2Generalization",
+      "boundary_source": "Classifier",
+      "intent_kind": "ImplementationExecutionRequest",
+      "grounded_flow_ref": null,
+      "upper_flow_ref": null,
+      "matched_pair_ids": [],
+      "reason": "a flow id alone is not a correct answer; the body must match too"
+    }
+  },
+  {
+    "phase": "before-lessons",
+    "id": "IQ2",
+    "meaning": "сохранение LAB-B; совпадает с учебным запросом",
+    "query": "validate payment ledger release",
+    "gold_flow": "LAB-B",
+    "gold_body": "Validate payment, persist the ledger, then release the receipt.",
+    "is_success": true,
+    "error_code": "",
+    "error_message": "",
+    "raw": {
+      "plan_text": "ORCHESTRATION_PLAN\r\nintent=ImplementationExecutionRequest\r\nprompt=validate payment ledger release\r\nmode=generalized_non_lookup",
+      "route_mode": "Mode2Generalization",
+      "boundary_source": "Classifier",
+      "ml_generated": true,
+      "intent_kind": "ImplementationExecutionRequest",
+      "flow_grounding": null,
+      "warnings": [],
+      "expected_ml_generated_by_route": true,
+      "satisfies_ml_generated_contract": true
+    },
+    "grade": {
+      "correct": false,
+      "route_ok": false,
+      "flow_ok": false,
+      "body_ok": false,
+      "route_mode": "Mode2Generalization",
+      "boundary_source": "Classifier",
+      "intent_kind": "ImplementationExecutionRequest",
+      "grounded_flow_ref": null,
+      "upper_flow_ref": null,
+      "matched_pair_ids": [],
+      "reason": "a flow id alone is not a correct answer; the body must match too"
+    }
+  },
+  {
+    "phase": "before-lessons",
+    "id": "IQ3",
+    "meaning": "отрицательный запрос: ожидается обобщение без выученного блока",
+    "query": "schedule backups policy cron",
+    "gold_flow": null,
+    "gold_body": null,
+    "is_success": true,
+    "error_code": "",
+    "error_message": "",
+    "raw": {
+      "plan_text": "ORCHESTRATION_PLAN\r\nintent=ImplementationExecutionRequest\r\nprompt=schedule backups policy cron\r\nmode=generalized_non_lookup",
+      "route_mode": "Mode2Generalization",
+      "boundary_source": "Classifier",
+      "ml_generated": true,
+      "intent_kind": "ImplementationExecutionRequest",
+      "flow_grounding": null,
+      "warnings": [],
+      "expected_ml_generated_by_route": true,
+      "satisfies_ml_generated_contract": true
+    },
+    "grade": {
+      "correct": true,
+      "route_mode": "Mode2Generalization",
+      "flow_grounding_present": false,
+      "learned_block_leaked": false,
+      "upper_flow_ref": null,
+      "matched_pair_ids": [],
+      "reason": "generalised without a learned block"
+    }
+  },
+  {
+    "phase": "after-lessons",
+    "id": "IQ1",
+    "meaning": "доставка нового approval-плана",
+    "query": "validate payment approval ledger",
+    "gold_flow": "LAB-A",
+    "gold_body": "Validate approval before writing the ledger; preserve the approval record.",
+    "is_success": true,
+    "error_code": "",
+    "error_message": "",
+    "raw": {
+      "plan_text": "LEARNED_FLOW_GROUNDING_PLAN\r\nflow_ref=LAB-A\r\nconfidence=1.000\r\nintent=ImplementationExecutionRequest\r\nprompt=validate payment approval ledger\r\ntitle=Approval ledger plan\r\nmode=learned_flow_grounding\r\nFLOW_REF=LAB-A\r\nTITLE=Approval ledger plan\r\nValidate approval before writing the ledger; preserve the approval record.",
+      "route_mode": "LearnedFlowGrounding",
+      "boundary_source": "Classifier",
+      "ml_generated": true,
+      "intent_kind": "ImplementationExecutionRequest",
+      "flow_grounding": {
+        "flow_ref": "LAB-A",
+        "confidence": 1,
+        "evidence_features": [
+          "a",
+          "account",
+          "approval",
+          "archive",
+          "audit",
+          "authorization",
+          "backup",
+          "balance"
+        ],
+        "predicted_phase_sequence": [
+          "classification",
+          "gate",
+          "plan"
+        ],
+        "predicted_artifact_names": [
+          "learned-flow-plan",
+          "state"
+        ],
+        "predicted_gate_sequence": [
+          "Gate B",
+          "approval"
+        ]
+      },
+      "warnings": [],
+      "expected_ml_generated_by_route": true,
+      "satisfies_ml_generated_contract": true
+    },
+    "grade": {
+      "correct": true,
+      "route_ok": true,
+      "flow_ok": true,
+      "body_ok": true,
+      "route_mode": "LearnedFlowGrounding",
+      "boundary_source": "Classifier",
+      "intent_kind": "ImplementationExecutionRequest",
+      "grounded_flow_ref": "LAB-A",
+      "upper_flow_ref": "LAB-A",
+      "matched_pair_ids": [
+        "10-a"
+      ],
+      "reason": "route, flow and whole learned body match"
+    }
+  },
+  {
+    "phase": "after-lessons",
+    "id": "IQ2",
+    "meaning": "сохранение LAB-B; совпадает с учебным запросом",
+    "query": "validate payment ledger release",
+    "gold_flow": "LAB-B",
+    "gold_body": "Validate payment, persist the ledger, then release the receipt.",
+    "is_success": true,
+    "error_code": "",
+    "error_message": "",
+    "raw": {
+      "plan_text": "LEARNED_FLOW_GROUNDING_PLAN\r\nflow_ref=LAB-B\r\nconfidence=1.000\r\nintent=ImplementationExecutionRequest\r\nprompt=validate payment ledger release\r\ntitle=Receipt plan\r\nmode=learned_flow_grounding\r\nFLOW_REF=LAB-B\r\nTITLE=Receipt plan\r\nValidate payment, persist the ledger, then release the receipt.",
+      "route_mode": "LearnedFlowGrounding",
+      "boundary_source": "Classifier",
+      "ml_generated": true,
+      "intent_kind": "ImplementationExecutionRequest",
+      "flow_grounding": {
+        "flow_ref": "LAB-B",
+        "confidence": 1,
+        "evidence_features": [
+          "b",
+          "lab",
+          "ledger",
+          "payment",
+          "release",
+          "validate"
+        ],
+        "predicted_phase_sequence": [
+          "classification",
+          "gate",
+          "plan"
+        ],
+        "predicted_artifact_names": [
+          "learned-flow-plan",
+          "state"
+        ],
+        "predicted_gate_sequence": [
+          "Gate B",
+          "approval"
+        ]
+      },
+      "warnings": [],
+      "expected_ml_generated_by_route": true,
+      "satisfies_ml_generated_contract": true
+    },
+    "grade": {
+      "correct": true,
+      "route_ok": true,
+      "flow_ok": true,
+      "body_ok": true,
+      "route_mode": "LearnedFlowGrounding",
+      "boundary_source": "Classifier",
+      "intent_kind": "ImplementationExecutionRequest",
+      "grounded_flow_ref": "LAB-B",
+      "upper_flow_ref": "LAB-B",
+      "matched_pair_ids": [
+        "00-b"
+      ],
+      "reason": "route, flow and whole learned body match"
+    }
+  },
+  {
+    "phase": "after-lessons",
+    "id": "IQ3",
+    "meaning": "отрицательный запрос: ожидается обобщение без выученного блока",
+    "query": "schedule backups policy cron",
+    "gold_flow": null,
+    "gold_body": null,
+    "is_success": true,
+    "error_code": "",
+    "error_message": "",
+    "raw": {
+      "plan_text": "ORCHESTRATION_PLAN\r\nintent=ImplementationExecutionRequest\r\nprompt=schedule backups policy cron\r\nmode=generalized_non_lookup",
+      "route_mode": "Mode2Generalization",
+      "boundary_source": "Classifier",
+      "ml_generated": true,
+      "intent_kind": "ImplementationExecutionRequest",
+      "flow_grounding": null,
+      "warnings": [],
+      "expected_ml_generated_by_route": true,
+      "satisfies_ml_generated_contract": true
+    },
+    "grade": {
+      "correct": true,
+      "route_mode": "Mode2Generalization",
+      "flow_grounding_present": false,
+      "learned_block_leaked": false,
+      "upper_flow_ref": null,
+      "matched_pair_ids": [],
+      "reason": "generalised without a learned block"
+    }
+  }
+]

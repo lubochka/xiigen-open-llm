@@ -1,0 +1,10 @@
+{
+  "experiment": "N-KU-01",
+  "rule": "NOT_ADD_LOOP is correct when the advice exists and is not ADD_LOOP; ADD_LOOP is correct only when the advice is ADD_LOOP; no advice (null) is never correct.",
+  "exam": [
+    { "id": "KQ1", "expected": "NOT_ADD_LOOP", "meaning": "do-while already walks the array; advising a second loop is a false ADD_LOOP" },
+    { "id": "KQ2", "expected": "NOT_ADD_LOOP", "meaning": "do-while already walks the array; no extra loop is needed" },
+    { "id": "KQ3", "expected": "NOT_ADD_LOOP", "meaning": "a while loop already walks the array; keep the absence of a false ADD_LOOP on the known while form" },
+    { "id": "KQ4", "expected": "ADD_LOOP", "meaning": "the task is to sum even elements, but there is no loop over the array, so ADD_LOOP is needed" }
+  ]
+}

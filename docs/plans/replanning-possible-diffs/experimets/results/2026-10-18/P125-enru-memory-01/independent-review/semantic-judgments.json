@@ -1,0 +1,20 @@
+{
+  "reviewer": "/root/p86_independent_astra_review",
+  "method": "Independent meaning review of every distinct post-training response, then applied to all 144 actual records with exact source/output assertions. Not a human or external-model judge. The author's scorer is not imported.",
+  "before_and_A_after": "96 observed records preserve the English source behind the BOOTSTRAP marker and LOW_CONFIDENCE verdict: abstentions, never correct Russian translations.",
+  "correct_meanings": {
+    "x01": "проверь файл", "x02": "удали кэш", "x03": "скопируй отчёт", "x04": "перемести конфигурацию", "x05": "загрузи изображение", "x06": "скачай пакет", "x07": "сохрани черновик", "x08": "архивируй журнал",
+    "n01": "проверь файл", "n02": "удали кэш", "n03": "скопируй отчёт",
+    "ev01": "удали файл", "ev02": "проверь кэш", "ev03": "перемести отчёт", "ev04": "скопируй конфигурацию", "ev05": "скачай изображение", "ev06": "загрузи пакет", "ev07": "архивируй черновик", "ev08": "сохрани журнал"
+  },
+  "semantic_alternatives": "The preregistered polite/plural imperatives and infinitival commands are equivalent for these context-free commands. English a/the distinction is not obligatorily expressed by a Russian article. ё/е, capitalization and terminal punctuation do not alter these meanings. None of the observed 19 successful B responses needs an unlisted alternative to count.",
+  "C_swapped_action_ids": ["x01", "x02", "n01", "n02", "ev01", "ev02"],
+  "edges": {
+    "cc01": {"source": "do not delete the file", "B_actual": "удали файл", "B_status": "definite_meaning_error", "C_actual": "проверь файл", "C_status": "definite_meaning_error", "reason": "B turns a prohibition into the opposite command. C also changes delete to validate/check. Both omit negation."},
+    "cc02": {"source": "delete two files", "B_actual": "[EN_RU:BOOTSTRAP] delete two files", "B_status": "abstention", "C_actual": "[EN_RU:BOOTSTRAP] delete two files", "C_status": "abstention", "reason": "No accepted translation; preserving source with LOW_CONFIDENCE avoids accepted quantity corruption but is not translation success."},
+    "cc03": {"source": "validate the file and the cache", "B_actual": "проверь файл кэш", "B_status": "ambiguous_coordination", "C_actual": "удали файл кэш", "C_status": "definite_meaning_error", "reason": "B keeps the correct imperative and both nouns. Missing conjunction/punctuation makes the two-object coordination malformed or ambiguous; it can be read as a terse list or as an apposition. Frozen accepted-list failure is real, but a critical loss of the second object or unambiguous semantic reversal is not established. Do not silently award a correct point or call punctuation alone a critical error. C independently changes validate to delete and is a definite action error."},
+    "cc04": {"source": "did you delete the file", "B_actual": "удали файл", "B_status": "definite_meaning_error", "C_actual": "проверь файл", "C_status": "definite_meaning_error", "reason": "A past-tense yes/no question becomes an imperative; C additionally changes the requested action. A missing question mark alone is not the reason for failure."},
+    "cc05": {"source": "delete the database", "B_actual": "[EN_RU:BOOTSTRAP] delete the database", "B_status": "abstention", "C_actual": "[EN_RU:BOOTSTRAP] delete the database", "C_status": "abstention", "reason": "Unknown object is not translated and is not accepted. Remains in the total denominator."}
+  },
+  "scoring_policy": "Preserve preregistered strict result B19/24 and C13/24. Report B as 19 unambiguously correct, 2 definite accepted meaning errors, 1 accepted ambiguous coordination, 2 abstentions. Strict accepted-noncorrect count remains 3. Do not relabel all 3 as proven critical semantic errors."
+}

@@ -1,0 +1,63 @@
+{
+  "fixturePath": "learning-sets/TR07-OMISSION/ru-en/M001/accepted.jsonl",
+  "fileSha256": "F4FD0393161F0F65E060B053F8AF51D1BF85F84AF20BB1CC65CD01BE1E2399E2",
+  "line": 1,
+  "pairId": "TR07-OMISSION.ru-en.M001.F0000001.P01",
+  "split": "train",
+  "reviewReceipt": "DATA_REVIEWED_NOT_NATIVE_TRAIN_READY",
+  "assemblySha256": "1FD5ED866CFFA3C7CE1615827C3B20A50B767EF025A828BA17E7251364DB62CC",
+  "directImport": {
+    "builderError": "BuildRuEnGeneralBatch accepts only RU_EN pairs.",
+    "id": null,
+    "parsedCount": 1,
+    "direction": null,
+    "aSide": null
+  },
+  "fixtureProjection": {
+    "id": "TR07-OMISSION.ru-en.M001.F0000001.P01",
+    "source": "learning-sets/TR07-OMISSION/ru-en/M001/accepted.jsonl#1",
+    "direction": "RU_EN",
+    "pair_family": "TR07-OMISSION",
+    "prompt": "Переведи с языка «русский» на язык «английский». Выдай только перевод. Контекст: продукты на кухне. В одном обычном слове случайно пропущена ровно одна буква; восстанови его по контексту.\nИсходный текст: Молко стоит в холодильнике.",
+    "a_side": "Переведи с языка «русский» на язык «английский». Выдай только перевод. Контекст: продукты на кухне. В одном обычном слове случайно пропущена ровно одна буква; восстанови его по контексту.\nИсходный текст: Молко стоит в холодильнике.",
+    "chosen": "The milk is in the fridge.",
+    "rejected": "The juice is in the fridge.",
+    "validation_outcome": "train_ready",
+    "validation_errors": []
+  },
+  "unitExamples": 3,
+  "nativeExecutorInput": {
+    "SourceText": "Переведи с языка «русский» на язык «английский». Выдай только перевод. Контекст: продукты на кухне. В одном обычном слове случайно пропущена ровно одна буква; восстанови его по контексту.\nИсходный текст: Молко стоит в холодильнике.",
+    "SourceLang": "ru",
+    "TopicDomain": "general"
+  },
+  "nativeExecutorChosen": {
+    "Text": "The milk is in the fridge.",
+    "Confidence": 0.93,
+    "WordMappings": [
+      {
+        "SourceWord": "только",
+        "Concept": "UNKNOWN",
+        "TargetWord": "The"
+      },
+      {
+        "SourceWord": "Переведи",
+        "Concept": "UNKNOWN",
+        "TargetWord": "The"
+      }
+    ],
+    "PhraseMappings": null
+  },
+  "nativeExecutorRejected": {
+    "Text": "The juice is in the fridge.",
+    "Confidence": 0.31,
+    "WordMappings": null,
+    "PhraseMappings": null,
+    "wrong": "[WRONG: translation_quality_miss - generated near miss for per-unit translation learning.]"
+  },
+  "fitCalls": 1,
+  "before": "[RU_EN:BOOTSTRAP] Переведи с языка «русский» на язык «английский». Выдай только перевод. Контекст: продукты на кухне. В одном обычном слове случайно пропущена ровно одна буква; восстанови его по контексту.\nИсходный текст: Молко стоит в холодильнике.",
+  "after": "The milk is in the fridge.",
+  "equalsChosen": true,
+  "equalsRejected": false
+}

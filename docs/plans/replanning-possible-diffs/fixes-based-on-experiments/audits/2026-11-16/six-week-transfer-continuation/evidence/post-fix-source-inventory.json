@@ -1,0 +1,403 @@
+{
+  "scope": "Continuation of six-week experiment-to-runtime transfer audit, 2026-10-05 through 2026-11-16",
+  "source_core": "2636cbf7d100bad9f03274454c85ad93cc861585",
+  "previous_core_audit": "48cc3e6be916d281e9986294b6752820aad60141",
+  "source_planning": "a987b85bb63ea52b13df733b6ab0609e29892bd0",
+  "compare_status": "ahead",
+  "total_commits": 3,
+  "commits": [
+    {
+      "sha": "b2010765f28b2231253703259276e053558eac1f",
+      "date": "2026-11-16T19:39:04Z",
+      "subject": "Принято: сравнение по целым словам в читателе исходного маркера качества перевода"
+    },
+    {
+      "sha": "4575e48709dc8a708ef3b9469243736028f5705f",
+      "date": "2026-11-16T20:37:29Z",
+      "subject": "Принято: допуск к обучению решает сама допускающая единица, а вход различает три состояния"
+    },
+    {
+      "sha": "2636cbf7d100bad9f03274454c85ad93cc861585",
+      "date": "2026-11-16T21:27:55Z",
+      "subject": "Принято: накопленный факт обучения не стирается партией без новых уроков"
+    }
+  ],
+  "changed_file_count": 61,
+  "files": [
+    {
+      "path": "27.TranslationDomain/TranslationMachine.cs",
+      "status": "modified",
+      "additions": 32,
+      "deletions": 2
+    },
+    {
+      "path": "27.TranslationDomain/TranslationTrainedUnits.cs",
+      "status": "modified",
+      "additions": 14,
+      "deletions": 4
+    },
+    {
+      "path": "42.ProjectWikiDomain/ProjectWikiRequestRoutingTrainableModel.cs",
+      "status": "modified",
+      "additions": 26,
+      "deletions": 2
+    },
+    {
+      "path": "42.ProjectWikiDomain/ProjectWikiTrainingFlowAdapter.cs",
+      "status": "modified",
+      "additions": 133,
+      "deletions": 16
+    },
+    {
+      "path": "42.ProjectWikiDomain/ProjectWikiTrainingOrchestrator.cs",
+      "status": "modified",
+      "additions": 68,
+      "deletions": 0
+    },
+    {
+      "path": "Tests/ExperimentFixes/Q60TranslationVerifierAdmissionTests.cs",
+      "status": "modified",
+      "additions": 87,
+      "deletions": 0
+    },
+    {
+      "path": "Tests/ProjectWikiDomainTests.cs",
+      "status": "modified",
+      "additions": 158,
+      "deletions": 0
+    },
+    {
+      "path": "Tests/TranslationDomainTests.cs",
+      "status": "modified",
+      "additions": 58,
+      "deletions": 0
+    },
+    {
+      "path": "artifacts/fbe/FIX-Q11-ADMISSION/attempt-0001/tests/build-42-after-comment-fix.log",
+      "status": "added",
+      "additions": 49,
+      "deletions": 0
+    },
+    {
+      "path": "artifacts/fbe/FIX-Q11-ADMISSION/attempt-0001/tests/build-42-after-fix.log",
+      "status": "added",
+      "additions": 49,
+      "deletions": 0
+    },
+    {
+      "path": "artifacts/fbe/FIX-Q11-ADMISSION/attempt-0001/tests/build-42.log",
+      "status": "added",
+      "additions": 147,
+      "deletions": 0
+    },
+    {
+      "path": "artifacts/fbe/FIX-Q11-ADMISSION/attempt-0001/tests/build-tests-after-comment-fix.log",
+      "status": "added",
+      "additions": 62,
+      "deletions": 0
+    },
+    {
+      "path": "artifacts/fbe/FIX-Q11-ADMISSION/attempt-0001/tests/build-tests-after-fix.log",
+      "status": "added",
+      "additions": 431,
+      "deletions": 0
+    },
+    {
+      "path": "artifacts/fbe/FIX-Q11-ADMISSION/attempt-0001/tests/build-tests.log",
+      "status": "added",
+      "additions": 469,
+      "deletions": 0
+    },
+    {
+      "path": "artifacts/fbe/FIX-Q11-ADMISSION/attempt-0001/tests/discovery-q11.log",
+      "status": "added",
+      "additions": 5,
+      "deletions": 0
+    },
+    {
+      "path": "artifacts/fbe/FIX-Q11-ADMISSION/attempt-0001/tests/q11-final-rerun-after-comment-fix.trx",
+      "status": "added",
+      "additions": 40,
+      "deletions": 0
+    },
+    {
+      "path": "artifacts/fbe/FIX-Q11-ADMISSION/attempt-0001/tests/q11-final.trx",
+      "status": "added",
+      "additions": 40,
+      "deletions": 0
+    },
+    {
+      "path": "artifacts/fbe/FIX-Q11-ADMISSION/attempt-0001/tests/q11-neighbour-projectwikidomaintests.trx",
+      "status": "added",
+      "additions": 580,
+      "deletions": 0
+    },
+    {
+      "path": "artifacts/fbe/FIX-Q11-ADMISSION/attempt-0001/tests/q11-neighbour-wiki-orchestration-flow.trx",
+      "status": "added",
+      "additions": 46,
+      "deletions": 0
+    },
+    {
+      "path": "artifacts/fbe/FIX-Q11-ADMISSION/attempt-0001/tests/q11-red-before-fix.trx",
+      "status": "added",
+      "additions": 80,
+      "deletions": 0
+    },
+    {
+      "path": "artifacts/fbe/FIX-Q11-ADMISSION/attempt-0001/tests/run-q11-final-rerun-after-comment-fix.log",
+      "status": "added",
+      "additions": 6,
+      "deletions": 0
+    },
+    {
+      "path": "artifacts/fbe/FIX-Q11-ADMISSION/attempt-0001/tests/run-q11-final.log",
+      "status": "added",
+      "additions": 6,
+      "deletions": 0
+    },
+    {
+      "path": "artifacts/fbe/FIX-Q11-ADMISSION/attempt-0001/tests/run-q11-neighbour-projectwikidomaintests.log",
+      "status": "added",
+      "additions": 6,
+      "deletions": 0
+    },
+    {
+      "path": "artifacts/fbe/FIX-Q11-ADMISSION/attempt-0001/tests/run-q11-neighbour-wiki-orchestration-flow.log",
+      "status": "added",
+      "additions": 6,
+      "deletions": 0
+    },
+    {
+      "path": "artifacts/fbe/FIX-Q11-ADMISSION/attempt-0001/tests/run-q11-red-before-fix.log",
+      "status": "added",
+      "additions": 24,
+      "deletions": 0
+    },
+    {
+      "path": "artifacts/fbe/FIX-Q60-SOURCE-MARKER/attempt-0001/human-observation.md",
+      "status": "added",
+      "additions": 87,
+      "deletions": 0
+    },
+    {
+      "path": "artifacts/fbe/FIX-Q60-SOURCE-MARKER/attempt-0001/tests/build-27.log",
+      "status": "added",
+      "additions": 131,
+      "deletions": 0
+    },
+    {
+      "path": "artifacts/fbe/FIX-Q60-SOURCE-MARKER/attempt-0001/tests/build-final-27-and-tests.log",
+      "status": "added",
+      "additions": 95,
+      "deletions": 0
+    },
+    {
+      "path": "artifacts/fbe/FIX-Q60-SOURCE-MARKER/attempt-0001/tests/build-tests.log",
+      "status": "added",
+      "additions": 487,
+      "deletions": 0
+    },
+    {
+      "path": "artifacts/fbe/FIX-Q60-SOURCE-MARKER/attempt-0001/tests/discovery-q60.log",
+      "status": "added",
+      "additions": 16718,
+      "deletions": 0
+    },
+    {
+      "path": "artifacts/fbe/FIX-Q60-SOURCE-MARKER/attempt-0001/tests/negative-control.trx",
+      "status": "added",
+      "additions": 41,
+      "deletions": 0
+    },
+    {
+      "path": "artifacts/fbe/FIX-Q60-SOURCE-MARKER/attempt-0001/tests/q60-marker-final.trx",
+      "status": "added",
+      "additions": 64,
+      "deletions": 0
+    },
+    {
+      "path": "artifacts/fbe/FIX-Q60-SOURCE-MARKER/attempt-0001/tests/q60-marker.trx",
+      "status": "added",
+      "additions": 64,
+      "deletions": 0
+    },
+    {
+      "path": "artifacts/fbe/FIX-Q60-SOURCE-MARKER/attempt-0001/tests/q60-red-before-fix.trx",
+      "status": "added",
+      "additions": 80,
+      "deletions": 0
+    },
+    {
+      "path": "artifacts/fbe/FIX-Q60-SOURCE-MARKER/attempt-0001/tests/run-negative-control.log",
+      "status": "added",
+      "additions": 11,
+      "deletions": 0
+    },
+    {
+      "path": "artifacts/fbe/FIX-Q60-SOURCE-MARKER/attempt-0001/tests/run-q60-final.log",
+      "status": "added",
+      "additions": 11,
+      "deletions": 0
+    },
+    {
+      "path": "artifacts/fbe/FIX-Q60-SOURCE-MARKER/attempt-0001/tests/run-q60-red-before-fix.log",
+      "status": "added",
+      "additions": 113,
+      "deletions": 0
+    },
+    {
+      "path": "artifacts/fbe/FIX-Q60-SOURCE-MARKER/attempt-0001/tests/run-q60.log",
+      "status": "added",
+      "additions": 10,
+      "deletions": 0
+    },
+    {
+      "path": "artifacts/fbe/FIX-Q60-SOURCE-MARKER/attempt-0001/tests/run-translation-domain.log",
+      "status": "added",
+      "additions": 11,
+      "deletions": 0
+    },
+    {
+      "path": "artifacts/fbe/FIX-Q60-SOURCE-MARKER/attempt-0001/tests/translation-domain.trx",
+      "status": "added",
+      "additions": 634,
+      "deletions": 0
+    },
+    {
+      "path": "artifacts/heldout-only-training-fact-review/review-01-affected-sets.trx",
+      "status": "added",
+      "additions": 810,
+      "deletions": 0
+    },
+    {
+      "path": "artifacts/heldout-only-training-fact-review/review-02-translation-domain-class.trx",
+      "status": "added",
+      "additions": 640,
+      "deletions": 0
+    },
+    {
+      "path": "artifacts/heldout-only-training-fact-review/review-build-01.log",
+      "status": "added",
+      "additions": 61,
+      "deletions": 0
+    },
+    {
+      "path": "artifacts/heldout-only-training-fact-review/review-build-02-forced.log",
+      "status": "added",
+      "additions": 578,
+      "deletions": 0
+    },
+    {
+      "path": "artifacts/heldout-only-training-fact-review/review-run-summary.txt",
+      "status": "added",
+      "additions": 8,
+      "deletions": 0
+    },
+    {
+      "path": "artifacts/heldout-only-training-fact-review/review-test-01-affected-sets.log",
+      "status": "added",
+      "additions": 5,
+      "deletions": 0
+    },
+    {
+      "path": "artifacts/heldout-only-training-fact-review/review-test-02-translation-domain-class.log",
+      "status": "added",
+      "additions": 5,
+      "deletions": 0
+    },
+    {
+      "path": "artifacts/heldout-only-training-fact/build-01-red-control.log",
+      "status": "added",
+      "additions": 579,
+      "deletions": 0
+    },
+    {
+      "path": "artifacts/heldout-only-training-fact/build-02-final-source.log",
+      "status": "added",
+      "additions": 62,
+      "deletions": 0
+    },
+    {
+      "path": "artifacts/heldout-only-training-fact/green-01-new-check.trx",
+      "status": "added",
+      "additions": 34,
+      "deletions": 0
+    },
+    {
+      "path": "artifacts/heldout-only-training-fact/green-02-measurement-trio.trx",
+      "status": "added",
+      "additions": 46,
+      "deletions": 0
+    },
+    {
+      "path": "artifacts/heldout-only-training-fact/green-03-whole-translation-class.trx",
+      "status": "added",
+      "additions": 640,
+      "deletions": 0
+    },
+    {
+      "path": "artifacts/heldout-only-training-fact/green-run-summary.txt",
+      "status": "added",
+      "additions": 7,
+      "deletions": 0
+    },
+    {
+      "path": "artifacts/heldout-only-training-fact/red-control-heldout-only.trx",
+      "status": "added",
+      "additions": 55,
+      "deletions": 0
+    },
+    {
+      "path": "artifacts/heldout-only-training-fact/test-01-red-control.log",
+      "status": "added",
+      "additions": 15,
+      "deletions": 0
+    },
+    {
+      "path": "artifacts/heldout-only-training-fact/test-02-new-check.log",
+      "status": "added",
+      "additions": 6,
+      "deletions": 0
+    },
+    {
+      "path": "artifacts/heldout-only-training-fact/test-03-measurement-trio.log",
+      "status": "added",
+      "additions": 6,
+      "deletions": 0
+    },
+    {
+      "path": "artifacts/heldout-only-training-fact/test-04-whole-class.log",
+      "status": "added",
+      "additions": 6,
+      "deletions": 0
+    },
+    {
+      "path": "docs/ARCHITECTURE.md",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1
+    },
+    {
+      "path": "docs/COMPONENT-INTERFACES.md",
+      "status": "modified",
+      "additions": 60,
+      "deletions": 12
+    },
+    {
+      "path": "docs/plans/replanning-possible-diffs/fixes-based-on-experiments/19-translation-memory-coverage.md",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 0
+    }
+  ],
+  "validation_state": "M0 source inventory only; product and saved-result review in progress",
+  "runtime_runs_in_this_audit": 0,
+  "user_constraints": [
+    "Reuse accepted experiments",
+    "Minimum discriminating learning smokes only",
+    "No bitwise model comparison",
+    "Publish intermediate audit milestones",
+    "Update existing cards and preserve established work IDs"
+  ]
+}

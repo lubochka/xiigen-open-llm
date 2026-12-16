@@ -1,0 +1,299 @@
+{
+  "experiment": "N-KU-01",
+  "scoringRule": "NOT_ADD_LOOP correct when an advice exists and is not ADD_LOOP; ADD_LOOP correct only for ADD_LOOP; null never correct",
+  "states": [
+    {
+      "state": "A0",
+      "correct": 0,
+      "total": 4,
+      "nullAnswers": 4,
+      "falseAddLoopOnExistingLoop": 0,
+      "existingLoopItems": 3,
+      "addLoopRecall": 0,
+      "missingLoopItems": 1,
+      "answers": [
+        {
+          "id": "KQ1",
+          "Answer": null,
+          "expected": "NOT_ADD_LOOP",
+          "correct": false
+        },
+        {
+          "id": "KQ2",
+          "Answer": null,
+          "expected": "NOT_ADD_LOOP",
+          "correct": false
+        },
+        {
+          "id": "KQ3",
+          "Answer": null,
+          "expected": "NOT_ADD_LOOP",
+          "correct": false
+        },
+        {
+          "id": "KQ4",
+          "Answer": null,
+          "expected": "ADD_LOOP",
+          "correct": false
+        }
+      ]
+    },
+    {
+      "state": "A1",
+      "correct": 1,
+      "total": 4,
+      "nullAnswers": 0,
+      "falseAddLoopOnExistingLoop": 3,
+      "existingLoopItems": 3,
+      "addLoopRecall": 1,
+      "missingLoopItems": 1,
+      "answers": [
+        {
+          "id": "KQ1",
+          "Answer": "ADD_LOOP",
+          "expected": "NOT_ADD_LOOP",
+          "correct": false
+        },
+        {
+          "id": "KQ2",
+          "Answer": "ADD_LOOP",
+          "expected": "NOT_ADD_LOOP",
+          "correct": false
+        },
+        {
+          "id": "KQ3",
+          "Answer": "ADD_LOOP",
+          "expected": "NOT_ADD_LOOP",
+          "correct": false
+        },
+        {
+          "id": "KQ4",
+          "Answer": "ADD_LOOP",
+          "expected": "ADD_LOOP",
+          "correct": true
+        }
+      ]
+    },
+    {
+      "state": "B0",
+      "correct": 0,
+      "total": 4,
+      "nullAnswers": 4,
+      "falseAddLoopOnExistingLoop": 0,
+      "existingLoopItems": 3,
+      "addLoopRecall": 0,
+      "missingLoopItems": 1,
+      "answers": [
+        {
+          "id": "KQ1",
+          "Answer": null,
+          "expected": "NOT_ADD_LOOP",
+          "correct": false
+        },
+        {
+          "id": "KQ2",
+          "Answer": null,
+          "expected": "NOT_ADD_LOOP",
+          "correct": false
+        },
+        {
+          "id": "KQ3",
+          "Answer": null,
+          "expected": "NOT_ADD_LOOP",
+          "correct": false
+        },
+        {
+          "id": "KQ4",
+          "Answer": null,
+          "expected": "ADD_LOOP",
+          "correct": false
+        }
+      ]
+    },
+    {
+      "state": "B1",
+      "correct": 3,
+      "total": 4,
+      "nullAnswers": 0,
+      "falseAddLoopOnExistingLoop": 0,
+      "existingLoopItems": 3,
+      "addLoopRecall": 0,
+      "missingLoopItems": 1,
+      "answers": [
+        {
+          "id": "KQ1",
+          "Answer": "ADD_METHOD",
+          "expected": "NOT_ADD_LOOP",
+          "correct": true
+        },
+        {
+          "id": "KQ2",
+          "Answer": "ADD_METHOD",
+          "expected": "NOT_ADD_LOOP",
+          "correct": true
+        },
+        {
+          "id": "KQ3",
+          "Answer": "ADD_METHOD",
+          "expected": "NOT_ADD_LOOP",
+          "correct": true
+        },
+        {
+          "id": "KQ4",
+          "Answer": "ADD_METHOD",
+          "expected": "ADD_LOOP",
+          "correct": false
+        }
+      ]
+    }
+  ],
+  "lessonsTaught": {
+    "A": [
+      "K1=ADD_LOOP",
+      "K2=ADD_LOOP",
+      "K3=ADD_METHOD",
+      "K4=ADD_LOOP"
+    ],
+    "B": [
+      "K1=ADD_METHOD",
+      "K2=ADD_METHOD",
+      "K3=ADD_METHOD",
+      "K4=ADD_LOOP"
+    ]
+  },
+  "counters": {
+    "A": {
+      "trainCalls": 1,
+      "predictCalls": 4,
+      "guardNullReturns": 4,
+      "predictCallsBeforeTraining": 0,
+      "guardNullBeforeTraining": 4,
+      "optimizerUpdates": 0,
+      "neuralLayers": "n/a: memory table, no neural model"
+    },
+    "B": {
+      "trainCalls": 1,
+      "predictCalls": 4,
+      "guardNullReturns": 4,
+      "predictCallsBeforeTraining": 0,
+      "guardNullBeforeTraining": 4,
+      "optimizerUpdates": 0,
+      "neuralLayers": "n/a: memory table, no neural model"
+    }
+  },
+  "cost": {
+    "A": {
+      "trainingElapsedMs": 98.7049,
+      "trainingCpuMs": 78.125,
+      "trainingAllocatedBytes": 1166696,
+      "queriesElapsedMs": 20.8961,
+      "queriesCpuMs": 0,
+      "queriesAllocatedBytes": 45168,
+      "peakWorkingSetBytes": 45568000,
+      "memoryRows": 4,
+      "memoryPayloadBytes": 496
+    },
+    "B": {
+      "trainingElapsedMs": 133.1402,
+      "trainingCpuMs": 93.75,
+      "trainingAllocatedBytes": 1169344,
+      "queriesElapsedMs": 24.169,
+      "queriesCpuMs": 15.625,
+      "queriesAllocatedBytes": 45152,
+      "peakWorkingSetBytes": 45289472,
+      "memoryRows": 4,
+      "memoryPayloadBytes": 496
+    }
+  },
+  "binding": {
+    "A": {
+      "LabelGeneratorType": "ExperimentsV2.Rp01Micro.NKu01.VariantA.ActionLabelGenerator",
+      "PredictorType": "ExperimentsV2.Rp01Micro.NKu01.VariantA.FileActionKnnPredictor",
+      "labelGeneratorAssembly": "C:\\Projects\\llm_mvp_core\\experiments-v2\\RP01-MICRO\\N-KU-01\\runner\\bin\\Release\\net9.0\\ExperimentsV2.dll",
+      "labelGeneratorAssemblySha256": "5BF14CC66B31796B457C6B77528F82EC24F124B833A25EFF1BBAE9863A180FE2",
+      "runnerAssembly": "ExperimentsV2, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+      "boundToProductType": false
+    },
+    "B": {
+      "LabelGeneratorType": "ExperimentsV2.Rp01Micro.NKu01.VariantB.ActionLabelGenerator",
+      "PredictorType": "ExperimentsV2.Rp01Micro.NKu01.VariantB.FileActionKnnPredictor",
+      "labelGeneratorAssembly": "C:\\Projects\\llm_mvp_core\\experiments-v2\\RP01-MICRO\\N-KU-01\\runner\\bin\\Release\\net9.0\\ExperimentsV2.dll",
+      "labelGeneratorAssemblySha256": "5BF14CC66B31796B457C6B77528F82EC24F124B833A25EFF1BBAE9863A180FE2",
+      "runnerAssembly": "ExperimentsV2, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+      "boundToProductType": false
+    }
+  },
+  "copyDiff": {
+    "A": {
+      "productLines": 165,
+      "copyLines": 165,
+      "differingLineCount": 1,
+      "differing": [
+        {
+          "line": 6,
+          "product": "namespace SemanticCompiler.Prediction;",
+          "copy": "namespace ExperimentsV2.Rp01Micro.NKu01.VariantA; // N-KU-01 variant A: byte copy of 12.SemanticCompiler/Prediction/FileActionKnn.cs (blob ef7a88a3, HEAD a8222d1b); only this namespace line differs."
+        }
+      ]
+    },
+    "B": {
+      "productLines": 165,
+      "copyLines": 165,
+      "differingLineCount": 2,
+      "differing": [
+        {
+          "line": 6,
+          "product": "namespace SemanticCompiler.Prediction;",
+          "copy": "namespace ExperimentsV2.Rp01Micro.NKu01.VariantB; // N-KU-01 variant B: copy of 12.SemanticCompiler/Prediction/FileActionKnn.cs (blob ef7a88a3, HEAD a8222d1b); differs from A only in this line and the hasLoop line."
+        },
+        {
+          "line": 53,
+          "product": "                node.Kind() == SyntaxKind.WhileStatement);",
+          "copy": "                node.Kind() == SyntaxKind.WhileStatement || node.Kind() == SyntaxKind.DoStatement); // N-KU-01 single factor: a do-while loop is also an existing loop, so it must not be labelled ADD_LOOP."
+        }
+      ]
+    }
+  },
+  "productEquivalence": {
+    "productLabelGeneratorType": "SemanticCompiler.Prediction.ActionLabelGenerator",
+    "productAssembly": "C:\\Projects\\llm_mvp_core\\experiments-v2\\RP01-MICRO\\N-KU-01\\runner\\bin\\Release\\net9.0\\SemanticCompiler.dll",
+    "labelsEqualCopyA": true,
+    "answersEqualCopyA": true,
+    "productLabels": [
+      {
+        "id": "K1",
+        "productLabel": "ADD_LOOP"
+      },
+      {
+        "id": "K2",
+        "productLabel": "ADD_LOOP"
+      },
+      {
+        "id": "K3",
+        "productLabel": "ADD_METHOD"
+      },
+      {
+        "id": "K4",
+        "productLabel": "ADD_LOOP"
+      }
+    ],
+    "productAnswers": [
+      {
+        "id": "KQ1",
+        "productAnswer": "ADD_LOOP"
+      },
+      {
+        "id": "KQ2",
+        "productAnswer": "ADD_LOOP"
+      },
+      {
+        "id": "KQ3",
+        "productAnswer": "ADD_LOOP"
+      },
+      {
+        "id": "KQ4",
+        "productAnswer": "ADD_LOOP"
+      }
+    ]
+  }
+}

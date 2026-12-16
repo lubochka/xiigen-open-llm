@@ -1,0 +1,146 @@
+{
+  "source_sha": "23a29f0e6162d064a37116336be379e2f4be47cb",
+  "method": "Saved JSON recalculation and source call-graph inspection; no model instantiated; no native test or training",
+  "sources": [
+    "experiments-v2/RP01-MICRO/P12001/results/attempt-0001/arms.json",
+    "experiments-v2/RP01-MICRO/P12001/results/attempt-0001/metrics.json",
+    "experiments-v2/RP01-MICRO/P12001/Program.cs::RunArm/Ask",
+    "12.SemanticCompiler/Prediction/NgramPredictor.cs::BigramModelV2.Evaluate"
+  ],
+  "arms": [
+    {
+      "arm": "A",
+      "cold_supported": 0,
+      "exam_supported": 2,
+      "exam_literal_matches": 2,
+      "exam_stream_matches": 2,
+      "exam_count": 4,
+      "vocabulary_size": 6,
+      "sequence_length": 9,
+      "nested_evaluate_predict_calls_derived": 8,
+      "perplexity": 3.8458932055013695,
+      "exam_rows": [
+        {
+          "Prefix": "not",
+          "LiteralGold": "empty",
+          "StreamTruth": "нет",
+          "RawModelAnswer": "нет",
+          "AnswerSupported": false,
+          "MatchesLiteralGold": false,
+          "MatchesStreamTruth": false,
+          "Refusal": "ОТКАЗ: слова нет в словаре этого плеча",
+          "Human": "после обучения: слово «not» удалено сжатием и в словарь плеча не попало; это явный отказ, а не ошибка ответа"
+        },
+        {
+          "Prefix": "no",
+          "LiteralGold": "item",
+          "StreamTruth": "нет",
+          "RawModelAnswer": "нет",
+          "AnswerSupported": false,
+          "MatchesLiteralGold": false,
+          "MatchesStreamTruth": false,
+          "Refusal": "ОТКАЗ: слова нет в словаре этого плеча",
+          "Human": "после обучения: слово «no» удалено сжатием и в словарь плеча не попало; это явный отказ, а не ошибка ответа"
+        },
+        {
+          "Prefix": "save",
+          "LiteralGold": "file",
+          "StreamTruth": "file",
+          "RawModelAnswer": "file",
+          "AnswerSupported": true,
+          "MatchesLiteralGold": true,
+          "MatchesStreamTruth": true,
+          "Refusal": "",
+          "Human": "после обучения: обычный потребитель ответил «file»; слово потока «file», буквальный эталон карточки «file»"
+        },
+        {
+          "Prefix": "load",
+          "LiteralGold": "file",
+          "StreamTruth": "file",
+          "RawModelAnswer": "file",
+          "AnswerSupported": true,
+          "MatchesLiteralGold": true,
+          "MatchesStreamTruth": true,
+          "Refusal": "",
+          "Human": "после обучения: обычный потребитель ответил «file»; слово потока «file», буквальный эталон карточки «file»"
+        }
+      ]
+    },
+    {
+      "arm": "B",
+      "cold_supported": 0,
+      "exam_supported": 4,
+      "exam_literal_matches": 3,
+      "exam_stream_matches": 4,
+      "exam_count": 4,
+      "vocabulary_size": 8,
+      "sequence_length": 11,
+      "nested_evaluate_predict_calls_derived": 10,
+      "perplexity": 4.779225984271398,
+      "exam_rows": [
+        {
+          "Prefix": "not",
+          "LiteralGold": "empty",
+          "StreamTruth": "empty",
+          "RawModelAnswer": "empty",
+          "AnswerSupported": true,
+          "MatchesLiteralGold": true,
+          "MatchesStreamTruth": true,
+          "Refusal": "",
+          "Human": "после обучения: обычный потребитель ответил «empty»; слово потока «empty», буквальный эталон карточки «empty»"
+        },
+        {
+          "Prefix": "no",
+          "LiteralGold": "item",
+          "StreamTruth": "items",
+          "RawModelAnswer": "items",
+          "AnswerSupported": true,
+          "MatchesLiteralGold": false,
+          "MatchesStreamTruth": true,
+          "Refusal": "",
+          "Human": "после обучения: обычный потребитель ответил «items»; слово потока «items», буквальный эталон карточки «item»"
+        },
+        {
+          "Prefix": "save",
+          "LiteralGold": "file",
+          "StreamTruth": "file",
+          "RawModelAnswer": "file",
+          "AnswerSupported": true,
+          "MatchesLiteralGold": true,
+          "MatchesStreamTruth": true,
+          "Refusal": "",
+          "Human": "после обучения: обычный потребитель ответил «file»; слово потока «file», буквальный эталон карточки «file»"
+        },
+        {
+          "Prefix": "load",
+          "LiteralGold": "file",
+          "StreamTruth": "file",
+          "RawModelAnswer": "file",
+          "AnswerSupported": true,
+          "MatchesLiteralGold": true,
+          "MatchesStreamTruth": true,
+          "Refusal": "",
+          "Human": "после обучения: обычный потребитель ответил «file»; слово потока «file», буквальный эталон карточки «file»"
+        }
+      ]
+    }
+  ],
+  "calls": {
+    "reported_direct": 18,
+    "derived_nested": 18,
+    "derived_physical_total": 36,
+    "historical_cap": 20,
+    "historical_budget_met_when_nested_included": false,
+    "formula": "18 + (9 - 1) + (11 - 1) = 36; Evaluate calls Predict once per predictable position"
+  },
+  "invalid_gold": {
+    "prefix": "no",
+    "historical_literal_gold": "item",
+    "saved_actual_stream_and_answer": "items",
+    "raw_rewritten": false
+  },
+  "perplexity_ratio_percent_descriptive": 24.268296827247827,
+  "comparable_common_task_quality_claim": false,
+  "native_runs": 0,
+  "new_training_calls": 0
+}

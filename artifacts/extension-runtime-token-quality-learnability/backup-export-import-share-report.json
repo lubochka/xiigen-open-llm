@@ -1,0 +1,346 @@
+﻿{
+  "schema": "xiigen.backup_export_import_share_report.v1",
+  "phaseId": "PORTABILITY-01",
+  "verdict": "FAIL",
+  "generatedAtUtc": "2026-11-22T20:06:25.2387364+00:00",
+  "stagingRoot": "local-private:not-shareable:\u003Ctest-temp-root\u003E",
+  "commands": [
+    "dotnet test Tests\\LlmFromScratch.Tests.csproj --filter FullyQualifiedName~BackupExportImportSharePortabilityProbeTests --no-restore --logger \u0022console;verbosity=normal\u0022"
+  ],
+  "commandResults": [
+    {
+      "command": "dotnet test Tests\\LlmFromScratch.Tests.csproj --filter FullyQualifiedName~BackupExportImportSharePortabilityProbeTests --no-restore --logger \u0022console;verbosity=normal\u0022",
+      "exitCode": 0,
+      "result": "PASS",
+      "summary": "Test Run Successful. Total tests: 1. Passed: 1. Failed: 0."
+    }
+  ],
+  "tracks": [
+    {
+      "machineId": "PromptToTaskMachine",
+      "verdict": "PARTIAL_OVERLAY_PORTABILITY_ONLY",
+      "boundaryUsed": "PromptToTaskAdaptiveTrainer.LoadCheckpoint imported overlay",
+      "exportPacketCreated": true,
+      "importPacketCreated": true,
+      "importLoadSucceeded": true,
+      "runtimeInvocationSucceeded": false,
+      "testOnlyMachinePlanProbeSucceeded": false,
+      "requestDerivedFromLearnedPattern": false,
+      "probeRequestScope": null,
+      "sourceExportImportHashesMatch": true,
+      "shareManifestRedacted": true,
+      "observedOutput": "taskProfiles=1; trainedSignalIds=1",
+      "files": [
+        {
+          "role": "target",
+          "fileName": "adaptive-checkpoint.json",
+          "sourceSha256": "d2bf901c611780731a2c6de13fd0516d0a8a55ef18aa528c2220a911607d2ef9",
+          "exportSha256": "d2bf901c611780731a2c6de13fd0516d0a8a55ef18aa528c2220a911607d2ef9",
+          "importSha256": "d2bf901c611780731a2c6de13fd0516d0a8a55ef18aa528c2220a911607d2ef9",
+          "sizeBytes": 646,
+          "hashesMatch": true,
+          "localPrivateSourcePath": "local-private:not-shareable:\u003Ctest-temp-root\u003E/source-assets/prompt-to-task/target/.xiigen/prompt-to-task/adaptive-checkpoint.json",
+          "localPrivateExportPath": "local-private:not-shareable:\u003Ctest-temp-root\u003E/export-packets/prompt-to-task/adaptive-checkpoint.json",
+          "localPrivateImportPath": "local-private:not-shareable:\u003Ctest-temp-root\u003E/import-packets/prompt-to-task/adaptive-checkpoint.json"
+        },
+        {
+          "role": "backup",
+          "fileName": "backup-adaptive-checkpoint.json",
+          "sourceSha256": "9467d48902e4fd8442e7e63f9ba6279b84dab2a9b5a45bd35e56b2019f2f189f",
+          "exportSha256": "9467d48902e4fd8442e7e63f9ba6279b84dab2a9b5a45bd35e56b2019f2f189f",
+          "importSha256": "9467d48902e4fd8442e7e63f9ba6279b84dab2a9b5a45bd35e56b2019f2f189f",
+          "sizeBytes": 646,
+          "hashesMatch": true,
+          "localPrivateSourcePath": "local-private:not-shareable:\u003Ctest-temp-root\u003E/source-assets/prompt-to-task/backup/.xiigen/prompt-to-task/adaptive-checkpoint.json",
+          "localPrivateExportPath": "local-private:not-shareable:\u003Ctest-temp-root\u003E/export-packets/prompt-to-task/backup-adaptive-checkpoint.json",
+          "localPrivateImportPath": "local-private:not-shareable:\u003Ctest-temp-root\u003E/import-packets/prompt-to-task/backup-adaptive-checkpoint.json"
+        }
+      ],
+      "shareManifestEntries": [
+        {
+          "role": "target",
+          "fileName": "adaptive-checkpoint.json",
+          "sha256": "d2bf901c611780731a2c6de13fd0516d0a8a55ef18aa528c2220a911607d2ef9",
+          "sizeBytes": 646,
+          "localPrivateSourcePath": "local-private:not-shareable:\u003Ctest-temp-root\u003E/source-assets/prompt-to-task/target/.xiigen/prompt-to-task/adaptive-checkpoint.json",
+          "localPrivateExportPath": "local-private:not-shareable:\u003Ctest-temp-root\u003E/export-packets/prompt-to-task/adaptive-checkpoint.json",
+          "localPrivateImportPath": "local-private:not-shareable:\u003Ctest-temp-root\u003E/import-packets/prompt-to-task/adaptive-checkpoint.json",
+          "shareablePath": false,
+          "rawPrivatePromptTextIncluded": false
+        },
+        {
+          "role": "backup",
+          "fileName": "backup-adaptive-checkpoint.json",
+          "sha256": "9467d48902e4fd8442e7e63f9ba6279b84dab2a9b5a45bd35e56b2019f2f189f",
+          "sizeBytes": 646,
+          "localPrivateSourcePath": "local-private:not-shareable:\u003Ctest-temp-root\u003E/source-assets/prompt-to-task/backup/.xiigen/prompt-to-task/adaptive-checkpoint.json",
+          "localPrivateExportPath": "local-private:not-shareable:\u003Ctest-temp-root\u003E/export-packets/prompt-to-task/backup-adaptive-checkpoint.json",
+          "localPrivateImportPath": "local-private:not-shareable:\u003Ctest-temp-root\u003E/import-packets/prompt-to-task/backup-adaptive-checkpoint.json",
+          "shareablePath": false,
+          "rawPrivatePromptTextIncluded": false
+        }
+      ],
+      "semanticQualityClaimed": false,
+      "commonModelMutated": false,
+      "limitation": "PromptToTask imported target is an adaptive overlay checkpoint only; no full PromptToTaskMachine checkpoint plus manifest is available in this slice."
+    },
+    {
+      "machineId": "OrchestrationReasoningMachine",
+      "verdict": "FAIL",
+      "boundaryUsed": "OrchestrationReasoningMachine.LoadCheckpointAsync",
+      "exportPacketCreated": true,
+      "importPacketCreated": true,
+      "importLoadSucceeded": false,
+      "runtimeInvocationSucceeded": false,
+      "testOnlyMachinePlanProbeSucceeded": false,
+      "requestDerivedFromLearnedPattern": false,
+      "probeRequestScope": null,
+      "sourceExportImportHashesMatch": true,
+      "shareManifestRedacted": true,
+      "observedOutput": "ORCHESTRATION_REASONING_SOURCE_ADMISSION_REJECTED",
+      "files": [
+        {
+          "role": "target-checkpoint",
+          "fileName": "checkpoint.json",
+          "sourceSha256": "39d72c1bd672969149370cc4f033804972c9aeeb58d3178fcc2681d501efa114",
+          "exportSha256": "39d72c1bd672969149370cc4f033804972c9aeeb58d3178fcc2681d501efa114",
+          "importSha256": "39d72c1bd672969149370cc4f033804972c9aeeb58d3178fcc2681d501efa114",
+          "sizeBytes": 3509,
+          "hashesMatch": true,
+          "localPrivateSourcePath": "local-private:not-shareable:\u003Ctest-temp-root\u003E/source-assets/orchestration-reasoning/target/checkpoint.json",
+          "localPrivateExportPath": "local-private:not-shareable:\u003Ctest-temp-root\u003E/export-packets/orchestration-reasoning/checkpoint.json",
+          "localPrivateImportPath": "local-private:not-shareable:\u003Ctest-temp-root\u003E/import-packets/orchestration-reasoning/checkpoint.json"
+        },
+        {
+          "role": "target-manifest",
+          "fileName": "manifest.json",
+          "sourceSha256": "41668939a554acc7d6aae8d5d1100b3aec09506e58fcbb83a04a445e7dbd14da",
+          "exportSha256": "41668939a554acc7d6aae8d5d1100b3aec09506e58fcbb83a04a445e7dbd14da",
+          "importSha256": "41668939a554acc7d6aae8d5d1100b3aec09506e58fcbb83a04a445e7dbd14da",
+          "sizeBytes": 722,
+          "hashesMatch": true,
+          "localPrivateSourcePath": "local-private:not-shareable:\u003Ctest-temp-root\u003E/source-assets/orchestration-reasoning/target/manifest.json",
+          "localPrivateExportPath": "local-private:not-shareable:\u003Ctest-temp-root\u003E/export-packets/orchestration-reasoning/manifest.json",
+          "localPrivateImportPath": "local-private:not-shareable:\u003Ctest-temp-root\u003E/import-packets/orchestration-reasoning/manifest.json"
+        },
+        {
+          "role": "target-proof",
+          "fileName": "checkpoint.source-admission-proof.json",
+          "sourceSha256": "39a29434cf7e7bb7fcb7094c93a1ea9ab1ce88e2dcd8efe511964fcfb6b98d41",
+          "exportSha256": "39a29434cf7e7bb7fcb7094c93a1ea9ab1ce88e2dcd8efe511964fcfb6b98d41",
+          "importSha256": "39a29434cf7e7bb7fcb7094c93a1ea9ab1ce88e2dcd8efe511964fcfb6b98d41",
+          "sizeBytes": 1321,
+          "hashesMatch": true,
+          "localPrivateSourcePath": "local-private:not-shareable:\u003Ctest-temp-root\u003E/source-assets/orchestration-reasoning/target/checkpoint.source-admission-proof.json",
+          "localPrivateExportPath": "local-private:not-shareable:\u003Ctest-temp-root\u003E/export-packets/orchestration-reasoning/checkpoint.source-admission-proof.json",
+          "localPrivateImportPath": "local-private:not-shareable:\u003Ctest-temp-root\u003E/import-packets/orchestration-reasoning/checkpoint.source-admission-proof.json"
+        },
+        {
+          "role": "backup-checkpoint",
+          "fileName": "backup-checkpoint.json",
+          "sourceSha256": "478e4d0ddc7d25de0049202521e6a585884d86b59f0f47ee4ef2bc0274ea9ba4",
+          "exportSha256": "478e4d0ddc7d25de0049202521e6a585884d86b59f0f47ee4ef2bc0274ea9ba4",
+          "importSha256": "478e4d0ddc7d25de0049202521e6a585884d86b59f0f47ee4ef2bc0274ea9ba4",
+          "sizeBytes": 3516,
+          "hashesMatch": true,
+          "localPrivateSourcePath": "local-private:not-shareable:\u003Ctest-temp-root\u003E/source-assets/orchestration-reasoning/backup/backup-checkpoint.json",
+          "localPrivateExportPath": "local-private:not-shareable:\u003Ctest-temp-root\u003E/export-packets/orchestration-reasoning/backup-checkpoint.json",
+          "localPrivateImportPath": "local-private:not-shareable:\u003Ctest-temp-root\u003E/import-packets/orchestration-reasoning/backup-checkpoint.json"
+        },
+        {
+          "role": "backup-manifest",
+          "fileName": "backup-manifest.json",
+          "sourceSha256": "94a8d7c77fdea2faa96d85243e1e0a1eebb9cf0dd184192206d6ff3c070ee58a",
+          "exportSha256": "94a8d7c77fdea2faa96d85243e1e0a1eebb9cf0dd184192206d6ff3c070ee58a",
+          "importSha256": "94a8d7c77fdea2faa96d85243e1e0a1eebb9cf0dd184192206d6ff3c070ee58a",
+          "sizeBytes": 743,
+          "hashesMatch": true,
+          "localPrivateSourcePath": "local-private:not-shareable:\u003Ctest-temp-root\u003E/source-assets/orchestration-reasoning/backup/backup-manifest.json",
+          "localPrivateExportPath": "local-private:not-shareable:\u003Ctest-temp-root\u003E/export-packets/orchestration-reasoning/backup-manifest.json",
+          "localPrivateImportPath": "local-private:not-shareable:\u003Ctest-temp-root\u003E/import-packets/orchestration-reasoning/backup-manifest.json"
+        },
+        {
+          "role": "backup-proof",
+          "fileName": "backup-checkpoint.source-admission-proof.json",
+          "sourceSha256": "67ccc550f200cf03cacd45735426ee5b4301be826ae8cce15dfb20cc09e3219d",
+          "exportSha256": "67ccc550f200cf03cacd45735426ee5b4301be826ae8cce15dfb20cc09e3219d",
+          "importSha256": "67ccc550f200cf03cacd45735426ee5b4301be826ae8cce15dfb20cc09e3219d",
+          "sizeBytes": 1321,
+          "hashesMatch": true,
+          "localPrivateSourcePath": "local-private:not-shareable:\u003Ctest-temp-root\u003E/source-assets/orchestration-reasoning/backup/backup-checkpoint.source-admission-proof.json",
+          "localPrivateExportPath": "local-private:not-shareable:\u003Ctest-temp-root\u003E/export-packets/orchestration-reasoning/backup-checkpoint.source-admission-proof.json",
+          "localPrivateImportPath": "local-private:not-shareable:\u003Ctest-temp-root\u003E/import-packets/orchestration-reasoning/backup-checkpoint.source-admission-proof.json"
+        }
+      ],
+      "shareManifestEntries": [
+        {
+          "role": "target-checkpoint",
+          "fileName": "checkpoint.json",
+          "sha256": "39d72c1bd672969149370cc4f033804972c9aeeb58d3178fcc2681d501efa114",
+          "sizeBytes": 3509,
+          "localPrivateSourcePath": "local-private:not-shareable:\u003Ctest-temp-root\u003E/source-assets/orchestration-reasoning/target/checkpoint.json",
+          "localPrivateExportPath": "local-private:not-shareable:\u003Ctest-temp-root\u003E/export-packets/orchestration-reasoning/checkpoint.json",
+          "localPrivateImportPath": "local-private:not-shareable:\u003Ctest-temp-root\u003E/import-packets/orchestration-reasoning/checkpoint.json",
+          "shareablePath": false,
+          "rawPrivatePromptTextIncluded": false
+        },
+        {
+          "role": "target-manifest",
+          "fileName": "manifest.json",
+          "sha256": "41668939a554acc7d6aae8d5d1100b3aec09506e58fcbb83a04a445e7dbd14da",
+          "sizeBytes": 722,
+          "localPrivateSourcePath": "local-private:not-shareable:\u003Ctest-temp-root\u003E/source-assets/orchestration-reasoning/target/manifest.json",
+          "localPrivateExportPath": "local-private:not-shareable:\u003Ctest-temp-root\u003E/export-packets/orchestration-reasoning/manifest.json",
+          "localPrivateImportPath": "local-private:not-shareable:\u003Ctest-temp-root\u003E/import-packets/orchestration-reasoning/manifest.json",
+          "shareablePath": false,
+          "rawPrivatePromptTextIncluded": false
+        },
+        {
+          "role": "target-proof",
+          "fileName": "checkpoint.source-admission-proof.json",
+          "sha256": "39a29434cf7e7bb7fcb7094c93a1ea9ab1ce88e2dcd8efe511964fcfb6b98d41",
+          "sizeBytes": 1321,
+          "localPrivateSourcePath": "local-private:not-shareable:\u003Ctest-temp-root\u003E/source-assets/orchestration-reasoning/target/checkpoint.source-admission-proof.json",
+          "localPrivateExportPath": "local-private:not-shareable:\u003Ctest-temp-root\u003E/export-packets/orchestration-reasoning/checkpoint.source-admission-proof.json",
+          "localPrivateImportPath": "local-private:not-shareable:\u003Ctest-temp-root\u003E/import-packets/orchestration-reasoning/checkpoint.source-admission-proof.json",
+          "shareablePath": false,
+          "rawPrivatePromptTextIncluded": false
+        },
+        {
+          "role": "backup-checkpoint",
+          "fileName": "backup-checkpoint.json",
+          "sha256": "478e4d0ddc7d25de0049202521e6a585884d86b59f0f47ee4ef2bc0274ea9ba4",
+          "sizeBytes": 3516,
+          "localPrivateSourcePath": "local-private:not-shareable:\u003Ctest-temp-root\u003E/source-assets/orchestration-reasoning/backup/backup-checkpoint.json",
+          "localPrivateExportPath": "local-private:not-shareable:\u003Ctest-temp-root\u003E/export-packets/orchestration-reasoning/backup-checkpoint.json",
+          "localPrivateImportPath": "local-private:not-shareable:\u003Ctest-temp-root\u003E/import-packets/orchestration-reasoning/backup-checkpoint.json",
+          "shareablePath": false,
+          "rawPrivatePromptTextIncluded": false
+        },
+        {
+          "role": "backup-manifest",
+          "fileName": "backup-manifest.json",
+          "sha256": "94a8d7c77fdea2faa96d85243e1e0a1eebb9cf0dd184192206d6ff3c070ee58a",
+          "sizeBytes": 743,
+          "localPrivateSourcePath": "local-private:not-shareable:\u003Ctest-temp-root\u003E/source-assets/orchestration-reasoning/backup/backup-manifest.json",
+          "localPrivateExportPath": "local-private:not-shareable:\u003Ctest-temp-root\u003E/export-packets/orchestration-reasoning/backup-manifest.json",
+          "localPrivateImportPath": "local-private:not-shareable:\u003Ctest-temp-root\u003E/import-packets/orchestration-reasoning/backup-manifest.json",
+          "shareablePath": false,
+          "rawPrivatePromptTextIncluded": false
+        },
+        {
+          "role": "backup-proof",
+          "fileName": "backup-checkpoint.source-admission-proof.json",
+          "sha256": "67ccc550f200cf03cacd45735426ee5b4301be826ae8cce15dfb20cc09e3219d",
+          "sizeBytes": 1321,
+          "localPrivateSourcePath": "local-private:not-shareable:\u003Ctest-temp-root\u003E/source-assets/orchestration-reasoning/backup/backup-checkpoint.source-admission-proof.json",
+          "localPrivateExportPath": "local-private:not-shareable:\u003Ctest-temp-root\u003E/export-packets/orchestration-reasoning/backup-checkpoint.source-admission-proof.json",
+          "localPrivateImportPath": "local-private:not-shareable:\u003Ctest-temp-root\u003E/import-packets/orchestration-reasoning/backup-checkpoint.source-admission-proof.json",
+          "shareablePath": false,
+          "rawPrivatePromptTextIncluded": false
+        }
+      ],
+      "semanticQualityClaimed": false,
+      "commonModelMutated": false,
+      "limitation": "Imported target checkpoint failed to load."
+    },
+    {
+      "machineId": "SkillSelectionMachine",
+      "verdict": "PARTIAL_OVERLAY_PORTABILITY_ONLY",
+      "boundaryUsed": "SkillSelectionCorrectionAdaptiveTrainer.LoadCheckpoint imported overlay",
+      "exportPacketCreated": true,
+      "importPacketCreated": true,
+      "importLoadSucceeded": true,
+      "runtimeInvocationSucceeded": false,
+      "testOnlyMachinePlanProbeSucceeded": false,
+      "requestDerivedFromLearnedPattern": false,
+      "probeRequestScope": null,
+      "sourceExportImportHashesMatch": true,
+      "shareManifestRedacted": true,
+      "observedOutput": "correctionProfiles=1; trainedSignalIds=1",
+      "files": [
+        {
+          "role": "target",
+          "fileName": "adaptive-checkpoint.json",
+          "sourceSha256": "040bdab177b8c8b303ec5b2f533fca5f03c2714c94f1f6789046b120004ab16a",
+          "exportSha256": "040bdab177b8c8b303ec5b2f533fca5f03c2714c94f1f6789046b120004ab16a",
+          "importSha256": "040bdab177b8c8b303ec5b2f533fca5f03c2714c94f1f6789046b120004ab16a",
+          "sizeBytes": 924,
+          "hashesMatch": true,
+          "localPrivateSourcePath": "local-private:not-shareable:\u003Ctest-temp-root\u003E/source-assets/skill-selection/target/.xiigen/smart-skills/corrections/adaptive-checkpoint.json",
+          "localPrivateExportPath": "local-private:not-shareable:\u003Ctest-temp-root\u003E/export-packets/skill-selection/adaptive-checkpoint.json",
+          "localPrivateImportPath": "local-private:not-shareable:\u003Ctest-temp-root\u003E/import-packets/skill-selection/adaptive-checkpoint.json"
+        },
+        {
+          "role": "backup",
+          "fileName": "backup-adaptive-checkpoint.json",
+          "sourceSha256": "210a12c5aaf93bfff6c93f88cc4711fd2d0a656980c8c1e1482e64c363504edc",
+          "exportSha256": "210a12c5aaf93bfff6c93f88cc4711fd2d0a656980c8c1e1482e64c363504edc",
+          "importSha256": "210a12c5aaf93bfff6c93f88cc4711fd2d0a656980c8c1e1482e64c363504edc",
+          "sizeBytes": 924,
+          "hashesMatch": true,
+          "localPrivateSourcePath": "local-private:not-shareable:\u003Ctest-temp-root\u003E/source-assets/skill-selection/backup/.xiigen/smart-skills/corrections/adaptive-checkpoint.json",
+          "localPrivateExportPath": "local-private:not-shareable:\u003Ctest-temp-root\u003E/export-packets/skill-selection/backup-adaptive-checkpoint.json",
+          "localPrivateImportPath": "local-private:not-shareable:\u003Ctest-temp-root\u003E/import-packets/skill-selection/backup-adaptive-checkpoint.json"
+        }
+      ],
+      "shareManifestEntries": [
+        {
+          "role": "target",
+          "fileName": "adaptive-checkpoint.json",
+          "sha256": "040bdab177b8c8b303ec5b2f533fca5f03c2714c94f1f6789046b120004ab16a",
+          "sizeBytes": 924,
+          "localPrivateSourcePath": "local-private:not-shareable:\u003Ctest-temp-root\u003E/source-assets/skill-selection/target/.xiigen/smart-skills/corrections/adaptive-checkpoint.json",
+          "localPrivateExportPath": "local-private:not-shareable:\u003Ctest-temp-root\u003E/export-packets/skill-selection/adaptive-checkpoint.json",
+          "localPrivateImportPath": "local-private:not-shareable:\u003Ctest-temp-root\u003E/import-packets/skill-selection/adaptive-checkpoint.json",
+          "shareablePath": false,
+          "rawPrivatePromptTextIncluded": false
+        },
+        {
+          "role": "backup",
+          "fileName": "backup-adaptive-checkpoint.json",
+          "sha256": "210a12c5aaf93bfff6c93f88cc4711fd2d0a656980c8c1e1482e64c363504edc",
+          "sizeBytes": 924,
+          "localPrivateSourcePath": "local-private:not-shareable:\u003Ctest-temp-root\u003E/source-assets/skill-selection/backup/.xiigen/smart-skills/corrections/adaptive-checkpoint.json",
+          "localPrivateExportPath": "local-private:not-shareable:\u003Ctest-temp-root\u003E/export-packets/skill-selection/backup-adaptive-checkpoint.json",
+          "localPrivateImportPath": "local-private:not-shareable:\u003Ctest-temp-root\u003E/import-packets/skill-selection/backup-adaptive-checkpoint.json",
+          "shareablePath": false,
+          "rawPrivatePromptTextIncluded": false
+        }
+      ],
+      "semanticQualityClaimed": false,
+      "commonModelMutated": false,
+      "limitation": "SkillSelection imported target is a correction adaptive overlay checkpoint only; no full SkillSelectionMachine checkpoint plus manifest is available in this slice."
+    }
+  ],
+  "sharePacketPolicy": {
+    "rawPrivatePromptTextIncluded": false,
+    "absolutePrivateSourceTextIncluded": false,
+    "shareablePathPolicy": "No private absolute paths are shareable. Local paths in this report are marked local-private and are evidence only.",
+    "allowedEvidenceFields": [
+      "machine_id",
+      "verdict",
+      "boundary_used",
+      "file_name",
+      "role",
+      "sha256",
+      "size_bytes",
+      "local_private_source_path",
+      "local_private_export_path",
+      "local_private_import_path"
+    ]
+  },
+  "whatThisProves": [
+    "Each track can be copied from local target/backup assets into an export packet, staged into an import path, hash-verified, and loaded through the available public loader boundary.",
+    "OrchestrationReasoning target import uses OrchestrationReasoningMachine.LoadCheckpointAsync from an imported checkpoint, manifest, and admission proof, plus a separate test-only deterministic machine Plan probe.",
+    "PromptToTask and SkillSelection target imports are overlay-only proofs through public adaptive/correction loaders.",
+    "The redacted share manifests contain hashes, file roles, sizes, and local-private path markers only; no raw private prompt text is included."
+  ],
+  "whatThisDoesNotProve": [
+    "This does not prove semantic quality, token savings, universal learnability, promotion readiness, host runtime readiness, common model readiness, or locator update safety.",
+    "The OrchestrationReasoning Plan request is synthetic and pattern-derived from the imported learned pattern Required* signals. It is a deterministic positive portability probe only, not semantic/generalization quality evidence and not host/production runtime invocation.",
+    "PromptToTask and SkillSelection remain PARTIAL_OVERLAY_PORTABILITY_ONLY because only adaptive overlay checkpoint assets are available for this slice.",
+    "Local-private paths are included only as non-shareable evidence markers and must not be published as share packet contents."
+  ],
+  "nextPhase": "FINAL-REVIEW-05"
+}

@@ -1,0 +1,44 @@
+﻿{
+    "experiment":  "E-OPT-STEP",
+    "study":  "E-OPT-STEP-01",
+    "queueRow":  6,
+    "factor":  "Only the first optimizer step-read feeding the RNG capture callback uses validated portable metadata; m/v are not copied for that number",
+    "factorVersion":  "opt-step-metadata-v1",
+    "arms":  [
+                 "A",
+                 "B"
+             ],
+    "armOrder":  "A then B",
+    "updatesPerArm":  2,
+    "batchSize":  1,
+    "lessonOrder":  [
+                        "D-T1",
+                        "D-T2"
+                    ],
+    "noRetry":  true,
+    "input":  {
+                  "path":  "train.jsonl",
+                  "sha256":  "abb353b31fd5c973fe2e84efbb91e465bf9027a90e870903f36ca66718c78a41",
+                  "byteLength":  841,
+                  "expectedPairCount":  2,
+                  "datasetVersion":  "n62-csharp-subtraction-v1"
+              },
+    "b0":  {
+               "weightsSha256":  "a65887cc9d97c793d00e77632013adeba5e2d36efd7e6cebe7e49ba8a9b37911",
+               "manifestSha256":  "c5f4f7da80f427b8e9aac1dabded5849f0cbc6cb444b99d2bf7daac44ec0246d",
+               "step":  1,
+               "dpoApplication":  "InitialBaselineNoUpdate",
+               "checkpointParameterEntries":  55,
+               "baseParameters":  39
+           },
+    "configuration":  {
+                          "configFileSha256":  "e1f960b8c7d883f84c9b4e55d24c7284794cee2fecfd71beac5835d199746f40",
+                          "tokenizerFileSha256":  "e51c91d85ec486863f1862e49b378fa9f34873ee31a993114ba41995f38e5066"
+                      },
+    "sourceIdentity":  {
+                           "sourceManifestSha256":  "58f5251f04e05513489c4c795615874440f4cd4b559f370120af55c63146a933",
+                           "dependencyManifestSha256":  "7bf17db00935c7488afb03320a8e218667bf50b58a790e498740542c06d4ede4"
+                       },
+    "binaryBoundary":  "tools/Rp01SimulationDpo/bin/Release/net9.0",
+    "coldStepNote":  "Step 1 starts with empty m/v, so no payload is avoided there; step 2 reads accumulated moments after the first real lesson."
+}

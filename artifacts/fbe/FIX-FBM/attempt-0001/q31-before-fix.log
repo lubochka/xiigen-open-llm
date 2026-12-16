@@ -1,0 +1,18 @@
+Test run for C:\Projects\llm_mvp_core\Tests\bin\Release\net9.0\LlmFromScratch.Tests.dll (.NETCoreApp,Version=v9.0)
+A total of 1 test files matched the specified pattern.
+[xUnit.net 00:00:07.03]     LlmFromScratch.Tests.ExperimentFixes.FrozenBroadcastLearningTests.RestoredPostfixDpo_PreservesLearningState [FAIL]
+  Failed LlmFromScratch.Tests.ExperimentFixes.FrozenBroadcastLearningTests.RestoredPostfixDpo_PreservesLearningState [413 ms]
+  Error Message:
+   LlmFromScratch.Tests.ExperimentFixes.PublishedEvidenceWriteRefusedException : ЗАПИСЬ В ОПУБЛИКОВАННУЮ ПОПЫТКУ ОПЫТА ОТКЛОНЕНА.
+Это был бы проверочный прогон поверх уже опубликованного наблюдения, а не новая запись опыта.
+Каталог: C:\Projects\llm_mvp_core\artifacts\fbe\FIX-FBM\attempt-0001
+Почему нельзя: хранилище отслеживает внутри каталога файлов: 13; перезапись стёрла бы чужое опубликованное наблюдение.
+Что делать: назначить в карточке свободный номер попытки, и тогда запись опыта снова идёт в хранилище; либо запустить прогон с перенаправлением проверки.
+  Stack Trace:
+     at LlmFromScratch.Tests.ExperimentFixes.ExperimentEvidenceSink.ForDeclaredDirectory(String repositoryRoot, String declaredDirectory, PublishedEvidencePolicy policy) in C:\Projects\llm_mvp_core\Tests\ExperimentFixes\ExperimentEvidenceSink.cs:line 320
+   at LlmFromScratch.Tests.ExperimentFixes.FrozenBroadcastLearningTests.RestoredPostfixDpo_PreservesLearningState() in C:\Projects\llm_mvp_core\Tests\ExperimentFixes\FrozenBroadcastLearningTests.cs:line 78
+   at System.RuntimeMethodHandle.InvokeMethod(Object target, Void** arguments, Signature sig, Boolean isConstructor)
+   at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
+Results File: C:\Projects\llm_mvp_core\artifacts\fbe\FIX-FBM\attempt-0001\q31-before-fix.trx
+
+Failed!  - Failed:     1, Passed:     0, Skipped:     0, Total:     1, Duration: 413 ms - LlmFromScratch.Tests.dll (net9.0)

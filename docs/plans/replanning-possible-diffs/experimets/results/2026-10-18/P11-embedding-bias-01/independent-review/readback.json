@@ -1,0 +1,24 @@
+{
+  "reviewer": "/root/p86_independent_astra_review",
+  "utc": "2026-10-18T14:52:24.465Z",
+  "files": [
+    {
+      "path": "C:/Projects/llm_mvp_core/docs/plans/replanning-possible-diffs/experimets/results/2026-10-18/P11-embedding-bias-01/independent-review/review.md",
+      "sha256": "eaf4d5459cbfcf483ea9ad12f1e1cd155b15332c6f5a98a9205b12200cccedd0",
+      "line": 3,
+      "quote": "18 октября 2026. **REVIEW_ACCEPT_COMPONENT_ONLY.** Reviewer `/root/p86_independent_astra_review` подтверждает два отдельных компонентных сравнения: восстановление backward Embedding и Linear Bias внутри изолированного harness. Исправлений авторского пакета для этого узкого вывода не требуется. Окончательное принятие — после личной проверки родителем. Обучение, production-исправление и качество RP01 этим не доказаны."
+    },
+    {
+      "path": "C:/Projects/llm_mvp_core/docs/plans/replanning-possible-diffs/experimets/results/2026-10-18/README.md",
+      "sha256": "8259ce615afee28334fd9186e981ace5f1406348258013be5f60eb28afc7be34",
+      "line": 8,
+      "quote": "| [P11.1 / P11.2 — P11-embedding-bias-01](P11-embedding-bias-01/report.md) | Независимый [review](P11-embedding-bias-01/independent-review/review.md): REVIEW_ACCEPT_COMPONENT_ONLY; окончательное принятие родителем впереди | Один отдельный rerun exit 0: шесть детерминированных файлов совпали; пересчитаны 51 строка/17 координат. B реально исполняет scatter-add/reduce-sum через native graph; forward и weight path сохранены; frozen контроли проходят | Updates=0; полного SFT/предметного качества нет. Проверен bias с trainable Weight. У LoRA base embedding frozen, у LlmModel bias=false; причина RP01 качества не доказана. |"
+    },
+    {
+      "path": "C:/Projects/llm_mvp_core/docs/plans/replanning-possible-diffs/experimets/results/2026-10-18/execution-log.md",
+      "sha256": "16506fd29d67d7f37a916f37b827f46837d0d4a745de2f85605447d59cfef276",
+      "line": 54,
+      "quote": "Предварительное решение reviewer — **REVIEW_ACCEPT_COMPONENT_ONLY**; исправлений для узкого вывода не требуется. В проверке bias Weight trainable; только-bias-training не проверен. Frozen controls имеют null/reachability assertions, отдельной frozen FD-сетки нет. Полный SFT, production fix и ordinary consumer quality не выполнены; проверенный RP01 LoRA base frozen, LlmModel bias=false. Авторский report сохранён неизменным. [Полный независимый review](P11-embedding-bias-01/independent-review/review.md). Окончательное принятие — после личного чтения родителем; следующая назначенная стадия программы продолжается отдельно."
+    }
+  ]
+}

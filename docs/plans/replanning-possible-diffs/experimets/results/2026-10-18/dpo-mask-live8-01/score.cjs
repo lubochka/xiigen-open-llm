@@ -1,0 +1,15 @@
+// Post-output semantic scoring only. No gold is passed to the native learner/generator.
+const fs=require('fs'),path=require('path'),vm=require('vm');const root=__dirname;
+const read=n=>JSON.parse(fs.readFileSync(path.join(root,n),'utf8').replace(/^\uFEFF/,''));
+const source=fs.readFileSync(path.join(root,'inputs/score.cjs'),'utf8');const context={};vm.createContext(context);
+vm.runInContext(source.slice(source.indexOf('const normalize='),source.indexOf('const scored='))+'\nthis.assessFrozen=assess;',context);
+const gold=read('inputs/panel-gold.json');
+for(const arm of ['before','after']){
+ if(!fs.existsSync(path.join(root,arm,'completion.json')))continue;
+ // Compatibility fields select a successfully generated, non-bootstrap text for the old semantic rubric.
+ // They are scorer inputs only, NOT claims that a Flow/adapter/verifier was invoked.
+ const scored=read(arm+'/raw-outputs.json').map(r=>{const nativeGenerationSucceeded=typeof r.actual==='string'&&r.receipt?.text===r.actual&&r.receipt.generatedTokenCount>0;return {...r,nativeGenerationSucceeded,...context.assessFrozen({actual:r.actual,success:nativeGenerationSucceeded,verdict:'TRANSLATED',adapterId:'scorer-native-generated-text'},gold.cases.find(g=>g.id===r.id))};});
+ const summary=['all','exact','heldout','near','composition','edge'].map(bucket=>{const rows=scored.filter(r=>bucket==='all'||(bucket==='heldout'?r.bucket!=='exact':r.bucket===bucket));return{bucket,total:rows.length,correct:rows.filter(r=>r.correct).length,strictAcceptedMatches:rows.filter(r=>r.listedMeaning).length,nativeGenerationSucceeded:rows.filter(r=>r.nativeGenerationSucceeded).length,nonempty:rows.filter(r=>r.answered).length,queryMs:rows.reduce((s,r)=>s+r.elapsedMs,0)};});
+ fs.writeFileSync(path.join(root,arm,'scores.json'),JSON.stringify(scored,null,2));fs.writeFileSync(path.join(root,arm,'score-summary.json'),JSON.stringify(summary,null,2));console.log(arm,JSON.stringify(summary));
+}
+if(fs.existsSync(path.join(root,'after/scores.json'))){const a=read('before/scores.json'),b=read('after/scores.json');const delta={correctBefore:a.filter(x=>x.correct).length,correctAfter:b.filter(x=>x.correct).length,gained:b.filter(y=>y.correct&&!a.find(x=>x.id===y.id).correct).map(x=>x.id),lost:a.filter(x=>x.correct&&!b.find(y=>x.id===y.id).correct).map(x=>x.id),identicalAnswers:b.filter(y=>y.actual===a.find(x=>x.id===y.id).actual).length,rows:b.map(y=>({id:y.id,bucket:y.bucket,source:y.source,before:a.find(x=>x.id===y.id).actual,after:y.actual,beforeCorrect:a.find(x=>x.id===y.id).correct,afterCorrect:y.correct}))};delta.userNonRegressionCriterion=delta.correctAfter>=delta.correctBefore;delta.qualityConclusion=delta.correctAfter>delta.correctBefore?'OBSERVED_GAIN':delta.correctAfter===delta.correctBefore?'NO_OBSERVED_GAIN':'REGRESSION';fs.writeFileSync(path.join(root,'comparison.json'),JSON.stringify(delta,null,2));console.log(JSON.stringify({before:delta.correctBefore,after:delta.correctAfter,gained:delta.gained,lost:delta.lost,identicalAnswers:delta.identicalAnswers,qualityConclusion:delta.qualityConclusion}));}

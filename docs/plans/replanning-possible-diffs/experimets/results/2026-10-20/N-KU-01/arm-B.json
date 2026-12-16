@@ -1,0 +1,521 @@
+{
+  "experiment": "N-KU-01",
+  "arm": "B",
+  "startedUtc": "2026-10-20T08:44:45.1334823Z",
+  "binding": {
+    "LabelGeneratorType": "ExperimentsV2.Rp01Micro.NKu01.VariantB.ActionLabelGenerator",
+    "PredictorType": "ExperimentsV2.Rp01Micro.NKu01.VariantB.FileActionKnnPredictor",
+    "labelGeneratorAssembly": "C:\\Projects\\llm_mvp_core\\experiments-v2\\RP01-MICRO\\N-KU-01\\runner\\bin\\Release\\net9.0\\ExperimentsV2.dll",
+    "labelGeneratorAssemblySha256": "5BF14CC66B31796B457C6B77528F82EC24F124B833A25EFF1BBAE9863A180FE2",
+    "runnerAssembly": "ExperimentsV2, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+    "boundToProductType": false
+  },
+  "sourceHashes": {
+    "productFileActionKnn": "E0A59CC09C17B2CA749784A18551EF4F1B2EDF46C492F07435B4E28CFF0A2F6A",
+    "productFacade": "B09FAC92C1396FA53F24B345CDB6D904AF7F15805E4CF02D5EB26F7804BB9D1F",
+    "copy": "36EC81B1C0D7CE3AE755AD40E485C863E77C2842AA189F3ABDB6AD0985E85C03",
+    "entry": "6A5E7EB4704FD1CE98BAD5ABD11DBB0EFA982F0FF7E5BC4EF0C428E0F87FEC3F",
+    "runner": "5CC2949EA4FB562C06F59F5AAE27D6337FEBF8BD92C3868D1DFC2B83115B2941",
+    "inputs": "EE20AECDE183FCB21AB8F28EC06ED8B494BE4B7DD1A6F290D1ACB53A85A053DF",
+    "gold": "E3B528D55E7D06A084EF3C856DEC8F45D813053DD297E76ED0030966A3BE8D18"
+  },
+  "copyDiff": {
+    "productLines": 165,
+    "copyLines": 165,
+    "differingLineCount": 2,
+    "differing": [
+      {
+        "line": 6,
+        "product": "namespace SemanticCompiler.Prediction;",
+        "copy": "namespace ExperimentsV2.Rp01Micro.NKu01.VariantB; // N-KU-01 variant B: copy of 12.SemanticCompiler/Prediction/FileActionKnn.cs (blob ef7a88a3, HEAD a8222d1b); differs from A only in this line and the hasLoop line."
+      },
+      {
+        "line": 53,
+        "product": "                node.Kind() == SyntaxKind.WhileStatement);",
+        "copy": "                node.Kind() == SyntaxKind.WhileStatement || node.Kind() == SyntaxKind.DoStatement); // N-KU-01 single factor: a do-while loop is also an existing loop, so it must not be labelled ADD_LOOP."
+      }
+    ]
+  },
+  "warmUp": {
+    "elapsedMs": 147.0894,
+    "note": "throwaway entry: 1 neutral source labelled\u002Bvectorized, no Train; 1 guard query"
+  },
+  "state0": [
+    {
+      "id": "KQ1",
+      "answer": null,
+      "elapsedMs": 0.0015
+    },
+    {
+      "id": "KQ2",
+      "answer": null,
+      "elapsedMs": 0.0003
+    },
+    {
+      "id": "KQ3",
+      "answer": null,
+      "elapsedMs": 0
+    },
+    {
+      "id": "KQ4",
+      "answer": null,
+      "elapsedMs": 0
+    }
+  ],
+  "training": {
+    "lessons": [
+      {
+        "id": "K1",
+        "teacherLabel": "ADD_METHOD",
+        "features": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0.025641026,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0.025641026,
+          0,
+          0,
+          0,
+          0,
+          0.025641026,
+          0,
+          0.025641026,
+          0,
+          0.051282052,
+          0.025641026,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "id": "K2",
+        "teacherLabel": "ADD_METHOD",
+        "features": [
+          0.023809524,
+          0,
+          0,
+          0,
+          0,
+          0.023809524,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0.023809524,
+          0,
+          0,
+          0,
+          0,
+          0.023809524,
+          0,
+          0.023809524,
+          0,
+          0.04761905,
+          0.023809524,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "id": "K3",
+        "teacherLabel": "ADD_METHOD",
+        "features": [
+          0,
+          0,
+          0.025641026,
+          0,
+          0,
+          0.025641026,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0.025641026,
+          0,
+          0,
+          0,
+          0,
+          0.025641026,
+          0,
+          0.025641026,
+          0,
+          0.051282052,
+          0.025641026,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "id": "K4",
+        "teacherLabel": "ADD_LOOP",
+        "features": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0.071428575,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0.071428575,
+          0,
+          0.071428575,
+          0,
+          0.14285715,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    ],
+    "trainCalls": 1,
+    "rowsInMemory": 4,
+    "elapsedMs": 123.8038,
+    "cpuMs": 93.75,
+    "allocatedBytes": 1169344,
+    "note": "elapsed covers Label \u002B FeatureVector for 4 lessons \u002B one predictor.Train"
+  },
+  "state1": [
+    {
+      "id": "KQ1",
+      "answer": "ADD_METHOD",
+      "elapsedMs": 22.8358
+    },
+    {
+      "id": "KQ2",
+      "answer": "ADD_METHOD",
+      "elapsedMs": 0.4904
+    },
+    {
+      "id": "KQ3",
+      "answer": "ADD_METHOD",
+      "elapsedMs": 1.9679
+    },
+    {
+      "id": "KQ4",
+      "answer": "ADD_METHOD",
+      "elapsedMs": 0.7672
+    }
+  ],
+  "queriesAfterTraining": {
+    "cpuMs": 31.25,
+    "allocatedBytes": 45152,
+    "elapsedMsTotal": 26.0613
+  },
+  "counters": {
+    "trainCalls": 1,
+    "predictCalls": 4,
+    "guardNullReturns": 4,
+    "predictCallsBeforeTraining": 0,
+    "guardNullBeforeTraining": 4,
+    "optimizerUpdates": 0,
+    "neuralLayers": "n/a: memory table, no neural model"
+  },
+  "memoryState": {
+    "rows": 4,
+    "featureLength": 30,
+    "estimatedPayloadBytes": 496,
+    "note": "payload estimate: floats of all feature vectors plus one int label per row; object overhead excluded"
+  },
+  "process": {
+    "wallMsMeasuredPhases": 300.5323,
+    "totalProcessCpuMs": 546.875,
+    "peakWorkingSetBytes": 45408256,
+    "gcTotalAllocatedBytes": 7102112,
+    "runtime": "9.0.18",
+    "os": "Microsoft Windows NT 10.0.26300.0",
+    "machine": "HOST_NAME"
+  },
+  "diagnosticNeighbours": [
+    {
+      "id": "KQ1",
+      "features": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0.022222223,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0.022222223,
+        0,
+        0,
+        0,
+        0,
+        0.022222223,
+        0,
+        0.022222223,
+        0,
+        0.044444446,
+        0.044444446,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "rankedLessons": [
+        {
+          "lesson": "K1",
+          "label": "ADD_METHOD",
+          "distance": 0.037749497160613155
+        },
+        {
+          "lesson": "K3",
+          "label": "ADD_METHOD",
+          "distance": 0.08712901941556517
+        },
+        {
+          "lesson": "K2",
+          "label": "ADD_METHOD",
+          "distance": 0.0871290636513522
+        },
+        {
+          "lesson": "K4",
+          "label": "ADD_LOOP",
+          "distance": 0.2362373439405916
+        }
+      ],
+      "top3": [
+        "K1",
+        "K3",
+        "K2"
+      ]
+    },
+    {
+      "id": "KQ2",
+      "features": [
+        0.02631579,
+        0,
+        0,
+        0,
+        0,
+        0.05263158,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0.02631579,
+        0,
+        0,
+        0,
+        0,
+        0.02631579,
+        0,
+        0.02631579,
+        0,
+        0.05263158,
+        0.02631579,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "rankedLessons": [
+        {
+          "lesson": "K2",
+          "label": "ADD_METHOD",
+          "distance": 0.035236218071918124
+        },
+        {
+          "lesson": "K1",
+          "label": "ADD_METHOD",
+          "distance": 0.07549966873363112
+        },
+        {
+          "lesson": "K3",
+          "label": "ADD_METHOD",
+          "distance": 0.1229419766854285
+        },
+        {
+          "lesson": "K4",
+          "label": "ADD_LOOP",
+          "distance": 0.16137216274244826
+        }
+      ],
+      "top3": [
+        "K2",
+        "K1",
+        "K3"
+      ]
+    },
+    {
+      "id": "KQ3",
+      "features": [
+        0.022727273,
+        0,
+        0,
+        0,
+        0.022727273,
+        0.022727273,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0.022727273,
+        0,
+        0,
+        0,
+        0,
+        0.022727273,
+        0,
+        0.022727273,
+        0,
+        0.045454547,
+        0.022727273,
+        0,
+        0,
+        0,
+        0.022727273,
+        0,
+        0
+      ],
+      "rankedLessons": [
+        {
+          "lesson": "K2",
+          "label": "ADD_METHOD",
+          "distance": 0.08712911025169356
+        },
+        {
+          "lesson": "K1",
+          "label": "ADD_METHOD",
+          "distance": 0.13397462613348687
+        },
+        {
+          "lesson": "K3",
+          "label": "ADD_METHOD",
+          "distance": 0.1784161921248869
+        },
+        {
+          "lesson": "K4",
+          "label": "ADD_LOOP",
+          "distance": 0.23623738417402662
+        }
+      ],
+      "top3": [
+        "K2",
+        "K1",
+        "K3"
+      ]
+    },
+    {
+      "id": "KQ4",
+      "features": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0.05,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0.05,
+        0,
+        0,
+        0,
+        0,
+        0.05,
+        0,
+        0.05,
+        0,
+        0.1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "rankedLessons": [
+        {
+          "lesson": "K1",
+          "label": "ADD_METHOD",
+          "distance": 0.05719098242737064
+        },
+        {
+          "lesson": "K4",
+          "label": "ADD_LOOP",
+          "distance": 0.06458565330651478
+        },
+        {
+          "lesson": "K2",
+          "label": "ADD_METHOD",
+          "distance": 0.10557281264445972
+        },
+        {
+          "lesson": "K3",
+          "label": "ADD_METHOD",
+          "distance": 0.10557283177743293
+        }
+      ],
+      "top3": [
+        "K1",
+        "K4",
+        "K2"
+      ]
+    }
+  ],
+  "productEquivalence": null
+}

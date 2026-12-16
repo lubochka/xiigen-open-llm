@@ -1,0 +1,73 @@
+{
+  "timings": [
+    {
+      "caseId": "embedding",
+      "arm": "A_native",
+      "warmup": 100,
+      "iterations": 1000,
+      "elapsedMs": 3.3722,
+      "microsecondsPerOperation": 3.3722,
+      "allocatedBytes": 1432112,
+      "scope": "One harness loop: current forward \u002B native weighted scalar loss \u002B backward \u002B clear leaf Grad; B includes reflection link callback. Constructor/RNG excluded; no optimizer or model. Single timing series per arm; not a production speed estimate."
+    },
+    {
+      "caseId": "embedding",
+      "arm": "B_experimental_link",
+      "warmup": 100,
+      "iterations": 1000,
+      "elapsedMs": 5.9272,
+      "microsecondsPerOperation": 5.9272,
+      "allocatedBytes": 3217392,
+      "scope": "One harness loop: current forward \u002B native weighted scalar loss \u002B backward \u002B clear leaf Grad; B includes reflection link callback. Constructor/RNG excluded; no optimizer or model. Single timing series per arm; not a production speed estimate."
+    },
+    {
+      "caseId": "scalar_bias",
+      "arm": "A_native",
+      "warmup": 100,
+      "iterations": 1000,
+      "elapsedMs": 7.3997,
+      "microsecondsPerOperation": 7.3997,
+      "allocatedBytes": 5345120,
+      "scope": "One harness loop: current forward \u002B native weighted scalar loss \u002B backward \u002B clear leaf Grad; B includes reflection link callback. Constructor/RNG excluded; no optimizer or model. Single timing series per arm; not a production speed estimate."
+    },
+    {
+      "caseId": "scalar_bias",
+      "arm": "B_experimental_link",
+      "warmup": 100,
+      "iterations": 1000,
+      "elapsedMs": 6.175,
+      "microsecondsPerOperation": 6.175,
+      "allocatedBytes": 6192112,
+      "scope": "One harness loop: current forward \u002B native weighted scalar loss \u002B backward \u002B clear leaf Grad; B includes reflection link callback. Constructor/RNG excluded; no optimizer or model. Single timing series per arm; not a production speed estimate."
+    },
+    {
+      "caseId": "vector_bias",
+      "arm": "A_native",
+      "warmup": 100,
+      "iterations": 1000,
+      "elapsedMs": 5.9923,
+      "microsecondsPerOperation": 5.9923,
+      "allocatedBytes": 5576112,
+      "scope": "One harness loop: current forward \u002B native weighted scalar loss \u002B backward \u002B clear leaf Grad; B includes reflection link callback. Constructor/RNG excluded; no optimizer or model. Single timing series per arm; not a production speed estimate."
+    },
+    {
+      "caseId": "vector_bias",
+      "arm": "B_experimental_link",
+      "warmup": 100,
+      "iterations": 1000,
+      "elapsedMs": 6.5958,
+      "microsecondsPerOperation": 6.5958000000000006,
+      "allocatedBytes": 6440112,
+      "scope": "One harness loop: current forward \u002B native weighted scalar loss \u002B backward \u002B clear leaf Grad; B includes reflection link callback. Constructor/RNG excluded; no optimizer or model. Single timing series per arm; not a production speed estimate."
+    }
+  ],
+  "workingSetAtEndBytes": 40910848,
+  "peakWorkingSetBytes": 40910848,
+  "memoryScope": "Only this harness process. Shared lifetime peak includes all cases/arms/startup; not isolated A/B peaks or whole computer/build process group.",
+  "vram": "N/A: no GPU calls",
+  "updates": 0,
+  "componentLayerRule": "One Embedding or one Linear Module instantiated per case/arm; constructor excluded from timing. LlmModel not instantiated.",
+  "modelLayers": "N/A: no neural model instantiated; component modules counted separately",
+  "unitFlowLevels": "N/A: no Unit/Flow",
+  "elapsedHarnessMs": 273.7395
+}

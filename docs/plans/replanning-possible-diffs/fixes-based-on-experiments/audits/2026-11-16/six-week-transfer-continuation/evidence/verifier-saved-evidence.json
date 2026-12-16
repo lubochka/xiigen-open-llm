@@ -1,0 +1,119 @@
+{
+  "audit_source_sha": "2227b2c99215c0b198101f8387eb216acafa6ce4",
+  "new_native_runs": 0,
+  "finding": "F-EXP-01",
+  "classification": "source-confirmed consumer gap; marker substring runtime not newly run",
+  "accepted_parts": [
+    {
+      "id": "R24/P56",
+      "scope": "signature requirements whole-word matcher",
+      "saved_primary_main": {
+        "before": "3/4",
+        "after": "4/4"
+      },
+      "saved_edge": {
+        "before": "2/4",
+        "after": "4/4"
+      },
+      "report": "experiments-v2/RP01-MICRO/P5601/results/attempt-0001/report.md",
+      "report_blob": "dc3a13e2816ba124d2126fbc5e96be2dcdee948c"
+    },
+    {
+      "id": "Q60",
+      "commit": "39d79aa76a390b764b423721a294324e86f77a6a",
+      "test": "Tests/ExperimentFixes/Q60TranslationVerifierAdmissionTests.cs",
+      "test_blob": "1e615ae6d6b87175fa8128c27746460534fe2d93",
+      "receipt": "artifacts/fbe/FIX-N60/attempt-0001/tests/clean-final/q60-clean-final.trx",
+      "receipt_blob": "be83e389802862e089883bcc049b73df71bf5d33",
+      "total": 2,
+      "passed": 2,
+      "failed": 0,
+      "new_run": false,
+      "observed": {
+        "source": "Она спокойно закрыла окно.",
+        "required_marker": "спокойно",
+        "terms": [
+          "calmly",
+          "serenely"
+        ],
+        "omission": "She closed the window.",
+        "omission_accepted": false,
+        "learned_alternative": "She serenely closed the window.",
+        "learned_alternative_accepted": true
+      }
+    }
+  ],
+  "source_chain": [
+    {
+      "path": "27.TranslationDomain/TranslationStructuredBatchBuilder.cs",
+      "blob": "923213f0b01689617d4963091d189fab55de451e",
+      "lines": "199-215",
+      "fact": "writer emits translated quality marker issue"
+    },
+    {
+      "path": "27.TranslationDomain/TranslationTrainedUnits.cs",
+      "blob": "1ae9111175f00f022b24e67d79e917d4e12aa2e7",
+      "lines": "1488-1513",
+      "fact": "quality marker bypasses signature dictionary and trains source marker dictionary"
+    },
+    {
+      "path": "27.TranslationDomain/TranslationTrainedUnits.cs",
+      "lines": "1415-1422",
+      "fact": "signature path uses whole-word matcher"
+    },
+    {
+      "path": "27.TranslationDomain/TranslationTrainedUnits.cs",
+      "lines": "1424-1431",
+      "fact": "source marker uses Any substring Contains"
+    },
+    {
+      "path": "27.TranslationDomain/TranslationTrainedUnits.cs",
+      "lines": "1597-1671",
+      "fact": "existing matcher uses letter/digit word runs with ordinal case-insensitive equality"
+    }
+  ],
+  "minimal_followup": {
+    "training": "reuse one existing Q60 three-pair fit; no repeated historical P56/N60 experiment",
+    "change": "source-marker Any(ContainsRequiredTermAsWholeWords), preserving Any alternatives",
+    "retained_reads": [
+      "She closed the window. -> false",
+      "She serenely closed the window. -> true"
+    ],
+    "proposed_new_contract_input": "She uncalmly closed the window.",
+    "proposed_new_contract_expected": false,
+    "new_input_was_observed": false,
+    "scope": "trained verifier decisions after ordinary product learner, not full translator e2e"
+  },
+  "second_finding": {
+    "id": "F-EXP-02",
+    "classification": "stale owner-card entry",
+    "path": "docs/plans/replanning-possible-diffs/fixes-based-on-experiments/11-translation-verifier-admission.md",
+    "lines": "8-10",
+    "fact": "entry states held scope and old proposed test absent; current registry and saved Q60 receipt contain accepted minimal repair",
+    "repair": "add current accepted entry and existing test link while retaining historical N60 3/4"
+  },
+  "rejected_hypotheses": [
+    {
+      "hypothesis": "live model changes leave transformer KNN index stale",
+      "reason": "no ordinary post-index model-mutating caller established; not reported as defect"
+    }
+  ],
+  "skills": [
+    {
+      "path": "docs/skills/test-integrity-SKILL.md",
+      "application": "actual executed branch versus green test count"
+    },
+    {
+      "path": "docs/skills/systematic-debugging-SKILL.md",
+      "application": "trace writer-memory-reader before repair"
+    },
+    {
+      "path": "docs/skills/score-interpretation-SKILL.md",
+      "application": "separate false acceptance and false rejection, avoid composite-only claim"
+    },
+    {
+      "path": "docs/skills/experiment-design-SKILL.md",
+      "application": "preserve whole-word scope, no new polarity/generalization experiment"
+    }
+  ]
+}

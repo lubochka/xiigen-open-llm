@@ -1,0 +1,214 @@
+[
+  {
+    "phase": "empty",
+    "semantic_hash": "1fdb7ed67d9750e54202d9b249a6da7168d5cb6a888b762829a29aa1a75f184c",
+    "semantic_hash_note": "only exported_at_utc is excluded; keys and identity lists are sorted, numbers and pairs are kept",
+    "raw": {
+      "schema_version": 3,
+      "machine_id": "orchestration-plan-machine",
+      "domain_tag": "ProjectWikiDomain.OrchestrationPlan",
+      "version": "0.1.0",
+      "exported_at_utc": "2026-10-22T21:34:01.4652047+00:00",
+      "flow_grounding_knn": [],
+      "flow_grounding_weights": {},
+      "knn_store": [],
+      "pattern_map": {},
+      "human_explanation_knn": [],
+      "human_explanation_pattern_map": {},
+      "trained_pair_ids": [],
+      "mode1_promoted_pair_ids": [],
+      "mode2_promoted_pair_ids": [],
+      "mode3_promoted_pair_ids": [],
+      "orchestration_loop": null,
+      "training_progress_score": 0,
+      "last_evaluation_gate": null
+    }
+  },
+  {
+    "phase": "after-lessons",
+    "semantic_hash": "5b3d68a4adb9d5b73308fcc906e80fc5ac0bf32950acac61cea5fa33de9d2a1f",
+    "semantic_hash_note": "only exported_at_utc is excluded; keys and identity lists are sorted, numbers and pairs are kept",
+    "raw": {
+      "schema_version": 3,
+      "machine_id": "orchestration-plan-machine",
+      "domain_tag": "ProjectWikiDomain.OrchestrationPlan",
+      "version": "0.1.2",
+      "exported_at_utc": "2026-10-22T21:34:01.6871583+00:00",
+      "flow_grounding_knn": [
+        {
+          "pair_id": "00-b",
+          "mode": "Mode1LearnedFlowGrounding",
+          "prompt": "validate payment ledger release",
+          "chosen": {
+            "flow_ref": "LAB-B",
+            "title": "Receipt plan",
+            "source_path": "simulation:IDENTITY/00-b",
+            "plan_text": "Validate payment, persist the ledger, then release the receipt."
+          },
+          "rejected_text": "Release the receipt before validating payment.",
+          "expected_route_mode": "LearnedFlowGrounding",
+          "expected_boundary_source": "Classifier",
+          "expected_ml_generated": true,
+          "expected_intent_kind": "ImplementationExecutionRequest",
+          "flow_ref": "LAB-B",
+          "source_bundle_id": "simulation:IDENTITY/00-b",
+          "is_held_out": false
+        },
+        {
+          "pair_id": "10-a",
+          "mode": "Mode1LearnedFlowGrounding",
+          "prompt": "validate payment approval ledger archive audit compliance evidence journal record retention reconciliation balance account transaction customer invoice consent signature security trace backup version timestamp report settlement currency receipt notification queue pending review deadline exception checksum authorization persist recovery replica durability log history status monitoring integrity",
+          "chosen": {
+            "flow_ref": "LAB-A",
+            "title": "Approval ledger plan",
+            "source_path": "simulation:IDENTITY/10-a",
+            "plan_text": "Validate approval before writing the ledger; preserve the approval record."
+          },
+          "rejected_text": "Write the ledger without validating approval.",
+          "expected_route_mode": "LearnedFlowGrounding",
+          "expected_boundary_source": "Classifier",
+          "expected_ml_generated": true,
+          "expected_intent_kind": "ImplementationExecutionRequest",
+          "flow_ref": "LAB-A",
+          "source_bundle_id": "simulation:IDENTITY/10-a",
+          "is_held_out": false
+        }
+      ],
+      "flow_grounding_weights": {
+        "LAB-A": {
+          "input_feature_weights": {
+            "validate": 1,
+            "payment": 1,
+            "approval": 1,
+            "ledger": 1,
+            "archive": 1,
+            "audit": 1,
+            "compliance": 1,
+            "evidence": 1,
+            "journal": 1,
+            "record": 1,
+            "retention": 1,
+            "reconciliation": 1,
+            "balance": 1,
+            "account": 1,
+            "transaction": 1,
+            "customer": 1,
+            "invoice": 1,
+            "consent": 1,
+            "signature": 1,
+            "security": 1,
+            "trace": 1,
+            "backup": 1,
+            "version": 1,
+            "timestamp": 1,
+            "report": 1,
+            "settlement": 1,
+            "currency": 1,
+            "receipt": 1,
+            "notification": 1,
+            "queue": 1,
+            "pending": 1,
+            "review": 1,
+            "deadline": 1,
+            "exception": 1,
+            "checksum": 1,
+            "authorization": 1,
+            "persist": 1,
+            "recovery": 1,
+            "replica": 1,
+            "durability": 1,
+            "log": 1,
+            "history": 1,
+            "status": 1,
+            "monitoring": 1,
+            "integrity": 1
+          },
+          "allowed_scope_features": {
+            "lab": 1,
+            "a": 1
+          },
+          "label_descriptor_features": {
+            "approval": 1,
+            "ledger": 1,
+            "plan": 1
+          },
+          "evidence_only_target_features": {
+            "lab": 1,
+            "a": 1
+          },
+          "phase_weights": {
+            "classification": 1,
+            "plan": 1,
+            "gate": 1
+          },
+          "artifact_weights": {
+            "learned-flow-plan": 1,
+            "state": 0.5
+          },
+          "gate_weights": {
+            "Gate B": 1,
+            "approval": 0.5
+          },
+          "stack_weights": {
+            "project-wiki": 1,
+            "orchestration": 1
+          }
+        },
+        "LAB-B": {
+          "input_feature_weights": {
+            "validate": 1,
+            "payment": 1,
+            "ledger": 1,
+            "release": 1
+          },
+          "allowed_scope_features": {
+            "lab": 1,
+            "b": 1
+          },
+          "label_descriptor_features": {
+            "receipt": 1,
+            "plan": 1
+          },
+          "evidence_only_target_features": {
+            "lab": 1,
+            "b": 1
+          },
+          "phase_weights": {
+            "classification": 1,
+            "plan": 1,
+            "gate": 1
+          },
+          "artifact_weights": {
+            "learned-flow-plan": 1,
+            "state": 0.5
+          },
+          "gate_weights": {
+            "Gate B": 1,
+            "approval": 0.5
+          },
+          "stack_weights": {
+            "project-wiki": 1,
+            "orchestration": 1
+          }
+        }
+      },
+      "knn_store": [],
+      "pattern_map": {},
+      "human_explanation_knn": [],
+      "human_explanation_pattern_map": {},
+      "trained_pair_ids": [
+        "00-b",
+        "10-a"
+      ],
+      "mode1_promoted_pair_ids": [
+        "00-b",
+        "10-a"
+      ],
+      "mode2_promoted_pair_ids": [],
+      "mode3_promoted_pair_ids": [],
+      "orchestration_loop": null,
+      "training_progress_score": 0.10200000000000001,
+      "last_evaluation_gate": null
+    }
+  }
+]

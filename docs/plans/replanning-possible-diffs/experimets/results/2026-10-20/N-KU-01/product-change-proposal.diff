@@ -1,0 +1,20 @@
+N-KU-01: proposed product change. NOT APPLIED. Luba decides whether it enters product code through the full fix chain.
+Target: 12.SemanticCompiler/Prediction/FileActionKnn.cs (blob ef7a88a3c4c2540569b9ce6f204d8e4750875501), line 53.
+Tested form: 35.ExperimentsV2/Experiments/Rp01Micro/NKu01/VariantB/FileActionKnn.cs line 53 (same logic, condition on one line).
+This proposal keeps the product's one-condition-per-line style and adds the required human comments; the logic is identical.
+Out of scope here: ForEachVariableStatement (foreach with deconstruction) is also missed by hasLoop; it needs its own profile.
+Out of scope here: TargetKinds in FeatureVector has no DoStatement, so the memory vector does not see do-while at all.
+
+diff --git a/12.SemanticCompiler/Prediction/FileActionKnn.cs b/12.SemanticCompiler/Prediction/FileActionKnn.cs
+--- a/12.SemanticCompiler/Prediction/FileActionKnn.cs
++++ b/12.SemanticCompiler/Prediction/FileActionKnn.cs
+@@ -50,7 +50,8 @@ public static class ActionLabelGenerator
+             var hasLoop = method.Body.DescendantNodes().Any(node =>
+                 node.Kind() == SyntaxKind.ForEachStatement ||
+                 node.Kind() == SyntaxKind.ForStatement ||
+-                node.Kind() == SyntaxKind.WhileStatement);
++                node.Kind() == SyntaxKind.WhileStatement || // a while loop already walks the collection
++                node.Kind() == SyntaxKind.DoStatement); // a do-while loop is also an existing loop, so the file must not be labelled ADD_LOOP
+             if (hasCollection && !hasLoop)
+                 return ADD_LOOP;
+         }

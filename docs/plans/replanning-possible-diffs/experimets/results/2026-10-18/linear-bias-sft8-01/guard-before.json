@@ -1,0 +1,1054 @@
+{
+  "provenance": {
+    "dll": "C:\\Projects\\llm_mvp_core\\docs\\plans\\replanning-possible-diffs\\experimets\\results\\2026-10-18\\embedding-sft8-01\\after-runtime\\TensorCore.dll",
+    "sha256": "4a329035b28ca0de523c8a640b6260341062deaf05d7aa63dc3ad4aaf0c287c0",
+    "pdb": "C:\\Projects\\llm_mvp_core\\docs\\plans\\replanning-possible-diffs\\experimets\\results\\2026-10-18\\embedding-sft8-01\\after-runtime\\TensorCore.pdb",
+    "pdbSha256": "f9e61c19a39193c88491c42ecd31f8998067a0001b181ecf78baf1f91cb93662",
+    "loaded": "C:\\Projects\\llm_mvp_core\\docs\\plans\\replanning-possible-diffs\\experimets\\results\\2026-10-18\\linear-bias-sft8-01\\bias-guard\\bin\\Release\\net9.0\\TensorCore.dll",
+    "sources": [
+      {
+        "source": "00.TensorCore/Layers/Linear.cs",
+        "sha256": "dd62e8d7bb9dcfd25fc789b21205ee0ee793a4525912e1712cb3e0320fe898d5"
+      },
+      {
+        "source": "00.TensorCore/Core/Tensor.cs",
+        "sha256": "87fed5156b13a4d7ca4743eabc59cc10409ac005634037c594b12f5b0d928c3b"
+      },
+      {
+        "source": "00.TensorCore/Core/TensorOps.cs",
+        "sha256": "91eca0cadd00203fbb587b870a969e5292628ac80b9bc9085ba90e7b454f8877"
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "both_trainable",
+      "trainWeight": true,
+      "trainBias": true,
+      "branches": 1,
+      "shape": [
+        2,
+        2,
+        2
+      ],
+      "forward": [
+        -0.30000004,
+        1.1999999,
+        -0.30000004,
+        1.1999999,
+        -1,
+        0.90000004,
+        1.1,
+        -0.39999998
+      ],
+      "expectedForward": [
+        -0.3,
+        1.2,
+        -0.3,
+        1.2,
+        -1,
+        0.9,
+        1.1,
+        -0.4
+      ],
+      "forwardPass": true,
+      "weightReachable": true,
+      "biasReachable": false,
+      "weightGrad": [
+        7,
+        1,
+        -4,
+        15
+      ],
+      "biasGrad": null,
+      "weightGradNull": false,
+      "biasGradNull": true,
+      "weightGradientPass": true,
+      "biasGradientPass": false,
+      "initialWeight": [
+        0.2,
+        -0.3,
+        0.4,
+        0.5
+      ],
+      "finalWeight": [
+        0.2,
+        -0.3,
+        0.4,
+        0.5
+      ],
+      "initialBias": [
+        0.1,
+        -0.2
+      ],
+      "finalBias": [
+        0.1,
+        -0.2
+      ],
+      "biasOnlyDiagnosticUpdateApplied": false
+    },
+    {
+      "name": "only_bias",
+      "trainWeight": false,
+      "trainBias": true,
+      "branches": 1,
+      "shape": [
+        2,
+        2,
+        2
+      ],
+      "forward": [
+        -0.30000004,
+        1.1999999,
+        -0.30000004,
+        1.1999999,
+        -1,
+        0.90000004,
+        1.1,
+        -0.39999998
+      ],
+      "expectedForward": [
+        -0.3,
+        1.2,
+        -0.3,
+        1.2,
+        -1,
+        0.9,
+        1.1,
+        -0.4
+      ],
+      "forwardPass": true,
+      "weightReachable": false,
+      "biasReachable": false,
+      "weightGrad": null,
+      "biasGrad": null,
+      "weightGradNull": true,
+      "biasGradNull": true,
+      "weightGradientPass": true,
+      "biasGradientPass": false,
+      "initialWeight": [
+        0.2,
+        -0.3,
+        0.4,
+        0.5
+      ],
+      "finalWeight": [
+        0.2,
+        -0.3,
+        0.4,
+        0.5
+      ],
+      "initialBias": [
+        0.1,
+        -0.2
+      ],
+      "finalBias": [
+        0.1,
+        -0.2
+      ],
+      "biasOnlyDiagnosticUpdateApplied": false
+    },
+    {
+      "name": "only_weight",
+      "trainWeight": true,
+      "trainBias": false,
+      "branches": 1,
+      "shape": [
+        2,
+        2,
+        2
+      ],
+      "forward": [
+        -0.30000004,
+        1.1999999,
+        -0.30000004,
+        1.1999999,
+        -1,
+        0.90000004,
+        1.1,
+        -0.39999998
+      ],
+      "expectedForward": [
+        -0.3,
+        1.2,
+        -0.3,
+        1.2,
+        -1,
+        0.9,
+        1.1,
+        -0.4
+      ],
+      "forwardPass": true,
+      "weightReachable": true,
+      "biasReachable": false,
+      "weightGrad": [
+        7,
+        1,
+        -4,
+        15
+      ],
+      "biasGrad": null,
+      "weightGradNull": false,
+      "biasGradNull": true,
+      "weightGradientPass": true,
+      "biasGradientPass": true,
+      "initialWeight": [
+        0.2,
+        -0.3,
+        0.4,
+        0.5
+      ],
+      "finalWeight": [
+        0.2,
+        -0.3,
+        0.4,
+        0.5
+      ],
+      "initialBias": [
+        0.1,
+        -0.2
+      ],
+      "finalBias": [
+        0.1,
+        -0.2
+      ],
+      "biasOnlyDiagnosticUpdateApplied": false
+    },
+    {
+      "name": "both_frozen",
+      "trainWeight": false,
+      "trainBias": false,
+      "branches": 1,
+      "shape": [
+        2,
+        2,
+        2
+      ],
+      "forward": [
+        -0.30000004,
+        1.1999999,
+        -0.30000004,
+        1.1999999,
+        -1,
+        0.90000004,
+        1.1,
+        -0.39999998
+      ],
+      "expectedForward": [
+        -0.3,
+        1.2,
+        -0.3,
+        1.2,
+        -1,
+        0.9,
+        1.1,
+        -0.4
+      ],
+      "forwardPass": true,
+      "weightReachable": false,
+      "biasReachable": false,
+      "weightGrad": null,
+      "biasGrad": null,
+      "weightGradNull": true,
+      "biasGradNull": true,
+      "weightGradientPass": true,
+      "biasGradientPass": true,
+      "initialWeight": [
+        0.2,
+        -0.3,
+        0.4,
+        0.5
+      ],
+      "finalWeight": [
+        0.2,
+        -0.3,
+        0.4,
+        0.5
+      ],
+      "initialBias": [
+        0.1,
+        -0.2
+      ],
+      "finalBias": [
+        0.1,
+        -0.2
+      ],
+      "biasOnlyDiagnosticUpdateApplied": false
+    },
+    {
+      "name": "scalar_bias",
+      "trainWeight": true,
+      "trainBias": true,
+      "branches": 1,
+      "shape": [
+        1,
+        3,
+        2
+      ],
+      "forward": [
+        -0.30000004,
+        -0.30000004,
+        -1
+      ],
+      "expectedForward": [
+        -0.3,
+        -0.3,
+        -1
+      ],
+      "forwardPass": true,
+      "weightReachable": true,
+      "biasReachable": false,
+      "weightGrad": [
+        6,
+        2
+      ],
+      "biasGrad": null,
+      "weightGradNull": false,
+      "biasGradNull": true,
+      "weightGradientPass": true,
+      "biasGradientPass": false,
+      "initialWeight": [
+        0.2,
+        -0.3
+      ],
+      "finalWeight": [
+        0.2,
+        -0.3
+      ],
+      "initialBias": [
+        0.1
+      ],
+      "finalBias": [
+        0.1
+      ],
+      "biasOnlyDiagnosticUpdateApplied": false
+    },
+    {
+      "name": "two_branches",
+      "trainWeight": false,
+      "trainBias": true,
+      "branches": 2,
+      "shape": [
+        2,
+        2,
+        2
+      ],
+      "forward": [
+        -0.30000004,
+        1.1999999,
+        -0.30000004,
+        1.1999999,
+        -1,
+        0.90000004,
+        1.1,
+        -0.39999998
+      ],
+      "expectedForward": [
+        -0.3,
+        1.2,
+        -0.3,
+        1.2,
+        -1,
+        0.9,
+        1.1,
+        -0.4
+      ],
+      "forwardPass": true,
+      "weightReachable": false,
+      "biasReachable": false,
+      "weightGrad": null,
+      "biasGrad": null,
+      "weightGradNull": true,
+      "biasGradNull": true,
+      "weightGradientPass": true,
+      "biasGradientPass": false,
+      "initialWeight": [
+        0.2,
+        -0.3,
+        0.4,
+        0.5
+      ],
+      "finalWeight": [
+        0.2,
+        -0.3,
+        0.4,
+        0.5
+      ],
+      "initialBias": [
+        0.1,
+        -0.2
+      ],
+      "finalBias": [
+        0.1,
+        -0.2
+      ],
+      "biasOnlyDiagnosticUpdateApplied": false
+    }
+  ],
+  "rows": [
+    {
+      "name": "both_trainable",
+      "parameter": "weight",
+      "coordinate": 0,
+      "h": 0.01,
+      "actual": 7,
+      "numeric": 6.999993480741832,
+      "oracle": 7,
+      "absError": 6.5192581679696104E-06,
+      "relError": 9.313225954242301E-07,
+      "signMatch": true,
+      "pass": true
+    },
+    {
+      "name": "both_trainable",
+      "parameter": "weight",
+      "coordinate": 1,
+      "h": 0.01,
+      "actual": 1,
+      "numeric": 0.9999990686774045,
+      "oracle": 1,
+      "absError": 9.313225954876714E-07,
+      "relError": 9.313225954876714E-07,
+      "signMatch": true,
+      "pass": true
+    },
+    {
+      "name": "both_trainable",
+      "parameter": "weight",
+      "coordinate": 2,
+      "h": 0.01,
+      "actual": -4,
+      "numeric": -4.000020116568061,
+      "oracle": -4,
+      "absError": 2.0116568061112616E-05,
+      "relError": 5.029116723135942E-06,
+      "signMatch": true,
+      "pass": true
+    },
+    {
+      "name": "both_trainable",
+      "parameter": "weight",
+      "coordinate": 3,
+      "h": 0.01,
+      "actual": 15,
+      "numeric": 14.999986030161068,
+      "oracle": 15,
+      "absError": 1.3969838931870981E-05,
+      "relError": 9.313225954580655E-07,
+      "signMatch": true,
+      "pass": true
+    },
+    {
+      "name": "both_trainable",
+      "parameter": "weight",
+      "coordinate": 0,
+      "h": 0.003,
+      "actual": 7,
+      "numeric": 7.000048894434742,
+      "oracle": 7,
+      "absError": 4.889443474187516E-05,
+      "relError": 6.984870460083181E-06,
+      "signMatch": true,
+      "pass": true
+    },
+    {
+      "name": "both_trainable",
+      "parameter": "weight",
+      "coordinate": 1,
+      "h": 0.003,
+      "actual": 1,
+      "numeric": 1.000006984919249,
+      "oracle": 1,
+      "absError": 6.984919248997912E-06,
+      "relError": 6.984870460241782E-06,
+      "signMatch": true,
+      "pass": true
+    },
+    {
+      "name": "both_trainable",
+      "parameter": "weight",
+      "coordinate": 2,
+      "h": 0.003,
+      "actual": -4,
+      "numeric": -4.000027939676996,
+      "oracle": -4,
+      "absError": 2.7939676995991647E-05,
+      "relError": 6.984870460241782E-06,
+      "signMatch": true,
+      "pass": true
+    },
+    {
+      "name": "both_trainable",
+      "parameter": "weight",
+      "coordinate": 3,
+      "h": 0.003,
+      "actual": 15,
+      "numeric": 14.999945828070715,
+      "oracle": 15,
+      "absError": 5.417192928547365E-05,
+      "relError": 3.61146195236491E-06,
+      "signMatch": true,
+      "pass": true
+    },
+    {
+      "name": "both_trainable",
+      "parameter": "weight",
+      "coordinate": 0,
+      "h": 0.001,
+      "actual": 7,
+      "numeric": 7.000207568508959,
+      "oracle": 7,
+      "absError": 0.00020756850895864432,
+      "relError": 2.9651764883717058E-05,
+      "signMatch": true,
+      "pass": true
+    },
+    {
+      "name": "both_trainable",
+      "parameter": "weight",
+      "coordinate": 1,
+      "h": 0.001,
+      "actual": 1,
+      "numeric": 0.9999274732579466,
+      "oracle": 1,
+      "absError": 7.252674205338039E-05,
+      "relError": 7.252674205338039E-05,
+      "signMatch": true,
+      "pass": true
+    },
+    {
+      "name": "both_trainable",
+      "parameter": "weight",
+      "coordinate": 2,
+      "h": 0.001,
+      "actual": -4,
+      "numeric": -3.9999483115995638,
+      "oracle": -4,
+      "absError": 5.1688400436233906E-05,
+      "relError": 1.2922100109058476E-05,
+      "signMatch": true,
+      "pass": true
+    },
+    {
+      "name": "both_trainable",
+      "parameter": "weight",
+      "coordinate": 3,
+      "h": 0.001,
+      "actual": 15,
+      "numeric": 15.000342610275863,
+      "oracle": 15,
+      "absError": 0.00034261027586346415,
+      "relError": 2.284016337258602E-05,
+      "signMatch": true,
+      "pass": true
+    },
+    {
+      "name": "both_trainable",
+      "parameter": "bias",
+      "coordinate": 0,
+      "h": 0.01,
+      "actual": null,
+      "numeric": 2.49998575076429,
+      "oracle": 2.5,
+      "absError": null,
+      "relError": null,
+      "signMatch": null,
+      "pass": false
+    },
+    {
+      "name": "both_trainable",
+      "parameter": "bias",
+      "coordinate": 1,
+      "h": 0.01,
+      "actual": null,
+      "numeric": 4.500031571835986,
+      "oracle": 4.5,
+      "absError": null,
+      "relError": null,
+      "signMatch": null,
+      "pass": false
+    },
+    {
+      "name": "both_trainable",
+      "parameter": "bias",
+      "coordinate": 0,
+      "h": 0.003,
+      "actual": null,
+      "numeric": 2.4999777258686176,
+      "oracle": 2.5,
+      "absError": null,
+      "relError": null,
+      "signMatch": null,
+      "pass": false
+    },
+    {
+      "name": "both_trainable",
+      "parameter": "bias",
+      "coordinate": 1,
+      "h": 0.003,
+      "actual": null,
+      "numeric": 4.4999916957071155,
+      "oracle": 4.5,
+      "absError": null,
+      "relError": null,
+      "signMatch": null,
+      "pass": false
+    },
+    {
+      "name": "both_trainable",
+      "parameter": "bias",
+      "coordinate": 0,
+      "h": 0.001,
+      "actual": null,
+      "numeric": 2.500057101712644,
+      "oracle": 2.5,
+      "absError": null,
+      "relError": null,
+      "signMatch": null,
+      "pass": false
+    },
+    {
+      "name": "both_trainable",
+      "parameter": "bias",
+      "coordinate": 1,
+      "h": 0.001,
+      "actual": null,
+      "numeric": 4.499912048228537,
+      "oracle": 4.5,
+      "absError": null,
+      "relError": null,
+      "signMatch": null,
+      "pass": false
+    },
+    {
+      "name": "only_bias",
+      "parameter": "bias",
+      "coordinate": 0,
+      "h": 0.01,
+      "actual": null,
+      "numeric": 2.49998575076429,
+      "oracle": 2.5,
+      "absError": null,
+      "relError": null,
+      "signMatch": null,
+      "pass": false
+    },
+    {
+      "name": "only_bias",
+      "parameter": "bias",
+      "coordinate": 1,
+      "h": 0.01,
+      "actual": null,
+      "numeric": 4.500031571835986,
+      "oracle": 4.5,
+      "absError": null,
+      "relError": null,
+      "signMatch": null,
+      "pass": false
+    },
+    {
+      "name": "only_bias",
+      "parameter": "bias",
+      "coordinate": 0,
+      "h": 0.003,
+      "actual": null,
+      "numeric": 2.4999777258686176,
+      "oracle": 2.5,
+      "absError": null,
+      "relError": null,
+      "signMatch": null,
+      "pass": false
+    },
+    {
+      "name": "only_bias",
+      "parameter": "bias",
+      "coordinate": 1,
+      "h": 0.003,
+      "actual": null,
+      "numeric": 4.4999916957071155,
+      "oracle": 4.5,
+      "absError": null,
+      "relError": null,
+      "signMatch": null,
+      "pass": false
+    },
+    {
+      "name": "only_bias",
+      "parameter": "bias",
+      "coordinate": 0,
+      "h": 0.001,
+      "actual": null,
+      "numeric": 2.500057101712644,
+      "oracle": 2.5,
+      "absError": null,
+      "relError": null,
+      "signMatch": null,
+      "pass": false
+    },
+    {
+      "name": "only_bias",
+      "parameter": "bias",
+      "coordinate": 1,
+      "h": 0.001,
+      "actual": null,
+      "numeric": 4.499912048228537,
+      "oracle": 4.5,
+      "absError": null,
+      "relError": null,
+      "signMatch": null,
+      "pass": false
+    },
+    {
+      "name": "only_weight",
+      "parameter": "weight",
+      "coordinate": 0,
+      "h": 0.01,
+      "actual": 7,
+      "numeric": 6.999993480741832,
+      "oracle": 7,
+      "absError": 6.5192581679696104E-06,
+      "relError": 9.313225954242301E-07,
+      "signMatch": true,
+      "pass": true
+    },
+    {
+      "name": "only_weight",
+      "parameter": "weight",
+      "coordinate": 1,
+      "h": 0.01,
+      "actual": 1,
+      "numeric": 0.9999990686774045,
+      "oracle": 1,
+      "absError": 9.313225954876714E-07,
+      "relError": 9.313225954876714E-07,
+      "signMatch": true,
+      "pass": true
+    },
+    {
+      "name": "only_weight",
+      "parameter": "weight",
+      "coordinate": 2,
+      "h": 0.01,
+      "actual": -4,
+      "numeric": -4.000020116568061,
+      "oracle": -4,
+      "absError": 2.0116568061112616E-05,
+      "relError": 5.029116723135942E-06,
+      "signMatch": true,
+      "pass": true
+    },
+    {
+      "name": "only_weight",
+      "parameter": "weight",
+      "coordinate": 3,
+      "h": 0.01,
+      "actual": 15,
+      "numeric": 14.999986030161068,
+      "oracle": 15,
+      "absError": 1.3969838931870981E-05,
+      "relError": 9.313225954580655E-07,
+      "signMatch": true,
+      "pass": true
+    },
+    {
+      "name": "only_weight",
+      "parameter": "weight",
+      "coordinate": 0,
+      "h": 0.003,
+      "actual": 7,
+      "numeric": 7.000048894434742,
+      "oracle": 7,
+      "absError": 4.889443474187516E-05,
+      "relError": 6.984870460083181E-06,
+      "signMatch": true,
+      "pass": true
+    },
+    {
+      "name": "only_weight",
+      "parameter": "weight",
+      "coordinate": 1,
+      "h": 0.003,
+      "actual": 1,
+      "numeric": 1.000006984919249,
+      "oracle": 1,
+      "absError": 6.984919248997912E-06,
+      "relError": 6.984870460241782E-06,
+      "signMatch": true,
+      "pass": true
+    },
+    {
+      "name": "only_weight",
+      "parameter": "weight",
+      "coordinate": 2,
+      "h": 0.003,
+      "actual": -4,
+      "numeric": -4.000027939676996,
+      "oracle": -4,
+      "absError": 2.7939676995991647E-05,
+      "relError": 6.984870460241782E-06,
+      "signMatch": true,
+      "pass": true
+    },
+    {
+      "name": "only_weight",
+      "parameter": "weight",
+      "coordinate": 3,
+      "h": 0.003,
+      "actual": 15,
+      "numeric": 14.999945828070715,
+      "oracle": 15,
+      "absError": 5.417192928547365E-05,
+      "relError": 3.61146195236491E-06,
+      "signMatch": true,
+      "pass": true
+    },
+    {
+      "name": "only_weight",
+      "parameter": "weight",
+      "coordinate": 0,
+      "h": 0.001,
+      "actual": 7,
+      "numeric": 7.000207568508959,
+      "oracle": 7,
+      "absError": 0.00020756850895864432,
+      "relError": 2.9651764883717058E-05,
+      "signMatch": true,
+      "pass": true
+    },
+    {
+      "name": "only_weight",
+      "parameter": "weight",
+      "coordinate": 1,
+      "h": 0.001,
+      "actual": 1,
+      "numeric": 0.9999274732579466,
+      "oracle": 1,
+      "absError": 7.252674205338039E-05,
+      "relError": 7.252674205338039E-05,
+      "signMatch": true,
+      "pass": true
+    },
+    {
+      "name": "only_weight",
+      "parameter": "weight",
+      "coordinate": 2,
+      "h": 0.001,
+      "actual": -4,
+      "numeric": -3.9999483115995638,
+      "oracle": -4,
+      "absError": 5.1688400436233906E-05,
+      "relError": 1.2922100109058476E-05,
+      "signMatch": true,
+      "pass": true
+    },
+    {
+      "name": "only_weight",
+      "parameter": "weight",
+      "coordinate": 3,
+      "h": 0.001,
+      "actual": 15,
+      "numeric": 15.000342610275863,
+      "oracle": 15,
+      "absError": 0.00034261027586346415,
+      "relError": 2.284016337258602E-05,
+      "signMatch": true,
+      "pass": true
+    },
+    {
+      "name": "scalar_bias",
+      "parameter": "weight",
+      "coordinate": 0,
+      "h": 0.01,
+      "actual": 6,
+      "numeric": 6.000000372529038,
+      "oracle": 6,
+      "absError": 3.725290378397972E-07,
+      "relError": 6.208816911835854E-08,
+      "signMatch": true,
+      "pass": true
+    },
+    {
+      "name": "scalar_bias",
+      "parameter": "weight",
+      "coordinate": 1,
+      "h": 0.01,
+      "actual": 2,
+      "numeric": 1.999998137354809,
+      "oracle": 2,
+      "absError": 1.8626451909753428E-06,
+      "relError": 9.313225954876714E-07,
+      "signMatch": true,
+      "pass": true
+    },
+    {
+      "name": "scalar_bias",
+      "parameter": "weight",
+      "coordinate": 0,
+      "h": 0.003,
+      "actual": 6,
+      "numeric": 6.000022041300741,
+      "oracle": 6,
+      "absError": 2.2041300741015846E-05,
+      "relError": 3.6735366285817053E-06,
+      "signMatch": true,
+      "pass": true
+    },
+    {
+      "name": "scalar_bias",
+      "parameter": "weight",
+      "coordinate": 1,
+      "h": 0.003,
+      "actual": 2,
+      "numeric": 1.999974233408993,
+      "oracle": 2,
+      "absError": 2.5766591007059247E-05,
+      "relError": 1.2883295503529624E-05,
+      "signMatch": true,
+      "pass": true
+    },
+    {
+      "name": "scalar_bias",
+      "parameter": "weight",
+      "coordinate": 0,
+      "h": 0.001,
+      "actual": 6,
+      "numeric": 6.000101281325179,
+      "oracle": 6,
+      "absError": 0.00010128132517905897,
+      "relError": 1.6879935926129904E-05,
+      "signMatch": true,
+      "pass": true
+    },
+    {
+      "name": "scalar_bias",
+      "parameter": "weight",
+      "coordinate": 1,
+      "h": 0.001,
+      "actual": 2,
+      "numeric": 1.9999741557997819,
+      "oracle": 2,
+      "absError": 2.5844200218116953E-05,
+      "relError": 1.2922100109058476E-05,
+      "signMatch": true,
+      "pass": true
+    },
+    {
+      "name": "scalar_bias",
+      "parameter": "bias",
+      "coordinate": 0,
+      "h": 0.01,
+      "actual": null,
+      "numeric": 2.00000409781942,
+      "oracle": 2,
+      "absError": null,
+      "relError": null,
+      "signMatch": null,
+      "pass": false
+    },
+    {
+      "name": "scalar_bias",
+      "parameter": "bias",
+      "coordinate": 0,
+      "h": 0.003,
+      "actual": null,
+      "numeric": 1.9999941016237455,
+      "oracle": 2,
+      "absError": null,
+      "relError": null,
+      "signMatch": null,
+      "pass": false
+    },
+    {
+      "name": "scalar_bias",
+      "parameter": "bias",
+      "coordinate": 0,
+      "h": 0.001,
+      "actual": null,
+      "numeric": 1.9999741557997819,
+      "oracle": 2,
+      "absError": null,
+      "relError": null,
+      "signMatch": null,
+      "pass": false
+    },
+    {
+      "name": "two_branches",
+      "parameter": "bias",
+      "coordinate": 0,
+      "h": 0.01,
+      "actual": null,
+      "numeric": 4.99997150152858,
+      "oracle": 5,
+      "absError": null,
+      "relError": null,
+      "signMatch": null,
+      "pass": false
+    },
+    {
+      "name": "two_branches",
+      "parameter": "bias",
+      "coordinate": 1,
+      "h": 0.01,
+      "actual": null,
+      "numeric": 9.000063143671971,
+      "oracle": 9,
+      "absError": null,
+      "relError": null,
+      "signMatch": null,
+      "pass": false
+    },
+    {
+      "name": "two_branches",
+      "parameter": "bias",
+      "coordinate": 0,
+      "h": 0.003,
+      "actual": null,
+      "numeric": 4.999955451737235,
+      "oracle": 5,
+      "absError": null,
+      "relError": null,
+      "signMatch": null,
+      "pass": false
+    },
+    {
+      "name": "two_branches",
+      "parameter": "bias",
+      "coordinate": 1,
+      "h": 0.003,
+      "actual": null,
+      "numeric": 8.999983391414231,
+      "oracle": 9,
+      "absError": null,
+      "relError": null,
+      "signMatch": null,
+      "pass": false
+    },
+    {
+      "name": "two_branches",
+      "parameter": "bias",
+      "coordinate": 0,
+      "h": 0.001,
+      "actual": null,
+      "numeric": 5.000114203425288,
+      "oracle": 5,
+      "absError": null,
+      "relError": null,
+      "signMatch": null,
+      "pass": false
+    },
+    {
+      "name": "two_branches",
+      "parameter": "bias",
+      "coordinate": 1,
+      "h": 0.001,
+      "actual": null,
+      "numeric": 8.999824096457074,
+      "oracle": 9,
+      "absError": null,
+      "relError": null,
+      "signMatch": null,
+      "pass": false
+    }
+  ],
+  "scope": "Native Linear component; no full-model training here"
+}

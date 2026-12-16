@@ -1,0 +1,29 @@
+{
+  "scope": "Изолированная проверка числового выражения, без запуска FileAction и без изменения учебной строки",
+  "source": "Tests/FileActionPreparationLearningTests.cs",
+  "lines": [
+    152,
+    193
+  ],
+  "expression": "var gap = Math.Max(0.0, Math.Abs(observed - expected)); return gap > 0.000001;",
+  "inputs": {
+    "finite_equal": [
+      1,
+      1
+    ],
+    "finite_changed": [
+      2,
+      1
+    ],
+    "nan": [
+      "NaN",
+      1
+    ]
+  },
+  "result": {
+    "finite_equal_rejected": false,
+    "finite_changed_rejected": true,
+    "nan_gap_is_nan": true,
+    "nan_rejected": false
+  }
+}

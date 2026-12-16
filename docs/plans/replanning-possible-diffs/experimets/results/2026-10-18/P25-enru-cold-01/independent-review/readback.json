@@ -1,0 +1,57 @@
+{
+  "utc": "2026-10-18T15:35:42.4364433Z",
+  "reviewer": "/root/p86_independent_astra_review",
+  "writtenAndReadBack": [
+    {
+      "path": "C:\\Projects\\llm_mvp_core\\docs\\plans\\replanning-possible-diffs\\experimets\\results\\2026-10-18\\P25-enru-cold-01\\independent-review\\review.md",
+      "sha256": "1dd1c5bad3a2fbe2b6c5db49eb8f9207213ff616a29fe77013134d6deeadf4c4",
+      "lines": 43,
+      "selectedReadback": [
+        {
+          "line": 3,
+          "text": "**REVIEW_ACCEPT_ENRU_COLD_RESTORE_WITH_LIMITS.** Настоящий cold load восстановил прежнее наблюдаемое поведение: **24/24 ответа и полное сохранённое состояние совпали**, точность осталась **19/24**. Новых уроков, batches и neural updates — **0**. Это подтверждение восстановления памяти на этой панели; прироста качества или нового обучения нет."
+        },
+        {
+          "line": 39,
+          "text": "Проверены восемь source/PDB checksums, DLL/PDB identity, 12 freeze hashes, 49 manifest hashes; 27 совпадающих по assembly identity зависимостей имеют прежние hashes P125. Это не полный PDB-аудит всех зависимостей. За reviewer запуск не изменились **170 файлов P125, 114 авторских файлов P25 и 10 native source/build файлов**; [исходные hashes](immutable-files-before.json). Авторский report не изменён, SHA256 `0d606a1e00d7fe82e8d4ad422cee5d2ac9aa29122a9d3a459db87ab8d5869d5e`."
+        },
+        {
+          "line": 41,
+          "text": "Load автора **97.9842 ms**, reviewer **75.9628 ms**. Время одного load не является benchmark ускорения: OS file cache не сбрасывался, порядок/JIT/нагрузка не уравнивались. Cold означает новый процесс и owner. Process peak автора **56 147 968 bytes**, reviewer **54 407 168 bytes**. Авторский sampled group maximum **65 241 088 bytes** подтверждён арифметикой samples; полный peak группы/компьютера не измерен. У reviewer собственного descendant sampler нет, несмотря на общий текст `scope` в harness cost. Unit depth не инструментирована; 8 Units / 1 Flow и глубина 2 — сведения из кода, нейрослоёв нет."
+        }
+      ]
+    },
+    {
+      "path": "C:\\Projects\\llm_mvp_core\\docs\\plans\\replanning-possible-diffs\\experimets\\results\\2026-10-18\\README.md",
+      "sha256": "5c12e51841ffe0c77fc4648f0bb5eed8e93eef74d150202df6dbadb212d7702b",
+      "lines": 12,
+      "selectedReadback": [
+        {
+          "line": 10,
+          "text": "| [P25.2 / D04 EN→RU — P25-enru-cold-01](P25-enru-cold-01/report.md) | Независимый [review](P25-enru-cold-01/independent-review/review.md): REVIEW_ACCEPT_ENRU_COLD_RESTORE_WITH_LIMITS; родитель принял узкий результат | Один отдельный повтор загрузки, native/comparator exits 0/0: совпали все 24 ответа и полное состояние без времени экспорта. Сохранены 19/24 правильных; 1 загрузка, 24 вызова Flow, 0 новых уроков | Восстановление прежнего поведения с прежними ошибками. Отказ при неправильном hash, P25.3/.4, другие языки и холодный дисковый cache не проверены. Время одного load не доказывает ускорение; глубина Unit не измерена. |"
+        },
+        {
+          "line": 12,
+          "text": "Только пакет **P86.a** включает остановленную попытку с устаревшей Debug DLL и один успешный измерительный запуск с проверенной Release DLL. Для P86.a reviewer `/root/p86_independent_astra_review` выполнил один дополнительный изолированный повтор готового harness без build и сохранил результаты отдельно; исходные авторские файлы не менялись. Запуски остальных пакетов указаны в их строках и журнале. Это не завершение всей экспериментальной программы."
+        }
+      ]
+    },
+    {
+      "path": "C:\\Projects\\llm_mvp_core\\docs\\plans\\replanning-possible-diffs\\experimets\\results\\2026-10-18\\execution-log.md",
+      "sha256": "804ef4657cfe3f14dcb986a758e734195db79094e7ed7a3937871ca207500970",
+      "lines": 106,
+      "selectedReadback": [
+        {
+          "line": 102,
+          "text": "Собственное сравнение подтвердило совпадение всех 24 ответов и полного состояния source/load/after с исключением только root ExportedAtUtc; массивы и остальные поля не скрыты канонизацией. Проверены 8 source guards, 12 freeze hashes и 49 manifest hashes. Во время reviewer запуска не изменились 170 файлов P125, 114 авторских файлов P25 и 10 native файлов. История 8 identities / 1 batch восстановлена через import, новых вызовов обучения нет. [Собственные raw проверки](P25-enru-cold-01/independent-review/independent-validation.json), [исходные hashes](P25-enru-cold-01/independent-review/immutable-files-before.json)."
+        },
+        {
+          "line": 104,
+          "text": "Решение **REVIEW_ACCEPT_ENRU_COLD_RESTORE_WITH_LIMITS**: сохранены 19/24 правильных, две явные смысловые ошибки, неоднозначный cc03 и два отказа от ответа; новых успешных или потерянных случаев нет. A — сохранённые наблюдения P125, не живой старый процесс. Reviewer load 75.9628 ms, process peak 54 407 168 bytes; своего sampler группы не было. Время одного load не доказывает ускорение. Отказ при неправильном hash, другие языки, полная RAM группы/компьютера и фактическая глубина Unit не проверены; весь набор P25.2 не объявлен закрытым. [Полный review](P25-enru-cold-01/independent-review/review.md)."
+        }
+      ]
+    }
+  ],
+  "authorReportSha256": "0d606a1e00d7fe82e8d4ad422cee5d2ac9aa29122a9d3a459db87ab8d5869d5e",
+  "scope": "Content readback of reviewer report and daily status; no extra runtime run."
+}

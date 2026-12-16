@@ -1,0 +1,185 @@
+{
+  "date": "2026-11-16",
+  "windowStart": "2026-10-05",
+  "sourceHead": "12ba8f35b8320a9a6ba2f348189da60c419d3317",
+  "previousPublication": "297c448e4a84e0638d1c365abc25b36db0758cb0",
+  "nativeExecutionsThisAudit": 0,
+  "coverage": "Incremental source audit of new Q11 paths and adjacent translation state consumers; prior six-week inventory reused, not a new independent acceptance of every patch or all 124 works.",
+  "findings": [
+    {
+      "id": "C2",
+      "type": "new integration contract gap",
+      "scope": "public in-process retained Wiki decision API",
+      "sources": [
+        "42.ProjectWikiDomain/ProjectWikiTrainingOrchestrator.cs",
+        "42.ProjectWikiDomain/ProjectWikiDomainModels.cs",
+        "42.ProjectWikiDomain/ProjectWikiRequestRouterUnit.cs",
+        "42.ProjectWikiDomain/ProjectWikiRequestRoutingTrainableModel.cs"
+      ],
+      "independentReview": "prior_audit",
+      "runtimeReproduced": false
+    },
+    {
+      "id": "C3",
+      "type": "new input handoff gap",
+      "scope": "present invalid retained decision in public Wiki adapter",
+      "sources": [
+        "42.ProjectWikiDomain/ProjectWikiTrainingFlowAdapter.cs"
+      ],
+      "independentReview": "prior_audit",
+      "runtimeReproduced": false
+    },
+    {
+      "id": "S1",
+      "type": "current valid API witness for known NEW-16.04 state gap",
+      "scope": "valid held-out-only batch after structured training; not current Tatoeba path",
+      "sources": [
+        "27.TranslationDomain/TranslationMachine.cs",
+        "27.TranslationDomain/TranslationStructuredBatchBuilder.cs"
+      ],
+      "independentReview": "q11_runtime_delta",
+      "runtimeReproduced": false,
+      "priorFinding": {
+        "id": "NEW-16.04",
+        "repository": "lubochka/xiigen-planning",
+        "commit": "496665169cfd5aa5957ed641a15826059f8a4aa3",
+        "path": "llm mvp/design to code session/replanning/possibleDifs/16-INDEPENDENT-NEW-GAPS-KNN-CORRECTIONS-AND-UNIT-TRUTH-2026-10-16.md",
+        "blobSha": "947f16de94763c3a0cd653cd34b326fd71d082c9",
+        "lines": "43-45,131",
+        "status": "source-verified; actual RP01 causal attribution OPEN; not a native run",
+        "difference": "prior unknown-unit-only input; current supported valid held-out-only input"
+      }
+    },
+    {
+      "id": "D1",
+      "type": "active documentation contradiction",
+      "sources": [
+        "docs/plans/replanning-possible-diffs/fixes-based-on-experiments/01-registry.md",
+        "docs/plans/replanning-possible-diffs/fixes-based-on-experiments/20-prompt-domain-e2e.md"
+      ],
+      "evidence": "Current active What to take now still assigned already completed Q11 metadata repairs; card20 still described RunRoutedAsync as missing."
+    }
+  ],
+  "savedNativeEvidence": {
+    "files": 9,
+    "reader": "XML parser; counters checked against UnitTestResult rows",
+    "independentReader": "q11_runtime_delta; root parsed independently",
+    "currentRunClaim": false
+  },
+  "additionalSourceChecks": [
+    {
+      "topic": "MethodKnn effective k profile",
+      "sources": [
+        "12.SemanticCompiler/SemanticCompilerFacade.cs",
+        "12.SemanticCompiler/Prediction/MethodKnn.cs"
+      ],
+      "result": "explicit k=1 injected instance retained; default k=5 distinct; no checkpoint API discovered in these classes; no new repair"
+    },
+    {
+      "topic": "Tatoeba resume parameters",
+      "sources": [
+        "27.TranslationDomain/TatoebaPilotLoopRunner.cs"
+      ],
+      "result": "source path, train/test sizes, cursor and accepted IDs validated; generic missing-validation finding rejected"
+    },
+    {
+      "topic": "Translation metadata versus native checkpoint",
+      "sources": [
+        "27.TranslationDomain/TranslationMachine.cs"
+      ],
+      "result": "already documented Q49 distinction; not new"
+    },
+    {
+      "topic": "Malformed annotation and additional languages",
+      "result": "excluded from current queue: no ordinary producer or accepted transfer profile established"
+    }
+  ],
+  "skillsApplied": [
+    {
+      "path": "docs/skills/architect-behavior-classifier-SKILL.md",
+      "blobSha": "0a815ec9fb60e12125c8a47b81000c78308d7761",
+      "readScope": "applicable task sections; no claim to full historical rule reload"
+    },
+    {
+      "path": "docs/skills/phase-planning-SKILL.md",
+      "blobSha": "27ba212c829148158511c7a5a69bc418abfc276c",
+      "readScope": "applicable task sections; no claim to full historical rule reload"
+    },
+    {
+      "path": "docs/skills/plan-review-SKILL.md",
+      "blobSha": "adc75fce0a60b2d81805b44efef1cb453957c3df",
+      "readScope": "applicable task sections; no claim to full historical rule reload"
+    },
+    {
+      "path": "docs/skills/code-examination-SKILL.md",
+      "blobSha": "5f6a9eb87686dfc67ef2eda0086c43e7dce47184",
+      "readScope": "applicable task sections; no claim to full historical rule reload"
+    },
+    {
+      "path": "docs/skills/prompt-patch-authoring-SKILL.md",
+      "blobSha": "063fe9ca26b2a7921279dd803db91ac4e2551c2c",
+      "readScope": "applicable task sections; no claim to full historical rule reload"
+    },
+    {
+      "path": "docs/skills/integration-testing-SKILL.md",
+      "blobSha": "d35864f6d42342ac154b8de59177995f3ac93704",
+      "readScope": "applicable task sections; no claim to full historical rule reload"
+    },
+    {
+      "path": "docs/skills/test-integrity-SKILL.md",
+      "blobSha": "0c2f1d78f335292b120cf718677335a244db9a8e",
+      "readScope": "applicable task sections; no claim to full historical rule reload"
+    },
+    {
+      "path": "docs/skills/test-failure-triage-SKILL.md",
+      "blobSha": "50fcb93684d92d908a90603e6ee64676632fac80",
+      "readScope": "applicable task sections; no claim to full historical rule reload"
+    },
+    {
+      "path": "docs/skills/qa-session-type-SKILL.md",
+      "blobSha": "961456f892156bf543690cf11f05ffa79cd59301",
+      "readScope": "applicable task sections; no claim to full historical rule reload"
+    },
+    {
+      "path": "docs/skills/human-readable-architecture-audit-SKILL.md",
+      "blobSha": "3e9b89f8efe1fe27d1380eb5b2489bd3ebf7228b",
+      "readScope": "applicable task sections; no claim to full historical rule reload"
+    },
+    {
+      "path": "docs/skills/human-communication-GLOSSARY.md",
+      "blobSha": "b79bf5beae2ed1819e66272fc052ceab0f21dff7",
+      "readScope": "applicable task sections; no claim to full historical rule reload"
+    },
+    {
+      "path": "docs/skills/learning-path-audit-SKILL.md",
+      "blobSha": "f8eda591f1c16349a1c075b1dbd49d51a86c4b0f",
+      "readScope": "applicable task sections; no claim to full historical rule reload"
+    }
+  ],
+  "reviewCorrections": [
+    {
+      "reviewer": "prior_audit",
+      "milestone": "M0",
+      "correction": "three one-lesson training calls, not one training call for three lessons",
+      "status": "applied"
+    },
+    {
+      "reviewer": "q11_runtime_delta",
+      "milestone": "M1",
+      "correction": "ordinary training producer is checked by routing existing deferred case through it; one answer query proves inference only",
+      "status": "applied"
+    },
+    {
+      "reviewer": "q11_runtime_delta",
+      "milestone": "M2",
+      "correction": "Removed remaining active duplicate-implementation instructions inside card20 sections1-6, not only top block",
+      "status": "applied"
+    },
+    {
+      "reviewer": "trained_state_consumers; root verified pinned planning source",
+      "milestone": "M2",
+      "correction": "S1 reclassified as supported API witness of known NEW-16.04, not a newly discovered mechanism",
+      "status": "applied"
+    }
+  ]
+}

@@ -1,0 +1,94 @@
+{
+  "schema": "xiigen.learn_07_rollback_report.v1",
+  "phaseId": "LEARN-07",
+  "verdict": "FAIL",
+  "generatedAtUtc": "2026-11-22T08:59:40.4060382+00:00",
+  "commands": [
+    "in-process Learn07RollbackRunnerTests rollback fixture materialization and public load probes"
+  ],
+  "commandResults": [
+    {
+      "command": "in-process Learn07RollbackRunnerTests rollback fixture materialization and public load probes",
+      "exitCode": null,
+      "result": "IN_PROCESS_PROBES_COMPLETED",
+      "summary": "This report records in-process Learn07 probes, which do not have a process exit code; external dotnet/TRX status is recorded in the caller's test artifacts."
+    }
+  ],
+  "tracks": [
+    {
+      "machineId": "PromptToTaskMachine",
+      "verdict": "PARTIAL_OVERLAY_ROLLBACK_ONLY",
+      "targetCheckpointPath": "<test-temp-root>/prompt-to-task/target/.xiigen/prompt-to-task/adaptive-checkpoint.json",
+      "rollbackCheckpointPath": "<test-temp-root>/prompt-to-task/rollback/.xiigen/prompt-to-task/adaptive-checkpoint.json",
+      "manifestPath": null,
+      "targetCheckpointSha256": "192c7ce8f92cdc315ae6d38fe1cc7ea41eac0e3c6f876a94a3914381462441db",
+      "rollbackCheckpointSha256": "3f44a3b95ea538d252211c00c3d15c002eeb76382afe8bca50362637c8ddfb7c",
+      "boundaryUsed": "PromptToTaskAdaptiveTrainer.LoadCheckpoint rollback overlay",
+      "rollbackLoaded": true,
+      "runtimeInvocationSucceeded": false,
+      "testOnlyInProcessProbeSucceeded": false,
+      "targetOnlyLearnedChangesAbsentAfterRollback": true,
+      "targetOnlyChangeId": "learn-07-prompt-to-task-target-signal",
+      "rollbackObservedStatus": "rollback_overlay_loaded_without_target_signal_ids",
+      "rollbackObservedOutput": "rollbackTaskProfiles=0; rollbackTrainedSignalIds=0; targetTrainedSignalIds=1",
+      "semanticQualityClaimed": false,
+      "commonModelMutated": false,
+      "notes": "PARTIAL_OVERLAY_ROLLBACK_ONLY: PromptToTask target and rollback are adaptive overlay checkpoints without a full PromptToTaskMachine checkpoint plus manifest."
+    },
+    {
+      "machineId": "OrchestrationReasoningMachine",
+      "verdict": "FAIL",
+      "targetCheckpointPath": "<test-temp-root>/orchestration-reasoning/target/checkpoint.json",
+      "rollbackCheckpointPath": "<test-temp-root>/orchestration-reasoning/rollback/checkpoint.json",
+      "manifestPath": "<test-temp-root>/orchestration-reasoning/rollback/manifest.json",
+      "targetCheckpointSha256": "315c7260e1952ee289a1210710d639fb38095315294792288d7644034a0b84b7",
+      "rollbackCheckpointSha256": "2f92d1eda17fd83980b4d43b5b5e14fd00cca5cba9c5c2343e8c2a9c306ecdbd",
+      "boundaryUsed": "OrchestrationReasoningMachine.LoadCheckpointAsync",
+      "rollbackLoaded": false,
+      "runtimeInvocationSucceeded": false,
+      "testOnlyInProcessProbeSucceeded": false,
+      "targetOnlyLearnedChangesAbsentAfterRollback": false,
+      "targetOnlyChangeId": "or-learned-pattern:learn-04-local-runtime-token-quality-boundary",
+      "rollbackObservedStatus": "rollback_public_machine_load_failed",
+      "rollbackObservedOutput": "ORCHESTRATION_REASONING_SOURCE_ADMISSION_REJECTED: Could not find a part of the path 'C:\\Users\\usr01\\AppData\\Local\\Temp\\xiigen-learn-07-manifest-bound\\29d7616c604144beb82aa593df371beb\\source\\payload.jsonl'.",
+      "semanticQualityClaimed": false,
+      "commonModelMutated": false,
+      "notes": "Public machine rollback load failed."
+    },
+    {
+      "machineId": "SkillSelectionMachine",
+      "verdict": "PARTIAL_OVERLAY_ROLLBACK_ONLY",
+      "targetCheckpointPath": "<test-temp-root>/skill-selection/target/.xiigen/smart-skills/corrections/adaptive-checkpoint.json",
+      "rollbackCheckpointPath": "<test-temp-root>/skill-selection/rollback/.xiigen/smart-skills/corrections/adaptive-checkpoint.json",
+      "manifestPath": null,
+      "targetCheckpointSha256": "e9e68b0bea5eb1691d2e6d29cacacbc86e7f928fd7a3ead5024e5fa8882233c4",
+      "rollbackCheckpointSha256": "c2114dc0623d97afc934656d43167e3da9f390ad15969e55443cde2de5060d97",
+      "boundaryUsed": "SkillSelectionCorrectionAdaptiveTrainer.LoadCheckpoint rollback overlay",
+      "rollbackLoaded": true,
+      "runtimeInvocationSucceeded": false,
+      "testOnlyInProcessProbeSucceeded": false,
+      "targetOnlyLearnedChangesAbsentAfterRollback": true,
+      "targetOnlyChangeId": "skill-correction-adaptive-learn-07-skill-selection-source-learn-07-target-correction",
+      "rollbackObservedStatus": "rollback_overlay_loaded_without_target_signal_ids",
+      "rollbackObservedOutput": "rollbackCorrectionProfiles=0; rollbackTrainedSignalIds=0; targetTrainedSignalIds=1",
+      "semanticQualityClaimed": false,
+      "commonModelMutated": false,
+      "notes": "PARTIAL_OVERLAY_ROLLBACK_ONLY: SkillSelection target and rollback are correction adaptive overlay checkpoints without a full SkillSelectionMachine checkpoint plus manifest."
+    }
+  ],
+  "safetyEvidence": {
+    "targetPromotionPerformed": false,
+    "locatorUpdated": false,
+    "outerFixtureRootDeletedBeforeArtifactWrite": true
+  },
+  "whatThisProves": [
+    "The strict LEARN-07 acceptance predicate failed; no rollback acceptance claim is made."
+  ],
+  "whatThisDoesNotProve": [
+    "This does not prove target quality, target promotion, host runtime readiness, or universal learnability.",
+    "PromptToTask and SkillSelection remain PARTIAL_OVERLAY_ROLLBACK_ONLY because their rollback assets are adaptive overlays, not full machine checkpoint plus manifest artifacts.",
+    "The Orchestration rollback manifest checkpointRef differs from the approval packet alias; the verifier used a temp manifest-bound copy for public LoadCheckpointAsync and did not rewrite the named rollback assets.",
+    "RuntimeInvocationSucceeded is false for every track; runtime_allowed and runtime_launched stay false in the state patch."
+  ],
+  "nextIndependentTrack": "final execution review preparation"
+}

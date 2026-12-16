@@ -1,0 +1,53 @@
+{
+  "utc": "2026-10-18T15:18:18.1529823Z",
+  "reviewer": "/root/p86_independent_astra_review",
+  "writtenAndReadBack": [
+    {
+      "path": "C:\\Projects\\llm_mvp_core\\docs\\plans\\replanning-possible-diffs\\experimets\\results\\2026-10-18\\P125-enru-memory-01\\independent-review\\review.md",
+      "sha256": "cbb0fc3e930caff9966cb6243ef1a0e803f48f53dd5655f149ac5310b300c9b2",
+      "lines": 50,
+      "selectedReadback": [
+        {
+          "line": 3,
+          "text": "**REVIEW_ACCEPT_ENRU_MEMORY_EFFECT_WITH_LIMITS.** На фиксированной панели переводов обучение памяти Executor через настоящий batch повысило число правильных ответов обычного Flow с **0/24 до 19/24**. Контроль A остался на 0/24; контроль C с переставленными целевыми действиями получил 13/24 и девять ошибок действия. Это воспроизведённый предметный эффект памяти на известных словах. Две явные смысловые ошибки B и один неоднозначный ответ остаются принятыми системой; готовность переводчика в целом не установлена."
+        },
+        {
+          "line": 42,
+          "text": "Совпали восемь source/PDB checksums, DLL/PDB identity, девять frozen hashes и 62 manifest hashes. Первая авторская остановка guard сохранена: runtime outputs/training calls=0. Во время reviewer rerun не изменились 127 авторских файлов и 12 защищённых source/build файлов. Их исходные hashes сохранены в [author-files-before.json](author-files-before.json) и [protected-files-before.json](protected-files-before.json). Авторский report SHA256: `726d26270a94ffb8aeff57a460e30fdd10f59d5a3186a03ad2d3e162ae3d39c5`."
+        }
+      ]
+    },
+    {
+      "path": "C:\\Projects\\llm_mvp_core\\docs\\plans\\replanning-possible-diffs\\experimets\\results\\2026-10-18\\README.md",
+      "sha256": "ed7e0bf2171cb5fbdda08d7bd3938610d8329955e3fad64d6d81b748d90b5afd",
+      "lines": 11,
+      "selectedReadback": [
+        {
+          "line": 9,
+          "text": "| [P125.1 / D04 EN→RU — P125-enru-memory-01](P125-enru-memory-01/report.md) | Независимый [review](P125-enru-memory-01/independent-review/review.md): REVIEW_ACCEPT_ENRU_MEMORY_EFFECT_WITH_LIMITS; принятие родителем ожидается | Один отдельный повтор native/scorer exit0/0; все144 записи совпали без elapsedMs. B0→19/24: exact8/8, near3/3, composition8/8; A0/24, C13/24. Реальная память и ordinary Flow подтверждены | Coverage22/24: две явные смысловые ошибки + одна неоднозначная связь объектов cc03 (строгий failure). Нет новых source families, cold restore, neural updates или причины RP01; внутренняя Unit depth не измерена. |"
+        }
+      ]
+    },
+    {
+      "path": "C:\\Projects\\llm_mvp_core\\docs\\plans\\replanning-possible-diffs\\experimets\\results\\2026-10-18\\execution-log.md",
+      "sha256": "442e409fdb3d3313be60b64e894fa9cc328c459cbeb8241342f09aa89f0147a1",
+      "lines": 80,
+      "selectedReadback": [
+        {
+          "line": 76,
+          "text": "Самостоятельно оценены все144 авторские записи и144 записи повтора; raw совпадает после исключения только elapsedMs. B19/24 (exact8/8, near3/3, composition8/8), A0/24, C13/24 с9 action errors. Для B:19 правильных,2 явные принятые смысловые ошибки,1 неоднозначная координация,2 abstentions. `cc03` «проверь файл кэш» остаётся строгим failure; оба объекта сохранены, поэтому доказанным критическим обращением смысла его не называем. Внутреннее accuracyAfter0 — покрытие другого набора Unit, не внешняя EN→RU accuracy19/24. [Собственные raw проверки](P125-enru-memory-01/independent-review/independent-validation.json), [смысловые решения](P125-enru-memory-01/independent-review/semantic-judgments.json)."
+        },
+        {
+          "line": 78,
+          "text": "Проверены11 checkpoints каждого запуска,8 source guards,9 frozen hashes,62 manifest hashes. 127 авторских файлов и12 защищённых файлов не изменились. Память exact/phrase/sharedKNN и readiness/version/history изменились вместе; приватные states остальных Units сохранены, но sharedKNN общий и поведение других направлений не проверено. В повторе были144 Flow calls и2 batch/16 lessons; суммарно с авторским запуском288 calls и4 batch/32 lessons на отдельных свежих состояниях. Neural updates0; пользовательские checkpoints не затронуты."
+        },
+        {
+          "line": 80,
+          "text": "Решение reviewer — **REVIEW_ACCEPT_ENRU_MEMORY_EFFECT_WITH_LIMITS**: положительный эффект обучения памяти переводу на фиксированной панели подтверждён с указанными ошибками. Reviewer process peak59,244,544 bytes; собственного sampler группы не было. Полная RAM группы, внутренняя Unit depth, cold restore и новые source families не измерены. Авторский report сохранён неизменным; уточнение cc03 записано только в [review](P125-enru-memory-01/independent-review/review.md). Принятие родителем пока ожидается; следующая стадия назначается отдельно, этот review не закрывает программу."
+        }
+      ]
+    }
+  ],
+  "authorReportSha256": "726d26270a94ffb8aeff57a460e30fdd10f59d5a3186a03ad2d3e162ae3d39c5",
+  "scope": "Content readback of this reviewer deliverable and daily status only; no new runtime verification."
+}
