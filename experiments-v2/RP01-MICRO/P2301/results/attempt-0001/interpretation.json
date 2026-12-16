@@ -1,0 +1,36 @@
+{
+  "Experiment": "P23-PRIMARY-01 / P23.1",
+  "Execution": "TERMINAL_COMPLETE",
+  "Learning": "VALID_FOR_NAMED_UNIT",
+  "Acquisition": "COLD_NO_TRAINED_UNIT_0_OF_4 -> TRAIN_EXACT_4_OF_4_PER_ARM",
+  "RepresentationContrast": "A_ALIASED_ONE_VECTOR / B_FOUR_DISTINCT_VECTORS",
+  "QualityContrast": "NO_MEASURED_QUALITY_GAIN",
+  "Hypothesis": "SUPPORTED_FOR_NAMED_METRIC_REPRESENTATION_DISTINCTNESS",
+  "Transfer": "HOLD",
+  "MechanismActivated": true,
+  "DecisionAuthorityShift": {
+    "A": {
+      "vector": 0,
+      "lexical": 10,
+      "tie_by_id_order": 2
+    },
+    "B": {
+      "vector": 7,
+      "lexical": 5,
+      "tie_by_id_order": 0
+    }
+  },
+  "GainedByB": [],
+  "LostByB": [],
+  "Scope": "Four DOC-FACT documents share an identical 120-token prefix and differ only in the final 8 tokens. At maxLen 64 every document vector is byte-identical, so the vector decided nothing and full-text BM25 carried all correct answers; at maxLen 128 the four vectors separate, but only by pairwise cosine 0.99977-0.99996, and final answer counts are unchanged (11 of 12 in both arms).",
+  "NotProven": [
+    "accuracy benefit of the larger prefix",
+    "behaviour on corpora larger than four documents or with differing filler",
+    "semantic meaning of vector proximity (encoder is randomly initialised and frozen)",
+    "causality of wall time and part of the allocation delta (arm order fixed, A ran first)",
+    "parity of the experimental copy with the production class by separate queries"
+  ],
+  "TokenizerNote": "BPE vocabulary requested 320, achieved 300: merge pairs on this TRAIN corpus were exhausted earlier.",
+  "RawPreserved": true,
+  "AdditionalRuntime": false
+}

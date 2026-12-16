@@ -1,0 +1,405 @@
+{
+  "experimentId": "WIKI-FEATURE-KEYS-01",
+  "arm": "A",
+  "runtimeStatus": "MEASURED_NATIVE_SOURCE_COPY",
+  "coreCommit": "ab583032562d6656de9dd5ca6fa0a325fd4b1f30",
+  "fixtureSha256": "90d70b9c6998d921465720ac743e095aade7d3f5126b937ae7dd2ee6305ce63d",
+  "executionUtc": "2026-10-22T08:17:45.2241414+00:00",
+  "nativeConsumerReference": "ProjectWikiRequestRoutingTrainingRunner -\u003E RouteForEvaluation (source call chain; the host directly calls the same learner/reader)",
+  "scope": "feature key encoding of the native lexical router: separated unigram and bigram namespaces; local fresh training and native held-out reader; no product routing claim",
+  "framework": ".NET 9.0.18",
+  "os": "Microsoft Windows 10.0.26300",
+  "architecture": "X64",
+  "observedTrainingRows": 4,
+  "observedExamRows": 6,
+  "nativeEpochCount": 18,
+  "rawTrainCalls": 2,
+  "nonemptyTrainCalls": 1,
+  "rowPresentations": 72,
+  "modelUpdateCount": 3,
+  "evaluationReaderCalls": 12,
+  "initialState": {
+    "labels": [
+      "ProjectWikiRequestRouterTraining",
+      "NegativeDpoTraining",
+      "ProjectValidation",
+      "AnswerComposerTraining",
+      "DocumentationGeneratorTraining",
+      "CodeTraceTraining",
+      "EntityImpactTraining",
+      "DocumentationBuild",
+      "StackVersionTraining",
+      "AnswerVerifierTraining",
+      "TraceAggregatorTraining",
+      "QueryPlanningTraining",
+      "ContextRoutingTraining",
+      "WikiQuestionAnswer",
+      "NotProjectWiki"
+    ],
+    "biases": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "featureCount": 0,
+    "allZero": true,
+    "stateSha256": "68d955181059b3b4962ecbdfbb5a11b726a85cb003bfac34bc5022a3652952aa"
+  },
+  "trainedState": {
+    "labels": [
+      "ProjectWikiRequestRouterTraining",
+      "NegativeDpoTraining",
+      "ProjectValidation",
+      "AnswerComposerTraining",
+      "DocumentationGeneratorTraining",
+      "CodeTraceTraining",
+      "EntityImpactTraining",
+      "DocumentationBuild",
+      "StackVersionTraining",
+      "AnswerVerifierTraining",
+      "TraceAggregatorTraining",
+      "QueryPlanningTraining",
+      "ContextRoutingTraining",
+      "WikiQuestionAnswer",
+      "NotProjectWiki"
+    ],
+    "featureCount": 38,
+    "parameterCount": 585,
+    "nonzeroParameterCount": 94,
+    "stateSha256": "0a04573bab0266ce08910836c68c75774fdb73afd0765ddf0ac63f23207fe6a0",
+    "stateChanged": true,
+    "snapshotBytes": 9737,
+    "snapshotMetadataTrainingRowCount": 0,
+    "snapshotMetadataExplanation": "Native missing-gate metadata stays zero; actual training row count is observedTrainingRows.",
+    "publishAllowed": false
+  },
+  "costs": {
+    "nonemptyTrainWallMilliseconds": 6.0871,
+    "nonemptyTrainElapsedTicks": 60871,
+    "stopwatchFrequency": 10000000,
+    "nonemptyTrainCpuMilliseconds": 15.625,
+    "nonemptyTrainAllocatedBytesCurrentThread": 227648,
+    "managedHeapBefore": 1364056,
+    "managedHeapAfter": 1585080,
+    "wholeProcessPeakWorkingSetBytes": 33910784,
+    "limitation": "One short fresh process per arm; timing includes cold helper/JIT costs and is noisy. PeakWorkingSet covers the process, not the training phase."
+  },
+  "before": {
+    "metrics": {
+      "rows": 6,
+      "correctSelected": 0,
+      "wrongSelected": 0,
+      "deferred": 6,
+      "correctSelectedRate": 0,
+      "wrongSelectedRate": 0,
+      "deferredRate": 1,
+      "routeLabelMatchesIgnoringStatusDiagnostic": 0
+    },
+    "rows": [
+      {
+        "id": "K-Q1",
+        "group": "identifier_vs_words",
+        "prompt": "Train code trace using source calls from load_customer.",
+        "expectedRouteKind": "CodeTraceTraining",
+        "expectedTargetUnitId": "code-trace-builder-unit",
+        "actualRouteKind": "NotProjectWiki",
+        "actualTargetUnitId": "main-orchestrator",
+        "decisionStatus": "NeedsSecondPass",
+        "confidenceDiagnostic": 0,
+        "topTwoMarginDiagnostic": 0,
+        "warnings": [
+          "request_routing_model_untrained"
+        ],
+        "correctSelected": false,
+        "wrongSelected": false,
+        "deferred": true,
+        "routeLabelMatchesIgnoringStatus": false
+      },
+      {
+        "id": "K-Q2",
+        "group": "identifier_vs_words",
+        "prompt": "Answer the wiki question about which components load customer records.",
+        "expectedRouteKind": "WikiQuestionAnswer",
+        "expectedTargetUnitId": "project-local-wiki-orchestrator",
+        "actualRouteKind": "NotProjectWiki",
+        "actualTargetUnitId": "main-orchestrator",
+        "decisionStatus": "NeedsSecondPass",
+        "confidenceDiagnostic": 0,
+        "topTwoMarginDiagnostic": 0,
+        "warnings": [
+          "request_routing_model_untrained"
+        ],
+        "correctSelected": false,
+        "wrongSelected": false,
+        "deferred": true,
+        "routeLabelMatchesIgnoringStatus": false
+      },
+      {
+        "id": "K-Q3",
+        "group": "identifier_vs_words",
+        "prompt": "Learn source call edges in save_order for code trace training.",
+        "expectedRouteKind": "CodeTraceTraining",
+        "expectedTargetUnitId": "code-trace-builder-unit",
+        "actualRouteKind": "NotProjectWiki",
+        "actualTargetUnitId": "main-orchestrator",
+        "decisionStatus": "NeedsSecondPass",
+        "confidenceDiagnostic": 0,
+        "topTwoMarginDiagnostic": 0,
+        "warnings": [
+          "request_routing_model_untrained"
+        ],
+        "correctSelected": false,
+        "wrongSelected": false,
+        "deferred": true,
+        "routeLabelMatchesIgnoringStatus": false
+      },
+      {
+        "id": "K-Q4",
+        "group": "identifier_vs_words",
+        "prompt": "Use project wiki evidence to answer how components save order records.",
+        "expectedRouteKind": "WikiQuestionAnswer",
+        "expectedTargetUnitId": "project-local-wiki-orchestrator",
+        "actualRouteKind": "NotProjectWiki",
+        "actualTargetUnitId": "main-orchestrator",
+        "decisionStatus": "NeedsSecondPass",
+        "confidenceDiagnostic": 0,
+        "topTwoMarginDiagnostic": 0,
+        "warnings": [
+          "request_routing_model_untrained"
+        ],
+        "correctSelected": false,
+        "wrongSelected": false,
+        "deferred": true,
+        "routeLabelMatchesIgnoringStatus": false
+      },
+      {
+        "id": "K-Q5",
+        "group": "plain_control",
+        "prompt": "Train code trace on source call edges.",
+        "expectedRouteKind": "CodeTraceTraining",
+        "expectedTargetUnitId": "code-trace-builder-unit",
+        "actualRouteKind": "NotProjectWiki",
+        "actualTargetUnitId": "main-orchestrator",
+        "decisionStatus": "NeedsSecondPass",
+        "confidenceDiagnostic": 0,
+        "topTwoMarginDiagnostic": 0,
+        "warnings": [
+          "request_routing_model_untrained"
+        ],
+        "correctSelected": false,
+        "wrongSelected": false,
+        "deferred": true,
+        "routeLabelMatchesIgnoringStatus": false
+      },
+      {
+        "id": "K-Q6",
+        "group": "plain_control",
+        "prompt": "Answer the project wiki question about service ownership.",
+        "expectedRouteKind": "WikiQuestionAnswer",
+        "expectedTargetUnitId": "project-local-wiki-orchestrator",
+        "actualRouteKind": "NotProjectWiki",
+        "actualTargetUnitId": "main-orchestrator",
+        "decisionStatus": "NeedsSecondPass",
+        "confidenceDiagnostic": 0,
+        "topTwoMarginDiagnostic": 0,
+        "warnings": [
+          "request_routing_model_untrained"
+        ],
+        "correctSelected": false,
+        "wrongSelected": false,
+        "deferred": true,
+        "routeLabelMatchesIgnoringStatus": false
+      }
+    ]
+  },
+  "after": {
+    "metrics": {
+      "rows": 6,
+      "correctSelected": 3,
+      "wrongSelected": 1,
+      "deferred": 2,
+      "correctSelectedRate": 0.5,
+      "wrongSelectedRate": 0.16666666666666666,
+      "deferredRate": 0.3333333333333333,
+      "routeLabelMatchesIgnoringStatusDiagnostic": 3
+    },
+    "rows": [
+      {
+        "id": "K-Q1",
+        "group": "identifier_vs_words",
+        "prompt": "Train code trace using source calls from load_customer.",
+        "expectedRouteKind": "CodeTraceTraining",
+        "expectedTargetUnitId": "code-trace-builder-unit",
+        "actualRouteKind": "CodeTraceTraining",
+        "actualTargetUnitId": "code-trace-builder-unit",
+        "decisionStatus": "Selected",
+        "confidenceDiagnostic": 0.8928919562236168,
+        "topTwoMarginDiagnostic": 0.2285504344496469,
+        "warnings": [],
+        "correctSelected": true,
+        "wrongSelected": false,
+        "deferred": false,
+        "routeLabelMatchesIgnoringStatus": true
+      },
+      {
+        "id": "K-Q2",
+        "group": "identifier_vs_words",
+        "prompt": "Answer the wiki question about which components load customer records.",
+        "expectedRouteKind": "WikiQuestionAnswer",
+        "expectedTargetUnitId": "project-local-wiki-orchestrator",
+        "actualRouteKind": "NotProjectWiki",
+        "actualTargetUnitId": "main-orchestrator",
+        "decisionStatus": "NeedsSecondPass",
+        "confidenceDiagnostic": 0.27118300165101483,
+        "topTwoMarginDiagnostic": 0.011068693944939381,
+        "warnings": [
+          "request_routing_margin_below_gate"
+        ],
+        "correctSelected": false,
+        "wrongSelected": false,
+        "deferred": true,
+        "routeLabelMatchesIgnoringStatus": false
+      },
+      {
+        "id": "K-Q3",
+        "group": "identifier_vs_words",
+        "prompt": "Learn source call edges in save_order for code trace training.",
+        "expectedRouteKind": "CodeTraceTraining",
+        "expectedTargetUnitId": "code-trace-builder-unit",
+        "actualRouteKind": "CodeTraceTraining",
+        "actualTargetUnitId": "code-trace-builder-unit",
+        "decisionStatus": "Selected",
+        "confidenceDiagnostic": 0.8864178709995946,
+        "topTwoMarginDiagnostic": 0.1945286586393164,
+        "warnings": [],
+        "correctSelected": true,
+        "wrongSelected": false,
+        "deferred": false,
+        "routeLabelMatchesIgnoringStatus": true
+      },
+      {
+        "id": "K-Q4",
+        "group": "identifier_vs_words",
+        "prompt": "Use project wiki evidence to answer how components save order records.",
+        "expectedRouteKind": "WikiQuestionAnswer",
+        "expectedTargetUnitId": "project-local-wiki-orchestrator",
+        "actualRouteKind": "CodeTraceTraining",
+        "actualTargetUnitId": "code-trace-builder-unit",
+        "decisionStatus": "Selected",
+        "confidenceDiagnostic": 0.8622675323525363,
+        "topTwoMarginDiagnostic": 0.07481917147269898,
+        "warnings": [],
+        "correctSelected": false,
+        "wrongSelected": true,
+        "deferred": false,
+        "routeLabelMatchesIgnoringStatus": false
+      },
+      {
+        "id": "K-Q5",
+        "group": "plain_control",
+        "prompt": "Train code trace on source call edges.",
+        "expectedRouteKind": "CodeTraceTraining",
+        "expectedTargetUnitId": "code-trace-builder-unit",
+        "actualRouteKind": "CodeTraceTraining",
+        "actualTargetUnitId": "code-trace-builder-unit",
+        "decisionStatus": "Selected",
+        "confidenceDiagnostic": 0.8939313600470958,
+        "topTwoMarginDiagnostic": 0.23417419115948374,
+        "warnings": [],
+        "correctSelected": true,
+        "wrongSelected": false,
+        "deferred": false,
+        "routeLabelMatchesIgnoringStatus": true
+      },
+      {
+        "id": "K-Q6",
+        "group": "plain_control",
+        "prompt": "Answer the project wiki question about service ownership.",
+        "expectedRouteKind": "WikiQuestionAnswer",
+        "expectedTargetUnitId": "project-local-wiki-orchestrator",
+        "actualRouteKind": "NotProjectWiki",
+        "actualTargetUnitId": "main-orchestrator",
+        "decisionStatus": "NeedsSecondPass",
+        "confidenceDiagnostic": 0.17730454192763587,
+        "topTwoMarginDiagnostic": 0.0072369200786790155,
+        "warnings": [
+          "request_routing_margin_below_gate"
+        ],
+        "correctSelected": false,
+        "wrongSelected": false,
+        "deferred": true,
+        "routeLabelMatchesIgnoringStatus": false
+      }
+    ]
+  },
+  "deltaAfterMinusBefore": {
+    "correctSelected": 3,
+    "wrongSelected": 1,
+    "deferred": -4,
+    "correctSelectedRate": 0.5,
+    "wrongSelectedRate": 0.16666666666666666,
+    "deferredRate": -0.6666666666666667
+  },
+  "groups": [
+    {
+      "group": "identifier_vs_words",
+      "before": {
+        "rows": 4,
+        "correctSelected": 0,
+        "wrongSelected": 0,
+        "deferred": 4,
+        "correctSelectedRate": 0,
+        "wrongSelectedRate": 0,
+        "deferredRate": 1,
+        "routeLabelMatchesIgnoringStatusDiagnostic": 0
+      },
+      "after": {
+        "rows": 4,
+        "correctSelected": 2,
+        "wrongSelected": 1,
+        "deferred": 1,
+        "correctSelectedRate": 0.5,
+        "wrongSelectedRate": 0.25,
+        "deferredRate": 0.25,
+        "routeLabelMatchesIgnoringStatusDiagnostic": 2
+      }
+    },
+    {
+      "group": "plain_control",
+      "before": {
+        "rows": 2,
+        "correctSelected": 0,
+        "wrongSelected": 0,
+        "deferred": 2,
+        "correctSelectedRate": 0,
+        "wrongSelectedRate": 0,
+        "deferredRate": 1,
+        "routeLabelMatchesIgnoringStatusDiagnostic": 0
+      },
+      "after": {
+        "rows": 2,
+        "correctSelected": 1,
+        "wrongSelected": 0,
+        "deferred": 1,
+        "correctSelectedRate": 0.5,
+        "wrongSelectedRate": 0,
+        "deferredRate": 0.5,
+        "routeLabelMatchesIgnoringStatusDiagnostic": 1
+      }
+    }
+  ],
+  "successRule": "Any measured improvement in a useful metric counts as success for that metric and this domain. Accuracy growth is not required. Regressions must be reported beside improvements. Mechanism-only counters and missing-gate confidence are diagnostic, not standalone useful-quality gains.",
+  "productionEligibility": "NOT_EVALUATED_NOT_PUBLISHABLE"
+}

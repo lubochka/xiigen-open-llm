@@ -1,0 +1,19 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- An experimental copy of the tensor core. The single factor of the card lives here:
+       the variant copy of the matrix multiplication is included instead of the original file. -->
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>TensorCore</AssemblyName>
+    <RootNamespace>TensorCore</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <OutputPath>$(KgbHostRoot)/libbin/$(Variant)/$(MSBuildProjectName)/Release/net9.0/</OutputPath>
+    <_FindDependencies>false</_FindDependencies>
+  </PropertyGroup>
+
+  <Import Project="$(KgbHostRoot)/Sources.TensorCore.props" />
+
+</Project>

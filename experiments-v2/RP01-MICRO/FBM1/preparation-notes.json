@@ -1,0 +1,71 @@
+{
+  "experiment": "FROZEN-BROADCAST-MAP-01",
+  "owner": "session executor; preparation of the host and of the runtime is entirely the executor's duty",
+  "factor_data_budget_changed": false,
+  "notes": [
+    {
+      "id": "P1",
+      "area": "shell runtime",
+      "what": "The card requires PowerShell Core 7 or newer (pwsh, PSEdition=Core) and forbids substituting powershell.exe.",
+      "action": "PowerShell 7.6.7 was already installed as a user-level .NET global tool during the previous card and is at C:/Users/usr01/.dotnet/tools/pwsh.exe. Both entry scripts verify PSEdition=Core and PSVersion >= 7 before any build, and the owner claim records the executable path and the version.",
+      "effect_on_experiment": "none on the factor; the card's assigned runtime was present, nothing was installed or substituted"
+    },
+    {
+      "id": "P2",
+      "area": "host composition",
+      "what": "The card assigns a host that did not exist (FBM1), four native source-copy libraries and a bridge.",
+      "action": "The host was written from the contract itself, not copied from a neighbouring host: exactly the four libraries named by sections 4 and 9 (tensor core, training loop, preference training, continuous learning) are compiled from source, and the transformer model is taken from the immutable binary boundary, where the contract's explicit reference list names it. All 114 pinned files were materialized directly from the git objects of the pinned commit and each one was re-hashed on disk as a git object: 114 of 114 identical.",
+      "effect_on_experiment": "none; arm A is the pinned original source"
+    },
+    {
+      "id": "P3",
+      "area": "binary boundary check",
+      "what": "The measured factor lives in the tensor core, but the method is called from the transformer model, which here is a prebuilt binary.",
+      "action": "After the build the output of each arm was inspected: the transformer model assembly is byte-identical to the boundary file, and the four replaced libraries resolved only from the per-variant local output under host/libbin. The build itself fails on any other origin through an explicit check after reference resolution.",
+      "effect_on_experiment": "the frozen reference forward of the binary model runs against the arm's own tensor core, which is what the card measures"
+    },
+    {
+      "id": "P4",
+      "area": "broadcast observer",
+      "what": "The card asks for the calculated removable payload, which is the sum of 4 * result elements over the calls that actually reached a fully frozen broadcast. That number cannot be derived without a trace, and the card forbids per-element counters in the hot loop.",
+      "action": "A per-call observer was added to the common tensor-core copy (src/Common/TensorCore/Core/FrozenBroadcastDiagnostics.cs) and is called identically from the entry of both arms, after the shape validation and before the result array. It increments two or three static longs per call and allocates nothing. In the measured step it ran 72 times per arm.",
+      "effect_on_experiment": "instrumentation is identical in both arms; the calculated payload is reported separately from the measured allocated bytes"
+    },
+    {
+      "id": "P5",
+      "area": "arm identity",
+      "what": "A run-arm call labelled with the wrong arm would silently compare one arm against itself.",
+      "action": "host/Variant.props defines FBM_ARM_A or FBM_ARM_B from -p:Variant, the bridge compiles its own arm name from that constant, and run-arm refuses when the requested arm disagrees with the compiled arm.",
+      "effect_on_experiment": "none; this only rejects a mislabelled call"
+    },
+    {
+      "id": "P6",
+      "area": "shared learned start",
+      "what": "The consumer may only restore the learned start of family h512-postfix-one and may not train it itself.",
+      "action": "That family was produced once by the assigned producer during the previous card and is published as COMPLETE with learning_qualified=true at optimizer step 1000. This host reads it, verifies the bundle and every copied file hash, places an unchanged input copy in results/common, and restores the snapshot. It performs 0 common updates and 0 common readouts, and it refuses with SHARED_START_UNAVAILABLE when the bundle is missing or unqualified.",
+      "effect_on_experiment": "the producer cost was paid once and separately; the consumer arms keep 0 common updates and 0 common readouts"
+    },
+    {
+      "id": "P7",
+      "area": "build preflight",
+      "what": "A failed build during the assigned run would waste the one-shot attempt.",
+      "action": "Both arms were compiled once before anything was executed (preflight-build-A.log, preflight-build-B.log, both exit code 0, zero compiler errors). No model call, no training and no result directory were created by the preflight. The provenance manifests were written after the single factor edit and before the builds of the assigned chain.",
+      "effect_on_experiment": "none; only the compiler ran"
+    },
+    {
+      "id": "P8",
+      "area": "assigned layout",
+      "what": "The contract places the source copy under src/, every build file under host/, the fixture at host/train.jsonl and the authority salt at host/authority-salt.bin, with the result root being results itself.",
+      "action": "This host follows that layout exactly. The 32-byte authority salt was created by preparation before both arms through the platform random generator and is shared by A and B. The fixture is the byte copy of the pinned file and its hash was verified against the contract value.",
+      "effect_on_experiment": "none on the factor; only the assigned paths are used"
+    }
+  ],
+  "unchanged": [
+    "src/A/TensorOps.cs is the pinned commit byte for byte apart from the shared observer call",
+    "src/B/TensorOps.cs differs from A only by the single branch given in card section 'Единственный A/B-фактор'",
+    "FlatToIndices, the float arithmetic, the right alignment, the cancellation cadence and the gradient branch are the pinned originals",
+    "the model, the preference trainer, the training loop and the continuous-learning composition are the pinned copies",
+    "host/train.jsonl is the byte copy of the pinned fixture csharp-one-pair.jsonl",
+    "budget: 1 preference update, 4 training forwards and 2 diagnostic forwards per arm; 0 common updates and 0 common readouts"
+  ]
+}

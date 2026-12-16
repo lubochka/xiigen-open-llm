@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The isolated owner of the ninety-first experiment (passport P91-PRIMARY-01,      -->
+  <!-- subcase P91.1, the check profile D02).                                    -->
+  <!-- The part of the mechanism being checked is carried into src/ BY A VERBATIM COPY naming the original  -->
+  <!-- the original file and the lines. The reference to the product project is needed only for     -->
+  <!-- two common dependencies: the result envelope OperationResult<T> and the very    -->
+  <!-- same version of the Roslyn parser, 4.12.0. The product code does not change.            -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>P9101Experiment</AssemblyName>
+    <RootNamespace>P9101Experiment</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <DebugType>portable</DebugType>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)src/CopiedProductLogic.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Program.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="C:/Projects/llm_mvp_core/12.SemanticCompiler/SemanticCompiler.csproj" />
+  </ItemGroup>
+
+</Project>

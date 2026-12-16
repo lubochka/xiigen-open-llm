@@ -1,0 +1,55 @@
+<Project>
+
+  <!-- The intermediate and output directories are set before the build toolset is imported,
+       so all the litter of the build stays inside the experiment directory. -->
+  <PropertyGroup>
+    <BaseIntermediateOutputPath>$(MSBuildThisFileDirectory)obj\</BaseIntermediateOutputPath>
+    <BaseOutputPath>$(MSBuildThisFileDirectory)bin\</BaseOutputPath>
+  </PropertyGroup>
+
+  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" />
+
+  <PropertyGroup>
+    <!-- A separate executable program of the experiment, one assembly name for both arms. -->
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>Qva01</AssemblyName>
+    <RootNamespace>Qva01</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <!-- The list of sources is set explicitly: not a single foreign file gets into the build. -->
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <!-- The comparison of strings must work as in the product, so the culture is not reduced. -->
+    <InvariantGlobalization>false</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Arm A: seven pinned sources and a file of two service names. -->
+    <Compile Include="src\A\TranslationContracts.cs" />
+    <Compile Include="src\A\TranslationUnitContracts.cs" />
+    <Compile Include="src\A\TranslationSemanticTokenizer.cs" />
+    <Compile Include="src\A\TranslationStructuredBatchBuilder.cs" />
+    <Compile Include="src\A\TranslationTrainedUnits.cs" />
+    <Compile Include="src\A\TranslationMemorySourceLaw.cs" />
+    <Compile Include="src\A\TranslationCheckpointContracts.cs" />
+    <Compile Include="src\A\Metadata.cs" />
+    <!-- Arm B: the same seven files with the only insertion and the same file of names. -->
+    <Compile Include="src\B\TranslationContracts.cs" />
+    <Compile Include="src\B\TranslationUnitContracts.cs" />
+    <Compile Include="src\B\TranslationSemanticTokenizer.cs" />
+    <Compile Include="src\B\TranslationStructuredBatchBuilder.cs" />
+    <Compile Include="src\B\TranslationTrainedUnits.cs" />
+    <Compile Include="src\B\TranslationMemorySourceLaw.cs" />
+    <Compile Include="src\B\TranslationCheckpointContracts.cs" />
+    <Compile Include="src\B\Metadata.cs" />
+    <!-- The entry and two executors of the arm that are identical in text. -->
+    <Compile Include="Program.cs" />
+    <Compile Include="AArm.cs" />
+    <Compile Include="BArm.cs" />
+  </ItemGroup>
+
+  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
+
+</Project>

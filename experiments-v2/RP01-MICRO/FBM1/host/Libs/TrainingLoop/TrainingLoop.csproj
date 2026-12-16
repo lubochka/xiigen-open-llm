@@ -1,0 +1,29 @@
+<Project>
+
+  <!-- A copy of the training loop. The factor of the card is not introduced here. -->
+  <Import Project="$(MSBuildThisFileDirectory)../../Directory.Build.props" />
+  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" />
+
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>TrainingLoop</AssemblyName>
+    <RootNamespace>TrainingLoop</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <OutputPath>$(FbmHostRoot)/libbin/$(Variant)/$(MSBuildProjectName)/Release/net9.0/</OutputPath>
+    <_FindDependencies>false</_FindDependencies>
+  </PropertyGroup>
+
+  <Import Project="$(FbmHostRoot)/Variant.props" />
+
+  <ItemGroup>
+    <ProjectReference Include="$(FbmHostRoot)/Libs/TensorCore/TensorCore.csproj" />
+  </ItemGroup>
+
+  <Import Project="$(FbmHostRoot)/Sources.TrainingLoop.props" />
+  <Import Project="$(FbmHostRoot)/References.props" />
+  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
+
+</Project>

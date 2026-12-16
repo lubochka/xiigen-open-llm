@@ -1,0 +1,59 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The isolated owner of the experiment "the order of an outdated lesson and its correction"
+       (card P67, the subcase about the order of an outdated lesson and a correction
+       (P67.1), the check profile "English -> Russian" (D04), the passport
+       of the experiment in force (P67-PRIMARY-01)).
+
+       The question of the experiment in simple words: the translator is given two lessons for one and the same
+       English line "check file". One lesson is outdated and wrong
+       ("удали файл", delete the file), the second is a verified correction ("проверь файл", check the file).
+       The lessons have different example numbers, so for the store they are two different
+       lessons and not a repeat of one. The third lesson is a control one, on another line:
+       "open file" -> "открой файл" (open the file).
+
+       Arm A: first the outdated lesson, then the correction, then the control one.
+       Arm B: first the correction, then the outdated one, then the control one.
+       The content of the lessons is byte-for-byte the same in both arms; the only
+       difference is the feeding order. Both arms start from the same empty memory.
+
+       What exactly is trained: the trainable memory of the executor unit of the direction
+       "English -> Russian" inside the trainable translation machine. A lesson is written
+       by the native method of training on an example (ExecutorUnit.TrainOnExample) into the memory
+       of exact source lines (ExecutorUnit._exactSourceMap) and the common store
+       of nearest neighbours, while this state is read by the ordinary answer path:
+       the machine -> the orchestrator -> the routing flow -> the trained direction
+       adapter -> the units of the tokenizer, of the executor and of the quality checker.
+
+       There is no neural network, no optimizer and no random number generator in this
+       mechanism: a discrete memory of the unit is trained. This is stated directly
+       in the report and is not passed off as training weights.
+
+       This project does not change the product sources, the product tests and the past
+       results: it only references them. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>P6701Experiment</AssemblyName>
+    <RootNamespace>P6701Experiment</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <InvariantGlobalization>false</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The only own file of the experiment owner: this experiment does not touch closed members
+         of the product code, so the src directory is not needed. -->
+    <Compile Include="$(MSBuildThisFileDirectory)Program.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The reference to the product project of the translation domain: the original mechanism
+         is read as it is, without a copy and without edits. -->
+    <ProjectReference Include="C:/Projects/llm_mvp_core/27.TranslationDomain/27.TranslationDomain.csproj" />
+  </ItemGroup>
+
+</Project>

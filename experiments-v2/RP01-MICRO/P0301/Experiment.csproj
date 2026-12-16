@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The isolated host of experiment P03-PRIMARY-01: does the backward pass really
+       change the same small student. One factor: the presence of the backward pass.
+       Arm A: a narrow ablation, the backward pass is skipped and all permitted gradients
+       are zeroed before the optimizer step. Arm B: the real native training step.
+       The product code, the product tests and former results are not changed. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>P0301Experiment</AssemblyName>
+    <RootNamespace>P0301Experiment</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)Program.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)src/A/NoBackwardAblationStep.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="C:/Projects/llm_mvp_core/00.TensorCore/TensorCore.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/01.Tokenizer/Tokenizer.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/03.TransformerModel/TransformerModel.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/04.TrainingLoop/TrainingLoop.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/09.Inference/Inference.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/10.LoRA/LoRA.csproj" />
+  </ItemGroup>
+
+</Project>

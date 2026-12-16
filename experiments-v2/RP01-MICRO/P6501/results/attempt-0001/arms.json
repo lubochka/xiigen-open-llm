@@ -1,0 +1,388 @@
+{
+  "armA": {
+    "arm": "A",
+    "contrastExceptionEnabled": false,
+    "startHash": "21670f585ac5331e27ff71db1f41d2f3b1c50acf459a550cd0f6ef13f7f45a39",
+    "stateHashAfterHistory": "11f3ca85a64e3e3d513d117087892e59fcb4781f266e760f7ed18f15fbc966ac",
+    "stateHashFinal": "11f3ca85a64e3e3d513d117087892e59fcb4781f266e760f7ed18f15fbc966ac",
+    "historyBatch": {
+      "batchId": "P6501-A-history",
+      "rowsTrained": 1,
+      "exampleIds": [
+        "P65-t01"
+      ],
+      "promotedUnitIds": [
+        "executor-ru_en"
+      ],
+      "accuracyBefore": 0,
+      "accuracyAfter": 0.3333333333333333,
+      "elapsedMs": 141
+    },
+    "admittedBatch": null,
+    "decisions": [
+      {
+        "candidateId": "P65-t02",
+        "candidateSource": "Этот важный файл уже не доступен",
+        "maxOverlapWithHistory": 0.8333333333333334,
+        "threshold": 0.7,
+        "passedProductFilter": false,
+        "manifestPresent": true,
+        "manifestValid": true,
+        "manifestFailures": [],
+        "exceptionEnabled": false,
+        "exceptionApplied": false,
+        "admitted": false,
+        "outcome": "ОТКЛОНЁН_КАК_ПОЧТИ_ДУБЛИКАТ",
+        "reason": "похожесть 0.8333 не ниже порога 0.70; в этом плече исключений нет"
+      },
+      {
+        "candidateId": "P65-t03",
+        "candidateSource": "Этот важный файл уже доступен!",
+        "maxOverlapWithHistory": 1,
+        "threshold": 0.7,
+        "passedProductFilter": false,
+        "manifestPresent": false,
+        "manifestValid": false,
+        "manifestFailures": [
+          "паспорта противопоставления нет"
+        ],
+        "exceptionEnabled": false,
+        "exceptionApplied": false,
+        "admitted": false,
+        "outcome": "ОТКЛОНЁН_КАК_ПОЧТИ_ДУБЛИКАТ",
+        "reason": "похожесть 1.0000 не ниже порога 0.70; в этом плече исключений нет"
+      }
+    ],
+    "trainedExampleIds": [
+      "P65-t01"
+    ],
+    "trainedRows": 1,
+    "memoryPairsFinal": 3,
+    "exactSourceMapFinal": [
+      {
+        "key": "этот важный файл уже доступен",
+        "value": "This important file is already available"
+      }
+    ],
+    "memoryEntriesFinal": [
+      {
+        "signature": "SVO|NOUN|NOUN|VERB|NOUN|NOUN|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC",
+        "source": "Этот важный файл уже доступен",
+        "target": "This important file is already available"
+      },
+      {
+        "signature": "SVO|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC",
+        "source": "Этот важный файл уже доступен",
+        "target": "This important file is already available"
+      },
+      {
+        "signature": "SVO|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC",
+        "source": "Этот важный файл уже доступен",
+        "target": "This important file is already available"
+      }
+    ],
+    "panelReads": [
+      {
+        "arm": "A",
+        "phase": "after",
+        "id": "p65-q1",
+        "source": "Этот важный файл уже доступен",
+        "gold": "This important file is already available",
+        "purpose": "сохранность: старый правильный ответ должен остаться",
+        "success": true,
+        "error": "",
+        "errorCode": "",
+        "actual": "This important file is already available",
+        "correct": true,
+        "verdict": "TRANSLATED",
+        "adapterId": "executor-ru_en-exact-source",
+        "knnReached": false,
+        "knnNote": "KNN_NOT_REACHED: ответ выдан другой веткой (точное совпадение исходной строки, карта оборотов, карта слов, запасной путь) — каскад уровней памяти не достигнут",
+        "metrics": {
+          "direction": "RU_EN",
+          "adapter_id": "executor-ru_en-exact-source",
+          "source_language": "ru",
+          "target_language": "en",
+          "topic_domain": "general",
+          "confidence": "0.9900",
+          "input_length": "29",
+          "translated_length": "40"
+        },
+        "warnings": [],
+        "elapsedMs": 0.5595
+      },
+      {
+        "arm": "A",
+        "phase": "after",
+        "id": "p65-q2",
+        "source": "Этот важный файл уже не доступен",
+        "gold": "This important file is no longer available",
+        "purpose": "приобретение: новый противоположный ответ",
+        "success": true,
+        "error": "",
+        "errorCode": "",
+        "actual": "[RU_EN:BOOTSTRAP] Этот важный файл уже не доступен",
+        "correct": false,
+        "verdict": "TRANSLATION_LOW_CONFIDENCE",
+        "adapterId": "bootstrap-ru_en",
+        "knnReached": false,
+        "knnNote": "KNN_NOT_REACHED: ответ выдан другой веткой (точное совпадение исходной строки, карта оборотов, карта слов, запасной путь) — каскад уровней памяти не достигнут",
+        "metrics": {
+          "direction": "RU_EN",
+          "adapter_id": "bootstrap-ru_en",
+          "source_language": "ru",
+          "target_language": "en",
+          "topic_domain": "general",
+          "confidence": "0.5000",
+          "input_length": "32",
+          "translated_length": "50"
+        },
+        "warnings": [
+          "Low confidence — semantic translation quality has not been established."
+        ],
+        "elapsedMs": 0.3271
+      },
+      {
+        "arm": "A",
+        "phase": "after",
+        "id": "p65-q3",
+        "source": "Этот важный файл уже доступен!",
+        "gold": "This important file is already available",
+        "purpose": "контроль дубликата: ожидается тот же ответ, что у истории",
+        "success": true,
+        "error": "",
+        "errorCode": "",
+        "actual": "This important file is already available",
+        "correct": true,
+        "verdict": "TRANSLATED",
+        "adapterId": "executor-ru_en-exact-source",
+        "knnReached": false,
+        "knnNote": "KNN_NOT_REACHED: ответ выдан другой веткой (точное совпадение исходной строки, карта оборотов, карта слов, запасной путь) — каскад уровней памяти не достигнут",
+        "metrics": {
+          "direction": "RU_EN",
+          "adapter_id": "executor-ru_en-exact-source",
+          "source_language": "ru",
+          "target_language": "en",
+          "topic_domain": "general",
+          "confidence": "0.9900",
+          "input_length": "30",
+          "translated_length": "40"
+        },
+        "warnings": [],
+        "elapsedMs": 0.1967
+      }
+    ],
+    "elapsedMs": 418.3876,
+    "trainElapsedMs": 416.5748,
+    "allocatedBytes": 364944,
+    "startedFromExpectedColdState": true
+  },
+  "armB": {
+    "arm": "B",
+    "contrastExceptionEnabled": true,
+    "startHash": "21670f585ac5331e27ff71db1f41d2f3b1c50acf459a550cd0f6ef13f7f45a39",
+    "stateHashAfterHistory": "11f3ca85a64e3e3d513d117087892e59fcb4781f266e760f7ed18f15fbc966ac",
+    "stateHashFinal": "d5cff70732c9345c9c128d078da2ac8819309efdfc74eabfd48c54f2a0a8c100",
+    "historyBatch": {
+      "batchId": "P6501-B-history",
+      "rowsTrained": 1,
+      "exampleIds": [
+        "P65-t01"
+      ],
+      "promotedUnitIds": [
+        "executor-ru_en"
+      ],
+      "accuracyBefore": 0,
+      "accuracyAfter": 0.3333333333333333,
+      "elapsedMs": 0
+    },
+    "admittedBatch": {
+      "batchId": "P6501-B-admitted",
+      "rowsTrained": 1,
+      "exampleIds": [
+        "P65-t02"
+      ],
+      "promotedUnitIds": [
+        "executor-ru_en"
+      ],
+      "accuracyBefore": 0.3333333333333333,
+      "accuracyAfter": 0.3333333333333333,
+      "elapsedMs": 0
+    },
+    "decisions": [
+      {
+        "candidateId": "P65-t02",
+        "candidateSource": "Этот важный файл уже не доступен",
+        "maxOverlapWithHistory": 0.8333333333333334,
+        "threshold": 0.7,
+        "passedProductFilter": false,
+        "manifestPresent": true,
+        "manifestValid": true,
+        "manifestFailures": [],
+        "exceptionEnabled": true,
+        "exceptionApplied": true,
+        "admitted": true,
+        "outcome": "ДОПУЩЕН_ПО_ПАСПОРТУ_ПРОТИВОПОСТАВЛЕНИЯ",
+        "reason": "похожесть 0.8333 не ниже порога 0.70, но паспорт противопоставления действителен: ссылка на урок P65-t01, изменённый закон polarity, обе стороны проверены вручную"
+      },
+      {
+        "candidateId": "P65-t03",
+        "candidateSource": "Этот важный файл уже доступен!",
+        "maxOverlapWithHistory": 1,
+        "threshold": 0.7,
+        "passedProductFilter": false,
+        "manifestPresent": false,
+        "manifestValid": false,
+        "manifestFailures": [
+          "паспорта противопоставления нет"
+        ],
+        "exceptionEnabled": true,
+        "exceptionApplied": false,
+        "admitted": false,
+        "outcome": "ОТКЛОНЁН_КАК_ПОЧТИ_ДУБЛИКАТ",
+        "reason": "похожесть 1.0000 не ниже порога 0.70, исключение не выдано: паспорта противопоставления нет"
+      }
+    ],
+    "trainedExampleIds": [
+      "P65-t01",
+      "P65-t02"
+    ],
+    "trainedRows": 2,
+    "memoryPairsFinal": 6,
+    "exactSourceMapFinal": [
+      {
+        "key": "этот важный файл уже доступен",
+        "value": "This important file is already available"
+      },
+      {
+        "key": "этот важный файл уже не доступен",
+        "value": "This important file is no longer available"
+      }
+    ],
+    "memoryEntriesFinal": [
+      {
+        "signature": "SVO|NOUN|NOUN|VERB|NOUN|NOUN|NOUN|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC",
+        "source": "Этот важный файл уже не доступен",
+        "target": "This important file is no longer available"
+      },
+      {
+        "signature": "SVO|NOUN|NOUN|VERB|NOUN|NOUN|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC",
+        "source": "Этот важный файл уже доступен",
+        "target": "This important file is already available"
+      },
+      {
+        "signature": "SVO|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC",
+        "source": "Этот важный файл уже доступен",
+        "target": "This important file is already available"
+      },
+      {
+        "signature": "SVO|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC",
+        "source": "Этот важный файл уже не доступен",
+        "target": "This important file is no longer available"
+      },
+      {
+        "signature": "SVO|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC",
+        "source": "Этот важный файл уже доступен",
+        "target": "This important file is already available"
+      },
+      {
+        "signature": "SVO|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC",
+        "source": "Этот важный файл уже не доступен",
+        "target": "This important file is no longer available"
+      }
+    ],
+    "panelReads": [
+      {
+        "arm": "B",
+        "phase": "after",
+        "id": "p65-q1",
+        "source": "Этот важный файл уже доступен",
+        "gold": "This important file is already available",
+        "purpose": "сохранность: старый правильный ответ должен остаться",
+        "success": true,
+        "error": "",
+        "errorCode": "",
+        "actual": "This important file is already available",
+        "correct": true,
+        "verdict": "TRANSLATED",
+        "adapterId": "executor-ru_en-exact-source",
+        "knnReached": false,
+        "knnNote": "KNN_NOT_REACHED: ответ выдан другой веткой (точное совпадение исходной строки, карта оборотов, карта слов, запасной путь) — каскад уровней памяти не достигнут",
+        "metrics": {
+          "direction": "RU_EN",
+          "adapter_id": "executor-ru_en-exact-source",
+          "source_language": "ru",
+          "target_language": "en",
+          "topic_domain": "general",
+          "confidence": "0.9900",
+          "input_length": "29",
+          "translated_length": "40"
+        },
+        "warnings": [],
+        "elapsedMs": 0.5516
+      },
+      {
+        "arm": "B",
+        "phase": "after",
+        "id": "p65-q2",
+        "source": "Этот важный файл уже не доступен",
+        "gold": "This important file is no longer available",
+        "purpose": "приобретение: новый противоположный ответ",
+        "success": true,
+        "error": "",
+        "errorCode": "",
+        "actual": "This important file is no longer available",
+        "correct": true,
+        "verdict": "TRANSLATED",
+        "adapterId": "executor-ru_en-exact-source",
+        "knnReached": false,
+        "knnNote": "KNN_NOT_REACHED: ответ выдан другой веткой (точное совпадение исходной строки, карта оборотов, карта слов, запасной путь) — каскад уровней памяти не достигнут",
+        "metrics": {
+          "direction": "RU_EN",
+          "adapter_id": "executor-ru_en-exact-source",
+          "source_language": "ru",
+          "target_language": "en",
+          "topic_domain": "general",
+          "confidence": "0.9900",
+          "input_length": "32",
+          "translated_length": "42"
+        },
+        "warnings": [],
+        "elapsedMs": 0.1656
+      },
+      {
+        "arm": "B",
+        "phase": "after",
+        "id": "p65-q3",
+        "source": "Этот важный файл уже доступен!",
+        "gold": "This important file is already available",
+        "purpose": "контроль дубликата: ожидается тот же ответ, что у истории",
+        "success": true,
+        "error": "",
+        "errorCode": "",
+        "actual": "This important file is already available",
+        "correct": true,
+        "verdict": "TRANSLATED",
+        "adapterId": "executor-ru_en-exact-source",
+        "knnReached": false,
+        "knnNote": "KNN_NOT_REACHED: ответ выдан другой веткой (точное совпадение исходной строки, карта оборотов, карта слов, запасной путь) — каскад уровней памяти не достигнут",
+        "metrics": {
+          "direction": "RU_EN",
+          "adapter_id": "executor-ru_en-exact-source",
+          "source_language": "ru",
+          "target_language": "en",
+          "topic_domain": "general",
+          "confidence": "0.9900",
+          "input_length": "30",
+          "translated_length": "40"
+        },
+        "warnings": [],
+        "elapsedMs": 0.1421
+      }
+    ],
+    "elapsedMs": 9.2228,
+    "trainElapsedMs": 6.133,
+    "allocatedBytes": 298064,
+    "startedFromExpectedColdState": true
+  }
+}

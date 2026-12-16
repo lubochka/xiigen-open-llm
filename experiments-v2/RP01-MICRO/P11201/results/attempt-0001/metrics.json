@@ -1,0 +1,243 @@
+{
+  "experiment": "P112-PRIMARY-01",
+  "subcase": "P112.1",
+  "domain_profile": "D08",
+  "domain": "оркестрация изменения кода на C#",
+  "factor": "политика разбиения учебного материала: построчно (A) против целых семей (B)",
+  "arm_a": {
+    "arm": "A",
+    "policy": "построчное разбиение перемешанного набора",
+    "train_count": 6,
+    "dev_count": 2,
+    "test_count": 4,
+    "train_review_first": 4,
+    "train_build_first": 2,
+    "shared_families_train_and_dev": 2,
+    "shared_families": [
+      "g3",
+      "g4"
+    ],
+    "test_label_correct": 2,
+    "test_steps_correct": 2,
+    "test_steps_accuracy": 0.5,
+    "dev_label_correct": 1,
+    "dev_steps_correct": 1,
+    "dev_steps_accuracy": 0.5,
+    "dev_optimism_steps": 0,
+    "constant_answer_baseline_on_test": "постоянный ответ 'R' даёт 2 из 4",
+    "answers_at_or_above_floor": 2,
+    "answers_below_floor": 4,
+    "knowledge_edge_warnings": 4,
+    "accuracy_before_training": "нет обученной единицы"
+  },
+  "arm_b": {
+    "arm": "B",
+    "policy": "разбиение по целым исходным семьям",
+    "train_count": 6,
+    "dev_count": 2,
+    "test_count": 4,
+    "train_review_first": 3,
+    "train_build_first": 3,
+    "shared_families_train_and_dev": 0,
+    "shared_families": [],
+    "test_label_correct": 2,
+    "test_steps_correct": 2,
+    "test_steps_accuracy": 0.5,
+    "dev_label_correct": 1,
+    "dev_steps_correct": 1,
+    "dev_steps_accuracy": 0.5,
+    "dev_optimism_steps": 0,
+    "constant_answer_baseline_on_test": "ничья в учебном составе: постоянный ответ даёт 2 из 4 при любом выборе",
+    "answers_at_or_above_floor": 0,
+    "answers_below_floor": 6,
+    "knowledge_edge_warnings": 6,
+    "accuracy_before_training": "нет обученной единицы"
+  },
+  "per_test_row": [
+    {
+      "row_id": "P112-TEST-01-g5",
+      "content": "Before implementing code, review it",
+      "gold_label": "R",
+      "gold_steps": [
+        "review",
+        "implement"
+      ],
+      "arm_a_label": "R",
+      "arm_a_steps": [
+        "review",
+        "implement"
+      ],
+      "arm_a_confidence": 0.4901,
+      "arm_a_hit": [
+        "P112-POOL-04-g4R"
+      ],
+      "arm_b_label": "B",
+      "arm_b_steps": [
+        "implement",
+        "review"
+      ],
+      "arm_b_confidence": 0.3693,
+      "arm_b_hit": [
+        "P112-POOL-06-g2B"
+      ],
+      "outcome": "потеряно плечом B"
+    },
+    {
+      "row_id": "P112-TEST-02-g5",
+      "content": "Before reviewing code, implement it",
+      "gold_label": "B",
+      "gold_steps": [
+        "implement",
+        "review"
+      ],
+      "arm_a_label": "R",
+      "arm_a_steps": [
+        "review",
+        "implement"
+      ],
+      "arm_a_confidence": 0.4901,
+      "arm_a_hit": [
+        "P112-POOL-04-g4R"
+      ],
+      "arm_b_label": "B",
+      "arm_b_steps": [
+        "implement",
+        "review"
+      ],
+      "arm_b_confidence": 0.3693,
+      "arm_b_hit": [
+        "P112-POOL-06-g2B"
+      ],
+      "outcome": "приобретено плечом B"
+    },
+    {
+      "row_id": "P112-TEST-03-g5",
+      "content": "First inspect code. Next edit it",
+      "gold_label": "R",
+      "gold_steps": [
+        "review",
+        "implement"
+      ],
+      "arm_a_label": "R",
+      "arm_a_steps": [
+        "review",
+        "implement"
+      ],
+      "arm_a_confidence": 0.5613,
+      "arm_a_hit": [
+        "P112-POOL-04-g4R"
+      ],
+      "arm_b_label": "B",
+      "arm_b_steps": [
+        "implement",
+        "review"
+      ],
+      "arm_b_confidence": 0.4082,
+      "arm_b_hit": [
+        "P112-POOL-06-g2B"
+      ],
+      "outcome": "потеряно плечом B"
+    },
+    {
+      "row_id": "P112-TEST-04-g5",
+      "content": "First edit code. Next inspect it",
+      "gold_label": "B",
+      "gold_steps": [
+        "implement",
+        "review"
+      ],
+      "arm_a_label": "R",
+      "arm_a_steps": [
+        "review",
+        "implement"
+      ],
+      "arm_a_confidence": 0.5613,
+      "arm_a_hit": [
+        "P112-POOL-04-g4R"
+      ],
+      "arm_b_label": "B",
+      "arm_b_steps": [
+        "implement",
+        "review"
+      ],
+      "arm_b_confidence": 0.4082,
+      "arm_b_hit": [
+        "P112-POOL-06-g2B"
+      ],
+      "outcome": "приобретено плечом B"
+    }
+  ],
+  "gained_by_b": 2,
+  "lost_by_b": 2,
+  "exposure_difference": {
+    "note": "состав слов учебных текстов посчитан простым разбиением строк, без какого-либо обучения; это НЕ внутренний словарь обученной единицы",
+    "arm_a_distinct_words": 18,
+    "arm_b_distinct_words": 15,
+    "only_in_arm_a": [
+      "implementation",
+      "precede",
+      "shall"
+    ],
+    "only_in_arm_b": [],
+    "shared_words": 15
+  },
+  "unchanged_controls": {
+    "external_test_identical_for_both_arms": true,
+    "native_config_identical": true,
+    "product_sources_unchanged": true,
+    "dev_used_for_data_or_arm_selection": false,
+    "external_test_content_inside_train_or_dev_arm_a": 0,
+    "external_test_content_inside_train_or_dev_arm_b": 0
+  },
+  "corruption_controls": [
+    {
+      "Name": "подмена семьи одной строки при прежних счётчиках и заявленном разбиении",
+      "HumanMutation": "строка 'review first and implement second' объявлена семьёй g9 вместо g3",
+      "refused": true,
+      "ExpectedAccepted": false,
+      "MatchesExpectation": true,
+      "findings": [
+        "DECLARED_FAMILY_CONTRADICTS_CONTENT"
+      ]
+    },
+    {
+      "Name": "псевдоним строки внешнего экзамена внутри обучения",
+      "HumanMutation": "строка экзамена 'Before implementing code, review it' добавлена в обучение под новым именем, в нижнем регистре и без запятой",
+      "refused": true,
+      "ExpectedAccepted": false,
+      "MatchesExpectation": true,
+      "findings": [
+        "ALIAS_CONTENT_RESOLVED",
+        "DECLARED_FAMILY_CONTRADICTS_CONTENT",
+        "DECLARED_LABEL_CONTRADICTS_CONTENT",
+        "EXTERNAL_TEST_CONTENT_INSIDE_TRAIN_OR_DEV",
+        "TRAIN_FAMILY_SET_CLAIM_MISMATCH"
+      ]
+    }
+  ],
+  "architecture": {
+    "model_layers_total": null,
+    "model_layers_trainable": null,
+    "model_layers_note": "нейронной сети в этом пути нет: обучается память единицы (словарь кусочков слов и указатель соседей)",
+    "contract_level": "уровень 2, ILogicalUnit",
+    "executed_depth": 1,
+    "flow_levels": null
+  },
+  "cost": {
+    "arm_a_native_train_ms": 88.6858,
+    "arm_b_native_train_ms": 2.3183,
+    "arm_a_native_train_allocated_bytes": 528744,
+    "arm_b_native_train_allocated_bytes": 294504,
+    "arm_a_train_wall_ms": 90.4384,
+    "arm_b_train_wall_ms": 2.3566,
+    "arm_a_six_questions_wall_ms": 8.7989,
+    "arm_b_six_questions_wall_ms": 0.8447,
+    "arm_a_train_allocated_bytes_measured_here": 531496,
+    "arm_b_train_allocated_bytes_measured_here": 297192,
+    "process_total_processor_ms": 500,
+    "process_peak_working_set_bytes": 39002112,
+    "per_arm_peak_working_set_bytes": null,
+    "per_arm_processor_ms": null,
+    "cost_limit": "процессорное время и пик рабочего набора измерены по процессу целиком; разделить их по плечам нечем, поэтому поля плеча — null"
+  }
+}

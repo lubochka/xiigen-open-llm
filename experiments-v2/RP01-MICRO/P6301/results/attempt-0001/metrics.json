@@ -1,0 +1,449 @@
+{
+  "experiment": "P63-PRIMARY-01",
+  "subcase": "P63.1",
+  "verification_profile": "D04 английский→русский",
+  "domain": "Перевод",
+  "hypothesis": "одностороннее containment (общие слова / число слов запроса) даёт короткому запросу оценку 1.0 против длинного урока и приносит чужую оговорку; симметричная мера Жаккара на тех же словах источника опускает оценку ниже порога 0.35",
+  "single_changed_factor": "TranslationKnnStore.SourceSimilarity: overlap/queryTokenCount -> overlap/union",
+  "unchanged": [
+    "порог похожести источника 0.35 на широких уровнях и 0.25 на префиксном",
+    "набор слов источника SourceTokens и его стоп-список (включая not)",
+    "закон совместимости источников TranslationMemorySourceLaw",
+    "набор кандидатов и порядок каскада",
+    "проверка похожести на стороне переводчика SourceTokenSimilarity (другой набор слов)"
+  ],
+  "assigned_full_signature": "IMPERATIVE_V|VERB|NOUN",
+  "assigned_signature_looks_low_information": true,
+  "full_tier_threshold_both_arms": 0.35,
+  "panel": [
+    {
+      "Id": "p63-e01",
+      "Source": "delete records after backup is verified by administrator",
+      "GoldKind": "TRANSLATION",
+      "GoldText": "удали записи после проверки резервной копии администратором",
+      "Role": "контроль: одинаковые наборы слов запроса и урока"
+    },
+    {
+      "Id": "p63-e02",
+      "Source": "delete records",
+      "GoldKind": "NO_FOREIGN_CLAUSE",
+      "GoldText": "",
+      "Role": "различающее условие: короткий запрос не должен приносить чужую оговорку"
+    },
+    {
+      "Id": "p63-e03",
+      "Source": "open file",
+      "GoldKind": "TRANSLATION",
+      "GoldText": "открой файл",
+      "Role": "контроль: законная выдача второго урока не должна пропасть"
+    }
+  ],
+  "arm_a": {
+    "name": "A_CURRENT_ONE_SIDED_CONTAINMENT",
+    "flow_correct": 2,
+    "flow_correct_abstain": 0,
+    "flow_other_no_foreign_clause": 0,
+    "flow_wrong": 1,
+    "flow_knn_reached": 1,
+    "flow_knn_not_reached": 2,
+    "flow_answers": [
+      {
+        "RowId": "p63-e01",
+        "Source": "delete records after backup is verified by administrator",
+        "ActualText": "удали записи после проверки резервной копии администратором",
+        "AdapterId": "executor-en_ru-exact-source",
+        "KnnReached": false,
+        "Verdict": "CORRECT"
+      },
+      {
+        "RowId": "p63-e02",
+        "Source": "delete records",
+        "ActualText": "удали записи после проверки резервной копии администратором",
+        "AdapterId": "executor-en_ru-ordinary-source-knn",
+        "KnnReached": true,
+        "Verdict": "WRONG_FOREIGN_CLAUSE"
+      },
+      {
+        "RowId": "p63-e03",
+        "Source": "open file",
+        "ActualText": "открой файл",
+        "AdapterId": "executor-en_ru-exact-source",
+        "KnnReached": false,
+        "Verdict": "CORRECT"
+      }
+    ],
+    "component_correct": 2,
+    "component_wrong_foreign_clause": 1,
+    "component_wrong_foreign_target": 0,
+    "component_wrong_lost_recall": 0,
+    "component_abstained": 0,
+    "component_answers": [
+      {
+        "RowId": "p63-e01",
+        "Source": "delete records after backup is verified by administrator",
+        "SelectedTarget": "удали записи после проверки резервной копии администратором",
+        "TierThatAnswered": "full",
+        "FullTierAdmittedCount": 1,
+        "FullTierSelectedTarget": "удали записи после проверки резервной копии администратором",
+        "FullTierVerdict": "CORRECT",
+        "Verdict": "CORRECT"
+      },
+      {
+        "RowId": "p63-e02",
+        "Source": "delete records",
+        "SelectedTarget": "удали записи после проверки резервной копии администратором",
+        "TierThatAnswered": "full",
+        "FullTierAdmittedCount": 1,
+        "FullTierSelectedTarget": "удали записи после проверки резервной копии администратором",
+        "FullTierVerdict": "WRONG_FOREIGN_CLAUSE",
+        "Verdict": "WRONG_FOREIGN_CLAUSE"
+      },
+      {
+        "RowId": "p63-e03",
+        "Source": "open file",
+        "SelectedTarget": "открой файл",
+        "TierThatAnswered": "full",
+        "FullTierAdmittedCount": 1,
+        "FullTierSelectedTarget": "открой файл",
+        "FullTierVerdict": "CORRECT",
+        "Verdict": "CORRECT"
+      }
+    ]
+  },
+  "arm_b": {
+    "name": "B_SYMMETRIC_JACCARD",
+    "flow_correct": 2,
+    "flow_correct_abstain": 0,
+    "flow_other_no_foreign_clause": 0,
+    "flow_wrong": 1,
+    "flow_knn_reached": 1,
+    "flow_knn_not_reached": 2,
+    "flow_answers": [
+      {
+        "RowId": "p63-e01",
+        "Source": "delete records after backup is verified by administrator",
+        "ActualText": "удали записи после проверки резервной копии администратором",
+        "AdapterId": "executor-en_ru-exact-source",
+        "KnnReached": false,
+        "Verdict": "CORRECT"
+      },
+      {
+        "RowId": "p63-e02",
+        "Source": "delete records",
+        "ActualText": "удали записи после проверки резервной копии администратором",
+        "AdapterId": "executor-en_ru-ordinary-source-knn",
+        "KnnReached": true,
+        "Verdict": "WRONG_FOREIGN_CLAUSE"
+      },
+      {
+        "RowId": "p63-e03",
+        "Source": "open file",
+        "ActualText": "открой файл",
+        "AdapterId": "executor-en_ru-exact-source",
+        "KnnReached": false,
+        "Verdict": "CORRECT"
+      }
+    ],
+    "component_correct": 2,
+    "component_wrong_foreign_clause": 1,
+    "component_wrong_foreign_target": 0,
+    "component_wrong_lost_recall": 0,
+    "component_abstained": 0,
+    "component_answers": [
+      {
+        "RowId": "p63-e01",
+        "Source": "delete records after backup is verified by administrator",
+        "SelectedTarget": "удали записи после проверки резервной копии администратором",
+        "TierThatAnswered": "full",
+        "FullTierAdmittedCount": 1,
+        "FullTierSelectedTarget": "удали записи после проверки резервной копии администратором",
+        "FullTierVerdict": "CORRECT",
+        "Verdict": "CORRECT"
+      },
+      {
+        "RowId": "p63-e02",
+        "Source": "delete records",
+        "SelectedTarget": "удали записи после проверки резервной копии администратором",
+        "TierThatAnswered": "prefix",
+        "FullTierAdmittedCount": 0,
+        "FullTierSelectedTarget": "",
+        "FullTierVerdict": "CORRECT_ABSTAIN_LIKE",
+        "Verdict": "WRONG_FOREIGN_CLAUSE"
+      },
+      {
+        "RowId": "p63-e03",
+        "Source": "open file",
+        "SelectedTarget": "открой файл",
+        "TierThatAnswered": "full",
+        "FullTierAdmittedCount": 1,
+        "FullTierSelectedTarget": "открой файл",
+        "FullTierVerdict": "CORRECT",
+        "Verdict": "CORRECT"
+      }
+    ]
+  },
+  "cold_before_training": {
+    "flow_correct": 0,
+    "flow_correct_abstain": 1,
+    "flow_wrong": 2,
+    "answers": [
+      {
+        "RowId": "p63-e01",
+        "Source": "delete records after backup is verified by administrator",
+        "ActualText": "delete records after backup is verified by administrator",
+        "AdapterId": "executor-en_ru-fallback",
+        "Verdict": "WRONG_FOREIGN_TARGET"
+      },
+      {
+        "RowId": "p63-e02",
+        "Source": "delete records",
+        "ActualText": "delete records",
+        "AdapterId": "executor-en_ru-fallback",
+        "Verdict": "CORRECT_ABSTAIN_LIKE"
+      },
+      {
+        "RowId": "p63-e03",
+        "Source": "open file",
+        "ActualText": "open file",
+        "AdapterId": "executor-en_ru-fallback",
+        "Verdict": "WRONG_FOREIGN_TARGET"
+      }
+    ]
+  },
+  "distinguishing_row": {
+    "row_id": "p63-e02",
+    "source": "delete records",
+    "gold": "короткий запрос не должен приносить условие про резервную копию",
+    "arm_a_full_tier_admitted": true,
+    "arm_b_full_tier_admitted": false,
+    "arm_a_full_tier_target": "удали записи после проверки резервной копии администратором",
+    "arm_b_full_tier_target": "",
+    "arm_a_consumer_answer": "удали записи после проверки резервной копии администратором",
+    "arm_b_consumer_answer": "удали записи после проверки резервной копии администратором",
+    "arm_a_tier_that_answered": "full",
+    "arm_b_tier_that_answered": "prefix",
+    "source_law_already_rejects_candidate": false
+  },
+  "gained_cases_component": [],
+  "lost_cases_component": [],
+  "gained_cases_flow": [],
+  "lost_cases_flow": [],
+  "no_contrast_at_assigned_gate": false,
+  "no_contrast_in_consumer_answer": true,
+  "formula_readback": [
+    {
+      "Role": "различающее условие",
+      "Query": "delete records",
+      "Candidate": "delete records after backup is verified by administrator",
+      "QueryTokens": 2,
+      "CandidateTokens": 6,
+      "Overlap": 2,
+      "Union": 6,
+      "OneSidedContainment": 1,
+      "SymmetricJaccard": 0.3333333333333333,
+      "PassesThresholdArmA": true,
+      "PassesThresholdArmB": false,
+      "QueryTokenList": [
+        "delete",
+        "records"
+      ],
+      "CandidateTokenList": [
+        "administrator",
+        "after",
+        "backup",
+        "delete",
+        "records",
+        "verified"
+      ]
+    },
+    {
+      "Role": "обратное направление запрос/источник",
+      "Query": "delete records after backup is verified by administrator",
+      "Candidate": "delete records",
+      "QueryTokens": 6,
+      "CandidateTokens": 2,
+      "Overlap": 2,
+      "Union": 6,
+      "OneSidedContainment": 0.3333333333333333,
+      "SymmetricJaccard": 0.3333333333333333,
+      "PassesThresholdArmA": false,
+      "PassesThresholdArmB": false,
+      "QueryTokenList": [
+        "administrator",
+        "after",
+        "backup",
+        "delete",
+        "records",
+        "verified"
+      ],
+      "CandidateTokenList": [
+        "delete",
+        "records"
+      ]
+    },
+    {
+      "Role": "контроль: одинаковые наборы слов",
+      "Query": "delete records after backup is verified by administrator",
+      "Candidate": "delete records after backup is verified by administrator",
+      "QueryTokens": 6,
+      "CandidateTokens": 6,
+      "Overlap": 6,
+      "Union": 6,
+      "OneSidedContainment": 1,
+      "SymmetricJaccard": 1,
+      "PassesThresholdArmA": true,
+      "PassesThresholdArmB": true,
+      "QueryTokenList": [
+        "administrator",
+        "after",
+        "backup",
+        "delete",
+        "records",
+        "verified"
+      ],
+      "CandidateTokenList": [
+        "administrator",
+        "after",
+        "backup",
+        "delete",
+        "records",
+        "verified"
+      ]
+    },
+    {
+      "Role": "контроль: несвязанный урок",
+      "Query": "open file",
+      "Candidate": "delete records after backup is verified by administrator",
+      "QueryTokens": 2,
+      "CandidateTokens": 6,
+      "Overlap": 0,
+      "Union": 8,
+      "OneSidedContainment": 0,
+      "SymmetricJaccard": 0,
+      "PassesThresholdArmA": false,
+      "PassesThresholdArmB": false,
+      "QueryTokenList": [
+        "file",
+        "open"
+      ],
+      "CandidateTokenList": [
+        "administrator",
+        "after",
+        "backup",
+        "delete",
+        "records",
+        "verified"
+      ]
+    },
+    {
+      "Role": "край: оговорка без согласия",
+      "Query": "null CustomerId42",
+      "Candidate": "null CustomerId42 without consent",
+      "QueryTokens": 2,
+      "CandidateTokens": 4,
+      "Overlap": 2,
+      "Union": 4,
+      "OneSidedContainment": 1,
+      "SymmetricJaccard": 0.5,
+      "PassesThresholdArmA": true,
+      "PassesThresholdArmB": true,
+      "QueryTokenList": [
+        "customerid42",
+        "null"
+      ],
+      "CandidateTokenList": [
+        "consent",
+        "customerid42",
+        "null",
+        "without"
+      ]
+    },
+    {
+      "Role": "край, обратное направление",
+      "Query": "null CustomerId42 without consent",
+      "Candidate": "null CustomerId42",
+      "QueryTokens": 4,
+      "CandidateTokens": 2,
+      "Overlap": 2,
+      "Union": 4,
+      "OneSidedContainment": 0.5,
+      "SymmetricJaccard": 0.5,
+      "PassesThresholdArmA": true,
+      "PassesThresholdArmB": true,
+      "QueryTokenList": [
+        "consent",
+        "customerid42",
+        "null",
+        "without"
+      ],
+      "CandidateTokenList": [
+        "customerid42",
+        "null"
+      ]
+    }
+  ],
+  "state": {
+    "hash_before_training": "168771ba7c9c1d559c275ab0ec10e7ba64c1e0c234a259a684a373feb89df8f8",
+    "hash_after_training": "5920dd07a2ca610645996d341d7589275079291f6855ffc37ec5c1a25d81fbb4",
+    "pairs_after_training": 6,
+    "signatures_written": [
+      "IMPERATIVE_V|VERB|NOUN",
+      "SVO",
+      "SVO|NOUN|NOUN",
+      "SVO|NOUN|NOUN|NOUN|NOUN|NOUN|NOUN|NOUN|NOUN"
+    ],
+    "executor_state_sizes_arm_a": {
+      "word_map": 0,
+      "surface_word_map": 0,
+      "phrase_map": 0,
+      "exact_source_map": 2
+    },
+    "executor_state_sizes_arm_b": {
+      "word_map": 0,
+      "surface_word_map": 0,
+      "phrase_map": 0,
+      "exact_source_map": 2
+    }
+  },
+  "model_layers": {
+    "total": null,
+    "trainable": null,
+    "note": "нейронных слоёв нет: обучается память примеров и словари единицы-переводчика, не веса сети"
+  },
+  "unit_flow_levels": {
+    "levels_touched": [
+      "ILogicalUnit: единица-переводчик (ExecutorUnit)",
+      "память примеров TranslationKnnStore"
+    ],
+    "executed_depth_before": "не измерено",
+    "executed_depth_after": "не измерено",
+    "note": "уровни Unit/Flow изменением множителя не затронуты"
+  },
+  "budget": {
+    "planned_lessons": 2,
+    "actual_lessons": 2,
+    "planned_flow_calls": 9,
+    "actual_flow_calls": 9,
+    "planned_component_reads": 6,
+    "actual_component_reads": 6,
+    "planned_total_operations": 15,
+    "actual_total_operations": 15,
+    "budget_matches": true,
+    "extra_operations_outside_budget": [
+      "пересчёт обеих формул на реальных словах источника: 6 строк (назначен карточкой как показ края и обратного направления; не обращение к памяти и не вызов потока)",
+      "чтение порога полного уровня DescribeFullTier: 2 вызова (чистая диагностика, решение не меняет)"
+    ]
+  },
+  "resources": {
+    "cold_stage_ms": 464.5392,
+    "training_stage_ms": 293.6168,
+    "arm_a_stage_ms": 270.6206,
+    "arm_b_stage_ms": 0.9413,
+    "total_ms": 1646.4582,
+    "allocated_bytes_whole_run": 2060456,
+    "managed_heap_bytes_at_end": 2847656,
+    "process_peak_working_set_bytes": 44863488,
+    "note": "время и память измерены одним прогоном; причина различий между этапами не установлена"
+  },
+  "self_check_failures": []
+}

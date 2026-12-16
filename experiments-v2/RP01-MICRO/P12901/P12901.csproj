@@ -1,0 +1,51 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The isolated owner of the experiment of queue row 129, the requirement
+       "atomicity of admitting a held-out set" (HELDOUT-ADMISSION-ATOMICITY-01).
+
+       The human question. The translator accepts a batch of lessons together with
+       a held-out row by which it then measures its accuracy. The live
+       readability barrier checks only the rows being trained and deliberately
+       lets the held-out one through. So an unfit held-out row is discovered
+       only AFTER the new lesson has been processed. The question of the experiment: on
+       such a late refusal, does the former accepted state remain, and what exactly does
+       an early check of the held-out row give.
+
+       The only factor is the syntax check of the held-out row in the admission
+       wrapper: arm A without it, arm B with it. Everything else in the arms matches
+       verbatim: the shared trained starting state, the same native training method,
+       the same data, the same order of rows, the same panel, the same reference.
+
+       The trainer is the product one: TranslationMachine.TrainStructuredBatchAsync →
+       ExecutorUnit.TrainOnExample. The ordinary product consumer is
+       GetOrchestratorAsync → RunAsync. The product code is not edited by a single byte:
+       exactly one pure way of saying whether a text can be read
+       as a JSON document is copied into the bench; the trainer and the table of answers are not copied.
+
+       This project does not change the old experiment nodes, the product sources, the tests and
+       the reference corpora. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>P12901Experiment</AssemblyName>
+    <RootNamespace>P12901Experiment</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <InvariantGlobalization>false</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)ExperimentalHeldOutAdmission.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Program.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)RuntimeEvidence.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)SavedEvidence.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="C:/Projects/llm_mvp_core/27.TranslationDomain/27.TranslationDomain.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,92 @@
+{
+  "schema": "P11601-metrics-v1",
+  "experiment": "P116-PRIMARY-01, подслучай P116.1, профиль D02",
+  "domain": "язык программирования C#: распознавание структуры и ролей",
+  "mechanism": "счётная память переходов предикатов (E43 ExtractPairs/BuildBigram/Evaluate)",
+  "learning_speed": {
+    "arm_concat_train_ms": 0.0216,
+    "arm_filelocal_train_ms": 0.0076,
+    "arm_concat_updates": 21,
+    "arm_filelocal_updates": 17,
+    "arm_concat_ms_per_update": 0.001029,
+    "arm_filelocal_ms_per_update": 0.000447,
+    "weight_steps": 0,
+    "weight_steps_reason": "счётная память, нейронных параметров нет",
+    "measurement_resolution_note": "обучение занимает доли миллисекунды; это измерение на пределе разрешения таймера, и причина разницы времени не установлена — отдельного контроля на разогрев и компиляцию на лету не проводилось"
+  },
+  "accuracy": {
+    "cold_exam": "0/4",
+    "arm_concat_exam": "3/4",
+    "arm_filelocal_exam": "3/4",
+    "arm_concat_train_controls": "8/12",
+    "arm_filelocal_train_controls": "9/12",
+    "exam_ceiling": 3,
+    "train_control_ceiling": 9
+  },
+  "memory": {
+    "process_peak_working_set_mib": 36.29,
+    "process_working_set_mib": 36.29,
+    "total_allocated_bytes": 3791048,
+    "arm_concat_train_allocated_bytes": 2632,
+    "arm_filelocal_train_allocated_bytes": 2632,
+    "arm_concat_state_bytes": 58,
+    "arm_filelocal_state_bytes": 50,
+    "vram_mib": "неприменимо: графический ускоритель опытом не используется",
+    "total_parameters": "неприменимо: счётная память, обучаемых параметров модели нет",
+    "trainable_parameters": "неприменимо по той же причине",
+    "process_group_note": "измерен один процесс хозяина опыта; сборка выполнялась отдельным процессом и в эти числа не входит"
+  },
+  "layers_and_levels": {
+    "model_layers_total": "неприменимо: механизм не нейронный",
+    "model_layers_trainable": "неприменимо по той же причине",
+    "unit_flow_levels": "неприменимо: скопированный механизм — обычный статический класс, а не единица уровня ILogicalUnit или ILogicalFlow",
+    "unit_flow_levels_before_after": "до = после (архитектура не менялась)",
+    "executed_depth": 1
+  },
+  "budget": {
+    "predict_calls_actual": 36,
+    "predict_calls_assigned": 36,
+    "predict_overrun": 0,
+    "unique_train_pairs_actual": 27,
+    "unique_train_pairs_assigned": 27,
+    "replay_presentations_actual": 11,
+    "replay_presentations_assigned": "паспортом не ограничены числом; считаются отдельно",
+    "total_presentations_written_to_memory": 38,
+    "controls_with_zero_training": [
+      "проверка происхождения пар",
+      "перестановка файлов",
+      "порча копии журнала пар",
+      "краевые случаи пустого и одиночного файла"
+    ],
+    "elapsed_seconds": 0.506
+  },
+  "boundary_controls": {
+    "cases_total": 6,
+    "provenance_checker_correct": 0,
+    "count_only_accepted_corruptions": 4,
+    "values_only_accepted_corruptions": 3,
+    "values_only_accepts_honest_concatenated_arm": false,
+    "detail_file": "raw/boundary-controls.json"
+  },
+  "permutation_control": {
+    "filelocal_multiset_unchanged": true,
+    "concatenated_multiset_changed": true,
+    "detail_file": "raw/permutation-control.json"
+  },
+  "edge_controls": {
+    "single_file_lawful_transitions": 3,
+    "empty_file_own_pairs": 0,
+    "singleton_file_own_pairs": 0,
+    "singleton_file_cross_file_pairs_in_concatenated_arm": 2,
+    "detail_file": "raw/edge-controls.json"
+  },
+  "mandatory_failures": [
+    "слепой проверяющий происхождения, случай positive-filelocal: во входной записи найдены запрещённые подсказки: filelocal",
+    "слепой проверяющий происхождения, случай true-positive-concat: во входной записи найдены запрещённые подсказки: filelocal",
+    "слепой проверяющий происхождения, случай corrupt-cross-file-injected: во входной записи найдены запрещённые подсказки: filelocal",
+    "слепой проверяющий происхождения, случай corrupt-file-id-relabelled: во входной записи найдены запрещённые подсказки: filelocal",
+    "слепой проверяющий происхождения, случай corrupt-content-with-old-hash: во входной записи найдены запрещённые подсказки: filelocal",
+    "слепой проверяющий происхождения, случай corrupt-token-moved-across-boundary: во входной записи найдены запрещённые подсказки: filelocal"
+  ],
+  "warnings": []
+}

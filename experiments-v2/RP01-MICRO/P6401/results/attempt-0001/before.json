@@ -1,0 +1,229 @@
+{
+  "note": "Состояние до обучения: память пуста, обычный проход отвечает эхом исходного текста.",
+  "coldStateLearnedHash": "21670f585ac5331e27ff71db1f41d2f3b1c50acf459a550cd0f6ef13f7f45a39",
+  "coldKnnEntries": [],
+  "coldKnnEntryCount": 0,
+  "coldHasStructuredTraining": false,
+  "coldOrdinaryFlow": [
+    {
+      "arm": "холодное",
+      "phase": "before",
+      "id": "p64-c01",
+      "source": "check ledger",
+      "gold": "проверь ведомость",
+      "success": true,
+      "error": "",
+      "errorCode": "",
+      "actual": "[EN_RU:BOOTSTRAP] check ledger",
+      "correct": false,
+      "verdict": "TRANSLATION_LOW_CONFIDENCE",
+      "selectedFlow": "translation-routing-flow",
+      "adapterId": "bootstrap-en_ru",
+      "knnReached": false,
+      "knnNote": "KNN_NOT_REACHED: ответ выдан более ранней веткой (точное совпадение исходного предложения, карта оборотов, карта слов или запасной путь), каскад уровней не достигнут",
+      "metrics": {
+        "direction": "EN_RU",
+        "adapter_id": "bootstrap-en_ru",
+        "source_language": "en",
+        "target_language": "ru",
+        "topic_domain": "general",
+        "confidence": "0.5000",
+        "input_length": "12",
+        "translated_length": "30"
+      },
+      "warnings": [
+        "Low confidence — semantic translation quality has not been established."
+      ],
+      "elapsedMs": 884.3735
+    },
+    {
+      "arm": "холодное",
+      "phase": "before",
+      "id": "p64-c02",
+      "source": "open file",
+      "gold": "открой файл",
+      "success": true,
+      "error": "",
+      "errorCode": "",
+      "actual": "[EN_RU:BOOTSTRAP] open file",
+      "correct": false,
+      "verdict": "TRANSLATION_LOW_CONFIDENCE",
+      "selectedFlow": "translation-routing-flow",
+      "adapterId": "bootstrap-en_ru",
+      "knnReached": false,
+      "knnNote": "KNN_NOT_REACHED: ответ выдан более ранней веткой (точное совпадение исходного предложения, карта оборотов, карта слов или запасной путь), каскад уровней не достигнут",
+      "metrics": {
+        "direction": "EN_RU",
+        "adapter_id": "bootstrap-en_ru",
+        "source_language": "en",
+        "target_language": "ru",
+        "topic_domain": "general",
+        "confidence": "0.5000",
+        "input_length": "9",
+        "translated_length": "27"
+      },
+      "warnings": [
+        "Low confidence — semantic translation quality has not been established."
+      ],
+      "elapsedMs": 0.4236
+    }
+  ],
+  "coldComponentReads": [
+    {
+      "arm": "A",
+      "queryId": "p64-c01",
+      "source": "check ledger",
+      "fullKey": "P64_FULL",
+      "prefixKey": "P64_PREFIX",
+      "structureKey": "SVO|NOUN|NOUN",
+      "answer": "",
+      "chosenLessonId": null,
+      "chosenTier": null,
+      "abstained": true,
+      "visitedTiers": [
+        "ни один уровень не дал кандидатов"
+      ],
+      "tierSummaries": [
+        {
+          "tier": "полный",
+          "key": "P64_FULL",
+          "candidateCount": 0
+        },
+        {
+          "tier": "префиксный",
+          "key": "P64_PREFIX",
+          "candidateCount": 0
+        },
+        {
+          "tier": "структурный",
+          "key": "SVO|NOUN|NOUN",
+          "candidateCount": 0
+        }
+      ],
+      "candidates": [],
+      "gold": "проверь ведомость",
+      "correct": false,
+      "acceptedInadmissibleTarget": false,
+      "note": "различающее условие: в полном ящике только негодные цели, правильная — уровнем ниже",
+      "orderNote": "Порядок продуктовый: каскад остановился на первом непустом уровне, проверка допустимости цели применена уже после него."
+    },
+    {
+      "arm": "B",
+      "queryId": "p64-c01",
+      "source": "check ledger",
+      "fullKey": "P64_FULL",
+      "prefixKey": "P64_PREFIX",
+      "structureKey": "SVO|NOUN|NOUN",
+      "answer": "",
+      "chosenLessonId": null,
+      "chosenTier": null,
+      "abstained": true,
+      "visitedTiers": [
+        "полный",
+        "префиксный",
+        "структурный"
+      ],
+      "tierSummaries": [
+        {
+          "tier": "полный",
+          "key": "P64_FULL",
+          "candidateCount": 0
+        },
+        {
+          "tier": "префиксный",
+          "key": "P64_PREFIX",
+          "candidateCount": 0
+        },
+        {
+          "tier": "структурный",
+          "key": "SVO|NOUN|NOUN",
+          "candidateCount": 0
+        }
+      ],
+      "candidates": [],
+      "gold": "проверь ведомость",
+      "correct": false,
+      "acceptedInadmissibleTarget": false,
+      "note": "различающее условие: в полном ящике только негодные цели, правильная — уровнем ниже",
+      "orderNote": "Порядок изменён: те же проверки применены внутри уровня, переход ниже только после того, как на текущем уровне не осталось допустимых кандидатов."
+    },
+    {
+      "arm": "A",
+      "queryId": "p64-c02",
+      "source": "open file",
+      "fullKey": "SVO",
+      "prefixKey": "SVO",
+      "structureKey": "SVO|NOUN|NOUN",
+      "answer": "",
+      "chosenLessonId": null,
+      "chosenTier": null,
+      "abstained": true,
+      "visitedTiers": [
+        "ни один уровень не дал кандидатов"
+      ],
+      "tierSummaries": [
+        {
+          "tier": "полный",
+          "key": "SVO",
+          "candidateCount": 0
+        },
+        {
+          "tier": "префиксный",
+          "key": "SVO",
+          "candidateCount": 0
+        },
+        {
+          "tier": "структурный",
+          "key": "SVO|NOUN|NOUN",
+          "candidateCount": 0
+        }
+      ],
+      "candidates": [],
+      "gold": "открой файл",
+      "correct": false,
+      "acceptedInadmissibleTarget": false,
+      "note": "контроль обучения: законный урок с родными ключами должен выдаваться в обоих плечах",
+      "orderNote": "Порядок продуктовый: каскад остановился на первом непустом уровне, проверка допустимости цели применена уже после него."
+    },
+    {
+      "arm": "B",
+      "queryId": "p64-c02",
+      "source": "open file",
+      "fullKey": "SVO",
+      "prefixKey": "SVO",
+      "structureKey": "SVO|NOUN|NOUN",
+      "answer": "",
+      "chosenLessonId": null,
+      "chosenTier": null,
+      "abstained": true,
+      "visitedTiers": [
+        "полный",
+        "префиксный",
+        "структурный"
+      ],
+      "tierSummaries": [
+        {
+          "tier": "полный",
+          "key": "SVO",
+          "candidateCount": 0
+        },
+        {
+          "tier": "префиксный",
+          "key": "SVO",
+          "candidateCount": 0
+        },
+        {
+          "tier": "структурный",
+          "key": "SVO|NOUN|NOUN",
+          "candidateCount": 0
+        }
+      ],
+      "candidates": [],
+      "gold": "открой файл",
+      "correct": false,
+      "acceptedInadmissibleTarget": false,
+      "note": "контроль обучения: законный урок с родными ключами должен выдаваться в обоих плечах",
+      "orderNote": "Порядок изменён: те же проверки применены внутри уровня, переход ниже только после того, как на текущем уровне не осталось допустимых кандидатов."
+    }
+  ]
+}

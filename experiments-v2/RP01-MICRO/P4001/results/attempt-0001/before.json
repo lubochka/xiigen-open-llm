@@ -1,0 +1,93 @@
+{
+  "experiment": "P40-PRIMARY-01",
+  "subcase": "P40.1",
+  "verification_profile": "D08",
+  "run_id": "P4001-20261029195122",
+  "question_ru": "насколько измеренная оценка зависит от разреза набора на обучающие и проверочные строки",
+  "eight_cases": [
+    {
+      "case_id": "c1",
+      "task_a": "Validate",
+      "task_b": "Save",
+      "text": "Validate Save",
+      "gold": "sequential"
+    },
+    {
+      "case_id": "c2",
+      "task_a": "ReadA",
+      "task_b": "ReadB",
+      "text": "ReadA ReadB",
+      "gold": "parallel"
+    },
+    {
+      "case_id": "c3",
+      "task_a": "Load",
+      "task_b": "Transform",
+      "text": "Load Transform",
+      "gold": "sequential"
+    },
+    {
+      "case_id": "c4",
+      "task_a": "LogA",
+      "task_b": "LogB",
+      "text": "LogA LogB",
+      "gold": "parallel"
+    },
+    {
+      "case_id": "c5",
+      "task_a": "Transform",
+      "task_b": "Persist",
+      "text": "Transform Persist",
+      "gold": "sequential"
+    },
+    {
+      "case_id": "c6",
+      "task_a": "InspectA",
+      "task_b": "InspectB",
+      "text": "InspectA InspectB",
+      "gold": "parallel"
+    },
+    {
+      "case_id": "c7",
+      "task_a": "Parse",
+      "task_b": "Validate",
+      "text": "Parse Validate",
+      "gold": "sequential"
+    },
+    {
+      "case_id": "c8",
+      "task_a": "HashA",
+      "task_b": "HashB",
+      "text": "HashA HashB",
+      "gold": "parallel"
+    }
+  ],
+  "class_support_in_full_set": {
+    "sequential": 4,
+    "parallel": 4
+  },
+  "cold": [
+    {
+      "arm": "A",
+      "seed": 42,
+      "cold_train_on_empty_set_succeeded": false,
+      "cold_train_error_code": "TRAINING_EXAMPLES_REQUIRED",
+      "cold_train_error_message": "At least one training example is required.",
+      "memory_rows_before": 0,
+      "memory_fingerprint_before": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "meaning_ru": "холодного обученного экземпляра у этого договора не существует: конструктор закрыт, обучение на пустом наборе отвергается"
+    },
+    {
+      "arm": "B",
+      "seed": 314159,
+      "cold_train_on_empty_set_succeeded": false,
+      "cold_train_error_code": "TRAINING_EXAMPLES_REQUIRED",
+      "cold_train_error_message": "At least one training example is required.",
+      "memory_rows_before": 0,
+      "memory_fingerprint_before": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "meaning_ru": "холодного обученного экземпляра у этого договора не существует: конструктор закрыт, обучение на пустом наборе отвергается"
+    }
+  ],
+  "cold_observations": 4,
+  "cold_train_refusals": 2
+}

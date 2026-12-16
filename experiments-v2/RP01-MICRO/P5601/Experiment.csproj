@@ -1,0 +1,50 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The isolated owner of experiment P56-PRIMARY-01, the check profile D05 (RU -> EN).
+
+       The question of the experiment: the unit that checks the quality of a translation learns
+       a required word ("ready") and then looks for it in the text of a candidate as
+       a SUBSTRING. Because of this the candidate "already" contains "ready" inside itself
+       and passes the check as right, with the maximum confidence score.
+       The hypothesis of the card: if the required word is compared with WHOLE words
+       of the candidate (splitting by Unicode letters and digits, ignoring the case),
+       the false admission disappears, while legitimate candidates do not suffer.
+
+       Arm A is the whole product checking unit, through a reference to
+       the project 27.TranslationDomain; a substring comparison as in the product.
+       Arm A' is a copy of the product logic with the factor SWITCHED OFF; it is needed
+       only to check the faithfulness of the copy: it must match A on all
+       rows of the panel by the verdict, the score, the text of the remark and the route.
+       Arm B is the same copy with the factor of comparing whole words SWITCHED ON.
+
+       The trainer, the state and the ordinary consumer are the product ones:
+       QualityVerifierUnit.TrainOnExample (line 1095),
+       QualityVerifierUnit.TryParseRequiredTerm (line 1249),
+       QualityVerifierUnit.Verify (line 1052),
+       the studied line 1058 of the file
+       27.TranslationDomain/TranslationTrainedUnits.cs.
+
+       This project does not change the product sources, the product tests and the past
+       results. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>P5601Experiment</AssemblyName>
+    <RootNamespace>P5601Experiment</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <InvariantGlobalization>false</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)Program.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="C:/Projects/llm_mvp_core/27.TranslationDomain/27.TranslationDomain.csproj" />
+  </ItemGroup>
+
+</Project>

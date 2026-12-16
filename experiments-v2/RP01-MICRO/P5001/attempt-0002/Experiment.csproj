@@ -1,0 +1,56 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The owner of the SECOND attempt of experiment P50-PRIMARY-01, subcase P50.1,
+       the check profile D08 ("Sequence of Unit/Flow actions").
+
+       Why a second attempt. The first attempt is published and does not change by
+       a single byte. The experiment card named three separate open
+       errors in it, and this owner closes exactly them:
+         1) two physical passes of one attempt were shown as the price of one;
+         2) the total budget was incomplete;
+         3) there was no restorable state of the actual trained unit:
+            the inventory, the lessons and the fingerprint of a separate
+            witness of the vocabulary of word pieces were called the state.
+
+       References to the product projects and not a copy of the code: the trainable unit is
+       the real product nearest-neighbour memory
+       (21.AgentInfrastructure/Logical/KnnLogicalUnit.cs). It is not copied and
+       does not change. Project 01.Tokenizer is needed to read and save
+       the actual vocabulary of word pieces (BPE, Byte Pair Encoding, byte-level
+       merging of pairs), project 06.VectorSearch to save and load
+       the actual nearest-neighbour index (HNSW, Hierarchical Navigable
+       Small World).
+
+       The arithmetic of the heuristic of matching names from experiments E49/E50 (the Jaccard measure with
+       the threshold 0.35 and the direction of an edge from the order of registering the nodes)
+       is carried over line by line, as in the first attempt: the product E49/E50
+       work over their hard-wired domains and do not accept our set of rows, while
+       changing the product code is forbidden.
+
+       This project does not change the product code, the product tests, the first attempt, the experiment cards and
+       the index of experiments. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>P5001Attempt0002</AssemblyName>
+    <RootNamespace>P5001Attempt0002</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <DebugType>portable</DebugType>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)Program.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="C:/Projects/llm_mvp_core/21.AgentInfrastructure/AgentInfrastructure.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/01.Tokenizer/Tokenizer.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/06.VectorSearch/VectorSearch.csproj" />
+  </ItemGroup>
+
+</Project>

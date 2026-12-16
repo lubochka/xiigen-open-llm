@@ -1,0 +1,94 @@
+{
+  "runner": "N61-MODE1 shared runner for the two small Mode1 experiments of card N61",
+  "card": "C:/Projects/llm_mvp_core/docs/plans/replanning-possible-diffs/experimets/cards/N61-mode1-retention-and-identity.md",
+  "note": "Each run copies this manifest into its own output directory. The sourceProjection is shared by both contrasts and was materialised once; every contrast block below records the variant bytes and the data of that contrast only. The copy stored inside results/RETENTION-M1-01 is the earlier single-contrast form of this same file and is kept untouched.",
+  "sourceProjection": {
+    "copiedFrom": "C:/Projects/llm_mvp_core/42.ProjectWikiDomain",
+    "commonFiles": [
+      "OrchestrationPlanMachine.cs",
+      "OrchestrationPlanContracts.cs",
+      "OrchestrationPlanDomain.cs",
+      "HumanIntentBoundaryClassifier.cs",
+      "TrainedRouteComposerUnit.cs"
+    ],
+    "coreFiles": [
+      "00.Core/OperationResult.cs -> Common/OperationResult.cs, namespace AgentInfrastructure",
+      "00.Core/LearningMachineContracts.cs -> Common/LearningBatchContracts.cs, seven records verbatim, namespace AgentInfrastructure.Logical"
+    ],
+    "projectionChange": "In Common/OrchestrationPlanMachine.cs only two removals, identical for both arms: the ILearningMachine<OrchestrationPlanDomain> base and the unused GetOrchestratorAsync. Train, Generate, admission, snapshot and persistence bodies are untouched.",
+    "notVerified": "This projection does not exercise GetOrchestratorAsync, the plugin path or the full Flow wrapper."
+  },
+  "contrasts": {
+    "RETENTION-M1-01": {
+      "cardAnchor": "#queue-retention",
+      "resultRoot": "C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/N61-MODE1/results/RETENTION-M1-01",
+      "variantFiles": {
+        "A": [
+          "RETENTION/A/PromptFlowGroundingModel.cs (unchanged copy)",
+          "RETENTION/A/OrchestrationKnnStore.cs (unchanged copy)"
+        ],
+        "B": [
+          "RETENTION/B/PromptFlowGroundingModel.cs (single factor: token-wise max merge of InputFeatureWeights inside Train)",
+          "RETENTION/B/OrchestrationKnnStore.cs (unchanged copy)"
+        ],
+        "variantDiff": "Only PromptFlowGroundingModel.Train differs: arm A replaces the per-flow weights, arm B merges the input feature weights token-wise by maximum and keeps every other field from the fresh BuildWeights. KNN, tokenisation, confidence, final retrieval and the composer are identical."
+      },
+      "data": {
+        "kind": "simulation / laboratory specification, not a real project flow",
+        "lessons": [
+          { "order": 1, "id": "00-b", "flow": "LAB-B" },
+          { "order": 2, "id": "10-a1", "flow": "LAB-A" },
+          { "order": 3, "id": "20-a2", "flow": "LAB-A" }
+        ],
+        "exam": ["RQ1 retention", "RQ2 new paraphrase", "RQ3 competing flow", "RQ4 negative"],
+        "literalStringsLiveIn": "Program.cs BuildLessons and BuildExam; no external author, no download, no teacher name"
+      },
+      "budget": {
+        "trainCallsPerArm": 3,
+        "generateCallsPerArm": 8,
+        "exportCheckpointCallsPerArm": 3,
+        "evaluateAsync": 0,
+        "saveLoad": 0,
+        "warmupOrRepeats": 0
+      }
+    },
+    "IDENTITY-M1-01": {
+      "cardAnchor": "#queue-identity",
+      "resultRoot": "C:/Projects/llm_mvp_core/docs/plans/replanning-possible-diffs/experimets/results/2026-10-20/IDENTITY-M1-01",
+      "variantFiles": {
+        "A": [
+          "IDENTITY/A/PromptFlowGroundingModel.cs (unchanged copy of the current 42.ProjectWikiDomain file, byte-identical)",
+          "IDENTITY/A/OrchestrationKnnStore.cs (unchanged copy of the current 42.ProjectWikiDomain file, byte-identical)"
+        ],
+        "B": [
+          "IDENTITY/B/OrchestrationKnnStore.cs (single factor, part one: optional flowRef parameter on FindNearest and FindNearestWithScore narrows the candidate set before the existing Jaccard ranking)",
+          "IDENTITY/B/PromptFlowGroundingModel.cs (single factor, part two: FindLearnedPair passes grounding.FlowRef into that filter)"
+        ],
+        "variantDiff": "Only the final learned-pair lookup differs. Arm A takes the nearest pair of mode Mode1LearnedFlowGrounding over every stored pair; arm B restricts that same ranking to pairs whose FlowRef equals the flow the classifier already chose. The ranking function, the PairId tie-break, the tokenisation, BuildWeights, the confidence computation and the TrainedRouteComposerUnit consumer are untouched, and with flowRef = null the behaviour is the previous behaviour. The unfiltered FindNearestWithScore call inside TryGround, which selects the flow itself, stays unfiltered: exactly one such call exists.",
+        "symmetryNote": "Both arms carry the same two files; arm A's two files are byte-identical to the current originals, so the only difference between the arms is the factor above."
+      },
+      "data": {
+        "kind": "simulation / laboratory specification, not a real project flow",
+        "lessons": [
+          { "order": 1, "id": "00-b", "flow": "LAB-B", "role": "competing flow learned first" },
+          { "order": 2, "id": "10-a", "flow": "LAB-A", "role": "long prompt of the chosen flow" }
+        ],
+        "exam": [
+          "IQ1 chosen flow LAB-A, learned plan of LAB-A expected",
+          "IQ2 chosen flow LAB-B, learned plan of LAB-B expected",
+          "IQ3 negative, no flow and no learned plan expected"
+        ],
+        "literalStringsLiveIn": "Program.cs BuildLessons and BuildExam under the IDENTITY branch; no external author, no download, no teacher name"
+      },
+      "budget": {
+        "trainCallsPerArm": 2,
+        "generateCallsPerArm": 6,
+        "exportCheckpointCallsPerArm": 2,
+        "evaluateAsync": 0,
+        "saveLoad": 0,
+        "warmupOrRepeats": 0
+      }
+    }
+  },
+  "hashesNotComputed": "Per Luba's standing rule for these experiments, basic checks such as checksums are not performed; provenance here is the exact file list and the recorded projection and factor."
+}

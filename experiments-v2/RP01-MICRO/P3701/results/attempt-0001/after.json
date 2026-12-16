@@ -1,0 +1,175 @@
+{
+  "orders": [
+    {
+      "Order": "прямой",
+      "OrderHuman": "уроки уложены в порядке паспорта: [10], [20], [30]",
+      "AssignedK": 1,
+      "DatasetCount": 6,
+      "MemoryRowsBefore": 0,
+      "MemoryRowsAfter": 3,
+      "FingerprintBefore": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "FingerprintAfter": "78fededc7793e805b2b2916c9f946ac3ceaaa3b78563dac36d86b24f3c73d5d4",
+      "MemoryHumanAfter": [
+        "признаки [10] → метка 010000",
+        "признаки [20] → метка 000100",
+        "признаки [30] → метка 000001"
+      ],
+      "TrainMilliseconds": 0.9219,
+      "TrainAllocatedBytes": 88,
+      "AnswersA": {
+        "[]": "010000",
+        "[10]": "010000",
+        "[20]": "000100",
+        "[30]": "000001"
+      },
+      "AnswersB": {
+        "[]": "000000",
+        "[10]": "010000",
+        "[20]": "000100",
+        "[30]": "000001"
+      },
+      "CorrectA": 3,
+      "CorrectB": 4,
+      "InformativeCorrectA": 3,
+      "InformativeCorrectB": 3,
+      "EmptyFalseAcceptA": 1,
+      "EmptyFalseAcceptB": 0,
+      "EmptyAcceptedBucketsA": 1,
+      "EmptyAcceptedBucketsB": 0,
+      "DistinctAnswersA": 3,
+      "DistinctAnswersB": 4,
+      "ReaderBAbstainsEverywhere": false,
+      "LegacyMatches": 4,
+      "LegacyTotal": 4
+    },
+    {
+      "Order": "обратный",
+      "OrderHuman": "те же три урока уложены с конца: [30], [20], [10]",
+      "AssignedK": 1,
+      "DatasetCount": 6,
+      "MemoryRowsBefore": 0,
+      "MemoryRowsAfter": 3,
+      "FingerprintBefore": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "FingerprintAfter": "5b3f1e0f41a6a5b0c0463a797f8462e845c0eae6102cb6dd1cce3f2f4c843784",
+      "MemoryHumanAfter": [
+        "признаки [30] → метка 000001",
+        "признаки [20] → метка 000100",
+        "признаки [10] → метка 010000"
+      ],
+      "TrainMilliseconds": 0.0213,
+      "TrainAllocatedBytes": 88,
+      "AnswersA": {
+        "[]": "000001",
+        "[10]": "010000",
+        "[20]": "000100",
+        "[30]": "000001"
+      },
+      "AnswersB": {
+        "[]": "000000",
+        "[10]": "010000",
+        "[20]": "000100",
+        "[30]": "000001"
+      },
+      "CorrectA": 3,
+      "CorrectB": 4,
+      "InformativeCorrectA": 3,
+      "InformativeCorrectB": 3,
+      "EmptyFalseAcceptA": 1,
+      "EmptyFalseAcceptB": 0,
+      "EmptyAcceptedBucketsA": 1,
+      "EmptyAcceptedBucketsB": 0,
+      "DistinctAnswersA": 3,
+      "DistinctAnswersB": 4,
+      "ReaderBAbstainsEverywhere": false,
+      "LegacyMatches": 4,
+      "LegacyTotal": 4
+    }
+  ],
+  "constant_answer_control": {
+    "Ceiling": 1,
+    "Denominator": 4,
+    "BestMask": "000000",
+    "BestHuman": "ни одной корзины",
+    "ConstantVectorsTried": 64,
+    "AllBestMasks": [
+      "000000",
+      "010000",
+      "000100",
+      "000001"
+    ]
+  },
+  "order_dependence": [
+    {
+      "Reader": "A",
+      "SameCount": 3,
+      "DifferentCount": 1,
+      "DifferentQueries": [
+        "[]"
+      ],
+      "Rows": [
+        {
+          "Query": "[]",
+          "Forward": "010000",
+          "Reverse": "000001",
+          "Same": false
+        },
+        {
+          "Query": "[10]",
+          "Forward": "010000",
+          "Reverse": "010000",
+          "Same": true
+        },
+        {
+          "Query": "[20]",
+          "Forward": "000100",
+          "Reverse": "000100",
+          "Same": true
+        },
+        {
+          "Query": "[30]",
+          "Forward": "000001",
+          "Reverse": "000001",
+          "Same": true
+        }
+      ]
+    },
+    {
+      "Reader": "B",
+      "SameCount": 4,
+      "DifferentCount": 0,
+      "DifferentQueries": [],
+      "Rows": [
+        {
+          "Query": "[]",
+          "Forward": "000000",
+          "Reverse": "000000",
+          "Same": true
+        },
+        {
+          "Query": "[10]",
+          "Forward": "010000",
+          "Reverse": "010000",
+          "Same": true
+        },
+        {
+          "Query": "[20]",
+          "Forward": "000100",
+          "Reverse": "000100",
+          "Same": true
+        },
+        {
+          "Query": "[30]",
+          "Forward": "000001",
+          "Reverse": "000001",
+          "Same": true
+        }
+      ]
+    }
+  ],
+  "single_factor_control": {
+    "matches": 8,
+    "denominator": 8,
+    "passed": true,
+    "note": "копия читателя со старым поведением на тех же экземплярах обязана совпасть с ответом продукта"
+  }
+}

@@ -1,0 +1,139 @@
+{
+  "single_factor": "какие две последние координаты вектора добавляются к общей записи поверхностной формы",
+  "shared_conditions": [
+    "один и тот же словарь из восьми поверхностных форм",
+    "одна и та же предоставленная таблица семей (не выученный выделитель основы)",
+    "одни и те же четыре урока в одном и том же порядке",
+    "один и тот же независимый экзамен из четырёх форм",
+    "одна и та же обучаемая память: соседей 1, порог уверенности 0, точный перебор по косинусу",
+    "одно и то же правило разрешения ничьих — порядок записи уроков",
+    "одинаковый общий размер вектора: десять координат"
+  ],
+  "extra_channel_information": {
+    "arm_A": {
+      "description": "девятая координата = размер семьи слова, делённый на 4; десятая координата всегда ноль",
+      "distinct_values_over_eight_forms": 1,
+      "verdict": "канал постоянен на всех восьми формах и о принадлежности к семье не сообщает ничего"
+    },
+    "arm_B": {
+      "description": "девятая координата = 1 для семьи WALK, десятая координата = 1 для семьи SAIL",
+      "distinct_values_over_eight_forms": 2,
+      "verdict": "канал принимает ровно по одному значению на семью"
+    },
+    "control_both_families_same_size": [
+      {
+        "family": "WALK",
+        "size": 4
+      },
+      {
+        "family": "SAIL",
+        "size": 4
+      }
+    ]
+  },
+  "exam": {
+    "arm_A_correct": 2,
+    "arm_B_correct": 4,
+    "total": 4,
+    "constant_label_ceiling": 2,
+    "gained_rows": [
+      "P2801-exam-03",
+      "P2801-exam-04"
+    ],
+    "lost_rows": [],
+    "rows_where_arms_agree": 2
+  },
+  "train_controls": {
+    "arm_A_correct": 2,
+    "arm_B_correct": 2,
+    "total": 2
+  },
+  "unknown_forms": {
+    "arm_A_refusals": 2,
+    "arm_B_refusals": 2,
+    "total_per_arm": 2,
+    "refusal_codes": [
+      "UNKNOWN_SURFACE_FORM"
+    ],
+    "note": "отказ приходит из общей таблицы семей до обращения к памяти, поэтому руки здесь не различаются: это контроль, а не фактор"
+  },
+  "exact_memory_versus_generalisation": {
+    "arm_A_exact_hits": 2,
+    "arm_B_exact_hits": 2,
+    "arm_A_correct_without_exact_hit": 2,
+    "arm_B_correct_without_exact_hit": 4,
+    "note": "экзамен в обучение не входит, поэтому верный ответ на экзамене без точного попадания — настоящее обобщение"
+  },
+  "cold_stage": {
+    "stage": "cold_before_any_training",
+    "empty_training_refusal": {
+      "is_success": false,
+      "error_code": "TRAINING_EXAMPLES_REQUIRED",
+      "error_message": "At least one training example is required.",
+      "counted_as": "наблюдение устройства, в бюджет из 22 запросов не входит"
+    },
+    "correct_of_total": "0 из 6",
+    "rows": [
+      {
+        "row_id": "P2801-exam-01",
+        "kind": "EXAM",
+        "form": "walking",
+        "gold": "WALK",
+        "observation": "NO_TRAINED_UNIT",
+        "answer": null,
+        "correct": false,
+        "note": "обученного экземпляра не существует, запрос к памяти невозможен"
+      },
+      {
+        "row_id": "P2801-exam-02",
+        "kind": "EXAM",
+        "form": "walked",
+        "gold": "WALK",
+        "observation": "NO_TRAINED_UNIT",
+        "answer": null,
+        "correct": false,
+        "note": "обученного экземпляра не существует, запрос к памяти невозможен"
+      },
+      {
+        "row_id": "P2801-exam-03",
+        "kind": "EXAM",
+        "form": "sailing",
+        "gold": "SAIL",
+        "observation": "NO_TRAINED_UNIT",
+        "answer": null,
+        "correct": false,
+        "note": "обученного экземпляра не существует, запрос к памяти невозможен"
+      },
+      {
+        "row_id": "P2801-exam-04",
+        "kind": "EXAM",
+        "form": "sailed",
+        "gold": "SAIL",
+        "observation": "NO_TRAINED_UNIT",
+        "answer": null,
+        "correct": false,
+        "note": "обученного экземпляра не существует, запрос к памяти невозможен"
+      },
+      {
+        "row_id": "P2801-control-01",
+        "kind": "TRAIN_CONTROL",
+        "form": "walk",
+        "gold": "WALK",
+        "observation": "NO_TRAINED_UNIT",
+        "answer": null,
+        "correct": false,
+        "note": "обученного экземпляра не существует, запрос к памяти невозможен"
+      },
+      {
+        "row_id": "P2801-control-02",
+        "kind": "TRAIN_CONTROL",
+        "form": "sail",
+        "gold": "SAIL",
+        "observation": "NO_TRAINED_UNIT",
+        "answer": null,
+        "correct": false,
+        "note": "обученного экземпляра не существует, запрос к памяти невозможен"
+      }
+    ]
+  }
+}

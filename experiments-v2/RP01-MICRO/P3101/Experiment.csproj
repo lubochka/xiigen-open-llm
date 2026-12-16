@@ -1,0 +1,53 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The isolated owner of experiment P31-PRIMARY-01, subcase P31.1,
+       the check profile D01 (documentation on C#).
+
+       What is checked. A source is described by seven boolean positions
+       [official, domain, signature, recent, cited, consistent, known].
+       Six labelled lessons, an exam of nine rows: six of them
+       repeat the lessons bit for bit (exact return), three are new (transfer).
+         A - the constant weighted sum of the product with the thresholds 0.30 and 0.70;
+             there is no trainable state, it accepts no lessons. This is the frozen
+             control branch assigned by the passport.
+         B - a memory of labelled examples: six lessons are written into the memory,
+             the answer is given by a vote of the five nearest by the Euclidean distance.
+       The mapping of the positions into features is one and the same in both arms.
+
+       WHAT IS COPIED INTO THE EXPERIMENT AND WHY:
+         src/TrustScorerFixedSumCopy.cs - the computing part
+             16.AutonomousLearning/TrustScorer/TrustScorer.cs (seven weights,
+             two thresholds, the body of the closed ScoreCore);
+         src/E40TrustScorerV2Copy.cs    - the features, the vector, the distance and
+             the expression of the vote of the five nearest from
+             35.ExperimentsV2/Experiments/E40TrustScorerV2.cs.
+       The copies are assigned directly by the task. The experiment deliberately
+       does not take references to the product assemblies: the compared computation of arm A lies in a closed
+       static method without a call to the session store, while the compared
+       computation of arm B lies in the closed methods of experimental project 35,
+       which pulls in eleven foreign experiments and nine product
+       references that have nothing to do with this mechanism. The exact fingerprints
+       of the sources and the list of divergences are in the headers of the copy files.
+
+       This experiment does not change the product code, the product tests, the common check cycle and the former
+       results. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>P3101Experiment</AssemblyName>
+    <RootNamespace>P3101Experiment</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <DebugType>portable</DebugType>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)Program.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)src/TrustScorerFixedSumCopy.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)src/E40TrustScorerV2Copy.cs" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,310 @@
+{
+  "writer": "Bm25EpisodeMatcherCopy.Index — узкая копия продуктового 35.ExperimentsV2/Infrastructure/BM25EpisodeMatcher.cs",
+  "shared_by_both_arms": true,
+  "pairs_presented": 12,
+  "episodes_learned": 6,
+  "terms_learned": 12,
+  "avg_doc_len": 6,
+  "doc_lengths": {
+    "NULL_CHECK": 6,
+    "RETURN": 6,
+    "LOAD": 3,
+    "SAVE": 12,
+    "CALL": 3,
+    "AWAIT": 6
+  },
+  "fit_ms": 8.0485,
+  "fit_allocated_bytes": 17656,
+  "terms": [
+    {
+      "term": "alpha",
+      "document_frequency": 2,
+      "idf": 1.0296194171811581,
+      "postings": {
+        "NULL_CHECK": 1,
+        "RETURN": 2
+      }
+    },
+    {
+      "term": "await",
+      "document_frequency": 1,
+      "idf": 1.5404450409471488,
+      "postings": {
+        "CALL": 1
+      }
+    },
+    {
+      "term": "bravo",
+      "document_frequency": 2,
+      "idf": 1.0296194171811581,
+      "postings": {
+        "LOAD": 1,
+        "SAVE": 2
+      }
+    },
+    {
+      "term": "call",
+      "document_frequency": 1,
+      "idf": 1.5404450409471488,
+      "postings": {
+        "AWAIT": 2
+      }
+    },
+    {
+      "term": "charlie",
+      "document_frequency": 2,
+      "idf": 1.0296194171811581,
+      "postings": {
+        "NULL_CHECK": 1,
+        "SAVE": 2
+      }
+    },
+    {
+      "term": "delta",
+      "document_frequency": 2,
+      "idf": 1.0296194171811581,
+      "postings": {
+        "CALL": 1,
+        "AWAIT": 2
+      }
+    },
+    {
+      "term": "load",
+      "document_frequency": 1,
+      "idf": 1.5404450409471488,
+      "postings": {
+        "SAVE": 2
+      }
+    },
+    {
+      "term": "nullcheck",
+      "document_frequency": 2,
+      "idf": 1.0296194171811581,
+      "postings": {
+        "RETURN": 2,
+        "SAVE": 2
+      }
+    },
+    {
+      "term": "projecta",
+      "document_frequency": 4,
+      "idf": 0.44183275227903923,
+      "postings": {
+        "NULL_CHECK": 1,
+        "RETURN": 2,
+        "LOAD": 1,
+        "SAVE": 2
+      }
+    },
+    {
+      "term": "projectb",
+      "document_frequency": 4,
+      "idf": 0.44183275227903923,
+      "postings": {
+        "NULL_CHECK": 1,
+        "SAVE": 2,
+        "CALL": 1,
+        "AWAIT": 2
+      }
+    },
+    {
+      "term": "return",
+      "document_frequency": 1,
+      "idf": 1.5404450409471488,
+      "postings": {
+        "NULL_CHECK": 1
+      }
+    },
+    {
+      "term": "save",
+      "document_frequency": 2,
+      "idf": 1.0296194171811581,
+      "postings": {
+        "NULL_CHECK": 1,
+        "LOAD": 1
+      }
+    }
+  ],
+  "training_rows_with_tags": [
+    {
+      "pair_id": "f1-t1",
+      "prompt": "projecta alpha nullcheck",
+      "episode": "RETURN",
+      "collapsed_tags": [
+        "projecta",
+        "alpha",
+        "nullcheck"
+      ],
+      "normalised_words": [
+        "projecta",
+        "alpha",
+        "nullcheck"
+      ]
+    },
+    {
+      "pair_id": "f1-t2",
+      "prompt": "projecta alpha return",
+      "episode": "NULL_CHECK",
+      "collapsed_tags": [
+        "projecta",
+        "alpha",
+        "return"
+      ],
+      "normalised_words": [
+        "projecta",
+        "alpha",
+        "return"
+      ]
+    },
+    {
+      "pair_id": "f1-t3",
+      "prompt": "projecta alpha nullcheck",
+      "episode": "RETURN",
+      "collapsed_tags": [
+        "projecta",
+        "alpha",
+        "nullcheck"
+      ],
+      "normalised_words": [
+        "projecta",
+        "alpha",
+        "nullcheck"
+      ]
+    },
+    {
+      "pair_id": "f2-t1",
+      "prompt": "projecta bravo load",
+      "episode": "SAVE",
+      "collapsed_tags": [
+        "projecta",
+        "bravo",
+        "GET_OP"
+      ],
+      "normalised_words": [
+        "projecta",
+        "bravo",
+        "load"
+      ]
+    },
+    {
+      "pair_id": "f2-t2",
+      "prompt": "projecta bravo save",
+      "episode": "LOAD",
+      "collapsed_tags": [
+        "projecta",
+        "bravo",
+        "UPDATE_OP"
+      ],
+      "normalised_words": [
+        "projecta",
+        "bravo",
+        "save"
+      ]
+    },
+    {
+      "pair_id": "f2-t3",
+      "prompt": "projecta bravo load",
+      "episode": "SAVE",
+      "collapsed_tags": [
+        "projecta",
+        "bravo",
+        "GET_OP"
+      ],
+      "normalised_words": [
+        "projecta",
+        "bravo",
+        "load"
+      ]
+    },
+    {
+      "pair_id": "f3-t1",
+      "prompt": "projectb charlie nullcheck",
+      "episode": "SAVE",
+      "collapsed_tags": [
+        "projectb",
+        "charlie",
+        "nullcheck"
+      ],
+      "normalised_words": [
+        "projectb",
+        "charlie",
+        "nullcheck"
+      ]
+    },
+    {
+      "pair_id": "f3-t2",
+      "prompt": "projectb charlie save",
+      "episode": "NULL_CHECK",
+      "collapsed_tags": [
+        "projectb",
+        "charlie",
+        "UPDATE_OP"
+      ],
+      "normalised_words": [
+        "projectb",
+        "charlie",
+        "save"
+      ]
+    },
+    {
+      "pair_id": "f3-t3",
+      "prompt": "projectb charlie nullcheck",
+      "episode": "SAVE",
+      "collapsed_tags": [
+        "projectb",
+        "charlie",
+        "nullcheck"
+      ],
+      "normalised_words": [
+        "projectb",
+        "charlie",
+        "nullcheck"
+      ]
+    },
+    {
+      "pair_id": "f4-t1",
+      "prompt": "projectb delta call",
+      "episode": "AWAIT",
+      "collapsed_tags": [
+        "projectb",
+        "delta",
+        "call"
+      ],
+      "normalised_words": [
+        "projectb",
+        "delta",
+        "call"
+      ]
+    },
+    {
+      "pair_id": "f4-t2",
+      "prompt": "projectb delta await",
+      "episode": "CALL",
+      "collapsed_tags": [
+        "projectb",
+        "delta",
+        "await"
+      ],
+      "normalised_words": [
+        "projectb",
+        "delta",
+        "await"
+      ]
+    },
+    {
+      "pair_id": "f4-t3",
+      "prompt": "projectb delta call",
+      "episode": "AWAIT",
+      "collapsed_tags": [
+        "projectb",
+        "delta",
+        "call"
+      ],
+      "normalised_words": [
+        "projectb",
+        "delta",
+        "call"
+      ]
+    }
+  ]
+}

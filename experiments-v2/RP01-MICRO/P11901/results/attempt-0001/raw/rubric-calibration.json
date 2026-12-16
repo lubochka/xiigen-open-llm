@@ -1,0 +1,76 @@
+{
+  "why": "рубрика обязана попадать ровно в область ответа, а не в любое вхождение знака в тексте",
+  "trap_source": "опыт сто восемнадцать: общее слово шага совпало со строкой заголовка выше нужного места",
+  "correct_rubric": "весь сгенерированный ответ после обрезки пробелов равен эталону",
+  "leaky_rubric_for_sensitivity_only": "эталонный знак встречается где угодно в тексте",
+  "cases": [
+    {
+      "Name": "верный плюс",
+      "Answer": "+",
+      "Gold": "+",
+      "ExpectedExactVerdict": true,
+      "ExpectedSubstringVerdict": true,
+      "ActualExactVerdict": true,
+      "ActualSubstringVerdict": true,
+      "IsTrapForSubstringRubric": false,
+      "CalibrationPass": true
+    },
+    {
+      "Name": "верный минус",
+      "Answer": "-",
+      "Gold": "-",
+      "ExpectedExactVerdict": true,
+      "ExpectedSubstringVerdict": true,
+      "ActualExactVerdict": true,
+      "ActualSubstringVerdict": true,
+      "IsTrapForSubstringRubric": false,
+      "CalibrationPass": true
+    },
+    {
+      "Name": "неверный знак",
+      "Answer": "+",
+      "Gold": "-",
+      "ExpectedExactVerdict": false,
+      "ExpectedSubstringVerdict": false,
+      "ActualExactVerdict": false,
+      "ActualSubstringVerdict": false,
+      "IsTrapForSubstringRubric": false,
+      "CalibrationPass": true
+    },
+    {
+      "Name": "ловушка: эталонный знак внутри подсказки",
+      "Answer": "C# result sign: 9-4 = +",
+      "Gold": "-",
+      "ExpectedExactVerdict": false,
+      "ExpectedSubstringVerdict": true,
+      "ActualExactVerdict": false,
+      "ActualSubstringVerdict": true,
+      "IsTrapForSubstringRubric": true,
+      "CalibrationPass": true
+    },
+    {
+      "Name": "ловушка: пустой ответ",
+      "Answer": "",
+      "Gold": "+",
+      "ExpectedExactVerdict": false,
+      "ExpectedSubstringVerdict": false,
+      "ActualExactVerdict": false,
+      "ActualSubstringVerdict": false,
+      "IsTrapForSubstringRubric": false,
+      "CalibrationPass": true
+    },
+    {
+      "Name": "пробелы вокруг верного знака",
+      "Answer": " + ",
+      "Gold": "+",
+      "ExpectedExactVerdict": true,
+      "ExpectedSubstringVerdict": true,
+      "ActualExactVerdict": true,
+      "ActualSubstringVerdict": true,
+      "IsTrapForSubstringRubric": false,
+      "CalibrationPass": true
+    }
+  ],
+  "trap_separates_rubrics": true,
+  "calibration_pass": true
+}

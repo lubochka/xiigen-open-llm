@@ -1,0 +1,30 @@
+{
+  "experiment": "P35-PRIMARY-01",
+  "subcase": "P35.1",
+  "verification_profile": "D07",
+  "verification_profile_assigned_by": "архитектор родительской сессии, не карточка",
+  "execution_status": "COMPLETED",
+  "execution_evidence": "оба плеча исполнены, уроков 12 из 12, предсказаний 8 из 8, панелей по 4 памяти в каждом плече, контроль единственного фактора совпал 4 из 4",
+  "learning_validity": "VALID_FOR_NAMED_UNIT",
+  "learning_validity_unit": "обучаемая память маршрутизатора PredicateDatasetRouter._train; писатель — продуктовый Train (строка 25), читатель — продуктовый Predict (плечо A, строка 31) и узкая копия того же чтения с изменённым делителем (плечо B)",
+  "learning_validity_raw_before_after": "в каждом плече память 0 строк → 0, 1, 2 и 3 строки по четырём памятям; отпечаток пустой памяти e3b0c442…, отпечатки обученных памятей n1 e8d1c84a…, n2 7f6dc0b3…, n3 47a4cdc3…; внутри изменяемого правила холодная панель 0 из 3, плечо A 2 из 3, плечо B 3 из 3, предел постоянного ответа 2 из 3",
+  "learning_validity_why": "память изменилась с 0 строк до 1, 2 и 3 строк, читатель прочитал именно это состояние, холодная панель дала 0 из 3, и лучшее плечо дало 3 из 3 — выше предела постоянного ответа 2",
+  "hypothesis": "P35.1: большинство голосов по фактически найденному числу соседей вместо заданного",
+  "hypothesis_status": "SUPPORTED_FOR_NAMED_METRIC",
+  "hypothesis_evidence": "на показателе «доля памятей внутри изменяемого правила, где ответ равен эталону» плечо B дало 3 из 3 против 2 из 3 у плеча A; плечо B превысило предел постоянного ответа 2, плечо A осталось ровно на нём",
+  "exit_code": 0,
+  "budget_lessons_assigned": 12,
+  "budget_lessons_actual": 12,
+  "budget_predictions_assigned": 8,
+  "budget_predictions_actual": 8,
+  "operations_over_budget": 0,
+  "operations_outside_the_two_named_counters": {
+    "note": "ни уроками, ни предсказаниями бюджетной строки не являются; обязательные контроли договоров 30 и 32 перечислены отдельно",
+    "cold_panel_predictions": 2,
+    "single_factor_parity_predictions": 4,
+    "private_memory_field_reads": 27,
+    "private_config_field_reads": 18
+  },
+  "started_utc": "2026-10-29T16:37:24.7215391Z",
+  "finished_utc": "2026-10-29T16:37:24.8375743Z"
+}

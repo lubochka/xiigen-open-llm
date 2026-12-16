@@ -1,0 +1,72 @@
+<Project>
+
+  <!-- The intermediate and output directories are set before the build toolset is imported,
+       so all the build garbage stays inside the attempt directory. -->
+  <PropertyGroup>
+    <BaseIntermediateOutputPath>$(MSBuildThisFileDirectory)obj\</BaseIntermediateOutputPath>
+    <MSBuildProjectExtensionsPath>$(MSBuildThisFileDirectory)obj\</MSBuildProjectExtensionsPath>
+    <BaseOutputPath>$(MSBuildThisFileDirectory)bin\</BaseOutputPath>
+    <OutputPath>$(MSBuildThisFileDirectory)bin\</OutputPath>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+  </PropertyGroup>
+
+  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" />
+
+  <PropertyGroup>
+    <!-- One executable program of the experiment; both arms run one and the same build. -->
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>RMS-ROW-REDUCE-01</AssemblyName>
+    <RootNamespace>RmsRowReduce</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <!-- The list of sources is set explicitly: exactly 36 pinned files get into the build. -->
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="src\00.Core\OperationResult.cs" />
+    <Compile Include="src\00.Core\SnapshotExceptionGraphClassifier.cs" />
+    <Compile Include="src\00.TensorCore\Core\SimdOps.cs" />
+    <Compile Include="src\00.TensorCore\Core\Tensor.cs" />
+    <Compile Include="src\00.TensorCore\Core\TensorOps.cs" />
+    <Compile Include="src\00.TensorCore\Core\TensorShape.cs" />
+    <Compile Include="src\00.TensorCore\Core\TensorStorage.cs" />
+    <Compile Include="src\00.TensorCore\Init\Initializers.cs" />
+    <Compile Include="src\00.TensorCore\Layers\Dropout.cs" />
+    <Compile Include="src\00.TensorCore\Layers\Embedding.cs" />
+    <Compile Include="src\00.TensorCore\Layers\Linear.cs" />
+    <Compile Include="src\00.TensorCore\Layers\Module.cs" />
+    <Compile Include="src\00.TensorCore\Layers\Parameter.cs" />
+    <Compile Include="src\00.TensorCore\Randomness\SplitMix64Random.cs" />
+    <Compile Include="src\02.DatasetPipeline\DataLoader.cs" />
+    <Compile Include="src\02.DatasetPipeline\NpyReader.cs" />
+    <Compile Include="src\03.TransformerModel\Caching\ITransformerKvCache.cs" />
+    <Compile Include="src\03.TransformerModel\Config\ModelConfig.cs" />
+    <Compile Include="src\03.TransformerModel\FullCheckpointLoraTopology.cs" />
+    <Compile Include="src\03.TransformerModel\Layers\CausalSelfAttention.cs" />
+    <Compile Include="src\03.TransformerModel\Layers\RmsNorm.cs" />
+    <Compile Include="src\03.TransformerModel\Layers\RotaryEmbedding.cs" />
+    <Compile Include="src\03.TransformerModel\Layers\SwiGLUFeedForward.cs" />
+    <Compile Include="src\03.TransformerModel\LlmModel.cs" />
+    <Compile Include="src\03.TransformerModel\Randomness\LlmModelRandomState.cs" />
+    <Compile Include="src\03.TransformerModel\TransformerBlock.cs" />
+    <Compile Include="src\04.TrainingLoop\Optimizers\AdamW.cs" />
+    <Compile Include="src\04.TrainingLoop\Optimizers\AdamWPortableState.cs" />
+    <Compile Include="src\04.TrainingLoop\Optimizers\AdamWStateSnapshot.cs" />
+    <Compile Include="src\04.TrainingLoop\Schedulers\CosineWithWarmup.cs" />
+    <Compile Include="src\04.TrainingLoop\Trainer.cs" />
+    <Compile Include="src\04.TrainingLoop\TrainingConfig.cs" />
+    <Compile Include="src\10.LoRA\LoraAdapterRandomSeeds.cs" />
+    <Compile Include="src\10.LoRA\LoraApplicator.cs" />
+    <Compile Include="src\10.LoRA\LoraConfig.cs" />
+    <Compile Include="src\10.LoRA\LoraLinear.cs" />
+    <!-- The input of the experiment and the executor of one arm. -->
+    <Compile Include="Program.cs" />
+  </ItemGroup>
+
+  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
+
+</Project>

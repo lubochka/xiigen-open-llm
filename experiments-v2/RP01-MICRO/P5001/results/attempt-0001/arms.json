@@ -1,0 +1,250 @@
+{
+  "experiment": "P50-PRIMARY-01",
+  "node_registration_order": [
+    "review",
+    "implement"
+  ],
+  "node_profiles": [
+    [
+      "review",
+      "reviews",
+      "reviewing",
+      "inspect",
+      "inspects",
+      "inspecting",
+      "code",
+      "module"
+    ],
+    [
+      "implement",
+      "implements",
+      "implementing",
+      "edit",
+      "edits",
+      "editing",
+      "change",
+      "module"
+    ]
+  ],
+  "name_overlap_threshold": 0.35,
+  "cases": [
+    {
+      "case_id": "e1",
+      "input": "review code before implementing change",
+      "gold_steps": [
+        "review",
+        "implement"
+      ],
+      "gold_edges": [
+        "review->implement"
+      ],
+      "arm_a": {
+        "node_vs_request_jaccard": [
+          0.181818,
+          0.181818
+        ],
+        "pair_jaccard": 0.375,
+        "threshold": 0.35,
+        "edges": [
+          "review->implement"
+        ],
+        "journal": [
+          "review",
+          "implement"
+        ],
+        "has_cycle": false,
+        "missing_edges": 0,
+        "extra_edges": 0,
+        "correct": true
+      },
+      "arm_b": {
+        "unit_answer_route": "review-first",
+        "unit_answer_steps": [
+          "review",
+          "implement"
+        ],
+        "unknown_steps": [],
+        "edges": [
+          "review->implement"
+        ],
+        "journal": [
+          "review",
+          "implement"
+        ],
+        "has_cycle": false,
+        "missing_edges": 0,
+        "extra_edges": 0,
+        "correct": true
+      }
+    },
+    {
+      "case_id": "e2",
+      "input": "inspect code before implementing change",
+      "gold_steps": [
+        "review",
+        "implement"
+      ],
+      "gold_edges": [
+        "review->implement"
+      ],
+      "arm_a": {
+        "node_vs_request_jaccard": [
+          0.181818,
+          0.181818
+        ],
+        "pair_jaccard": 0.375,
+        "threshold": 0.35,
+        "edges": [
+          "review->implement"
+        ],
+        "journal": [
+          "review",
+          "implement"
+        ],
+        "has_cycle": false,
+        "missing_edges": 0,
+        "extra_edges": 0,
+        "correct": true
+      },
+      "arm_b": {
+        "unit_answer_route": "review-first",
+        "unit_answer_steps": [
+          "review",
+          "implement"
+        ],
+        "unknown_steps": [],
+        "edges": [
+          "review->implement"
+        ],
+        "journal": [
+          "review",
+          "implement"
+        ],
+        "has_cycle": false,
+        "missing_edges": 0,
+        "extra_edges": 0,
+        "correct": true
+      }
+    },
+    {
+      "case_id": "e3",
+      "input": "implement change before reviewing code",
+      "gold_steps": [
+        "implement",
+        "review"
+      ],
+      "gold_edges": [
+        "implement->review"
+      ],
+      "arm_a": {
+        "node_vs_request_jaccard": [
+          0.181818,
+          0.181818
+        ],
+        "pair_jaccard": 0.375,
+        "threshold": 0.35,
+        "edges": [
+          "review->implement"
+        ],
+        "journal": [
+          "review",
+          "implement"
+        ],
+        "has_cycle": false,
+        "missing_edges": 1,
+        "extra_edges": 1,
+        "correct": false
+      },
+      "arm_b": {
+        "unit_answer_route": "build-first",
+        "unit_answer_steps": [
+          "implement",
+          "review"
+        ],
+        "unknown_steps": [],
+        "edges": [
+          "implement->review"
+        ],
+        "journal": [
+          "implement",
+          "review"
+        ],
+        "has_cycle": false,
+        "missing_edges": 0,
+        "extra_edges": 0,
+        "correct": true
+      }
+    },
+    {
+      "case_id": "e4",
+      "input": "implement change before inspecting code",
+      "gold_steps": [
+        "implement",
+        "review"
+      ],
+      "gold_edges": [
+        "implement->review"
+      ],
+      "arm_a": {
+        "node_vs_request_jaccard": [
+          0.181818,
+          0.181818
+        ],
+        "pair_jaccard": 0.375,
+        "threshold": 0.35,
+        "edges": [
+          "review->implement"
+        ],
+        "journal": [
+          "review",
+          "implement"
+        ],
+        "has_cycle": false,
+        "missing_edges": 1,
+        "extra_edges": 1,
+        "correct": false
+      },
+      "arm_b": {
+        "unit_answer_route": "build-first",
+        "unit_answer_steps": [
+          "implement",
+          "review"
+        ],
+        "unknown_steps": [],
+        "edges": [
+          "implement->review"
+        ],
+        "journal": [
+          "implement",
+          "review"
+        ],
+        "has_cycle": false,
+        "missing_edges": 0,
+        "extra_edges": 0,
+        "correct": true
+      }
+    }
+  ],
+  "journal_arm_a": [
+    "review",
+    "implement",
+    "review",
+    "implement",
+    "review",
+    "implement",
+    "review",
+    "implement"
+  ],
+  "journal_arm_b": [
+    "review",
+    "implement",
+    "review",
+    "implement",
+    "implement",
+    "review",
+    "implement",
+    "review"
+  ],
+  "graphs_built": 8,
+  "node_calls": 16
+}

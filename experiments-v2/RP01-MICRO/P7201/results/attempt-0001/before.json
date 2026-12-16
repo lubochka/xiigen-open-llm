@@ -1,0 +1,405 @@
+{
+  "experiment": "P72-PRIMARY-01 / P72.1 / D08 / SEQ-CODE",
+  "started_utc": "2026-10-31T06:46:07.0202055Z",
+  "fingerprints": {
+    "card_path": "C:\\Projects\\llm_mvp_core\\docs\\plans\\replanning-possible-diffs\\experimets\\cards\\P72-project-conditioning.md",
+    "card_sha256": "c9aa831022543e5120820a3698855edff65a07e46882516b3ffb2bf84a88ed53",
+    "origin_path": "C:\\Projects\\llm_mvp_core\\35.ExperimentsV2\\Experiments\\E28ProjectAdaptor.cs",
+    "origin_sha256": "23ec83b07e1b16a3153289eebe2a5aa2fdafc616f4aa7f9581a9b5cdec2ae93f",
+    "host_program_path": "C:\\Projects\\llm_mvp_core\\experiments-v2\\RP01-MICRO\\P7201\\Program.cs",
+    "host_program_sha256": "4dc08c22fc8068194f45b6a8e3f7ec7ddb5036cfd2e8569654e8f3ee02ee1959",
+    "copied_source_lines": "BuildBigram 96–106; Predict 38–46"
+  },
+  "fixture": {
+    "vocab": [
+      "NULL_CHECK",
+      "RETURN",
+      "LOAD",
+      "SAVE",
+      "CALL",
+      "AWAIT"
+    ],
+    "train_files": [
+      {
+        "Role": "TRAIN",
+        "FileId": "f1",
+        "Project": "A",
+        "Predicates": [
+          0,
+          1,
+          0,
+          1
+        ],
+        "PredicateNames": [
+          "NULL_CHECK",
+          "RETURN",
+          "NULL_CHECK",
+          "RETURN"
+        ]
+      },
+      {
+        "Role": "TRAIN",
+        "FileId": "f2",
+        "Project": "A",
+        "Predicates": [
+          2,
+          3,
+          2,
+          3
+        ],
+        "PredicateNames": [
+          "LOAD",
+          "SAVE",
+          "LOAD",
+          "SAVE"
+        ]
+      },
+      {
+        "Role": "TRAIN",
+        "FileId": "f3",
+        "Project": "B",
+        "Predicates": [
+          0,
+          3,
+          0,
+          3
+        ],
+        "PredicateNames": [
+          "NULL_CHECK",
+          "SAVE",
+          "NULL_CHECK",
+          "SAVE"
+        ]
+      },
+      {
+        "Role": "TRAIN",
+        "FileId": "f4",
+        "Project": "B",
+        "Predicates": [
+          4,
+          5,
+          4,
+          5
+        ],
+        "PredicateNames": [
+          "CALL",
+          "AWAIT",
+          "CALL",
+          "AWAIT"
+        ]
+      }
+    ],
+    "exam_files": [
+      {
+        "Role": "EXAM",
+        "FileId": "t1",
+        "Project": "A",
+        "Predicates": [
+          0,
+          1
+        ],
+        "PredicateNames": [
+          "NULL_CHECK",
+          "RETURN"
+        ]
+      },
+      {
+        "Role": "EXAM",
+        "FileId": "t2",
+        "Project": "A",
+        "Predicates": [
+          2,
+          3
+        ],
+        "PredicateNames": [
+          "LOAD",
+          "SAVE"
+        ]
+      },
+      {
+        "Role": "EXAM",
+        "FileId": "t3",
+        "Project": "B",
+        "Predicates": [
+          0,
+          3
+        ],
+        "PredicateNames": [
+          "NULL_CHECK",
+          "SAVE"
+        ]
+      },
+      {
+        "Role": "EXAM",
+        "FileId": "t4",
+        "Project": "B",
+        "Predicates": [
+          4,
+          5
+        ],
+        "PredicateNames": [
+          "CALL",
+          "AWAIT"
+        ]
+      }
+    ],
+    "train_pairs": [
+      {
+        "Index": 1,
+        "FileId": "f1",
+        "Project": "A",
+        "Current": 0,
+        "Next": 1,
+        "CurrentName": "NULL_CHECK",
+        "NextName": "RETURN"
+      },
+      {
+        "Index": 2,
+        "FileId": "f1",
+        "Project": "A",
+        "Current": 1,
+        "Next": 0,
+        "CurrentName": "RETURN",
+        "NextName": "NULL_CHECK"
+      },
+      {
+        "Index": 3,
+        "FileId": "f1",
+        "Project": "A",
+        "Current": 0,
+        "Next": 1,
+        "CurrentName": "NULL_CHECK",
+        "NextName": "RETURN"
+      },
+      {
+        "Index": 4,
+        "FileId": "f2",
+        "Project": "A",
+        "Current": 2,
+        "Next": 3,
+        "CurrentName": "LOAD",
+        "NextName": "SAVE"
+      },
+      {
+        "Index": 5,
+        "FileId": "f2",
+        "Project": "A",
+        "Current": 3,
+        "Next": 2,
+        "CurrentName": "SAVE",
+        "NextName": "LOAD"
+      },
+      {
+        "Index": 6,
+        "FileId": "f2",
+        "Project": "A",
+        "Current": 2,
+        "Next": 3,
+        "CurrentName": "LOAD",
+        "NextName": "SAVE"
+      },
+      {
+        "Index": 7,
+        "FileId": "f3",
+        "Project": "B",
+        "Current": 0,
+        "Next": 3,
+        "CurrentName": "NULL_CHECK",
+        "NextName": "SAVE"
+      },
+      {
+        "Index": 8,
+        "FileId": "f3",
+        "Project": "B",
+        "Current": 3,
+        "Next": 0,
+        "CurrentName": "SAVE",
+        "NextName": "NULL_CHECK"
+      },
+      {
+        "Index": 9,
+        "FileId": "f3",
+        "Project": "B",
+        "Current": 0,
+        "Next": 3,
+        "CurrentName": "NULL_CHECK",
+        "NextName": "SAVE"
+      },
+      {
+        "Index": 10,
+        "FileId": "f4",
+        "Project": "B",
+        "Current": 4,
+        "Next": 5,
+        "CurrentName": "CALL",
+        "NextName": "AWAIT"
+      },
+      {
+        "Index": 11,
+        "FileId": "f4",
+        "Project": "B",
+        "Current": 5,
+        "Next": 4,
+        "CurrentName": "AWAIT",
+        "NextName": "CALL"
+      },
+      {
+        "Index": 12,
+        "FileId": "f4",
+        "Project": "B",
+        "Current": 4,
+        "Next": 5,
+        "CurrentName": "CALL",
+        "NextName": "AWAIT"
+      }
+    ],
+    "train_pair_count": 12,
+    "gold_queries": [
+      {
+        "project": "A",
+        "current": 0,
+        "current_name": "NULL_CHECK",
+        "gold": 1,
+        "gold_name": "RETURN"
+      },
+      {
+        "project": "A",
+        "current": 2,
+        "current_name": "LOAD",
+        "gold": 3,
+        "gold_name": "SAVE"
+      },
+      {
+        "project": "B",
+        "current": 0,
+        "current_name": "NULL_CHECK",
+        "gold": 3,
+        "gold_name": "SAVE"
+      },
+      {
+        "project": "B",
+        "current": 4,
+        "current_name": "CALL",
+        "gold": 5,
+        "gold_name": "AWAIT"
+      }
+    ],
+    "train_projects_for_gate": [
+      "A",
+      "B"
+    ],
+    "exam_files_fed_to_learner": 0,
+    "exam_pairs_fed_to_learner": 0,
+    "leakage_note": "В обучение переданы только 12 пар из файлов f1..f4; файлы t1..t4 в обучение не передавались.",
+    "train_exam_fileid_disjoint": true
+  },
+  "state_before_training": [
+    {
+      "Arm": "A",
+      "Stage": "BEFORE_TRAINING",
+      "KeyKind": "только текущий предикат (int)",
+      "KeyCount": 0,
+      "EntryCount": 0,
+      "CounterSum": 0,
+      "Keys": [],
+      "NativeSerialization": "{}",
+      "NativeSerializationBytes": 2,
+      "SerializationNote": "Родная сериализация словаря Dictionary<int, Dictionary<int,int>> стандартным сериализатором .NET."
+    },
+    {
+      "Arm": "B",
+      "Stage": "BEFORE_TRAINING",
+      "KeyKind": "составной ключ (идентификатор проекта + текущий предикат)",
+      "KeyCount": 0,
+      "EntryCount": 0,
+      "CounterSum": 0,
+      "Keys": [],
+      "NativeSerialization": "{}",
+      "NativeSerializationBytes": 2,
+      "SerializationNote": "Стандартный сериализатор .NET не пишет словарь с ключом-кортежем, поэтому ключ записан строкой «проект|предикат»; счётчики и порядок перечисления родные."
+    }
+  ],
+  "cold_predictions": [
+    {
+      "Seq": 1,
+      "Arm": "A",
+      "Stage": "COLD_CONFLICT",
+      "Project": "A",
+      "Current": 0,
+      "CurrentName": "NULL_CHECK",
+      "UnknownProjectGateRefused": false,
+      "NativePredictInvoked": true,
+      "FallbackArgumentIsSameMemory": true,
+      "NativeAnswer": 0,
+      "NativeAnswerName": "нет записи; родное значение 0 — это отсутствие записи, а не предсказание NULL_CHECK",
+      "EntryFound": false,
+      "Outcome": "REFUSAL_NO_ENTRY",
+      "Gold": 1,
+      "GoldName": "RETURN",
+      "Match": false,
+      "NativeValueEqualsGoldIgnoringFound": false,
+      "Note": "записи нет: отказ. Родной код возвращает 0, и 0 — законная метка NULL_CHECK, поэтому отказ отличён признаком «найдено»"
+    },
+    {
+      "Seq": 2,
+      "Arm": "A",
+      "Stage": "COLD_CONFLICT",
+      "Project": "B",
+      "Current": 0,
+      "CurrentName": "NULL_CHECK",
+      "UnknownProjectGateRefused": false,
+      "NativePredictInvoked": true,
+      "FallbackArgumentIsSameMemory": true,
+      "NativeAnswer": 0,
+      "NativeAnswerName": "нет записи; родное значение 0 — это отсутствие записи, а не предсказание NULL_CHECK",
+      "EntryFound": false,
+      "Outcome": "REFUSAL_NO_ENTRY",
+      "Gold": 3,
+      "GoldName": "SAVE",
+      "Match": false,
+      "NativeValueEqualsGoldIgnoringFound": false,
+      "Note": "записи нет: отказ. Родной код возвращает 0, и 0 — законная метка NULL_CHECK, поэтому отказ отличён признаком «найдено»"
+    },
+    {
+      "Seq": 3,
+      "Arm": "B",
+      "Stage": "COLD_CONFLICT",
+      "Project": "A",
+      "Current": 0,
+      "CurrentName": "NULL_CHECK",
+      "UnknownProjectGateRefused": false,
+      "NativePredictInvoked": true,
+      "FallbackArgumentIsSameMemory": true,
+      "NativeAnswer": 0,
+      "NativeAnswerName": "нет записи; родное значение 0 — это отсутствие записи, а не предсказание NULL_CHECK",
+      "EntryFound": false,
+      "Outcome": "REFUSAL_NO_ENTRY",
+      "Gold": 1,
+      "GoldName": "RETURN",
+      "Match": false,
+      "NativeValueEqualsGoldIgnoringFound": false,
+      "Note": "записи нет: отказ. Родной код возвращает 0, и 0 — законная метка NULL_CHECK, поэтому отказ отличён признаком «найдено»"
+    },
+    {
+      "Seq": 4,
+      "Arm": "B",
+      "Stage": "COLD_CONFLICT",
+      "Project": "B",
+      "Current": 0,
+      "CurrentName": "NULL_CHECK",
+      "UnknownProjectGateRefused": false,
+      "NativePredictInvoked": true,
+      "FallbackArgumentIsSameMemory": true,
+      "NativeAnswer": 0,
+      "NativeAnswerName": "нет записи; родное значение 0 — это отсутствие записи, а не предсказание NULL_CHECK",
+      "EntryFound": false,
+      "Outcome": "REFUSAL_NO_ENTRY",
+      "Gold": 3,
+      "GoldName": "SAVE",
+      "Match": false,
+      "NativeValueEqualsGoldIgnoringFound": false,
+      "Note": "записи нет: отказ. Родной код возвращает 0, и 0 — законная метка NULL_CHECK, поэтому отказ отличён признаком «найдено»"
+    }
+  ],
+  "state_reads_so_far": 4
+}

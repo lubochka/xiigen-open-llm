@@ -1,0 +1,47 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Thin executable of the N61 / LC-REF-CACHE experiment. Only Program.cs is compiled here;
+       all three replaced libraries arrive as local ProjectReference, never from the binary boundary. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>N61RefCacheRunner</AssemblyName>
+    <RootNamespace>N61RefCacheRunner</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <OutputPath>$(N61HostRoot)/bin/$(Variant)/Release/net9.0/</OutputPath>
+    <!-- Transitive discovery is off on purpose. The prebuilt boundary folder also holds the original
+         TrainingLoop.dll, DPO.dll and ContinuousLearning.dll that this experiment replaces; resolving
+         them would duplicate the assembly names built here and break the deps file. -->
+    <_FindDependencies>false</_FindDependencies>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)Program.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="$(MSBuildThisFileDirectory)Libs/ContinuousLearning/ContinuousLearning.csproj" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)Libs/DPO/DPO.csproj" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)Libs/TrainingLoop/TrainingLoop.csproj" />
+  </ItemGroup>
+
+  <Import Project="$(MSBuildThisFileDirectory)References.props" />
+
+  <!-- The replaced libraries must come only from the local per-variant library output. -->
+  <Target Name="N61VerifyReplacedAssemblyOrigin" AfterTargets="ResolveReferences">
+    <ItemGroup>
+      <N61Replaced Include="@(ReferencePath)"
+                   Condition="'%(Filename)' == 'TrainingLoop' Or '%(Filename)' == 'DPO' Or '%(Filename)' == 'ContinuousLearning'" />
+      <N61Foreign Include="@(N61Replaced)"
+                  Condition="!$([System.String]::Copy('%(FullPath)').Replace('\','/').Contains('/N61-REF-CACHE/libbin/'))" />
+      <N61Foreign Include="@(ReferencePath)" Condition="'%(Filename)' == 'Rp01SimulationDpo'" />
+    </ItemGroup>
+    <Error Condition="'@(N61Foreign)' != ''"
+           Text="N61: a replaced assembly resolved outside the local per-variant library output, or Rp01SimulationDpo was referenced: @(N61Foreign)" />
+    <Message Importance="high" Text="N61 boundary ok [$(MSBuildProjectName) variant $(Variant)]: @(N61Replaced->'%(Filename)')" />
+  </Target>
+
+</Project>

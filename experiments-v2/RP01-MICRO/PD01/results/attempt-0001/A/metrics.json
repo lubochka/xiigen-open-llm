@@ -1,0 +1,586 @@
+{
+  "experimentId": "E-DPO-VALID-LENGTH",
+  "arm": "A",
+  "compiledVariant": "A",
+  "sharedStart": {
+    "bundle": "C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/_shared-learned-starts/h512-pad-segmented/v1/bundle.json",
+    "learningQualified": true,
+    "commonUpdatesHere": 0,
+    "commonReadoutsHere": 0,
+    "startWeightsSha256": "578a2915015381f21a204d140bd7836b4a4e5d23375b04b9d216c67a8bae248d"
+  },
+  "carriers": [
+    {
+      "Id": "PAD1",
+      "promptLength": 91,
+      "chosenLength": 124,
+      "rejectedLength": 148,
+      "paddedLength": 148,
+      "digestSha256": "60a38abdd92db7ba80172d4abd4f2586c45a2c77c27a036c23df8ff06ad7e827"
+    },
+    {
+      "Id": "PAD2",
+      "promptLength": 91,
+      "chosenLength": 160,
+      "rejectedLength": 124,
+      "paddedLength": 160,
+      "digestSha256": "eb9571e32f151d436de8de9c2663fd579e6483984f41d0389ddb1ff84c9a139d"
+    }
+  ],
+  "steps": [
+    {
+      "step": 1,
+      "id": "PAD1",
+      "metrics": {
+        "Step": 1,
+        "Loss": 5.8157034,
+        "ChosenReward": 23.789673,
+        "RejectedReward": 28.194519,
+        "RewardMargin": -4.404846,
+        "Accuracy": 0,
+        "ObjectiveVersion": "response-sum-softplus-signal-weighted-v3"
+      },
+      "wallMs": 14765.5237,
+      "timing": {
+        "Step": 1,
+        "Outcome": "RETURNED",
+        "ElapsedMilliseconds": 14765.142300000001,
+        "VectorBatchesCompleted": 1,
+        "ReferenceForward": {
+          "StartedCalls": 2,
+          "CompletedCalls": 2,
+          "CompletedMilliseconds": 3603.1927,
+          "IncompleteCalls": 0
+        },
+        "PolicyForward": {
+          "StartedCalls": 2,
+          "CompletedCalls": 2,
+          "CompletedMilliseconds": 3161.8661,
+          "IncompleteCalls": 0
+        },
+        "Backward": {
+          "StartedCalls": 2,
+          "CompletedCalls": 2,
+          "CompletedMilliseconds": 3235.6047000000003,
+          "IncompleteCalls": 0
+        },
+        "ApplyOptimizer": {
+          "StartedCalls": 1,
+          "CompletedCalls": 1,
+          "CompletedMilliseconds": 587.1821,
+          "IncompleteCalls": 0
+        }
+      },
+      "weightDelta": {
+        "values": 53248,
+        "l2": 0.002307428763429595,
+        "maxAbsolute": 1.0073184967041016E-05
+      },
+      "optimizerStep": 1
+    },
+    {
+      "step": 2,
+      "id": "PAD2",
+      "metrics": {
+        "Step": 2,
+        "Loss": 5.563154E-13,
+        "ChosenReward": 51.33376,
+        "RejectedReward": 22.841215,
+        "RewardMargin": 28.492544,
+        "Accuracy": 1,
+        "ObjectiveVersion": "response-sum-softplus-signal-weighted-v3"
+      },
+      "wallMs": 21233.1573,
+      "timing": {
+        "Step": 2,
+        "Outcome": "RETURNED",
+        "ElapsedMilliseconds": 21233.1534,
+        "VectorBatchesCompleted": 1,
+        "ReferenceForward": {
+          "StartedCalls": 2,
+          "CompletedCalls": 2,
+          "CompletedMilliseconds": 5574.763,
+          "IncompleteCalls": 0
+        },
+        "PolicyForward": {
+          "StartedCalls": 2,
+          "CompletedCalls": 2,
+          "CompletedMilliseconds": 7798.5262,
+          "IncompleteCalls": 0
+        },
+        "Backward": {
+          "StartedCalls": 2,
+          "CompletedCalls": 2,
+          "CompletedMilliseconds": 3797.0205,
+          "IncompleteCalls": 0
+        },
+        "ApplyOptimizer": {
+          "StartedCalls": 1,
+          "CompletedCalls": 1,
+          "CompletedMilliseconds": 990.6022,
+          "IncompleteCalls": 0
+        }
+      },
+      "weightDelta": {
+        "values": 53248,
+        "l2": 0.001565961897344449,
+        "maxAbsolute": 6.854534149169922E-06
+      },
+      "optimizerStep": 2
+    }
+  ],
+  "observer": [
+    {
+      "step": 1,
+      "chosenExecutionLength": 148,
+      "rejectedExecutionLength": 148,
+      "activeChosenTargets": 33,
+      "activeRejectedTargets": 57,
+      "activeChosenLogits": [
+        16.18636,
+        15.989631,
+        15.543457,
+        15.917332,
+        15.856431,
+        15.81705,
+        15.691636,
+        15.971703,
+        15.832174,
+        15.672049,
+        15.608678,
+        16.454926,
+        15.679508,
+        16.634806,
+        16.28254,
+        16.206518,
+        16.256153,
+        16.193832,
+        15.78433,
+        15.808692,
+        16.035254,
+        15.753344,
+        16.37492,
+        16.049927,
+        15.477164,
+        15.964754,
+        15.980235,
+        16.622627,
+        16.04497,
+        16.661526,
+        16.192015,
+        16.327696,
+        15.848692
+      ],
+      "activeRejectedLogits": [
+        16.18636,
+        15.989631,
+        15.543457,
+        15.917332,
+        15.856431,
+        15.81705,
+        5.5218983,
+        13.425394,
+        9.549702,
+        8.523849,
+        13.081849,
+        9.617904,
+        15.478891,
+        15.491052,
+        14.732769,
+        13.767965,
+        12.083024,
+        11.577775,
+        11.686009,
+        13.857293,
+        12.057242,
+        13.683125,
+        10.403887,
+        10.833838,
+        11.569295,
+        13.385499,
+        8.22686,
+        16.190145,
+        15.548794,
+        15.270039,
+        15.2850685,
+        13.8350725,
+        -0.87641895,
+        1.5238043,
+        0.3200823,
+        1.4907905,
+        9.205158,
+        2.6956077,
+        3.161652,
+        -0.8305821,
+        2.427845,
+        3.4822793,
+        2.6298428,
+        6.743656,
+        3.046865,
+        6.7817035,
+        5.174621,
+        6.589885,
+        4.939277,
+        7.426397,
+        5.0984526,
+        2.8263505,
+        1.1133595,
+        -3.453191,
+        -0.72811973,
+        -1.2728223,
+        1.427089
+      ],
+      "gradients": [
+        {
+          "Key": "lora.block_0000.q_proj.lora_a",
+          "l2": 26.55990513569274,
+          "sha256": "31506489aca21c2ecdc2e9d92db66fdbe44ea6b9730264e836f57f2e3d1c2b78"
+        },
+        {
+          "Key": "lora.block_0000.q_proj.lora_b",
+          "l2": 149.22144571307686,
+          "sha256": "f2a9c840e848c21e3cda0d14d0ab6a8111f2af884a4db0f61d312572903ff080"
+        },
+        {
+          "Key": "lora.block_0000.v_proj.lora_a",
+          "l2": 16.92742213589492,
+          "sha256": "ad1f957f750d31c774cca265a9f026e5b7320d672e01bbea1205437eada9cf70"
+        },
+        {
+          "Key": "lora.block_0000.v_proj.lora_b",
+          "l2": 108.79070448414905,
+          "sha256": "1b93cf18f04e0f8194cf055ea258543abf3597d49208ba33bb688249b46fbc18"
+        },
+        {
+          "Key": "lora.block_0001.q_proj.lora_a",
+          "l2": 9.130568297117616,
+          "sha256": "86fbb128f1f2abeb148b31ac1c79a379d336b722b17605f6fa72794a2bd224d9"
+        },
+        {
+          "Key": "lora.block_0001.q_proj.lora_b",
+          "l2": 39.99808440298829,
+          "sha256": "fc874916a388e8425aa52da09b46ab15aff31d3c28f893b67cc7d33dc8bdbb7e"
+        },
+        {
+          "Key": "lora.block_0001.v_proj.lora_a",
+          "l2": 6.813054440494492,
+          "sha256": "f3cbb1c2335a88fa00f03cc74de68322457bda03049ca079bb88b25be37b85c9"
+        },
+        {
+          "Key": "lora.block_0001.v_proj.lora_b",
+          "l2": 38.177356497891076,
+          "sha256": "731882ff9628f2828d7d61e3b606eff5ea3c4cd1fa8d407bdc31ba53e21bef4b"
+        },
+        {
+          "Key": "lora.block_0002.q_proj.lora_a",
+          "l2": 6.247545189063476,
+          "sha256": "34d92d676ee978679b1c5f88c948e0c3fe2cb2e2292906db177e1f4aff2aff2b"
+        },
+        {
+          "Key": "lora.block_0002.q_proj.lora_b",
+          "l2": 25.464213034399883,
+          "sha256": "c7e1bf87c2d291deeeccc0fd85342b7db86568d5ff44d0f7481ebcaf75fc5d7d"
+        },
+        {
+          "Key": "lora.block_0002.v_proj.lora_a",
+          "l2": 3.407915587196054,
+          "sha256": "d03cb41ee071e32cb3e0f9d860eab8288f240438f31b00ac8afd4140ae9409a9"
+        },
+        {
+          "Key": "lora.block_0002.v_proj.lora_b",
+          "l2": 16.59986579516397,
+          "sha256": "91281476f0cbee222c6eeaff7111325767990ee2d2da69d7bff1e7c9ec64faab"
+        },
+        {
+          "Key": "lora.block_0003.q_proj.lora_a",
+          "l2": 4.025913052744329,
+          "sha256": "d6590da6039833ca0e2703a91c86ed4c3af9e971a75d2e4ec84307bc2b190606"
+        },
+        {
+          "Key": "lora.block_0003.q_proj.lora_b",
+          "l2": 16.389264102985884,
+          "sha256": "8c702f5d27434826c480eaeaf361af9fb2f0e813120ce2a6875fdac9de2b4d76"
+        },
+        {
+          "Key": "lora.block_0003.v_proj.lora_a",
+          "l2": 1.8304932803465772,
+          "sha256": "788802cf070b60a25e9b2a7cdefdf32820a1243ed530c8df040a4d8ed612839e"
+        },
+        {
+          "Key": "lora.block_0003.v_proj.lora_b",
+          "l2": 5.973741303565096,
+          "sha256": "efbc599f99e5798b040303003ddbd88aa24c684d878048b5878223f5d2b0bfcd"
+        }
+      ]
+    },
+    {
+      "step": 2,
+      "chosenExecutionLength": 160,
+      "rejectedExecutionLength": 160,
+      "activeChosenTargets": 69,
+      "activeRejectedTargets": 33,
+      "activeChosenLogits": [
+        15.797346,
+        15.711238,
+        15.27715,
+        15.508367,
+        15.881143,
+        15.722679,
+        15.766889,
+        15.476382,
+        15.476612,
+        15.274581,
+        15.3195505,
+        15.4429655,
+        16.259193,
+        16.15969,
+        15.8034115,
+        15.55256,
+        15.848168,
+        15.278656,
+        15.968878,
+        15.947555,
+        15.385433,
+        16.024263,
+        15.262321,
+        15.793069,
+        15.608214,
+        15.414,
+        15.499889,
+        16.46987,
+        16.131649,
+        16.323515,
+        16.250113,
+        16.213715,
+        15.43602,
+        15.242491,
+        15.184731,
+        15.6303215,
+        15.864505,
+        15.704878,
+        15.386929,
+        15.387597,
+        15.3964815,
+        15.422135,
+        15.229898,
+        15.678581,
+        15.213565,
+        14.738857,
+        15.256887,
+        15.516196,
+        15.697359,
+        15.385182,
+        15.778448,
+        15.343988,
+        15.332771,
+        15.6112385,
+        15.733893,
+        15.180163,
+        16.119907,
+        15.662545,
+        15.620424,
+        15.367437,
+        15.567876,
+        15.523773,
+        15.64072,
+        15.379849,
+        15.5119295,
+        15.277846,
+        15.592968,
+        15.5957985,
+        15.310869
+      ],
+      "activeRejectedLogits": [
+        15.797346,
+        15.711238,
+        15.27715,
+        15.508367,
+        15.881143,
+        15.722679,
+        5.801799,
+        13.277302,
+        14.454767,
+        13.595309,
+        11.535661,
+        16.378866,
+        13.643578,
+        13.544029,
+        13.36853,
+        13.762891,
+        13.402222,
+        11.667219,
+        14.124817,
+        12.6915245,
+        13.40269,
+        10.243147,
+        11.480996,
+        7.2669916,
+        8.685304,
+        7.5467515,
+        14.043398,
+        16.240183,
+        13.601027,
+        14.495303,
+        12.593803,
+        14.535136,
+        9.002252
+      ],
+      "gradients": [
+        {
+          "Key": "lora.block_0000.q_proj.lora_a",
+          "l2": 3.345339767995522E-12,
+          "sha256": "e4da9002bca92af73dc2dd81e56b72a26a831396d7d21060f39c46be27297466"
+        },
+        {
+          "Key": "lora.block_0000.q_proj.lora_b",
+          "l2": 2.0163070596129858E-11,
+          "sha256": "f1974a295fe96c630e7a260576badd5d2931e2d5e41b49656c63ac41b8e66cad"
+        },
+        {
+          "Key": "lora.block_0000.v_proj.lora_a",
+          "l2": 2.3398559255889685E-12,
+          "sha256": "eaab0ff79bce7bdafaaa123df6e068345536d5e3163d0538c130243e1e1264da"
+        },
+        {
+          "Key": "lora.block_0000.v_proj.lora_b",
+          "l2": 1.3245935968958615E-11,
+          "sha256": "e4b9e2180f9a9b24e1762d9766f2799963ef773f4257c81a8fdf86483c81fc1c"
+        },
+        {
+          "Key": "lora.block_0001.q_proj.lora_a",
+          "l2": 1.2773464559489529E-12,
+          "sha256": "163214daf52b80730a2ba0b075736f0337f5c12d736bc58fda0d1faaa2ade6ee"
+        },
+        {
+          "Key": "lora.block_0001.q_proj.lora_b",
+          "l2": 5.514554474878165E-12,
+          "sha256": "4fedd108fc6311e2b9f6b38554ccc0159e5be1a5ca54d62971833fb0b55f749d"
+        },
+        {
+          "Key": "lora.block_0001.v_proj.lora_a",
+          "l2": 7.841945462138345E-13,
+          "sha256": "688d53bc6ea3d919d15e8aaf8a6c75761c365d91d61f0bd0d1de97db3c2fa150"
+        },
+        {
+          "Key": "lora.block_0001.v_proj.lora_b",
+          "l2": 4.378434212218046E-12,
+          "sha256": "d3b0b93bd39db2e5198125a8599f7411b54881b31e5d7ebf3c504d22883c5770"
+        },
+        {
+          "Key": "lora.block_0002.q_proj.lora_a",
+          "l2": 7.14615451330184E-13,
+          "sha256": "394dae366f4a24e464693ed7892ad9d4d376f13395632f89fb9740dad500020c"
+        },
+        {
+          "Key": "lora.block_0002.q_proj.lora_b",
+          "l2": 2.8615151194274083E-12,
+          "sha256": "9b58f742ca4faf553097e34f366f570ea6dd14ee7184fd8a9799302c3459fb1b"
+        },
+        {
+          "Key": "lora.block_0002.v_proj.lora_a",
+          "l2": 4.313350965791421E-13,
+          "sha256": "9849c812ae95e8cf9c4f41e9d206e340b3edad4ccb7d0242dcea048b9c417d28"
+        },
+        {
+          "Key": "lora.block_0002.v_proj.lora_b",
+          "l2": 2.194652218629283E-12,
+          "sha256": "9984d3400e4632bae75ff232e121490946aea7210d67bd9a42a9e832da7c0cfc"
+        },
+        {
+          "Key": "lora.block_0003.q_proj.lora_a",
+          "l2": 5.784391608091985E-13,
+          "sha256": "beb9f09c3b1e6dbe5beb7498345a8875cfa951831b5599654650ba8b7e227357"
+        },
+        {
+          "Key": "lora.block_0003.q_proj.lora_b",
+          "l2": 2.2532696115982814E-12,
+          "sha256": "cf0a6d8487cf986598d5f1a4ad83b001ef3220fb21c246a98a82a10850a26b42"
+        },
+        {
+          "Key": "lora.block_0003.v_proj.lora_a",
+          "l2": 2.4264148232976813E-13,
+          "sha256": "8e30002ed667afeb47d137545df4350e7a75cbe1c200bf48c3fcf25be111a7cd"
+        },
+        {
+          "Key": "lora.block_0003.v_proj.lora_b",
+          "l2": 1.0806285592884539E-12,
+          "sha256": "080911876352e9c86a967f190a9f3153da9db9dbfafd95f10330d81de6aaee51"
+        }
+      ]
+    }
+  ],
+  "diagTrain": {
+    "before": [
+      {
+        "id": "PAD1",
+        "score": {
+          "ResponseTargets": 33,
+          "CorrectTargets": 33,
+          "ResponseExact": true,
+          "MeanNll": 0.00018515321,
+          "MeanGoldRank": 1
+        }
+      },
+      {
+        "id": "PAD2",
+        "score": {
+          "ResponseTargets": 69,
+          "CorrectTargets": 69,
+          "ResponseExact": true,
+          "MeanNll": 0.00027638255,
+          "MeanGoldRank": 1
+        }
+      }
+    ],
+    "after": [
+      {
+        "id": "PAD1",
+        "score": {
+          "ResponseTargets": 33,
+          "CorrectTargets": 33,
+          "ResponseExact": true,
+          "MeanNll": 0.0001853122,
+          "MeanGoldRank": 1
+        }
+      },
+      {
+        "id": "PAD2",
+        "score": {
+          "ResponseTargets": 69,
+          "CorrectTargets": 69,
+          "ResponseExact": true,
+          "MeanNll": 0.00027691975,
+          "MeanGoldRank": 1
+        }
+      }
+    ],
+    "forwards": 4
+  },
+  "finalWeights": {
+    "path": "C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/PD01/results/attempt-0001/A/final.weights.bin",
+    "sha256": "0c99ccf8cfab61eb16872f7605c1737df8b3b6c2c838026e650d66f4ef195a09",
+    "adapterValuesSha256": "01ce8e7cc3c761714f728ada1adf46148ad6f5ddf6c3a6101f8feda72e64e71d",
+    "deltaFromStart": {
+      "values": 53248,
+      "l2": 0.003873390491646422,
+      "maxAbsolute": 1.6927719116210938E-05
+    }
+  },
+  "costs": {
+    "trainingWallMs": 36605.1957,
+    "trainingAllocatedBytes": 4455460456,
+    "peakWorkingSetBytes": 1348935680,
+    "totalProcessorMs": 43578.125
+  },
+  "budgetActual": {
+    "updates": 2,
+    "trainingForwards": 8,
+    "backwards": 4,
+    "diagTrainForwards": 4,
+    "generate": 0
+  },
+  "finalOptimizerStep": 2,
+  "startedUtc": "2026-10-21T17:17:30.8870249+00:00",
+  "completedUtc": "2026-10-21T17:18:22.9070507+00:00",
+  "limitation": "Two preference updates on two pinned PAD pairs after a shared start; held-out accuracy is not measured."
+}

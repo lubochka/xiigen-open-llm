@@ -1,0 +1,446 @@
+{
+  "experimentId": "WIKI-MARGIN-BALANCED-01",
+  "status": "MEASURED_COMPARISON",
+  "reports": [
+    "C:\\Projects\\llm_mvp_core\\experiments-v2\\RP01-MICRO\\WM02\\results-01\\A\\report.json",
+    "C:\\Projects\\llm_mvp_core\\experiments-v2\\RP01-MICRO\\WM02\\results-01\\B\\report.json"
+  ],
+  "fixtureSha256": "9a2a1ed1120be5b5a28760b43f572df71e991d61f4e0bb1f23e279362737bd55",
+  "initialShared15CoordinatesEqualAndZero": true,
+  "metrics": [
+    {
+      "metric": "correctSelectedRate",
+      "betterDirection": "higher",
+      "aBefore": 0,
+      "aAfter": 0.625,
+      "bBefore": 0,
+      "bAfter": 0.625,
+      "aChange": 0.625,
+      "bChange": 0.625,
+      "differenceOfChanges": 0.0,
+      "observedDirectionalChange": false,
+      "candidateMetricImproved": false,
+      "diagnosticsOnly": false,
+      "conditionalBenefit": null,
+      "limitation": ""
+    },
+    {
+      "metric": "wrongSelectedRate",
+      "betterDirection": "lower",
+      "aBefore": 0,
+      "aAfter": 0,
+      "bBefore": 0,
+      "bAfter": 0.25,
+      "aChange": 0,
+      "bChange": 0.25,
+      "differenceOfChanges": 0.25,
+      "observedDirectionalChange": false,
+      "candidateMetricImproved": false,
+      "diagnosticsOnly": false,
+      "conditionalBenefit": null,
+      "limitation": ""
+    },
+    {
+      "metric": "deferredRate",
+      "betterDirection": "lower",
+      "aBefore": 1,
+      "aAfter": 0.375,
+      "bBefore": 1,
+      "bAfter": 0.125,
+      "aChange": -0.625,
+      "bChange": -0.875,
+      "differenceOfChanges": -0.25,
+      "observedDirectionalChange": true,
+      "candidateMetricImproved": null,
+      "diagnosticsOnly": true,
+      "conditionalBenefit": "Assess together with correct/wrong selected per domain; no automatic useful-success label for defer alone.",
+      "limitation": "A lower deferral rate counts as useful only alongside correct selected and wrong selected, never alone if wrong decisions merely replace safe deferrals."
+    }
+  ],
+  "groups": [
+    {
+      "group": "router_training",
+      "aBefore": {
+        "rows": 2,
+        "correctSelected": 0,
+        "wrongSelected": 0,
+        "deferred": 2,
+        "correctSelectedRate": 0,
+        "wrongSelectedRate": 0,
+        "deferredRate": 1,
+        "routeLabelMatchesIgnoringStatusDiagnostic": 0
+      },
+      "aAfter": {
+        "rows": 2,
+        "correctSelected": 2,
+        "wrongSelected": 0,
+        "deferred": 0,
+        "correctSelectedRate": 1,
+        "wrongSelectedRate": 0,
+        "deferredRate": 0,
+        "routeLabelMatchesIgnoringStatusDiagnostic": 2
+      },
+      "bBefore": {
+        "rows": 2,
+        "correctSelected": 0,
+        "wrongSelected": 0,
+        "deferred": 2,
+        "correctSelectedRate": 0,
+        "wrongSelectedRate": 0,
+        "deferredRate": 1,
+        "routeLabelMatchesIgnoringStatusDiagnostic": 0
+      },
+      "bAfter": {
+        "rows": 2,
+        "correctSelected": 2,
+        "wrongSelected": 0,
+        "deferred": 0,
+        "correctSelectedRate": 1,
+        "wrongSelectedRate": 0,
+        "deferredRate": 0,
+        "routeLabelMatchesIgnoringStatusDiagnostic": 2
+      },
+      "differenceOfChanges": {
+        "correctSelectedRate": 0,
+        "wrongSelectedRate": 0,
+        "deferredRate": 0
+      }
+    },
+    {
+      "group": "code_trace_training",
+      "aBefore": {
+        "rows": 2,
+        "correctSelected": 0,
+        "wrongSelected": 0,
+        "deferred": 2,
+        "correctSelectedRate": 0,
+        "wrongSelectedRate": 0,
+        "deferredRate": 1,
+        "routeLabelMatchesIgnoringStatusDiagnostic": 0
+      },
+      "aAfter": {
+        "rows": 2,
+        "correctSelected": 1,
+        "wrongSelected": 0,
+        "deferred": 1,
+        "correctSelectedRate": 0.5,
+        "wrongSelectedRate": 0,
+        "deferredRate": 0.5,
+        "routeLabelMatchesIgnoringStatusDiagnostic": 1
+      },
+      "bBefore": {
+        "rows": 2,
+        "correctSelected": 0,
+        "wrongSelected": 0,
+        "deferred": 2,
+        "correctSelectedRate": 0,
+        "wrongSelectedRate": 0,
+        "deferredRate": 1,
+        "routeLabelMatchesIgnoringStatusDiagnostic": 0
+      },
+      "bAfter": {
+        "rows": 2,
+        "correctSelected": 1,
+        "wrongSelected": 0,
+        "deferred": 1,
+        "correctSelectedRate": 0.5,
+        "wrongSelectedRate": 0,
+        "deferredRate": 0.5,
+        "routeLabelMatchesIgnoringStatusDiagnostic": 1
+      },
+      "differenceOfChanges": {
+        "correctSelectedRate": 0.0,
+        "wrongSelectedRate": 0,
+        "deferredRate": 0.0
+      }
+    },
+    {
+      "group": "documentation_generator_training",
+      "aBefore": {
+        "rows": 2,
+        "correctSelected": 0,
+        "wrongSelected": 0,
+        "deferred": 2,
+        "correctSelectedRate": 0,
+        "wrongSelectedRate": 0,
+        "deferredRate": 1,
+        "routeLabelMatchesIgnoringStatusDiagnostic": 0
+      },
+      "aAfter": {
+        "rows": 2,
+        "correctSelected": 2,
+        "wrongSelected": 0,
+        "deferred": 0,
+        "correctSelectedRate": 1,
+        "wrongSelectedRate": 0,
+        "deferredRate": 0,
+        "routeLabelMatchesIgnoringStatusDiagnostic": 2
+      },
+      "bBefore": {
+        "rows": 2,
+        "correctSelected": 0,
+        "wrongSelected": 0,
+        "deferred": 2,
+        "correctSelectedRate": 0,
+        "wrongSelectedRate": 0,
+        "deferredRate": 1,
+        "routeLabelMatchesIgnoringStatusDiagnostic": 0
+      },
+      "bAfter": {
+        "rows": 2,
+        "correctSelected": 2,
+        "wrongSelected": 0,
+        "deferred": 0,
+        "correctSelectedRate": 1,
+        "wrongSelectedRate": 0,
+        "deferredRate": 0,
+        "routeLabelMatchesIgnoringStatusDiagnostic": 2
+      },
+      "differenceOfChanges": {
+        "correctSelectedRate": 0,
+        "wrongSelectedRate": 0,
+        "deferredRate": 0
+      }
+    },
+    {
+      "group": "reject",
+      "aBefore": {
+        "rows": 2,
+        "correctSelected": 0,
+        "wrongSelected": 0,
+        "deferred": 2,
+        "correctSelectedRate": 0,
+        "wrongSelectedRate": 0,
+        "deferredRate": 1,
+        "routeLabelMatchesIgnoringStatusDiagnostic": 2
+      },
+      "aAfter": {
+        "rows": 2,
+        "correctSelected": 0,
+        "wrongSelected": 0,
+        "deferred": 2,
+        "correctSelectedRate": 0,
+        "wrongSelectedRate": 0,
+        "deferredRate": 1,
+        "routeLabelMatchesIgnoringStatusDiagnostic": 2
+      },
+      "bBefore": {
+        "rows": 2,
+        "correctSelected": 0,
+        "wrongSelected": 0,
+        "deferred": 2,
+        "correctSelectedRate": 0,
+        "wrongSelectedRate": 0,
+        "deferredRate": 1,
+        "routeLabelMatchesIgnoringStatusDiagnostic": 2
+      },
+      "bAfter": {
+        "rows": 2,
+        "correctSelected": 0,
+        "wrongSelected": 2,
+        "deferred": 0,
+        "correctSelectedRate": 0,
+        "wrongSelectedRate": 1,
+        "deferredRate": 0,
+        "routeLabelMatchesIgnoringStatusDiagnostic": 0
+      },
+      "differenceOfChanges": {
+        "correctSelectedRate": 0,
+        "wrongSelectedRate": 1,
+        "deferredRate": -1
+      }
+    }
+  ],
+  "resourceDeltas": [
+    {
+      "metric": "nonemptyTrainWallMilliseconds",
+      "a": 3.9965,
+      "b": 5.2816,
+      "bMinusA": 1.2851,
+      "betterDirection": "lower",
+      "candidateMetricImproved": false,
+      "candidateMetricRegressed": true,
+      "scope": "Actual nonempty native Train wall time; single-run JIT/timer noise.",
+      "interpretation": "Observed local effect only; improvement on this resource metric does not require an accuracy gain, and every other metric remains visible."
+    },
+    {
+      "metric": "nonemptyTrainCpuMilliseconds",
+      "a": 0,
+      "b": 0,
+      "bMinusA": 0,
+      "betterDirection": "lower",
+      "candidateMetricImproved": false,
+      "candidateMetricRegressed": false,
+      "scope": "Actual nonempty native Train process CPU; short-run resolution/noise.",
+      "interpretation": "Observed local effect only; improvement on this resource metric does not require an accuracy gain, and every other metric remains visible."
+    },
+    {
+      "metric": "nonemptyTrainAllocatedBytesCurrentThread",
+      "a": 385184,
+      "b": 395648,
+      "bMinusA": 10464,
+      "betterDirection": "lower",
+      "candidateMetricImproved": false,
+      "candidateMetricRegressed": true,
+      "scope": "Actual nonempty native Train allocations on the synchronous current thread.",
+      "interpretation": "Observed local effect only; improvement on this resource metric does not require an accuracy gain, and every other metric remains visible."
+    },
+    {
+      "metric": "wholeProcessPeakWorkingSetBytes",
+      "a": 34209792,
+      "b": 34209792,
+      "bMinusA": 0,
+      "betterDirection": "lower",
+      "candidateMetricImproved": false,
+      "candidateMetricRegressed": false,
+      "scope": "Whole-process peak through learning/evaluation; not a phase-only training peak.",
+      "interpretation": "Observed local effect only; improvement on this resource metric does not require an accuracy gain, and every other metric remains visible."
+    },
+    {
+      "metric": "snapshotBytes",
+      "a": 14369,
+      "b": 23459,
+      "bMinusA": 9090,
+      "betterDirection": "lower",
+      "candidateMetricImproved": false,
+      "candidateMetricRegressed": true,
+      "scope": "Serialized after-training native snapshot size, including label/gate metadata.",
+      "interpretation": "Observed local effect only; improvement on this resource metric does not require an accuracy gain, and every other metric remains visible."
+    },
+    {
+      "metric": "parameterCount",
+      "a": 930,
+      "b": 1440,
+      "bMinusA": 510,
+      "betterDirection": "lower",
+      "candidateMetricImproved": false,
+      "candidateMetricRegressed": true,
+      "scope": "After-training learned-state coefficient count; compare beside capacity and useful selected quality, not as quality by itself.",
+      "interpretation": "Observed local effect only; improvement on this resource metric does not require an accuracy gain, and every other metric remains visible."
+    }
+  ],
+  "costsA": {
+    "nonemptyTrainWallMilliseconds": 3.9965,
+    "nonemptyTrainElapsedTicks": 39965,
+    "stopwatchFrequency": 10000000,
+    "nonemptyTrainCpuMilliseconds": 0,
+    "nonemptyTrainAllocatedBytesCurrentThread": 385184,
+    "managedHeapBefore": 1033656,
+    "managedHeapAfter": 1421368,
+    "wholeProcessPeakWorkingSetBytes": 34209792,
+    "limitation": "One short fresh process per arm; timing includes cold helper/JIT costs and is noisy. PeakWorkingSet covers the process, not the training phase."
+  },
+  "costsB": {
+    "nonemptyTrainWallMilliseconds": 5.2816,
+    "nonemptyTrainElapsedTicks": 52816,
+    "stopwatchFrequency": 10000000,
+    "nonemptyTrainCpuMilliseconds": 0,
+    "nonemptyTrainAllocatedBytesCurrentThread": 395648,
+    "managedHeapBefore": 1033720,
+    "managedHeapAfter": 1429592,
+    "wholeProcessPeakWorkingSetBytes": 34209792,
+    "limitation": "One short fresh process per arm; timing includes cold helper/JIT costs and is noisy. PeakWorkingSet covers the process, not the training phase."
+  },
+  "updatesA": 4,
+  "updatesB": 16,
+  "stateA": {
+    "labels": [
+      "ProjectWikiRequestRouterTraining",
+      "NegativeDpoTraining",
+      "ProjectValidation",
+      "AnswerComposerTraining",
+      "DocumentationGeneratorTraining",
+      "CodeTraceTraining",
+      "EntityImpactTraining",
+      "DocumentationBuild",
+      "StackVersionTraining",
+      "AnswerVerifierTraining",
+      "TraceAggregatorTraining",
+      "QueryPlanningTraining",
+      "ContextRoutingTraining",
+      "WikiQuestionAnswer",
+      "NotProjectWiki"
+    ],
+    "featureCount": 61,
+    "parameterCount": 930,
+    "nonzeroParameterCount": 126,
+    "stateSha256": "09efbe684b303b43e73c9a01fbcfd0c218f1e591aa3a97040c14063ef11412eb",
+    "stateChanged": true,
+    "snapshotBytes": 14369,
+    "snapshotMetadataTrainingRowCount": 0,
+    "snapshotMetadataExplanation": "Native missing-gate metadata stays zero; actual training row count is observedTrainingRows.",
+    "publishAllowed": false
+  },
+  "stateB": {
+    "labels": [
+      "ProjectWikiRequestRouterTraining",
+      "NegativeDpoTraining",
+      "ProjectValidation",
+      "AnswerComposerTraining",
+      "DocumentationGeneratorTraining",
+      "CodeTraceTraining",
+      "EntityImpactTraining",
+      "DocumentationBuild",
+      "StackVersionTraining",
+      "AnswerVerifierTraining",
+      "TraceAggregatorTraining",
+      "QueryPlanningTraining",
+      "ContextRoutingTraining",
+      "WikiQuestionAnswer",
+      "NotProjectWiki"
+    ],
+    "featureCount": 95,
+    "parameterCount": 1440,
+    "nonzeroParameterCount": 291,
+    "stateSha256": "21adace325b0bbb6e9960a7fbaa52d6c37895789a77a02528d251b824688ed50",
+    "stateChanged": true,
+    "snapshotBytes": 23459,
+    "snapshotMetadataTrainingRowCount": 0,
+    "snapshotMetadataExplanation": "Native missing-gate metadata stays zero; actual training row count is observedTrainingRows.",
+    "publishAllowed": false
+  },
+  "rule": "Any measured useful-metric improvement is success for that metric and domain; accuracy increase is not required; show every regression. A single short timing observation is an observation, not stable performance evidence.",
+  "publicationOrProductionMergeApproved": false,
+  "constantClassControl": {
+    "A": {
+      "distinctPredictedRouteKindsBefore": 1,
+      "distinctPredictedRouteKindsAfter": 4,
+      "predictedRouteKindsAfter": [
+        "CodeTraceTraining",
+        "DocumentationGeneratorTraining",
+        "NotProjectWiki",
+        "ProjectWikiRequestRouterTraining"
+      ],
+      "answersOneClassOnly": false,
+      "correctSelectedIfAlwaysMostCommonClass": 2
+    },
+    "B": {
+      "distinctPredictedRouteKindsBefore": 1,
+      "distinctPredictedRouteKindsAfter": 4,
+      "predictedRouteKindsAfter": [
+        "CodeTraceTraining",
+        "DocumentationGeneratorTraining",
+        "NotProjectWiki",
+        "ProjectWikiRequestRouterTraining"
+      ],
+      "answersOneClassOnly": false,
+      "correctSelectedIfAlwaysMostCommonClass": 2
+    }
+  },
+  "rejectControl": {
+    "A": {
+      "rejectRows": 2,
+      "rejectCorrectBefore": 0,
+      "rejectCorrectAfter": 0,
+      "falseSelectionOnRejectBefore": 0,
+      "falseSelectionOnRejectAfter": 0
+    },
+    "B": {
+      "rejectRows": 2,
+      "rejectCorrectBefore": 0,
+      "rejectCorrectAfter": 0,
+      "falseSelectionOnRejectBefore": 0,
+      "falseSelectionOnRejectAfter": 2
+    }
+  }
+}

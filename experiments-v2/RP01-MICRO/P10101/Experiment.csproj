@@ -1,0 +1,87 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The isolated owner of the hundred and first experiment (passport P101-PRIMARY-01,            -->
+  <!-- the subcase "sufficiency of the budget and tiny overfit" is P101.1 in the card;       -->
+  <!-- the subject of the training: a programming language, the sign of the result            -->
+  <!-- of an integer difference in C#.                                                -->
+  <!--                                                                             -->
+  <!-- The logic being measured is connected by a REFERENCE to the product projects and is not copied:-->
+  <!--   00.TensorCore      - the tensor core, the backward pass                     -->
+  <!--   01.Tokenizer       - the vocabulary of word pieces                                 -->
+  <!--   03.TransformerModel- the model, the forward pass, weight snapshots                   -->
+  <!--   04.TrainingLoop    - THE AdamW WEIGHT UPDATER (the real training step)       -->
+  <!--   09.Inference       - the text generator and the sampler (reading the answer)           -->
+  <!--   10.LoRA            - the trainable adapters of rank 4 (the only weights)    -->
+  <!--   11.DPO             - THE MEASURED step of preference training and its scoring -->
+  <!--   18.CapabilityTraining - the open product preparer of exact pairs,       -->
+  <!--                           declared "for limited experimental    -->
+  <!--                           runs" (LogicalDpoPreparedBatchMaterializer).   -->
+  <!--                                                                             -->
+  <!-- ATTENTION about the dependencies: 18.CapabilityTraining transitively pulls in 00.Core and  -->
+  <!-- 21.AgentInfrastructure. Their logic is NOT measured by this experiment and is not executed;-->
+  <!-- they are needed only so that the open preparer of exact pairs compiles. The check    -->
+  <!-- of this fact by numbers is in the raw data of the experiment (migration-notice.json).          -->
+  <!--                                                                             -->
+  <!-- The only new logic of the experiment is src/DpoStepCopy.cs: a copy                 -->
+  <!-- of THE SEQUENCE OF CALLS of the product step 11.DPO/DpoTrainer.cs            -->
+  <!-- lines 941-1074, because the product step demands a server permission    -->
+  <!-- to change the weights that an external owner cannot reach. For every piece of the copy the  -->
+  <!-- file itself names the original file and the lines of the source.                         -->
+  <!-- src/ClosureProbe.cs takes part only with the CLOSURE_PROBE flag: this is a probe  -->
+  <!-- that must fail the compilation and thereby MEASURE the closedness.               -->
+  <!-- This experiment does not change the product code.                                   -->
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>P10101Experiment</AssemblyName>
+    <RootNamespace>P10101Experiment</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <DebugType>portable</DebugType>
+    <InvariantGlobalization>false</InvariantGlobalization>
+    <NoWarn>$(NoWarn);CS1591;CS0618</NoWarn>
+  </PropertyGroup>
+
+  <!-- The closedness probe mode: a separate output directory, so that a compilation     -->
+  <!-- known to fail does not touch the state of the ordinary build of the experiment.           -->
+  <PropertyGroup Condition="'$(ClosureProbe)' == 'true'">
+    <DefineConstants>$(DefineConstants);CLOSURE_PROBE</DefineConstants>
+    <BaseOutputPath>$(MSBuildThisFileDirectory)bin-closure-probe\</BaseOutputPath>
+    <BaseIntermediateOutputPath>$(MSBuildThisFileDirectory)obj-closure-probe\</BaseIntermediateOutputPath>
+  </PropertyGroup>
+
+  <!-- The probe of forging the issuer of the permission: a separate flag, so that its error -->
+  <!-- at the type level does not hide the result of probes 1-6.                          -->
+  <PropertyGroup Condition="'$(ClosureProbeForge)' == 'true'">
+    <DefineConstants>$(DefineConstants);CLOSURE_PROBE_FORGE</DefineConstants>
+    <BaseOutputPath>$(MSBuildThisFileDirectory)bin-closure-probe\</BaseOutputPath>
+    <BaseIntermediateOutputPath>$(MSBuildThisFileDirectory)obj-closure-probe\</BaseIntermediateOutputPath>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)Program.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)src/DpoStepCopy.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)src/ClosureProbe.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="C:/Projects/llm_mvp_core/00.TensorCore/TensorCore.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/01.Tokenizer/Tokenizer.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/03.TransformerModel/TransformerModel.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/04.TrainingLoop/TrainingLoop.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/09.Inference/Inference.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/10.LoRA/LoRA.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/11.DPO/DPO.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/18.CapabilityTraining/CapabilityTraining.csproj" />
+  </ItemGroup>
+
+  <!-- Only for the closedness probe: needed to NAME the internal factory   -->
+  <!-- of the server permission and to get the exact inaccessibility code from the compiler. -->
+  <ItemGroup Condition="'$(ClosureProbe)' == 'true'">
+    <ProjectReference Include="C:/Projects/llm_mvp_core/14.ContinuousLearning/ContinuousLearning.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,1 @@
+class C{void M(){try{}catch{}}int N()=>Calc();}

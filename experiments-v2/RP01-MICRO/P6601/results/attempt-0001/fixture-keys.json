@@ -1,0 +1,348 @@
+{
+  "examThreshold": 0.7,
+  "trainThreshold": 0.7,
+  "similarityNote": "число похожести берётся у продукта: TranslationStructuredBatchBuilder.ComputeTokenOverlap; решение о допуске пересказано переходником опыта, потому что продуктовые методы решения приватные",
+  "lessons": [
+    {
+      "id": "P66-t01",
+      "source": "Анна открыла дверь",
+      "target": "Anna opened the door",
+      "role": "урок 1: утверждение, подлежащее Анна, действие открыла, объект дверь",
+      "tokens": [
+        "анна",
+        "дверь",
+        "открыла"
+      ],
+      "signature": "SVO|RU:SUBJECT:FEM|RU:TENSE:PAST|RU:VERB_GENDER:FEM|RU:AGREEMENT:SUBJECT_FEM_PAST_FEM",
+      "prefixSignature": "SVO|RU:SUBJECT:FEM|RU:TENSE:PAST|RU:VERB_GENDER:FEM",
+      "structureSignature": "SVO|NOUN|VERB|NOUN|RU:SUBJECT:FEM|RU:TENSE:PAST|RU:VERB_GENDER:FEM|RU:AGREEMENT:SUBJECT_FEM_PAST_FEM",
+      "pattern": "SVO"
+    },
+    {
+      "id": "P66-t02",
+      "source": "Борис закрыл окно",
+      "target": "Boris closed the window",
+      "role": "урок 2: утверждение, подлежащее Борис, действие закрыл, объект окно",
+      "tokens": [
+        "борис",
+        "закрыл",
+        "окно"
+      ],
+      "signature": "SVO|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC",
+      "prefixSignature": "SVO|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC",
+      "structureSignature": "SVO|NOUN|VERB|ADV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC",
+      "pattern": "SVO"
+    }
+  ],
+  "presentedRows": [
+    {
+      "id": "p66-e1",
+      "source": "Анна не открыла дверь",
+      "changedLaw": "polarity",
+      "purpose": "меняется полярность: добавлено отрицание к уроку 1",
+      "signature": "SVO|RU:SUBJECT:FEM|RU:TENSE:PAST|RU:VERB_GENDER:FEM|RU:AGREEMENT:SUBJECT_FEM_PAST_FEM"
+    },
+    {
+      "id": "p66-e2",
+      "source": "Борис не закрыл окно",
+      "changedLaw": "polarity",
+      "purpose": "меняется полярность: добавлено отрицание к уроку 2",
+      "signature": "SVO|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC"
+    },
+    {
+      "id": "p66-e3",
+      "source": "Анна открыла окно",
+      "changedLaw": "object",
+      "purpose": "меняется объект: дверь заменена окном",
+      "signature": "SVO|RU:SUBJECT:FEM|RU:TENSE:PAST|RU:VERB_GENDER:FEM|RU:AGREEMENT:SUBJECT_FEM_PAST_FEM"
+    },
+    {
+      "id": "p66-e4",
+      "source": "Борис закрыл дверь",
+      "changedLaw": "object",
+      "purpose": "меняется объект: окно заменено дверью",
+      "signature": "SVO|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC"
+    },
+    {
+      "id": "p66-c1",
+      "source": "Анна открыла дверь",
+      "changedLaw": "exact_duplicate",
+      "purpose": "контроль: точный дубликат урока 1",
+      "signature": "SVO|RU:SUBJECT:FEM|RU:TENSE:PAST|RU:VERB_GENDER:FEM|RU:AGREEMENT:SUBJECT_FEM_PAST_FEM"
+    },
+    {
+      "id": "p66-c2",
+      "source": "Борис закрыл окно",
+      "changedLaw": "exact_duplicate",
+      "purpose": "контроль: точный дубликат урока 2",
+      "signature": "SVO|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC"
+    }
+  ],
+  "similarityGrid": [
+    {
+      "rowId": "p66-e1",
+      "rowSource": "Анна не открыла дверь",
+      "trainId": "P66-t01",
+      "trainSource": "Анна открыла дверь",
+      "rowTokens": [
+        "анна",
+        "дверь",
+        "не",
+        "открыла"
+      ],
+      "trainTokens": [
+        "анна",
+        "дверь",
+        "открыла"
+      ],
+      "overlapProduct": 0.75,
+      "overlapIndependent": 0.75,
+      "agree": true
+    },
+    {
+      "rowId": "p66-e1",
+      "rowSource": "Анна не открыла дверь",
+      "trainId": "P66-t02",
+      "trainSource": "Борис закрыл окно",
+      "rowTokens": [
+        "анна",
+        "дверь",
+        "не",
+        "открыла"
+      ],
+      "trainTokens": [
+        "борис",
+        "закрыл",
+        "окно"
+      ],
+      "overlapProduct": 0,
+      "overlapIndependent": 0,
+      "agree": true
+    },
+    {
+      "rowId": "p66-e2",
+      "rowSource": "Борис не закрыл окно",
+      "trainId": "P66-t01",
+      "trainSource": "Анна открыла дверь",
+      "rowTokens": [
+        "борис",
+        "закрыл",
+        "не",
+        "окно"
+      ],
+      "trainTokens": [
+        "анна",
+        "дверь",
+        "открыла"
+      ],
+      "overlapProduct": 0,
+      "overlapIndependent": 0,
+      "agree": true
+    },
+    {
+      "rowId": "p66-e2",
+      "rowSource": "Борис не закрыл окно",
+      "trainId": "P66-t02",
+      "trainSource": "Борис закрыл окно",
+      "rowTokens": [
+        "борис",
+        "закрыл",
+        "не",
+        "окно"
+      ],
+      "trainTokens": [
+        "борис",
+        "закрыл",
+        "окно"
+      ],
+      "overlapProduct": 0.75,
+      "overlapIndependent": 0.75,
+      "agree": true
+    },
+    {
+      "rowId": "p66-e3",
+      "rowSource": "Анна открыла окно",
+      "trainId": "P66-t01",
+      "trainSource": "Анна открыла дверь",
+      "rowTokens": [
+        "анна",
+        "окно",
+        "открыла"
+      ],
+      "trainTokens": [
+        "анна",
+        "дверь",
+        "открыла"
+      ],
+      "overlapProduct": 0.5,
+      "overlapIndependent": 0.5,
+      "agree": true
+    },
+    {
+      "rowId": "p66-e3",
+      "rowSource": "Анна открыла окно",
+      "trainId": "P66-t02",
+      "trainSource": "Борис закрыл окно",
+      "rowTokens": [
+        "анна",
+        "окно",
+        "открыла"
+      ],
+      "trainTokens": [
+        "борис",
+        "закрыл",
+        "окно"
+      ],
+      "overlapProduct": 0.2,
+      "overlapIndependent": 0.2,
+      "agree": true
+    },
+    {
+      "rowId": "p66-e4",
+      "rowSource": "Борис закрыл дверь",
+      "trainId": "P66-t01",
+      "trainSource": "Анна открыла дверь",
+      "rowTokens": [
+        "борис",
+        "дверь",
+        "закрыл"
+      ],
+      "trainTokens": [
+        "анна",
+        "дверь",
+        "открыла"
+      ],
+      "overlapProduct": 0.2,
+      "overlapIndependent": 0.2,
+      "agree": true
+    },
+    {
+      "rowId": "p66-e4",
+      "rowSource": "Борис закрыл дверь",
+      "trainId": "P66-t02",
+      "trainSource": "Борис закрыл окно",
+      "rowTokens": [
+        "борис",
+        "дверь",
+        "закрыл"
+      ],
+      "trainTokens": [
+        "борис",
+        "закрыл",
+        "окно"
+      ],
+      "overlapProduct": 0.5,
+      "overlapIndependent": 0.5,
+      "agree": true
+    },
+    {
+      "rowId": "p66-c1",
+      "rowSource": "Анна открыла дверь",
+      "trainId": "P66-t01",
+      "trainSource": "Анна открыла дверь",
+      "rowTokens": [
+        "анна",
+        "дверь",
+        "открыла"
+      ],
+      "trainTokens": [
+        "анна",
+        "дверь",
+        "открыла"
+      ],
+      "overlapProduct": 1,
+      "overlapIndependent": 1,
+      "agree": true
+    },
+    {
+      "rowId": "p66-c1",
+      "rowSource": "Анна открыла дверь",
+      "trainId": "P66-t02",
+      "trainSource": "Борис закрыл окно",
+      "rowTokens": [
+        "анна",
+        "дверь",
+        "открыла"
+      ],
+      "trainTokens": [
+        "борис",
+        "закрыл",
+        "окно"
+      ],
+      "overlapProduct": 0,
+      "overlapIndependent": 0,
+      "agree": true
+    },
+    {
+      "rowId": "p66-c2",
+      "rowSource": "Борис закрыл окно",
+      "trainId": "P66-t01",
+      "trainSource": "Анна открыла дверь",
+      "rowTokens": [
+        "борис",
+        "закрыл",
+        "окно"
+      ],
+      "trainTokens": [
+        "анна",
+        "дверь",
+        "открыла"
+      ],
+      "overlapProduct": 0,
+      "overlapIndependent": 0,
+      "agree": true
+    },
+    {
+      "rowId": "p66-c2",
+      "rowSource": "Борис закрыл окно",
+      "trainId": "P66-t02",
+      "trainSource": "Борис закрыл окно",
+      "rowTokens": [
+        "борис",
+        "закрыл",
+        "окно"
+      ],
+      "trainTokens": [
+        "борис",
+        "закрыл",
+        "окно"
+      ],
+      "overlapProduct": 1,
+      "overlapIndependent": 1,
+      "agree": true
+    }
+  ],
+  "handOracle": {
+    "statement": "Жаккар для трёхсловного положительного примера против четырёхсловного отрицательного обязан быть 0,75 и обязан получить отметку загрязнения",
+    "positive": "Анна открыла дверь",
+    "positiveTokenCount": 3,
+    "negative": "Анна не открыла дверь",
+    "negativeTokenCount": 4,
+    "sharedTokenCount": 3,
+    "unionTokenCount": 4,
+    "handComputed": 0.75,
+    "productReturned": 0.75,
+    "independentReturned": 0.75,
+    "contaminationFlagFromMechanism": true,
+    "verdict": "оракул сошёлся: механизм вернул 0,75 и поставил отметку загрязнения"
+  },
+  "edgeCase": {
+    "purpose": "граничный случай ровно 0,70: показать, что экзамен исключает строку при «строго больше», а отбор уроков — при «не меньше»",
+    "construction": "семь учебных слов полностью входят в десять проверочных: общих 7, объединение 10, доля 7/10",
+    "trainSide": "один два три четыре пять шесть семь",
+    "examSide": "один два три четыре пять шесть семь восемь девять десять",
+    "sharedTokenCount": 7,
+    "unionTokenCount": 10,
+    "handComputed": 0.7,
+    "overlapProduct": 0.7,
+    "overlapIndependent": 0.7,
+    "overlapProductRoundTrip": "0.7",
+    "thresholdLiteralRoundTrip": "0.7",
+    "sameDoubleAsThresholdLiteral": true,
+    "examRuleIsStrictlyGreater": "TranslationBatch029Runner.cs строка 413: closest.Similarity > threshold",
+    "examExcludes": false,
+    "trainRuleIsGreaterOrEqual": "TranslationStructuredBatchBuilder.cs строка 233: JaccardTokenSimilarity(...) >= maxOverlapThreshold",
+    "trainRejects": true,
+    "difference": "при ровно 0,70 экзамен строку НЕ исключает, а отбор уроков её отбрасывает: пороги численно равны, но сравнения разные"
+  }
+}

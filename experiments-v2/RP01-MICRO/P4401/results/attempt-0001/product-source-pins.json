@@ -1,0 +1,111 @@
+{
+  "established_by": "чтение исполняемого исходника непосредственно перед прогоном, до первого обращения к механизму",
+  "note": "номера строк найдены поиском по тексту, а не зашиты: параллельная правка чужого исполнителя их сдвинуть не может",
+  "pinned_lines": [
+    {
+      "file": "21.AgentInfrastructure/Logical/KnnLogicalUnit.cs",
+      "line": 103,
+      "text": "public static OperationResult<KnnLogicalUnit<TInput, TOutput>> Train(",
+      "needle": "public static OperationResult<KnnLogicalUnit<TInput, TOutput>> Train(",
+      "why": "ПИСАТЕЛЬ: единственный способ положить уроки в обучаемую память"
+    },
+    {
+      "file": "21.AgentInfrastructure/Logical/KnnLogicalUnit.cs",
+      "line": 121,
+      "text": "return OperationResult<KnnLogicalUnit<TInput, TOutput>>.Fail(\"At least one training example is required.\", \"TRAINING_EXAMPLES_REQUIRED\");",
+      "needle": "return OperationResult<KnnLogicalUnit<TInput, TOutput>>.Fail(\"At least one training example is required.\", \"TRAINING_EXAMPLES_REQUIRED\");",
+      "why": "ХОЛОДНАЯ ПАНЕЛЬ: пустую модель создать нечем, это и есть наблюдение NO_TRAINED_UNIT"
+    },
+    {
+      "file": "21.AgentInfrastructure/Logical/KnnLogicalUnit.cs",
+      "line": 143,
+      "text": "return OperationResult<KnnLogicalUnit<TInput, TOutput>>.Fail(\"Training example predicate ids, domain tags and evidence ids are required.\", \"TRAINING_EXAMPLE_METADATA_REQUIRED\");",
+      "needle": "return OperationResult<KnnLogicalUnit<TInput, TOutput>>.Fail(\"Training example predicate ids, domain tags and evidence ids are required.\", \"TRAINING_EXAMPLE_METADATA_REQUIRED\");",
+      "why": "вчерашняя правка: неполные учебные строки отвергаются, поэтому набор подаёт все три списка непустыми"
+    },
+    {
+      "file": "21.AgentInfrastructure/Logical/KnnLogicalUnit.cs",
+      "line": 153,
+      "text": "tokenizer.Train(trainingText, vocabSize: 320);",
+      "needle": "tokenizer.Train(trainingText, vocabSize: 320);",
+      "why": "словарь побайтового разборщика обучается на тех же восьми строках"
+    },
+    {
+      "file": "21.AgentInfrastructure/Logical/KnnLogicalUnit.cs",
+      "line": 170,
+      "text": "PredicateIds = [.. example.PredicateIds],",
+      "needle": "PredicateIds = [.. example.PredicateIds],",
+      "why": "память берёт собственные копии меток: правка списка после обучения не меняет ответ"
+    },
+    {
+      "file": "21.AgentInfrastructure/Logical/KnnLogicalUnit.cs",
+      "line": 244,
+      "text": "var hits = _index.Search(query, _k);",
+      "needle": "var hits = _index.Search(query, _k);",
+      "why": "ЧИТАТЕЛЬ: обычный ответ ищет ближайших соседей в обученном указателе"
+    },
+    {
+      "file": "21.AgentInfrastructure/Logical/KnnLogicalUnit.cs",
+      "line": 249,
+      "text": "var best = hits[0];",
+      "needle": "var best = hits[0];",
+      "why": "при числе соседей 1 ответ даёт ровно одна запомненная строка, голосования нет"
+    },
+    {
+      "file": "21.AgentInfrastructure/Logical/KnnLogicalUnit.cs",
+      "line": 261,
+      "text": ".Concat(bestExample.EvidenceIds)",
+      "needle": ".Concat(bestExample.EvidenceIds)",
+      "why": "первым в ссылках на доказательства стоит опознаватель выбранного соседа: по нему сверяется объяснение"
+    },
+    {
+      "file": "21.AgentInfrastructure/Logical/KnnLogicalUnit.cs",
+      "line": 302,
+      "text": "var slot = Math.Abs(token) % tokenTierWidth;",
+      "needle": "var slot = Math.Abs(token) % tokenTierWidth;",
+      "why": "ПОСТРОЕНИЕ ВЕКТОРА: счётчики токенов; порядок слов здесь теряется — это повторено в хозяине опыта для объяснения"
+    },
+    {
+      "file": "06.VectorSearch/HnswIndex.cs",
+      "line": 264,
+      "text": "return denom < 1e-9f ? 0f : dot / denom;",
+      "needle": "return denom < 1e-9f ? 0f : dot / denom;",
+      "why": "МЕРА БЛИЗОСТИ: косинус; та же формула повторена в хозяине опыта для объяснения"
+    },
+    {
+      "file": "06.VectorSearch/HnswIndex.cs",
+      "line": 292,
+      "text": "return c != 0 ? c : a.id.CompareTo(b.id);",
+      "needle": "return c != 0 ? c : a.id.CompareTo(b.id);",
+      "why": "ничья по близости разрешается внутренним номером, то есть порядком записи урока"
+    },
+    {
+      "file": "35.ExperimentsV2/Experiments/E23Beautifier.cs",
+      "line": 91,
+      "text": "private static readonly HashSet<int> TemplateVocab = new(",
+      "needle": "private static readonly HashSet<int> TemplateVocab = new(",
+      "why": "ФАКТОР ОПЫТА: словарь библиотеки, по которому продукт отбрасывает посторонние признаки"
+    },
+    {
+      "file": "35.ExperimentsV2/Experiments/E23Beautifier.cs",
+      "line": 106,
+      "text": ".Where(p => TemplateVocab.Contains(p))",
+      "needle": ".Where(p => TemplateVocab.Contains(p))",
+      "why": "ПЛЕЧО B: ровно эта строка продукта скопирована узко; плечо A — то же без неё"
+    },
+    {
+      "file": "35.ExperimentsV2/Experiments/E23Beautifier.cs",
+      "line": 58,
+      "text": ".OrderBy(t => JaccardDist(tc.Predicates, t.Predicates))",
+      "needle": ".OrderBy(t => JaccardDist(tc.Predicates, t.Predicates))",
+      "why": "ВЫБОР ШАБЛОНА: устойчивая сортировка, при равных расстояниях первым остаётся шаблон, записанный в библиотеке раньше"
+    },
+    {
+      "file": "35.ExperimentsV2/Experiments/E23Beautifier.cs",
+      "line": 155,
+      "text": "return union == 0 ? 0 : 1.0 - (double)inter / union;",
+      "needle": "return union == 0 ? 0 : 1.0 - (double)inter / union;",
+      "why": "МЕРА СХОДСТВА: Жаккар по МНОЖЕСТВАМ — именно здесь теряется порядок элементов шаблона"
+    }
+  ]
+}

@@ -1,0 +1,86 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The owner of the hundred and fifth experiment (P105-PRIMARY-01), the subcase "a separate snapshot
+       of the reference model" (P105.1). The subject of the training is the programming language C#,
+       the task is the sign of an integer difference.
+
+       WHAT HERE IS BY REFERENCE AND WHAT IS OUR OWN. The product projects are connected by a REFERENCE:
+       the experiment measures exactly the code that lives in the product. The ORIGINAL bytes
+       of the product are neither copied nor changed. This promises nothing about the build
+       output: the product projects by reference are built in the ordinary way and write
+       their bin/obj into their own directories. There are exactly two of our own files in the assembly:
+       Program.cs (the experiment itself) and src/P10501NativeBridge.cs (a narrow adapter).
+
+       WHY THE ASSEMBLY NAME IS EXACTLY THIS ONE, to be named honestly; it is not a disguise.
+       The product itself declares to which assembly names its internal members are open:
+         03.TransformerModel/LlmModel.cs:19-20      -> "LoRA", "LlmFromScratch.Tests"
+         09.Inference/TextGenerator.cs:11           -> "LlmFromScratch.Tests"
+         10.LoRA/LoraApplicator.cs:9                -> "LlmFromScratch.Tests"
+         11.DPO/DPO.csproj                          -> "ContinuousLearning", "CapabilityTraining", "LlmFromScratch.Tests"
+         14.ContinuousLearning/Feedback/FeedbackRouter.cs:6 -> "LlmFromScratch.Tests"
+       The experiment needs three internal members of the product, and there is no other entry to them:
+         1) the real native import of a checkpoint
+            ContinuousLearning.SimulationEnRuContinuation.ImportFullCheckpoint;
+         2) the protection of the training recipient DPO.DpoProjectLoraRecipient (its refusal is
+            exactly the diagnostic control of an alias);
+         3) the issuing of the permission to change the weights DpoMutationAdmissionCapability
+            and the creation of the trainer DpoTrainer.CreateForProjectLora.
+       The public constructor of the trainer cannot train: it ends with a refusal
+       of the product even before the first mutation (this is already recorded in the first experiment). Therefore
+       the only assembly name to which ALL five needed product
+       assemblies are open at once is "LlmFromScratch.Tests". The experiment behaves exactly like
+       the product test harness: it CALLS the protection and neither weakens nor
+       bypasses it. The real product test project is not connected here,
+       so there is no conflict of assembly names in the build.
+
+       A CONSEQUENCE FOR THE EVIDENCE that a reader of the logs needs to know: the same
+       name belongs to the real test assembly of the product. So two different assemblies named
+       LlmFromScratch.Tests may stand side by side in the logs, and they cannot be told apart
+       by name alone: they must be distinguished by path and by time. The path
+       of this one: experiments-v2/RP01-MICRO/P10501/bin/Release/net9.0/. The assembly name is
+       a deliberate and justified deviation from the composition of the owner's files
+       named in the passport of the card. -->
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>LlmFromScratch.Tests</AssemblyName>
+    <RootNamespace>P10501Host</RootNamespace>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <!-- Its own set of files is set explicitly: otherwise random files
+         of the results directory would get into the assembly. -->
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <!-- The experiment needs unused warnings not as errors: the harness of the experiment
+         lives by the relaxation of the card (throw/try-catch/void are admissible). -->
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The two own files of the experiment. -->
+    <Compile Include="$(MSBuildThisFileDirectory)Program.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)src/P10501NativeBridge.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The owner of the live life cycle of loading a checkpoint. -->
+    <ProjectReference Include="$(ProductRoot)/14.ContinuousLearning/ContinuousLearning.csproj" />
+    <!-- Preference training: the trainer, the protection of the recipient, the permission for a mutation. -->
+    <ProjectReference Include="$(ProductRoot)/11.DPO/DPO.csproj" />
+    <!-- The actual consumer of the changed state: our own generator. -->
+    <ProjectReference Include="$(ProductRoot)/09.Inference/Inference.csproj" />
+    <!-- Installing the low-rank adapters and restoring their random states. -->
+    <ProjectReference Include="$(ProductRoot)/10.LoRA/LoRA.csproj" />
+    <!-- The model itself and its checkpoints. -->
+    <ProjectReference Include="$(ProductRoot)/03.TransformerModel/TransformerModel.csproj" />
+    <!-- The vocabulary and the tensors. -->
+    <ProjectReference Include="$(ProductRoot)/01.Tokenizer/Tokenizer.csproj" />
+    <ProjectReference Include="$(ProductRoot)/00.TensorCore/TensorCore.csproj" />
+    <!-- The regular preparation of preference pairs with exact answer masks. -->
+    <ProjectReference Include="$(ProductRoot)/18.CapabilityTraining/CapabilityTraining.csproj" />
+    <!-- The result envelope and the types of the logical layer for preference pairs. -->
+    <ProjectReference Include="$(ProductRoot)/21.AgentInfrastructure/AgentInfrastructure.csproj" />
+  </ItemGroup>
+
+</Project>

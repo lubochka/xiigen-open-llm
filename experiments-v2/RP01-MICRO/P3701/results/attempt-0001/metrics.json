@@ -1,0 +1,251 @@
+{
+  "experiment": "P37-PRIMARY-01",
+  "subcase": "P37.1",
+  "verification_profile": "D07",
+  "verification_profile_assigned_by": "архитектор родительской сессии, не карточка",
+  "hypothesis": "P37.1: пустые признаки не выбирают произвольную память",
+  "named_metric": "доля запросов панели, где ответ читателя равен эталону, при эталоне «пустой запрос — ни одной корзины»",
+  "product_source_at_run": {
+    "Path": "22.AgentAlgorithms/Context/PredicateDatasetRouter.cs",
+    "Sha256": "7c425fac42bdffbf6164e6f28a28a198fc2b32d91cb4776c46ade31c7802f17e",
+    "FirstReadSha256": "7c425fac42bdffbf6164e6f28a28a198fc2b32d91cb4776c46ade31c7802f17e",
+    "SameAsFirstRead": true,
+    "DivisorIsNewActualNeighbourCount": true,
+    "DivisorIsOldAssignedK": false,
+    "DivisorVersionHuman": "НОВЫЙ: сравнение с половиной фактически найденного числа соседей (votes > actualNeighbourCount / 2)",
+    "CopySnappedFromDivisor": "НОВЫЙ (votes > actualNeighbourCount / 2)",
+    "CopyMatchesProduct": true,
+    "TakenAt": "в рабочем процессе хозяина опыта, до первого урока и до первого предсказания",
+    "Note": "сверка повторена непосредственно перед прогоном, потому что этот же файл параллельно правил другой исполнитель"
+  },
+  "divisor_sensitivity": {
+    "thresholds_agree_on_every_reading": true,
+    "readings_checked": 22,
+    "note": "на каждом фактическом чтении фактически найденное число соседей равно заданному (по одному), поэтому порог старого и нового делителей совпал и ответы этого опыта одинаковы на обеих версиях продуктового файла"
+  },
+  "answer_panel": [
+    {
+      "query": "[]",
+      "gold": "000000",
+      "gold_human": "ни одна корзина: признаков нет, сравнивать не с чем",
+      "cold": "не измерено: холодная панель только осведомительная, пустой запрос в неё не входит",
+      "a_forward": "010000",
+      "a_reverse": "000001",
+      "b_forward": "000000",
+      "b_reverse": "000000"
+    },
+    {
+      "query": "[10]",
+      "gold": "010000",
+      "gold_human": "CSharp",
+      "cold": "111111",
+      "a_forward": "010000",
+      "a_reverse": "010000",
+      "b_forward": "010000",
+      "b_reverse": "010000"
+    },
+    {
+      "query": "[20]",
+      "gold": "000100",
+      "gold_human": "BugFix",
+      "cold": "111111",
+      "a_forward": "000100",
+      "a_reverse": "000100",
+      "b_forward": "000100",
+      "b_reverse": "000100"
+    },
+    {
+      "query": "[30]",
+      "gold": "000001",
+      "gold_human": "Tests",
+      "cold": "111111",
+      "a_forward": "000001",
+      "a_reverse": "000001",
+      "b_forward": "000001",
+      "b_reverse": "000001"
+    }
+  ],
+  "scores": {
+    "cold_informative_correct": 0,
+    "cold_denominator": 3,
+    "a_forward_correct": 3,
+    "a_reverse_correct": 3,
+    "b_forward_correct": 4,
+    "b_reverse_correct": 4,
+    "denominator": 4
+  },
+  "constant_answer_control": {
+    "Ceiling": 1,
+    "Denominator": 4,
+    "BestMask": "000000",
+    "BestHuman": "ни одной корзины",
+    "ConstantVectorsTried": 64,
+    "AllBestMasks": [
+      "000000",
+      "010000",
+      "000100",
+      "000001"
+    ]
+  },
+  "readers_versus_ceiling": {
+    "ceiling": 1,
+    "a_forward_above": true,
+    "a_reverse_above": true,
+    "b_forward_above": true,
+    "b_reverse_above": true,
+    "distinct_answers_a_forward": 3,
+    "distinct_answers_a_reverse": 3,
+    "distinct_answers_b_forward": 4,
+    "distinct_answers_b_reverse": 4
+  },
+  "mandatory_controls": {
+    "informative_train_controls": {
+      "note": "три осведомительных контроля на обучающих строках обязаны читаться правильно",
+      "a_forward": 3,
+      "a_reverse": 3,
+      "b_forward": 3,
+      "b_reverse": 3,
+      "denominator": 3
+    },
+    "reader_b_is_not_all_abstain": {
+      "forward_abstains_everywhere": false,
+      "reverse_abstains_everywhere": false,
+      "note": "ответ «воздержаться на всё» успехом не считается; читатель B обязан отвечать по осведомительным запросам"
+    },
+    "false_accepted_on_empty_query": {
+      "note": "сколько раз читатель выдал чью-то метку там, где сравнивать было нечего",
+      "a_forward": 1,
+      "a_reverse": 1,
+      "b_forward": 0,
+      "b_reverse": 0,
+      "denominator_per_cell": 1,
+      "buckets_accepted_a_forward": 1,
+      "buckets_accepted_a_reverse": 1,
+      "buckets_accepted_b_forward": 0,
+      "buckets_accepted_b_reverse": 0
+    },
+    "insertion_order_dependence": [
+      {
+        "Reader": "A",
+        "SameCount": 3,
+        "DifferentCount": 1,
+        "DifferentQueries": [
+          "[]"
+        ],
+        "Rows": [
+          {
+            "Query": "[]",
+            "Forward": "010000",
+            "Reverse": "000001",
+            "Same": false
+          },
+          {
+            "Query": "[10]",
+            "Forward": "010000",
+            "Reverse": "010000",
+            "Same": true
+          },
+          {
+            "Query": "[20]",
+            "Forward": "000100",
+            "Reverse": "000100",
+            "Same": true
+          },
+          {
+            "Query": "[30]",
+            "Forward": "000001",
+            "Reverse": "000001",
+            "Same": true
+          }
+        ]
+      },
+      {
+        "Reader": "B",
+        "SameCount": 4,
+        "DifferentCount": 0,
+        "DifferentQueries": [],
+        "Rows": [
+          {
+            "Query": "[]",
+            "Forward": "000000",
+            "Reverse": "000000",
+            "Same": true
+          },
+          {
+            "Query": "[10]",
+            "Forward": "010000",
+            "Reverse": "010000",
+            "Same": true
+          },
+          {
+            "Query": "[20]",
+            "Forward": "000100",
+            "Reverse": "000100",
+            "Same": true
+          },
+          {
+            "Query": "[30]",
+            "Forward": "000001",
+            "Reverse": "000001",
+            "Same": true
+          }
+        ]
+      }
+    ],
+    "single_factor_control": {
+      "matches": 8,
+      "denominator": 8,
+      "passed": true
+    },
+    "zero_to_zero_check": {
+      "cold": 0,
+      "best_after_training": 4,
+      "note": "0 → 0 отсутствует только если после настоящего обучения появилось поведение, которого холодно не было"
+    }
+  },
+  "budget": {
+    "lessons_assigned": 6,
+    "lessons_actual": 6,
+    "predictions_assigned": 19,
+    "predictions_actual": 19,
+    "train_calls": 2,
+    "over_budget": 0
+  },
+  "operations_outside_the_two_assigned_counters": {
+    "note": "ни уроками, ни предсказаниями бюджетной строки не являются; каждое с причиной",
+    "legacy_copy_control_reads": {
+      "count": 8,
+      "reason": "обязательный контроль единственности фактора: копия читателя со СТАРЫМ поведением на тех же экземплярах обязана совпасть с ответом продукта. Без него разницу читателей нельзя приписать добавленной охране"
+    },
+    "private_memory_field_reads": {
+      "count": 21,
+      "reason": "снимки обучаемой памяти до и после обучения и чтение той же памяти копией читателя; состояние этим чтением не меняется"
+    },
+    "private_config_field_reads": {
+      "count": 38,
+      "reason": "число соседей и размер вектора меток: доказательство того, что у обеих настроек памяти условия одинаковы"
+    },
+    "public_dataset_names_reads": {
+      "count": 1,
+      "reason": "позиция каждой метки взята чтением открытого продуктового перечня, а не угадана"
+    }
+  },
+  "resources": {
+    "train_milliseconds_forward": 0.9219,
+    "train_milliseconds_reverse": 0.0213,
+    "train_allocated_bytes_forward": 88,
+    "train_allocated_bytes_reverse": 88,
+    "peak_working_set_bytes": 35573760,
+    "total_milliseconds": 391.834,
+    "started_utc": "2026-10-29T17:41:42.8988917Z",
+    "note": "порядок настроек закреплён ПРЯМОЙ → ОБРАТНЫЙ, поэтому разницу во времени фактору приписывать нельзя"
+  },
+  "boundary": {
+    "measured_product_version": "НОВЫЙ: сравнение с половиной фактически найденного числа соседей (votes > actualNeighbourCount / 2)",
+    "one_k_value_only": "число соседей ровно одно (1); поведение при других значениях не измерялось",
+    "three_lessons_only": "память содержит ровно три попарно непересекающихся урока; дубликаты признаков и пересечения не измерялись",
+    "no_generalisation": "каждый осведомительный запрос буквально совпадает с признаками одного урока: верный ответ есть точный возврат выученного, обобщение не измерялось",
+    "callers_not_checked": "вызывающие стороны продуктового маршрутизатора, продуктовые тесты и поведение потребителей не проверялись",
+    "reader_b_is_experimental": "читатель B — экспериментальная копия в хозяине опыта, а не продуктовый код"
+  }
+}

@@ -1,0 +1,139 @@
+{
+  "established_by": "чтение исполняемого исходника непосредственно перед прогоном, до первого обращения к механизму",
+  "note": "номера строк найдены поиском по тексту, а не зашиты: параллельная правка чужого исполнителя их сдвинуть не может",
+  "pinned_lines": [
+    {
+      "file": "27.TranslationDomain/TranslationTrainedUnits.cs",
+      "line": 731,
+      "text": "private static void ApplyE27Reorder(List<string> parts, IReadOnlyList<SemanticToken> tokens)",
+      "needle": "private static void ApplyE27Reorder(List<string> parts, IReadOnlyList<SemanticToken> tokens)",
+      "why": "ПЛЕЧО A: сама запасная перестановка. Метод СТАТИЧЕСКИЙ — у него нет доступа ни к одному обученному словарю единицы"
+    },
+    {
+      "file": "27.TranslationDomain/TranslationTrainedUnits.cs",
+      "line": 739,
+      "text": "if (a == SemanticConcept.VALIDATE_CHECK && b == SemanticConcept.NULL_LITERAL)",
+      "needle": "if (a == SemanticConcept.VALIDATE_CHECK && b == SemanticConcept.NULL_LITERAL)",
+      "why": "единственное условие перестановки: оно читает ПОНЯТИЯ ИСТОЧНИКА, а не обученную память"
+    },
+    {
+      "file": "27.TranslationDomain/TranslationTrainedUnits.cs",
+      "line": 315,
+      "text": "ApplyE27Reorder(parts, tokens.Tokens);",
+      "needle": "ApplyE27Reorder(parts, tokens.Tokens);",
+      "why": "МЕСТО СБОРКИ ОТВЕТА: сюда ставится плечо B"
+    },
+    {
+      "file": "27.TranslationDomain/TranslationTrainedUnits.cs",
+      "line": 264,
+      "text": "public TranslationCandidate Execute(SemanticTokenSequence tokens, string topicDomain)",
+      "needle": "public TranslationCandidate Execute(SemanticTokenSequence tokens, string topicDomain)",
+      "why": "метод сборки ответа целиком; его порядок шагов решает, дойдёт ли дело до перестановки"
+    },
+    {
+      "file": "27.TranslationDomain/TranslationTrainedUnits.cs",
+      "line": 267,
+      "text": "if (_exactSourceMap.TryGetValue(normalizedSource, out var exactTranslation))",
+      "needle": "if (_exactSourceMap.TryGetValue(normalizedSource, out var exactTranslation))",
+      "why": "ЧИТАТЕЛЬ ОБУЧЕННОЙ ПАМЯТИ №1: словарь точных соответствий источника отвечает ПЕРВЫМ, до перестановки"
+    },
+    {
+      "file": "27.TranslationDomain/TranslationTrainedUnits.cs",
+      "line": 287,
+      "text": "TrySelectKnnCandidate(tokens, EnRuOrdinaryKnnMinimumSourceSimilarity, out var ordinaryKnnCandidate))",
+      "needle": "TrySelectKnnCandidate(tokens, EnRuOrdinaryKnnMinimumSourceSimilarity, out var ordinaryKnnCandidate)",
+      "why": "ЧИТАТЕЛЬ ОБУЧЕННОЙ ПАМЯТИ №2: память соседей тоже отвечает ДО перестановки"
+    },
+    {
+      "file": "27.TranslationDomain/TranslationTrainedUnits.cs",
+      "line": 418,
+      "text": "_knnStore.AddPair(example.SemanticSignature, input.SourceText, chosen.Text);",
+      "needle": "_knnStore.AddPair(example.SemanticSignature, input.SourceText, chosen.Text);",
+      "why": "ПИСАТЕЛЬ: урок кладёт пару в память соседей"
+    },
+    {
+      "file": "27.TranslationDomain/TranslationTrainedUnits.cs",
+      "line": 415,
+      "text": "_exactSourceMap[exactSourceKey] = chosen.Text;",
+      "needle": "_exactSourceMap[exactSourceKey] = chosen.Text;",
+      "why": "ПИСАТЕЛЬ: урок кладёт точное соответствие источника"
+    },
+    {
+      "file": "27.TranslationDomain/TranslationSemanticTokenizer.cs",
+      "line": 351,
+      "text": "private static SentencePattern ClassifyPattern(TranslationPos[] seq)",
+      "needle": "private static SentencePattern ClassifyPattern(TranslationPos[] seq)",
+      "why": "РОДНОЙ РАЗБОРЩИК: только отсюда плечо B берёт образец строя предложения"
+    },
+    {
+      "file": "27.TranslationDomain/TranslationSemanticTokenizer.cs",
+      "line": 292,
+      "text": "return (TranslationPos.NOUN, clean);",
+      "needle": "return (TranslationPos.NOUN, clean);",
+      "why": "для английского источника разборщик помечает ВСЕ слова существительными: глагол он не находит"
+    },
+    {
+      "file": "27.TranslationDomain/TranslationMachine.cs",
+      "line": 112,
+      "text": "trainer.TrainOnExample(example);",
+      "needle": "trainer.TrainOnExample(example);",
+      "why": "ПИСАТЕЛЬ ВЕРХНЕГО УРОВНЯ: партия уроков разводится по обучаемым единицам"
+    },
+    {
+      "file": "27.TranslationDomain/TranslationMachine.cs",
+      "line": 552,
+      "text": "public async Task<OperationResult<LearningMachineExport>> SaveCheckpointAsync(",
+      "needle": "public async Task<OperationResult<LearningMachineExport>> SaveCheckpointAsync(",
+      "why": "настоящее сохранение обученного состояния: им создаются равные плечи"
+    },
+    {
+      "file": "27.TranslationDomain/TranslationMachine.cs",
+      "line": 611,
+      "text": "public static async Task<OperationResult<TranslationMachineLoadResult>> LoadCheckpointAsync(",
+      "needle": "public static async Task<OperationResult<TranslationMachineLoadResult>> LoadCheckpointAsync(",
+      "why": "настоящая загрузка обученного состояния: вторая половина пары"
+    },
+    {
+      "file": "27.TranslationDomain/TranslationMachine.cs",
+      "line": 218,
+      "text": "CheckpointRef: $\"{MachineId}/{_currentVersion}/checkpoint\",",
+      "needle": "CheckpointRef: $\"{MachineId}/{_currentVersion}/checkpoint\",",
+      "why": "ВЫВОЗ: ссылка на снимок — собранная строка, файла по ней нет. Сорок второй опыт измерил, что пара вывоза и ввоза переносит 0 записей памяти; повторно это не измеряется"
+    },
+    {
+      "file": "27.TranslationDomain/TranslationDirectionAdapters.cs",
+      "line": 129,
+      "text": "if (candidate.Confidence >= 0.5 && (verification.Pass || (phraseMapCandidate && candidate.Confidence >= 0.85)))",
+      "needle": "if (candidate.Confidence >= 0.5 && (verification.Pass || (phraseMapCandidate && candidate.Confidence >= 0.85)))",
+      "why": "ПОРОГ: ответ исполнительной единицы с уверенностью 0,49 отбрасывается и заменяется штатным запасным"
+    },
+    {
+      "file": "35.ExperimentsV2/Infrastructure/PatternReorderer.cs",
+      "line": 71,
+      "text": "public static List<TaggedWord> Reorder(List<TaggedWord> words, int sourcePattern)",
+      "needle": "public static List<TaggedWord> Reorder(List<TaggedWord> words, int sourcePattern)",
+      "why": "ПЛЕЧО B: вход правил исторического переставителя"
+    },
+    {
+      "file": "35.ExperimentsV2/Infrastructure/PatternReorderer.cs",
+      "line": 16,
+      "text": "[SentencePatternClassifier.SVO] = words => words,",
+      "needle": "[SentencePatternClassifier.SVO] = words => words,",
+      "why": "правило для строя «подлежащее-сказуемое-дополнение» — тождественное: порядок не меняется"
+    },
+    {
+      "file": "35.ExperimentsV2/Experiments/E27PatternReorderer.cs",
+      "line": 39,
+      "text": "var reordered = PatternReorderer.Reorder(tc.InputWords.ToList(), tc.SourcePattern);",
+      "needle": "var reordered = PatternReorderer.Reorder(tc.InputWords.ToList(), tc.SourcePattern);",
+      "why": "исторический опыт E27 вызывает ровно эти правила — родство фактора с источником карточки"
+    },
+    {
+      "file": "12.SemanticCompiler/Translation/PatternClassifier.cs",
+      "line": 13,
+      "text": "public const int SVO          = 0;",
+      "needle": "public const int SVO          = 0;",
+      "why": "числовые обозначения строя, которыми пользуется исторический переставитель"
+    }
+  ]
+}

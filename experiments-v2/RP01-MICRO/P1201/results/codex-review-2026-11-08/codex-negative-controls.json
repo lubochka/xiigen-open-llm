@@ -1,0 +1,54 @@
+{
+  "check_name": "P1201 negative controls for the saved-claims verifier",
+  "checked_at_utc": "2026-11-08T09:59:41Z",
+  "originals_modified": false,
+  "new_model_or_native_calls": 0,
+  "honest_baseline_failures": [
+    "SOURCE_COMPARE_DIFFERING_COUNT_MATCHES",
+    "SOURCE_COMPARE_SUMMARY_ADDS_UP"
+  ],
+  "honest_baseline_note": "два отказа на честных данных — известный дефект счётчика расхождений, описанный файлом source-snapshot-compare-correction.md",
+  "cases": [
+    {
+      "id": "mutant-1-second-candidate-fits",
+      "why": "второй кандидат скорости объявлен подходящим: теперь данные не различают 0,00025 и 0,0005",
+      "expected_gate": "EXACTLY_ONE_CANDIDATE_RATE_FITS",
+      "mutant_failures": [
+        "EXACTLY_ONE_CANDIDATE_RATE_FITS",
+        "FITTING_CANDIDATE_IS_THE_CLAIMED_RATE",
+        "SOURCE_COMPARE_DIFFERING_COUNT_MATCHES",
+        "SOURCE_COMPARE_SUMMARY_ADDS_UP"
+      ],
+      "expected_gate_appeared": true,
+      "absent_in_honest_baseline": true,
+      "behaved_as_expected": true
+    },
+    {
+      "id": "mutant-2-backward-denied",
+      "why": "обратный проход объявлен невыполненным, хотя градиенты остались выделенными — это и есть подмена главного вывода",
+      "expected_gate": "WORK_HAPPENED_BEFORE_REFUSAL",
+      "mutant_failures": [
+        "WORK_HAPPENED_BEFORE_REFUSAL",
+        "SOURCE_COMPARE_DIFFERING_COUNT_MATCHES",
+        "SOURCE_COMPARE_SUMMARY_ADDS_UP"
+      ],
+      "expected_gate_appeared": true,
+      "absent_in_honest_baseline": true,
+      "behaved_as_expected": true
+    },
+    {
+      "id": "mutant-3-override-value",
+      "why": "подставленное значение нулевого шага заменено на 0,0005 — вдвое больше, чем даёт продуктовая формула",
+      "expected_gate": "OVERRIDE_EQUALS_PRODUCT_STEP_ONE_RATE",
+      "mutant_failures": [
+        "OVERRIDE_EQUALS_PRODUCT_STEP_ONE_RATE",
+        "SOURCE_COMPARE_DIFFERING_COUNT_MATCHES",
+        "SOURCE_COMPARE_SUMMARY_ADDS_UP"
+      ],
+      "expected_gate_appeared": true,
+      "absent_in_honest_baseline": true,
+      "behaved_as_expected": true
+    }
+  ],
+  "all_negative_controls_behaved_as_expected": true
+}

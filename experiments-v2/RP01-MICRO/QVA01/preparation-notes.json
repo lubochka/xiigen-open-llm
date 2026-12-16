@@ -1,0 +1,70 @@
+{
+  "experiment": "VT-APOSTROPHE-01",
+  "owner": "session executor; preparation of the host and of the runtime is entirely the executor's duty",
+  "factor_data_budget_changed": false,
+  "notes": [
+    {
+      "id": "P1",
+      "area": "shell runtime",
+      "what": "The card requires an already installed PowerShell 7 and forbids installing one or looking for another launcher.",
+      "action": "PowerShell 7.6.7 edition Core is present at C:/Users/usr01/.dotnet/tools/pwsh.exe from the previous card. The launcher refuses to continue with BLOCKED_FIXED_RUNTIME_MISSING when the edition is not Core or the major version is below 7.",
+      "effect_on_experiment": "none on the factor; the assigned runtime was already present and nothing was installed"
+    },
+    {
+      "id": "P2",
+      "area": "host materialization",
+      "what": "The card assigns a host that did not exist (QVA01), two full source copies of seven files and an isolated runner.",
+      "action": "The host root, the source root and the result root were all absent before preparation, so no BLOCKED_EXISTING_HOST_OR_SOURCE and no BLOCKED_EXISTING_ATTEMPT applied. All seven files were materialized directly from the git objects of the pinned commit 66947785d1318f7cbbc88118f3156cdc75001e16; every file was re-hashed as a git object and all seven matched the blob hashes listed in the card.",
+      "effect_on_experiment": "none; arm A is the pinned original source apart from the namespace line"
+    },
+    {
+      "id": "P3",
+      "area": "single-factor isolation",
+      "what": "Only the recognition branch of one method may differ between the arms.",
+      "action": "Exactly one byte sequence was replaced per file: the file-scoped namespace line. A whole-file comparison with the namespace line neutralised shows exactly one differing file, TranslationTrainedUnits.cs, and its difference is the thirteen inserted lines of the card branch placed directly after required = string.Empty; the original fallback split and return are kept.",
+      "effect_on_experiment": "the measured difference is the assigned factor and nothing else"
+    },
+    {
+      "id": "P4",
+      "area": "two metadata names",
+      "what": "The seven pinned files reference two names that live in product files outside the closure.",
+      "action": "Metadata.cs in each arm namespace declares only TranslationMachine.DomainTag and TranslationRoutingFlow.FlowId. Both values were read from the pinned product files (TranslationMachine.cs line 15, TranslationRoutingFlow.cs line 26) and are identical. These types carry no behaviour and no training.",
+      "effect_on_experiment": "none; they only feed the batch tag and the flow id of the generated rows"
+    },
+    {
+      "id": "P5",
+      "area": "identical input bytes",
+      "what": "Both arms must read the same training file and the same frozen labels.",
+      "action": "The two training lines were extracted verbatim from the card text, never retyped, and written once to src/train.jsonl. The eight exam rows are literal in the arm runner, and the two runner files are identical except for three arm markers: the using of the arm namespace, the class name and the ArmName constant. src/source-manifest.json records the SHA-256 of every source file of both arms, of train.jsonl and of gold.json; each arm verifies those hashes before it builds the batch and refuses to train on any mismatch.",
+      "effect_on_experiment": "none; it only rejects a drifted input"
+    },
+    {
+      "id": "P6",
+      "area": "frozen labels",
+      "what": "The expected verdicts must not reach the unit or the builder.",
+      "action": "gold.json holds the eight expected verdicts separately. Before training the arm reads only the raw bytes of that file to compute its hash; the labels are deserialized after both answer files are written. The expected term is never passed to a private dictionary: it enters only through the native builder on the two training pairs.",
+      "effect_on_experiment": "none; it keeps the measurement honest"
+    },
+    {
+      "id": "P7",
+      "area": "build preflight",
+      "what": "A failed build during the assigned attempt would waste the single run.",
+      "action": "The host was compiled once before anything was executed: 0 errors, 0 warnings, 19 explicit compile items, output Qva01.dll. The preflight created no result directory, no claim file, no unit and no training. The assigned launcher builds again inside its own bounded step.",
+      "effect_on_experiment": "none; only the compiler ran"
+    },
+    {
+      "id": "P8",
+      "area": "budget and ownership",
+      "what": "One attempt, one budget owner, two arms, two trained units.",
+      "action": "launch.ps1 creates the host execution claim and the result issued marker with create-new before the build, then runs build, arm A and arm B once each with hard deadlines of 120, 30 and 30 seconds through System.Diagnostics.Process with redirected streams and Kill of the whole process tree on timeout. There is no retry anywhere. Each arm creates its own training claim with create-new before the fresh unit. The command payloads are exactly the ones printed in the card.",
+      "effect_on_experiment": "none on the factor; it only bounds the single attempt"
+    }
+  ],
+  "unchanged": [
+    "src/A/*.cs is the pinned commit byte for byte apart from the file-scoped namespace line",
+    "src/B/*.cs differs from src/A only by the namespace line plus the single branch given in card section 3 inside TranslationTrainedUnits.cs",
+    "TryParseIssue, marker selection, the OR of several terms, Contains, case comparison, BuildGeneralBatch, the tokenizer and the candidates are identical in both arms",
+    "src/train.jsonl carries the two card lines verbatim; the eight exam rows are the card rows verbatim",
+    "budget: 1 fresh unit, 1 native batch build, 2 training calls, 8 verifications before and 8 after, 2 checkpoint exports per arm; 0 external model calls"
+  ]
+}

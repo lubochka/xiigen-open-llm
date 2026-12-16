@@ -1,0 +1,21 @@
+﻿<Project>
+
+  <!-- Properties of the isolated host BW01. This is the nearest build file, and there are no product
+       Directory.Build files in the parent directories, so no settings are mixed in from outside.
+       The paths by arm are set before the SDK properties, so that A and B do not share intermediate files. -->
+  <PropertyGroup>
+    <Variant Condition="'$(Variant)' == ''">A</Variant>
+    <Bw01HostRoot>C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/BW01</Bw01HostRoot>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <AppendRuntimeIdentifierToOutputPath>false</AppendRuntimeIdentifierToOutputPath>
+    <BaseIntermediateOutputPath>$(Bw01HostRoot)/obj/$(Variant)/$(MSBuildProjectName)/</BaseIntermediateOutputPath>
+    <MSBuildProjectExtensionsPath>$(BaseIntermediateOutputPath)</MSBuildProjectExtensionsPath>
+  </PropertyGroup>
+
+  <!-- The arm selects which copy of the vocabulary is compiled, so a typo must stop the build. -->
+  <Target Name="Bw01RequireVariant" BeforeTargets="BeforeBuild">
+    <Error Condition="'$(Variant)' != 'A' And '$(Variant)' != 'B'"
+           Text="BW01: Variant must be exactly A or B; got '$(Variant)'." />
+  </Target>
+
+</Project>

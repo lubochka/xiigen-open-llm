@@ -1,0 +1,81 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The isolated owner of experiment one hundred and eighteen.                              -->
+  <!-- Passport: docs/plans/replanning-possible-diffs/experimets/cards/           -->
+  <!--          P118-projectwiki-content.md, section P118-PRIMARY-01,             -->
+  <!--          subcase P118.1, the check profile D08 (orchestration).            -->
+  <!--                                                                           -->
+  <!-- The question of the experiment in human words. The plan machine learns from pairs          -->
+  <!-- "query - accepted plan". An accepted plan has a body: the text of the plan.        -->
+  <!-- We check whether this learned text reaches the answer that the machine       -->
+  <!-- really gives, or whether only a template with a reference to the lesson  -->
+  <!-- number gets into the answer. The only factor: the text of the plan of the pair "00-b". In arm A it is        -->
+  <!-- "Validate payment, then save the ledger.", in arm B                      -->
+  <!-- "Validate payment, then notify the owner.". Everything else (the pair number,    -->
+  <!-- the query, the heading, the mode, the order of the neighbours) is the same.                     -->
+  <!--                                                                           -->
+  <!-- WHY THERE IS A FULL SET OF REFERENCES TO THE PRODUCT PROJECTS HERE AND NOT A SELECTION     -->
+  <!-- OF FILES. The lesson of experiment one hundred and seventeen: there the experimental build collected nine       -->
+  <!-- product files of the domain one by one, the set turned out not to be closed, and the build    -->
+  <!-- failed with two errors, one of them "the type TranslationMachine is not found".    -->
+  <!-- A build that is not closed does not prove the state of the product. Therefore here there is   -->
+  <!-- one reference to the product project 42.ProjectWikiDomain itself: its            -->
+  <!-- transitive closure (00.Core, 08.GraphRag, 11.DPO, 12.SearchEngine,     -->
+  <!-- 14.ContinuousLearning, 18.CapabilityTraining, 25.ModelServer and everything that    -->
+  <!-- they pull in) is collected by MSBuild, and the closedness of the set is guaranteed            -->
+  <!-- by construction and not by a manual list. This is the pattern of experiments one hundred             -->
+  <!-- and fourteen and one hundred and fifteen: the logic being measured is CONNECTED BY A REFERENCE and not  -->
+  <!-- copied.                                                              -->
+  <!--                                                                           -->
+  <!-- What each reference gives:                                                    -->
+  <!--   42.ProjectWikiDomain - THE MEASURED mechanism: OrchestrationPlanMachine with   -->
+  <!--     its TrainOrchestrationBatchAsync (training) and GeneratePlanAsync          -->
+  <!--     (ordinary reading), the memory of nearest examples OrchestrationKnnStore,      -->
+  <!--     the model that binds a query to a flow PromptFlowGroundingModel, the composer      -->
+  <!--     of the answer TrainedRouteComposerUnit and the classifier of the query boundary         -->
+  <!--     HumanIntentBoundaryClassifier. Arms A and B are ONE AND THE SAME         -->
+  <!--     product class trained with different plan texts.                   -->
+  <!--   00.Core - the envelope of an operation result and the contract of a trainable machine         -->
+  <!--     (the namespaces AgentInfrastructure and AgentInfrastructure.Logical). -->
+  <!--                                                                           -->
+  <!-- The new logic of the experiment is only two files in src/:                              -->
+  <!--   src/Mode2RendererRepairCopy.cs - a narrow mechanical copy of ONE          -->
+  <!--     product method that composes the answer of the generalised mode                   -->
+  <!--     (TrainedRouteComposerUnit.RenderMode2Plan) with one factor: whether to read     -->
+  <!--     the learned body of the plan on an exact match of the query. The copy is needed      -->
+  <!--     because it is exactly the proposed edit, while this experiment does not change the product      -->
+  <!--     code by a single byte. With the factor switched off the copy must    -->
+  <!--     answer byte for byte like the product: this is checked by a separate control.   -->
+  <!--   src/BlindPlanEvaluator.cs - a blind evaluator of answers: its input record  -->
+  <!--     physically has neither the name of the arm, nor the name of the mode, nor the expected outcome,    -->
+  <!--     nor computed properties. Next to it there are two degenerate evaluators with which        -->
+  <!--     the threshold of degeneration of the acceptance is measured.                                   -->
+  <!--                                                                           -->
+  <!-- This experiment changes neither the product code nor the product tests.             -->
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>P11801Experiment</AssemblyName>
+    <RootNamespace>P11801Experiment</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <DebugType>portable</DebugType>
+    <InvariantGlobalization>false</InvariantGlobalization>
+    <NoWarn>$(NoWarn);CS1591;CS0618</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)Program.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)src/Mode2RendererRepairCopy.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)src/BlindPlanEvaluator.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="C:/Projects/llm_mvp_core/00.Core/Core.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/42.ProjectWikiDomain/42.ProjectWikiDomain.csproj" />
+  </ItemGroup>
+
+</Project>

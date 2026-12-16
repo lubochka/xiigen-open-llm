@@ -1,0 +1,67 @@
+{
+  "established_by": "чтение исходника назначенного файла до первого урока",
+  "note": "файл исполняется из продукта через ссылку на проект 22 и этим опытом не изменяется",
+  "files": [
+    {
+      "file": "22.AgentAlgorithms/Context/PredicateDatasetRouter.cs",
+      "total_lines": 92,
+      "pinned_lines": [
+        {
+          "line": 12,
+          "text": "public static readonly string[] DatasetNames =",
+          "why": "порядок шести наборов данных: метка y указывает на второй по счёту, метка w — на четвёртый"
+        },
+        {
+          "line": 15,
+          "text": "private readonly List<(int[] Predicates, bool[] Datasets)> _train = [];",
+          "why": "обучаемая память единицы — закрытый список пар «признаки, метки»"
+        },
+        {
+          "line": 19,
+          "text": "public PredicateDatasetRouter(int k = 3, int datasetCount = 6)",
+          "why": "конструктор: заданное число соседей, паспорт назначает 3 и значение передаётся явно"
+        },
+        {
+          "line": 25,
+          "text": "public void Train(IReadOnlyList<(int[] Predicates, bool[] Datasets)> examples)",
+          "why": "писатель памяти Train — он одинаков у обоих плеч"
+        },
+        {
+          "line": 27,
+          "text": "_train.Clear();",
+          "why": "память очищается целиком: N строк — это ОДНА подгонка, а не N добавлений"
+        },
+        {
+          "line": 33,
+          "text": "if (_train.Count == 0)",
+          "why": "ветка пустой памяти: «все шесть наборов истинны». Паспорт требует сохранить её одинаковой в обоих плечах"
+        },
+        {
+          "line": 36,
+          "text": "var neighbours = _train",
+          "why": "отбор ближайших соседей по мере Жаккара"
+        },
+        {
+          "line": 39,
+          "text": ".ToArray();",
+          "why": "Take(_k): когда строк меньше k, фактически найденных соседей меньше заданного числа — это и есть предмет опыта"
+        },
+        {
+          "line": 44,
+          "text": "var votes = neighbours.Count(row => index < row.Datasets.Length && row.Datasets[index]);",
+          "why": "подсчёт голосов за набор данных"
+        },
+        {
+          "line": 45,
+          "text": "result[index] = votes > _k / 2;",
+          "why": "ПРОВЕРЯЕМАЯ СТРОКА: делитель порога есть ЗАДАННОЕ число соседей _k, а не фактически найденное"
+        },
+        {
+          "line": 84,
+          "text": "private static double JaccardDistance(int[] left, int[] right)",
+          "why": "мера Жаккара между наборами признаков; закрыта, поэтому скопирована в опыт дословно"
+        }
+      ]
+    }
+  ]
+}

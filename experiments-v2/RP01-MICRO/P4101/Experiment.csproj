@@ -1,0 +1,59 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The isolated owner of experiment P41-PRIMARY-01, subcase P41.1,
+       the check profile D08 "Sequence of Unit/Flow actions".
+
+       The question in one sentence: does the boundary threshold fitted on the training data
+       reach the very decision "split the query into two substages or
+       keep one", or is the decision made past it.
+
+       Two arms on one and the same check panel:
+         A - the former count of the number of stages in the working mode. It sees only
+             the text of the query and does not accept the threshold at all.
+         B - the proposed rule: split when the score of the boundary is greater than or
+             equal to the fitted threshold.
+
+       What is taken FROM THE PRODUCT by a project reference and is not copied:
+       the splitter of a query into subtasks
+       `SemanticCompiler29.Decomposer.Decompose` (the file
+       29.SemanticCompiler/Planning/Decomposer.cs) together with its contracts
+       of storage, of the log and of the result envelope (29.SemanticCompiler/Core/Core.cs).
+       It is exactly what performs the whole meaningful computation of arm A.
+
+       What had to be copied narrowly and why: the seven-line wrapper
+       `ProductionSplitCount` and its two tiny stubs of the storage and of the log
+       are declared CLOSED inside the class
+       35.ExperimentsV2/Experiments/E21PromptSplitter.cs and are not accessible from outside.
+       The full header of the copy with the source, the date, the fingerprint and the line-by-line
+       list of what is carried over and what is not is in the file
+       src/P4101ProductionSplitCountCopy.cs. There are 17 copied lines; not a single
+       line of the computation is changed.
+
+       This experiment does not change the product code, the product tests, the former results and other
+       experiments. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>P4101Experiment</AssemblyName>
+    <RootNamespace>P4101Experiment</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <DebugType>portable</DebugType>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)src/P4101ProductionSplitCountCopy.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)src/P4101BoundaryThresholdUnit.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)src/P4101Fixtures.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Program.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The real product splitter of a query. Nothing of it is copied. -->
+    <ProjectReference Include="C:/Projects/llm_mvp_core/29.SemanticCompiler/SemanticCompiler.csproj" />
+  </ItemGroup>
+
+</Project>

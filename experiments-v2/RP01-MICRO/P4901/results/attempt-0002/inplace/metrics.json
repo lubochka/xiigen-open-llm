@@ -1,0 +1,557 @@
+{
+  "experiment": "P49-PRIMARY-01",
+  "subcase": "P49.1 — тёплый старт при малом бюджете, с учётом цены подготовки",
+  "domain_profile": "D02 — распознавание структуры C#: какой шаг метода идёт следующим",
+  "domain": "Язык программирования (структура метода на C#)",
+  "fixture": "SEQ-CODE",
+  "executor_model": "Claude Opus 5 (claude-opus-5), режим сессии по умолчанию",
+  "reviewer_model": "не выполнялась",
+  "started_utc": "2026-11-09T06:56:35.8812465Z",
+  "finished_utc": "2026-11-09T06:56:36.1968734Z",
+  "execution_status": "COMPLETED",
+  "learning_validity": "VALID_FOR_NAMED_UNIT",
+  "hypothesis_status": "SUPPORTED_FOR_NAMED_METRIC",
+  "invalid_start": false,
+  "attempt": "attempt-0002",
+  "backward_order": "inplace",
+  "backward_prestep_derivatives": false,
+  "learning_validity_expression": "guardOk=True (иначе INVALID_INCOMPLETE_COMPARISON); invalidStart=False (иначе INVALID_UNQUALIFIED_BEFORE); приобретение A=True B=True (оба false -> INVALID_ZERO_TO_ZERO); иначе VALID_FOR_NAMED_UNIT -> VALID_FOR_NAMED_UNIT",
+  "hypothesis_status_expression": "учебная пригодность = VALID_FOR_NAMED_UNIT; правильных на новом материале: B=7 против A=6 из 8; сравнение B>A = True -> SUPPORTED_FOR_NAMED_METRIC",
+  "budget": {
+    "planned_setup_updates": 600,
+    "planned_arm_updates_each": 60,
+    "planned_total_updates": 720,
+    "actual_setup_updates": 600,
+    "actual_arm_A_updates": 60,
+    "actual_arm_B_updates": 60,
+    "actual_total_updates": 720,
+    "planned_predict_calls": 64,
+    "actual_predict_calls": 64,
+    "extra_operations_beyond_budget": "нет",
+    "setup_reused_without_retraining": false
+  },
+  "cost_separately": {
+    "preparation_of_warm_start": {
+      "wall_ms": 26.9173,
+      "cpu_ms": 15.625,
+      "allocated_bytes": 964840,
+      "updates": 600
+    },
+    "new_training_arm_A": {
+      "wall_ms": 3.4935,
+      "cpu_ms": 0,
+      "allocated_bytes": 96520,
+      "updates": 60
+    },
+    "new_training_arm_B": {
+      "wall_ms": 2.7367,
+      "cpu_ms": 0,
+      "allocated_bytes": 96520,
+      "updates": 60
+    },
+    "note": "Стоимость подготовки записана отдельно и НЕ включена в стоимость нового обучения; экономию новых примеров нельзя приписывать бесплатной базе."
+  },
+  "accuracy_by_scope": [
+    {
+      "scope": "panel_all_16",
+      "rows": 16,
+      "at_initial": {
+        "correct": 0,
+        "of": 16
+      },
+      "at_warm": {
+        "correct": 8,
+        "of": 16
+      },
+      "at_A_after": {
+        "correct": 6,
+        "of": 16
+      },
+      "at_B_after": {
+        "correct": 11,
+        "of": 16
+      },
+      "constant_answer_ceiling": 6,
+      "input_function_ceiling": 12
+    },
+    {
+      "scope": "train_controls_12",
+      "rows": 12,
+      "at_initial": {
+        "correct": 0,
+        "of": 12
+      },
+      "at_warm": {
+        "correct": 6,
+        "of": 12
+      },
+      "at_A_after": {
+        "correct": 4,
+        "of": 12
+      },
+      "at_B_after": {
+        "correct": 8,
+        "of": 12
+      },
+      "constant_answer_ceiling": 4,
+      "input_function_ceiling": 9
+    },
+    {
+      "scope": "exam_4",
+      "rows": 4,
+      "at_initial": {
+        "correct": 0,
+        "of": 4
+      },
+      "at_warm": {
+        "correct": 2,
+        "of": 4
+      },
+      "at_A_after": {
+        "correct": 2,
+        "of": 4
+      },
+      "at_B_after": {
+        "correct": 3,
+        "of": 4
+      },
+      "constant_answer_ceiling": 2,
+      "input_function_ceiling": 3
+    },
+    {
+      "scope": "old_skill_warm_set_6",
+      "rows": 6,
+      "at_initial": {
+        "correct": 0,
+        "of": 6
+      },
+      "at_warm": {
+        "correct": 6,
+        "of": 6
+      },
+      "at_A_after": {
+        "correct": 0,
+        "of": 6
+      },
+      "at_B_after": {
+        "correct": 3,
+        "of": 6
+      },
+      "constant_answer_ceiling": 2,
+      "input_function_ceiling": 6
+    },
+    {
+      "scope": "new_skill_new_set_6",
+      "rows": 6,
+      "at_initial": {
+        "correct": 0,
+        "of": 6
+      },
+      "at_warm": {
+        "correct": 0,
+        "of": 6
+      },
+      "at_A_after": {
+        "correct": 4,
+        "of": 6
+      },
+      "at_B_after": {
+        "correct": 5,
+        "of": 6
+      },
+      "constant_answer_ceiling": 2,
+      "input_function_ceiling": 6
+    },
+    {
+      "scope": "old_only_inputs",
+      "rows": 4,
+      "at_initial": {
+        "correct": 0,
+        "of": 4
+      },
+      "at_warm": {
+        "correct": 4,
+        "of": 4
+      },
+      "at_A_after": {
+        "correct": 0,
+        "of": 4
+      },
+      "at_B_after": {
+        "correct": 4,
+        "of": 4
+      },
+      "constant_answer_ceiling": 3,
+      "input_function_ceiling": 4
+    },
+    {
+      "scope": "new_only_inputs",
+      "rows": 4,
+      "at_initial": {
+        "correct": 0,
+        "of": 4
+      },
+      "at_warm": {
+        "correct": 0,
+        "of": 4
+      },
+      "at_A_after": {
+        "correct": 3,
+        "of": 4
+      },
+      "at_B_after": {
+        "correct": 3,
+        "of": 4
+      },
+      "constant_answer_ceiling": 3,
+      "input_function_ceiling": 4
+    },
+    {
+      "scope": "conflicting_inputs",
+      "rows": 8,
+      "at_initial": {
+        "correct": 0,
+        "of": 8
+      },
+      "at_warm": {
+        "correct": 4,
+        "of": 8
+      },
+      "at_A_after": {
+        "correct": 3,
+        "of": 8
+      },
+      "at_B_after": {
+        "correct": 4,
+        "of": 8
+      },
+      "constant_answer_ceiling": 3,
+      "input_function_ceiling": 4
+    }
+  ],
+  "ceilings": [
+    {
+      "Scope": "panel_all_16",
+      "Rows": 16,
+      "ConstantBestCorrect": 6,
+      "ConstantBestToken": 3,
+      "ConstantBestTokenName": "SAVE",
+      "ConstantShare": 0.375,
+      "InputFunctionBestCorrect": 12,
+      "InputFunctionShare": 0.75
+    },
+    {
+      "Scope": "train_controls_12",
+      "Rows": 12,
+      "ConstantBestCorrect": 4,
+      "ConstantBestToken": 3,
+      "ConstantBestTokenName": "SAVE",
+      "ConstantShare": 0.3333333333333333,
+      "InputFunctionBestCorrect": 9,
+      "InputFunctionShare": 0.75
+    },
+    {
+      "Scope": "exam_4",
+      "Rows": 4,
+      "ConstantBestCorrect": 2,
+      "ConstantBestToken": 3,
+      "ConstantBestTokenName": "SAVE",
+      "ConstantShare": 0.5,
+      "InputFunctionBestCorrect": 3,
+      "InputFunctionShare": 0.75
+    },
+    {
+      "Scope": "old_skill_warm_set_6",
+      "Rows": 6,
+      "ConstantBestCorrect": 2,
+      "ConstantBestToken": 1,
+      "ConstantBestTokenName": "RETURN",
+      "ConstantShare": 0.3333333333333333,
+      "InputFunctionBestCorrect": 6,
+      "InputFunctionShare": 1
+    },
+    {
+      "Scope": "new_skill_new_set_6",
+      "Rows": 6,
+      "ConstantBestCorrect": 2,
+      "ConstantBestToken": 3,
+      "ConstantBestTokenName": "SAVE",
+      "ConstantShare": 0.3333333333333333,
+      "InputFunctionBestCorrect": 6,
+      "InputFunctionShare": 1
+    },
+    {
+      "Scope": "old_only_inputs",
+      "Rows": 4,
+      "ConstantBestCorrect": 3,
+      "ConstantBestToken": 3,
+      "ConstantBestTokenName": "SAVE",
+      "ConstantShare": 0.75,
+      "InputFunctionBestCorrect": 4,
+      "InputFunctionShare": 1
+    },
+    {
+      "Scope": "new_only_inputs",
+      "Rows": 4,
+      "ConstantBestCorrect": 3,
+      "ConstantBestToken": 5,
+      "ConstantBestTokenName": "AWAIT",
+      "ConstantShare": 0.75,
+      "InputFunctionBestCorrect": 4,
+      "InputFunctionShare": 1
+    },
+    {
+      "Scope": "conflicting_inputs",
+      "Rows": 8,
+      "ConstantBestCorrect": 3,
+      "ConstantBestToken": 1,
+      "ConstantBestTokenName": "RETURN",
+      "ConstantShare": 0.375,
+      "InputFunctionBestCorrect": 4,
+      "InputFunctionShare": 0.5
+    }
+  ],
+  "constant_answer_check": [
+    {
+      "point": "initial",
+      "distinct_answers": [
+        1,
+        5,
+        10,
+        11,
+        18,
+        20
+      ],
+      "is_single_constant": false,
+      "correct_all_16": 0,
+      "all_logits_finite": true
+    },
+    {
+      "point": "warm",
+      "distinct_answers": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "is_single_constant": false,
+      "correct_all_16": 8,
+      "all_logits_finite": true
+    },
+    {
+      "point": "A_after",
+      "distinct_answers": [
+        3,
+        5
+      ],
+      "is_single_constant": false,
+      "correct_all_16": 6,
+      "all_logits_finite": true
+    },
+    {
+      "point": "B_after",
+      "distinct_answers": [
+        0,
+        3,
+        5
+      ],
+      "is_single_constant": false,
+      "correct_all_16": 11,
+      "all_logits_finite": true
+    }
+  ],
+  "gained_and_lost": {
+    "arm_A_from_initial": {
+      "gained": 6,
+      "lost": 0,
+      "gained_rows": [
+        "c-f3-p1",
+        "c-f3-p3",
+        "c-f4-p1",
+        "c-f4-p3",
+        "e-t3",
+        "e-t4"
+      ],
+      "lost_rows": []
+    },
+    "arm_B_from_warm": {
+      "gained": 7,
+      "lost": 4,
+      "gained_rows": [
+        "c-f3-p1",
+        "c-f3-p2",
+        "c-f3-p3",
+        "c-f4-p1",
+        "c-f4-p3",
+        "e-t3",
+        "e-t4"
+      ],
+      "lost_rows": [
+        "c-f1-p1",
+        "c-f1-p3",
+        "c-f2-p2",
+        "e-t1"
+      ]
+    }
+  },
+  "retention_immediately_after_intervention": {
+    "measured_before_any_restoration": true,
+    "arm_B_old_skill_at_warm": 6,
+    "arm_B_old_skill_after": 3,
+    "arm_B_old_only_inputs_at_warm": 4,
+    "arm_B_old_only_inputs_after": 4,
+    "arm_A_old_only_inputs_after": 0,
+    "note": "OLD_ONLY — входы, которые встречаются только в подготовке (f1/f2) и не встречаются в новом обучении (f3/f4). Это честная проверка сохранности старого навыка: новое обучение этих входов не касается."
+  },
+  "new_task_quality": {
+    "rows": 8,
+    "arm_A_correct": 6,
+    "arm_B_correct": 7,
+    "difference_B_minus_A": 1
+  },
+  "refusals": {
+    "count": 0,
+    "note": "Контракт отказа этому механизму не назначен: сеть всегда возвращает наибольший логит. Отдельно записано, были ли логиты числовыми: нечисловые логиты дают запасной ответ 0, и это видно в сыром протоколе.",
+    "non_finite_logit_rows": [
+      {
+        "point": "initial",
+        "rows": 0
+      },
+      {
+        "point": "warm",
+        "rows": 0
+      },
+      {
+        "point": "A_after",
+        "rows": 0
+      },
+      {
+        "point": "B_after",
+        "rows": 0
+      }
+    ]
+  },
+  "resources": {
+    "wall_ms_total": 319.074,
+    "cpu_ms_total_process": 359.375,
+    "managed_heap_bytes_after": 4435936,
+    "managed_heap_bytes_after_collect": 1240552,
+    "process_peak_working_set_bytes": 43249664,
+    "process_working_set_bytes": 43249664,
+    "gc_collections": {
+      "gen0": 2,
+      "gen1": 2,
+      "gen2": 2
+    },
+    "vram_bytes": null,
+    "vram_note": "не измерено: вычисления только на процессоре, видеопамять не используется"
+  },
+  "model_structure": {
+    "shape": "22 → 32 → 22",
+    "layers_total": 3,
+    "layers_trainable": 3,
+    "layer_names": [
+      "embedding(22×32)",
+      "linear+ReLU(32×32)",
+      "linear(32×22)"
+    ],
+    "parameters_total": 2486,
+    "parameters_trainable": 2486,
+    "checkpoint_bytes": 9944,
+    "unit_levels": null,
+    "flow_levels": null,
+    "executed_depth": null,
+    "unit_flow_note": "n/a: изолированный хозяин опыта вызывает скопированную сеть напрямую; уровни ILogicalUnit/ILogicalFlow здесь не создаются и не исполняются."
+  },
+  "per_update_rates": {
+    "setup_ms_per_update": 0.044862167,
+    "arm_A_ms_per_update": 0.058225,
+    "arm_B_ms_per_update": 0.045611667,
+    "note": "Это крайне короткие измерения; разница в доли миллисекунды не отличима от шума запуска и не объясняется причинно."
+  },
+  "state_hashes": {
+    "s0_initial": "9d356f4e165b89d6387af3fe42e018bcec289f40a0f5fff4c849823aae1b0e6a",
+    "s1_warm": "b8509c5b3b1fd127f79b56dba2b7c733136cedee4371715e57d81682b0f17be7",
+    "arm_A_after": "7c1bd5fcf0ce4e37f74740b22fe1ccc2f044bf52f93fc3e10453188f010c0c1b",
+    "arm_B_after": "ba73e1e509439a24ff94879b16f2f28cf6ff566591e23fc364a64eef8085d7c8",
+    "warm_round_trip_ok": true
+  },
+  "continuation_completeness": {
+    "claim": "для этого механизма весов достаточно для точного продолжения обучения",
+    "evidence_kind": "чтение кода копии, не измерение",
+    "mutable_state_fields": [
+      "_embed",
+      "_w1",
+      "_b1",
+      "_w2",
+      "_b2"
+    ],
+    "covered_by_snapshot_and_load": true,
+    "optimizer_moments": "отсутствуют",
+    "training_time_rng": "отсутствует: Random читается только в конструкторе",
+    "example_order": "жёстко задан, не перемешивается"
+  },
+  "guard": [
+    {
+      "check": "подготовка выполнила ровно 600 обновлений либо честно переиспользована",
+      "ok": true,
+      "detail": "600"
+    },
+    {
+      "check": "плечо A выполнило ровно 60 обновлений",
+      "ok": true,
+      "detail": "60"
+    },
+    {
+      "check": "плечо B выполнило ровно 60 обновлений",
+      "ok": true,
+      "detail": "60"
+    },
+    {
+      "check": "суммарный бюджет обновлений не превышен",
+      "ok": true,
+      "detail": "720 из 720"
+    },
+    {
+      "check": "панель предъявлена ровно 64 раза по счётчику самих сетей",
+      "ok": true,
+      "detail": "64"
+    },
+    {
+      "check": "счётчик сетей совпал с числом записанных строк панели",
+      "ok": true,
+      "detail": "64 и 64"
+    },
+    {
+      "check": "плечо A стартовало из исходного S0",
+      "ok": true,
+      "detail": "9d356f4e165b89d6387af3fe42e018bcec289f40a0f5fff4c849823aae1b0e6a"
+    },
+    {
+      "check": "плечо B стартовало из тёплого состояния",
+      "ok": true,
+      "detail": "b8509c5b3b1fd127f79b56dba2b7c733136cedee4371715e57d81682b0f17be7"
+    },
+    {
+      "check": "перенос тёплых весов туда и обратно точен",
+      "ok": true,
+      "detail": "b8509c5b3b1fd127f79b56dba2b7c733136cedee4371715e57d81682b0f17be7"
+    },
+    {
+      "check": "состояние плеча A изменилось обучением",
+      "ok": true,
+      "detail": "7c1bd5fcf0ce4e37f74740b22fe1ccc2f044bf52f93fc3e10453188f010c0c1b"
+    },
+    {
+      "check": "состояние плеча B изменилось обучением",
+      "ok": true,
+      "detail": "ba73e1e509439a24ff94879b16f2f28cf6ff566591e23fc364a64eef8085d7c8"
+    },
+    {
+      "check": "состав панели одинаков во всех четырёх точках",
+      "ok": true,
+      "detail": "16 строк"
+    }
+  ],
+  "guard_all_ok": true
+}

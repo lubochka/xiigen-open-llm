@@ -1,0 +1,1303 @@
+{
+  "data_composition": {
+    "train_lines": 16,
+    "train_bytes": 497,
+    "train_chars_with_separators": 365,
+    "train_chars_without_separators": 350,
+    "chunk_occurrences": 83,
+    "distinct_chunks": 21,
+    "distinct_chunk_bytes": 158,
+    "vocabulary_ceiling": 393,
+    "vocabulary_ceiling_formula": "256 + (байт в различных кусках) - (число различных кусков)",
+    "exam_lines": 16,
+    "exam_bytes": 482,
+    "exam_chars": 350,
+    "distinct_chunks_listed": [
+      "Anna",
+      " opened",
+      " the",
+      " door",
+      "\n",
+      "Анна",
+      " открыла",
+      " дверь",
+      " closed",
+      " window",
+      " закрыла",
+      " окно",
+      "Boris",
+      "Борис",
+      " открыл",
+      " закрыл",
+      " did",
+      " not",
+      " open",
+      " не",
+      " close"
+    ]
+  },
+  "true_zero_no_training_at_all": {
+    "vocab_size": 0,
+    "eos_token": -1,
+    "encode_works": true,
+    "encode_total_tokens": 482,
+    "exact_roundtrip_lines": 0,
+    "empty_result_lines": 16,
+    "lines_total": 16,
+    "error_signal_present": false,
+    "error_signal_note": "тип возврата Decode — string; ни исключения, ни кода ошибки нет",
+    "rows": [
+      {
+        "line": "Anna opened the window",
+        "encode_token_count": 22,
+        "decode_result": "",
+        "decode_result_length": 0,
+        "exact_roundtrip": false
+      },
+      {
+        "line": "Анна открыла окно",
+        "encode_token_count": 32,
+        "decode_result": "",
+        "decode_result_length": 0,
+        "exact_roundtrip": false
+      },
+      {
+        "line": "Anna closed the door",
+        "encode_token_count": 20,
+        "decode_result": "",
+        "decode_result_length": 0,
+        "exact_roundtrip": false
+      },
+      {
+        "line": "Анна закрыла дверь",
+        "encode_token_count": 34,
+        "decode_result": "",
+        "decode_result_length": 0,
+        "exact_roundtrip": false
+      },
+      {
+        "line": "Boris opened the door",
+        "encode_token_count": 21,
+        "decode_result": "",
+        "decode_result_length": 0,
+        "exact_roundtrip": false
+      },
+      {
+        "line": "Борис открыл дверь",
+        "encode_token_count": 34,
+        "decode_result": "",
+        "decode_result_length": 0,
+        "exact_roundtrip": false
+      },
+      {
+        "line": "Boris closed the window",
+        "encode_token_count": 23,
+        "decode_result": "",
+        "decode_result_length": 0,
+        "exact_roundtrip": false
+      },
+      {
+        "line": "Борис закрыл окно",
+        "encode_token_count": 32,
+        "decode_result": "",
+        "decode_result_length": 0,
+        "exact_roundtrip": false
+      },
+      {
+        "line": "Anna did not open the window",
+        "encode_token_count": 28,
+        "decode_result": "",
+        "decode_result_length": 0,
+        "exact_roundtrip": false
+      },
+      {
+        "line": "Анна не открыла окно",
+        "encode_token_count": 37,
+        "decode_result": "",
+        "decode_result_length": 0,
+        "exact_roundtrip": false
+      },
+      {
+        "line": "Anna did not close the door",
+        "encode_token_count": 27,
+        "decode_result": "",
+        "decode_result_length": 0,
+        "exact_roundtrip": false
+      },
+      {
+        "line": "Анна не закрыла дверь",
+        "encode_token_count": 39,
+        "decode_result": "",
+        "decode_result_length": 0,
+        "exact_roundtrip": false
+      },
+      {
+        "line": "Boris did not open the door",
+        "encode_token_count": 27,
+        "decode_result": "",
+        "decode_result_length": 0,
+        "exact_roundtrip": false
+      },
+      {
+        "line": "Борис не открыл дверь",
+        "encode_token_count": 39,
+        "decode_result": "",
+        "decode_result_length": 0,
+        "exact_roundtrip": false
+      },
+      {
+        "line": "Boris did not close the window",
+        "encode_token_count": 30,
+        "decode_result": "",
+        "decode_result_length": 0,
+        "exact_roundtrip": false
+      },
+      {
+        "line": "Борис не закрыл окно",
+        "encode_token_count": 37,
+        "decode_result": "",
+        "decode_result_length": 0,
+        "exact_roundtrip": false
+      }
+    ]
+  },
+  "fingerprint_meter_calibration": {
+    "why_two_methods": "открытый отпечаток и открытая запись состояния идут через одну внутреннюю сериализацию (строки 556-576), поэтому одна неверная идиома в двух местах сделала бы собственную проверку ложно зелёной; второй способ сериализацию не использует вовсе",
+    "method_1": "отпечаток канонической сериализации, ComputeStateSha256, строки 176-179",
+    "method_2": "поведенческий: последовательности токенов на постоянном наборе проб плюс прямое чтение размера словаря",
+    "references": [
+      {
+        "reference": "два словаря на одном тексте",
+        "known_answer": "одинаково",
+        "serialization_method_said": "одинаково",
+        "behavioural_method_said": "одинаково",
+        "serialization_method_correct": true,
+        "behavioural_method_correct": true
+      },
+      {
+        "reference": "словарь на учебном тексте против словаря на экзаменационном",
+        "known_answer": "различно",
+        "serialization_method_said": "различно",
+        "behavioural_method_said": "различно",
+        "serialization_method_correct": true,
+        "behavioural_method_correct": true
+      },
+      {
+        "reference": "свежий словарь против обученного",
+        "known_answer": "различно",
+        "serialization_method_said": "различно",
+        "behavioural_method_said": "различно",
+        "serialization_method_correct": true,
+        "behavioural_method_correct": true
+      }
+    ],
+    "meter_usable": true
+  },
+  "arm_A_training": {
+    "arm": "A",
+    "learned_unit": "таблица слияний словаря кусочков слов",
+    "product_training_method": "01.Tokenizer/BpeTokenizer.cs::Train, строки 42-80",
+    "requested_vocab_size": 2048,
+    "actual_vocab_size": 336,
+    "learned_merges": 80,
+    "requested_size_reached": false,
+    "loop_exit_reason": "исчерпание соседних пар, строка 72 — без всякого признака наружу",
+    "eos_token": 335,
+    "training_seconds": 0.003946,
+    "training_allocated_bytes": 339232,
+    "state_sha256": "c323f30248fc23786f5d3892c6d32a3e6f47691513c40959c6321d6e0c988859",
+    "neural_updates": 0,
+    "neural_updates_note": "у словаря кусочков слов нейронных обновлений нет по устройству",
+    "model_layers_total_or_not_applicable": "не применяется",
+    "unit_flow_levels_or_not_applicable": "не применяется"
+  },
+  "arm_B_training": {
+    "arm": "B",
+    "learned_unit": "таблица слияний словаря кусочков слов",
+    "product_training_method": "01.Tokenizer/BpeTokenizer.cs::Train, строки 42-80",
+    "requested_vocab_size": 2048,
+    "actual_vocab_size": 336,
+    "learned_merges": 80,
+    "requested_size_reached": false,
+    "loop_exit_reason": "исчерпание соседних пар, строка 72 — без всякого признака наружу",
+    "eos_token": 335,
+    "training_seconds": 0.002735,
+    "training_allocated_bytes": 339232,
+    "state_sha256": "c323f30248fc23786f5d3892c6d32a3e6f47691513c40959c6321d6e0c988859",
+    "neural_updates": 0,
+    "neural_updates_note": "у словаря кусочков слов нейронных обновлений нет по устройству",
+    "model_layers_total_or_not_applicable": "не применяется",
+    "unit_flow_levels_or_not_applicable": "не применяется"
+  },
+  "extracted_vocabulary_count_arm_A": 336,
+  "extracted_vocabulary_count_arm_B": 336,
+  "panel_legal_streams": {
+    "what_this_panel_proves": "исправление не ломает законные случаи: на обученном словаре сборка обратно остаётся побайтово той же",
+    "lines_total": 16,
+    "total_tokens": 68,
+    "per_line_tokens": [
+      4,
+      3,
+      4,
+      3,
+      4,
+      3,
+      4,
+      3,
+      6,
+      4,
+      6,
+      4,
+      6,
+      4,
+      6,
+      4
+    ],
+    "exact_roundtrip_lines": 16,
+    "exact_roundtrip_degeneracy_threshold": 16,
+    "exact_roundtrip_trivial_rule_result": 16,
+    "exact_roundtrip_no_training_at_all_result": 0,
+    "exact_roundtrip_metric_is_degenerate": true,
+    "exact_roundtrip_degeneracy_note": "тривиальное правило (словарь 256 без слияний) даёт столько же точных сборок, сколько обученный словарь, поэтому показатель об обучении не говорит ничего",
+    "copy_matches_product_lines": 16,
+    "fix_matches_product_text_lines": 16,
+    "fixed_matches_product_bytes_lines": 16,
+    "guarded_matches_product_lines": 16,
+    "guarded_byte_identity_is_by_construction_not_measured": true,
+    "rows": [
+      {
+        "line": "Anna opened the window",
+        "token_count": 4,
+        "token_ids": [
+          275,
+          331,
+          263,
+          306
+        ],
+        "product_result": "Anna opened the window",
+        "exact_roundtrip": true,
+        "copy_matches_product": true,
+        "fix_accepted": true,
+        "fix_matches_product_text": true,
+        "fix_matches_product_bytes": true,
+        "guarded_matches_product": true
+      },
+      {
+        "line": "Анна открыла окно",
+        "token_count": 3,
+        "token_ids": [
+          286,
+          332,
+          312
+        ],
+        "product_result": "Анна открыла окно",
+        "exact_roundtrip": true,
+        "copy_matches_product": true,
+        "fix_accepted": true,
+        "fix_matches_product_text": true,
+        "fix_matches_product_bytes": true,
+        "guarded_matches_product": true
+      },
+      {
+        "line": "Anna closed the door",
+        "token_count": 4,
+        "token_ids": [
+          275,
+          333,
+          263,
+          282
+        ],
+        "product_result": "Anna closed the door",
+        "exact_roundtrip": true,
+        "copy_matches_product": true,
+        "fix_accepted": true,
+        "fix_matches_product_text": true,
+        "fix_matches_product_bytes": true,
+        "guarded_matches_product": true
+      },
+      {
+        "line": "Анна закрыла дверь",
+        "token_count": 3,
+        "token_ids": [
+          286,
+          334,
+          296
+        ],
+        "product_result": "Анна закрыла дверь",
+        "exact_roundtrip": true,
+        "copy_matches_product": true,
+        "fix_accepted": true,
+        "fix_matches_product_text": true,
+        "fix_matches_product_bytes": true,
+        "guarded_matches_product": true
+      },
+      {
+        "line": "Boris opened the door",
+        "token_count": 4,
+        "token_ids": [
+          315,
+          331,
+          263,
+          282
+        ],
+        "product_result": "Boris opened the door",
+        "exact_roundtrip": true,
+        "copy_matches_product": true,
+        "fix_accepted": true,
+        "fix_matches_product_text": true,
+        "fix_matches_product_bytes": true,
+        "guarded_matches_product": true
+      },
+      {
+        "line": "Борис открыл дверь",
+        "token_count": 3,
+        "token_ids": [
+          323,
+          289,
+          296
+        ],
+        "product_result": "Борис открыл дверь",
+        "exact_roundtrip": true,
+        "copy_matches_product": true,
+        "fix_accepted": true,
+        "fix_matches_product_text": true,
+        "fix_matches_product_bytes": true,
+        "guarded_matches_product": true
+      },
+      {
+        "line": "Boris closed the window",
+        "token_count": 4,
+        "token_ids": [
+          315,
+          333,
+          263,
+          306
+        ],
+        "product_result": "Boris closed the window",
+        "exact_roundtrip": true,
+        "copy_matches_product": true,
+        "fix_accepted": true,
+        "fix_matches_product_text": true,
+        "fix_matches_product_bytes": true,
+        "guarded_matches_product": true
+      },
+      {
+        "line": "Борис закрыл окно",
+        "token_count": 3,
+        "token_ids": [
+          323,
+          309,
+          312
+        ],
+        "product_result": "Борис закрыл окно",
+        "exact_roundtrip": true,
+        "copy_matches_product": true,
+        "fix_accepted": true,
+        "fix_matches_product_text": true,
+        "fix_matches_product_bytes": true,
+        "guarded_matches_product": true
+      },
+      {
+        "line": "Anna did not open the window",
+        "token_count": 6,
+        "token_ids": [
+          275,
+          325,
+          328,
+          279,
+          263,
+          306
+        ],
+        "product_result": "Anna did not open the window",
+        "exact_roundtrip": true,
+        "copy_matches_product": true,
+        "fix_accepted": true,
+        "fix_matches_product_text": true,
+        "fix_matches_product_bytes": true,
+        "guarded_matches_product": true
+      },
+      {
+        "line": "Анна не открыла окно",
+        "token_count": 4,
+        "token_ids": [
+          286,
+          330,
+          332,
+          312
+        ],
+        "product_result": "Анна не открыла окно",
+        "exact_roundtrip": true,
+        "copy_matches_product": true,
+        "fix_accepted": true,
+        "fix_matches_product_text": true,
+        "fix_matches_product_bytes": true,
+        "guarded_matches_product": true
+      },
+      {
+        "line": "Anna did not close the door",
+        "token_count": 6,
+        "token_ids": [
+          275,
+          325,
+          328,
+          335,
+          263,
+          282
+        ],
+        "product_result": "Anna did not close the door",
+        "exact_roundtrip": true,
+        "copy_matches_product": true,
+        "fix_accepted": true,
+        "fix_matches_product_text": true,
+        "fix_matches_product_bytes": true,
+        "guarded_matches_product": true
+      },
+      {
+        "line": "Анна не закрыла дверь",
+        "token_count": 4,
+        "token_ids": [
+          286,
+          330,
+          334,
+          296
+        ],
+        "product_result": "Анна не закрыла дверь",
+        "exact_roundtrip": true,
+        "copy_matches_product": true,
+        "fix_accepted": true,
+        "fix_matches_product_text": true,
+        "fix_matches_product_bytes": true,
+        "guarded_matches_product": true
+      },
+      {
+        "line": "Boris did not open the door",
+        "token_count": 6,
+        "token_ids": [
+          315,
+          325,
+          328,
+          279,
+          263,
+          282
+        ],
+        "product_result": "Boris did not open the door",
+        "exact_roundtrip": true,
+        "copy_matches_product": true,
+        "fix_accepted": true,
+        "fix_matches_product_text": true,
+        "fix_matches_product_bytes": true,
+        "guarded_matches_product": true
+      },
+      {
+        "line": "Борис не открыл дверь",
+        "token_count": 4,
+        "token_ids": [
+          323,
+          330,
+          289,
+          296
+        ],
+        "product_result": "Борис не открыл дверь",
+        "exact_roundtrip": true,
+        "copy_matches_product": true,
+        "fix_accepted": true,
+        "fix_matches_product_text": true,
+        "fix_matches_product_bytes": true,
+        "guarded_matches_product": true
+      },
+      {
+        "line": "Boris did not close the window",
+        "token_count": 6,
+        "token_ids": [
+          315,
+          325,
+          328,
+          335,
+          263,
+          306
+        ],
+        "product_result": "Boris did not close the window",
+        "exact_roundtrip": true,
+        "copy_matches_product": true,
+        "fix_accepted": true,
+        "fix_matches_product_text": true,
+        "fix_matches_product_bytes": true,
+        "guarded_matches_product": true
+      },
+      {
+        "line": "Борис не закрыл окно",
+        "token_count": 4,
+        "token_ids": [
+          323,
+          330,
+          309,
+          312
+        ],
+        "product_result": "Борис не закрыл окно",
+        "exact_roundtrip": true,
+        "copy_matches_product": true,
+        "fix_accepted": true,
+        "fix_matches_product_text": true,
+        "fix_matches_product_bytes": true,
+        "guarded_matches_product": true
+      }
+    ]
+  },
+  "panel_unknown_token_ids": {
+    "vocab_size_at_measurement": 336,
+    "unknown_means": "номер, которого нет в обученном словаре; до обучения такими были ВСЕ номера",
+    "cases_total": 8,
+    "detected_by_product": 0,
+    "detected_by_fix": 8,
+    "detection_degeneracy_threshold": 8,
+    "detection_trivial_rule_result": 8,
+    "detection_trivial_rule_note": "обнаружитель, который отказывает всегда и всем, получит столько же, сколько правильное исправление",
+    "detection_metric_is_degenerate_alone": true,
+    "detection_metric_valid_only_paired_with": "panel_legal_streams.fixed_matches_product_bytes_lines должно равняться числу законных строк",
+    "silent_loss_indistinguishable": 8,
+    "copy_agreed_with_product_cases": 8,
+    "cases": [
+      {
+        "case": "неизвестный номер в середине",
+        "stream": [
+          275,
+          336,
+          331,
+          263,
+          306
+        ],
+        "unknown_ids_in_stream": [
+          336
+        ],
+        "inserted_at_position": 1,
+        "product_result": "Anna opened the window",
+        "product_result_of_same_stream_without_unknown_ids": "Anna opened the window",
+        "product_results_are_indistinguishable": true,
+        "product_reported_error": false,
+        "product_detected_unknown_id": false,
+        "copy_agrees_with_product": true,
+        "remaining_bytes_are_valid_utf8": true,
+        "fix_accepted": false,
+        "fix_error_code": "TOKENIZER_DECODE_UNKNOWN_TOKEN_ID",
+        "fix_failed_position": 1,
+        "fix_failed_token_id": 336,
+        "fix_published_bytes": 0
+      },
+      {
+        "case": "неизвестный номер в начале",
+        "stream": [
+          336,
+          286,
+          332,
+          312
+        ],
+        "unknown_ids_in_stream": [
+          336
+        ],
+        "inserted_at_position": 0,
+        "product_result": "Анна открыла окно",
+        "product_result_of_same_stream_without_unknown_ids": "Анна открыла окно",
+        "product_results_are_indistinguishable": true,
+        "product_reported_error": false,
+        "product_detected_unknown_id": false,
+        "copy_agrees_with_product": true,
+        "remaining_bytes_are_valid_utf8": true,
+        "fix_accepted": false,
+        "fix_error_code": "TOKENIZER_DECODE_UNKNOWN_TOKEN_ID",
+        "fix_failed_position": 0,
+        "fix_failed_token_id": 336,
+        "fix_published_bytes": 0
+      },
+      {
+        "case": "неизвестный номер в конце",
+        "stream": [
+          275,
+          333,
+          263,
+          282,
+          336
+        ],
+        "unknown_ids_in_stream": [
+          336
+        ],
+        "inserted_at_position": 4,
+        "product_result": "Anna closed the door",
+        "product_result_of_same_stream_without_unknown_ids": "Anna closed the door",
+        "product_results_are_indistinguishable": true,
+        "product_reported_error": false,
+        "product_detected_unknown_id": false,
+        "copy_agrees_with_product": true,
+        "remaining_bytes_are_valid_utf8": true,
+        "fix_accepted": false,
+        "fix_error_code": "TOKENIZER_DECODE_UNKNOWN_TOKEN_ID",
+        "fix_failed_position": 4,
+        "fix_failed_token_id": 336,
+        "fix_published_bytes": 0
+      },
+      {
+        "case": "отрицательный номер",
+        "stream": [
+          286,
+          -1,
+          334,
+          296
+        ],
+        "unknown_ids_in_stream": [
+          -1
+        ],
+        "inserted_at_position": 1,
+        "product_result": "Анна закрыла дверь",
+        "product_result_of_same_stream_without_unknown_ids": "Анна закрыла дверь",
+        "product_results_are_indistinguishable": true,
+        "product_reported_error": false,
+        "product_detected_unknown_id": false,
+        "copy_agrees_with_product": true,
+        "remaining_bytes_are_valid_utf8": true,
+        "fix_accepted": false,
+        "fix_error_code": "TOKENIZER_DECODE_UNKNOWN_TOKEN_ID",
+        "fix_failed_position": 1,
+        "fix_failed_token_id": -1,
+        "fix_published_bytes": 0
+      },
+      {
+        "case": "наибольшее целое как номер",
+        "stream": [
+          315,
+          2147483647,
+          331,
+          263,
+          282
+        ],
+        "unknown_ids_in_stream": [
+          2147483647
+        ],
+        "inserted_at_position": 1,
+        "product_result": "Boris opened the door",
+        "product_result_of_same_stream_without_unknown_ids": "Boris opened the door",
+        "product_results_are_indistinguishable": true,
+        "product_reported_error": false,
+        "product_detected_unknown_id": false,
+        "copy_agrees_with_product": true,
+        "remaining_bytes_are_valid_utf8": true,
+        "fix_accepted": false,
+        "fix_error_code": "TOKENIZER_DECODE_UNKNOWN_TOKEN_ID",
+        "fix_failed_position": 1,
+        "fix_failed_token_id": 2147483647,
+        "fix_published_bytes": 0
+      },
+      {
+        "case": "заведомо большой номер 100000",
+        "stream": [
+          323,
+          100000,
+          289,
+          296
+        ],
+        "unknown_ids_in_stream": [
+          100000
+        ],
+        "inserted_at_position": 1,
+        "product_result": "Борис открыл дверь",
+        "product_result_of_same_stream_without_unknown_ids": "Борис открыл дверь",
+        "product_results_are_indistinguishable": true,
+        "product_reported_error": false,
+        "product_detected_unknown_id": false,
+        "copy_agrees_with_product": true,
+        "remaining_bytes_are_valid_utf8": true,
+        "fix_accepted": false,
+        "fix_error_code": "TOKENIZER_DECODE_UNKNOWN_TOKEN_ID",
+        "fix_failed_position": 1,
+        "fix_failed_token_id": 100000,
+        "fix_published_bytes": 0
+      },
+      {
+        "case": "два неизвестных номера",
+        "stream": [
+          315,
+          336,
+          333,
+          341,
+          263,
+          306
+        ],
+        "unknown_ids_in_stream": [
+          336,
+          341
+        ],
+        "inserted_at_position": 1,
+        "product_result": "Boris closed the window",
+        "product_result_of_same_stream_without_unknown_ids": "Boris closed the window",
+        "product_results_are_indistinguishable": true,
+        "product_reported_error": false,
+        "product_detected_unknown_id": false,
+        "copy_agrees_with_product": true,
+        "remaining_bytes_are_valid_utf8": true,
+        "fix_accepted": false,
+        "fix_error_code": "TOKENIZER_DECODE_UNKNOWN_TOKEN_ID",
+        "fix_failed_position": 1,
+        "fix_failed_token_id": 336,
+        "fix_published_bytes": 0
+      },
+      {
+        "case": "поток только из неизвестных номеров",
+        "stream": [
+          336,
+          337,
+          338
+        ],
+        "unknown_ids_in_stream": [
+          336,
+          337,
+          338
+        ],
+        "inserted_at_position": 0,
+        "product_result": "",
+        "product_result_of_same_stream_without_unknown_ids": "",
+        "product_results_are_indistinguishable": true,
+        "product_reported_error": false,
+        "product_detected_unknown_id": false,
+        "copy_agrees_with_product": true,
+        "remaining_bytes_are_valid_utf8": true,
+        "fix_accepted": false,
+        "fix_error_code": "TOKENIZER_DECODE_UNKNOWN_TOKEN_ID",
+        "fix_failed_position": 0,
+        "fix_failed_token_id": 336,
+        "fix_published_bytes": 0
+      }
+    ]
+  },
+  "trivial_rule_vocab_256": {
+    "requested_vocab_size": 256,
+    "actual_vocab_size": 256,
+    "learned_merges": 0,
+    "exam_total_tokens": 482,
+    "exact_roundtrip_lines": 16,
+    "lines_total": 16,
+    "passport_control_id_256": {
+      "without_appended_256": "Anna opened the window",
+      "with_appended_256": "Anna opened the window",
+      "results_identical": true,
+      "product_detected_id_256": false,
+      "fix_detected_id_256": true,
+      "fix_failed_position": 22,
+      "fix_failed_token_id": 256
+    },
+    "product_detected_id_256": false,
+    "fix_detected_id_256": true
+  },
+  "product_generator_reachability": {
+    "what_this_leg_proves": "дефект достижим обычным продуктовым путём генерации, а не только прямым вызовом библиотеки; неизвестный номер возникает естественно из разрыва между запрошенным и фактическим размером словаря",
+    "model_is_not_trained": true,
+    "model_role": "контролируемый источник номеров токенов для настоящего продуктового генератора; обучаемая единица опыта — таблица слияний словаря, не эта модель",
+    "ordinary_path": "09.Inference/TextGenerator.cs строки 75-90, проверок номеров нет",
+    "detailed_path": "09.Inference/TextGenerator.cs строки 129-133, проверки в строках 188-190 и 230-231",
+    "actual_vocab_size": 336,
+    "prompt": "Anna opened the",
+    "eos_token_passed_to_both_paths": 335,
+    "max_new_tokens": 8,
+    "seeds": 20,
+    "configurations": [
+      {
+        "configuration": "вызывающий поверил запрошенному размеру словаря",
+        "model_vocab_size": 2048,
+        "tokenizer_vocab_size": 336,
+        "unknown_id_share_of_model_range": 0.8359,
+        "seeds_total": 20,
+        "ordinary_answered_while_detailed_refused": 19,
+        "detailed_refused_seeds": 19,
+        "both_answered_and_texts_identical": 1,
+        "ordinary_returned_empty_answer": 4,
+        "model_build_error": null,
+        "rows": [
+          {
+            "seed": 1,
+            "ordinary_answered": true,
+            "ordinary_text": "�",
+            "ordinary_text_bytes": 3,
+            "ordinary_error": null,
+            "detailed_refused": true,
+            "detailed_error": "TEXT_GENERATOR_TOKEN_ID_INVALID",
+            "detailed_text": null,
+            "texts_identical": false
+          },
+          {
+            "seed": 2,
+            "ordinary_answered": true,
+            "ordinary_text": "�",
+            "ordinary_text_bytes": 3,
+            "ordinary_error": null,
+            "detailed_refused": true,
+            "detailed_error": "TEXT_GENERATOR_TOKEN_ID_INVALID",
+            "detailed_text": null,
+            "texts_identical": false
+          },
+          {
+            "seed": 3,
+            "ordinary_answered": true,
+            "ordinary_text": "�",
+            "ordinary_text_bytes": 3,
+            "ordinary_error": null,
+            "detailed_refused": true,
+            "detailed_error": "TEXT_GENERATOR_TOKEN_ID_INVALID",
+            "detailed_text": null,
+            "texts_identical": false
+          },
+          {
+            "seed": 4,
+            "ordinary_answered": true,
+            "ordinary_text": "\u0017o",
+            "ordinary_text_bytes": 2,
+            "ordinary_error": null,
+            "detailed_refused": true,
+            "detailed_error": "TEXT_GENERATOR_TOKEN_ID_INVALID",
+            "detailed_text": null,
+            "texts_identical": false
+          },
+          {
+            "seed": 5,
+            "ordinary_answered": true,
+            "ordinary_text": "Борис",
+            "ordinary_text_bytes": 10,
+            "ordinary_error": null,
+            "detailed_refused": true,
+            "detailed_error": "TEXT_GENERATOR_TOKEN_ID_INVALID",
+            "detailed_text": null,
+            "texts_identical": false
+          },
+          {
+            "seed": 6,
+            "ordinary_answered": true,
+            "ordinary_text": "",
+            "ordinary_text_bytes": 0,
+            "ordinary_error": null,
+            "detailed_refused": true,
+            "detailed_error": "TEXT_GENERATOR_TOKEN_ID_INVALID",
+            "detailed_text": null,
+            "texts_identical": false
+          },
+          {
+            "seed": 7,
+            "ordinary_answered": true,
+            "ordinary_text": "th",
+            "ordinary_text_bytes": 2,
+            "ordinary_error": null,
+            "detailed_refused": true,
+            "detailed_error": "TEXT_GENERATOR_TOKEN_ID_INVALID",
+            "detailed_text": null,
+            "texts_identical": false
+          },
+          {
+            "seed": 8,
+            "ordinary_answered": true,
+            "ordinary_text": " close",
+            "ordinary_text_bytes": 6,
+            "ordinary_error": null,
+            "detailed_refused": true,
+            "detailed_error": "TEXT_GENERATOR_TOKEN_ID_INVALID",
+            "detailed_text": null,
+            "texts_identical": false
+          },
+          {
+            "seed": 9,
+            "ordinary_answered": true,
+            "ordinary_text": "~",
+            "ordinary_text_bytes": 1,
+            "ordinary_error": null,
+            "detailed_refused": true,
+            "detailed_error": "TEXT_GENERATOR_TOKEN_ID_INVALID",
+            "detailed_text": null,
+            "texts_identical": false
+          },
+          {
+            "seed": 10,
+            "ordinary_answered": true,
+            "ordinary_text": "",
+            "ordinary_text_bytes": 0,
+            "ordinary_error": null,
+            "detailed_refused": true,
+            "detailed_error": "TEXT_GENERATOR_TOKEN_ID_INVALID",
+            "detailed_text": null,
+            "texts_identical": false
+          },
+          {
+            "seed": 11,
+            "ordinary_answered": true,
+            "ordinary_text": "�",
+            "ordinary_text_bytes": 3,
+            "ordinary_error": null,
+            "detailed_refused": true,
+            "detailed_error": "TEXT_GENERATOR_TOKEN_ID_INVALID",
+            "detailed_text": null,
+            "texts_identical": false
+          },
+          {
+            "seed": 12,
+            "ordinary_answered": true,
+            "ordinary_text": "Борис�p",
+            "ordinary_text_bytes": 14,
+            "ordinary_error": null,
+            "detailed_refused": true,
+            "detailed_error": "TEXT_GENERATOR_TOKEN_ID_INVALID",
+            "detailed_text": null,
+            "texts_identical": false
+          },
+          {
+            "seed": 13,
+            "ordinary_answered": true,
+            "ordinary_text": "l",
+            "ordinary_text_bytes": 1,
+            "ordinary_error": null,
+            "detailed_refused": true,
+            "detailed_error": "TEXT_GENERATOR_TOKEN_ID_INVALID",
+            "detailed_text": null,
+            "texts_identical": false
+          },
+          {
+            "seed": 14,
+            "ordinary_answered": true,
+            "ordinary_text": "T",
+            "ordinary_text_bytes": 1,
+            "ordinary_error": null,
+            "detailed_refused": true,
+            "detailed_error": "TEXT_GENERATOR_TOKEN_ID_INVALID",
+            "detailed_text": null,
+            "texts_identical": false
+          },
+          {
+            "seed": 15,
+            "ordinary_answered": true,
+            "ordinary_text": "",
+            "ordinary_text_bytes": 0,
+            "ordinary_error": null,
+            "detailed_refused": true,
+            "detailed_error": "TEXT_GENERATOR_TOKEN_ID_INVALID",
+            "detailed_text": null,
+            "texts_identical": false
+          },
+          {
+            "seed": 16,
+            "ordinary_answered": true,
+            "ordinary_text": "��",
+            "ordinary_text_bytes": 6,
+            "ordinary_error": null,
+            "detailed_refused": true,
+            "detailed_error": "TEXT_GENERATOR_TOKEN_ID_INVALID",
+            "detailed_text": null,
+            "texts_identical": false
+          },
+          {
+            "seed": 17,
+            "ordinary_answered": true,
+            "ordinary_text": "",
+            "ordinary_text_bytes": 0,
+            "ordinary_error": null,
+            "detailed_refused": true,
+            "detailed_error": "TEXT_GENERATOR_TOKEN_ID_INVALID",
+            "detailed_text": null,
+            "texts_identical": false
+          },
+          {
+            "seed": 18,
+            "ordinary_answered": true,
+            "ordinary_text": "��",
+            "ordinary_text_bytes": 6,
+            "ordinary_error": null,
+            "detailed_refused": true,
+            "detailed_error": "TEXT_GENERATOR_TOKEN_ID_INVALID",
+            "detailed_text": null,
+            "texts_identical": false
+          },
+          {
+            "seed": 19,
+            "ordinary_answered": true,
+            "ordinary_text": "�",
+            "ordinary_text_bytes": 3,
+            "ordinary_error": null,
+            "detailed_refused": true,
+            "detailed_error": "TEXT_GENERATOR_TOKEN_ID_INVALID",
+            "detailed_text": null,
+            "texts_identical": false
+          },
+          {
+            "seed": 20,
+            "ordinary_answered": true,
+            "ordinary_text": " close",
+            "ordinary_text_bytes": 6,
+            "ordinary_error": null,
+            "detailed_refused": false,
+            "detailed_error": null,
+            "detailed_text": " close",
+            "texts_identical": true
+          }
+        ]
+      },
+      {
+        "configuration": "вызывающий прочитал фактический размер словаря",
+        "model_vocab_size": 336,
+        "tokenizer_vocab_size": 336,
+        "unknown_id_share_of_model_range": 0,
+        "seeds_total": 20,
+        "ordinary_answered_while_detailed_refused": 0,
+        "detailed_refused_seeds": 0,
+        "both_answered_and_texts_identical": 20,
+        "ordinary_returned_empty_answer": 0,
+        "model_build_error": null,
+        "rows": [
+          {
+            "seed": 1,
+            "ordinary_answered": true,
+            "ordinary_text": "G&� �ӥw no",
+            "ordinary_text_bytes": 15,
+            "ordinary_error": null,
+            "detailed_refused": false,
+            "detailed_error": null,
+            "detailed_text": "G&� �ӥw no",
+            "texts_identical": true
+          },
+          {
+            "seed": 2,
+            "ordinary_answered": true,
+            "ordinary_text": "�/ открыла\u001B^��",
+            "ordinary_text_bytes": 27,
+            "ordinary_error": null,
+            "detailed_refused": false,
+            "detailed_error": null,
+            "detailed_text": "�/ открыла\u001B^��",
+            "texts_identical": true
+          },
+          {
+            "seed": 3,
+            "ordinary_answered": true,
+            "ordinary_text": "Wкр�edC�<SБ�",
+            "ordinary_text_bytes": 21,
+            "ordinary_error": null,
+            "detailed_refused": false,
+            "detailed_error": null,
+            "detailed_text": "Wкр�edC�<SБ�",
+            "texts_identical": true
+          },
+          {
+            "seed": 4,
+            "ordinary_answered": true,
+            "ordinary_text": "р opened��\u0004\u0014�",
+            "ordinary_text_bytes": 20,
+            "ordinary_error": null,
+            "detailed_refused": false,
+            "detailed_error": null,
+            "detailed_text": "р opened��\u0004\u0014�",
+            "texts_identical": true
+          },
+          {
+            "seed": 5,
+            "ordinary_answered": true,
+            "ordinary_text": "iR:� окн�+Boris",
+            "ordinary_text_bytes": 22,
+            "ordinary_error": null,
+            "detailed_refused": false,
+            "detailed_error": null,
+            "detailed_text": "iR:� окн�+Boris",
+            "texts_identical": true
+          },
+          {
+            "seed": 6,
+            "ordinary_answered": true,
+            "ordinary_text": "кр��Бори�Ann закрыл th�u",
+            "ordinary_text_bytes": 44,
+            "ordinary_error": null,
+            "detailed_refused": false,
+            "detailed_error": null,
+            "detailed_text": "кр��Бори�Ann закрыл th�u",
+            "texts_identical": true
+          },
+          {
+            "seed": 7,
+            "ordinary_answered": true,
+            "ordinary_text": "xBoris�\u0017X�\u0015Bor",
+            "ordinary_text_bytes": 18,
+            "ordinary_error": null,
+            "detailed_refused": false,
+            "detailed_error": null,
+            "detailed_text": "xBoris�\u0017X�\u0015Bor",
+            "texts_identical": true
+          },
+          {
+            "seed": 8,
+            "ordinary_answered": true,
+            "ordinary_text": " открыл\u001Bsb����",
+            "ordinary_text_bytes": 28,
+            "ordinary_error": null,
+            "detailed_refused": false,
+            "detailed_error": null,
+            "detailed_text": " открыл\u001Bsb����",
+            "texts_identical": true
+          },
+          {
+            "seed": 9,
+            "ordinary_answered": true,
+            "ordinary_text": "��\u0017�J� didБори�",
+            "ordinary_text_bytes": 29,
+            "ordinary_error": null,
+            "detailed_refused": false,
+            "detailed_error": null,
+            "detailed_text": "��\u0017�J� didБори�",
+            "texts_identical": true
+          },
+          {
+            "seed": 10,
+            "ordinary_answered": true,
+            "ordinary_text": "Бор�� the��}��",
+            "ordinary_text_bytes": 29,
+            "ordinary_error": null,
+            "detailed_refused": false,
+            "detailed_error": null,
+            "detailed_text": "Бор�� the��}��",
+            "texts_identical": true
+          },
+          {
+            "seed": 11,
+            "ordinary_answered": true,
+            "ordinary_text": "�\f� закрылRPкр�Bori",
+            "ordinary_text_bytes": 33,
+            "ordinary_error": null,
+            "detailed_refused": false,
+            "detailed_error": null,
+            "detailed_text": "�\f� закрылRPкр�Bori",
+            "texts_identical": true
+          },
+          {
+            "seed": 12,
+            "ordinary_answered": true,
+            "ordinary_text": " закрылаw*\r�\u0011R�",
+            "ordinary_text_bytes": 26,
+            "ordinary_error": null,
+            "detailed_refused": false,
+            "detailed_error": null,
+            "detailed_text": " закрылаw*\r�\u0011R�",
+            "texts_identical": true
+          },
+          {
+            "seed": 13,
+            "ordinary_answered": true,
+            "ordinary_text": "��р�o\u0019 ок� no",
+            "ordinary_text_bytes": 24,
+            "ordinary_error": null,
+            "detailed_refused": false,
+            "detailed_error": null,
+            "detailed_text": "��р�o\u0019 ок� no",
+            "texts_identical": true
+          },
+          {
+            "seed": 14,
+            "ordinary_answered": true,
+            "ordinary_text": "\bBor���Анна4�",
+            "ordinary_text_bytes": 25,
+            "ordinary_error": null,
+            "detailed_refused": false,
+            "detailed_error": null,
+            "detailed_text": "\bBor���Анна4�",
+            "texts_identical": true
+          },
+          {
+            "seed": 15,
+            "ordinary_answered": true,
+            "ordinary_text": "�Z`� н���Boris",
+            "ordinary_text_bytes": 25,
+            "ordinary_error": null,
+            "detailed_refused": false,
+            "detailed_error": null,
+            "detailed_text": "�Z`� н���Boris",
+            "texts_identical": true
+          },
+          {
+            "seed": 16,
+            "ordinary_answered": true,
+            "ordinary_text": "\f�Б� di��\u0013�",
+            "ordinary_text_bytes": 22,
+            "ordinary_error": null,
+            "detailed_refused": false,
+            "detailed_error": null,
+            "detailed_text": "\f�Б� di��\u0013�",
+            "texts_identical": true
+          },
+          {
+            "seed": 17,
+            "ordinary_answered": true,
+            "ordinary_text": "� t�V wi{� н�",
+            "ordinary_text_bytes": 22,
+            "ordinary_error": null,
+            "detailed_refused": false,
+            "detailed_error": null,
+            "detailed_text": "� t�V wi{� н�",
+            "texts_identical": true
+          },
+          {
+            "seed": 18,
+            "ordinary_answered": true,
+            "ordinary_text": "\u001A,Ly`R no~",
+            "ordinary_text_bytes": 10,
+            "ordinary_error": null,
+            "detailed_refused": false,
+            "detailed_error": null,
+            "detailed_text": "\u001A,Ly`R no~",
+            "texts_identical": true
+          },
+          {
+            "seed": 19,
+            "ordinary_answered": true,
+            "ordinary_text": "�y\u0014�Anna@� di",
+            "ordinary_text_bytes": 19,
+            "ordinary_error": null,
+            "detailed_refused": false,
+            "detailed_error": null,
+            "detailed_text": "�y\u0014�Anna@� di",
+            "texts_identical": true
+          },
+          {
+            "seed": 20,
+            "ordinary_answered": true,
+            "ordinary_text": ".�� cV\u000B do�",
+            "ordinary_text_bytes": 17,
+            "ordinary_error": null,
+            "detailed_refused": false,
+            "detailed_error": null,
+            "detailed_text": ".�� cV\u000B do�",
+            "texts_identical": true
+          }
+        ]
+      }
+    ]
+  },
+  "arm_A_fingerprints_after_everything": {
+    "serialization": "c323f30248fc",
+    "behavioural": "721d6231e540"
+  },
+  "state_unchanged_by_reading": true,
+  "budget": {
+    "assigned_by_executor_design": {
+      "real_product_training_calls": 4,
+      "note": "два плеча опыта, тривиальное правило, и один близнец для калибровки"
+    },
+    "actual_measured": {
+      "real_product_training_calls": 6,
+      "encode_calls": 180,
+      "product_decode_calls": 114,
+      "copy_decode_calls": 24,
+      "fixed_decode_calls": 25,
+      "guarded_decode_calls": 16,
+      "ordinary_generate_calls": 40,
+      "detailed_generate_calls": 40
+    },
+    "neural_segment_of_the_passport": {
+      "executed": false,
+      "kind_of_zero": "не исполнялось — настоящий ноль исполнений, а не отсутствие измерения",
+      "reason": "общий обученный старт h64-rms-row/v1 использует словарь \"codec\": \"byte-identity-256\" и продуктовый BpeTokenizer не использует вовсе; живое указание владельца назначило эталоном устройства девяносто восьмой опыт с тем же словарём кусочков слов"
+    }
+  },
+  "process_cost": {
+    "peak_working_set_bytes": 55885824,
+    "total_processor_seconds": 2.719,
+    "note": "на весь процесс, включая запуск среды выполнения; как разность между плечами непригодно"
+  },
+  "execution_status": "COMPLETED",
+  "elapsed_seconds": 2.472
+}

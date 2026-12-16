@@ -1,0 +1,63 @@
+{
+  "trained_unit_manifest": {
+    "unit_id": "p3201-u-or-route-unit",
+    "unit_role": "skill-route-selector",
+    "domain_tag": "orchestration-route",
+    "training_example_count": 8,
+    "vector_dimensions": 64,
+    "k": 1,
+    "confidence_floor": 0,
+    "training_time_ms": 710.5005,
+    "managed_allocation_bytes": 442800,
+    "tokenizer_kind": "01.Tokenizer:BpeTokenizer",
+    "vector_index_kind": "06.VectorSearch:HnswIndex",
+    "ingredient_ids": [
+      "01.Tokenizer:BpeTokenizer",
+      "06.VectorSearch:HnswIndex",
+      "logical-predicate-vector-tier",
+      "knn-nearest-neighbour-selection"
+    ]
+  },
+  "s0_state": {
+    "how_shared": "обучение выполнено один раз; обученный экземпляр неизменяем после Train (ExecuteAsync только читает), поэтому оба плеча независимо читают одно и то же состояние S0",
+    "export_import_api": "в KnnLogicalUnit нет открытых ExportCheckpoint/ImportCheckpoint; клонирование файлом невозможно, разделение доказано отпечатком состояния",
+    "fingerprint_after_train": "750a2d74e57c8fed255f24c2857315053b70ac956ca3acbb1114f74eedac4748",
+    "fingerprint_after_s0_readout": "750a2d74e57c8fed255f24c2857315053b70ac956ca3acbb1114f74eedac4748",
+    "fingerprint_after_both_arms": "750a2d74e57c8fed255f24c2857315053b70ac956ca3acbb1114f74eedac4748",
+    "unchanged": true
+  },
+  "negative_control": {
+    "input": "translate a greeting",
+    "in_training_set": false,
+    "unit_answered": true,
+    "unit_error_code": "",
+    "unit_route": "build-first",
+    "unit_skill_id": "buildSkill",
+    "unit_confidence": 0.4472,
+    "arm_a_selected": "reviewSkill",
+    "arm_b_selected": "buildSkill",
+    "refusal_contract": "у назначенного механизма договора на отказ нет: ни KnnLogicalUnit, ни отбор навыка не обязаны отказывать на постороннем входе, поэтому отказ здесь не требуется и его отсутствие не является ошибкой",
+    "observed_behaviour": "ответ выдан"
+  },
+  "retention": {
+    "applicable": false,
+    "reason": "назначенный бюджет не содержит вмешательства в память: память обучается один раз и далее только читается, восстановления и повреждения состояния нет, поэтому проверка удержания неприменима"
+  },
+  "extra_operations_beyond_budget": [
+    {
+      "operation": "разбор входов и условий в метки семейств слов (FamilyCollapser.CollapseString)",
+      "count": 14,
+      "reason": "арифметическое доказательство наличия или отсутствия различающего условия; к запросам к обученной памяти не относится"
+    },
+    {
+      "operation": "отрицательный контроль «translate a greeting»: один запрос к памяти и два отбора (по одному на плечо)",
+      "count": 3,
+      "reason": "обязательный контроль постановки; в назначенный бюджет 48 запросов не входит"
+    },
+    {
+      "operation": "снятие отпечатка обученного состояния по сведениям о модели (без обращений к памяти)",
+      "count": 3,
+      "reason": "доказательство, что оба плеча читали одно и то же обученное состояние и что оно не изменилось"
+    }
+  ]
+}

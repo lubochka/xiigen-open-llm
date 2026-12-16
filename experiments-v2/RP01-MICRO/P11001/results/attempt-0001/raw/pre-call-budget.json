@@ -1,0 +1,36 @@
+{
+  "meaning": "все плановые операции, зарегистрированные ДО первого обращения к обучаемой модели",
+  "planned_native_fits": 1,
+  "planned_optimizer_updates": 2400,
+  "planned_native_predict_calls": 32,
+  "planned_adapter_predict_calls": 32,
+  "planned_predict_total": 64,
+  "planned_backward_calls": "0 отдельных: обратный проход входит в каждый TrainStep и отдельно не назначается",
+  "planned_warmups": 0,
+  "planned_matrix_op_calls": {
+    "meaning": "физические вызовы продуктового ядра умножения матрицы на вектор",
+    "planned_by_category": {
+      "контроль компонента на искусственных матрицах": 4,
+      "контроль компонента на обученной матрице": 6,
+      "контроль: повторный вызов с тем же входом": 1,
+      "плечо A: обычное умножение": 16,
+      "плечо B: умножение с набором команд SIMD": 16
+    },
+    "planned_total": 43,
+    "actual_total": 0,
+    "actual_by_category": {},
+    "actual_by_operation": {},
+    "kernel_ticks_by_category": {},
+    "unique_inputs": 0,
+    "unique_inputs_is_not_call_count": true,
+    "note": "план до начала работы"
+  },
+  "report_only_arithmetic": "эталон двойной точности и границы допуска считаются вне ядра и в ведомость вызовов не попадают",
+  "panel_size": 16,
+  "panel_deterministic_ceiling": 12,
+  "panel_constant_answer_ceiling": 6,
+  "panel_constant_answer_token": 3,
+  "panel_constant_answer_name": "SAVE",
+  "ceiling_meaning": "при детерминированном ответе по наибольшему логиту панель из 16 вопросов достижима не более чем на 12: один и тот же вход объявлен с разными правильными ответами, и это намеренный конфликт набора",
+  "constant_meaning": "сеть, всегда отвечающая «SAVE», закроет 6 из 16; результат не выше этого числа не доказывает различение маршрутов"
+}

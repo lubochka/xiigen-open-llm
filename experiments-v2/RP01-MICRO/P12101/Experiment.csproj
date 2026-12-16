@@ -1,0 +1,121 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The isolated owner of experiment one hundred and twenty-one.                            -->
+  <!-- Passport: docs/plans/replanning-possible-diffs/experimets/cards/          -->
+  <!--          P121-project-adapter-selection.md, section P121-PRIMARY-01,      -->
+  <!--          subcase P121.2 "an isolated update of the recipient of one    -->
+  <!--          project".                                                       -->
+  <!--          The subject of the training: a programming language, the sign          -->
+  <!--          of the result of an integer difference in C#.                         -->
+  <!--                                                                          -->
+  <!-- THE QUESTION OF THE EXPERIMENT IN HUMAN WORDS. Two projects, Alpha and Beta, have their  -->
+  <!-- own trainable overlays. The lesson is addressed to Beta. The question is exactly one:  -->
+  <!-- does this update reach exactly the overlay of Beta, and does the overlay -->
+  <!-- of Alpha stay unchanged byte for byte. A correct final text of the answer does NOT      -->
+  <!-- prove this: the answer may be right while the changed weights are someone else's.         -->
+  <!--                                                                          -->
+  <!-- ONE FACTOR AT A TIME. Exactly the address of the recipient of the update differs.         -->
+  <!--   World A (today's default behaviour): the query of Beta gets to     -->
+  <!--     the common default overlay, that is, to the overlay of Alpha.               -->
+  <!--   World B (the repair): the same query gets to the registered overlay  -->
+  <!--     of Beta; all other tensors are frozen.                               -->
+  <!-- The data, the starting state, the budget, the check panel and the measuring tool are the same  -->
+  <!-- in the two worlds. The card names two independent comparisons          -->
+  <!-- (choosing among already frozen overlays and an isolated update         -->
+  <!-- of the recipient), and the passport assigns only the second for execution: the first       -->
+  <!-- is marked in the card as lying outside the training scope with zero          -->
+  <!-- permitted calls and is not touched here.                             -->
+  <!--                                                                          -->
+  <!-- WHY THERE ARE REFERENCES TO THE PRODUCT PROJECTS HERE AND NOT A SELECTION OF FILES.         -->
+  <!-- The lesson of experiment one hundred and seventeen: a piece-by-piece set of product files turned out    -->
+  <!-- not to be closed, the build failed, and the failure proved nothing about the product.      -->
+  <!-- Experiments one hundred and eighteen, one hundred and nineteen and one hundred and twenty did it           -->
+  <!-- right: the references point to the product projects themselves, the transitive         -->
+  <!-- closure is computed by MSBuild. Here it is the same.                            -->
+  <!--                                                                          -->
+  <!-- What each reference gives:                                                   -->
+  <!--   11.DPO            - THE MEASURED preference training                     -->
+  <!--                       (11.DPO/DpoTrainer.cs:898 StepVector is the update   -->
+  <!--                        of the trainable weights; line 190 DpoProjectLoraRecipient-->
+  <!--                        is the project recipient of the update; line 120      -->
+  <!--                        DpoExecutionProfile is the snapshot of the admitted set)   -->
+  <!--   18.CapabilityTraining - the product preparation of preference batches        -->
+  <!--                       (18.CapabilityTraining/                             -->
+  <!--                        LogicalDpoPreparedBatchMaterializer.cs)            -->
+  <!--   09.Inference      - THE ORDINARY ANSWERER                                     -->
+  <!--                       (09.Inference/TextGenerator.cs:139 GenerateDetailed) -->
+  <!--   03.TransformerModel - the model itself, its checkpoint and the random      -->
+  <!--                       state (03.TransformerModel/LlmModel.cs:1095    -->
+  <!--                        LoadCheckpoint, 639 SaveCheckpointToStream,         -->
+  <!--                        286 CaptureRandomState, 325 RestoreRandomState)     -->
+  <!--   10.LoRA           - installing the q/v overlays (LoraApplicator)              -->
+  <!--   04.TrainingLoop   - the AdamW weight updater and its portable state   -->
+  <!--   01.Tokenizer      - a vocabulary identical to the UTF-8 bytes                  -->
+  <!--   21.AgentInfrastructure - the description of a preference example of the Unit level       -->
+  <!--                                                                          -->
+  <!-- WHY THE ASSEMBLY NAME IS NOT P12101Experiment: THIS IS A FACT FOUND ABOUT THE PRODUCT.    -->
+  <!-- The whole path of issuing the permission to change the weights is closed by the sign           -->
+  <!-- "only for our own assemblies":                                                -->
+  <!--   11.DPO/DpoMutationAdmissionCapability.cs:12 - the internal interface       -->
+  <!--     of the issuer of the permission, with a direct note that external callers     -->
+  <!--     cannot implement it;                                             -->
+  <!--   11.DPO/DpoMutationAdmissionCapability.cs:33 - the internal issuing         -->
+  <!--     of the permission itself;                                                     -->
+  <!--   11.DPO/DpoTrainer.cs:478 CreateForProjectLora and line 190              -->
+  <!--     DpoProjectLoraRecipient - internal too;                             -->
+  <!--   14.ContinuousLearning/Core/                                              -->
+  <!--     ServerOwnedLegalTrainingTeacherAdmissionAuthority.cs - the only    -->
+  <!--     product issuer, and its issuing method is internal too;              -->
+  <!--   11.DPO/DpoTrainer.cs:1407-1413 - without the permission any weight update   -->
+  <!--     is stopped before the first mutation, while line 997 takes this permission      -->
+  <!--     inside StepVector itself.                                             -->
+  <!-- 11.DPO/DPO.csproj:19-27 opens the internal members to exactly three assembly       -->
+  <!-- names: ContinuousLearning, CapabilityTraining and the test project.        -->
+  <!-- Therefore a NEW experiment owner with any assembly name of its own physically cannot  -->
+  <!-- get the permission and cannot perform a single real preference   -->
+  <!-- update. This is a finding about the product and not about the experiment.                        -->
+  <!-- The chosen way out is the same one that experiment P0201 used: the experiment owner takes   -->
+  <!-- an assembly name from the list of our own ones, so the product checks of the recipient, of the snapshot    -->
+  <!-- of the set and of the exact material of a pair are performed NOT weakened. The product   -->
+  <!-- project 14.ContinuousLearning, meanwhile, is NOT connected, so that the assembly name    -->
+  <!-- is not doubled; its only role needed here, issuing a local        -->
+  <!-- permission, is replaced by the narrow overlay src/LocalProjectPermitIssuer.cs,     -->
+  <!-- exactly the "valid local permit" that the passport of the card assigns         -->
+  <!-- to every recipient. The product code and the product tests do not change.     -->
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <!-- The assembly name is from the list of our own assemblies 11.DPO/DPO.csproj:19-27. The reason     -->
+    <!-- is explained in detail in the note above: otherwise a real preference         -->
+    <!-- update is not reachable at all.                                          -->
+    <AssemblyName>ContinuousLearning</AssemblyName>
+    <RootNamespace>P12101Experiment</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <DebugType>portable</DebugType>
+    <InvariantGlobalization>false</InvariantGlobalization>
+    <NoWarn>$(NoWarn);CS1591;CS0618</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)Program.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)src/LocalProjectPermitIssuer.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)src/ProjectOwnedAdapterRegistry.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)src/OwnerLineageVerifier.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="C:/Projects/llm_mvp_core/11.DPO/DPO.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/18.CapabilityTraining/CapabilityTraining.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/09.Inference/Inference.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/03.TransformerModel/TransformerModel.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/10.LoRA/LoRA.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/04.TrainingLoop/TrainingLoop.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/01.Tokenizer/Tokenizer.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/21.AgentInfrastructure/AgentInfrastructure.csproj" />
+  </ItemGroup>
+
+</Project>

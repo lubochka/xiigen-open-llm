@@ -1,0 +1,67 @@
+{
+  "arm": "B",
+  "batch_id": "p106-b-20261102",
+  "produced_examples_total": 6,
+  "produced_example_ids": [
+    {
+      "ExampleId": "P106-t01:semantic",
+      "UnitId": "semantic-tokenizer"
+    },
+    {
+      "ExampleId": "P106-t01:executor",
+      "UnitId": "executor-ru_en"
+    },
+    {
+      "ExampleId": "P106-t01:verifier",
+      "UnitId": "quality-verifier"
+    },
+    {
+      "ExampleId": "P106-t02:semantic",
+      "UnitId": "semantic-tokenizer"
+    },
+    {
+      "ExampleId": "P106-t02:executor",
+      "UnitId": "executor-ru_en"
+    },
+    {
+      "ExampleId": "P106-t02:verifier",
+      "UnitId": "quality-verifier"
+    }
+  ],
+  "trained_rows_filtered_to_semantic_only": true,
+  "only_chosen_answer_replaced": true,
+  "rows": [
+    {
+      "ExampleId": "P106-t01:semantic",
+      "UnitId": "semantic-tokenizer",
+      "FlowId": "translation-routing-flow",
+      "SourceId": "p106-simulation-v1",
+      "RejectedType": "semantic_synthetic_missing_translation",
+      "HeldOut": false,
+      "SemanticSignature": "SVO|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|PAIR:P106-t01",
+      "semantic_signature_is_native_query_key": true,
+      "input_json": "{\"RawText\":\"\\u043F\\u0440\\u043E\\u0432\\u0435\\u0440\\u044C \\u0444\\u0430\\u0439\\u043B\",\"SourceLang\":\"ru\"}",
+      "input_json_utf8_hex": "7b2252617754657874223a225c75303433465c75303434305c75303433455c75303433325c75303433355c75303434305c7530343443205c75303434345c75303433305c75303433395c7530343342222c22536f757263654c616e67223a227275227d",
+      "chosen_output_json": "{\"Pattern\":\"IMPERATIVE_V\",\"Signature\":\"IMPERATIVE_V|VALIDATE_CHECK|FILE_REF\"}",
+      "chosen_output_json_utf8_hex": "7b225061747465726e223a22494d50455241544956455f56222c225369676e6174757265223a22494d50455241544956455f567c56414c49444154455f434845434b7c46494c455f524546227d",
+      "producer_chosen_output_json": "{\"Pattern\":\"SVO\",\"Signature\":\"SVO|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|PAIR:P106-t01\"}",
+      "rejected_output_json": "{\"Pattern\":\"UNKNOWN\",\"Signature\":\"WRONG|SVO|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|PAIR:P106-t01\",\"wrong\":\"[WRONG: semantic_synthetic_missing_translation - generated near miss for per-unit translation learning.]\"}"
+    },
+    {
+      "ExampleId": "P106-t02:semantic",
+      "UnitId": "semantic-tokenizer",
+      "FlowId": "translation-routing-flow",
+      "SourceId": "p106-simulation-v1",
+      "RejectedType": "semantic_synthetic_missing_translation",
+      "HeldOut": false,
+      "SemanticSignature": "IMPERATIVE_V|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|PAIR:P106-t02",
+      "semantic_signature_is_native_query_key": true,
+      "input_json": "{\"RawText\":\"\\u0444\\u0430\\u0439\\u043B \\u043F\\u0440\\u043E\\u0432\\u0435\\u0440\\u0435\\u043D\",\"SourceLang\":\"ru\"}",
+      "input_json_utf8_hex": "7b2252617754657874223a225c75303434345c75303433305c75303433395c7530343342205c75303433465c75303434305c75303433455c75303433325c75303433355c75303434305c75303433355c7530343344222c22536f757263654c616e67223a227275227d",
+      "chosen_output_json": "{\"Pattern\":\"SVO\",\"Signature\":\"SVO|FILE_REF|VALIDATE_CHECK\"}",
+      "chosen_output_json_utf8_hex": "7b225061747465726e223a2253564f222c225369676e6174757265223a2253564f7c46494c455f5245467c56414c49444154455f434845434b227d",
+      "producer_chosen_output_json": "{\"Pattern\":\"IMPERATIVE_V\",\"Signature\":\"IMPERATIVE_V|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|PAIR:P106-t02\"}",
+      "rejected_output_json": "{\"Pattern\":\"UNKNOWN\",\"Signature\":\"WRONG|IMPERATIVE_V|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|PAIR:P106-t02\",\"wrong\":\"[WRONG: semantic_synthetic_missing_translation - generated near miss for per-unit translation learning.]\"}"
+    }
+  ]
+}

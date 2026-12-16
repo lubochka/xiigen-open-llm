@@ -1,0 +1,54 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The isolated owner of the experiment "an early non-empty level closes the way to
+       the check of the admissibility of a target" (card P64, subcase P64.1, the check
+       profile D04 English→Russian, passport P64-PRIMARY-01).
+
+       The question of the experiment in simple words: the translator looks for a learned lesson by three
+       levels of the signature: the full, the prefix and the structural one. Now the search
+       returns the candidates of the FIRST non-empty level, and only after that does
+       the calling side check whether the target is fit (for the direction
+       English→Russian the target must be in Cyrillic). If all candidates
+       of the first non-empty level are unfit, the right candidate of the next level
+       is already unreachable: the translator silently refuses.
+
+       Arm A is the exact product logic:
+           the cascade stops at the first non-empty level,
+           the check of the admissibility of a target is applied AFTER the cascade.
+       Arm B is the only change of the order:
+           the same checks of the admissibility of a target and of the law of source compatibility
+           are applied INSIDE a level; the move to the next level happens
+           only if not a single candidate of the current level is admissible.
+       The number of neighbours (5), the order of candidates inside a level, the similarity
+       thresholds of the source, the law of source compatibility, the tokenizer, the data and the lessons
+       are the same in both arms.
+
+       The training is the product one in both arms: TranslationMachine
+       .TrainStructuredBatchAsync -> ExecutorUnit.TrainOnExample; one
+       saved snapshot of the state (ExportCheckpoint) is cloned into both
+       readers.
+
+       This project does not change the product sources, the product tests and the past
+       results: it only references them. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>P6401Experiment</AssemblyName>
+    <RootNamespace>P6401Experiment</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <InvariantGlobalization>false</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)Program.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="C:/Projects/llm_mvp_core/27.TranslationDomain/27.TranslationDomain.csproj" />
+  </ItemGroup>
+
+</Project>

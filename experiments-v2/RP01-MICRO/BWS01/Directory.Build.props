@@ -1,0 +1,56 @@
+<Project>
+
+  <!-- Belongs only to the Host-root of experiment N62-R2, not to the repository root. -->
+  <PropertyGroup>
+    <N62HostRoot>$(MSBuildThisFileDirectory)</N62HostRoot>
+    <N62SourceRoot>C:/Projects/llm_mvp_core/35.ExperimentsV2/Experiments/Rp01Micro/N62-R2</N62SourceRoot>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <!-- The arms must not share intermediate files. -->
+    <BaseIntermediateOutputPath>$(MSBuildThisFileDirectory)obj/$(Variant)/$(MSBuildProjectName)/</BaseIntermediateOutputPath>
+    <MSBuildProjectExtensionsPath>$(BaseIntermediateOutputPath)</MSBuildProjectExtensionsPath>
+    <!--
+      The transitive lookup of dependencies is switched off deliberately, as in N62-R1. The full set
+      of 27 assemblies of the binary boundary is set explicitly in References.props. Without this the ready
+      assemblies of the boundary pull in the ORIGINAL TrainingLoop.dll, DPO.dll and
+      ContinuousLearning.dll lying next to them, which we replace with copies: the name coincides with the assembly
+      being built, and GenerateDepsFile fails on a duplicate key.
+    -->
+    <_FindDependencies>false</_FindDependencies>
+  </PropertyGroup>
+
+  <!-- The output: the executable in bin/<Variant>, the libraries in libbin/<Variant>/<project>. -->
+  <PropertyGroup Condition="'$(MSBuildProjectName)' == 'Runner'">
+    <OutputPath>$(MSBuildThisFileDirectory)bin/$(Variant)/Release/net9.0/</OutputPath>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(MSBuildProjectName)' != 'Runner'">
+    <OutputPath>$(MSBuildThisFileDirectory)libbin/$(Variant)/$(MSBuildProjectName)/Release/net9.0/</OutputPath>
+  </PropertyGroup>
+
+  <!-- An omitted or a different Variant value is a build error, not a silent A. -->
+  <Target Name="N62RequireVariant" BeforeTargets="PrepareForBuild">
+    <Error Condition="'$(Variant)' != 'A' And '$(Variant)' != 'B'"
+           Text="N62-R2: Variant must be exactly A or B. Received '$(Variant)'. Pass -p:Variant=A or -p:Variant=B." />
+  </Target>
+
+  <!-- The replaced libraries must come only from the local projects of the arm. -->
+  <Target Name="N62VerifyReplacedAssemblyOrigin" AfterTargets="ResolveReferences">
+    <ItemGroup>
+      <N62Replaced Include="@(ReferencePath)"
+                   Condition="'%(Filename)' == 'TrainingLoop' Or '%(Filename)' == 'DPO' Or '%(Filename)' == 'ContinuousLearning'" />
+      <N62Foreign Include="@(N62Replaced)"
+                  Condition="!$([System.String]::Copy('%(FullPath)').Replace('\','/').Contains('/libbin/$(Variant)/'))" />
+    </ItemGroup>
+    <Error Condition="'@(N62Foreign)' != ''"
+           Text="N62-R2: replaced assembly resolved outside the local ProjectReference output of variant $(Variant): @(N62Foreign)" />
+    <Message Importance="high" Text="N62-R2 boundary ok [$(MSBuildProjectName)/$(Variant)]: @(N62Replaced->'%(Filename)')" />
+  </Target>
+
+</Project>

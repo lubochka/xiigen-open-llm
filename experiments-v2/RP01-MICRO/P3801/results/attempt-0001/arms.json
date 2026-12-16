@@ -1,0 +1,679 @@
+{
+  "what_this_is": "все обращения к механизму построчно, с фактически вызванной перегрузкой в каждой записи",
+  "overload_warning_from_experiment_33": "у классификатора маршрута две одноимённые перегрузки; обученную память читает только перегрузка по числовым признакам. В этом опыте перегрузка по строковым ключевым словам не вызывалась ни разу",
+  "trained_overload": "SemanticCompiler29.RouteClassifier.Classify(Int32[]) -> OperationResult<Domain>",
+  "keyword_overload_not_called_here": "SemanticCompiler29.RouteClassifier.Classify(String[]) -> Domain",
+  "arm_a_method": "SemanticCompilerAdapter.AttributedSegmentRouter.Route(IReadOnlyList<AttributedSegmentInput>, IReadOnlyDictionary<String,Object>) -> AttributedSegmentDocument[]",
+  "preparation_method": "SemanticCompiler29.DevelopmentPromptCompiler.Compile(String) -> OperationResult<DevelopmentPromptCompilation>",
+  "route_invocations": [
+    {
+      "index": 1,
+      "arm": "A_ДО_ОБУЧЕНИЯ",
+      "segments_in_one_invocation": 2
+    },
+    {
+      "index": 2,
+      "arm": "A",
+      "segments_in_one_invocation": 2
+    }
+  ],
+  "route_invocation_note": "один вызов Route обслуживает оба куска сразу, как в исходном пути E24; поэтому на две записи наблюдений приходится один вызов метода, и номер вызова указан в каждой записи",
+  "preparation_compiler_calls": [
+    {
+      "compile_index": 1,
+      "purpose": "диагностика: как продуктовый компилятор сегментирует полный текст сам; на панель не влияет",
+      "row": "ПОЛНЫЙ ТЕКСТ",
+      "input_text": "// explain method\nreturn value;\n// fix null error\nif(x==null) throw new Exception();",
+      "called_method": "SemanticCompiler29.DevelopmentPromptCompiler.Compile(String) -> OperationResult<DevelopmentPromptCompilation>",
+      "succeeded": true,
+      "error_code": "",
+      "compiled_text": "// explain method\nreturn value;\n// fix null error\nif(x==null) throw new Exception();",
+      "compiled_domain": "BUG",
+      "development_predicate_ids": [
+        "IMPLEMENT",
+        "TEST"
+      ],
+      "pipeline_predicates": [
+        "NULL_CHECK",
+        "RETURN_OP",
+        "THROW_OP",
+        "CREATE_OP",
+        "GET_OP"
+      ],
+      "sub_segment_count": 1,
+      "sub_segment_texts": [
+        "// explain method\nreturn value;\n// fix null error\nif(x==null) throw new Exception();"
+      ],
+      "sub_segment_domains": [
+        "BUG"
+      ]
+    },
+    {
+      "compile_index": 2,
+      "purpose": "подготовка плеча A (p3801-cold): компиляция назначенного куска строк 1-2",
+      "row": "S1",
+      "input_text": "// explain method\nreturn value;",
+      "called_method": "SemanticCompiler29.DevelopmentPromptCompiler.Compile(String) -> OperationResult<DevelopmentPromptCompilation>",
+      "succeeded": true,
+      "error_code": "",
+      "compiled_text": "// explain method\nreturn value;",
+      "compiled_domain": "CODE_Q",
+      "development_predicate_ids": [],
+      "pipeline_predicates": [
+        "RETURN_OP",
+        "GET_OP"
+      ],
+      "sub_segment_count": 1,
+      "sub_segment_texts": [
+        "// explain method\nreturn value;"
+      ],
+      "sub_segment_domains": [
+        "CODE_Q"
+      ]
+    },
+    {
+      "compile_index": 3,
+      "purpose": "подготовка плеча A (p3801-cold): компиляция назначенного куска строк 3-4",
+      "row": "S2",
+      "input_text": "// fix null error\nif(x==null) throw new Exception();",
+      "called_method": "SemanticCompiler29.DevelopmentPromptCompiler.Compile(String) -> OperationResult<DevelopmentPromptCompilation>",
+      "succeeded": true,
+      "error_code": "",
+      "compiled_text": "// fix null error\nif(x==null) throw new Exception();",
+      "compiled_domain": "BUG",
+      "development_predicate_ids": [
+        "IMPLEMENT",
+        "TEST"
+      ],
+      "pipeline_predicates": [
+        "NULL_CHECK",
+        "THROW_OP",
+        "CREATE_OP"
+      ],
+      "sub_segment_count": 1,
+      "sub_segment_texts": [
+        "// fix null error\nif(x==null) throw new Exception();"
+      ],
+      "sub_segment_domains": [
+        "BUG"
+      ]
+    },
+    {
+      "compile_index": 4,
+      "purpose": "подготовка плеча A (p3801): компиляция назначенного куска строк 1-2",
+      "row": "S1",
+      "input_text": "// explain method\nreturn value;",
+      "called_method": "SemanticCompiler29.DevelopmentPromptCompiler.Compile(String) -> OperationResult<DevelopmentPromptCompilation>",
+      "succeeded": true,
+      "error_code": "",
+      "compiled_text": "// explain method\nreturn value;",
+      "compiled_domain": "CODE_Q",
+      "development_predicate_ids": [],
+      "pipeline_predicates": [
+        "RETURN_OP",
+        "GET_OP"
+      ],
+      "sub_segment_count": 1,
+      "sub_segment_texts": [
+        "// explain method\nreturn value;"
+      ],
+      "sub_segment_domains": [
+        "CODE_Q"
+      ]
+    },
+    {
+      "compile_index": 5,
+      "purpose": "подготовка плеча A (p3801): компиляция назначенного куска строк 3-4",
+      "row": "S2",
+      "input_text": "// fix null error\nif(x==null) throw new Exception();",
+      "called_method": "SemanticCompiler29.DevelopmentPromptCompiler.Compile(String) -> OperationResult<DevelopmentPromptCompilation>",
+      "succeeded": true,
+      "error_code": "",
+      "compiled_text": "// fix null error\nif(x==null) throw new Exception();",
+      "compiled_domain": "BUG",
+      "development_predicate_ids": [
+        "IMPLEMENT",
+        "TEST"
+      ],
+      "pipeline_predicates": [
+        "NULL_CHECK",
+        "THROW_OP",
+        "CREATE_OP"
+      ],
+      "sub_segment_count": 1,
+      "sub_segment_texts": [
+        "// fix null error\nif(x==null) throw new Exception();"
+      ],
+      "sub_segment_domains": [
+        "BUG"
+      ]
+    }
+  ],
+  "calls": [
+    {
+      "call_index": 1,
+      "group": "сверх бюджета, группа 2",
+      "arm": "A_ДО_ОБУЧЕНИЯ",
+      "arm_meaning": "исходный путь разметки, выполненный ДО единственной подгонки памяти: проверка измерением, а не чтением кода, что ответ этого пути не зависит от обучения классификатора проекта 29",
+      "row": "S1",
+      "span_first_line": 1,
+      "span_last_line": 2,
+      "span_text": "// explain method\nreturn value;",
+      "input_kind": "вход размечающего маршрутизатора: имя куска, текст, строковые признаки и заранее известная тема",
+      "input_features": null,
+      "input_segment_id": "p3801-cold-segment-1",
+      "input_predicate_ids": [],
+      "input_existing_domain": "CODE_Q",
+      "called_method": "SemanticCompilerAdapter.AttributedSegmentRouter.Route(IReadOnlyList<AttributedSegmentInput>, IReadOnlyDictionary<String,Object>) -> AttributedSegmentDocument[]",
+      "called_method_return_shape": "массив объектов разметки AttributedSegmentDocument, без обёртки результата операции",
+      "route_invocation_index": 1,
+      "returned_failure": false,
+      "error_code": "",
+      "answer": "CODE_Q",
+      "gold": "CODE_Q",
+      "correct": true,
+      "memory_rows_at_call": 0,
+      "domain_source": "заранее известная тема куска из продуктового компилятора (CODE_Q); у продуктового маршрутизатора она имеет приоритет над его собственным классификатором",
+      "domain_confidence": 0.9
+    },
+    {
+      "call_index": 2,
+      "group": "сверх бюджета, группа 2",
+      "arm": "A_ДО_ОБУЧЕНИЯ",
+      "arm_meaning": "исходный путь разметки, выполненный ДО единственной подгонки памяти: проверка измерением, а не чтением кода, что ответ этого пути не зависит от обучения классификатора проекта 29",
+      "row": "S2",
+      "span_first_line": 3,
+      "span_last_line": 4,
+      "span_text": "// fix null error\nif(x==null) throw new Exception();",
+      "input_kind": "вход размечающего маршрутизатора: имя куска, текст, строковые признаки и заранее известная тема",
+      "input_features": null,
+      "input_segment_id": "p3801-cold-segment-2",
+      "input_predicate_ids": [
+        "IMPLEMENT",
+        "TEST"
+      ],
+      "input_existing_domain": "BUG",
+      "called_method": "SemanticCompilerAdapter.AttributedSegmentRouter.Route(IReadOnlyList<AttributedSegmentInput>, IReadOnlyDictionary<String,Object>) -> AttributedSegmentDocument[]",
+      "called_method_return_shape": "массив объектов разметки AttributedSegmentDocument, без обёртки результата операции",
+      "route_invocation_index": 1,
+      "returned_failure": false,
+      "error_code": "",
+      "answer": "BUG",
+      "gold": "BUG",
+      "correct": true,
+      "memory_rows_at_call": 0,
+      "domain_source": "заранее известная тема куска из продуктового компилятора (BUG); у продуктового маршрутизатора она имеет приоритет над его собственным классификатором",
+      "domain_confidence": 0.95
+    },
+    {
+      "call_index": 3,
+      "group": "бюджет",
+      "arm": "ХОЛОДНО",
+      "arm_meaning": "та же перегрузка по числовым признакам ДО любого обучения: настоящий ответ продуктового объекта с пустой памятью",
+      "row": "S1",
+      "span_first_line": 1,
+      "span_last_line": 2,
+      "span_text": "// explain method\nreturn value;",
+      "input_kind": "набор числовых признаков",
+      "input_features": [
+        10,
+        11
+      ],
+      "input_segment_id": null,
+      "input_predicate_ids": null,
+      "input_existing_domain": null,
+      "called_method": "SemanticCompiler29.RouteClassifier.Classify(Int32[]) -> OperationResult<Domain>",
+      "called_method_return_shape": "обёртка результата операции с темой внутри",
+      "route_invocation_index": null,
+      "returned_failure": true,
+      "error_code": "NOT_TRAINED",
+      "answer": "ОТКАЗ:NOT_TRAINED",
+      "gold": "CODE_Q",
+      "correct": false,
+      "memory_rows_at_call": 0,
+      "domain_source": "обученная память классификатора проекта 29 (на этот момент пустая)",
+      "domain_confidence": null
+    },
+    {
+      "call_index": 4,
+      "group": "бюджет",
+      "arm": "ХОЛОДНО",
+      "arm_meaning": "та же перегрузка по числовым признакам ДО любого обучения: настоящий ответ продуктового объекта с пустой памятью",
+      "row": "S2",
+      "span_first_line": 3,
+      "span_last_line": 4,
+      "span_text": "// fix null error\nif(x==null) throw new Exception();",
+      "input_kind": "набор числовых признаков",
+      "input_features": [
+        30,
+        31
+      ],
+      "input_segment_id": null,
+      "input_predicate_ids": null,
+      "input_existing_domain": null,
+      "called_method": "SemanticCompiler29.RouteClassifier.Classify(Int32[]) -> OperationResult<Domain>",
+      "called_method_return_shape": "обёртка результата операции с темой внутри",
+      "route_invocation_index": null,
+      "returned_failure": true,
+      "error_code": "NOT_TRAINED",
+      "answer": "ОТКАЗ:NOT_TRAINED",
+      "gold": "BUG",
+      "correct": false,
+      "memory_rows_at_call": 0,
+      "domain_source": "обученная память классификатора проекта 29 (на этот момент пустая)",
+      "domain_confidence": null
+    },
+    {
+      "call_index": 5,
+      "group": "бюджет",
+      "arm": "A",
+      "arm_meaning": "исходный путь разметки: продуктовый компилятор подсказок плюс продуктовый размечающий маршрутизатор; тот самый путь, которым пользуется E24AttributedRouter",
+      "row": "S1",
+      "span_first_line": 1,
+      "span_last_line": 2,
+      "span_text": "// explain method\nreturn value;",
+      "input_kind": "вход размечающего маршрутизатора: имя куска, текст, строковые признаки и заранее известная тема",
+      "input_features": null,
+      "input_segment_id": "p3801-segment-1",
+      "input_predicate_ids": [],
+      "input_existing_domain": "CODE_Q",
+      "called_method": "SemanticCompilerAdapter.AttributedSegmentRouter.Route(IReadOnlyList<AttributedSegmentInput>, IReadOnlyDictionary<String,Object>) -> AttributedSegmentDocument[]",
+      "called_method_return_shape": "массив объектов разметки AttributedSegmentDocument, без обёртки результата операции",
+      "route_invocation_index": 2,
+      "returned_failure": false,
+      "error_code": "",
+      "answer": "CODE_Q",
+      "gold": "CODE_Q",
+      "correct": true,
+      "memory_rows_at_call": 6,
+      "domain_source": "заранее известная тема куска из продуктового компилятора (CODE_Q); у продуктового маршрутизатора она имеет приоритет над его собственным классификатором",
+      "domain_confidence": 0.9
+    },
+    {
+      "call_index": 6,
+      "group": "бюджет",
+      "arm": "A",
+      "arm_meaning": "исходный путь разметки: продуктовый компилятор подсказок плюс продуктовый размечающий маршрутизатор; тот самый путь, которым пользуется E24AttributedRouter",
+      "row": "S2",
+      "span_first_line": 3,
+      "span_last_line": 4,
+      "span_text": "// fix null error\nif(x==null) throw new Exception();",
+      "input_kind": "вход размечающего маршрутизатора: имя куска, текст, строковые признаки и заранее известная тема",
+      "input_features": null,
+      "input_segment_id": "p3801-segment-2",
+      "input_predicate_ids": [
+        "IMPLEMENT",
+        "TEST"
+      ],
+      "input_existing_domain": "BUG",
+      "called_method": "SemanticCompilerAdapter.AttributedSegmentRouter.Route(IReadOnlyList<AttributedSegmentInput>, IReadOnlyDictionary<String,Object>) -> AttributedSegmentDocument[]",
+      "called_method_return_shape": "массив объектов разметки AttributedSegmentDocument, без обёртки результата операции",
+      "route_invocation_index": 2,
+      "returned_failure": false,
+      "error_code": "",
+      "answer": "BUG",
+      "gold": "BUG",
+      "correct": true,
+      "memory_rows_at_call": 6,
+      "domain_source": "заранее известная тема куска из продуктового компилятора (BUG); у продуктового маршрутизатора она имеет приоритет над его собственным классификатором",
+      "domain_confidence": 0.95
+    },
+    {
+      "call_index": 7,
+      "group": "бюджет",
+      "arm": "B",
+      "arm_meaning": "тот же выходной объект разметки, но тема взята у ОБУЧЕННОГО классификатора проекта 29 по числовым признакам куска",
+      "row": "S1",
+      "span_first_line": 1,
+      "span_last_line": 2,
+      "span_text": "// explain method\nreturn value;",
+      "input_kind": "набор числовых признаков",
+      "input_features": [
+        10,
+        11
+      ],
+      "input_segment_id": "p3801-segment-1",
+      "input_predicate_ids": [],
+      "input_existing_domain": null,
+      "called_method": "SemanticCompiler29.RouteClassifier.Classify(Int32[]) -> OperationResult<Domain>",
+      "called_method_return_shape": "обёртка результата операции с темой внутри",
+      "route_invocation_index": null,
+      "returned_failure": false,
+      "error_code": "",
+      "answer": "CODE_Q",
+      "gold": "CODE_Q",
+      "correct": true,
+      "memory_rows_at_call": 6,
+      "domain_source": "обученная память классификатора проекта 29",
+      "domain_confidence": null
+    },
+    {
+      "call_index": 8,
+      "group": "бюджет",
+      "arm": "B",
+      "arm_meaning": "тот же выходной объект разметки, но тема взята у ОБУЧЕННОГО классификатора проекта 29 по числовым признакам куска",
+      "row": "S2",
+      "span_first_line": 3,
+      "span_last_line": 4,
+      "span_text": "// fix null error\nif(x==null) throw new Exception();",
+      "input_kind": "набор числовых признаков",
+      "input_features": [
+        30,
+        31
+      ],
+      "input_segment_id": "p3801-segment-2",
+      "input_predicate_ids": [
+        "IMPLEMENT",
+        "TEST"
+      ],
+      "input_existing_domain": null,
+      "called_method": "SemanticCompiler29.RouteClassifier.Classify(Int32[]) -> OperationResult<Domain>",
+      "called_method_return_shape": "обёртка результата операции с темой внутри",
+      "route_invocation_index": null,
+      "returned_failure": false,
+      "error_code": "",
+      "answer": "BUG",
+      "gold": "BUG",
+      "correct": true,
+      "memory_rows_at_call": 6,
+      "domain_source": "обученная память классификатора проекта 29",
+      "domain_confidence": null
+    },
+    {
+      "call_index": 9,
+      "group": "бюджет",
+      "arm": "КОНТРОЛЬ_НА_ОБУЧАЮЩЕЙ_СТРОКЕ",
+      "arm_meaning": "точный возврат выученного: набор признаков буквально совпадает с одним из шести уроков, поэтому обобщения эта строка НЕ проверяет",
+      "row": "T1",
+      "span_first_line": 0,
+      "span_last_line": 0,
+      "span_text": "— строка набора обучения, не кусок текста —",
+      "input_kind": "набор числовых признаков",
+      "input_features": [
+        10,
+        11
+      ],
+      "input_segment_id": null,
+      "input_predicate_ids": null,
+      "input_existing_domain": null,
+      "called_method": "SemanticCompiler29.RouteClassifier.Classify(Int32[]) -> OperationResult<Domain>",
+      "called_method_return_shape": "обёртка результата операции с темой внутри",
+      "route_invocation_index": null,
+      "returned_failure": false,
+      "error_code": "",
+      "answer": "CODE_Q",
+      "gold": "CODE_Q",
+      "correct": true,
+      "memory_rows_at_call": 6,
+      "domain_source": "обученная память классификатора проекта 29",
+      "domain_confidence": null
+    },
+    {
+      "call_index": 10,
+      "group": "бюджет",
+      "arm": "КОНТРОЛЬ_НА_ОБУЧАЮЩЕЙ_СТРОКЕ",
+      "arm_meaning": "точный возврат выученного: набор признаков буквально совпадает с одним из шести уроков, поэтому обобщения эта строка НЕ проверяет",
+      "row": "T2",
+      "span_first_line": 0,
+      "span_last_line": 0,
+      "span_text": "— строка набора обучения, не кусок текста —",
+      "input_kind": "набор числовых признаков",
+      "input_features": [
+        10,
+        12
+      ],
+      "input_segment_id": null,
+      "input_predicate_ids": null,
+      "input_existing_domain": null,
+      "called_method": "SemanticCompiler29.RouteClassifier.Classify(Int32[]) -> OperationResult<Domain>",
+      "called_method_return_shape": "обёртка результата операции с темой внутри",
+      "route_invocation_index": null,
+      "returned_failure": false,
+      "error_code": "",
+      "answer": "CODE_Q",
+      "gold": "CODE_Q",
+      "correct": true,
+      "memory_rows_at_call": 6,
+      "domain_source": "обученная память классификатора проекта 29",
+      "domain_confidence": null
+    },
+    {
+      "call_index": 11,
+      "group": "бюджет",
+      "arm": "КОНТРОЛЬ_НА_ОБУЧАЮЩЕЙ_СТРОКЕ",
+      "arm_meaning": "точный возврат выученного: набор признаков буквально совпадает с одним из шести уроков, поэтому обобщения эта строка НЕ проверяет",
+      "row": "T3",
+      "span_first_line": 0,
+      "span_last_line": 0,
+      "span_text": "— строка набора обучения, не кусок текста —",
+      "input_kind": "набор числовых признаков",
+      "input_features": [
+        20,
+        21
+      ],
+      "input_segment_id": null,
+      "input_predicate_ids": null,
+      "input_existing_domain": null,
+      "called_method": "SemanticCompiler29.RouteClassifier.Classify(Int32[]) -> OperationResult<Domain>",
+      "called_method_return_shape": "обёртка результата операции с темой внутри",
+      "route_invocation_index": null,
+      "returned_failure": false,
+      "error_code": "",
+      "answer": "PLAN",
+      "gold": "PLAN",
+      "correct": true,
+      "memory_rows_at_call": 6,
+      "domain_source": "обученная память классификатора проекта 29",
+      "domain_confidence": null
+    },
+    {
+      "call_index": 12,
+      "group": "бюджет",
+      "arm": "КОНТРОЛЬ_НА_ОБУЧАЮЩЕЙ_СТРОКЕ",
+      "arm_meaning": "точный возврат выученного: набор признаков буквально совпадает с одним из шести уроков, поэтому обобщения эта строка НЕ проверяет",
+      "row": "T4",
+      "span_first_line": 0,
+      "span_last_line": 0,
+      "span_text": "— строка набора обучения, не кусок текста —",
+      "input_kind": "набор числовых признаков",
+      "input_features": [
+        20,
+        22
+      ],
+      "input_segment_id": null,
+      "input_predicate_ids": null,
+      "input_existing_domain": null,
+      "called_method": "SemanticCompiler29.RouteClassifier.Classify(Int32[]) -> OperationResult<Domain>",
+      "called_method_return_shape": "обёртка результата операции с темой внутри",
+      "route_invocation_index": null,
+      "returned_failure": false,
+      "error_code": "",
+      "answer": "PLAN",
+      "gold": "PLAN",
+      "correct": true,
+      "memory_rows_at_call": 6,
+      "domain_source": "обученная память классификатора проекта 29",
+      "domain_confidence": null
+    },
+    {
+      "call_index": 13,
+      "group": "бюджет",
+      "arm": "КОНТРОЛЬ_НА_ОБУЧАЮЩЕЙ_СТРОКЕ",
+      "arm_meaning": "точный возврат выученного: набор признаков буквально совпадает с одним из шести уроков, поэтому обобщения эта строка НЕ проверяет",
+      "row": "T5",
+      "span_first_line": 0,
+      "span_last_line": 0,
+      "span_text": "— строка набора обучения, не кусок текста —",
+      "input_kind": "набор числовых признаков",
+      "input_features": [
+        30,
+        31
+      ],
+      "input_segment_id": null,
+      "input_predicate_ids": null,
+      "input_existing_domain": null,
+      "called_method": "SemanticCompiler29.RouteClassifier.Classify(Int32[]) -> OperationResult<Domain>",
+      "called_method_return_shape": "обёртка результата операции с темой внутри",
+      "route_invocation_index": null,
+      "returned_failure": false,
+      "error_code": "",
+      "answer": "BUG",
+      "gold": "BUG",
+      "correct": true,
+      "memory_rows_at_call": 6,
+      "domain_source": "обученная память классификатора проекта 29",
+      "domain_confidence": null
+    },
+    {
+      "call_index": 14,
+      "group": "бюджет",
+      "arm": "КОНТРОЛЬ_НА_ОБУЧАЮЩЕЙ_СТРОКЕ",
+      "arm_meaning": "точный возврат выученного: набор признаков буквально совпадает с одним из шести уроков, поэтому обобщения эта строка НЕ проверяет",
+      "row": "T6",
+      "span_first_line": 0,
+      "span_last_line": 0,
+      "span_text": "— строка набора обучения, не кусок текста —",
+      "input_kind": "набор числовых признаков",
+      "input_features": [
+        30,
+        32
+      ],
+      "input_segment_id": null,
+      "input_predicate_ids": null,
+      "input_existing_domain": null,
+      "called_method": "SemanticCompiler29.RouteClassifier.Classify(Int32[]) -> OperationResult<Domain>",
+      "called_method_return_shape": "обёртка результата операции с темой внутри",
+      "route_invocation_index": null,
+      "returned_failure": false,
+      "error_code": "",
+      "answer": "BUG",
+      "gold": "BUG",
+      "correct": true,
+      "memory_rows_at_call": 6,
+      "domain_source": "обученная память классификатора проекта 29",
+      "domain_confidence": null
+    },
+    {
+      "call_index": 15,
+      "group": "сверх бюджета, группа 1",
+      "arm": "B_ПЕРЕСТАВЛЕННЫЕ_ПРИЗНАКИ",
+      "arm_meaning": "тот же состав плеча B, но первому куску даны признаки второго и наоборот: если тема идёт из обученной памяти, ответы обязаны поменяться местами; если тема идёт от номера куска, они останутся на месте",
+      "row": "S1",
+      "span_first_line": 1,
+      "span_last_line": 2,
+      "span_text": "// explain method\nreturn value;",
+      "input_kind": "набор числовых признаков",
+      "input_features": [
+        30,
+        31
+      ],
+      "input_segment_id": "p3801-segment-1",
+      "input_predicate_ids": [],
+      "input_existing_domain": null,
+      "called_method": "SemanticCompiler29.RouteClassifier.Classify(Int32[]) -> OperationResult<Domain>",
+      "called_method_return_shape": "обёртка результата операции с темой внутри",
+      "route_invocation_index": null,
+      "returned_failure": false,
+      "error_code": "",
+      "answer": "BUG",
+      "gold": "BUG",
+      "correct": true,
+      "memory_rows_at_call": 6,
+      "domain_source": "обученная память классификатора проекта 29",
+      "domain_confidence": null
+    },
+    {
+      "call_index": 16,
+      "group": "сверх бюджета, группа 1",
+      "arm": "B_ПЕРЕСТАВЛЕННЫЕ_ПРИЗНАКИ",
+      "arm_meaning": "тот же состав плеча B, но первому куску даны признаки второго и наоборот: если тема идёт из обученной памяти, ответы обязаны поменяться местами; если тема идёт от номера куска, они останутся на месте",
+      "row": "S2",
+      "span_first_line": 3,
+      "span_last_line": 4,
+      "span_text": "// fix null error\nif(x==null) throw new Exception();",
+      "input_kind": "набор числовых признаков",
+      "input_features": [
+        10,
+        11
+      ],
+      "input_segment_id": "p3801-segment-2",
+      "input_predicate_ids": [
+        "IMPLEMENT",
+        "TEST"
+      ],
+      "input_existing_domain": null,
+      "called_method": "SemanticCompiler29.RouteClassifier.Classify(Int32[]) -> OperationResult<Domain>",
+      "called_method_return_shape": "обёртка результата операции с темой внутри",
+      "route_invocation_index": null,
+      "returned_failure": false,
+      "error_code": "",
+      "answer": "CODE_Q",
+      "gold": "CODE_Q",
+      "correct": true,
+      "memory_rows_at_call": 6,
+      "domain_source": "обученная память классификатора проекта 29",
+      "domain_confidence": null
+    }
+  ],
+  "arm_a_documents": [
+    {
+      "segment_id": "p3801-segment-1",
+      "text": "// explain method\nreturn value;",
+      "predicate_ids": [],
+      "domain": "CODE_Q",
+      "domain_confidence": 0.9,
+      "evidence": [
+        "explain",
+        "return"
+      ]
+    },
+    {
+      "segment_id": "p3801-segment-2",
+      "text": "// fix null error\nif(x==null) throw new Exception();",
+      "predicate_ids": [
+        "IMPLEMENT",
+        "TEST"
+      ],
+      "domain": "BUG",
+      "domain_confidence": 0.95,
+      "evidence": [
+        "error",
+        "exception",
+        "fix",
+        "null",
+        "compiled_predicate_profile"
+      ]
+    }
+  ],
+  "arm_b_documents": [
+    {
+      "segment_id": "p3801-segment-1",
+      "text": "// explain method\nreturn value;",
+      "predicate_ids": [],
+      "domain": "CODE_Q",
+      "domain_confidence": 0,
+      "evidence": [
+        "trained_route_classifier_29",
+        "knn_k1",
+        "experiment_assigned_feature_vector",
+        "confidence_not_produced_by_mechanism"
+      ]
+    },
+    {
+      "segment_id": "p3801-segment-2",
+      "text": "// fix null error\nif(x==null) throw new Exception();",
+      "predicate_ids": [
+        "IMPLEMENT",
+        "TEST"
+      ],
+      "domain": "BUG",
+      "domain_confidence": 0,
+      "evidence": [
+        "trained_route_classifier_29",
+        "knn_k1",
+        "experiment_assigned_feature_vector",
+        "confidence_not_produced_by_mechanism"
+      ]
+    }
+  ]
+}

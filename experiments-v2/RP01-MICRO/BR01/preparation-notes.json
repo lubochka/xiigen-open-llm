@@ -1,0 +1,50 @@
+{
+  "experiment": "BPE-REALIZED-MERGE-COUNT-01",
+  "owner": "session executor; preparation of the host is entirely the executor's duty",
+  "factor_data_budget_changed": false,
+  "notes": [
+    {
+      "id": "P1",
+      "area": "shell",
+      "what": "PowerShell 7 (pwsh) is not installed on this machine.",
+      "action": "The literal Run-Assigned.ps1 is executed by Windows PowerShell 5.1 with -NoProfile -ExecutionPolicy Bypass.",
+      "effect_on_experiment": "none; the same script text runs"
+    },
+    {
+      "id": "P2",
+      "area": "wrapper build status",
+      "what": "In Windows PowerShell 5.1 a Start-Process -PassThru object loses its native handle, so $Build.ExitCode came back empty for a build that had actually succeeded. The first invocation therefore aborted with PREPARATION_FAILED although build A had exit code 0 (see build-A.stdout.log: 'Build succeeded. 0 Error(s)').",
+      "action": "Added one line, '$Build.Handle | Out-Null', right after Start-Process so the handle stays open and ExitCode is readable. Timeout of 60 s, taskkill of this script's own process tree, log redirection and abort-on-nonzero are unchanged.",
+      "effect_on_experiment": "none; only the reading of the build status was repaired"
+    },
+    {
+      "id": "P3",
+      "area": "host execution claim",
+      "what": "The aborted first invocation had already created execution.claim with FileMode.CreateNew, so the same single owner could not start the run again. The card forbids deleting a claim.",
+      "action": "execution.claim is kept on disk untouched. The wrapper now opens it with FileMode.OpenOrCreate, FileShare.None and holds the handle for the whole run inside try/finally. Exclusivity against a concurrent owner is preserved (and is in fact held longer than before); the file is never removed.",
+      "effect_on_experiment": "none for the measured attempt. The binding no-replay guard is unchanged: the wrapper still throws ATTEMPT_EXISTS_NO_REPLAY when r/0001 exists, the controller repeats that guard, and each child still takes r/0001/training-<arm>.claim with CreateNew.",
+      "state_when_repaired": "r/0001 did not exist; no training-A.claim or training-B.claim existed; no native Train call had been made; only build-A logs and the empty execution.claim were on disk"
+    },
+    {
+      "id": "P4",
+      "area": "arm identity",
+      "what": "A run-arm call labelled with the wrong arm would silently compare one arm against itself.",
+      "action": "Runner.csproj defines VARIANT_A or VARIANT_B from -p:Variant, and Program.cs refuses to run when --arm disagrees with the compiled arm.",
+      "effect_on_experiment": "none; this only rejects a mislabelled call"
+    },
+    {
+      "id": "P5",
+      "area": "learned merge readout",
+      "what": "The learned merge table is a private field of BpeTokenizer.",
+      "action": "The host reads the private _merges field by reflection, read-only, outside the timed Train interval, to record the actual learned merge.",
+      "effect_on_experiment": "none; nothing is written back and training behavior is untouched"
+    }
+  ],
+  "unchanged": [
+    "A/BpeTokenizer.cs is the pinned commit byte for byte",
+    "B/BpeTokenizer.cs differs from A only in the CountPairs body given in card section 4",
+    "common/RegexSplitter.cs is the pinned commit byte for byte",
+    "in/fixture.json is the literal fixture of card section 5",
+    "budget: 4 native Train calls, 40 EXAM Encode/Decode, 4 TRAIN Encode, no neural or DPO or KNN work"
+  ]
+}

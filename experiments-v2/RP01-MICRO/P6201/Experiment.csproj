@@ -1,0 +1,49 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The isolated owner of the experiment "an additional mark weakens the protection by
+       source similarity" (card P62, subcase P62.1, passport
+       P62-PRIMARY-01).
+
+       The question of the experiment in simple words: the translator has a protection that does not let it
+       give someone else's learned translation for an unfamiliar text: it compares how
+       similar the source sentences are. The suspicion: if an extra mark about the syntax of a rule
+       is added to the signature of a lesson, the signature looks
+       "informative", the protection considers the similarity check unnecessary and switches
+       it off. Then for the unfamiliar "purple gadget" the model confidently gives someone else's
+       translation "синий виджет" (blue widget) instead of an honest refusal.
+
+       Arm A is an exact copy of the product code in force: the threshold of the full
+       level is chosen by the rule "is the signature weakly informative?".
+       Arm B is the same copy with the only change: the threshold of the full level
+       is always 0.35. The prefix and the structural signatures, the law of source
+       compatibility, the tokenization and the data are the same in both arms.
+
+       The training is the product one in both arms: TranslationMachine
+       .TrainStructuredBatchAsync -> ExecutorUnit.TrainOnExample, then one
+       saved snapshot of the state (ExportCheckpoint) is cloned into both
+       readers.
+
+       This project does not change the product sources, the product tests and the past
+       results: it only references them. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>P6201Experiment</AssemblyName>
+    <RootNamespace>P6201Experiment</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <InvariantGlobalization>false</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)Program.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="C:/Projects/llm_mvp_core/27.TranslationDomain/27.TranslationDomain.csproj" />
+  </ItemGroup>
+
+</Project>

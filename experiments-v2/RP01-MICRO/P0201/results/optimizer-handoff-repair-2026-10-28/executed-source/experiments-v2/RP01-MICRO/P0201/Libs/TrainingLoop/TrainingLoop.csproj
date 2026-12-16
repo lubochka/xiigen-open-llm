@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The local copy of the training loop for experiment P02-PRIMARY-01. -->
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>TrainingLoop</AssemblyName>
+    <RootNamespace>TrainingLoop</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <OutputPath>$(P0201HostRoot)/libbin/$(MSBuildProjectName)/Release/net9.0/</OutputPath>
+    <_FindDependencies>false</_FindDependencies>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="$(MSBuildThisFileDirectory)../TensorCore/TensorCore.csproj" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)../TransformerModel/TransformerModel.csproj" />
+  </ItemGroup>
+
+  <Import Project="$(P0201HostRoot)/Sources.TrainingLoop.props" />
+
+</Project>

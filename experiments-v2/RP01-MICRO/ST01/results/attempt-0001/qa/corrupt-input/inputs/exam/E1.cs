@@ -1,0 +1,1 @@
+class QA{void Query(){for(int i=0;i<2;i++){}}}

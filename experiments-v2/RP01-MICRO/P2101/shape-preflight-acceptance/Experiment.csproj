@@ -1,0 +1,51 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The isolated owner of the admission check for experiment P21-PRIMARY-01
+       (section 7 of the address plan for correcting the transfers of 29 October, file 95).
+
+       What is closed. The original experiment proved only half of the contract: the shape
+       guard rejects a wrong input. But a guard that rejects everything
+       at all would have passed that experiment entirely. Here the second half is checked: the same
+       guard, switched on, must let a correct input of the needed width through and
+       give the module a new designation that is then read back.
+
+       There is no training here: the already saved state is used, the vocabulary
+       is taken as it is. The original experiment owner, its results and the product
+       code do not change; the files of the experiment are only read. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>P2101ShapePreflightAcceptance</AssemblyName>
+    <RootNamespace>P2101ShapePreflightAcceptance</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <!-- The original experiment has its own entry; it is exactly this check that is launched. -->
+    <StartupObject>P2101ShapePreflightAcceptance.Program</StartupObject>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The check's own entry and a limited admission adapter. -->
+    <Compile Include="$(MSBuildThisFileDirectory)Program.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)src/BoundedAcceptanceAdapter.cs" />
+    <!-- The common checkable boundary of the launch settings: the root of the outputs, the designation
+         of the attempt and the path of the binding inventory come from outside and are checked before the write. -->
+    <Compile Include="$(MSBuildThisFileDirectory)../../../_runners/run-binding/RunOutputBinding.cs" />
+    <!-- The very same files of the original experiment, without a single edit. -->
+    <Compile Include="$(MSBuildThisFileDirectory)../Program.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)../src/KnnLogicalUnit.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)../src/HnswIndex.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)../src/IndexEvidence.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)../src/ExperimentStateAdapter.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The same product projects that the original experiment uses. -->
+    <ProjectReference Include="$(MSBuildThisFileDirectory)../../../../00.Core/Core.csproj" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)../../../../01.Tokenizer/Tokenizer.csproj" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)../../../../06.VectorSearch/VectorSearch.csproj" />
+  </ItemGroup>
+
+</Project>

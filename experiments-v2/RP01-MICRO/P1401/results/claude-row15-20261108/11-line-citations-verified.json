@@ -1,0 +1,124 @@
+{
+  "check": "P1401-my-own-line-citations-reread-and-verified",
+  "lesson": "Ссылка, которую сама ссылка не подтверждает, — отдельный класс дефекта. Каждая ссылка перечитана после написания.",
+  "citations_total": 8,
+  "confirmed": 8,
+  "not_confirmed": 0,
+  "citations": [
+    {
+      "citation": "03.TransformerModel/LlmModel.cs строки 1449-1473",
+      "i_claimed": "метод WriteKeyedCheckpoint задаёт формат: метка, версия, вид артефакта, длина и байты отпечатка настроек, число записей, затем на каждую запись имя, ранг, размеры, длина в байтах и значения",
+      "reread": true,
+      "required_markers": 6,
+      "markers_found": 6,
+      "missing_markers": [],
+      "first_line_of_range": "private static void WriteKeyedCheckpoint(",
+      "last_line_of_range": "}",
+      "verdict": "CITATION_CONFIRMS_CLAIM"
+    },
+    {
+      "citation": "03.TransformerModel/LlmModel.cs строки 553-582",
+      "i_claimed": "SaveCheckpoint пишет контрольную точку атомарно: во временный файл, затем File.Move, с проверкой ненулевой длины",
+      "reread": true,
+      "required_markers": 4,
+      "markers_found": 4,
+      "missing_markers": [],
+      "first_line_of_range": "public void SaveCheckpoint(string path)",
+      "last_line_of_range": "if (!File.Exists(finalPath) || new FileInfo(finalPath).Length <= 0)",
+      "verdict": "CITATION_CONFIRMS_CLAIM"
+    },
+    {
+      "citation": "03.TransformerModel/LlmModel.cs строки 62-68",
+      "i_claimed": "метка формата 0xC14F5241 и текущая версия 2 объявлены константами; рядом объявлены границы: 32 байта отпечатка настроек и не более 256 байт на имя записи",
+      "reread": true,
+      "required_markers": 4,
+      "markers_found": 4,
+      "missing_markers": [],
+      "first_line_of_range": "public class LlmModel : Module",
+      "last_line_of_range": "private const int MaximumCheckpointKeyBytes = 256;",
+      "verdict": "CITATION_CONFIRMS_CLAIM"
+    },
+    {
+      "citation": "14.ContinuousLearning/Feedback/FileDpoPairStore.cs строки 2499-2504",
+      "i_claimed": "продуктовый сторож отвергает пару с непригодным авторством сторон кодом INVALID_DPO_PAIR и текстом «DPO pair side authorship is invalid»",
+      "reread": true,
+      "required_markers": 3,
+      "markers_found": 3,
+      "missing_markers": [],
+      "first_line_of_range": "if (!IsPersistableSideAuthorship(pair))",
+      "last_line_of_range": "}",
+      "verdict": "CITATION_CONFIRMS_CLAIM"
+    },
+    {
+      "citation": "14.ContinuousLearning/Feedback/FileDpoPairStore.cs строки 2792-2805",
+      "i_claimed": "авторство сторон признаётся пригодным только при непустом паспорте происхождения пары с каноническим отпечатком учебного содержимого — поэтому потеря паспорта в переносчике даёт именно отказ про авторство сторон",
+      "reread": true,
+      "required_markers": 4,
+      "markers_found": 4,
+      "missing_markers": [],
+      "first_line_of_range": "private static bool IsPersistableSideAuthorship(DpoPair pair)",
+      "last_line_of_range": "}",
+      "verdict": "CITATION_CONFIRMS_CLAIM"
+    },
+    {
+      "citation": "experiments-v2/RP01-MICRO/P1401/Program.cs строки 148-160",
+      "i_claimed": "хост опыта сам хеширует фактические файлы донора и требует совпадения с объявленным, включая объявленный картой отпечаток весов S0 и донорский шаг 400; моменты обучения с учителем не вносятся",
+      "reread": true,
+      "required_markers": 5,
+      "markers_found": 5,
+      "missing_markers": [],
+      "first_line_of_range": "using var bundle = JsonDocument.Parse(File.ReadAllBytes(Bundle + \"/bundle.json\"));",
+      "last_line_of_range": "Write(\"inputs.json\", new { inputs, donor_sft_step = donor.Step, sft_moments_imported = false });",
+      "verdict": "CITATION_CONFIRMS_CLAIM"
+    },
+    {
+      "citation": "experiments-v2/RP01-MICRO/P1401/Program.cs строки 178-183",
+      "i_claimed": "политика восстанавливается из назначенного старта: загрузка контрольной точки S0 и восстановление состояния генератора случайных чисел",
+      "reread": true,
+      "required_markers": 2,
+      "markers_found": 2,
+      "missing_markers": [],
+      "first_line_of_range": "LlmModel model;",
+      "last_line_of_range": "return model;",
+      "verdict": "CITATION_CONFIRMS_CLAIM"
+    },
+    {
+      "citation": "experiments-v2/RP01-MICRO/P1401/Program.cs строки 294-318",
+      "i_claimed": "хост сохраняет состояние оптимизатора до шага и веса политики после шага теми же продуктовыми методами",
+      "reread": true,
+      "required_markers": 3,
+      "markers_found": 3,
+      "missing_markers": [],
+      "first_line_of_range": "File.WriteAllBytes(folder + \"/optimizer-before.bin\", optimizerBefore.ToBytes());",
+      "last_line_of_range": "File.WriteAllBytes(folder + \"/optimizer-after.bin\", optimizerAfter.ToBytes());",
+      "verdict": "CITATION_CONFIRMS_CLAIM"
+    }
+  ],
+  "nearby_boundaries_named_even_though_not_triggered": [
+    {
+      "bound": "MaximumCheckpointKeyBytes = 256 (03.TransformerModel/LlmModel.cs строка 68)",
+      "fires_on_my_numbers": false,
+      "why": "самое длинное имя записи в этой модели — 33 байта (base.block_0.ffn.gate_proj.weight и base.block_0.ffn.down_proj.weight), предел в 256 байт далеко не достигнут"
+    },
+    {
+      "bound": "CheckpointFingerprintBytes = 32 (03.TransformerModel/LlmModel.cs строка 67)",
+      "fires_on_my_numbers": false,
+      "why": "фактическая длина отпечатка настроек в обоих файлах ровно 32 байта, то есть ограничение выполняется точно и не срабатывает как отказ"
+    },
+    {
+      "bound": "ограничение ранга rank < 0 || rank > 32 (03.TransformerModel/LlmModel.cs строка 1492)",
+      "fires_on_my_numbers": false,
+      "why": "все 16 записей имеют ранг 1 или 2; верхняя граница 32 не достигается"
+    },
+    {
+      "bound": "VersionOneCheckpoint = 1 допускается наряду с версией 2 (03.TransformerModel/LlmModel.cs строки 65-66, чтение в ReadCheckpointVersion строка 1839)",
+      "fires_on_my_numbers": false,
+      "why": "и S0, и сохранённые файлы имеют версию 2, поэтому путь совместимости с версией 1 не задействован; упомянуто как соседняя граница формата"
+    },
+    {
+      "bound": "проверка ненулевой длины после File.Move (03.TransformerModel/LlmModel.cs строки 582-587)",
+      "fires_on_my_numbers": false,
+      "why": "она ловит только пустой файл; дефицит в 2 байта на 320618 из 320620 она по построению не поймала бы — это объясняет, почему продукт не мог обнаружить поздней подмены"
+    }
+  ]
+}

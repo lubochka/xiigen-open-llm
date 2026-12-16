@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The isolated host of experiment TTQ02.
+       The passport of the card declared a frozen reader (SFT 0). Luba's standing rule
+       of 27.10.2026, «ни один эксперимент не разрешается без обучения, если» ("no experiment is permitted without training; if")
+       «нет обучения его надо повторить как это сделано в оригинале» ("there is no training, it must be repeated as it is done in the original"), has priority,
+       so the host repeats the real native training of the original (60 SFT updates)
+       and measures before/after. The product code, the product tests and the former results
+       do not change; there is no publication of a state. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>Ttq02Reader</AssemblyName>
+    <RootNamespace>Ttq02Reader</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)Program.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="C:/Projects/llm_mvp_core/00.TensorCore/TensorCore.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/01.Tokenizer/Tokenizer.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/03.TransformerModel/TransformerModel.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/04.TrainingLoop/TrainingLoop.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/25.ModelServer/ModelServer.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/26.TrainableRouter/TrainableRouter.csproj" />
+  </ItemGroup>
+
+</Project>

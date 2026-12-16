@@ -1,0 +1,69 @@
+{
+  "experiment": "VT-APOSTROPHE-01",
+  "attempt": "a01",
+  "launcher": "launch.ps1",
+  "shell": "Core 7.6.7",
+  "dotnet": "C:\\Program Files\\dotnet\\dotnet.exe",
+  "retry": "disabled",
+  "steps": [
+    {
+      "tag": "build",
+      "executable": "C:\\Program Files\\dotnet\\dotnet.exe",
+      "arguments": [
+        "build",
+        "C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/QVA01/Runner.csproj",
+        "-c",
+        "Release",
+        "--nologo",
+        "-p:ImportDirectoryBuildProps=false",
+        "-p:ImportDirectoryBuildTargets=false"
+      ],
+      "startedUtc": "2026-10-22T15:21:26.1810723Z",
+      "finishedUtc": "2026-10-22T15:21:30.2842574Z",
+      "durationMs": 4103.2,
+      "timeoutSeconds": 120,
+      "timedOut": false,
+      "exitCode": 0,
+      "stdoutFile": "build.stdout.log",
+      "stderrFile": "build.stderr.log"
+    },
+    {
+      "tag": "A",
+      "executable": "C:\\Program Files\\dotnet\\dotnet.exe",
+      "arguments": [
+        "C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/QVA01/bin/Release/net9.0/Qva01.dll",
+        "--arm",
+        "A",
+        "--output",
+        "C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/QVA01/results/a01/A"
+      ],
+      "startedUtc": "2026-10-22T15:21:30.3345944Z",
+      "finishedUtc": "2026-10-22T15:21:31.2809512Z",
+      "durationMs": 946.4,
+      "timeoutSeconds": 30,
+      "timedOut": false,
+      "exitCode": 0,
+      "stdoutFile": "A.stdout.log",
+      "stderrFile": "A.stderr.log"
+    },
+    {
+      "tag": "B",
+      "executable": "C:\\Program Files\\dotnet\\dotnet.exe",
+      "arguments": [
+        "C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/QVA01/bin/Release/net9.0/Qva01.dll",
+        "--arm",
+        "B",
+        "--output",
+        "C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/QVA01/results/a01/B"
+      ],
+      "startedUtc": "2026-10-22T15:21:31.2931945Z",
+      "finishedUtc": "2026-10-22T15:21:31.8454592Z",
+      "durationMs": 552.3,
+      "timeoutSeconds": 30,
+      "timedOut": false,
+      "exitCode": 0,
+      "stdoutFile": "B.stdout.log",
+      "stderrFile": "B.stderr.log"
+    }
+  ]
+}

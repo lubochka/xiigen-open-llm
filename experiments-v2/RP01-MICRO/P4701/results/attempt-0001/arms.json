@@ -1,0 +1,1089 @@
+{
+  "опыт": "P47-PRIMARY-01",
+  "словарь_набора": [
+    {
+      "номер": 0,
+      "имя": "NULL_CHECK"
+    },
+    {
+      "номер": 1,
+      "имя": "RETURN"
+    },
+    {
+      "номер": 2,
+      "имя": "LOAD"
+    },
+    {
+      "номер": 3,
+      "имя": "SAVE"
+    },
+    {
+      "номер": 4,
+      "имя": "CALL"
+    },
+    {
+      "номер": 5,
+      "имя": "AWAIT"
+    }
+  ],
+  "обучающие_переходы": [
+    {
+      "файл": "f1",
+      "проект": "A",
+      "позиция": 0,
+      "текущий": "0 (NULL_CHECK)",
+      "следующий": "1 (RETURN)"
+    },
+    {
+      "файл": "f1",
+      "проект": "A",
+      "позиция": 1,
+      "текущий": "1 (RETURN)",
+      "следующий": "0 (NULL_CHECK)"
+    },
+    {
+      "файл": "f1",
+      "проект": "A",
+      "позиция": 2,
+      "текущий": "0 (NULL_CHECK)",
+      "следующий": "1 (RETURN)"
+    },
+    {
+      "файл": "f2",
+      "проект": "A",
+      "позиция": 0,
+      "текущий": "2 (LOAD)",
+      "следующий": "3 (SAVE)"
+    },
+    {
+      "файл": "f2",
+      "проект": "A",
+      "позиция": 1,
+      "текущий": "3 (SAVE)",
+      "следующий": "2 (LOAD)"
+    },
+    {
+      "файл": "f2",
+      "проект": "A",
+      "позиция": 2,
+      "текущий": "2 (LOAD)",
+      "следующий": "3 (SAVE)"
+    },
+    {
+      "файл": "f3",
+      "проект": "B",
+      "позиция": 0,
+      "текущий": "0 (NULL_CHECK)",
+      "следующий": "3 (SAVE)"
+    },
+    {
+      "файл": "f3",
+      "проект": "B",
+      "позиция": 1,
+      "текущий": "3 (SAVE)",
+      "следующий": "0 (NULL_CHECK)"
+    },
+    {
+      "файл": "f3",
+      "проект": "B",
+      "позиция": 2,
+      "текущий": "0 (NULL_CHECK)",
+      "следующий": "3 (SAVE)"
+    },
+    {
+      "файл": "f4",
+      "проект": "B",
+      "позиция": 0,
+      "текущий": "4 (CALL)",
+      "следующий": "5 (AWAIT)"
+    },
+    {
+      "файл": "f4",
+      "проект": "B",
+      "позиция": 1,
+      "текущий": "5 (AWAIT)",
+      "следующий": "4 (CALL)"
+    },
+    {
+      "файл": "f4",
+      "проект": "B",
+      "позиция": 2,
+      "текущий": "4 (CALL)",
+      "следующий": "5 (AWAIT)"
+    }
+  ],
+  "холодная_панель": [
+    {
+      "Panel": "холодная",
+      "Arm": "A (пустая память)",
+      "ProjectId": "A",
+      "FileId": "t1",
+      "Current": 0,
+      "Expected": 1,
+      "ExactAddressPresentInState": false,
+      "CacheFound": false,
+      "CachePrediction": -1,
+      "FallbackUsed": true,
+      "FallbackPrediction": -1,
+      "FinalPrediction": -1,
+      "Correct": false,
+      "Refusal": true
+    },
+    {
+      "Panel": "холодная",
+      "Arm": "A (пустая память)",
+      "ProjectId": "A",
+      "FileId": "t2",
+      "Current": 2,
+      "Expected": 3,
+      "ExactAddressPresentInState": false,
+      "CacheFound": false,
+      "CachePrediction": -1,
+      "FallbackUsed": true,
+      "FallbackPrediction": -1,
+      "FinalPrediction": -1,
+      "Correct": false,
+      "Refusal": true
+    },
+    {
+      "Panel": "холодная",
+      "Arm": "A (пустая память)",
+      "ProjectId": "B",
+      "FileId": "t3",
+      "Current": 0,
+      "Expected": 3,
+      "ExactAddressPresentInState": false,
+      "CacheFound": false,
+      "CachePrediction": -1,
+      "FallbackUsed": true,
+      "FallbackPrediction": -1,
+      "FinalPrediction": -1,
+      "Correct": false,
+      "Refusal": true
+    },
+    {
+      "Panel": "холодная",
+      "Arm": "A (пустая память)",
+      "ProjectId": "B",
+      "FileId": "t4",
+      "Current": 4,
+      "Expected": 5,
+      "ExactAddressPresentInState": false,
+      "CacheFound": false,
+      "CachePrediction": -1,
+      "FallbackUsed": true,
+      "FallbackPrediction": -1,
+      "FinalPrediction": -1,
+      "Correct": false,
+      "Refusal": true
+    }
+  ],
+  "плечо_A": {
+    "форма_адреса": "вектор файла (22 разряда) + хвост из шести нулей",
+    "записи": [
+      {
+        "Panel": "эталонная",
+        "Arm": "A",
+        "ProjectId": "A",
+        "FileId": "t1",
+        "Current": 0,
+        "Expected": 1,
+        "ExactAddressPresentInState": true,
+        "CacheFound": true,
+        "CachePrediction": 1,
+        "FallbackUsed": false,
+        "FallbackPrediction": -1,
+        "FinalPrediction": 1,
+        "Correct": true,
+        "Refusal": false
+      },
+      {
+        "Panel": "эталонная",
+        "Arm": "A",
+        "ProjectId": "A",
+        "FileId": "t2",
+        "Current": 2,
+        "Expected": 3,
+        "ExactAddressPresentInState": true,
+        "CacheFound": true,
+        "CachePrediction": 3,
+        "FallbackUsed": false,
+        "FallbackPrediction": -1,
+        "FinalPrediction": 3,
+        "Correct": true,
+        "Refusal": false
+      },
+      {
+        "Panel": "эталонная",
+        "Arm": "A",
+        "ProjectId": "B",
+        "FileId": "t3",
+        "Current": 0,
+        "Expected": 3,
+        "ExactAddressPresentInState": true,
+        "CacheFound": true,
+        "CachePrediction": 3,
+        "FallbackUsed": false,
+        "FallbackPrediction": -1,
+        "FinalPrediction": 3,
+        "Correct": true,
+        "Refusal": false
+      },
+      {
+        "Panel": "эталонная",
+        "Arm": "A",
+        "ProjectId": "B",
+        "FileId": "t4",
+        "Current": 4,
+        "Expected": 5,
+        "ExactAddressPresentInState": true,
+        "CacheFound": true,
+        "CachePrediction": 5,
+        "FallbackUsed": false,
+        "FallbackPrediction": -1,
+        "FinalPrediction": 5,
+        "Correct": true,
+        "Refusal": false
+      },
+      {
+        "Panel": "контрольная",
+        "Arm": "A",
+        "ProjectId": "A",
+        "FileId": "f1",
+        "Current": 0,
+        "Expected": 1,
+        "ExactAddressPresentInState": true,
+        "CacheFound": true,
+        "CachePrediction": 1,
+        "FallbackUsed": false,
+        "FallbackPrediction": -1,
+        "FinalPrediction": 1,
+        "Correct": true,
+        "Refusal": false
+      },
+      {
+        "Panel": "контрольная",
+        "Arm": "A",
+        "ProjectId": "A",
+        "FileId": "f1",
+        "Current": 1,
+        "Expected": 0,
+        "ExactAddressPresentInState": true,
+        "CacheFound": true,
+        "CachePrediction": 1,
+        "FallbackUsed": false,
+        "FallbackPrediction": -1,
+        "FinalPrediction": 1,
+        "Correct": false,
+        "Refusal": false
+      },
+      {
+        "Panel": "контрольная",
+        "Arm": "A",
+        "ProjectId": "A",
+        "FileId": "f1",
+        "Current": 0,
+        "Expected": 1,
+        "ExactAddressPresentInState": true,
+        "CacheFound": true,
+        "CachePrediction": 1,
+        "FallbackUsed": false,
+        "FallbackPrediction": -1,
+        "FinalPrediction": 1,
+        "Correct": true,
+        "Refusal": false
+      },
+      {
+        "Panel": "контрольная",
+        "Arm": "A",
+        "ProjectId": "A",
+        "FileId": "f2",
+        "Current": 2,
+        "Expected": 3,
+        "ExactAddressPresentInState": true,
+        "CacheFound": true,
+        "CachePrediction": 3,
+        "FallbackUsed": false,
+        "FallbackPrediction": -1,
+        "FinalPrediction": 3,
+        "Correct": true,
+        "Refusal": false
+      },
+      {
+        "Panel": "контрольная",
+        "Arm": "A",
+        "ProjectId": "A",
+        "FileId": "f2",
+        "Current": 3,
+        "Expected": 2,
+        "ExactAddressPresentInState": true,
+        "CacheFound": true,
+        "CachePrediction": 3,
+        "FallbackUsed": false,
+        "FallbackPrediction": -1,
+        "FinalPrediction": 3,
+        "Correct": false,
+        "Refusal": false
+      },
+      {
+        "Panel": "контрольная",
+        "Arm": "A",
+        "ProjectId": "A",
+        "FileId": "f2",
+        "Current": 2,
+        "Expected": 3,
+        "ExactAddressPresentInState": true,
+        "CacheFound": true,
+        "CachePrediction": 3,
+        "FallbackUsed": false,
+        "FallbackPrediction": -1,
+        "FinalPrediction": 3,
+        "Correct": true,
+        "Refusal": false
+      },
+      {
+        "Panel": "контрольная",
+        "Arm": "A",
+        "ProjectId": "B",
+        "FileId": "f3",
+        "Current": 0,
+        "Expected": 3,
+        "ExactAddressPresentInState": true,
+        "CacheFound": true,
+        "CachePrediction": 3,
+        "FallbackUsed": false,
+        "FallbackPrediction": -1,
+        "FinalPrediction": 3,
+        "Correct": true,
+        "Refusal": false
+      },
+      {
+        "Panel": "контрольная",
+        "Arm": "A",
+        "ProjectId": "B",
+        "FileId": "f3",
+        "Current": 3,
+        "Expected": 0,
+        "ExactAddressPresentInState": true,
+        "CacheFound": true,
+        "CachePrediction": 3,
+        "FallbackUsed": false,
+        "FallbackPrediction": -1,
+        "FinalPrediction": 3,
+        "Correct": false,
+        "Refusal": false
+      },
+      {
+        "Panel": "контрольная",
+        "Arm": "A",
+        "ProjectId": "B",
+        "FileId": "f3",
+        "Current": 0,
+        "Expected": 3,
+        "ExactAddressPresentInState": true,
+        "CacheFound": true,
+        "CachePrediction": 3,
+        "FallbackUsed": false,
+        "FallbackPrediction": -1,
+        "FinalPrediction": 3,
+        "Correct": true,
+        "Refusal": false
+      },
+      {
+        "Panel": "контрольная",
+        "Arm": "A",
+        "ProjectId": "B",
+        "FileId": "f4",
+        "Current": 4,
+        "Expected": 5,
+        "ExactAddressPresentInState": true,
+        "CacheFound": true,
+        "CachePrediction": 5,
+        "FallbackUsed": false,
+        "FallbackPrediction": -1,
+        "FinalPrediction": 5,
+        "Correct": true,
+        "Refusal": false
+      },
+      {
+        "Panel": "контрольная",
+        "Arm": "A",
+        "ProjectId": "B",
+        "FileId": "f4",
+        "Current": 5,
+        "Expected": 4,
+        "ExactAddressPresentInState": true,
+        "CacheFound": true,
+        "CachePrediction": 5,
+        "FallbackUsed": false,
+        "FallbackPrediction": -1,
+        "FinalPrediction": 5,
+        "Correct": false,
+        "Refusal": false
+      },
+      {
+        "Panel": "контрольная",
+        "Arm": "A",
+        "ProjectId": "B",
+        "FileId": "f4",
+        "Current": 4,
+        "Expected": 5,
+        "ExactAddressPresentInState": true,
+        "CacheFound": true,
+        "CachePrediction": 5,
+        "FallbackUsed": false,
+        "FallbackPrediction": -1,
+        "FinalPrediction": 5,
+        "Correct": true,
+        "Refusal": false
+      }
+    ],
+    "коллизии": [
+      {
+        "Arm": "A",
+        "FileId": "f1",
+        "NewPairIndex": 1,
+        "NewPairCurrent": 1,
+        "NewPairNext": 0,
+        "OccupantStoreIndex": 0,
+        "OccupantNext": 1,
+        "Destructive": true,
+        "Explanation": "адрес уже занят записью с ответом 1 (RETURN); потребитель сравнивает строго «больше», поэтому при равной близости отвечает ранняя запись, а новая с ответом 0 (NULL_CHECK) становится недостижимой"
+      },
+      {
+        "Arm": "A",
+        "FileId": "f1",
+        "NewPairIndex": 2,
+        "NewPairCurrent": 0,
+        "NewPairNext": 1,
+        "OccupantStoreIndex": 0,
+        "OccupantNext": 1,
+        "Destructive": false,
+        "Explanation": "адрес уже занят записью с тем же ответом 1 (RETURN); новая запись недостижима, но ответ от этого не меняется"
+      },
+      {
+        "Arm": "A",
+        "FileId": "f2",
+        "NewPairIndex": 4,
+        "NewPairCurrent": 3,
+        "NewPairNext": 2,
+        "OccupantStoreIndex": 3,
+        "OccupantNext": 3,
+        "Destructive": true,
+        "Explanation": "адрес уже занят записью с ответом 3 (SAVE); потребитель сравнивает строго «больше», поэтому при равной близости отвечает ранняя запись, а новая с ответом 2 (LOAD) становится недостижимой"
+      },
+      {
+        "Arm": "A",
+        "FileId": "f2",
+        "NewPairIndex": 5,
+        "NewPairCurrent": 2,
+        "NewPairNext": 3,
+        "OccupantStoreIndex": 3,
+        "OccupantNext": 3,
+        "Destructive": false,
+        "Explanation": "адрес уже занят записью с тем же ответом 3 (SAVE); новая запись недостижима, но ответ от этого не меняется"
+      },
+      {
+        "Arm": "A",
+        "FileId": "f3",
+        "NewPairIndex": 7,
+        "NewPairCurrent": 3,
+        "NewPairNext": 0,
+        "OccupantStoreIndex": 6,
+        "OccupantNext": 3,
+        "Destructive": true,
+        "Explanation": "адрес уже занят записью с ответом 3 (SAVE); потребитель сравнивает строго «больше», поэтому при равной близости отвечает ранняя запись, а новая с ответом 0 (NULL_CHECK) становится недостижимой"
+      },
+      {
+        "Arm": "A",
+        "FileId": "f3",
+        "NewPairIndex": 8,
+        "NewPairCurrent": 0,
+        "NewPairNext": 3,
+        "OccupantStoreIndex": 6,
+        "OccupantNext": 3,
+        "Destructive": false,
+        "Explanation": "адрес уже занят записью с тем же ответом 3 (SAVE); новая запись недостижима, но ответ от этого не меняется"
+      },
+      {
+        "Arm": "A",
+        "FileId": "f4",
+        "NewPairIndex": 10,
+        "NewPairCurrent": 5,
+        "NewPairNext": 4,
+        "OccupantStoreIndex": 9,
+        "OccupantNext": 5,
+        "Destructive": true,
+        "Explanation": "адрес уже занят записью с ответом 5 (AWAIT); потребитель сравнивает строго «больше», поэтому при равной близости отвечает ранняя запись, а новая с ответом 4 (CALL) становится недостижимой"
+      },
+      {
+        "Arm": "A",
+        "FileId": "f4",
+        "NewPairIndex": 11,
+        "NewPairCurrent": 4,
+        "NewPairNext": 5,
+        "OccupantStoreIndex": 9,
+        "OccupantNext": 5,
+        "Destructive": false,
+        "Explanation": "адрес уже занят записью с тем же ответом 5 (AWAIT); новая запись недостижима, но ответ от этого не меняется"
+      }
+    ],
+    "различных_адресов": 4,
+    "справочная_близость_адресов": {
+      "пояснение": "посчитано хозяином опыта для объяснения, ответом плеча не является",
+      "пары": [
+        {
+          "адрес_1": 0,
+          "адрес_2": 1,
+          "близость": 0,
+          "порог": 0.85,
+          "разделены_потребителем": true
+        },
+        {
+          "адрес_1": 0,
+          "адрес_2": 2,
+          "близость": 0.5,
+          "порог": 0.85,
+          "разделены_потребителем": true
+        },
+        {
+          "адрес_1": 0,
+          "адрес_2": 3,
+          "близость": 0,
+          "порог": 0.85,
+          "разделены_потребителем": true
+        },
+        {
+          "адрес_1": 1,
+          "адрес_2": 2,
+          "близость": 0.5,
+          "порог": 0.85,
+          "разделены_потребителем": true
+        },
+        {
+          "адрес_1": 1,
+          "адрес_2": 3,
+          "близость": 0,
+          "порог": 0.85,
+          "разделены_потребителем": true
+        },
+        {
+          "адрес_1": 2,
+          "адрес_2": 3,
+          "близость": 0,
+          "порог": 0.85,
+          "разделены_потребителем": true
+        }
+      ]
+    }
+  },
+  "плечо_B": {
+    "форма_адреса": "вектор файла (22 разряда) + одногорячая отметка текущего предиката на шести позициях",
+    "записи": [
+      {
+        "Panel": "эталонная",
+        "Arm": "B",
+        "ProjectId": "A",
+        "FileId": "t1",
+        "Current": 0,
+        "Expected": 1,
+        "ExactAddressPresentInState": true,
+        "CacheFound": true,
+        "CachePrediction": 1,
+        "FallbackUsed": false,
+        "FallbackPrediction": -1,
+        "FinalPrediction": 1,
+        "Correct": true,
+        "Refusal": false
+      },
+      {
+        "Panel": "эталонная",
+        "Arm": "B",
+        "ProjectId": "A",
+        "FileId": "t2",
+        "Current": 2,
+        "Expected": 3,
+        "ExactAddressPresentInState": true,
+        "CacheFound": true,
+        "CachePrediction": 3,
+        "FallbackUsed": false,
+        "FallbackPrediction": -1,
+        "FinalPrediction": 3,
+        "Correct": true,
+        "Refusal": false
+      },
+      {
+        "Panel": "эталонная",
+        "Arm": "B",
+        "ProjectId": "B",
+        "FileId": "t3",
+        "Current": 0,
+        "Expected": 3,
+        "ExactAddressPresentInState": true,
+        "CacheFound": true,
+        "CachePrediction": 3,
+        "FallbackUsed": false,
+        "FallbackPrediction": -1,
+        "FinalPrediction": 3,
+        "Correct": true,
+        "Refusal": false
+      },
+      {
+        "Panel": "эталонная",
+        "Arm": "B",
+        "ProjectId": "B",
+        "FileId": "t4",
+        "Current": 4,
+        "Expected": 5,
+        "ExactAddressPresentInState": true,
+        "CacheFound": true,
+        "CachePrediction": 5,
+        "FallbackUsed": false,
+        "FallbackPrediction": -1,
+        "FinalPrediction": 5,
+        "Correct": true,
+        "Refusal": false
+      },
+      {
+        "Panel": "контрольная",
+        "Arm": "B",
+        "ProjectId": "A",
+        "FileId": "f1",
+        "Current": 0,
+        "Expected": 1,
+        "ExactAddressPresentInState": true,
+        "CacheFound": true,
+        "CachePrediction": 1,
+        "FallbackUsed": false,
+        "FallbackPrediction": -1,
+        "FinalPrediction": 1,
+        "Correct": true,
+        "Refusal": false
+      },
+      {
+        "Panel": "контрольная",
+        "Arm": "B",
+        "ProjectId": "A",
+        "FileId": "f1",
+        "Current": 1,
+        "Expected": 0,
+        "ExactAddressPresentInState": true,
+        "CacheFound": true,
+        "CachePrediction": 0,
+        "FallbackUsed": false,
+        "FallbackPrediction": -1,
+        "FinalPrediction": 0,
+        "Correct": true,
+        "Refusal": false
+      },
+      {
+        "Panel": "контрольная",
+        "Arm": "B",
+        "ProjectId": "A",
+        "FileId": "f1",
+        "Current": 0,
+        "Expected": 1,
+        "ExactAddressPresentInState": true,
+        "CacheFound": true,
+        "CachePrediction": 1,
+        "FallbackUsed": false,
+        "FallbackPrediction": -1,
+        "FinalPrediction": 1,
+        "Correct": true,
+        "Refusal": false
+      },
+      {
+        "Panel": "контрольная",
+        "Arm": "B",
+        "ProjectId": "A",
+        "FileId": "f2",
+        "Current": 2,
+        "Expected": 3,
+        "ExactAddressPresentInState": true,
+        "CacheFound": true,
+        "CachePrediction": 3,
+        "FallbackUsed": false,
+        "FallbackPrediction": -1,
+        "FinalPrediction": 3,
+        "Correct": true,
+        "Refusal": false
+      },
+      {
+        "Panel": "контрольная",
+        "Arm": "B",
+        "ProjectId": "A",
+        "FileId": "f2",
+        "Current": 3,
+        "Expected": 2,
+        "ExactAddressPresentInState": true,
+        "CacheFound": true,
+        "CachePrediction": 2,
+        "FallbackUsed": false,
+        "FallbackPrediction": -1,
+        "FinalPrediction": 2,
+        "Correct": true,
+        "Refusal": false
+      },
+      {
+        "Panel": "контрольная",
+        "Arm": "B",
+        "ProjectId": "A",
+        "FileId": "f2",
+        "Current": 2,
+        "Expected": 3,
+        "ExactAddressPresentInState": true,
+        "CacheFound": true,
+        "CachePrediction": 3,
+        "FallbackUsed": false,
+        "FallbackPrediction": -1,
+        "FinalPrediction": 3,
+        "Correct": true,
+        "Refusal": false
+      },
+      {
+        "Panel": "контрольная",
+        "Arm": "B",
+        "ProjectId": "B",
+        "FileId": "f3",
+        "Current": 0,
+        "Expected": 3,
+        "ExactAddressPresentInState": true,
+        "CacheFound": true,
+        "CachePrediction": 3,
+        "FallbackUsed": false,
+        "FallbackPrediction": -1,
+        "FinalPrediction": 3,
+        "Correct": true,
+        "Refusal": false
+      },
+      {
+        "Panel": "контрольная",
+        "Arm": "B",
+        "ProjectId": "B",
+        "FileId": "f3",
+        "Current": 3,
+        "Expected": 0,
+        "ExactAddressPresentInState": true,
+        "CacheFound": true,
+        "CachePrediction": 0,
+        "FallbackUsed": false,
+        "FallbackPrediction": -1,
+        "FinalPrediction": 0,
+        "Correct": true,
+        "Refusal": false
+      },
+      {
+        "Panel": "контрольная",
+        "Arm": "B",
+        "ProjectId": "B",
+        "FileId": "f3",
+        "Current": 0,
+        "Expected": 3,
+        "ExactAddressPresentInState": true,
+        "CacheFound": true,
+        "CachePrediction": 3,
+        "FallbackUsed": false,
+        "FallbackPrediction": -1,
+        "FinalPrediction": 3,
+        "Correct": true,
+        "Refusal": false
+      },
+      {
+        "Panel": "контрольная",
+        "Arm": "B",
+        "ProjectId": "B",
+        "FileId": "f4",
+        "Current": 4,
+        "Expected": 5,
+        "ExactAddressPresentInState": true,
+        "CacheFound": true,
+        "CachePrediction": 5,
+        "FallbackUsed": false,
+        "FallbackPrediction": -1,
+        "FinalPrediction": 5,
+        "Correct": true,
+        "Refusal": false
+      },
+      {
+        "Panel": "контрольная",
+        "Arm": "B",
+        "ProjectId": "B",
+        "FileId": "f4",
+        "Current": 5,
+        "Expected": 4,
+        "ExactAddressPresentInState": true,
+        "CacheFound": true,
+        "CachePrediction": 4,
+        "FallbackUsed": false,
+        "FallbackPrediction": -1,
+        "FinalPrediction": 4,
+        "Correct": true,
+        "Refusal": false
+      },
+      {
+        "Panel": "контрольная",
+        "Arm": "B",
+        "ProjectId": "B",
+        "FileId": "f4",
+        "Current": 4,
+        "Expected": 5,
+        "ExactAddressPresentInState": true,
+        "CacheFound": true,
+        "CachePrediction": 5,
+        "FallbackUsed": false,
+        "FallbackPrediction": -1,
+        "FinalPrediction": 5,
+        "Correct": true,
+        "Refusal": false
+      }
+    ],
+    "коллизии": [
+      {
+        "Arm": "B",
+        "FileId": "f1",
+        "NewPairIndex": 2,
+        "NewPairCurrent": 0,
+        "NewPairNext": 1,
+        "OccupantStoreIndex": 0,
+        "OccupantNext": 1,
+        "Destructive": false,
+        "Explanation": "адрес уже занят записью с тем же ответом 1 (RETURN); новая запись недостижима, но ответ от этого не меняется"
+      },
+      {
+        "Arm": "B",
+        "FileId": "f2",
+        "NewPairIndex": 5,
+        "NewPairCurrent": 2,
+        "NewPairNext": 3,
+        "OccupantStoreIndex": 3,
+        "OccupantNext": 3,
+        "Destructive": false,
+        "Explanation": "адрес уже занят записью с тем же ответом 3 (SAVE); новая запись недостижима, но ответ от этого не меняется"
+      },
+      {
+        "Arm": "B",
+        "FileId": "f3",
+        "NewPairIndex": 8,
+        "NewPairCurrent": 0,
+        "NewPairNext": 3,
+        "OccupantStoreIndex": 6,
+        "OccupantNext": 3,
+        "Destructive": false,
+        "Explanation": "адрес уже занят записью с тем же ответом 3 (SAVE); новая запись недостижима, но ответ от этого не меняется"
+      },
+      {
+        "Arm": "B",
+        "FileId": "f4",
+        "NewPairIndex": 11,
+        "NewPairCurrent": 4,
+        "NewPairNext": 5,
+        "OccupantStoreIndex": 9,
+        "OccupantNext": 5,
+        "Destructive": false,
+        "Explanation": "адрес уже занят записью с тем же ответом 5 (AWAIT); новая запись недостижима, но ответ от этого не меняется"
+      }
+    ],
+    "различных_адресов": 8,
+    "справочная_близость_адресов": {
+      "пояснение": "посчитано хозяином опыта для объяснения, ответом плеча не является",
+      "пары": [
+        {
+          "адрес_1": 0,
+          "адрес_2": 1,
+          "близость": 0.333333,
+          "порог": 0.85,
+          "разделены_потребителем": true
+        },
+        {
+          "адрес_1": 0,
+          "адрес_2": 2,
+          "близость": 0,
+          "порог": 0.85,
+          "разделены_потребителем": true
+        },
+        {
+          "адрес_1": 0,
+          "адрес_2": 3,
+          "близость": 0,
+          "порог": 0.85,
+          "разделены_потребителем": true
+        },
+        {
+          "адрес_1": 0,
+          "адрес_2": 4,
+          "близость": 0.833333,
+          "порог": 0.85,
+          "разделены_потребителем": true
+        },
+        {
+          "адрес_1": 0,
+          "адрес_2": 5,
+          "близость": 0.166667,
+          "порог": 0.85,
+          "разделены_потребителем": true
+        },
+        {
+          "адрес_1": 0,
+          "адрес_2": 6,
+          "близость": 0,
+          "порог": 0.85,
+          "разделены_потребителем": true
+        },
+        {
+          "адрес_1": 0,
+          "адрес_2": 7,
+          "близость": 0,
+          "порог": 0.85,
+          "разделены_потребителем": true
+        },
+        {
+          "адрес_1": 1,
+          "адрес_2": 2,
+          "близость": 0,
+          "порог": 0.85,
+          "разделены_потребителем": true
+        },
+        {
+          "адрес_1": 1,
+          "адрес_2": 3,
+          "близость": 0,
+          "порог": 0.85,
+          "разделены_потребителем": true
+        },
+        {
+          "адрес_1": 1,
+          "адрес_2": 4,
+          "близость": 0.166667,
+          "порог": 0.85,
+          "разделены_потребителем": true
+        },
+        {
+          "адрес_1": 1,
+          "адрес_2": 5,
+          "близость": 0.166667,
+          "порог": 0.85,
+          "разделены_потребителем": true
+        },
+        {
+          "адрес_1": 1,
+          "адрес_2": 6,
+          "близость": 0,
+          "порог": 0.85,
+          "разделены_потребителем": true
+        },
+        {
+          "адрес_1": 1,
+          "адрес_2": 7,
+          "близость": 0,
+          "порог": 0.85,
+          "разделены_потребителем": true
+        },
+        {
+          "адрес_1": 2,
+          "адрес_2": 3,
+          "близость": 0.333333,
+          "порог": 0.85,
+          "разделены_потребителем": true
+        },
+        {
+          "адрес_1": 2,
+          "адрес_2": 4,
+          "близость": 0.166667,
+          "порог": 0.85,
+          "разделены_потребителем": true
+        },
+        {
+          "адрес_1": 2,
+          "адрес_2": 5,
+          "близость": 0.166667,
+          "порог": 0.85,
+          "разделены_потребителем": true
+        },
+        {
+          "адрес_1": 2,
+          "адрес_2": 6,
+          "близость": 0,
+          "порог": 0.85,
+          "разделены_потребителем": true
+        },
+        {
+          "адрес_1": 2,
+          "адрес_2": 7,
+          "близость": 0,
+          "порог": 0.85,
+          "разделены_потребителем": true
+        },
+        {
+          "адрес_1": 3,
+          "адрес_2": 4,
+          "близость": 0.166667,
+          "порог": 0.85,
+          "разделены_потребителем": true
+        },
+        {
+          "адрес_1": 3,
+          "адрес_2": 5,
+          "близость": 0.833333,
+          "порог": 0.85,
+          "разделены_потребителем": true
+        },
+        {
+          "адрес_1": 3,
+          "адрес_2": 6,
+          "близость": 0,
+          "порог": 0.85,
+          "разделены_потребителем": true
+        },
+        {
+          "адрес_1": 3,
+          "адрес_2": 7,
+          "близость": 0,
+          "порог": 0.85,
+          "разделены_потребителем": true
+        },
+        {
+          "адрес_1": 4,
+          "адрес_2": 5,
+          "близость": 0.333333,
+          "порог": 0.85,
+          "разделены_потребителем": true
+        },
+        {
+          "адрес_1": 4,
+          "адрес_2": 6,
+          "близость": 0,
+          "порог": 0.85,
+          "разделены_потребителем": true
+        },
+        {
+          "адрес_1": 4,
+          "адрес_2": 7,
+          "близость": 0,
+          "порог": 0.85,
+          "разделены_потребителем": true
+        },
+        {
+          "адрес_1": 5,
+          "адрес_2": 6,
+          "близость": 0,
+          "порог": 0.85,
+          "разделены_потребителем": true
+        },
+        {
+          "адрес_1": 5,
+          "адрес_2": 7,
+          "близость": 0,
+          "порог": 0.85,
+          "разделены_потребителем": true
+        },
+        {
+          "адрес_1": 6,
+          "адрес_2": 7,
+          "близость": 0.333333,
+          "порог": 0.85,
+          "разделены_потребителем": true
+        }
+      ]
+    }
+  }
+}

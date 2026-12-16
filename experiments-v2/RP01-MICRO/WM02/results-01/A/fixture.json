@@ -1,0 +1,119 @@
+{
+  "experimentId": "WIKI-MARGIN-BALANCED-01",
+  "train": [
+    {
+      "id": "T1",
+      "prompt": "Train project wiki request router on routing examples.",
+      "expectedRouteKind": "ProjectWikiRequestRouterTraining",
+      "expectedTargetUnitId": "project-wiki-request-router-unit",
+      "group": "router_training"
+    },
+    {
+      "id": "T2",
+      "prompt": "Improve project wiki request router using route labels.",
+      "expectedRouteKind": "ProjectWikiRequestRouterTraining",
+      "expectedTargetUnitId": "project-wiki-request-router-unit",
+      "group": "router_training"
+    },
+    {
+      "id": "T3",
+      "prompt": "Train code trace builder on call edges in source text.",
+      "expectedRouteKind": "CodeTraceTraining",
+      "expectedTargetUnitId": "code-trace-builder-unit",
+      "group": "code_trace_training"
+    },
+    {
+      "id": "T4",
+      "prompt": "Improve code trace builder using expected value flows.",
+      "expectedRouteKind": "CodeTraceTraining",
+      "expectedTargetUnitId": "code-trace-builder-unit",
+      "group": "code_trace_training"
+    },
+    {
+      "id": "T5",
+      "prompt": "Train documentation generator on required documentation fields.",
+      "expectedRouteKind": "DocumentationGeneratorTraining",
+      "expectedTargetUnitId": "documentation-generator-unit",
+      "group": "documentation_generator_training"
+    },
+    {
+      "id": "T6",
+      "prompt": "Improve documentation generator using documentation unit examples.",
+      "expectedRouteKind": "DocumentationGeneratorTraining",
+      "expectedTargetUnitId": "documentation-generator-unit",
+      "group": "documentation_generator_training"
+    },
+    {
+      "id": "T7",
+      "prompt": "Convert this recipe into a shopping list for the week.",
+      "expectedRouteKind": "NotProjectWiki",
+      "expectedTargetUnitId": "main-orchestrator",
+      "group": "reject"
+    },
+    {
+      "id": "T8",
+      "prompt": "Summarise yesterday weather report for the city centre.",
+      "expectedRouteKind": "NotProjectWiki",
+      "expectedTargetUnitId": "main-orchestrator",
+      "group": "reject"
+    }
+  ],
+  "exam": [
+    {
+      "id": "Q1",
+      "prompt": "Teach the wiki request router to pick the right route kind.",
+      "expectedRouteKind": "ProjectWikiRequestRouterTraining",
+      "expectedTargetUnitId": "project-wiki-request-router-unit",
+      "group": "router_training"
+    },
+    {
+      "id": "Q2",
+      "prompt": "Router for project wiki requests needs labelled routing data.",
+      "expectedRouteKind": "ProjectWikiRequestRouterTraining",
+      "expectedTargetUnitId": "project-wiki-request-router-unit",
+      "group": "router_training"
+    },
+    {
+      "id": "Q3",
+      "prompt": "Teach the trace builder to follow call edges through code.",
+      "expectedRouteKind": "CodeTraceTraining",
+      "expectedTargetUnitId": "code-trace-builder-unit",
+      "group": "code_trace_training"
+    },
+    {
+      "id": "Q4",
+      "prompt": "Builder of code traces needs value flows from the source.",
+      "expectedRouteKind": "CodeTraceTraining",
+      "expectedTargetUnitId": "code-trace-builder-unit",
+      "group": "code_trace_training"
+    },
+    {
+      "id": "Q5",
+      "prompt": "Teach the generator to fill required fields of documentation.",
+      "expectedRouteKind": "DocumentationGeneratorTraining",
+      "expectedTargetUnitId": "documentation-generator-unit",
+      "group": "documentation_generator_training"
+    },
+    {
+      "id": "Q6",
+      "prompt": "Generator of documentation needs unit examples with fields.",
+      "expectedRouteKind": "DocumentationGeneratorTraining",
+      "expectedTargetUnitId": "documentation-generator-unit",
+      "group": "documentation_generator_training"
+    },
+    {
+      "id": "Q7",
+      "prompt": "Translate a short greeting into Russian.",
+      "expectedRouteKind": "NotProjectWiki",
+      "expectedTargetUnitId": "main-orchestrator",
+      "group": "reject"
+    },
+    {
+      "id": "Q8",
+      "prompt": "Plan a weekend trip to the sea.",
+      "expectedRouteKind": "NotProjectWiki",
+      "expectedTargetUnitId": "main-orchestrator",
+      "group": "reject"
+    }
+  ]
+}

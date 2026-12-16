@@ -1,0 +1,94 @@
+{
+  "experiment": "P131-NEGATION-LEARNING-01",
+  "sourceHead": "ca2deeedea88fe909935694ff50dec49ab3de04b",
+  "direction": "EN_RU",
+  "topic": "technical",
+  "owner": "executor-en_ru",
+  "dataPins": {
+    "positive.json": "f031e51c964adb723cf8f841b75547a7b2daef2bfd7adf2624c0d99569d996b3",
+    "negative-B.json": "b1ff1c91ac561264055d7153ccbd6b24a1918e123e563d6ce8d2068097956a25",
+    "negative-C.json": "60341fe7cc0005a0d19b7bd3aaa730e6f2a28f2af2dab1de437284c8cff688b9",
+    "panel.json": "8475b29c81cf3f2ceb31242112d13dc4c348aa08cb49ef3860f60a4d72ceaf5b",
+    "gold.json": "35685a93e123577a68bb419d23df287cdff36d77af116666bcc980ffa7803ad3"
+  },
+  "panelIds": [
+    "P1",
+    "P2",
+    "P3",
+    "P4",
+    "P5",
+    "P6",
+    "P7",
+    "P8",
+    "N1",
+    "N2",
+    "N3",
+    "N4",
+    "H1",
+    "H2",
+    "H3",
+    "H4",
+    "X1",
+    "X2",
+    "X3",
+    "X4"
+  ],
+  "expectedExcluded": [
+    "/exported_at_utc",
+    "/training_history/*/cpu_ms",
+    "/training_history/*/peak_ram_mb",
+    "/training_history/*/elapsed_ms"
+  ],
+  "restoreExcluded": [
+    "/exported_at_utc"
+  ],
+  "requiredGates": [
+    "SOURCE_BINDING",
+    "DATA_BINDING",
+    "DOSE",
+    "S0_QUALIFIED",
+    "INITIAL_IDENTITIES",
+    "TRAINING",
+    "STATE_EXPECTATION",
+    "RESTORE",
+    "RAW_ROWS",
+    "CONTROLS"
+  ],
+  "requiredChecks": [
+    "GoldIndependentOfActual",
+    "RequiredIdsExact",
+    "RefusalIsNotCorrectTranslation",
+    "NegationPolarityWholeToken",
+    "ConfidenceMustBeFinite",
+    "StateAndAssemblyIdentityRequired",
+    "MissingReaderReceiptFailsTerminal",
+    "SuccessfulBuildDoesNotMeanSuccessfulRun",
+    "FullCheckpointHonestFixtureAccepted",
+    "TopicOnlyMutationRejected",
+    "KnnPayloadWithRehashedIdentityRejected",
+    "ProvenanceMultiplicityMutationRejected",
+    "MissingExpectedCheckpointRejected",
+    "ControlFailureReachesTerminal"
+  ],
+  "totalMinutes": 35,
+  "buildAndChecksMinutes": 20,
+  "postBuildMinutes": 15,
+  "bootstrapBudget": {
+    "train": 3,
+    "presentations": 16,
+    "flow": 128,
+    "save": 2,
+    "load": 4
+  },
+  "reuseBudget": {
+    "train": 2,
+    "presentations": 8,
+    "flow": 120,
+    "save": 1,
+    "load": 4
+  },
+  "traceBoundary": "actual adapter_id only; exact membership separate; selected KNN neighbor/tier NOT_EXPOSED",
+  "expectedSignatures": "source-derived ASCII NOUN/UNKNOWN: SVO, SVO, SVO|NOUN...; checked against native tokenizer before Train",
+  "historyBounds": "batch order and all identity fields/multiplicity observable; identities are exported sorted by ExampleId/UnitId, insertion order not durable",
+  "nativeResources": "cpu_ms is TickCount wall; peak_ram_mb is managed heap; independent Process CPU/peak recorded separately"
+}

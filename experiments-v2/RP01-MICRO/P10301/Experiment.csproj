@@ -1,0 +1,57 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The owner of the hundred and third experiment: "the stack detector before the original
+       features are lost". The logic being measured is NOT copied by bytes: it is connected
+       by a reference. Two of the three sources named by the card are taken by a reference to the
+       product project, the third by a link to the product path as one file.
+
+       Why this way and not another. The stack detector and the trainable block are public,
+       so the legitimate and the most honest path is to take the real product
+       assemblies by a project reference: then the experiment measures exactly the code that
+       lives in the product and not its recompilation. The normalisation cannot be taken by a
+       project reference: the project of the version-two experiments pulls in eleven of its own
+       copies of libraries and gives collisions of identical types, so the needed
+       file is connected separately by a link to the product path. It is self-sufficient:
+       from the product it needs only the code parser. -->
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>P10301Host</AssemblyName>
+    <RootNamespace>P10301Host</RootNamespace>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <!-- Its own set of files is set explicitly: otherwise random files
+         of the results directory would get into the assembly. -->
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <!-- The product root is named once, so that the links below read as links
+         to product paths and not as relative jumps over directories. -->
+    <ProductRoot>C:/Projects/llm_mvp_core</ProductRoot>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The only file of the experiment itself. -->
+    <Compile Include="$(MSBuildThisFileDirectory)Program.cs" />
+    <!-- The normalisation: a link to the product path, one file, the bytes are not copied.
+         This is the very place where the product lowers the case and thereby destroys
+         the markers on which the detector depends. -->
+    <Compile Include="$(ProductRoot)/35.ExperimentsV2/Infrastructure/SemanticTokenizerPipeline.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The code parser is needed by the linked normalisation file. The same
+         version as in the product projects. -->
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.12.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The stack detector: the real product assembly, by a project reference. -->
+    <ProjectReference Include="$(ProductRoot)/29.SemanticCompiler/SemanticCompiler.csproj" />
+    <!-- The trainable block, the vocabulary of word pieces and the neighbour index: the real
+         product assembly, by a project reference. It itself brings along
+         the core, the vocabulary and the vector search. -->
+    <ProjectReference Include="$(ProductRoot)/21.AgentInfrastructure/AgentInfrastructure.csproj" />
+  </ItemGroup>
+
+</Project>

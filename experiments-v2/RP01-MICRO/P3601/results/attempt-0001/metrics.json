@@ -1,0 +1,197 @@
+{
+  "experiment": "P36-PRIMARY-01",
+  "subcase": "P36.1",
+  "verification_profile": "D07",
+  "verification_profile_assigned_by": "архитектор родительской сессии, не карточка",
+  "hypothesis": "доучивание одним новым уроком (delta) против передачи полного накопленного списка",
+  "named_metric": "доля запросов панели, где ответ продуктового маршрутизатора равен эталону",
+  "answer_panel": [
+    {
+      "query": "[10]",
+      "gold": "010000",
+      "gold_human": "CSharp",
+      "cold": "111111",
+      "arm_a_before": "010000",
+      "arm_b_before": "010000",
+      "arm_a_after": "000001",
+      "arm_b_after": "010000",
+      "cold_match": false,
+      "arm_a_before_match": true,
+      "arm_b_before_match": true,
+      "arm_a_after_match": false,
+      "arm_b_after_match": true
+    },
+    {
+      "query": "[20]",
+      "gold": "000100",
+      "gold_human": "BugFix",
+      "cold": "111111",
+      "arm_a_before": "000100",
+      "arm_b_before": "000100",
+      "arm_a_after": "000001",
+      "arm_b_after": "000100",
+      "cold_match": false,
+      "arm_a_before_match": true,
+      "arm_b_before_match": true,
+      "arm_a_after_match": false,
+      "arm_b_after_match": true
+    },
+    {
+      "query": "[30]",
+      "gold": "000001",
+      "gold_human": "Tests",
+      "cold": "111111",
+      "arm_a_before": "010000",
+      "arm_b_before": "010000",
+      "arm_a_after": "000001",
+      "arm_b_after": "000001",
+      "cold_match": false,
+      "arm_a_before_match": false,
+      "arm_b_before_match": false,
+      "arm_a_after_match": true,
+      "arm_b_after_match": true
+    }
+  ],
+  "scores": {
+    "denominator": 3,
+    "cold": 0,
+    "arm_a_before": 2,
+    "arm_a_after": 1,
+    "arm_b_before": 2,
+    "arm_b_after": 3,
+    "arm_a_gained": [
+      "[30]"
+    ],
+    "arm_a_lost": [
+      "[10]",
+      "[20]"
+    ],
+    "arm_b_gained": [
+      "[30]"
+    ],
+    "arm_b_lost": []
+  },
+  "constant_answer_control": {
+    "note": "лучшее, чего может добиться ответ, не зависящий от памяти; перебраны все 64 постоянных вектора длины шесть",
+    "ceiling": 1,
+    "denominator": 3,
+    "best_constant_mask": "010000",
+    "best_constants": [
+      "010000",
+      "000100",
+      "000001"
+    ],
+    "constants_tried": 64,
+    "constant_most_frequent_training_label": 1,
+    "constant_refusal_all_false": 0,
+    "constant_empty_memory_default_all_true": 0,
+    "arm_a_vs_ceiling": "ровно на пределе — различения не показано",
+    "arm_b_vs_ceiling": "выше предела",
+    "arm_a_answer_is_literally_constant": true,
+    "arm_b_answer_is_literally_constant": false
+  },
+  "mandatory_controls": {
+    "control_1_retention_checked_immediately": {
+      "passed": true,
+      "note": "панель удержания выполнена первым же действием после второго обучения в каждом плече; старые ответы и новый проверены в одной панели"
+    },
+    "control_2_no_restore_before_assertion": {
+      "full_corpus_restored_before_assertion": false,
+      "full_corpus_restored_at_all": false,
+      "note": "восстановления полного списка уроков в этой попытке не было вовсе"
+    },
+    "control_3_constant_answer_ceiling": {
+      "ceiling": 1,
+      "arm_a_after": 1,
+      "arm_b_after": 3
+    },
+    "control_4_cold_panel": {
+      "correct": 0,
+      "denominator": 3,
+      "note": "три предсказания до всякого обучения; паспорт включил их прямо в бюджет"
+    },
+    "control_5_before_panel_qualifies_the_skill": {
+      "arm_a": 2,
+      "arm_b": 2,
+      "denominator": 3,
+      "note": "договор 30, раздел 2: навык подтверждён до вмешательства, иначе сравнение удержания не начинается"
+    },
+    "control_6_single_factor_parity": {
+      "before_panels_identical": true,
+      "same_k": true,
+      "same_dataset_count": true,
+      "note": "до второго обучения плечи неразличимы; различается ровно содержимое второго вызова обучения"
+    },
+    "control_7_zero_to_zero": {
+      "cold": 0,
+      "arm_a_after": 1,
+      "arm_b_after": 3,
+      "is_zero_to_zero": false
+    },
+    "control_8_exam_equals_training_features": {
+      "exam_query_equals_training_features": true,
+      "note": "каждый запрос панели буквально совпадает с признаками одного из уроков; верный ответ здесь есть ТОЧНЫЙ ВОЗВРАТ ВЫУЧЕННОГО, а не обобщение. Независимого экзамена на новых признаках опыт не содержит вовсе"
+    }
+  },
+  "budget": {
+    "assigned_lessons_total": 8,
+    "actual_lessons_total": 8,
+    "assigned_predictions_total": 15,
+    "actual_predictions_total": 15,
+    "train_calls": 4,
+    "lessons_breakdown": "настройка A 2 + настройка B 2 + второй вызов A 1 + второй вызов B 3",
+    "predictions_breakdown": "3 холодных + 3 до и 3 после в плече A + 3 до и 3 после в плече B",
+    "exact": true
+  },
+  "operations_outside_the_two_assigned_counters": {
+    "note": "ни уроками, ни предсказаниями эти обращения не являются; они перечислены отдельно и не спрятаны внутри основных счётчиков",
+    "private_memory_field_reads": {
+      "count": 7,
+      "reason": "чтение закрытого поля памяти _train: сырые состояния до и после каждого обучения требует договор 30, раздел 2; состояние этим чтением не меняется"
+    },
+    "private_config_field_reads": {
+      "count": 6,
+      "reason": "чтение закрытых полей _k и _datasetCount: доказательство одинаковой настройки обоих плеч, договор 32, раздел «Один фактор и причинность»"
+    },
+    "public_dataset_names_reads": {
+      "count": 1,
+      "reason": "чтение открытого перечня DatasetNames: позиция каждой корзины в метке берётся из продукта, а не назначается опытом"
+    },
+    "constant_answer_ceiling_model_calls": {
+      "count": 0,
+      "reason": "предел постоянного ответа вычислен перебором из уже сохранённых ответов и разметки; обращений к механизму он не требует (договор 32)"
+    }
+  },
+  "resources": {
+    "arm_a_setup_ms": 1.6342,
+    "arm_a_second_training_ms": 0.041,
+    "arm_b_setup_ms": 0.0144,
+    "arm_b_second_training_ms": 0.0095,
+    "arm_a_setup_bytes": 88,
+    "arm_a_second_training_bytes": 0,
+    "arm_b_setup_bytes": 88,
+    "arm_b_second_training_bytes": 0,
+    "total_ms": 242.3099,
+    "peak_working_set_bytes": 35405824,
+    "neural_updates": 0,
+    "layers": "у памяти примеров слоёв не существует",
+    "timing_caveat": "порядок закреплён ХОЛОДНО → A → B, поэтому разницу во времени фактору приписывать нельзя: почти весь разрыв — первая компиляция на лету"
+  },
+  "boundary": {
+    "single_k": 1,
+    "queries": 3,
+    "what_is_not_measured": [
+      "обобщение на новые признаки: каждый запрос панели буквально совпадает с признаками одного из уроков",
+      "поведение при других значениях заданного числа соседей",
+      "поведение при памяти, где у уроков пересекающиеся наборы признаков — здесь все три урока попарно не пересекаются",
+      "влияние на настоящих вызывающих сторон маршрутизатора и на продуктовые наборы данных",
+      "стоимость передачи полного списка на большой накопленной памяти",
+      "поведение при более чем двух последовательных доучиваниях"
+    ]
+  },
+  "execution_status": "COMPLETED",
+  "learning_validity": "VALID_FOR_NAMED_UNIT",
+  "learning_validity_why": "память изменилась с 0 строк до 2 строк на начальной настройке в каждом плече; продуктовый читатель прочитал именно это состояние; до вмешательства навык подтверждён (2 из 3 в обоих плечах), холодная панель дала 0 из 3, лучшее плечо после второго обучения дало 3 из 3 — выше предела постоянного ответа 1",
+  "hypothesis_status": "SUPPORTED_FOR_NAMED_METRIC",
+  "hypothesis_why": "на показателе «доля запросов панели, где ответ равен эталону, после второго обучения» плечо A дало 1 из 3, плечо B — 3 из 3; потеряно относительно панели «до»: A 2, B 0; приобретено: A 1, B 1"
+}

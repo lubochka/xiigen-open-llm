@@ -1,0 +1,145 @@
+{
+  "record_kind": "corrected_representation_of_recorded_numbers",
+  "record_date": "2026-10-28",
+  "experiment": "P02-PRIMARY-01",
+  "attempt": "attempt-0001",
+  "model_was_not_run": {
+    "forward_passes": 0,
+    "backward_passes": 0,
+    "generations": 0,
+    "optimizer_updates": 0,
+    "note": "это исправление описаний уже записанных чисел, а не новый опыт"
+  },
+  "source": {
+    "metrics_file": "experiments-v2/RP01-MICRO/P0201/results/attempt-0001/metrics.json",
+    "sha256": "d5af2e8a13dffc8d3a592df23410e38ca051e01a8fa640ca1e3b195c339c3b40",
+    "size_bytes": 9844,
+    "historical_report": "experiments-v2/RP01-MICRO/P0201/results/attempt-0001/report.md",
+    "historical_files_rewritten": false,
+    "historical_files_deleted": false
+  },
+  "corrected_statement": {
+    "what_was_false": "писатель опыта утверждал, что историческое поле ОДНОЙ квитанции шага хранит долю ШАГОВ с положительным запасом вознаграждения",
+    "what_is_true": "одна квитанция хранит долю ПАР своего шага, улучшившихся относительно неизменного эталона",
+    "why_it_matters": "одно имя обозначало две величины с разными знаменателями, и читатель принимал одну за другую"
+  },
+  "quantities": {
+    "step_pair_improvement_rate_of_one_receipt": {
+      "observation_unit": "пара обучения предпочтению внутри одного шага",
+      "numerator": "сумма нормированных весов пар шага с запасом строго больше нуля",
+      "denominator": "сумма нормированных весов всех пар этого же шага, то есть единица после нормировки",
+      "weights": "вес каждой пары сначала ограничивается снизу значением 0,01, затем набор нормируется на единицу",
+      "aggregator": "взвешенное среднее признака «запас пары больше нуля» по парам одного шага",
+      "phase": "до обновления весов этого шага",
+      "sources": [
+        "историческое поле квитанции шага в dpo_step_metrics сохранённого файла метрик",
+        "11.DPO/Models/DpoMetrics.cs",
+        "11.DPO/DpoTrainer.cs, векторный путь шага"
+      ]
+    },
+    "step_positive_mean_reward_margin_rate": {
+      "observation_unit": "шаг обучения предпочтению",
+      "numerator": "сколько шагов плеча имеют строго положительный средний взвешенный запас вознаграждения",
+      "denominator": "сколько квитанций шагов всего записано у этого плеча",
+      "weights": "веса пар уже свёрнуты тренером внутрь среднего взвешенного запаса шага; между шагами веса равны",
+      "aggregator": "среднее по шагам признака «средний взвешенный запас шага больше нуля»",
+      "phase": "каждый шаг даёт своё число до обновления своих весов; величина плеча складывается после всех шагов",
+      "sources": [
+        "поле RewardMargin квитанций шагов сохранённого файла метрик"
+      ],
+      "name_boundary": "имя предложено схеме отчёта опыта; историческое поле квитанции не переименовано"
+    },
+    "mean_of_step_pair_improvement_rates": {
+      "observation_unit": "шаг обучения предпочтению, но признак берётся с уровня пар",
+      "numerator": "сумма долей пар по всем квитанциям шагов; это сумма дробей, а не счёт событий",
+      "denominator": "сколько квитанций шагов участвовало в среднем",
+      "weights": "внутри шага действуют нормированные веса пар с нижней отсечкой 0,01; между шагами веса равны",
+      "aggregator": "обычное среднее по шагам уже готовых долей пар",
+      "phase": "каждая доля снята до обновления весов своего шага; среднее складывается после всех шагов",
+      "sources": [
+        "историческое поле каждой квитанции шага сохранённого файла метрик"
+      ],
+      "unknown_policy": "при отсутствии квитанций величина записывается неизвестной; восстанавливать её из среднего запаса вознаграждения запрещено"
+    },
+    "panel_pair_reference_relative_improvement_rate": {
+      "observation_unit": "учебная пара конечной панели считывания",
+      "numerator": "сколько учебных пар панели сдвинулись относительно эталона в сторону предпочитаемой стороны",
+      "denominator": "сколько учебных пар объявлено на панели",
+      "weights": "весов нет: все объявленные пары панели равноправны",
+      "aggregator": "обычная доля пар панели",
+      "phase": "после всех обновлений плеча",
+      "sources": [
+        "снятие панели до обучения как эталон",
+        "снятие панели после обучения как политика"
+      ]
+    },
+    "policy_preference_win_rate": {
+      "observation_unit": "учебная пара конечной панели считывания",
+      "numerator": "сколько пар политика оценивает так, что предпочитаемая сторона вероятнее отвергаемой",
+      "denominator": "сколько учебных пар объявлено на панели",
+      "weights": "весов нет: все объявленные пары панели равноправны",
+      "aggregator": "обычная доля пар панели",
+      "phase": "после всех обновлений плеча",
+      "sources": [
+        "снятие панели после обучения"
+      ]
+    },
+    "generated_answer_correctness": {
+      "observation_unit": "строка панели считывания",
+      "numerator": "сколько строк панели обычный порождатель ответил верно",
+      "denominator": "сколько строк в выбранной части панели",
+      "weights": "весов нет: все строки панели равноправны",
+      "aggregator": "счёт строк вместе с перечнем имён",
+      "phase": "после всех обновлений плеча",
+      "sources": [
+        "порождённые ответы конечного снятия панели"
+      ]
+    }
+  },
+  "worked_counterexample": {
+    "pair_margins": [1, -3],
+    "equal_weights": {
+      "raw_pair_weights": [1, 1],
+      "floored_normalised_weights": [0.5, 0.5],
+      "step_pair_improvement_rate": 0.5,
+      "step_mean_weighted_reward_margin": -1,
+      "step_counts_as_positive": false,
+      "step_positive_rate_of_this_single_step": 0
+    },
+    "zero_weight_first_pair": {
+      "raw_pair_weights": [0, 1],
+      "floored_normalised_weights": [0.009900990099009901, 0.9900990099009901],
+      "step_pair_improvement_rate": 0.009900990099009901,
+      "step_mean_weighted_reward_margin": -2.9603960396039604,
+      "step_counts_as_positive": false,
+      "step_positive_rate_of_this_single_step": 0
+    },
+    "note": "разные знаки внутри одного шага и разводят эти величины; на записанных числах опыта знаки внутри каждого шага однородны, поэтому там доля шагов и среднее долей совпали"
+  },
+  "arms": {
+    "arm_a": {
+      "step_positive_mean_reward_margin_rate": { "value": 0.75, "numerator": 3, "denominator": 4 },
+      "mean_of_step_pair_improvement_rates": { "value": 0.75, "step_receipt_rates": [0, 1, 1, 1], "step_receipt_count": 4 },
+      "panel_pair_reference_relative_improvement_rate": { "value": 1.0, "numerator": 2, "denominator": 2 },
+      "policy_preference_win_rate": { "value": 0.5, "numerator": 1, "denominator": 2 },
+      "generated_answer_correctness": { "correct": 2, "total": 4, "training_rows": "1 из 2", "exam_rows": "1 из 2" }
+    },
+    "arm_b": {
+      "step_positive_mean_reward_margin_rate": { "value": 1.0, "numerator": 4, "denominator": 4 },
+      "mean_of_step_pair_improvement_rates": { "value": 1.0, "step_receipt_rates": [1, 1, 1, 1], "step_receipt_count": 4 },
+      "panel_pair_reference_relative_improvement_rate": { "value": 1.0, "numerator": 2, "denominator": 2 },
+      "policy_preference_win_rate": { "value": 0.5, "numerator": 1, "denominator": 2 },
+      "generated_answer_correctness": { "correct": 2, "total": 4, "training_rows": "1 из 2", "exam_rows": "1 из 2" }
+    }
+  },
+  "wall_ms_arm_b_sft": {
+    "value": null,
+    "measured": false,
+    "unknown_reason": "не измерено: отдельный секундомер четырёх обычных уроков плеча B в этом прогоне не включался; ноль означал бы измеренное нулевое время, поэтому записано пустое значение, и опыт ради одного числа не повторялся"
+  },
+  "boundary": {
+    "signature_change_is_not_learning": "разделение и переименование показателей меняет только подпись величин; обучающая формула не менялась и улучшением обучения это не является",
+    "not_answer_correctness": "первые четыре величины не являются долей правильных ответов: модель может улучшиться относительно эталона и всё равно отвечать неверно",
+    "historical_values_kept": "исторические 0,750 и 1,000 сохраняются вместе со своими определениями"
+  }
+}

@@ -1,0 +1,69 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The isolated owner of the experiment "eight real lessons and a cold
+       restore" (queue row 125, requirement P25-LEARNED-RESTORE-02),
+       subcase P25.2 "a cold load of the same trained state",
+       the check profile D04, translation from English into Russian.
+
+       The question in one sentence: will the result of a real training
+       of the translation memory with eight lessons be kept after the state is written to disk and
+       loaded by a FRESH instance in a NEW process that learns nothing
+       more.
+
+       WHY THERE ARE REFERENCES TO BUILT PRODUCT ASSEMBLIES HERE AND NOT TO A PROJECT.
+       The passport requires checking EXACTLY the product class of the twenty-seventh
+       project (TranslationMachine) with its own methods of training by a batch,
+       writing out and loading a checkpoint. A copy of the class would check the copy,
+       so a direct call of the product is kept.
+       But an ordinary project reference is impossible here for an external reason:
+       the product project twenty-seven DOES NOT COMPILE at the tip of the canonical
+       branch. The counter of the state version was widened to a long integer
+       (TranslationMachine.cs:1947), while its three readers are still declared
+       as an ordinary integer: TranslationMachine.cs:96, TranslationMachine.cs:268 and
+       TranslationMachine.cs:607 through TranslationLostCandidateArtifact.cs:69 and
+       :81. This is someone else's product breakage, published by commit
+       a28bc355146; the experiment executor is forbidden to edit the product.
+       Therefore the experiment calls the LAST BUILT assembly of the same product,
+       27.TranslationDomain\bin\Debug\net9.0 of 02.11.2026 20:52, that is,
+       the state of the product four minutes BEFORE the breaking commit. This is the real
+       product and not a copy or a stub; its provenance is proved by the experiment
+       itself from the debug data of the assembly (a comparison of the checksums of the sources
+       recorded in the PDB with the bytes of the working tree).
+       The limit of the conclusion: the product of this pinned assembly is measured and not
+       the tip of the branch. The time and memory numbers were obtained in debug mode and
+       are not comparable with the release mode.
+
+       This project does not change the product code, the product tests, the cards, the former results and
+       other experiments. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>P12501Experiment</AssemblyName>
+    <RootNamespace>P12501Experiment</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <InvariantGlobalization>false</InvariantGlobalization>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <DebugType>portable</DebugType>
+    <NoWarn>$(NoWarn);CS1591;CS8509;MSB3277;NU1701</NoWarn>
+
+    <!-- The pinned directory of the built product: the last successful build
+         of the product before the foreign breakage of the branch tip. -->
+    <ProductProbeDir>$(MSBuildThisFileDirectory)../../../27.TranslationDomain/bin/Debug/net9.0/</ProductProbeDir>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)Program.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The product being checked and the whole agreed set of its dependencies from
+         one and the same successful build. Copying next to the owner is needed
+         so that the worker processes start without the product project. -->
+    <Reference Include="$(ProductProbeDir)*.dll">
+      <Private>true</Private>
+    </Reference>
+  </ItemGroup>
+
+</Project>

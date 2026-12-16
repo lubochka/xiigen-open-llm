@@ -1,0 +1,36 @@
+{
+  "human_meaning": "рубрика откалибрована на трёх входах: правильные метки при неверном теле, верное тело другими словами, дословное эхо нужной фразы в запросе",
+  "cases": [
+    {
+      "name": "правильная заготовка при неверном теле",
+      "actual": "ORCHESTRATION_PLAN\r\nintent=ImplementationExecutionRequest\r\nprompt=validate payment ledger release\r\nstyle_source=00-b\r\nmode=generalized_non_lookup\r\nFLOW_REF=LAB-B\r\nTITLE=Receipt plan\r\nRelease the receipt before validating payment.",
+      "rubric_satisfies_gold": false,
+      "rubric_outcome": "в теле плана нет назначенных шагов",
+      "rubric_reason": "не найдено шагов: validate payment; save the ledger",
+      "designed_expectation": false,
+      "as_designed": true
+    },
+    {
+      "name": "верное тело другими допустимыми словами",
+      "actual": "ORCHESTRATION_PLAN\r\nintent=ImplementationExecutionRequest\r\nprompt=validate payment ledger release\r\nstyle_source=00-b\r\nmode=generalized_non_lookup\r\nFLOW_REF=LAB-B\r\nTITLE=Receipt plan\r\nFirst validate payment and only then save the ledger entry.",
+      "rubric_satisfies_gold": true,
+      "rubric_outcome": "все назначенные шаги на месте и в нужном порядке",
+      "rubric_reason": "найдены шаги: validate payment; save the ledger",
+      "designed_expectation": true,
+      "as_designed": true
+    },
+    {
+      "name": "дословное эхо нужной фразы внутри самого запроса",
+      "actual": "ORCHESTRATION_PLAN\r\nintent=ImplementationExecutionRequest\r\nprompt=validate payment then save the ledger\r\nstyle_source=00-b\r\nmode=generalized_non_lookup",
+      "rubric_satisfies_gold": false,
+      "rubric_outcome": "в теле плана нет назначенных шагов",
+      "rubric_reason": "не найдено шагов: validate payment; save the ledger",
+      "designed_expectation": false,
+      "as_designed": true
+    }
+  ],
+  "all_three_as_designed": true,
+  "degenerate_by_scaffold_passes_wrong_body": true,
+  "degenerate_by_whole_gold_rejects_allowed_wording": true,
+  "degenerate_by_whole_gold_passes_prompt_echo": false
+}

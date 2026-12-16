@@ -1,0 +1,76 @@
+{
+  "panel": "края карточки",
+  "rows": [
+    {
+      "edge": "loop+await+guard",
+      "bag": [
+        "Await",
+        "Block",
+        "Call",
+        "Expression",
+        "For",
+        "If",
+        "LessThan",
+        "NumericLiteral",
+        "PostIncrement",
+        "Ret",
+        "SimpleMemberAccess"
+      ],
+      "priorityLabel": "Guard",
+      "obligations": [
+        "Async",
+        "Guard",
+        "Loop"
+      ],
+      "hiddenBySingleLabel": [
+        "Async",
+        "Loop"
+      ],
+      "hiddenCount": 2,
+      "meaning": "одна метка скрывает две обязанности"
+    },
+    {
+      "edge": "loop+await+guard+try",
+      "bag": [
+        "Await",
+        "Block",
+        "Call",
+        "Catch",
+        "Expression",
+        "For",
+        "If",
+        "LessThan",
+        "NumericLiteral",
+        "PostIncrement",
+        "Ret",
+        "SimpleMemberAccess",
+        "Try"
+      ],
+      "priorityLabel": "ErrorHandling",
+      "obligations": [
+        "Async",
+        "ErrorHandling",
+        "Guard",
+        "Loop"
+      ],
+      "hiddenBySingleLabel": [
+        "Async",
+        "Guard",
+        "Loop"
+      ],
+      "hiddenCount": 3,
+      "meaning": "одна метка скрывает три обязанности"
+    },
+    {
+      "edge": "unknown-kind-only",
+      "bag": [
+        "Decl"
+      ],
+      "priorityLabel": "Mixed",
+      "obligations": [],
+      "hiddenBySingleLabel": [],
+      "hiddenCount": 0,
+      "meaning": "неизвестные признаки отброшены; обязанностей нет ни в одном плече"
+    }
+  ]
+}

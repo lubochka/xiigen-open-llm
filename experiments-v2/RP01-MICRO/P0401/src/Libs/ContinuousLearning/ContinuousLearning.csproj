@@ -1,0 +1,62 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- An experimental copy of the continuous learning assembly for experiment P04-PRIMARY-01.
+       It is EXACTLY the product sources from 14.ContinuousLearning that are taken: not a single file
+       is copied or edited. The only experiment file added into the same assembly
+       is a bridge to the product door of permission to train. It is needed
+       because the server side of the admission is visible only to its own assemblies, while an external
+       executable file cannot obtain the permission.
+       The product code, the product tests and former results are not changed. -->
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>ContinuousLearning</AssemblyName>
+    <RootNamespace>ContinuousLearning</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- All product sources of the continuous learning assembly, as they lie in the repository. -->
+    <Compile Include="C:/Projects/llm_mvp_core/14.ContinuousLearning/**/*.cs"
+             Exclude="C:/Projects/llm_mvp_core/14.ContinuousLearning/bin/**/*.cs;C:/Projects/llm_mvp_core/14.ContinuousLearning/obj/**/*.cs">
+      <Link>native/%(RecursiveDir)%(Filename)%(Extension)</Link>
+    </Compile>
+    <!-- The only added file: the bridge of the experiment to the product admission door. -->
+    <Compile Include="$(MSBuildThisFileDirectory)../../P0401AdmissionBridge.cs">
+      <Link>P0401AdmissionBridge.cs</Link>
+    </Compile>
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The same dependencies as in the product project file of 14.ContinuousLearning. -->
+    <ProjectReference Include="C:/Projects/llm_mvp_core/01.Tokenizer/Tokenizer.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/03.TransformerModel/TransformerModel.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/04.TrainingLoop/TrainingLoop.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/09.Inference/Inference.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/10.LoRA/LoRA.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/11.DPO/DPO.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/18.CapabilityTraining/CapabilityTraining.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/21.AgentInfrastructure/AgentInfrastructure.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/29.SemanticCompiler/SemanticCompiler.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The same "own assemblies" declarations as in the product project file. -->
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
+      <_Parameter1>42.ProjectWikiDomain</_Parameter1>
+    </AssemblyAttribute>
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
+      <_Parameter1>27.TranslationDomain</_Parameter1>
+    </AssemblyAttribute>
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
+      <_Parameter1>TrainableRouter</_Parameter1>
+    </AssemblyAttribute>
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
+      <_Parameter1>LlmFromScratch.Tests</_Parameter1>
+    </AssemblyAttribute>
+  </ItemGroup>
+
+</Project>

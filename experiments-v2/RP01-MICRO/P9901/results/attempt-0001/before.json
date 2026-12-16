@@ -1,0 +1,196 @@
+{
+  "data_composition": {
+    "train_lines": 16,
+    "train_bytes": 497,
+    "train_chars_with_separators": 365,
+    "train_chars_without_separators": 350,
+    "chunk_occurrences": 83,
+    "distinct_chunks": 21,
+    "distinct_chunk_bytes": 158,
+    "vocabulary_ceiling": 393,
+    "vocabulary_ceiling_formula": "256 + (байт в различных кусках) - (число различных кусков)",
+    "exam_lines": 16,
+    "exam_bytes": 482,
+    "exam_chars": 350,
+    "distinct_chunks_listed": [
+      "Anna",
+      " opened",
+      " the",
+      " door",
+      "\n",
+      "Анна",
+      " открыла",
+      " дверь",
+      " closed",
+      " window",
+      " закрыла",
+      " окно",
+      "Boris",
+      "Борис",
+      " открыл",
+      " закрыл",
+      " did",
+      " not",
+      " open",
+      " не",
+      " close"
+    ]
+  },
+  "true_zero_no_training_at_all": {
+    "vocab_size": 0,
+    "eos_token": -1,
+    "encode_works": true,
+    "encode_total_tokens": 482,
+    "exact_roundtrip_lines": 0,
+    "empty_result_lines": 16,
+    "lines_total": 16,
+    "error_signal_present": false,
+    "error_signal_note": "тип возврата Decode — string; ни исключения, ни кода ошибки нет",
+    "rows": [
+      {
+        "line": "Anna opened the window",
+        "encode_token_count": 22,
+        "decode_result": "",
+        "decode_result_length": 0,
+        "exact_roundtrip": false
+      },
+      {
+        "line": "Анна открыла окно",
+        "encode_token_count": 32,
+        "decode_result": "",
+        "decode_result_length": 0,
+        "exact_roundtrip": false
+      },
+      {
+        "line": "Anna closed the door",
+        "encode_token_count": 20,
+        "decode_result": "",
+        "decode_result_length": 0,
+        "exact_roundtrip": false
+      },
+      {
+        "line": "Анна закрыла дверь",
+        "encode_token_count": 34,
+        "decode_result": "",
+        "decode_result_length": 0,
+        "exact_roundtrip": false
+      },
+      {
+        "line": "Boris opened the door",
+        "encode_token_count": 21,
+        "decode_result": "",
+        "decode_result_length": 0,
+        "exact_roundtrip": false
+      },
+      {
+        "line": "Борис открыл дверь",
+        "encode_token_count": 34,
+        "decode_result": "",
+        "decode_result_length": 0,
+        "exact_roundtrip": false
+      },
+      {
+        "line": "Boris closed the window",
+        "encode_token_count": 23,
+        "decode_result": "",
+        "decode_result_length": 0,
+        "exact_roundtrip": false
+      },
+      {
+        "line": "Борис закрыл окно",
+        "encode_token_count": 32,
+        "decode_result": "",
+        "decode_result_length": 0,
+        "exact_roundtrip": false
+      },
+      {
+        "line": "Anna did not open the window",
+        "encode_token_count": 28,
+        "decode_result": "",
+        "decode_result_length": 0,
+        "exact_roundtrip": false
+      },
+      {
+        "line": "Анна не открыла окно",
+        "encode_token_count": 37,
+        "decode_result": "",
+        "decode_result_length": 0,
+        "exact_roundtrip": false
+      },
+      {
+        "line": "Anna did not close the door",
+        "encode_token_count": 27,
+        "decode_result": "",
+        "decode_result_length": 0,
+        "exact_roundtrip": false
+      },
+      {
+        "line": "Анна не закрыла дверь",
+        "encode_token_count": 39,
+        "decode_result": "",
+        "decode_result_length": 0,
+        "exact_roundtrip": false
+      },
+      {
+        "line": "Boris did not open the door",
+        "encode_token_count": 27,
+        "decode_result": "",
+        "decode_result_length": 0,
+        "exact_roundtrip": false
+      },
+      {
+        "line": "Борис не открыл дверь",
+        "encode_token_count": 39,
+        "decode_result": "",
+        "decode_result_length": 0,
+        "exact_roundtrip": false
+      },
+      {
+        "line": "Boris did not close the window",
+        "encode_token_count": 30,
+        "decode_result": "",
+        "decode_result_length": 0,
+        "exact_roundtrip": false
+      },
+      {
+        "line": "Борис не закрыл окно",
+        "encode_token_count": 37,
+        "decode_result": "",
+        "decode_result_length": 0,
+        "exact_roundtrip": false
+      }
+    ]
+  },
+  "fingerprint_meter_calibration": {
+    "why_two_methods": "открытый отпечаток и открытая запись состояния идут через одну внутреннюю сериализацию (строки 556-576), поэтому одна неверная идиома в двух местах сделала бы собственную проверку ложно зелёной; второй способ сериализацию не использует вовсе",
+    "method_1": "отпечаток канонической сериализации, ComputeStateSha256, строки 176-179",
+    "method_2": "поведенческий: последовательности токенов на постоянном наборе проб плюс прямое чтение размера словаря",
+    "references": [
+      {
+        "reference": "два словаря на одном тексте",
+        "known_answer": "одинаково",
+        "serialization_method_said": "одинаково",
+        "behavioural_method_said": "одинаково",
+        "serialization_method_correct": true,
+        "behavioural_method_correct": true
+      },
+      {
+        "reference": "словарь на учебном тексте против словаря на экзаменационном",
+        "known_answer": "различно",
+        "serialization_method_said": "различно",
+        "behavioural_method_said": "различно",
+        "serialization_method_correct": true,
+        "behavioural_method_correct": true
+      },
+      {
+        "reference": "свежий словарь против обученного",
+        "known_answer": "различно",
+        "serialization_method_said": "различно",
+        "behavioural_method_said": "различно",
+        "serialization_method_correct": true,
+        "behavioural_method_correct": true
+      }
+    ],
+    "meter_usable": true
+  }
+}

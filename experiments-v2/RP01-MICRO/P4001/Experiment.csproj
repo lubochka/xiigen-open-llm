@@ -1,0 +1,69 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The isolated owner of experiment P40-PRIMARY-01, subcase P40.1,
+       the check profile D08 "Sequence of Unit/Flow actions".
+
+       What is checked by one question: how much does the measured score of the mechanism
+       depend on how eight cases were cut into training and
+       check ones. Two arms shuffle one and the same set by Fisher–Yates
+       with different seeds (42 and 314159), take the first six for training and
+       the last two for the check. The mechanism, the reference, the size of the vector, the number
+       of neighbours and the confidence threshold are the same in the arms; ONLY the random
+       stream of the cut differs.
+
+       The direct ban of the passport is observed: the arms get DIFFERENT check
+       panels, so their accuracies are not compared as a paired accuracy. The conclusion
+       of the experiment is the size of the spread of the score and not the statement "arm B is better than
+       arm A".
+
+       The trainable unit being checked is the real product nearest-neighbour
+       block `AgentInfrastructure.Logical.KnnLogicalUnit<TInput,TOutput>`
+       (the file 21.AgentInfrastructure/Logical/KnnLogicalUnit.cs). It is executed
+       FROM THE PRODUCT by a project reference; not a single line of its algorithm is copied into the
+       experiment directory, and the product code does not change. The version measured
+       is the one repaired on 29 October 2026: the memory takes its own copies
+       of the feature lists, while an incomplete training row is rejected before
+       the tokenizer and the neighbour index are prepared. Therefore all twelve lessons feed
+       the features, the domain tags and the evidence references non-empty.
+
+       The original format of the tasks is set by the historical detector
+       35.ExperimentsV2/Experiments/E35DependencyDetector.cs: a pair of task
+       texts and the class SEQUENTIAL/PARALLEL. Its public constants are taken from
+       the product; its own heuristic is declared as a local function inside
+       the method Run, is not accessible from outside and is not executed in this experiment.
+
+       The budget is assigned by the passport: 12 lessons (two fittings with six each) and
+       20 predictions (two check ones and eight diagnostic ones per
+       model). The mandatory controls that the budget line of the passport did not
+       foresee are moved into separate groups beyond the budget and are listed
+       in the report.
+
+       This experiment does not change the product code, the product tests, the former results and other
+       experiments. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>P4001Experiment</AssemblyName>
+    <RootNamespace>P4001Experiment</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <DebugType>portable</DebugType>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)src/P4001Fixtures.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Program.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The real product projects. The trainable nearest-neighbour block is taken
+         from project 21, the original format of the tasks from project 35.
+         Nothing of them is copied. -->
+    <ProjectReference Include="C:/Projects/llm_mvp_core/21.AgentInfrastructure/AgentInfrastructure.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/35.ExperimentsV2/ExperimentsV2.csproj" />
+  </ItemGroup>
+
+</Project>

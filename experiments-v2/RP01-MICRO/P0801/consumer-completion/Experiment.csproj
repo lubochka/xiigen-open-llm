@@ -1,0 +1,51 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The isolated owner of the additional check R28-S1 for experiment P08-PRIMARY-01, subcase P08.3.
+
+       What is closed. In the original experiment, the text generator with the selected sampler
+       was only CREATED, while the answers of the arms were obtained by a direct call of the sampler.
+       Here the four original rows are run through TWO real product
+       text generators:
+         arm A - the product sampler 09.Inference/Sampler.cs::Sample as it is;
+         arm B - first a selection by the number of candidates, then a selection by the sum
+                   of probabilities over the selected ones, with the same corrected strict
+                   boundary of the accumulated probability that stands in the product.
+
+       There is no training here: an already saved state after
+       training is restored, the optimizer step counter stays at 404, there are zero updates.
+
+       The product code, the product tests, the original experiment owner P0801 and former
+       results are not changed. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>P0801ConsumerCompletion</AssemblyName>
+    <RootNamespace>P0801ConsumerCompletion</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)Program.cs" />
+    <!-- Arm B of the additional check: sequential cut-offs with the strict boundary of the product. -->
+    <Compile Include="$(MSBuildThisFileDirectory)src/SequentialTopKTopPSamplerStrict.cs" />
+    <!-- Restoring the composition of the candidates and comparing the two selection boundaries. -->
+    <Compile Include="$(MSBuildThisFileDirectory)src/FilterDiagnostics.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- A seam to the closed product entries: an assembly made of one bridge file. -->
+    <ProjectReference Include="$(MSBuildThisFileDirectory)src/Libs/ConsumerBridge/ConsumerBridge.csproj" />
+    <!-- The real product projects that are executed in this additional check. -->
+    <ProjectReference Include="C:/Projects/llm_mvp_core/00.TensorCore/TensorCore.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/01.Tokenizer/Tokenizer.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/03.TransformerModel/TransformerModel.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/04.TrainingLoop/TrainingLoop.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/09.Inference/Inference.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/10.LoRA/LoRA.csproj" />
+  </ItemGroup>
+
+</Project>

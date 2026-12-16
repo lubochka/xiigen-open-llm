@@ -1,0 +1,42 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The isolated owner of the ninety-fourth experiment (passport P94-PRIMARY-01,   -->
+  <!-- the subcase "many→many by the size of a set", designated in the card as    -->
+  <!-- P94.1; the subject of the training is orchestration, the choice of intent and route).         -->
+  <!--                                                                            -->
+  <!-- There is NO copy of the class being measured here, and this is deliberate: the passport       -->
+  <!-- requires "Native KnnLogicalUnit ... Train/ExecuteAsync", that is, the real  -->
+  <!-- product trainable nearest-neighbour unit with its real vocabulary    -->
+  <!-- of word pieces and its real neighbour index. Therefore the product project   -->
+  <!-- is connected by a reference, while only the sequence of the product's calls                 -->
+  <!-- is carried into Program.cs by a copy, and every copy names the file and       -->
+  <!-- the lines of the source. This experiment does not change the product code.                 -->
+  <!--                                                                            -->
+  <!-- The only new logic of the experiment is an adapter of a typed set        -->
+  <!-- of results in src/: it decides WHAT a lesson puts into the memory as its answer     -->
+  <!-- (arm A only the first reference, arm B the whole ordered set), and    -->
+  <!-- delivers every reference of the answer to a registered node. It touches neither the vocabulary       -->
+  <!-- of word pieces, nor the neighbour index, nor the choice of a neighbour.        -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>P9401Experiment</AssemblyName>
+    <RootNamespace>P9401Experiment</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <DebugType>portable</DebugType>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)Program.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)src/TypedResultSetAdapter.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="C:/Projects/llm_mvp_core/21.AgentInfrastructure/AgentInfrastructure.csproj" />
+  </ItemGroup>
+
+</Project>

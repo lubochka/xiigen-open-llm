@@ -1,0 +1,55 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The NEW verdict calculator for the owner of experiment P30-PRIMARY-01 (P30.1).
+
+       Why it is needed. In the former run the conclusion about the mixing share was
+       written next to the observations and not derived from them: the file
+       results/attempt-0001/interpretation.json states
+       "NOT_SUPPORTED_IN_VALID_COMPARISON", that is, it recognises the comparison
+       as valid. Whether the set of exam rows was at all able to
+       show the difference between the mixing shares was not checked by a number
+       in the former run.
+
+       What this calculator does. It reads THE ALREADY SAVED observations
+       of that run and derives the conclusion from them:
+         1) separately: the acquisition of the corpus skill (there were 0 right answers
+            with an empty index, there became 8 of 8 after the fitting of the corpus);
+         2) separately: the ability of the panel to distinguish the mixing shares: from
+            the saved components of every candidate the winner
+            is computed anew at share 0 and at share 1.
+       The mixture is linear in the share (alpha * word one + (1 - alpha) * tag one),
+       so the difference of the points of two candidates is a straight line in the share too.
+       If the winner is the same at both ends and the advantages at both ends
+       are positive, the difference is positive on the whole segment and the winner does not
+       change anywhere. Such a panel cannot check the mixing share.
+
+       What is NOT here. There is no training at all: not a single fitting of the corpus, not
+       a single new reading, not a single call to the product
+       mechanism. Therefore this owner of the calculator has no references
+       to the product projects either: it reads only files saved on disk.
+
+       What is NOT touched. Program.cs of the experiment, Run-Experiment.ps1, src/*.cs and
+       all the former receipts results/attempt-0001/*.json stay as they are.
+       This project is built separately and is not part of the P3001Experiment build:
+       the neighbouring Experiment.csproj gives the list of files by name
+       (EnableDefaultCompileItems=false), so the new folder verdict/ does not
+       change its build. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>P3001VerdictFromObservations</AssemblyName>
+    <RootNamespace>P3001Verdict</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <DebugType>portable</DebugType>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)AlphaPanelEvaluator.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Program.cs" />
+  </ItemGroup>
+
+</Project>

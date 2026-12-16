@@ -1,0 +1,37 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- An experimental copy of 11.DPO. The factor of the card is not introduced here. -->
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>DPO</AssemblyName>
+    <RootNamespace>DPO</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <OutputPath>$(KgbHostRoot)/libbin/$(Variant)/$(MSBuildProjectName)/Release/net9.0/</OutputPath>
+    <_FindDependencies>false</_FindDependencies>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="$(MSBuildThisFileDirectory)../TrainingLoop/TrainingLoop.csproj" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)../TensorCore/TensorCore.csproj" />
+  </ItemGroup>
+
+  <!-- The original friend declarations are preserved verbatim; there is no new friend for the runner. -->
+  <ItemGroup>
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
+      <_Parameter1>ContinuousLearning</_Parameter1>
+    </AssemblyAttribute>
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
+      <_Parameter1>CapabilityTraining</_Parameter1>
+    </AssemblyAttribute>
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
+      <_Parameter1>LlmFromScratch.Tests</_Parameter1>
+    </AssemblyAttribute>
+  </ItemGroup>
+
+  <Import Project="$(KgbHostRoot)/Sources.DPO.props" />
+  <Import Project="$(KgbHostRoot)/References.props" />
+
+</Project>

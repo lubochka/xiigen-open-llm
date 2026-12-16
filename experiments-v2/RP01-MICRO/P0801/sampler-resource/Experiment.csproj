@@ -1,0 +1,55 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The isolated measuring owner of the third part of item R28-S1 for experiment
+       P08-PRIMARY-01: how much time and memory choosing the next token costs.
+
+       What is closed. The report of the eighth experiment stated that the change of the token
+       sampler "does not give and cannot give" an effect on speed and memory. The audit called
+       this an unfounded generalisation and marked the resource axis "not measured":
+       the new order really added a sort, a renormalisation and
+       an accumulation of a sum. Here the cost is measured directly:
+         arm A - the FORMER rule "one cut-off instead of the other", a local copy
+                   in src/LegacyPrecedenceSampler.cs;
+         arm B - the PRESENT rule of the product, the real 09.Inference/Sampler.cs
+                   through a bridge to its closed overload.
+
+       There is no training here at all: the model is not loaded, there are zero new model passes,
+       the preference numbers are taken from the already saved readings of the eighth experiment.
+
+       The product code, the product tests, the original experiment owner P0801, the owner of
+       the additional check consumer-completion, the historical copy of the second arm and former
+       results are not changed. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>P0801SamplerResource</AssemblyName>
+    <RootNamespace>P0801SamplerResource</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <Optimize Condition="'$(Configuration)' == 'Release'">true</Optimize>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)Program.cs" />
+    <!-- Arm A: a local copy of the former rule of choosing a token. -->
+    <Compile Include="$(MSBuildThisFileDirectory)src/LegacyPrecedenceSampler.cs" />
+    <!-- The source of random values shared by both arms. -->
+    <Compile Include="$(MSBuildThisFileDirectory)src/ReplayRandom.cs" />
+    <!-- The medians, quartiles and spread of the measured values. -->
+    <Compile Include="$(MSBuildThisFileDirectory)src/Statistics.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- A seam to the closed product entry of choosing a token: an assembly made of one bridge file. -->
+    <ProjectReference Include="$(MSBuildThisFileDirectory)src/Libs/ResourceBridge/ResourceBridge.csproj" />
+    <!-- The real product projects that take part in the measurement. -->
+    <ProjectReference Include="C:/Projects/llm_mvp_core/00.TensorCore/TensorCore.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/09.Inference/Inference.csproj" />
+    <!-- The product policy of measurement noise: its settings and its real passport class. -->
+    <ProjectReference Include="C:/Projects/llm_mvp_core/14.ContinuousLearning/ContinuousLearning.csproj" />
+  </ItemGroup>
+
+</Project>

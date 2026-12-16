@@ -1,0 +1,93 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The isolated owner of the experiment "the family of lambdas and the kept arity"
+       (card P84, subcase P84.1, the check profile D02, recognising
+       the structure and the roles of C# code, passport P84-PRIMARY-01).
+
+       The question of the experiment in simple words. The mechanism that predicts the kind of the next
+       method describes every method by the set of features of its body. It calls a lambda without
+       brackets x=>x+1 and a lambda with brackets (x)=>x+1 DIFFERENT
+       features, although by meaning they are one and the same. The question: what will change
+       if both kinds of lambda are given one common feature name.
+
+       Arm A is the product code as it is: two different features.
+           The addresses of the live code: the shortener of node names
+           12.SemanticCompiler/Prediction/MethodKnn.cs lines 154-180; the set
+           of features in the same place, lines 137-151 (a set without repeats, the declaration
+           in line 14); the distance, lines 275-283; the training pairs, lines
+           195-206; the vote of the neighbours, lines 259-272; the kind of a method, lines 297-310.
+       Arm B is the only change: both real kinds of lambda give one
+           feature, Lambda.
+
+       The finding on which the whole experiment stands. The real names of the parse nodes are
+       SimpleLambdaExpression and ParenthesizedLambdaExpression; neither of them
+       equals the string "LambdaExpression", so the explicit branch of the common name
+       (MethodKnn.cs line 174) NEVER FIRES for real lambdas.
+       Both names fall into the common rule of line 177, which cuts off the tail
+       "Expression" and gives two different features. Three consequences follow:
+         1. the product divides lambdas BY THE BRACKETS and not by the arity: semantic
+            twins get different features, while one argument against two gives
+            one and the same feature;
+         2. so arm A has no arity at all: a set without repeats does not
+            see it, the parameter nodes are thrown away by the rule of line 179;
+         3. so arm B does not introduce a new behaviour but returns the declared
+            intention of the author, the one written in the dead branch.
+       The proofs of the node names from the live code of this project:
+       12.SemanticCompiler/Prediction/FileActionKnn.cs line 100;
+       12.SemanticCompiler/Prediction/StructuralKnn.cs lines 282-285;
+       22.AgentAlgorithms/Context/AstRelevanceRanker.cs lines 284-287.
+
+       Why a copy of the extractor is needed. Both needed halves are closed (private),
+       they cannot be called separately from outside. The copy lies in
+       src/E13LambdaFamilySeam.cs, the edit is hidden behind a switch, and the faithfulness
+       of the copy is proved by a number: with the edit switched off it must match
+       the product extraction, zero mismatches are required. The training,
+       the distance and the answer in BOTH arms are performed by one and the same product
+       predictor MethodKnnPredictor, so the equality of everything except one
+       factor is ensured by construction.
+
+       Two observations that the experiment must take into account.
+       1. An untrained memory answers with the constant "mixed"
+          (MethodKnn.cs lines 261-262), so the control of a constant answer and
+          the cold answer are printed NEXT TO EVERY accuracy panel.
+       2. The exam of the card changes only the name of a class and of a method, while names are
+          not part of the features at all, so it checks independence from
+          names and not generalisation. The panel with its own pair excluded and the product
+          panel are declared separately and are not part of the budget of the card.
+
+       The number of neighbours in the card is one; in the product it is five
+       (12.SemanticCompiler/SemanticCompilerFacade.cs line 46), the admission
+       of training is no less than four pairs (in the same place, line 196), the live query is
+       the last method of a file (in the same place, lines 370-377). Therefore every
+       statement is bound to its own setting, while the product setting
+       is measured on a volume that exceeds the number of neighbours.
+
+       The feature of the number of lambda arguments is NOT added in either arm
+       of this experiment: it is the second subcase of the card, and the card directly forbids changing
+       two features at the same time.
+
+       This project does not change the product sources, the product tests and the past
+       results: it only references them. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>P8401Experiment</AssemblyName>
+    <RootNamespace>P8401Experiment</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <InvariantGlobalization>false</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)Program.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)src/E13LambdaFamilySeam.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="C:/Projects/llm_mvp_core/12.SemanticCompiler/SemanticCompiler.csproj" />
+  </ItemGroup>
+
+</Project>

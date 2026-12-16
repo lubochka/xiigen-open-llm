@@ -1,0 +1,56 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The owner of the hundred and fourth experiment, the subcase "strict admission before choosing the best",
+       the check profile "sequence of actions of a flow", the subject of the training is
+       orchestration.
+
+       What here is by reference and what is a copy. The trainable nearest-neighbour memory block,
+       the vocabulary of word pieces and the neighbour index are taken by a REFERENCE to the product
+       project: the experiment measures exactly the code that lives in the product. The product
+       bytes are not copied.
+
+       There are exactly two copies in this owner, and both are named directly in the code:
+       (1) a narrow copy of the changed part of choosing a candidate: it is exactly the
+           only factor of the comparison of the two arms (the order of admission);
+       (2) a measuring copy of building the features: needed only to
+           SHOW BY A NUMBER the coordinates of the vectors and the distance between them, because
+           the product method of building the features is private. Its equiva-
+           lence to the native path is proved by the match of the ranked lists
+           of candidates on all five exam rows. -->
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>P10401Host</AssemblyName>
+    <RootNamespace>P10401Host</RootNamespace>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <!-- Its own set of files is set explicitly: otherwise random files
+         of the results directory would get into the assembly. -->
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <!-- The product root is named once, so that the link below reads as a link
+         to a product path and not as a relative jump over directories. -->
+    <ProductRoot>C:/Projects/llm_mvp_core</ProductRoot>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The owner of the experiment itself. -->
+    <Compile Include="$(MSBuildThisFileDirectory)Program.cs" />
+    <!-- Negative controls: typed observation receipts, a builder
+         of corruptions and a SEPARATE unchanged evaluator to which the name of the corruption is not
+         passed. Correction S01. -->
+    <Compile Include="$(MSBuildThisFileDirectory)NegativeControls.cs" />
+    <!-- A repeated analysis of the negative controls from the already saved materials
+         of the attempt: without training and without calls to the trainable memory. -->
+    <Compile Include="$(MSBuildThisFileDirectory)NegativeControlReplay.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The trainable nearest-neighbour memory block: the real product assembly,
+         by a project reference. It itself brings along the core with the result
+         envelope, the vocabulary of word pieces and the neighbour index. -->
+    <ProjectReference Include="$(ProductRoot)/21.AgentInfrastructure/AgentInfrastructure.csproj" />
+  </ItemGroup>
+
+</Project>

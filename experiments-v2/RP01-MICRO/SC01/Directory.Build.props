@@ -1,0 +1,50 @@
+<Project>
+
+  <!-- It belongs only to the root of experiment SC01 and not to the root of the repository. -->
+  <PropertyGroup>
+    <Sc01HostRoot>$(MSBuildThisFileDirectory)</Sc01HostRoot>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <AppendRuntimeIdentifierToOutputPath>false</AppendRuntimeIdentifierToOutputPath>
+    <RuntimeIdentifier></RuntimeIdentifier>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <!-- The paths of the intermediate files are set before the package, so this file
+         is imported first, while the root Sdk attribute is taken off the projects. -->
+    <BaseIntermediateOutputPath>$(MSBuildThisFileDirectory)obj/$(Variant)/$(MSBuildProjectName)/</BaseIntermediateOutputPath>
+    <MSBuildProjectExtensionsPath>$(BaseIntermediateOutputPath)</MSBuildProjectExtensionsPath>
+    <!-- The transitive search is switched off: the set of ready libraries is given explicitly. -->
+    <_FindDependencies>false</_FindDependencies>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(MSBuildProjectName)' == 'Runner'">
+    <OutputPath>$(MSBuildThisFileDirectory)bin/$(Variant)/Release/net9.0/</OutputPath>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(MSBuildProjectName)' != 'Runner'">
+    <OutputPath>$(MSBuildThisFileDirectory)libbin/$(Variant)/$(MSBuildProjectName)/Release/net9.0/</OutputPath>
+  </PropertyGroup>
+
+  <Target Name="Sc01RequireVariant" BeforeTargets="PrepareForBuild">
+    <Error Condition="'$(Variant)' != 'A' And '$(Variant)' != 'B'"
+           Text="SC01: Variant must be exactly A or B. Received '$(Variant)'." />
+  </Target>
+
+  <!-- The four replaced libraries must come from the local build of the arm. -->
+  <Target Name="Sc01VerifyReplacedAssemblyOrigin" AfterTargets="ResolveReferences">
+    <ItemGroup>
+      <Sc01Replaced Include="@(ReferencePath)"
+                    Condition="'%(Filename)' == 'TensorCore' Or '%(Filename)' == 'TrainingLoop' Or '%(Filename)' == 'DPO' Or '%(Filename)' == 'ContinuousLearning'" />
+      <Sc01Foreign Include="@(Sc01Replaced)"
+                   Condition="!$([System.String]::Copy('%(FullPath)').Replace('\','/').Contains('/libbin/$(Variant)/'))" />
+    </ItemGroup>
+    <Error Condition="'@(Sc01Foreign)' != ''"
+           Text="SC01: replaced assembly resolved outside the local ProjectReference output of variant $(Variant): @(Sc01Foreign)" />
+    <Message Importance="high" Text="SC01 boundary ok [$(MSBuildProjectName)/$(Variant)]: @(Sc01Replaced->'%(Filename)')" />
+  </Target>
+
+</Project>

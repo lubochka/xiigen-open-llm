@@ -1,0 +1,29 @@
+ОТКАЗ СБОРКИ 1, код выхода 6, обращения к модели не было, результатов не было.
+
+-- текст заявки на прогон, которая осталась от этой попытки --
+опыт 84, паспорт P84-PRIMARY-01
+начало 2026-11-01T08:02:50.4714153Z
+процесс 14664
+
+-- журнал сборки --
+  Determining projects to restore...
+  Restored C:\Projects\llm_mvp_core\experiments-v2\RP01-MICRO\P8401\Experiment.csproj (in 1.36 sec).
+  2 of 3 projects are up-to-date for restore.
+  SemanticCompiler -> C:\Projects\llm_mvp_core\29.SemanticCompiler\bin\Release\net9.0\SemanticCompiler29.dll
+  SemanticCompiler -> C:\Projects\llm_mvp_core\12.SemanticCompiler\bin\Release\net9.0\SemanticCompiler.dll
+C:\Projects\llm_mvp_core\experiments-v2\RP01-MICRO\P8401\src\E13LambdaFamilySeam.cs(116,52): error CS1061: 'SyntaxNode' does not contain a definition for 'Kind' and no accessible extension method 'Kind' accepting a first argument of type 'SyntaxNode' could be found (are you missing a using directive or an assembly reference?) [C:\Projects\llm_mvp_core\experiments-v2\RP01-MICRO\P8401\Experiment.csproj]
+C:\Projects\llm_mvp_core\experiments-v2\RP01-MICRO\P8401\src\E13LambdaFamilySeam.cs(132,49): error CS1061: 'SyntaxNode' does not contain a definition for 'Kind' and no accessible extension method 'Kind' accepting a first argument of type 'SyntaxNode' could be found (are you missing a using directive or an assembly reference?) [C:\Projects\llm_mvp_core\experiments-v2\RP01-MICRO\P8401\Experiment.csproj]
+
+Build FAILED.
+
+C:\Projects\llm_mvp_core\experiments-v2\RP01-MICRO\P8401\src\E13LambdaFamilySeam.cs(116,52): error CS1061: 'SyntaxNode' does not contain a definition for 'Kind' and no accessible extension method 'Kind' accepting a first argument of type 'SyntaxNode' could be found (are you missing a using directive or an assembly reference?) [C:\Projects\llm_mvp_core\experiments-v2\RP01-MICRO\P8401\Experiment.csproj]
+C:\Projects\llm_mvp_core\experiments-v2\RP01-MICRO\P8401\src\E13LambdaFamilySeam.cs(132,49): error CS1061: 'SyntaxNode' does not contain a definition for 'Kind' and no accessible extension method 'Kind' accepting a first argument of type 'SyntaxNode' could be found (are you missing a using directive or an assembly reference?) [C:\Projects\llm_mvp_core\experiments-v2\RP01-MICRO\P8401\Experiment.csproj]
+    0 Warning(s)
+    2 Error(s)
+
+Time Elapsed 00:00:11.08
+
+-- причина --
+node.Kind() — метод-расширение из Microsoft.CodeAnalysis.CSharp; в копии извлекателя не хватало этого using. Продуктовый файл MethodKnn.cs его имеет (строка 8).
+-- что сделано с замком --
+байты заявки сохранены здесь полностью, затем файл-замок execution.claim снят, чтобы та же попытка attempt-0001 могла быть выполнена; каталог попытки не менялся, results-NN не подбирался.

@@ -1,0 +1,31 @@
+{
+  "experiment": "P36-PRIMARY-01",
+  "subcase": "P36.1",
+  "verification_profile": "D07",
+  "verification_profile_assigned_by": "архитектор родительской сессии, не карточка",
+  "execution_status": "COMPLETED",
+  "execution_evidence": "оба плеча исполнены, предъявлений 8 из 8, предсказаний 15 из 15, вызовов обучения 4; панели «до» у плеч совпали полностью, то есть фактор единственный",
+  "learning_validity": "VALID_FOR_NAMED_UNIT",
+  "learning_validity_unit": "обучаемая память маршрутизатора PredicateDatasetRouter._train (строка 15); писатель — продуктовый Train (строка 25), читатель — продуктовый Predict (строка 31); оба плеча используют продукт без изменений и без копии",
+  "learning_validity_raw_before_after": "плечо A: память 0 строк → 2 → 1, отпечатки e3b0c442… → 7bf62cc4… → 59a501b5…; плечо B: память 0 строк → 2 → 3, отпечатки e3b0c442… → 7bf62cc4… → 6bd1bbf3…; панель: холодно 0 из 3, до второго обучения 2 из 3 в обоих плечах, после второго обучения A 1 из 3, B 3 из 3, предел постоянного ответа 1 из 3",
+  "learning_validity_why": "память изменилась с 0 строк до 2 строк на начальной настройке в каждом плече; продуктовый читатель прочитал именно это состояние; до вмешательства навык подтверждён (2 из 3 в обоих плечах), холодная панель дала 0 из 3, лучшее плечо после второго обучения дало 3 из 3 — выше предела постоянного ответа 1",
+  "hypothesis": "P36.1: доучивание одним новым уроком против передачи полного накопленного списка",
+  "hypothesis_status": "SUPPORTED_FOR_NAMED_METRIC",
+  "hypothesis_evidence": "на показателе «доля запросов панели, где ответ равен эталону, после второго обучения» плечо A дало 1 из 3, плечо B — 3 из 3; потеряно относительно панели «до»: A 2, B 0; приобретено: A 1, B 1",
+  "retention_assertion_immediately_after_second_training": true,
+  "full_corpus_restored_before_assertion": false,
+  "exit_code": 0,
+  "budget_lessons_assigned": 8,
+  "budget_lessons_actual": 8,
+  "budget_predictions_assigned": 15,
+  "budget_predictions_actual": 15,
+  "operations_over_budget": 0,
+  "operations_outside_the_two_named_counters": {
+    "note": "ни уроками, ни предсказаниями бюджетной строки не являются; обязательные контроли договоров 30 и 32 перечислены отдельно",
+    "private_memory_field_reads": 7,
+    "private_config_field_reads": 6,
+    "public_dataset_names_reads": 1
+  },
+  "started_utc": "2026-10-29T17:06:22.1938767Z",
+  "finished_utc": "2026-10-29T17:06:22.4366254Z"
+}

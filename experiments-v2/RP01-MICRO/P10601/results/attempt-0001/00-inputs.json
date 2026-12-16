@@ -1,0 +1,63 @@
+{
+  "experiment": "P106-PRIMARY-01 / P106.1 / D05 (RU_EN)",
+  "direction": "RU_EN",
+  "topic": "general",
+  "signature_mode": "ExactPair",
+  "signature_mode_note": "Карточка и наряд режим подписи не назначают; взято открытое умолчание производителя (ExactPair), то есть «батч производителя как есть».",
+  "train_rows": [
+    {
+      "pair_id": "P106-t01",
+      "a_side": "проверь файл",
+      "a_side_utf8_hex": "d0bfd180d0bed0b2d0b5d180d18c20d184d0b0d0b9d0bb",
+      "source": "p106-simulation-v1",
+      "direction": "RU_EN",
+      "validation_outcome": "train_ready",
+      "verified_rule_tags": null,
+      "english_side_is_host_scaffolding": true,
+      "chosen_english": "check the file",
+      "rejected_annotation": "[WRONG: synthetic_missing_translation - missing translation]"
+    },
+    {
+      "pair_id": "P106-t02",
+      "a_side": "файл проверен",
+      "a_side_utf8_hex": "d184d0b0d0b9d0bb20d0bfd180d0bed0b2d0b5d180d0b5d0bd",
+      "source": "p106-simulation-v1",
+      "direction": "RU_EN",
+      "validation_outcome": "train_ready",
+      "verified_rule_tags": null,
+      "english_side_is_host_scaffolding": true,
+      "chosen_english": "the file is checked",
+      "rejected_annotation": "[WRONG: synthetic_missing_translation - missing translation]"
+    }
+  ],
+  "exam_rows": [
+    {
+      "text": "проверь файл.",
+      "utf8_hex": "d0bfd180d0bed0b2d0b5d180d18c20d184d0b0d0b9d0bb2e",
+      "note": "вариант с завершающей точкой"
+    },
+    {
+      "text": "файл проверен.",
+      "utf8_hex": "d184d0b0d0b9d0bb20d0bfd180d0bed0b2d0b5d180d0b5d0bd2e",
+      "note": "вариант с завершающей точкой"
+    }
+  ],
+  "assigned_corrections": [
+    {
+      "pair_id": "P106-t01",
+      "pattern": "IMPERATIVE_V",
+      "signature": "IMPERATIVE_V|VALIDATE_CHECK|FILE_REF"
+    },
+    {
+      "pair_id": "P106-t02",
+      "pattern": "SVO",
+      "signature": "SVO|FILE_REF|VALIDATE_CHECK"
+    }
+  ],
+  "exam_gold_is_not_given_to_learner": true,
+  "runtime": {
+    "dotnet": "9.0.18",
+    "os": "Microsoft Windows NT 10.0.26300.0",
+    "machine_utc": "2026-11-02T10:11:21.2185257+00:00"
+  }
+}

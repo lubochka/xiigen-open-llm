@@ -1,0 +1,61 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The isolated owner of experiment P35-PRIMARY-01, subcase P35.1,
+       the check profile D07 "Choice of intent and route".
+
+       The profile is assigned by the architect of the parent session and not by the block
+       of the passport in force: the passport lists five applicable profiles and assigns
+       none of them, while the subject of the experiment is the route choice rule itself
+       and not the parsing of source code in some language.
+
+       What is checked by one question: is the only learned
+       answer lost when there are fewer neighbours in the memory than the given number, and does
+       dividing the votes by the number of neighbours ACTUALLY found instead of
+       the given one repair this.
+
+       The unit being checked is the real product router of data
+       sets `AgentAlgorithms.PredicateDatasetRouter`
+       (the file 22.AgentAlgorithms/Context/PredicateDatasetRouter.cs). It
+       is executed FROM THE PRODUCT by a project reference; this experiment does not change
+       the product code.
+
+       The writer of the memory is one and the same product `Train` in both arms
+       (line 25). The reader differs in exactly one condition:
+         arm A - the product `Predict` (line 31), the rule `votes > k/2`;
+         arm B - a narrow copy of the same reading in the file
+                   src/P3501VoteReader.cs, the rule `votes > actualN/2`.
+       The branch of an empty memory (lines 33-34) is the same in both arms.
+
+       The budget is assigned by the passport and is kept exactly: 6 presentations per
+       arm (0+1+2+3 over the four memories), 12 in total; 4 predictions per
+       arm, 8 in total. The mandatory controls beyond the budget are listed
+       as a separate group in metrics.json and in the report.
+
+       This experiment does not change the product code, the product tests, the former results and other
+       experiments. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>P3501Experiment</AssemblyName>
+    <RootNamespace>P3501Experiment</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <DebugType>portable</DebugType>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)src/P3501VoteReader.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Program.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The real product project. The router is taken from here; its
+         writer of the memory `Train` and its reader `Predict` are executed from
+         the product and not from a copy. -->
+    <ProjectReference Include="C:/Projects/llm_mvp_core/22.AgentAlgorithms/AgentAlgorithms.csproj" />
+  </ItemGroup>
+
+</Project>

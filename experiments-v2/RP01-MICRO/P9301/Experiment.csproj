@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The isolated owner of the ninety-third experiment (passport P93-PRIMARY-01,      -->
+  <!-- subcase P93.1 "Calibrating a score on a check set with an unchanged    -->
+  <!-- order of neighbours", the subject of the training is the orchestration of work with C# code).         -->
+  <!--                                                                             -->
+  <!-- There is NO copy of the class being measured here, and this is deliberate: the passport        -->
+  <!-- requires "One native KnnLogicalUnit", that is, the real product         -->
+  <!-- trainable unit with its real vocabulary of word pieces and its real         -->
+  <!-- neighbour index. Therefore the product project is connected by a reference, while only  -->
+  <!-- the sequence of the product's calls is carried into Program.cs by a copy naming        -->
+  <!-- the file and the lines of the source. The product code does not change.             -->
+  <!--                                                                             -->
+  <!-- The only new logic of the experiment is a limited calibrator in src/; it stands   -->
+  <!-- AFTER an ordinary ExecuteAsync and touches neither the vocabulary of word pieces, nor       -->
+  <!-- the neighbour index, nor the answer given.                                       -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>P9301Experiment</AssemblyName>
+    <RootNamespace>P9301Experiment</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <DebugType>portable</DebugType>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)Program.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)src/PavIsotonicCalibrator.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="C:/Projects/llm_mvp_core/21.AgentInfrastructure/AgentInfrastructure.csproj" />
+  </ItemGroup>
+
+</Project>

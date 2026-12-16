@@ -1,0 +1,24 @@
+{
+  "what_this_file_is": "Поправка к одному сводному полю metrics.json. Сам metrics.json НЕ переписан: он остаётся машинным приёмным документом прогона как есть. Ни одно обращение к механизму не повторялось, ни один урок не подавался заново, прогон не переиздавался.",
+  "defect": "Хозяин опыта сложил уроки и обращения в одно число и сравнил сумму с числом 21 из паспорта. В паспорте 21 — это число ОБРАЩЕНИЙ (9 к плечу A + 9 к плечу B + 3 холодных к пустому плечу B), а шесть уроков названы отдельно: «Бюджет: 6 lessons; 9 A+9 B+3 empty-B heldout=21 query».",
+  "wrong_fields_in_metrics_json": {
+    "budget_actual.total": 27,
+    "budget_matches_plan": false
+  },
+  "correct_reading": {
+    "lessons_planned": 6,
+    "lessons_actual": 6,
+    "queries_planned": 21,
+    "queries_actual_in_budget": 21,
+    "queries_breakdown_actual": {
+      "arm_A": 9,
+      "arm_B": 9,
+      "empty_B_cold": 3
+    },
+    "budget_matches_plan": true,
+    "over_budget_queries": 4
+  },
+  "arithmetic": "6 уроков = 6 из 6 назначенных; обращений в бюджете 9 + 9 + 3 = 21 из 21 назначенных; сверх бюджета 4 обращения двумя перечисленными контролями; всего обращений к механизмам 25.",
+  "evidence": "Значения взяты из уже записанных полей metrics.json: budget_actual.lessons=6, budget_actual.arm_A_queries=9, budget_actual.arm_B_queries=9, budget_actual.empty_B_cold_queries=3, over_budget_operations.total_extra_queries=4. Это пересчёт по сохранённым числам, а не новое измерение.",
+  "nothing_else_changes": "Ответы плеч, уроки, состояние памяти, контроли и выводы опыта этой поправкой не затрагиваются."
+}

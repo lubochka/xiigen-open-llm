@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- An experimental full copy of 04.TrainingLoop. The assembly name preserves
+       the identity of the original DLL, otherwise the ready package assemblies will not find it. -->
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>TrainingLoop</AssemblyName>
+    <RootNamespace>TrainingLoop</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <_FindDependencies>false</_FindDependencies>
+  </PropertyGroup>
+
+  <!-- An explicit compilation list and an unchangeable binary boundary. -->
+  <Import Project="$(MSBuildThisFileDirectory)../../Sources.TrainingLoop.props" />
+  <Import Project="$(MSBuildThisFileDirectory)../../References.props" />
+
+</Project>

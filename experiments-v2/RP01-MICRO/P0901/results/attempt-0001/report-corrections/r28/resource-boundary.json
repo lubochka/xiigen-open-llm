@@ -1,0 +1,99 @@
+{
+  "record_kind": "corrected_description_of_recorded_resource_numbers",
+  "record_date": "2026-10-28",
+  "experiment": "P09-PRIMARY-01",
+  "subcase": "P09.1",
+  "attempt": "attempt-0001",
+  "model_was_not_run": {
+    "forward_passes": 0,
+    "backward_passes": 0,
+    "generations": 0,
+    "optimizer_updates": 0,
+    "note": "это исправление описания уже записанных чисел, а не новый опыт и не новое измерение"
+  },
+  "source": {
+    "historical_report": "experiments-v2/RP01-MICRO/P0901/results/attempt-0001/report.md",
+    "historical_report_sha256": "38351663a32984277b2a6bd078e92e4ce2dacbfb2c22208646020587ed82b897",
+    "historical_report_size_bytes": 26390,
+    "metrics_file": "experiments-v2/RP01-MICRO/P0901/results/attempt-0001/metrics.json",
+    "metrics_sha256": "5794aa69922f20a37a2881231fb7cf8c8c299df8e458d0b8e0f074114e93fca8",
+    "metrics_size_bytes": 45766,
+    "corrected_report_lines": [122, 144],
+    "counter_locations_in_experiment_host": {
+      "file": "experiments-v2/RP01-MICRO/P0901/Program.cs",
+      "full_forward_arm_window_lines": "510-530",
+      "cache_prefill_arm_window_lines": "535-560"
+    },
+    "historical_files_rewritten": false,
+    "historical_files_deleted": false
+  },
+  "corrected_statement": {
+    "what_was_said": "путь кэша выделил на 91 712 байт больше на четырёх вызовах, то есть 22 928 байт на вызов",
+    "what_is_true": "22 928 байт — это четверть разницы между двумя ШИРОКИМИ окнами измерения, а не измеренный постоянный размер одного вызова чтения с кэшем",
+    "why_it_matters": "название величины обещало плату одного вызова, а число описывает плату целого окна вместе со всей обвязкой строки"
+  },
+  "measurement_window": {
+    "counter": "GC.GetAllocatedBytesForCurrentThread",
+    "taken_before": "весь набор из четырёх строк плеча",
+    "taken_after": "весь набор из четырёх строк плеча плюс обновление и чтение показаний процесса",
+    "inside_both_arms": [
+      "создание номеров знаков запроса",
+      "создание тензора входа",
+      "сборка показания строки: нарезка чисел по позициям, поиск главного кандидата, расшифровка ответа",
+      "секундомер одного вызова",
+      "обновление и чтение показаний процесса в конце плеча"
+    ],
+    "inside_cache_prefill_arm_only": [
+      "создание хранилища ключей и значений",
+      "освобождение хранилища после строки",
+      "два опроса длины хранилища: сторож начала и сторож конца"
+    ],
+    "wrapper_baseline_measured": false,
+    "wrapper_identical_in_both_arms": false
+  },
+  "recorded_numbers_kept_as_historical_observation": {
+    "full_forward_arm_allocated_bytes": 7010408,
+    "cache_prefill_arm_allocated_bytes": 7102120,
+    "difference_of_two_windows_bytes": 91712,
+    "difference_divided_by_four_rows_bytes": 22928,
+    "rows_in_panel": 4,
+    "prompt_length_in_tokens": 21,
+    "runs": 1,
+    "repeats": 0,
+    "spread_estimated": false,
+    "arm_order_alternated": false,
+    "boundary": "это разница двух окон в одном прогоне, а не норма и не измеренный размер одного вызова"
+  },
+  "arithmetic_estimate_not_a_measurement": {
+    "formula": "1 слой × 2 головы ключей и значений × 21 позиция × 16 чисел × 4 байта × 2 массива",
+    "value_bytes": 5376,
+    "status": "вычислено, не измерено",
+    "note": "объясняет порядок числа, но счётчиком не получено"
+  },
+  "second_report_candidate": {
+    "candidate_text": "зафиксировать наблюдаемую плату пути кэша (22 928 байт на вызов при длине входа 21) как ожидаемую величину",
+    "verdict": "в таком виде применять нельзя",
+    "reasons": [
+      "число получено из разницы широких окон, а объявлялось платой одного вызова: проверка сторожила бы не то, что обещает её название",
+      "обвязка двух окон разная и не вычтена, поэтому в число входит и плата обвязки пути кэша",
+      "число снято одним прогоном и усреднено по четырём строкам: ни границ, ни погрешности у него нет",
+      "величина зависит от длины входа, числа слоёв и числа голов ключей и значений, а закрепляется без этих условий"
+    ],
+    "assert_added_to_test_or_product": false,
+    "assert_added_note": "ни в проверку, ни в продукт утверждение о 22 928 байтах на вызов не поставлено"
+  },
+  "what_an_honest_resource_measurement_requires": [
+    "заранее объявленное окно и единица измерения: вызов, строка или всё плечо",
+    "снятая базовая линия обвязки либо побайтово одинаковая обвязка в обоих плечах",
+    "предел из повторяемых измерений с чередованием порядка плеч и видимым разбросом, а не из одной средней",
+    "раздельные показатели: время, процессорное время, пик рабочего набора процесса и выделения управляемой памяти — четыре разные величины",
+    "названные условия рядом с результатом: длина входа, число слоёв, число голов ключей и значений, разрядность чисел"
+  ],
+  "resource_axis_status": "NOT_MEASURED",
+  "boundary": {
+    "algorithm_unchanged": "алгоритм кэша этой записью не меняется: алгоритмического дефекта не найдено",
+    "no_new_measurement": "новых измерений эта запись не добавляет",
+    "zero_adapter_control": "пропущенный контроль с нулевыми адаптерами остаётся «не измерено» и этой записью не закрывается",
+    "main_result_untouched": "побитовое совпадение чисел двух путей чтения на всех 21 504 сравненных числах остаётся в силе"
+  }
+}

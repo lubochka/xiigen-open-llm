@@ -1,0 +1,20 @@
+<Project>
+
+  <!-- Properties of the OR01 host. Only this file is imported, so the product Directory.Build.props
+       does not get into the build. It is executed before the SDK properties, where the paths by variant are set. -->
+  <PropertyGroup>
+    <Variant Condition="'$(Variant)' == ''">A</Variant>
+    <OR01HostRoot>C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/OR01</OR01HostRoot>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <AppendRuntimeIdentifierToOutputPath>false</AppendRuntimeIdentifierToOutputPath>
+    <BaseIntermediateOutputPath>$(OR01HostRoot)/obj/$(Variant)/$(MSBuildProjectName)/</BaseIntermediateOutputPath>
+    <MSBuildProjectExtensionsPath>$(BaseIntermediateOutputPath)</MSBuildProjectExtensionsPath>
+  </PropertyGroup>
+
+  <!-- The variant selects which copy of DpoTrainer is compiled, so a typo must stop the build. -->
+  <Target Name="OR01RequireVariant" BeforeTargets="BeforeBuild">
+    <Error Condition="'$(Variant)' != 'A' And '$(Variant)' != 'B'"
+           Text="OR01: Variant must be exactly A or B; got '$(Variant)'." />
+  </Target>
+
+</Project>

@@ -1,0 +1,98 @@
+{
+  "experiment": "P55-PRIMARY-01",
+  "subcase": "P55.1",
+  "domain_profile": "D04 (EN->RU)",
+  "learned_state_fingerprint_before": "f67af715410186ec2a8c2f1f5687245baf82659e1c41239abb9060a38b4af349",
+  "knn_pairs_before": 0,
+  "executor_en_ru_maps_before": {
+    "present": true,
+    "word_map": 0,
+    "surface_word_map": 0,
+    "phrase_map": 0,
+    "exact_source_map": 0,
+    "surface_entries": [],
+    "exact_entries": []
+  },
+  "constant_answer_ceiling": {
+    "best_constant_answer": "Я не могу открыть дверь",
+    "hits": 2,
+    "of_rows": 4,
+    "ceiling": 0.5
+  },
+  "cold_ordinary_consumer": [
+    {
+      "row_id": "R1",
+      "kind": "EXAM",
+      "source": "I can open the door",
+      "gold": "Я могу открыть дверь",
+      "answer": "[EN_RU:BOOTSTRAP] I can open the door",
+      "verdict": "TRANSLATION_LOW_CONFIDENCE",
+      "adapter": "translation-adapter:bootstrap-en_ru",
+      "correct": false
+    },
+    {
+      "row_id": "R2",
+      "kind": "EXAM",
+      "source": "I can't open the door",
+      "gold": "Я не могу открыть дверь",
+      "answer": "[EN_RU:BOOTSTRAP] I can't open the door",
+      "verdict": "TRANSLATION_LOW_CONFIDENCE",
+      "adapter": "translation-adapter:bootstrap-en_ru",
+      "correct": false
+    },
+    {
+      "row_id": "R3",
+      "kind": "EXAM",
+      "source": "I never open the door",
+      "gold": "Я никогда не открываю дверь",
+      "answer": "[EN_RU:BOOTSTRAP] I never open the door",
+      "verdict": "TRANSLATION_LOW_CONFIDENCE",
+      "adapter": "translation-adapter:bootstrap-en_ru",
+      "correct": false
+    },
+    {
+      "row_id": "R4",
+      "kind": "CONTROL_SAME_SOURCE_CANNOT",
+      "source": "I cannot open the door",
+      "gold": "Я не могу открыть дверь",
+      "answer": "[EN_RU:BOOTSTRAP] I cannot open the door",
+      "verdict": "TRANSLATION_LOW_CONFIDENCE",
+      "adapter": "translation-adapter:bootstrap-en_ru",
+      "correct": false
+    }
+  ],
+  "cold_copied_reader": [
+    {
+      "row_id": "R1",
+      "source": "I can open the door",
+      "gold": "Я могу открыть дверь",
+      "answer": "I can open the door",
+      "route": "executor-en_ru-fallback",
+      "correct": false
+    },
+    {
+      "row_id": "R2",
+      "source": "I can't open the door",
+      "gold": "Я не могу открыть дверь",
+      "answer": "I can't open the door",
+      "route": "executor-en_ru-fallback",
+      "correct": false
+    },
+    {
+      "row_id": "R3",
+      "source": "I never open the door",
+      "gold": "Я никогда не открываю дверь",
+      "answer": "I never open the door",
+      "route": "executor-en_ru-fallback",
+      "correct": false
+    },
+    {
+      "row_id": "R4",
+      "source": "I cannot open the door",
+      "gold": "Я не могу открыть дверь",
+      "answer": "I cannot open the door",
+      "route": "executor-en_ru-fallback",
+      "correct": false
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The isolated owner of the ninety-eighth experiment (passport P98-PRIMARY-01,     -->
+  <!-- the subcase "a diagnosis of the multilingual fertility of tokens", in the card     -->
+  <!-- P98.1; the check profile "translation from English into Russian" is D04;          -->
+  <!-- the subject of the training is translation).                                       -->
+  <!--                                                                             -->
+  <!-- There is NO copy of the mechanism being measured here, and this is deliberate: the passport    -->
+  <!-- requires the native path "BpeTokenizer.cs::Train/Encode/Decode", while the assigned  -->
+  <!-- factor is merely THE VALUE of the argument of the requested vocabulary size    -->
+  <!-- (629 in arm A against 2048 in arm B). A different argument of one and the same    -->
+  <!-- product method does not require differences in the code, so both arms          -->
+  <!-- execute one and the same product class connected by a reference to         -->
+  <!-- the project of the vocabulary of word pieces. This experiment does not change the product code.     -->
+  <!--                                                                             -->
+  <!-- The only new logic of the experiment is the file src/BpeEncodeCostFix.cs. There are two    -->
+  <!-- things there: an exact copy of the sequence of calls of the product's encoding with          -->
+  <!-- counters of the work (so that the price can be counted without changing the product) and    -->
+  <!-- a correction of the found defect of the encoding price. For every copy the inventory         -->
+  <!-- of fingerprints names the file and the lines of the source.                                -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>P9801Experiment</AssemblyName>
+    <RootNamespace>P9801Experiment</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <DebugType>portable</DebugType>
+    <InvariantGlobalization>false</InvariantGlobalization>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)Program.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)src/BpeEncodeCostFix.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="C:/Projects/llm_mvp_core/01.Tokenizer/Tokenizer.csproj" />
+  </ItemGroup>
+
+</Project>

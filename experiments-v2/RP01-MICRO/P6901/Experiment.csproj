@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <AssemblyName>P6901</AssemblyName>
+    <RootNamespace>P6901</RootNamespace>
+    <!-- The isolated host of the experiment: warnings are not turned into errors. -->
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <NoWarn>CS0168;CS0219;CS8600;CS8602;CS8604</NoWarn>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The native product components: the model, the tokenizer, the pooling of vectors,
+         the index of approximate neighbours and the trainable question-answer unit. -->
+    <ProjectReference Include="..\..\..\00.Core\Core.csproj" />
+    <ProjectReference Include="..\..\..\00.TensorCore\TensorCore.csproj" />
+    <ProjectReference Include="..\..\..\01.Tokenizer\Tokenizer.csproj" />
+    <ProjectReference Include="..\..\..\03.TransformerModel\TransformerModel.csproj" />
+    <ProjectReference Include="..\..\..\05.Embeddings\Embeddings.csproj" />
+    <ProjectReference Include="..\..\..\06.VectorSearch\VectorSearch.csproj" />
+    <ProjectReference Include="..\..\..\21.AgentInfrastructure\AgentInfrastructure.csproj" />
+  </ItemGroup>
+
+</Project>

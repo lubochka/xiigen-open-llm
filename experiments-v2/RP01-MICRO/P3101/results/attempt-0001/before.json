@@ -1,0 +1,41 @@
+{
+  "stage": "состояние до уроков",
+  "arm_B_memory_count_before_training": 0,
+  "cold_reads_on_new_rows": [
+    {
+      "row_id": "E7",
+      "bits": "1111110",
+      "gold": "HIGH",
+      "outcome": "NO_TRAINED_UNIT",
+      "answered_a_class": false,
+      "correct": false,
+      "exception_type": "System.InvalidOperationException",
+      "exception_message": "Sequence contains no elements"
+    },
+    {
+      "row_id": "E8",
+      "bits": "0010001",
+      "gold": "LOW",
+      "outcome": "NO_TRAINED_UNIT",
+      "answered_a_class": false,
+      "correct": false,
+      "exception_type": "System.InvalidOperationException",
+      "exception_message": "Sequence contains no elements"
+    },
+    {
+      "row_id": "E9",
+      "bits": "0101101",
+      "gold": "MEDIUM",
+      "outcome": "NO_TRAINED_UNIT",
+      "answered_a_class": false,
+      "correct": false,
+      "exception_type": "System.InvalidOperationException",
+      "exception_message": "Sequence contains no elements"
+    }
+  ],
+  "cold_reads_correct": 0,
+  "cold_reads_total": 3,
+  "arm_A_has_trainable_state": false,
+  "arm_A_before_note": "Плечо A — постоянная взвешенная сумма: обучаемого состояния у него нет вовсе, уроки оно не принимает, обновлений 0. Это назначенная паспортом замороженная контрольная ветвь, поэтому отдельного «до» у неё не существует и лишние обращения на него не тратятся.",
+  "arm_B_before_note": "Пустая память примеров не возвращает класс: выражение голосования берёт First() от пустой последовательности и выбрасывает исключение. Это и есть честное «обученной единицы ещё нет» (NO_TRAINED_UNIT), а не предсказание модели."
+}

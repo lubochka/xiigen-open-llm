@@ -1,0 +1,83 @@
+{
+  "established_by": "чтение исходников назначенных продуктовых файлов до первого обучения",
+  "also_executed": "эти же файлы исполняются в прогоне: копий продуктового кода в опыте нет",
+  "files": [
+    {
+      "file": "23.SemanticCompilerAdapter/ExpressionCompletionCore.cs",
+      "total_lines": 106,
+      "pinned_lines": [
+        {
+          "line": 22,
+          "text": "var separator = expression.LastIndexOf('=');",
+          "why": "урок режется по ПОСЛЕДНЕМУ знаку равенства: слева левая часть, справа выученный ответ"
+        },
+        {
+          "line": 30,
+          "text": "var partial = expression[..(separator + 1)].Trim();",
+          "why": "левая часть вместе со знаком равенства становится ключом урока"
+        },
+        {
+          "line": 31,
+          "text": "var completion = expression[(separator + 1)..].Trim();",
+          "why": "правая часть урока становится тем, что память вернёт"
+        },
+        {
+          "line": 62,
+          "text": "if (pairs.Count == 0)",
+          "why": "пустой набор уроков не создаёт состояния вовсе: возвращается отсутствие обученной единицы"
+        },
+        {
+          "line": 67,
+          "text": "lookup[Normalise(partial)] = completion;",
+          "why": "ЕДИНСТВЕННОЕ место записи выученного соответствия; повтор той же левой части молча перезапишет ответ"
+        },
+        {
+          "line": 78,
+          "text": "var spacedOperators = OperatorPad.Replace(lookupPartial, \" $1 \");",
+          "why": "терпимость к пробелам вокруг знака действия даёт ПОСТОЯННЫЙ разборщик, а не обучение"
+        },
+        {
+          "line": 80,
+          "text": "return collapsed.ToLowerInvariant();",
+          "why": "регистр понижается тем же постоянным разборщиком"
+        },
+        {
+          "line": 102,
+          "text": "return _lookup.TryGetValue(key, out var completion)",
+          "why": "обычный ответ читает ровно выученную таблицу и ничего больше"
+        }
+      ]
+    },
+    {
+      "file": "21.AgentInfrastructure/Logical/ExpressionCompletionUnit.cs",
+      "total_lines": 59,
+      "pinned_lines": [
+        {
+          "line": 18,
+          "text": "private readonly ExpressionCompletionCore _core;",
+          "why": "выученная память закрыта приватным полем: открытого способа её посмотреть, выгрузить или продолжить обучением в продукте нет"
+        },
+        {
+          "line": 32,
+          "text": "\"NO_EXPRESSION_PAIRS\")",
+          "why": "обучение пустым набором уроков отказывает кодом NO_EXPRESSION_PAIRS — обученной единицы не возникает"
+        },
+        {
+          "line": 43,
+          "text": "var (matched, completion) = _core.Lookup(request.Input ?? string.Empty);",
+          "why": "обычный потребитель спрашивает ровно выученную таблицу"
+        },
+        {
+          "line": 44,
+          "text": "var confidence = matched ? 1.0 : 0.0;",
+          "why": "уверенность 1 при попадании и 0 при промахе — другого признака отказа у потребителя нет"
+        },
+        {
+          "line": 50,
+          "text": "completion!,",
+          "why": "при промахе в ответ кладётся пустая строка (null), и предупреждения при этом не выдаются"
+        }
+      ]
+    }
+  ]
+}

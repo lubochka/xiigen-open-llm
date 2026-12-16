@@ -1,0 +1,124 @@
+{
+  "schema": "post107-claim-corrections-v1",
+  "scope": "Interpretation overlays; never changes historical raw or starts training",
+  "source_commit": "e235f0971d6172f020822d42c61fe34a2819f9f8",
+  "reader_rule": "Match source hash/path and JSON pointer or line selector; keep raw value visible. Reader implementation remains planned in S07.",
+  "corrections": [
+    {
+      "id": "C01",
+      "repository": "lubochka/llm_mvp_core",
+      "source_commit": "e235f0971d6172f020822d42c61fe34a2819f9f8",
+      "source_path": "experiments-v2/RP01-MICRO/P10301/results/attempt-0001/metrics.json",
+      "source_git_blob_sha1": "8b3ded5f9de652db75b4f56d4c85dacd903afc3d",
+      "source_sha256": "efab516d0d6c752088d6ab19f61668245882ef0472afbc667933ca8329c7a719",
+      "json_pointer": "/контрольная_точка_и_продолжение/продолжение_обучения/вывод",
+      "original_claim": "каждое обучение — холодная пересборка состояния: прежние уроки теряются",
+      "interpretation_status": "NOT_PROVEN",
+      "authoritative_interpretation": "Измерены два независимых результата Train с разными наборами. Забывание при продолжении одного состояния не измерено.",
+      "reason": "Program.cs 836–857 создаёт два новых объекта; report уже содержит правильное уточнение.",
+      "historical_source_unchanged": true,
+      "runtime_reader_implemented": false
+    },
+    {
+      "id": "C02",
+      "repository": "lubochka/llm_mvp_core",
+      "source_commit": "e235f0971d6172f020822d42c61fe34a2819f9f8",
+      "source_path": "experiments-v2/RP01-MICRO/P10401/results/attempt-0002/acceptance.json",
+      "source_git_blob_sha1": "becbc28453f4401db2d1b40d28a6d9a79b3dd07c",
+      "source_sha256": "6c25bac4b164e98ce4376b89fd292ddea7c8ea4033c4d52310bcedf94536096d",
+      "json_pointer": "/чувствительных_к_порче",
+      "original_claim": 21,
+      "interpretation_status": "BOOLEAN_RECORDS_ONLY",
+      "authoritative_interpretation": "21 соответствует записанным bool, но не доказывает 21 реальную порчу. Условия 2.4, 3.5, 4.1, 4.4 подставляют false; остальные 17 не сертифицируются вычитанием.",
+      "reason": "Проверяющий получает enum мутации и меняет свой verdict, не данные.",
+      "historical_source_unchanged": true,
+      "runtime_reader_implemented": false,
+      "invalid_direct_false_controls": [
+        "2.4",
+        "3.5",
+        "4.1",
+        "4.4"
+      ],
+      "separate_descriptor_binding_issue": "1.4",
+      "preserved_scientific_counts": {
+        "lawful_A": 2,
+        "lawful_B": 4,
+        "total": 5,
+        "correct_outcome_A": 3,
+        "correct_outcome_B": 5
+      }
+    },
+    {
+      "id": "C03",
+      "repository": "lubochka/llm_mvp_core",
+      "source_commit": "e235f0971d6172f020822d42c61fe34a2819f9f8",
+      "source_path": "experiments-v2/RP01-MICRO/P10501/results/attempt-0001/report.md",
+      "source_git_blob_sha1": "2c65afc7e44ba71a870d3c7dea4cd3a06f1d1162",
+      "source_sha256": "c6c157711615634b844ede231eda1dd3176ec8f25a34235da11feb2e3b1e8b6f",
+      "json_pointer": null,
+      "original_claim": "Ухудшений не обнаружено.",
+      "interpretation_status": "LIMIT_TO_UNCHANGED_PANEL_ACCURACY",
+      "authoritative_interpretation": "Точность осталась 2/4. Нельзя расширять это до отсутствия ухудшения вероятностей: для T2/E2 logP(gold) падает при росте log-odds; E1 ухудшается по обеим осям. Reference fingerprint invariance сохраняется.",
+      "reason": "Метрики имеют разные определения.",
+      "historical_source_unchanged": true,
+      "runtime_reader_implemented": false,
+      "source_lines": [
+        44,
+        47,
+        66
+      ],
+      "binary_lfs_backing_bytes_verified": false
+    },
+    {
+      "id": "C04",
+      "repository": "lubochka/llm_mvp_core",
+      "source_commit": "e235f0971d6172f020822d42c61fe34a2819f9f8",
+      "source_path": "experiments-v2/RP01-MICRO/P10701/results/attempt-0001/metrics.json",
+      "source_git_blob_sha1": "5676f7861c290925e501a02851e8590246f43079",
+      "source_sha256": "a99ebcecc1ba44fc6f1947d5b8aef444aaf474df7cd74f776c414ba8890910cd",
+      "json_pointer": "/точность/сохранённое_состояние_экзамен",
+      "original_claim": "4 из 4; порог: постоянная метка даёт не больше 2 из 4",
+      "interpretation_status": "SAME_LIVE_OBJECT_READ",
+      "authoritative_interpretation": "Счёт 4/4 сохранён. S0 readout выполнен на прежнем живом Unit после Save; fresh Load этими строками не проверен.",
+      "reason": "Program.cs 409–441 использует прежний registry, нового Load между Save и readout нет.",
+      "historical_source_unchanged": true,
+      "runtime_reader_implemented": false
+    },
+    {
+      "id": "C05",
+      "repository": "lubochka/llm_mvp_core",
+      "source_commit": "e235f0971d6172f020822d42c61fe34a2819f9f8",
+      "source_path": "experiments-v2/RP01-MICRO/P10701/results/attempt-0001/report.md",
+      "source_git_blob_sha1": "275c5f8b68989948090cb1c3553ed0165c00c109",
+      "source_sha256": "5ff35d38cec7390f1231d51c5c99a7706627fa6381098a38c40fd3640d94f101",
+      "json_pointer": null,
+      "original_claim": "три записи одного урока против одного другого урока",
+      "interpretation_status": "FIXTURE_DESCRIPTION_CORRECTED",
+      "authoritative_interpretation": "В saved controlled-reader: две записи u1 и одна u5. Честный dedup даёт build-first; независимая абляция без dedup даёт review-first. Это пересчёт сохранённой фикстуры, не нативный запуск сломанного reader.",
+      "reason": "Program.cs 724–729 и raw/controlled-reader.json.",
+      "historical_source_unchanged": true,
+      "runtime_reader_implemented": false,
+      "source_lines": [
+        52,
+        66,
+        96,
+        100
+      ]
+    },
+    {
+      "id": "C06",
+      "repository": "lubochka/llm_mvp_core",
+      "source_commit": "e235f0971d6172f020822d42c61fe34a2819f9f8",
+      "source_path": "experiments-v2/RP01-MICRO/P10701/results/attempt-0001/metrics.json",
+      "source_git_blob_sha1": "5676f7861c290925e501a02851e8590246f43079",
+      "source_sha256": "a99ebcecc1ba44fc6f1947d5b8aef444aaf474df7cd74f776c414ba8890910cd",
+      "json_pointer": "/бюджет/итого_назначенных_вызовов",
+      "original_claim": 51,
+      "interpretation_status": "OBSERVED_COST_EXCEEDS_ASSIGNED",
+      "authoritative_interpretation": "51 — фактический расход при назначенных 50:12 cold+13 S0+12 A+12 B+2 controlled. Внепанельное чтение включено; исторический перерасход не исправляется задним числом.",
+      "reason": "Сами saved metrics честно записывают budget_satisfied=false; уточняется название счётчика, не его значение.",
+      "historical_source_unchanged": true,
+      "runtime_reader_implemented": false
+    }
+  ]
+}

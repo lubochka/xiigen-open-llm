@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The thin shell of experiment N63-AR-CAP. Exactly five files are compiled:
+       the shell, the composition of native calls, the contract of an example and two isolated
+       copies of ReplayBuffer. The references are exactly four original native projects
+       (the tokenizer, the model, the trainer, LoRA); the product pipeline is not started. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>N63RRunner</AssemblyName>
+    <RootNamespace>N63RRunner</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/N63R/Program.cs" />
+    <Compile Include="C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/N63R/NativeLearner.cs" />
+    <Compile Include="C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/N63R/Contracts.cs" />
+    <Compile Include="C:/Projects/llm_mvp_core/35.ExperimentsV2/Experiments/Rp01Micro/N63R/ReplayBuffer.A.cs" />
+    <Compile Include="C:/Projects/llm_mvp_core/35.ExperimentsV2/Experiments/Rp01Micro/N63R/ReplayBuffer.B.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="C:/Projects/llm_mvp_core/01.Tokenizer/Tokenizer.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/03.TransformerModel/TransformerModel.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/04.TrainingLoop/TrainingLoop.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/10.LoRA/LoRA.csproj" />
+  </ItemGroup>
+
+</Project>

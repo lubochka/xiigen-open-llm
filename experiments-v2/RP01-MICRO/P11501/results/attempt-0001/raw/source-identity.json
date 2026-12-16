@@ -1,0 +1,57 @@
+{
+  "repository_head": "3499063ae881fce7fc1385052343815cb32b3f68",
+  "design_snapshot_in_card": "6e58d068db4de36b82afff49fd8a8f98eba8eb9c",
+  "measured_original": {
+    "file": "18.CapabilityTraining/LlmIngredientLogicalUnits.cs",
+    "unit": "AgentInfrastructure.Logical.TransformerEmbeddingKnnLogicalUnit<TOutput>",
+    "writer_method": "Train",
+    "consumer_method": "ExecuteAsync",
+    "measured_methods": [
+      "ScoreCandidates",
+      "ComputeBm25LikeScore"
+    ],
+    "sha256": "1301a948946f670c8a493025eb077d4f5ea748f1d416f8343f49449dd5e88022",
+    "score_candidates_line": 328,
+    "compute_score_line": 358,
+    "call_site_line": 337,
+    "call_site_text": "var lexicalScore = ComputeBm25LikeScore(queryTokens, example.Text);",
+    "average_length_line": 368,
+    "average_length_text": "var averageLength = Math.Max(1.0, _examples.Values.Select(example => Tokenize(example.Text).Values.Sum()).DefaultIfEmpty(1).Average());",
+    "document_frequency_line": 377,
+    "document_frequency_text": "var documentFrequency = _examples.Values.Count(example => Tokenize(example.Text).ContainsKey(token));"
+  },
+  "experiment_files": [
+    {
+      "path": "Program.cs",
+      "sha256": "d6ad3140cb6911585bf30e1eb8905a5e67e0febf3707f757e57866e6085c98b1"
+    },
+    {
+      "path": "src/Bm25StatisticsCopy.cs",
+      "sha256": "369ab86c63afad77d9f8e099b53c40da37b45c1aed814156bff67e00eb64718c"
+    },
+    {
+      "path": "src/BlindEvaluator.cs",
+      "sha256": "481825372438c435c6e09d8139e700e38eb4febe2741681e2283068b94e539a0"
+    },
+    {
+      "path": "Experiment.csproj",
+      "sha256": "4da6ce2575230011e77430218352151a4fc28c6480fde3fe4665dd0eea442745"
+    },
+    {
+      "path": "Run-Experiment.ps1",
+      "sha256": "7abfca3a1e5fabf636f74cf3a3dd2a743adb7cd1719c7b68cc09b2e81de4799d"
+    }
+  ],
+  "blind_evaluator_fingerprint": "481825372438c435c6e09d8139e700e38eb4febe2741681e2283068b94e539a0",
+  "single_factor": "где берётся статистика корпуса для словесной оценки: пересчёт внутри оценки каждого кандидата против одного неизменяемого снимка на версию корпуса",
+  "ab_patch": "в копии последовательности вызовов словесная оценка читает среднюю длину и частоту документов из снимка версии корпуса: src/Bm25StatisticsCopy.cs::ComputeBm25LikeScoreSnapshot; всё остальное дословно как в источнике",
+  "unchanged_between_arms": [
+    "кодировщик и его веса",
+    "список кандидатов и их векторные оценки",
+    "образцовая оценка строки",
+    "нормировка словесной оценки по наибольшей",
+    "веса слияния 0.45 / 0.35 / 0.20",
+    "порядок сортировки и разрешение равных оценок по опознанию",
+    "возвращаемый ответ и пересчёт уверенности"
+  ]
+}

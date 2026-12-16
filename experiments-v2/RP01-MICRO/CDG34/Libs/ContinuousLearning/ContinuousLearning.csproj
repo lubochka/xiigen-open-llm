@@ -1,0 +1,48 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- A copy of the continuous learning library plus the instrument of experiment 59.
+       The lists of sources and the boundary of assemblies are taken from the node of experiment 12 only for
+       reading; the built files are put into this node's own output. -->
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>ContinuousLearning</AssemblyName>
+    <RootNamespace>ContinuousLearning</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <_FindDependencies>false</_FindDependencies>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="$(MSBuildThisFileDirectory)../DPO/DPO.csproj" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)../TrainingLoop/TrainingLoop.csproj" />
+  </ItemGroup>
+
+  <!-- The instrument of experiment 59 lives inside this assembly: it uses access
+       that is open only to its own members. -->
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)../../host/CollisionRepairOtherRowProbe.cs">
+      <Link>CollisionRepairOtherRowProbe.cs</Link>
+    </Compile>
+  </ItemGroup>
+
+  <ItemGroup>
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
+      <_Parameter1>42.ProjectWikiDomain</_Parameter1>
+    </AssemblyAttribute>
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
+      <_Parameter1>27.TranslationDomain</_Parameter1>
+    </AssemblyAttribute>
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
+      <_Parameter1>TrainableRouter</_Parameter1>
+    </AssemblyAttribute>
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
+      <_Parameter1>LlmFromScratch.Tests</_Parameter1>
+    </AssemblyAttribute>
+  </ItemGroup>
+
+  <Import Project="C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/N63C/Sources.ContinuousLearning.props" />
+  <Import Project="C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/N63C/References.props" />
+
+</Project>

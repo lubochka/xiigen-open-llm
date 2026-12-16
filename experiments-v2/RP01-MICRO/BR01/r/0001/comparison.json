@@ -1,0 +1,159 @@
+{
+  "experiment": "BPE-REALIZED-MERGE-COUNT-01",
+  "attempt": "0001",
+  "generated_utc": "2026-10-22T12:42:43.8417313Z",
+  "controller_elapsed_ms": 1244.6851,
+  "preconditions": {
+    "same_inputs": true,
+    "control_unchanged": true,
+    "arm_a_source_sha256": "8f82a85cd62711d5704a3b3c2b35550e5d31ff2d6e412ac3e6e06b1a80cf13c6",
+    "arm_b_source_sha256": "ae30b2c4567e8628da39ffe16e89921acb280c730682555257628f302077c630",
+    "splitter_sha256": "c6f7001c2b18ac1d91a29ca4e3eda8a7850a0b80db3f6253958c8df5ffeb0f5b",
+    "fixture_sha256": "979c0820a3681360e1f75027a0ab40bbe859cfd116010da914bd76559ea6435e",
+    "corpus_sha256": "b07ec7b8dbd7f319c2997554312f70853ba0cd10264dd3e329b33424284d684c",
+    "initial_state_sha256": "3bba3bc0d53fb07a5de4d28839f14c2b296b8034de37e5d561b123a9dcf95bf4",
+    "native_train_calls_total": 4
+  },
+  "verdict": {
+    "factor_distinguished": true,
+    "invalid_comparison": false,
+    "learned_merge_a": "47,47->256",
+    "learned_merge_b": "61,62->256",
+    "final_vocab_a": 257,
+    "final_vocab_b": 257,
+    "final_state_sha256_a": "040851bc349e2c6cdb8e4e1089f989009d81901eed51aec867a0671f9e15a272",
+    "final_state_sha256_b": "d93e193d77ec6e6f55e1086a998e8bd30b723f645e759a805c1310d683902db2",
+    "all_roundtrips_ok": true
+  },
+  "exam": [
+    {
+      "id": "E1",
+      "profile": "lambda",
+      "text": "a=>a",
+      "before_tokens": 4,
+      "a_after_tokens": 4,
+      "b_after_tokens": 3,
+      "delta_a": 0,
+      "delta_b": -1,
+      "delta_b_minus_delta_a": -1,
+      "a_roundtrip": true,
+      "b_roundtrip": true,
+      "control_a_after_tokens": 4,
+      "control_b_after_tokens": 4
+    },
+    {
+      "id": "E2",
+      "profile": "lambda",
+      "text": "b=>b",
+      "before_tokens": 4,
+      "a_after_tokens": 4,
+      "b_after_tokens": 3,
+      "delta_a": 0,
+      "delta_b": -1,
+      "delta_b_minus_delta_a": -1,
+      "a_roundtrip": true,
+      "b_roundtrip": true,
+      "control_a_after_tokens": 4,
+      "control_b_after_tokens": 4
+    },
+    {
+      "id": "E3",
+      "profile": "lambda",
+      "text": "c=>c",
+      "before_tokens": 4,
+      "a_after_tokens": 4,
+      "b_after_tokens": 3,
+      "delta_a": 0,
+      "delta_b": -1,
+      "delta_b_minus_delta_a": -1,
+      "a_roundtrip": true,
+      "b_roundtrip": true,
+      "control_a_after_tokens": 4,
+      "control_b_after_tokens": 4
+    },
+    {
+      "id": "E4",
+      "profile": "comment",
+      "text": "/////////",
+      "before_tokens": 9,
+      "a_after_tokens": 5,
+      "b_after_tokens": 9,
+      "delta_a": -4,
+      "delta_b": 0,
+      "delta_b_minus_delta_a": 4,
+      "a_roundtrip": true,
+      "b_roundtrip": true,
+      "control_a_after_tokens": 9,
+      "control_b_after_tokens": 9
+    },
+    {
+      "id": "E5",
+      "profile": "neutral",
+      "text": "q+r",
+      "before_tokens": 3,
+      "a_after_tokens": 3,
+      "b_after_tokens": 3,
+      "delta_a": 0,
+      "delta_b": 0,
+      "delta_b_minus_delta_a": 0,
+      "a_roundtrip": true,
+      "b_roundtrip": true,
+      "control_a_after_tokens": 3,
+      "control_b_after_tokens": 3
+    }
+  ],
+  "profiles": [
+    {
+      "profile": "comment",
+      "before_tokens": 9,
+      "a_after_tokens": 5,
+      "b_after_tokens": 9,
+      "delta_b_minus_delta_a": 4
+    },
+    {
+      "profile": "lambda",
+      "before_tokens": 12,
+      "a_after_tokens": 12,
+      "b_after_tokens": 9,
+      "delta_b_minus_delta_a": -3
+    },
+    {
+      "profile": "neutral",
+      "before_tokens": 3,
+      "a_after_tokens": 3,
+      "b_after_tokens": 3,
+      "delta_b_minus_delta_a": 0
+    }
+  ],
+  "panel": {
+    "before_tokens": 24,
+    "a_after_tokens": 20,
+    "b_after_tokens": 21,
+    "delta_b_minus_delta_a": 1
+  },
+  "train_corpus": {
+    "before_tokens_a": 27,
+    "after_tokens_a": 24,
+    "before_tokens_b": 27,
+    "after_tokens_b": 23,
+    "delta_a": -3,
+    "delta_b": -4
+  },
+  "train_cost": {
+    "elapsed_ms_a": 5.4786,
+    "elapsed_ms_b": 4.4362,
+    "elapsed_ms_b_minus_a": -1.0423999999999998,
+    "cpu_ms_a": 15.625,
+    "cpu_ms_b": 15.625,
+    "cpu_ms_b_minus_a": 0,
+    "allocated_bytes_a": 26176,
+    "allocated_bytes_b": 26176,
+    "allocated_bytes_b_minus_a": 0,
+    "gc0_a": 0,
+    "gc0_b": 0,
+    "gc1_a": 0,
+    "gc1_b": 0,
+    "gc2_a": 0,
+    "gc2_b": 0
+  }
+}

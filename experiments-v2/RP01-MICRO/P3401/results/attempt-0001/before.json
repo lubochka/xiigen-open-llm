@@ -1,0 +1,536 @@
+{
+  "meaning": "состояние и входы ДО любого урока",
+  "experiment": "P34-PRIMARY-01",
+  "subcase": "P34.1",
+  "verification_profile": "D02 — C# структура и классификация",
+  "verification_profile_assigned_by": "архитектор родительской сессии; действующий блок паспорта D-секцию не называет",
+  "dataset_names": [
+    "Generic",
+    "CSharp",
+    "TypeScript",
+    "BugFix",
+    "Orchestration",
+    "Tests"
+  ],
+  "bugfix_bit_index": 3,
+  "neighbours_k": 1,
+  "memory_rows_before_any_lesson": 0,
+  "train_fixtures": [
+    {
+      "id": "f1",
+      "source": "class A { void M(){ throw new Exception(); } }",
+      "source_sha256": "830f7287c4cdbdc03141237601295f418b857cf372aedcaf01b93fd9163e427c",
+      "source_length": 46,
+      "gold_bugfix": true,
+      "predicates": {
+        "RowId": "f1",
+        "ExtractionOk": true,
+        "FailureReason": null,
+        "Predicates": [
+          1
+        ],
+        "DistinctPredicates": [
+          1
+        ]
+      },
+      "label_arm_a": {
+        "Arm": "A",
+        "Bits": [
+          false,
+          false,
+          false,
+          true,
+          false,
+          false
+        ],
+        "BugFixBit": true,
+        "Why": {
+          "contains_throw_space": true,
+          "contains_catch_space_paren": false,
+          "contains_dot": false
+        }
+      },
+      "label_arm_b": {
+        "Arm": "B",
+        "Bits": [
+          false,
+          false,
+          false,
+          true,
+          false,
+          false
+        ],
+        "BugFixBit": true,
+        "Why": {
+          "throw_statement_nodes": 1,
+          "catch_clause_nodes": 0,
+          "total_syntax_nodes": 9
+        }
+      }
+    },
+    {
+      "id": "f2",
+      "source": "class B { void M(){ var s = \"throw new Exception();\"; } }",
+      "source_sha256": "4c21aef5e8f35043ad644e5defb2755e4a9ae800a85834ee18293d78b3bca7db",
+      "source_length": 57,
+      "gold_bugfix": false,
+      "predicates": {
+        "RowId": "f2",
+        "ExtractionOk": true,
+        "FailureReason": null,
+        "Predicates": [
+          1
+        ],
+        "DistinctPredicates": [
+          1
+        ]
+      },
+      "label_arm_a": {
+        "Arm": "A",
+        "Bits": [
+          false,
+          false,
+          false,
+          true,
+          false,
+          false
+        ],
+        "BugFixBit": true,
+        "Why": {
+          "contains_throw_space": true,
+          "contains_catch_space_paren": false,
+          "contains_dot": false
+        }
+      },
+      "label_arm_b": {
+        "Arm": "B",
+        "Bits": [
+          false,
+          false,
+          false,
+          false,
+          false,
+          false
+        ],
+        "BugFixBit": false,
+        "Why": {
+          "throw_statement_nodes": 0,
+          "catch_clause_nodes": 0,
+          "total_syntax_nodes": 11
+        }
+      }
+    },
+    {
+      "id": "f3",
+      "source": "class C { void M(){ try { F(); } catch(Exception) {} } }",
+      "source_sha256": "32a4f78bd56c80a37a73cc773a091e621b1e8cc700bb5f49372c0546553de55b",
+      "source_length": 56,
+      "gold_bugfix": true,
+      "predicates": {
+        "RowId": "f3",
+        "ExtractionOk": false,
+        "FailureReason": "No predicates extracted",
+        "Predicates": [],
+        "DistinctPredicates": []
+      },
+      "label_arm_a": {
+        "Arm": "A",
+        "Bits": [
+          false,
+          false,
+          false,
+          false,
+          false,
+          false
+        ],
+        "BugFixBit": false,
+        "Why": {
+          "contains_throw_space": false,
+          "contains_catch_space_paren": false,
+          "contains_dot": false
+        }
+      },
+      "label_arm_b": {
+        "Arm": "B",
+        "Bits": [
+          false,
+          false,
+          false,
+          true,
+          false,
+          false
+        ],
+        "BugFixBit": true,
+        "Why": {
+          "throw_statement_nodes": 0,
+          "catch_clause_nodes": 1,
+          "total_syntax_nodes": 15
+        }
+      }
+    },
+    {
+      "id": "f4",
+      "source": "class D { /* catch (Exception) */ void M(){} }",
+      "source_sha256": "46b79cefb358d3f710cd632f6b9a5d15bfb85ed9025641699f7b1cfc397a6c0f",
+      "source_length": 46,
+      "gold_bugfix": false,
+      "predicates": {
+        "RowId": "f4",
+        "ExtractionOk": false,
+        "FailureReason": "No predicates extracted",
+        "Predicates": [],
+        "DistinctPredicates": []
+      },
+      "label_arm_a": {
+        "Arm": "A",
+        "Bits": [
+          false,
+          false,
+          false,
+          true,
+          false,
+          false
+        ],
+        "BugFixBit": true,
+        "Why": {
+          "contains_throw_space": false,
+          "contains_catch_space_paren": true,
+          "contains_dot": false
+        }
+      },
+      "label_arm_b": {
+        "Arm": "B",
+        "Bits": [
+          false,
+          false,
+          false,
+          false,
+          false,
+          false
+        ],
+        "BugFixBit": false,
+        "Why": {
+          "throw_statement_nodes": 0,
+          "catch_clause_nodes": 0,
+          "total_syntax_nodes": 5
+        }
+      }
+    }
+  ],
+  "exam_fixtures": [
+    {
+      "id": "Q1",
+      "source": "class Q1\n{\n    // exam row one\n    void Check()\n    {\n        throw new Exception();\n    }\n}",
+      "source_sha256": "adacc786f4c848306dd930d2d4744d8b65a898317cb0e2d4baf6aae64b08a1e4",
+      "source_length": 92,
+      "gold_bugfix": true,
+      "predicates": {
+        "RowId": "Q1",
+        "ExtractionOk": true,
+        "FailureReason": null,
+        "Predicates": [
+          13,
+          13,
+          1
+        ],
+        "DistinctPredicates": [
+          1,
+          13
+        ]
+      },
+      "label_arm_a": {
+        "Arm": "A",
+        "Bits": [
+          false,
+          false,
+          false,
+          true,
+          false,
+          false
+        ],
+        "BugFixBit": true,
+        "Why": {
+          "contains_throw_space": true,
+          "contains_catch_space_paren": false,
+          "contains_dot": false
+        }
+      },
+      "label_arm_b": {
+        "Arm": "B",
+        "Bits": [
+          false,
+          false,
+          false,
+          true,
+          false,
+          false
+        ],
+        "BugFixBit": true,
+        "Why": {
+          "throw_statement_nodes": 1,
+          "catch_clause_nodes": 0,
+          "total_syntax_nodes": 9
+        }
+      }
+    },
+    {
+      "id": "Q2",
+      "source": "class Q2\n{\n    // exam row two\n    void Check()\n    {\n        var s = \"throw new Exception();\";\n    }\n}",
+      "source_sha256": "8d01d78d3834b6cf63d2fbb65ff760f6583c99a18a109b9db7370d255eab0bbd",
+      "source_length": 103,
+      "gold_bugfix": false,
+      "predicates": {
+        "RowId": "Q2",
+        "ExtractionOk": true,
+        "FailureReason": null,
+        "Predicates": [
+          13,
+          13,
+          1
+        ],
+        "DistinctPredicates": [
+          1,
+          13
+        ]
+      },
+      "label_arm_a": {
+        "Arm": "A",
+        "Bits": [
+          true,
+          false,
+          false,
+          true,
+          false,
+          false
+        ],
+        "BugFixBit": true,
+        "Why": {
+          "contains_throw_space": true,
+          "contains_catch_space_paren": false,
+          "contains_dot": false
+        }
+      },
+      "label_arm_b": {
+        "Arm": "B",
+        "Bits": [
+          true,
+          false,
+          false,
+          false,
+          false,
+          false
+        ],
+        "BugFixBit": false,
+        "Why": {
+          "throw_statement_nodes": 0,
+          "catch_clause_nodes": 0,
+          "total_syntax_nodes": 11
+        }
+      }
+    },
+    {
+      "id": "Q3",
+      "source": "class Q3\n{\n    // exam row three\n    void Check()\n    {\n        try\n        {\n            F();\n        }\n        catch(Exception)\n        {\n        }\n    }\n}",
+      "source_sha256": "4a4c67a1826e4d42d2d81de3a95a42e05f4ad20939a6dc80f2bfb1543395d1ff",
+      "source_length": 157,
+      "gold_bugfix": true,
+      "predicates": {
+        "RowId": "Q3",
+        "ExtractionOk": true,
+        "FailureReason": null,
+        "Predicates": [
+          13,
+          13
+        ],
+        "DistinctPredicates": [
+          13
+        ]
+      },
+      "label_arm_a": {
+        "Arm": "A",
+        "Bits": [
+          true,
+          false,
+          false,
+          false,
+          false,
+          false
+        ],
+        "BugFixBit": false,
+        "Why": {
+          "contains_throw_space": false,
+          "contains_catch_space_paren": false,
+          "contains_dot": false
+        }
+      },
+      "label_arm_b": {
+        "Arm": "B",
+        "Bits": [
+          true,
+          false,
+          false,
+          true,
+          false,
+          false
+        ],
+        "BugFixBit": true,
+        "Why": {
+          "throw_statement_nodes": 0,
+          "catch_clause_nodes": 1,
+          "total_syntax_nodes": 15
+        }
+      }
+    },
+    {
+      "id": "Q4",
+      "source": "class Q4\n{\n    /* catch (Exception) */\n    void Check()\n    {\n    }\n}",
+      "source_sha256": "1ba9ad984ef1a39919679868435db25fa8a726a63f95c3aeee5e8bce82158b98",
+      "source_length": 69,
+      "gold_bugfix": false,
+      "predicates": {
+        "RowId": "Q4",
+        "ExtractionOk": true,
+        "FailureReason": null,
+        "Predicates": [
+          13,
+          13
+        ],
+        "DistinctPredicates": [
+          13
+        ]
+      },
+      "label_arm_a": {
+        "Arm": "A",
+        "Bits": [
+          false,
+          false,
+          false,
+          true,
+          false,
+          false
+        ],
+        "BugFixBit": true,
+        "Why": {
+          "contains_throw_space": false,
+          "contains_catch_space_paren": true,
+          "contains_dot": false
+        }
+      },
+      "label_arm_b": {
+        "Arm": "B",
+        "Bits": [
+          false,
+          false,
+          false,
+          false,
+          false,
+          false
+        ],
+        "BugFixBit": false,
+        "Why": {
+          "throw_statement_nodes": 0,
+          "catch_clause_nodes": 0,
+          "total_syntax_nodes": 5
+        }
+      }
+    }
+  ],
+  "cold_panel": [
+    {
+      "Arm": "ХОЛОДНАЯ",
+      "Panel": "экзамен",
+      "RowId": "Q1",
+      "Predicates": [
+        13,
+        13,
+        1
+      ],
+      "PredicateExtractionOk": true,
+      "FullAnswer": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "BugFixAnswer": true,
+      "Gold": true,
+      "Correct": true,
+      "OwnTrainLabel": null,
+      "MatchesOwnTrainLabel": null
+    },
+    {
+      "Arm": "ХОЛОДНАЯ",
+      "Panel": "экзамен",
+      "RowId": "Q2",
+      "Predicates": [
+        13,
+        13,
+        1
+      ],
+      "PredicateExtractionOk": true,
+      "FullAnswer": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "BugFixAnswer": true,
+      "Gold": false,
+      "Correct": false,
+      "OwnTrainLabel": null,
+      "MatchesOwnTrainLabel": null
+    },
+    {
+      "Arm": "ХОЛОДНАЯ",
+      "Panel": "экзамен",
+      "RowId": "Q3",
+      "Predicates": [
+        13,
+        13
+      ],
+      "PredicateExtractionOk": true,
+      "FullAnswer": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "BugFixAnswer": true,
+      "Gold": true,
+      "Correct": true,
+      "OwnTrainLabel": null,
+      "MatchesOwnTrainLabel": null
+    },
+    {
+      "Arm": "ХОЛОДНАЯ",
+      "Panel": "экзамен",
+      "RowId": "Q4",
+      "Predicates": [
+        13,
+        13
+      ],
+      "PredicateExtractionOk": true,
+      "FullAnswer": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "BugFixAnswer": true,
+      "Gold": false,
+      "Correct": false,
+      "OwnTrainLabel": null,
+      "MatchesOwnTrainLabel": null
+    }
+  ],
+  "cold_panel_note": "у необученного маршрутизатора Predict возвращает «все шесть наборов данных истинны» (строка 33-34 продуктового файла). Это умолчание «брать всё», а не предсказание модели.",
+  "memory_rows_after_cold_panel": 0
+}

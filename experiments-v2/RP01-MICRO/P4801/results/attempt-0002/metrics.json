@@ -1,0 +1,928 @@
+{
+  "experiment": "P48-PRIMARY-01 / P48.1 / attempt-0002",
+  "question": "меняет ли ответы сети увеличение градиентного веса у строк f1/f3, если эталоны, порядок подачи и число обновлений не меняются",
+  "verdicts": {
+    "execution_status": "COMPLETED",
+    "learning_validity": "VALID_FOR_NAMED_UNIT",
+    "learning_validity_expression": "problems>0 -> INVALID_INCOMPLETE_COMPARISON; иначе !beforeQualified -> INVALID_UNQUALIFIED_BEFORE; иначе !(stateFinite(A) && stateFinite(B)) -> INVALID_NO_TRAINING; иначе !(acquired(A) || acquired(B)) -> INVALID_ZERO_TO_ZERO; иначе VALID_FOR_NAMED_UNIT",
+    "not_zero_to_zero": true,
+    "not_zero_to_zero_expression": "(acquired(A) || acquired(B)) && (panelAfter(A) > panelBefore(A) || panelAfter(B) > panelBefore(B))",
+    "hypothesis_status": "NOT_SUPPORTED_IN_VALID_COMPARISON",
+    "hypothesis_status_expression": "learning_validity != VALID_FOR_NAMED_UNIT -> OPEN; иначе (ответы плеч после обучения различаются хотя бы на одной строке панели) -> SUPPORTED_FOR_NAMED_METRIC; иначе NOT_SUPPORTED_IN_VALID_COMPARISON",
+    "exact_recall_or_generalization": "ТОЧНЫЙ ВОЗВРАТ, не обобщение: все 4 экзаменационные строки имеют тот же вход И тот же эталон, что и строка обучающего набора (входов, встречающихся в обучении: 4 из 4). Файлы t1..t4 отличаются от обучающих, но вход сети — только предикат, поэтому правильный ответ здесь есть воспроизведение выученного соответствия, а не перенос на новое",
+    "detail": {
+      "assigned_comparison_arms": [
+        "new-arm-A",
+        "new-arm-B"
+      ],
+      "acquired": {
+        "arm_A": true,
+        "arm_B": true
+      },
+      "state_finite": {
+        "arm_A": true,
+        "arm_B": true
+      },
+      "panel_beats_constant_ceiling": {
+        "arm_A": true,
+        "arm_B": true,
+        "ceiling": 6
+      },
+      "improved_over_before": {
+        "arm_A": true,
+        "arm_B": true
+      },
+      "before_qualified": true,
+      "panel_rows_where_arms_differ": [],
+      "confidence_axis": {
+        "note": "вторая измеренная ось: вероятность эталонного ответа после обучения. Ответ может совпасть, а уверенность разойтись",
+        "mean_gold_probability_weighted_group": {
+          "arm_A": 0.563471463,
+          "arm_B": 0.616298314,
+          "difference_B_minus_A": 0.052826851
+        },
+        "mean_gold_probability_rest_group": {
+          "arm_A": 0.925510831,
+          "arm_B": 0.878536702,
+          "difference_B_minus_A": -0.04697413
+        },
+        "per_row": [
+          {
+            "row": "exam-t1",
+            "kind": "EXAM",
+            "group": "weighted",
+            "input_name": "NULL_CHECK",
+            "gold_name": "RETURN",
+            "answer_both_arms": "SAVE",
+            "gold_probability_arm_A": 0.398785859,
+            "gold_probability_arm_B": 0.349968702,
+            "difference_B_minus_A": -0.048817157
+          },
+          {
+            "row": "exam-t2",
+            "kind": "EXAM",
+            "group": "rest",
+            "input_name": "LOAD",
+            "gold_name": "SAVE",
+            "answer_both_arms": "SAVE",
+            "gold_probability_arm_A": 0.998430908,
+            "gold_probability_arm_B": 0.999022245,
+            "difference_B_minus_A": 0.000591337
+          },
+          {
+            "row": "exam-t3",
+            "kind": "EXAM",
+            "group": "weighted",
+            "input_name": "NULL_CHECK",
+            "gold_name": "SAVE",
+            "answer_both_arms": "SAVE",
+            "gold_probability_arm_A": 0.588805795,
+            "gold_probability_arm_B": 0.642663538,
+            "difference_B_minus_A": 0.053857743
+          },
+          {
+            "row": "exam-t4",
+            "kind": "EXAM",
+            "group": "rest",
+            "input_name": "CALL",
+            "gold_name": "AWAIT",
+            "answer_both_arms": "AWAIT",
+            "gold_probability_arm_A": 0.998216927,
+            "gold_probability_arm_B": 0.998303652,
+            "difference_B_minus_A": 8.6725E-05
+          },
+          {
+            "row": "train-f1-00",
+            "kind": "TRAIN_CONTROL",
+            "group": "weighted",
+            "input_name": "NULL_CHECK",
+            "gold_name": "RETURN",
+            "answer_both_arms": "SAVE",
+            "gold_probability_arm_A": 0.398785859,
+            "gold_probability_arm_B": 0.349968702,
+            "difference_B_minus_A": -0.048817157
+          },
+          {
+            "row": "train-f1-01",
+            "kind": "TRAIN_CONTROL",
+            "group": "weighted",
+            "input_name": "RETURN",
+            "gold_name": "NULL_CHECK",
+            "answer_both_arms": "NULL_CHECK",
+            "gold_probability_arm_A": 0.984345019,
+            "gold_probability_arm_B": 0.997689843,
+            "difference_B_minus_A": 0.013344824
+          },
+          {
+            "row": "train-f1-02",
+            "kind": "TRAIN_CONTROL",
+            "group": "weighted",
+            "input_name": "NULL_CHECK",
+            "gold_name": "RETURN",
+            "answer_both_arms": "SAVE",
+            "gold_probability_arm_A": 0.398785859,
+            "gold_probability_arm_B": 0.349968702,
+            "difference_B_minus_A": -0.048817157
+          },
+          {
+            "row": "train-f2-03",
+            "kind": "TRAIN_CONTROL",
+            "group": "rest",
+            "input_name": "LOAD",
+            "gold_name": "SAVE",
+            "answer_both_arms": "SAVE",
+            "gold_probability_arm_A": 0.998430908,
+            "gold_probability_arm_B": 0.999022245,
+            "difference_B_minus_A": 0.000591337
+          },
+          {
+            "row": "train-f2-04",
+            "kind": "TRAIN_CONTROL",
+            "group": "rest",
+            "input_name": "SAVE",
+            "gold_name": "LOAD",
+            "answer_both_arms": "NULL_CHECK",
+            "gold_probability_arm_A": 0.42034024,
+            "gold_probability_arm_B": 0.043035571,
+            "difference_B_minus_A": -0.377304669
+          },
+          {
+            "row": "train-f2-05",
+            "kind": "TRAIN_CONTROL",
+            "group": "rest",
+            "input_name": "LOAD",
+            "gold_name": "SAVE",
+            "answer_both_arms": "SAVE",
+            "gold_probability_arm_A": 0.998430908,
+            "gold_probability_arm_B": 0.999022245,
+            "difference_B_minus_A": 0.000591337
+          },
+          {
+            "row": "train-f3-06",
+            "kind": "TRAIN_CONTROL",
+            "group": "weighted",
+            "input_name": "NULL_CHECK",
+            "gold_name": "SAVE",
+            "answer_both_arms": "SAVE",
+            "gold_probability_arm_A": 0.588805795,
+            "gold_probability_arm_B": 0.642663538,
+            "difference_B_minus_A": 0.053857743
+          },
+          {
+            "row": "train-f3-07",
+            "kind": "TRAIN_CONTROL",
+            "group": "weighted",
+            "input_name": "SAVE",
+            "gold_name": "NULL_CHECK",
+            "answer_both_arms": "NULL_CHECK",
+            "gold_probability_arm_A": 0.56065172,
+            "gold_probability_arm_B": 0.95479995,
+            "difference_B_minus_A": 0.39414823
+          },
+          {
+            "row": "train-f3-08",
+            "kind": "TRAIN_CONTROL",
+            "group": "weighted",
+            "input_name": "NULL_CHECK",
+            "gold_name": "SAVE",
+            "answer_both_arms": "SAVE",
+            "gold_probability_arm_A": 0.588805795,
+            "gold_probability_arm_B": 0.642663538,
+            "difference_B_minus_A": 0.053857743
+          },
+          {
+            "row": "train-f4-09",
+            "kind": "TRAIN_CONTROL",
+            "group": "rest",
+            "input_name": "CALL",
+            "gold_name": "AWAIT",
+            "answer_both_arms": "AWAIT",
+            "gold_probability_arm_A": 0.998216927,
+            "gold_probability_arm_B": 0.998303652,
+            "difference_B_minus_A": 8.6725E-05
+          },
+          {
+            "row": "train-f4-10",
+            "kind": "TRAIN_CONTROL",
+            "group": "rest",
+            "input_name": "AWAIT",
+            "gold_name": "CALL",
+            "answer_both_arms": "CALL",
+            "gold_probability_arm_A": 0.993802905,
+            "gold_probability_arm_B": 0.993280351,
+            "difference_B_minus_A": -0.000522554
+          },
+          {
+            "row": "train-f4-11",
+            "kind": "TRAIN_CONTROL",
+            "group": "rest",
+            "input_name": "CALL",
+            "gold_name": "AWAIT",
+            "answer_both_arms": "AWAIT",
+            "gold_probability_arm_A": 0.998216927,
+            "gold_probability_arm_B": 0.998303652,
+            "difference_B_minus_A": 8.6725E-05
+          }
+        ]
+      }
+    }
+  },
+  "ceilings": {
+    "note": "пределы вытекают из состава набора: вход сети не несёт условия на проект, поэтому один входной предикат может дать только один ответ",
+    "exam_max_correct": 3,
+    "exam_weighted_max_correct": 1,
+    "exam_rest_max_correct": 2,
+    "exam_constant_answer_ceiling": {
+      "correct": 2,
+      "of": 4,
+      "label": 3,
+      "label_name": "SAVE"
+    },
+    "train_max_correct": 9,
+    "train_constant_answer_ceiling": {
+      "correct": 4,
+      "of": 12,
+      "label": 3,
+      "label_name": "SAVE"
+    },
+    "panel_max_correct": 12,
+    "panel_constant_answer_ceiling": {
+      "correct": 6,
+      "of": 16,
+      "label": 3,
+      "label_name": "SAVE"
+    },
+    "constant_answer_sweep_over_whole_panel": [
+      {
+        "answer": 0,
+        "answer_name": "NULL_CHECK",
+        "correct": 2,
+        "of": 16
+      },
+      {
+        "answer": 1,
+        "answer_name": "RETURN",
+        "correct": 3,
+        "of": 16
+      },
+      {
+        "answer": 2,
+        "answer_name": "LOAD",
+        "correct": 1,
+        "of": 16
+      },
+      {
+        "answer": 3,
+        "answer_name": "SAVE",
+        "correct": 6,
+        "of": 16
+      },
+      {
+        "answer": 4,
+        "answer_name": "CALL",
+        "correct": 1,
+        "of": 16
+      },
+      {
+        "answer": 5,
+        "answer_name": "AWAIT",
+        "correct": 3,
+        "of": 16
+      }
+    ],
+    "token_votes_in_train": [
+      {
+        "input": 0,
+        "input_name": "NULL_CHECK",
+        "golds": [
+          {
+            "gold": 1,
+            "gold_name": "RETURN",
+            "occurrences": 2,
+            "weight_sum_arm_A": 2,
+            "weight_sum_arm_B": 20
+          },
+          {
+            "gold": 3,
+            "gold_name": "SAVE",
+            "occurrences": 2,
+            "weight_sum_arm_A": 2,
+            "weight_sum_arm_B": 20
+          }
+        ],
+        "conflicting": true
+      },
+      {
+        "input": 1,
+        "input_name": "RETURN",
+        "golds": [
+          {
+            "gold": 0,
+            "gold_name": "NULL_CHECK",
+            "occurrences": 1,
+            "weight_sum_arm_A": 1,
+            "weight_sum_arm_B": 10
+          }
+        ],
+        "conflicting": false
+      },
+      {
+        "input": 2,
+        "input_name": "LOAD",
+        "golds": [
+          {
+            "gold": 3,
+            "gold_name": "SAVE",
+            "occurrences": 2,
+            "weight_sum_arm_A": 2,
+            "weight_sum_arm_B": 2
+          }
+        ],
+        "conflicting": false
+      },
+      {
+        "input": 3,
+        "input_name": "SAVE",
+        "golds": [
+          {
+            "gold": 0,
+            "gold_name": "NULL_CHECK",
+            "occurrences": 1,
+            "weight_sum_arm_A": 1,
+            "weight_sum_arm_B": 10
+          },
+          {
+            "gold": 2,
+            "gold_name": "LOAD",
+            "occurrences": 1,
+            "weight_sum_arm_A": 1,
+            "weight_sum_arm_B": 1
+          }
+        ],
+        "conflicting": true
+      },
+      {
+        "input": 4,
+        "input_name": "CALL",
+        "golds": [
+          {
+            "gold": 5,
+            "gold_name": "AWAIT",
+            "occurrences": 2,
+            "weight_sum_arm_A": 2,
+            "weight_sum_arm_B": 2
+          }
+        ],
+        "conflicting": false
+      },
+      {
+        "input": 5,
+        "input_name": "AWAIT",
+        "golds": [
+          {
+            "gold": 4,
+            "gold_name": "CALL",
+            "occurrences": 1,
+            "weight_sum_arm_A": 1,
+            "weight_sum_arm_B": 1
+          }
+        ],
+        "conflicting": false
+      }
+    ]
+  },
+  "gradient_oracle_summary": {
+    "fixed_order_matches_analytic_oracle": true,
+    "old_order_matches_analytic_oracle": false,
+    "fixed_order_matches_central_difference": true,
+    "old_order_matches_central_difference": false,
+    "fixed_order_linear_in_sample_weight": true,
+    "old_order_linear_in_sample_weight": false,
+    "detail_file": "gradient-oracle.json"
+  },
+  "old_order_code_identity": {
+    "Identical": true,
+    "hash_new_class_old_order": "7aab9716aae17019ef24a49364335764b14393e9236541beedf1fb8e7fbf0455",
+    "hash_legacy_class": "7aab9716aae17019ef24a49364335764b14393e9236541beedf1fb8e7fbf0455"
+  },
+  "arms": [
+    {
+      "arm": "old-arm-A",
+      "order": "прежний: производная читает уже обновлённый вес",
+      "factor_arm": "A",
+      "updates": 2400,
+      "state": {
+        "before_sha256": "9d356f4e165b89d6387af3fe42e018bcec289f40a0f5fff4c849823aae1b0e6a",
+        "after_sha256": "a66d6c124f72608414ab0173dc861ca17d62c027aa8cda0006be10572dff1c52",
+        "changed": true,
+        "finite_after": false,
+        "weights_total": 2486,
+        "nan": 1971,
+        "infinite": 0,
+        "finite": 515,
+        "max_abs_finite": 0.19219929,
+        "max_abs_weight_ever_during_training": 4.791985377709352E+21,
+        "blocks": [
+          {
+            "Block": "embed",
+            "Total": 704,
+            "Nan": 192,
+            "Infinite": 0,
+            "Finite": 512,
+            "MaxAbsFinite": 0.19219929
+          },
+          {
+            "Block": "w1",
+            "Total": 1024,
+            "Nan": 1024,
+            "Infinite": 0,
+            "Finite": 0,
+            "MaxAbsFinite": 0
+          },
+          {
+            "Block": "b1",
+            "Total": 32,
+            "Nan": 29,
+            "Infinite": 0,
+            "Finite": 3,
+            "MaxAbsFinite": 0.080469206
+          },
+          {
+            "Block": "w2",
+            "Total": 704,
+            "Nan": 704,
+            "Infinite": 0,
+            "Finite": 0,
+            "MaxAbsFinite": 0
+          },
+          {
+            "Block": "b2",
+            "Total": 22,
+            "Nan": 22,
+            "Infinite": 0,
+            "Finite": 0,
+            "MaxAbsFinite": 0
+          }
+        ]
+      },
+      "divergence_chronology": {
+        "first_blow_up_step": 528,
+        "first_blow_up_epoch": 44,
+        "first_non_finite_loss_step": 548,
+        "first_non_finite_loss_epoch": 45,
+        "first_non_finite_weight_step": 548,
+        "first_non_finite_weight_epoch": 45,
+        "first_non_finite_weight_blocks": [
+          "embed: 32 из 704",
+          "w1: 704 из 1024",
+          "b1: 22 из 32",
+          "w2: 704 из 704",
+          "b2: 22 из 22"
+        ]
+      },
+      "answers": {
+        "exam_correct_before": 0,
+        "exam_correct_after": 0,
+        "exam_weighted_correct_after": 0,
+        "exam_rest_correct_after": 0,
+        "train_control_correct_before": 0,
+        "train_control_correct_after": 2,
+        "train_weighted_correct_after": 2,
+        "train_rest_correct_after": 0,
+        "panel_correct_before": 0,
+        "panel_correct_after": 2,
+        "distinct_answers_before": 6,
+        "distinct_answers_after": 1,
+        "answer_is_constant_after": true,
+        "beats_constant_answer_ceiling": false
+      },
+      "loss": {
+        "panel_before": {
+          "rows": 16,
+          "finite_rows": 16,
+          "non_finite_rows": 0,
+          "mean_over_finite_rows": 3.09982726
+        },
+        "panel_after": {
+          "rows": 16,
+          "finite_rows": 0,
+          "non_finite_rows": 16,
+          "mean_over_finite_rows": "не измерено: все строки нечисловые"
+        },
+        "epoch_000_mean_unweighted": 3.067955792,
+        "epoch_last_mean_unweighted": "NaN"
+      },
+      "cost": {
+        "arm_wall_ms": 260.1552,
+        "train_wall_ms": 247.2567,
+        "cpu_ms": 250,
+        "allocated_bytes": 30155088,
+        "process_peak_working_set_bytes": 45539328,
+        "note": "выделения включают ежешаговый снимок весов, добавленный именно этой попыткой для поиска шага расхождения; они не сопоставимы с первой попыткой"
+      }
+    },
+    {
+      "arm": "old-arm-B",
+      "order": "прежний: производная читает уже обновлённый вес",
+      "factor_arm": "B",
+      "updates": 2400,
+      "state": {
+        "before_sha256": "9d356f4e165b89d6387af3fe42e018bcec289f40a0f5fff4c849823aae1b0e6a",
+        "after_sha256": "942ed013b7ef31fa6626226ab3f5464ee996cffb9f0fef00f4235a3ace25e8f6",
+        "changed": true,
+        "finite_after": false,
+        "weights_total": 2486,
+        "nan": 1974,
+        "infinite": 0,
+        "finite": 512,
+        "max_abs_finite": 0.19219929,
+        "max_abs_weight_ever_during_training": 5.556823574835731E+19,
+        "blocks": [
+          {
+            "Block": "embed",
+            "Total": 704,
+            "Nan": 192,
+            "Infinite": 0,
+            "Finite": 512,
+            "MaxAbsFinite": 0.19219929
+          },
+          {
+            "Block": "w1",
+            "Total": 1024,
+            "Nan": 1024,
+            "Infinite": 0,
+            "Finite": 0,
+            "MaxAbsFinite": 0
+          },
+          {
+            "Block": "b1",
+            "Total": 32,
+            "Nan": 32,
+            "Infinite": 0,
+            "Finite": 0,
+            "MaxAbsFinite": 0
+          },
+          {
+            "Block": "w2",
+            "Total": 704,
+            "Nan": 704,
+            "Infinite": 0,
+            "Finite": 0,
+            "MaxAbsFinite": 0
+          },
+          {
+            "Block": "b2",
+            "Total": 22,
+            "Nan": 22,
+            "Infinite": 0,
+            "Finite": 0,
+            "MaxAbsFinite": 0
+          }
+        ]
+      },
+      "divergence_chronology": {
+        "first_blow_up_step": 14,
+        "first_blow_up_epoch": 1,
+        "first_non_finite_loss_step": 20,
+        "first_non_finite_loss_epoch": 1,
+        "first_non_finite_weight_step": 20,
+        "first_non_finite_weight_epoch": 1,
+        "first_non_finite_weight_blocks": [
+          "embed: 32 из 704",
+          "w1: 672 из 1024",
+          "b1: 21 из 32",
+          "w2: 704 из 704",
+          "b2: 22 из 22"
+        ]
+      },
+      "answers": {
+        "exam_correct_before": 0,
+        "exam_correct_after": 0,
+        "exam_weighted_correct_after": 0,
+        "exam_rest_correct_after": 0,
+        "train_control_correct_before": 0,
+        "train_control_correct_after": 2,
+        "train_weighted_correct_after": 2,
+        "train_rest_correct_after": 0,
+        "panel_correct_before": 0,
+        "panel_correct_after": 2,
+        "distinct_answers_before": 6,
+        "distinct_answers_after": 1,
+        "answer_is_constant_after": true,
+        "beats_constant_answer_ceiling": false
+      },
+      "loss": {
+        "panel_before": {
+          "rows": 16,
+          "finite_rows": 16,
+          "non_finite_rows": 0,
+          "mean_over_finite_rows": 3.09982726
+        },
+        "panel_after": {
+          "rows": 16,
+          "finite_rows": 0,
+          "non_finite_rows": 16,
+          "mean_over_finite_rows": "не измерено: все строки нечисловые"
+        },
+        "epoch_000_mean_unweighted": 3.252661427,
+        "epoch_last_mean_unweighted": "NaN"
+      },
+      "cost": {
+        "arm_wall_ms": 226.2769,
+        "train_wall_ms": 221.9298,
+        "cpu_ms": 250,
+        "allocated_bytes": 30150008,
+        "process_peak_working_set_bytes": 45572096,
+        "note": "выделения включают ежешаговый снимок весов, добавленный именно этой попыткой для поиска шага расхождения; они не сопоставимы с первой попыткой"
+      }
+    },
+    {
+      "arm": "new-arm-A",
+      "order": "исправленный: все производные из состояния ДО шага",
+      "factor_arm": "A",
+      "updates": 2400,
+      "state": {
+        "before_sha256": "9d356f4e165b89d6387af3fe42e018bcec289f40a0f5fff4c849823aae1b0e6a",
+        "after_sha256": "daa09ecf3e80ea71e5b85b6b7f4cc4975f1d0d203891370280dc5f4ef2fc9a26",
+        "changed": true,
+        "finite_after": true,
+        "weights_total": 2486,
+        "nan": 0,
+        "infinite": 0,
+        "finite": 2486,
+        "max_abs_finite": 1.300250411,
+        "max_abs_weight_ever_during_training": 1.370096207,
+        "blocks": [
+          {
+            "Block": "embed",
+            "Total": 704,
+            "Nan": 0,
+            "Infinite": 0,
+            "Finite": 704,
+            "MaxAbsFinite": 0.754664063
+          },
+          {
+            "Block": "w1",
+            "Total": 1024,
+            "Nan": 0,
+            "Infinite": 0,
+            "Finite": 1024,
+            "MaxAbsFinite": 0.522375524
+          },
+          {
+            "Block": "b1",
+            "Total": 32,
+            "Nan": 0,
+            "Infinite": 0,
+            "Finite": 32,
+            "MaxAbsFinite": 0.700680554
+          },
+          {
+            "Block": "w2",
+            "Total": 704,
+            "Nan": 0,
+            "Infinite": 0,
+            "Finite": 704,
+            "MaxAbsFinite": 1.300250411
+          },
+          {
+            "Block": "b2",
+            "Total": 22,
+            "Nan": 0,
+            "Infinite": 0,
+            "Finite": 22,
+            "MaxAbsFinite": 1.239197373
+          }
+        ]
+      },
+      "divergence_chronology": {
+        "first_blow_up_step": null,
+        "first_blow_up_epoch": null,
+        "first_non_finite_loss_step": null,
+        "first_non_finite_loss_epoch": null,
+        "first_non_finite_weight_step": null,
+        "first_non_finite_weight_epoch": null,
+        "first_non_finite_weight_blocks": []
+      },
+      "answers": {
+        "exam_correct_before": 0,
+        "exam_correct_after": 3,
+        "exam_weighted_correct_after": 1,
+        "exam_rest_correct_after": 2,
+        "train_control_correct_before": 0,
+        "train_control_correct_after": 9,
+        "train_weighted_correct_after": 4,
+        "train_rest_correct_after": 5,
+        "panel_correct_before": 0,
+        "panel_correct_after": 12,
+        "distinct_answers_before": 6,
+        "distinct_answers_after": 4,
+        "answer_is_constant_after": false,
+        "beats_constant_answer_ceiling": true
+      },
+      "loss": {
+        "panel_before": {
+          "rows": 16,
+          "finite_rows": 16,
+          "non_finite_rows": 0,
+          "mean_over_finite_rows": 3.09982726
+        },
+        "panel_after": {
+          "rows": 16,
+          "finite_rows": 16,
+          "non_finite_rows": 0,
+          "mean_over_finite_rows": 0.36402344
+        },
+        "epoch_000_mean_unweighted": 3.067961415,
+        "epoch_last_mean_unweighted": 0.412130702
+      },
+      "cost": {
+        "arm_wall_ms": 136.8805,
+        "train_wall_ms": 131.9258,
+        "cpu_ms": 187.5,
+        "allocated_bytes": 30196936,
+        "process_peak_working_set_bytes": 45854720,
+        "note": "выделения включают ежешаговый снимок весов, добавленный именно этой попыткой для поиска шага расхождения; они не сопоставимы с первой попыткой"
+      }
+    },
+    {
+      "arm": "new-arm-B",
+      "order": "исправленный: все производные из состояния ДО шага",
+      "factor_arm": "B",
+      "updates": 2400,
+      "state": {
+        "before_sha256": "9d356f4e165b89d6387af3fe42e018bcec289f40a0f5fff4c849823aae1b0e6a",
+        "after_sha256": "013dfd060726a4ac8992368ef109dea2ad17ad5af405014c0982a408f3018056",
+        "changed": true,
+        "finite_after": true,
+        "weights_total": 2486,
+        "nan": 0,
+        "infinite": 0,
+        "finite": 2486,
+        "max_abs_finite": 5.592535019,
+        "max_abs_weight_ever_during_training": 5.592598915,
+        "blocks": [
+          {
+            "Block": "embed",
+            "Total": 704,
+            "Nan": 0,
+            "Infinite": 0,
+            "Finite": 704,
+            "MaxAbsFinite": 0.903050542
+          },
+          {
+            "Block": "w1",
+            "Total": 1024,
+            "Nan": 0,
+            "Infinite": 0,
+            "Finite": 1024,
+            "MaxAbsFinite": 0.781693041
+          },
+          {
+            "Block": "b1",
+            "Total": 32,
+            "Nan": 0,
+            "Infinite": 0,
+            "Finite": 32,
+            "MaxAbsFinite": 0.722727478
+          },
+          {
+            "Block": "w2",
+            "Total": 704,
+            "Nan": 0,
+            "Infinite": 0,
+            "Finite": 704,
+            "MaxAbsFinite": 2.533368111
+          },
+          {
+            "Block": "b2",
+            "Total": 22,
+            "Nan": 0,
+            "Infinite": 0,
+            "Finite": 22,
+            "MaxAbsFinite": 5.592535019
+          }
+        ]
+      },
+      "divergence_chronology": {
+        "first_blow_up_step": null,
+        "first_blow_up_epoch": null,
+        "first_non_finite_loss_step": null,
+        "first_non_finite_loss_epoch": null,
+        "first_non_finite_weight_step": null,
+        "first_non_finite_weight_epoch": null,
+        "first_non_finite_weight_blocks": []
+      },
+      "answers": {
+        "exam_correct_before": 0,
+        "exam_correct_after": 3,
+        "exam_weighted_correct_after": 1,
+        "exam_rest_correct_after": 2,
+        "train_control_correct_before": 0,
+        "train_control_correct_after": 9,
+        "train_weighted_correct_after": 4,
+        "train_rest_correct_after": 5,
+        "panel_correct_before": 0,
+        "panel_correct_after": 12,
+        "distinct_answers_before": 6,
+        "distinct_answers_after": 4,
+        "answer_is_constant_after": false,
+        "beats_constant_answer_ceiling": true
+      },
+      "loss": {
+        "panel_before": {
+          "rows": 16,
+          "finite_rows": 16,
+          "non_finite_rows": 0,
+          "mean_over_finite_rows": 3.09982726
+        },
+        "panel_after": {
+          "rows": 16,
+          "finite_rows": 16,
+          "non_finite_rows": 0,
+          "mean_over_finite_rows": 0.480325087
+        },
+        "epoch_000_mean_unweighted": 3.076426526,
+        "epoch_last_mean_unweighted": 0.560610252
+      },
+      "cost": {
+        "arm_wall_ms": 103.2017,
+        "train_wall_ms": 98.7783,
+        "cpu_ms": 109.375,
+        "allocated_bytes": 30147736,
+        "process_peak_working_set_bytes": 45981696,
+        "note": "выделения включают ежешаговый снимок весов, добавленный именно этой попыткой для поиска шага расхождения; они не сопоставимы с первой попыткой"
+      }
+    }
+  ],
+  "before_and_after_fix": [
+    {
+      "factor_arm": "A",
+      "before_fix": {
+        "arm": "old-arm-A",
+        "state_finite": false,
+        "nan": 1971,
+        "panel_correct_after": 2,
+        "exam_correct_after": 0,
+        "distinct_answers_after": 1,
+        "first_non_finite_weight_step": 548
+      },
+      "after_fix": {
+        "arm": "new-arm-A",
+        "state_finite": true,
+        "nan": 0,
+        "panel_correct_after": 12,
+        "exam_correct_after": 3,
+        "distinct_answers_after": 4,
+        "first_non_finite_weight_step": null
+      },
+      "change": {
+        "panel_correct": 10,
+        "exam_correct": 3,
+        "nan_weights": -1971,
+        "distinct_answers": 3
+      }
+    },
+    {
+      "factor_arm": "B",
+      "before_fix": {
+        "arm": "old-arm-B",
+        "state_finite": false,
+        "nan": 1974,
+        "panel_correct_after": 2,
+        "exam_correct_after": 0,
+        "distinct_answers_after": 1,
+        "first_non_finite_weight_step": 20
+      },
+      "after_fix": {
+        "arm": "new-arm-B",
+        "state_finite": true,
+        "nan": 0,
+        "panel_correct_after": 12,
+        "exam_correct_after": 3,
+        "distinct_answers_after": 4,
+        "first_non_finite_weight_step": null
+      },
+      "change": {
+        "panel_correct": 10,
+        "exam_correct": 3,
+        "nan_weights": -1974,
+        "distinct_answers": 3
+      }
+    }
+  ],
+  "model_shape": {
+    "layers_total": 3,
+    "layers_trainable": 3,
+    "trainable_parameter_count": 2486,
+    "unit_flow_levels": "не применимо: обучаемая единица опыта не обёрнута ни в один из пяти разрешённых уровней; executed depth = 1 (прямой вызов класса из хозяина опыта)"
+  },
+  "budget": {
+    "updates_per_arm": 2400,
+    "arms": 4,
+    "updates_total": 9629,
+    "readouts_total": 228,
+    "weight_loads_total": 100,
+    "total_wall_ms": 1009.9939
+  }
+}

@@ -1,0 +1,74 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The isolated owner of experiment P34-PRIMARY-01, subcase P34.1,
+       the check profile D02 "C# structure and classification".
+
+       The profile is assigned by the architect of the parent session: the block of the passport in force
+       does not name a D section, while the content of the experiment is recognising
+       the structure of C# (a real tree node against a text match).
+
+       What is checked by one question: will the training label "an error or
+       a repair" become more accurate if it is set by real nodes of the syntax
+       tree and not by a substring search.
+
+       The unit being checked is the real product router of data
+       sets `AgentAlgorithms.PredicateDatasetRouter`
+       (the file 22.AgentAlgorithms/Context/PredicateDatasetRouter.cs). It
+       is executed FROM THE PRODUCT by a project reference. Not a single line of the product
+       algorithm is copied into the experiment directory: arm B calls the same
+       product `AutoLabel` and replaces in the resulting vector exactly one
+       bit, number 3 ("error/repair"), with its own feature taken from the tree. The other five
+       bits, the feature extractor and the number of neighbours are the same in the arms.
+
+       The features of both arms are given by one and the same unchanged extractor
+       `SemanticCompiler.LogicExtractor` (the file
+       12.SemanticCompiler/Compression/LogicExtractor.cs), also by a project
+       reference. The name of a file is not a feature: only the text
+       is passed into the extractor.
+
+       Three panels on one set of four exam rows:
+         COLD - the same router BEFORE any lesson;
+         A        - trained with the labels of the current `AutoLabel`;
+         B        - trained with the same labels where only bit number 3 is replaced.
+
+       The budget is assigned by the passport and is kept exactly: 8 lessons (two fittings
+       of the memory with four training rows each) and 20 predictions (4 cold +
+       4 exam ones of A + 4 exam ones of B + 4 control ones on the training rows of A +
+       4 control ones on the training rows of B).
+
+       This experiment does not change the product code, the product tests, the former results and other
+       experiments. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>P3401Experiment</AssemblyName>
+    <RootNamespace>P3401Experiment</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <DebugType>portable</DebugType>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)src/P3401Fixtures.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)src/P3401AstBugFixCriterion.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Program.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The real product projects. The router and the feature extractor
+         are taken from here and are not copied. -->
+    <ProjectReference Include="C:/Projects/llm_mvp_core/22.AgentAlgorithms/AgentAlgorithms.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/12.SemanticCompiler/SemanticCompiler.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The parsing of the syntax tree is needed only by arm B. It is the same version that
+         is already used by the product projects 12 and 22. Rule 10 of the project
+         directly admits Roslyn for code analysis. -->
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.12.0" />
+  </ItemGroup>
+
+</Project>

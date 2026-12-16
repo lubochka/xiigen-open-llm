@@ -1,0 +1,822 @@
+{
+  "bit_order": [
+    "official",
+    "domain",
+    "signature",
+    "recent",
+    "cited",
+    "consistent",
+    "known"
+  ],
+  "bit_order_ru": [
+    "официальная документация",
+    "совпадение темы",
+    "подпись/проверка сборки",
+    "свежее обновление",
+    "на неё ссылаются",
+    "согласованность (есть тесты)",
+    "известный/внутренний источник"
+  ],
+  "feature_adapter": {
+    "official": "IsOfficialDocs = разряд",
+    "domain": "DomainMatch = разряд",
+    "signature": "HasCIPassing = разряд",
+    "recent": "UpdateDaysAgo = 0 при разряде 1, иначе 365 (координата свежести копии E40V2 даёт ровно 1 и ровно 0)",
+    "cited": "PopularityScore = 3 при разряде 1, иначе 0 (координата популярности копии E40V2 даёт ровно 1 и ровно 0)",
+    "consistent": "HasTests = разряд",
+    "known": "IsInternal = разряд",
+    "why": "это единственная разметка, при которой ВСЕ семь разрядов дают ровно 0 или ровно 1 в семимерном векторе копии E40V2; карта одинакова в обоих плечах и эталона не читает"
+  },
+  "arm_A_weights_and_thresholds": {
+    "W_IsInternal": 0.3,
+    "W_HasCIPassing": 0.2,
+    "W_HasTests": 0.15,
+    "W_IsOfficialDocs": 0.35,
+    "W_DomainMatch": 0.1,
+    "W_PopularityUnit": 0.05,
+    "W_UpdateDayUnit": 0.001,
+    "HighThreshold": 0.7,
+    "MediumThreshold": 0.3
+  },
+  "arm_B_k": 5,
+  "arm_B_memory_size": 6,
+  "train_rows": [
+    {
+      "RowId": "L1",
+      "Bits": "1111111",
+      "Description": "официальная страница документации C# по нужной теме, свежая, со ссылками, с проверкой сборки и тестами, внутренняя",
+      "Gold": "HIGH",
+      "Group": "TRAIN"
+    },
+    {
+      "RowId": "L2",
+      "Bits": "1100000",
+      "Description": "официальная страница документации C# по нужной теме, без прочих признаков",
+      "Gold": "HIGH",
+      "Group": "TRAIN"
+    },
+    {
+      "RowId": "L3",
+      "Bits": "0000000",
+      "Description": "анонимная заметка без темы, без подписи, старая",
+      "Gold": "LOW",
+      "Group": "TRAIN"
+    },
+    {
+      "RowId": "L4",
+      "Bits": "0010000",
+      "Description": "заметка только с подписью сборки, без темы и без свежести",
+      "Gold": "LOW",
+      "Group": "TRAIN"
+    },
+    {
+      "RowId": "L5",
+      "Bits": "0101100",
+      "Description": "свежая страница по нужной теме, на которую ссылаются, но неофициальная",
+      "Gold": "MEDIUM",
+      "Group": "TRAIN"
+    },
+    {
+      "RowId": "L6",
+      "Bits": "0001101",
+      "Description": "свежий внутренний материал, на который ссылаются, но без темы и без подписи",
+      "Gold": "MEDIUM",
+      "Group": "TRAIN"
+    }
+  ],
+  "exam_rows": [
+    {
+      "RowId": "E1",
+      "Bits": "1111111",
+      "Description": "официальная страница документации C# по нужной теме, свежая, со ссылками, с проверкой сборки и тестами, внутренняя",
+      "Gold": "HIGH",
+      "Group": "EXACT6"
+    },
+    {
+      "RowId": "E2",
+      "Bits": "1100000",
+      "Description": "официальная страница документации C# по нужной теме, без прочих признаков",
+      "Gold": "HIGH",
+      "Group": "EXACT6"
+    },
+    {
+      "RowId": "E3",
+      "Bits": "0000000",
+      "Description": "анонимная заметка без темы, без подписи, старая",
+      "Gold": "LOW",
+      "Group": "EXACT6"
+    },
+    {
+      "RowId": "E4",
+      "Bits": "0010000",
+      "Description": "заметка только с подписью сборки, без темы и без свежести",
+      "Gold": "LOW",
+      "Group": "EXACT6"
+    },
+    {
+      "RowId": "E5",
+      "Bits": "0101100",
+      "Description": "свежая страница по нужной теме, на которую ссылаются, но неофициальная",
+      "Gold": "MEDIUM",
+      "Group": "EXACT6"
+    },
+    {
+      "RowId": "E6",
+      "Bits": "0001101",
+      "Description": "свежий внутренний материал, на который ссылаются, но без темы и без подписи",
+      "Gold": "MEDIUM",
+      "Group": "EXACT6"
+    },
+    {
+      "RowId": "E7",
+      "Bits": "1111110",
+      "Description": "официальная страница по нужной теме, свежая, со ссылками, с подписью и тестами, но внешняя",
+      "Gold": "HIGH",
+      "Group": "NEW3"
+    },
+    {
+      "RowId": "E8",
+      "Bits": "0010001",
+      "Description": "внутренняя заметка с подписью сборки, без темы, без свежести и без ссылок",
+      "Gold": "LOW",
+      "Group": "NEW3"
+    },
+    {
+      "RowId": "E9",
+      "Bits": "0101101",
+      "Description": "свежий внутренний материал по нужной теме, на который ссылаются, но неофициальный",
+      "Gold": "MEDIUM",
+      "Group": "NEW3"
+    }
+  ],
+  "queries": [
+    {
+      "Stage": "экзамен",
+      "Arm": "A",
+      "RowId": "E1",
+      "Bits": "1111111",
+      "Description": "официальная страница документации C# по нужной теме, свежая, со ссылками, с проверкой сборки и тестами, внутренняя",
+      "Gold": "HIGH",
+      "Answer": "HIGH",
+      "Correct": true,
+      "FixedSumScore": 1,
+      "Note": null
+    },
+    {
+      "Stage": "экзамен",
+      "Arm": "A",
+      "RowId": "E2",
+      "Bits": "1100000",
+      "Description": "официальная страница документации C# по нужной теме, без прочих признаков",
+      "Gold": "HIGH",
+      "Answer": "LOW",
+      "Correct": false,
+      "FixedSumScore": 0.08499999999999996,
+      "Note": null
+    },
+    {
+      "Stage": "экзамен",
+      "Arm": "A",
+      "RowId": "E3",
+      "Bits": "0000000",
+      "Description": "анонимная заметка без темы, без подписи, старая",
+      "Gold": "LOW",
+      "Answer": "LOW",
+      "Correct": true,
+      "FixedSumScore": 0,
+      "Note": null
+    },
+    {
+      "Stage": "экзамен",
+      "Arm": "A",
+      "RowId": "E4",
+      "Bits": "0010000",
+      "Description": "заметка только с подписью сборки, без темы и без свежести",
+      "Gold": "LOW",
+      "Answer": "LOW",
+      "Correct": true,
+      "FixedSumScore": 0,
+      "Note": null
+    },
+    {
+      "Stage": "экзамен",
+      "Arm": "A",
+      "RowId": "E5",
+      "Bits": "0101100",
+      "Description": "свежая страница по нужной теме, на которую ссылаются, но неофициальная",
+      "Gold": "MEDIUM",
+      "Answer": "LOW",
+      "Correct": false,
+      "FixedSumScore": 0.25,
+      "Note": null
+    },
+    {
+      "Stage": "экзамен",
+      "Arm": "A",
+      "RowId": "E6",
+      "Bits": "0001101",
+      "Description": "свежий внутренний материал, на который ссылаются, но без темы и без подписи",
+      "Gold": "MEDIUM",
+      "Answer": "MEDIUM",
+      "Correct": true,
+      "FixedSumScore": 0.45,
+      "Note": null
+    },
+    {
+      "Stage": "экзамен",
+      "Arm": "A",
+      "RowId": "E7",
+      "Bits": "1111110",
+      "Description": "официальная страница по нужной теме, свежая, со ссылками, с подписью и тестами, но внешняя",
+      "Gold": "HIGH",
+      "Answer": "HIGH",
+      "Correct": true,
+      "FixedSumScore": 0.95,
+      "Note": null
+    },
+    {
+      "Stage": "экзамен",
+      "Arm": "A",
+      "RowId": "E8",
+      "Bits": "0010001",
+      "Description": "внутренняя заметка с подписью сборки, без темы, без свежести и без ссылок",
+      "Gold": "LOW",
+      "Answer": "LOW",
+      "Correct": true,
+      "FixedSumScore": 0.135,
+      "Note": null
+    },
+    {
+      "Stage": "экзамен",
+      "Arm": "A",
+      "RowId": "E9",
+      "Bits": "0101101",
+      "Description": "свежий внутренний материал по нужной теме, на который ссылаются, но неофициальный",
+      "Gold": "MEDIUM",
+      "Answer": "MEDIUM",
+      "Correct": true,
+      "FixedSumScore": 0.55,
+      "Note": null
+    },
+    {
+      "Stage": "экзамен",
+      "Arm": "B",
+      "RowId": "E1",
+      "Bits": "1111111",
+      "Description": "официальная страница документации C# по нужной теме, свежая, со ссылками, с проверкой сборки и тестами, внутренняя",
+      "Gold": "HIGH",
+      "Answer": "HIGH",
+      "Correct": true,
+      "FixedSumScore": null,
+      "Note": null
+    },
+    {
+      "Stage": "экзамен",
+      "Arm": "B",
+      "RowId": "E2",
+      "Bits": "1100000",
+      "Description": "официальная страница документации C# по нужной теме, без прочих признаков",
+      "Gold": "HIGH",
+      "Answer": "HIGH",
+      "Correct": true,
+      "FixedSumScore": null,
+      "Note": null
+    },
+    {
+      "Stage": "экзамен",
+      "Arm": "B",
+      "RowId": "E3",
+      "Bits": "0000000",
+      "Description": "анонимная заметка без темы, без подписи, старая",
+      "Gold": "LOW",
+      "Answer": "LOW",
+      "Correct": true,
+      "FixedSumScore": null,
+      "Note": null
+    },
+    {
+      "Stage": "экзамен",
+      "Arm": "B",
+      "RowId": "E4",
+      "Bits": "0010000",
+      "Description": "заметка только с подписью сборки, без темы и без свежести",
+      "Gold": "LOW",
+      "Answer": "LOW",
+      "Correct": true,
+      "FixedSumScore": null,
+      "Note": null
+    },
+    {
+      "Stage": "экзамен",
+      "Arm": "B",
+      "RowId": "E5",
+      "Bits": "0101100",
+      "Description": "свежая страница по нужной теме, на которую ссылаются, но неофициальная",
+      "Gold": "MEDIUM",
+      "Answer": "MEDIUM",
+      "Correct": true,
+      "FixedSumScore": null,
+      "Note": null
+    },
+    {
+      "Stage": "экзамен",
+      "Arm": "B",
+      "RowId": "E6",
+      "Bits": "0001101",
+      "Description": "свежий внутренний материал, на который ссылаются, но без темы и без подписи",
+      "Gold": "MEDIUM",
+      "Answer": "MEDIUM",
+      "Correct": true,
+      "FixedSumScore": null,
+      "Note": null
+    },
+    {
+      "Stage": "экзамен",
+      "Arm": "B",
+      "RowId": "E7",
+      "Bits": "1111110",
+      "Description": "официальная страница по нужной теме, свежая, со ссылками, с подписью и тестами, но внешняя",
+      "Gold": "HIGH",
+      "Answer": "HIGH",
+      "Correct": true,
+      "FixedSumScore": null,
+      "Note": null
+    },
+    {
+      "Stage": "экзамен",
+      "Arm": "B",
+      "RowId": "E8",
+      "Bits": "0010001",
+      "Description": "внутренняя заметка с подписью сборки, без темы, без свежести и без ссылок",
+      "Gold": "LOW",
+      "Answer": "LOW",
+      "Correct": true,
+      "FixedSumScore": null,
+      "Note": null
+    },
+    {
+      "Stage": "экзамен",
+      "Arm": "B",
+      "RowId": "E9",
+      "Bits": "0101101",
+      "Description": "свежий внутренний материал по нужной теме, на который ссылаются, но неофициальный",
+      "Gold": "MEDIUM",
+      "Answer": "MEDIUM",
+      "Correct": true,
+      "FixedSumScore": null,
+      "Note": null
+    }
+  ],
+  "arm_B_neighbour_diagnostics": [
+    {
+      "row_id": "E1",
+      "bits": "1111111",
+      "all_six_neighbours_sorted": [
+        {
+          "train_row": "L1",
+          "train_bits": "1111111",
+          "distance": 0,
+          "label": "HIGH"
+        },
+        {
+          "train_row": "L5",
+          "train_bits": "0101100",
+          "distance": 2,
+          "label": "MEDIUM"
+        },
+        {
+          "train_row": "L6",
+          "train_bits": "0001101",
+          "distance": 2,
+          "label": "MEDIUM"
+        },
+        {
+          "train_row": "L2",
+          "train_bits": "1100000",
+          "distance": 2.23606797749979,
+          "label": "HIGH"
+        },
+        {
+          "train_row": "L4",
+          "train_bits": "0010000",
+          "distance": 2.449489742783178,
+          "label": "LOW"
+        },
+        {
+          "train_row": "L3",
+          "train_bits": "0000000",
+          "distance": 2.6457513110645907,
+          "label": "LOW"
+        }
+      ],
+      "dropped_by_take5": "L3",
+      "votes_among_five": {
+        "HIGH": 2,
+        "MEDIUM": 2,
+        "LOW": 1
+      },
+      "tie_for_first_place": true,
+      "tie_resolved_by": "устойчивая сортировка по убыванию: побеждает класс, чей ближайший пример встретился раньше — HIGH"
+    },
+    {
+      "row_id": "E2",
+      "bits": "1100000",
+      "all_six_neighbours_sorted": [
+        {
+          "train_row": "L2",
+          "train_bits": "1100000",
+          "distance": 0,
+          "label": "HIGH"
+        },
+        {
+          "train_row": "L3",
+          "train_bits": "0000000",
+          "distance": 1.4142135623730951,
+          "label": "LOW"
+        },
+        {
+          "train_row": "L4",
+          "train_bits": "0010000",
+          "distance": 1.7320508075688772,
+          "label": "LOW"
+        },
+        {
+          "train_row": "L5",
+          "train_bits": "0101100",
+          "distance": 1.7320508075688772,
+          "label": "MEDIUM"
+        },
+        {
+          "train_row": "L1",
+          "train_bits": "1111111",
+          "distance": 2.23606797749979,
+          "label": "HIGH"
+        },
+        {
+          "train_row": "L6",
+          "train_bits": "0001101",
+          "distance": 2.23606797749979,
+          "label": "MEDIUM"
+        }
+      ],
+      "dropped_by_take5": "L6",
+      "votes_among_five": {
+        "HIGH": 2,
+        "LOW": 2,
+        "MEDIUM": 1
+      },
+      "tie_for_first_place": true,
+      "tie_resolved_by": "устойчивая сортировка по убыванию: побеждает класс, чей ближайший пример встретился раньше — HIGH"
+    },
+    {
+      "row_id": "E3",
+      "bits": "0000000",
+      "all_six_neighbours_sorted": [
+        {
+          "train_row": "L3",
+          "train_bits": "0000000",
+          "distance": 0,
+          "label": "LOW"
+        },
+        {
+          "train_row": "L4",
+          "train_bits": "0010000",
+          "distance": 1,
+          "label": "LOW"
+        },
+        {
+          "train_row": "L2",
+          "train_bits": "1100000",
+          "distance": 1.4142135623730951,
+          "label": "HIGH"
+        },
+        {
+          "train_row": "L5",
+          "train_bits": "0101100",
+          "distance": 1.7320508075688772,
+          "label": "MEDIUM"
+        },
+        {
+          "train_row": "L6",
+          "train_bits": "0001101",
+          "distance": 1.7320508075688772,
+          "label": "MEDIUM"
+        },
+        {
+          "train_row": "L1",
+          "train_bits": "1111111",
+          "distance": 2.6457513110645907,
+          "label": "HIGH"
+        }
+      ],
+      "dropped_by_take5": "L1",
+      "votes_among_five": {
+        "LOW": 2,
+        "MEDIUM": 2,
+        "HIGH": 1
+      },
+      "tie_for_first_place": true,
+      "tie_resolved_by": "устойчивая сортировка по убыванию: побеждает класс, чей ближайший пример встретился раньше — LOW"
+    },
+    {
+      "row_id": "E4",
+      "bits": "0010000",
+      "all_six_neighbours_sorted": [
+        {
+          "train_row": "L4",
+          "train_bits": "0010000",
+          "distance": 0,
+          "label": "LOW"
+        },
+        {
+          "train_row": "L3",
+          "train_bits": "0000000",
+          "distance": 1,
+          "label": "LOW"
+        },
+        {
+          "train_row": "L2",
+          "train_bits": "1100000",
+          "distance": 1.7320508075688772,
+          "label": "HIGH"
+        },
+        {
+          "train_row": "L5",
+          "train_bits": "0101100",
+          "distance": 2,
+          "label": "MEDIUM"
+        },
+        {
+          "train_row": "L6",
+          "train_bits": "0001101",
+          "distance": 2,
+          "label": "MEDIUM"
+        },
+        {
+          "train_row": "L1",
+          "train_bits": "1111111",
+          "distance": 2.449489742783178,
+          "label": "HIGH"
+        }
+      ],
+      "dropped_by_take5": "L1",
+      "votes_among_five": {
+        "LOW": 2,
+        "MEDIUM": 2,
+        "HIGH": 1
+      },
+      "tie_for_first_place": true,
+      "tie_resolved_by": "устойчивая сортировка по убыванию: побеждает класс, чей ближайший пример встретился раньше — LOW"
+    },
+    {
+      "row_id": "E5",
+      "bits": "0101100",
+      "all_six_neighbours_sorted": [
+        {
+          "train_row": "L5",
+          "train_bits": "0101100",
+          "distance": 0,
+          "label": "MEDIUM"
+        },
+        {
+          "train_row": "L6",
+          "train_bits": "0001101",
+          "distance": 1.4142135623730951,
+          "label": "MEDIUM"
+        },
+        {
+          "train_row": "L2",
+          "train_bits": "1100000",
+          "distance": 1.7320508075688772,
+          "label": "HIGH"
+        },
+        {
+          "train_row": "L3",
+          "train_bits": "0000000",
+          "distance": 1.7320508075688772,
+          "label": "LOW"
+        },
+        {
+          "train_row": "L1",
+          "train_bits": "1111111",
+          "distance": 2,
+          "label": "HIGH"
+        },
+        {
+          "train_row": "L4",
+          "train_bits": "0010000",
+          "distance": 2,
+          "label": "LOW"
+        }
+      ],
+      "dropped_by_take5": "L4",
+      "votes_among_five": {
+        "MEDIUM": 2,
+        "HIGH": 2,
+        "LOW": 1
+      },
+      "tie_for_first_place": true,
+      "tie_resolved_by": "устойчивая сортировка по убыванию: побеждает класс, чей ближайший пример встретился раньше — MEDIUM"
+    },
+    {
+      "row_id": "E6",
+      "bits": "0001101",
+      "all_six_neighbours_sorted": [
+        {
+          "train_row": "L6",
+          "train_bits": "0001101",
+          "distance": 0,
+          "label": "MEDIUM"
+        },
+        {
+          "train_row": "L5",
+          "train_bits": "0101100",
+          "distance": 1.4142135623730951,
+          "label": "MEDIUM"
+        },
+        {
+          "train_row": "L3",
+          "train_bits": "0000000",
+          "distance": 1.7320508075688772,
+          "label": "LOW"
+        },
+        {
+          "train_row": "L1",
+          "train_bits": "1111111",
+          "distance": 2,
+          "label": "HIGH"
+        },
+        {
+          "train_row": "L4",
+          "train_bits": "0010000",
+          "distance": 2,
+          "label": "LOW"
+        },
+        {
+          "train_row": "L2",
+          "train_bits": "1100000",
+          "distance": 2.23606797749979,
+          "label": "HIGH"
+        }
+      ],
+      "dropped_by_take5": "L2",
+      "votes_among_five": {
+        "MEDIUM": 2,
+        "LOW": 2,
+        "HIGH": 1
+      },
+      "tie_for_first_place": true,
+      "tie_resolved_by": "устойчивая сортировка по убыванию: побеждает класс, чей ближайший пример встретился раньше — MEDIUM"
+    },
+    {
+      "row_id": "E7",
+      "bits": "1111110",
+      "all_six_neighbours_sorted": [
+        {
+          "train_row": "L1",
+          "train_bits": "1111111",
+          "distance": 1,
+          "label": "HIGH"
+        },
+        {
+          "train_row": "L5",
+          "train_bits": "0101100",
+          "distance": 1.7320508075688772,
+          "label": "MEDIUM"
+        },
+        {
+          "train_row": "L2",
+          "train_bits": "1100000",
+          "distance": 2,
+          "label": "HIGH"
+        },
+        {
+          "train_row": "L4",
+          "train_bits": "0010000",
+          "distance": 2.23606797749979,
+          "label": "LOW"
+        },
+        {
+          "train_row": "L6",
+          "train_bits": "0001101",
+          "distance": 2.23606797749979,
+          "label": "MEDIUM"
+        },
+        {
+          "train_row": "L3",
+          "train_bits": "0000000",
+          "distance": 2.449489742783178,
+          "label": "LOW"
+        }
+      ],
+      "dropped_by_take5": "L3",
+      "votes_among_five": {
+        "HIGH": 2,
+        "MEDIUM": 2,
+        "LOW": 1
+      },
+      "tie_for_first_place": true,
+      "tie_resolved_by": "устойчивая сортировка по убыванию: побеждает класс, чей ближайший пример встретился раньше — HIGH"
+    },
+    {
+      "row_id": "E8",
+      "bits": "0010001",
+      "all_six_neighbours_sorted": [
+        {
+          "train_row": "L4",
+          "train_bits": "0010000",
+          "distance": 1,
+          "label": "LOW"
+        },
+        {
+          "train_row": "L3",
+          "train_bits": "0000000",
+          "distance": 1.4142135623730951,
+          "label": "LOW"
+        },
+        {
+          "train_row": "L6",
+          "train_bits": "0001101",
+          "distance": 1.7320508075688772,
+          "label": "MEDIUM"
+        },
+        {
+          "train_row": "L2",
+          "train_bits": "1100000",
+          "distance": 2,
+          "label": "HIGH"
+        },
+        {
+          "train_row": "L1",
+          "train_bits": "1111111",
+          "distance": 2.23606797749979,
+          "label": "HIGH"
+        },
+        {
+          "train_row": "L5",
+          "train_bits": "0101100",
+          "distance": 2.23606797749979,
+          "label": "MEDIUM"
+        }
+      ],
+      "dropped_by_take5": "L5",
+      "votes_among_five": {
+        "LOW": 2,
+        "HIGH": 2,
+        "MEDIUM": 1
+      },
+      "tie_for_first_place": true,
+      "tie_resolved_by": "устойчивая сортировка по убыванию: побеждает класс, чей ближайший пример встретился раньше — LOW"
+    },
+    {
+      "row_id": "E9",
+      "bits": "0101101",
+      "all_six_neighbours_sorted": [
+        {
+          "train_row": "L5",
+          "train_bits": "0101100",
+          "distance": 1,
+          "label": "MEDIUM"
+        },
+        {
+          "train_row": "L6",
+          "train_bits": "0001101",
+          "distance": 1,
+          "label": "MEDIUM"
+        },
+        {
+          "train_row": "L1",
+          "train_bits": "1111111",
+          "distance": 1.7320508075688772,
+          "label": "HIGH"
+        },
+        {
+          "train_row": "L2",
+          "train_bits": "1100000",
+          "distance": 2,
+          "label": "HIGH"
+        },
+        {
+          "train_row": "L3",
+          "train_bits": "0000000",
+          "distance": 2,
+          "label": "LOW"
+        },
+        {
+          "train_row": "L4",
+          "train_bits": "0010000",
+          "distance": 2.23606797749979,
+          "label": "LOW"
+        }
+      ],
+      "dropped_by_take5": "L4",
+      "votes_among_five": {
+        "MEDIUM": 2,
+        "HIGH": 2,
+        "LOW": 1
+      },
+      "tie_for_first_place": true,
+      "tie_resolved_by": "устойчивая сортировка по убыванию: побеждает класс, чей ближайший пример встретился раньше — MEDIUM"
+    }
+  ]
+}

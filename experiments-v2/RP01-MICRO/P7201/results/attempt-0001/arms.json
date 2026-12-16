@@ -1,0 +1,466 @@
+{
+  "experiment": "P72-PRIMARY-01 / P72.1 / D08 / SEQ-CODE",
+  "single_factor": "Ключ памяти переходов: плечо A — только текущий предикат; плечо B — идентификатор проекта + текущий предикат.",
+  "identical_in_both_arms": [
+    "те же 12 учебных пар в фиксированном порядке f1,f2,f3,f4",
+    "гейт неизвестного проекта выполняется ДО обращения к памяти",
+    "запасной путь холостой: третьим параметром передана та же самая память",
+    "12 предъявлений на плечо, 19 вызовов предсказания на плечо",
+    "признак «запись найдена» добавлен только в показания и не меняет родное поведение"
+  ],
+  "copy_verification": {
+    "note": "Сравнение построчное после снятия отступов. Отличия перечислены полностью.",
+    "arm_a_buildbigram_vs_source_lines_96_106": {
+      "left_line_count": 11,
+      "right_line_count": 11,
+      "identical_after_indent_normalization": false,
+      "differing_line_count": 1,
+      "differing_lines": [
+        {
+          "line": 1,
+          "left": "private static Dictionary<int, Dictionary<int, int>> BuildBigram(",
+          "right": "private static Dictionary<int, Dictionary<int, int>> BuildBigramArmA("
+        }
+      ]
+    },
+    "arm_a_predict_vs_source_lines_38_46": {
+      "left_line_count": 9,
+      "right_line_count": 9,
+      "identical_after_indent_normalization": false,
+      "differing_line_count": 1,
+      "differing_lines": [
+        {
+          "line": 1,
+          "left": "int Predict(Dictionary<int, Dictionary<int, int>> model, int current,",
+          "right": "private static int PredictArmA(Dictionary<int, Dictionary<int, int>> model, int current,"
+        }
+      ]
+    },
+    "arm_b_buildbigram_vs_arm_a": {
+      "left_line_count": 11,
+      "right_line_count": 11,
+      "identical_after_indent_normalization": false,
+      "differing_line_count": 5,
+      "differing_lines": [
+        {
+          "line": 1,
+          "left": "private static Dictionary<int, Dictionary<int, int>> BuildBigramArmA(",
+          "right": "private static Dictionary<(string Project, int Current), Dictionary<int, int>> BuildBigramArmB("
+        },
+        {
+          "line": 2,
+          "left": "IEnumerable<(int Current, int Next)> pairs)",
+          "right": "IEnumerable<(string Project, int Current, int Next)> pairs)"
+        },
+        {
+          "line": 4,
+          "left": "var model = new Dictionary<int, Dictionary<int, int>>();",
+          "right": "var model = new Dictionary<(string Project, int Current), Dictionary<int, int>>();"
+        },
+        {
+          "line": 5,
+          "left": "foreach (var (cur, nxt) in pairs)",
+          "right": "foreach (var (prj, cur, nxt) in pairs)"
+        },
+        {
+          "line": 7,
+          "left": "if (!model.TryGetValue(cur, out var d)) model[cur] = d = new();",
+          "right": "if (!model.TryGetValue((prj, cur), out var d)) model[(prj, cur)] = d = new();"
+        }
+      ]
+    },
+    "arm_b_predict_vs_arm_a": {
+      "left_line_count": 9,
+      "right_line_count": 9,
+      "identical_after_indent_normalization": false,
+      "differing_line_count": 2,
+      "differing_lines": [
+        {
+          "line": 1,
+          "left": "private static int PredictArmA(Dictionary<int, Dictionary<int, int>> model, int current,",
+          "right": "private static int PredictArmB(Dictionary<(string Project, int Current), Dictionary<int, int>> model, (string Project, int Current) current,"
+        },
+        {
+          "line": 2,
+          "left": "Dictionary<int, Dictionary<int, int>> fallback)",
+          "right": "Dictionary<(string Project, int Current), Dictionary<int, int>> fallback)"
+        }
+      ]
+    },
+    "source_fragment_buildbigram": [
+      "    private static Dictionary<int, Dictionary<int, int>> BuildBigram(",
+      "        IEnumerable<(int Current, int Next)> pairs)",
+      "    {",
+      "        var model = new Dictionary<int, Dictionary<int, int>>();",
+      "        foreach (var (cur, nxt) in pairs)",
+      "        {",
+      "            if (!model.TryGetValue(cur, out var d)) model[cur] = d = new();",
+      "            d[nxt] = d.GetValueOrDefault(nxt, 0) + 1;",
+      "        }",
+      "        return model;",
+      "    }"
+    ],
+    "source_fragment_predict": [
+      "        int Predict(Dictionary<int, Dictionary<int, int>> model, int current,",
+      "                    Dictionary<int, Dictionary<int, int>> fallback)",
+      "        {",
+      "            if (model.TryGetValue(current, out var d) && d.Count > 0)",
+      "                return d.MaxBy(kv => kv.Value).Key;",
+      "            if (fallback.TryGetValue(current, out var df) && df.Count > 0)",
+      "                return df.MaxBy(kv => kv.Value).Key;",
+      "            return 0;",
+      "        }"
+    ],
+    "host_fragment_arm_a_buildbigram": [
+      "    private static Dictionary<int, Dictionary<int, int>> BuildBigramArmA(",
+      "        IEnumerable<(int Current, int Next)> pairs)",
+      "    {",
+      "        var model = new Dictionary<int, Dictionary<int, int>>();",
+      "        foreach (var (cur, nxt) in pairs)",
+      "        {",
+      "            if (!model.TryGetValue(cur, out var d)) model[cur] = d = new();",
+      "            d[nxt] = d.GetValueOrDefault(nxt, 0) + 1;",
+      "        }",
+      "        return model;",
+      "    }"
+    ],
+    "host_fragment_arm_a_predict": [
+      "    private static int PredictArmA(Dictionary<int, Dictionary<int, int>> model, int current,",
+      "                Dictionary<int, Dictionary<int, int>> fallback)",
+      "    {",
+      "        if (model.TryGetValue(current, out var d) && d.Count > 0)",
+      "            return d.MaxBy(kv => kv.Value).Key;",
+      "        if (fallback.TryGetValue(current, out var df) && df.Count > 0)",
+      "            return df.MaxBy(kv => kv.Value).Key;",
+      "        return 0;",
+      "    }"
+    ],
+    "host_fragment_arm_b_buildbigram": [
+      "    private static Dictionary<(string Project, int Current), Dictionary<int, int>> BuildBigramArmB(",
+      "        IEnumerable<(string Project, int Current, int Next)> pairs)",
+      "    {",
+      "        var model = new Dictionary<(string Project, int Current), Dictionary<int, int>>();",
+      "        foreach (var (prj, cur, nxt) in pairs)",
+      "        {",
+      "            if (!model.TryGetValue((prj, cur), out var d)) model[(prj, cur)] = d = new();",
+      "            d[nxt] = d.GetValueOrDefault(nxt, 0) + 1;",
+      "        }",
+      "        return model;",
+      "    }"
+    ],
+    "host_fragment_arm_b_predict": [
+      "    private static int PredictArmB(Dictionary<(string Project, int Current), Dictionary<int, int>> model, (string Project, int Current) current,",
+      "                Dictionary<(string Project, int Current), Dictionary<int, int>> fallback)",
+      "    {",
+      "        if (model.TryGetValue(current, out var d) && d.Count > 0)",
+      "            return d.MaxBy(kv => kv.Value).Key;",
+      "        if (fallback.TryGetValue(current, out var df) && df.Count > 0)",
+      "            return df.MaxBy(kv => kv.Value).Key;",
+      "        return 0;",
+      "    }"
+    ]
+  },
+  "presentations": {
+    "arm_a": 12,
+    "arm_b": 12,
+    "total": 24
+  },
+  "state_after_training": [
+    {
+      "Arm": "A",
+      "Stage": "AFTER_TRAINING",
+      "KeyKind": "только текущий предикат (int)",
+      "KeyCount": 6,
+      "EntryCount": 8,
+      "CounterSum": 12,
+      "Keys": [
+        {
+          "Key": "0",
+          "Project": "не применимо: в плече A ключ не содержит проект",
+          "Current": 0,
+          "CurrentName": "NULL_CHECK",
+          "EntriesInNativeOrder": [
+            {
+              "Next": 1,
+              "NextName": "RETURN",
+              "Count": 2
+            },
+            {
+              "Next": 3,
+              "NextName": "SAVE",
+              "Count": 2
+            }
+          ],
+          "MaxCount": 2,
+          "TieAtMax": true,
+          "FirstEntryInNativeOrder": 1,
+          "WinnerOfMaxBy": 1,
+          "WinnerIsFirstInNativeOrder": true
+        },
+        {
+          "Key": "1",
+          "Project": "не применимо: в плече A ключ не содержит проект",
+          "Current": 1,
+          "CurrentName": "RETURN",
+          "EntriesInNativeOrder": [
+            {
+              "Next": 0,
+              "NextName": "NULL_CHECK",
+              "Count": 1
+            }
+          ],
+          "MaxCount": 1,
+          "TieAtMax": false,
+          "FirstEntryInNativeOrder": 0,
+          "WinnerOfMaxBy": 0,
+          "WinnerIsFirstInNativeOrder": true
+        },
+        {
+          "Key": "2",
+          "Project": "не применимо: в плече A ключ не содержит проект",
+          "Current": 2,
+          "CurrentName": "LOAD",
+          "EntriesInNativeOrder": [
+            {
+              "Next": 3,
+              "NextName": "SAVE",
+              "Count": 2
+            }
+          ],
+          "MaxCount": 2,
+          "TieAtMax": false,
+          "FirstEntryInNativeOrder": 3,
+          "WinnerOfMaxBy": 3,
+          "WinnerIsFirstInNativeOrder": true
+        },
+        {
+          "Key": "3",
+          "Project": "не применимо: в плече A ключ не содержит проект",
+          "Current": 3,
+          "CurrentName": "SAVE",
+          "EntriesInNativeOrder": [
+            {
+              "Next": 2,
+              "NextName": "LOAD",
+              "Count": 1
+            },
+            {
+              "Next": 0,
+              "NextName": "NULL_CHECK",
+              "Count": 1
+            }
+          ],
+          "MaxCount": 1,
+          "TieAtMax": true,
+          "FirstEntryInNativeOrder": 2,
+          "WinnerOfMaxBy": 2,
+          "WinnerIsFirstInNativeOrder": true
+        },
+        {
+          "Key": "4",
+          "Project": "не применимо: в плече A ключ не содержит проект",
+          "Current": 4,
+          "CurrentName": "CALL",
+          "EntriesInNativeOrder": [
+            {
+              "Next": 5,
+              "NextName": "AWAIT",
+              "Count": 2
+            }
+          ],
+          "MaxCount": 2,
+          "TieAtMax": false,
+          "FirstEntryInNativeOrder": 5,
+          "WinnerOfMaxBy": 5,
+          "WinnerIsFirstInNativeOrder": true
+        },
+        {
+          "Key": "5",
+          "Project": "не применимо: в плече A ключ не содержит проект",
+          "Current": 5,
+          "CurrentName": "AWAIT",
+          "EntriesInNativeOrder": [
+            {
+              "Next": 4,
+              "NextName": "CALL",
+              "Count": 1
+            }
+          ],
+          "MaxCount": 1,
+          "TieAtMax": false,
+          "FirstEntryInNativeOrder": 4,
+          "WinnerOfMaxBy": 4,
+          "WinnerIsFirstInNativeOrder": true
+        }
+      ],
+      "NativeSerialization": "{\r\n  \"0\": {\r\n    \"1\": 2,\r\n    \"3\": 2\r\n  },\r\n  \"1\": {\r\n    \"0\": 1\r\n  },\r\n  \"2\": {\r\n    \"3\": 2\r\n  },\r\n  \"3\": {\r\n    \"2\": 1,\r\n    \"0\": 1\r\n  },\r\n  \"4\": {\r\n    \"5\": 2\r\n  },\r\n  \"5\": {\r\n    \"4\": 1\r\n  }\r\n}",
+      "NativeSerializationBytes": 197,
+      "SerializationNote": "Родная сериализация словаря Dictionary<int, Dictionary<int,int>> стандартным сериализатором .NET."
+    },
+    {
+      "Arm": "B",
+      "Stage": "AFTER_TRAINING",
+      "KeyKind": "составной ключ (идентификатор проекта + текущий предикат)",
+      "KeyCount": 8,
+      "EntryCount": 8,
+      "CounterSum": 12,
+      "Keys": [
+        {
+          "Key": "A|0",
+          "Project": "A",
+          "Current": 0,
+          "CurrentName": "NULL_CHECK",
+          "EntriesInNativeOrder": [
+            {
+              "Next": 1,
+              "NextName": "RETURN",
+              "Count": 2
+            }
+          ],
+          "MaxCount": 2,
+          "TieAtMax": false,
+          "FirstEntryInNativeOrder": 1,
+          "WinnerOfMaxBy": 1,
+          "WinnerIsFirstInNativeOrder": true
+        },
+        {
+          "Key": "A|1",
+          "Project": "A",
+          "Current": 1,
+          "CurrentName": "RETURN",
+          "EntriesInNativeOrder": [
+            {
+              "Next": 0,
+              "NextName": "NULL_CHECK",
+              "Count": 1
+            }
+          ],
+          "MaxCount": 1,
+          "TieAtMax": false,
+          "FirstEntryInNativeOrder": 0,
+          "WinnerOfMaxBy": 0,
+          "WinnerIsFirstInNativeOrder": true
+        },
+        {
+          "Key": "A|2",
+          "Project": "A",
+          "Current": 2,
+          "CurrentName": "LOAD",
+          "EntriesInNativeOrder": [
+            {
+              "Next": 3,
+              "NextName": "SAVE",
+              "Count": 2
+            }
+          ],
+          "MaxCount": 2,
+          "TieAtMax": false,
+          "FirstEntryInNativeOrder": 3,
+          "WinnerOfMaxBy": 3,
+          "WinnerIsFirstInNativeOrder": true
+        },
+        {
+          "Key": "A|3",
+          "Project": "A",
+          "Current": 3,
+          "CurrentName": "SAVE",
+          "EntriesInNativeOrder": [
+            {
+              "Next": 2,
+              "NextName": "LOAD",
+              "Count": 1
+            }
+          ],
+          "MaxCount": 1,
+          "TieAtMax": false,
+          "FirstEntryInNativeOrder": 2,
+          "WinnerOfMaxBy": 2,
+          "WinnerIsFirstInNativeOrder": true
+        },
+        {
+          "Key": "B|0",
+          "Project": "B",
+          "Current": 0,
+          "CurrentName": "NULL_CHECK",
+          "EntriesInNativeOrder": [
+            {
+              "Next": 3,
+              "NextName": "SAVE",
+              "Count": 2
+            }
+          ],
+          "MaxCount": 2,
+          "TieAtMax": false,
+          "FirstEntryInNativeOrder": 3,
+          "WinnerOfMaxBy": 3,
+          "WinnerIsFirstInNativeOrder": true
+        },
+        {
+          "Key": "B|3",
+          "Project": "B",
+          "Current": 3,
+          "CurrentName": "SAVE",
+          "EntriesInNativeOrder": [
+            {
+              "Next": 0,
+              "NextName": "NULL_CHECK",
+              "Count": 1
+            }
+          ],
+          "MaxCount": 1,
+          "TieAtMax": false,
+          "FirstEntryInNativeOrder": 0,
+          "WinnerOfMaxBy": 0,
+          "WinnerIsFirstInNativeOrder": true
+        },
+        {
+          "Key": "B|4",
+          "Project": "B",
+          "Current": 4,
+          "CurrentName": "CALL",
+          "EntriesInNativeOrder": [
+            {
+              "Next": 5,
+              "NextName": "AWAIT",
+              "Count": 2
+            }
+          ],
+          "MaxCount": 2,
+          "TieAtMax": false,
+          "FirstEntryInNativeOrder": 5,
+          "WinnerOfMaxBy": 5,
+          "WinnerIsFirstInNativeOrder": true
+        },
+        {
+          "Key": "B|5",
+          "Project": "B",
+          "Current": 5,
+          "CurrentName": "AWAIT",
+          "EntriesInNativeOrder": [
+            {
+              "Next": 4,
+              "NextName": "CALL",
+              "Count": 1
+            }
+          ],
+          "MaxCount": 1,
+          "TieAtMax": false,
+          "FirstEntryInNativeOrder": 4,
+          "WinnerOfMaxBy": 4,
+          "WinnerIsFirstInNativeOrder": true
+        }
+      ],
+      "NativeSerialization": "{\r\n  \"A|0\": {\r\n    \"1\": 2\r\n  },\r\n  \"A|1\": {\r\n    \"0\": 1\r\n  },\r\n  \"A|2\": {\r\n    \"3\": 2\r\n  },\r\n  \"A|3\": {\r\n    \"2\": 1\r\n  },\r\n  \"B|0\": {\r\n    \"3\": 2\r\n  },\r\n  \"B|3\": {\r\n    \"0\": 1\r\n  },\r\n  \"B|4\": {\r\n    \"5\": 2\r\n  },\r\n  \"B|5\": {\r\n    \"4\": 1\r\n  }\r\n}",
+      "NativeSerializationBytes": 243,
+      "SerializationNote": "Стандартный сериализатор .NET не пишет словарь с ключом-кортежем, поэтому ключ записан строкой «проект|предикат»; счётчики и порядок перечисления родные."
+    }
+  ],
+  "native_serialization_before": {
+    "arm_a": "{}",
+    "arm_b": "{}"
+  },
+  "native_serialization_after": {
+    "arm_a": "{\r\n  \"0\": {\r\n    \"1\": 2,\r\n    \"3\": 2\r\n  },\r\n  \"1\": {\r\n    \"0\": 1\r\n  },\r\n  \"2\": {\r\n    \"3\": 2\r\n  },\r\n  \"3\": {\r\n    \"2\": 1,\r\n    \"0\": 1\r\n  },\r\n  \"4\": {\r\n    \"5\": 2\r\n  },\r\n  \"5\": {\r\n    \"4\": 1\r\n  }\r\n}",
+    "arm_b": "{\r\n  \"A|0\": {\r\n    \"1\": 2\r\n  },\r\n  \"A|1\": {\r\n    \"0\": 1\r\n  },\r\n  \"A|2\": {\r\n    \"3\": 2\r\n  },\r\n  \"A|3\": {\r\n    \"2\": 1\r\n  },\r\n  \"B|0\": {\r\n    \"3\": 2\r\n  },\r\n  \"B|3\": {\r\n    \"0\": 1\r\n  },\r\n  \"B|4\": {\r\n    \"5\": 2\r\n  },\r\n  \"B|5\": {\r\n    \"4\": 1\r\n  }\r\n}"
+  }
+}

@@ -1,0 +1,62 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The isolated owner of experiment P24-PRIMARY-01, subcase P24.1:
+       choosing sign lessons for a repeat: does the order of selecting the lessons reach
+       a real preference training.
+
+       One factor: whether the short path fires in the lesson selector,
+       "there are no more candidates than the requested number, so there is nothing to compute":
+         arm A - the present product selector as it is
+                   (AgentInfrastructure.Logical.ReplayFusionRanker.Rank);
+         arm B - an exact copy of the same selector from which ONLY
+                   the condition of the short path by the number of candidates is removed, so
+                   the combined score is honestly computed for all three lessons.
+
+       What is NOT done in either arm: not a single product admission check is switched off
+       or bypassed, the mixer of repeats is not substituted, the
+       materializer of pairs does not change and the training step itself is not edited.
+
+       There is NO copy of the product training here: the mixer of repeats, the projection
+       of the content, the admission of the data, the legal admission, the lease, the mandate,
+       the materializer of the exact pair, the preference trainer, the supervised
+       trainer, the optimizer and the text generator are real product
+       objects from the references below. In src/ there are only a narrow reflection adapter
+       and the copy of the selector for arm B.
+
+       The product code, the product tests and the former results do not
+       change. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>P2401Experiment</AssemblyName>
+    <RootNamespace>P2401Experiment</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <DebugType>portable</DebugType>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)src/NativeAccess.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)src/ReplayFusionRankerNoShortcut.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Program.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The real product projects that are executed in this experiment. -->
+    <ProjectReference Include="C:/Projects/llm_mvp_core/00.TensorCore/TensorCore.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/01.Tokenizer/Tokenizer.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/03.TransformerModel/TransformerModel.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/04.TrainingLoop/TrainingLoop.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/09.Inference/Inference.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/10.LoRA/LoRA.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/11.DPO/DPO.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/14.ContinuousLearning/ContinuousLearning.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/18.CapabilityTraining/CapabilityTraining.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/21.AgentInfrastructure/AgentInfrastructure.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/23.SemanticCompilerAdapter/SemanticCompilerAdapter.csproj" />
+  </ItemGroup>
+
+</Project>

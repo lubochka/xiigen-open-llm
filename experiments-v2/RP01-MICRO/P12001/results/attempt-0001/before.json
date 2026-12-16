@@ -1,0 +1,180 @@
+{
+  "stage": "before-fit",
+  "human": "потоки слов и проверка эталонов сняты ДО любого обучения",
+  "product_source_refs": [
+    "35.ExperimentsV2/Infrastructure/SemanticTokenizerPipeline.cs:20 Level0Tokens",
+    "35.ExperimentsV2/Infrastructure/SemanticTokenizerPipeline.cs:32 Level1Tokens",
+    "35.ExperimentsV2/Infrastructure/SemanticTokenizerPipeline.cs:118 Stopwords",
+    "35.ExperimentsV2/Infrastructure/SemanticTokenizerPipeline.cs:127 IsStopword",
+    "35.ExperimentsV2/Infrastructure/SemanticTokenizerPipeline.cs:131 Stem",
+    "35.ExperimentsV2/Infrastructure/SemanticTokenizerPipeline.cs:60 Encode",
+    "35.ExperimentsV2/Experiments/E15SemanticTokenizer.cs:27 склейка файлов",
+    "12.SemanticCompiler/Prediction/NgramPredictor.cs:103 BigramModelV2.Train",
+    "12.SemanticCompiler/Prediction/NgramPredictor.cs:125 BigramModelV2.Predict",
+    "12.SemanticCompiler/Prediction/NgramPredictor.cs:167 BigramModelV2.Evaluate"
+  ],
+  "fixture": [
+    {
+      "FileId": "f1",
+      "source": "class A{void IsNotEmpty(){}}",
+      "source_words_level0": [
+        "a",
+        "is",
+        "not",
+        "empty"
+      ],
+      "arm_a_words_product_level1": [
+        "empty"
+      ],
+      "arm_a_words_copy_mirror": [
+        "empty"
+      ],
+      "arm_b_words_negation_kept": [
+        "not",
+        "empty"
+      ]
+    },
+    {
+      "FileId": "f2",
+      "source": "class B{void HasNoItems(){}}",
+      "source_words_level0": [
+        "b",
+        "has",
+        "no",
+        "items"
+      ],
+      "arm_a_words_product_level1": [
+        "items"
+      ],
+      "arm_a_words_copy_mirror": [
+        "items"
+      ],
+      "arm_b_words_negation_kept": [
+        "no",
+        "items"
+      ]
+    },
+    {
+      "FileId": "f3",
+      "source": "class C{void SaveFile(){}}",
+      "source_words_level0": [
+        "c",
+        "save",
+        "file"
+      ],
+      "arm_a_words_product_level1": [
+        "save",
+        "file"
+      ],
+      "arm_a_words_copy_mirror": [
+        "save",
+        "file"
+      ],
+      "arm_b_words_negation_kept": [
+        "save",
+        "file"
+      ]
+    },
+    {
+      "FileId": "f4",
+      "source": "class D{void LoadFile(){}}",
+      "source_words_level0": [
+        "d",
+        "load",
+        "file"
+      ],
+      "arm_a_words_product_level1": [
+        "load",
+        "file"
+      ],
+      "arm_a_words_copy_mirror": [
+        "load",
+        "file"
+      ],
+      "arm_b_words_negation_kept": [
+        "load",
+        "file"
+      ]
+    }
+  ],
+  "copy_fidelity": {
+    "arm_a_copy_equals_product_token_for_token": true,
+    "mismatch_count": 0,
+    "mismatches": [],
+    "human": "узкая копия плеча A повторяет продуктовый поток слово в слово; расхождение ноль слов"
+  },
+  "gold_independent_stem_check": [
+    {
+      "prefix": "not",
+      "literal_gold": "empty",
+      "stem_of_literal_gold": "empty",
+      "literal_gold_present_in_token_streams": true,
+      "actual_stream_word_after_prefix": "empty",
+      "verdict": "FIXTURE_OK",
+      "human": "буквальный эталон совпадает со словом, которое правило отрезания окончаний реально даёт"
+    },
+    {
+      "prefix": "no",
+      "literal_gold": "item",
+      "stem_of_literal_gold": "item",
+      "literal_gold_present_in_token_streams": false,
+      "actual_stream_word_after_prefix": "items",
+      "verdict": "INVALID_FIXTURE",
+      "human": "буквальный эталон НЕ совпадает со словом, которое правило отрезания окончаний реально даёт"
+    },
+    {
+      "prefix": "save",
+      "literal_gold": "file",
+      "stem_of_literal_gold": "file",
+      "literal_gold_present_in_token_streams": true,
+      "actual_stream_word_after_prefix": "file",
+      "verdict": "FIXTURE_OK",
+      "human": "буквальный эталон совпадает со словом, которое правило отрезания окончаний реально даёт"
+    },
+    {
+      "prefix": "load",
+      "literal_gold": "file",
+      "stem_of_literal_gold": "file",
+      "literal_gold_present_in_token_streams": true,
+      "actual_stream_word_after_prefix": "file",
+      "verdict": "FIXTURE_OK",
+      "human": "буквальный эталон совпадает со словом, которое правило отрезания окончаний реально даёт"
+    }
+  ],
+  "invalid_fixture_rows": 1,
+  "negation_retention_before_training": [
+    {
+      "marker": "not",
+      "observed_occurrences_in_source_words": 1,
+      "kept_in_arm_a": 0,
+      "kept_in_arm_b": 1,
+      "arm_a_retention": 0,
+      "arm_b_retention": 1,
+      "human": "сохранность считается по фактическим вхождениям этого слова"
+    },
+    {
+      "marker": "no",
+      "observed_occurrences_in_source_words": 1,
+      "kept_in_arm_a": 0,
+      "kept_in_arm_b": 1,
+      "arm_a_retention": 0,
+      "arm_b_retention": 1,
+      "human": "сохранность считается по фактическим вхождениям этого слова"
+    }
+  ],
+  "product_measurer_divergence": {
+    "combined_text_product_level1_token_count": 6,
+    "combined_text_product_level1_words": [
+      "empty",
+      "items",
+      "save",
+      "file",
+      "load",
+      "file"
+    ],
+    "combined_text_adjacent_pairs": 5,
+    "file_local_adjacent_pairs_arm_a": 2,
+    "cross_file_pairs_created_by_combining": 3,
+    "human": "продуктовая склейка файлов создаёт 3 перехода через границу файла, которых в коде нет; file-local адаптер этого опыта их не создаёт"
+  }
+}

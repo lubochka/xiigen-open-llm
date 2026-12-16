@@ -1,0 +1,74 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The isolated owner of experiment P46-PRIMARY-01, subcase P46.1,
+       the check profile D07 "Choice of intent and route".
+
+       The question in one sentence: what changes if the same transitions
+       between the steps of work are counted with a different weight: three times more for the files
+       f1 and f2 and as they are for the files f3 and f4.
+
+       WHAT THE MECHANISM REALLY IS. The class name carries an old word about
+       preference training (DpoPairValue). This name is misleading, and
+       the card says so directly: there is not a single "better/worse" pair here,
+       there is no rejected side, there is no reward margin and there is no selection
+       of preferences. There is a table of counters "current step → next step":
+       every presentation of a pair adds one, the answer is the largest
+       counter. A tripled weight is literally presenting the same pair three times
+       (`allPairs.Concat(chosenPairs).Concat(chosenPairs)`). Therefore in the whole
+       experiment the mechanism is called a weighted frequency of transitions, while the words
+       "preference training" are used only as a quote of the name.
+
+       Two arms on the same twelve pairs of transitions of the set
+       SEQ-CODE, in one and the same order, with the same labels:
+         A - weight 1 for every pair, the mass of the weights is 12;
+         B - weight 3 for the pairs of the files f1 and f2, weight 1 for the pairs of the files f3 and f4,
+             the mass of the weights is 24.
+       Neither the order nor the labels change. The memory does not use the project
+       identifier (A/B) at all: it is global over the six designations of the steps.
+
+       What is taken FROM THE PRODUCT by a project reference and is NOT copied:
+         35.ExperimentsV2/Experiments/E29DpoPairValue.cs —
+           the writer of the memory `BuildBigram` (accumulating counters) and the ordinary
+           consumer `Evaluate` (the largest counter, on a tie
+           the first recorded one). Both are declared closed static
+           (`private static`) inside the open class `E29DpoPairValue`,
+           so they are called through reflection. This experiment does NOT change the accessibility
+           of the product members (contract 34 directly forbids it),
+           and not a single line of the product algorithm is copied:
+           this owner has no src/ directory at all.
+
+       Why there is no code parser here. The product `Run` receives the texts
+       of files and gets the predicates out of them with the parser `LogicExtractor`.
+       The card directly assigns the typed vocabulary of the set SEQ-CODE
+       (0=NULL_CHECK … 5=AWAIT) and forbids substituting a parser and
+       a neural learner. Therefore the pairs of transitions are taken directly from the set and
+       are fed into the product writer of the memory without a parser.
+
+       This experiment does not change the product code, the product tests, the former results, the cards and
+       other experiments. The area of the second executor
+       (06.VectorSearch/BruteForceIndex.cs, Tests/, docs/projects/ and
+       experiments-v2/_runners/R29-FOLLOWUP-BRUTEFORCE-PARITY-attempt-0001/)
+       is neither read nor changed. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>P4601Experiment</AssemblyName>
+    <RootNamespace>P4601Experiment</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <DebugType>portable</DebugType>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)Program.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The real product mechanism of a weighted frequency of transitions. -->
+    <ProjectReference Include="C:/Projects/llm_mvp_core/35.ExperimentsV2/ExperimentsV2.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,33 @@
+{
+  "stage": "A-malformed",
+  "outcome": {
+    "arm": "A-malformed",
+    "held_out_preflight_enabled": false,
+    "gate_rejected": false,
+    "gate_error_code": null,
+    "gate_error_message": null,
+    "gate_offending_row_id": null,
+    "native_called": true,
+    "native_threw": true,
+    "native_exception_type": "System.Text.Json.JsonException",
+    "native_exception_message": "Expected depth to be zero at the end of the JSON payload. There is an open JSON object or array that should be closed. Path: $ | LineNumber: 0 | BytePositionInLine: 1.",
+    "native_exception_origin": "System.Text.Json.JsonException: Expected depth to be zero at the end of the JSON payload. There is an open JSON object or array that should be closed. Path: $ | LineNumber: 0 | BytePositionInLine: 1.\r\n ---> System.Text.Json.JsonReaderException: Expected depth to be zero at the end of the JSON payload. There is an open JSON object or array that should be closed. LineNumber: 0 | BytePositionInLine: 1.\r\n   at System.Text.Json.ThrowHelper.ThrowJsonReaderException(Utf8JsonReader& json, ExceptionResource resource, Byte nextByte, ReadOnlySpan`1 bytes)\r\n   at System.Text.Json.Utf8JsonReader.ReadSingleSegment()\r\n   at System.Text.Json.Utf8JsonReader.Read()\r\n   at System.Text.Json.Serialization.Converters.ObjectWithParameterizedConstructorConverter`1.OnTryRead(Utf8JsonReader& reader, Type typeToConvert, JsonSerializerOptions options, ReadStack& state, T& value)\r\n   at System.Text.Json.Serialization.JsonConverter`1.TryRead(Utf8JsonReader& reader, Type typeToConvert, JsonSerializerOptions options, ReadStack& state, T& value, Boolean& isPopulatedValue)\r\n   at System.Text.Json.Serialization.JsonConverter`1.ReadCore(Utf8JsonReader& reader, T& value, JsonSerializerOptions options, ReadStack& state)\r\n   --- End of inner exception stack trace ---\r\n   at System.Text.Json.ThrowHelper.ReThrowWithPath(ReadStack& state, JsonReaderException ex)\r\n   at System.Text.Json.Serialization.JsonConverter`1.ReadCore(Utf8JsonReader& reader, T& value, JsonSerializerOptions options, ReadStack& state)\r\n   at System.Text.Json.Serialization.Metadata.JsonTypeInfo`1.Deserialize(Utf8JsonReader& reader, ReadStack& state)\r\n   at System.Text.Json.JsonSerializer.ReadFromSpan[TValue](ReadOnlySpan`1 utf8Json, JsonTypeInfo`1 jsonTypeInfo, Nullable`1 actualByteCount)\r\n   at System.Text.Json.JsonSerializer.ReadFromSpan[TValue](ReadOnlySpan`1 json, JsonTypeInfo`1 jsonTypeInfo)\r\n   at System.Text.Json.JsonSerializer.Deserialize[TValue](String json, JsonSerializerOptions options)\r\n   at TranslationDomain.ExecutorUnit.MeasureAccuracy(IReadOnlyList`1 heldOut) in C:\\Projects\\llm_mvp_core\\27.TranslationDomain\\TranslationTrainedUnits.cs:line 531\r\n   at TranslationDomain.TranslationMachine.<>c__DisplayClass51_0.<MeasureHeldOutAccuracy>b__1(IGrouping`2 group) in C:\\Projects\\llm_mvp_core\\27.TranslationDomain\\TranslationMachine.cs:line 1797\r\n   at System.Linq.Enumerable.IteratorSelectIterator`2.ToArrayNoPresizing()\r\n   at System.Linq.Enumerable.IteratorSelectIterator`2.ToArray()\r\n   at System.Linq.Enumerable.ToArray[TSource](IEnumerable`1 source)\r\n   at TranslationDomain.TranslationMachine.MeasureHeldOutAccuracy(IReadOnlyDictionary`2 trainers, IReadOnlyList`1 heldOut) in C:\\Projects\\llm_mvp_core\\27.TranslationDomain\\TranslationMachine.cs:line 1795\r\n   at TranslationDomain.TranslationMachine.TrainStructuredBatchAsync(TranslationLearningBatch batch, CancellationToken ct, Nullable`1 expectedStateVersion) in C:\\Projects\\llm_mvp_core\\27.TranslationDomain\\TranslationMachine.cs:line 524\r\n   at P12901Experiment.ExperimentalHeldOutAdmission.Admit(TranslationMachine machine, TranslationLearningBatch batch, String arm, Boolean enableHeldOutPreflight, String expectedUnitId) in C:\\Projects\\llm_mvp_core\\experiments-v2\\RP01-MICRO\\P12901\\ExperimentalHeldOutAdmission.cs:line 165",
+    "native_result_success": false,
+    "native_result_error_code": null,
+    "native_result_error_message": null,
+    "native_rows_trained": null,
+    "native_accuracy_before": null,
+    "native_accuracy_after": null,
+    "native_cpu_ms": null,
+    "admission_elapsed_ms": 19.3822
+  },
+  "completed_training_iterations": 1,
+  "outer_rows": 2,
+  "native_rows": 2,
+  "cost": {
+    "elapsed_ms": 26.7294,
+    "process_cpu_ms": 31.25,
+    "allocated_bytes": 696344,
+    "peak_working_set_bytes": 49352704
+  }
+}

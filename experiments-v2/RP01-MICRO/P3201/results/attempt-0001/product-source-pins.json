@@ -1,0 +1,160 @@
+{
+  "established_by": "чтение исходников назначенных файлов до первого урока",
+  "note": "перечисленные файлы исполняются из продукта через ссылки на проекты; скопирован только участок прежнего порядка отбора",
+  "files": [
+    {
+      "file": "22.AgentAlgorithms/Skills/SkillRetriever.cs",
+      "total_lines": 132,
+      "pinned_lines": [
+        {
+          "line": 13,
+          "text": "private const double ConfidenceThreshold = 0.40;",
+          "why": "порог уверенности 0,40 — он же отсекает оценку в ScoreForKnn"
+        },
+        {
+          "line": 14,
+          "text": "private const int TopK = 5;",
+          "why": "бюджет пяти навыков продуктового отбора; в назначенном сравнении выбирается один навык"
+        },
+        {
+          "line": 20,
+          "text": "var queryTags = FamilyCollapser.CollapseString(taskDescription ?? string.Empty).ToHashSet(StringComparer.OrdinalIgnoreCase);",
+          "why": "набор меток запроса строится сборщиком семейств слов — это вход прежнего порядка"
+        },
+        {
+          "line": 22,
+          "text": ".Where(trigger => !trigger.AlwaysOn)",
+          "why": "фильтр обязательных навыков; в замороженном каталоге опыта обязательных навыков нет — причина выбора профиля D07, а не D08"
+        },
+        {
+          "line": 26,
+          "text": ".OrderByDescending(item => item.Score)",
+          "why": "упорядочивание по убыванию оценки — это и есть ПРЕЖНИЙ порядок плеча A"
+        },
+        {
+          "line": 29,
+          "text": "if (maxScore < ConfidenceThreshold)",
+          "why": "ветвь отката ниже порога; в опыт не перенесена (это подслучай P32.3)"
+        },
+        {
+          "line": 37,
+          "text": "var selected = SkillTriggerLibrary.AlwaysRequired.ToList();",
+          "why": "добавление обязательных навыков перед обрезкой до пяти; в опыт не перенесено"
+        },
+        {
+          "line": 42,
+          "text": "public double ScoreForKnn(string taskDescription, string skillCondition)",
+          "why": "фактическая сигнатура ScoreForKnn — паспорт называет строки 42-57, фактически метод занимает 42-48"
+        },
+        {
+          "line": 47,
+          "text": "return score >= ConfidenceThreshold ? score : 0.0;",
+          "why": "оценка ниже 0,40 обнуляется: ScoreForKnn отдаёт либо меру Жаккара, либо ровно ноль"
+        },
+        {
+          "line": 54,
+          "text": "var intersection = a.Count(b.Contains);",
+          "why": "пересечение наборов меток"
+        },
+        {
+          "line": 56,
+          "text": "return union == 0 ? 0.0 : (double)intersection / union;",
+          "why": "мера Жаккара: пересечение делится на объединение"
+        }
+      ]
+    },
+    {
+      "file": "21.AgentInfrastructure/Logical/KnnLogicalUnit.cs",
+      "total_lines": 323,
+      "pinned_lines": [
+        {
+          "line": 109,
+          "text": "int vectorDimensions = 64,",
+          "why": "ширина вектора по умолчанию 64 — совпадает с назначенной паспортом"
+        },
+        {
+          "line": 110,
+          "text": "int k = 3,",
+          "why": "число соседей по умолчанию 3 — паспорт назначает 1, значение передаётся явно"
+        },
+        {
+          "line": 111,
+          "text": "double confidenceFloor = 0.70)",
+          "why": "порог уверенности по умолчанию 0,70 — паспорт назначает 0, значение передаётся явно"
+        },
+        {
+          "line": 121,
+          "text": "return OperationResult<KnnLogicalUnit<TInput, TOutput>>.Fail(\"At least one training example is required.\", \"TRAINING_EXAMPLES_REQUIRED\");",
+          "why": "пустой набор уроков отклоняется кодом TRAINING_EXAMPLES_REQUIRED — поэтому холодные наблюдения делаются без вызова Train"
+        },
+        {
+          "line": 139,
+          "text": "tokenizer.Train(trainingText, vocabSize: 320);",
+          "why": "словарь BPE обучается на 320 единиц и только на текстах уроков"
+        },
+        {
+          "line": 142,
+          "text": "var index = new HnswIndex(m: 8, efConstruction: 64, efSearch: 32);",
+          "why": "указатель HNSW создаётся с m=8, efConstruction=64, efSearch=32 — как назначено паспортом"
+        },
+        {
+          "line": 153,
+          "text": "index.Add(Vectorize(tokenizer, textSelector(example.Input), NormalizePredicates(example.PredicateIds), dimensions), trimmedId);",
+          "why": "каждый урок кладётся в указатель одним вектором"
+        },
+        {
+          "line": 223,
+          "text": "var hits = _index.Search(query, _k);",
+          "why": "поиск ближайших соседей по обученному указателю"
+        },
+        {
+          "line": 229,
+          "text": "var confidence = Math.Round(Math.Clamp(best.score, 0.0f, 1.0f), 4);",
+          "why": "уверенность ответа — это косинусная близость ближайшего соседа; именно она становится обученной оценкой маршрута"
+        },
+        {
+          "line": 277,
+          "text": "var slot = Math.Abs(token) % tokenTierWidth;",
+          "why": "ярус токенов: номер токена раскладывается по остатку от деления, порядок слов в сумму не входит"
+        },
+        {
+          "line": 286,
+          "text": "var slot = predicateTierOffset + (StableHash(predicate) % predicateTierWidth);",
+          "why": "ярус предикатов; в назначенном наборе предикатов нет, поэтому эта половина вектора всюду нулевая"
+        }
+      ]
+    },
+    {
+      "file": "12.SemanticCompiler/Compression/FamilyCollapser.cs",
+      "total_lines": 24,
+      "pinned_lines": [
+        {
+          "line": 19,
+          "text": "=> text.Split(' ', StringSplitOptions.RemoveEmptyEntries)",
+          "why": "текст режется по пробелам — набор меток не хранит порядок слов"
+        },
+        {
+          "line": 21,
+          "text": ".Where(w => w.Length >= 2 && !SemanticTokenizerPipeline.IsStopword(w))",
+          "why": "отбрасываются короткие слова и служебные слова"
+        },
+        {
+          "line": 22,
+          "text": ".Select(w => SemanticTokenizerPipeline.CollapseToOp(SemanticTokenizerPipeline.Stem(w)))",
+          "why": "каждое слово приводится к основе и сворачивается в семейство"
+        }
+      ]
+    },
+    {
+      "file": "01.Tokenizer/BpeTokenizer.cs",
+      "total_lines": 711,
+      "pinned_lines": [
+        {
+          "line": 128,
+          "text": "foreach (var chunk in RegexSplitter.Split(text))",
+          "why": "разбиение на куски перед слиянием: слияния не переходят границу куска, поэтому набор токенов предложения зависит от набора кусков"
+        }
+      ]
+    }
+  ]
+}

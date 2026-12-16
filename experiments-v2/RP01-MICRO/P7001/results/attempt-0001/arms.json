@@ -1,0 +1,173 @@
+{
+  "один_фактор": "В учебный вход плеча A попадает только тип ошибки. В плече B в те же поля шаблона восстановлены исходные поля пары. Всё остальное побайтово одинаково.",
+  "плечо_A": {
+    "Плечо": "A",
+    "Пояснение": "нынешний преобразователь: в учебный вход попадает только тип ошибки",
+    "УчебныеПары": [
+      {
+        "PairId": "wta-train-1",
+        "Prompt": "CODE_TRACE_DPO DEFECT_TYPE_MISSING_RULE choose complete source grounded trace aggregation reject failed trace aggregation. Primary gate failed units remediation stop decision.",
+        "Chosen": "PREFERRED_CODE_TRACE_OUTPUT DEFECT_TYPE_MISSING_RULE CHOSEN_IS_CORRECT REJECTED_IS_WRONG TRACE_DEFECT_NONE SOURCE_GROUNDED_TRUE CALL_EDGES_COMPLETE_TRUE VALUE_FLOWS_COMPLETE_TRUE TRACE_CORRECTION_SUMMARY_COMPLETE FINAL_PASS PREFERRED_CODE_TRACE_OUTPUT",
+        "Rejected": "REJECTED_CODE_TRACE_OUTPUT DEFECT_TYPE_MISSING_RULE [WRONG: missing_rule] REJECTED_IS_WRONG CHOSEN_IS_CORRECT SOURCE_GROUNDED_FALSE TRACE_DEFECT_INCOMPLETE_TRACE_SUMMARY TRACE_SUMMARY_COMPLETE_FALSE CALL_EDGES_COMPLETE_FALSE FINAL_FAIL REJECTED_CODE_TRACE_OUTPUT"
+      },
+      {
+        "PairId": "wta-train-2",
+        "Prompt": "CODE_TRACE_DPO DEFECT_TYPE_MISSING_RULE choose complete source grounded trace aggregation reject failed trace aggregation. Primary gate failed units remediation stop decision.",
+        "Chosen": "PREFERRED_CODE_TRACE_OUTPUT DEFECT_TYPE_MISSING_RULE CHOSEN_IS_CORRECT REJECTED_IS_WRONG TRACE_DEFECT_NONE SOURCE_GROUNDED_TRUE CALL_EDGES_COMPLETE_TRUE VALUE_FLOWS_COMPLETE_TRUE TRACE_CORRECTION_SUMMARY_COMPLETE FINAL_PASS PREFERRED_CODE_TRACE_OUTPUT",
+        "Rejected": "REJECTED_CODE_TRACE_OUTPUT DEFECT_TYPE_MISSING_RULE [WRONG: missing_rule] REJECTED_IS_WRONG CHOSEN_IS_CORRECT SOURCE_GROUNDED_FALSE TRACE_DEFECT_INCOMPLETE_TRACE_SUMMARY TRACE_SUMMARY_COMPLETE_FALSE CALL_EDGES_COMPLETE_FALSE FINAL_FAIL REJECTED_CODE_TRACE_OUTPUT"
+      },
+      {
+        "PairId": "wta-train-3",
+        "Prompt": "CODE_TRACE_DPO DEFECT_TYPE_WRONG_ORDER choose complete source grounded trace aggregation reject failed trace aggregation. Primary gate failed units remediation stop decision.",
+        "Chosen": "PREFERRED_CODE_TRACE_OUTPUT DEFECT_TYPE_WRONG_ORDER CHOSEN_IS_CORRECT REJECTED_IS_WRONG TRACE_DEFECT_NONE SOURCE_GROUNDED_TRUE CALL_EDGES_COMPLETE_TRUE VALUE_FLOWS_COMPLETE_TRUE TRACE_CORRECTION_SUMMARY_COMPLETE FINAL_PASS PREFERRED_CODE_TRACE_OUTPUT",
+        "Rejected": "REJECTED_CODE_TRACE_OUTPUT DEFECT_TYPE_WRONG_ORDER [WRONG: wrong_order] REJECTED_IS_WRONG CHOSEN_IS_CORRECT SOURCE_GROUNDED_FALSE TRACE_DEFECT_INCOMPLETE_TRACE_SUMMARY TRACE_SUMMARY_COMPLETE_FALSE CALL_EDGES_COMPLETE_FALSE FINAL_FAIL REJECTED_CODE_TRACE_OUTPUT"
+      },
+      {
+        "PairId": "wta-train-4",
+        "Prompt": "CODE_TRACE_DPO DEFECT_TYPE_WRONG_ORDER choose complete source grounded trace aggregation reject failed trace aggregation. Primary gate failed units remediation stop decision.",
+        "Chosen": "PREFERRED_CODE_TRACE_OUTPUT DEFECT_TYPE_WRONG_ORDER CHOSEN_IS_CORRECT REJECTED_IS_WRONG TRACE_DEFECT_NONE SOURCE_GROUNDED_TRUE CALL_EDGES_COMPLETE_TRUE VALUE_FLOWS_COMPLETE_TRUE TRACE_CORRECTION_SUMMARY_COMPLETE FINAL_PASS PREFERRED_CODE_TRACE_OUTPUT",
+        "Rejected": "REJECTED_CODE_TRACE_OUTPUT DEFECT_TYPE_WRONG_ORDER [WRONG: wrong_order] REJECTED_IS_WRONG CHOSEN_IS_CORRECT SOURCE_GROUNDED_FALSE TRACE_DEFECT_INCOMPLETE_TRACE_SUMMARY TRACE_SUMMARY_COMPLETE_FALSE CALL_EDGES_COMPLETE_FALSE FINAL_FAIL REJECTED_CODE_TRACE_OUTPUT"
+      }
+    ],
+    "УчебныеВходыПобайтово": [
+      "CODE_TRACE_DPO DEFECT_TYPE_MISSING_RULE choose complete source grounded trace aggregation reject failed trace aggregation. Primary gate failed units remediation stop decision.",
+      "CODE_TRACE_DPO DEFECT_TYPE_MISSING_RULE choose complete source grounded trace aggregation reject failed trace aggregation. Primary gate failed units remediation stop decision.",
+      "CODE_TRACE_DPO DEFECT_TYPE_WRONG_ORDER choose complete source grounded trace aggregation reject failed trace aggregation. Primary gate failed units remediation stop decision.",
+      "CODE_TRACE_DPO DEFECT_TYPE_WRONG_ORDER choose complete source grounded trace aggregation reject failed trace aggregation. Primary gate failed units remediation stop decision."
+    ],
+    "УчебныеОтветы": [
+      "repair parser",
+      "repair verifier",
+      "reorder parser",
+      "reorder verifier"
+    ],
+    "РазличимыхУчебныхВходов": 2,
+    "РазличимыхВекторов": 2,
+    "РазличимыхНомеровКусочков": 48,
+    "ЗанятыхЯчеекТокеннойПоловины": 29,
+    "ЯчеекСКоллизией": 16,
+    "МаксимальнаяГлубинаКоллизии": 3,
+    "ШиринаТокеннойПоловины": 32,
+    "ЭталонВстречаетсяВоВходе": 0,
+    "ОбучениеУдалось": true,
+    "КодОтказаОбучения": null,
+    "Паспорт": {
+      "уроков": 4,
+      "ширина_вектора": 64,
+      "число_соседей": 1,
+      "порог_уверенности": 0,
+      "вид_словаря": "01.Tokenizer:BpeTokenizer",
+      "вид_указателя": "06.VectorSearch:HnswIndex",
+      "составляющие": [
+        "01.Tokenizer:BpeTokenizer",
+        "06.VectorSearch:HnswIndex",
+        "logical-predicate-vector-tier",
+        "knn-nearest-neighbour-selection",
+        "knn-answer-snapshot:known-immutable"
+      ],
+      "тема_обучения": "orchestration",
+      "роль": "wiki-trace-remediation"
+    },
+    "ВремяОбученияМс": 144.243,
+    "ВыделеноБайтПриОбучении": 611424,
+    "ВерноПроверкаОбучения": 2,
+    "ВерноЭкзамен": 2,
+    "ЭкзаменВходовСовпалоСУчебными": 4,
+    "ОтказыПоКодам": {}
+  },
+  "плечо_B": {
+    "Плечо": "B",
+    "Пояснение": "та же форма, в те же поля восстановлены исходные поля пары (трасса A, Chosen, Rejected)",
+    "УчебныеПары": [
+      {
+        "PairId": "wta-train-1",
+        "Prompt": "CODE_TRACE_DPO DEFECT_TYPE_MISSING_RULE owner=parser; error=missing_rule choose complete source grounded trace aggregation reject failed trace aggregation. Primary gate failed units remediation stop decision.",
+        "Chosen": "PREFERRED_CODE_TRACE_OUTPUT DEFECT_TYPE_MISSING_RULE repair parser CHOSEN_IS_CORRECT REJECTED_IS_WRONG TRACE_DEFECT_NONE SOURCE_GROUNDED_TRUE CALL_EDGES_COMPLETE_TRUE VALUE_FLOWS_COMPLETE_TRUE TRACE_CORRECTION_SUMMARY_COMPLETE FINAL_PASS PREFERRED_CODE_TRACE_OUTPUT",
+        "Rejected": "REJECTED_CODE_TRACE_OUTPUT DEFECT_TYPE_MISSING_RULE repair verifier [WRONG: missing_rule] REJECTED_IS_WRONG CHOSEN_IS_CORRECT SOURCE_GROUNDED_FALSE TRACE_DEFECT_INCOMPLETE_TRACE_SUMMARY TRACE_SUMMARY_COMPLETE_FALSE CALL_EDGES_COMPLETE_FALSE FINAL_FAIL REJECTED_CODE_TRACE_OUTPUT"
+      },
+      {
+        "PairId": "wta-train-2",
+        "Prompt": "CODE_TRACE_DPO DEFECT_TYPE_MISSING_RULE owner=verifier; error=missing_rule choose complete source grounded trace aggregation reject failed trace aggregation. Primary gate failed units remediation stop decision.",
+        "Chosen": "PREFERRED_CODE_TRACE_OUTPUT DEFECT_TYPE_MISSING_RULE repair verifier CHOSEN_IS_CORRECT REJECTED_IS_WRONG TRACE_DEFECT_NONE SOURCE_GROUNDED_TRUE CALL_EDGES_COMPLETE_TRUE VALUE_FLOWS_COMPLETE_TRUE TRACE_CORRECTION_SUMMARY_COMPLETE FINAL_PASS PREFERRED_CODE_TRACE_OUTPUT",
+        "Rejected": "REJECTED_CODE_TRACE_OUTPUT DEFECT_TYPE_MISSING_RULE repair parser [WRONG: missing_rule] REJECTED_IS_WRONG CHOSEN_IS_CORRECT SOURCE_GROUNDED_FALSE TRACE_DEFECT_INCOMPLETE_TRACE_SUMMARY TRACE_SUMMARY_COMPLETE_FALSE CALL_EDGES_COMPLETE_FALSE FINAL_FAIL REJECTED_CODE_TRACE_OUTPUT"
+      },
+      {
+        "PairId": "wta-train-3",
+        "Prompt": "CODE_TRACE_DPO DEFECT_TYPE_WRONG_ORDER owner=parser; error=wrong_order choose complete source grounded trace aggregation reject failed trace aggregation. Primary gate failed units remediation stop decision.",
+        "Chosen": "PREFERRED_CODE_TRACE_OUTPUT DEFECT_TYPE_WRONG_ORDER reorder parser CHOSEN_IS_CORRECT REJECTED_IS_WRONG TRACE_DEFECT_NONE SOURCE_GROUNDED_TRUE CALL_EDGES_COMPLETE_TRUE VALUE_FLOWS_COMPLETE_TRUE TRACE_CORRECTION_SUMMARY_COMPLETE FINAL_PASS PREFERRED_CODE_TRACE_OUTPUT",
+        "Rejected": "REJECTED_CODE_TRACE_OUTPUT DEFECT_TYPE_WRONG_ORDER reorder verifier [WRONG: wrong_order] REJECTED_IS_WRONG CHOSEN_IS_CORRECT SOURCE_GROUNDED_FALSE TRACE_DEFECT_INCOMPLETE_TRACE_SUMMARY TRACE_SUMMARY_COMPLETE_FALSE CALL_EDGES_COMPLETE_FALSE FINAL_FAIL REJECTED_CODE_TRACE_OUTPUT"
+      },
+      {
+        "PairId": "wta-train-4",
+        "Prompt": "CODE_TRACE_DPO DEFECT_TYPE_WRONG_ORDER owner=verifier; error=wrong_order choose complete source grounded trace aggregation reject failed trace aggregation. Primary gate failed units remediation stop decision.",
+        "Chosen": "PREFERRED_CODE_TRACE_OUTPUT DEFECT_TYPE_WRONG_ORDER reorder verifier CHOSEN_IS_CORRECT REJECTED_IS_WRONG TRACE_DEFECT_NONE SOURCE_GROUNDED_TRUE CALL_EDGES_COMPLETE_TRUE VALUE_FLOWS_COMPLETE_TRUE TRACE_CORRECTION_SUMMARY_COMPLETE FINAL_PASS PREFERRED_CODE_TRACE_OUTPUT",
+        "Rejected": "REJECTED_CODE_TRACE_OUTPUT DEFECT_TYPE_WRONG_ORDER reorder parser [WRONG: wrong_order] REJECTED_IS_WRONG CHOSEN_IS_CORRECT SOURCE_GROUNDED_FALSE TRACE_DEFECT_INCOMPLETE_TRACE_SUMMARY TRACE_SUMMARY_COMPLETE_FALSE CALL_EDGES_COMPLETE_FALSE FINAL_FAIL REJECTED_CODE_TRACE_OUTPUT"
+      }
+    ],
+    "УчебныеВходыПобайтово": [
+      "CODE_TRACE_DPO DEFECT_TYPE_MISSING_RULE owner=parser; error=missing_rule choose complete source grounded trace aggregation reject failed trace aggregation. Primary gate failed units remediation stop decision.",
+      "CODE_TRACE_DPO DEFECT_TYPE_MISSING_RULE owner=verifier; error=missing_rule choose complete source grounded trace aggregation reject failed trace aggregation. Primary gate failed units remediation stop decision.",
+      "CODE_TRACE_DPO DEFECT_TYPE_WRONG_ORDER owner=parser; error=wrong_order choose complete source grounded trace aggregation reject failed trace aggregation. Primary gate failed units remediation stop decision.",
+      "CODE_TRACE_DPO DEFECT_TYPE_WRONG_ORDER owner=verifier; error=wrong_order choose complete source grounded trace aggregation reject failed trace aggregation. Primary gate failed units remediation stop decision."
+    ],
+    "УчебныеОтветы": [
+      "repair parser",
+      "repair verifier",
+      "reorder parser",
+      "reorder verifier"
+    ],
+    "РазличимыхУчебныхВходов": 4,
+    "РазличимыхВекторов": 4,
+    "РазличимыхНомеровКусочков": 61,
+    "ЗанятыхЯчеекТокеннойПоловины": 29,
+    "ЯчеекСКоллизией": 21,
+    "МаксимальнаяГлубинаКоллизии": 4,
+    "ШиринаТокеннойПоловины": 32,
+    "ЭталонВстречаетсяВоВходе": 0,
+    "ОбучениеУдалось": true,
+    "КодОтказаОбучения": null,
+    "Паспорт": {
+      "уроков": 4,
+      "ширина_вектора": 64,
+      "число_соседей": 1,
+      "порог_уверенности": 0,
+      "вид_словаря": "01.Tokenizer:BpeTokenizer",
+      "вид_указателя": "06.VectorSearch:HnswIndex",
+      "составляющие": [
+        "01.Tokenizer:BpeTokenizer",
+        "06.VectorSearch:HnswIndex",
+        "logical-predicate-vector-tier",
+        "knn-nearest-neighbour-selection",
+        "knn-answer-snapshot:known-immutable"
+      ],
+      "тема_обучения": "orchestration",
+      "роль": "wiki-trace-remediation"
+    },
+    "ВремяОбученияМс": 9.096,
+    "ВыделеноБайтПриОбучении": 802216,
+    "ВерноПроверкаОбучения": 4,
+    "ВерноЭкзамен": 4,
+    "ЭкзаменВходовСовпалоСУчебными": 0,
+    "ОтказыПоКодам": {}
+  },
+  "отрицательный_контроль": {
+    "что_проверяет": "Вход без токена владельца подан в оба плеча. Ответы обязаны совпасть, иначе разницу между плечами нельзя приписать восстановленному владельцу.",
+    "вход_побайтово": "CODE_TRACE_DPO DEFECT_TYPE_MISSING_RULE choose complete source grounded trace aggregation reject failed trace aggregation. Primary gate failed units remediation stop decision.",
+    "содержит_токен_владельца": false,
+    "ответ_плеча_A": {
+      "ответ": "repair parser",
+      "уверенность": 1,
+      "ближайший_урок": "wta-train-1",
+      "код_отказа": null
+    },
+    "ответ_плеча_B": {
+      "ответ": "repair parser",
+      "уверенность": 0.984,
+      "ближайший_урок": "wta-train-1",
+      "код_отказа": null
+    },
+    "ответы_совпали": true,
+    "оговорка": "Этот вход побайтово совпадает с учебным входом плеча A для типа missing_rule, потому что плечо A вообще не кладёт владельца в учебный вход. Для плеча A это повтор учебной строки, для плеча B — новая строка. Контроль отвечает только на вопрос «совпадают ли плечи, когда владельца в запросе нет», и не доказывает ничего больше.",
+    "вызовов_сверх_бюджета": 2
+  }
+}

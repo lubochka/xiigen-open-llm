@@ -1,0 +1,432 @@
+﻿{
+  "experiment_id": "E51A-CODE-CONTEXT-PIPELINE",
+  "run_at_utc": "2026-05-04T07:21:22.5670048Z",
+  "tier": 1,
+  "training_ids": [
+    "T01",
+    "T02",
+    "T03",
+    "T04",
+    "T05",
+    "T06",
+    "T07",
+    "T08",
+    "T09",
+    "T10"
+  ],
+  "test_ids": [
+    "V01",
+    "V02",
+    "V03",
+    "V04",
+    "V05",
+    "V06",
+    "V07",
+    "V08",
+    "V09",
+    "V10"
+  ],
+  "baseline_predicate_overlap": 0.3,
+  "enhanced_predicate_overlap": 0.8666666666666666,
+  "domain_accuracy": 0.9,
+  "trace_success_rate": 0.7,
+  "traces": [
+    {
+      "id": "V01",
+      "prompt": "What happens when the tokenizer receives a null input string?",
+      "expected_domain": "CODE_QUESTION",
+      "predicted_domain": "CODE_QUESTION",
+      "domain_correct": true,
+      "stack": "CSharp",
+      "code_predicates": [
+        "NULL_GUARD",
+        "RETURN",
+        "CALL",
+        "AUTH_OP",
+        "FAIL"
+      ],
+      "nearest_neighbors": [
+        {
+          "id": "T01",
+          "score": 1
+        },
+        {
+          "id": "T03",
+          "score": 1
+        },
+        {
+          "id": "T07",
+          "score": 0.6667
+        }
+      ],
+      "produced_predicates": [
+        "NULL_GUARD",
+        "FAIL",
+        "RETURN"
+      ],
+      "predicate_overlap": 1,
+      "no_forbidden_predicates": true,
+      "passed": true,
+      "failure_reason": ""
+    },
+    {
+      "id": "V02",
+      "prompt": "Add error handling when vocab loading fails during initialization",
+      "expected_domain": "CODE_CHANGE",
+      "predicted_domain": "CODE_CHANGE",
+      "domain_correct": true,
+      "stack": "CSharp",
+      "code_predicates": [
+        "NULL_GUARD",
+        "RETURN",
+        "CALL",
+        "DECLARE",
+        "CREATE",
+        "AUTH_OP",
+        "CREATE_OP",
+        "FAIL"
+      ],
+      "nearest_neighbors": [
+        {
+          "id": "T09",
+          "score": 1
+        },
+        {
+          "id": "T01",
+          "score": 0.625
+        },
+        {
+          "id": "T03",
+          "score": 0.625
+        }
+      ],
+      "produced_predicates": [
+        "NULL_GUARD",
+        "CREATE",
+        "RETURN"
+      ],
+      "predicate_overlap": 1,
+      "no_forbidden_predicates": true,
+      "passed": true,
+      "failure_reason": ""
+    },
+    {
+      "id": "V03",
+      "prompt": "Fix the off-by-one in the pair merge count",
+      "expected_domain": "BUG_FIX",
+      "predicted_domain": "BUG_FIX",
+      "domain_correct": true,
+      "stack": "CSharp",
+      "code_predicates": [
+        "DECLARE",
+        "CREATE",
+        "ITERATE",
+        "CALL",
+        "RETURN",
+        "AUTH_OP",
+        "GET_OP",
+        "CREATE_OP"
+      ],
+      "nearest_neighbors": [
+        {
+          "id": "T02",
+          "score": 1
+        },
+        {
+          "id": "T04",
+          "score": 1
+        },
+        {
+          "id": "T05",
+          "score": 1
+        }
+      ],
+      "produced_predicates": [
+        "ITERATE",
+        "ASSIGN",
+        "RETURN"
+      ],
+      "predicate_overlap": 1,
+      "no_forbidden_predicates": true,
+      "passed": true,
+      "failure_reason": ""
+    },
+    {
+      "id": "V04",
+      "prompt": "How does BPE select which pair to merge next?",
+      "expected_domain": "CODE_QUESTION",
+      "predicted_domain": "CODE_QUESTION",
+      "domain_correct": true,
+      "stack": "CSharp",
+      "code_predicates": [
+        "DECLARE",
+        "CREATE",
+        "ITERATE",
+        "CALL",
+        "RETURN",
+        "AUTH_OP",
+        "GET_OP",
+        "CREATE_OP"
+      ],
+      "nearest_neighbors": [
+        {
+          "id": "T02",
+          "score": 1
+        },
+        {
+          "id": "T04",
+          "score": 1
+        },
+        {
+          "id": "T05",
+          "score": 1
+        }
+      ],
+      "produced_predicates": [
+        "ITERATE",
+        "ASSIGN",
+        "RETURN"
+      ],
+      "predicate_overlap": 1,
+      "no_forbidden_predicates": true,
+      "passed": true,
+      "failure_reason": ""
+    },
+    {
+      "id": "V05",
+      "prompt": "Remove the debug logging from the regex splitter",
+      "expected_domain": "CODE_CHANGE",
+      "predicted_domain": "CODE_CHANGE",
+      "domain_correct": true,
+      "stack": "CSharp",
+      "code_predicates": [
+        "AUTH_OP",
+        "GET_OP"
+      ],
+      "nearest_neighbors": [
+        {
+          "id": "T06",
+          "score": 1
+        },
+        {
+          "id": "T10",
+          "score": 1
+        },
+        {
+          "id": "T02",
+          "score": 0.25
+        }
+      ],
+      "produced_predicates": [
+        "DECLARE",
+        "RETURN"
+      ],
+      "predicate_overlap": 0.5,
+      "no_forbidden_predicates": true,
+      "passed": false,
+      "failure_reason": "predicate_overlap_below_gate"
+    },
+    {
+      "id": "V06",
+      "prompt": "The tokenizer crashes on emoji input why and how to fix it?",
+      "expected_domain": "BUG_FIX",
+      "predicted_domain": "CODE_QUESTION",
+      "domain_correct": false,
+      "stack": "CSharp",
+      "code_predicates": [
+        "NULL_GUARD",
+        "RETURN",
+        "CALL",
+        "AUTH_OP",
+        "FAIL"
+      ],
+      "nearest_neighbors": [
+        {
+          "id": "T01",
+          "score": 1
+        },
+        {
+          "id": "T03",
+          "score": 1
+        },
+        {
+          "id": "T07",
+          "score": 0.6667
+        }
+      ],
+      "produced_predicates": [
+        "NULL_GUARD",
+        "FAIL",
+        "RETURN"
+      ],
+      "predicate_overlap": 1,
+      "no_forbidden_predicates": true,
+      "passed": false,
+      "failure_reason": "domain_mismatch"
+    },
+    {
+      "id": "V07",
+      "prompt": "Architect a plugin system so tokenizers can be swapped at runtime",
+      "expected_domain": "ARCHITECTURE",
+      "predicted_domain": "ARCHITECTURE",
+      "domain_correct": true,
+      "stack": "CSharp",
+      "code_predicates": [
+        "AUTH_OP",
+        "GET_OP"
+      ],
+      "nearest_neighbors": [
+        {
+          "id": "T06",
+          "score": 1
+        },
+        {
+          "id": "T10",
+          "score": 1
+        },
+        {
+          "id": "T02",
+          "score": 0.25
+        }
+      ],
+      "produced_predicates": [
+        "DECLARE",
+        "RETURN"
+      ],
+      "predicate_overlap": 1,
+      "no_forbidden_predicates": true,
+      "passed": true,
+      "failure_reason": ""
+    },
+    {
+      "id": "V08",
+      "prompt": "List the sequence of calls from Encode to the regex split step",
+      "expected_domain": "CODE_QUESTION",
+      "predicted_domain": "CODE_QUESTION",
+      "domain_correct": true,
+      "stack": "CSharp",
+      "code_predicates": [
+        "AUTH_OP",
+        "GET_OP"
+      ],
+      "nearest_neighbors": [
+        {
+          "id": "T06",
+          "score": 1
+        },
+        {
+          "id": "T10",
+          "score": 1
+        },
+        {
+          "id": "T02",
+          "score": 0.25
+        }
+      ],
+      "produced_predicates": [
+        "DECLARE",
+        "RETURN"
+      ],
+      "predicate_overlap": 0.5,
+      "no_forbidden_predicates": true,
+      "passed": false,
+      "failure_reason": "predicate_overlap_below_gate"
+    },
+    {
+      "id": "V09",
+      "prompt": "Plan and implement the tokenizer cache invalidation when vocab changes",
+      "expected_domain": "ORCHESTRATION",
+      "predicted_domain": "ORCHESTRATION",
+      "domain_correct": true,
+      "stack": "CSharp",
+      "code_predicates": [
+        "DECLARE",
+        "CREATE",
+        "ITERATE",
+        "CALL",
+        "RETURN",
+        "AUTH_OP",
+        "GET_OP",
+        "CREATE_OP"
+      ],
+      "nearest_neighbors": [
+        {
+          "id": "T02",
+          "score": 1
+        },
+        {
+          "id": "T04",
+          "score": 1
+        },
+        {
+          "id": "T05",
+          "score": 1
+        }
+      ],
+      "produced_predicates": [
+        "ITERATE",
+        "ASSIGN",
+        "RETURN"
+      ],
+      "predicate_overlap": 1,
+      "no_forbidden_predicates": true,
+      "passed": true,
+      "failure_reason": ""
+    },
+    {
+      "id": "V10",
+      "prompt": "Update VocabEntry to implement IEquatable properly",
+      "expected_domain": "CODE_CHANGE",
+      "predicted_domain": "CODE_CHANGE",
+      "domain_correct": true,
+      "stack": "CSharp",
+      "code_predicates": [
+        "NULL_GUARD",
+        "FAIL",
+        "BRANCH",
+        "RETURN",
+        "AUTH_OP"
+      ],
+      "nearest_neighbors": [
+        {
+          "id": "T07",
+          "score": 1
+        },
+        {
+          "id": "T01",
+          "score": 0.6667
+        },
+        {
+          "id": "T03",
+          "score": 0.6667
+        }
+      ],
+      "produced_predicates": [
+        "NULL_GUARD",
+        "FAIL",
+        "BRANCH"
+      ],
+      "predicate_overlap": 0.6666666666666666,
+      "no_forbidden_predicates": true,
+      "passed": true,
+      "failure_reason": ""
+    }
+  ],
+  "summary": {
+    "experiment_id": "E51A-CODE-CONTEXT-PIPELINE",
+    "tier": 1,
+    "baseline_primary": 0.3,
+    "enhanced_primary": 0.8666666666666666,
+    "primary_metric_name": "predicate_overlap",
+    "lower_is_better": false,
+    "improvement_pct": 188.88888888888889,
+    "passed": true,
+    "should_scale_up": false,
+    "next_action": "PROMOTE_TO_NEXT_TIER",
+    "scaling_signal": 0.9,
+    "scaling_signal_note": "domain_accuracy (must be \u003E= 0.70 for E51A)",
+    "notes": "train=10, test=10, k=3, domain_accuracy=90%, trace_success=70%, gate=PASS, failures=[V05:predicate_overlap_below_gate; V06:domain_mismatch; V08:predicate_overlap_below_gate]",
+    "baseline_time_ms": 0.1,
+    "enhanced_time_ms": 0.1
+  }
+}

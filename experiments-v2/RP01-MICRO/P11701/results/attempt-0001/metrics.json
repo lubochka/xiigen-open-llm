@@ -1,0 +1,97 @@
+{
+  "experiment_id": "P117-PRIMARY-01",
+  "subcase": "P117.1 — шлюз поиска по семантическому понятию",
+  "domain_profile": "D05 — направление русский→английский",
+  "execution_status": "COMPLETED",
+  "learning_validity": "VALID_FOR_NAMED_UNIT",
+  "learning_unit": "ExecutorUnit направления RU_EN: память ближайших примеров и карты исполнителя",
+  "hypothesis_status": "SUPPORTED_FOR_NAMED_METRIC — достижимость выученной памяти обычным русско-английским запросом",
+  "degeneracy_threshold": {
+    "panel_rows": 5,
+    "smallest_expressible_accuracy_step": 0.2,
+    "exam_rows": 1,
+    "smallest_expressible_exam_step": 1,
+    "human_meaning": "на панели из пяти строк различимый шаг точности равен одной пятой; улучшение меньше одной пятой на этой панели невыразимо и не заявляется"
+  },
+  "budget": {
+    "planned_lessons_in_set": 3,
+    "actual_lessons_in_set": 3,
+    "planned_scientific_reads": 18,
+    "actual_scientific_reads": 18,
+    "scientific_reads_breakdown": {
+      "cold": 5,
+      "arm_a": 5,
+      "arm_b": 5,
+      "arm_b_reload": 3
+    },
+    "actual_train_calls_scientific": 6,
+    "train_calls_note": "в наборе три урока; обучение вызвано по три раза на каждое из двух плеч, потому что паспорт требует равной пустой стартовой памяти у обоих плеч",
+    "implementation_control_reads": 5,
+    "implementation_control_train_calls": 3,
+    "implementation_control_note": "контроль точности копии: та же копия с выключенным флагом; в научный бюджет не входит и считается отдельно",
+    "overrun_against_planned_scientific_reads": 0
+  },
+  "reachability": {
+    "human_meaning": "сколько строк панели вообще дошли до памяти ближайших примеров",
+    "arm_a_knn_reached": 0,
+    "arm_b_knn_reached": 1,
+    "cold_knn_reached": 0,
+    "arm_a_exam_path": "executor-ru_en-fallback",
+    "arm_b_exam_path": "executor-ru_en-ordinary-source-knn",
+    "arm_a_exam_branch": "запас: исходные слова без перевода",
+    "arm_b_exam_branch": "обычная ветвь поиска ближайших примеров"
+  },
+  "semantic_accuracy": {
+    "human_meaning": "доля строк, где слепой оценщик признал ответ правильным",
+    "arm_a": {
+      "correct": 3,
+      "rows": 5
+    },
+    "arm_b": {
+      "correct": 3,
+      "rows": 5
+    },
+    "arm_b_reload": {
+      "correct": 2,
+      "rows": 3
+    }
+  },
+  "exam_row": {
+    "source": "фиолетовый фонарь сейчас светится",
+    "gold": "the violet lantern glows now",
+    "arm_a_actual": "фиолетовый фонарь сейчас светится",
+    "arm_b_actual": "the violet lantern glows",
+    "arm_a_path": "executor-ru_en-fallback",
+    "arm_b_path": "executor-ru_en-ordinary-source-knn",
+    "arm_b_diagnostic_source_similarity": 0.75,
+    "arm_b_diagnostic_shared_source_tokens": 3,
+    "human_meaning_of_outcome": "путь и смысл оцениваются раздельно: достижение памяти не означает, что перевод полон"
+  },
+  "unrelated_row": {
+    "source": "бирюзовый поезд едет",
+    "arm_a_actual": "бирюзовый поезд едет",
+    "arm_b_actual": "бирюзовый поезд едет",
+    "arm_a_path": "executor-ru_en-fallback",
+    "arm_b_path": "executor-ru_en-fallback",
+    "arm_a_false_hit": false,
+    "arm_b_false_hit": false
+  },
+  "controls": {
+    "cold_memory_silent": true,
+    "copy_faithful_all_rows": true,
+    "knn_journal_matches_store_count": true,
+    "blindness_control_passed": true,
+    "evaluator_permutation_stable": true,
+    "evaluator_is_not_constant": true,
+    "reload_state_fingerprint_matches_live_b": true
+  },
+  "resources": {
+    "elapsed_ms": 647,
+    "process_cpu_ms": 671,
+    "allocated_bytes": 4469368,
+    "peak_working_set_bytes": 45162496,
+    "model_layers_total": "не применимо: обучаемая единица — память и карты, не нейронная сеть",
+    "model_layers_trainable": "не применимо",
+    "unit_levels_executed": "один ILogicalUnit-уровень исполнителя направления RU_EN"
+  }
+}

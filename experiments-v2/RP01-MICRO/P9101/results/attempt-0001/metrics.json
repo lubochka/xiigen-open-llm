@@ -1,0 +1,104 @@
+{
+  "exam_size": 2,
+  "exam_gold": [
+    "Guard",
+    "Guard"
+  ],
+  "exam_is_single_class": true,
+  "degeneracy_threshold": 1,
+  "degeneracy_best_constant_answer": "Guard",
+  "constant_answer_scores": {
+    "Guard": 1,
+    "Loop": 0,
+    "Mixed": 0,
+    "Simple": 0,
+    "Async": 0,
+    "ErrorHandling": 0
+  },
+  "accuracy": {
+    "cold_untrained": 0,
+    "majority_baseline": 0,
+    "arm_a_knn_k1": 0,
+    "arm_b_knn_k1": 1,
+    "arm_a_knn_k5_above_budget": 0,
+    "arm_b_knn_k5_above_budget": 0
+  },
+  "trained_pairs": {
+    "arm_a": 5,
+    "arm_b": 6,
+    "baseline_train": 6
+  },
+  "avg_nearest_distance": {
+    "arm_a": 0.5,
+    "arm_b": 0
+  },
+  "exam_nearest": {
+    "arm_a": [
+      "f2:M1->f2:M2 ближайший f0:M0->f0:M1",
+      "f2:M2->f2:M3 ближайший f0:M0->f0:M1"
+    ],
+    "arm_a_distance": [
+      0.5,
+      0.5
+    ],
+    "arm_b": [
+      "f2:M1->f2:M2 ближайший f2:M0->f2:M1",
+      "f2:M2->f2:M3 ближайший f2:M0->f2:M1"
+    ],
+    "arm_b_distance": [
+      0,
+      0
+    ],
+    "meaning": "расстояние ноль означает попадание по точному совпадению признаков с учебной парой, а не обобщение на новый вид"
+  },
+  "constancy_probe_above_budget": {
+    "arm_a": [
+      {
+        "Question": "вопрос-защита",
+        "Method": "fn void M_0(int) [If LessThan NumericLiteral Ret]",
+        "Answer": "Loop"
+      },
+      {
+        "Question": "вопрос-цикл",
+        "Method": "fn void M_0() [For NumericLiteral LessThan PostIncrement Block]",
+        "Answer": "Loop"
+      },
+      {
+        "Question": "вопрос-возврат",
+        "Method": "fn int M_0() [Ret NumericLiteral]",
+        "Answer": "Loop"
+      }
+    ],
+    "arm_b": [
+      {
+        "Question": "вопрос-защита",
+        "Method": "fn void M_0(int) [If LessThan NumericLiteral Ret]",
+        "Answer": "Guard"
+      },
+      {
+        "Question": "вопрос-цикл",
+        "Method": "fn void M_0() [For NumericLiteral LessThan PostIncrement Block]",
+        "Answer": "Loop"
+      },
+      {
+        "Question": "вопрос-возврат",
+        "Method": "fn int M_0() [Ret NumericLiteral]",
+        "Answer": "Loop"
+      }
+    ],
+    "arm_a_is_constant": true,
+    "arm_b_is_constant": false
+  },
+  "time_ms": {
+    "arm_a_baseline": 3.5804,
+    "arm_a_knn": 17.0431,
+    "arm_b_baseline": 0.06760000000000001,
+    "arm_b_knn": 0.2577,
+    "boundary": "это одиночные измерения миллисекундного масштаба; разрешение таймера и прогрев кода не контролировались, поэтому причинность по времени не устанавливается"
+  },
+  "cost": {
+    "allocated_bytes_total": 7099232,
+    "process_peak_working_set_bytes": 45850624,
+    "boundary": "расход измерен на весь прогон целиком, включая сверхплановые контроли; раздельная цена плеч не измерена"
+  }
+}

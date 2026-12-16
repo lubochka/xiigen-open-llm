@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- A thin executable. Only Program.cs; the whole panel lives in the copy of the library. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>PanelRunner</AssemblyName>
+    <RootNamespace>PanelRunner</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="$(N62HostRoot)Libs/ContinuousLearning/ContinuousLearning.csproj" />
+    <ProjectReference Include="$(N62HostRoot)Libs/DPO/DPO.csproj" />
+    <ProjectReference Include="$(N62HostRoot)Libs/TrainingLoop/TrainingLoop.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="$(N62HostRoot)Program.cs" />
+  </ItemGroup>
+
+  <Import Project="$(N62HostRoot)References.props" />
+
+</Project>

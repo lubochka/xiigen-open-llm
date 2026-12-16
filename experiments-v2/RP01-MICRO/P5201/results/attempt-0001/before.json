@@ -1,0 +1,256 @@
+{
+  "experiment": "P52-PRIMARY-01",
+  "subcase": "P52.1",
+  "started_utc": "2026-10-30T06:35:30.9762366+00:00",
+  "train_pairs": [
+    {
+      "id": "P52-t01",
+      "source": "simulation",
+      "direction": "RU_EN",
+      "pair_family": "tense",
+      "prompt": "Переведи",
+      "a_side": "Он проверил файл",
+      "chosen": "He checked the file",
+      "rejected": "He checks the file [WRONG: tense] [RULE: TENSE_PRESENT]",
+      "validation_outcome": "train_ready",
+      "validation_errors": []
+    },
+    {
+      "id": "P52-t02",
+      "source": "simulation",
+      "direction": "RU_EN",
+      "pair_family": "tense",
+      "prompt": "Переведи",
+      "a_side": "Он проверяет файл",
+      "chosen": "He checks the file",
+      "rejected": "He checked the file [WRONG: tense] [RULE: TENSE_PAST]",
+      "validation_outcome": "train_ready",
+      "validation_errors": []
+    }
+  ],
+  "verified_rule_tags": {
+    "P52-t01": "TENSE_PAST",
+    "P52-t02": "TENSE_PRESENT"
+  },
+  "exam_panel": [
+    {
+      "RowId": "e1",
+      "Source": "Он проверил файл",
+      "GoldTarget": "He checked the file",
+      "GoldTense": "PAST",
+      "Kind": "исходная строка"
+    },
+    {
+      "RowId": "e2",
+      "Source": "Он проверяет файл",
+      "GoldTarget": "He checks the file",
+      "GoldTense": "PRESENT",
+      "Kind": "исходная строка"
+    },
+    {
+      "RowId": "e3",
+      "Source": "Он проверил файл.",
+      "GoldTarget": "He checked the file",
+      "GoldTense": "PAST",
+      "Kind": "вариант с точкой"
+    },
+    {
+      "RowId": "e4",
+      "Source": "Он проверяет файл.",
+      "GoldTarget": "He checks the file",
+      "GoldTense": "PRESENT",
+      "Kind": "вариант с точкой"
+    }
+  ],
+  "exam_not_given_to_trainer": true,
+  "base_tokenizer_train_readback": [
+    {
+      "Source": "Он проверил файл",
+      "Pattern": "SOV",
+      "Signature": "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC",
+      "PrefixSignature": "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC",
+      "StructureSignature": "SOV|PRON|VERB|VERB|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC",
+      "RuleTags": [
+        "RU:SUBJECT:MASC",
+        "RU:TENSE:PAST",
+        "RU:VERB_GENDER:MASC",
+        "RU:AGREEMENT:SUBJECT_MASC_PAST_MASC"
+      ],
+      "Tokens": [
+        "Он/он/PRON/SUBJECT/UNKNOWN",
+        "проверил/провер/VERB/VERB/UNKNOWN",
+        "файл/фай/VERB/VERB/UNKNOWN"
+      ]
+    },
+    {
+      "Source": "Он проверяет файл",
+      "Pattern": "SOV",
+      "Signature": "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC",
+      "PrefixSignature": "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC",
+      "StructureSignature": "SOV|PRON|VERB|VERB|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC",
+      "RuleTags": [
+        "RU:SUBJECT:MASC",
+        "RU:TENSE:PAST",
+        "RU:VERB_GENDER:MASC",
+        "RU:AGREEMENT:SUBJECT_MASC_PAST_MASC"
+      ],
+      "Tokens": [
+        "Он/он/PRON/SUBJECT/UNKNOWN",
+        "проверяет/проверя/VERB/VERB/UNKNOWN",
+        "файл/фай/VERB/VERB/UNKNOWN"
+      ]
+    }
+  ],
+  "base_tokenizer_panel_readback": [
+    {
+      "Source": "Он проверил файл",
+      "Pattern": "SOV",
+      "Signature": "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC",
+      "PrefixSignature": "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC",
+      "StructureSignature": "SOV|PRON|VERB|VERB|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC",
+      "RuleTags": [
+        "RU:SUBJECT:MASC",
+        "RU:TENSE:PAST",
+        "RU:VERB_GENDER:MASC",
+        "RU:AGREEMENT:SUBJECT_MASC_PAST_MASC"
+      ],
+      "Tokens": [
+        "Он/он/PRON/SUBJECT/UNKNOWN",
+        "проверил/провер/VERB/VERB/UNKNOWN",
+        "файл/фай/VERB/VERB/UNKNOWN"
+      ]
+    },
+    {
+      "Source": "Он проверяет файл",
+      "Pattern": "SOV",
+      "Signature": "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC",
+      "PrefixSignature": "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC",
+      "StructureSignature": "SOV|PRON|VERB|VERB|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC",
+      "RuleTags": [
+        "RU:SUBJECT:MASC",
+        "RU:TENSE:PAST",
+        "RU:VERB_GENDER:MASC",
+        "RU:AGREEMENT:SUBJECT_MASC_PAST_MASC"
+      ],
+      "Tokens": [
+        "Он/он/PRON/SUBJECT/UNKNOWN",
+        "проверяет/проверя/VERB/VERB/UNKNOWN",
+        "файл/фай/VERB/VERB/UNKNOWN"
+      ]
+    },
+    {
+      "Source": "Он проверил файл.",
+      "Pattern": "SOV",
+      "Signature": "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC",
+      "PrefixSignature": "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC",
+      "StructureSignature": "SOV|PRON|VERB|VERB|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC",
+      "RuleTags": [
+        "RU:SUBJECT:MASC",
+        "RU:TENSE:PAST",
+        "RU:VERB_GENDER:MASC",
+        "RU:AGREEMENT:SUBJECT_MASC_PAST_MASC"
+      ],
+      "Tokens": [
+        "Он/он/PRON/SUBJECT/UNKNOWN",
+        "проверил/провер/VERB/VERB/UNKNOWN",
+        "файл./фай/VERB/VERB/UNKNOWN"
+      ]
+    },
+    {
+      "Source": "Он проверяет файл.",
+      "Pattern": "SOV",
+      "Signature": "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST",
+      "PrefixSignature": "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST",
+      "StructureSignature": "SOV|PRON|VERB|VERB|RU:SUBJECT:MASC|RU:TENSE:PAST",
+      "RuleTags": [
+        "RU:SUBJECT:MASC",
+        "RU:TENSE:PAST"
+      ],
+      "Tokens": [
+        "Он/он/PRON/SUBJECT/UNKNOWN",
+        "проверяет/проверя/VERB/VERB/UNKNOWN",
+        "файл./фай/VERB/VERB/UNKNOWN"
+      ]
+    }
+  ],
+  "base_tokenization_separates_tense": false,
+  "constant_answer_ceiling": {
+    "panel_rows": 4,
+    "best_constant_exact": 2,
+    "best_constant_tense": 2,
+    "best_constant_answer": "He checked the file"
+  },
+  "cold_state": {
+    "StateSha256Before": "93d8eeba7d962003e3df5219c7f040e6fc8b80555bbc4cf4928401a3938c09a1",
+    "KnnEntriesBefore": 0,
+    "answers": [
+      {
+        "RowId": "e1",
+        "Source": "Он проверил файл",
+        "Kind": "исходная строка",
+        "GoldTarget": "He checked the file",
+        "GoldTense": "PAST",
+        "Text": "[RU_EN:BOOTSTRAP] Он проверил файл",
+        "AdapterId": "bootstrap-ru_en",
+        "Verdict": "TRANSLATION_LOW_CONFIDENCE",
+        "Confidence": 0.5,
+        "AnswerTense": "NONE",
+        "ExactCorrect": false,
+        "TenseCorrect": false,
+        "Outcome": "честный отказ"
+      },
+      {
+        "RowId": "e2",
+        "Source": "Он проверяет файл",
+        "Kind": "исходная строка",
+        "GoldTarget": "He checks the file",
+        "GoldTense": "PRESENT",
+        "Text": "[RU_EN:BOOTSTRAP] Он проверяет файл",
+        "AdapterId": "bootstrap-ru_en",
+        "Verdict": "TRANSLATION_LOW_CONFIDENCE",
+        "Confidence": 0.5,
+        "AnswerTense": "NONE",
+        "ExactCorrect": false,
+        "TenseCorrect": false,
+        "Outcome": "честный отказ"
+      },
+      {
+        "RowId": "e3",
+        "Source": "Он проверил файл.",
+        "Kind": "вариант с точкой",
+        "GoldTarget": "He checked the file",
+        "GoldTense": "PAST",
+        "Text": "[RU_EN:BOOTSTRAP] Он проверил файл.",
+        "AdapterId": "bootstrap-ru_en",
+        "Verdict": "TRANSLATION_LOW_CONFIDENCE",
+        "Confidence": 0.5,
+        "AnswerTense": "NONE",
+        "ExactCorrect": false,
+        "TenseCorrect": false,
+        "Outcome": "честный отказ"
+      },
+      {
+        "RowId": "e4",
+        "Source": "Он проверяет файл.",
+        "Kind": "вариант с точкой",
+        "GoldTarget": "He checks the file",
+        "GoldTense": "PRESENT",
+        "Text": "[RU_EN:BOOTSTRAP] Он проверяет файл.",
+        "AdapterId": "bootstrap-ru_en",
+        "Verdict": "TRANSLATION_LOW_CONFIDENCE",
+        "Confidence": 0.5,
+        "AnswerTense": "NONE",
+        "ExactCorrect": false,
+        "TenseCorrect": false,
+        "Outcome": "честный отказ"
+      }
+    ],
+    "score": {
+      "Exact": 0,
+      "Tense": 0,
+      "FalseAccepts": 0,
+      "Refusals": 4,
+      "Total": 4
+    }
+  }
+}

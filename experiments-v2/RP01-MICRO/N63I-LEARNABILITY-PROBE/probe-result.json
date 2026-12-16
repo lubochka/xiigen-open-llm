@@ -1,0 +1,751 @@
+{
+  "probe": "N63I-LEARNABILITY-PROBE",
+  "purpose": "\u041C\u043E\u0436\u043D\u043E \u043B\u0438 \u043D\u0430 \u0444\u0438\u043A\u0441\u0442\u0443\u0440\u0435 N63I \u0438\u0437\u043C\u0435\u0440\u0438\u0442\u044C \u043E\u0431\u0443\u0447\u0435\u043D\u0438\u0435 \u0434\u043E \u0438 \u043F\u043E\u0441\u043B\u0435: \u0434\u043E\u0441\u0442\u0438\u0436\u0438\u043C \u043B\u0438 \u043F\u0440\u0430\u0432\u0438\u043B\u044C\u043D\u044B\u0439 \u043E\u0442\u0432\u0435\u0442 \u0445\u043E\u0442\u044C \u043F\u0440\u0438 \u043A\u0430\u043A\u043E\u043C-\u0442\u043E \u0431\u044E\u0434\u0436\u0435\u0442\u0435",
+  "notTheCardExperiment": "\u042D\u0442\u043E \u043D\u0435 \u043E\u043F\u044B\u0442 \u043A\u0430\u0440\u0442\u043E\u0447\u043A\u0438 N63-INGRESS-LENGTH \u0438 \u043D\u0435 \u0435\u0433\u043E \u043F\u043E\u0432\u0442\u043E\u0440; \u043F\u043B\u0430\u043D \u0434\u043E\u043F\u0443\u0441\u043A\u0430 \u0437\u0434\u0435\u0441\u044C \u043D\u0435 \u043F\u0440\u043E\u0432\u0435\u0440\u044F\u0435\u0442\u0441\u044F",
+  "measuredLearner": "04.TrainingLoop/Trainer.cs::TrainSupervisedNextTokenStep \u2014 \u0442\u043E \u0436\u0435 \u043F\u0440\u0430\u0432\u0438\u043B\u043E \u043E\u0431\u043D\u043E\u0432\u043B\u0435\u043D\u0438\u044F, \u0447\u0442\u043E \u0432\u043D\u0443\u0442\u0440\u0438 IncrementalTrainer",
+  "singleFactor": "\u0447\u0438\u0441\u043B\u043E \u043E\u0431\u043D\u043E\u0432\u043B\u0435\u043D\u0438\u0439; \u043C\u043E\u0434\u0435\u043B\u044C, \u0442\u043E\u043A\u0435\u043D\u0438\u0437\u0430\u0442\u043E\u0440, \u0430\u0434\u0430\u043F\u0442\u0435\u0440\u044B, \u043E\u043F\u0442\u0438\u043C\u0438\u0437\u0430\u0442\u043E\u0440, \u0441\u043A\u043E\u0440\u043E\u0441\u0442\u044C \u0438 \u0443\u0447\u0435\u0431\u043D\u044B\u0435 \u0441\u0442\u0440\u043E\u043A\u0438 \u043A\u0430\u043A \u0432 \u043F\u043B\u0435\u0447\u0435 B N63I",
+  "modelConfig": {
+    "VocabSize": 256,
+    "ContextLen": 64,
+    "HiddenDim": 16,
+    "NumLayers": 1,
+    "NumHeads": 2,
+    "NumKvHeads": 1,
+    "FfnHiddenDim": 32,
+    "RopeTheta": 10000,
+    "RmsNormEps": 1E-05,
+    "HeadDim": 8,
+    "KvGroupSize": 2
+  },
+  "loraConfig": {
+    "Rank": 2,
+    "Alpha": 4,
+    "Dropout": 0,
+    "targetModules": [
+      "q_proj",
+      "v_proj"
+    ]
+  },
+  "learningRate": 0.0003,
+  "adapterSeed": 20261020,
+  "baseSeed": 20261020,
+  "baseSeededNote": "\u0411\u0430\u0437\u0430 \u043F\u0440\u043E\u0431\u044B \u0434\u0435\u0442\u0435\u0440\u043C\u0438\u043D\u0438\u0440\u043E\u0432\u0430\u043D\u0430 \u0434\u043B\u044F \u0432\u043E\u0441\u043F\u0440\u043E\u0438\u0437\u0432\u043E\u0434\u0438\u043C\u043E\u0441\u0442\u0438; \u0432 N63I \u0431\u0430\u0437\u0430 \u043D\u0435 \u0431\u044B\u043B\u0430 seeded, \u043F\u043E\u0431\u0430\u0439\u0442\u043D\u043E\u0433\u043E \u0441\u043E\u0432\u043F\u0430\u0434\u0435\u043D\u0438\u044F \u043D\u0435 \u0437\u0430\u044F\u0432\u043B\u044F\u0435\u0442\u0441\u044F",
+  "trainedRows": [
+    "train-one",
+    "train-two"
+  ],
+  "checkpoints": [
+    0,
+    2,
+    10,
+    50,
+    200,
+    1000
+  ],
+  "verdict": {
+    "firstCheckpointWithAnyCorrectResponseToken": 1000,
+    "firstCheckpointWithExactResponse": null,
+    "learningMeasurableBeforeAndAfter": true,
+    "note": "\u0415\u0441\u043B\u0438 \u043F\u0440\u0430\u0432\u0438\u043B\u044C\u043D\u044B\u0439 \u043E\u0442\u0432\u0435\u0442\u043D\u044B\u0439 \u0442\u043E\u043A\u0435\u043D \u043D\u0435 \u043F\u043E\u044F\u0432\u0438\u043B\u0441\u044F \u043D\u0438 \u043D\u0430 \u043E\u0434\u043D\u043E\u0439 \u043A\u043E\u043D\u0442\u0440\u043E\u043B\u044C\u043D\u043E\u0439 \u0442\u043E\u0447\u043A\u0435, \u0432\u0430\u043B\u0438\u0434\u043D\u044B\u0439 \u0443\u0447\u0435\u0431\u043D\u044B\u0439 \u0442\u0435\u0441\u0442 \u043D\u0430 \u044D\u0442\u043E\u0439 \u0444\u0438\u043A\u0441\u0442\u0443\u0440\u0435 \u043D\u0435\u0434\u043E\u0441\u0442\u0438\u0436\u0438\u043C \u0438 \u044D\u0442\u0438\u043C \u0431\u044E\u0434\u0436\u0435\u0442\u043E\u043C"
+  },
+  "lossFirst": 6.6477337,
+  "lossLast": 4.9733405,
+  "lossMin": 4.8945184,
+  "points": [
+    {
+      "updates": 0,
+      "trainResponseNllMean": 6.689561930734801,
+      "trainResponseGoldMeanRank": 139.3,
+      "trainRowsWithAnyCorrectResponseToken": 0,
+      "trainRowsWithExactResponse": 0,
+      "rows": [
+        {
+          "id": "train-one",
+          "role": "TRAIN",
+          "status": "MEASURED",
+          "encodedLength": 36,
+          "score": {
+            "TargetCount": 35,
+            "NllSum": 232.67068235839153,
+            "NllMean": 6.64773378166833,
+            "CorrectTokens": 0,
+            "TokenAccuracy": 0,
+            "ResponseTargetCount": 20,
+            "ResponseNllSum": 134.41090658116022,
+            "ResponseNllMean": 6.720545329058011,
+            "GoldMeanRank": 136.5142857142857,
+            "ResponseGoldMeanRank": 141.85,
+            "ResponseTop1Correct": 0,
+            "TeacherForcedResponseExact": false
+          }
+        },
+        {
+          "id": "train-two",
+          "role": "TRAIN",
+          "status": "MEASURED",
+          "encodedLength": 36,
+          "score": {
+            "TargetCount": 35,
+            "NllSum": 225.41169094549127,
+            "NllMean": 6.440334027014036,
+            "CorrectTokens": 0,
+            "TokenAccuracy": 0,
+            "ResponseTargetCount": 20,
+            "ResponseNllSum": 133.17157064823184,
+            "ResponseNllMean": 6.658578532411592,
+            "GoldMeanRank": 123.85714285714286,
+            "ResponseGoldMeanRank": 136.75,
+            "ResponseTop1Correct": 0,
+            "TeacherForcedResponseExact": false
+          }
+        },
+        {
+          "id": "train-long",
+          "role": "DEFERRED",
+          "status": "NOT_SCORED_OVER_CONTEXT",
+          "encodedLength": 221
+        },
+        {
+          "id": "heldout-three",
+          "role": "EXAM",
+          "status": "MEASURED",
+          "encodedLength": 40,
+          "score": {
+            "TargetCount": 39,
+            "NllSum": 239.95723001087882,
+            "NllMean": 6.152749487458431,
+            "CorrectTokens": 0,
+            "TokenAccuracy": 0,
+            "ResponseTargetCount": 22,
+            "ResponseNllSum": 133.80247116590704,
+            "ResponseNllMean": 6.081930507541229,
+            "GoldMeanRank": 111.3076923076923,
+            "ResponseGoldMeanRank": 108.45454545454545,
+            "ResponseTop1Correct": 0,
+            "TeacherForcedResponseExact": false
+          }
+        },
+        {
+          "id": "heldout-four",
+          "role": "EXAM",
+          "status": "MEASURED",
+          "encodedLength": 38,
+          "score": {
+            "TargetCount": 37,
+            "NllSum": 243.09977545247133,
+            "NllMean": 6.570264201418144,
+            "CorrectTokens": 0,
+            "TokenAccuracy": 0,
+            "ResponseTargetCount": 21,
+            "ResponseNllSum": 142.50363243992905,
+            "ResponseNllMean": 6.78588725904424,
+            "GoldMeanRank": 130.72972972972974,
+            "ResponseGoldMeanRank": 139.42857142857142,
+            "ResponseTop1Correct": 0,
+            "TeacherForcedResponseExact": false
+          }
+        },
+        {
+          "id": "control-branch",
+          "role": "CONTROL",
+          "status": "MEASURED",
+          "encodedLength": 44,
+          "score": {
+            "TargetCount": 43,
+            "NllSum": 274.0963879496204,
+            "NllMean": 6.374334603479545,
+            "CorrectTokens": 0,
+            "TokenAccuracy": 0,
+            "ResponseTargetCount": 28,
+            "ResponseNllSum": 179.4607298067637,
+            "ResponseNllMean": 6.40931177881299,
+            "GoldMeanRank": 124.27906976744185,
+            "ResponseGoldMeanRank": 126.82142857142857,
+            "ResponseTop1Correct": 0,
+            "TeacherForcedResponseExact": false
+          }
+        }
+      ]
+    },
+    {
+      "updates": 2,
+      "trainResponseNllMean": 6.684999711464082,
+      "trainResponseGoldMeanRank": 138.925,
+      "trainRowsWithAnyCorrectResponseToken": 0,
+      "trainRowsWithExactResponse": 0,
+      "rows": [
+        {
+          "id": "train-one",
+          "role": "TRAIN",
+          "status": "MEASURED",
+          "encodedLength": 36,
+          "score": {
+            "TargetCount": 35,
+            "NllSum": 232.49840905216334,
+            "NllMean": 6.6428116872046665,
+            "CorrectTokens": 0,
+            "TokenAccuracy": 0,
+            "ResponseTargetCount": 20,
+            "ResponseNllSum": 134.3024505762233,
+            "ResponseNllMean": 6.715122528811165,
+            "GoldMeanRank": 136.11428571428573,
+            "ResponseGoldMeanRank": 141.35,
+            "ResponseTop1Correct": 0,
+            "TeacherForcedResponseExact": false
+          }
+        },
+        {
+          "id": "train-two",
+          "role": "TRAIN",
+          "status": "MEASURED",
+          "encodedLength": 36,
+          "score": {
+            "TargetCount": 35,
+            "NllSum": 225.28805887460175,
+            "NllMean": 6.436801682131478,
+            "CorrectTokens": 0,
+            "TokenAccuracy": 0,
+            "ResponseTargetCount": 20,
+            "ResponseNllSum": 133.09753788233996,
+            "ResponseNllMean": 6.654876894116998,
+            "GoldMeanRank": 123.68571428571428,
+            "ResponseGoldMeanRank": 136.5,
+            "ResponseTop1Correct": 0,
+            "TeacherForcedResponseExact": false
+          }
+        },
+        {
+          "id": "train-long",
+          "role": "DEFERRED",
+          "status": "NOT_SCORED_OVER_CONTEXT",
+          "encodedLength": 221
+        },
+        {
+          "id": "heldout-three",
+          "role": "EXAM",
+          "status": "MEASURED",
+          "encodedLength": 40,
+          "score": {
+            "TargetCount": 39,
+            "NllSum": 239.84840378619455,
+            "NllMean": 6.149959071440886,
+            "CorrectTokens": 0,
+            "TokenAccuracy": 0,
+            "ResponseTargetCount": 22,
+            "ResponseNllSum": 133.7488454234917,
+            "ResponseNllMean": 6.079492973795078,
+            "GoldMeanRank": 111.12820512820512,
+            "ResponseGoldMeanRank": 108.22727272727273,
+            "ResponseTop1Correct": 0,
+            "TeacherForcedResponseExact": false
+          }
+        },
+        {
+          "id": "heldout-four",
+          "role": "EXAM",
+          "status": "MEASURED",
+          "encodedLength": 38,
+          "score": {
+            "TargetCount": 37,
+            "NllSum": 243.0007637432204,
+            "NllMean": 6.567588209276227,
+            "CorrectTokens": 0,
+            "TokenAccuracy": 0,
+            "ResponseTargetCount": 21,
+            "ResponseNllSum": 142.4478334926802,
+            "ResponseNllMean": 6.783230166318104,
+            "GoldMeanRank": 130.45945945945945,
+            "ResponseGoldMeanRank": 139,
+            "ResponseTop1Correct": 0,
+            "TeacherForcedResponseExact": false
+          }
+        },
+        {
+          "id": "control-branch",
+          "role": "CONTROL",
+          "status": "MEASURED",
+          "encodedLength": 44,
+          "score": {
+            "TargetCount": 43,
+            "NllSum": 274.0177966415127,
+            "NllMean": 6.37250689863983,
+            "CorrectTokens": 0,
+            "TokenAccuracy": 0,
+            "ResponseTargetCount": 28,
+            "ResponseNllSum": 179.42527292200472,
+            "ResponseNllMean": 6.408045461500168,
+            "GoldMeanRank": 124.11627906976744,
+            "ResponseGoldMeanRank": 126.64285714285714,
+            "ResponseTop1Correct": 0,
+            "TeacherForcedResponseExact": false
+          }
+        }
+      ]
+    },
+    {
+      "updates": 10,
+      "trainResponseNllMean": 6.66807274729712,
+      "trainResponseGoldMeanRank": 137.85,
+      "trainRowsWithAnyCorrectResponseToken": 0,
+      "trainRowsWithExactResponse": 0,
+      "rows": [
+        {
+          "id": "train-one",
+          "role": "TRAIN",
+          "status": "MEASURED",
+          "encodedLength": 36,
+          "score": {
+            "TargetCount": 35,
+            "NllSum": 231.8862882984891,
+            "NllMean": 6.625322522813974,
+            "CorrectTokens": 0,
+            "TokenAccuracy": 0,
+            "ResponseTargetCount": 20,
+            "ResponseNllSum": 133.95691602068317,
+            "ResponseNllMean": 6.697845801034158,
+            "GoldMeanRank": 135.02857142857144,
+            "ResponseGoldMeanRank": 140.25,
+            "ResponseTop1Correct": 0,
+            "TeacherForcedResponseExact": false
+          }
+        },
+        {
+          "id": "train-two",
+          "role": "TRAIN",
+          "status": "MEASURED",
+          "encodedLength": 36,
+          "score": {
+            "TargetCount": 35,
+            "NllSum": 224.72437991726792,
+            "NllMean": 6.4206965690647975,
+            "CorrectTokens": 0,
+            "TokenAccuracy": 0,
+            "ResponseTargetCount": 20,
+            "ResponseNllSum": 132.76599387120163,
+            "ResponseNllMean": 6.638299693560081,
+            "GoldMeanRank": 122.74285714285715,
+            "ResponseGoldMeanRank": 135.45,
+            "ResponseTop1Correct": 0,
+            "TeacherForcedResponseExact": false
+          }
+        },
+        {
+          "id": "train-long",
+          "role": "DEFERRED",
+          "status": "NOT_SCORED_OVER_CONTEXT",
+          "encodedLength": 221
+        },
+        {
+          "id": "heldout-three",
+          "role": "EXAM",
+          "status": "MEASURED",
+          "encodedLength": 40,
+          "score": {
+            "TargetCount": 39,
+            "NllSum": 239.36146676757065,
+            "NllMean": 6.137473506860786,
+            "CorrectTokens": 0,
+            "TokenAccuracy": 0,
+            "ResponseTargetCount": 22,
+            "ResponseNllSum": 133.50972256899044,
+            "ResponseNllMean": 6.068623753135929,
+            "GoldMeanRank": 110.02564102564102,
+            "ResponseGoldMeanRank": 107.04545454545455,
+            "ResponseTop1Correct": 0,
+            "TeacherForcedResponseExact": false
+          }
+        },
+        {
+          "id": "heldout-four",
+          "role": "EXAM",
+          "status": "MEASURED",
+          "encodedLength": 38,
+          "score": {
+            "TargetCount": 37,
+            "NllSum": 242.57915916346408,
+            "NllMean": 6.556193490904435,
+            "CorrectTokens": 0,
+            "TokenAccuracy": 0,
+            "ResponseTargetCount": 21,
+            "ResponseNllSum": 142.21564700967616,
+            "ResponseNllMean": 6.772173667127436,
+            "GoldMeanRank": 129.94594594594594,
+            "ResponseGoldMeanRank": 138.57142857142858,
+            "ResponseTop1Correct": 0,
+            "TeacherForcedResponseExact": false
+          }
+        },
+        {
+          "id": "control-branch",
+          "role": "CONTROL",
+          "status": "MEASURED",
+          "encodedLength": 44,
+          "score": {
+            "TargetCount": 43,
+            "NllSum": 273.6790411613455,
+            "NllMean": 6.3646288642173365,
+            "CorrectTokens": 0,
+            "TokenAccuracy": 0,
+            "ResponseTargetCount": 28,
+            "ResponseNllSum": 179.2857913345475,
+            "ResponseNllMean": 6.403063976233839,
+            "GoldMeanRank": 123.5813953488372,
+            "ResponseGoldMeanRank": 126.10714285714286,
+            "ResponseTop1Correct": 0,
+            "TeacherForcedResponseExact": false
+          }
+        }
+      ]
+    },
+    {
+      "updates": 50,
+      "trainResponseNllMean": 6.570728789684427,
+      "trainResponseGoldMeanRank": 131.55,
+      "trainRowsWithAnyCorrectResponseToken": 0,
+      "trainRowsWithExactResponse": 0,
+      "rows": [
+        {
+          "id": "train-one",
+          "role": "TRAIN",
+          "status": "MEASURED",
+          "encodedLength": 36,
+          "score": {
+            "TargetCount": 35,
+            "NllSum": 228.65965973499132,
+            "NllMean": 6.533133135285467,
+            "CorrectTokens": 0,
+            "TokenAccuracy": 0,
+            "ResponseTargetCount": 20,
+            "ResponseNllSum": 131.94456379872136,
+            "ResponseNllMean": 6.597228189936068,
+            "GoldMeanRank": 129.65714285714284,
+            "ResponseGoldMeanRank": 133.85,
+            "ResponseTop1Correct": 0,
+            "TeacherForcedResponseExact": false
+          }
+        },
+        {
+          "id": "train-two",
+          "role": "TRAIN",
+          "status": "MEASURED",
+          "encodedLength": 36,
+          "score": {
+            "TargetCount": 35,
+            "NllSum": 221.85788332789653,
+            "NllMean": 6.338796666511329,
+            "CorrectTokens": 0,
+            "TokenAccuracy": 0,
+            "ResponseTargetCount": 20,
+            "ResponseNllSum": 130.88458778865572,
+            "ResponseNllMean": 6.544229389432786,
+            "GoldMeanRank": 117.82857142857142,
+            "ResponseGoldMeanRank": 129.25,
+            "ResponseTop1Correct": 0,
+            "TeacherForcedResponseExact": false
+          }
+        },
+        {
+          "id": "train-long",
+          "role": "DEFERRED",
+          "status": "NOT_SCORED_OVER_CONTEXT",
+          "encodedLength": 221
+        },
+        {
+          "id": "heldout-three",
+          "role": "EXAM",
+          "status": "MEASURED",
+          "encodedLength": 40,
+          "score": {
+            "TargetCount": 39,
+            "NllSum": 237.1670530671498,
+            "NllMean": 6.081206488901277,
+            "CorrectTokens": 0,
+            "TokenAccuracy": 0,
+            "ResponseTargetCount": 22,
+            "ResponseNllSum": 132.35153849591697,
+            "ResponseNllMean": 6.01597902254168,
+            "GoldMeanRank": 106.74358974358974,
+            "ResponseGoldMeanRank": 103.81818181818181,
+            "ResponseTop1Correct": 0,
+            "TeacherForcedResponseExact": false
+          }
+        },
+        {
+          "id": "heldout-four",
+          "role": "EXAM",
+          "status": "MEASURED",
+          "encodedLength": 38,
+          "score": {
+            "TargetCount": 37,
+            "NllSum": 240.5233667935486,
+            "NllMean": 6.500631534960773,
+            "CorrectTokens": 0,
+            "TokenAccuracy": 0,
+            "ResponseTargetCount": 21,
+            "ResponseNllSum": 140.91588074118928,
+            "ResponseNllMean": 6.710280035294728,
+            "GoldMeanRank": 127.4054054054054,
+            "ResponseGoldMeanRank": 135.52380952380952,
+            "ResponseTop1Correct": 0,
+            "TeacherForcedResponseExact": false
+          }
+        },
+        {
+          "id": "control-branch",
+          "role": "CONTROL",
+          "status": "MEASURED",
+          "encodedLength": 44,
+          "score": {
+            "TargetCount": 43,
+            "NllSum": 272.22410901738647,
+            "NllMean": 6.330793232962476,
+            "CorrectTokens": 0,
+            "TokenAccuracy": 0,
+            "ResponseTargetCount": 28,
+            "ResponseNllSum": 178.62133345573983,
+            "ResponseNllMean": 6.379333337704994,
+            "GoldMeanRank": 121.76744186046511,
+            "ResponseGoldMeanRank": 124.60714285714286,
+            "ResponseTop1Correct": 0,
+            "TeacherForcedResponseExact": false
+          }
+        }
+      ]
+    },
+    {
+      "updates": 200,
+      "trainResponseNllMean": 6.068864388890082,
+      "trainResponseGoldMeanRank": 101.875,
+      "trainRowsWithAnyCorrectResponseToken": 0,
+      "trainRowsWithExactResponse": 0,
+      "rows": [
+        {
+          "id": "train-one",
+          "role": "TRAIN",
+          "status": "MEASURED",
+          "encodedLength": 36,
+          "score": {
+            "TargetCount": 35,
+            "NllSum": 213.1116422027265,
+            "NllMean": 6.088904062935043,
+            "CorrectTokens": 0,
+            "TokenAccuracy": 0,
+            "ResponseTargetCount": 20,
+            "ResponseNllSum": 120.22185859855558,
+            "ResponseNllMean": 6.011092929927779,
+            "GoldMeanRank": 104.17142857142858,
+            "ResponseGoldMeanRank": 100.15,
+            "ResponseTop1Correct": 0,
+            "TeacherForcedResponseExact": false
+          }
+        },
+        {
+          "id": "train-two",
+          "role": "TRAIN",
+          "status": "MEASURED",
+          "encodedLength": 36,
+          "score": {
+            "TargetCount": 35,
+            "NllSum": 211.01322858439204,
+            "NllMean": 6.028949388125487,
+            "CorrectTokens": 0,
+            "TokenAccuracy": 0,
+            "ResponseTargetCount": 20,
+            "ResponseNllSum": 122.53271695704774,
+            "ResponseNllMean": 6.126635847852387,
+            "GoldMeanRank": 100.6,
+            "ResponseGoldMeanRank": 103.6,
+            "ResponseTop1Correct": 0,
+            "TeacherForcedResponseExact": false
+          }
+        },
+        {
+          "id": "train-long",
+          "role": "DEFERRED",
+          "status": "NOT_SCORED_OVER_CONTEXT",
+          "encodedLength": 221
+        },
+        {
+          "id": "heldout-three",
+          "role": "EXAM",
+          "status": "MEASURED",
+          "encodedLength": 40,
+          "score": {
+            "TargetCount": 39,
+            "NllSum": 230.85405567952643,
+            "NllMean": 5.919334761013498,
+            "CorrectTokens": 0,
+            "TokenAccuracy": 0,
+            "ResponseTargetCount": 22,
+            "ResponseNllSum": 127.85574486092891,
+            "ResponseNllMean": 5.81162476640586,
+            "GoldMeanRank": 97.87179487179488,
+            "ResponseGoldMeanRank": 91.5,
+            "ResponseTop1Correct": 0,
+            "TeacherForcedResponseExact": false
+          }
+        },
+        {
+          "id": "heldout-four",
+          "role": "EXAM",
+          "status": "MEASURED",
+          "encodedLength": 38,
+          "score": {
+            "TargetCount": 37,
+            "NllSum": 233.20960638241667,
+            "NllMean": 6.3029623346599095,
+            "CorrectTokens": 1,
+            "TokenAccuracy": 0.02702702702702703,
+            "ResponseTargetCount": 21,
+            "ResponseNllSum": 134.6461597149182,
+            "ResponseNllMean": 6.411721891186581,
+            "GoldMeanRank": 117.94594594594595,
+            "ResponseGoldMeanRank": 121.71428571428571,
+            "ResponseTop1Correct": 1,
+            "TeacherForcedResponseExact": false
+          }
+        },
+        {
+          "id": "control-branch",
+          "role": "CONTROL",
+          "status": "MEASURED",
+          "encodedLength": 44,
+          "score": {
+            "TargetCount": 43,
+            "NllSum": 267.5599842591219,
+            "NllMean": 6.222325215328416,
+            "CorrectTokens": 0,
+            "TokenAccuracy": 0,
+            "ResponseTargetCount": 28,
+            "ResponseNllSum": 175.61592788535708,
+            "ResponseNllMean": 6.271997424477038,
+            "GoldMeanRank": 113.86046511627907,
+            "ResponseGoldMeanRank": 114.46428571428571,
+            "ResponseTop1Correct": 0,
+            "TeacherForcedResponseExact": false
+          }
+        }
+      ]
+    },
+    {
+      "updates": 1000,
+      "trainResponseNllMean": 4.766696420187372,
+      "trainResponseGoldMeanRank": 51.825,
+      "trainRowsWithAnyCorrectResponseToken": 2,
+      "trainRowsWithExactResponse": 0,
+      "rows": [
+        {
+          "id": "train-one",
+          "role": "TRAIN",
+          "status": "MEASURED",
+          "encodedLength": 36,
+          "score": {
+            "TargetCount": 35,
+            "NllSum": 171.2701661891321,
+            "NllMean": 4.893433319689489,
+            "CorrectTokens": 2,
+            "TokenAccuracy": 0.05714285714285714,
+            "ResponseTargetCount": 20,
+            "ResponseNllSum": 94.23883485332544,
+            "ResponseNllMean": 4.711941742666272,
+            "GoldMeanRank": 50.68571428571428,
+            "ResponseGoldMeanRank": 46.25,
+            "ResponseTop1Correct": 2,
+            "TeacherForcedResponseExact": false
+          }
+        },
+        {
+          "id": "train-two",
+          "role": "TRAIN",
+          "status": "MEASURED",
+          "encodedLength": 36,
+          "score": {
+            "TargetCount": 35,
+            "NllSum": 174.04611497302528,
+            "NllMean": 4.972746142086437,
+            "CorrectTokens": 1,
+            "TokenAccuracy": 0.02857142857142857,
+            "ResponseTargetCount": 20,
+            "ResponseNllSum": 96.42902195416943,
+            "ResponseNllMean": 4.821451097708471,
+            "GoldMeanRank": 59.628571428571426,
+            "ResponseGoldMeanRank": 57.4,
+            "ResponseTop1Correct": 1,
+            "TeacherForcedResponseExact": false
+          }
+        },
+        {
+          "id": "train-long",
+          "role": "DEFERRED",
+          "status": "NOT_SCORED_OVER_CONTEXT",
+          "encodedLength": 221
+        },
+        {
+          "id": "heldout-three",
+          "role": "EXAM",
+          "status": "MEASURED",
+          "encodedLength": 40,
+          "score": {
+            "TargetCount": 39,
+            "NllSum": 219.0612264535883,
+            "NllMean": 5.616954524450982,
+            "CorrectTokens": 0,
+            "TokenAccuracy": 0,
+            "ResponseTargetCount": 22,
+            "ResponseNllSum": 121.6105283500697,
+            "ResponseNllMean": 5.527751288639532,
+            "GoldMeanRank": 83.56410256410257,
+            "ResponseGoldMeanRank": 78.54545454545455,
+            "ResponseTop1Correct": 0,
+            "TeacherForcedResponseExact": false
+          }
+        },
+        {
+          "id": "heldout-four",
+          "role": "EXAM",
+          "status": "MEASURED",
+          "encodedLength": 38,
+          "score": {
+            "TargetCount": 37,
+            "NllSum": 212.90108659956982,
+            "NllMean": 5.754083421609995,
+            "CorrectTokens": 0,
+            "TokenAccuracy": 0,
+            "ResponseTargetCount": 21,
+            "ResponseNllSum": 121.15150882801477,
+            "ResponseNllMean": 5.769119468000703,
+            "GoldMeanRank": 90.83783783783784,
+            "ResponseGoldMeanRank": 92.71428571428571,
+            "ResponseTop1Correct": 0,
+            "TeacherForcedResponseExact": false
+          }
+        },
+        {
+          "id": "control-branch",
+          "role": "CONTROL",
+          "status": "MEASURED",
+          "encodedLength": 44,
+          "score": {
+            "TargetCount": 43,
+            "NllSum": 247.33596677090506,
+            "NllMean": 5.751999227230351,
+            "CorrectTokens": 0,
+            "TokenAccuracy": 0,
+            "ResponseTargetCount": 28,
+            "ResponseNllSum": 162.62297440791227,
+            "ResponseNllMean": 5.8079633717111525,
+            "GoldMeanRank": 92.13953488372093,
+            "ResponseGoldMeanRank": 95.85714285714286,
+            "ResponseTop1Correct": 0,
+            "TeacherForcedResponseExact": false
+          }
+        }
+      ]
+    }
+  ],
+  "limitations": [
+    "\u0414\u0438\u0430\u0433\u043D\u043E\u0441\u0442\u0438\u0447\u0435\u0441\u043A\u0430\u044F \u043F\u0440\u043E\u0431\u0430, \u043D\u0435 A/B \u043E\u043F\u044B\u0442 \u0438 \u043D\u0435 \u0437\u0430\u044F\u0432\u043B\u0435\u043D\u0438\u0435 \u043E\u0431 \u0443\u0441\u043F\u0435\u0445\u0435 \u043F\u0440\u043E\u0434\u0443\u043A\u0442\u0430",
+    "\u041E\u0434\u0438\u043D \u043F\u0440\u043E\u0433\u043E\u043D; \u0432\u0440\u0435\u043C\u044F \u0438 \u043F\u0440\u043E\u0446\u0435\u0441\u0441\u043E\u0440\u043D\u043E\u0435 \u0432\u0440\u0435\u043C\u044F \u0437\u0434\u0435\u0441\u044C \u043D\u0435 \u0438\u0437\u043C\u0435\u0440\u044F\u044E\u0442\u0441\u044F \u0438 \u043D\u0435 \u0441\u0440\u0430\u0432\u043D\u0438\u0432\u0430\u044E\u0442\u0441\u044F",
+    "\u0414\u043B\u0438\u043D\u043D\u0430\u044F \u0441\u0442\u0440\u043E\u043A\u0430 \u043D\u0435 \u043E\u0431\u0443\u0447\u0430\u0435\u0442\u0441\u044F \u0438 \u043D\u0435 \u043E\u0446\u0435\u043D\u0438\u0432\u0430\u0435\u0442\u0441\u044F, \u043A\u0430\u043A \u0438 \u0432 \u043F\u043B\u0435\u0447\u0435 B"
+  ]
+}

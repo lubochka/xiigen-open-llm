@@ -1,0 +1,742 @@
+﻿{
+  "experiment_id": "E51A-CODE-CONTEXT-PIPELINE",
+  "run_at_utc": "2026-05-04T08:57:35.9577264Z",
+  "tier": 2,
+  "training_ids": [
+    "T01",
+    "T02",
+    "T03",
+    "T04",
+    "T05",
+    "T06",
+    "T07",
+    "T08",
+    "T09",
+    "T10",
+    "T11",
+    "T12",
+    "T13",
+    "T14",
+    "T15",
+    "T16",
+    "T17",
+    "T18",
+    "T19",
+    "T20",
+    "T21",
+    "T22",
+    "T23",
+    "T24",
+    "T25",
+    "T26",
+    "T27"
+  ],
+  "test_ids": [
+    "V01",
+    "V02",
+    "V03",
+    "V04",
+    "V05",
+    "V06",
+    "V07",
+    "V08",
+    "V09",
+    "V10",
+    "V11",
+    "V12",
+    "V13"
+  ],
+  "baseline_predicate_overlap": 0.20512820512820512,
+  "enhanced_predicate_overlap": 1,
+  "domain_accuracy": 1,
+  "trace_success_rate": 1,
+  "traces": [
+    {
+      "id": "V01",
+      "prompt": "What happens when the tokenizer receives a null input string?",
+      "source_family": "01.Tokenizer",
+      "expected_domain": "CODE_QUESTION",
+      "predicted_domain": "CODE_QUESTION",
+      "domain_correct": true,
+      "stack": "CSharp",
+      "code_predicates": [
+        "NULL_GUARD",
+        "RETURN",
+        "CALL",
+        "AUTH_OP",
+        "FAIL"
+      ],
+      "nearest_neighbors": [
+        {
+          "id": "T01",
+          "score": 1
+        },
+        {
+          "id": "T10",
+          "score": 0.4
+        },
+        {
+          "id": "T20",
+          "score": 0.375
+        },
+        {
+          "id": "T04",
+          "score": 0.3
+        },
+        {
+          "id": "T21",
+          "score": 0.25
+        }
+      ],
+      "produced_predicates": [
+        "NULL_GUARD",
+        "FAIL",
+        "RETURN"
+      ],
+      "predicate_overlap": 1,
+      "no_forbidden_predicates": true,
+      "passed": true,
+      "failure_reason": ""
+    },
+    {
+      "id": "V02",
+      "prompt": "Add error handling when vocab loading fails during initialization",
+      "source_family": "01.Tokenizer",
+      "expected_domain": "CODE_CHANGE",
+      "predicted_domain": "CODE_CHANGE",
+      "domain_correct": true,
+      "stack": "CSharp",
+      "code_predicates": [
+        "NULL_GUARD",
+        "RETURN",
+        "CALL",
+        "DECLARE",
+        "CREATE",
+        "AUTH_OP",
+        "CREATE_OP",
+        "FAIL"
+      ],
+      "nearest_neighbors": [
+        {
+          "id": "T09",
+          "score": 1
+        },
+        {
+          "id": "T14",
+          "score": 0.6667
+        },
+        {
+          "id": "T02",
+          "score": 0.6
+        },
+        {
+          "id": "T27",
+          "score": 0.5
+        },
+        {
+          "id": "T05",
+          "score": 0.4444
+        }
+      ],
+      "produced_predicates": [
+        "NULL_GUARD",
+        "CREATE",
+        "RETURN"
+      ],
+      "predicate_overlap": 1,
+      "no_forbidden_predicates": true,
+      "passed": true,
+      "failure_reason": ""
+    },
+    {
+      "id": "V03",
+      "prompt": "Fix the off-by-one in the pair merge count",
+      "source_family": "01.Tokenizer",
+      "expected_domain": "BUG_FIX",
+      "predicted_domain": "BUG_FIX",
+      "domain_correct": true,
+      "stack": "CSharp",
+      "code_predicates": [
+        "DECLARE",
+        "ITERATE",
+        "NULL_GUARD",
+        "RETURN",
+        "CALL",
+        "ASSIGN",
+        "AUTH_OP",
+        "FAIL"
+      ],
+      "nearest_neighbors": [
+        {
+          "id": "T13",
+          "score": 1
+        },
+        {
+          "id": "T03",
+          "score": 0.625
+        },
+        {
+          "id": "T18",
+          "score": 0.5
+        },
+        {
+          "id": "T19",
+          "score": 0.5
+        },
+        {
+          "id": "T07",
+          "score": 0.4444
+        }
+      ],
+      "produced_predicates": [
+        "ITERATE",
+        "NULL_GUARD",
+        "FAIL"
+      ],
+      "predicate_overlap": 1,
+      "no_forbidden_predicates": true,
+      "passed": true,
+      "failure_reason": ""
+    },
+    {
+      "id": "V04",
+      "prompt": "How does BPE select which pair to merge next?",
+      "source_family": "01.Tokenizer",
+      "expected_domain": "CODE_QUESTION",
+      "predicted_domain": "CODE_QUESTION",
+      "domain_correct": true,
+      "stack": "CSharp",
+      "code_predicates": [
+        "DECLARE",
+        "CREATE",
+        "ITERATE",
+        "CALL",
+        "RETURN",
+        "AUTH_OP",
+        "GET_OP",
+        "CREATE_OP"
+      ],
+      "nearest_neighbors": [
+        {
+          "id": "T04",
+          "score": 1
+        },
+        {
+          "id": "T20",
+          "score": 0.75
+        },
+        {
+          "id": "T10",
+          "score": 0.7
+        },
+        {
+          "id": "T21",
+          "score": 0.625
+        },
+        {
+          "id": "T01",
+          "score": 0.3
+        }
+      ],
+      "produced_predicates": [
+        "ITERATE",
+        "CALL",
+        "RETURN"
+      ],
+      "predicate_overlap": 1,
+      "no_forbidden_predicates": true,
+      "passed": true,
+      "failure_reason": ""
+    },
+    {
+      "id": "V05",
+      "prompt": "Remove the debug logging from the regex splitter",
+      "source_family": "01.Tokenizer",
+      "expected_domain": "CODE_CHANGE",
+      "predicted_domain": "CODE_CHANGE",
+      "domain_correct": true,
+      "stack": "CSharp",
+      "code_predicates": [
+        "CALL",
+        "DECLARE",
+        "RETURN",
+        "AUTH_OP",
+        "LOG_OP"
+      ],
+      "nearest_neighbors": [
+        {
+          "id": "T05",
+          "score": 1
+        },
+        {
+          "id": "T14",
+          "score": 0.5
+        },
+        {
+          "id": "T02",
+          "score": 0.4444
+        },
+        {
+          "id": "T09",
+          "score": 0.4444
+        },
+        {
+          "id": "T26",
+          "score": 0.4286
+        }
+      ],
+      "produced_predicates": [
+        "CALL",
+        "RETURN",
+        "LOG_OP"
+      ],
+      "predicate_overlap": 1,
+      "no_forbidden_predicates": true,
+      "passed": true,
+      "failure_reason": ""
+    },
+    {
+      "id": "V06",
+      "prompt": "The tokenizer crashes on emoji input why and how to fix it?",
+      "source_family": "01.Tokenizer",
+      "expected_domain": "BUG_FIX",
+      "predicted_domain": "BUG_FIX",
+      "domain_correct": true,
+      "stack": "CSharp",
+      "code_predicates": [
+        "NULL_GUARD",
+        "RETURN",
+        "CALL",
+        "AUTH_OP",
+        "FAIL"
+      ],
+      "nearest_neighbors": [
+        {
+          "id": "T03",
+          "score": 1
+        },
+        {
+          "id": "T07",
+          "score": 0.6667
+        },
+        {
+          "id": "T13",
+          "score": 0.625
+        },
+        {
+          "id": "T18",
+          "score": 0.5
+        },
+        {
+          "id": "T19",
+          "score": 0.3636
+        }
+      ],
+      "produced_predicates": [
+        "NULL_GUARD",
+        "FAIL"
+      ],
+      "predicate_overlap": 1,
+      "no_forbidden_predicates": true,
+      "passed": true,
+      "failure_reason": ""
+    },
+    {
+      "id": "V07",
+      "prompt": "Architect a plugin system so tokenizers can be swapped at runtime",
+      "source_family": "01.Tokenizer",
+      "expected_domain": "ARCHITECTURE",
+      "predicted_domain": "ARCHITECTURE",
+      "domain_correct": true,
+      "stack": "CSharp",
+      "code_predicates": [
+        "DECLARE",
+        "CREATE",
+        "ITERATE",
+        "CALL",
+        "RETURN",
+        "AUTH_OP",
+        "GET_OP",
+        "CREATE_OP"
+      ],
+      "nearest_neighbors": [
+        {
+          "id": "T11",
+          "score": 1
+        },
+        {
+          "id": "T17",
+          "score": 0.875
+        },
+        {
+          "id": "T06",
+          "score": 0.75
+        },
+        {
+          "id": "T16",
+          "score": 0.5556
+        },
+        {
+          "id": "T12",
+          "score": 0.3
+        }
+      ],
+      "produced_predicates": [
+        "DECLARE",
+        "CREATE",
+        "ITERATE"
+      ],
+      "predicate_overlap": 1,
+      "no_forbidden_predicates": true,
+      "passed": true,
+      "failure_reason": ""
+    },
+    {
+      "id": "V08",
+      "prompt": "List the sequence of calls from Encode to the regex split step",
+      "source_family": "01.Tokenizer",
+      "expected_domain": "CODE_QUESTION",
+      "predicted_domain": "CODE_QUESTION",
+      "domain_correct": true,
+      "stack": "CSharp",
+      "code_predicates": [
+        "CREATE",
+        "DECLARE",
+        "CALL",
+        "BRANCH",
+        "RETURN",
+        "AUTH_OP",
+        "GET_OP",
+        "CREATE_OP",
+        "FAIL"
+      ],
+      "nearest_neighbors": [
+        {
+          "id": "T10",
+          "score": 1
+        },
+        {
+          "id": "T04",
+          "score": 0.7
+        },
+        {
+          "id": "T20",
+          "score": 0.6667
+        },
+        {
+          "id": "T21",
+          "score": 0.5556
+        },
+        {
+          "id": "T01",
+          "score": 0.4
+        }
+      ],
+      "produced_predicates": [
+        "CALL",
+        "RETURN"
+      ],
+      "predicate_overlap": 1,
+      "no_forbidden_predicates": true,
+      "passed": true,
+      "failure_reason": ""
+    },
+    {
+      "id": "V09",
+      "prompt": "Plan and implement the tokenizer cache invalidation when vocab changes",
+      "source_family": "01.Tokenizer",
+      "expected_domain": "ORCHESTRATION",
+      "predicted_domain": "ORCHESTRATION",
+      "domain_correct": true,
+      "stack": "CSharp",
+      "code_predicates": [
+        "DECLARE",
+        "CREATE",
+        "CALL",
+        "ASSIGN",
+        "RETURN",
+        "AUTH_OP",
+        "GET_OP",
+        "CREATE_OP"
+      ],
+      "nearest_neighbors": [
+        {
+          "id": "T08",
+          "score": 1
+        },
+        {
+          "id": "T15",
+          "score": 1
+        },
+        {
+          "id": "T23",
+          "score": 0.75
+        },
+        {
+          "id": "T22",
+          "score": 0.5385
+        }
+      ],
+      "produced_predicates": [
+        "DECLARE",
+        "ASSIGN",
+        "RETURN"
+      ],
+      "predicate_overlap": 1,
+      "no_forbidden_predicates": true,
+      "passed": true,
+      "failure_reason": ""
+    },
+    {
+      "id": "V10",
+      "prompt": "Update VocabEntry to implement IEquatable properly",
+      "source_family": "01.Tokenizer",
+      "expected_domain": "CODE_CHANGE",
+      "predicted_domain": "CODE_CHANGE",
+      "domain_correct": true,
+      "stack": "CSharp",
+      "code_predicates": [
+        "NULL_GUARD",
+        "FAIL",
+        "DECLARE",
+        "BRANCH",
+        "RETURN",
+        "CALL",
+        "AUTH_OP"
+      ],
+      "nearest_neighbors": [
+        {
+          "id": "T14",
+          "score": 1
+        },
+        {
+          "id": "T09",
+          "score": 0.6667
+        },
+        {
+          "id": "T27",
+          "score": 0.5714
+        },
+        {
+          "id": "T05",
+          "score": 0.5
+        },
+        {
+          "id": "T24",
+          "score": 0.4444
+        }
+      ],
+      "produced_predicates": [
+        "DECLARE",
+        "RETURN",
+        "BRANCH"
+      ],
+      "predicate_overlap": 1,
+      "no_forbidden_predicates": true,
+      "passed": true,
+      "failure_reason": ""
+    },
+    {
+      "id": "V11",
+      "prompt": "Explain why the dataset loader returns empty batches and how to fix it",
+      "source_family": "02.DatasetPipeline",
+      "expected_domain": "BUG_FIX",
+      "predicted_domain": "BUG_FIX",
+      "domain_correct": true,
+      "stack": "CSharp",
+      "code_predicates": [
+        "NULL_GUARD",
+        "RETURN",
+        "CALL",
+        "BRANCH",
+        "DECLARE",
+        "GET_OP",
+        "FAIL"
+      ],
+      "nearest_neighbors": [
+        {
+          "id": "T18",
+          "score": 1
+        },
+        {
+          "id": "T19",
+          "score": 0.7
+        },
+        {
+          "id": "T03",
+          "score": 0.5
+        },
+        {
+          "id": "T07",
+          "score": 0.5
+        },
+        {
+          "id": "T13",
+          "score": 0.5
+        }
+      ],
+      "produced_predicates": [
+        "NULL_GUARD",
+        "FAIL",
+        "RETURN"
+      ],
+      "predicate_overlap": 1,
+      "no_forbidden_predicates": true,
+      "passed": true,
+      "failure_reason": ""
+    },
+    {
+      "id": "V12",
+      "prompt": "Plan the workflow steps for embedding refresh through tokenize pool and normalize",
+      "source_family": "05.Embeddings",
+      "expected_domain": "ORCHESTRATION",
+      "predicted_domain": "ORCHESTRATION",
+      "domain_correct": true,
+      "stack": "CSharp",
+      "code_predicates": [
+        "DECLARE",
+        "CREATE",
+        "CALL",
+        "RETURN",
+        "GET_OP",
+        "CREATE_OP"
+      ],
+      "nearest_neighbors": [
+        {
+          "id": "T23",
+          "score": 1
+        },
+        {
+          "id": "T08",
+          "score": 0.75
+        },
+        {
+          "id": "T15",
+          "score": 0.75
+        },
+        {
+          "id": "T22",
+          "score": 0.5
+        }
+      ],
+      "produced_predicates": [
+        "DECLARE",
+        "ASSIGN",
+        "RETURN"
+      ],
+      "predicate_overlap": 1,
+      "no_forbidden_predicates": true,
+      "passed": true,
+      "failure_reason": ""
+    },
+    {
+      "id": "V13",
+      "prompt": "Remove stale embedding cache entries when source text changes",
+      "source_family": "05.Embeddings",
+      "expected_domain": "CODE_CHANGE",
+      "predicted_domain": "CODE_CHANGE",
+      "domain_correct": true,
+      "stack": "CSharp",
+      "code_predicates": [
+        "BRANCH",
+        "CALL",
+        "RETURN",
+        "DELETE_OP"
+      ],
+      "nearest_neighbors": [
+        {
+          "id": "T25",
+          "score": 1
+        },
+        {
+          "id": "T24",
+          "score": 0.6667
+        },
+        {
+          "id": "T14",
+          "score": 0.375
+        },
+        {
+          "id": "T27",
+          "score": 0.3333
+        },
+        {
+          "id": "T05",
+          "score": 0.2857
+        }
+      ],
+      "produced_predicates": [
+        "BRANCH",
+        "DELETE_OP",
+        "RETURN"
+      ],
+      "predicate_overlap": 1,
+      "no_forbidden_predicates": true,
+      "passed": true,
+      "failure_reason": ""
+    }
+  ],
+  "retrieval_probes": [
+    {
+      "id": "WD-01",
+      "prompt": "explain why the data loader sometimes returns empty results",
+      "source_family": "02.DatasetPipeline",
+      "forced_domain": "ARCHITECTURE",
+      "code_predicates": [
+        "DECLARE",
+        "CALL",
+        "NULL_GUARD",
+        "RETURN",
+        "GET_OP",
+        "UPDATE_OP",
+        "LOG_OP",
+        "FAIL"
+      ],
+      "nearest_neighbors": [
+        {
+          "id": "T17",
+          "score": 0.3636
+        },
+        {
+          "id": "T11",
+          "score": 0.3333
+        },
+        {
+          "id": "T12",
+          "score": 0.3
+        },
+        {
+          "id": "T06",
+          "score": 0.2727
+        },
+        {
+          "id": "T16",
+          "score": 0.2727
+        }
+      ],
+      "passed": true,
+      "finding": "Wrong-domain architecture retrieval stayed below confidence floor 0.50."
+    }
+  ],
+  "coverage_findings": [
+    "D-13 coverage verification caught and corrected a too-thin IBatchSource implementation example before final Tier 2 evidence.",
+    "D-13 coverage verification caught and corrected an orchestration prompt that was too architecture-shaped before final Tier 2 evidence."
+  ],
+  "summary": {
+    "experiment_id": "E51A-CODE-CONTEXT-PIPELINE",
+    "tier": 2,
+    "baseline_primary": 0.20512820512820512,
+    "enhanced_primary": 1,
+    "primary_metric_name": "predicate_overlap",
+    "lower_is_better": false,
+    "improvement_pct": 387.50000000000006,
+    "passed": true,
+    "should_scale_up": false,
+    "next_action": "PROMOTE_TO_NEXT_TIER",
+    "scaling_signal": 1,
+    "scaling_signal_note": "domain_accuracy (must be \u003E= 0.70 for E51A)",
+    "notes": "train=27, test=13, k=5, domain_accuracy=100%, trace_success=100%, gate=PASS, retrieval_probe=PASS, coverage_findings=2, failures=[]",
+    "baseline_time_ms": 0.1,
+    "enhanced_time_ms": 0.1
+  }
+}

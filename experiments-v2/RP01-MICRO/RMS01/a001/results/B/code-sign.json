@@ -1,0 +1,168 @@
+{
+  "experimentId": "RMS-COORD-ALLOC-01",
+  "arm": "B",
+  "profile": "code-sign",
+  "subject": "programming-language-csharp",
+  "task": "integer-subtraction-sign",
+  "mechanism": {
+    "arithmetic_broadcast_index_enabled": true
+  },
+  "sharedStart": {
+    "family": "h64-rms-coordinate",
+    "bundle": "C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/_shared-learned-starts/h64-rms-coordinate/v1/bundle.json",
+    "learningQualified": true,
+    "restoredOptimizerStep": 400,
+    "commonUpdatesHere": 0,
+    "commonReadoutsHere": 0
+  },
+  "before": {
+    "train": [
+      {
+        "id": "T1",
+        "score": {
+          "PromptLength": 21,
+          "GoldId": 43,
+          "ArgmaxId": 43,
+          "Exact": true,
+          "Nll": 1.3478643,
+          "StrictGreaterRank": 1,
+          "OrderRankWithTies": 1
+        }
+      },
+      {
+        "id": "T2",
+        "score": {
+          "PromptLength": 21,
+          "GoldId": 45,
+          "ArgmaxId": 43,
+          "Exact": false,
+          "Nll": 2.428025,
+          "StrictGreaterRank": 2,
+          "OrderRankWithTies": 2
+        }
+      }
+    ],
+    "exam": [
+      {
+        "id": "E1",
+        "score": {
+          "PromptLength": 21,
+          "GoldId": 43,
+          "ArgmaxId": 45,
+          "Exact": false,
+          "Nll": 3.05016,
+          "StrictGreaterRank": 4,
+          "OrderRankWithTies": 4
+        }
+      },
+      {
+        "id": "E2",
+        "score": {
+          "PromptLength": 21,
+          "GoldId": 45,
+          "ArgmaxId": 45,
+          "Exact": true,
+          "Nll": 2.547559,
+          "StrictGreaterRank": 1,
+          "OrderRankWithTies": 1
+        }
+      }
+    ],
+    "trainableSha256": "2eab2cfa6a9b98794d5a126d65f7881b552a7e3a70d3edf7afdedb8e742a9ab6"
+  },
+  "after": {
+    "train": [
+      {
+        "id": "T1",
+        "score": {
+          "PromptLength": 21,
+          "GoldId": 43,
+          "ArgmaxId": 43,
+          "Exact": true,
+          "Nll": 1.3276255,
+          "StrictGreaterRank": 1,
+          "OrderRankWithTies": 1
+        }
+      },
+      {
+        "id": "T2",
+        "score": {
+          "PromptLength": 21,
+          "GoldId": 45,
+          "ArgmaxId": 43,
+          "Exact": false,
+          "Nll": 2.4030497,
+          "StrictGreaterRank": 2,
+          "OrderRankWithTies": 2
+        }
+      }
+    ],
+    "exam": [
+      {
+        "id": "E1",
+        "score": {
+          "PromptLength": 21,
+          "GoldId": 43,
+          "ArgmaxId": 45,
+          "Exact": false,
+          "Nll": 3.0497205,
+          "StrictGreaterRank": 4,
+          "OrderRankWithTies": 4
+        }
+      },
+      {
+        "id": "E2",
+        "score": {
+          "PromptLength": 21,
+          "GoldId": 45,
+          "ArgmaxId": 45,
+          "Exact": true,
+          "Nll": 2.5262718,
+          "StrictGreaterRank": 1,
+          "OrderRankWithTies": 1
+        }
+      }
+    ],
+    "trainableSha256": "006a44c8482de9274aa166110451b5eeee4992074c69735a6e0786572c59db13"
+  },
+  "training": {
+    "updates": 4,
+    "order": [
+      "T1",
+      "T2",
+      "T1",
+      "T2"
+    ],
+    "training_losses": [
+      1.1465623,
+      1.2090048,
+      1.1422932,
+      1.2038769
+    ],
+    "training_losses_note": "online loss measured before the matching update, not an evaluation after the fourth update",
+    "actual_optimizer_step": 404,
+    "actual_parameter_write": true,
+    "frozen_state_unchanged": true
+  },
+  "costs": {
+    "allocatedBytes": 12352616,
+    "wallMs": 91.4881,
+    "cpuMs": 93.75,
+    "gcCollections": {
+      "gen0": 2,
+      "gen1": 1,
+      "gen2": 0
+    },
+    "peakWorkingSetBytes": 42409984,
+    "scope": "measured strictly around the four real training updates; load, readouts and file writes are outside"
+  },
+  "budgetActual": {
+    "optimizerUpdates": 4,
+    "diagnosticForwards": 8,
+    "generate": 0,
+    "dpoSteps": 0
+  },
+  "startedUtc": "2026-10-22T07:12:52.0967524+00:00",
+  "completedUtc": "2026-10-22T07:12:52.4463913+00:00",
+  "limitation": "Four supervised updates on two pinned rows after a shared start; a narrow panel, not general arithmetic competence."
+}

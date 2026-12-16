@@ -1,0 +1,125 @@
+{
+  "check": "P1401-negative-controls-of-this-audit",
+  "sandbox": "C:/Users/usr01/AppData/Local/Temp/claude/b44bbae46294784a/8793fc8d-1332-4588-8161-7473318bae55/scratchpad/row15/nc",
+  "experiment_files_modified": false,
+  "note": "Все подмены выполнены на копиях в отдельной временной папке. Ни один файл опыта не открывался на запись.",
+  "named_controls": [
+    "C1_changed_qv_count_equals_896",
+    "C2_frozen_base_unchanged",
+    "C3_difference_class_proven_cr_before_lf",
+    "C4_s0_declared_hash_matches_card",
+    "C5_per_side_authorship_matches_gold"
+  ],
+  "negative_controls_run": 5,
+  "rejected_as_predicted": 5,
+  "positive_control_passed": true,
+  "results": [
+    {
+      "id": "POSITIVE",
+      "tamper": "нет; нетронутые копии",
+      "named_control": "все пять",
+      "predicted_output": "все контроли проходят, код выхода 0",
+      "observed": {
+        "s0_sha256": "8721dd57b11fa61b11acf37c337611129891a1d3096ae0392a89455d6d58fdec",
+        "size": 320620,
+        "required": 320620,
+        "difference_class": "NONE_SIZE_EXACT",
+        "changed_qv_adapter_values": 896,
+        "changed_frozen_base_values": 0,
+        "per_side_authorship_matches_gold": "2/2"
+      },
+      "failed_controls": [],
+      "exit_code": 0,
+      "verdict": "PASS_AS_PREDICTED"
+    },
+    {
+      "id": "NC-1",
+      "tamper": "одно значение q/v адаптера возвращено к значению S0 (первое значение lora.block_0000.q_proj.lora_a)",
+      "named_control": "C1_changed_qv_count_equals_896",
+      "predicted_output": "changed_qv_adapter_values = 895 вместо 896; отказ с ненулевым кодом",
+      "observed": {
+        "s0_sha256": "8721dd57b11fa61b11acf37c337611129891a1d3096ae0392a89455d6d58fdec",
+        "size": 320620,
+        "required": 320620,
+        "difference_class": "NONE_SIZE_EXACT",
+        "changed_qv_adapter_values": 895,
+        "changed_frozen_base_values": 0,
+        "per_side_authorship_matches_gold": "2/2"
+      },
+      "failed_controls": [
+        "C1_changed_qv_count_equals_896"
+      ],
+      "exit_code": 3,
+      "verdict": "REJECTED_AS_PREDICTED"
+    },
+    {
+      "id": "NC-2",
+      "tamper": "одно значение замороженной основы изменено на +1,0 (первое значение base.token_embedding.weight)",
+      "named_control": "C2_frozen_base_unchanged",
+      "predicted_output": "changed_frozen_base_values = 1 вместо 0; отказ с ненулевым кодом",
+      "observed": {
+        "s0_sha256": "8721dd57b11fa61b11acf37c337611129891a1d3096ae0392a89455d6d58fdec",
+        "size": 320620,
+        "required": 320620,
+        "difference_class": "NONE_SIZE_EXACT",
+        "changed_qv_adapter_values": 896,
+        "changed_frozen_base_values": 1,
+        "per_side_authorship_matches_gold": "2/2"
+      },
+      "failed_controls": [
+        "C2_frozen_base_unchanged"
+      ],
+      "exit_code": 3,
+      "verdict": "REJECTED_AS_PREDICTED"
+    },
+    {
+      "id": "NC-3",
+      "tamper": "удалены 2 байта, не относящиеся к доказанному классу (смещение 503, ни один байт не 0x0D)",
+      "named_control": "C3_difference_class_proven_cr_before_lf",
+      "predicted_output": "класс разницы UNPROVEN, предохранитель прекращает разбор; отказ с ненулевым кодом",
+      "observed": {
+        "s0_sha256": "8721dd57b11fa61b11acf37c337611129891a1d3096ae0392a89455d6d58fdec",
+        "size": 320618,
+        "required": 320620,
+        "cr_deletions": 0,
+        "size_deficit": 2,
+        "difference_class": "UNPROVEN"
+      },
+      "failed_controls": [
+        "C3_difference_class_proven_cr_before_lf"
+      ],
+      "exit_code": 3,
+      "verdict": "REJECTED_AS_PREDICTED"
+    },
+    {
+      "id": "NC-4",
+      "tamper": "в копии S0 перевёрнут один байт",
+      "named_control": "C4_s0_declared_hash_matches_card",
+      "predicted_output": "sha256 копии S0 не равен объявленному картой 8721dd57...; отказ с ненулевым кодом",
+      "observed": {
+        "s0_sha256": "4d847c2ff1fd84f7c016c94f6afd5d682438de626b1c9811dcba36c7d5f08fd0",
+        "card_sha256": "8721dd57b11fa61b11acf37c337611129891a1d3096ae0392a89455d6d58fdec"
+      },
+      "failed_controls": [
+        "C4_s0_declared_hash_matches_card",
+        "C2_frozen_base_unchanged"
+      ],
+      "exit_code": 3,
+      "verdict": "REJECTED_AS_PREDICTED"
+    },
+    {
+      "id": "NC-5",
+      "tamper": "виды авторов выбранной и отклонённой сторон переставлены местами",
+      "named_control": "C5_per_side_authorship_matches_gold",
+      "predicted_output": "совпадение с независимым gold падает с 2/2 до 0/2; отказ с ненулевым кодом",
+      "observed": {
+        "per_side_authorship_matches_gold": "0/2"
+      },
+      "failed_controls": [
+        "C5_per_side_authorship_matches_gold"
+      ],
+      "exit_code": 3,
+      "verdict": "REJECTED_AS_PREDICTED"
+    }
+  ]
+}

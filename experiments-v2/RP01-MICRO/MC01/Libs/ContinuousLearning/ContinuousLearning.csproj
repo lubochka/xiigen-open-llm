@@ -1,0 +1,41 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Experimental copy of 14.ContinuousLearning plus the MC01 bridge. The bridge lives here because the
+       verified loader composition and the friend-only internals are reachable only inside this assembly. -->
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>ContinuousLearning</AssemblyName>
+    <RootNamespace>ContinuousLearning</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <OutputPath>$(MC01HostRoot)/libbin/$(Variant)/$(MSBuildProjectName)/Release/net9.0/</OutputPath>
+    <_FindDependencies>false</_FindDependencies>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="$(MSBuildThisFileDirectory)../DPO/DPO.csproj" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)../TrainingLoop/TrainingLoop.csproj" />
+  </ItemGroup>
+
+  <!-- Original friend declarations kept verbatim; no new friend for the runner. -->
+  <ItemGroup>
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
+      <_Parameter1>42.ProjectWikiDomain</_Parameter1>
+    </AssemblyAttribute>
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
+      <_Parameter1>27.TranslationDomain</_Parameter1>
+    </AssemblyAttribute>
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
+      <_Parameter1>TrainableRouter</_Parameter1>
+    </AssemblyAttribute>
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
+      <_Parameter1>LlmFromScratch.Tests</_Parameter1>
+    </AssemblyAttribute>
+  </ItemGroup>
+
+  <Import Project="$(MC01HostRoot)/Sources.ContinuousLearning.props" />
+  <Import Project="$(MC01HostRoot)/References.props" />
+
+</Project>

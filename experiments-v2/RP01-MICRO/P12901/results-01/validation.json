@@ -1,0 +1,99 @@
+{
+  "accepted": true,
+  "positive_problems": [],
+  "controls_passed": true,
+  "controls": [
+    {
+      "name": "honest-full-package",
+      "expected_accept": true,
+      "accepted": true,
+      "problems": []
+    },
+    {
+      "name": "missing-immediate-poststate",
+      "expected_accept": false,
+      "accepted": false,
+      "problems": [
+        "A-failure: The given key 'A-failure.state.json' was not present in the dictionary.",
+        "A-atomicity: The given key 'A-failure.state.json' was not present in the dictionary."
+      ]
+    },
+    {
+      "name": "missing-final-checkpoint",
+      "expected_accept": false,
+      "accepted": false,
+      "problems": [
+        "checkpoint-bytes: The given key 'A.checkpoint.json' was not present in the dictionary."
+      ]
+    },
+    {
+      "name": "same-count-wrong-target",
+      "expected_accept": false,
+      "accepted": false,
+      "problems": [
+        "A-final: EXACT_TARGET:keep",
+        "checkpoint-bytes: CHECKPOINT_VS_SNAPSHOT"
+      ]
+    },
+    {
+      "name": "mandatory-atomicity-false",
+      "expected_accept": false,
+      "accepted": false,
+      "problems": [
+        "A-atomicity: same_state"
+      ]
+    },
+    {
+      "name": "producer-nonzero",
+      "expected_accept": false,
+      "accepted": false,
+      "problems": [
+        "producer-terminal: NONZERO_EXIT"
+      ]
+    },
+    {
+      "name": "child-nonzero",
+      "expected_accept": false,
+      "accepted": false,
+      "problems": [
+        "child-terminal: NONZERO_EXIT"
+      ]
+    },
+    {
+      "name": "missing-counter-key",
+      "expected_accept": false,
+      "accepted": false,
+      "problems": [
+        "producer-terminal: EXACT_COUNTER_KEYSET_VALUES"
+      ]
+    },
+    {
+      "name": "same-count-wrong-panel-id",
+      "expected_accept": false,
+      "accepted": false,
+      "problems": [
+        "child-answers: PANEL_KEYSET"
+      ]
+    },
+    {
+      "name": "nonfinite-confidence",
+      "expected_accept": false,
+      "accepted": false,
+      "problems": [
+        "child-answers: An element of type 'String' cannot be converted to a 'System.Double'."
+      ]
+    },
+    {
+      "name": "bom-changes-checkpoint-bytes",
+      "expected_accept": false,
+      "accepted": false,
+      "problems": [
+        "checkpoint-bytes: EXACT_BYTES:A.checkpoint.json"
+      ]
+    }
+  ],
+  "additional_train": 0,
+  "additional_flow": 0,
+  "additional_native_load": 0,
+  "claim": "saved evidence reanalysis; not another scientific run"
+}

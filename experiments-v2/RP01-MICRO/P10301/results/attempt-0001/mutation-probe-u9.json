@@ -1,0 +1,29 @@
+{
+  "условие": "У-9",
+  "смысл": "узкая копия отличается от продукта ровно одним решением о поведении",
+  "источник_продукта": "e7b131f1880c:29.SemanticCompiler/Routing/StackDetector.cs строки 19..86",
+  "строк_в_участке_продукта": 68,
+  "строк_в_копии": 68,
+  "всего_различий": 2,
+  "различий_по_поведению": 1,
+  "различий_структурных": 1,
+  "различия": [
+    {
+      "строка": 23,
+      "продукт": "public StackDetector(ICompilerStorage storage, ICompilerEventLogger logger)",
+      "копия": "public StackDetectorCaseInsensitiveFixCopy(ICompilerStorage storage, ICompilerEventLogger logger)",
+      "вид": "структура"
+    },
+    {
+      "строка": 86,
+      "продукт": "=> markers.Count(m => text.Contains(m, StringComparison.Ordinal));",
+      "копия": "=> markers.Count(m => text.Contains(m, StringComparison.OrdinalIgnoreCase));",
+      "вид": "поведение"
+    }
+  ],
+  "честно_условие_выполнено": true,
+  "порча": "сверить участок продукта с самим собой, то есть копия без единого изменения",
+  "под_порчей_различий_по_поведению": 0,
+  "под_порчей_условие_выполнено": false,
+  "порча_сломала_условие": true
+}

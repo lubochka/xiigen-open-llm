@@ -1,0 +1,54 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The isolated host of experiment 85 (subcase P85.1).
+
+    The human meaning of the experiment. The predictor of the kind of the next method gives
+    the consumer ONE string. The string is assembled by the priority chain
+    `CanonicalType` (12.SemanticCompiler/Prediction/MethodKnn.cs, addresses 297-310):
+    error handling → guard → loop → AWAITING → empty → mixed.
+    "Awaiting" stands fourth, so it is not "lower in rank" but UNREACHABLE
+    if the set of features already has error handling, or a guard, or a loop.
+
+    Three consequences that this experiment measures:
+      1. an asynchronous method with a guard check gets the label "guard", and
+         the consumer does not learn that the method is asynchronous;
+      2. the defect sits in THE RETURN CONTRACT and not in the order of the checks: by raising
+         awaiting higher we would begin to hide the guard, so a rearrangement is not
+         a repair;
+      3. the set of features is, meanwhile, complete: `ExtractKindBag` (addresses 137-151) is
+         a set, and it has the feature of awaiting; it perishes exactly at
+         the collapsing.
+
+    The proof from the live code: the second lock is that the signature `Predict` (address 259)
+    is declared as `string`, while the public field of the compilation result record
+    `CompilationResult.PredictedNextMethodType` (12.SemanticCompiler/Core/Core.cs,
+    address 50) is declared as `string?`. There is no other channel to the consumer.
+    The only live producer is `PredictNextMethodType` in the facade
+    (12.SemanticCompiler/SemanticCompilerFacade.cs, addresses 368 and 162).
+
+    This experiment does NOT change the product code: the distance and the label are called from
+    the product directly (both methods are public static).
+  -->
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>P8501Experiment</AssemblyName>
+    <RootNamespace>P8501</RootNamespace>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="src\E13ObligationsSeam.cs" />
+    <Compile Include="Program.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\12.SemanticCompiler\SemanticCompiler.csproj" />
+  </ItemGroup>
+
+</Project>

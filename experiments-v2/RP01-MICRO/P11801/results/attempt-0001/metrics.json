@@ -1,0 +1,144 @@
+{
+  "experiment_id": "P118-PRIMARY-01",
+  "subcase": "P118.1 — подмена текста плана при постоянных номере пары, запросе и режиме",
+  "domain_profile": "D08 — оркестрация, порядок действий потока",
+  "execution_status": "COMPLETED",
+  "learning_validity": "VALID_FOR_NAMED_UNIT",
+  "learning_unit": "OrchestrationPlanMachine: модель привязки запроса к потоку (PromptFlowGroundingModel) и память ближайших примеров обобщённого режима (OrchestrationKnnStore)",
+  "hypothesis_status": "SUPPORTED_FOR_NAMED_METRIC — по показателю «доходит ли выученный текст плана до тела ответа», раздельно по фактическому режиму",
+  "degeneracy_threshold": {
+    "panel_rows_per_arm": 2,
+    "smallest_expressible_accuracy_step": 0.5,
+    "human_meaning": "на панели из двух запросов различимый шаг доли равен одной второй; улучшение меньше одной второй на этой панели невыразимо и не заявляется. Наблюдения пути и содержания тела — не доли, а построчные детерминированные факты: тело либо содержит выученный текст, либо нет"
+  },
+  "budget": {
+    "planned_lessons_per_machine": 2,
+    "planned_machines": 4,
+    "planned_presentations": 8,
+    "actual_presentations": 8,
+    "planned_generate_plan_calls": 10,
+    "actual_generate_plan_calls": 10,
+    "actual_train_calls": 4,
+    "generate_plan_breakdown": {
+      "cold": 2,
+      "per_trained_machine": 2,
+      "trained_machines": 4
+    },
+    "overrun_against_planned_presentations": 0,
+    "overrun_against_planned_generate_plan_calls": 0,
+    "control_renders_outside_scientific_budget": 8,
+    "control_train_calls": 0,
+    "control_note": "контроль точности копии и измерение правки идут на уже обученном состоянии, новых уроков не дают и в научный бюджет не входят"
+  },
+  "reachability": {
+    "human_meaning": "сколько запросов панели довели выученный текст плана до тела ответа",
+    "mode1_rows_with_learned_plan_text_in_body": [
+      2,
+      2
+    ],
+    "mode2_rows_with_learned_plan_text_in_body": [
+      0,
+      0
+    ],
+    "mode2_rows_with_style_source_only": [
+      2,
+      2
+    ],
+    "mode2_after_repair_rows_with_learned_plan_text": 2,
+    "mode2_after_repair_rows_total": 4
+  },
+  "payload_swap_effect": {
+    "human_meaning": "различается ли тело ответа между плечами A и B при одном и том же запросе; это и есть прямая проверка, доходит ли содержание пары до ответа",
+    "mode1_bodies_differ_per_query": {
+      "validate payment approval ledger": false,
+      "validate payment ledger release": true
+    },
+    "mode2_bodies_differ_per_query": {
+      "validate payment approval ledger": false,
+      "validate payment ledger release": false
+    },
+    "mode2_after_repair_bodies_differ_per_query": {
+      "validate payment approval ledger": false,
+      "validate payment ledger release": true
+    }
+  },
+  "controls": {
+    "cold_memory_silent": true,
+    "copy_faithful_all_rows": true,
+    "blindness_control_passed": true,
+    "blindness_control_passed_for_repair_cases": true,
+    "evaluator_permutation_stable": true,
+    "evaluator_is_not_constant": true,
+    "rubric_calibration_as_designed": true,
+    "state_fingerprints_differ_between_payload_arms": true,
+    "determinism_primitive": "FNV-1a 64 бита; строковый GetHashCode не используется"
+  },
+  "resources": {
+    "elapsed_ms": 516,
+    "process_cpu_ms": 609,
+    "allocated_bytes": 3771680,
+    "peak_working_set_bytes": 45654016,
+    "model_layers_total": "не применимо: обучаемая единица — память примеров и карта весов по совпавшим словам, не нейронная сеть",
+    "model_layers_trainable": "не применимо",
+    "unit_levels_executed": "один уровень обучаемой машины ILearningMachine и один уровень сборщика ответа внутри неё",
+    "per_arm_cost_separated": false,
+    "per_arm_cost_note": "расход измерен на весь процесс целиком и по плечам не разделён, поэтому о цене фактора по времени и памяти этот опыт не говорит ничего"
+  },
+  "semantic_accuracy_first_scoring_historical_defective_rubric": {
+    "arm-a-mode1": {
+      "correct": 1,
+      "rows": 2
+    },
+    "arm-b-mode1": {
+      "correct": 0,
+      "rows": 2
+    },
+    "arm-a-mode2": {
+      "correct": 0,
+      "rows": 2
+    },
+    "arm-b-mode2": {
+      "correct": 0,
+      "rows": 2
+    }
+  },
+  "semantic_accuracy_after_repair_first_scoring_historical_defective_rubric": {
+    "arm-a-mode2-repaired": {
+      "correct": 1,
+      "rows": 2
+    },
+    "arm-b-mode2-repaired": {
+      "correct": 0,
+      "rows": 2
+    }
+  },
+  "semantic_accuracy_by_blind_evaluator": {
+    "arm-a-mode1": {
+      "correct": 2,
+      "rows": 2
+    },
+    "arm-b-mode1": {
+      "correct": 1,
+      "rows": 2
+    },
+    "arm-a-mode2": {
+      "correct": 0,
+      "rows": 2
+    },
+    "arm-b-mode2": {
+      "correct": 0,
+      "rows": 2
+    }
+  },
+  "semantic_accuracy_after_repair": {
+    "arm-a-mode2-repaired": {
+      "correct": 1,
+      "rows": 2
+    },
+    "arm-b-mode2-repaired": {
+      "correct": 0,
+      "rows": 2
+    }
+  },
+  "rubric_repair_note": "рубрика слепого оценщика исправлена после первого подсчёта: она читала заготовку ответа и из-за общего слова шага признала верный ответ обратным по порядку. Эталон, порог, панель и фактор не менялись; обучение не повторялось; действующие числа подсчитаны по тем же сохранённым телам ответов. Первый подсчёт сохранён как исторический в полях с пометкой historical и в файле raw/blind-verdicts.json"
+}

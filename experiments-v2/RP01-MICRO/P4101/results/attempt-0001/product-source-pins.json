@@ -1,0 +1,90 @@
+{
+  "established_by": "чтение исполняемых исходников непосредственно перед прогоном, до первого обращения к механизму",
+  "note": "номера строк найдены поиском по тексту, а не зашиты: параллельная правка чужого исполнителя их сдвинуть не может",
+  "pinned_lines": [
+    {
+      "file": "35.ExperimentsV2/Experiments/E21PromptSplitter.cs",
+      "line": 215,
+      "text": "private static double TuneThreshold(List<(string Prompt, int Expected)> train)",
+      "needle": "private static double TuneThreshold(List<(string Prompt, int Expected)> train)",
+      "why": "ПЕРВОЕ НАЗВАННОЕ МЕСТО: подбор порога. Объявлен закрытым, извне недоступен"
+    },
+    {
+      "file": "35.ExperimentsV2/Experiments/E21PromptSplitter.cs",
+      "line": 218,
+      "text": "for (double t = 0.20; t <= 0.90; t += 0.05)",
+      "needle": "for (double t = 0.20; t <= 0.90; t += 0.05)",
+      "why": "исходная сетка подбора: шаг 0,05 от 0,20 до 0,90"
+    },
+    {
+      "file": "35.ExperimentsV2/Experiments/E21PromptSplitter.cs",
+      "line": 220,
+      "text": "int score = train.Count(ex => ProductionSplitCount(ex.Prompt) == ex.Expected);",
+      "needle": "int score = train.Count(ex => ProductionSplitCount(ex.Prompt) == ex.Expected);",
+      "why": "КЛЮЧЕВОЕ ЧТЕНИЕ КОДА: в выражении счёта переменной цикла t нет вовсе, поэтому счёт одинаков при всех значениях сетки"
+    },
+    {
+      "file": "35.ExperimentsV2/Experiments/E21PromptSplitter.cs",
+      "line": 221,
+      "text": "if (score > bestScore) { bestScore = score; best = t; }",
+      "needle": "if (score > bestScore) { bestScore = score; best = t; }",
+      "why": "сравнение строгое: при одинаковом счёте остаётся первое значение сетки, то есть 0,20"
+    },
+    {
+      "file": "35.ExperimentsV2/Experiments/E21PromptSplitter.cs",
+      "line": 217,
+      "text": "double best = 0.4; int bestScore = -1;",
+      "needle": "double best = 0.4; int bestScore = -1;",
+      "why": "документированное начальное значение 0,4 недостижимо: первая же итерация перекрывает счёт -1"
+    },
+    {
+      "file": "35.ExperimentsV2/Experiments/E21PromptSplitter.cs",
+      "line": 226,
+      "text": "private static int ProductionSplitCount(string prompt)",
+      "needle": "private static int ProductionSplitCount(string prompt)",
+      "why": "ВТОРОЕ НАЗВАННОЕ МЕСТО: подсчёт числа этапов в рабочем режиме. Один параметр — текст; порога в сигнатуре нет"
+    },
+    {
+      "file": "35.ExperimentsV2/Experiments/E21PromptSplitter.cs",
+      "line": 60,
+      "text": "ScalingSignal     = bestThreshold,",
+      "needle": "ScalingSignal     = bestThreshold,",
+      "why": "подобранный порог уходит наружу только как число отчёта и ни на одно решение не влияет"
+    },
+    {
+      "file": "29.SemanticCompiler/Planning/Decomposer.cs",
+      "line": 58,
+      "text": "public OperationResult<string[]> Decompose(string prompt)",
+      "needle": "public OperationResult<string[]> Decompose(string prompt)",
+      "why": "открытый вход продуктового разбивателя: именно он исполняется в плече A"
+    },
+    {
+      "file": "29.SemanticCompiler/Planning/Decomposer.cs",
+      "line": 21,
+      "text": "new(StringComparer.OrdinalIgnoreCase) { \"then\", \"next\", \"also\", \"additionally\" };",
+      "needle": "{ \"then\", \"next\", \"also\", \"additionally\" };",
+      "why": "слово then делит всегда и безусловно; поэтому запрос «review then implement» разбивается без всякого порога"
+    },
+    {
+      "file": "29.SemanticCompiler/Planning/Decomposer.cs",
+      "line": 131,
+      "text": "private static bool IsTaskBoundary(string[] leftWords, string[] rightWords)",
+      "needle": "private static bool IsTaskBoundary(string[] leftWords, string[] rightWords)",
+      "why": "вся защита продуктового разбивателя направлена против ЛИШНЕГО деления; защиты от пропущенного деления в коде нет"
+    },
+    {
+      "file": "29.SemanticCompiler/Planning/Decomposer.cs",
+      "line": 53,
+      "text": "\"it\", \"its\", \"them\", \"they\", \"this\", \"that\", \"these\", \"those\"",
+      "needle": "\"it\", \"its\", \"them\", \"they\", \"this\", \"that\", \"these\", \"those\"",
+      "why": "зависимые местоимения не дают делить: ещё одна защита именно от лишнего деления"
+    },
+    {
+      "file": "29.SemanticCompiler/Core/Core.cs",
+      "line": 11,
+      "text": "public sealed class OperationResult<T>",
+      "needle": "public sealed class OperationResult<T>",
+      "why": "конверт результата, по которому обёртка плеча A решает, брать длину массива или единицу"
+    }
+  ]
+}

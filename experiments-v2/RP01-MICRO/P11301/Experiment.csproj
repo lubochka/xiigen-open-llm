@@ -1,0 +1,67 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The owner of the hundred and thirteenth experiment (passport P113-PRIMARY-01, subcase
+       P113.1 "A single L2 against separate groups", the check profile D08
+       "Sequence of Unit/Flow actions", the subject of the training is the orchestration
+       of work with code: in which order to perform a review and an edit).
+
+       What is checked. The representation of a query in the trainable unit consists of
+       two halves of one vector, 32 numbers each: the first holds the counters of the word
+       pieces of the text itself, the second the counters of the permitted features of the task
+       (predicates). The original mechanism normalises the WHOLE vector at once, so
+       a long neutral text gathers so much energy that the half
+       of the features turns out almost zeroed. The only factor of the experiment is
+       the policy of normalising the channels:
+         arm A - the original common normalisation of the whole vector of 64 numbers;
+         arm B - each non-empty half of 32 numbers is normalised separately to
+                   one, then both are multiplied by 1/√2; an empty half
+                   stays zero, the final common normalisation is the same as in A.
+       The training material, the settings of the mechanism, the set of lessons, the exam and the features
+       of the task are shared by the arms and unchanged.
+
+       Why the original mechanism is connected by source files and not by a reference to
+       project 21. The passport names the original address
+       21.AgentInfrastructure/Logical/KnnLogicalUnit.cs. A reference to the whole project
+       21 would pull in dozens of foreign projects that do not take part in the experiment.
+       Therefore exactly two source files of the mechanism are compiled here with THE SAME
+       BYTES through Compile Include (a narrow copy of the changed mechanism in
+       the experiment owner, contract 34). The bytes of the product file do not change by
+       a single character: arm A trains and queries exactly them. Arm B is a narrow
+       copy of the same class in the src directory of this owner, where exactly
+       one place of the normalisation is changed; the rest of the code of the copy matches the product one.
+       The behaviour inside the product owner is not proved by this. -->
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>P11301Experiment</AssemblyName>
+    <RootNamespace>P11301</RootNamespace>
+    <!-- The same compilation conditions as in the product project 21, otherwise
+         "the same bytes" would mean another semantics of parsing. -->
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <!-- The experiment owner is built separately and is not part of the common solution list. -->
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The result envelope, the contracts of a logical unit and its request/response:
+         00.Core/OperationResult.cs and 00.Core/LogicalContracts.cs. -->
+    <ProjectReference Include="..\..\..\00.Core\Core.csproj" />
+    <!-- The trainable vocabulary of word pieces: 01.Tokenizer/BpeTokenizer.cs. -->
+    <ProjectReference Include="..\..\..\01.Tokenizer\Tokenizer.csproj" />
+    <!-- The trainable neighbour index: 06.VectorSearch/HnswIndex.cs. -->
+    <ProjectReference Include="..\..\..\06.VectorSearch\VectorSearch.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The learning mechanism under study itself, with the same bytes (arm A). -->
+    <Compile Include="..\..\..\21.AgentInfrastructure\Logical\KnnLogicalUnit.cs"
+             Link="copied-mechanism\KnnLogicalUnit.cs" />
+    <!-- The policy of owning the answer value that its training requires. -->
+    <Compile Include="..\..\..\21.AgentInfrastructure\Logical\IKnnAnswerSnapshot.cs"
+             Link="copied-mechanism\IKnnAnswerSnapshot.cs" />
+  </ItemGroup>
+
+</Project>

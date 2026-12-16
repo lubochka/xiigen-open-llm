@@ -1,0 +1,362 @@
+{
+  "experiment": "P113-PRIMARY-01",
+  "subcase": "P113.1",
+  "domain_profile": "D08",
+  "domain": "оркестрация работы с кодом: порядок обзора и правки",
+  "factor": "политика нормировки каналов представления: общая L2 по всему вектору (A) против раздельной L2 по каждой половине с весом 1/корень из 2 (B)",
+  "predicate_slot_preflight": {
+    "rule": "размерность, k и сам хеш механизма не менялись; проверены только имена признаков задачи, и это сделано ДО первого обращения к механизму",
+    "rejected_pair": [
+      {
+        "name": "ORDER_REVIEW_BEFORE_EDIT",
+        "slot": 43
+      },
+      {
+        "name": "ORDER_EDIT_BEFORE_REVIEW",
+        "slot": 43
+      }
+    ],
+    "rejected_reason": "оба имени занимают один и тот же слот второй половины вектора: такой канал признаков не различает порядок действий ни в одном плече",
+    "chosen": [
+      {
+        "name": "ORDER_REVIEW_THEN_EDIT",
+        "slot": 45
+      },
+      {
+        "name": "ORDER_EDIT_THEN_REVIEW",
+        "slot": 51
+      },
+      {
+        "name": "TOPIC_CODE_CHANGE",
+        "slot": 59
+      }
+    ],
+    "chosen_slots_distinct": true
+  },
+  "arithmetic_fixture": {
+    "fixture": "8 слотов текста по 40 счётчиков, признак задачи весом 2; WRONG — тот же текст с другим признаком; CORRECT — тот же признак с переносом 4 счётчиков между двумя слотами текста",
+    "no_training_here": true,
+    "policy_a": {
+      "policy": "A:общая L2 по всем 64 числам",
+      "raw_text_energy": 12800,
+      "raw_predicate_energy": 4,
+      "raw_predicate_fraction": 0.000312,
+      "normalized_text_energy": 0.999688,
+      "normalized_predicate_energy": 0.000312,
+      "normalized_predicate_fraction": 0.000312,
+      "cosine_base_vs_wrong_predicate": 0.9996876,
+      "cosine_base_vs_correct_predicate_moved_text": 0.99875273,
+      "correct_is_nearer": false,
+      "margin": -0.00093487,
+      "human": "правильный случай НЕ ближе: канал признаков подавлен текстом"
+    },
+    "policy_b": {
+      "policy": "B:раздельная L2 по каждой половине 32, вес 1/корень из 2",
+      "raw_text_energy": 12800,
+      "raw_predicate_energy": 4,
+      "raw_predicate_fraction": 0.000312,
+      "normalized_text_energy": 0.5,
+      "normalized_predicate_energy": 0.5,
+      "normalized_predicate_fraction": 0.5,
+      "cosine_base_vs_wrong_predicate": 0.50000001,
+      "cosine_base_vs_correct_predicate_moved_text": 0.99937617,
+      "correct_is_nearer": true,
+      "margin": 0.49937616,
+      "human": "правильный случай ближе: канал признаков различим"
+    },
+    "zero_channels_policy_a": {
+      "policy": "A:общая L2 по всем 64 числам",
+      "text_only_predicate_half_norm": 0,
+      "text_only_final_norm": 0.99999998,
+      "predicate_only_text_half_norm": 0,
+      "predicate_only_final_norm": 1,
+      "both_zero_final_norm": 0,
+      "both_zero_has_no_finite_confidence": true,
+      "empty_half_stays_zero": true,
+      "human": "пустая половина остаётся нулевой; при двух пустых каналах вектор нулевой, и уверенного ответа на нём нет"
+    },
+    "zero_channels_policy_b": {
+      "policy": "B:раздельная L2 по каждой половине 32, вес 1/корень из 2",
+      "text_only_predicate_half_norm": 0,
+      "text_only_final_norm": 0.99999998,
+      "predicate_only_text_half_norm": 0,
+      "predicate_only_final_norm": 1,
+      "both_zero_final_norm": 0,
+      "both_zero_has_no_finite_confidence": true,
+      "empty_half_stays_zero": true,
+      "human": "пустая половина остаётся нулевой; при двух пустых каналах вектор нулевой, и уверенного ответа на нём нет"
+    }
+  },
+  "arm_a": {
+    "arm": "A",
+    "policy": "A:общая L2 по всем 64 числам",
+    "lessons": 8,
+    "train_review_first": 4,
+    "train_build_first": 4,
+    "constant_answer_baseline_on_exam": "состав уроков ровный (4 и 4): любой постоянный ответ даёт 2 из 4 на экзамене",
+    "retention_route_correct": 8,
+    "retention_steps_correct": 8,
+    "retention_accuracy": 1,
+    "exam_route_correct": 4,
+    "exam_steps_correct": 4,
+    "exam_accuracy": 1,
+    "short_control_steps_correct": 4,
+    "short_control_accuracy": 1,
+    "distinct_neighbours_on_exam": 3,
+    "distinct_routes_on_exam": 2,
+    "mean_raw_text_energy_long": 6459.1667,
+    "mean_raw_predicate_energy_long": 8,
+    "mean_raw_predicate_fraction_long": 0.001237,
+    "mean_normalized_text_norm_long": 0.999381,
+    "mean_normalized_predicate_norm_long": 0.035173,
+    "mean_normalized_predicate_fraction_long": 0.001237,
+    "mean_normalized_predicate_fraction_short": 0.552381,
+    "all_receipts_finite": true,
+    "empty_half_count": 0,
+    "knowledge_edge_warnings": 0,
+    "warning_limit": "порог уверенности паспортом задан нулевым, поэтому предупреждений края знания механизм не выдаёт по построению",
+    "accuracy_before_training": "нет обученной единицы"
+  },
+  "arm_b": {
+    "arm": "B",
+    "policy": "B:раздельная L2 по каждой половине 32, вес 1/корень из 2",
+    "lessons": 8,
+    "train_review_first": 4,
+    "train_build_first": 4,
+    "constant_answer_baseline_on_exam": "состав уроков ровный (4 и 4): любой постоянный ответ даёт 2 из 4 на экзамене",
+    "retention_route_correct": 8,
+    "retention_steps_correct": 8,
+    "retention_accuracy": 1,
+    "exam_route_correct": 4,
+    "exam_steps_correct": 4,
+    "exam_accuracy": 1,
+    "short_control_steps_correct": 4,
+    "short_control_accuracy": 1,
+    "distinct_neighbours_on_exam": 3,
+    "distinct_routes_on_exam": 2,
+    "mean_raw_text_energy_long": 6459.1667,
+    "mean_raw_predicate_energy_long": 8,
+    "mean_raw_predicate_fraction_long": 0.001237,
+    "mean_normalized_text_norm_long": 0.707107,
+    "mean_normalized_predicate_norm_long": 0.707107,
+    "mean_normalized_predicate_fraction_long": 0.5,
+    "mean_normalized_predicate_fraction_short": 0.5,
+    "all_receipts_finite": true,
+    "empty_half_count": 0,
+    "knowledge_edge_warnings": 0,
+    "warning_limit": "порог уверенности паспортом задан нулевым, поэтому предупреждений края знания механизм не выдаёт по построению",
+    "accuracy_before_training": "нет обученной единицы"
+  },
+  "per_exam_row": [
+    {
+      "row_id": "e1",
+      "input_words": 85,
+      "gold_route": "review-first",
+      "gold_steps": [
+        "review",
+        "implement"
+      ],
+      "arm_a_route": "review-first",
+      "arm_a_confidence": 0.9998,
+      "arm_a_neighbour": "u1",
+      "arm_b_route": "review-first",
+      "arm_b_confidence": 0.9999,
+      "arm_b_neighbour": "u1",
+      "outcome": "верно в обоих плечах"
+    },
+    {
+      "row_id": "e2",
+      "input_words": 85,
+      "gold_route": "review-first",
+      "gold_steps": [
+        "review",
+        "implement"
+      ],
+      "arm_a_route": "review-first",
+      "arm_a_confidence": 0.9998,
+      "arm_a_neighbour": "u2",
+      "arm_b_route": "review-first",
+      "arm_b_confidence": 0.9999,
+      "arm_b_neighbour": "u2",
+      "outcome": "верно в обоих плечах"
+    },
+    {
+      "row_id": "e3",
+      "input_words": 85,
+      "gold_route": "build-first",
+      "gold_steps": [
+        "implement",
+        "review"
+      ],
+      "arm_a_route": "build-first",
+      "arm_a_confidence": 0.9998,
+      "arm_a_neighbour": "u5",
+      "arm_b_route": "build-first",
+      "arm_b_confidence": 0.9999,
+      "arm_b_neighbour": "u5",
+      "outcome": "верно в обоих плечах"
+    },
+    {
+      "row_id": "e4",
+      "input_words": 85,
+      "gold_route": "build-first",
+      "gold_steps": [
+        "implement",
+        "review"
+      ],
+      "arm_a_route": "build-first",
+      "arm_a_confidence": 0.9997,
+      "arm_a_neighbour": "u5",
+      "arm_b_route": "build-first",
+      "arm_b_confidence": 0.9998,
+      "arm_b_neighbour": "u5",
+      "outcome": "верно в обоих плечах"
+    }
+  ],
+  "per_short_control_row": [
+    {
+      "row_id": "e1-short",
+      "input_words": 5,
+      "gold_route": "review-first",
+      "arm_a_route": "review-first",
+      "arm_a_confidence": 0.04,
+      "arm_b_route": "review-first",
+      "arm_b_confidence": 0.5102,
+      "outcome": "верно в обоих плечах"
+    },
+    {
+      "row_id": "e2-short",
+      "input_words": 5,
+      "gold_route": "review-first",
+      "arm_a_route": "review-first",
+      "arm_a_confidence": 0.04,
+      "arm_b_route": "review-first",
+      "arm_b_confidence": 0.5102,
+      "outcome": "верно в обоих плечах"
+    },
+    {
+      "row_id": "e3-short",
+      "input_words": 5,
+      "gold_route": "build-first",
+      "arm_a_route": "build-first",
+      "arm_a_confidence": 0.0451,
+      "arm_b_route": "build-first",
+      "arm_b_confidence": 0.5142,
+      "outcome": "верно в обоих плечах"
+    },
+    {
+      "row_id": "e4-short",
+      "input_words": 5,
+      "gold_route": "build-first",
+      "arm_a_route": "build-first",
+      "arm_a_confidence": 0.0419,
+      "arm_b_route": "build-first",
+      "arm_b_confidence": 0.5118,
+      "outcome": "верно в обоих плечах"
+    }
+  ],
+  "gained_by_b_exam": 0,
+  "lost_by_b_exam": 0,
+  "gained_by_b_short": 0,
+  "lost_by_b_short": 0,
+  "unchanged_controls": {
+    "material_identical_for_both_arms": true,
+    "native_config_identical": true,
+    "product_sources_unchanged": true,
+    "tokenizer_state_identical_between_arms": true,
+    "gold_used_as_feature": false,
+    "exam_used_for_training": false,
+    "reducer_agrees_with_runtime_arm_a": "16 из 16",
+    "reducer_agrees_with_runtime_arm_b": "16 из 16"
+  },
+  "controls": [
+    {
+      "Name": "честная расписка плеча A",
+      "HumanMutation": "ничего не менялось",
+      "accepted": true,
+      "ExpectedAccepted": true,
+      "MatchesExpectation": true,
+      "findings": [],
+      "findings_human": []
+    },
+    {
+      "Name": "честная расписка плеча B",
+      "HumanMutation": "ничего не менялось",
+      "accepted": true,
+      "ExpectedAccepted": true,
+      "MatchesExpectation": true,
+      "findings": [],
+      "findings_human": []
+    },
+    {
+      "Name": "не число в составляющей половины признаков",
+      "HumanMutation": "одна составляющая половины признаков заменена на «не число», признак конечности оставлен честным",
+      "accepted": false,
+      "ExpectedAccepted": false,
+      "MatchesExpectation": true,
+      "findings": [
+        "NON_FINITE_COMPONENT_IN_HALF",
+        "FINITENESS_FLAG_DISAGREES"
+      ],
+      "findings_human": [
+        "в половине вектора есть не конечная составляющая: уверенный ответ на таком векторе недопустим",
+        "заявленный признак конечности чисел не совпадает с фактическим содержимым расписки"
+      ]
+    },
+    {
+      "Name": "заявленный признак не выводится из входа задачи",
+      "HumanMutation": "в расписке строки «review code before implementing change» заявлен признак обратного порядка, которого её вход не даёт",
+      "accepted": false,
+      "ExpectedAccepted": false,
+      "MatchesExpectation": true,
+      "findings": [
+        "PREDICATE_NOT_DERIVABLE_FROM_INPUT",
+        "PREDICATE_SLOT_DISAGREES"
+      ],
+      "findings_human": [
+        "заявленные признаки не совпадают с теми, которые даёт сам вход задачи: из входа следует [ORDER_REVIEW_THEN_EDIT, TOPIC_CODE_CHANGE], в расписке заявлено [ORDER_EDIT_THEN_REVIEW, TOPIC_CODE_CHANGE]",
+        "номера слотов признаков в расписке не совпадают с пересчётом по тем же именам признаков"
+      ]
+    },
+    {
+      "Name": "нормированное значение на месте сырой энергии канала",
+      "HumanMutation": "сырые энергии половин заменены их значениями после нормировки: исходная энергия подменена преобразованной",
+      "accepted": false,
+      "ExpectedAccepted": false,
+      "MatchesExpectation": true,
+      "findings": [
+        "RAW_TEXT_ENERGY_DISAGREES",
+        "RAW_PREDICATE_ENERGY_DISAGREES"
+      ],
+      "findings_human": [
+        "сырая энергия канала текста не воспроизводится: в расписке 0.5000003094490001, пересчёт даёт 6406",
+        "сырая энергия канала признаков не воспроизводится: в расписке 0.5000003094490001, пересчёт даёт 8"
+      ]
+    }
+  ],
+  "architecture": {
+    "model_layers_total": null,
+    "model_layers_trainable": null,
+    "model_layers_note": "нейронной сети в этом пути нет: обучается память единицы — словарь кусочков слов и указатель соседей",
+    "contract_level": "уровень 2, ILogicalUnit",
+    "executed_depth": 1,
+    "flow_levels": null
+  },
+  "cost": {
+    "arm_a_native_train_ms": 458.5533,
+    "arm_b_native_train_ms": 235.9816,
+    "arm_a_native_train_allocated_bytes": 1237464,
+    "arm_b_native_train_allocated_bytes": 1051624,
+    "arm_a_train_wall_ms": 659.0276,
+    "arm_b_train_wall_ms": 242.5187,
+    "arm_a_sixteen_questions_wall_ms": 479.0866,
+    "arm_b_sixteen_questions_wall_ms": 220.9481,
+    "arm_a_train_allocated_bytes_measured_here": 1239992,
+    "arm_b_train_allocated_bytes_measured_here": 1054088,
+    "process_total_processor_ms": 828.125,
+    "process_peak_working_set_bytes": 46460928,
+    "per_arm_peak_working_set_bytes": null,
+    "per_arm_processor_ms": null,
+    "cost_limit": "процессорное время и пик рабочего набора измерены по процессу целиком; разделить их по плечам нечем, поэтому поля плеча — null. Время запросов включает пересчёт расписок каналов этого хозяина и поэтому не является чистой ценой ответа единицы"
+  }
+}

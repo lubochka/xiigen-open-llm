@@ -1,0 +1,140 @@
+{
+  "card": "P92-PRIMARY-01",
+  "subcase": "P92.1",
+  "domain_profile": "D08",
+  "owner": "experiments-v2/RP01-MICRO/P9201",
+  "written": "ДО первой сборки и до первого обращения к модели",
+  "computed_from": "живой код рабочего дерева, прочитанный до расчёта, а не память о нём",
+
+  "mechanism_details_read_before_predicting": [
+    {
+      "fact": "фабрика потока подставляет имя подфазы вместо темы обучения, когда тема не передана",
+      "source": "18.CapabilityTraining/DefaultLogicalCapabilityTrainer.cs:7317",
+      "quote": "_unitDomainTag = string.IsNullOrWhiteSpace(unitDomainTag) ? subPhaseId : unitDomainTag;"
+    },
+    {
+      "fact": "реестр сравнивает тему обучения строго, без нормализации",
+      "source": "21.AgentInfrastructure/Logical/InMemoryLogicalUnitRegistry.cs:269-279",
+      "quote": "candidate.Descriptor.DomainTag == domainTag"
+    },
+    {
+      "fact": "фабрика жёстко просит доверие «на испытании» и не читает MinimumTrustState запроса",
+      "source": "18.CapabilityTraining/DefaultLogicalCapabilityTrainer.cs:7334-7337",
+      "quote": "ResolveLatest<string, string>(GeneratedCapabilityUnitRole, _unitDomainTag, LogicalUnitTrustState.Probationary)"
+    },
+    {
+      "fact": "запасной поток отказывает, если имя запроса не совпадает с его каноническим именем; поэтому во всех плечах используется именно оно",
+      "source": "21.AgentInfrastructure/Logical/UniversalNineNodeDevelopmentFlow.cs:202-214",
+      "quote": "UNIVERSAL_FLOW_REQUEST_IDENTITY_MISMATCH"
+    },
+    {
+      "fact": "решение памяти — сумма трёх слагаемых с жёсткими весами и разрыв равенства по имени примера",
+      "source": "18.CapabilityTraining/LlmIngredientLogicalUnits.cs:349-354",
+      "quote": "fused = (vectorScore * 0.45) + (normalizedLexical * 0.35) + (patternScore * 0.20); OrderByDescending(FusedScore).ThenBy(ExampleId, Ordinal)"
+    },
+    {
+      "fact": "уверенность получается из того же выигравшего числа",
+      "source": "18.CapabilityTraining/LlmIngredientLogicalUnits.cs:304",
+      "quote": "Math.Round(Math.Clamp(0.50 + (selectedScore * 0.49), 0.0, 0.99), 2)"
+    },
+    {
+      "fact": "нормализатор корней ВЫБРАСЫВАЕТ слово before и отсекает окончания ing/ed/s",
+      "source": "23.SemanticCompilerAdapter/TrainingVectorBuilder.cs:104-134 и 204-213",
+      "quote": "if (root is \"want\" or \"using\" or \"with\" or \"when\" or \"what\" or \"happens\" or \"make\" or \"after\" or \"before\") continue;"
+    },
+    {
+      "fact": "вложение текста — среднее по позициям скрытых состояний причинного кодировщика, затем нормировка",
+      "source": "05.Embeddings/EmbeddingModel.cs:31-36",
+      "quote": "ForwardHidden(ids) -> MeanPooling.Pool(hidden, mask) -> MeanPooling.Normalize(pooled)"
+    },
+    {
+      "fact": "поиск берёт topK равным числу уроков, то есть рассматриваются все восемь",
+      "source": "18.CapabilityTraining/LlmIngredientLogicalUnits.cs:261",
+      "quote": "_index.Search(queryVector, topK: Math.Max(1, _examples.Count))"
+    },
+    {
+      "fact": "ответ памяти возвращается дословно сохранённым",
+      "source": "18.CapabilityTraining/LlmIngredientLogicalUnits.cs:306-311",
+      "quote": "example.Output"
+    }
+  ],
+
+  "key_derivation": {
+    "root_bags_after_normalization": {
+      "u1": "review, code, then, implement, change",
+      "u5": "implement, change, then, review, code",
+      "u3": "review, module, edit, it",
+      "u7": "edit, module, review, it",
+      "e1": "review, code, implement, change",
+      "e3": "implement, change, review, code"
+    },
+    "consequence_1": "u1 и u5 имеют ОДИНАКОВЫЙ мешок корней; u3 и u7 тоже; e1 и e3 тоже. Значит словесная часть решения в принципе неспособна отличить «сначала проверить» от «сначала сделать»: у каждого учебного входа есть словесный двойник с противоположным правильным ответом.",
+    "consequence_2": "для контрольного запроса, дословно равного сохранённому тексту, собственный вектор совпадает сам с собой, поэтому векторная часть равна 1.0, словесная после нормировки тоже 1.0, а совпадение образца по тождественному тексту даёт 1.0. Сумма ровно 1.00 и это единственный достижимый максимум: любой другой урок имеет вектор меньше 1.0.",
+    "consequence_3": "различить экзамен может только векторная часть: кодировщик причинный, первый токен входит в поле зрения всех позиций, поэтому среднее по позициям сильнее взвешивает начало текста. Начало e1 «review code» совпадает с началом u1, начало e3 «implement change» — с началом u5. Это не выученное правило порядка, а преобладание начала строки у случайно начального причинного кодировщика."
+  },
+
+  "predictions": [
+    {
+      "id": "P1",
+      "claim": "плечо A: все 12 потоков — UniversalNineNodeDevelopmentFlow, признак выбора обученного модуля пуст, правильных контролей 0 из 8 и правильных экзаменов 0 из 4",
+      "falsified_if": "в плече A появился GeneratedCapabilityFlow или первая строка ответа совпала с правильными шагами"
+    },
+    {
+      "id": "P2",
+      "claim": "плечо B ДО исправления ведёт себя как плечо A: тип потока UniversalNineNodeDevelopmentFlow, 0 из 8 и 0 из 4, хотя обученный модуль в реестре есть",
+      "falsified_if": "до исправления выбран обученный модуль"
+    },
+    {
+      "id": "P3",
+      "claim": "плечо B ПОСЛЕ исправления: все 12 потоков — GeneratedCapabilityFlow, признак выбора True, идентификатор выбранного модуля P92-memory",
+      "falsified_if": "после исправления сохранился запасной поток"
+    },
+    {
+      "id": "P4",
+      "claim": "контроли сохранности памяти после исправления: 8 из 8, у всех восьми уверенность ровно 0.99",
+      "reason": "сумма ровно 1.00 у собственного урока — единственный максимум; уверенность 0.50 + 0.49 = 0.99 и упирается в верхнюю границу",
+      "degenerate_threshold": "4 из 8 при постоянном ответе",
+      "falsified_if": "хотя бы один контроль вернул чужой ответ или уверенность не 0.99"
+    },
+    {
+      "id": "P5",
+      "claim": "независимый экзамен после исправления: 4 из 4",
+      "reason": "преобладание начала строки в среднем по позициям причинного кодировщика: e1 и e2 ближе к урокам, начинающимся с review и inspect, e3 и e4 — к урокам, начинающимся с implement",
+      "degenerate_threshold": "2 из 4 при постоянном ответе",
+      "alternatives_if_prefix_effect_is_weak": "2 из 4, если выигрывает словесный двойник и разрыв равенства уходит к меньшему имени примера; 3 из 4, если эффект начала строки сработал на трёх входах из четырёх",
+      "falsified_if": "экзамен оказался 0 или 1 из 4, либо ответ выродился в постоянный"
+    },
+    {
+      "id": "P6",
+      "claim": "уверенность на экзамене строго ниже 0.99 хотя бы у одного входа, то есть экзамен отличим от контролей по этому числу",
+      "falsified_if": "все четыре экзамена дали 0.99"
+    },
+    {
+      "id": "P7",
+      "claim": "заморозка доказана: отпечаток снимка весов до и после совпадает, отпечаток токенизатора до и после совпадает, нейронных обновлений 0",
+      "falsified_if": "отпечатки разошлись"
+    },
+    {
+      "id": "P8",
+      "claim": "бюджет: обращений кодировщика 20 (8 при обучении памяти и 12 в плече после исправления), исполнений потока 36, вызовов фабрики 3, регистраций 1",
+      "note": "плановые 24 исполнения потока превышены на 12 намеренно: владелец отдельно потребовал измерить до исправления и после",
+      "falsified_if": "числа отличаются"
+    },
+    {
+      "id": "P9",
+      "claim": "отрицательный контроль холодного старта: родное обучение памяти на пустом списке отказывает кодом TRAINING_EXAMPLES_REQUIRED",
+      "falsified_if": "пустой список принят"
+    },
+    {
+      "id": "P10",
+      "claim": "четыре пробы реестра дают нет, нет, нет, да: тема plan не находит модуль даже когда он зарегистрирован, тема orchestration находит",
+      "falsified_if": "тема plan нашла модуль"
+    }
+  ],
+
+  "what_the_prediction_does_not_claim": [
+    "что память выучила понятие порядка действий: даже 4 из 4 объясняются близостью начала строки у случайно начального кодировщика и дословным хранением ответа",
+    "что исправление улучшает качество продукта в целом: измеряется ровно один путь одного профиля на двенадцати входах",
+    "что числа воспроизводятся при другой случайной инициализации кодировщика: веса этого прогона закреплены сохранённым снимком, зерно случайности конструктор не принимает"
+  ]
+}

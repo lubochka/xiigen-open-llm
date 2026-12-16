@@ -1,0 +1,221 @@
+{
+  "experiment": "P51-PRIMARY-01",
+  "subcase": "P51.1",
+  "domain": "перевод: выбор значения многозначного слова по теме запроса",
+  "direction": "EN_RU",
+  "unit": "executor-en_ru (ExecutorUnit), точная память exactSourceMap",
+  "factor": "адрес ячейки точной памяти: только источник (A) против пары тема+источник (B)",
+  "execution_status": "COMPLETED",
+  "learning_validity": "VALID_FOR_NAMED_UNIT",
+  "training_evidence": {
+    "arm_a_assigned_memory_updates": 3,
+    "arm_a_performed_memory_updates": 3,
+    "arm_a_distinct_keys_after": 2,
+    "arm_a_overwritten_keys": 1,
+    "arm_b_assigned_memory_updates": 3,
+    "arm_b_performed_memory_updates": 3,
+    "arm_b_distinct_keys_after": 3,
+    "arm_b_overwritten_keys": 0,
+    "arm_b_trainer_invocations": 3,
+    "state_before_has_trained_unit": "NO_TRAINED_UNIT",
+    "state_after_has_trained_unit": "YES",
+    "copy_b_fingerprint_changed": true,
+    "knn_side_writes_arm_b": 9
+  },
+  "constant_answer_ceiling": {
+    "exam_panel_rows": 4,
+    "best_constant_correct": 1,
+    "best_constant_accuracy": 0.25,
+    "best_constant_answer": "всегда отказываться",
+    "train_control_rows": 3,
+    "best_constant_correct_on_train_controls": 1,
+    "best_constant_answer_on_train_controls": "всегда отвечать «банк»"
+  },
+  "ordinary_consumer": {
+    "cold": {
+      "Rows": 4,
+      "Correct": 1,
+      "Wrong": 0,
+      "Missed": 3,
+      "FalseAccept": 0,
+      "RefusalBootstrap": 4,
+      "RefusalSourceEcho": 0,
+      "RefusalEmpty": 0,
+      "Accuracy": 0.25
+    },
+    "arm_a": {
+      "Rows": 4,
+      "Correct": 2,
+      "Wrong": 1,
+      "Missed": 0,
+      "FalseAccept": 1,
+      "RefusalBootstrap": 0,
+      "RefusalSourceEcho": 0,
+      "RefusalEmpty": 0,
+      "Accuracy": 0.5
+    },
+    "arm_b": {
+      "Rows": 4,
+      "Correct": 4,
+      "Wrong": 0,
+      "Missed": 0,
+      "FalseAccept": 0,
+      "RefusalBootstrap": 1,
+      "RefusalSourceEcho": 0,
+      "RefusalEmpty": 0,
+      "Accuracy": 1
+    },
+    "arm_a_train_controls": {
+      "Rows": 3,
+      "Correct": 2,
+      "Wrong": 1,
+      "Missed": 0,
+      "FalseAccept": 0,
+      "RefusalBootstrap": 0,
+      "RefusalSourceEcho": 0,
+      "RefusalEmpty": 0,
+      "Accuracy": 0.6666666666666666
+    },
+    "arm_b_train_controls": {
+      "Rows": 3,
+      "Correct": 3,
+      "Wrong": 0,
+      "Missed": 0,
+      "FalseAccept": 0,
+      "RefusalBootstrap": 0,
+      "RefusalSourceEcho": 0,
+      "RefusalEmpty": 0,
+      "Accuracy": 1
+    },
+    "copy_fidelity_arm_a": {
+      "Rows": 4,
+      "Correct": 2,
+      "Wrong": 1,
+      "Missed": 0,
+      "FalseAccept": 1,
+      "RefusalBootstrap": 0,
+      "RefusalSourceEcho": 0,
+      "RefusalEmpty": 0,
+      "Accuracy": 0.5
+    },
+    "mutated_arm_a": {
+      "Rows": 4,
+      "Correct": 2,
+      "Wrong": 1,
+      "Missed": 0,
+      "FalseAccept": 1,
+      "RefusalBootstrap": 0,
+      "RefusalSourceEcho": 0,
+      "RefusalEmpty": 0,
+      "Accuracy": 0.5
+    },
+    "mutated_arm_b": {
+      "Rows": 4,
+      "Correct": 2,
+      "Wrong": 2,
+      "Missed": 0,
+      "FalseAccept": 0,
+      "RefusalBootstrap": 1,
+      "RefusalSourceEcho": 0,
+      "RefusalEmpty": 0,
+      "Accuracy": 0.5
+    }
+  },
+  "exact_component": {
+    "arm_a": {
+      "Rows": 4,
+      "Correct": 2,
+      "Wrong": 2,
+      "NoRecord": 0,
+      "NoTopicMatch": 0,
+      "Hit": 4,
+      "Accuracy": 0.5
+    },
+    "arm_b": {
+      "Rows": 4,
+      "Correct": 4,
+      "Wrong": 0,
+      "NoRecord": 0,
+      "NoTopicMatch": 1,
+      "Hit": 3,
+      "Accuracy": 1
+    },
+    "mutated_arm_b": {
+      "Rows": 4,
+      "Correct": 2,
+      "Wrong": 2,
+      "NoRecord": 0,
+      "NoTopicMatch": 1,
+      "Hit": 3,
+      "Accuracy": 0.5
+    }
+  },
+  "mutation_sensitivity": {
+    "description": "ярлыки тем двух уроков bank переставлены местами, остальное не менялось",
+    "arm_b_answers_correct_before": 4,
+    "arm_b_answers_correct_after": 2,
+    "arm_b_component_correct_before": 4,
+    "arm_b_component_correct_after": 2,
+    "arm_a_answers_correct_before": 2,
+    "arm_a_answers_correct_after": 2,
+    "sensitive": true,
+    "note": "неизменная метрика плеча A ожидаема: его адрес не содержит темы, поэтому перестановка тем для него не наблюдаема"
+  },
+  "gained_lost": {
+    "arm_a": {
+      "gained_count": 2,
+      "gained": [
+        "E2 (bank/river): было «[EN_RU:BOOTSTRAP] bank» → стало «берег»",
+        "E3 (file/general): было «[EN_RU:BOOTSTRAP] file» → стало «файл»"
+      ],
+      "lost_count": 1,
+      "lost": [
+        "E4 (bank/unknown): было «[EN_RU:BOOTSTRAP] bank» → стало «берег» (FALSE_ACCEPT)"
+      ]
+    },
+    "arm_b": {
+      "gained_count": 3,
+      "gained": [
+        "E1 (bank/finance): было «[EN_RU:BOOTSTRAP] bank» → стало «банк»",
+        "E2 (bank/river): было «[EN_RU:BOOTSTRAP] bank» → стало «берег»",
+        "E3 (file/general): было «[EN_RU:BOOTSTRAP] file» → стало «файл»"
+      ],
+      "lost_count": 0,
+      "lost": []
+    }
+  },
+  "mandatory_observations": {
+    "file_to_fajl_arm_a": "CORRECT",
+    "file_to_fajl_arm_b": "CORRECT",
+    "both_bank_topics_readable_in_b": true,
+    "copy_fidelity_verdict": "ИДЕНТИЧНО"
+  },
+  "budget": {
+    "planned_lessons": 6,
+    "actual_lessons": 6,
+    "planned_ordinary_calls": 18,
+    "actual_ordinary_calls": 18,
+    "planned_component_reads": 8,
+    "actual_component_reads": 8,
+    "planned_total": 26,
+    "actual_total": 32,
+    "over_budget_lessons": 9,
+    "over_budget_ordinary_calls": 16,
+    "over_budget_component_reads": 12,
+    "over_budget_reason": "два отдельно объявленных добавления: (1) контроль верности копии — без него разница A/B не приписывается одному фактору, потому что плечо B исполняется на копии; (2) проверка чувствительности к мутации — прямо предписана нарядом исполнителя"
+  },
+  "resources": {
+    "arm_a_train_wall_ms": 60.7491,
+    "arm_b_train_wall_ms": 12.7096,
+    "arm_a_train_allocated_bytes": 290856,
+    "arm_b_train_allocated_bytes": 275208,
+    "retained_heap_after_arm_a_bytes": 670472,
+    "retained_heap_after_arm_b_bytes": 833168,
+    "process_peak_working_set_bytes": 45723648,
+    "process_peak_note": "пик процесса общий для всего прогона, по плечам не разделяется",
+    "total_wall_ms": 2382.9334,
+    "cpu_per_arm": "не измерено",
+    "model_layers": "не применимо: обучается дискретная память единицы, нейронных слоёв нет"
+  },
+  "problems": []
+}

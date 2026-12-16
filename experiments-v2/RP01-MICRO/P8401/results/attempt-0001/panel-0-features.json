@@ -1,0 +1,273 @@
+{
+  "панель": "нулевая: фактические признаки до любого обучения и верность копии",
+  "несовпадений копии с продуктом": 0,
+  "требуется несовпадений": 0,
+  "правильные ответы карточки подтверждены продуктовой функцией вида": true,
+  "мёртвая ветка": {
+    "заявление": "явная ветка общего названия Lambda (MethodKnn.cs строка 174) для настоящих лямбд не срабатывает никогда",
+    "в плече A признак Lambda встречается": false,
+    "в плече B раздельные признаки лямбды встречаются": false,
+    "фактические признаки лямбды в плече A": [
+      "ParenthesizedLambda",
+      "SimpleLambda"
+    ],
+    "фактические признаки лямбды в плече B": [
+      "Lambda"
+    ]
+  },
+  "наблюдения": [
+    {
+      "Fixture": "F1 лямбда без скобок x=>x+1",
+      "Role": "метод-запрос M",
+      "MethodName": "M",
+      "ArmATokens": [
+        "Add",
+        "NumericLiteral",
+        "Ret",
+        "SimpleLambda"
+      ],
+      "ArmBTokens": [
+        "Add",
+        "Lambda",
+        "NumericLiteral",
+        "Ret"
+      ],
+      "ProductTokens": [
+        "Add",
+        "NumericLiteral",
+        "Ret",
+        "SimpleLambda"
+      ],
+      "ArmAPacked": "fn Func<int,int> M() [Ret SimpleLambda Add NumericLiteral]",
+      "ArmBPacked": "fn Func<int,int> M() [Ret Lambda Add NumericLiteral]",
+      "ProductPacked": "fn Func<int,int> M() [Ret SimpleLambda Add NumericLiteral]",
+      "CopyBagMatchesProduct": true,
+      "CopyPackedMatchesProduct": true,
+      "ArmAHasCollapsedLambdaToken": false,
+      "ArmBHasSplitLambdaToken": false,
+      "CanonicalTypeArmA": "Mixed",
+      "CanonicalTypeArmB": "Mixed"
+    },
+    {
+      "Fixture": "F1 лямбда без скобок x=>x+1",
+      "Role": "следующий метод N",
+      "MethodName": "N",
+      "ArmATokens": [
+        "Block",
+        "For",
+        "LessThan",
+        "NumericLiteral",
+        "PostIncrement"
+      ],
+      "ArmBTokens": [
+        "Block",
+        "For",
+        "LessThan",
+        "NumericLiteral",
+        "PostIncrement"
+      ],
+      "ProductTokens": [
+        "Block",
+        "For",
+        "LessThan",
+        "NumericLiteral",
+        "PostIncrement"
+      ],
+      "ArmAPacked": "fn void N() [For NumericLiteral LessThan PostIncrement Block]",
+      "ArmBPacked": "fn void N() [For NumericLiteral LessThan PostIncrement Block]",
+      "ProductPacked": "fn void N() [For NumericLiteral LessThan PostIncrement Block]",
+      "CopyBagMatchesProduct": true,
+      "CopyPackedMatchesProduct": true,
+      "ArmAHasCollapsedLambdaToken": false,
+      "ArmBHasSplitLambdaToken": false,
+      "CanonicalTypeArmA": "Loop",
+      "CanonicalTypeArmB": "Loop"
+    },
+    {
+      "Fixture": "F2 лямбда со скобками (x)=>x+1",
+      "Role": "метод-запрос M",
+      "MethodName": "M",
+      "ArmATokens": [
+        "Add",
+        "NumericLiteral",
+        "ParenthesizedLambda",
+        "Ret"
+      ],
+      "ArmBTokens": [
+        "Add",
+        "Lambda",
+        "NumericLiteral",
+        "Ret"
+      ],
+      "ProductTokens": [
+        "Add",
+        "NumericLiteral",
+        "ParenthesizedLambda",
+        "Ret"
+      ],
+      "ArmAPacked": "fn Func<int,int> M() [Ret ParenthesizedLambda Add NumericLiteral]",
+      "ArmBPacked": "fn Func<int,int> M() [Ret Lambda Add NumericLiteral]",
+      "ProductPacked": "fn Func<int,int> M() [Ret ParenthesizedLambda Add NumericLiteral]",
+      "CopyBagMatchesProduct": true,
+      "CopyPackedMatchesProduct": true,
+      "ArmAHasCollapsedLambdaToken": false,
+      "ArmBHasSplitLambdaToken": false,
+      "CanonicalTypeArmA": "Mixed",
+      "CanonicalTypeArmB": "Mixed"
+    },
+    {
+      "Fixture": "F2 лямбда со скобками (x)=>x+1",
+      "Role": "следующий метод N",
+      "MethodName": "N",
+      "ArmATokens": [
+        "Block",
+        "For",
+        "LessThan",
+        "NumericLiteral",
+        "PostIncrement"
+      ],
+      "ArmBTokens": [
+        "Block",
+        "For",
+        "LessThan",
+        "NumericLiteral",
+        "PostIncrement"
+      ],
+      "ProductTokens": [
+        "Block",
+        "For",
+        "LessThan",
+        "NumericLiteral",
+        "PostIncrement"
+      ],
+      "ArmAPacked": "fn void N() [For NumericLiteral LessThan PostIncrement Block]",
+      "ArmBPacked": "fn void N() [For NumericLiteral LessThan PostIncrement Block]",
+      "ProductPacked": "fn void N() [For NumericLiteral LessThan PostIncrement Block]",
+      "CopyBagMatchesProduct": true,
+      "CopyPackedMatchesProduct": true,
+      "ArmAHasCollapsedLambdaToken": false,
+      "ArmBHasSplitLambdaToken": false,
+      "CanonicalTypeArmA": "Loop",
+      "CanonicalTypeArmB": "Loop"
+    },
+    {
+      "Fixture": "F3 два аргумента (x,y)=>x+y",
+      "Role": "метод-запрос M",
+      "MethodName": "M",
+      "ArmATokens": [
+        "Add",
+        "ParenthesizedLambda",
+        "Ret"
+      ],
+      "ArmBTokens": [
+        "Add",
+        "Lambda",
+        "Ret"
+      ],
+      "ProductTokens": [
+        "Add",
+        "ParenthesizedLambda",
+        "Ret"
+      ],
+      "ArmAPacked": "fn Func<int,int,int> M() [Ret ParenthesizedLambda Add]",
+      "ArmBPacked": "fn Func<int,int,int> M() [Ret Lambda Add]",
+      "ProductPacked": "fn Func<int,int,int> M() [Ret ParenthesizedLambda Add]",
+      "CopyBagMatchesProduct": true,
+      "CopyPackedMatchesProduct": true,
+      "ArmAHasCollapsedLambdaToken": false,
+      "ArmBHasSplitLambdaToken": false,
+      "CanonicalTypeArmA": "Mixed",
+      "CanonicalTypeArmB": "Mixed"
+    },
+    {
+      "Fixture": "F3 два аргумента (x,y)=>x+y",
+      "Role": "следующий метод N",
+      "MethodName": "N",
+      "ArmATokens": [
+        "If",
+        "LessThan",
+        "NumericLiteral",
+        "Ret"
+      ],
+      "ArmBTokens": [
+        "If",
+        "LessThan",
+        "NumericLiteral",
+        "Ret"
+      ],
+      "ProductTokens": [
+        "If",
+        "LessThan",
+        "NumericLiteral",
+        "Ret"
+      ],
+      "ArmAPacked": "fn void N(int) [If LessThan NumericLiteral Ret]",
+      "ArmBPacked": "fn void N(int) [If LessThan NumericLiteral Ret]",
+      "ProductPacked": "fn void N(int) [If LessThan NumericLiteral Ret]",
+      "CopyBagMatchesProduct": true,
+      "CopyPackedMatchesProduct": true,
+      "ArmAHasCollapsedLambdaToken": false,
+      "ArmBHasSplitLambdaToken": false,
+      "CanonicalTypeArmA": "Guard",
+      "CanonicalTypeArmB": "Guard"
+    },
+    {
+      "Fixture": "F4 метод без лямбды",
+      "Role": "метод-запрос M",
+      "MethodName": "M",
+      "ArmATokens": [
+        "NumericLiteral",
+        "Ret"
+      ],
+      "ArmBTokens": [
+        "NumericLiteral",
+        "Ret"
+      ],
+      "ProductTokens": [
+        "NumericLiteral",
+        "Ret"
+      ],
+      "ArmAPacked": "fn int M() [Ret NumericLiteral]",
+      "ArmBPacked": "fn int M() [Ret NumericLiteral]",
+      "ProductPacked": "fn int M() [Ret NumericLiteral]",
+      "CopyBagMatchesProduct": true,
+      "CopyPackedMatchesProduct": true,
+      "ArmAHasCollapsedLambdaToken": false,
+      "ArmBHasSplitLambdaToken": false,
+      "CanonicalTypeArmA": "Mixed",
+      "CanonicalTypeArmB": "Mixed"
+    },
+    {
+      "Fixture": "F4 метод без лямбды",
+      "Role": "следующий метод N",
+      "MethodName": "N",
+      "ArmATokens": [
+        "If",
+        "LessThan",
+        "NumericLiteral",
+        "Ret"
+      ],
+      "ArmBTokens": [
+        "If",
+        "LessThan",
+        "NumericLiteral",
+        "Ret"
+      ],
+      "ProductTokens": [
+        "If",
+        "LessThan",
+        "NumericLiteral",
+        "Ret"
+      ],
+      "ArmAPacked": "fn void N(int) [If LessThan NumericLiteral Ret]",
+      "ArmBPacked": "fn void N(int) [If LessThan NumericLiteral Ret]",
+      "ProductPacked": "fn void N(int) [If LessThan NumericLiteral Ret]",
+      "CopyBagMatchesProduct": true,
+      "CopyPackedMatchesProduct": true,
+      "ArmAHasCollapsedLambdaToken": false,
+      "ArmBHasSplitLambdaToken": false,
+      "CanonicalTypeArmA": "Guard",
+      "CanonicalTypeArmB": "Guard"
+    }
+  ]
+}

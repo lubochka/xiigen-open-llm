@@ -1,0 +1,46 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The thin executable of the OR01 host. Only Program.cs is compiled here; the three replaced
+       libraries come by a local project reference and not from the binary boundary. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>OR01Runner</AssemblyName>
+    <RootNamespace>OR01Runner</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <OutputPath>$(OR01HostRoot)/bin/$(Variant)/Release/net9.0/</OutputPath>
+    <!-- The transitive lookup is switched off: the boundary folder also contains the original TrainingLoop, DPO,
+         ContinuousLearning, which this experiment replaces. -->
+    <_FindDependencies>false</_FindDependencies>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)Program.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="$(MSBuildThisFileDirectory)Libs/ContinuousLearning/ContinuousLearning.csproj" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)Libs/DPO/DPO.csproj" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)Libs/TrainingLoop/TrainingLoop.csproj" />
+  </ItemGroup>
+
+  <Import Project="$(MSBuildThisFileDirectory)References.props" />
+
+  <!-- The replaced libraries must come only from the local output of this variant. -->
+  <Target Name="OR01VerifyReplacedAssemblyOrigin" AfterTargets="ResolveReferences">
+    <ItemGroup>
+      <OR01Replaced Include="@(ReferencePath)"
+                    Condition="'%(Filename)' == 'TrainingLoop' Or '%(Filename)' == 'DPO' Or '%(Filename)' == 'ContinuousLearning'" />
+      <OR01Foreign Include="@(OR01Replaced)"
+                   Condition="!$([System.String]::Copy('%(FullPath)').Replace('\','/').Contains('/OR01/libbin/'))" />
+      <OR01Foreign Include="@(ReferencePath)" Condition="'%(Filename)' == 'Rp01SimulationDpo'" />
+    </ItemGroup>
+    <Error Condition="'@(OR01Foreign)' != ''"
+           Text="OR01: a replaced assembly resolved outside the local per-variant library output, or Rp01SimulationDpo was referenced: @(OR01Foreign)" />
+    <Message Importance="high" Text="OR01 boundary ok [$(MSBuildProjectName) variant $(Variant)]: @(OR01Replaced->'%(Filename)')" />
+  </Target>
+
+</Project>

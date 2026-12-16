@@ -1,0 +1,29 @@
+{
+  "rule": "размерность, k и сам хеш механизма не менялись; проверены только имена признаков задачи, и это сделано ДО первого обращения к механизму",
+  "rejected_pair": [
+    {
+      "name": "ORDER_REVIEW_BEFORE_EDIT",
+      "slot": 43
+    },
+    {
+      "name": "ORDER_EDIT_BEFORE_REVIEW",
+      "slot": 43
+    }
+  ],
+  "rejected_reason": "оба имени занимают один и тот же слот второй половины вектора: такой канал признаков не различает порядок действий ни в одном плече",
+  "chosen": [
+    {
+      "name": "ORDER_REVIEW_THEN_EDIT",
+      "slot": 45
+    },
+    {
+      "name": "ORDER_EDIT_THEN_REVIEW",
+      "slot": 51
+    },
+    {
+      "name": "TOPIC_CODE_CHANGE",
+      "slot": 59
+    }
+  ],
+  "chosen_slots_distinct": true
+}

@@ -1,0 +1,303 @@
+{
+  "experiment": "P53-PRIMARY-01",
+  "subcase": "P53.1",
+  "вопрос": "оставляет ли ошибочная учебная партия частично применённый урок в живой памяти",
+  "направление": "EN_RU",
+  "тема": "general",
+  "единица": "executor-en_ru",
+  "поток": "translation-routing-flow",
+  "холодное_состояние": {
+    "state": {
+      "Sha256": "cfee431c5320cef5a607114a2c1f755a5de3eb169decc39d8aac29972d2348a1",
+      "Version": "0.1.0",
+      "AccuracyAfterLastBatch": 0,
+      "HasStructuredTraining": false,
+      "KnnEntries": [],
+      "ExecutorWordMap": [],
+      "ExecutorSurfaceWordMap": [],
+      "ExecutorPhraseMap": [],
+      "ExecutorExactSourceMap": [],
+      "OtherDirectionEntries": [],
+      "TokenizerPatternCorrections": [],
+      "TokenizerSignatureCorrections": [],
+      "VerifierConceptRules": [],
+      "VerifierRequiredTermsBySignature": [],
+      "VerifierRequiredTermsBySourceMarker": [],
+      "TrainingHistory": [],
+      "StructuredTrainingIdentities": []
+    },
+    "answers": [
+      {
+        "RowId": "r1",
+        "Source": "keep",
+        "Kind": "установочный урок начального состояния",
+        "Gold": "сохрани",
+        "Answer": "[EN_RU:BOOTSTRAP] keep",
+        "AdapterId": "bootstrap-en_ru",
+        "Verdict": "TRANSLATION_LOW_CONFIDENCE",
+        "Confidence": 0.5,
+        "ExactCorrect": false,
+        "Outcome": "честный отказ"
+      },
+      {
+        "RowId": "r2",
+        "Source": "open file",
+        "Kind": "первая строка проверяемой партии",
+        "Gold": "открой файл",
+        "Answer": "[EN_RU:BOOTSTRAP] open file",
+        "AdapterId": "bootstrap-en_ru",
+        "Verdict": "TRANSLATION_LOW_CONFIDENCE",
+        "Confidence": 0.5,
+        "ExactCorrect": false,
+        "Outcome": "честный отказ"
+      },
+      {
+        "RowId": "r3",
+        "Source": "close file",
+        "Kind": "вторая строка исправной контрольной партии",
+        "Gold": "закрой файл",
+        "Answer": "[EN_RU:BOOTSTRAP] close file",
+        "AdapterId": "bootstrap-en_ru",
+        "Verdict": "TRANSLATION_LOW_CONFIDENCE",
+        "Confidence": 0.5,
+        "ExactCorrect": false,
+        "Outcome": "честный отказ"
+      }
+    ],
+    "точных_ответов": 0
+  },
+  "установочный_урок": {
+    "пара": {
+      "ExampleId": "P53-t01",
+      "Source": "keep",
+      "Target": "сохрани"
+    },
+    "партия": {
+      "BatchId": "p53-setup",
+      "DomainTag": "TranslationDomain",
+      "Examples": [
+        {
+          "ExampleId": "P53-t01",
+          "UnitId": "executor-en_ru",
+          "FlowId": "translation-routing-flow",
+          "InputJson": "{\"SourceText\":\"keep\",\"SourceLang\":\"en\",\"TopicDomain\":\"general\"}",
+          "ChosenOutputJson": "{\"Text\":\"сохрани\",\"Confidence\":0.95,\"WordMappings\":null,\"PhraseMappings\":null}",
+          "RejectedOutputJson": "{\"Text\":\"[WRONG: missing translation]\",\"Confidence\":0.1,\"WordMappings\":null,\"PhraseMappings\":null}",
+          "RejectedType": "synthetic_missing_translation",
+          "SemanticSignature": "SVO",
+          "SourceId": "p53-simulation-v1",
+          "HeldOut": false
+        }
+      ],
+      "SourceIds": [
+        "p53-simulation-v1"
+      ]
+    },
+    "состояние_до": {
+      "Sha256": "cfee431c5320cef5a607114a2c1f755a5de3eb169decc39d8aac29972d2348a1",
+      "Version": "0.1.0",
+      "AccuracyAfterLastBatch": 0,
+      "HasStructuredTraining": false,
+      "KnnEntries": [],
+      "ExecutorWordMap": [],
+      "ExecutorSurfaceWordMap": [],
+      "ExecutorPhraseMap": [],
+      "ExecutorExactSourceMap": [],
+      "OtherDirectionEntries": [],
+      "TokenizerPatternCorrections": [],
+      "TokenizerSignatureCorrections": [],
+      "VerifierConceptRules": [],
+      "VerifierRequiredTermsBySignature": [],
+      "VerifierRequiredTermsBySourceMarker": [],
+      "TrainingHistory": [],
+      "StructuredTrainingIdentities": []
+    },
+    "состояние_после": {
+      "Sha256": "4dcf3678ef8030c8121a8acad90e0401c9be049b82a3de7de355900a276187ed",
+      "Version": "0.1.1",
+      "AccuracyAfterLastBatch": 0,
+      "HasStructuredTraining": true,
+      "KnnEntries": [
+        "SVO :: keep -> сохрани",
+        "SVO :: keep -> сохрани",
+        "SVO|NOUN :: keep -> сохрани"
+      ],
+      "ExecutorWordMap": [],
+      "ExecutorSurfaceWordMap": [],
+      "ExecutorPhraseMap": [],
+      "ExecutorExactSourceMap": [
+        "keep -> сохрани"
+      ],
+      "OtherDirectionEntries": [],
+      "TokenizerPatternCorrections": [],
+      "TokenizerSignatureCorrections": [],
+      "VerifierConceptRules": [],
+      "VerifierRequiredTermsBySignature": [],
+      "VerifierRequiredTermsBySourceMarker": [],
+      "TrainingHistory": [
+        "p53-setup: строк 1, точность 0.0000 -> 0.0000"
+      ],
+      "StructuredTrainingIdentities": [
+        "P53-t01 | executor-en_ru | p53-setup | p53-simulation-v1"
+      ]
+    },
+    "разница": {
+      "Changed": true,
+      "ShaBefore": "cfee431c5320cef5a607114a2c1f755a5de3eb169decc39d8aac29972d2348a1",
+      "ShaAfter": "4dcf3678ef8030c8121a8acad90e0401c9be049b82a3de7de355900a276187ed",
+      "TotalAdded": 6,
+      "TotalRemoved": 0,
+      "Containers": [
+        {
+          "Container": "ассоциативная память (knn_store)",
+          "Before": 0,
+          "After": 3,
+          "Added": [
+            "SVO :: keep -> сохрани",
+            "SVO :: keep -> сохрани",
+            "SVO|NOUN :: keep -> сохрани"
+          ],
+          "Removed": []
+        },
+        {
+          "Container": "точная память переводчика (exact_source_map)",
+          "Before": 0,
+          "After": 1,
+          "Added": [
+            "keep -> сохрани"
+          ],
+          "Removed": []
+        },
+        {
+          "Container": "словарь слов с понятием (word_map)",
+          "Before": 0,
+          "After": 0,
+          "Added": [],
+          "Removed": []
+        },
+        {
+          "Container": "словарь поверхностных форм (surface_word_map)",
+          "Before": 0,
+          "After": 0,
+          "Added": [],
+          "Removed": []
+        },
+        {
+          "Container": "словарь оборотов (phrase_map)",
+          "Before": 0,
+          "After": 0,
+          "Added": [],
+          "Removed": []
+        },
+        {
+          "Container": "память других направлений",
+          "Before": 0,
+          "After": 0,
+          "Added": [],
+          "Removed": []
+        },
+        {
+          "Container": "поправки разборщика по отпечатку",
+          "Before": 0,
+          "After": 0,
+          "Added": [],
+          "Removed": []
+        },
+        {
+          "Container": "поправки разборщика по тексту",
+          "Before": 0,
+          "After": 0,
+          "Added": [],
+          "Removed": []
+        },
+        {
+          "Container": "правила проверяющего по понятиям",
+          "Before": 0,
+          "After": 0,
+          "Added": [],
+          "Removed": []
+        },
+        {
+          "Container": "обязательные слова по отпечатку",
+          "Before": 0,
+          "After": 0,
+          "Added": [],
+          "Removed": []
+        },
+        {
+          "Container": "обязательные слова по пометке источника",
+          "Before": 0,
+          "After": 0,
+          "Added": [],
+          "Removed": []
+        },
+        {
+          "Container": "история обучения",
+          "Before": 0,
+          "After": 1,
+          "Added": [
+            "p53-setup: строк 1, точность 0.0000 -> 0.0000"
+          ],
+          "Removed": []
+        },
+        {
+          "Container": "набор идентификаторов учебных записей",
+          "Before": 0,
+          "After": 1,
+          "Added": [
+            "P53-t01 | executor-en_ru | p53-setup | p53-simulation-v1"
+          ],
+          "Removed": []
+        }
+      ],
+      "ChangedScalars": [
+        "версия: 0.1.0 -> 0.1.1",
+        "признак структурного обучения: False -> True"
+      ]
+    },
+    "сообщено_строк_обучено": 1,
+    "наблюдается_записей_в_памяти": 1,
+    "время_мс": 137
+  },
+  "начальное_состояние_ответы": [
+    {
+      "RowId": "r1",
+      "Source": "keep",
+      "Kind": "установочный урок начального состояния",
+      "Gold": "сохрани",
+      "Answer": "сохрани",
+      "AdapterId": "executor-en_ru-exact-source",
+      "Verdict": "TRANSLATED",
+      "Confidence": 0.99,
+      "ExactCorrect": true,
+      "Outcome": "верно"
+    },
+    {
+      "RowId": "r2",
+      "Source": "open file",
+      "Kind": "первая строка проверяемой партии",
+      "Gold": "открой файл",
+      "Answer": "[EN_RU:BOOTSTRAP] open file",
+      "AdapterId": "bootstrap-en_ru",
+      "Verdict": "TRANSLATION_LOW_CONFIDENCE",
+      "Confidence": 0.5,
+      "ExactCorrect": false,
+      "Outcome": "честный отказ"
+    },
+    {
+      "RowId": "r3",
+      "Source": "close file",
+      "Kind": "вторая строка исправной контрольной партии",
+      "Gold": "закрой файл",
+      "Answer": "[EN_RU:BOOTSTRAP] close file",
+      "AdapterId": "bootstrap-en_ru",
+      "Verdict": "TRANSLATION_LOW_CONFIDENCE",
+      "Confidence": 0.5,
+      "ExactCorrect": false,
+      "Outcome": "честный отказ"
+    }
+  ],
+  "начальное_состояние_точных": 1,
+  "клон_начального_состояния_совпал": true,
+  "клон_отпечаток": "4dcf3678ef8030c8121a8acad90e0401c9be049b82a3de7de355900a276187ed"
+}

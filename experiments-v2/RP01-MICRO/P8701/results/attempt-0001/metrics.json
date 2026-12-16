@@ -1,0 +1,68 @@
+{
+  "headline": {
+    "sensitive_families_of_six": 5,
+    "sensitive_families": [
+      "keyed_parameters",
+      "optimizer_moments",
+      "optimizer_step",
+      "random_state",
+      "published_identity"
+    ],
+    "vacuous_families": [
+      "random_state",
+      "reference"
+    ],
+    "vacuous_reason": "при нулевом dropout прямой проход не берёт случайность вовсе, а снимок генератора — константа; эталон неизменяем по построению",
+    "arm_b_equal_families": [
+      "keyed_parameters",
+      "optimizer_moments",
+      "optimizer_step",
+      "random_state",
+      "reference",
+      "published_identity"
+    ],
+    "claim": "полное равенство состояния доказано на чувствительных семействах; равенство двух вакуумных семейств атомарность само по себе не подтверждает"
+  },
+  "phase_counters": {
+    "arm_a": {
+      "permits_at_construction": 1,
+      "permits_at_step": 1,
+      "publication_reservations": 1,
+      "policy_gate_acquisitions": 1
+    },
+    "arm_b": {
+      "permits_at_construction": 1,
+      "permits_at_step": 0,
+      "publication_reservations": 0,
+      "policy_gate_acquisitions": 0
+    },
+    "inference": "ноль резервирований публикации означает, что снимок для откатa не брался и путь восстановления не начинался. Это ВЫВОД из устройства входа в публикацию, а не прямое измерение снимка."
+  },
+  "reject_codes": {
+    "arm_b": "DPO_CONTINUATION_PROFILE_MISMATCH",
+    "edge_over_budget": "DPO_EXACT_MATERIAL_INVALID",
+    "card_requires_separate_code": true,
+    "separate_code_satisfied": true,
+    "note": "коды отказа различны: требование карточки выполнено"
+  },
+  "optimizer_step": {
+    "arm_a_before": 400,
+    "arm_a_after": 401,
+    "arm_b_before": 400,
+    "arm_b_after": 400
+  },
+  "budget": {
+    "budgeted_presentations": 4,
+    "budgeted_presentations_used": 4,
+    "budgeted_updates": 2,
+    "updates_used": 1,
+    "over_budget_edge_presentations": 2,
+    "over_budget_edge_model_calls": 0,
+    "over_budget_edge_updates": 0,
+    "generation_calls": 16,
+    "prefill_forward_calls": 16,
+    "decode_forward_calls": 0,
+    "scoring_forward_calls": 0,
+    "scoring_note": "Обе условные оценки сторон взяты из логитов ТОГО ЖЕ прямого прохода порождения на том же prompt, поэтому отдельных оценочных проходов не потребовалось: 0 вместо предела 16. Это расход НИЖЕ предела, золото в порождение не передавалось."
+  }
+}

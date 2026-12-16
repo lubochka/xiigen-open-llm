@@ -1,0 +1,256 @@
+{
+  "experiment": "P72-PRIMARY-01 / P72.1 / D08 / SEQ-CODE",
+  "domain": "Оркестрация (порядок действий Unit/Flow)",
+  "accuracy": {
+    "cold_conflict": {
+      "arm_a": "0/2",
+      "arm_b": "0/2"
+    },
+    "exam": {
+      "arm_a": "3/4",
+      "arm_b": "4/4"
+    },
+    "train_control": {
+      "arm_a": "9/12",
+      "arm_b": "12/12"
+    },
+    "unknown_project": {
+      "arm_a_refused": 1,
+      "arm_b_refused": 1,
+      "note": "Гейт предписан одинаковым в обоих плечах, поэтому ошибочное принятие чужой области этим опытом не измеряется."
+    }
+  },
+  "constant_answer_ceiling": {
+    "exam": {
+      "most_frequent_gold": "SAVE",
+      "hits": 2,
+      "total": 4,
+      "ceiling": "2/4"
+    },
+    "train_control": {
+      "most_frequent_gold": "SAVE",
+      "hits": 4,
+      "total": 12,
+      "ceiling": "4/12"
+    }
+  },
+  "gained_rows_b_over_a": [
+    "EXAM #3: запрос (B,NULL_CHECK) эталон SAVE; A=RETURN, B=SAVE",
+    "TRAIN_CONTROL #7: запрос (B,NULL_CHECK) эталон SAVE; A=RETURN, B=SAVE",
+    "TRAIN_CONTROL #8: запрос (B,SAVE) эталон NULL_CHECK; A=LOAD, B=NULL_CHECK",
+    "TRAIN_CONTROL #9: запрос (B,NULL_CHECK) эталон SAVE; A=RETURN, B=SAVE"
+  ],
+  "lost_rows_b_over_a": [],
+  "tie_behaviour_arm_a": [
+    {
+      "key": "0",
+      "current_name": "NULL_CHECK",
+      "entries_in_native_order": [
+        {
+          "Next": 1,
+          "NextName": "RETURN",
+          "Count": 2
+        },
+        {
+          "Next": 3,
+          "NextName": "SAVE",
+          "Count": 2
+        }
+      ],
+      "winner": "RETURN",
+      "winner_is_first_in_native_order": true
+    },
+    {
+      "key": "3",
+      "current_name": "SAVE",
+      "entries_in_native_order": [
+        {
+          "Next": 2,
+          "NextName": "LOAD",
+          "Count": 1
+        },
+        {
+          "Next": 0,
+          "NextName": "NULL_CHECK",
+          "Count": 1
+        }
+      ],
+      "winner": "LOAD",
+      "winner_is_first_in_native_order": true
+    }
+  ],
+  "key_conflict_map": [
+    {
+      "current": 0,
+      "current_name": "NULL_CHECK",
+      "projects": [
+        "A",
+        "B"
+      ],
+      "conflicting": true
+    },
+    {
+      "current": 1,
+      "current_name": "RETURN",
+      "projects": [
+        "A"
+      ],
+      "conflicting": false
+    },
+    {
+      "current": 2,
+      "current_name": "LOAD",
+      "projects": [
+        "A"
+      ],
+      "conflicting": false
+    },
+    {
+      "current": 3,
+      "current_name": "SAVE",
+      "projects": [
+        "A",
+        "B"
+      ],
+      "conflicting": true
+    },
+    {
+      "current": 4,
+      "current_name": "CALL",
+      "projects": [
+        "B"
+      ],
+      "conflicting": false
+    },
+    {
+      "current": 5,
+      "current_name": "AWAIT",
+      "projects": [
+        "B"
+      ],
+      "conflicting": false
+    }
+  ],
+  "conflicting_keys": [
+    "NULL_CHECK",
+    "SAVE"
+  ],
+  "single_project_keys": [
+    "RETURN",
+    "LOAD",
+    "CALL",
+    "AWAIT"
+  ],
+  "missing_control_same_next_law_in_both_projects": {
+    "status": "не измерено — в назначенном наборе нет такой строки",
+    "reason": "Общие ключи NULL_CHECK и SAVE конфликтуют между проектами, а неконфликтные ключи принадлежат каждый своему проекту.",
+    "executable_substitute": "На неконфликтных ключах оба плеча отвечают одинаково.",
+    "substitute_rows": [
+      {
+        "query": "(A,RETURN)",
+        "arm_a_answer": "NULL_CHECK",
+        "arm_b_answer": "NULL_CHECK",
+        "same_answer": true,
+        "source_rows": [
+          16,
+          28
+        ]
+      },
+      {
+        "query": "(A,LOAD)",
+        "arm_a_answer": "SAVE",
+        "arm_b_answer": "SAVE",
+        "same_answer": true,
+        "source_rows": [
+          18,
+          30
+        ]
+      },
+      {
+        "query": "(B,CALL)",
+        "arm_a_answer": "AWAIT",
+        "arm_b_answer": "AWAIT",
+        "same_answer": true,
+        "source_rows": [
+          24,
+          36
+        ]
+      },
+      {
+        "query": "(B,AWAIT)",
+        "arm_a_answer": "CALL",
+        "arm_b_answer": "CALL",
+        "same_answer": true,
+        "source_rows": [
+          25,
+          37
+        ]
+      }
+    ]
+  },
+  "exact_key_hit_disclosure": {
+    "exam_rows_with_existing_key_arm_a": 4,
+    "exam_rows_with_existing_key_arm_b": 4,
+    "exam_total": 4,
+    "note": "Экзаменационные файлы исходно непересекающиеся, но их типизированные ключи переходов тождественны учебным. Это возврат выученного закона при столкновении ключей двух проектов, а не обобщение на невиданные ключи."
+  },
+  "resources": {
+    "training_transition_cost": {
+      "arm_a": {
+        "wall_ms": 14.877,
+        "cpu_ms": 0,
+        "allocated_bytes": 2016
+      },
+      "arm_b": {
+        "wall_ms": 7.677,
+        "cpu_ms": 0,
+        "allocated_bytes": 3240
+      },
+      "b_minus_a": {
+        "wall_ms": -7.2,
+        "cpu_ms": 0,
+        "allocated_bytes": 1224
+      }
+    },
+    "predict_cost": {
+      "arm_a": {
+        "wall_ms": 2.7493,
+        "cpu_ms": 0,
+        "allocated_bytes": 4920,
+        "calls": 19
+      },
+      "arm_b": {
+        "wall_ms": 1.5237,
+        "cpu_ms": 0,
+        "allocated_bytes": 5184,
+        "calls": 19
+      }
+    },
+    "retained_memory_bytes": {
+      "baseline_before_any_arm": 439688,
+      "after_arm_a_training": 473896,
+      "after_arm_b_training": 476200,
+      "delta_arm_a": 34208,
+      "delta_arm_b": 2304,
+      "method": "GC.GetTotalMemory(true) последовательно; плечи не изолированы друг от друга."
+    },
+    "process_peak_working_set_bytes": 36311040,
+    "process_working_set_bytes": 36311040,
+    "serialized_state_bytes": {
+      "arm_a": 197,
+      "arm_b": 243,
+      "note": "Плечо A — родная сериализация словаря с целым ключом. Плечо B — тот же формат с ключом «проект|предикат», потому что стандартный сериализатор .NET не пишет словарь с ключом-кортежем. Разница в байтах частично отражает текстовую форму составного ключа."
+    },
+    "model_layers": "не применимо: это память счётчиков переходов, а не нейронная сеть",
+    "unit_flow_levels": "не применимо: уровни Unit/Flow в изолированном хосте не исполняются; механизм взят как два приватных метода",
+    "timing_caveat": "Разницу времени фактору не приписываем: один порядок прогона, прогрев среды не контролировался."
+  },
+  "budget": {
+    "planned_presentations": 24,
+    "actual_presentations": 24,
+    "planned_predict_calls": 38,
+    "actual_predict_calls": 38,
+    "state_reads": 4,
+    "over_budget_operations": []
+  }
+}

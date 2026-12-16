@@ -1,0 +1,635 @@
+{
+  "schema": "Q004_saved_evidence_review_v1",
+  "experiment": "P03-PRIMARY-01",
+  "attempt": "attempt-0001",
+  "review_utc": "2026-11-03T22:02:08.368Z",
+  "worker": "/root/experiment_q002",
+  "requested_model": "gpt-6-astra",
+  "requested_reasoning_effort": "ultra",
+  "review_head": "70c56a2ae0d64bfb9c52526dc2bf37890ec622f8",
+  "historical_commit": "a27d3507373",
+  "review_kind": "saved JSON arithmetic and historical source review; no native acceptance",
+  "scope": {
+    "existing_files": [
+      "experiments-v2/RP01-MICRO/P0301/Experiment.csproj",
+      "experiments-v2/RP01-MICRO/P0301/Program.cs",
+      "experiments-v2/RP01-MICRO/P0301/Run-Experiment.ps1",
+      "experiments-v2/RP01-MICRO/P0301/results/attempt-0001/after.json",
+      "experiments-v2/RP01-MICRO/P0301/results/attempt-0001/arms.json",
+      "experiments-v2/RP01-MICRO/P0301/results/attempt-0001/before.json",
+      "experiments-v2/RP01-MICRO/P0301/results/attempt-0001/build.log",
+      "experiments-v2/RP01-MICRO/P0301/results/attempt-0001/metrics.json",
+      "experiments-v2/RP01-MICRO/P0301/results/attempt-0001/report.md",
+      "experiments-v2/RP01-MICRO/P0301/results/attempt-0001/run.log",
+      "experiments-v2/RP01-MICRO/P0301/results/attempt-0001/status.json",
+      "experiments-v2/RP01-MICRO/P0301/src/A/NoBackwardAblationStep.cs",
+      "experiments-v2/RP01-MICRO/P0301/src/byte-identity-tokenizer.json"
+    ],
+    "existing_P0301_files_byte_equal_to_admission_snapshot": 13,
+    "physical_non_build_files": 13,
+    "results_files": 8,
+    "historical_to_HEAD_host_diff": "empty",
+    "commit_187b54b8844_host_diff": "empty",
+    "binary_repair_needed": false,
+    "build_output_directories_excluded_from_saved_evidence": true
+  },
+  "historical_source_identity": [
+    {
+      "path": "04.TrainingLoop/Trainer.cs",
+      "saved_sha256": "3d82a7edd6afa6303e09f8a4cdd7a20abc05d457ac2dc33ea41b27aba761fb60",
+      "historical_sha256": "3d82a7edd6afa6303e09f8a4cdd7a20abc05d457ac2dc33ea41b27aba761fb60",
+      "historical_bytes": 16445,
+      "current_sha256": "f62ac9a1085a855e8eba237f3a27f7020f298df27e94690ce923d377c251038e",
+      "match_saved": true
+    },
+    {
+      "path": "04.TrainingLoop/Optimizers/AdamW.cs",
+      "saved_sha256": "d2df3110f6f88082fbea7b87fa55b4390f2ef1f6c63dcb84ed8f2ff5c03a2b38",
+      "historical_sha256": "d2df3110f6f88082fbea7b87fa55b4390f2ef1f6c63dcb84ed8f2ff5c03a2b38",
+      "historical_bytes": 14030,
+      "current_sha256": "d2df3110f6f88082fbea7b87fa55b4390f2ef1f6c63dcb84ed8f2ff5c03a2b38",
+      "match_saved": true
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P0301/src/A/NoBackwardAblationStep.cs",
+      "saved_sha256": "33ec44fda9028edc455c3d5abeb842a20d7bf2b1647caf788e882e6e1a47cf09",
+      "historical_sha256": "33ec44fda9028edc455c3d5abeb842a20d7bf2b1647caf788e882e6e1a47cf09",
+      "historical_bytes": 13082,
+      "current_sha256": "33ec44fda9028edc455c3d5abeb842a20d7bf2b1647caf788e882e6e1a47cf09",
+      "match_saved": true
+    }
+  ],
+  "source_addresses": [
+    {
+      "path": "experiments-v2/RP01-MICRO/P0301/Program.cs",
+      "commit": "a27d3507373",
+      "lines": "226-270,279-316,348-399,403-419,770-842",
+      "meaning": "restore same S0 weights and RNG; fresh optimizer step0; panel generation then scoring; one T1 per arm; manual counters; keyed delta and reference guards"
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P0301/src/A/NoBackwardAblationStep.cs",
+      "commit": "a27d3507373",
+      "lines": "78-142",
+      "meaning": "all-position loss; no Backward; zero gradients; clip; AdamW Step; clear"
+    },
+    {
+      "path": "04.TrainingLoop/Trainer.cs",
+      "commit": "a27d3507373",
+      "lines": "102-147,376-426",
+      "meaning": "all 21 next-token targets, pre-update mean loss, BackwardLoss weight/21, clip, Step, clear"
+    },
+    {
+      "path": "00.TensorCore/Core/TensorOps.cs",
+      "commit": "a27d3507373",
+      "lines": "1811-1835",
+      "meaning": "CrossEntropy totalLoss/n; source at historical commit, no saved runtime fingerprint for this dependency"
+    },
+    {
+      "path": "04.TrainingLoop/Optimizers/AdamW.cs",
+      "commit": "a27d3507373",
+      "lines": "38-109,188-226",
+      "meaning": "fresh state, moments and bias correction, epsilon denominator, zero weight decay; keyed state export"
+    },
+    {
+      "path": "09.Inference/TextGenerator.cs",
+      "commit": "a27d3507373",
+      "lines": "129-133,155-250",
+      "meaning": "ordinary GenerateDetailed; one prefill, no decode Forward for maxNewTokens1; text receipt omits token IDs; dependency has no saved runtime fingerprint"
+    },
+    {
+      "path": "01.Tokenizer/BpeTokenizer.cs",
+      "commit": "a27d3507373",
+      "lines": "139-143",
+      "meaning": "UTF8 decoding; token ID cannot be recovered uniquely from U+FFFD; dependency has no saved runtime fingerprint"
+    }
+  ],
+  "history": {
+    "terminal_status": "TERMINAL_OK",
+    "finished_utc": "2026-10-27T09:29:50.1906780Z",
+    "wrapper_numeric_exit_receipt": "NOT_SAVED; Program.cs:642 returns0 for the recorded successful fixture, which is source-derived rather than an observed outer process exit",
+    "old_build_log": "build.log:14-18 succeeded,0warnings,0errors,38.71s; not a build in this review",
+    "actual_lesson": {
+      "lesson_row": "T1",
+      "lesson_prompt": "C# result sign: 9-4 =",
+      "lesson_answer": "+",
+      "lesson_token_ids": [
+        67,
+        35,
+        32,
+        114,
+        101,
+        115,
+        117,
+        108,
+        116,
+        32,
+        115,
+        105,
+        103,
+        110,
+        58,
+        32,
+        57,
+        45,
+        52,
+        32,
+        61,
+        43
+      ],
+      "lesson_predicted_positions": 21,
+      "weight": 1,
+      "declared_learning_rate": 0.001,
+      "weight_decay": 0,
+      "grad_clip_norm": 1
+    },
+    "optimizer_epoch": {
+      "saved_bundle_step_not_loaded": 400,
+      "arm_a": [
+        0,
+        1
+      ],
+      "arm_b": [
+        0,
+        1
+      ],
+      "initial_moment_entries": 0,
+      "final_moment_entries": {
+        "arm_a": 4,
+        "arm_b": 4
+      },
+      "final_all_moments_zero": {
+        "arm_a": true,
+        "arm_b": false
+      },
+      "weight_decay": 0
+    },
+    "runner_counters": {
+      "optimizer_calls": 2,
+      "training_forwards": 2,
+      "backward_passes": 1,
+      "generations": 16,
+      "scoring_forwards": 16,
+      "training_token_presentations": 44,
+      "panel_token_presentations": 672,
+      "matches_plan": true
+    },
+    "counter_scope": "manual increments after host calls, corroborated by saved state transitions/log and inspected source; not an independent dynamic trace",
+    "source_derived_counts": {
+      "one_native_SFT_step_in_B": 1,
+      "one_no_backward_ablation_step_in_A": 1,
+      "optimizer_calls": 2,
+      "training_forwards": 2,
+      "backward_passes": 1,
+      "GenerateDetailed_calls": 16,
+      "scoring_Forward_calls": 16,
+      "generation_prefill_ForwardWithCache_calls": 16,
+      "generation_decode_ForwardWithCache_calls": 0,
+      "training_sequence_tokens_per_arm": 22,
+      "training_input_and_target_positions_per_arm": 21,
+      "training_input_positions_total": 42,
+      "reported_training_token_presentations": 44,
+      "training_token_counter_note": "counts entire 22-token sequence twice, not 44 input positions"
+    },
+    "bootstrap_repeated_in_Q004": false,
+    "DPO_updates": 0
+  },
+  "state_evidence": {
+    "before_whole_parameter_digest": "afc5e585a04d9473223f0b77ffc62cbb2061b9fba33e858eeb9be3432c8fbbaf",
+    "after_whole_parameter_digest": {
+      "arm_a": "afc5e585a04d9473223f0b77ffc62cbb2061b9fba33e858eeb9be3432c8fbbaf",
+      "arm_b": "7060c91ac2aaf9ff52aa1f4639e1d2bea0ed8b87e64ee6900d4d082c8171151a"
+    },
+    "reference": {
+      "rule": "плечо A при нулевых моментах, нулевых градиентах и нулевом затухании весов обязано оставить разрешённые веса неизменными",
+      "arm_a_unchanged_by_digest": true,
+      "arm_a_within_tolerance": true,
+      "fixture_valid": true,
+      "reference_sha256_before": "afc5e585a04d9473223f0b77ffc62cbb2061b9fba33e858eeb9be3432c8fbbaf",
+      "reference_sha256_after": "afc5e585a04d9473223f0b77ffc62cbb2061b9fba33e858eeb9be3432c8fbbaf",
+      "reference_intact": true
+    },
+    "reported_changed_values": {
+      "arm_a": 0,
+      "arm_b": 896
+    },
+    "reported_total_trainable_values": 896,
+    "reported_keyed_deltas": {
+      "lora.block_0000.q_proj.lora_a": {
+        "values": 256,
+        "changed_values": 256,
+        "max_absolute_delta": 0.0010000020265579224,
+        "max_relative_delta": 0.21932538927901957,
+        "sha256_before": "434228be2c34f3338aa4903770aa7dc189db5f5b72178e6cb747681065d11cb7",
+        "sha256_after": "0362144c6fabe586de15e76c12da84f5d6173139df5344c5c6aa966f23839c03"
+      },
+      "lora.block_0000.q_proj.lora_b": {
+        "values": 256,
+        "changed_values": 256,
+        "max_absolute_delta": 0.0010000020265579224,
+        "max_relative_delta": 2.357982032738446,
+        "sha256_before": "1ed3f6bb890d6ad824d72e1fcc6db4b47c71f362c12b3daa0606d613aee68054",
+        "sha256_after": "d58ec58db17cd881857d0f1ded2400b2e5c66f2768d983926ef6614f51ae3f39"
+      },
+      "lora.block_0000.v_proj.lora_a": {
+        "values": 256,
+        "changed_values": 256,
+        "max_absolute_delta": 0.0010000020265579224,
+        "max_relative_delta": 0.40032529827941443,
+        "sha256_before": "ddc7bdf4d844ba2988df5bbb11a722a1a153a69787ede01b70c01d89b290786c",
+        "sha256_after": "290df0466fa33952f9269a2cc262f5d186063945185bbef6d24e877e71c9d094"
+      },
+      "lora.block_0000.v_proj.lora_b": {
+        "values": 128,
+        "changed_values": 128,
+        "max_absolute_delta": 0.0010000020265579224,
+        "max_relative_delta": 1.3838094800065759,
+        "sha256_before": "b82e861e9eb7e5e6927aad6e2dc9bf1c88ba4ce4a7863aa017f27a35cec55b38",
+        "sha256_after": "f137e1f07d71f704a997e844440e84dedbf71bd5291645eda9d58cf039fbca07"
+      }
+    },
+    "keyed_before_and_after_digests_consistent": true,
+    "independent_value_delta_recomputation": "NOT_POSSIBLE: tensors not saved in attempt",
+    "equality_limit": "matching scalar loss alone proves neither full state equality nor the single-factor contract; guarded weights/RNG restoration, fresh optimizers, shared inputs, keyed summaries and equal panels support only the recorded diagnostic comparison"
+  },
+  "panel_recalculation": [
+    {
+      "arm": "arm_a",
+      "correct_before": 2,
+      "correct_after": 2,
+      "gained": [],
+      "lost": [],
+      "rows": [
+        {
+          "id": "T1",
+          "prompt": "C# result sign: 9-4 =",
+          "gold": "+",
+          "before": "+",
+          "after": "+",
+          "nll_before": 1.3478641510009766,
+          "nll_after": 1.3478641510009766,
+          "nll_delta": 0
+        },
+        {
+          "id": "T2",
+          "prompt": "C# result sign: 4-9 =",
+          "gold": "-",
+          "before": "+",
+          "after": "+",
+          "nll_before": 2.428025245666504,
+          "nll_after": 2.428025245666504,
+          "nll_delta": 0
+        },
+        {
+          "id": "E1",
+          "prompt": "C# result sign: 8-3 =",
+          "gold": "+",
+          "before": "-",
+          "after": "-",
+          "nll_before": 3.0501599311828613,
+          "nll_after": 3.0501599311828613,
+          "nll_delta": 0
+        },
+        {
+          "id": "E2",
+          "prompt": "C# result sign: 3-8 =",
+          "gold": "-",
+          "before": "-",
+          "after": "-",
+          "nll_before": 2.5475587844848633,
+          "nll_after": 2.5475587844848633,
+          "nll_delta": 0
+        }
+      ]
+    },
+    {
+      "arm": "arm_b",
+      "correct_before": 2,
+      "correct_after": 1,
+      "gained": [],
+      "lost": [
+        "E2"
+      ],
+      "rows": [
+        {
+          "id": "T1",
+          "prompt": "C# result sign: 9-4 =",
+          "gold": "+",
+          "before": "+",
+          "after": "+",
+          "nll_before": 1.3478641510009766,
+          "nll_after": 1.1172657012939453,
+          "nll_delta": -0.23059844970703125
+        },
+        {
+          "id": "T2",
+          "prompt": "C# result sign: 4-9 =",
+          "gold": "-",
+          "before": "+",
+          "after": "+",
+          "nll_before": 2.428025245666504,
+          "nll_after": 2.81577205657959,
+          "nll_delta": 0.38774681091308594
+        },
+        {
+          "id": "E1",
+          "prompt": "C# result sign: 8-3 =",
+          "gold": "+",
+          "before": "-",
+          "after": "�",
+          "nll_before": 3.0501599311828613,
+          "nll_after": 2.9324960708618164,
+          "nll_delta": -0.11766386032104492
+        },
+        {
+          "id": "E2",
+          "prompt": "C# result sign: 3-8 =",
+          "gold": "-",
+          "before": "-",
+          "after": "�",
+          "nll_before": 2.5475587844848633,
+          "nll_after": 2.9174656867980957,
+          "nll_delta": 0.3699069023132324
+        }
+      ]
+    }
+  ],
+  "metric_scope": {
+    "pre_update_training_loss": 1.1465623,
+    "training_loss_owner": "historical Trainer/CrossEntropyLoss: weighted mean over all21 next-token targets; weight1",
+    "answer_nll_owner": "Program.Scores: negative gold-token log probability at last prompt position over full256 vocabulary",
+    "not_answer_masked_training": true,
+    "actually_taught_rows": [
+      "T1"
+    ],
+    "T2": "retention panel row; not a presented lesson",
+    "gained_correct_rows": [],
+    "lost_correct_rows_B": [
+      "E2"
+    ]
+  },
+  "cost": {
+    "metrics_wall_ms": 1921.4518,
+    "status_elapsed_ms": 1964.8129,
+    "timer_boundaries": "same Watch read during metrics construction at Program.cs602 then later status write; CPU delta captured422; process peak read424",
+    "cpu_ms": 1062.5,
+    "process_peak_working_set_bytes": 58531840,
+    "arm_training_wall_ms": {
+      "A": 14.8477,
+      "B": 145.9708
+    },
+    "build_log_elapsed_seconds": 38.71,
+    "old_report_build_seconds": 51,
+    "old_report_51s_owner": "NOT_OBSERVED; do not equate distinct/unknown timer boundaries",
+    "not_observed": [
+      "per-arm CPU",
+      "allocated bytes",
+      "retained bytes",
+      "saved-state disk cost"
+    ]
+  },
+  "corrections": [
+    {
+      "source": "report.md:32-34,149-155",
+      "finding": "scalar loss equality alone is not proof of identical state or exactly one factor"
+    },
+    {
+      "source": "run.log:14;Program.cs:355",
+      "finding": "answer-mask description is incorrect for this call; actual native objective spans all21 targets"
+    },
+    {
+      "source": "report.md:62-65",
+      "finding": "AdamW update is not exactly lr*sign(g): denominator includes epsilon and float rounding; delta alone does not establish correct derivatives or acquired skill"
+    },
+    {
+      "source": "report.md:90",
+      "finding": "T2 is a retention panel row, not a lesson presented in this attempt"
+    },
+    {
+      "source": "report.md:118-119,171-174",
+      "finding": "saved U+FFFD does not identify the exact selected token; no IDs/logits saved"
+    },
+    {
+      "source": "report.md:126,131",
+      "finding": "51s build timing has no saved timer owner; arm wall ratio is one measurement, not isolated universal backward cost"
+    }
+  ],
+  "not_observed": [
+    "final full checkpoint weights",
+    "full final optimizer moments",
+    "full post-arm RNG state",
+    "gradient tensors",
+    "full logits",
+    "generated token IDs",
+    "finite differences",
+    "complete historical binary/dependency identity",
+    "fresh native acceptance",
+    "historical49/50 lineage",
+    "generalization"
+  ],
+  "new_runtime_calls": {
+    "Train": 0,
+    "Forward": 0,
+    "Generate": 0,
+    "native_Load": 0,
+    "build": 0,
+    "tests": 0
+  },
+  "static_checks": {
+    "panels_and_arithmetic_gold": true,
+    "before_panels_equal": true,
+    "arm_A_all_rows_unchanged": true,
+    "NLL_deltas_match_metrics": true,
+    "scalar_fields_finite": true,
+    "keyed_digests_crosschecked": true,
+    "status_embedded_metrics_equal": true,
+    "lesson_token_bytes_match_saved_text": true
+  },
+  "reading": {
+    "full_skills": [
+      "architect-behavior-classifier",
+      "planning-session-startup",
+      "task-slice-golden-rule",
+      "conversation-intent-and-self-reflection",
+      "plan-review",
+      "code-execution",
+      "code-examination",
+      "generated-code-review",
+      "prompt-patch-authoring",
+      "output-readability-gate",
+      "human-readable-architecture-audit",
+      "human-communication-GLOSSARY",
+      "experiment-design",
+      "intent-to-plan",
+      "improvement-measurement",
+      "phase-planning",
+      "qa-session-type",
+      "test-integrity",
+      "test-failure-triage",
+      "systematic-debugging",
+      "debug-session",
+      "bug-to-tests",
+      "integration-testing",
+      "verification-before-completion"
+    ],
+    "full_agent_files": [
+      "C:/Users/usr01/.codex/AGENTS.md",
+      "C:/Users/usr01/.codex/RTK.md",
+      "C:/Users/usr01/Documents/xiigen/llm mvp/design to code session/AGENTS.md",
+      "C:/Projects/llm_mvp_core/AGENTS.md",
+      "C:/Projects/llm_mvp_core/CLAUDE.md"
+    ],
+    "mandatory_prompt": "full",
+    "contracts_full": [
+      "120",
+      "40",
+      "42",
+      "43",
+      "44",
+      "45",
+      "46",
+      "153"
+    ],
+    "P03_card": "full",
+    "SESSION_HANDOVER": "full",
+    "execution_index": "targeted Q004 only",
+    "historical_native_sources": "targeted complete relevant methods; not whole product/dependency audit",
+    "missing_required": []
+  },
+  "command_receipts": [
+    {
+      "args": [
+        "rev-parse",
+        "HEAD"
+      ],
+      "exit": 0
+    },
+    {
+      "args": [
+        "status",
+        "--short"
+      ],
+      "exit": 0
+    },
+    {
+      "args": [
+        "log",
+        "--format=%h %s",
+        "--",
+        "experiments-v2/RP01-MICRO/P0301"
+      ],
+      "exit": 0
+    },
+    {
+      "args": [
+        "ls-tree",
+        "-r",
+        "--name-only",
+        "HEAD",
+        "experiments-v2/RP01-MICRO/P0301"
+      ],
+      "exit": 0
+    },
+    {
+      "args": [
+        "ls-tree",
+        "-r",
+        "--name-only",
+        "HEAD",
+        "experiments-v2/RP01-MICRO/P0301"
+      ],
+      "exit": 0
+    },
+    {
+      "args": [
+        "show",
+        "a27d3507373:04.TrainingLoop/Trainer.cs"
+      ],
+      "exit": 0
+    },
+    {
+      "args": [
+        "show",
+        "a27d3507373:04.TrainingLoop/Optimizers/AdamW.cs"
+      ],
+      "exit": 0
+    },
+    {
+      "args": [
+        "show",
+        "a27d3507373:experiments-v2/RP01-MICRO/P0301/src/A/NoBackwardAblationStep.cs"
+      ],
+      "exit": 0
+    },
+    {
+      "args": [
+        "diff",
+        "a27d3507373",
+        "HEAD",
+        "--",
+        "experiments-v2/RP01-MICRO/P0301"
+      ],
+      "exit": 0
+    },
+    {
+      "args": [
+        "diff-tree",
+        "--no-commit-id",
+        "--name-only",
+        "-r",
+        "187b54b8844",
+        "--",
+        "experiments-v2/RP01-MICRO/P0301"
+      ],
+      "exit": 0
+    },
+    {
+      "args": [
+        "show",
+        "a27d3507373:00.TensorCore/Core/TensorOps.cs"
+      ],
+      "exit": 0
+    },
+    {
+      "args": [
+        "show",
+        "a27d3507373:09.Inference/TextGenerator.cs"
+      ],
+      "exit": 0
+    },
+    {
+      "args": [
+        "show",
+        "a27d3507373:01.Tokenizer/BpeTokenizer.cs"
+      ],
+      "exit": 0
+    },
+    {
+      "args": [
+        "status",
+        "--short"
+      ],
+      "exit": 0
+    },
+    {
+      "args": [
+        "rev-parse",
+        "HEAD"
+      ],
+      "exit": 0
+    }
+  ],
+  "static_tool_note": "Node built-in fs/JSON/arithmetic only; one preparation script had a parse error before execution and was corrected, no model code ran",
+  "conclusion": "retain historical diagnostic observation and negative accuracy outcome; no replay, no binary repair, no broad product-correctness or gradient-correctness claim",
+  "honesty": {
+    "claim_scope": "one saved-evidence review and separate report correction",
+    "evidence_scope": "one historical attempt plus addressed source; not fresh native acceptance",
+    "count_claimed": 1,
+    "independent_evidence_count": 1,
+    "independent_evidence_unit": "historical attempt, not reviews/cycles or JSON rows",
+    "subagent_id_or_NONE": "/root/experiment_q002",
+    "downgrade_needed": "full-state/derivative/native acceptance claims are not made"
+  },
+  "review_local_dates": "2026-11-03/2026-11-04",
+  "review_timezone": "Asia/Jerusalem",
+  "handover_write": "Own addition removed after parent took ownership at the local date boundary; original text restored exactly"
+}

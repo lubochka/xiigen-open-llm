@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- A diagnostic instrument for experiment N63-AR-CAP. Not an experiment of the queue and not a repeat.
+       Unchanged copies of ReplayBuffer of arms A and B and the same composition
+       of native calls as in the experiment are compiled; only a long phase of new lessons is added,
+       on which forgetting of an old lesson can show itself at all. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>N63RProbe</AssemblyName>
+    <RootNamespace>N63RProbe</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/N63R-PROBE/Program.cs" />
+    <Compile Include="C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/N63R/NativeLearner.cs" />
+    <Compile Include="C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/N63R/Contracts.cs" />
+    <Compile Include="C:/Projects/llm_mvp_core/35.ExperimentsV2/Experiments/Rp01Micro/N63R/ReplayBuffer.A.cs" />
+    <Compile Include="C:/Projects/llm_mvp_core/35.ExperimentsV2/Experiments/Rp01Micro/N63R/ReplayBuffer.B.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="C:/Projects/llm_mvp_core/01.Tokenizer/Tokenizer.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/03.TransformerModel/TransformerModel.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/04.TrainingLoop/TrainingLoop.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/10.LoRA/LoRA.csproj" />
+  </ItemGroup>
+
+</Project>

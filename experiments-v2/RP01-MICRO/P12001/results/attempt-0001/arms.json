@@ -1,0 +1,281 @@
+{
+  "stage": "arms",
+  "arm_a": {
+    "Arm": "A",
+    "Factor": "продуктовое поведение без изменений: отрицания удалены списком служебных слов",
+    "VocabularySize": 6,
+    "LawfulPairCount": 2,
+    "CountUpdates": 8,
+    "TrainingSequenceLength": 9,
+    "Perplexity": 3.8458932055013695,
+    "Top1": 0.75,
+    "UniqueKeys": 8,
+    "ColdRows": [
+      {
+        "Prefix": "not",
+        "LiteralGold": "empty",
+        "StreamTruth": "нет",
+        "RawModelAnswer": "нет",
+        "AnswerSupported": false,
+        "MatchesLiteralGold": false,
+        "MatchesStreamTruth": false,
+        "Refusal": "ОТКАЗ: слова нет в словаре этого плеча",
+        "Human": "до обучения: слово «not» удалено сжатием и в словарь плеча не попало; это явный отказ, а не ошибка ответа"
+      },
+      {
+        "Prefix": "no",
+        "LiteralGold": "item",
+        "StreamTruth": "нет",
+        "RawModelAnswer": "нет",
+        "AnswerSupported": false,
+        "MatchesLiteralGold": false,
+        "MatchesStreamTruth": false,
+        "Refusal": "ОТКАЗ: слова нет в словаре этого плеча",
+        "Human": "до обучения: слово «no» удалено сжатием и в словарь плеча не попало; это явный отказ, а не ошибка ответа"
+      },
+      {
+        "Prefix": "save",
+        "LiteralGold": "file",
+        "StreamTruth": "file",
+        "RawModelAnswer": "нет",
+        "AnswerSupported": false,
+        "MatchesLiteralGold": false,
+        "MatchesStreamTruth": false,
+        "Refusal": "ОТКАЗ: память переходов не обучена",
+        "Human": "до обучения: обучаемая память отказала дословно — обученного экземпляра нет"
+      },
+      {
+        "Prefix": "load",
+        "LiteralGold": "file",
+        "StreamTruth": "file",
+        "RawModelAnswer": "нет",
+        "AnswerSupported": false,
+        "MatchesLiteralGold": false,
+        "MatchesStreamTruth": false,
+        "Refusal": "ОТКАЗ: память переходов не обучена",
+        "Human": "до обучения: обучаемая память отказала дословно — обученного экземпляра нет"
+      }
+    ],
+    "ExamRows": [
+      {
+        "Prefix": "not",
+        "LiteralGold": "empty",
+        "StreamTruth": "нет",
+        "RawModelAnswer": "нет",
+        "AnswerSupported": false,
+        "MatchesLiteralGold": false,
+        "MatchesStreamTruth": false,
+        "Refusal": "ОТКАЗ: слова нет в словаре этого плеча",
+        "Human": "после обучения: слово «not» удалено сжатием и в словарь плеча не попало; это явный отказ, а не ошибка ответа"
+      },
+      {
+        "Prefix": "no",
+        "LiteralGold": "item",
+        "StreamTruth": "нет",
+        "RawModelAnswer": "нет",
+        "AnswerSupported": false,
+        "MatchesLiteralGold": false,
+        "MatchesStreamTruth": false,
+        "Refusal": "ОТКАЗ: слова нет в словаре этого плеча",
+        "Human": "после обучения: слово «no» удалено сжатием и в словарь плеча не попало; это явный отказ, а не ошибка ответа"
+      },
+      {
+        "Prefix": "save",
+        "LiteralGold": "file",
+        "StreamTruth": "file",
+        "RawModelAnswer": "file",
+        "AnswerSupported": true,
+        "MatchesLiteralGold": true,
+        "MatchesStreamTruth": true,
+        "Refusal": "",
+        "Human": "после обучения: обычный потребитель ответил «file»; слово потока «file», буквальный эталон карточки «file»"
+      },
+      {
+        "Prefix": "load",
+        "LiteralGold": "file",
+        "StreamTruth": "file",
+        "RawModelAnswer": "file",
+        "AnswerSupported": true,
+        "MatchesLiteralGold": true,
+        "MatchesStreamTruth": true,
+        "Refusal": "",
+        "Human": "после обучения: обычный потребитель ответил «file»; слово потока «file», буквальный эталон карточки «file»"
+      }
+    ],
+    "TrainControlRows": [
+      {
+        "Prefix": "load",
+        "LiteralGold": "file",
+        "StreamTruth": "file",
+        "RawModelAnswer": "file",
+        "AnswerSupported": true,
+        "MatchesLiteralGold": true,
+        "MatchesStreamTruth": true,
+        "Refusal": "",
+        "Human": "учебный контроль: обычный потребитель ответил «file»; слово потока «file», буквальный эталон карточки «file»"
+      },
+      {
+        "Prefix": "save",
+        "LiteralGold": "file",
+        "StreamTruth": "file",
+        "RawModelAnswer": "file",
+        "AnswerSupported": true,
+        "MatchesLiteralGold": true,
+        "MatchesStreamTruth": true,
+        "Refusal": "",
+        "Human": "учебный контроль: обычный потребитель ответил «file»; слово потока «file», буквальный эталон карточки «file»"
+      }
+    ],
+    "StatePath": "C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/P12001/results/attempt-0001/state/arm-A.counts.json"
+  },
+  "arm_b": {
+    "Arm": "B",
+    "Factor": "единственный фактор: два отрицания not и no освобождены от списка служебных слов",
+    "VocabularySize": 8,
+    "LawfulPairCount": 4,
+    "CountUpdates": 10,
+    "TrainingSequenceLength": 11,
+    "Perplexity": 4.779225984271398,
+    "Top1": 0.8,
+    "UniqueKeys": 10,
+    "ColdRows": [
+      {
+        "Prefix": "not",
+        "LiteralGold": "empty",
+        "StreamTruth": "empty",
+        "RawModelAnswer": "нет",
+        "AnswerSupported": false,
+        "MatchesLiteralGold": false,
+        "MatchesStreamTruth": false,
+        "Refusal": "ОТКАЗ: память переходов не обучена",
+        "Human": "до обучения: обучаемая память отказала дословно — обученного экземпляра нет"
+      },
+      {
+        "Prefix": "no",
+        "LiteralGold": "item",
+        "StreamTruth": "items",
+        "RawModelAnswer": "нет",
+        "AnswerSupported": false,
+        "MatchesLiteralGold": false,
+        "MatchesStreamTruth": false,
+        "Refusal": "ОТКАЗ: память переходов не обучена",
+        "Human": "до обучения: обучаемая память отказала дословно — обученного экземпляра нет"
+      },
+      {
+        "Prefix": "save",
+        "LiteralGold": "file",
+        "StreamTruth": "file",
+        "RawModelAnswer": "нет",
+        "AnswerSupported": false,
+        "MatchesLiteralGold": false,
+        "MatchesStreamTruth": false,
+        "Refusal": "ОТКАЗ: память переходов не обучена",
+        "Human": "до обучения: обучаемая память отказала дословно — обученного экземпляра нет"
+      },
+      {
+        "Prefix": "load",
+        "LiteralGold": "file",
+        "StreamTruth": "file",
+        "RawModelAnswer": "нет",
+        "AnswerSupported": false,
+        "MatchesLiteralGold": false,
+        "MatchesStreamTruth": false,
+        "Refusal": "ОТКАЗ: память переходов не обучена",
+        "Human": "до обучения: обучаемая память отказала дословно — обученного экземпляра нет"
+      }
+    ],
+    "ExamRows": [
+      {
+        "Prefix": "not",
+        "LiteralGold": "empty",
+        "StreamTruth": "empty",
+        "RawModelAnswer": "empty",
+        "AnswerSupported": true,
+        "MatchesLiteralGold": true,
+        "MatchesStreamTruth": true,
+        "Refusal": "",
+        "Human": "после обучения: обычный потребитель ответил «empty»; слово потока «empty», буквальный эталон карточки «empty»"
+      },
+      {
+        "Prefix": "no",
+        "LiteralGold": "item",
+        "StreamTruth": "items",
+        "RawModelAnswer": "items",
+        "AnswerSupported": true,
+        "MatchesLiteralGold": false,
+        "MatchesStreamTruth": true,
+        "Refusal": "",
+        "Human": "после обучения: обычный потребитель ответил «items»; слово потока «items», буквальный эталон карточки «item»"
+      },
+      {
+        "Prefix": "save",
+        "LiteralGold": "file",
+        "StreamTruth": "file",
+        "RawModelAnswer": "file",
+        "AnswerSupported": true,
+        "MatchesLiteralGold": true,
+        "MatchesStreamTruth": true,
+        "Refusal": "",
+        "Human": "после обучения: обычный потребитель ответил «file»; слово потока «file», буквальный эталон карточки «file»"
+      },
+      {
+        "Prefix": "load",
+        "LiteralGold": "file",
+        "StreamTruth": "file",
+        "RawModelAnswer": "file",
+        "AnswerSupported": true,
+        "MatchesLiteralGold": true,
+        "MatchesStreamTruth": true,
+        "Refusal": "",
+        "Human": "после обучения: обычный потребитель ответил «file»; слово потока «file», буквальный эталон карточки «file»"
+      }
+    ],
+    "TrainControlRows": [
+      {
+        "Prefix": "load",
+        "LiteralGold": "file",
+        "StreamTruth": "file",
+        "RawModelAnswer": "file",
+        "AnswerSupported": true,
+        "MatchesLiteralGold": true,
+        "MatchesStreamTruth": true,
+        "Refusal": "",
+        "Human": "учебный контроль: обычный потребитель ответил «file»; слово потока «file», буквальный эталон карточки «file»"
+      },
+      {
+        "Prefix": "no",
+        "LiteralGold": "items",
+        "StreamTruth": "items",
+        "RawModelAnswer": "items",
+        "AnswerSupported": true,
+        "MatchesLiteralGold": true,
+        "MatchesStreamTruth": true,
+        "Refusal": "",
+        "Human": "учебный контроль: обычный потребитель ответил «items»; слово потока «items», буквальный эталон карточки «items»"
+      },
+      {
+        "Prefix": "not",
+        "LiteralGold": "empty",
+        "StreamTruth": "empty",
+        "RawModelAnswer": "empty",
+        "AnswerSupported": true,
+        "MatchesLiteralGold": true,
+        "MatchesStreamTruth": true,
+        "Refusal": "",
+        "Human": "учебный контроль: обычный потребитель ответил «empty»; слово потока «empty», буквальный эталон карточки «empty»"
+      },
+      {
+        "Prefix": "save",
+        "LiteralGold": "file",
+        "StreamTruth": "file",
+        "RawModelAnswer": "file",
+        "AnswerSupported": true,
+        "MatchesLiteralGold": true,
+        "MatchesStreamTruth": true,
+        "Refusal": "",
+        "Human": "учебный контроль: обычный потребитель ответил «file»; слово потока «file», буквальный эталон карточки «file»"
+      }
+    ],
+    "StatePath": "C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/P12001/results/attempt-0001/state/arm-B.counts.json"
+  }
+}

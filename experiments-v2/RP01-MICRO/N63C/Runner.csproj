@@ -1,0 +1,53 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The thin executable of experiment N63C. Only Program.cs; all three replaced
+       libraries come by local ProjectReference entries and not from the binary boundary.
+       The properties are set here because the assigned build command switches off
+       the import of Directory.Build.props. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>N63CRunner</AssemblyName>
+    <RootNamespace>N63CRunner</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <!--
+      The transitive lookup of dependencies is switched off deliberately. The full set of 27 assemblies
+      of the binary boundary is set explicitly in References.props. Without this the ready assemblies of the boundary
+      pull in the ORIGINAL TrainingLoop.dll, DPO.dll and ContinuousLearning.dll lying next to them,
+      which are exactly what we replace with copies: the name coincides with the assembly being built, and
+      GenerateDepsFile fails on a duplicate key. The card considers such a resolution
+      of the old DLL a preparation error and not an admissible fallback.
+    -->
+    <_FindDependencies>false</_FindDependencies>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)Program.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="$(MSBuildThisFileDirectory)Libs/ContinuousLearning/ContinuousLearning.csproj" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)Libs/DPO/DPO.csproj" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)Libs/TrainingLoop/TrainingLoop.csproj" />
+  </ItemGroup>
+
+  <Import Project="$(MSBuildThisFileDirectory)References.props" />
+
+  <!-- The replaced libraries must come only from the local Libs. -->
+  <Target Name="N63CVerifyReplacedAssemblyOrigin" AfterTargets="ResolveReferences">
+    <ItemGroup>
+      <N63CReplaced Include="@(ReferencePath)"
+                    Condition="'%(Filename)' == 'TrainingLoop' Or '%(Filename)' == 'DPO' Or '%(Filename)' == 'ContinuousLearning'" />
+      <N63CForeign Include="@(N63CReplaced)"
+                   Condition="!$([System.String]::Copy('%(FullPath)').Replace('\','/').Contains('/N63C/Libs/'))" />
+      <N63CForeign Include="@(ReferencePath)" Condition="'%(Filename)' == 'Rp01SimulationDpo'" />
+    </ItemGroup>
+    <Error Condition="'@(N63CForeign)' != ''"
+           Text="N63C: replaced assembly resolved outside the local Libs output, or Rp01SimulationDpo was referenced: @(N63CForeign)" />
+    <Message Importance="high" Text="N63C boundary ok [$(MSBuildProjectName)]: @(N63CReplaced->'%(Filename)')" />
+  </Target>
+
+</Project>

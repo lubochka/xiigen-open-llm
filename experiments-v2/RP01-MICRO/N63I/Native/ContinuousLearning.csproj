@@ -1,0 +1,47 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- An experimental full copy of 14.ContinuousLearning. The library is not changed:
+       the single factor of the experiment lives in the shell and not here. The assembly name preserves
+       the identity of the original DLL, otherwise the ready assemblies of the boundary will not find it. -->
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>ContinuousLearning</AssemblyName>
+    <RootNamespace>ContinuousLearning</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <!-- The transitive lookup is switched off: the set of references is set explicitly. Otherwise the ready
+         TrainableRouter and the domains would pull in the ORIGINAL ContinuousLearning.dll,
+         the name would coincide with the assembly being built, and the build would fail on a duplicate. -->
+    <_FindDependencies>false</_FindDependencies>
+  </PropertyGroup>
+
+  <!-- The original assembly attributes are preserved verbatim from ContinuousLearning.csproj. -->
+  <ItemGroup>
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
+      <_Parameter1>42.ProjectWikiDomain</_Parameter1>
+    </AssemblyAttribute>
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
+      <_Parameter1>27.TranslationDomain</_Parameter1>
+    </AssemblyAttribute>
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
+      <_Parameter1>TrainableRouter</_Parameter1>
+    </AssemblyAttribute>
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
+      <_Parameter1>LlmFromScratch.Tests</_Parameter1>
+    </AssemblyAttribute>
+  </ItemGroup>
+
+  <Import Project="$(MSBuildThisFileDirectory)../Sources.ContinuousLearning.props" />
+  <Import Project="$(MSBuildThisFileDirectory)../References.props" />
+
+  <!-- ContinuousLearning must come only from the experimental output. -->
+  <Target Name="N63IVerifyBoundary" AfterTargets="ResolveReferences">
+    <ItemGroup>
+      <N63IForeign Include="@(ReferencePath)" Condition="'%(Filename)' == 'ContinuousLearning' Or '%(Filename)' == 'Rp01SimulationDpo'" />
+    </ItemGroup>
+    <Error Condition="'@(N63IForeign)' != ''"
+           Text="N63I: the experimental copy must not reference the original ContinuousLearning or Rp01SimulationDpo: @(N63IForeign)" />
+  </Target>
+
+</Project>

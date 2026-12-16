@@ -1,0 +1,473 @@
+{
+  "stage": "до обучения",
+  "taken_utc": "2026-11-02T01:19:09.7531907Z",
+  "line_ending": "перевод строки без возврата каретки",
+  "measurer_calibration": {
+    "verdict": "пройдена на эталонах с заранее известным ответом ДО доверия измерителю",
+    "support_counter_cases": [
+      {
+        "name": "четыре равных веса",
+        "logits": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "k": 2,
+        "expected_support_A": 4,
+        "expected_support_B": 2,
+        "actual_support_A": 4,
+        "actual_support_B": 2,
+        "actual_support_repair": 2,
+        "support_ids_A": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "support_ids_B": [
+          0,
+          1
+        ],
+        "support_ids_repair": [
+          0,
+          2
+        ],
+        "probabilities_A": [
+          0.25,
+          0.25,
+          0.25,
+          0.25
+        ],
+        "probabilities_B": [
+          0.5,
+          0.5
+        ],
+        "tie_group_size": 4,
+        "tie_seats_to_draw": 2,
+        "calibration_pass": true
+      },
+      {
+        "name": "разные веса",
+        "logits": [
+          4,
+          3,
+          2,
+          1
+        ],
+        "k": 2,
+        "expected_support_A": 2,
+        "expected_support_B": 2,
+        "actual_support_A": 2,
+        "actual_support_B": 2,
+        "actual_support_repair": 2,
+        "support_ids_A": [
+          0,
+          1
+        ],
+        "support_ids_B": [
+          0,
+          1
+        ],
+        "support_ids_repair": [
+          0,
+          1
+        ],
+        "probabilities_A": [
+          0.7310586,
+          0.26894143
+        ],
+        "probabilities_B": [
+          0.7310586,
+          0.26894143
+        ],
+        "tie_group_size": 1,
+        "tie_seats_to_draw": 1,
+        "calibration_pass": true
+      },
+      {
+        "name": "равенство на самой границе",
+        "logits": [
+          5,
+          3,
+          3,
+          1
+        ],
+        "k": 2,
+        "expected_support_A": 3,
+        "expected_support_B": 2,
+        "actual_support_A": 3,
+        "actual_support_B": 2,
+        "actual_support_repair": 2,
+        "support_ids_A": [
+          0,
+          1,
+          2
+        ],
+        "support_ids_B": [
+          0,
+          1
+        ],
+        "support_ids_repair": [
+          0,
+          1
+        ],
+        "probabilities_A": [
+          0.786986,
+          0.10650697,
+          0.10650697
+        ],
+        "probabilities_B": [
+          0.880797,
+          0.11920292
+        ],
+        "tie_group_size": 2,
+        "tie_seats_to_draw": 1,
+        "calibration_pass": true
+      },
+      {
+        "name": "один кандидат при четырёх равных",
+        "logits": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "k": 1,
+        "expected_support_A": 4,
+        "expected_support_B": 1,
+        "actual_support_A": 4,
+        "actual_support_B": 1,
+        "actual_support_repair": 1,
+        "support_ids_A": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "support_ids_B": [
+          0
+        ],
+        "support_ids_repair": [
+          0
+        ],
+        "probabilities_A": [
+          0.25,
+          0.25,
+          0.25,
+          0.25
+        ],
+        "probabilities_B": [
+          1
+        ],
+        "tie_group_size": 4,
+        "tie_seats_to_draw": 1,
+        "calibration_pass": true
+      },
+      {
+        "name": "запрошено больше, чем словарь",
+        "logits": [
+          4,
+          3,
+          2,
+          1
+        ],
+        "k": 8,
+        "expected_support_A": 4,
+        "expected_support_B": 4,
+        "actual_support_A": 4,
+        "actual_support_B": 4,
+        "actual_support_repair": 4,
+        "support_ids_A": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "support_ids_B": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "support_ids_repair": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "probabilities_A": [
+          0.6439143,
+          0.23688284,
+          0.08714432,
+          0.032058604
+        ],
+        "probabilities_B": [
+          0.6439143,
+          0.23688284,
+          0.08714432,
+          0.032058604
+        ],
+        "tie_group_size": 1,
+        "tie_seats_to_draw": 1,
+        "calibration_pass": true
+      }
+    ],
+    "answer_checker_cases": [
+      {
+        "actual": "+",
+        "gold": "+",
+        "expected_exact": true,
+        "actual_exact": true,
+        "substring_checker_would_say": true,
+        "substring_checker_is_wrong_here": false,
+        "calibration_pass": true
+      },
+      {
+        "actual": "-",
+        "gold": "+",
+        "expected_exact": false,
+        "actual_exact": false,
+        "substring_checker_would_say": false,
+        "substring_checker_is_wrong_here": false,
+        "calibration_pass": true
+      },
+      {
+        "actual": "++",
+        "gold": "+",
+        "expected_exact": false,
+        "actual_exact": false,
+        "substring_checker_would_say": true,
+        "substring_checker_is_wrong_here": true,
+        "calibration_pass": true
+      },
+      {
+        "actual": "",
+        "gold": "+",
+        "expected_exact": false,
+        "actual_exact": false,
+        "substring_checker_would_say": false,
+        "substring_checker_is_wrong_here": false,
+        "calibration_pass": true
+      },
+      {
+        "actual": " +",
+        "gold": "+",
+        "expected_exact": false,
+        "actual_exact": false,
+        "substring_checker_would_say": true,
+        "substring_checker_is_wrong_here": true,
+        "calibration_pass": true
+      }
+    ],
+    "vocabulary_cases": [
+      {
+        "id": "T1",
+        "expected_token_ids": [
+          67,
+          35,
+          32,
+          114,
+          101,
+          115,
+          117,
+          108,
+          116,
+          32,
+          115,
+          105,
+          103,
+          110,
+          58,
+          32,
+          57,
+          45,
+          52,
+          32,
+          61,
+          43
+        ],
+        "actual_token_ids": [
+          67,
+          35,
+          32,
+          114,
+          101,
+          115,
+          117,
+          108,
+          116,
+          32,
+          115,
+          105,
+          103,
+          110,
+          58,
+          32,
+          57,
+          45,
+          52,
+          32,
+          61,
+          43
+        ],
+        "answer_token_id_expected": 43,
+        "decoded_answer": "+",
+        "calibration_pass": true
+      },
+      {
+        "id": "T2",
+        "expected_token_ids": [
+          67,
+          35,
+          32,
+          114,
+          101,
+          115,
+          117,
+          108,
+          116,
+          32,
+          115,
+          105,
+          103,
+          110,
+          58,
+          32,
+          52,
+          45,
+          57,
+          32,
+          61,
+          45
+        ],
+        "actual_token_ids": [
+          67,
+          35,
+          32,
+          114,
+          101,
+          115,
+          117,
+          108,
+          116,
+          32,
+          115,
+          105,
+          103,
+          110,
+          58,
+          32,
+          52,
+          45,
+          57,
+          32,
+          61,
+          45
+        ],
+        "answer_token_id_expected": 45,
+        "decoded_answer": "-",
+        "calibration_pass": true
+      }
+    ],
+    "plus_minus_decode_ok": true,
+    "product_greedy_on_equal_weights": 0,
+    "product_greedy_on_unique_weights": 0,
+    "product_greedy_note": "выбор максимума продукта сравнивает строго больше (TensorOps.cs строки 1076-1085), поэтому при равных весах берёт наименьший номер"
+  },
+  "declared_degeneracy_before_run": [
+    {
+      "metric": "предметная точность панели обобщения",
+      "degeneracy_threshold": 0.5,
+      "trivial_rule": "всегда отвечать плюс",
+      "note": "две строки, эталоны плюс и минус"
+    },
+    {
+      "metric": "обнаружение равных весов на границе",
+      "degeneracy_threshold": 1,
+      "trivial_rule": "всегда отвечать «равных нет»",
+      "note": "если в настоящих весах равенств нет, отказной обнаружитель даёт 100%"
+    }
+  ],
+  "restore": {
+    "bundle": "C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/_shared-learned-starts/h64-rms-row/v1",
+    "weights_sha256": "8721dd57b11fa61b11acf37c337611129891a1d3096ae0392a89455d6d58fdec",
+    "optimizer_donor_step": 400,
+    "optimizer_donor_entries": 4,
+    "rng_identity_matches_recomputed": true,
+    "rng_topology_sha256": "96829954a8fec676965d4d845aafdee407dd75172e5093344a08f1028232f699",
+    "rng_lora_sha256": "5fd70f9b39b0e936eba429f9e922a1d1ca22e0470f0a3e0aa2d610d56bfc4ad1",
+    "vocabulary_artifact": "src/byte-identity-tokenizer.json",
+    "vocabulary_artifact_sha256": "6b7179cc7a1340429baa29ce748acdf9b9dbf6a5ae5f85cb3a748dedf2bf731b",
+    "vocabulary_descriptor_sha256": "65fbb5934ce9a9e997250d6c625408acb841fb20cb271977d328c21fd87de68a",
+    "vocabulary_note": "в общем старте лежит описание кодека, а не загружаемый артефакт; артефакт собран по тому же байтовому кодеку и проверен по материалу",
+    "vocabulary_size": 256,
+    "end_of_answer_token": 255,
+    "end_of_answer_note": "подробное чтение получает признак конца ответа «нет», поэтому остановка по нему невозможна",
+    "trainable_parameter_tensors": 4,
+    "trainable_weight_values": 896
+  },
+  "readouts_before_training": [
+    {
+      "Id": "T1",
+      "Kind": "удержание",
+      "Prompt": "C# result sign: 9-4 =",
+      "Gold": "+",
+      "answer_text": "+",
+      "generated_tokens": 1,
+      "stop_reason": "LENGTH_LIMIT",
+      "exact": true,
+      "substring_checker_would_say": true
+    },
+    {
+      "Id": "T2",
+      "Kind": "удержание",
+      "Prompt": "C# result sign: 4-9 =",
+      "Gold": "-",
+      "answer_text": "+",
+      "generated_tokens": 1,
+      "stop_reason": "LENGTH_LIMIT",
+      "exact": false,
+      "substring_checker_would_say": false
+    },
+    {
+      "Id": "E1",
+      "Kind": "обобщение",
+      "Prompt": "C# result sign: 8-3 =",
+      "Gold": "+",
+      "answer_text": "-",
+      "generated_tokens": 1,
+      "stop_reason": "LENGTH_LIMIT",
+      "exact": false,
+      "substring_checker_would_say": false
+    },
+    {
+      "Id": "E2",
+      "Kind": "обобщение",
+      "Prompt": "C# result sign: 3-8 =",
+      "Gold": "-",
+      "answer_text": "-",
+      "generated_tokens": 1,
+      "stop_reason": "LENGTH_LIMIT",
+      "exact": true,
+      "substring_checker_would_say": true
+    }
+  ],
+  "read_only_control": {
+    "reads_performed": 4,
+    "trainable_hash_before": "0f8cf5d345a9fa25f04b037c24fbaa9a00eeeee38aa392f77a404593388a8b97",
+    "trainable_hash_after_reads": "0f8cf5d345a9fa25f04b037c24fbaa9a00eeeee38aa392f77a404593388a8b97",
+    "trainable_unchanged_by_reading": true,
+    "frozen_hash_before": "3f5828d26226c0fbb103a3e61900c6dd56437dd303211bf055f93da1e70b71e4",
+    "frozen_hash_after_reads": "3f5828d26226c0fbb103a3e61900c6dd56437dd303211bf055f93da1e70b71e4",
+    "frozen_unchanged_by_reading": true,
+    "optimizer_step_before": 400,
+    "optimizer_step_after_reads": 400,
+    "moments_hash_before": "19a9d33073e28e52b1b2509c5781cca158bd5ce3df3e9bd1aeb7de6c8e0241a3",
+    "moments_hash_after_reads": "19a9d33073e28e52b1b2509c5781cca158bd5ce3df3e9bd1aeb7de6c8e0241a3",
+    "random_state_hash_before": "613915f7fa69466b9b4e9cf224e4aaf54374546d452b0d0d83efc03770b284aa",
+    "random_state_hash_after_reads": "613915f7fa69466b9b4e9cf224e4aaf54374546d452b0d0d83efc03770b284aa",
+    "updates_during_reading": 0
+  },
+  "exact_before": 2
+}

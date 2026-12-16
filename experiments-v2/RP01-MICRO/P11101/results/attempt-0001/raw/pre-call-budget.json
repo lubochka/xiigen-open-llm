@@ -1,0 +1,34 @@
+{
+  "declared_before_first_learner_call": true,
+  "scientific": {
+    "lesson_presentations": 6,
+    "lesson_breakdown": "2 подготовки исходных памятей + 2 случая x 2 плеча x 1 исправление",
+    "native_queries": 14,
+    "query_breakdown": "2 исходных + 2 запроса x 2 случая x 2 плеча + 2 запроса x 2 плеча случая с отсутствующим владельцем",
+    "cold_observations": 2,
+    "total_observations": 16,
+    "non_model_observations": 2,
+    "fits_for_s0_restore": 0,
+    "warmups": 0
+  },
+  "implementation_controls": {
+    "purpose": "адресность, два контроля порчи, живость памяти соседа, однократность доставки, ведомость вызовов, отмена",
+    "native_train_calls": 0,
+    "native_queries": "считаются фактически и объявлены отдельной областью учёта"
+  },
+  "required_check_ids": [
+    "CHK-01-cold-no-trained-unit",
+    "CHK-02-native-train-succeeded",
+    "CHK-03-owner-sensitivity-baseline",
+    "CHK-04-exactly-one-owner-changed-per-publish",
+    "CHK-05-neighbour-read-before-s0-return",
+    "CHK-06-missing-owner-rejected-before-fit",
+    "CHK-07-corruption-foreign-owner-rejected",
+    "CHK-08-corruption-swapped-updated-id-rejected",
+    "CHK-09-honest-receipt-accepted",
+    "CHK-10-duplicate-delivery-idempotent",
+    "CHK-11-neighbour-baseline-is-live",
+    "CHK-12-extra-call-changes-ledger-not-unique-inputs",
+    "CHK-13-budget-exact"
+  ]
+}

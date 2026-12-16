@@ -1,0 +1,41 @@
+{
+  "experiment": "P105-PRIMARY-01",
+  "subcase": "P105.1",
+  "domain": "язык программирования C#; задача — знак целочисленной разности",
+  "factor": "кто создаёт справочную модель: действующий родной импорт (A) против глубокой копии хозяина (B)",
+  "host_assembly_name": "LlmFromScratch.Tests",
+  "host_assembly_name_reason": "продуктовые объявления друга открывают внутренние члены именно этому имени; защита получателя не ослаблена и не обойдена, она вызывается продуктом",
+  "host_owned_element_of_mutation_path": "выдача разрешения на изменение весов (P10501MutationIssuer)",
+  "budget": {
+    "updates_planned": 2,
+    "updates_issued": 2,
+    "updates_completed": 2,
+    "generations_planned": 16,
+    "generations_actual": 16,
+    "scoring_forwards_planned": 16,
+    "scoring_forwards_actual": 16,
+    "training_forward_planned": 16,
+    "training_forward_actual": 16,
+    "training_forward_reference_actual": 8,
+    "training_forward_policy_actual": 8,
+    "backward_planned": 8,
+    "backward_actual": 8,
+    "admission_refusal_attempts_planned": 1,
+    "admission_refusal_attempts_actual": 1,
+    "within_budget": true
+  },
+  "wall_seconds": 2.9275583,
+  "cpu_seconds": 1.90625,
+  "peak_working_set_bytes": 63930368,
+  "total_allocated_bytes": 106233288,
+  "extra_observations_beyond_budget": [
+    {
+      "observation": "shared_adapter_across_two_models",
+      "result": "продукт отказал: переходник привязан к своей базовой проекции",
+      "error": "InvalidOperationException: LORA_REGISTRATION_KEY_CONFLICT",
+      "where": "03.TransformerModel/LlmModel.cs::PopulateAdapterPairPrevalidated",
+      "meaning": "буквальное условие карточки (один изменяемый объект переходника у двух РАЗНЫХ моделей) через родной путь установки переходников неустановимо",
+      "cost": "вызовов модели и оптимизатора: 0"
+    }
+  ]
+}

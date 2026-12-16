@@ -1,0 +1,56 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The isolated owner of experiment P12-PRIMARY-01, subcase P12.1:
+       a zero learning rate at the first step of the warm-up.
+
+       One factor: the number that the learning rate schedule gives
+       AT THE ZERO step of supervised training:
+         arm A - the present product schedule CosineWithWarmup
+                   (warm-up 4, total 8, top .001, bottom .0001): at the zero
+                   step it gives exactly 0, and the product training step
+                   refuses to work with a non-positive rate;
+         arm B - the same schedule, but only the zero step gets
+                   a non-zero number .00025 (top/4) chosen in advance;
+                   steps 1, 2, 3 stay the product ones: .00025, .0005, .00075.
+
+       There is NO copy of the product training algorithm here: the model, the supervised
+       training step, the AdamW optimizer, the rate schedule and the text
+       generator are real product objects from the references below. In src/ there are
+       only a narrow reflection adapter to the assigned closed members
+       of the product, the description of two explicit schedules and an independent recomputation of the optimizer
+       step that counts its numbers itself.
+
+       The product ban on a non-positive rate (Trainer.cs:129) is NOT
+       switched off in either arm. The product code, the product tests and
+       the former results do not change. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>P1201Experiment</AssemblyName>
+    <RootNamespace>P1201Experiment</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <DebugType>portable</DebugType>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)src/NativeAccess.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)src/FirstStepRateSchedules.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)src/AdamWStepOracle.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Program.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The real product projects that are executed in this experiment. -->
+    <ProjectReference Include="C:/Projects/llm_mvp_core/00.TensorCore/TensorCore.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/01.Tokenizer/Tokenizer.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/03.TransformerModel/TransformerModel.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/04.TrainingLoop/TrainingLoop.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/09.Inference/Inference.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/10.LoRA/LoRA.csproj" />
+  </ItemGroup>
+
+</Project>

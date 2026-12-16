@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- A copy of the model. The original model file is excluded; the copy of arm B adds the head only for the selected rows. -->
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>TransformerModel</AssemblyName>
+    <RootNamespace>TransformerModel</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <OutputPath>$(AgcHostRoot)/libbin/$(Variant)/$(MSBuildProjectName)/Release/net9.0/</OutputPath>
+    <_FindDependencies>false</_FindDependencies>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="$(MSBuildThisFileDirectory)../TensorCore/TensorCore.csproj" />
+  </ItemGroup>
+
+  <Import Project="$(AgcHostRoot)/Sources.TransformerModel.props" />
+  <Import Project="$(AgcHostRoot)/References.props" />
+
+</Project>

@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Experimental copy of 11.DPO. The single A/B factor lives in the selected DpoTrainer.cs. -->
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>DPO</AssemblyName>
+    <RootNamespace>DPO</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <OutputPath>$(N61HostRoot)/libbin/$(Variant)/$(MSBuildProjectName)/Release/net9.0/</OutputPath>
+    <!-- Transitive discovery is off on purpose: the prebuilt boundary folder also contains the
+         original TrainingLoop, DPO and ContinuousLearning assemblies that this experiment replaces,
+         and resolving them would collide with the libraries built here. -->
+    <_FindDependencies>false</_FindDependencies>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="$(MSBuildThisFileDirectory)../TrainingLoop/TrainingLoop.csproj" />
+  </ItemGroup>
+
+  <!-- Original friend declarations kept verbatim; no new friend is granted to the runner. -->
+  <ItemGroup>
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
+      <_Parameter1>ContinuousLearning</_Parameter1>
+    </AssemblyAttribute>
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
+      <_Parameter1>CapabilityTraining</_Parameter1>
+    </AssemblyAttribute>
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
+      <_Parameter1>LlmFromScratch.Tests</_Parameter1>
+    </AssemblyAttribute>
+  </ItemGroup>
+
+  <Import Project="$(N61HostRoot)/Sources.DPO.props" />
+  <Import Project="$(N61HostRoot)/References.props" />
+
+</Project>

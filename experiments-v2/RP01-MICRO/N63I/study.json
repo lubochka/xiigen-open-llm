@@ -1,0 +1,39 @@
+﻿{
+    "experiment":  "N63-INGRESS-LENGTH",
+    "study":  "N63-INGRESS-LENGTH-01",
+    "queueRow":  8,
+    "factor":  "Explicit admission plan before TrainAsync; the length guard inside the trainer is unchanged and nothing is truncated",
+    "arms":  [
+                 "A-full",
+                 "B-bounded"
+             ],
+    "armOrder":  "A then B in one process",
+    "expectation":  "A: early refusal TRAINING_EXAMPLE_CONTEXT_EXCEEDED with 0 updates; B: 2 real optimizer updates",
+    "budget":  {
+                   "trainAttempts":  2,
+                   "maxOptimizerUpdates":  2,
+                   "scoringForwards":  20,
+                   "diagTrainExtraForwards":  0,
+                   "trainingForwards":  2,
+                   "trainingBackwards":  2,
+                   "dpoPairs":  0,
+                   "generate":  0,
+                   "warmup":  0,
+                   "retries":  0
+               },
+    "input":  {
+                  "path":  "experiments-v2/RP01-MICRO/N63I/fixtures/ingress-length.json",
+                  "sourceFixture":  "C:/Users/usr01/Documents/xiigen/llm mvp/design to code session/replanning/possibleDifs/2026-10-20-learning-ingress-and-retention-review/ingress/fixtures/ingress-length.json",
+                  "sha256":  "640eee3d89c1ce3907489bdd27ffffaf5a4651315722369293b7d859231084d6",
+                  "byteLength":  1516
+              },
+    "libraryCopy":  {
+                        "root":  "35.ExperimentsV2/Experiments/Rp01Micro/N63I/CL",
+                        "fileCount":  81,
+                        "unchanged":  true,
+                        "sourceManifestSha256":  "21720ab7f3f7ca4d51852eab758ae0d1ae9612edaa9f448e77250d4582f8fc02"
+                    },
+    "dependencyManifestSha256":  "d02ea399d8a262cf35dc8e99e6e4ffaa8ba782d4cc4f6ec49b01b4cba06d21d2",
+    "binaryBoundary":  "tools/Rp01SimulationDpo/bin/Release/net9.0 without ContinuousLearning.dll and Rp01SimulationDpo.dll",
+    "note":  "Research base, not a restored production checkpoint; base initialization is not claimed seeded."
+}

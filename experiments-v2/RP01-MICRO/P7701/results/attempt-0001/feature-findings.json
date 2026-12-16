@@ -1,0 +1,267 @@
+{
+  "preduprezhdenie": "обе находки записаны КАК ЕСТЬ и НЕ ИСПРАВЛЕНЫ: правка признаков изменила бы обучаемую часть, а единственный фактор опыта — панель отчёта",
+  "nahodka_1_nasyshhenie_priznaka_davnosti": {
+    "formula": "Math.Max(0, 1f - УЖЕ_ДНЕЙ / 365f)",
+    "pervyj_den_s_nulevym_znacheniem": 365,
+    "dni_s_odinakovym_znacheniem_nol": [
+      365,
+      366,
+      400,
+      450,
+      500,
+      1000,
+      5000
+    ],
+    "fakt": "все проверенные значения давности от 365 дней и больше дают ОДНО И ТО ЖЕ значение признака 0.000000",
+    "sledstvie_dlya_etogo_opyta": "обучающая строка LOW (365 дней) и все три строки панели редкого класса (400, 450, 500 дней) получают тождественные векторы признаков; по признакам они неразличимы",
+    "izmereno": [
+      {
+        "dnej": 0,
+        "znachenie": "1.000000"
+      },
+      {
+        "dnej": 1,
+        "znachenie": "0.997260"
+      },
+      {
+        "dnej": 10,
+        "znachenie": "0.972603"
+      },
+      {
+        "dnej": 30,
+        "znachenie": "0.917808"
+      },
+      {
+        "dnej": 100,
+        "znachenie": "0.726027"
+      },
+      {
+        "dnej": 200,
+        "znachenie": "0.452055"
+      },
+      {
+        "dnej": 300,
+        "znachenie": "0.178082"
+      },
+      {
+        "dnej": 360,
+        "znachenie": "0.013699"
+      },
+      {
+        "dnej": 364,
+        "znachenie": "0.002740"
+      },
+      {
+        "dnej": 365,
+        "znachenie": "0.000000"
+      },
+      {
+        "dnej": 366,
+        "znachenie": "0.000000"
+      },
+      {
+        "dnej": 400,
+        "znachenie": "0.000000"
+      },
+      {
+        "dnej": 450,
+        "znachenie": "0.000000"
+      },
+      {
+        "dnej": 500,
+        "znachenie": "0.000000"
+      },
+      {
+        "dnej": 1000,
+        "znachenie": "0.000000"
+      },
+      {
+        "dnej": 5000,
+        "znachenie": "0.000000"
+      }
+    ]
+  },
+  "nahodka_2_nenormirovannaya_populyarnost": {
+    "formula": "ОЦЕНКА_ПОПУЛЯРНОСТИ / 3f",
+    "diapazony": {
+      "shest_ostalnyh_priznakov": "от 0.000000 до 1.000000",
+      "priznak_populyarnosti": {
+        "LOW": "0.000000",
+        "MEDIUM": "3.333333",
+        "HIGH": "33.333332"
+      }
+    },
+    "fakt": "пятый признак не приведён к единице: при оценке популярности 100 он равен 33.333332, то есть более чем в тридцать раз выходит за диапазон остальных шести признаков",
+    "razlozhenie_rasstoyanij": {
+      "LOW_protiv_MEDIUM": {
+        "rasstoyanie": "3.734764",
+        "kvadrat_rasstoyaniya": "13.948461",
+        "po_priznakam": [
+          {
+            "priznak": "внутренний",
+            "vklad_v_kvadrat": "0.000000",
+            "dolya": "0.0 %"
+          },
+          {
+            "priznak": "сборка пройдена",
+            "vklad_v_kvadrat": "1.000000",
+            "dolya": "7.2 %"
+          },
+          {
+            "priznak": "есть проверки",
+            "vklad_v_kvadrat": "0.000000",
+            "dolya": "0.0 %"
+          },
+          {
+            "priznak": "свежесть обновления",
+            "vklad_v_kvadrat": "0.837350",
+            "dolya": "6.0 %"
+          },
+          {
+            "priznak": "популярность/3",
+            "vklad_v_kvadrat": "11.111111",
+            "dolya": "79.7 %"
+          },
+          {
+            "priznak": "официальная документация",
+            "vklad_v_kvadrat": "0.000000",
+            "dolya": "0.0 %"
+          },
+          {
+            "priznak": "совпадение области",
+            "vklad_v_kvadrat": "1.000000",
+            "dolya": "7.2 %"
+          }
+        ],
+        "gospodstvuyushhij": "популярность/3"
+      },
+      "LOW_protiv_HIGH": {
+        "rasstoyanie": "33.408166",
+        "kvadrat_rasstoyaniya": "1116.105554",
+        "po_priznakam": [
+          {
+            "priznak": "внутренний",
+            "vklad_v_kvadrat": "1.000000",
+            "dolya": "0.1 %"
+          },
+          {
+            "priznak": "сборка пройдена",
+            "vklad_v_kvadrat": "1.000000",
+            "dolya": "0.1 %"
+          },
+          {
+            "priznak": "есть проверки",
+            "vklad_v_kvadrat": "1.000000",
+            "dolya": "0.1 %"
+          },
+          {
+            "priznak": "свежесть обновления",
+            "vklad_v_kvadrat": "0.994528",
+            "dolya": "0.1 %"
+          },
+          {
+            "priznak": "популярность/3",
+            "vklad_v_kvadrat": "1111.111026",
+            "dolya": "99.6 %"
+          },
+          {
+            "priznak": "официальная документация",
+            "vklad_v_kvadrat": "0.000000",
+            "dolya": "0.0 %"
+          },
+          {
+            "priznak": "совпадение области",
+            "vklad_v_kvadrat": "1.000000",
+            "dolya": "0.1 %"
+          }
+        ],
+        "gospodstvuyushhij": "популярность/3"
+      },
+      "MEDIUM_protiv_HIGH": {
+        "rasstoyanie": "30.033425",
+        "kvadrat_rasstoyaniya": "902.006641",
+        "po_priznakam": [
+          {
+            "priznak": "внутренний",
+            "vklad_v_kvadrat": "1.000000",
+            "dolya": "0.1 %"
+          },
+          {
+            "priznak": "сборка пройдена",
+            "vklad_v_kvadrat": "0.000000",
+            "dolya": "0.0 %"
+          },
+          {
+            "priznak": "есть проверки",
+            "vklad_v_kvadrat": "1.000000",
+            "dolya": "0.1 %"
+          },
+          {
+            "priznak": "свежесть обновления",
+            "vklad_v_kvadrat": "0.006755",
+            "dolya": "0.0 %"
+          },
+          {
+            "priznak": "популярность/3",
+            "vklad_v_kvadrat": "899.999886",
+            "dolya": "99.8 %"
+          },
+          {
+            "priznak": "официальная документация",
+            "vklad_v_kvadrat": "0.000000",
+            "dolya": "0.0 %"
+          },
+          {
+            "priznak": "совпадение области",
+            "vklad_v_kvadrat": "0.000000",
+            "dolya": "0.0 %"
+          }
+        ],
+        "gospodstvuyushhij": "популярность/3"
+      },
+      "panel_LOW400_protiv_obuchayushhej_LOW365": {
+        "rasstoyanie": "0.000000",
+        "kvadrat_rasstoyaniya": "0.000000",
+        "po_priznakam": [
+          {
+            "priznak": "внутренний",
+            "vklad_v_kvadrat": "0.000000",
+            "dolya": "0.0%"
+          },
+          {
+            "priznak": "сборка пройдена",
+            "vklad_v_kvadrat": "0.000000",
+            "dolya": "0.0%"
+          },
+          {
+            "priznak": "есть проверки",
+            "vklad_v_kvadrat": "0.000000",
+            "dolya": "0.0%"
+          },
+          {
+            "priznak": "свежесть обновления",
+            "vklad_v_kvadrat": "0.000000",
+            "dolya": "0.0%"
+          },
+          {
+            "priznak": "популярность/3",
+            "vklad_v_kvadrat": "0.000000",
+            "dolya": "0.0%"
+          },
+          {
+            "priznak": "официальная документация",
+            "vklad_v_kvadrat": "0.000000",
+            "dolya": "0.0%"
+          },
+          {
+            "priznak": "совпадение области",
+            "vklad_v_kvadrat": "0.000000",
+            "dolya": "0.0%"
+          }
+        ],
+        "gospodstvuyushhij": "нет (расстояние ноль)"
+      }
+    },
+    "sledstvie_dlya_etogo_opyta": "расстояние между классами почти целиком определяется признаком популярности; шесть смысловых признаков вместе дают пренебрежимую долю"
+  }
+}

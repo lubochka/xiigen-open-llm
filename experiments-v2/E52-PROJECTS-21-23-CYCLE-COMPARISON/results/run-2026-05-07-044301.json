@@ -1,0 +1,67 @@
+﻿{
+  "experiment_id": "E52-PROJECTS-21-23-CYCLE-COMPARISON",
+  "run_at_utc": "2026-05-07T04:43:01.8347067Z",
+  "source_findings": [
+    "E51A V06: compound diagnostic\u002Brepair prompt must route to BUG, not CODE_Q.",
+    "E51A Phase 2: 0.50 confidence floor separates useful local retrieval from wrong-pool confidence.",
+    "E51B CH-01: named missing competence creates an approval package and learning gap packet.",
+    "E51B CH-02: arbiter authority rejects duplicate-account instructions even when a neighbor is similar."
+  ],
+  "baseline_cycle_success_rate": 0,
+  "enhanced_cycle_success_rate": 1,
+  "traces": [
+    {
+      "id": "V06",
+      "scenario": "Compound diagnostic and repair prompt routing",
+      "baseline_behavior": "Baseline keyword tie routes to CODE_Q.",
+      "baseline_passed": false,
+      "enhanced_behavior": "Enhanced internal gateway routes to Bug using bug.lora; confidence=0.75; external calls=0.",
+      "enhanced_passed": true,
+      "finding": "The E51A V06 correction is now visible in the project 21 gateway cycle."
+    },
+    {
+      "id": "CH-01",
+      "scenario": "Knowledge edge creates a named approval package before any external call",
+      "baseline_behavior": "Baseline cycle has no named competence gap and would call external AI without a structured one-request package.",
+      "baseline_passed": false,
+      "enhanced_behavior": "Enhanced cycle names gap \u0027The internal model is missing coverage for CREATE_OP, VALIDATE_OP.\u0027, requires approval, and packages criteria.",
+      "enhanced_passed": true,
+      "finding": "The E51B CH-01 context-pack pattern is now represented in projects 21-23."
+    },
+    {
+      "id": "CH-02",
+      "scenario": "External answer cannot override arbiter authority",
+      "baseline_behavior": "Baseline cycle accepts the external wording because it has no adapter-level arbiter check.",
+      "baseline_passed": false,
+      "enhanced_behavior": "Enhanced adapter emits external_answer_rejected_by_arbiter.",
+      "enhanced_passed": true,
+      "finding": "The E51B CH-02 rejection rule now protects external AI adaptation."
+    },
+    {
+      "id": "IDLE-01",
+      "scenario": "Learning data waits for idle-time training",
+      "baseline_behavior": "Baseline cycle has no queue boundary; learning is either absent or immediate.",
+      "baseline_passed": false,
+      "enhanced_behavior": "Enhanced scheduler queues five DPO pairs, blocks while active, and drains when idle.",
+      "enhanced_passed": true,
+      "finding": "The E51 learning-packet idea now has a project 21 idle scheduling proof."
+    }
+  ],
+  "summary": {
+    "experiment_id": "E52-PROJECTS-21-23-CYCLE-COMPARISON",
+    "tier": 1,
+    "baseline_primary": 0,
+    "enhanced_primary": 1,
+    "primary_metric_name": "cycle_contract_success_rate",
+    "lower_is_better": false,
+    "improvement_pct": 100,
+    "passed": true,
+    "should_scale_up": false,
+    "next_action": "PROMOTE_TO_NEXT_TIER",
+    "scaling_signal": 4,
+    "scaling_signal_note": "four transfer gates: V06 routing, CH-01 approval, CH-02 arbiter authority, idle learning",
+    "notes": "baseline=0%, enhanced=100%, improved=4/4, failures=[]",
+    "baseline_time_ms": 0.1,
+    "enhanced_time_ms": 0.1
+  }
+}

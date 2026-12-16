@@ -1,0 +1,819 @@
+{
+  "schema": "q007-native-reader-v1",
+  "source": "project references to current native loader sources",
+  "process_id": 21024,
+  "required_case_ids": [
+    "positive-A",
+    "positive-B",
+    "weight-foreign-key",
+    "weight-truncated",
+    "optimizer-receipt",
+    "optimizer-truncated",
+    "optimizer-foreign-key",
+    "optimizer-empty",
+    "optimizer-nan"
+  ],
+  "cases": [
+    {
+      "Id": "positive-A",
+      "Passed": true,
+      "Reason": "exact-original-loaded",
+      "NativeAccepted": true,
+      "FullStateAccepted": true,
+      "BeforeDigest": null,
+      "AfterDigest": null
+    },
+    {
+      "Id": "positive-B",
+      "Passed": true,
+      "Reason": "exact-original-loaded",
+      "NativeAccepted": true,
+      "FullStateAccepted": true,
+      "BeforeDigest": null,
+      "AfterDigest": null
+    },
+    {
+      "Id": "weight-foreign-key",
+      "Passed": true,
+      "Reason": "LLM_CHECKPOINT_PARAMETER_KEY_MISMATCH",
+      "NativeAccepted": false,
+      "FullStateAccepted": false,
+      "BeforeDigest": "91f2e1be20a412f6af31d8ae5024e18819305665f87c733a9c6d0a17d8ce10d8",
+      "AfterDigest": "91f2e1be20a412f6af31d8ae5024e18819305665f87c733a9c6d0a17d8ce10d8"
+    },
+    {
+      "Id": "weight-truncated",
+      "Passed": true,
+      "Reason": "LLM_CHECKPOINT_MALFORMED",
+      "NativeAccepted": false,
+      "FullStateAccepted": false,
+      "BeforeDigest": "91f2e1be20a412f6af31d8ae5024e18819305665f87c733a9c6d0a17d8ce10d8",
+      "AfterDigest": "91f2e1be20a412f6af31d8ae5024e18819305665f87c733a9c6d0a17d8ce10d8"
+    },
+    {
+      "Id": "optimizer-receipt",
+      "Passed": true,
+      "Reason": "FORMAT",
+      "NativeAccepted": null,
+      "FullStateAccepted": false,
+      "BeforeDigest": "34c0a75fc216d354b085f0ef523bd1d90bba6bee6c0356b0b612049772b970ba",
+      "AfterDigest": "34c0a75fc216d354b085f0ef523bd1d90bba6bee6c0356b0b612049772b970ba"
+    },
+    {
+      "Id": "optimizer-truncated",
+      "Passed": true,
+      "Reason": "FORMAT",
+      "NativeAccepted": null,
+      "FullStateAccepted": false,
+      "BeforeDigest": "34c0a75fc216d354b085f0ef523bd1d90bba6bee6c0356b0b612049772b970ba",
+      "AfterDigest": "34c0a75fc216d354b085f0ef523bd1d90bba6bee6c0356b0b612049772b970ba"
+    },
+    {
+      "Id": "optimizer-foreign-key",
+      "Passed": true,
+      "Reason": "FOREIGN_KEY",
+      "NativeAccepted": false,
+      "FullStateAccepted": false,
+      "BeforeDigest": "226753892ab9c1f274eb9777fcedc742203234367a02556612f8df2ae2178144",
+      "AfterDigest": "226753892ab9c1f274eb9777fcedc742203234367a02556612f8df2ae2178144"
+    },
+    {
+      "Id": "optimizer-empty",
+      "Passed": true,
+      "Reason": "MISSING_MOMENTS",
+      "NativeAccepted": true,
+      "FullStateAccepted": false,
+      "BeforeDigest": "34c0a75fc216d354b085f0ef523bd1d90bba6bee6c0356b0b612049772b970ba",
+      "AfterDigest": "2eb510f3f38b409266a1c616e343f427c026f8c41c1a5db559b92d0594c29e72"
+    },
+    {
+      "Id": "optimizer-nan",
+      "Passed": true,
+      "Reason": "NONFINITE",
+      "NativeAccepted": true,
+      "FullStateAccepted": false,
+      "BeforeDigest": "34c0a75fc216d354b085f0ef523bd1d90bba6bee6c0356b0b612049772b970ba",
+      "AfterDigest": "ae0ae9acc7e2c7d8997611a758192b1d2447d4965076ed40403ac3bbb3cc1083"
+    }
+  ],
+  "calls": [
+    {
+      "ordinal": 2,
+      "id": "positive-A",
+      "method": "LlmModel.LoadCheckpoint",
+      "outcome": "returned",
+      "elapsed_ms": 6.7319
+    },
+    {
+      "ordinal": 3,
+      "id": "positive-A",
+      "method": "AdamWPortableState.FromBytes",
+      "outcome": "returned",
+      "elapsed_ms": 1.4377
+    },
+    {
+      "ordinal": 4,
+      "id": "positive-A",
+      "method": "AdamW.TryImportPortableState",
+      "outcome": "returned",
+      "elapsed_ms": 0.5748
+    },
+    {
+      "ordinal": 5,
+      "id": "positive-A",
+      "method": "LlmModel.RestoreRandomState",
+      "outcome": "returned",
+      "elapsed_ms": 1.5058
+    },
+    {
+      "ordinal": 6,
+      "id": "positive-B",
+      "method": "LlmModel.LoadCheckpoint",
+      "outcome": "returned",
+      "elapsed_ms": 0.7467
+    },
+    {
+      "ordinal": 7,
+      "id": "positive-B",
+      "method": "AdamWPortableState.FromBytes",
+      "outcome": "returned",
+      "elapsed_ms": 0.0466
+    },
+    {
+      "ordinal": 8,
+      "id": "positive-B",
+      "method": "AdamW.TryImportPortableState",
+      "outcome": "returned",
+      "elapsed_ms": 0.0191
+    },
+    {
+      "ordinal": 9,
+      "id": "positive-B",
+      "method": "LlmModel.RestoreRandomState",
+      "outcome": "returned",
+      "elapsed_ms": 0.0279
+    },
+    {
+      "ordinal": 10,
+      "id": "weight-foreign-key",
+      "method": "LlmModel.LoadCheckpoint",
+      "outcome": "exception",
+      "error_type": "TransformerModel.LlmModel\u002BCheckpointValidationException",
+      "Message": "LLM_CHECKPOINT_PARAMETER_KEY_MISMATCH: Checkpoint contains an unknown parameter key.",
+      "elapsed_ms": 1.06
+    },
+    {
+      "ordinal": 11,
+      "id": "weight-truncated",
+      "method": "LlmModel.LoadCheckpoint",
+      "outcome": "exception",
+      "error_type": "TransformerModel.LlmModel\u002BCheckpointValidationException",
+      "Message": "LLM_CHECKPOINT_MALFORMED: Checkpoint payload is truncated.",
+      "elapsed_ms": 0.9832
+    },
+    {
+      "ordinal": 12,
+      "id": "optimizer-receipt",
+      "method": "AdamWPortableState.FromBytes",
+      "outcome": "returned",
+      "elapsed_ms": 0.1074
+    },
+    {
+      "ordinal": 13,
+      "id": "optimizer-truncated",
+      "method": "AdamWPortableState.FromBytes",
+      "outcome": "returned",
+      "elapsed_ms": 0.041
+    },
+    {
+      "ordinal": 14,
+      "id": "optimizer-foreign-key",
+      "method": "AdamWPortableState.FromBytes",
+      "outcome": "returned",
+      "elapsed_ms": 0.0516
+    },
+    {
+      "ordinal": 15,
+      "id": "optimizer-foreign-key",
+      "method": "AdamW.TryImportPortableState",
+      "outcome": "returned",
+      "elapsed_ms": 0.0544
+    },
+    {
+      "ordinal": 16,
+      "id": "optimizer-empty",
+      "method": "AdamWPortableState.FromBytes",
+      "outcome": "returned",
+      "elapsed_ms": 0.0437
+    },
+    {
+      "ordinal": 17,
+      "id": "optimizer-empty",
+      "method": "AdamW.TryImportPortableState",
+      "outcome": "returned",
+      "elapsed_ms": 0.004
+    },
+    {
+      "ordinal": 18,
+      "id": "optimizer-nan",
+      "method": "AdamWPortableState.FromBytes",
+      "outcome": "returned",
+      "elapsed_ms": 0.0496
+    },
+    {
+      "ordinal": 19,
+      "id": "optimizer-nan",
+      "method": "AdamW.TryImportPortableState",
+      "outcome": "returned",
+      "elapsed_ms": 0.0119
+    }
+  ],
+  "native_load_attempts_including_format_parse": 19,
+  "attempts_this_process": 18,
+  "prior_attempt_calls": 1,
+  "train_calls": 0,
+  "optimizer_step_calls": 0,
+  "forward_calls": 0,
+  "generation_calls": 0,
+  "zero_call_evidence": "inspected isolated entry/setup; no hooks in product",
+  "positive_readback": [
+    {
+      "arm": "A",
+      "weights": [
+        {
+          "Key": "base.token_embedding.weight",
+          "native_public_key": "base.000000",
+          "dimensions": [
+            256,
+            64
+          ],
+          "values": 16384,
+          "sha256": "69aa73c58b22927ce576b04c6410729ec887b8403003fa356b43bd88813c9d7c",
+          "requires_grad": false
+        },
+        {
+          "Key": "base.block_0.norm1.gamma",
+          "native_public_key": "base.000001",
+          "dimensions": [
+            64
+          ],
+          "values": 64,
+          "sha256": "2f20cd03c9cd392a406c56232b0ff93a15f6d6d7da79086bfa14f55d4a4031b0",
+          "requires_grad": false
+        },
+        {
+          "Key": "base.block_0.attn.q_proj.weight",
+          "native_public_key": "base.000002",
+          "dimensions": [
+            64,
+            64
+          ],
+          "values": 4096,
+          "sha256": "3c1084c94d79a6c49df4ae58f9ac274d0e7f76653277c06df9182e05648df33b",
+          "requires_grad": false
+        },
+        {
+          "Key": "base.block_0.attn.k_proj.weight",
+          "native_public_key": "base.000003",
+          "dimensions": [
+            32,
+            64
+          ],
+          "values": 2048,
+          "sha256": "98a8263599342e6bd85bb37481ddf84bf3151886e7c327dc53068f6ccd5848b2",
+          "requires_grad": false
+        },
+        {
+          "Key": "base.block_0.attn.v_proj.weight",
+          "native_public_key": "base.000004",
+          "dimensions": [
+            32,
+            64
+          ],
+          "values": 2048,
+          "sha256": "4f82ea2bdef4f66ab5f81d831f668a971b0dcdde7d549c8607d0df529f8a0ce5",
+          "requires_grad": false
+        },
+        {
+          "Key": "base.block_0.attn.o_proj.weight",
+          "native_public_key": "base.000005",
+          "dimensions": [
+            64,
+            64
+          ],
+          "values": 4096,
+          "sha256": "7b0164a67bac5d9e20f9bd361c866c97f3256821dbb1d5b700f79f43dcf823e8",
+          "requires_grad": false
+        },
+        {
+          "Key": "base.block_0.norm2.gamma",
+          "native_public_key": "base.000006",
+          "dimensions": [
+            64
+          ],
+          "values": 64,
+          "sha256": "2f20cd03c9cd392a406c56232b0ff93a15f6d6d7da79086bfa14f55d4a4031b0",
+          "requires_grad": false
+        },
+        {
+          "Key": "base.block_0.ffn.gate_proj.weight",
+          "native_public_key": "base.000007",
+          "dimensions": [
+            176,
+            64
+          ],
+          "values": 11264,
+          "sha256": "8be29a23ac3f5f0185a157bdb7116c3009f720f5a0aed189f47e773912f6079c",
+          "requires_grad": false
+        },
+        {
+          "Key": "base.block_0.ffn.up_proj.weight",
+          "native_public_key": "base.000008",
+          "dimensions": [
+            176,
+            64
+          ],
+          "values": 11264,
+          "sha256": "742b1f77c5078ba8670405466d6ae099ea1850cb547d7aec220daee2f531a506",
+          "requires_grad": false
+        },
+        {
+          "Key": "base.block_0.ffn.down_proj.weight",
+          "native_public_key": "base.000009",
+          "dimensions": [
+            64,
+            176
+          ],
+          "values": 11264,
+          "sha256": "03585a03f17ecbba7cac23d4d5b0d9563c35ee41104be4cc532fb3908a229089",
+          "requires_grad": false
+        },
+        {
+          "Key": "base.final_norm.gamma",
+          "native_public_key": "base.000010",
+          "dimensions": [
+            64
+          ],
+          "values": 64,
+          "sha256": "2f20cd03c9cd392a406c56232b0ff93a15f6d6d7da79086bfa14f55d4a4031b0",
+          "requires_grad": false
+        },
+        {
+          "Key": "base.lm_head.weight",
+          "native_public_key": "base.000011",
+          "dimensions": [
+            256,
+            64
+          ],
+          "values": 16384,
+          "sha256": "c311cf4fa98be45d4e759e06053d05bf05695d8fac8d629e72aa508b623807e6",
+          "requires_grad": false
+        },
+        {
+          "Key": "lora.block_0000.q_proj.lora_a",
+          "native_public_key": "lora.block_0000.q_proj.lora_a",
+          "dimensions": [
+            4,
+            64
+          ],
+          "values": 256,
+          "sha256": "b4852a70e8b43505d0f2b61f933ceeeff3c33215af115d87dcfb7cfef3c5dc06",
+          "requires_grad": true
+        },
+        {
+          "Key": "lora.block_0000.q_proj.lora_b",
+          "native_public_key": "lora.block_0000.q_proj.lora_b",
+          "dimensions": [
+            64,
+            4
+          ],
+          "values": 256,
+          "sha256": "3f1c580944ed386a4803e399a06a2e5905ad3f5bd2d28fe36ea19587547079c8",
+          "requires_grad": true
+        },
+        {
+          "Key": "lora.block_0000.v_proj.lora_a",
+          "native_public_key": "lora.block_0000.v_proj.lora_a",
+          "dimensions": [
+            4,
+            64
+          ],
+          "values": 256,
+          "sha256": "c39321d258059409f113aaeece91b6a096411f1d102004587ce4bc2b05dc7602",
+          "requires_grad": true
+        },
+        {
+          "Key": "lora.block_0000.v_proj.lora_b",
+          "native_public_key": "lora.block_0000.v_proj.lora_b",
+          "dimensions": [
+            32,
+            4
+          ],
+          "values": 128,
+          "sha256": "785574ca95d3f5bd8bb7fa87fb68ab71f88fc5be22aa811ac5f48769010e26a2",
+          "requires_grad": true
+        }
+      ],
+      "optimizer_step": 401,
+      "optimizer": [
+        {
+          "Key": "lora.block_0000.q_proj.lora_a",
+          "dimensions": [
+            4,
+            64
+          ],
+          "first_sha256": "f67356d0b25b7a586764873aeb641e93c1672151d8dbabaaee5c4ed674a7bc7a",
+          "second_sha256": "fbc4b6c0c2e15365504109da50d400e349b81c4605f5d309656ac2241be13020"
+        },
+        {
+          "Key": "lora.block_0000.q_proj.lora_b",
+          "dimensions": [
+            64,
+            4
+          ],
+          "first_sha256": "e33807bff892e2894095591d3156dd06b3f162e9c42eb9159ade9a9da4ea488c",
+          "second_sha256": "cc77388538ff9e7475bb4a59568cfef21afa1a62b08e468e7e92d0829a7f3f5c"
+        },
+        {
+          "Key": "lora.block_0000.v_proj.lora_a",
+          "dimensions": [
+            4,
+            64
+          ],
+          "first_sha256": "5c00a208ee2fd3b1b441ad47f4bf20232208cc096a9b5a8c568cb1ef5c958238",
+          "second_sha256": "2d3b7f0f8f887deaa6cf95a85293632006f2430678b0c7282895fea2345a5645"
+        },
+        {
+          "Key": "lora.block_0000.v_proj.lora_b",
+          "dimensions": [
+            32,
+            4
+          ],
+          "first_sha256": "c0e34ac5d0c203cd479152e4e82a94cf1e9b807df8ab1345900ed7f34404208e",
+          "second_sha256": "d34e1cd78d2387c7ea5431a086632341a366678f34ee98c4ce7e4efbd9dbb193"
+        }
+      ],
+      "rng": {
+        "FormatVersion": 1,
+        "Algorithm": "splitmix64/v1",
+        "Entries": [
+          {
+            "AdapterKey": "lora.block_0000.q_proj",
+            "StreamDomain": "rms-row-reduce-probe-v1",
+            "InitializationSeed": 10418805808970986838,
+            "DropoutSeed": 13825104321788942230,
+            "ConsumedCursor": 0
+          },
+          {
+            "AdapterKey": "lora.block_0000.v_proj",
+            "StreamDomain": "rms-row-reduce-probe-v1",
+            "InitializationSeed": 4744849168154493013,
+            "DropoutSeed": 10168552674308913324,
+            "ConsumedCursor": 0
+          }
+        ],
+        "TopologySha256": "96829954a8fec676965d4d845aafdee407dd75172e5093344a08f1028232f699",
+        "LoraConfigurationSha256": "5fd70f9b39b0e936eba429f9e922a1d1ca22e0470f0a3e0aa2d610d56bfc4ad1",
+        "RandomStateStep": 401
+      },
+      "rng_step_note": "Capture step is supplied metadata; adapter seeds/cursors are actual captured values"
+    },
+    {
+      "arm": "B",
+      "weights": [
+        {
+          "Key": "base.token_embedding.weight",
+          "native_public_key": "base.000000",
+          "dimensions": [
+            256,
+            64
+          ],
+          "values": 16384,
+          "sha256": "69aa73c58b22927ce576b04c6410729ec887b8403003fa356b43bd88813c9d7c",
+          "requires_grad": false
+        },
+        {
+          "Key": "base.block_0.norm1.gamma",
+          "native_public_key": "base.000001",
+          "dimensions": [
+            64
+          ],
+          "values": 64,
+          "sha256": "2f20cd03c9cd392a406c56232b0ff93a15f6d6d7da79086bfa14f55d4a4031b0",
+          "requires_grad": false
+        },
+        {
+          "Key": "base.block_0.attn.q_proj.weight",
+          "native_public_key": "base.000002",
+          "dimensions": [
+            64,
+            64
+          ],
+          "values": 4096,
+          "sha256": "3c1084c94d79a6c49df4ae58f9ac274d0e7f76653277c06df9182e05648df33b",
+          "requires_grad": false
+        },
+        {
+          "Key": "base.block_0.attn.k_proj.weight",
+          "native_public_key": "base.000003",
+          "dimensions": [
+            32,
+            64
+          ],
+          "values": 2048,
+          "sha256": "98a8263599342e6bd85bb37481ddf84bf3151886e7c327dc53068f6ccd5848b2",
+          "requires_grad": false
+        },
+        {
+          "Key": "base.block_0.attn.v_proj.weight",
+          "native_public_key": "base.000004",
+          "dimensions": [
+            32,
+            64
+          ],
+          "values": 2048,
+          "sha256": "4f82ea2bdef4f66ab5f81d831f668a971b0dcdde7d549c8607d0df529f8a0ce5",
+          "requires_grad": false
+        },
+        {
+          "Key": "base.block_0.attn.o_proj.weight",
+          "native_public_key": "base.000005",
+          "dimensions": [
+            64,
+            64
+          ],
+          "values": 4096,
+          "sha256": "7b0164a67bac5d9e20f9bd361c866c97f3256821dbb1d5b700f79f43dcf823e8",
+          "requires_grad": false
+        },
+        {
+          "Key": "base.block_0.norm2.gamma",
+          "native_public_key": "base.000006",
+          "dimensions": [
+            64
+          ],
+          "values": 64,
+          "sha256": "2f20cd03c9cd392a406c56232b0ff93a15f6d6d7da79086bfa14f55d4a4031b0",
+          "requires_grad": false
+        },
+        {
+          "Key": "base.block_0.ffn.gate_proj.weight",
+          "native_public_key": "base.000007",
+          "dimensions": [
+            176,
+            64
+          ],
+          "values": 11264,
+          "sha256": "8be29a23ac3f5f0185a157bdb7116c3009f720f5a0aed189f47e773912f6079c",
+          "requires_grad": false
+        },
+        {
+          "Key": "base.block_0.ffn.up_proj.weight",
+          "native_public_key": "base.000008",
+          "dimensions": [
+            176,
+            64
+          ],
+          "values": 11264,
+          "sha256": "742b1f77c5078ba8670405466d6ae099ea1850cb547d7aec220daee2f531a506",
+          "requires_grad": false
+        },
+        {
+          "Key": "base.block_0.ffn.down_proj.weight",
+          "native_public_key": "base.000009",
+          "dimensions": [
+            64,
+            176
+          ],
+          "values": 11264,
+          "sha256": "03585a03f17ecbba7cac23d4d5b0d9563c35ee41104be4cc532fb3908a229089",
+          "requires_grad": false
+        },
+        {
+          "Key": "base.final_norm.gamma",
+          "native_public_key": "base.000010",
+          "dimensions": [
+            64
+          ],
+          "values": 64,
+          "sha256": "2f20cd03c9cd392a406c56232b0ff93a15f6d6d7da79086bfa14f55d4a4031b0",
+          "requires_grad": false
+        },
+        {
+          "Key": "base.lm_head.weight",
+          "native_public_key": "base.000011",
+          "dimensions": [
+            256,
+            64
+          ],
+          "values": 16384,
+          "sha256": "c311cf4fa98be45d4e759e06053d05bf05695d8fac8d629e72aa508b623807e6",
+          "requires_grad": false
+        },
+        {
+          "Key": "lora.block_0000.q_proj.lora_a",
+          "native_public_key": "lora.block_0000.q_proj.lora_a",
+          "dimensions": [
+            4,
+            64
+          ],
+          "values": 256,
+          "sha256": "b4852a70e8b43505d0f2b61f933ceeeff3c33215af115d87dcfb7cfef3c5dc06",
+          "requires_grad": true
+        },
+        {
+          "Key": "lora.block_0000.q_proj.lora_b",
+          "native_public_key": "lora.block_0000.q_proj.lora_b",
+          "dimensions": [
+            64,
+            4
+          ],
+          "values": 256,
+          "sha256": "3f1c580944ed386a4803e399a06a2e5905ad3f5bd2d28fe36ea19587547079c8",
+          "requires_grad": true
+        },
+        {
+          "Key": "lora.block_0000.v_proj.lora_a",
+          "native_public_key": "lora.block_0000.v_proj.lora_a",
+          "dimensions": [
+            4,
+            64
+          ],
+          "values": 256,
+          "sha256": "c39321d258059409f113aaeece91b6a096411f1d102004587ce4bc2b05dc7602",
+          "requires_grad": true
+        },
+        {
+          "Key": "lora.block_0000.v_proj.lora_b",
+          "native_public_key": "lora.block_0000.v_proj.lora_b",
+          "dimensions": [
+            32,
+            4
+          ],
+          "values": 128,
+          "sha256": "785574ca95d3f5bd8bb7fa87fb68ab71f88fc5be22aa811ac5f48769010e26a2",
+          "requires_grad": true
+        }
+      ],
+      "optimizer_step": 401,
+      "optimizer": [
+        {
+          "Key": "lora.block_0000.q_proj.lora_a",
+          "dimensions": [
+            4,
+            64
+          ],
+          "first_sha256": "f67356d0b25b7a586764873aeb641e93c1672151d8dbabaaee5c4ed674a7bc7a",
+          "second_sha256": "fbc4b6c0c2e15365504109da50d400e349b81c4605f5d309656ac2241be13020"
+        },
+        {
+          "Key": "lora.block_0000.q_proj.lora_b",
+          "dimensions": [
+            64,
+            4
+          ],
+          "first_sha256": "e33807bff892e2894095591d3156dd06b3f162e9c42eb9159ade9a9da4ea488c",
+          "second_sha256": "cc77388538ff9e7475bb4a59568cfef21afa1a62b08e468e7e92d0829a7f3f5c"
+        },
+        {
+          "Key": "lora.block_0000.v_proj.lora_a",
+          "dimensions": [
+            4,
+            64
+          ],
+          "first_sha256": "5c00a208ee2fd3b1b441ad47f4bf20232208cc096a9b5a8c568cb1ef5c958238",
+          "second_sha256": "2d3b7f0f8f887deaa6cf95a85293632006f2430678b0c7282895fea2345a5645"
+        },
+        {
+          "Key": "lora.block_0000.v_proj.lora_b",
+          "dimensions": [
+            32,
+            4
+          ],
+          "first_sha256": "c0e34ac5d0c203cd479152e4e82a94cf1e9b807df8ab1345900ed7f34404208e",
+          "second_sha256": "d34e1cd78d2387c7ea5431a086632341a366678f34ee98c4ce7e4efbd9dbb193"
+        }
+      ],
+      "rng": {
+        "FormatVersion": 1,
+        "Algorithm": "splitmix64/v1",
+        "Entries": [
+          {
+            "AdapterKey": "lora.block_0000.q_proj",
+            "StreamDomain": "rms-row-reduce-probe-v1",
+            "InitializationSeed": 10418805808970986838,
+            "DropoutSeed": 13825104321788942230,
+            "ConsumedCursor": 0
+          },
+          {
+            "AdapterKey": "lora.block_0000.v_proj",
+            "StreamDomain": "rms-row-reduce-probe-v1",
+            "InitializationSeed": 4744849168154493013,
+            "DropoutSeed": 10168552674308913324,
+            "ConsumedCursor": 0
+          }
+        ],
+        "TopologySha256": "96829954a8fec676965d4d845aafdee407dd75172e5093344a08f1028232f699",
+        "LoraConfigurationSha256": "5fd70f9b39b0e936eba429f9e922a1d1ca22e0470f0a3e0aa2d610d56bfc4ad1",
+        "RandomStateStep": 401
+      },
+      "rng_step_note": "Capture step is supplied metadata; adapter seeds/cursors are actual captured values"
+    }
+  ],
+  "guarded_imports": [
+    {
+      "id": "positive-A",
+      "decision": {
+        "Gate": null,
+        "NativeAccepted": true,
+        "Accepted": true
+      }
+    },
+    {
+      "id": "positive-B",
+      "decision": {
+        "Gate": null,
+        "NativeAccepted": true,
+        "Accepted": true
+      }
+    },
+    {
+      "id": "optimizer-receipt",
+      "decision": {
+        "Gate": "FORMAT",
+        "NativeAccepted": null,
+        "Accepted": false
+      },
+      "before": "226753892ab9c1f274eb9777fcedc742203234367a02556612f8df2ae2178144",
+      "after": "226753892ab9c1f274eb9777fcedc742203234367a02556612f8df2ae2178144"
+    },
+    {
+      "id": "optimizer-truncated",
+      "decision": {
+        "Gate": "FORMAT",
+        "NativeAccepted": null,
+        "Accepted": false
+      },
+      "before": "226753892ab9c1f274eb9777fcedc742203234367a02556612f8df2ae2178144",
+      "after": "226753892ab9c1f274eb9777fcedc742203234367a02556612f8df2ae2178144"
+    },
+    {
+      "id": "optimizer-foreign-key",
+      "decision": {
+        "Gate": "FOREIGN_KEY",
+        "NativeAccepted": null,
+        "Accepted": false
+      },
+      "before": "226753892ab9c1f274eb9777fcedc742203234367a02556612f8df2ae2178144",
+      "after": "226753892ab9c1f274eb9777fcedc742203234367a02556612f8df2ae2178144"
+    },
+    {
+      "id": "optimizer-empty",
+      "decision": {
+        "Gate": "MISSING_MOMENTS",
+        "NativeAccepted": null,
+        "Accepted": false
+      },
+      "before": "226753892ab9c1f274eb9777fcedc742203234367a02556612f8df2ae2178144",
+      "after": "226753892ab9c1f274eb9777fcedc742203234367a02556612f8df2ae2178144"
+    },
+    {
+      "id": "optimizer-nan",
+      "decision": {
+        "Gate": "NONFINITE",
+        "NativeAccepted": null,
+        "Accepted": false
+      },
+      "before": "226753892ab9c1f274eb9777fcedc742203234367a02556612f8df2ae2178144",
+      "after": "226753892ab9c1f274eb9777fcedc742203234367a02556612f8df2ae2178144"
+    }
+  ],
+  "finalizer_controls": true,
+  "accepted": true,
+  "fatal": null,
+  "wall_ms": 214.6447,
+  "cpu_ms": 140.625,
+  "peak_working_set_bytes": 45584384,
+  "loaded_assemblies": [
+    {
+      "path": "C:\\Projects\\llm_mvp_core\\experiments-v2\\RP01-MICRO\\P0601\\results\\codex-review-2026-11-04\\build-artifacts-002\\bin\\NativeReader\\release\\P0601NativeReader.dll",
+      "sha256": "e64964b68bddda50575fb46c3e1e48f4ea6b6a932a5defa92beea59d1723dc17"
+    },
+    {
+      "path": "C:\\Projects\\llm_mvp_core\\experiments-v2\\RP01-MICRO\\P0601\\results\\codex-review-2026-11-04\\build-artifacts-002\\bin\\NativeReader\\release\\TransformerModel.dll",
+      "sha256": "45ec39305f7d0240c2eb9490168296d11f6b4b96d081752936efff0e5a16782e"
+    },
+    {
+      "path": "C:\\Projects\\llm_mvp_core\\experiments-v2\\RP01-MICRO\\P0601\\results\\codex-review-2026-11-04\\build-artifacts-002\\bin\\NativeReader\\release\\TensorCore.dll",
+      "sha256": "14840921dfea26ccc67317c3af63315e335a9132bfb77cfcb5ebed2fe239f665"
+    },
+    {
+      "path": "C:\\Projects\\llm_mvp_core\\experiments-v2\\RP01-MICRO\\P0601\\results\\codex-review-2026-11-04\\build-artifacts-002\\bin\\NativeReader\\release\\TrainingLoop.dll",
+      "sha256": "77e48e965e82db14b424dbf9954340481df6e2851c65a88d84521afc166a007f"
+    },
+    {
+      "path": "C:\\Projects\\llm_mvp_core\\experiments-v2\\RP01-MICRO\\P0601\\results\\codex-review-2026-11-04\\build-artifacts-002\\bin\\NativeReader\\release\\LoRA.dll",
+      "sha256": "99c39e39965c1dafddfd3da9bd2883e2979eea15915543b96cbb592f1c519ab8"
+    }
+  ]
+}

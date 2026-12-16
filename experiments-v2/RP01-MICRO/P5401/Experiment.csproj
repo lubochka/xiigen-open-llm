@@ -1,0 +1,47 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The isolated owner of experiment P54-PRIMARY-01, subcase P54.1.
+       The question of the experiment: does the choice of splitting a phrase read the learned phrase
+       correspondences, or does it take the first suitable piece from left to right and because of this
+       lose the coverage of the source words.
+
+       Arm A is the greedy choice from left to right, as in the product: the phrase composer
+       sorts the learned turns of phrase by length and takes the first suitable piece,
+       beginning from the left edge.
+       Arm B is an edit of only the experimental copy of the composer: with no more
+       than eight content words the non-overlapping segments of the learned phrases
+       are enumerated, and the largest coverage of the source words is chosen, then
+       the smallest number of segments, then the smallest ordinal numbers
+       of the correspondences in the order of their appearance in the source line. With more than
+       eight words the behaviour of arm A does not change.
+
+       The trainer, the state and the ordinary consumer are the product ones:
+       TranslationMachine.TrainStructuredBatchAsync, ExecutorUnit.TrainOnExample
+       and GetOrchestratorAsync. The experiment COPIES the logic of the phrase composer
+       (ExecutorUnit.TryComposeFromPhraseMappings) into its own bench and does not edit
+       the product code.
+
+       This project does not change the product sources, the product tests and the past
+       results. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>P5401Experiment</AssemblyName>
+    <RootNamespace>P5401Experiment</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <InvariantGlobalization>false</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)Program.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="C:/Projects/llm_mvp_core/27.TranslationDomain/27.TranslationDomain.csproj" />
+  </ItemGroup>
+
+</Project>

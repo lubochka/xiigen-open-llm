@@ -1,0 +1,35 @@
+<Project>
+
+  <Import Project="$(MSBuildThisFileDirectory)Directory.Build.props" />
+  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" />
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>SC02Runner</AssemblyName>
+    <RootNamespace>SC02Runner</RootNamespace>
+  </PropertyGroup>
+
+  <!-- The arm is wired into the build itself: a mismatch with the command argument is a refusal. -->
+  <PropertyGroup Condition="'$(Variant)' == 'A'">
+    <DefineConstants>$(DefineConstants);SC02_ARM_A</DefineConstants>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Variant)' == 'B'">
+    <DefineConstants>$(DefineConstants);SC02_ARM_B</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="$(Sc02HostRoot)Libs/ContinuousLearning/ContinuousLearning.csproj" />
+    <ProjectReference Include="$(Sc02HostRoot)Libs/DPO/DPO.csproj" />
+    <ProjectReference Include="$(Sc02HostRoot)Libs/TrainingLoop/TrainingLoop.csproj" />
+    <ProjectReference Include="$(Sc02HostRoot)Libs/TensorCore/TensorCore.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="$(Sc02HostRoot)Program.cs" />
+  </ItemGroup>
+
+  <Import Project="$(Sc02HostRoot)References.props" />
+
+  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
+
+</Project>

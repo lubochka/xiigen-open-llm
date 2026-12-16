@@ -1,0 +1,44 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    A thin executable owner of experiment 87. Only the program of the experiment
+    is compiled here. The mechanism comes by references to the PRODUCT projects from the current
+    sources: the ready binary boundary is not used, so the provenance is
+    single and a split list is not needed.
+
+    The friend copy of the capability training is needed for exactly one thing: the closed factories
+    of the trainer, of the parameter recipient, of the execution profile and of issuing the permission for
+    a mutation are visible only to the friends of the preference training assembly. The bridge of the experiment
+    lives inside it; the product files, meanwhile, do not change.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>P8701Experiment</AssemblyName>
+    <RootNamespace>P8701Experiment</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <ProductRoot>C:/Projects/llm_mvp_core</ProductRoot>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)Program.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The friend copy with the bridge of the experiment. -->
+    <ProjectReference Include="$(MSBuildThisFileDirectory)Libs/CapabilityTraining/CapabilityTraining.csproj" />
+    <!-- The product projects from the current sources. -->
+    <ProjectReference Include="$(ProductRoot)/00.TensorCore/TensorCore.csproj" />
+    <ProjectReference Include="$(ProductRoot)/01.Tokenizer/Tokenizer.csproj" />
+    <ProjectReference Include="$(ProductRoot)/03.TransformerModel/TransformerModel.csproj" />
+    <ProjectReference Include="$(ProductRoot)/04.TrainingLoop/TrainingLoop.csproj" />
+    <ProjectReference Include="$(ProductRoot)/09.Inference/Inference.csproj" />
+    <ProjectReference Include="$(ProductRoot)/10.LoRA/LoRA.csproj" />
+    <ProjectReference Include="$(ProductRoot)/11.DPO/DPO.csproj" />
+  </ItemGroup>
+
+</Project>

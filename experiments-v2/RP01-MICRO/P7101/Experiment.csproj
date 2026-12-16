@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <AssemblyName>P7101</AssemblyName>
+    <RootNamespace>P7101</RootNamespace>
+    <!-- The isolated host of the experiment: warnings are not turned into errors. -->
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <!-- CS8632 is the mark "?" on a reference type with the null check mode switched off;
+         it appears because the copies of the mechanism are taken verbatim from a project
+         where this mode is switched on. The behaviour does not depend on the mark. -->
+    <NoWarn>CS0168;CS0219;CS8600;CS8602;CS8604;CS8632</NoWarn>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The native product component named by passport P71-PRIMARY-01:
+         the trainable memory of event pairs (12.SemanticCompiler/Prediction/NgramPredictor.cs,
+         the class BigramModelV2) and its common result envelope
+         (12.SemanticCompiler/Core/Core.cs, SemanticCompiler.OperationResult<T>).
+         The project 00.Core is deliberately NOT connected: it declares a second result
+         envelope of the same name, and the build would become ambiguous. -->
+    <ProjectReference Include="..\..\..\12.SemanticCompiler\SemanticCompiler.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Parsing C# code (Roslyn). Version 4.12.0 already lies in the local package store,
+         the network is not needed for the restore. -->
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.12.0" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,68 @@
+{
+  "budget": {
+    "planned_fits": 2,
+    "actual_fits": 2,
+    "planned_queries_per_arm": 40,
+    "actual_queries_per_arm": 40,
+    "planned_queries_total": 80,
+    "actual_queries_total": 80,
+    "max_vectors_per_file": 640,
+    "actual_vectors_loop_file": 70,
+    "actual_vectors_guard_file": 50,
+    "max_total_presentations": 2560,
+    "actual_total_presentations": 240,
+    "cold_observations_before_training": 80,
+    "cold_observations_note": "считаются отдельно от настоящих запросов к обученной памяти: при пустой памяти предсказатель возвращает 0 не вычисляя расстояний",
+    "extra_operations_beyond_named_budget": [
+      {
+        "operation": "одна подгонка токенизатора",
+        "count": 1,
+        "shared_by_both_arms": true,
+        "reason": "без обученного словаря у позиции токена нет ни порядкового номера, ни раскодированной длины; подгонка одинакова для обеих рук и фактором не является"
+      }
+    ],
+    "repeats": 0
+  },
+  "resources": {
+    "tokenizer_fit_milliseconds": 154.2895,
+    "fit_milliseconds_a": 0.2113,
+    "fit_milliseconds_b": 0.013,
+    "panel_milliseconds_a": 107.9249,
+    "panel_milliseconds_b": 2.8763,
+    "fit_allocated_bytes_a": 2944,
+    "fit_allocated_bytes_b": 2944,
+    "panel_allocated_bytes_a": 202784,
+    "panel_allocated_bytes_b": 203240,
+    "process_cpu_milliseconds": 953.125,
+    "process_peak_working_set_bytes": 49541120,
+    "fixed_order_note": "порядок всегда A, затем B; разница во времени причиной фактора не объявляется"
+  },
+  "model_shape": {
+    "neural_layers_total": null,
+    "neural_layers_trainable": null,
+    "neural_layers_note": "не применимо: у структурного предсказателя нет слоёв и оптимизатора, обучается список векторов",
+    "unit_levels_used": "не задействованы: предсказатель вызывается как компонент напрямую, без обёртки ILogicalUnit/ILogicalFlow/ILogicalOrchestrator",
+    "memory_vectors_after_fit": 120,
+    "neighbours_k": 1
+  },
+  "panel_totals": {
+    "a": {
+      "Queries": 40,
+      "CorrectBoundaries": 2,
+      "CorrectPredictionsBefore": 0,
+      "CorrectPredictionsAfter": 2,
+      "ExactMemoryHits": 40,
+      "OffsetEqualsGold": 0,
+      "RefusedRows": 0
+    },
+    "b": {
+      "Queries": 40,
+      "CorrectBoundaries": 40,
+      "CorrectPredictionsBefore": 0,
+      "CorrectPredictionsAfter": 39,
+      "ExactMemoryHits": 40,
+      "OffsetEqualsGold": 36,
+      "RefusedRows": 0
+    }
+  }
+}

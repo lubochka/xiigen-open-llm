@@ -1,0 +1,131 @@
+{
+  "budget": {
+    "planned_unit_lessons": 4,
+    "actual_unit_lessons": 4,
+    "planned_unit_reads": 14,
+    "actual_unit_reads": 14,
+    "planned_reads_breakdown": "4 холодных + 4 плечо A + 4 плечо B + 2 после перезагрузки",
+    "producer_internal_native_tokenizations": 4,
+    "producer_internal_note": "это разборы внутри производителя записей на его собственном экземпляре разборщика, не чтения обучаемой единицы",
+    "extra_beyond_budget": []
+  },
+  "equal_empty_start": {
+    "arm_a_state_before_sha256": "2ee76c87b72c9a044c4ca0e4361a9bc14e664bf2403d902de241744b883f9e74",
+    "arm_b_state_before_sha256": "a453157fe1d474080c1ec54ce583ebfba30996dce228fe44b503f33258a94e94",
+    "semantic_section_equal": true,
+    "note": "равенство смыслового раздела до обучения доказывает одинаковый пустой старт без лишних чтений"
+  },
+  "executor_and_verifier_unchanged": {
+    "arm_a_executors_unchanged": true,
+    "arm_a_verifier_unchanged": true,
+    "arm_b_executors_unchanged": true,
+    "arm_b_verifier_unchanged": true,
+    "hashes": {
+      "a_executors_before": "d38bc450829a6670bc759c83dca904ba145c849c5016068e365b08af0318ffc8",
+      "a_executors_after": "d38bc450829a6670bc759c83dca904ba145c849c5016068e365b08af0318ffc8",
+      "a_verifier_before": "ce0f0c518d9c13754f28c87db3a68af8e415ae90808bc839df5e2802fa131c49",
+      "a_verifier_after": "ce0f0c518d9c13754f28c87db3a68af8e415ae90808bc839df5e2802fa131c49",
+      "b_executors_before": "d38bc450829a6670bc759c83dca904ba145c849c5016068e365b08af0318ffc8",
+      "b_executors_after": "d38bc450829a6670bc759c83dca904ba145c849c5016068e365b08af0318ffc8",
+      "b_verifier_before": "ce0f0c518d9c13754f28c87db3a68af8e415ae90808bc839df5e2802fa131c49",
+      "b_verifier_after": "ce0f0c518d9c13754f28c87db3a68af8e415ae90808bc839df5e2802fa131c49"
+    }
+  },
+  "panel": {
+    "exact_train_controls": {
+      "rows": 2,
+      "arm_a_pattern_matches_correction": 0,
+      "arm_b_pattern_matches_correction": 2,
+      "arm_a_signature_exact": 0,
+      "arm_b_signature_exact": 2,
+      "degeneracy_floor": "постоянный ответ даёт не более 1 из 2 по образцу"
+    },
+    "new_compositions": {
+      "rows": 2,
+      "arm_a_pattern_matches_correction": 0,
+      "arm_b_pattern_matches_correction": 0,
+      "arm_b_signature_exact": 0,
+      "degeneracy_floor": "постоянный ответ даёт не более 1 из 2 по образцу"
+    },
+    "lawfulness_observation": {
+      "note": "наблюдение состава разбора, не доказательство смысла",
+      "cold": [
+        {
+          "Text": "проверь файл",
+          "action": true,
+          "obj": true,
+          "negation": false
+        },
+        {
+          "Text": "файл проверен",
+          "action": true,
+          "obj": true,
+          "negation": false
+        },
+        {
+          "Text": "проверь файл.",
+          "action": true,
+          "obj": true,
+          "negation": false
+        },
+        {
+          "Text": "файл проверен.",
+          "action": true,
+          "obj": true,
+          "negation": false
+        }
+      ],
+      "arm_b_after": [
+        {
+          "Case": "arm-B/exact-train/P106-t01",
+          "ActionPresent": true,
+          "ObjectPresent": true,
+          "NegationPresent": false
+        },
+        {
+          "Case": "arm-B/exact-train/P106-t02",
+          "ActionPresent": true,
+          "ObjectPresent": true,
+          "NegationPresent": false
+        },
+        {
+          "Case": "arm-B/new-composition/point-variant-1",
+          "ActionPresent": true,
+          "ObjectPresent": true,
+          "NegationPresent": false
+        },
+        {
+          "Case": "arm-B/new-composition/point-variant-2",
+          "ActionPresent": true,
+          "ObjectPresent": true,
+          "NegationPresent": false
+        }
+      ]
+    },
+    "refusals": {
+      "admission_controls_total": 2,
+      "rejected": 2,
+      "state_unchanged_after_rejection": 2
+    },
+    "unknown_signature_components_seen": [
+      "FILE_REF"
+    ]
+  },
+  "retention_checked_immediately_after_intervention": {
+    "arm_b_reload_pattern_matches": 2,
+    "arm_b_reload_signature_exact": 2,
+    "reloaded_semantic_section_equals_arm_b": true
+  },
+  "cost_observations": {
+    "note": "наблюдения без установленной причинности; один запуск, короткое измерение",
+    "arm_a_train_elapsed_ms": 28,
+    "arm_b_train_elapsed_ms": 1,
+    "arm_a_train_allocated_bytes": 80880,
+    "arm_b_train_allocated_bytes": 73544,
+    "process_peak_working_set_bytes": 41668608,
+    "model_layers_total": "N/A — обучаемая память единицы, нейронных слоёв нет",
+    "model_layers_trainable": "N/A — та же причина",
+    "unit_flow_levels": "уровень единицы (ILogicalUnit-класс обучаемой единицы); уровень потока не исполнялся",
+    "optimizer_updates": "N/A — оптимизатора в этом механизме нет"
+  }
+}

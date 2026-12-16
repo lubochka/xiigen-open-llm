@@ -1,0 +1,49 @@
+{
+  "human_meaning": "журнал физических попыток внутри одной назначенной попытки attempt-0001; доказательства каждой неудачной попытки сохранены целиком и не перезаписаны",
+  "data_factor_lessons_panel_budget_changed_between_attempts": false,
+  "product_code_changed": false,
+  "physical_attempts": [
+    {
+      "number": 1,
+      "stage_reached": "сборка",
+      "result": "не прошла",
+      "exit_code": 1,
+      "model_calls": 0,
+      "training_calls": 0,
+      "cause": "ссылка опытного проекта на проект переводческого домена тянет чужой продуктовый проект 18.CapabilityTraining, который на текущем коде не компилируется",
+      "exact_errors": [
+        "C:\\Projects\\llm_mvp_core\\18.CapabilityTraining\\LlmIngredientLogicalUnits.cs(183,84): error CS7036: There is no argument given that corresponds to the required parameter 'candidatePrinciples' of 'TransformerEmbeddingKnnLogicalUnit<TPayload>.TransformerEmbeddingKnnLogicalUnit(...)'",
+        "C:\\Projects\\llm_mvp_core\\18.CapabilityTraining\\LlmIngredientLogicalUnits.cs(208,84): error CS7036: There is no argument given that corresponds to the required parameter 'candidatePrinciples' of 'TransformerEmbeddingKnnLogicalUnit<TPayload>.TransformerEmbeddingKnnLogicalUnit(...)'"
+      ],
+      "independent_proof_that_breakage_is_preexisting": "отдельная сборка самого 27.TranslationDomain.csproj, без единой строки кода опыта, тоже даёт код выхода 1 с теми же двумя ошибками; при этом 18.CapabilityTraining.csproj собирается сам с кодом выхода 0",
+      "evidence_dir": "build-failure-physical-run-1",
+      "repair_applied_to_experiment_shell_only": "ссылка на проект домена заменена подключением девяти продуктовых файлов домена, ни один из которых не зависит от внешних сборок"
+    },
+    {
+      "number": 2,
+      "stage_reached": "сборка",
+      "result": "не прошла",
+      "exit_code": 1,
+      "model_calls": 0,
+      "training_calls": 0,
+      "cause": "продуктовый файл записей контрольной точки содержит запись TranslationMachineLoadResult, которая ссылается на класс всей переводческой машины; та тянет внешние сборки и к опыту 117 отношения не имеет",
+      "exact_errors": [
+        "C:\\Projects\\llm_mvp_core\\27.TranslationDomain\\TranslationCheckpointContracts.cs(246,5): error CS0246: The type or namespace name 'TranslationMachine' could not be found (are you missing a using directive or an assembly reference?)"
+      ],
+      "evidence_dir": "build-failure-physical-run-2",
+      "repair_applied_to_experiment_shell_only": "вместо целого файла подключено механическое подмножество того же продуктового файла: пропущены ровно строки 240..248, остальные байты не менялись"
+    },
+    {
+      "number": 3,
+      "stage_reached": "итог",
+      "result": "опыт выполнен",
+      "exit_code": 0,
+      "model_calls": 18,
+      "training_calls": 6,
+      "implementation_control_model_calls": 5,
+      "implementation_control_training_calls": 3,
+      "evidence_dir": "корень папки attempt-0001"
+    }
+  ],
+  "honest_boundary": "ни одна из двух неудачных попыток не доходила до вызова модели и обучения, поэтому обучающая часть опыта выполнена ровно один раз; обе починки затронули только оболочку опыта, а не данные, фактор, уроки, панель или бюджет"
+}

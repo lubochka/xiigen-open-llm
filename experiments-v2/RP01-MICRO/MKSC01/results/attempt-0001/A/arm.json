@@ -1,0 +1,451 @@
+{
+  "experimentId": "METHOD-KNN-TARGET-SCOPE-01",
+  "arm": "A",
+  "pin": "e5fbd6050bbdada4c2def5392ac8e2a7f3bb0e99",
+  "useTargetScope": false,
+  "neighbours": 1,
+  "inputsSha256": "b03a3ac9c4bd5423ee190b89f41e475d1063770db205efeb4505d9905e6cef1d",
+  "observedCounts": {
+    "extractCalls": 8,
+    "trainMethods": 8,
+    "queryMethods": 4,
+    "trainCalls": 1,
+    "predictBefore": 4,
+    "predictAfter": 4,
+    "trainingPairsAfter": 4
+  },
+  "queries": [
+    {
+      "Id": "Q1",
+      "Purpose": "uncalled local guard excluded",
+      "gold": "Mixed",
+      "kinds": [
+        "Block",
+        "For",
+        "LessThan",
+        "NumericLiteral",
+        "PostIncrement"
+      ],
+      "packed": "fn void Query() [For NumericLiteral LessThan PostIncrement Block]",
+      "before": "Mixed",
+      "after": "Guard",
+      "correctBefore": true,
+      "correctAfter": false,
+      "falseGuardOrErrorAfter": true
+    },
+    {
+      "Id": "Q2",
+      "Purpose": "uncalled lambda handler excluded",
+      "gold": "Mixed",
+      "kinds": [
+        "Block",
+        "FalseLiteral",
+        "While"
+      ],
+      "packed": "fn void Query() [While FalseLiteral Block]",
+      "before": "Mixed",
+      "after": "ErrorHandling",
+      "correctBefore": true,
+      "correctAfter": false,
+      "falseGuardOrErrorAfter": true
+    },
+    {
+      "Id": "Q3",
+      "Purpose": "negative control: outer guard retained",
+      "gold": "Guard",
+      "kinds": [
+        "If",
+        "Ret",
+        "TrueLiteral"
+      ],
+      "packed": "fn void Query() [If TrueLiteral Ret]",
+      "before": "Mixed",
+      "after": "Guard",
+      "correctBefore": false,
+      "correctAfter": true,
+      "falseGuardOrErrorAfter": false
+    },
+    {
+      "Id": "Q4",
+      "Purpose": "negative control: outer handler retained",
+      "gold": "ErrorHandling",
+      "kinds": [
+        "Block",
+        "Catch",
+        "Try"
+      ],
+      "packed": "fn void Query() [Try Block Catch]",
+      "before": "Mixed",
+      "after": "ErrorHandling",
+      "correctBefore": false,
+      "correctAfter": true,
+      "falseGuardOrErrorAfter": false
+    }
+  ],
+  "correct": {
+    "before": 2,
+    "after": 2,
+    "total": 4,
+    "targetRows": {
+      "ids": [
+        "Q1",
+        "Q2"
+      ],
+      "before": 2,
+      "after": 0
+    },
+    "controlRows": {
+      "ids": [
+        "Q3",
+        "Q4"
+      ],
+      "before": 0,
+      "after": 2
+    }
+  },
+  "trainMethods": [
+    {
+      "FileId": 0,
+      "IndexInFile": 0,
+      "PackedString": "fn void BeforeFor() [For NumericLiteral LessThan PostIncrement Block]",
+      "kinds": [
+        "Block",
+        "For",
+        "LessThan",
+        "NumericLiteral",
+        "PostIncrement"
+      ],
+      "targetScopeKinds": [
+        "Block",
+        "For",
+        "LessThan",
+        "NumericLiteral",
+        "PostIncrement"
+      ]
+    },
+    {
+      "FileId": 0,
+      "IndexInFile": 1,
+      "PackedString": "fn int Target() [LocalFunction Block If LessThan NumericLiteral Ret]",
+      "kinds": [
+        "Block",
+        "If",
+        "LessThan",
+        "LocalFunction",
+        "NumericLiteral",
+        "Ret"
+      ],
+      "targetScopeKinds": [
+        "NumericLiteral",
+        "Ret"
+      ]
+    },
+    {
+      "FileId": 1,
+      "IndexInFile": 0,
+      "PackedString": "fn void BeforeWhile() [While FalseLiteral Block]",
+      "kinds": [
+        "Block",
+        "FalseLiteral",
+        "While"
+      ],
+      "targetScopeKinds": [
+        "Block",
+        "FalseLiteral",
+        "While"
+      ]
+    },
+    {
+      "FileId": 1,
+      "IndexInFile": 1,
+      "PackedString": "fn int Target() [Decl SimpleLambda Block Try Ret Catch NumericLiteral]",
+      "kinds": [
+        "Block",
+        "Catch",
+        "Decl",
+        "NumericLiteral",
+        "Ret",
+        "SimpleLambda",
+        "Try"
+      ],
+      "targetScopeKinds": [
+        "Decl",
+        "NumericLiteral",
+        "Ret"
+      ]
+    },
+    {
+      "FileId": 2,
+      "IndexInFile": 0,
+      "PackedString": "fn void BeforeIf() [If TrueLiteral Ret]",
+      "kinds": [
+        "If",
+        "Ret",
+        "TrueLiteral"
+      ],
+      "targetScopeKinds": [
+        "If",
+        "Ret",
+        "TrueLiteral"
+      ]
+    },
+    {
+      "FileId": 2,
+      "IndexInFile": 1,
+      "PackedString": "fn int Target(int) [If LessThan NumericLiteral Ret]",
+      "kinds": [
+        "If",
+        "LessThan",
+        "NumericLiteral",
+        "Ret"
+      ],
+      "targetScopeKinds": [
+        "If",
+        "LessThan",
+        "NumericLiteral",
+        "Ret"
+      ]
+    },
+    {
+      "FileId": 3,
+      "IndexInFile": 0,
+      "PackedString": "fn void BeforeTry() [Try Block Catch]",
+      "kinds": [
+        "Block",
+        "Catch",
+        "Try"
+      ],
+      "targetScopeKinds": [
+        "Block",
+        "Catch",
+        "Try"
+      ]
+    },
+    {
+      "FileId": 3,
+      "IndexInFile": 1,
+      "PackedString": "fn int Target() [Try Block Ret NumericLiteral Catch]",
+      "kinds": [
+        "Block",
+        "Catch",
+        "NumericLiteral",
+        "Ret",
+        "Try"
+      ],
+      "targetScopeKinds": [
+        "Block",
+        "Catch",
+        "NumericLiteral",
+        "Ret",
+        "Try"
+      ]
+    }
+  ],
+  "trainedPairs": [
+    {
+      "CurrentFileId": 0,
+      "CurrentIndexInFile": 0,
+      "CurrentKinds": [
+        "Block",
+        "For",
+        "LessThan",
+        "NumericLiteral",
+        "PostIncrement"
+      ],
+      "NextFileId": 0,
+      "NextIndexInFile": 1,
+      "NextKinds": [
+        "Block",
+        "If",
+        "LessThan",
+        "LocalFunction",
+        "NumericLiteral",
+        "Ret"
+      ]
+    },
+    {
+      "CurrentFileId": 1,
+      "CurrentIndexInFile": 0,
+      "CurrentKinds": [
+        "Block",
+        "FalseLiteral",
+        "While"
+      ],
+      "NextFileId": 1,
+      "NextIndexInFile": 1,
+      "NextKinds": [
+        "Block",
+        "Catch",
+        "Decl",
+        "NumericLiteral",
+        "Ret",
+        "SimpleLambda",
+        "Try"
+      ]
+    },
+    {
+      "CurrentFileId": 2,
+      "CurrentIndexInFile": 0,
+      "CurrentKinds": [
+        "If",
+        "Ret",
+        "TrueLiteral"
+      ],
+      "NextFileId": 2,
+      "NextIndexInFile": 1,
+      "NextKinds": [
+        "If",
+        "LessThan",
+        "NumericLiteral",
+        "Ret"
+      ]
+    },
+    {
+      "CurrentFileId": 3,
+      "CurrentIndexInFile": 0,
+      "CurrentKinds": [
+        "Block",
+        "Catch",
+        "Try"
+      ],
+      "NextFileId": 3,
+      "NextIndexInFile": 1,
+      "NextKinds": [
+        "Block",
+        "Catch",
+        "NumericLiteral",
+        "Ret",
+        "Try"
+      ]
+    }
+  ],
+  "scopeOverhead": {
+    "mapEntries": 8,
+    "totalScopeElements": 28,
+    "totalOriginalKindElements": 36,
+    "note": "\u0421\u0442\u0440\u0443\u043A\u0442\u0443\u0440\u043D\u0430\u044F \u0446\u0435\u043D\u0430 \u043F\u0440\u043E\u0435\u043A\u0446\u0438\u0438: \u0441\u043A\u043E\u043B\u044C\u043A\u043E \u0434\u043E\u043F\u043E\u043B\u043D\u0438\u0442\u0435\u043B\u044C\u043D\u044B\u0445 \u043D\u0430\u0431\u043E\u0440\u043E\u0432 \u0438 \u044D\u043B\u0435\u043C\u0435\u043D\u0442\u043E\u0432 \u0436\u0438\u0432\u0451\u0442 \u0440\u044F\u0434\u043E\u043C \u0441 \u0438\u0441\u0445\u043E\u0434\u043D\u044B\u043C\u0438 \u043D\u0430\u0431\u043E\u0440\u0430\u043C\u0438 \u043F\u0440\u0438\u043C\u0435\u0442."
+  },
+  "observations": [
+    {
+      "phase": "before",
+      "trainingPairs": 0,
+      "k": 1,
+      "winner": "Mixed",
+      "neighbours": []
+    },
+    {
+      "phase": "before",
+      "trainingPairs": 0,
+      "k": 1,
+      "winner": "Mixed",
+      "neighbours": []
+    },
+    {
+      "phase": "before",
+      "trainingPairs": 0,
+      "k": 1,
+      "winner": "Mixed",
+      "neighbours": []
+    },
+    {
+      "phase": "before",
+      "trainingPairs": 0,
+      "k": 1,
+      "winner": "Mixed",
+      "neighbours": []
+    },
+    {
+      "phase": "after",
+      "trainingPairs": 4,
+      "k": 1,
+      "winner": "Guard",
+      "neighbours": [
+        {
+          "currentFileId": 0,
+          "currentIndexInFile": 0,
+          "distance": 0,
+          "nextCanonicalType": "Guard"
+        }
+      ]
+    },
+    {
+      "phase": "after",
+      "trainingPairs": 4,
+      "k": 1,
+      "winner": "ErrorHandling",
+      "neighbours": [
+        {
+          "currentFileId": 1,
+          "currentIndexInFile": 0,
+          "distance": 0,
+          "nextCanonicalType": "ErrorHandling"
+        }
+      ]
+    },
+    {
+      "phase": "after",
+      "trainingPairs": 4,
+      "k": 1,
+      "winner": "Guard",
+      "neighbours": [
+        {
+          "currentFileId": 2,
+          "currentIndexInFile": 0,
+          "distance": 0,
+          "nextCanonicalType": "Guard"
+        }
+      ]
+    },
+    {
+      "phase": "after",
+      "trainingPairs": 4,
+      "k": 1,
+      "winner": "ErrorHandling",
+      "neighbours": [
+        {
+          "currentFileId": 3,
+          "currentIndexInFile": 0,
+          "distance": 0,
+          "nextCanonicalType": "ErrorHandling"
+        }
+      ]
+    }
+  ],
+  "costs": {
+    "extractAndScopeProducer": {
+      "wallMilliseconds": 259.4924,
+      "elapsedTicks": 2594924,
+      "cpuMilliseconds": 203.125,
+      "allocatedBytes": 4995528
+    },
+    "predictBefore": {
+      "wallMilliseconds": 2.5373,
+      "elapsedTicks": 25373,
+      "cpuMilliseconds": 0,
+      "allocatedBytes": 856
+    },
+    "train": {
+      "wallMilliseconds": 6.5307,
+      "elapsedTicks": 65307,
+      "cpuMilliseconds": 0,
+      "allocatedBytes": 1112
+    },
+    "predictAfter": {
+      "wallMilliseconds": 18.57,
+      "elapsedTicks": 185700,
+      "cpuMilliseconds": 15.625,
+      "allocatedBytes": 8584
+    },
+    "combinedMeasuredIntervals": {
+      "wallMilliseconds": 287.1304,
+      "cpuMilliseconds": 218.75,
+      "allocatedBytes": 5006080,
+      "note": "\u0418\u043D\u0442\u0435\u0440\u0432\u0430\u043B\u044B \u043D\u0435 \u0432\u043B\u043E\u0436\u0435\u043D\u044B \u0434\u0440\u0443\u0433 \u0432 \u0434\u0440\u0443\u0433\u0430, \u043F\u043E\u044D\u0442\u043E\u043C\u0443 \u0438\u0445 \u0441\u0443\u043C\u043C\u0430 \u043E\u0441\u043C\u044B\u0441\u043B\u0435\u043D\u043D\u0430."
+    },
+    "wholeProcessPeakWorkingSetBytes": 41046016,
+    "stopwatchFrequency": 10000000,
+    "limitation": "\u041E\u0434\u0438\u043D \u043A\u043E\u0440\u043E\u0442\u043A\u0438\u0439 \u043F\u0440\u043E\u0446\u0435\u0441\u0441 \u043D\u0430 \u043F\u043B\u0435\u0447\u043E; \u0432\u0440\u0435\u043C\u044F \u0432\u043A\u043B\u044E\u0447\u0430\u0435\u0442 \u043F\u0440\u043E\u0433\u0440\u0435\u0432 \u0441\u0440\u0435\u0434\u044B \u0438 \u0440\u0430\u0437\u043E\u0432\u0443\u044E \u043A\u043E\u043C\u043F\u0438\u043B\u044F\u0446\u0438\u044E."
+  },
+  "startedUtc": "2026-10-22T10:35:33.0671464+00:00",
+  "completedUtc": "2026-10-22T10:35:33.4889499+00:00"
+}

@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The owner of the hundred and seventh experiment. It references the REAL product project
+       of the trainable infrastructure, because arm A must be the product
+       reading path and not a copy of the algorithm. There is no copy of product code here. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>P10701Experiment</AssemblyName>
+    <RootNamespace>P10701</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <!-- The experiment owner is built separately and is not part of the common solution list. -->
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The trainable nearest-neighbour unit lives in project 21; the vocabulary
+         of word pieces (01) and the neighbour index (06) come through it. -->
+    <ProjectReference Include="..\..\..\21.AgentInfrastructure\AgentInfrastructure.csproj" />
+  </ItemGroup>
+
+</Project>

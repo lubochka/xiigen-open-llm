@@ -1,0 +1,25 @@
+<Project>
+
+  <!-- Properties of the host of experiment FROZEN-BROADCAST-MAP-01. The settings of the product tree do not get
+       here: both builds go with the implicit import switched off, and this file is included
+       by every project explicitly before Sdk.props. The output paths are separated by arm, so the arms
+       never mix. -->
+  <PropertyGroup>
+    <Variant Condition="'$(Variant)' == ''">A</Variant>
+    <FbmWorkspaceRoot>C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/FBM1</FbmWorkspaceRoot>
+    <FbmHostRoot>C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/FBM1/host</FbmHostRoot>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <AppendRuntimeIdentifierToOutputPath>false</AppendRuntimeIdentifierToOutputPath>
+    <RuntimeIdentifier></RuntimeIdentifier>
+    <BaseIntermediateOutputPath>$(FbmHostRoot)/obj/$(Variant)/$(MSBuildProjectName)/</BaseIntermediateOutputPath>
+    <MSBuildProjectExtensionsPath>$(BaseIntermediateOutputPath)</MSBuildProjectExtensionsPath>
+  </PropertyGroup>
+
+  <!-- The arm selects which copy of the operations file is compiled, so a typo must
+       stop the build before the compiler. -->
+  <Target Name="FbmRequireVariant" BeforeTargets="BeforeBuild">
+    <Error Condition="'$(Variant)' != 'A' And '$(Variant)' != 'B'"
+           Text="FBM1: Variant must be exactly A or B; got '$(Variant)'." />
+  </Target>
+
+</Project>

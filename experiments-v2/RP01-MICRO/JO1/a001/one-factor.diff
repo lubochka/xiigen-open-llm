@@ -1,0 +1,27 @@
+--- A/TranslationTrainedUnits.cs
++++ B/TranslationTrainedUnits.cs
+@@ -401,11 +401,22 @@
+     }
+ 
+     // TrainOnExample reads the chosen translation and stores it in the KNN store and E26 word map.
+-    public void TrainOnExample(TranslationLearningExample example)
++        // Experiment: fixed training JSON policy, first access inside real training.
++    private static class TrainingJsonPolicy
++    {
++        internal static readonly JsonSerializerOptions Options = new()
++        {
++            Converters = { new JsonStringEnumConverter() }
++        };
++        // Explicit cctor prevents beforefieldinit from moving allocation into setup.
++        static TrainingJsonPolicy() { }
++    }
++
++public void TrainOnExample(TranslationLearningExample example)
+     {
+         if (example.HeldOut) return;
+ 
+-        var opts = new JsonSerializerOptions { Converters = { new JsonStringEnumConverter() } };
++        var opts = TrainingJsonPolicy.Options;
+         var input  = JsonSerializer.Deserialize<ExecutorInput>(example.InputJson, opts);
+         var chosen = JsonSerializer.Deserialize<ExecutorOutput>(example.ChosenOutputJson, opts);
+         if (input is null || chosen is null) return;

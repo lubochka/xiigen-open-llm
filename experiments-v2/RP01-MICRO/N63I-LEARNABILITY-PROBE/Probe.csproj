@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- A probe of the trainability of the N63I configuration. A separate project: this is not an experiment of a card.
+       The references are taken from the already verified N63I boundary; ContinuousLearning is not needed,
+       because the probe addresses the native teacher directly. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>N63ILearnabilityProbe</AssemblyName>
+    <RootNamespace>N63ILearnabilityProbe</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <_FindDependencies>false</_FindDependencies>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)Program.cs" />
+  </ItemGroup>
+
+  <Import Project="$(MSBuildThisFileDirectory)../N63I/References.props" />
+
+</Project>

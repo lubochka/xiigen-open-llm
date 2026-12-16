@@ -1,0 +1,42 @@
+{
+  "experiment": "P37-PRIMARY-01",
+  "subcase": "P37.1",
+  "verification_profile": "D07",
+  "verification_profile_assigned_by": "архитектор родительской сессии, не карточка",
+  "execution_status": "COMPLETED",
+  "execution_evidence": "обе настройки памяти исполнены, уроков 6 из 6, бюджетных предсказаний 19 из 19, вызовов обучения 2; контроль единственности фактора 8 из 8",
+  "learning_validity": "VALID_FOR_NAMED_UNIT",
+  "learning_validity_unit": "обучаемая память маршрутизатора PredicateDatasetRouter._train; писатель — продуктовый Train, читатель A — продуктовый Predict, читатель B — построчная копия участка чтения с одной добавленной проверкой",
+  "learning_validity_raw_before_after": "прямой порядок: память 0 → 3 строк, отпечаток e3b0c442… → 78fededc…; обратный порядок: 0 → 3 строк, отпечаток e3b0c442… → 5b3f1e0f…; холодная панель 0 из 3; после обучения лучший читатель 4 из 4 при пределе постоянного ответа 1",
+  "learning_validity_why": "память действительно изменилась с 0 до 3 строк в каждой настройке; продуктовый читатель прочитал именно это состояние; холодно верных 0 из 3, после обучения осведомительные контроли читаются правильно, лучший читатель 4 из 4 — выше предела постоянного ответа 1",
+  "hypothesis": "P37.1: пустые признаки не выбирают произвольную память",
+  "hypothesis_status": "NOT_SUPPORTED_IN_VALID_COMPARISON",
+  "hypothesis_evidence": "обычное продуктовое предсказание выдало чужую метку на запрос без признаков 2 раза из 2 (по одному разу в каждом порядке укладки); ответы читателя A на пустой запрос в прямом и обратном порядке РАЗОШЛИСЬ; читатель B с охраной пустого запроса дал ложно принятых 0 и при этом сохранил осведомительные контроли",
+  "insertion_order_dependence": {
+    "reader_a_different_queries": [
+      "[]"
+    ],
+    "reader_b_different_queries": []
+  },
+  "product_source_at_run": {
+    "sha256": "7c425fac42bdffbf6164e6f28a28a198fc2b32d91cb4776c46ade31c7802f17e",
+    "same_as_first_read": true,
+    "divisor_version": "НОВЫЙ: сравнение с половиной фактически найденного числа соседей (votes > actualNeighbourCount / 2)"
+  },
+  "constant_answer_ceiling": 1,
+  "constant_answer_denominator": 4,
+  "exit_code": 0,
+  "budget_lessons_assigned": 6,
+  "budget_lessons_actual": 6,
+  "budget_predictions_assigned": 19,
+  "budget_predictions_actual": 19,
+  "operations_over_budget": 0,
+  "operations_outside_the_two_named_counters": {
+    "legacy_copy_control_reads": 8,
+    "private_memory_field_reads": 21,
+    "private_config_field_reads": 38,
+    "public_dataset_names_reads": 1
+  },
+  "started_utc": "2026-10-29T17:41:42.8988917Z",
+  "finished_utc": "2026-10-29T17:41:43.3286449Z"
+}

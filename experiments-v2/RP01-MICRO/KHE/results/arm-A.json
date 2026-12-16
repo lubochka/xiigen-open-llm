@@ -1,0 +1,190 @@
+{
+  "arm": "A",
+  "factor": "allMethods.Count\u003E=4 (native admission)",
+  "useMethodKnn": true,
+  "stack": "CSharp",
+  "k": 5,
+  "gold": "Loop",
+  "t1Source": "class Seed { int Start(){return 1;} void Stage1(){for(int i=0;i\u003C2;i\u002B\u002B) {}} void Stage2(){for(int j=0;j\u003C3;j\u002B\u002B) {}} void Stage3(){for(int k=0;k\u003C4;k\u002B\u002B) {}} void Stage4(){for(int n=0;n\u003C5;n\u002B\u002B) {}} }",
+  "t2Sources": [
+    "class NewA { int OnlyA(){return 10;} }",
+    "class NewB { int OnlyB(){return 20;} }",
+    "class NewC { int OnlyC(){return 30;} }",
+    "class NewD { int OnlyD(){return 40;} }"
+  ],
+  "examSources": [
+    "class QueryA { int BeforeStage(){return 7;} }",
+    "class QueryB { void BeforeStage(){for(int x=0;x\u003C7;x\u002B\u002B) {}} }",
+    "class QueryC { void BeforeStage(){for(int x=0;x\u003C8;x\u002B\u002B) {int y=x\u002B1;}} }",
+    "class QueryD { void BeforeStage(){foreach(int x in new int[]{1,2}) {}} }"
+  ],
+  "q0": {
+    "Panel": "Q0",
+    "SizeAtPanel": 0,
+    "Answers": [
+      null,
+      null,
+      null,
+      null
+    ],
+    "NonNull": 0,
+    "Correct": 0
+  },
+  "t1": {
+    "Stage": "T1",
+    "SourceCount": 1,
+    "Methods": [
+      {
+        "PackedString": "fn int Start() [Ret NumericLiteral]",
+        "KindBag": [
+          "NumericLiteral",
+          "Ret"
+        ],
+        "FileId": 0,
+        "IndexInFile": 0
+      },
+      {
+        "PackedString": "fn void Stage1() [For NumericLiteral LessThan PostIncrement Block]",
+        "KindBag": [
+          "Block",
+          "For",
+          "LessThan",
+          "NumericLiteral",
+          "PostIncrement"
+        ],
+        "FileId": 0,
+        "IndexInFile": 1
+      },
+      {
+        "PackedString": "fn void Stage2() [For NumericLiteral LessThan PostIncrement Block]",
+        "KindBag": [
+          "Block",
+          "For",
+          "LessThan",
+          "NumericLiteral",
+          "PostIncrement"
+        ],
+        "FileId": 0,
+        "IndexInFile": 2
+      },
+      {
+        "PackedString": "fn void Stage3() [For NumericLiteral LessThan PostIncrement Block]",
+        "KindBag": [
+          "Block",
+          "For",
+          "LessThan",
+          "NumericLiteral",
+          "PostIncrement"
+        ],
+        "FileId": 0,
+        "IndexInFile": 3
+      },
+      {
+        "PackedString": "fn void Stage4() [For NumericLiteral LessThan PostIncrement Block]",
+        "KindBag": [
+          "Block",
+          "For",
+          "LessThan",
+          "NumericLiteral",
+          "PostIncrement"
+        ],
+        "FileId": 0,
+        "IndexInFile": 4
+      }
+    ],
+    "ExtractErrors": [],
+    "EligiblePairs": 4,
+    "Accepted": true,
+    "TrainCalled": true,
+    "SizeBefore": 0,
+    "SizeAfter": 4,
+    "WallMs": 302.3318,
+    "CpuMs": 187.5,
+    "AllocatedBytes": 4933968
+  },
+  "q1": {
+    "Panel": "Q1",
+    "SizeAtPanel": 4,
+    "Answers": [
+      "Loop",
+      "Loop",
+      "Loop",
+      "Loop"
+    ],
+    "NonNull": 4,
+    "Correct": 4
+  },
+  "t2": {
+    "Stage": "T2",
+    "SourceCount": 4,
+    "Methods": [
+      {
+        "PackedString": "fn int OnlyA() [Ret NumericLiteral]",
+        "KindBag": [
+          "NumericLiteral",
+          "Ret"
+        ],
+        "FileId": 0,
+        "IndexInFile": 0
+      },
+      {
+        "PackedString": "fn int OnlyB() [Ret NumericLiteral]",
+        "KindBag": [
+          "NumericLiteral",
+          "Ret"
+        ],
+        "FileId": 1,
+        "IndexInFile": 0
+      },
+      {
+        "PackedString": "fn int OnlyC() [Ret NumericLiteral]",
+        "KindBag": [
+          "NumericLiteral",
+          "Ret"
+        ],
+        "FileId": 2,
+        "IndexInFile": 0
+      },
+      {
+        "PackedString": "fn int OnlyD() [Ret NumericLiteral]",
+        "KindBag": [
+          "NumericLiteral",
+          "Ret"
+        ],
+        "FileId": 3,
+        "IndexInFile": 0
+      }
+    ],
+    "ExtractErrors": [],
+    "EligiblePairs": 0,
+    "Accepted": true,
+    "TrainCalled": true,
+    "SizeBefore": 4,
+    "SizeAfter": 0,
+    "WallMs": 0.8157,
+    "CpuMs": 0,
+    "AllocatedBytes": 24288
+  },
+  "q2": {
+    "Panel": "Q2",
+    "SizeAtPanel": 0,
+    "Answers": [
+      null,
+      null,
+      null,
+      null
+    ],
+    "NonNull": 0,
+    "Correct": 0
+  },
+  "retainedFromQ1": 0,
+  "q1CorrectDenominator": 4,
+  "logicalQueries": 12,
+  "guardNulls": 8,
+  "nativePredicts": 4,
+  "trainAttempts": 2,
+  "nativeTrains": 2,
+  "finalTrainingSize": 0,
+  "wholeProcessPeakWorkingSetBytes": 39239680,
+  "completed": true
+}

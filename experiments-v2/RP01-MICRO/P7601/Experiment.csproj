@@ -1,0 +1,67 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The isolated owner of the experiment "the boundary of an unfinished character in the UTF-8
+       encoding" (the card about the tail and damage inside an answer, number 76,
+       the subcase number 76.1, the passport of the experiment in force P76-PRIMARY-01).
+
+       The question of the experiment in simple words. The model gives a stream of bytes. A Russian letter
+       occupies two bytes, an emoji four. If the output is cut off by the length
+       limit exactly in the middle of a letter, the last byte stays a "half".
+       The present product decoder (01.Tokenizer/BpeTokenizer.cs, the method
+       Decode) gives such bytes to Encoding.UTF8.GetString and gets, instead of
+       the half, the replacement character, a diamond with a question mark. The only factor of the experiment:
+         arm A (THE PRESENT PRODUCT) decodes the same bytes as they are,
+                 with replacement characters;
+         arm B (THE PROPOSAL) removes exactly one final unfinished UTF-8 tail
+                 before the decoding and nothing more.
+
+       What exactly is trained: the low-rank overlays of the query and the value
+       (four trainable arrays) inside the native transformer model. A lesson
+       is written by the native supervised training method (04.TrainingLoop/Trainer.cs,
+       the method TrainSupervisedNextTokenStep): a forward pass, cross
+       entropy, a backward pass, limiting the norm, a step of the AdamW optimizer.
+       This state is read by an ordinary forward pass of the model during generation.
+
+       There is ONE training dose for the whole experiment: 400 new steps on Russian labels
+       of the sign, "плюс" (plus) and "минус" (minus). Both decoding arms get ONE and the same
+       frozen result and THE SAME output bytes. There are zero updates
+       that belong to a separate arm.
+
+       This project does not change the product sources, the product tests and the past
+       results: it only references them. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>P7601Experiment</AssemblyName>
+    <RootNamespace>P7601Experiment</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <InvariantGlobalization>false</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The program of the experiment and two narrow adapters: the rule of arm B (the only
+         factor) and a repeat of the product generation loop that takes off the token numbers
+         (a harness shared by the arms, not a factor). -->
+    <Compile Include="$(MSBuildThisFileDirectory)Program.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)src/P7601IncompleteUtf8TailTrim.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)src/P7601GenerationCapture.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The real product projects that are executed in this experiment:
+         the tensors, the byte-level text splitter together with its decoder
+         (arm A), the model, the trainer with the optimizer, the sampler of the next
+         token together with the key-value store, the low-rank overlays. -->
+    <ProjectReference Include="C:/Projects/llm_mvp_core/00.TensorCore/TensorCore.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/01.Tokenizer/Tokenizer.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/03.TransformerModel/TransformerModel.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/04.TrainingLoop/TrainingLoop.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/09.Inference/Inference.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/10.LoRA/LoRA.csproj" />
+  </ItemGroup>
+
+</Project>

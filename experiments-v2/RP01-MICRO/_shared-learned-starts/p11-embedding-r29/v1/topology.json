@@ -1,0 +1,42 @@
+{
+  "topology_literal": "RD01|V256|H64|L1|Q4|KV2|FF176|C64|R4|q_proj,v_proj",
+  "lora_literal": "RD01|alpha8|dropout0|seed62002|rms-row-reduce-probe-v1",
+  "topology_sha256": "96829954a8fec676965d4d845aafdee407dd75172e5093344a08f1028232f699",
+  "lora_sha256": "5fd70f9b39b0e936eba429f9e922a1d1ca22e0470f0a3e0aa2d610d56bfc4ad1",
+  "model": {
+    "VocabSize": 256,
+    "ContextLen": 64,
+    "HiddenDim": 64,
+    "NumLayers": 1,
+    "NumHeads": 4,
+    "NumKvHeads": 2,
+    "FfnHiddenDim": 176,
+    "RopeTheta": 10000,
+    "RmsNormEps": 1E-05
+  },
+  "lora": {
+    "rank": 4,
+    "alpha": 8,
+    "dropout": 0,
+    "targets": [
+      "q_proj",
+      "v_proj"
+    ]
+  },
+  "base_seed": 62001,
+  "adapter_seed": 62002,
+  "adapter_stream": "rms-row-reduce-probe-v1",
+  "tokenizer": {
+    "path": "experiments-v2/RP01-MICRO/P1101/src/byte-identity-tokenizer.json",
+    "sha256": "e3a95101d8230606ee2c6bd7272c9fd9761b4ca917aed4fe3a3d388dc9e5e010",
+    "vocab_size": 256
+  },
+  "training": {
+    "max_lr": 0.001,
+    "min_lr": 0.001,
+    "warmup_steps": 0,
+    "total_steps": 404,
+    "grad_clip_norm": 1,
+    "weight_decay": 0
+  }
+}

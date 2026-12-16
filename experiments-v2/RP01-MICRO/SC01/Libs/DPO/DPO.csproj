@@ -1,0 +1,34 @@
+<Project>
+
+  <Import Project="$(MSBuildThisFileDirectory)../../Directory.Build.props" />
+  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" />
+
+  <PropertyGroup>
+    <AssemblyName>DPO</AssemblyName>
+    <RootNamespace>DPO</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="$(Sc01HostRoot)Libs/TrainingLoop/TrainingLoop.csproj" />
+    <ProjectReference Include="$(Sc01HostRoot)Libs/TensorCore/TensorCore.csproj" />
+  </ItemGroup>
+
+  <!-- The friend declarations are carried over verbatim; there is no new friend for SC01Runner. -->
+  <ItemGroup>
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
+      <_Parameter1>ContinuousLearning</_Parameter1>
+    </AssemblyAttribute>
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
+      <_Parameter1>CapabilityTraining</_Parameter1>
+    </AssemblyAttribute>
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
+      <_Parameter1>LlmFromScratch.Tests</_Parameter1>
+    </AssemblyAttribute>
+  </ItemGroup>
+
+  <Import Project="$(Sc01HostRoot)Sources.DPO.props" />
+  <Import Project="$(Sc01HostRoot)References.props" />
+
+  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
+
+</Project>

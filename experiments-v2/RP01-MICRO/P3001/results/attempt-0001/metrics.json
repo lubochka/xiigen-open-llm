@@ -1,0 +1,84 @@
+{
+  "experiment": "P30-PRIMARY-01 / P30.1",
+  "budget_named_by_passport": {
+    "dev_scorings": 18,
+    "test_scorings": 8,
+    "total_readouts": 26,
+    "corpus_fits": 1
+  },
+  "budget_actual": {
+    "dev_scorings": 18,
+    "dev_scorings_by_native_loop": 18,
+    "dev_scorings_added_to_complete_nominal_grid": 0,
+    "test_scorings": 8,
+    "total_in_budget": 26,
+    "corpus_fits": 1,
+    "alpha_fits": 1,
+    "repeat_runs": 0
+  },
+  "over_budget_operations": [
+    {
+      "kind": "холодные считывания до подгонки корпуса",
+      "count": 8,
+      "reason": "без них нельзя отличить приобретённый навык от исхода 0 -> 0: это обязательное требование договора о действительности обучения"
+    },
+    {
+      "kind": "контроль на обучающих строках после подгонки",
+      "count": 24,
+      "reason": "набор ПОСЛЕДОВАТЕЛЬНОСТЬ-КОДА называет панель «4 экзаменационных запроса + 12 контролей на обучающих строках», а паспорт требует записать правильные контроли на обучающих строках отдельно; 12 строк на каждую из двух рук"
+    },
+    {
+      "kind": "проба отказа",
+      "count": 2,
+      "reason": "паспорт требует записать отказы отдельно; без пробы неизвестно, как механизм ведёт себя на невиданном проекте и предикате"
+    },
+    {
+      "kind": "сверка разрезанной формы расчёта с построчной",
+      "count": 8,
+      "reason": "паспорт требует один общий заранее вычисленный набор признаков; равенство такой формы исходной доказывается измерением, а не рассуждением"
+    },
+    {
+      "kind": "вычисления смешивания без обращения к корпусу (контроли независимости от коэффициента)",
+      "count": 27,
+      "reason": "паспорт требует показать числом, что при равных составляющих результат от коэффициента не зависит, и проверить нулевую составляющую; это арифметика по уже прочитанным признакам, новых обращений к корпусу нет"
+    }
+  ],
+  "over_budget_total_corpus_readouts": 42,
+  "fusion_only_evaluations": 27,
+  "readouts_by_kind": {
+    "cold_before": 8,
+    "dev_alpha_fit_native": 18,
+    "test_exam": 8,
+    "train_control": 24,
+    "refusal_probe": 2,
+    "equivalence_check": 8,
+    "equal_components": 9,
+    "zero_knn_component": 9,
+    "zero_bm25_component": 9
+  },
+  "resources": {
+    "corpus_fit_ms": 8.0485,
+    "corpus_fit_allocated_bytes": 17656,
+    "arm_A_alpha_fit_ms": null,
+    "arm_A_alpha_fit_allocated_bytes": null,
+    "arm_A_alpha_fit_note": "не выполнялась: рука A намеренно заморожена на 0,5",
+    "arm_B_alpha_fit_ms": 5.4994,
+    "arm_B_alpha_fit_allocated_bytes": 14104,
+    "arm_A_exam_ms": 5.0755,
+    "arm_A_exam_allocated_bytes": 12232,
+    "arm_B_exam_ms": 0.1009,
+    "arm_B_exam_allocated_bytes": 12168,
+    "arm_A_train_control_ms": 0.1477,
+    "arm_B_train_control_ms": 0.1142,
+    "process_cpu_ms": 796.875,
+    "process_peak_working_set_bytes": 43466752,
+    "fixed_order_note": "порядок всегда A, затем B: разница во времени панелей включает разовую подготовку среды исполнения и причиной фактора не объявляется"
+  },
+  "model_shape": {
+    "neural_layers_total": null,
+    "neural_layers_trainable": null,
+    "note": "нейронных слоёв у этого обучаемого нет: обучается словесный указатель (частоты слов, длины текстов эпизодов, средняя длина) и одно число — коэффициент смеси",
+    "neural_optimizer_updates": 0,
+    "unit_flow_levels_executed": "ни один уровень ILogicalUnit/ILogicalFlow/ILogicalOrchestrator/ILearningMachine не задействован: исследуемый механизм E34HybridMatcher живёт в 35.ExperimentsV2 вне иерархии обучаемых единиц"
+  }
+}

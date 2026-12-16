@@ -1,0 +1,45 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The isolated owner of the ninety-ninth experiment (passport P99-PRIMARY-01,   -->
+  <!-- the subcase "the ordinary decoder silently loses an unknown number", in the card  -->
+  <!-- P99.1, plus the contrast of the ordinary and the detailed generation modes     -->
+  <!-- assigned there as well, P99.2; the check profile "translation from English into Russian" is  -->
+  <!-- D04; the subject of the training is translation).                                 -->
+  <!--                                                                            -->
+  <!-- The logic being measured is connected by a REFERENCE to the product projects and is not          -->
+  <!-- copied: the vocabulary of word pieces (01.Tokenizer), the model (03.Transformer- -->
+  <!-- Model) and the text generator (09.Inference). This experiment does not change   -->
+  <!-- the product code.                                                               -->
+  <!--                                                                            -->
+  <!-- The only new logic of the experiment is the file src/StrictDecode.cs. There are three        -->
+  <!-- decoders there: a verbatim copy of the sequence of calls of the product assembly    -->
+  <!-- back into text (to calibrate extracting the vocabulary), the proposed correction with    -->
+  <!-- a check of the number, and a guard wrapper over the product method itself. For      -->
+  <!-- every copy the file itself names the original file and the lines of the source.       -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>P9901Experiment</AssemblyName>
+    <RootNamespace>P9901Experiment</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <DebugType>portable</DebugType>
+    <InvariantGlobalization>false</InvariantGlobalization>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)Program.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)src/StrictDecode.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="C:/Projects/llm_mvp_core/01.Tokenizer/Tokenizer.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/03.TransformerModel/TransformerModel.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/09.Inference/Inference.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/00.TensorCore/TensorCore.csproj" />
+  </ItemGroup>
+
+</Project>

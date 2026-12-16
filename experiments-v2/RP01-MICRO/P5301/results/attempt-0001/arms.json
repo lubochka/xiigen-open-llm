@@ -1,0 +1,1347 @@
+{
+  "experiment": "P53-PRIMARY-01",
+  "subcase": "P53.1",
+  "партия_испорченная": {
+    "BatchId": "p53-invalid",
+    "DomainTag": "TranslationDomain",
+    "Examples": [
+      {
+        "ExampleId": "P53-t02",
+        "UnitId": "executor-en_ru",
+        "FlowId": "translation-routing-flow",
+        "InputJson": "{\"SourceText\":\"open file\",\"SourceLang\":\"en\",\"TopicDomain\":\"general\"}",
+        "ChosenOutputJson": "{\"Text\":\"открой файл\",\"Confidence\":0.95,\"WordMappings\":null,\"PhraseMappings\":null}",
+        "RejectedOutputJson": "{\"Text\":\"[WRONG: missing translation]\",\"Confidence\":0.1,\"WordMappings\":null,\"PhraseMappings\":null}",
+        "RejectedType": "synthetic_missing_translation",
+        "SemanticSignature": "SVO",
+        "SourceId": "p53-simulation-v1",
+        "HeldOut": false
+      },
+      {
+        "ExampleId": "t-invalid",
+        "UnitId": "executor-en_ru",
+        "FlowId": "translation-routing-flow",
+        "InputJson": "{\"SourceText\":\"open file\",\"SourceLang\":\"en\",\"TopicDomain\":\"general\"}",
+        "ChosenOutputJson": "{",
+        "RejectedOutputJson": "{\"Text\":\"[WRONG: missing translation]\",\"Confidence\":0.1,\"WordMappings\":null,\"PhraseMappings\":null}",
+        "RejectedType": "synthetic_missing_translation",
+        "SemanticSignature": "SVO",
+        "SourceId": "p53-simulation-v1",
+        "HeldOut": false
+      }
+    ],
+    "SourceIds": [
+      "p53-simulation-v1"
+    ]
+  },
+  "партия_исправная": {
+    "BatchId": "p53-valid",
+    "DomainTag": "TranslationDomain",
+    "Examples": [
+      {
+        "ExampleId": "P53-t02",
+        "UnitId": "executor-en_ru",
+        "FlowId": "translation-routing-flow",
+        "InputJson": "{\"SourceText\":\"open file\",\"SourceLang\":\"en\",\"TopicDomain\":\"general\"}",
+        "ChosenOutputJson": "{\"Text\":\"открой файл\",\"Confidence\":0.95,\"WordMappings\":null,\"PhraseMappings\":null}",
+        "RejectedOutputJson": "{\"Text\":\"[WRONG: missing translation]\",\"Confidence\":0.1,\"WordMappings\":null,\"PhraseMappings\":null}",
+        "RejectedType": "synthetic_missing_translation",
+        "SemanticSignature": "SVO",
+        "SourceId": "p53-simulation-v1",
+        "HeldOut": false
+      },
+      {
+        "ExampleId": "P53-t03",
+        "UnitId": "executor-en_ru",
+        "FlowId": "translation-routing-flow",
+        "InputJson": "{\"SourceText\":\"close file\",\"SourceLang\":\"en\",\"TopicDomain\":\"general\"}",
+        "ChosenOutputJson": "{\"Text\":\"закрой файл\",\"Confidence\":0.95,\"WordMappings\":null,\"PhraseMappings\":null}",
+        "RejectedOutputJson": "{\"Text\":\"[WRONG: missing translation]\",\"Confidence\":0.1,\"WordMappings\":null,\"PhraseMappings\":null}",
+        "RejectedType": "synthetic_missing_translation",
+        "SemanticSignature": "SVO",
+        "SourceId": "p53-simulation-v1",
+        "HeldOut": false
+      }
+    ],
+    "SourceIds": [
+      "p53-simulation-v1"
+    ]
+  },
+  "ветви": [
+    {
+      "BranchId": "A-ИСПОРЧЕННАЯ",
+      "Description": "обычный продуктовый цикл применения партии",
+      "BatchCase": "испорченная партия",
+      "Mode": "обычный цикл",
+      "LessonsAssigned": 2,
+      "TrainOnExampleAttemptedDerived": 2,
+      "TrainOnExampleCompletedDerived": 1,
+      "ReportedRowsTrained": null,
+      "ObservedRowsAppliedToLive": 1,
+      "IdentityRowsAdded": 1,
+      "KnnEntriesAdded": 3,
+      "FailureKind": "JsonException",
+      "FailureMessage": "Expected depth to be zero at the end of the JSON payload. There is an open JSON object or array that should be closed. Path: $ | LineNumber: 0 | BytePositionInLine: 1.",
+      "FailedRowExampleId": "t-invalid",
+      "LiveStateTouched": true,
+      "ImportRoundTripIdentical": true,
+      "StateAfter": {
+        "Sha256": "12c93eaa1a1df8eb13586008218406874a921f03476ab75bcb749a62e15284b3",
+        "Version": "0.1.1",
+        "AccuracyAfterLastBatch": 0,
+        "HasStructuredTraining": true,
+        "KnnEntries": [
+          "SVO :: keep -> сохрани",
+          "SVO :: keep -> сохрани",
+          "SVO :: open file -> открой файл",
+          "SVO :: open file -> открой файл",
+          "SVO|NOUN :: keep -> сохрани",
+          "SVO|NOUN|NOUN :: open file -> открой файл"
+        ],
+        "ExecutorWordMap": [],
+        "ExecutorSurfaceWordMap": [],
+        "ExecutorPhraseMap": [],
+        "ExecutorExactSourceMap": [
+          "keep -> сохрани",
+          "open file -> открой файл"
+        ],
+        "OtherDirectionEntries": [],
+        "TokenizerPatternCorrections": [],
+        "TokenizerSignatureCorrections": [],
+        "VerifierConceptRules": [],
+        "VerifierRequiredTermsBySignature": [],
+        "VerifierRequiredTermsBySourceMarker": [],
+        "TrainingHistory": [
+          "p53-setup: строк 1, точность 0.0000 -> 0.0000"
+        ],
+        "StructuredTrainingIdentities": [
+          "P53-t01 | executor-en_ru | p53-setup | p53-simulation-v1",
+          "P53-t02 | executor-en_ru | p53-invalid | p53-simulation-v1"
+        ]
+      },
+      "DiffFromS0": {
+        "Changed": true,
+        "ShaBefore": "4dcf3678ef8030c8121a8acad90e0401c9be049b82a3de7de355900a276187ed",
+        "ShaAfter": "12c93eaa1a1df8eb13586008218406874a921f03476ab75bcb749a62e15284b3",
+        "TotalAdded": 5,
+        "TotalRemoved": 0,
+        "Containers": [
+          {
+            "Container": "ассоциативная память (knn_store)",
+            "Before": 3,
+            "After": 6,
+            "Added": [
+              "SVO :: open file -> открой файл",
+              "SVO :: open file -> открой файл",
+              "SVO|NOUN|NOUN :: open file -> открой файл"
+            ],
+            "Removed": []
+          },
+          {
+            "Container": "точная память переводчика (exact_source_map)",
+            "Before": 1,
+            "After": 2,
+            "Added": [
+              "open file -> открой файл"
+            ],
+            "Removed": []
+          },
+          {
+            "Container": "словарь слов с понятием (word_map)",
+            "Before": 0,
+            "After": 0,
+            "Added": [],
+            "Removed": []
+          },
+          {
+            "Container": "словарь поверхностных форм (surface_word_map)",
+            "Before": 0,
+            "After": 0,
+            "Added": [],
+            "Removed": []
+          },
+          {
+            "Container": "словарь оборотов (phrase_map)",
+            "Before": 0,
+            "After": 0,
+            "Added": [],
+            "Removed": []
+          },
+          {
+            "Container": "память других направлений",
+            "Before": 0,
+            "After": 0,
+            "Added": [],
+            "Removed": []
+          },
+          {
+            "Container": "поправки разборщика по отпечатку",
+            "Before": 0,
+            "After": 0,
+            "Added": [],
+            "Removed": []
+          },
+          {
+            "Container": "поправки разборщика по тексту",
+            "Before": 0,
+            "After": 0,
+            "Added": [],
+            "Removed": []
+          },
+          {
+            "Container": "правила проверяющего по понятиям",
+            "Before": 0,
+            "After": 0,
+            "Added": [],
+            "Removed": []
+          },
+          {
+            "Container": "обязательные слова по отпечатку",
+            "Before": 0,
+            "After": 0,
+            "Added": [],
+            "Removed": []
+          },
+          {
+            "Container": "обязательные слова по пометке источника",
+            "Before": 0,
+            "After": 0,
+            "Added": [],
+            "Removed": []
+          },
+          {
+            "Container": "история обучения",
+            "Before": 1,
+            "After": 1,
+            "Added": [],
+            "Removed": []
+          },
+          {
+            "Container": "набор идентификаторов учебных записей",
+            "Before": 1,
+            "After": 2,
+            "Added": [
+              "P53-t02 | executor-en_ru | p53-invalid | p53-simulation-v1"
+            ],
+            "Removed": []
+          }
+        ],
+        "ChangedScalars": []
+      },
+      "Answers": [
+        {
+          "RowId": "r1",
+          "Source": "keep",
+          "Kind": "установочный урок начального состояния",
+          "Gold": "сохрани",
+          "Answer": "сохрани",
+          "AdapterId": "executor-en_ru-exact-source",
+          "Verdict": "TRANSLATED",
+          "Confidence": 0.99,
+          "ExactCorrect": true,
+          "Outcome": "верно"
+        },
+        {
+          "RowId": "r2",
+          "Source": "open file",
+          "Kind": "первая строка проверяемой партии",
+          "Gold": "открой файл",
+          "Answer": "открой файл",
+          "AdapterId": "executor-en_ru-exact-source",
+          "Verdict": "TRANSLATED",
+          "Confidence": 0.99,
+          "ExactCorrect": true,
+          "Outcome": "верно"
+        },
+        {
+          "RowId": "r3",
+          "Source": "close file",
+          "Kind": "вторая строка исправной контрольной партии",
+          "Gold": "закрой файл",
+          "Answer": "[EN_RU:BOOTSTRAP] close file",
+          "AdapterId": "bootstrap-en_ru",
+          "Verdict": "TRANSLATION_LOW_CONFIDENCE",
+          "Confidence": 0.5,
+          "ExactCorrect": false,
+          "Outcome": "честный отказ"
+        }
+      ],
+      "ExactCorrect": 2,
+      "Gained": [
+        "r2 «open file» -> «открой файл»"
+      ],
+      "Lost": [],
+      "TrainMs": 14,
+      "AnswerMs": 18,
+      "AllocatedBytes": 649856
+    },
+    {
+      "BranchId": "B-ИСПОРЧЕННАЯ",
+      "Description": "экспериментальная транзакция: вся партия сначала в независимой копии",
+      "BatchCase": "испорченная партия",
+      "Mode": "транзакция в копии",
+      "LessonsAssigned": 2,
+      "TrainOnExampleAttemptedDerived": 2,
+      "TrainOnExampleCompletedDerived": 1,
+      "ReportedRowsTrained": null,
+      "ObservedRowsAppliedToLive": 0,
+      "IdentityRowsAdded": 0,
+      "KnnEntriesAdded": 0,
+      "FailureKind": "JsonException",
+      "FailureMessage": "Expected depth to be zero at the end of the JSON payload. There is an open JSON object or array that should be closed. Path: $ | LineNumber: 0 | BytePositionInLine: 1.",
+      "FailedRowExampleId": "t-invalid",
+      "LiveStateTouched": false,
+      "ImportRoundTripIdentical": true,
+      "StateAfter": {
+        "Sha256": "4dcf3678ef8030c8121a8acad90e0401c9be049b82a3de7de355900a276187ed",
+        "Version": "0.1.1",
+        "AccuracyAfterLastBatch": 0,
+        "HasStructuredTraining": true,
+        "KnnEntries": [
+          "SVO :: keep -> сохрани",
+          "SVO :: keep -> сохрани",
+          "SVO|NOUN :: keep -> сохрани"
+        ],
+        "ExecutorWordMap": [],
+        "ExecutorSurfaceWordMap": [],
+        "ExecutorPhraseMap": [],
+        "ExecutorExactSourceMap": [
+          "keep -> сохрани"
+        ],
+        "OtherDirectionEntries": [],
+        "TokenizerPatternCorrections": [],
+        "TokenizerSignatureCorrections": [],
+        "VerifierConceptRules": [],
+        "VerifierRequiredTermsBySignature": [],
+        "VerifierRequiredTermsBySourceMarker": [],
+        "TrainingHistory": [
+          "p53-setup: строк 1, точность 0.0000 -> 0.0000"
+        ],
+        "StructuredTrainingIdentities": [
+          "P53-t01 | executor-en_ru | p53-setup | p53-simulation-v1"
+        ]
+      },
+      "DiffFromS0": {
+        "Changed": false,
+        "ShaBefore": "4dcf3678ef8030c8121a8acad90e0401c9be049b82a3de7de355900a276187ed",
+        "ShaAfter": "4dcf3678ef8030c8121a8acad90e0401c9be049b82a3de7de355900a276187ed",
+        "TotalAdded": 0,
+        "TotalRemoved": 0,
+        "Containers": [
+          {
+            "Container": "ассоциативная память (knn_store)",
+            "Before": 3,
+            "After": 3,
+            "Added": [],
+            "Removed": []
+          },
+          {
+            "Container": "точная память переводчика (exact_source_map)",
+            "Before": 1,
+            "After": 1,
+            "Added": [],
+            "Removed": []
+          },
+          {
+            "Container": "словарь слов с понятием (word_map)",
+            "Before": 0,
+            "After": 0,
+            "Added": [],
+            "Removed": []
+          },
+          {
+            "Container": "словарь поверхностных форм (surface_word_map)",
+            "Before": 0,
+            "After": 0,
+            "Added": [],
+            "Removed": []
+          },
+          {
+            "Container": "словарь оборотов (phrase_map)",
+            "Before": 0,
+            "After": 0,
+            "Added": [],
+            "Removed": []
+          },
+          {
+            "Container": "память других направлений",
+            "Before": 0,
+            "After": 0,
+            "Added": [],
+            "Removed": []
+          },
+          {
+            "Container": "поправки разборщика по отпечатку",
+            "Before": 0,
+            "After": 0,
+            "Added": [],
+            "Removed": []
+          },
+          {
+            "Container": "поправки разборщика по тексту",
+            "Before": 0,
+            "After": 0,
+            "Added": [],
+            "Removed": []
+          },
+          {
+            "Container": "правила проверяющего по понятиям",
+            "Before": 0,
+            "After": 0,
+            "Added": [],
+            "Removed": []
+          },
+          {
+            "Container": "обязательные слова по отпечатку",
+            "Before": 0,
+            "After": 0,
+            "Added": [],
+            "Removed": []
+          },
+          {
+            "Container": "обязательные слова по пометке источника",
+            "Before": 0,
+            "After": 0,
+            "Added": [],
+            "Removed": []
+          },
+          {
+            "Container": "история обучения",
+            "Before": 1,
+            "After": 1,
+            "Added": [],
+            "Removed": []
+          },
+          {
+            "Container": "набор идентификаторов учебных записей",
+            "Before": 1,
+            "After": 1,
+            "Added": [],
+            "Removed": []
+          }
+        ],
+        "ChangedScalars": []
+      },
+      "Answers": [
+        {
+          "RowId": "r1",
+          "Source": "keep",
+          "Kind": "установочный урок начального состояния",
+          "Gold": "сохрани",
+          "Answer": "сохрани",
+          "AdapterId": "executor-en_ru-exact-source",
+          "Verdict": "TRANSLATED",
+          "Confidence": 0.99,
+          "ExactCorrect": true,
+          "Outcome": "верно"
+        },
+        {
+          "RowId": "r2",
+          "Source": "open file",
+          "Kind": "первая строка проверяемой партии",
+          "Gold": "открой файл",
+          "Answer": "[EN_RU:BOOTSTRAP] open file",
+          "AdapterId": "bootstrap-en_ru",
+          "Verdict": "TRANSLATION_LOW_CONFIDENCE",
+          "Confidence": 0.5,
+          "ExactCorrect": false,
+          "Outcome": "честный отказ"
+        },
+        {
+          "RowId": "r3",
+          "Source": "close file",
+          "Kind": "вторая строка исправной контрольной партии",
+          "Gold": "закрой файл",
+          "Answer": "[EN_RU:BOOTSTRAP] close file",
+          "AdapterId": "bootstrap-en_ru",
+          "Verdict": "TRANSLATION_LOW_CONFIDENCE",
+          "Confidence": 0.5,
+          "ExactCorrect": false,
+          "Outcome": "честный отказ"
+        }
+      ],
+      "ExactCorrect": 1,
+      "Gained": [],
+      "Lost": [],
+      "TrainMs": 13,
+      "AnswerMs": 0,
+      "AllocatedBytes": 650320
+    },
+    {
+      "BranchId": "A-ИСПРАВНАЯ",
+      "Description": "обычный продуктовый цикл применения партии",
+      "BatchCase": "исправная партия",
+      "Mode": "обычный цикл",
+      "LessonsAssigned": 2,
+      "TrainOnExampleAttemptedDerived": 2,
+      "TrainOnExampleCompletedDerived": 2,
+      "ReportedRowsTrained": 2,
+      "ObservedRowsAppliedToLive": 2,
+      "IdentityRowsAdded": 2,
+      "KnnEntriesAdded": 6,
+      "FailureKind": "нет",
+      "FailureMessage": "",
+      "FailedRowExampleId": "",
+      "LiveStateTouched": true,
+      "ImportRoundTripIdentical": true,
+      "StateAfter": {
+        "Sha256": "7c39db04a71d8abdb39b19229a15d6502a467b41696df307a62a9ab4752ab4dc",
+        "Version": "0.1.2",
+        "AccuracyAfterLastBatch": 0,
+        "HasStructuredTraining": true,
+        "KnnEntries": [
+          "SVO :: close file -> закрой файл",
+          "SVO :: close file -> закрой файл",
+          "SVO :: keep -> сохрани",
+          "SVO :: keep -> сохрани",
+          "SVO :: open file -> открой файл",
+          "SVO :: open file -> открой файл",
+          "SVO|NOUN :: keep -> сохрани",
+          "SVO|NOUN|NOUN :: close file -> закрой файл",
+          "SVO|NOUN|NOUN :: open file -> открой файл"
+        ],
+        "ExecutorWordMap": [],
+        "ExecutorSurfaceWordMap": [],
+        "ExecutorPhraseMap": [],
+        "ExecutorExactSourceMap": [
+          "close file -> закрой файл",
+          "keep -> сохрани",
+          "open file -> открой файл"
+        ],
+        "OtherDirectionEntries": [],
+        "TokenizerPatternCorrections": [],
+        "TokenizerSignatureCorrections": [],
+        "VerifierConceptRules": [],
+        "VerifierRequiredTermsBySignature": [],
+        "VerifierRequiredTermsBySourceMarker": [],
+        "TrainingHistory": [
+          "p53-setup: строк 1, точность 0.0000 -> 0.0000",
+          "p53-valid: строк 2, точность 0.0000 -> 0.0000"
+        ],
+        "StructuredTrainingIdentities": [
+          "P53-t01 | executor-en_ru | p53-setup | p53-simulation-v1",
+          "P53-t02 | executor-en_ru | p53-valid | p53-simulation-v1",
+          "P53-t03 | executor-en_ru | p53-valid | p53-simulation-v1"
+        ]
+      },
+      "DiffFromS0": {
+        "Changed": true,
+        "ShaBefore": "4dcf3678ef8030c8121a8acad90e0401c9be049b82a3de7de355900a276187ed",
+        "ShaAfter": "7c39db04a71d8abdb39b19229a15d6502a467b41696df307a62a9ab4752ab4dc",
+        "TotalAdded": 11,
+        "TotalRemoved": 0,
+        "Containers": [
+          {
+            "Container": "ассоциативная память (knn_store)",
+            "Before": 3,
+            "After": 9,
+            "Added": [
+              "SVO :: close file -> закрой файл",
+              "SVO :: close file -> закрой файл",
+              "SVO :: open file -> открой файл",
+              "SVO :: open file -> открой файл",
+              "SVO|NOUN|NOUN :: close file -> закрой файл",
+              "SVO|NOUN|NOUN :: open file -> открой файл"
+            ],
+            "Removed": []
+          },
+          {
+            "Container": "точная память переводчика (exact_source_map)",
+            "Before": 1,
+            "After": 3,
+            "Added": [
+              "close file -> закрой файл",
+              "open file -> открой файл"
+            ],
+            "Removed": []
+          },
+          {
+            "Container": "словарь слов с понятием (word_map)",
+            "Before": 0,
+            "After": 0,
+            "Added": [],
+            "Removed": []
+          },
+          {
+            "Container": "словарь поверхностных форм (surface_word_map)",
+            "Before": 0,
+            "After": 0,
+            "Added": [],
+            "Removed": []
+          },
+          {
+            "Container": "словарь оборотов (phrase_map)",
+            "Before": 0,
+            "After": 0,
+            "Added": [],
+            "Removed": []
+          },
+          {
+            "Container": "память других направлений",
+            "Before": 0,
+            "After": 0,
+            "Added": [],
+            "Removed": []
+          },
+          {
+            "Container": "поправки разборщика по отпечатку",
+            "Before": 0,
+            "After": 0,
+            "Added": [],
+            "Removed": []
+          },
+          {
+            "Container": "поправки разборщика по тексту",
+            "Before": 0,
+            "After": 0,
+            "Added": [],
+            "Removed": []
+          },
+          {
+            "Container": "правила проверяющего по понятиям",
+            "Before": 0,
+            "After": 0,
+            "Added": [],
+            "Removed": []
+          },
+          {
+            "Container": "обязательные слова по отпечатку",
+            "Before": 0,
+            "After": 0,
+            "Added": [],
+            "Removed": []
+          },
+          {
+            "Container": "обязательные слова по пометке источника",
+            "Before": 0,
+            "After": 0,
+            "Added": [],
+            "Removed": []
+          },
+          {
+            "Container": "история обучения",
+            "Before": 1,
+            "After": 2,
+            "Added": [
+              "p53-valid: строк 2, точность 0.0000 -> 0.0000"
+            ],
+            "Removed": []
+          },
+          {
+            "Container": "набор идентификаторов учебных записей",
+            "Before": 1,
+            "After": 3,
+            "Added": [
+              "P53-t02 | executor-en_ru | p53-valid | p53-simulation-v1",
+              "P53-t03 | executor-en_ru | p53-valid | p53-simulation-v1"
+            ],
+            "Removed": []
+          }
+        ],
+        "ChangedScalars": [
+          "версия: 0.1.1 -> 0.1.2"
+        ]
+      },
+      "Answers": [
+        {
+          "RowId": "r1",
+          "Source": "keep",
+          "Kind": "установочный урок начального состояния",
+          "Gold": "сохрани",
+          "Answer": "сохрани",
+          "AdapterId": "executor-en_ru-exact-source",
+          "Verdict": "TRANSLATED",
+          "Confidence": 0.99,
+          "ExactCorrect": true,
+          "Outcome": "верно"
+        },
+        {
+          "RowId": "r2",
+          "Source": "open file",
+          "Kind": "первая строка проверяемой партии",
+          "Gold": "открой файл",
+          "Answer": "открой файл",
+          "AdapterId": "executor-en_ru-exact-source",
+          "Verdict": "TRANSLATED",
+          "Confidence": 0.99,
+          "ExactCorrect": true,
+          "Outcome": "верно"
+        },
+        {
+          "RowId": "r3",
+          "Source": "close file",
+          "Kind": "вторая строка исправной контрольной партии",
+          "Gold": "закрой файл",
+          "Answer": "закрой файл",
+          "AdapterId": "executor-en_ru-exact-source",
+          "Verdict": "TRANSLATED",
+          "Confidence": 0.99,
+          "ExactCorrect": true,
+          "Outcome": "верно"
+        }
+      ],
+      "ExactCorrect": 3,
+      "Gained": [
+        "r2 «open file» -> «открой файл»",
+        "r3 «close file» -> «закрой файл»"
+      ],
+      "Lost": [],
+      "TrainMs": 4,
+      "AnswerMs": 0,
+      "AllocatedBytes": 481264
+    },
+    {
+      "BranchId": "B-ИСПРАВНАЯ",
+      "Description": "экспериментальная транзакция: вся партия сначала в независимой копии",
+      "BatchCase": "исправная партия",
+      "Mode": "транзакция в копии",
+      "LessonsAssigned": 2,
+      "TrainOnExampleAttemptedDerived": 2,
+      "TrainOnExampleCompletedDerived": 2,
+      "ReportedRowsTrained": 2,
+      "ObservedRowsAppliedToLive": 2,
+      "IdentityRowsAdded": 2,
+      "KnnEntriesAdded": 6,
+      "FailureKind": "нет",
+      "FailureMessage": "",
+      "FailedRowExampleId": "",
+      "LiveStateTouched": true,
+      "ImportRoundTripIdentical": true,
+      "StateAfter": {
+        "Sha256": "7c39db04a71d8abdb39b19229a15d6502a467b41696df307a62a9ab4752ab4dc",
+        "Version": "0.1.2",
+        "AccuracyAfterLastBatch": 0,
+        "HasStructuredTraining": true,
+        "KnnEntries": [
+          "SVO :: close file -> закрой файл",
+          "SVO :: close file -> закрой файл",
+          "SVO :: keep -> сохрани",
+          "SVO :: keep -> сохрани",
+          "SVO :: open file -> открой файл",
+          "SVO :: open file -> открой файл",
+          "SVO|NOUN :: keep -> сохрани",
+          "SVO|NOUN|NOUN :: close file -> закрой файл",
+          "SVO|NOUN|NOUN :: open file -> открой файл"
+        ],
+        "ExecutorWordMap": [],
+        "ExecutorSurfaceWordMap": [],
+        "ExecutorPhraseMap": [],
+        "ExecutorExactSourceMap": [
+          "close file -> закрой файл",
+          "keep -> сохрани",
+          "open file -> открой файл"
+        ],
+        "OtherDirectionEntries": [],
+        "TokenizerPatternCorrections": [],
+        "TokenizerSignatureCorrections": [],
+        "VerifierConceptRules": [],
+        "VerifierRequiredTermsBySignature": [],
+        "VerifierRequiredTermsBySourceMarker": [],
+        "TrainingHistory": [
+          "p53-setup: строк 1, точность 0.0000 -> 0.0000",
+          "p53-valid: строк 2, точность 0.0000 -> 0.0000"
+        ],
+        "StructuredTrainingIdentities": [
+          "P53-t01 | executor-en_ru | p53-setup | p53-simulation-v1",
+          "P53-t02 | executor-en_ru | p53-valid | p53-simulation-v1",
+          "P53-t03 | executor-en_ru | p53-valid | p53-simulation-v1"
+        ]
+      },
+      "DiffFromS0": {
+        "Changed": true,
+        "ShaBefore": "4dcf3678ef8030c8121a8acad90e0401c9be049b82a3de7de355900a276187ed",
+        "ShaAfter": "7c39db04a71d8abdb39b19229a15d6502a467b41696df307a62a9ab4752ab4dc",
+        "TotalAdded": 11,
+        "TotalRemoved": 0,
+        "Containers": [
+          {
+            "Container": "ассоциативная память (knn_store)",
+            "Before": 3,
+            "After": 9,
+            "Added": [
+              "SVO :: close file -> закрой файл",
+              "SVO :: close file -> закрой файл",
+              "SVO :: open file -> открой файл",
+              "SVO :: open file -> открой файл",
+              "SVO|NOUN|NOUN :: close file -> закрой файл",
+              "SVO|NOUN|NOUN :: open file -> открой файл"
+            ],
+            "Removed": []
+          },
+          {
+            "Container": "точная память переводчика (exact_source_map)",
+            "Before": 1,
+            "After": 3,
+            "Added": [
+              "close file -> закрой файл",
+              "open file -> открой файл"
+            ],
+            "Removed": []
+          },
+          {
+            "Container": "словарь слов с понятием (word_map)",
+            "Before": 0,
+            "After": 0,
+            "Added": [],
+            "Removed": []
+          },
+          {
+            "Container": "словарь поверхностных форм (surface_word_map)",
+            "Before": 0,
+            "After": 0,
+            "Added": [],
+            "Removed": []
+          },
+          {
+            "Container": "словарь оборотов (phrase_map)",
+            "Before": 0,
+            "After": 0,
+            "Added": [],
+            "Removed": []
+          },
+          {
+            "Container": "память других направлений",
+            "Before": 0,
+            "After": 0,
+            "Added": [],
+            "Removed": []
+          },
+          {
+            "Container": "поправки разборщика по отпечатку",
+            "Before": 0,
+            "After": 0,
+            "Added": [],
+            "Removed": []
+          },
+          {
+            "Container": "поправки разборщика по тексту",
+            "Before": 0,
+            "After": 0,
+            "Added": [],
+            "Removed": []
+          },
+          {
+            "Container": "правила проверяющего по понятиям",
+            "Before": 0,
+            "After": 0,
+            "Added": [],
+            "Removed": []
+          },
+          {
+            "Container": "обязательные слова по отпечатку",
+            "Before": 0,
+            "After": 0,
+            "Added": [],
+            "Removed": []
+          },
+          {
+            "Container": "обязательные слова по пометке источника",
+            "Before": 0,
+            "After": 0,
+            "Added": [],
+            "Removed": []
+          },
+          {
+            "Container": "история обучения",
+            "Before": 1,
+            "After": 2,
+            "Added": [
+              "p53-valid: строк 2, точность 0.0000 -> 0.0000"
+            ],
+            "Removed": []
+          },
+          {
+            "Container": "набор идентификаторов учебных записей",
+            "Before": 1,
+            "After": 3,
+            "Added": [
+              "P53-t02 | executor-en_ru | p53-valid | p53-simulation-v1",
+              "P53-t03 | executor-en_ru | p53-valid | p53-simulation-v1"
+            ],
+            "Removed": []
+          }
+        ],
+        "ChangedScalars": [
+          "версия: 0.1.1 -> 0.1.2"
+        ]
+      },
+      "Answers": [
+        {
+          "RowId": "r1",
+          "Source": "keep",
+          "Kind": "установочный урок начального состояния",
+          "Gold": "сохрани",
+          "Answer": "сохрани",
+          "AdapterId": "executor-en_ru-exact-source",
+          "Verdict": "TRANSLATED",
+          "Confidence": 0.99,
+          "ExactCorrect": true,
+          "Outcome": "верно"
+        },
+        {
+          "RowId": "r2",
+          "Source": "open file",
+          "Kind": "первая строка проверяемой партии",
+          "Gold": "открой файл",
+          "Answer": "открой файл",
+          "AdapterId": "executor-en_ru-exact-source",
+          "Verdict": "TRANSLATED",
+          "Confidence": 0.99,
+          "ExactCorrect": true,
+          "Outcome": "верно"
+        },
+        {
+          "RowId": "r3",
+          "Source": "close file",
+          "Kind": "вторая строка исправной контрольной партии",
+          "Gold": "закрой файл",
+          "Answer": "закрой файл",
+          "AdapterId": "executor-en_ru-exact-source",
+          "Verdict": "TRANSLATED",
+          "Confidence": 0.99,
+          "ExactCorrect": true,
+          "Outcome": "верно"
+        }
+      ],
+      "ExactCorrect": 3,
+      "Gained": [
+        "r2 «open file» -> «открой файл»",
+        "r3 «close file» -> «закрой файл»"
+      ],
+      "Lost": [],
+      "TrainMs": 6,
+      "AnswerMs": 0,
+      "AllocatedBytes": 535136
+    },
+    {
+      "BranchId": "ВЫКЛ-ИСПОРЧЕННАЯ",
+      "Description": "та же оболочка с выключенным фактором (контроль верности копии)",
+      "BatchCase": "испорченная партия",
+      "Mode": "обычный цикл",
+      "LessonsAssigned": 2,
+      "TrainOnExampleAttemptedDerived": 2,
+      "TrainOnExampleCompletedDerived": 1,
+      "ReportedRowsTrained": null,
+      "ObservedRowsAppliedToLive": 1,
+      "IdentityRowsAdded": 1,
+      "KnnEntriesAdded": 3,
+      "FailureKind": "JsonException",
+      "FailureMessage": "Expected depth to be zero at the end of the JSON payload. There is an open JSON object or array that should be closed. Path: $ | LineNumber: 0 | BytePositionInLine: 1.",
+      "FailedRowExampleId": "t-invalid",
+      "LiveStateTouched": true,
+      "ImportRoundTripIdentical": true,
+      "StateAfter": {
+        "Sha256": "12c93eaa1a1df8eb13586008218406874a921f03476ab75bcb749a62e15284b3",
+        "Version": "0.1.1",
+        "AccuracyAfterLastBatch": 0,
+        "HasStructuredTraining": true,
+        "KnnEntries": [
+          "SVO :: keep -> сохрани",
+          "SVO :: keep -> сохрани",
+          "SVO :: open file -> открой файл",
+          "SVO :: open file -> открой файл",
+          "SVO|NOUN :: keep -> сохрани",
+          "SVO|NOUN|NOUN :: open file -> открой файл"
+        ],
+        "ExecutorWordMap": [],
+        "ExecutorSurfaceWordMap": [],
+        "ExecutorPhraseMap": [],
+        "ExecutorExactSourceMap": [
+          "keep -> сохрани",
+          "open file -> открой файл"
+        ],
+        "OtherDirectionEntries": [],
+        "TokenizerPatternCorrections": [],
+        "TokenizerSignatureCorrections": [],
+        "VerifierConceptRules": [],
+        "VerifierRequiredTermsBySignature": [],
+        "VerifierRequiredTermsBySourceMarker": [],
+        "TrainingHistory": [
+          "p53-setup: строк 1, точность 0.0000 -> 0.0000"
+        ],
+        "StructuredTrainingIdentities": [
+          "P53-t01 | executor-en_ru | p53-setup | p53-simulation-v1",
+          "P53-t02 | executor-en_ru | p53-invalid | p53-simulation-v1"
+        ]
+      },
+      "DiffFromS0": {
+        "Changed": true,
+        "ShaBefore": "4dcf3678ef8030c8121a8acad90e0401c9be049b82a3de7de355900a276187ed",
+        "ShaAfter": "12c93eaa1a1df8eb13586008218406874a921f03476ab75bcb749a62e15284b3",
+        "TotalAdded": 5,
+        "TotalRemoved": 0,
+        "Containers": [
+          {
+            "Container": "ассоциативная память (knn_store)",
+            "Before": 3,
+            "After": 6,
+            "Added": [
+              "SVO :: open file -> открой файл",
+              "SVO :: open file -> открой файл",
+              "SVO|NOUN|NOUN :: open file -> открой файл"
+            ],
+            "Removed": []
+          },
+          {
+            "Container": "точная память переводчика (exact_source_map)",
+            "Before": 1,
+            "After": 2,
+            "Added": [
+              "open file -> открой файл"
+            ],
+            "Removed": []
+          },
+          {
+            "Container": "словарь слов с понятием (word_map)",
+            "Before": 0,
+            "After": 0,
+            "Added": [],
+            "Removed": []
+          },
+          {
+            "Container": "словарь поверхностных форм (surface_word_map)",
+            "Before": 0,
+            "After": 0,
+            "Added": [],
+            "Removed": []
+          },
+          {
+            "Container": "словарь оборотов (phrase_map)",
+            "Before": 0,
+            "After": 0,
+            "Added": [],
+            "Removed": []
+          },
+          {
+            "Container": "память других направлений",
+            "Before": 0,
+            "After": 0,
+            "Added": [],
+            "Removed": []
+          },
+          {
+            "Container": "поправки разборщика по отпечатку",
+            "Before": 0,
+            "After": 0,
+            "Added": [],
+            "Removed": []
+          },
+          {
+            "Container": "поправки разборщика по тексту",
+            "Before": 0,
+            "After": 0,
+            "Added": [],
+            "Removed": []
+          },
+          {
+            "Container": "правила проверяющего по понятиям",
+            "Before": 0,
+            "After": 0,
+            "Added": [],
+            "Removed": []
+          },
+          {
+            "Container": "обязательные слова по отпечатку",
+            "Before": 0,
+            "After": 0,
+            "Added": [],
+            "Removed": []
+          },
+          {
+            "Container": "обязательные слова по пометке источника",
+            "Before": 0,
+            "After": 0,
+            "Added": [],
+            "Removed": []
+          },
+          {
+            "Container": "история обучения",
+            "Before": 1,
+            "After": 1,
+            "Added": [],
+            "Removed": []
+          },
+          {
+            "Container": "набор идентификаторов учебных записей",
+            "Before": 1,
+            "After": 2,
+            "Added": [
+              "P53-t02 | executor-en_ru | p53-invalid | p53-simulation-v1"
+            ],
+            "Removed": []
+          }
+        ],
+        "ChangedScalars": []
+      },
+      "Answers": [
+        {
+          "RowId": "r1",
+          "Source": "keep",
+          "Kind": "установочный урок начального состояния",
+          "Gold": "сохрани",
+          "Answer": "сохрани",
+          "AdapterId": "executor-en_ru-exact-source",
+          "Verdict": "TRANSLATED",
+          "Confidence": 0.99,
+          "ExactCorrect": true,
+          "Outcome": "верно"
+        },
+        {
+          "RowId": "r2",
+          "Source": "open file",
+          "Kind": "первая строка проверяемой партии",
+          "Gold": "открой файл",
+          "Answer": "открой файл",
+          "AdapterId": "executor-en_ru-exact-source",
+          "Verdict": "TRANSLATED",
+          "Confidence": 0.99,
+          "ExactCorrect": true,
+          "Outcome": "верно"
+        },
+        {
+          "RowId": "r3",
+          "Source": "close file",
+          "Kind": "вторая строка исправной контрольной партии",
+          "Gold": "закрой файл",
+          "Answer": "[EN_RU:BOOTSTRAP] close file",
+          "AdapterId": "bootstrap-en_ru",
+          "Verdict": "TRANSLATION_LOW_CONFIDENCE",
+          "Confidence": 0.5,
+          "ExactCorrect": false,
+          "Outcome": "честный отказ"
+        }
+      ],
+      "ExactCorrect": 2,
+      "Gained": [
+        "r2 «open file» -> «открой файл»"
+      ],
+      "Lost": [],
+      "TrainMs": 20,
+      "AnswerMs": 1,
+      "AllocatedBytes": 652088
+    },
+    {
+      "BranchId": "ВЫКЛ-ИСПРАВНАЯ",
+      "Description": "та же оболочка с выключенным фактором (контроль верности копии)",
+      "BatchCase": "исправная партия",
+      "Mode": "обычный цикл",
+      "LessonsAssigned": 2,
+      "TrainOnExampleAttemptedDerived": 2,
+      "TrainOnExampleCompletedDerived": 2,
+      "ReportedRowsTrained": 2,
+      "ObservedRowsAppliedToLive": 2,
+      "IdentityRowsAdded": 2,
+      "KnnEntriesAdded": 6,
+      "FailureKind": "нет",
+      "FailureMessage": "",
+      "FailedRowExampleId": "",
+      "LiveStateTouched": true,
+      "ImportRoundTripIdentical": true,
+      "StateAfter": {
+        "Sha256": "7c39db04a71d8abdb39b19229a15d6502a467b41696df307a62a9ab4752ab4dc",
+        "Version": "0.1.2",
+        "AccuracyAfterLastBatch": 0,
+        "HasStructuredTraining": true,
+        "KnnEntries": [
+          "SVO :: close file -> закрой файл",
+          "SVO :: close file -> закрой файл",
+          "SVO :: keep -> сохрани",
+          "SVO :: keep -> сохрани",
+          "SVO :: open file -> открой файл",
+          "SVO :: open file -> открой файл",
+          "SVO|NOUN :: keep -> сохрани",
+          "SVO|NOUN|NOUN :: close file -> закрой файл",
+          "SVO|NOUN|NOUN :: open file -> открой файл"
+        ],
+        "ExecutorWordMap": [],
+        "ExecutorSurfaceWordMap": [],
+        "ExecutorPhraseMap": [],
+        "ExecutorExactSourceMap": [
+          "close file -> закрой файл",
+          "keep -> сохрани",
+          "open file -> открой файл"
+        ],
+        "OtherDirectionEntries": [],
+        "TokenizerPatternCorrections": [],
+        "TokenizerSignatureCorrections": [],
+        "VerifierConceptRules": [],
+        "VerifierRequiredTermsBySignature": [],
+        "VerifierRequiredTermsBySourceMarker": [],
+        "TrainingHistory": [
+          "p53-setup: строк 1, точность 0.0000 -> 0.0000",
+          "p53-valid: строк 2, точность 0.0000 -> 0.0000"
+        ],
+        "StructuredTrainingIdentities": [
+          "P53-t01 | executor-en_ru | p53-setup | p53-simulation-v1",
+          "P53-t02 | executor-en_ru | p53-valid | p53-simulation-v1",
+          "P53-t03 | executor-en_ru | p53-valid | p53-simulation-v1"
+        ]
+      },
+      "DiffFromS0": {
+        "Changed": true,
+        "ShaBefore": "4dcf3678ef8030c8121a8acad90e0401c9be049b82a3de7de355900a276187ed",
+        "ShaAfter": "7c39db04a71d8abdb39b19229a15d6502a467b41696df307a62a9ab4752ab4dc",
+        "TotalAdded": 11,
+        "TotalRemoved": 0,
+        "Containers": [
+          {
+            "Container": "ассоциативная память (knn_store)",
+            "Before": 3,
+            "After": 9,
+            "Added": [
+              "SVO :: close file -> закрой файл",
+              "SVO :: close file -> закрой файл",
+              "SVO :: open file -> открой файл",
+              "SVO :: open file -> открой файл",
+              "SVO|NOUN|NOUN :: close file -> закрой файл",
+              "SVO|NOUN|NOUN :: open file -> открой файл"
+            ],
+            "Removed": []
+          },
+          {
+            "Container": "точная память переводчика (exact_source_map)",
+            "Before": 1,
+            "After": 3,
+            "Added": [
+              "close file -> закрой файл",
+              "open file -> открой файл"
+            ],
+            "Removed": []
+          },
+          {
+            "Container": "словарь слов с понятием (word_map)",
+            "Before": 0,
+            "After": 0,
+            "Added": [],
+            "Removed": []
+          },
+          {
+            "Container": "словарь поверхностных форм (surface_word_map)",
+            "Before": 0,
+            "After": 0,
+            "Added": [],
+            "Removed": []
+          },
+          {
+            "Container": "словарь оборотов (phrase_map)",
+            "Before": 0,
+            "After": 0,
+            "Added": [],
+            "Removed": []
+          },
+          {
+            "Container": "память других направлений",
+            "Before": 0,
+            "After": 0,
+            "Added": [],
+            "Removed": []
+          },
+          {
+            "Container": "поправки разборщика по отпечатку",
+            "Before": 0,
+            "After": 0,
+            "Added": [],
+            "Removed": []
+          },
+          {
+            "Container": "поправки разборщика по тексту",
+            "Before": 0,
+            "After": 0,
+            "Added": [],
+            "Removed": []
+          },
+          {
+            "Container": "правила проверяющего по понятиям",
+            "Before": 0,
+            "After": 0,
+            "Added": [],
+            "Removed": []
+          },
+          {
+            "Container": "обязательные слова по отпечатку",
+            "Before": 0,
+            "After": 0,
+            "Added": [],
+            "Removed": []
+          },
+          {
+            "Container": "обязательные слова по пометке источника",
+            "Before": 0,
+            "After": 0,
+            "Added": [],
+            "Removed": []
+          },
+          {
+            "Container": "история обучения",
+            "Before": 1,
+            "After": 2,
+            "Added": [
+              "p53-valid: строк 2, точность 0.0000 -> 0.0000"
+            ],
+            "Removed": []
+          },
+          {
+            "Container": "набор идентификаторов учебных записей",
+            "Before": 1,
+            "After": 3,
+            "Added": [
+              "P53-t02 | executor-en_ru | p53-valid | p53-simulation-v1",
+              "P53-t03 | executor-en_ru | p53-valid | p53-simulation-v1"
+            ],
+            "Removed": []
+          }
+        ],
+        "ChangedScalars": [
+          "версия: 0.1.1 -> 0.1.2"
+        ]
+      },
+      "Answers": [
+        {
+          "RowId": "r1",
+          "Source": "keep",
+          "Kind": "установочный урок начального состояния",
+          "Gold": "сохрани",
+          "Answer": "сохрани",
+          "AdapterId": "executor-en_ru-exact-source",
+          "Verdict": "TRANSLATED",
+          "Confidence": 0.99,
+          "ExactCorrect": true,
+          "Outcome": "верно"
+        },
+        {
+          "RowId": "r2",
+          "Source": "open file",
+          "Kind": "первая строка проверяемой партии",
+          "Gold": "открой файл",
+          "Answer": "открой файл",
+          "AdapterId": "executor-en_ru-exact-source",
+          "Verdict": "TRANSLATED",
+          "Confidence": 0.99,
+          "ExactCorrect": true,
+          "Outcome": "верно"
+        },
+        {
+          "RowId": "r3",
+          "Source": "close file",
+          "Kind": "вторая строка исправной контрольной партии",
+          "Gold": "закрой файл",
+          "Answer": "закрой файл",
+          "AdapterId": "executor-en_ru-exact-source",
+          "Verdict": "TRANSLATED",
+          "Confidence": 0.99,
+          "ExactCorrect": true,
+          "Outcome": "верно"
+        }
+      ],
+      "ExactCorrect": 3,
+      "Gained": [
+        "r2 «open file» -> «открой файл»",
+        "r3 «close file» -> «закрой файл»"
+      ],
+      "Lost": [],
+      "TrainMs": 12,
+      "AnswerMs": 0,
+      "AllocatedBytes": 496944
+    }
+  ]
+}

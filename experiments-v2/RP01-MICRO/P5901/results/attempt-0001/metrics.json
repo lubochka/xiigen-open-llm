@@ -1,0 +1,127 @@
+{
+  "experiment": "Видимость нового урока после перезагрузки памяти (номер опыта 59, подслучай 59.1)",
+  "axes": "Три оси считаются раздельно: 24 старых случая; новый точный запрос; новый запрос с вежливым словом",
+  "summary": [
+    {
+      "phase": "A",
+      "oldPanelTotal": 24,
+      "oldPanelCorrect": 19,
+      "oldPanelAnswered": 22,
+      "oldPanelAcceptedWrong": 3,
+      "newExactCorrect": false,
+      "newExactActual": "[EN_RU:BOOTSTRAP] check purple ledger",
+      "newExactAdapter": "bootstrap-en_ru",
+      "newPleaseCorrect": false,
+      "newPleaseActual": "[EN_RU:BOOTSTRAP] please check purple ledger",
+      "newPleaseAdapter": "bootstrap-en_ru",
+      "newPleasePreservedPlease": true,
+      "totalQueryMs": 4039.1
+    },
+    {
+      "phase": "B_before_lesson",
+      "oldPanelTotal": 0,
+      "oldPanelCorrect": 0,
+      "oldPanelAnswered": 0,
+      "oldPanelAcceptedWrong": 0,
+      "newExactCorrect": false,
+      "newExactActual": "[EN_RU:BOOTSTRAP] check purple ledger",
+      "newExactAdapter": "bootstrap-en_ru",
+      "newPleaseCorrect": false,
+      "newPleaseActual": "[EN_RU:BOOTSTRAP] please check purple ledger",
+      "newPleaseAdapter": "bootstrap-en_ru",
+      "newPleasePreservedPlease": true,
+      "totalQueryMs": 1.37
+    },
+    {
+      "phase": "B_after_lesson",
+      "oldPanelTotal": 24,
+      "oldPanelCorrect": 19,
+      "oldPanelAnswered": 22,
+      "oldPanelAcceptedWrong": 3,
+      "newExactCorrect": true,
+      "newExactActual": "проверь фиолетовую ведомость",
+      "newExactAdapter": "executor-en_ru-exact-source",
+      "newPleaseCorrect": true,
+      "newPleaseActual": "проверь фиолетовую ведомость",
+      "newPleaseAdapter": "executor-en_ru-phrase-map",
+      "newPleasePreservedPlease": false,
+      "totalQueryMs": 4.24
+    },
+    {
+      "phase": "B_cold",
+      "oldPanelTotal": 24,
+      "oldPanelCorrect": 19,
+      "oldPanelAnswered": 22,
+      "oldPanelAcceptedWrong": 3,
+      "newExactCorrect": true,
+      "newExactActual": "проверь фиолетовую ведомость",
+      "newExactAdapter": "executor-en_ru-exact-source",
+      "newPleaseCorrect": true,
+      "newPleaseActual": "проверь фиолетовую ведомость",
+      "newPleaseAdapter": "executor-en_ru-phrase-map",
+      "newPleasePreservedPlease": false,
+      "totalQueryMs": 18.84
+    }
+  ],
+  "deltasVsControlArmA": [
+    {
+      "phase": "B_after_lesson",
+      "gained": [],
+      "lost": [],
+      "changedText": []
+    },
+    {
+      "phase": "B_cold",
+      "gained": [],
+      "lost": [],
+      "changedText": []
+    }
+  ],
+  "budget": {
+    "plannedByCard": {
+      "imports": 3,
+      "lessons": 1,
+      "flowCalls": 54
+    },
+    "actual": {
+      "imports": 3,
+      "lessons": 1,
+      "flowCalls": 80
+    },
+    "overrunExplanation": "Сверх плана карточки выполнены 26 обращений: полная панель из 24 случаев и два новых запроса на ветке B сразу после урока, до сохранения и холодного импорта. Это требует сама карточка (проверка сохранности выполняется сразу после вмешательства, до любого восстановления) и прямое требование Любы показать колонку «ветка B до перезагрузки». Дополнительных импортов, уроков или изменений данных не вводилось."
+  },
+  "importFidelity": {
+    "armsStartFromIdenticalState": true,
+    "armACanonicalSha256": "a5aeb37b9b993fe6d97bc4528df09ec3896dd2339885b41c54dc86d811a7a6b5",
+    "armBCanonicalSha256": "a5aeb37b9b993fe6d97bc4528df09ec3896dd2339885b41c54dc86d811a7a6b5",
+    "pinnedFileCanonicalSha256": "a5aeb37b9b993fe6d97bc4528df09ec3896dd2339885b41c54dc86d811a7a6b5",
+    "machineReproducesPinnedStateExactly": true
+  },
+  "coldFidelity": {
+    "coldStateEqualsStateBeforeSave": true,
+    "beforeSaveCanonicalSha256": "710cd365c067e0d80bec88cddd45b7b441daa46fcd9b6b2e7c891ea4aaabbbf3",
+    "afterColdImportCanonicalSha256": "710cd365c067e0d80bec88cddd45b7b441daa46fcd9b6b2e7c891ea4aaabbbf3"
+  },
+  "pinnedStateUnchanged": true,
+  "cost": {
+    "elapsedHarnessMs": 7069.9589,
+    "cpuMs": 2312.5,
+    "workingSetBytes": 60858368,
+    "peakWorkingSetBytes": 60858368,
+    "managedAllocatedBytes": 8339800,
+    "scope": "Время жизни процесса опыта: импорты, один урок, все обращения и сохранения состояний. Сборка и оформление сюда не входят.",
+    "checkpointImports": 3,
+    "lessonsTaught": 1,
+    "ordinaryFlowCalls": 80,
+    "neuralUpdates": 0,
+    "neuralModelInstances": 0,
+    "externalModelCalls": 0,
+    "vram": "неприменимо: вычислений на видеокарте нет",
+    "modelLayers": "неприменимо: нейронной модели нет, обучается память единицы",
+    "unitFlowLevels": "ILearningMachine -> ILogicalOrchestrator -> ILogicalFlow -> ILogicalUnit (исполнительная единица en_ru); глубина не менялась опытом"
+  },
+  "exitCodes": {
+    "build": 0,
+    "run": 0
+  }
+}

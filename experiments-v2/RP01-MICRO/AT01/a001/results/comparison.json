@@ -1,0 +1,271 @@
+{
+  "experimentId": "ATTN-TRANSPOSE-STRIDES-01",
+  "core_commit": "66947785d1318f7cbbc88118f3156cdc75001e16",
+  "arms": {
+    "A": "C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/AT01/a001/results/A/code-sign.json",
+    "B": "C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/AT01/a001/results/B/code-sign.json"
+  },
+  "factor": {
+    "A_attention_transpose_offsets_enabled": false,
+    "B_attention_transpose_offsets_enabled": true
+  },
+  "factor_as_assigned": true,
+  "factor_reachable_in_training": true,
+  "eligibility": {
+    "training": {
+      "A_calls": 28,
+      "B_calls": 28,
+      "A_elements": 29568,
+      "B_elements": 29568
+    },
+    "readout_before": {
+      "A_calls": 16,
+      "B_calls": 16,
+      "A_elements": 16128,
+      "B_elements": 16128
+    },
+    "readout_after": {
+      "A_calls": 16,
+      "B_calls": 16,
+      "A_elements": 16128,
+      "B_elements": 16128
+    }
+  },
+  "eligibility_matched": true,
+  "identity": {
+    "training_losses_equal": true,
+    "final_parameter_hashes_equal": true,
+    "final_parameter_bits_equal": true,
+    "final_optimizer_equal": true,
+    "trainable_after_equal": true,
+    "frozen_after_equal": true,
+    "before_readout_logit_bits_equal": true,
+    "after_readout_logit_bits_equal": true,
+    "identical_learning_outcome": true
+  },
+  "learning_actually_happened": {
+    "A_parameter_write": true,
+    "B_parameter_write": true,
+    "A_frozen_unchanged": true,
+    "B_frozen_unchanged": true,
+    "A_optimizer_steps_here": 4,
+    "B_optimizer_steps_here": 4
+  },
+  "costs": {
+    "named_metric": "allocated_bytes during four real training updates",
+    "training": {
+      "allocated_bytes": {
+        "A": 13640016,
+        "B": 12457296,
+        "delta_B_minus_A": -1182720,
+        "percent_of_A": -8.670957570724257
+      },
+      "elapsed_ms": {
+        "A": 119.3876,
+        "B": 123.6514,
+        "delta_B_minus_A": 4.263799999999989
+      },
+      "process_cpu_ms": {
+        "A": 93.75,
+        "B": 125,
+        "delta_B_minus_A": 31.25
+      },
+      "gc_collections": {
+        "A": [
+          2,
+          1,
+          0
+        ],
+        "B": [
+          2,
+          1,
+          0
+        ]
+      }
+    },
+    "readout_before": {
+      "allocated_bytes": {
+        "A": 8203328,
+        "B": 8203328,
+        "delta_B_minus_A": 0
+      },
+      "note": "фактор выключен в обоих плечах на этой точке; разница здесь — только шум"
+    },
+    "readout_after": {
+      "allocated_bytes": {
+        "A": 8203240,
+        "B": 7558120,
+        "delta_B_minus_A": -645120
+      },
+      "note": "значение фактора сохранено с момента обучения, поэтому здесь фактор включён у B"
+    },
+    "process_peak_working_set_bytes": {
+      "A": 45289472,
+      "B": 45142016,
+      "delta_B_minus_A": -147456,
+      "note": "наибольшее значение за жизнь процесса, шумная величина, не удержанная куча"
+    }
+  },
+  "answers": {
+    "A_before": [
+      {
+        "id": "T1",
+        "prompt": "C# result sign: 9-4 =",
+        "gold_token_id": 43,
+        "predicted_token_id": 43,
+        "exact": true,
+        "target_nll": 1.3478641664021307,
+        "target_rank": 1
+      },
+      {
+        "id": "T2",
+        "prompt": "C# result sign: 4-9 =",
+        "gold_token_id": 45,
+        "predicted_token_id": 43,
+        "exact": false,
+        "target_nll": 2.4280250332440625,
+        "target_rank": 2
+      },
+      {
+        "id": "E1",
+        "prompt": "C# result sign: 8-3 =",
+        "gold_token_id": 43,
+        "predicted_token_id": 45,
+        "exact": false,
+        "target_nll": 3.0501598550872044,
+        "target_rank": 4
+      },
+      {
+        "id": "E2",
+        "prompt": "C# result sign: 3-8 =",
+        "gold_token_id": 45,
+        "predicted_token_id": 45,
+        "exact": true,
+        "target_nll": 2.5475592001528264,
+        "target_rank": 1
+      }
+    ],
+    "A_after": [
+      {
+        "id": "T1",
+        "prompt": "C# result sign: 9-4 =",
+        "gold_token_id": 43,
+        "predicted_token_id": 43,
+        "exact": true,
+        "target_nll": 1.3276255041653302,
+        "target_rank": 1
+      },
+      {
+        "id": "T2",
+        "prompt": "C# result sign: 4-9 =",
+        "gold_token_id": 45,
+        "predicted_token_id": 43,
+        "exact": false,
+        "target_nll": 2.40304968078006,
+        "target_rank": 2
+      },
+      {
+        "id": "E1",
+        "prompt": "C# result sign: 8-3 =",
+        "gold_token_id": 43,
+        "predicted_token_id": 45,
+        "exact": false,
+        "target_nll": 3.0497207704061644,
+        "target_rank": 4
+      },
+      {
+        "id": "E2",
+        "prompt": "C# result sign: 3-8 =",
+        "gold_token_id": 45,
+        "predicted_token_id": 45,
+        "exact": true,
+        "target_nll": 2.5262719741704727,
+        "target_rank": 1
+      }
+    ],
+    "B_before": [
+      {
+        "id": "T1",
+        "prompt": "C# result sign: 9-4 =",
+        "gold_token_id": 43,
+        "predicted_token_id": 43,
+        "exact": true,
+        "target_nll": 1.3478641664021307,
+        "target_rank": 1
+      },
+      {
+        "id": "T2",
+        "prompt": "C# result sign: 4-9 =",
+        "gold_token_id": 45,
+        "predicted_token_id": 43,
+        "exact": false,
+        "target_nll": 2.4280250332440625,
+        "target_rank": 2
+      },
+      {
+        "id": "E1",
+        "prompt": "C# result sign: 8-3 =",
+        "gold_token_id": 43,
+        "predicted_token_id": 45,
+        "exact": false,
+        "target_nll": 3.0501598550872044,
+        "target_rank": 4
+      },
+      {
+        "id": "E2",
+        "prompt": "C# result sign: 3-8 =",
+        "gold_token_id": 45,
+        "predicted_token_id": 45,
+        "exact": true,
+        "target_nll": 2.5475592001528264,
+        "target_rank": 1
+      }
+    ],
+    "B_after": [
+      {
+        "id": "T1",
+        "prompt": "C# result sign: 9-4 =",
+        "gold_token_id": 43,
+        "predicted_token_id": 43,
+        "exact": true,
+        "target_nll": 1.3276255041653302,
+        "target_rank": 1
+      },
+      {
+        "id": "T2",
+        "prompt": "C# result sign: 4-9 =",
+        "gold_token_id": 45,
+        "predicted_token_id": 43,
+        "exact": false,
+        "target_nll": 2.40304968078006,
+        "target_rank": 2
+      },
+      {
+        "id": "E1",
+        "prompt": "C# result sign: 8-3 =",
+        "gold_token_id": 43,
+        "predicted_token_id": 45,
+        "exact": false,
+        "target_nll": 3.0497207704061644,
+        "target_rank": 4
+      },
+      {
+        "id": "E2",
+        "prompt": "C# result sign: 3-8 =",
+        "gold_token_id": 45,
+        "predicted_token_id": 45,
+        "exact": true,
+        "target_nll": 2.5262719741704727,
+        "target_rank": 1
+      }
+    ]
+  },
+  "comparison_valid": true,
+  "observed_metric_success": true,
+  "causal_attribution": "SUPPORTED_IN_THIS_PAIRED_RUN",
+  "limitations": [
+    "Один холодный процесс на плечо и фиксированный порядок A -> B: время и процессорное время не доказывают причину, в отличие от счётчика выделений",
+    "Две учебные строки и четыре шага: это измерение цены обучения, а не заявление об освоении задачи",
+    "Пик рабочего набора процесса — наибольшее значение за жизнь процесса, а не удержанная память"
+  ]
+}

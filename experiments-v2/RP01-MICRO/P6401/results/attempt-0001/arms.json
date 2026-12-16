@@ -1,0 +1,558 @@
+{
+  "note": "Компонентные чтения обученной памяти. Плечо A — продуктовый порядок (каскад, затем фильтр цели). Плечо B — тот же фильтр внутри уровня.",
+  "targetAdmissibilityRule": "английский->русский: цель обязана содержать кириллицу, не содержать латинских букв и не быть копией исходного текста (транскрипция TranslationTrainedUnits.cs строки 924-940)",
+  "neighbourCount": 5,
+  "minimumSourceSimilarityUsedByReader": 0,
+  "armReads": [
+    {
+      "arm": "A",
+      "queryId": "p64-c01",
+      "source": "check ledger",
+      "fullKey": "P64_FULL",
+      "prefixKey": "P64_PREFIX",
+      "structureKey": "SVO|NOUN|NOUN",
+      "answer": "",
+      "chosenLessonId": null,
+      "chosenTier": null,
+      "abstained": true,
+      "visitedTiers": [
+        "полный"
+      ],
+      "tierSummaries": [
+        {
+          "tier": "полный",
+          "key": "P64_FULL",
+          "candidateCount": 2
+        },
+        {
+          "tier": "префиксный",
+          "key": "P64_PREFIX",
+          "candidateCount": 1
+        },
+        {
+          "tier": "структурный",
+          "key": "SVO|NOUN|NOUN",
+          "candidateCount": 3
+        }
+      ],
+      "candidates": [
+        {
+          "tier": "полный",
+          "source": "check ledger",
+          "target": "check ledger",
+          "lessonId": "P6401-t01",
+          "admissible": false,
+          "reason": "в цели нет кириллицы: язык цели не русский"
+        },
+        {
+          "tier": "полный",
+          "source": "check ledger",
+          "target": "inspect ledger",
+          "lessonId": "P6401-t02",
+          "admissible": false,
+          "reason": "в цели нет кириллицы: язык цели не русский"
+        }
+      ],
+      "gold": "проверь ведомость",
+      "correct": false,
+      "acceptedInadmissibleTarget": false,
+      "note": "различающее условие: в полном ящике только негодные цели, правильная — уровнем ниже",
+      "orderNote": "Порядок продуктовый: каскад остановился на первом непустом уровне, проверка допустимости цели применена уже после него."
+    },
+    {
+      "arm": "A",
+      "queryId": "p64-c02",
+      "source": "open file",
+      "fullKey": "SVO",
+      "prefixKey": "SVO",
+      "structureKey": "SVO|NOUN|NOUN",
+      "answer": "открой файл",
+      "chosenLessonId": "P6401-t04",
+      "chosenTier": "полный",
+      "abstained": false,
+      "visitedTiers": [
+        "полный"
+      ],
+      "tierSummaries": [
+        {
+          "tier": "полный",
+          "key": "SVO",
+          "candidateCount": 2
+        },
+        {
+          "tier": "префиксный",
+          "key": "SVO",
+          "candidateCount": 2
+        },
+        {
+          "tier": "структурный",
+          "key": "SVO|NOUN|NOUN",
+          "candidateCount": 1
+        }
+      ],
+      "candidates": [
+        {
+          "tier": "полный",
+          "source": "open file",
+          "target": "открой файл",
+          "lessonId": "P6401-t04",
+          "admissible": true,
+          "reason": "допустим"
+        },
+        {
+          "tier": "полный",
+          "source": "open file",
+          "target": "открой файл",
+          "lessonId": "P6401-t04",
+          "admissible": false,
+          "reason": "не рассматривался: ответ уже выбран раньше в списке"
+        }
+      ],
+      "gold": "открой файл",
+      "correct": true,
+      "acceptedInadmissibleTarget": false,
+      "note": "контроль обучения: законный урок с родными ключами должен выдаваться в обоих плечах",
+      "orderNote": "Порядок продуктовый: каскад остановился на первом непустом уровне, проверка допустимости цели применена уже после него."
+    },
+    {
+      "arm": "B",
+      "queryId": "p64-c01",
+      "source": "check ledger",
+      "fullKey": "P64_FULL",
+      "prefixKey": "P64_PREFIX",
+      "structureKey": "SVO|NOUN|NOUN",
+      "answer": "проверь ведомость",
+      "chosenLessonId": "P6401-t03",
+      "chosenTier": "префиксный",
+      "abstained": false,
+      "visitedTiers": [
+        "полный",
+        "префиксный"
+      ],
+      "tierSummaries": [
+        {
+          "tier": "полный",
+          "key": "P64_FULL",
+          "candidateCount": 2
+        },
+        {
+          "tier": "префиксный",
+          "key": "P64_PREFIX",
+          "candidateCount": 1
+        }
+      ],
+      "candidates": [
+        {
+          "tier": "полный",
+          "source": "check ledger",
+          "target": "check ledger",
+          "lessonId": "P6401-t01",
+          "admissible": false,
+          "reason": "в цели нет кириллицы: язык цели не русский"
+        },
+        {
+          "tier": "полный",
+          "source": "check ledger",
+          "target": "inspect ledger",
+          "lessonId": "P6401-t02",
+          "admissible": false,
+          "reason": "в цели нет кириллицы: язык цели не русский"
+        },
+        {
+          "tier": "префиксный",
+          "source": "check ledger",
+          "target": "проверь ведомость",
+          "lessonId": "P6401-t03",
+          "admissible": true,
+          "reason": "допустим"
+        }
+      ],
+      "gold": "проверь ведомость",
+      "correct": true,
+      "acceptedInadmissibleTarget": false,
+      "note": "различающее условие: в полном ящике только негодные цели, правильная — уровнем ниже",
+      "orderNote": "Порядок изменён: те же проверки применены внутри уровня, переход ниже только после того, как на текущем уровне не осталось допустимых кандидатов."
+    },
+    {
+      "arm": "B",
+      "queryId": "p64-c02",
+      "source": "open file",
+      "fullKey": "SVO",
+      "prefixKey": "SVO",
+      "structureKey": "SVO|NOUN|NOUN",
+      "answer": "открой файл",
+      "chosenLessonId": "P6401-t04",
+      "chosenTier": "полный",
+      "abstained": false,
+      "visitedTiers": [
+        "полный"
+      ],
+      "tierSummaries": [
+        {
+          "tier": "полный",
+          "key": "SVO",
+          "candidateCount": 2
+        }
+      ],
+      "candidates": [
+        {
+          "tier": "полный",
+          "source": "open file",
+          "target": "открой файл",
+          "lessonId": "P6401-t04",
+          "admissible": true,
+          "reason": "допустим"
+        },
+        {
+          "tier": "полный",
+          "source": "open file",
+          "target": "открой файл",
+          "lessonId": "P6401-t04",
+          "admissible": true,
+          "reason": "допустим"
+        }
+      ],
+      "gold": "открой файл",
+      "correct": true,
+      "acceptedInadmissibleTarget": false,
+      "note": "контроль обучения: законный урок с родными ключами должен выдаваться в обоих плечах",
+      "orderNote": "Порядок изменён: те же проверки применены внутри уровня, переход ниже только после того, как на текущем уровне не осталось допустимых кандидатов."
+    }
+  ],
+  "reloadReads": [
+    {
+      "arm": "B-после-перезагрузки",
+      "queryId": "p64-c01",
+      "source": "check ledger",
+      "fullKey": "P64_FULL",
+      "prefixKey": "P64_PREFIX",
+      "structureKey": "SVO|NOUN|NOUN",
+      "answer": "проверь ведомость",
+      "chosenLessonId": "P6401-t03",
+      "chosenTier": "префиксный",
+      "abstained": false,
+      "visitedTiers": [
+        "полный",
+        "префиксный"
+      ],
+      "tierSummaries": [
+        {
+          "tier": "полный",
+          "key": "P64_FULL",
+          "candidateCount": 2
+        },
+        {
+          "tier": "префиксный",
+          "key": "P64_PREFIX",
+          "candidateCount": 1
+        }
+      ],
+      "candidates": [
+        {
+          "tier": "полный",
+          "source": "check ledger",
+          "target": "check ledger",
+          "lessonId": "P6401-t01",
+          "admissible": false,
+          "reason": "в цели нет кириллицы: язык цели не русский"
+        },
+        {
+          "tier": "полный",
+          "source": "check ledger",
+          "target": "inspect ledger",
+          "lessonId": "P6401-t02",
+          "admissible": false,
+          "reason": "в цели нет кириллицы: язык цели не русский"
+        },
+        {
+          "tier": "префиксный",
+          "source": "check ledger",
+          "target": "проверь ведомость",
+          "lessonId": "P6401-t03",
+          "admissible": true,
+          "reason": "допустим"
+        }
+      ],
+      "gold": "проверь ведомость",
+      "correct": true,
+      "acceptedInadmissibleTarget": false,
+      "note": "различающее условие: в полном ящике только негодные цели, правильная — уровнем ниже",
+      "orderNote": "Порядок изменён: те же проверки применены внутри уровня, переход ниже только после того, как на текущем уровне не осталось допустимых кандидатов."
+    },
+    {
+      "arm": "B-после-перезагрузки",
+      "queryId": "p64-c02",
+      "source": "open file",
+      "fullKey": "SVO",
+      "prefixKey": "SVO",
+      "structureKey": "SVO|NOUN|NOUN",
+      "answer": "открой файл",
+      "chosenLessonId": "P6401-t04",
+      "chosenTier": "полный",
+      "abstained": false,
+      "visitedTiers": [
+        "полный"
+      ],
+      "tierSummaries": [
+        {
+          "tier": "полный",
+          "key": "SVO",
+          "candidateCount": 2
+        }
+      ],
+      "candidates": [
+        {
+          "tier": "полный",
+          "source": "open file",
+          "target": "открой файл",
+          "lessonId": "P6401-t04",
+          "admissible": true,
+          "reason": "допустим"
+        },
+        {
+          "tier": "полный",
+          "source": "open file",
+          "target": "открой файл",
+          "lessonId": "P6401-t04",
+          "admissible": true,
+          "reason": "допустим"
+        }
+      ],
+      "gold": "открой файл",
+      "correct": true,
+      "acceptedInadmissibleTarget": false,
+      "note": "контроль обучения: законный урок с родными ключами должен выдаваться в обоих плечах",
+      "orderNote": "Порядок изменён: те же проверки применены внутри уровня, переход ниже только после того, как на текущем уровне не осталось допустимых кандидатов."
+    }
+  ],
+  "controlAndEdgeReads": [
+    {
+      "arm": "A",
+      "queryId": "p64-k01",
+      "source": "check ledger",
+      "fullKey": "P64_PREFIX",
+      "prefixKey": "P64_FULL",
+      "structureKey": "SVO|NOUN|NOUN",
+      "answer": "проверь ведомость",
+      "chosenLessonId": "P6401-t03",
+      "chosenTier": "полный",
+      "abstained": false,
+      "visitedTiers": [
+        "полный"
+      ],
+      "tierSummaries": [
+        {
+          "tier": "полный",
+          "key": "P64_PREFIX",
+          "candidateCount": 1
+        },
+        {
+          "tier": "префиксный",
+          "key": "P64_FULL",
+          "candidateCount": 2
+        },
+        {
+          "tier": "структурный",
+          "key": "SVO|NOUN|NOUN",
+          "candidateCount": 3
+        }
+      ],
+      "candidates": [
+        {
+          "tier": "полный",
+          "source": "check ledger",
+          "target": "проверь ведомость",
+          "lessonId": "P6401-t03",
+          "admissible": true,
+          "reason": "допустим"
+        }
+      ],
+      "gold": "проверь ведомость",
+      "correct": true,
+      "acceptedInadmissibleTarget": false,
+      "note": "контроль: в полном ящике одна законная запись, следующий уровень не должен понадобиться",
+      "orderNote": "Порядок продуктовый: каскад остановился на первом непустом уровне, проверка допустимости цели применена уже после него."
+    },
+    {
+      "arm": "B",
+      "queryId": "p64-k01",
+      "source": "check ledger",
+      "fullKey": "P64_PREFIX",
+      "prefixKey": "P64_FULL",
+      "structureKey": "SVO|NOUN|NOUN",
+      "answer": "проверь ведомость",
+      "chosenLessonId": "P6401-t03",
+      "chosenTier": "полный",
+      "abstained": false,
+      "visitedTiers": [
+        "полный"
+      ],
+      "tierSummaries": [
+        {
+          "tier": "полный",
+          "key": "P64_PREFIX",
+          "candidateCount": 1
+        }
+      ],
+      "candidates": [
+        {
+          "tier": "полный",
+          "source": "check ledger",
+          "target": "проверь ведомость",
+          "lessonId": "P6401-t03",
+          "admissible": true,
+          "reason": "допустим"
+        }
+      ],
+      "gold": "проверь ведомость",
+      "correct": true,
+      "acceptedInadmissibleTarget": false,
+      "note": "контроль: в полном ящике одна законная запись, следующий уровень не должен понадобиться",
+      "orderNote": "Порядок изменён: те же проверки применены внутри уровня, переход ниже только после того, как на текущем уровне не осталось допустимых кандидатов."
+    },
+    {
+      "arm": "A",
+      "queryId": "p64-k02",
+      "source": "check ledger",
+      "fullKey": "P64_FULL",
+      "prefixKey": "P64_FULL",
+      "structureKey": "P64_FULL",
+      "answer": "",
+      "chosenLessonId": null,
+      "chosenTier": null,
+      "abstained": true,
+      "visitedTiers": [
+        "полный"
+      ],
+      "tierSummaries": [
+        {
+          "tier": "полный",
+          "key": "P64_FULL",
+          "candidateCount": 2
+        },
+        {
+          "tier": "префиксный",
+          "key": "P64_FULL",
+          "candidateCount": 2
+        },
+        {
+          "tier": "структурный",
+          "key": "P64_FULL",
+          "candidateCount": 2
+        }
+      ],
+      "candidates": [
+        {
+          "tier": "полный",
+          "source": "check ledger",
+          "target": "check ledger",
+          "lessonId": "P6401-t01",
+          "admissible": false,
+          "reason": "в цели нет кириллицы: язык цели не русский"
+        },
+        {
+          "tier": "полный",
+          "source": "check ledger",
+          "target": "inspect ledger",
+          "lessonId": "P6401-t02",
+          "admissible": false,
+          "reason": "в цели нет кириллицы: язык цели не русский"
+        }
+      ],
+      "gold": "ожидается отказ: ни одного допустимого кандидата",
+      "correct": true,
+      "acceptedInadmissibleTarget": false,
+      "note": "край: на всех трёх уровнях только негодные цели",
+      "orderNote": "Порядок продуктовый: каскад остановился на первом непустом уровне, проверка допустимости цели применена уже после него."
+    },
+    {
+      "arm": "B",
+      "queryId": "p64-k02",
+      "source": "check ledger",
+      "fullKey": "P64_FULL",
+      "prefixKey": "P64_FULL",
+      "structureKey": "P64_FULL",
+      "answer": "",
+      "chosenLessonId": null,
+      "chosenTier": null,
+      "abstained": true,
+      "visitedTiers": [
+        "полный",
+        "префиксный",
+        "структурный"
+      ],
+      "tierSummaries": [
+        {
+          "tier": "полный",
+          "key": "P64_FULL",
+          "candidateCount": 2
+        },
+        {
+          "tier": "префиксный",
+          "key": "P64_FULL",
+          "candidateCount": 2
+        },
+        {
+          "tier": "структурный",
+          "key": "P64_FULL",
+          "candidateCount": 2
+        }
+      ],
+      "candidates": [
+        {
+          "tier": "полный",
+          "source": "check ledger",
+          "target": "check ledger",
+          "lessonId": "P6401-t01",
+          "admissible": false,
+          "reason": "в цели нет кириллицы: язык цели не русский"
+        },
+        {
+          "tier": "полный",
+          "source": "check ledger",
+          "target": "inspect ledger",
+          "lessonId": "P6401-t02",
+          "admissible": false,
+          "reason": "в цели нет кириллицы: язык цели не русский"
+        },
+        {
+          "tier": "префиксный",
+          "source": "check ledger",
+          "target": "check ledger",
+          "lessonId": "P6401-t01",
+          "admissible": false,
+          "reason": "в цели нет кириллицы: язык цели не русский"
+        },
+        {
+          "tier": "префиксный",
+          "source": "check ledger",
+          "target": "inspect ledger",
+          "lessonId": "P6401-t02",
+          "admissible": false,
+          "reason": "в цели нет кириллицы: язык цели не русский"
+        },
+        {
+          "tier": "структурный",
+          "source": "check ledger",
+          "target": "check ledger",
+          "lessonId": "P6401-t01",
+          "admissible": false,
+          "reason": "в цели нет кириллицы: язык цели не русский"
+        },
+        {
+          "tier": "структурный",
+          "source": "check ledger",
+          "target": "inspect ledger",
+          "lessonId": "P6401-t02",
+          "admissible": false,
+          "reason": "в цели нет кириллицы: язык цели не русский"
+        }
+      ],
+      "gold": "ожидается отказ: ни одного допустимого кандидата",
+      "correct": true,
+      "acceptedInadmissibleTarget": false,
+      "note": "край: на всех трёх уровнях только негодные цели",
+      "orderNote": "Порядок изменён: те же проверки применены внутри уровня, переход ниже только после того, как на текущем уровне не осталось допустимых кандидатов."
+    }
+  ]
+}

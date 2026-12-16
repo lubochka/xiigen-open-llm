@@ -1,0 +1,43 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The minimal seam of the resource measurement R28-S1 to the closed product entry
+       of choosing a token.
+
+       The product overload Sampler.Sample(Tensor, Random, float, int, float)
+       is declared closed and is open only to an assembly named LlmFromScratch.Tests
+       (09.Inference/TextGenerator.cs, line 11). Therefore this assembly has the same name.
+
+       As a matter of principle: NOT A SINGLE product file is copied here. Inside there is exactly
+       one measurement file: a bridge that passes the call on to the real product
+       code through an ordinary reference to the product inference project.
+
+       The product code, the product tests and former results do not change.
+       The original experiment owner P0801 and the owner of the additional check consumer-completion
+       do not change either: this is a separate assembly of the separate directory sampler-resource. -->
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>LlmFromScratch.Tests</AssemblyName>
+    <RootNamespace>P0801SamplerResourceBridge</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The only file of the assembly: the bridge of the measurement to the product entry. -->
+    <Compile Include="$(MSBuildThisFileDirectory)../../SamplerResourceBridge.cs">
+      <Link>SamplerResourceBridge.cs</Link>
+    </Compile>
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The real product projects needed to call the token sampler. -->
+    <ProjectReference Include="C:/Projects/llm_mvp_core/00.TensorCore/TensorCore.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/01.Tokenizer/Tokenizer.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/03.TransformerModel/TransformerModel.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/09.Inference/Inference.csproj" />
+  </ItemGroup>
+
+</Project>

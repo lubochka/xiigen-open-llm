@@ -1,0 +1,1 @@
+class A{int F(){return 1;}}

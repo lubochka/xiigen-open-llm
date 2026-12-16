@@ -1,0 +1,747 @@
+{
+  "experiment": "P50-PRIMARY-01",
+  "subcase": "P50.1",
+  "domain_profile": "D08",
+  "domain": "оркестрация: порядок шагов работы с кодом",
+  "started_utc": "2026-10-30T05:01:02.8152647Z",
+  "finished_utc": "2026-10-30T05:01:05.1285344Z",
+  "elapsed_ms_total": 2301.6502,
+  "budget_planned": {
+    "lessons": 8,
+    "unit_observations_total": 16,
+    "cold_observations": 4,
+    "train_control_queries": 8,
+    "exam_queries": 4,
+    "graphs_per_arm": 4,
+    "graphs_total": 8,
+    "node_calls": 16
+  },
+  "budget_actual": {
+    "lessons": 8,
+    "unit_observations_total": 16,
+    "cold_observations": 4,
+    "train_control_queries": 8,
+    "exam_queries": 4,
+    "graphs_per_arm": 4,
+    "graphs_total": 8,
+    "node_calls": 16
+  },
+  "extra_over_budget": {
+    "reason": "Проверка чувствительности, прямо потребованная нарядом: ослабление одной детали должно ронять метрику.",
+    "probe_fits": 4,
+    "probe_queries": 24,
+    "extra_node_calls": 0,
+    "extra_graphs": 0,
+    "arithmetic_only_observations": [
+      "сильнейший словарный вариант плеча A (без выполнения графов)",
+      "плечо A при обратном порядке регистрации узлов (арифметика)"
+    ]
+  },
+  "learning": {
+    "learner": "AgentInfrastructure.Logical.KnnLogicalUnit<string, OrderedRoute>",
+    "updates_assigned": 8,
+    "updates_performed": 8,
+    "training_time_ms": 70.9787,
+    "train_wall_ms": 284.3154,
+    "train_allocated_bytes": 267576,
+    "manifest_allocation_bytes": 265168,
+    "state_before_sha256": "216d2db2464ee7cebe45aefa82a910c7a01b5d685a99daf569ea1f12f273958f",
+    "state_after_sha256": "ad687b3b37714e91333168025c5a18792f76581c7a7f2a1ab34f371e1548cdbc",
+    "state_changed": true,
+    "tokenizer_state_before_sha256": "bde2ccb48d63d208dfd5ca0d9335c242c779fdd2d9f66f8131c9e959a99e4196",
+    "tokenizer_state_after_sha256": "5ff0a1bbd48c7865d612a941061bda71385008fdff63e084a712896c9b2197b7",
+    "tokenizer_state_changed": true,
+    "tokenizer_vocab_before": 0,
+    "tokenizer_vocab_after": 309,
+    "answer_ownership_kind": "custom"
+  },
+  "constant_label_ceiling": {
+    "exam_best_constant_label": "review-first",
+    "exam_best_constant_correct": 2,
+    "exam_total": 4,
+    "exam_ceiling_accuracy": 0.5,
+    "full_panel_best_constant_correct": 6,
+    "full_panel_total": 12,
+    "full_panel_ceiling_accuracy": 0.5
+  },
+  "unit_label_accuracy": {
+    "train_control_correct": 8,
+    "train_control_total": 8,
+    "exam_correct": 4,
+    "exam_total": 4,
+    "exam_accuracy": 1
+  },
+  "arm_a_name_overlap": {
+    "exam_correct": 2,
+    "exam_total": 4,
+    "exam_accuracy": 0.5,
+    "missing_edges": 2,
+    "extra_edges": 2,
+    "cycles": 0,
+    "journal": [
+      "review",
+      "implement",
+      "review",
+      "implement",
+      "review",
+      "implement",
+      "review",
+      "implement"
+    ]
+  },
+  "arm_b_learned_edges": {
+    "exam_correct": 4,
+    "exam_total": 4,
+    "exam_accuracy": 1,
+    "missing_edges": 0,
+    "extra_edges": 0,
+    "cycles": 0,
+    "journal": [
+      "review",
+      "implement",
+      "review",
+      "implement",
+      "implement",
+      "review",
+      "implement",
+      "review"
+    ]
+  },
+  "b_minus_a": {
+    "exam_correct_delta": 2,
+    "missing_edges_delta": -2,
+    "extra_edges_delta": -2
+  },
+  "sensitivity": {
+    "measured_metric": "та же цепочка плеча B: ответ памяти -> направленные рёбра -> топологический порядок -> сравнение с эталонным порядком",
+    "baseline_arm_b_exam_accuracy": 1,
+    "demonstrated": true,
+    "first_counter_example": "S2_permuted_labels, задание e1 «review code before implementing change»: эталонный порядок review -> implement, получено implement -> review",
+    "probes": [
+      {
+        "name": "S1_no_positional_predicates",
+        "what_was_broken": "убран признак порядка слов (позиционные предикаты) из уроков и запросов; остался только текст",
+        "training_succeeded": true,
+        "error_code": null,
+        "correct": 12,
+        "total": 12,
+        "accuracy": 1,
+        "queries": 12,
+        "dropped_below_arm_b": false,
+        "first_counter_example": null,
+        "rows": [
+          {
+            "case_id": "e1",
+            "kind": "EXAM",
+            "input": "review code before implementing change",
+            "gold_steps": [
+              "review",
+              "implement"
+            ],
+            "answer_route": "review-first",
+            "predicted_order": [
+              "review",
+              "implement"
+            ],
+            "confidence": 0.8367,
+            "error": null,
+            "correct": true
+          },
+          {
+            "case_id": "e2",
+            "kind": "EXAM",
+            "input": "inspect code before implementing change",
+            "gold_steps": [
+              "review",
+              "implement"
+            ],
+            "answer_route": "review-first",
+            "predicted_order": [
+              "review",
+              "implement"
+            ],
+            "confidence": 0.8018,
+            "error": null,
+            "correct": true
+          },
+          {
+            "case_id": "e3",
+            "kind": "EXAM",
+            "input": "implement change before reviewing code",
+            "gold_steps": [
+              "implement",
+              "review"
+            ],
+            "answer_route": "build-first",
+            "predicted_order": [
+              "implement",
+              "review"
+            ],
+            "confidence": 0.6,
+            "error": null,
+            "correct": true
+          },
+          {
+            "case_id": "e4",
+            "kind": "EXAM",
+            "input": "implement change before inspecting code",
+            "gold_steps": [
+              "implement",
+              "review"
+            ],
+            "answer_route": "build-first",
+            "predicted_order": [
+              "implement",
+              "review"
+            ],
+            "confidence": 0.6,
+            "error": null,
+            "correct": true
+          },
+          {
+            "case_id": "u1",
+            "kind": "TRAIN",
+            "input": "review code then implement change",
+            "gold_steps": [
+              "review",
+              "implement"
+            ],
+            "answer_route": "review-first",
+            "predicted_order": [
+              "review",
+              "implement"
+            ],
+            "confidence": 1,
+            "error": null,
+            "correct": true
+          },
+          {
+            "case_id": "u2",
+            "kind": "TRAIN",
+            "input": "inspect code then implement change",
+            "gold_steps": [
+              "review",
+              "implement"
+            ],
+            "answer_route": "review-first",
+            "predicted_order": [
+              "review",
+              "implement"
+            ],
+            "confidence": 1,
+            "error": null,
+            "correct": true
+          },
+          {
+            "case_id": "u3",
+            "kind": "TRAIN",
+            "input": "review module before editing it",
+            "gold_steps": [
+              "review",
+              "implement"
+            ],
+            "answer_route": "review-first",
+            "predicted_order": [
+              "review",
+              "implement"
+            ],
+            "confidence": 1,
+            "error": null,
+            "correct": true
+          },
+          {
+            "case_id": "u4",
+            "kind": "TRAIN",
+            "input": "inspect module before editing it",
+            "gold_steps": [
+              "review",
+              "implement"
+            ],
+            "answer_route": "review-first",
+            "predicted_order": [
+              "review",
+              "implement"
+            ],
+            "confidence": 1,
+            "error": null,
+            "correct": true
+          },
+          {
+            "case_id": "u5",
+            "kind": "TRAIN",
+            "input": "implement change then review code",
+            "gold_steps": [
+              "implement",
+              "review"
+            ],
+            "answer_route": "build-first",
+            "predicted_order": [
+              "implement",
+              "review"
+            ],
+            "confidence": 1,
+            "error": null,
+            "correct": true
+          },
+          {
+            "case_id": "u6",
+            "kind": "TRAIN",
+            "input": "implement change then inspect code",
+            "gold_steps": [
+              "implement",
+              "review"
+            ],
+            "answer_route": "build-first",
+            "predicted_order": [
+              "implement",
+              "review"
+            ],
+            "confidence": 1,
+            "error": null,
+            "correct": true
+          },
+          {
+            "case_id": "u7",
+            "kind": "TRAIN",
+            "input": "edit module before reviewing it",
+            "gold_steps": [
+              "implement",
+              "review"
+            ],
+            "answer_route": "build-first",
+            "predicted_order": [
+              "implement",
+              "review"
+            ],
+            "confidence": 1,
+            "error": null,
+            "correct": true
+          },
+          {
+            "case_id": "u8",
+            "kind": "TRAIN",
+            "input": "edit module before inspecting it",
+            "gold_steps": [
+              "implement",
+              "review"
+            ],
+            "answer_route": "build-first",
+            "predicted_order": [
+              "implement",
+              "review"
+            ],
+            "confidence": 1,
+            "error": null,
+            "correct": true
+          }
+        ]
+      },
+      {
+        "name": "S2_permuted_labels",
+        "what_was_broken": "те же восемь текстов уроков, но маршруты перевёрнуты (review-first <-> build-first)",
+        "training_succeeded": true,
+        "error_code": null,
+        "correct": 0,
+        "total": 4,
+        "accuracy": 0,
+        "queries": 4,
+        "dropped_below_arm_b": true,
+        "first_counter_example": "S2_permuted_labels, задание e1 «review code before implementing change»: эталонный порядок review -> implement, получено implement -> review",
+        "rows": [
+          {
+            "case_id": "e1",
+            "kind": "EXAM",
+            "input": "review code before implementing change",
+            "gold_steps": [
+              "review",
+              "implement"
+            ],
+            "answer_route": "build-first",
+            "predicted_order": [
+              "implement",
+              "review"
+            ],
+            "confidence": 0.7404,
+            "error": null,
+            "correct": false
+          },
+          {
+            "case_id": "e2",
+            "kind": "EXAM",
+            "input": "inspect code before implementing change",
+            "gold_steps": [
+              "review",
+              "implement"
+            ],
+            "answer_route": "build-first",
+            "predicted_order": [
+              "implement",
+              "review"
+            ],
+            "confidence": 0.8156,
+            "error": null,
+            "correct": false
+          },
+          {
+            "case_id": "e3",
+            "kind": "EXAM",
+            "input": "implement change before reviewing code",
+            "gold_steps": [
+              "implement",
+              "review"
+            ],
+            "answer_route": "review-first",
+            "predicted_order": [
+              "review",
+              "implement"
+            ],
+            "confidence": 0.734,
+            "error": null,
+            "correct": false
+          },
+          {
+            "case_id": "e4",
+            "kind": "EXAM",
+            "input": "implement change before inspecting code",
+            "gold_steps": [
+              "implement",
+              "review"
+            ],
+            "answer_route": "review-first",
+            "predicted_order": [
+              "review",
+              "implement"
+            ],
+            "confidence": 0.697,
+            "error": null,
+            "correct": false
+          }
+        ]
+      },
+      {
+        "name": "S3_single_class_train",
+        "what_was_broken": "обучение только на четырёх уроках одного класса (u1-u4, все review-first)",
+        "training_succeeded": true,
+        "error_code": null,
+        "correct": 2,
+        "total": 4,
+        "accuracy": 0.5,
+        "queries": 4,
+        "dropped_below_arm_b": true,
+        "first_counter_example": "S3_single_class_train, задание e3 «implement change before reviewing code»: эталонный порядок implement -> review, получено review -> implement",
+        "rows": [
+          {
+            "case_id": "e1",
+            "kind": "EXAM",
+            "input": "review code before implementing change",
+            "gold_steps": [
+              "review",
+              "implement"
+            ],
+            "answer_route": "review-first",
+            "predicted_order": [
+              "review",
+              "implement"
+            ],
+            "confidence": 0.7062,
+            "error": null,
+            "correct": true
+          },
+          {
+            "case_id": "e2",
+            "kind": "EXAM",
+            "input": "inspect code before implementing change",
+            "gold_steps": [
+              "review",
+              "implement"
+            ],
+            "answer_route": "review-first",
+            "predicted_order": [
+              "review",
+              "implement"
+            ],
+            "confidence": 0.8002,
+            "error": null,
+            "correct": true
+          },
+          {
+            "case_id": "e3",
+            "kind": "EXAM",
+            "input": "implement change before reviewing code",
+            "gold_steps": [
+              "implement",
+              "review"
+            ],
+            "answer_route": "review-first",
+            "predicted_order": [
+              "review",
+              "implement"
+            ],
+            "confidence": 0.2994,
+            "error": null,
+            "correct": false
+          },
+          {
+            "case_id": "e4",
+            "kind": "EXAM",
+            "input": "implement change before inspecting code",
+            "gold_steps": [
+              "implement",
+              "review"
+            ],
+            "answer_route": "review-first",
+            "predicted_order": [
+              "review",
+              "implement"
+            ],
+            "confidence": 0.3125,
+            "error": null,
+            "correct": false
+          }
+        ]
+      },
+      {
+        "name": "S4_renamed_actions_probe",
+        "what_was_broken": "та же обученная память, но вход с переименованными действиями (verify, apply, audit, rewrite) — таких слов в уроках не было",
+        "training_succeeded": true,
+        "error_code": null,
+        "correct": 4,
+        "total": 4,
+        "accuracy": 1,
+        "queries": 4,
+        "dropped_below_arm_b": false,
+        "first_counter_example": null,
+        "rows": [
+          {
+            "case_id": "p1",
+            "kind": "PROBE",
+            "input": "verify code then apply change",
+            "gold_steps": [
+              "review",
+              "implement"
+            ],
+            "answer_route": "review-first",
+            "predicted_order": [
+              "review",
+              "implement"
+            ],
+            "confidence": 0.6801,
+            "error": null,
+            "correct": true
+          },
+          {
+            "case_id": "p2",
+            "kind": "PROBE",
+            "input": "apply change then verify code",
+            "gold_steps": [
+              "implement",
+              "review"
+            ],
+            "answer_route": "build-first",
+            "predicted_order": [
+              "implement",
+              "review"
+            ],
+            "confidence": 0.6253,
+            "error": null,
+            "correct": true
+          },
+          {
+            "case_id": "p3",
+            "kind": "PROBE",
+            "input": "audit module before rewriting it",
+            "gold_steps": [
+              "review",
+              "implement"
+            ],
+            "answer_route": "review-first",
+            "predicted_order": [
+              "review",
+              "implement"
+            ],
+            "confidence": 0.6405,
+            "error": null,
+            "correct": true
+          },
+          {
+            "case_id": "p4",
+            "kind": "PROBE",
+            "input": "rewrite module before auditing it",
+            "gold_steps": [
+              "implement",
+              "review"
+            ],
+            "answer_route": "build-first",
+            "predicted_order": [
+              "implement",
+              "review"
+            ],
+            "confidence": 0.603,
+            "error": null,
+            "correct": true
+          }
+        ]
+      }
+    ]
+  },
+  "finite_weights": {
+    "method": "восстановление вектора признаков по формуле KnnLogicalUnit.Vectorize тем же обученным словарём кусков слов; внутренний массив указателя соседей публично недоступен",
+    "vectors_checked": 12,
+    "components_checked": 768,
+    "non_finite_components": 0,
+    "non_finite_examples": [],
+    "confidences_checked": 12,
+    "non_finite_confidences": 0,
+    "manifest_doubles_finite": true,
+    "all_finite": true
+  },
+  "extra_observation_strongest_lexical_arm_a": {
+    "rule": "узел с большей мерой Жаккара к запросу идёт первым; при равенстве — порядок регистрации",
+    "exam_correct": 2,
+    "exam_total": 4,
+    "train_correct": 4,
+    "train_total": 8,
+    "rows": [
+      {
+        "case_id": "u1",
+        "kind": "TRAIN",
+        "overlap_review": 0.181818,
+        "overlap_implement": 0.181818,
+        "predicted_route": "review-first",
+        "gold_route": "review-first",
+        "correct": true
+      },
+      {
+        "case_id": "u2",
+        "kind": "TRAIN",
+        "overlap_review": 0.181818,
+        "overlap_implement": 0.181818,
+        "predicted_route": "review-first",
+        "gold_route": "review-first",
+        "correct": true
+      },
+      {
+        "case_id": "u3",
+        "kind": "TRAIN",
+        "overlap_review": 0.181818,
+        "overlap_implement": 0.181818,
+        "predicted_route": "review-first",
+        "gold_route": "review-first",
+        "correct": true
+      },
+      {
+        "case_id": "u4",
+        "kind": "TRAIN",
+        "overlap_review": 0.181818,
+        "overlap_implement": 0.181818,
+        "predicted_route": "review-first",
+        "gold_route": "review-first",
+        "correct": true
+      },
+      {
+        "case_id": "u5",
+        "kind": "TRAIN",
+        "overlap_review": 0.181818,
+        "overlap_implement": 0.181818,
+        "predicted_route": "review-first",
+        "gold_route": "build-first",
+        "correct": false
+      },
+      {
+        "case_id": "u6",
+        "kind": "TRAIN",
+        "overlap_review": 0.181818,
+        "overlap_implement": 0.181818,
+        "predicted_route": "review-first",
+        "gold_route": "build-first",
+        "correct": false
+      },
+      {
+        "case_id": "u7",
+        "kind": "TRAIN",
+        "overlap_review": 0.181818,
+        "overlap_implement": 0.181818,
+        "predicted_route": "review-first",
+        "gold_route": "build-first",
+        "correct": false
+      },
+      {
+        "case_id": "u8",
+        "kind": "TRAIN",
+        "overlap_review": 0.181818,
+        "overlap_implement": 0.181818,
+        "predicted_route": "review-first",
+        "gold_route": "build-first",
+        "correct": false
+      },
+      {
+        "case_id": "e1",
+        "kind": "EXAM",
+        "overlap_review": 0.181818,
+        "overlap_implement": 0.181818,
+        "predicted_route": "review-first",
+        "gold_route": "review-first",
+        "correct": true
+      },
+      {
+        "case_id": "e2",
+        "kind": "EXAM",
+        "overlap_review": 0.181818,
+        "overlap_implement": 0.181818,
+        "predicted_route": "review-first",
+        "gold_route": "review-first",
+        "correct": true
+      },
+      {
+        "case_id": "e3",
+        "kind": "EXAM",
+        "overlap_review": 0.181818,
+        "overlap_implement": 0.181818,
+        "predicted_route": "review-first",
+        "gold_route": "build-first",
+        "correct": false
+      },
+      {
+        "case_id": "e4",
+        "kind": "EXAM",
+        "overlap_review": 0.181818,
+        "overlap_implement": 0.181818,
+        "predicted_route": "review-first",
+        "gold_route": "build-first",
+        "correct": false
+      }
+    ]
+  },
+  "extra_observation_reversed_registration_arm_a": {
+    "rule": "то же плечо A, но узлы зарегистрированы в обратном порядке",
+    "exam_correct": 2,
+    "exam_total": 4
+  },
+  "guard_problems": [],
+  "source_pins": [
+    {
+      "path": "21.AgentInfrastructure/Logical/KnnLogicalUnit.cs",
+      "expected_sha256": "d52cb63dd2bad5acf53a04970b427945e2a37232f6c9b13c05a3acfd8b4e3ead",
+      "actual_sha256": "d52cb63dd2bad5acf53a04970b427945e2a37232f6c9b13c05a3acfd8b4e3ead",
+      "match": true
+    },
+    {
+      "path": "21.AgentInfrastructure/Logical/IKnnAnswerSnapshot.cs",
+      "expected_sha256": "5373e7d2bda8c72bca984360a9a8424ca1ced46c2b00012670ff8320d8dbb902",
+      "actual_sha256": "5373e7d2bda8c72bca984360a9a8424ca1ced46c2b00012670ff8320d8dbb902",
+      "match": true
+    },
+    {
+      "path": "35.ExperimentsV2/Experiments/E49OrchestratorExpander.cs",
+      "expected_sha256": "e18f1b814506a064be7930a48b508604a47b0ac912c138426997e7049ec9abd2",
+      "actual_sha256": "e18f1b814506a064be7930a48b508604a47b0ac912c138426997e7049ec9abd2",
+      "match": true
+    },
+    {
+      "path": "35.ExperimentsV2/Experiments/E50DomainGraphClosure.cs",
+      "expected_sha256": "01f2c42345ad6cd897f49b6d61d548280c55026ff340ef447ad13772ca9b8f66",
+      "actual_sha256": "01f2c42345ad6cd897f49b6d61d548280c55026ff340ef447ad13772ca9b8f66",
+      "match": true
+    }
+  ]
+}

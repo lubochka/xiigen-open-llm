@@ -1,0 +1,51 @@
+{
+  "experimentId": "RETENTION-M1-01",
+  "card": "C:/Projects/llm_mvp_core/docs/plans/replanning-possible-diffs/experimets/cards/N61-mode1-retention-and-identity.md#queue-retention",
+  "resultRoot": "C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/N61-MODE1/results/RETENTION-M1-01",
+  "sourceProjection": {
+    "copiedFrom": "C:/Projects/llm_mvp_core/42.ProjectWikiDomain",
+    "commonFiles": [
+      "OrchestrationPlanMachine.cs",
+      "OrchestrationPlanContracts.cs",
+      "OrchestrationPlanDomain.cs",
+      "HumanIntentBoundaryClassifier.cs",
+      "TrainedRouteComposerUnit.cs"
+    ],
+    "coreFiles": [
+      "00.Core/OperationResult.cs -> Common/OperationResult.cs, namespace AgentInfrastructure",
+      "00.Core/LearningMachineContracts.cs -> Common/LearningBatchContracts.cs, seven records verbatim, namespace AgentInfrastructure.Logical"
+    ],
+    "projectionChange": "In Common/OrchestrationPlanMachine.cs only two removals, identical for both arms: the ILearningMachine<OrchestrationPlanDomain> base and the unused GetOrchestratorAsync. Train, Generate, admission, snapshot and persistence bodies are untouched.",
+    "notVerified": "This projection does not exercise GetOrchestratorAsync, the plugin path or the full Flow wrapper."
+  },
+  "variantFiles": {
+    "A": [
+      "RETENTION/A/PromptFlowGroundingModel.cs (unchanged copy)",
+      "RETENTION/A/OrchestrationKnnStore.cs (unchanged copy)"
+    ],
+    "B": [
+      "RETENTION/B/PromptFlowGroundingModel.cs (single factor: token-wise max merge of InputFeatureWeights inside Train)",
+      "RETENTION/B/OrchestrationKnnStore.cs (unchanged copy)"
+    ],
+    "variantDiff": "Only PromptFlowGroundingModel.Train differs: arm A replaces the per-flow weights, arm B merges the input feature weights token-wise by maximum and keeps every other field from the fresh BuildWeights. KNN, tokenisation, confidence, final retrieval and the composer are identical."
+  },
+  "data": {
+    "kind": "simulation / laboratory specification, not a real project flow",
+    "lessons": [
+      { "order": 1, "id": "00-b", "flow": "LAB-B" },
+      { "order": 2, "id": "10-a1", "flow": "LAB-A" },
+      { "order": 3, "id": "20-a2", "flow": "LAB-A" }
+    ],
+    "exam": ["RQ1 retention", "RQ2 new paraphrase", "RQ3 competing flow", "RQ4 negative"],
+    "literalStringsLiveIn": "Program.cs BuildLessons and BuildExam; no external author, no download, no teacher name"
+  },
+  "budget": {
+    "trainCallsPerArm": 3,
+    "generateCallsPerArm": 8,
+    "exportCheckpointCallsPerArm": 3,
+    "evaluateAsync": 0,
+    "saveLoad": 0,
+    "warmupOrRepeats": 0
+  },
+  "hashesNotComputed": "Per Luba's standing rule for these experiments, basic checks such as checksums are not performed; provenance here is the exact file list and the recorded projection and factor."
+}

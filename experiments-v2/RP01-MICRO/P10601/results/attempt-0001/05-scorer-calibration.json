@@ -1,0 +1,65 @@
+{
+  "note": "калибровка и приёмка идут через один и тот же вызываемый путь Judge(...)",
+  "mutation_must_change_verdict": true,
+  "calibration_passed": true,
+  "cases": [
+    {
+      "Case": "calibration/canonical-correct",
+      "ExpectedPattern": "IMPERATIVE_V",
+      "ActualPattern": "IMPERATIVE_V",
+      "PatternMatches": true,
+      "ExpectedSignature": "IMPERATIVE_V|VALIDATE_CHECK|FILE_REF",
+      "ActualSignature": "IMPERATIVE_V|VALIDATE_CHECK|FILE_REF",
+      "SignatureExactMatches": true,
+      "UnknownSignatureComponents": [
+        "FILE_REF"
+      ],
+      "ActionPresent": true,
+      "ObjectPresent": false,
+      "NegationPresent": false
+    },
+    {
+      "Case": "calibration/right-pattern-wrong-signature",
+      "ExpectedPattern": "IMPERATIVE_V",
+      "ActualPattern": "IMPERATIVE_V",
+      "PatternMatches": true,
+      "ExpectedSignature": "IMPERATIVE_V|VALIDATE_CHECK|FILE_REF",
+      "ActualSignature": "IMPERATIVE_V|VALIDATE_CHECK",
+      "SignatureExactMatches": false,
+      "UnknownSignatureComponents": [],
+      "ActionPresent": true,
+      "ObjectPresent": false,
+      "NegationPresent": false
+    },
+    {
+      "Case": "calibration/corrupted-pattern",
+      "ExpectedPattern": "IMPERATIVE_V",
+      "ActualPattern": "SVO",
+      "PatternMatches": false,
+      "ExpectedSignature": "IMPERATIVE_V|VALIDATE_CHECK|FILE_REF",
+      "ActualSignature": "IMPERATIVE_V|VALIDATE_CHECK|FILE_REF",
+      "SignatureExactMatches": true,
+      "UnknownSignatureComponents": [
+        "FILE_REF"
+      ],
+      "ActionPresent": true,
+      "ObjectPresent": false,
+      "NegationPresent": false
+    },
+    {
+      "Case": "calibration/corrupted-signature-one-char",
+      "ExpectedPattern": "IMPERATIVE_V",
+      "ActualPattern": "IMPERATIVE_V",
+      "PatternMatches": true,
+      "ExpectedSignature": "IMPERATIVE_V|VALIDATE_CHECK|FILE_REF",
+      "ActualSignature": "IMPERATIVE_V|VALIDATE_CHECK|FILE_REG",
+      "SignatureExactMatches": false,
+      "UnknownSignatureComponents": [
+        "FILE_REG"
+      ],
+      "ActionPresent": true,
+      "ObjectPresent": false,
+      "NegationPresent": false
+    }
+  ]
+}

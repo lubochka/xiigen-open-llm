@@ -1,0 +1,60 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The owner of the hundred and tenth experiment (passport P110-PRIMARY-01, subcase P110.1).
+
+       THE ONLY FACTOR OF THIS EXPERIMENT LIES IN THE CODE OF THE MULTIPLICATION KERNEL: arm A
+       calls ExperimentsV2.SimdMatMul.MatVecPlain, arm B calls MatVec. Both
+       implementations already exist in the product in ONE file, so neither of
+       them is copied or edited.
+
+       WHY THE PRODUCT SOURCES ARE CONNECTED BY A LINK TO A FILE AND NOT BY A
+       PROJECT REFERENCE. The chosen path is Compile Include with the same bytes. It gives the same
+       intermediate code from the same product sources and changes nothing
+       in them. The rejected path is a ProjectReference to 35.ExperimentsV2: it would
+       give a stronger signature "the product assembly was called" but would pull in
+       nine foreign project references and the Roslyn set, whose build state
+       is not a factor of this experiment; their breakage would stop
+       the experiment for a reason that has nothing to do with the hypothesis. The consequence is recorded in the report
+       as a limit of the conclusion: what was measured is the kernel from the product source compiled into
+       this copy, not a copy of the product assembly ExperimentsV2.dll.
+       The file 35.ExperimentsV2/ExperimentsV2.csproj itself says directly that
+       an isolated experiment node lists its sources explicitly and builds them
+       itself.
+
+       The training part is a product source too. Training is performed by
+       literally the product method ProbeNeuralNetwork.TrainStep; there is no copy of the class
+       in the experiment, so there is no need to prove separately that the training arithmetic
+       in a copy matched the product one. The closed field _w2 and the method
+       Predict are read by reflection ONLY for reading (src/LearnedStateReader.cs). -->
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>P11001Experiment</AssemblyName>
+    <RootNamespace>P11001</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <!-- The experiment owner is built separately and is not part of the common solution list. -->
+    <IsPackable>false</IsPackable>
+    <!-- Nothing in the execution conditions is tuned: neither the garbage collector
+         nor tiered compilation. Otherwise the measurement would stop relating to
+         the ordinary mode of the product. -->
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The kernel being measured: both compared implementations of multiplying a matrix by a vector. -->
+    <Compile Include="..\..\..\35.ExperimentsV2\Core\SimdMatMul.cs">
+      <Link>product\SimdMatMul.cs</Link>
+    </Compile>
+    <!-- The training part and the native closed answer of the network. -->
+    <Compile Include="..\..\..\35.ExperimentsV2\Core\ProbeNeuralNetwork.cs">
+      <Link>product\ProbeNeuralNetwork.cs</Link>
+    </Compile>
+  </ItemGroup>
+
+  <!-- The experiment's own files (Program.cs and src\*.cs) are picked up by the build
+       toolset by default; an explicit list here would include
+       the same files twice. -->
+
+</Project>

@@ -1,0 +1,44 @@
+<Project>
+
+  <!-- The parent Directory.Build.* are switched off before Sdk.props, so that the experiment shell
+       does not pick up the product settings. The same values are duplicated in the build
+       command line as global properties. -->
+  <PropertyGroup>
+    <ImportDirectoryBuildProps>false</ImportDirectoryBuildProps>
+    <ImportDirectoryBuildTargets>false</ImportDirectoryBuildTargets>
+  </PropertyGroup>
+
+  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" />
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>Hnq</AssemblyName>
+    <RootNamespace>Hnq</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <InvariantGlobalization>false</InvariantGlobalization>
+  </PropertyGroup>
+
+  <!-- An explicit list of files without wildcard patterns: ten source copies,
+       the probe and the program of the arm. No ProjectReference/PackageReference. -->
+  <ItemGroup>
+    <Compile Include="src/OperationResult.cs" />
+    <Compile Include="src/LogicalContracts.cs" />
+    <Compile Include="src/SemanticCore.cs" />
+    <Compile Include="src/BpeTokenizer.cs" />
+    <Compile Include="src/RegexSplitter.cs" />
+    <Compile Include="src/VocabEntry.cs" />
+    <Compile Include="src/IVectorIndex.cs" />
+    <Compile Include="src/Distances.cs" />
+    <Compile Include="src/HnswIndex.cs" />
+    <Compile Include="src/KnnLogicalUnit.cs" />
+    <Compile Include="LabProbe.cs" />
+    <Compile Include="Program.cs" />
+  </ItemGroup>
+
+  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
+
+</Project>

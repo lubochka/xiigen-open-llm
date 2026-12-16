@@ -1,0 +1,129 @@
+{
+  "smysl": "Корректирующий урок каждой руки: что сборщик партии фактически положил в сторону «выбрано» и в сторону «отвергнуто».",
+  "ishod": "CONTRAST_RUN",
+  "vybrannyjOshibochnyjEkzamen": {
+    "id": "e1",
+    "istochnik": "Anna opened the window",
+    "etalon": "Анна открыла окно",
+    "fakticheskijOtvet": "Анна открыла дверь"
+  },
+  "rukaA": {
+    "chtoVStoroneOtvergnuto": "сторона «отвергнуто» = заготовленная строка корпуса",
+    "poleOtvergnutoIshodnojPary": "[WRONG: missing translation]",
+    "identifikatorPartii": "P5801-corrective-A",
+    "primery": [
+      {
+        "id": "e1-corrective:semantic",
+        "edinica": "semantic-tokenizer",
+        "vhod": "{\"RawText\":\"Anna opened the window\",\"SourceLang\":\"en\"}",
+        "storonaVybrano": "{\"Pattern\":\"SVO\",\"Signature\":\"SVO\"}",
+        "storonaOtvergnuto": "{\"Pattern\":\"UNKNOWN\",\"Signature\":\"WRONG|SVO\",\"wrong\":\"[WRONG: semantic_missing - generated near miss for per-unit translation learning.]\"}",
+        "tipOtkaza": "semantic_missing",
+        "podpis": "SVO",
+        "istochnik": "p58-simulation-v1"
+      },
+      {
+        "id": "e1-corrective:executor",
+        "edinica": "executor-en_ru",
+        "vhod": "{\"SourceText\":\"Anna opened the window\",\"SourceLang\":\"en\",\"TopicDomain\":\"general\"}",
+        "storonaVybrano": "{\"Text\":\"\\u0410\\u043D\\u043D\\u0430 \\u043E\\u0442\\u043A\\u0440\\u044B\\u043B\\u0430 \\u043E\\u043A\\u043D\\u043E\",\"Confidence\":0.93,\"WordMappings\":[{\"SourceWord\":\"Anna\",\"Concept\":\"UNKNOWN\",\"TargetWord\":\"\\u0410\\u043D\\u043D\\u0430\"}],\"PhraseMappings\":null}",
+        "storonaOtvergnuto": "{\"Text\":\"\\u0410\\u043D\\u043D\\u0430 \\u043E\\u0442\\u043A\\u0440\\u044B\\u043B\\u0430 \\u043E\\u043A\\u043D\\u043E\",\"Confidence\":0.31,\"WordMappings\":null,\"PhraseMappings\":null,\"wrong\":\"[WRONG: missing - generated near miss for per-unit translation learning.]\"}",
+        "tipOtkaza": "missing",
+        "podpis": "SVO",
+        "istochnik": "p58-simulation-v1"
+      },
+      {
+        "id": "e1-corrective:verifier",
+        "edinica": "quality-verifier",
+        "vhod": "{\"SourceText\":\"Anna opened the window\",\"CandidateText\":\"\\u0410\\u043D\\u043D\\u0430 \\u043E\\u0442\\u043A\\u0440\\u044B\\u043B\\u0430 \\u043E\\u043A\\u043D\\u043E\"}",
+        "storonaVybrano": "{\"Score\":0.42,\"Issues\":[\"expected \\u0027\\u0410\\u043D\\u043D\\u0430\\u0027 for translated quality marker\"],\"Pass\":false,\"CorrectionHint\":\"\\u0410\\u043D\\u043D\\u0430 \\u043E\\u0442\\u043A\\u0440\\u044B\\u043B\\u0430 \\u043E\\u043A\\u043D\\u043E\"}",
+        "storonaOtvergnuto": "{\"Score\":0.91,\"Issues\":[],\"Pass\":true,\"CorrectionHint\":null,\"wrong\":\"[WRONG: verifier_missing - generated near miss for per-unit translation learning.]\"}",
+        "tipOtkaza": "verifier_missing",
+        "podpis": "SVO",
+        "istochnik": "p58-simulation-v1"
+      }
+    ]
+  },
+  "rukaB": {
+    "chtoVStoroneOtvergnuto": "сторона «отвергнуто» = фактический ошибочный ответ",
+    "poleOtvergnutoIshodnojPary": "Анна открыла дверь",
+    "identifikatorPartii": "P5801-corrective-B",
+    "primery": [
+      {
+        "id": "e1-corrective:semantic",
+        "edinica": "semantic-tokenizer",
+        "vhod": "{\"RawText\":\"Anna opened the window\",\"SourceLang\":\"en\"}",
+        "storonaVybrano": "{\"Pattern\":\"SVO\",\"Signature\":\"SVO\"}",
+        "storonaOtvergnuto": "{\"Pattern\":\"UNKNOWN\",\"Signature\":\"WRONG|SVO\",\"wrong\":\"[WRONG: semantic_translation_quality_miss - generated near miss for per-unit translation learning.]\"}",
+        "tipOtkaza": "semantic_translation_quality_miss",
+        "podpis": "SVO",
+        "istochnik": "p58-simulation-v1"
+      },
+      {
+        "id": "e1-corrective:executor",
+        "edinica": "executor-en_ru",
+        "vhod": "{\"SourceText\":\"Anna opened the window\",\"SourceLang\":\"en\",\"TopicDomain\":\"general\"}",
+        "storonaVybrano": "{\"Text\":\"\\u0410\\u043D\\u043D\\u0430 \\u043E\\u0442\\u043A\\u0440\\u044B\\u043B\\u0430 \\u043E\\u043A\\u043D\\u043E\",\"Confidence\":0.93,\"WordMappings\":[{\"SourceWord\":\"Anna\",\"Concept\":\"UNKNOWN\",\"TargetWord\":\"\\u0410\\u043D\\u043D\\u0430\"}],\"PhraseMappings\":null}",
+        "storonaOtvergnuto": "{\"Text\":\"\\u0410\\u043D\\u043D\\u0430 \\u043E\\u0442\\u043A\\u0440\\u044B\\u043B\\u0430 \\u0434\\u0432\\u0435\\u0440\\u044C\",\"Confidence\":0.31,\"WordMappings\":null,\"PhraseMappings\":null,\"wrong\":\"[WRONG: translation_quality_miss - generated near miss for per-unit translation learning.]\"}",
+        "tipOtkaza": "translation_quality_miss",
+        "podpis": "SVO",
+        "istochnik": "p58-simulation-v1"
+      },
+      {
+        "id": "e1-corrective:verifier",
+        "edinica": "quality-verifier",
+        "vhod": "{\"SourceText\":\"Anna opened the window\",\"CandidateText\":\"\\u0410\\u043D\\u043D\\u0430 \\u043E\\u0442\\u043A\\u0440\\u044B\\u043B\\u0430 \\u0434\\u0432\\u0435\\u0440\\u044C\"}",
+        "storonaVybrano": "{\"Score\":0.42,\"Issues\":[\"expected \\u0027\\u0410\\u043D\\u043D\\u0430\\u0027 for translated quality marker\"],\"Pass\":false,\"CorrectionHint\":\"\\u0410\\u043D\\u043D\\u0430 \\u043E\\u0442\\u043A\\u0440\\u044B\\u043B\\u0430 \\u043E\\u043A\\u043D\\u043E\"}",
+        "storonaOtvergnuto": "{\"Score\":0.91,\"Issues\":[],\"Pass\":true,\"CorrectionHint\":null,\"wrong\":\"[WRONG: verifier_translation_quality_miss - generated near miss for per-unit translation learning.]\"}",
+        "tipOtkaza": "verifier_translation_quality_miss",
+        "podpis": "SVO",
+        "istochnik": "p58-simulation-v1"
+      }
+    ]
+  },
+  "razlichiyaUrokov": {
+    "poyasnenie": "Построчное сравнение двух корректирующих уроков. Отличаться должна только сторона «отвергнуто» и то, что из неё выводится.",
+    "stroki": [
+      {
+        "edinica": "semantic-tokenizer",
+        "vhodOdinakov": true,
+        "storonaVybranoOdinakova": true,
+        "storonaOtvergnutoOdinakova": false,
+        "tipOtkazaOdinakov": false,
+        "podpisOdinakova": true,
+        "otvergnutoA": "{\"Pattern\":\"UNKNOWN\",\"Signature\":\"WRONG|SVO\",\"wrong\":\"[WRONG: semantic_missing - generated near miss for per-unit translation learning.]\"}",
+        "otvergnutoB": "{\"Pattern\":\"UNKNOWN\",\"Signature\":\"WRONG|SVO\",\"wrong\":\"[WRONG: semantic_translation_quality_miss - generated near miss for per-unit translation learning.]\"}",
+        "vhodA": "{\"RawText\":\"Anna opened the window\",\"SourceLang\":\"en\"}",
+        "vhodB": "{\"RawText\":\"Anna opened the window\",\"SourceLang\":\"en\"}"
+      },
+      {
+        "edinica": "executor-en_ru",
+        "vhodOdinakov": true,
+        "storonaVybranoOdinakova": true,
+        "storonaOtvergnutoOdinakova": false,
+        "tipOtkazaOdinakov": false,
+        "podpisOdinakova": true,
+        "otvergnutoA": "{\"Text\":\"\\u0410\\u043D\\u043D\\u0430 \\u043E\\u0442\\u043A\\u0440\\u044B\\u043B\\u0430 \\u043E\\u043A\\u043D\\u043E\",\"Confidence\":0.31,\"WordMappings\":null,\"PhraseMappings\":null,\"wrong\":\"[WRONG: missing - generated near miss for per-unit translation learning.]\"}",
+        "otvergnutoB": "{\"Text\":\"\\u0410\\u043D\\u043D\\u0430 \\u043E\\u0442\\u043A\\u0440\\u044B\\u043B\\u0430 \\u0434\\u0432\\u0435\\u0440\\u044C\",\"Confidence\":0.31,\"WordMappings\":null,\"PhraseMappings\":null,\"wrong\":\"[WRONG: translation_quality_miss - generated near miss for per-unit translation learning.]\"}",
+        "vhodA": "{\"SourceText\":\"Anna opened the window\",\"SourceLang\":\"en\",\"TopicDomain\":\"general\"}",
+        "vhodB": "{\"SourceText\":\"Anna opened the window\",\"SourceLang\":\"en\",\"TopicDomain\":\"general\"}"
+      },
+      {
+        "edinica": "quality-verifier",
+        "vhodOdinakov": false,
+        "storonaVybranoOdinakova": true,
+        "storonaOtvergnutoOdinakova": false,
+        "tipOtkazaOdinakov": false,
+        "podpisOdinakova": true,
+        "otvergnutoA": "{\"Score\":0.91,\"Issues\":[],\"Pass\":true,\"CorrectionHint\":null,\"wrong\":\"[WRONG: verifier_missing - generated near miss for per-unit translation learning.]\"}",
+        "otvergnutoB": "{\"Score\":0.91,\"Issues\":[],\"Pass\":true,\"CorrectionHint\":null,\"wrong\":\"[WRONG: verifier_translation_quality_miss - generated near miss for per-unit translation learning.]\"}",
+        "vhodA": "{\"SourceText\":\"Anna opened the window\",\"CandidateText\":\"\\u0410\\u043D\\u043D\\u0430 \\u043E\\u0442\\u043A\\u0440\\u044B\\u043B\\u0430 \\u043E\\u043A\\u043D\\u043E\"}",
+        "vhodB": "{\"SourceText\":\"Anna opened the window\",\"CandidateText\":\"\\u0410\\u043D\\u043D\\u0430 \\u043E\\u0442\\u043A\\u0440\\u044B\\u043B\\u0430 \\u0434\\u0432\\u0435\\u0440\\u044C\"}"
+      }
+    ],
+    "vseStoronyVybranoSovpadayut": true,
+    "vseStoronyOtvergnutoSovpadayut": false,
+    "vsePodpisiSovpadayut": true,
+    "vseVhodySovpadayut": false
+  }
+}

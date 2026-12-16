@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The isolated owner of experiment P49-PRIMARY-01, subcase P49.1,
+       the check profile D02 (recognising the structure of C#: which predicate comes
+       next).
+
+       The question in one sentence: does a warm start save new examples if
+       the price of preparing this warm start is counted honestly.
+
+       WHY THERE IS NO REFERENCE TO THE PRODUCT PROJECT HERE. The owner's assignment directly
+       requires a line-by-line experimental copy of the logic naming the source,
+       the date and the SHA256 fingerprint and not a reference to the assembly. The copy lies in
+       src/ProbeNeuralNetworkCopy.cs; its header lists all five differences from
+       the source, and none of them changes the arithmetic of the training. The fingerprints
+       of the product files are compared twice: by the launcher before the build and by the worker
+       process itself before the first call to the mechanism.
+
+       This project does not change the product code, the product tests, the former results, the cards and other
+       experiments. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>P4901Experiment</AssemblyName>
+    <RootNamespace>P4901Experiment</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <DebugType>portable</DebugType>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)Program.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)src/ProbeNeuralNetworkCopy.cs" />
+  </ItemGroup>
+
+</Project>

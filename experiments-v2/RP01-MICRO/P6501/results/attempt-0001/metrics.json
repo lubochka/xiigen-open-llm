@@ -1,0 +1,365 @@
+{
+  "experiment": "P65-PRIMARY-01",
+  "subcase": "P65.1",
+  "verificationProfile": "D05 русский->английский",
+  "domain": "Перевод",
+  "namedLearner": "ExecutorUnit направления русский->английский (идентификатор единицы executor-ru_en) и его память выученных пар TranslationKnnStore плюс карта точных исходных строк",
+  "learningChain": "отбор кандидатов -> TranslationMachine.TrainStructuredBatchAsync -> ExecutorUnit.TrainOnExample -> изменённая память -> обычный проход оркестратора перевода",
+  "factor": "единственное отличие плеч: в B строка с действительным паспортом противопоставления получает исключение из продуктовой защиты от почти-дубликатов; всё остальное совпадает",
+  "panelCold": {
+    "panel": "холодная панель до обучения",
+    "all": 3,
+    "answered": 0,
+    "correct": 0,
+    "correctOverAll": 0,
+    "answeredOverAll": 0,
+    "correctOverAnswered": null,
+    "rows": [
+      {
+        "id": "p65-q1",
+        "source": "Этот важный файл уже доступен",
+        "gold": "This important file is already available",
+        "actual": "[RU_EN:BOOTSTRAP] Этот важный файл уже доступен",
+        "correct": false,
+        "adapterId": "bootstrap-ru_en",
+        "verdict": "TRANSLATION_LOW_CONFIDENCE",
+        "purpose": "сохранность: старый правильный ответ должен остаться"
+      },
+      {
+        "id": "p65-q2",
+        "source": "Этот важный файл уже не доступен",
+        "gold": "This important file is no longer available",
+        "actual": "[RU_EN:BOOTSTRAP] Этот важный файл уже не доступен",
+        "correct": false,
+        "adapterId": "bootstrap-ru_en",
+        "verdict": "TRANSLATION_LOW_CONFIDENCE",
+        "purpose": "приобретение: новый противоположный ответ"
+      },
+      {
+        "id": "p65-q3",
+        "source": "Этот важный файл уже доступен!",
+        "gold": "This important file is already available",
+        "actual": "[RU_EN:BOOTSTRAP] Этот важный файл уже доступен!",
+        "correct": false,
+        "adapterId": "bootstrap-ru_en",
+        "verdict": "TRANSLATION_LOW_CONFIDENCE",
+        "purpose": "контроль дубликата: ожидается тот же ответ, что у истории"
+      }
+    ]
+  },
+  "panelArmA": {
+    "panel": "панель плеча A",
+    "all": 3,
+    "answered": 2,
+    "correct": 2,
+    "correctOverAll": 0.6666666666666666,
+    "answeredOverAll": 0.6666666666666666,
+    "correctOverAnswered": 1,
+    "rows": [
+      {
+        "id": "p65-q1",
+        "source": "Этот важный файл уже доступен",
+        "gold": "This important file is already available",
+        "actual": "This important file is already available",
+        "correct": true,
+        "adapterId": "executor-ru_en-exact-source",
+        "verdict": "TRANSLATED",
+        "purpose": "сохранность: старый правильный ответ должен остаться"
+      },
+      {
+        "id": "p65-q2",
+        "source": "Этот важный файл уже не доступен",
+        "gold": "This important file is no longer available",
+        "actual": "[RU_EN:BOOTSTRAP] Этот важный файл уже не доступен",
+        "correct": false,
+        "adapterId": "bootstrap-ru_en",
+        "verdict": "TRANSLATION_LOW_CONFIDENCE",
+        "purpose": "приобретение: новый противоположный ответ"
+      },
+      {
+        "id": "p65-q3",
+        "source": "Этот важный файл уже доступен!",
+        "gold": "This important file is already available",
+        "actual": "This important file is already available",
+        "correct": true,
+        "adapterId": "executor-ru_en-exact-source",
+        "verdict": "TRANSLATED",
+        "purpose": "контроль дубликата: ожидается тот же ответ, что у истории"
+      }
+    ]
+  },
+  "panelArmB": {
+    "panel": "панель плеча B",
+    "all": 3,
+    "answered": 3,
+    "correct": 3,
+    "correctOverAll": 1,
+    "answeredOverAll": 1,
+    "correctOverAnswered": 1,
+    "rows": [
+      {
+        "id": "p65-q1",
+        "source": "Этот важный файл уже доступен",
+        "gold": "This important file is already available",
+        "actual": "This important file is already available",
+        "correct": true,
+        "adapterId": "executor-ru_en-exact-source",
+        "verdict": "TRANSLATED",
+        "purpose": "сохранность: старый правильный ответ должен остаться"
+      },
+      {
+        "id": "p65-q2",
+        "source": "Этот важный файл уже не доступен",
+        "gold": "This important file is no longer available",
+        "actual": "This important file is no longer available",
+        "correct": true,
+        "adapterId": "executor-ru_en-exact-source",
+        "verdict": "TRANSLATED",
+        "purpose": "приобретение: новый противоположный ответ"
+      },
+      {
+        "id": "p65-q3",
+        "source": "Этот важный файл уже доступен!",
+        "gold": "This important file is already available",
+        "actual": "This important file is already available",
+        "correct": true,
+        "adapterId": "executor-ru_en-exact-source",
+        "verdict": "TRANSLATED",
+        "purpose": "контроль дубликата: ожидается тот же ответ, что у истории"
+      }
+    ]
+  },
+  "admission": {
+    "armA": [
+      {
+        "candidateId": "P65-t02",
+        "candidateSource": "Этот важный файл уже не доступен",
+        "maxOverlapWithHistory": 0.8333333333333334,
+        "threshold": 0.7,
+        "passedProductFilter": false,
+        "manifestPresent": true,
+        "manifestValid": true,
+        "manifestFailures": [],
+        "exceptionEnabled": false,
+        "exceptionApplied": false,
+        "admitted": false,
+        "outcome": "ОТКЛОНЁН_КАК_ПОЧТИ_ДУБЛИКАТ",
+        "reason": "похожесть 0.8333 не ниже порога 0.70; в этом плече исключений нет"
+      },
+      {
+        "candidateId": "P65-t03",
+        "candidateSource": "Этот важный файл уже доступен!",
+        "maxOverlapWithHistory": 1,
+        "threshold": 0.7,
+        "passedProductFilter": false,
+        "manifestPresent": false,
+        "manifestValid": false,
+        "manifestFailures": [
+          "паспорта противопоставления нет"
+        ],
+        "exceptionEnabled": false,
+        "exceptionApplied": false,
+        "admitted": false,
+        "outcome": "ОТКЛОНЁН_КАК_ПОЧТИ_ДУБЛИКАТ",
+        "reason": "похожесть 1.0000 не ниже порога 0.70; в этом плече исключений нет"
+      }
+    ],
+    "armB": [
+      {
+        "candidateId": "P65-t02",
+        "candidateSource": "Этот важный файл уже не доступен",
+        "maxOverlapWithHistory": 0.8333333333333334,
+        "threshold": 0.7,
+        "passedProductFilter": false,
+        "manifestPresent": true,
+        "manifestValid": true,
+        "manifestFailures": [],
+        "exceptionEnabled": true,
+        "exceptionApplied": true,
+        "admitted": true,
+        "outcome": "ДОПУЩЕН_ПО_ПАСПОРТУ_ПРОТИВОПОСТАВЛЕНИЯ",
+        "reason": "похожесть 0.8333 не ниже порога 0.70, но паспорт противопоставления действителен: ссылка на урок P65-t01, изменённый закон polarity, обе стороны проверены вручную"
+      },
+      {
+        "candidateId": "P65-t03",
+        "candidateSource": "Этот важный файл уже доступен!",
+        "maxOverlapWithHistory": 1,
+        "threshold": 0.7,
+        "passedProductFilter": false,
+        "manifestPresent": false,
+        "manifestValid": false,
+        "manifestFailures": [
+          "паспорта противопоставления нет"
+        ],
+        "exceptionEnabled": true,
+        "exceptionApplied": false,
+        "admitted": false,
+        "outcome": "ОТКЛОНЁН_КАК_ПОЧТИ_ДУБЛИКАТ",
+        "reason": "похожесть 1.0000 не ниже порога 0.70, исключение не выдано: паспорта противопоставления нет"
+      }
+    ]
+  },
+  "duplicateControl": {
+    "candidateId": "P65-t03",
+    "note": "дубликат отличается от истории только знаком препинания; знак препинания отбрасывается при разбиении на слова, поэтому мера похожести равна 1,0",
+    "admittedInArmA": false,
+    "admittedInArmB": false,
+    "verdict": "контроль выдержан: не прошёл ни в одном плече"
+  },
+  "edgeControl": [
+    {
+      "case": "край 1: паспорт есть, но обе стороны не проверены",
+      "candidateId": "P65-t02",
+      "manifestPresent": true,
+      "failures": [
+        "обе стороны не отмечены как проверенные"
+      ],
+      "wouldBeAdmittedByException": false,
+      "note": "исключение не выдано: обе стороны не отмечены как проверенные"
+    },
+    {
+      "case": "край 2: изменённый закон назван неизвестным словом",
+      "candidateId": "P65-t02",
+      "manifestPresent": true,
+      "failures": [
+        "изменённый закон назван недопустимо: 'unknown' (разрешены polarity, order, quantity)"
+      ],
+      "wouldBeAdmittedByException": false,
+      "note": "исключение не выдано: изменённый закон назван недопустимо: 'unknown' (разрешены polarity, order, quantity)"
+    },
+    {
+      "case": "край 3: ссылка на урок, которого в истории нет",
+      "candidateId": "P65-t02",
+      "manifestPresent": true,
+      "failures": [
+        "ссылка на старый урок не найдена в истории обучения: 'P65-t99'"
+      ],
+      "wouldBeAdmittedByException": false,
+      "note": "исключение не выдано: ссылка на старый урок не найдена в истории обучения: 'P65-t99'"
+    },
+    {
+      "case": "край 4: паспорта нет вовсе",
+      "candidateId": "P65-t02",
+      "manifestPresent": false,
+      "failures": [
+        "паспорта противопоставления нет"
+      ],
+      "wouldBeAdmittedByException": false,
+      "note": "исключение не выдано: паспорта противопоставления нет"
+    },
+    {
+      "case": "край 5: паспорт есть, но перевод совпадает со старым уроком",
+      "candidateId": "P65-t02",
+      "manifestPresent": true,
+      "failures": [
+        "перевод совпадает со старым уроком: изменённого закона в паре нет"
+      ],
+      "wouldBeAdmittedByException": false,
+      "note": "исключение не выдано: перевод совпадает со старым уроком: изменённого закона в паре нет"
+    }
+  ],
+  "retainedAndGained": {
+    "note": "считается сохранность старого правильного ответа и появление нового противоположного, а не число принятых строк",
+    "oldAnswerRetainedArmA": true,
+    "oldAnswerRetainedArmB": true,
+    "newOppositeAnswerArmA": false,
+    "newOppositeAnswerArmB": true,
+    "gainedCasesArmA": [
+      "p65-q1 (сохранность: старый правильный ответ должен остаться)",
+      "p65-q3 (контроль дубликата: ожидается тот же ответ, что у истории)"
+    ],
+    "lostCasesArmA": [],
+    "gainedCasesArmB": [
+      "p65-q1 (сохранность: старый правильный ответ должен остаться)",
+      "p65-q2 (приобретение: новый противоположный ответ)",
+      "p65-q3 (контроль дубликата: ожидается тот же ответ, что у истории)"
+    ],
+    "lostCasesArmB": [],
+    "gainedArmBoverArmA": [
+      "p65-q2 (приобретение: новый противоположный ответ)"
+    ],
+    "lostArmBoverArmA": [],
+    "wrongLawAccepted": {
+      "note": "ответ, который уверенно отдаёт противоположный по смыслу перевод, считается принятием неверного закона",
+      "armA": [
+        {
+          "id": "p65-q2",
+          "actual": "[RU_EN:BOOTSTRAP] Этот важный файл уже не доступен",
+          "oppositeMeaningReturned": false,
+          "note": "перевод старого урока на эту строку не выдан"
+        }
+      ],
+      "armB": [
+        {
+          "id": "p65-q2",
+          "actual": "This important file is no longer available",
+          "oppositeMeaningReturned": false,
+          "note": "перевод старого урока на эту строку не выдан"
+        }
+      ]
+    }
+  },
+  "manualManifestCost": {
+    "manifestsRequired": 1,
+    "manifestsPerAdmittedContrastRow": 1,
+    "handAuthoredFieldsPerManifest": 4,
+    "automatedSemanticNoveltyJudge": false,
+    "statement": "паспорт противопоставления заполняется человеком до сравнения; опыт НЕ доказывает автоматическую оценку новизны смысла и не содержит такого судьи"
+  },
+  "budget": {
+    "planned": {
+      "historyLessonsPerArm": 1,
+      "admissionAttemptsPerArm": 2,
+      "lessonCeilingTotal": 6,
+      "ordinaryFlowCalls": 9,
+      "arms": 2
+    },
+    "actual": {
+      "nativeTrainCalls": 3,
+      "nativeTrainedRows": 3,
+      "trainedRowsArmA": 1,
+      "trainedRowsArmB": 2,
+      "admissionAttempts": 4,
+      "ordinaryFlowCalls": 9,
+      "predicateOnlyChecks": 5,
+      "restoreOperations": 0
+    },
+    "extraOperations": []
+  },
+  "resources": {
+    "totalElapsedMs": 2191.3639,
+    "armAElapsedMs": 418.3876,
+    "armBElapsedMs": 9.2228,
+    "armATrainElapsedMs": 416.5748,
+    "armBTrainElapsedMs": 6.133,
+    "armAAllocatedBytes": 364944,
+    "armBAllocatedBytes": 298064,
+    "allocatedBytesDeltaBminusA": -66880,
+    "managedHeapBytesAtEnd": 2065048,
+    "processPeakWorkingSetBytes": 41455616,
+    "processPeakPagedMemoryBytes": 12304384,
+    "totalProcessorTimeMs": 1140.625,
+    "note": "один прогон, без прогрева; разница по времени между плечами не объясняется и причиной не объявляется"
+  },
+  "stateSize": {
+    "coldMemoryPairs": 0,
+    "armAMemoryPairs": 3,
+    "armBMemoryPairs": 6,
+    "armAExactSourceEntries": 1,
+    "armBExactSourceEntries": 2
+  },
+  "modelAndFlowLevels": {
+    "modelLayersTotal": null,
+    "modelLayersTrainable": null,
+    "modelLayersNote": "не применимо: обучается дискретная память единицы, нейронной сети и слоёв в этом механизме нет",
+    "unitFlowLevels": [
+      "уровень 5 ILearningMachine<TranslationDomain>: TranslationMachine (writer)",
+      "уровень 4 ILogicalOrchestrator: внутренний оркестратор перевода (consumer)",
+      "уровень 3 ILogicalFlow<TranslationRoutingRequest>: TranslationRoutingFlow, идентификатор translation-routing-flow",
+      "уровень 2 ILogicalUnit: SemanticTokenizerUnit, ExecutorUnit(ru_en), QualityVerifierUnit"
+    ],
+    "executedDepth": "все четыре уровня пройдены в каждом обычном проходе; состав уровней в плечах не менялся",
+    "levelsChangedByFactor": false
+  },
+  "selfCheckFailures": []
+}

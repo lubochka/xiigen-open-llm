@@ -1,0 +1,17 @@
+<Project>
+  <!-- This file is supplied to each ProjectReference instance by the single build.
+       Hash actual Compile inputs immediately before the compiler consumes them. -->
+  <Target Name="RecordQ130CompileInputs" BeforeTargets="CoreCompile" Condition="'$(Q130EvidenceRoot)' != ''">
+    <ItemGroup>
+      <_Q130Inputs Include="@(Compile->'%(FullPath)');$(MSBuildProjectFullPath);$(MSBuildAllProjects)" />
+    </ItemGroup>
+    <GetFileHash Files="@(_Q130Inputs)" Algorithm="SHA256">
+      <Output TaskParameter="Items" ItemName="_Q130HashedInputs" />
+    </GetFileHash>
+    <WriteLinesToFile File="$(Q130EvidenceRoot)/$(AssemblyName)-$(TargetFramework)-$(Configuration).inputs.txt"
+                      Lines="@(_Q130HashedInputs->'%(FullPath)|%(FileHash)')" Overwrite="false" Encoding="UTF-8" />
+    <WriteLinesToFile File="$(Q130EvidenceRoot)/$(AssemblyName)-$(TargetFramework)-$(Configuration).properties.txt"
+                      Lines="Project=$(MSBuildProjectFullPath);Configuration=$(Configuration);TargetFramework=$(TargetFramework);AssemblyName=$(AssemblyName);DefineConstants=$(DefineConstants);LangVersion=$(LangVersion);Optimize=$(Optimize);TargetPath=$(TargetPath)"
+                      Overwrite="false" Encoding="UTF-8" />
+  </Target>
+</Project>

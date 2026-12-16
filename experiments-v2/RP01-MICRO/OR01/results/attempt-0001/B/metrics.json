@@ -1,0 +1,249 @@
+{
+  "experimentId": "E-DPO-SFT-ORDER",
+  "arm": "B",
+  "compiledVariant": "B",
+  "order": [
+    "S1",
+    "S2",
+    "preference"
+  ],
+  "sharedStart": {
+    "bundle": "C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/_shared-learned-starts/h512-order-mixed/v1/bundle.json",
+    "learningQualified": true,
+    "commonUpdatesHere": 0,
+    "commonReadoutsHere": 0,
+    "startWeightsSha256": "174db7b794513e7479536881ca14aa1756baeb49e3c32313738175744df81256",
+    "supervisedOptimizerStepImported": 1000,
+    "preferenceOptimizerStepInitial": 0
+  },
+  "stages": [
+    {
+      "ordinal": 1,
+      "stage": "supervised",
+      "ids": [
+        "S1"
+      ],
+      "loss": 0.011226887,
+      "wallMs": 1304.1922,
+      "allocatedBytes": 368320632,
+      "weightDelta": {
+        "values": 53248,
+        "l2": 0.020809576208221846,
+        "maxAbsolute": 0.0005153268575668335
+      },
+      "preferenceOptimizerStep": 0,
+      "supervisedOptimizerStep": 1001
+    },
+    {
+      "ordinal": 2,
+      "stage": "supervised",
+      "ids": [
+        "S2"
+      ],
+      "loss": 0.013137922,
+      "wallMs": 1339.8354,
+      "allocatedBytes": 367887760,
+      "weightDelta": {
+        "values": 53248,
+        "l2": 0.017515352253475752,
+        "maxAbsolute": 0.0005064569413661957
+      },
+      "preferenceOptimizerStep": 0,
+      "supervisedOptimizerStep": 1002
+    },
+    {
+      "ordinal": 3,
+      "stage": "preference",
+      "ids": [
+        "D-T1",
+        "D-T2"
+      ],
+      "metrics": {
+        "Step": 1,
+        "Loss": 0.28123897,
+        "ChosenReward": 24.006386,
+        "RejectedReward": 22.54255,
+        "RewardMargin": 1.4638367,
+        "Accuracy": 1,
+        "ObjectiveVersion": "response-sum-softplus-signal-weighted-v3"
+      },
+      "wallMs": 18002.1477,
+      "allocatedBytes": 3710471768,
+      "timing": {
+        "Step": 1,
+        "Outcome": "RETURNED",
+        "ElapsedMilliseconds": 18001.6812,
+        "VectorBatchesCompleted": 2,
+        "ReferenceForward": {
+          "StartedCalls": 4,
+          "CompletedCalls": 4,
+          "CompletedMilliseconds": 4883.3633,
+          "IncompleteCalls": 0
+        },
+        "PolicyForward": {
+          "StartedCalls": 4,
+          "CompletedCalls": 4,
+          "CompletedMilliseconds": 4575.0344000000005,
+          "IncompleteCalls": 0
+        },
+        "Backward": {
+          "StartedCalls": 4,
+          "CompletedCalls": 4,
+          "CompletedMilliseconds": 4757.337100000001,
+          "IncompleteCalls": 0
+        },
+        "ApplyOptimizer": {
+          "StartedCalls": 1,
+          "CompletedCalls": 1,
+          "CompletedMilliseconds": 542.8171,
+          "IncompleteCalls": 0
+        }
+      },
+      "weightDelta": {
+        "values": 53248,
+        "l2": 0.002307380145010916,
+        "maxAbsolute": 1.0073184967041016E-05
+      },
+      "preferenceOptimizerStep": 1,
+      "supervisedOptimizerStep": 1002
+    }
+  ],
+  "finalSteps": {
+    "preference": 1,
+    "supervised": 1002
+  },
+  "negativeControls": {
+    "frozenReferenceUnchanged": true,
+    "frozenBaseUnchanged": true,
+    "recipientStillValid": true
+  },
+  "diagTrain": {
+    "before": [
+      {
+        "id": "D-T1",
+        "score": {
+          "ResponseTargets": 33,
+          "CorrectTargets": 33,
+          "ResponseExact": true,
+          "MeanNll": 0.00085286517,
+          "MeanGoldRank": 1
+        }
+      },
+      {
+        "id": "D-T2",
+        "score": {
+          "ResponseTargets": 33,
+          "CorrectTargets": 33,
+          "ResponseExact": true,
+          "MeanNll": 0.0009121961,
+          "MeanGoldRank": 1
+        }
+      },
+      {
+        "id": "S1",
+        "score": {
+          "ResponseTargets": 51,
+          "CorrectTargets": 51,
+          "ResponseExact": true,
+          "MeanNll": 0.00083031284,
+          "MeanGoldRank": 1
+        }
+      },
+      {
+        "id": "S2",
+        "score": {
+          "ResponseTargets": 51,
+          "CorrectTargets": 51,
+          "ResponseExact": true,
+          "MeanNll": 0.0007639727,
+          "MeanGoldRank": 1
+        }
+      }
+    ],
+    "after": [
+      {
+        "id": "D-T1",
+        "score": {
+          "ResponseTargets": 33,
+          "CorrectTargets": 33,
+          "ResponseExact": true,
+          "MeanNll": 0.0010041454,
+          "MeanGoldRank": 1
+        }
+      },
+      {
+        "id": "D-T2",
+        "score": {
+          "ResponseTargets": 33,
+          "CorrectTargets": 33,
+          "ResponseExact": true,
+          "MeanNll": 0.0011023788,
+          "MeanGoldRank": 1
+        }
+      },
+      {
+        "id": "S1",
+        "score": {
+          "ResponseTargets": 51,
+          "CorrectTargets": 51,
+          "ResponseExact": true,
+          "MeanNll": 0.00086703146,
+          "MeanGoldRank": 1
+        }
+      },
+      {
+        "id": "S2",
+        "score": {
+          "ResponseTargets": 51,
+          "CorrectTargets": 51,
+          "ResponseExact": true,
+          "MeanNll": 0.00078022026,
+          "MeanGoldRank": 1
+        }
+      }
+    ],
+    "forwards": 8
+  },
+  "evaluation": {
+    "beforeState": "B0",
+    "beforeReceipt": "C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/OR01/results/attempt-0001\\B\\evaluation\\B0\\evaluation-receipt.json",
+    "beforeError": null,
+    "afterState": "B1",
+    "afterReceipt": "C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/OR01/results/attempt-0001\\B\\evaluation\\B1\\evaluation-receipt.json",
+    "afterError": null
+  },
+  "candidates": {
+    "initial": {
+      "path": "C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/OR01/results/attempt-0001/B/checkpoints/initial.weights.bin",
+      "sha256": "d0c1af83fc39ed99873e1e2d6099aabc30b9e0f8220471c2aaff9785e50811b0"
+    },
+    "final": {
+      "path": "C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/OR01/results/attempt-0001/B/checkpoints/final.weights.bin",
+      "sha256": "7d9f89b5f6e8c9b5ac35eacca6555ad318e74f6599b4eb1317aba9684722bd0a"
+    },
+    "finalAdapterValuesSha256": "b7779ea59150e1c04bd098c31e3b36c75f90d886a584a5fbf5875bb9547b826f",
+    "deltaFromStart": {
+      "values": 53248,
+      "l2": 0.03161401350602878,
+      "maxAbsolute": 0.0010288655757904053
+    }
+  },
+  "costs": {
+    "stageWallMs": 20646.175300000003,
+    "peakWorkingSetBytes": 924786688,
+    "totalProcessorMs": 152359.375
+  },
+  "budgetActual": {
+    "preferenceUpdates": 1,
+    "supervisedUpdates": 2,
+    "preferenceForwards": 8,
+    "preferenceBackwards": 4,
+    "supervisedForwards": 2,
+    "supervisedBackwards": 2,
+    "diagTrainForwards": 8,
+    "evaluationStates": 2
+  },
+  "startedUtc": "2026-10-21T22:19:53.8777932+00:00",
+  "completedUtc": "2026-10-21T22:22:38.5598613+00:00",
+  "limitation": "One preference update over two pinned pairs and two supervised lessons after a shared start; the exam panel is a near transfer."
+}

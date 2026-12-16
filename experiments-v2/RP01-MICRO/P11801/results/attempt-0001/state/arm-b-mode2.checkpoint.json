@@ -1,0 +1,72 @@
+{
+  "SchemaVersion": 3,
+  "MachineId": "orchestration-plan-machine",
+  "DomainTag": "ProjectWikiDomain.OrchestrationPlan",
+  "Version": "0.1.1",
+  "ExportedAtUtc": "2026-11-02T23:40:11.9224882+00:00",
+  "FlowGroundingKnn": [],
+  "FlowGroundingWeights": {},
+  "KnnStore": [
+    {
+      "PairId": "00-b",
+      "Mode": "Mode2Generalization",
+      "Prompt": "validate payment ledger release",
+      "Chosen": {
+        "FlowRef": "LAB-B",
+        "Title": "Receipt plan",
+        "SourcePath": "simulation:IDENTITY/00-b",
+        "PlanText": "Validate payment, then notify the owner."
+      },
+      "RejectedText": "Release the receipt before validating payment.",
+      "ExpectedRouteMode": "Mode2Generalization",
+      "ExpectedBoundarySource": "Classifier",
+      "ExpectedMlGenerated": true,
+      "ExpectedIntentKind": "ImplementationExecutionRequest",
+      "FlowRef": "LAB-B",
+      "SourceBundleId": "simulation:IDENTITY/00-b",
+      "IsHeldOut": false
+    },
+    {
+      "PairId": "10-a",
+      "Mode": "Mode2Generalization",
+      "Prompt": "validate payment approval ledger archive audit compliance evidence journal record retention reconciliation balance account transaction customer invoice consent signature security trace backup version timestamp report settlement currency receipt notification queue pending review deadline exception checksum authorization persist recovery replica durability log history status monitoring integrity",
+      "Chosen": {
+        "FlowRef": "LAB-A",
+        "Title": "Approval ledger plan",
+        "SourcePath": "simulation:IDENTITY/10-a",
+        "PlanText": "Validate approval before writing the ledger; preserve the approval record."
+      },
+      "RejectedText": "Write the ledger without validating approval.",
+      "ExpectedRouteMode": "Mode2Generalization",
+      "ExpectedBoundarySource": "Classifier",
+      "ExpectedMlGenerated": true,
+      "ExpectedIntentKind": "ImplementationExecutionRequest",
+      "FlowRef": "LAB-A",
+      "SourceBundleId": "simulation:IDENTITY/10-a",
+      "IsHeldOut": false
+    }
+  ],
+  "PatternMap": {
+    "simulation:IDENTITY/00-b": [
+      "00-b"
+    ],
+    "simulation:IDENTITY/10-a": [
+      "10-a"
+    ]
+  },
+  "HumanExplanationKnn": [],
+  "HumanExplanationPatternMap": {},
+  "TrainedPairIds": [
+    "00-b",
+    "10-a"
+  ],
+  "Mode1PromotedPairIds": [],
+  "Mode2PromotedPairIds": [
+    "00-b",
+    "10-a"
+  ],
+  "Mode3PromotedPairIds": [],
+  "OrchestrationLoop": null,
+  "TrainingProgressScore": 0.052000000000000005,
+  "LastEvaluationGate": null
+}

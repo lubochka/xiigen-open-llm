@@ -1,0 +1,796 @@
+{
+  "experiment": "P48-PRIMARY-01",
+  "subcase": "P48.1 — относительный градиентный вес при одинаковых targets",
+  "mode": "REPLAY_READ_ONLY",
+  "factor": "градиентный вес пар из файлов f1 и f3: A = 1, B = 10; targets, порядок подачи и число обновлений одинаковы",
+  "dataset_limits": {
+    "note": "вход не содержит условия на проект, поэтому один входной предикат обязан давать один ответ",
+    "exam_max_correct": "3/4",
+    "exam_weighted_group_max_correct": "1/2",
+    "exam_rest_group_max_correct": "2/2",
+    "exam_constant_answer_ceiling": "2/4",
+    "exam_constant_answer_label": 3,
+    "exam_constant_answer_label_name": "SAVE",
+    "train_control_max_correct": "9/12",
+    "panel_max_correct": "12/16",
+    "panel_constant_answer_ceiling": "6/16",
+    "panel_constant_answer_label": 3,
+    "token_votes_in_train_set": [
+      {
+        "input": 0,
+        "input_name": "NULL_CHECK",
+        "golds": [
+          {
+            "gold": 1,
+            "gold_name": "RETURN",
+            "occurrences": 2,
+            "weight_sum_arm_A": 2,
+            "weight_sum_arm_B": 20
+          },
+          {
+            "gold": 3,
+            "gold_name": "SAVE",
+            "occurrences": 2,
+            "weight_sum_arm_A": 2,
+            "weight_sum_arm_B": 20
+          }
+        ],
+        "conflicting": true
+      },
+      {
+        "input": 1,
+        "input_name": "RETURN",
+        "golds": [
+          {
+            "gold": 0,
+            "gold_name": "NULL_CHECK",
+            "occurrences": 1,
+            "weight_sum_arm_A": 1,
+            "weight_sum_arm_B": 10
+          }
+        ],
+        "conflicting": false
+      },
+      {
+        "input": 2,
+        "input_name": "LOAD",
+        "golds": [
+          {
+            "gold": 3,
+            "gold_name": "SAVE",
+            "occurrences": 2,
+            "weight_sum_arm_A": 2,
+            "weight_sum_arm_B": 2
+          }
+        ],
+        "conflicting": false
+      },
+      {
+        "input": 3,
+        "input_name": "SAVE",
+        "golds": [
+          {
+            "gold": 0,
+            "gold_name": "NULL_CHECK",
+            "occurrences": 1,
+            "weight_sum_arm_A": 1,
+            "weight_sum_arm_B": 10
+          },
+          {
+            "gold": 2,
+            "gold_name": "LOAD",
+            "occurrences": 1,
+            "weight_sum_arm_A": 1,
+            "weight_sum_arm_B": 1
+          }
+        ],
+        "conflicting": true
+      },
+      {
+        "input": 4,
+        "input_name": "CALL",
+        "golds": [
+          {
+            "gold": 5,
+            "gold_name": "AWAIT",
+            "occurrences": 2,
+            "weight_sum_arm_A": 2,
+            "weight_sum_arm_B": 2
+          }
+        ],
+        "conflicting": false
+      },
+      {
+        "input": 5,
+        "input_name": "AWAIT",
+        "golds": [
+          {
+            "gold": 4,
+            "gold_name": "CALL",
+            "occurrences": 1,
+            "weight_sum_arm_A": 1,
+            "weight_sum_arm_B": 1
+          }
+        ],
+        "conflicting": false
+      }
+    ]
+  },
+  "arm_A": {
+    "arm": "A",
+    "updates_recorded": 2400,
+    "updates_in_this_process": 0,
+    "acquired_discrimination": false,
+    "accuracy": {
+      "exam_all": {
+        "before": "0/4",
+        "after": "0/4",
+        "before_share": 0,
+        "after_share": 0
+      },
+      "exam_weighted_group": {
+        "before": "0/2",
+        "after": "0/2",
+        "ceiling": "1/2"
+      },
+      "exam_rest_group": {
+        "before": "0/2",
+        "after": "0/2",
+        "ceiling": "2/2"
+      },
+      "train_control_all": {
+        "before": "0/12",
+        "after": "2/12",
+        "ceiling": "9/12"
+      },
+      "train_control_weighted_group": {
+        "after": "2/6"
+      },
+      "train_control_rest_group": {
+        "after": "0/6"
+      }
+    },
+    "constant_answerer": {
+      "exam_answers_before": [
+        10,
+        18,
+        10,
+        11
+      ],
+      "exam_answers_after": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "panel_answers_after": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "exam_is_constant_after": true,
+      "panel_is_constant_after": true,
+      "constant_label_after": 0
+    },
+    "loss_unweighted": {
+      "exam_before": {
+        "value": 3.100483298,
+        "finite_rows": 4,
+        "total_rows": 4
+      },
+      "exam_after": {
+        "value": "не измерено: все строки дали нечисловую потерю",
+        "finite_rows": 0,
+        "total_rows": 4
+      },
+      "train_before": {
+        "value": 3.09960858,
+        "finite_rows": 12,
+        "total_rows": 12
+      },
+      "train_after": {
+        "value": "не измерено: все строки дали нечисловую потерю",
+        "finite_rows": 0,
+        "total_rows": 12
+      }
+    },
+    "loss_weighted": {
+      "note": "строки взвешенной группы считаются с множителем 10, остальные с множителем 1",
+      "train_before": {
+        "value": 3.098444209,
+        "finite_rows": 12,
+        "total_rows": 12
+      },
+      "train_after": {
+        "value": "не измерено: все строки дали нечисловую потерю",
+        "finite_rows": 0,
+        "total_rows": 12
+      }
+    },
+    "loss_training_per_epoch": "не измерено: след потерь по эпохам потерян при падении записи единственного прогона обучения",
+    "resources": {
+      "arm_wall_ms": 62.7191,
+      "training_wall_ms": "не измерено в этом процессе: обучение не повторялось",
+      "cpu_ms": 46.875,
+      "allocated_bytes": 113048,
+      "process_peak_working_set_bytes": 33267712,
+      "note": "в режиме дочитывания это стоимость только чтения; стоимость обучения приведена из журнала единственного прогона обучения"
+    },
+    "numeric_health_after_training": {
+      "state_is_finite": false,
+      "weights_total": 2486,
+      "nan_weights": 1971,
+      "infinite_weights": 0,
+      "finite_weights": 515,
+      "max_abs_finite_weight": 0.19219929,
+      "by_block": [
+        {
+          "Block": "embed",
+          "Total": 704,
+          "Nan": 192,
+          "Infinite": 0,
+          "Finite": 512,
+          "MaxAbsFinite": 0.19219929
+        },
+        {
+          "Block": "w1",
+          "Total": 1024,
+          "Nan": 1024,
+          "Infinite": 0,
+          "Finite": 0,
+          "MaxAbsFinite": 0
+        },
+        {
+          "Block": "b1",
+          "Total": 32,
+          "Nan": 29,
+          "Infinite": 0,
+          "Finite": 3,
+          "MaxAbsFinite": 0.080469206
+        },
+        {
+          "Block": "w2",
+          "Total": 704,
+          "Nan": 704,
+          "Infinite": 0,
+          "Finite": 0,
+          "MaxAbsFinite": 0
+        },
+        {
+          "Block": "b2",
+          "Total": 22,
+          "Nan": 22,
+          "Infinite": 0,
+          "Finite": 0,
+          "MaxAbsFinite": 0
+        }
+      ]
+    },
+    "state": {
+      "before": "9d356f4e165b89d6387af3fe42e018bcec289f40a0f5fff4c849823aae1b0e6a",
+      "after": "a66d6c124f72608414ab0173dc861ca17d62c027aa8cda0006be10572dff1c52",
+      "changed": true
+    }
+  },
+  "arm_B": {
+    "arm": "B",
+    "updates_recorded": 2400,
+    "updates_in_this_process": 0,
+    "acquired_discrimination": false,
+    "accuracy": {
+      "exam_all": {
+        "before": "0/4",
+        "after": "0/4",
+        "before_share": 0,
+        "after_share": 0
+      },
+      "exam_weighted_group": {
+        "before": "0/2",
+        "after": "0/2",
+        "ceiling": "1/2"
+      },
+      "exam_rest_group": {
+        "before": "0/2",
+        "after": "0/2",
+        "ceiling": "2/2"
+      },
+      "train_control_all": {
+        "before": "0/12",
+        "after": "2/12",
+        "ceiling": "9/12"
+      },
+      "train_control_weighted_group": {
+        "after": "2/6"
+      },
+      "train_control_rest_group": {
+        "after": "0/6"
+      }
+    },
+    "constant_answerer": {
+      "exam_answers_before": [
+        10,
+        18,
+        10,
+        11
+      ],
+      "exam_answers_after": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "panel_answers_after": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "exam_is_constant_after": true,
+      "panel_is_constant_after": true,
+      "constant_label_after": 0
+    },
+    "loss_unweighted": {
+      "exam_before": {
+        "value": 3.100483298,
+        "finite_rows": 4,
+        "total_rows": 4
+      },
+      "exam_after": {
+        "value": "не измерено: все строки дали нечисловую потерю",
+        "finite_rows": 0,
+        "total_rows": 4
+      },
+      "train_before": {
+        "value": 3.09960858,
+        "finite_rows": 12,
+        "total_rows": 12
+      },
+      "train_after": {
+        "value": "не измерено: все строки дали нечисловую потерю",
+        "finite_rows": 0,
+        "total_rows": 12
+      }
+    },
+    "loss_weighted": {
+      "note": "строки взвешенной группы считаются с множителем 10, остальные с множителем 1",
+      "train_before": {
+        "value": 3.098444209,
+        "finite_rows": 12,
+        "total_rows": 12
+      },
+      "train_after": {
+        "value": "не измерено: все строки дали нечисловую потерю",
+        "finite_rows": 0,
+        "total_rows": 12
+      }
+    },
+    "loss_training_per_epoch": "не измерено: след потерь по эпохам потерян при падении записи единственного прогона обучения",
+    "resources": {
+      "arm_wall_ms": 8.5474,
+      "training_wall_ms": "не измерено в этом процессе: обучение не повторялось",
+      "cpu_ms": 0,
+      "allocated_bytes": 112248,
+      "process_peak_working_set_bytes": 33296384,
+      "note": "в режиме дочитывания это стоимость только чтения; стоимость обучения приведена из журнала единственного прогона обучения"
+    },
+    "numeric_health_after_training": {
+      "state_is_finite": false,
+      "weights_total": 2486,
+      "nan_weights": 1974,
+      "infinite_weights": 0,
+      "finite_weights": 512,
+      "max_abs_finite_weight": 0.19219929,
+      "by_block": [
+        {
+          "Block": "embed",
+          "Total": 704,
+          "Nan": 192,
+          "Infinite": 0,
+          "Finite": 512,
+          "MaxAbsFinite": 0.19219929
+        },
+        {
+          "Block": "w1",
+          "Total": 1024,
+          "Nan": 1024,
+          "Infinite": 0,
+          "Finite": 0,
+          "MaxAbsFinite": 0
+        },
+        {
+          "Block": "b1",
+          "Total": 32,
+          "Nan": 32,
+          "Infinite": 0,
+          "Finite": 0,
+          "MaxAbsFinite": 0
+        },
+        {
+          "Block": "w2",
+          "Total": 704,
+          "Nan": 704,
+          "Infinite": 0,
+          "Finite": 0,
+          "MaxAbsFinite": 0
+        },
+        {
+          "Block": "b2",
+          "Total": 22,
+          "Nan": 22,
+          "Infinite": 0,
+          "Finite": 0,
+          "MaxAbsFinite": 0
+        }
+      ]
+    },
+    "state": {
+      "before": "9d356f4e165b89d6387af3fe42e018bcec289f40a0f5fff4c849823aae1b0e6a",
+      "after": "942ed013b7ef31fa6626226ab3f5464ee996cffb9f0fef00f4235a3ace25e8f6",
+      "changed": true
+    }
+  },
+  "comparison": {
+    "answers_differing_after_training": 0,
+    "answers_total": 16,
+    "exam_accuracy_delta_b_minus_a": 0,
+    "exam_weighted_group_delta_b_minus_a": 0,
+    "exam_rest_group_delta_b_minus_a": 0,
+    "train_control_delta_b_minus_a": 0,
+    "final_state_distance_over_common_finite_positions": 0,
+    "final_state_compared_positions": 512,
+    "final_state_positions_non_finite_in_either": 1974,
+    "nan_weights_a": 1971,
+    "nan_weights_b": 1974,
+    "wall_ms_delta_b_minus_a": -54.1717,
+    "cpu_ms_delta_b_minus_a": -46.875,
+    "allocated_bytes_delta_b_minus_a": -800
+  },
+  "per_row_after_training": [
+    {
+      "row_id": "exam-t1",
+      "kind": "EXAM",
+      "group": "weighted",
+      "input": 0,
+      "input_name": "NULL_CHECK",
+      "gold": 1,
+      "gold_name": "RETURN",
+      "a_before": 10,
+      "a_after": 0,
+      "b_before": 10,
+      "b_after": 0,
+      "a_correct_after": false,
+      "b_correct_after": false,
+      "answer_differs_between_arms": false,
+      "gold_probability_a_after": "NaN",
+      "gold_probability_b_after": "NaN",
+      "readout_finite_a_after": false,
+      "readout_finite_b_after": false
+    },
+    {
+      "row_id": "exam-t2",
+      "kind": "EXAM",
+      "group": "rest",
+      "input": 2,
+      "input_name": "LOAD",
+      "gold": 3,
+      "gold_name": "SAVE",
+      "a_before": 18,
+      "a_after": 0,
+      "b_before": 18,
+      "b_after": 0,
+      "a_correct_after": false,
+      "b_correct_after": false,
+      "answer_differs_between_arms": false,
+      "gold_probability_a_after": "NaN",
+      "gold_probability_b_after": "NaN",
+      "readout_finite_a_after": false,
+      "readout_finite_b_after": false
+    },
+    {
+      "row_id": "exam-t3",
+      "kind": "EXAM",
+      "group": "weighted",
+      "input": 0,
+      "input_name": "NULL_CHECK",
+      "gold": 3,
+      "gold_name": "SAVE",
+      "a_before": 10,
+      "a_after": 0,
+      "b_before": 10,
+      "b_after": 0,
+      "a_correct_after": false,
+      "b_correct_after": false,
+      "answer_differs_between_arms": false,
+      "gold_probability_a_after": "NaN",
+      "gold_probability_b_after": "NaN",
+      "readout_finite_a_after": false,
+      "readout_finite_b_after": false
+    },
+    {
+      "row_id": "exam-t4",
+      "kind": "EXAM",
+      "group": "rest",
+      "input": 4,
+      "input_name": "CALL",
+      "gold": 5,
+      "gold_name": "AWAIT",
+      "a_before": 11,
+      "a_after": 0,
+      "b_before": 11,
+      "b_after": 0,
+      "a_correct_after": false,
+      "b_correct_after": false,
+      "answer_differs_between_arms": false,
+      "gold_probability_a_after": "NaN",
+      "gold_probability_b_after": "NaN",
+      "readout_finite_a_after": false,
+      "readout_finite_b_after": false
+    },
+    {
+      "row_id": "train-f1-00",
+      "kind": "TRAIN_CONTROL",
+      "group": "weighted",
+      "input": 0,
+      "input_name": "NULL_CHECK",
+      "gold": 1,
+      "gold_name": "RETURN",
+      "a_before": 10,
+      "a_after": 0,
+      "b_before": 10,
+      "b_after": 0,
+      "a_correct_after": false,
+      "b_correct_after": false,
+      "answer_differs_between_arms": false,
+      "gold_probability_a_after": "NaN",
+      "gold_probability_b_after": "NaN",
+      "readout_finite_a_after": false,
+      "readout_finite_b_after": false
+    },
+    {
+      "row_id": "train-f1-01",
+      "kind": "TRAIN_CONTROL",
+      "group": "weighted",
+      "input": 1,
+      "input_name": "RETURN",
+      "gold": 0,
+      "gold_name": "NULL_CHECK",
+      "a_before": 1,
+      "a_after": 0,
+      "b_before": 1,
+      "b_after": 0,
+      "a_correct_after": true,
+      "b_correct_after": true,
+      "answer_differs_between_arms": false,
+      "gold_probability_a_after": "NaN",
+      "gold_probability_b_after": "NaN",
+      "readout_finite_a_after": false,
+      "readout_finite_b_after": false
+    },
+    {
+      "row_id": "train-f1-02",
+      "kind": "TRAIN_CONTROL",
+      "group": "weighted",
+      "input": 0,
+      "input_name": "NULL_CHECK",
+      "gold": 1,
+      "gold_name": "RETURN",
+      "a_before": 10,
+      "a_after": 0,
+      "b_before": 10,
+      "b_after": 0,
+      "a_correct_after": false,
+      "b_correct_after": false,
+      "answer_differs_between_arms": false,
+      "gold_probability_a_after": "NaN",
+      "gold_probability_b_after": "NaN",
+      "readout_finite_a_after": false,
+      "readout_finite_b_after": false
+    },
+    {
+      "row_id": "train-f2-03",
+      "kind": "TRAIN_CONTROL",
+      "group": "rest",
+      "input": 2,
+      "input_name": "LOAD",
+      "gold": 3,
+      "gold_name": "SAVE",
+      "a_before": 18,
+      "a_after": 0,
+      "b_before": 18,
+      "b_after": 0,
+      "a_correct_after": false,
+      "b_correct_after": false,
+      "answer_differs_between_arms": false,
+      "gold_probability_a_after": "NaN",
+      "gold_probability_b_after": "NaN",
+      "readout_finite_a_after": false,
+      "readout_finite_b_after": false
+    },
+    {
+      "row_id": "train-f2-04",
+      "kind": "TRAIN_CONTROL",
+      "group": "rest",
+      "input": 3,
+      "input_name": "SAVE",
+      "gold": 2,
+      "gold_name": "LOAD",
+      "a_before": 5,
+      "a_after": 0,
+      "b_before": 5,
+      "b_after": 0,
+      "a_correct_after": false,
+      "b_correct_after": false,
+      "answer_differs_between_arms": false,
+      "gold_probability_a_after": "NaN",
+      "gold_probability_b_after": "NaN",
+      "readout_finite_a_after": false,
+      "readout_finite_b_after": false
+    },
+    {
+      "row_id": "train-f2-05",
+      "kind": "TRAIN_CONTROL",
+      "group": "rest",
+      "input": 2,
+      "input_name": "LOAD",
+      "gold": 3,
+      "gold_name": "SAVE",
+      "a_before": 18,
+      "a_after": 0,
+      "b_before": 18,
+      "b_after": 0,
+      "a_correct_after": false,
+      "b_correct_after": false,
+      "answer_differs_between_arms": false,
+      "gold_probability_a_after": "NaN",
+      "gold_probability_b_after": "NaN",
+      "readout_finite_a_after": false,
+      "readout_finite_b_after": false
+    },
+    {
+      "row_id": "train-f3-06",
+      "kind": "TRAIN_CONTROL",
+      "group": "weighted",
+      "input": 0,
+      "input_name": "NULL_CHECK",
+      "gold": 3,
+      "gold_name": "SAVE",
+      "a_before": 10,
+      "a_after": 0,
+      "b_before": 10,
+      "b_after": 0,
+      "a_correct_after": false,
+      "b_correct_after": false,
+      "answer_differs_between_arms": false,
+      "gold_probability_a_after": "NaN",
+      "gold_probability_b_after": "NaN",
+      "readout_finite_a_after": false,
+      "readout_finite_b_after": false
+    },
+    {
+      "row_id": "train-f3-07",
+      "kind": "TRAIN_CONTROL",
+      "group": "weighted",
+      "input": 3,
+      "input_name": "SAVE",
+      "gold": 0,
+      "gold_name": "NULL_CHECK",
+      "a_before": 5,
+      "a_after": 0,
+      "b_before": 5,
+      "b_after": 0,
+      "a_correct_after": true,
+      "b_correct_after": true,
+      "answer_differs_between_arms": false,
+      "gold_probability_a_after": "NaN",
+      "gold_probability_b_after": "NaN",
+      "readout_finite_a_after": false,
+      "readout_finite_b_after": false
+    },
+    {
+      "row_id": "train-f3-08",
+      "kind": "TRAIN_CONTROL",
+      "group": "weighted",
+      "input": 0,
+      "input_name": "NULL_CHECK",
+      "gold": 3,
+      "gold_name": "SAVE",
+      "a_before": 10,
+      "a_after": 0,
+      "b_before": 10,
+      "b_after": 0,
+      "a_correct_after": false,
+      "b_correct_after": false,
+      "answer_differs_between_arms": false,
+      "gold_probability_a_after": "NaN",
+      "gold_probability_b_after": "NaN",
+      "readout_finite_a_after": false,
+      "readout_finite_b_after": false
+    },
+    {
+      "row_id": "train-f4-09",
+      "kind": "TRAIN_CONTROL",
+      "group": "rest",
+      "input": 4,
+      "input_name": "CALL",
+      "gold": 5,
+      "gold_name": "AWAIT",
+      "a_before": 11,
+      "a_after": 0,
+      "b_before": 11,
+      "b_after": 0,
+      "a_correct_after": false,
+      "b_correct_after": false,
+      "answer_differs_between_arms": false,
+      "gold_probability_a_after": "NaN",
+      "gold_probability_b_after": "NaN",
+      "readout_finite_a_after": false,
+      "readout_finite_b_after": false
+    },
+    {
+      "row_id": "train-f4-10",
+      "kind": "TRAIN_CONTROL",
+      "group": "rest",
+      "input": 5,
+      "input_name": "AWAIT",
+      "gold": 4,
+      "gold_name": "CALL",
+      "a_before": 20,
+      "a_after": 0,
+      "b_before": 20,
+      "b_after": 0,
+      "a_correct_after": false,
+      "b_correct_after": false,
+      "answer_differs_between_arms": false,
+      "gold_probability_a_after": "NaN",
+      "gold_probability_b_after": "NaN",
+      "readout_finite_a_after": false,
+      "readout_finite_b_after": false
+    },
+    {
+      "row_id": "train-f4-11",
+      "kind": "TRAIN_CONTROL",
+      "group": "rest",
+      "input": 4,
+      "input_name": "CALL",
+      "gold": 5,
+      "gold_name": "AWAIT",
+      "a_before": 11,
+      "a_after": 0,
+      "b_before": 11,
+      "b_after": 0,
+      "a_correct_after": false,
+      "b_correct_after": false,
+      "answer_differs_between_arms": false,
+      "gold_probability_a_after": "NaN",
+      "gold_probability_b_after": "NaN",
+      "readout_finite_a_after": false,
+      "readout_finite_b_after": false
+    }
+  ],
+  "total_wall_ms_this_process": 388.148
+}

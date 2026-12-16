@@ -1,0 +1,47 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The isolated owner of the experiment of queue row 128, the requirement "the limit of completeness
+       of the search over the trained phrase memory" (PHRASE-COVERAGE-CAP-01).
+
+       The human question: when the translator composes an answer from learned
+       turns of phrase, it goes over the variants of splitting the line. The search is limited
+       by the number of completed splits. The question of the experiment: does the limit 256 lose
+       the possibility to cover the first word of the line, and does the limit 2048 return
+       this coverage.
+
+       The only factor is the number of permitted completed splits in ONE
+       parameterised copy of the composer: arm A = 256, arm B = 2048. Everything
+       else matches verbatim in the arms: the normalisation, the order of branching,
+       the choice rule, the admission thresholds, the check of the composition of the target and the learned memory.
+
+       The trainer is the product one: TranslationMachine.TrainStructuredBatchAsync →
+       ExecutorUnit.TrainOnExample. The ordinary product consumer is
+       GetOrchestratorAsync → RunAsync. The product code is not edited by a single byte:
+       the composer is COPIED into this bench, while the live product planner
+       TranslationPhraseCompositionPlanner is called only for a separate
+       reference panel.
+
+       This project does not change the old experiment nodes, the product sources, the tests and
+       the reference corpora. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>P12801Experiment</AssemblyName>
+    <RootNamespace>P12801Experiment</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <InvariantGlobalization>false</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)Program.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="C:/Projects/llm_mvp_core/27.TranslationDomain/27.TranslationDomain.csproj" />
+  </ItemGroup>
+
+</Project>

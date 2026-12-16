@@ -1,0 +1,111 @@
+{
+  "experiment_id": "P80-PRIMARY-01",
+  "subcase": "P80.1",
+  "measured_rows": 45,
+  "arm_a": {
+    "rule": "знаменатель = 6 слотов x число примеров (теоретический максимум)",
+    "numerator": 75,
+    "denominator": 270,
+    "ratio": 0.2777777777777778,
+    "counted_rows": 45,
+    "unmeasured_rows": 0
+  },
+  "arm_b": {
+    "rule": "знаменатель = число маркеров, фактически присутствовавших в сыром тексте",
+    "numerator": 75,
+    "denominator": 75,
+    "ratio": 1,
+    "counted_rows": 45,
+    "unmeasured_rows": 0
+  },
+  "zero_denominator": {
+    "rule": "строка без маркеров в сыром тексте ИСКЛЮЧАЕТСЯ из плеча B и отдельно учитывается как UNMEASURED",
+    "rows_with_no_raw_marker": 0,
+    "arm_b_excluded_rows": 0,
+    "arm_a_slots_charged_for_those_rows": 0,
+    "arm_a_slots_charged_for_markers_never_present_in_raw": 195
+  },
+  "stack_accuracy": {
+    "baseline_before_factor": 1,
+    "baseline_after_factor": 1,
+    "enhanced_before_factor": 1,
+    "enhanced_after_factor": 1,
+    "unchanged": true,
+    "why": "фактор меняет только выражение показателя сохранности; предсказания общие и считаются один раз до обоих отчётов",
+    "repeated_prediction_mismatch_rows": 0
+  },
+  "controls": [
+    {
+      "control": "control_evaluator_only_task_x",
+      "raw_text": "task x",
+      "normalized_text": "task",
+      "expected_by_passport": "A = 1/6, B = 1/1",
+      "arm_a": "1/6",
+      "arm_b": "1/1",
+      "arm_b_unmeasured_rows": 0,
+      "trains_classifier": false
+    },
+    {
+      "control": "control_raw_x",
+      "raw_text": "x",
+      "normalized_text": "",
+      "expected_by_passport": "A = 0/6, B знаменатель 0 -> UNMEASURED",
+      "arm_a": "0/6",
+      "arm_b": "UNMEASURED (знаменатель 0)",
+      "arm_b_unmeasured_rows": 1,
+      "trains_classifier": false
+    }
+  ],
+  "oracle": {
+    "status": "измерено",
+    "kind": "арифметическая проверка чувствительности по сохранённым выходам, вызовов механизма 0",
+    "removed_marker": "promise",
+    "row_index": 1,
+    "arm_a_before": "75/270",
+    "arm_a_after": "74/270",
+    "arm_b_before": "75/75",
+    "arm_b_after": "74/75",
+    "arm_b_decreased": true,
+    "arm_a_decreased": true,
+    "conclusion": "настоящее удаление маркера уменьшает B: измеритель не завышен тождественно"
+  },
+  "budget": {
+    "assigned": {
+      "fits": 1,
+      "fit_rows": 48,
+      "enhanced_predictions": 12,
+      "per_stack_repeat_predictions": 12,
+      "baseline_marker_calls": 12,
+      "marker_reports": 2,
+      "marker_report_rows": 45,
+      "additional_fits": 0,
+      "generator_runs_with_new_seed": 0
+    },
+    "actual": {
+      "fits": 1,
+      "fit_rows": 48,
+      "enhanced_predictions": 12,
+      "per_stack_repeat_predictions": 12,
+      "baseline_marker_calls": 12,
+      "marker_reports": 2,
+      "marker_report_rows": 45,
+      "additional_fits": 0,
+      "generator_runs_with_new_seed": 0,
+      "normalizer_calls": 62,
+      "normalizer_calls_explained": "60 строк корпуса + 2 контрольных текста = 62; контроли назначены паспортом и классификатор не обучают"
+    },
+    "neural_network": "не применяется",
+    "byte_pair_vocabulary": "не применяется",
+    "optimizer": "не применяется"
+  },
+  "model_shape": {
+    "model_layers_total": "не применяется (K-ближайших соседей, не нейронная сеть)",
+    "model_layers_trainable": "не применяется",
+    "unit_flow_levels": "не применяется: изолированный экспериментальный host, уровни Unit/Flow не задействованы",
+    "trained_state": "48 признаковых векторов по 3 числа; изменений состояния между плечами 0"
+  },
+  "timing": {
+    "wall_ms": 410.9579,
+    "note": "одна последовательная попытка; причина разницы времени не исследовалась и фактору не приписывается"
+  }
+}

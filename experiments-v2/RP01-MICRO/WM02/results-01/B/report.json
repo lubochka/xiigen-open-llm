@@ -1,0 +1,540 @@
+{
+  "experimentId": "WIKI-MARGIN-BALANCED-01",
+  "arm": "B",
+  "runtimeStatus": "MEASURED_NATIVE_SOURCE_COPY",
+  "coreCommit": "62bcc8f2368840e22d2ea98ef16d9bd526ad9a39",
+  "fixtureSha256": "9a2a1ed1120be5b5a28760b43f572df71e991d61f4e0bb1f23e279362737bd55",
+  "executionUtc": "2026-10-23T12:37:17.3520771+00:00",
+  "nativeConsumerReference": "ProjectWikiRequestRoutingTrainingRunner -\u003E RouteForEvaluation (source call chain; the host directly calls the same learner/reader)",
+  "scope": "local fresh classifier training and native held-out reader; no product routing or neural DPO claim",
+  "framework": ".NET 9.0.18",
+  "os": "Microsoft Windows 10.0.26300",
+  "architecture": "X64",
+  "observedTrainingRows": 8,
+  "observedExamRows": 8,
+  "nativeEpochCount": 18,
+  "rawTrainCalls": 2,
+  "nonemptyTrainCalls": 1,
+  "rowPresentations": 144,
+  "modelUpdateCount": 16,
+  "evaluationReaderCalls": 16,
+  "initialState": {
+    "labels": [
+      "ProjectWikiRequestRouterTraining",
+      "NegativeDpoTraining",
+      "ProjectValidation",
+      "AnswerComposerTraining",
+      "DocumentationGeneratorTraining",
+      "CodeTraceTraining",
+      "EntityImpactTraining",
+      "DocumentationBuild",
+      "StackVersionTraining",
+      "AnswerVerifierTraining",
+      "TraceAggregatorTraining",
+      "QueryPlanningTraining",
+      "ContextRoutingTraining",
+      "WikiQuestionAnswer",
+      "NotProjectWiki"
+    ],
+    "biases": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "featureCount": 0,
+    "allZero": true,
+    "stateSha256": "68d955181059b3b4962ecbdfbb5a11b726a85cb003bfac34bc5022a3652952aa"
+  },
+  "trainedState": {
+    "labels": [
+      "ProjectWikiRequestRouterTraining",
+      "NegativeDpoTraining",
+      "ProjectValidation",
+      "AnswerComposerTraining",
+      "DocumentationGeneratorTraining",
+      "CodeTraceTraining",
+      "EntityImpactTraining",
+      "DocumentationBuild",
+      "StackVersionTraining",
+      "AnswerVerifierTraining",
+      "TraceAggregatorTraining",
+      "QueryPlanningTraining",
+      "ContextRoutingTraining",
+      "WikiQuestionAnswer",
+      "NotProjectWiki"
+    ],
+    "featureCount": 95,
+    "parameterCount": 1440,
+    "nonzeroParameterCount": 291,
+    "stateSha256": "21adace325b0bbb6e9960a7fbaa52d6c37895789a77a02528d251b824688ed50",
+    "stateChanged": true,
+    "snapshotBytes": 23459,
+    "snapshotMetadataTrainingRowCount": 0,
+    "snapshotMetadataExplanation": "Native missing-gate metadata stays zero; actual training row count is observedTrainingRows.",
+    "publishAllowed": false
+  },
+  "costs": {
+    "nonemptyTrainWallMilliseconds": 5.2816,
+    "nonemptyTrainElapsedTicks": 52816,
+    "stopwatchFrequency": 10000000,
+    "nonemptyTrainCpuMilliseconds": 0,
+    "nonemptyTrainAllocatedBytesCurrentThread": 395648,
+    "managedHeapBefore": 1033720,
+    "managedHeapAfter": 1429592,
+    "wholeProcessPeakWorkingSetBytes": 34209792,
+    "limitation": "One short fresh process per arm; timing includes cold helper/JIT costs and is noisy. PeakWorkingSet covers the process, not the training phase."
+  },
+  "before": {
+    "metrics": {
+      "rows": 8,
+      "correctSelected": 0,
+      "wrongSelected": 0,
+      "deferred": 8,
+      "correctSelectedRate": 0,
+      "wrongSelectedRate": 0,
+      "deferredRate": 1,
+      "routeLabelMatchesIgnoringStatusDiagnostic": 2
+    },
+    "rows": [
+      {
+        "id": "Q1",
+        "group": "router_training",
+        "prompt": "Teach the wiki request router to pick the right route kind.",
+        "expectedRouteKind": "ProjectWikiRequestRouterTraining",
+        "expectedTargetUnitId": "project-wiki-request-router-unit",
+        "actualRouteKind": "NotProjectWiki",
+        "actualTargetUnitId": "main-orchestrator",
+        "decisionStatus": "NeedsSecondPass",
+        "confidenceDiagnostic": 0,
+        "topTwoMarginDiagnostic": 0,
+        "warnings": [
+          "request_routing_model_untrained"
+        ],
+        "correctSelected": false,
+        "wrongSelected": false,
+        "deferred": true,
+        "routeLabelMatchesIgnoringStatus": false
+      },
+      {
+        "id": "Q2",
+        "group": "router_training",
+        "prompt": "Router for project wiki requests needs labelled routing data.",
+        "expectedRouteKind": "ProjectWikiRequestRouterTraining",
+        "expectedTargetUnitId": "project-wiki-request-router-unit",
+        "actualRouteKind": "NotProjectWiki",
+        "actualTargetUnitId": "main-orchestrator",
+        "decisionStatus": "NeedsSecondPass",
+        "confidenceDiagnostic": 0,
+        "topTwoMarginDiagnostic": 0,
+        "warnings": [
+          "request_routing_model_untrained"
+        ],
+        "correctSelected": false,
+        "wrongSelected": false,
+        "deferred": true,
+        "routeLabelMatchesIgnoringStatus": false
+      },
+      {
+        "id": "Q3",
+        "group": "code_trace_training",
+        "prompt": "Teach the trace builder to follow call edges through code.",
+        "expectedRouteKind": "CodeTraceTraining",
+        "expectedTargetUnitId": "code-trace-builder-unit",
+        "actualRouteKind": "NotProjectWiki",
+        "actualTargetUnitId": "main-orchestrator",
+        "decisionStatus": "NeedsSecondPass",
+        "confidenceDiagnostic": 0,
+        "topTwoMarginDiagnostic": 0,
+        "warnings": [
+          "request_routing_model_untrained"
+        ],
+        "correctSelected": false,
+        "wrongSelected": false,
+        "deferred": true,
+        "routeLabelMatchesIgnoringStatus": false
+      },
+      {
+        "id": "Q4",
+        "group": "code_trace_training",
+        "prompt": "Builder of code traces needs value flows from the source.",
+        "expectedRouteKind": "CodeTraceTraining",
+        "expectedTargetUnitId": "code-trace-builder-unit",
+        "actualRouteKind": "NotProjectWiki",
+        "actualTargetUnitId": "main-orchestrator",
+        "decisionStatus": "NeedsSecondPass",
+        "confidenceDiagnostic": 0,
+        "topTwoMarginDiagnostic": 0,
+        "warnings": [
+          "request_routing_model_untrained"
+        ],
+        "correctSelected": false,
+        "wrongSelected": false,
+        "deferred": true,
+        "routeLabelMatchesIgnoringStatus": false
+      },
+      {
+        "id": "Q5",
+        "group": "documentation_generator_training",
+        "prompt": "Teach the generator to fill required fields of documentation.",
+        "expectedRouteKind": "DocumentationGeneratorTraining",
+        "expectedTargetUnitId": "documentation-generator-unit",
+        "actualRouteKind": "NotProjectWiki",
+        "actualTargetUnitId": "main-orchestrator",
+        "decisionStatus": "NeedsSecondPass",
+        "confidenceDiagnostic": 0,
+        "topTwoMarginDiagnostic": 0,
+        "warnings": [
+          "request_routing_model_untrained"
+        ],
+        "correctSelected": false,
+        "wrongSelected": false,
+        "deferred": true,
+        "routeLabelMatchesIgnoringStatus": false
+      },
+      {
+        "id": "Q6",
+        "group": "documentation_generator_training",
+        "prompt": "Generator of documentation needs unit examples with fields.",
+        "expectedRouteKind": "DocumentationGeneratorTraining",
+        "expectedTargetUnitId": "documentation-generator-unit",
+        "actualRouteKind": "NotProjectWiki",
+        "actualTargetUnitId": "main-orchestrator",
+        "decisionStatus": "NeedsSecondPass",
+        "confidenceDiagnostic": 0,
+        "topTwoMarginDiagnostic": 0,
+        "warnings": [
+          "request_routing_model_untrained"
+        ],
+        "correctSelected": false,
+        "wrongSelected": false,
+        "deferred": true,
+        "routeLabelMatchesIgnoringStatus": false
+      },
+      {
+        "id": "Q7",
+        "group": "reject",
+        "prompt": "Translate a short greeting into Russian.",
+        "expectedRouteKind": "NotProjectWiki",
+        "expectedTargetUnitId": "main-orchestrator",
+        "actualRouteKind": "NotProjectWiki",
+        "actualTargetUnitId": "main-orchestrator",
+        "decisionStatus": "NeedsSecondPass",
+        "confidenceDiagnostic": 0,
+        "topTwoMarginDiagnostic": 0,
+        "warnings": [
+          "request_routing_model_untrained"
+        ],
+        "correctSelected": false,
+        "wrongSelected": false,
+        "deferred": true,
+        "routeLabelMatchesIgnoringStatus": true
+      },
+      {
+        "id": "Q8",
+        "group": "reject",
+        "prompt": "Plan a weekend trip to the sea.",
+        "expectedRouteKind": "NotProjectWiki",
+        "expectedTargetUnitId": "main-orchestrator",
+        "actualRouteKind": "NotProjectWiki",
+        "actualTargetUnitId": "main-orchestrator",
+        "decisionStatus": "NeedsSecondPass",
+        "confidenceDiagnostic": 0,
+        "topTwoMarginDiagnostic": 0,
+        "warnings": [
+          "request_routing_model_untrained"
+        ],
+        "correctSelected": false,
+        "wrongSelected": false,
+        "deferred": true,
+        "routeLabelMatchesIgnoringStatus": true
+      }
+    ]
+  },
+  "after": {
+    "metrics": {
+      "rows": 8,
+      "correctSelected": 5,
+      "wrongSelected": 2,
+      "deferred": 1,
+      "correctSelectedRate": 0.625,
+      "wrongSelectedRate": 0.25,
+      "deferredRate": 0.125,
+      "routeLabelMatchesIgnoringStatusDiagnostic": 5
+    },
+    "rows": [
+      {
+        "id": "Q1",
+        "group": "router_training",
+        "prompt": "Teach the wiki request router to pick the right route kind.",
+        "expectedRouteKind": "ProjectWikiRequestRouterTraining",
+        "expectedTargetUnitId": "project-wiki-request-router-unit",
+        "actualRouteKind": "ProjectWikiRequestRouterTraining",
+        "actualTargetUnitId": "project-wiki-request-router-unit",
+        "decisionStatus": "Selected",
+        "confidenceDiagnostic": 0.868366679900694,
+        "topTwoMarginDiagnostic": 0.09951461531500788,
+        "warnings": [],
+        "correctSelected": true,
+        "wrongSelected": false,
+        "deferred": false,
+        "routeLabelMatchesIgnoringStatus": true
+      },
+      {
+        "id": "Q2",
+        "group": "router_training",
+        "prompt": "Router for project wiki requests needs labelled routing data.",
+        "expectedRouteKind": "ProjectWikiRequestRouterTraining",
+        "expectedTargetUnitId": "project-wiki-request-router-unit",
+        "actualRouteKind": "ProjectWikiRequestRouterTraining",
+        "actualTargetUnitId": "project-wiki-request-router-unit",
+        "decisionStatus": "Selected",
+        "confidenceDiagnostic": 0.8623415646132329,
+        "topTwoMarginDiagnostic": 0.06943403010646333,
+        "warnings": [],
+        "correctSelected": true,
+        "wrongSelected": false,
+        "deferred": false,
+        "routeLabelMatchesIgnoringStatus": true
+      },
+      {
+        "id": "Q3",
+        "group": "code_trace_training",
+        "prompt": "Teach the trace builder to follow call edges through code.",
+        "expectedRouteKind": "CodeTraceTraining",
+        "expectedTargetUnitId": "code-trace-builder-unit",
+        "actualRouteKind": "CodeTraceTraining",
+        "actualTargetUnitId": "code-trace-builder-unit",
+        "decisionStatus": "Selected",
+        "confidenceDiagnostic": 0.8543479386113997,
+        "topTwoMarginDiagnostic": 0.029500969045860415,
+        "warnings": [],
+        "correctSelected": true,
+        "wrongSelected": false,
+        "deferred": false,
+        "routeLabelMatchesIgnoringStatus": true
+      },
+      {
+        "id": "Q4",
+        "group": "code_trace_training",
+        "prompt": "Builder of code traces needs value flows from the source.",
+        "expectedRouteKind": "CodeTraceTraining",
+        "expectedTargetUnitId": "code-trace-builder-unit",
+        "actualRouteKind": "NotProjectWiki",
+        "actualTargetUnitId": "main-orchestrator",
+        "decisionStatus": "NeedsSecondPass",
+        "confidenceDiagnostic": 0.3150854545494723,
+        "topTwoMarginDiagnostic": 0.012860630797937644,
+        "warnings": [
+          "request_routing_margin_below_gate"
+        ],
+        "correctSelected": false,
+        "wrongSelected": false,
+        "deferred": true,
+        "routeLabelMatchesIgnoringStatus": false
+      },
+      {
+        "id": "Q5",
+        "group": "documentation_generator_training",
+        "prompt": "Teach the generator to fill required fields of documentation.",
+        "expectedRouteKind": "DocumentationGeneratorTraining",
+        "expectedTargetUnitId": "documentation-generator-unit",
+        "actualRouteKind": "DocumentationGeneratorTraining",
+        "actualTargetUnitId": "documentation-generator-unit",
+        "decisionStatus": "Selected",
+        "confidenceDiagnostic": 0.8992412511560965,
+        "topTwoMarginDiagnostic": 0.2637172927508362,
+        "warnings": [],
+        "correctSelected": true,
+        "wrongSelected": false,
+        "deferred": false,
+        "routeLabelMatchesIgnoringStatus": true
+      },
+      {
+        "id": "Q6",
+        "group": "documentation_generator_training",
+        "prompt": "Generator of documentation needs unit examples with fields.",
+        "expectedRouteKind": "DocumentationGeneratorTraining",
+        "expectedTargetUnitId": "documentation-generator-unit",
+        "actualRouteKind": "DocumentationGeneratorTraining",
+        "actualTargetUnitId": "documentation-generator-unit",
+        "decisionStatus": "Selected",
+        "confidenceDiagnostic": 0.9096762962688634,
+        "topTwoMarginDiagnostic": 0.32666666666666666,
+        "warnings": [],
+        "correctSelected": true,
+        "wrongSelected": false,
+        "deferred": false,
+        "routeLabelMatchesIgnoringStatus": true
+      },
+      {
+        "id": "Q7",
+        "group": "reject",
+        "prompt": "Translate a short greeting into Russian.",
+        "expectedRouteKind": "NotProjectWiki",
+        "expectedTargetUnitId": "main-orchestrator",
+        "actualRouteKind": "DocumentationGeneratorTraining",
+        "actualTargetUnitId": "documentation-generator-unit",
+        "decisionStatus": "Selected",
+        "confidenceDiagnostic": 0.8639452124886893,
+        "topTwoMarginDiagnostic": 0.08189598503524975,
+        "warnings": [],
+        "correctSelected": false,
+        "wrongSelected": true,
+        "deferred": false,
+        "routeLabelMatchesIgnoringStatus": false
+      },
+      {
+        "id": "Q8",
+        "group": "reject",
+        "prompt": "Plan a weekend trip to the sea.",
+        "expectedRouteKind": "NotProjectWiki",
+        "expectedTargetUnitId": "main-orchestrator",
+        "actualRouteKind": "DocumentationGeneratorTraining",
+        "actualTargetUnitId": "documentation-generator-unit",
+        "decisionStatus": "Selected",
+        "confidenceDiagnostic": 0.8587681838040732,
+        "topTwoMarginDiagnostic": 0.056475255200378494,
+        "warnings": [],
+        "correctSelected": false,
+        "wrongSelected": true,
+        "deferred": false,
+        "routeLabelMatchesIgnoringStatus": false
+      }
+    ]
+  },
+  "deltaAfterMinusBefore": {
+    "correctSelected": 5,
+    "wrongSelected": 2,
+    "deferred": -7,
+    "correctSelectedRate": 0.625,
+    "wrongSelectedRate": 0.25,
+    "deferredRate": -0.875
+  },
+  "groups": [
+    {
+      "group": "router_training",
+      "before": {
+        "rows": 2,
+        "correctSelected": 0,
+        "wrongSelected": 0,
+        "deferred": 2,
+        "correctSelectedRate": 0,
+        "wrongSelectedRate": 0,
+        "deferredRate": 1,
+        "routeLabelMatchesIgnoringStatusDiagnostic": 0
+      },
+      "after": {
+        "rows": 2,
+        "correctSelected": 2,
+        "wrongSelected": 0,
+        "deferred": 0,
+        "correctSelectedRate": 1,
+        "wrongSelectedRate": 0,
+        "deferredRate": 0,
+        "routeLabelMatchesIgnoringStatusDiagnostic": 2
+      }
+    },
+    {
+      "group": "code_trace_training",
+      "before": {
+        "rows": 2,
+        "correctSelected": 0,
+        "wrongSelected": 0,
+        "deferred": 2,
+        "correctSelectedRate": 0,
+        "wrongSelectedRate": 0,
+        "deferredRate": 1,
+        "routeLabelMatchesIgnoringStatusDiagnostic": 0
+      },
+      "after": {
+        "rows": 2,
+        "correctSelected": 1,
+        "wrongSelected": 0,
+        "deferred": 1,
+        "correctSelectedRate": 0.5,
+        "wrongSelectedRate": 0,
+        "deferredRate": 0.5,
+        "routeLabelMatchesIgnoringStatusDiagnostic": 1
+      }
+    },
+    {
+      "group": "documentation_generator_training",
+      "before": {
+        "rows": 2,
+        "correctSelected": 0,
+        "wrongSelected": 0,
+        "deferred": 2,
+        "correctSelectedRate": 0,
+        "wrongSelectedRate": 0,
+        "deferredRate": 1,
+        "routeLabelMatchesIgnoringStatusDiagnostic": 0
+      },
+      "after": {
+        "rows": 2,
+        "correctSelected": 2,
+        "wrongSelected": 0,
+        "deferred": 0,
+        "correctSelectedRate": 1,
+        "wrongSelectedRate": 0,
+        "deferredRate": 0,
+        "routeLabelMatchesIgnoringStatusDiagnostic": 2
+      }
+    },
+    {
+      "group": "reject",
+      "before": {
+        "rows": 2,
+        "correctSelected": 0,
+        "wrongSelected": 0,
+        "deferred": 2,
+        "correctSelectedRate": 0,
+        "wrongSelectedRate": 0,
+        "deferredRate": 1,
+        "routeLabelMatchesIgnoringStatusDiagnostic": 2
+      },
+      "after": {
+        "rows": 2,
+        "correctSelected": 0,
+        "wrongSelected": 2,
+        "deferred": 0,
+        "correctSelectedRate": 0,
+        "wrongSelectedRate": 1,
+        "deferredRate": 0,
+        "routeLabelMatchesIgnoringStatusDiagnostic": 0
+      }
+    }
+  ],
+  "constantClassControl": {
+    "distinctPredictedRouteKindsBefore": 1,
+    "distinctPredictedRouteKindsAfter": 4,
+    "predictedRouteKindsAfter": [
+      "CodeTraceTraining",
+      "DocumentationGeneratorTraining",
+      "NotProjectWiki",
+      "ProjectWikiRequestRouterTraining"
+    ],
+    "answersOneClassOnly": false,
+    "correctSelectedIfAlwaysMostCommonClass": 2
+  },
+  "rejectControl": {
+    "rejectRows": 2,
+    "rejectCorrectBefore": 0,
+    "rejectCorrectAfter": 0,
+    "falseSelectionOnRejectBefore": 0,
+    "falseSelectionOnRejectAfter": 2
+  },
+  "successRule": "Any measured improvement in a useful metric counts as success for that metric and this domain. Accuracy growth is not required. Regressions must be reported beside improvements. Mechanism-only counters and missing-gate confidence are diagnostic, not standalone useful-quality gains.",
+  "productionEligibility": "NOT_EVALUATED_NOT_PUBLISHABLE"
+}

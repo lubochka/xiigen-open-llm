@@ -1,0 +1,25 @@
+<Project>
+
+  <!-- A copy of the tensor core. The original operations file is excluded; the copy of the selected arm is taken instead of it. -->
+  <Import Project="$(MSBuildThisFileDirectory)../../Directory.Build.props" />
+  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" />
+
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>TensorCore</AssemblyName>
+    <RootNamespace>TensorCore</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <OutputPath>$(FbmHostRoot)/libbin/$(Variant)/$(MSBuildProjectName)/Release/net9.0/</OutputPath>
+    <_FindDependencies>false</_FindDependencies>
+  </PropertyGroup>
+
+  <Import Project="$(FbmHostRoot)/Variant.props" />
+
+  <Import Project="$(FbmHostRoot)/Sources.TensorCore.props" />
+  <Import Project="$(FbmHostRoot)/References.props" />
+  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
+
+</Project>

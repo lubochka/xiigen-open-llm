@@ -1,0 +1,42 @@
+{
+  "epoch": "SFT",
+  "source": "live AdamW properties and the exact TrainingConfig passed to native Trainer",
+  "learning_rate": 0.001,
+  "beta1": 0.9,
+  "beta2": 0.95,
+  "weight_decay": 0,
+  "epsilon": 1E-08,
+  "optimizer_step": 0,
+  "portable_moment_entries": 0,
+  "fresh_moments_not_yet_materialized": true,
+  "allowed_keys": [
+    "lora.block_0000.q_proj.lora_a",
+    "lora.block_0000.q_proj.lora_b",
+    "lora.block_0000.v_proj.lora_a",
+    "lora.block_0000.v_proj.lora_b"
+  ],
+  "actual_trainable_keys": [
+    "lora.block_0000.q_proj.lora_a",
+    "lora.block_0000.q_proj.lora_b",
+    "lora.block_0000.v_proj.lora_a",
+    "lora.block_0000.v_proj.lora_b"
+  ],
+  "supplied_training_config": {
+    "BatchSize": 1,
+    "SeqLen": 64,
+    "MaxLr": 0.001,
+    "MinLr": 0.001,
+    "WarmupSteps": 0,
+    "TotalSteps": 400,
+    "GradAccumSteps": 1,
+    "GradClipNorm": 1,
+    "WeightDecay": 0,
+    "CheckpointEvery": 500,
+    "CheckpointDir": "checkpoints",
+    "LogEvery": 10,
+    "RootInitializationSeed": null
+  },
+  "clipping_contract": "native Trainer clips using the supplied GradClipNorm",
+  "matches_preregistered_settings": true,
+  "model_calls_for_this_readback": 0
+}

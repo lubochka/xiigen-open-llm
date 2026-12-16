@@ -1,0 +1,46 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The isolated owner of experiment P25-LEARNED-RESTORE-02 (queue row Q125),
+       subcase P25.2 "a cold load of the same trained state",
+       the check profile D04 (translation from English into Russian).
+
+       The question in one sentence: will the result of a real training
+       of the translation memory be kept after the state is written out and loaded in a NEW
+       process that learns nothing more.
+
+       WHY THERE IS A REFERENCE TO THE PRODUCT PROJECT HERE AND NOT A COPY OF THE LOGIC.
+       Unlike the network experiments (for example P4901), the card requires
+       checking EXACTLY the product class of the twenty-seventh project
+       (TranslationMachine) through its own methods of training by a batch,
+       writing out and loading a checkpoint. A copy of this class would check
+       the copy and not the product. Therefore there is an ordinary project reference here, and this
+       experiment does not change a single line of the product code. The fingerprints of the product
+       sources are pinned twice: by the launcher before the build and by the worker
+       process itself before the first call to the mechanism.
+
+       This project does not change the product code, the product tests, the cards, the former results and
+       other experiments. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>P2502Experiment</AssemblyName>
+    <RootNamespace>P2502Experiment</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <InvariantGlobalization>false</InvariantGlobalization>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <DebugType>portable</DebugType>
+    <NoWarn>$(NoWarn);CS1591;CS8509</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)Program.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The product being checked: the translation memory and its checkpoint. -->
+    <ProjectReference Include="$(MSBuildThisFileDirectory)../../../27.TranslationDomain/27.TranslationDomain.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,1 @@
+class B{int G(){return 2;}}

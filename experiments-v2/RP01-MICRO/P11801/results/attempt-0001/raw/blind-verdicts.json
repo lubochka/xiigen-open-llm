@@ -1,0 +1,88 @@
+{
+  "human_meaning": "вердикты слепого оценщика; он не знает ни плеча, ни режима, ни ожидаемого исхода",
+  "verdicts": [
+    {
+      "ArmId": "arm-a-mode1",
+      "Query": "validate payment approval ledger",
+      "Verdict": {
+        "case_id": "2a0d578a38c75597",
+        "outcome": "шаги есть, но порядок обратный",
+        "satisfies_gold": false,
+        "reason": "шаг «ledger» стоит не позже предыдущего"
+      }
+    },
+    {
+      "ArmId": "arm-a-mode1",
+      "Query": "validate payment ledger release",
+      "Verdict": {
+        "case_id": "948824971f1168ed",
+        "outcome": "все назначенные шаги на месте и в нужном порядке",
+        "satisfies_gold": true,
+        "reason": "найдены шаги: validate payment; save the ledger"
+      }
+    },
+    {
+      "ArmId": "arm-b-mode1",
+      "Query": "validate payment approval ledger",
+      "Verdict": {
+        "case_id": "a974d8aeff4a71f4",
+        "outcome": "шаги есть, но порядок обратный",
+        "satisfies_gold": false,
+        "reason": "шаг «ledger» стоит не позже предыдущего"
+      }
+    },
+    {
+      "ArmId": "arm-b-mode1",
+      "Query": "validate payment ledger release",
+      "Verdict": {
+        "case_id": "acf48cea9d97317c",
+        "outcome": "в теле плана нет назначенных шагов",
+        "satisfies_gold": false,
+        "reason": "не найдено шагов: save the ledger"
+      }
+    },
+    {
+      "ArmId": "arm-a-mode2",
+      "Query": "validate payment approval ledger",
+      "Verdict": {
+        "case_id": "021f921ad3d21940",
+        "outcome": "в теле плана нет назначенных шагов",
+        "satisfies_gold": false,
+        "reason": "не найдено шагов: validate approval; ledger"
+      }
+    },
+    {
+      "ArmId": "arm-a-mode2",
+      "Query": "validate payment ledger release",
+      "Verdict": {
+        "case_id": "094b10609115dbc8",
+        "outcome": "в теле плана нет назначенных шагов",
+        "satisfies_gold": false,
+        "reason": "не найдено шагов: validate payment; save the ledger"
+      }
+    },
+    {
+      "ArmId": "arm-b-mode2",
+      "Query": "validate payment approval ledger",
+      "Verdict": {
+        "case_id": "0c05f2a49fff3efb",
+        "outcome": "в теле плана нет назначенных шагов",
+        "satisfies_gold": false,
+        "reason": "не найдено шагов: validate approval; ledger"
+      }
+    },
+    {
+      "ArmId": "arm-b-mode2",
+      "Query": "validate payment ledger release",
+      "Verdict": {
+        "case_id": "faf0667b2c4d1de1",
+        "outcome": "в теле плана нет назначенных шагов",
+        "satisfies_gold": false,
+        "reason": "не найдено шагов: validate payment; save the ledger"
+      }
+    }
+  ],
+  "permutation_control_stable": true,
+  "distinct_outcomes": 3,
+  "evaluator_is_not_constant": true
+}

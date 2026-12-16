@@ -1,0 +1,269 @@
+{
+  "verification": "independent-review-of-recorded-result",
+  "queue_row": "Q017 (row 205 of cards/00-execution-index.md)",
+  "experiment": "P16-PRIMARY-01",
+  "reviewed_result_dir": "experiments-v2/RP01-MICRO/P1601/results/attempt-0001",
+  "reviewer": "Claude Opus 5",
+  "requested_model": "opus-5",
+  "requested_reasoning_effort": "max",
+  "runtime_model_or_unavailable": "unavailable",
+  "mode_verified_from_work_order": true,
+  "review_utc": "2026-11-08T12:41:23Z",
+  "repo_head_at_review": "9610b50c083",
+  "experiment_publishing_commit": "709ba046520",
+  "experiment_publishing_commit_utc": "2026-10-28T18:53:21+02:00",
+
+  "main_question": {
+    "question": "was there real training, proven from saved state rather than report text",
+    "verdict": "REAL_TRAINING_CONFIRMED",
+    "learning_validity_recorded": "VALID_FOR_NAMED_UNIT",
+    "learning_validity_independently_supported": true,
+    "three_claims_separated": {
+      "a_validate_save_reload": "present but not the proof",
+      "b_trained_state_changed": "YES: memory 0 -> 8 records with computed vectors; tokenizer 0 -> 309 learned units; cold state returned NO_TRAINED_UNIT with null output for all 12 rows",
+      "c_real_run_with_measurements": "YES: exit 0, pid 15488, own time/allocation counters, and answers reproducible from the trained state"
+    },
+    "rerun_condition_triggered": false,
+    "rerun_performed": false,
+    "rerun_not_performed_reason": "training confirmed, so the work-order rerun condition did not fire; the card also forbids repeating an already paid training segment"
+  },
+
+  "byte_integrity": {
+    "tracked_files_under_experiment": 34,
+    "worktree_vs_head_blob_mismatches": 0,
+    "result_files_ever_modified_after_creation": 0,
+    "binary_weight_files_in_this_experiment": 0,
+    "all_state_is_text_json": true,
+    "cr_bytes_A_state_json_worktree": 692,
+    "cr_bytes_A_state_json_head_blob": 692,
+    "cr_bytes_B_state_json_worktree": 692,
+    "cr_bytes_B_state_json_head_blob": 692,
+    "cr_stripping_corruption_touched_this_experiment": false,
+    "zero_cr_files_explained": {
+      "A.tokenizer.json": "LF=0 CR=0 single-line json, no newlines at all",
+      "B.tokenizer.json": "LF=0 CR=0 single-line json, no newlines at all",
+      "A.outputs.jsonl": "LF=12 CR=0 writer uses bare LF, 12 query rows",
+      "B.outputs.jsonl": "LF=12 CR=0 writer uses bare LF, 12 query rows"
+    },
+    "core_autocrlf": "false",
+    "gitattributes_text_eol_for_these_paths": "unspecified",
+    "negative_search_rule": {
+      "cr_detector_positive_control": "found 692 CR in A.state.json -> detector works",
+      "modified_query_first_control": "FAILED - chose experiments-v2/.../src/KnnLogicalUnit.cs which genuinely has 0 modify-commits at that path; earlier 5-commit result came from rename-detection via --follow to the production file",
+      "modified_query_replacement_control": "CLAUDE.md -> 268 modify-commits found -> query works"
+    }
+  },
+
+  "independent_recomputation": {
+    "method": "nearest-neighbour recomputed from saved trained memory vectors and saved query vectors; insertion-order tie-break; cosine = dot product of unit-length float32 vectors",
+    "native_code_invoked": false,
+    "is_native_acceptance_per_contract_46": false,
+    "arm_A": {
+      "nearest_id_match": "12/12",
+      "confidence_match_4dp": "12/12",
+      "output_match": "12/12",
+      "my_output_equals_gold": "12/12"
+    },
+    "arm_B": {
+      "nearest_id_match": "12/12",
+      "confidence_match_4dp": "12/12",
+      "output_match": "12/12",
+      "my_output_equals_gold": "12/12"
+    },
+    "state_vectors_equal_probe_training_vectors": {"A": "8/8", "B": "8/8"},
+    "tokenizer_byte_identical_between_arms": true,
+    "tokenizer_sha256_prefix": "5ff0a1bbd48c7865",
+    "factor_reconstruction": {
+      "method": "recover integer counts from normalized arm-A vectors, add StableHash(left + U+001F + right) % 32 at offset 32 with weight 2 for each directed adjacent word pair, renormalize, compare to arm-B vectors",
+      "reproduced": "8/8",
+      "max_coordinate_difference": "< 2e-7",
+      "conclusion": "the single declared factor is exactly and only what separates the two arms"
+    },
+    "geometry_recomputed": [
+      {"arm": "A", "pair": "u1/u5", "my_cosine": 0.67612344, "recorded_cosine": 0.67612344, "my_l2": 0.80483118, "recorded_l2": 0.8048312, "vectors_identical": false},
+      {"arm": "A", "pair": "u2/u6", "my_cosine": 0.67612344, "recorded_cosine": 0.67612344, "my_l2": 0.80483118, "recorded_l2": 0.8048312, "vectors_identical": false},
+      {"arm": "B", "pair": "u1/u5", "my_cosine": 0.59470105, "recorded_cosine": 0.59470105, "my_l2": 0.90033214, "recorded_l2": 0.90033215, "vectors_identical": false},
+      {"arm": "B", "pair": "u2/u6", "my_cosine": 0.47031707, "recorded_cosine": 0.4703171, "my_l2": 1.02925498, "recorded_l2": 1.029255, "vectors_identical": false}
+    ]
+  },
+
+  "claim_verdicts": [
+    {"n": 1, "claim": "two real fits of 8 lessons each; 12 cold observations without native output, then 12 queries per arm", "verdict": "CONFIRMED", "evidence": "status.json and metrics.json counters: FitsAttempted 2, FitsCompleted 2, TokenizerFitsCompleted 2, LessonPresentations 16, IndexAddsCompleted 16, NativeQueriesAttempted 24, NativeQueriesCompleted 24, ColdObservations 12; before.json State NO_TRAINED_UNIT, MemoryEntries 0, TokenizerFits 0, NativeQueries 0, all 12 Output null; Program.cs writes before.json at line 39 before RunArm at lines 42 and 44"},
+    {"n": 2, "claim": "arm A bag, arm B directed bigrams: TRAIN 8/8, EXAM 4/4, refusals 0", "verdict": "NUMBERS_CONFIRMED_WORDING_IMPRECISE", "evidence": "A.arm.json and B.arm.json TrainCorrect 8, ExamCorrect 4, Refusals 0, Correct 12; outputs.jsonl 12 rows each with Correct true; independently recomputed 12/12 both arms", "caveat": "arm A is not order-blind, see finding_1"},
+    {"n": 3, "claim": "both arms acquired 12 answers; between arms gained 0 and lost 0", "verdict": "CONFIRMED_BUT_INCOMPLETE", "evidence": "metrics.json Gained [] and Lost []; cold baseline 0 answers (12 NO_TRAINED_UNIT refusals)", "caveat": "equal answers hide a change of the selected evidence lesson in 2 of 4 EXAM rows, see finding_3"},
+    {"n": 4, "claim": "pure bag collision not reproduced", "verdict": "CONFIRMED_WITH_MECHANISM_FOUND", "evidence": "Geometry Identical false, cosine 0.676 not 1.0; token-tier counts of equal-word-multiset pairs differ", "mechanism": "see finding_1"},
+    {"n": 5, "claim": "confidence of all four EXAM answers dropped, and it is cosine not probability", "verdict": "CONFIRMED", "evidence": "A 0.8367 0.8018 0.6000 0.6000 -> B 0.7223 0.6599 0.4457 0.4052, all four lower; cosine proven by reproducing all 24 confidence values as dot products of unit-length vectors, 4dp match 24/24; KnnLogicalUnit.cs line 252 confidence = Math.Round(Math.Clamp(best.score,0,1),4) over BruteForceIndex score"},
+    {"n": 6, "claim": "training allocations 429904 -> 247720 bytes, observed in fixed cold-then-warm order, causal saving NOT established", "verdict": "CONFIRMED_AND_CAVEAT_STRENGTHENED", "evidence": "Arms[].TrainResources.AllocatedBytes 429904 and 247720; AllocationDeltaTrainingBytes -182184; AllocationDeltaTrainingPercent -42.377833190665825; manifest inner window 429456 and 247336", "strengthening": "arm B does strictly MORE work (4 extra hashes per lesson) yet allocated less; HeapBeforeBytes A 1112888 vs B 2606520 shows B ran second in a warmed process; the saving must not be attributed to the factor"},
+    {"n": 7, "claim": "vector payload 2048 bytes and tokenizer 5773 bytes equal between arms; state json larger by 283 bytes", "verdict": "CONFIRMED_EXACT", "evidence": "VectorPayloadBytes 2048 both = 8*64*4; TokenizerBytes 5773 both and tokenizers byte-identical by sha256; StateJsonBytes 9345 and 9628, actual file sizes 9345 and 9628, difference exactly 283", "note": "part of the 283 bytes is differing manifest metric text, not only vector content"},
+    {"n": 8, "claim": "exit 0, runtime 1.6406412 s, build 15.384406 s with one CS8604 warning; no repeats", "verdict": "PARTIALLY_CONFIRMED", "evidence": "exit.json exit_code 0, runtime_seconds 1.6406412, entry_total_seconds 17.2701647, pid 15488; build-1.receipt.json elapsed_seconds 15.384406 exit_code 0; build-1.stdout.log shows exactly 1 Warning CS8604 at src/KnnLogicalUnit.cs(318,48) and 0 Errors, MSBuild own Time Elapsed 00:00:14.62 (different window, not a contradiction); no-repeat proven by code, see native_actions", "discrepancy": "a fresh build today yields 3 warnings, not 1, see finding_5"}
+  ],
+
+  "new_findings_beyond_the_record": {
+    "finding_1_arm_A_is_not_order_blind": {
+      "statement": "the bag is over learned BPE units, not words, and BPE merges cross word boundaries, so the unit multiset itself depends on word order",
+      "proof": "equal word multiset, different occupied coordinates: 'review code then implement change' -> slots 10:1 12:2 15:1 24:1 ; 'implement change then review code' -> slots 12:1 15:1 16:1 17:1 24:1 (5 units each)",
+      "all_four_opposite_pairs_token_tier_identical": false,
+      "consequence": "the contrast measured is not order-deaf vs order-aware but weakly-and-accidentally-order-aware vs more-order-aware; this is the real reason the pure collision could not be built"
+    },
+    "finding_2_added_channel_loses_order_to_hash_collisions": {
+      "statement": "directed pairs land in the predicate half by modulo 32, and collide",
+      "proof_lesson_u1": "pairs review>code -> slot 35, code>then -> slot 40, then>implement -> slot 40, implement>change -> slot 35; 4 pairs occupy only 2 slots, each holding 4.0",
+      "occupied_predicate_slots_per_lesson_B": [2, 3, 4, 4, 3, 4, 4, 4],
+      "lessons_with_collisions": "3 of 8",
+      "consequence": "the very order distinction the factor adds is partly destroyed; mechanical explanation for zero accuracy gain and for all four EXAM confidences dropping; argues against transfer at width 32"
+    },
+    "finding_3_evidence_lesson_changed_in_half_the_exam_rows": {
+      "statement": "route and steps matched, so 12/12 and gained/lost 0 hide a change in which lesson was retrieved",
+      "rows": [
+        {"exam": "review code before implementing change", "A_evidence": "u1", "B_evidence": "u1", "changed": false},
+        {"exam": "inspect code before implementing change", "A_evidence": "u1", "B_evidence": "u2", "changed": true, "assessment": "clear improvement: B retrieves the lesson sharing the verb inspect, A wrongly pointed at the review lesson"},
+        {"exam": "implement change before reviewing code", "A_evidence": "u5", "B_evidence": "u5", "changed": false},
+        {"exam": "implement change before inspecting code", "A_evidence": "u5", "B_evidence": "u8", "changed": true, "assessment": "debatable: shares inspecting but loses implement change"}
+      ],
+      "changed_count": "2 of 4",
+      "clearly_better_count": "1 of 4",
+      "reported_in_original_record": false
+    },
+    "finding_4_predicate_half_empty_in_arm_A": {
+      "statement": "all 8 lessons carry empty PredicateIds, so arm A occupies only 32 of 64 coordinates and the whole second half is zero",
+      "A_has_any_nonzero_predicate_coordinate": false,
+      "consequence": "the comparison is half-a-scheme versus half-a-scheme-plus-new-channel, not two equally populated schemes"
+    },
+    "finding_5_build_no_longer_warning_identical": {
+      "statement": "fresh Release build today: exit 0, errors 0, warnings 3 instead of 1",
+      "warnings_today": [
+        "CS8604 at experiments-v2/RP01-MICRO/P1601/src/KnnLogicalUnit.cs(318,48) - the originally reported one",
+        "CS0618 at experiments-v2/RP01-MICRO/P1601/src/KnnLogicalUnit.cs(256,28) - LogicalExecutionFlags.UseConfidenceFloor is obsolete",
+        "CS0618 at experiments-v2/RP01-MICRO/P1601/Program.cs(150,178) - same obsolete flag"
+      ],
+      "cause_established_not_guessed": "the product flag was marked obsolete in 00.Core/LogicalContracts.cs by commit d3df5e25723 dated 2026-11-02, five days after the experiment build of 2026-10-28",
+      "experiment_sources_unchanged": true,
+      "src_KnnLogicalUnit_cs_sha256_prefix": "79f019dc8118561695c0f1af302f1369",
+      "Program_cs_sha256_prefix": "cdc59582c7e44bc19d8934bb5c240903",
+      "experiment_sources_commit_status": "added once by 709ba046520, never modified at these paths"
+    }
+  },
+
+  "native_actions": [
+    {
+      "action": "real build",
+      "command": "dotnet build \"C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/P1601/Experiment.csproj\" -c Release --nologo -v minimal",
+      "cwd": "C:/Projects/llm_mvp_core",
+      "exit_code": 0,
+      "elapsed_seconds": 19.017,
+      "msbuild_own_elapsed": "00:00:17.76",
+      "errors": 0,
+      "warnings": 3,
+      "dll_sha256_prefix_before": "724e3ea5f5acb532dd9bb16f9298c03c",
+      "dll_sha256_prefix_after": "135ada0f417d8a79e393a89cdadf257d",
+      "dll_size_before": 91136,
+      "dll_size_after": 91136,
+      "hash_change_note": "identical size, different hash: ordinary compiler non-determinism in assembly identity, not a source change (source hashes unchanged)",
+      "published_result_files_changed": 0
+    },
+    {
+      "action": "real run of the built executable",
+      "command": "C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/P1601/bin/Release/net9.0/P1601Experiment.exe",
+      "cwd": "C:/Projects/llm_mvp_core",
+      "dotnet_run_used": false,
+      "start_process_used": false,
+      "exit_code": 3762504530,
+      "exit_code_meaning": "0xE0434352 unhandled .NET exception",
+      "elapsed_seconds": 0.884,
+      "error": "System.IO.IOException: The file '...results/attempt-0001/runtime.claim' already exists. at P1601.Program.Main() in Program.cs:line 25",
+      "interpretation": "the anti-repeat claim is enforced by code: the exclusive create sits BEFORE the try block, so a repeat run dies before any write",
+      "published_result_files_changed": 0,
+      "published_result_files_added": 0,
+      "published_result_files_removed": 0,
+      "result_files_snapshotted_before_and_after": 26
+    }
+  ],
+
+  "fresh_full_rerun": {
+    "performed": false,
+    "possible_without_editing_experiment_code": false,
+    "blocker": "the output directory is hardcoded in two places: Run-Experiment.ps1 line 5 ($resultRoot = results/attempt-0001) and Program.cs line 14 (ResultRoot = Host + results/attempt-0001); there is no argument or environment variable for another directory, and every write uses FileMode.CreateNew",
+    "guards_observed": [
+      "Run-Experiment.ps1 line 16: entry.claim FileMode.CreateNew - throws, entry.claim exists",
+      "Run-Experiment.ps1 line 22: throws when exit.json exists - it exists",
+      "Program.cs line 25: runtime.claim FileMode.CreateNew - throws, runtime.claim exists",
+      "Program.cs line 191: every Write uses FileMode.CreateNew"
+    ],
+    "guard_not_bypassed": true,
+    "experiment_code_edited": false,
+    "project_copied_elsewhere": false,
+    "escalation_to_owner": "if fresh numbers are wanted, the minimal step is a one-line change to the experiment host so the output directory is taken as an argument; that is an owner decision, not mine, and the card forbids repeating an already paid training segment"
+  },
+
+  "controls_verified": {
+    "constant_route": "review-first",
+    "constant_route_train_correct": "4/8",
+    "constant_route_exam_correct": "2/4",
+    "constant_route_total": "6/12",
+    "card_limit_constant_label_exam_at_most_2_of_4": "satisfied (exactly 2/4)",
+    "constant_refusal_correct": "0/12",
+    "both_arms_total": "12/12 each, beating both constant baselines",
+    "whitespace_control_cases": 12,
+    "whitespace_control_all_pair_sequences_equal": true,
+    "whitespace_control_additional_native_queries": 0,
+    "whitespace_control_additional_bpe_encodes": 0,
+    "whitespace_control_scope_as_recorded": "Added pair channel only; whole-unit whitespace invariance NOT_TESTED",
+    "requested_vocabulary": 320,
+    "actual_vocabulary_size_both_arms": 309,
+    "train_rows_are_exact_lesson_texts": "yes, cosine exactly 1.0 -> 8 of 12 correct answers are exact recall, not generalization",
+    "exam_rows": "4 near paraphrases of the same family, as the record itself states"
+  },
+
+  "not_verified": [
+    "fresh full experiment rerun with fresh numbers - impossible without editing the experiment host, not attempted",
+    "whether the BPE vocabulary learned correctly - only that it learned (309 of 320 requested) and that both arms got a byte-identical vocabulary",
+    "re-deriving arm A vectors from lesson text by native tokenization - arm B was reconstructed from arm A plus the declared factor instead, so the factor is proven while arm A's text encoding is taken as given from saved bytes",
+    "full solution test suite - forbidden by the work order",
+    "any git write or ref command - none run",
+    "independent review of this review - I am the only reviewer"
+  ],
+
+  "honesty_packet": {
+    "subagent_id_or_NONE": "UNKNOWN_IN_SUBAGENT",
+    "skill_load_status": "read in full this task: experiment card P16-semantic-order-roles.md (671 lines), queue row 205 of cards/00-execution-index.md, recorded report.md and all receipts, contract 45 (learning claim and native acceptance, 73 lines), contract 46 (QA execution, test repair and fresh results, 138 lines), project CLAUDE.md as supplied in context; experiment sources src/KnnLogicalUnit.cs (Train, ExecuteAsync, Vectorize, DirectedPairs, StableHash) and Program.cs (output paths, guards, control stages), Run-Experiment.ps1 in full. NOT loaded: the wider 12-skill stack of contract 120 - this task is an independent verification of one recorded result, not a new experiment or a transfer",
+    "count_claimed": "1 independent verification of 1 recorded experiment row",
+    "independent_evidence_count": 11,
+    "independent_evidence_list": [
+      "byte-integrity census of 34 tracked files against git objects",
+      "modify-history audit of all result files with a working positive control",
+      "CR/LF census with a working positive control",
+      "24-of-24 nearest-neighbour and confidence reproduction from saved state",
+      "8-of-8 reconstruction of arm B from arm A plus the declared factor",
+      "geometry cosine and L2 recomputation for 4 pairs",
+      "token-tier comparison of all 4 opposite-order lesson pairs",
+      "hash-collision analysis of the directed-pair channel",
+      "constant-answer and whitespace control verification",
+      "real Release build with exit code and warning census",
+      "real executable run proving the anti-repeat guard with before/after checksums of all 26 result files"
+    ],
+    "downgrade_needed": true,
+    "downgrade_reasons": [
+      "claim 8 'one CS8604 warning' is date-bound and no longer reproduces: 3 warnings today",
+      "wording 'arm A = bag' overstates order-blindness",
+      "wording 'gained 0 / lost 0' is true for answers but hides the evidence-lesson change in 2 of 4 EXAM rows",
+      "my recomputation is a static reproducer and is not native acceptance under contract 46"
+    ],
+    "git_commands_run": [
+      "git ls-files", "git rev-parse HEAD:<path>", "git hash-object", "git cat-file -s", "git cat-file blob",
+      "git log --follow --format --date", "git log --diff-filter=M", "git log --diff-filter=A", "git log -S", "git grep -n", "git show -s --format", "git check-attr text eol", "git config core.autocrlf"
+    ],
+    "git_write_or_ref_commands_run": [],
+    "git_directives_emitted": "none",
+    "card_edited": false,
+    "product_code_edited": false,
+    "experiment_code_edited": false,
+    "files_written_by_this_review": [
+      "results/claude-row17-20261108/09-findings.md",
+      "results/claude-row17-20261108/10-verification-evidence.json",
+      "results/claude-row17-20261108/11-native-build-and-run.log"
+    ],
+    "must_stop_after_report": true,
+    "may_derive_next_phase": false,
+    "next_experiment_started": false
+  }
+}

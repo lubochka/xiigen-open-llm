@@ -1,0 +1,66 @@
+{
+  "written": "ДО первого измерения, до сборки и до запуска",
+  "author": "исполнитель опыта 90",
+  "experiment": "P90-PRIMARY-01 / P90.1 / D07",
+  "why_this_file": "владелец потребовал записывать предсказание до результата, как это сделал опыт 89; так видно, что число не подогнано под полученный результат",
+  "mechanism_in_one_sentence": "сравнивается способ выбора обученного исполнителя по каталогу из трёх записей: по точным меткам против поиска по описаниям",
+  "panel_construction_prediction": {
+    "no_tag_panel_will_contain_collisions": true,
+    "expected_collisions": [
+      "«the C# null guard» получится и из q1 (верный ответ explain), и из q5 (верный ответ test)",
+      "«this C# method» получится и из q2 (верный ответ explain), и из q4 (верный ответ implement)"
+    ],
+    "consequence": "удаление метки уносит из запроса единственное слово, которое отличало намерение; поэтому ни один детерминированный выбор не может быть прав более чем в 4 из 6 случаев без метки"
+  },
+  "predicted_thresholds": {
+    "constant_strategy_best_tag_present": "2/6",
+    "constant_strategy_best_tag_absent": "2/6",
+    "constant_strategy_best_whole_panel": "4/12",
+    "deterministic_ceiling_tag_present": "6/6",
+    "deterministic_ceiling_tag_absent": "4/6",
+    "deterministic_ceiling_whole_panel": "10/12"
+  },
+  "predicted_arm_A_exact_tags": {
+    "tag_present_route_correct": "6/6",
+    "tag_present_abstained": 0,
+    "tag_absent_route_correct": "0/6",
+    "tag_absent_abstained": 6,
+    "tag_absent_wrong_confident": 0,
+    "whole_panel_route_correct": "6/12",
+    "reason": "каждый запрос с меткой содержит ровно одну метку каталога, поэтому верхняя запись получает счёт 1 и выбирается верно; после удаления метки счёт всех записей равен нулю, условие продукта «счёт больше нуля» не выполняется и выбор отказывает"
+  },
+  "predicted_arm_B_bm25_only": {
+    "tag_present_route_correct": "6/6",
+    "tag_present_abstained": 0,
+    "tag_absent_route_correct": "3/6",
+    "tag_absent_abstained": 0,
+    "tag_absent_wrong_confident": 3,
+    "whole_panel_route_correct": "9/12",
+    "expected_correct_without_tag": ["q2'", "q3'", "q6'"],
+    "expected_wrong_without_tag": ["q1'", "q4'", "q5'"],
+    "reason": "описания классов различаются словами explain/describe/return/value, write, add/tests; на запросах с меткой этого хватает для верного верхнего результата. Без метки остаются только общие слова: «null guard» ведёт к описанию implement, «method» даёт почти равные оценки и решается порядком записей каталога, «add» однозначно ведёт к описанию test"
+  },
+  "predicted_arm_C_fix_hybrid": {
+    "rule_source": "правило взято дословно из подслучая P90.2 той же карточки",
+    "tag_present_route_correct": "6/6",
+    "tag_absent_route_correct": "2/6",
+    "tag_absent_abstained": 2,
+    "tag_absent_wrong_confident": 2,
+    "whole_panel_route_correct": "8/12",
+    "expected_correct_without_tag": ["q3'", "q6'"],
+    "expected_abstained_without_tag": ["q2'", "q4'"],
+    "expected_wrong_without_tag": ["q1'", "q5'"],
+    "reason": "единственный победитель по точным меткам сохраняется, поэтому условие с меткой не портится; без метки включается поиск по описаниям, но требование строгого превосходства над вторым результатом превращает почти равный случай «this C# method» в честный отказ вместо угадывания"
+  },
+  "predicted_learning_evidence": {
+    "empty_train_refusal_code": "TRAINING_EXAMPLES_REQUIRED",
+    "cold_observations": "12 наблюдений NO_TRAINED_UNIT до обучения",
+    "lessons": 6,
+    "units_trained": 3,
+    "direct_learned_controls_correct": "6/6",
+    "cross_checks_return_own_label": "3/3",
+    "honest_boundary": "каждый специалист обучен одному классу, поэтому его собственная доля верных ответов не отличает обучение от постоянного ответа; различение классов целиком обеспечивает маршрутизатор, и это ожидаемый результат, а не дефект"
+  },
+  "predicted_negative_controls": "все три плеча отказывают и на пустом запросе, и на «translate hello»: ни одной метки каталога нет, а нормализованные слова запроса отсутствуют в указателе описаний",
+  "predicted_failure_risk": "основной риск — не результат, а сборка: единственная ссылка на продуктовый проект 21.AgentInfrastructure тянет тринадцать зависимых проектов, и сборка может не уложиться в предел 600 секунд с первого раза"
+}

@@ -1,0 +1,55 @@
+{
+  "experiment": "P48-PRIMARY-01",
+  "subcase": "P48.1",
+  "attempt": "attempt-0002",
+  "domain": "D02 — структура и классификация кода C#: предсказание следующего предиката",
+  "mode_of_this_process": "TRAIN_BEFORE_AND_AFTER_FIX",
+  "purpose": "повтор опыта так, чтобы обучение состоялось: найти шаг расхождения состояния, исправить причину в обратном проходе и измерить назначенное сравнение до и после исправления",
+  "execution_status": "COMPLETED",
+  "execution_status_expression": "problems.Count == 0 ? COMPLETED : FAILED",
+  "learning_validity": "VALID_FOR_NAMED_UNIT",
+  "learning_validity_expression": "problems>0 -> INVALID_INCOMPLETE_COMPARISON; иначе !beforeQualified -> INVALID_UNQUALIFIED_BEFORE; иначе !(stateFinite(A) && stateFinite(B)) -> INVALID_NO_TRAINING; иначе !(acquired(A) || acquired(B)) -> INVALID_ZERO_TO_ZERO; иначе VALID_FOR_NAMED_UNIT",
+  "learning_validity_reason": "состояние конечно в обоих плечах; различных ответов после обучения: A=4, B=4; правильных по панели A 0->12, B 0->12 при пределе постоянного ответа 6",
+  "not_zero_to_zero": true,
+  "not_zero_to_zero_expression": "(acquired(A) || acquired(B)) && (panelAfter(A) > panelBefore(A) || panelAfter(B) > panelBefore(B))",
+  "hypothesis": "увеличение градиентного веса у строк f1/f3 при неизменных targets меняет ответы",
+  "hypothesis_status": "NOT_SUPPORTED_IN_VALID_COMPARISON",
+  "hypothesis_status_expression": "learning_validity != VALID_FOR_NAMED_UNIT -> OPEN; иначе (ответы плеч после обучения различаются хотя бы на одной строке панели) -> SUPPORTED_FOR_NAMED_METRIC; иначе NOT_SUPPORTED_IN_VALID_COMPARISON",
+  "hypothesis_status_reason": "сравнение валидно, но ни на одной из 16 строк панели ответы плеч не разошлись: оба плеча пришли к одному и тому же набору ответов и к одинаковому счёту 12/16 при достижимом максимуме 12/16. Множитель изменил сами веса (отпечатки различны, макс |вес| 1.300250411 против 5.592535019) и уверенность в ответе, но не выбор ответа",
+  "learning_unit": "PreStepProbeNetwork — построчная копия ExperimentsV2.ProbeNeuralNetwork (22->32->22) с одним исправлением порядка в обратном проходе",
+  "hierarchy_level_declared": "ни один из пяти разрешённых уровней: обучаемая единица опыта — голая сеть в экспериментальной копии, она не обёрнута ни в ILogicalUnit, ни в ILogicalFlow, ни в ILogicalOrchestrator, ни в ILearningMachine, ни в ILearningMachinePair",
+  "exact_recall_or_generalization": "ТОЧНЫЙ ВОЗВРАТ, не обобщение: все 4 экзаменационные строки имеют тот же вход И тот же эталон, что и строка обучающего набора (входов, встречающихся в обучении: 4 из 4). Файлы t1..t4 отличаются от обучающих, но вход сети — только предикат, поэтому правильный ответ здесь есть воспроизведение выученного соответствия, а не перенос на новое",
+  "problems": [],
+  "budget_honesty": {
+    "assigned_by_card": {
+      "updates_per_arm": 2400,
+      "arms": 2,
+      "updates_total": 4800,
+      "readouts": 64
+    },
+    "actually_spent": {
+      "updates_per_arm": 2400,
+      "arms": 4,
+      "updates_in_arms": 9600,
+      "updates_in_gradient_oracle": 5,
+      "updates_in_code_identity_proof": 24,
+      "updates_total": 9629,
+      "readouts_total": 228,
+      "weight_loads_total": 100
+    },
+    "why_more_than_assigned": "владелец прямо поручил повторить опыт так, чтобы обучение состоялось, и измерить показатели ДО и ПОСЛЕ исправления. Поэтому назначенная пара плеч исполнена дважды: в прежнем порядке и в исправленном. Внутри каждой пары сравнение A/B не изменено ни в данных, ни в порядке подачи, ни в числе обновлений. Дополнительные обновления оракула и доказательства тождества кода перечислены отдельно и в основной результат не включены.",
+    "process": {
+      "pid": 18404,
+      "started_utc": "2026-11-09T05:45:29.5270702Z",
+      "wall_ms": 1010
+    }
+  },
+  "attempt_0001_untouched": {
+    "statement": "эта попытка только ЧИТАЛА файлы первой попытки и не записала в её каталог ни одного байта",
+    "files_read": [
+      "../attempt-0001/state/arm-A-after.bin",
+      "../attempt-0001/state/arm-B-after.bin"
+    ],
+    "files_written_by_this_process_root": "C:\\Projects\\llm_mvp_core\\experiments-v2\\RP01-MICRO\\P4801\\results\\attempt-0002"
+  }
+}

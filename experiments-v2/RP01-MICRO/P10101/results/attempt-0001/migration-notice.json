@@ -1,0 +1,53 @@
+{
+  "stage": "координационное предупреждение о параллельном переносе в продуктовый код",
+  "why_this_file_exists": "координатор сообщил до первой сборки, что два файла из описи правятся прямо сейчас разрешённым переносом; опись переснята непосредственно перед сборкой, прежние снимки сохранены рядом",
+  "named_files": [
+    "00.Core/LogicalContracts.cs",
+    "21.AgentInfrastructure/Logical/KnnLogicalUnit.cs"
+  ],
+  "what_the_migration_renames": {
+    "feature": "UseConfidenceFloor -> UseLowConfidenceLessonSignal",
+    "feature_evidence": "00.Core/LogicalContracts.cs строки 95-105: прежнее имя оставлено как устаревший псевдоним с атрибутом Obsolete; текст атрибута объясняет, что это не минимум уверенности, а заказ урока при низкой уверенности",
+    "threshold": "порог называется LessonRequestConfidenceThreshold",
+    "threshold_evidence": "21.AgentInfrastructure/Logical/KnnLogicalUnit.cs строки 30, 71, 92, 106, 128, 169, 190, 296, 340, 392"
+  },
+  "inventory_takes": [
+    {
+      "file": "source-manifest-first-take-before-migration-notice.json",
+      "when": "первая опись, снята до получения предупреждения",
+      "files_counted": 73
+    },
+    {
+      "file": "source-manifest-second-take-product-only.json",
+      "when": "вторая опись, снята сразу после предупреждения",
+      "files_counted": 73,
+      "difference_from_first_take": 0,
+      "meaning": "за время между первой и второй описью ни один из 73 файлов не изменился; значит перенос правил эти два файла ДО начала опыта, а не посреди него"
+    },
+    {
+      "file": "source-manifest.json",
+      "when": "итоговая опись непосредственно перед первой сборкой",
+      "files_counted": 79,
+      "difference_from_second_take_on_product_files": 0,
+      "added": "пять файлов самого опыта и загружаемый артефакт словаря кусочков слов"
+    }
+  ],
+  "does_the_migration_touch_what_i_measure": {
+    "verdict": "НЕТ, и это установлено счётом, а не рассуждением",
+    "counted_in": "проекты, которые действительно собираются в хозяина этого опыта: 00.TensorCore, 01.Tokenizer, 03.TransformerModel, 04.TrainingLoop, 09.Inference, 10.LoRA, 11.DPO, 18.CapabilityTraining",
+    "counts": {
+      "UseConfidenceFloor": 0,
+      "UseLowConfidenceLessonSignal": 0,
+      "LessonRequestConfidenceThreshold": 0,
+      "KnnLogicalUnit_with_word_boundary": 0,
+      "LogicalExecutionFlags": 3
+    },
+    "logical_execution_flags_detail": "все три обращения — в 18.CapabilityTraining/DefaultLogicalCapabilityTrainer.cs строки 504, 1467, 2323; этот файл мой путь исполнения не вызывает. Мой единственный вход в эту сборку — публичный LogicalDpoPreparedBatchMaterializer.Prepare (18.CapabilityTraining/LogicalDpoPreparedBatchMaterializer.cs строки 14-21), который зовёт LogicalDpoTrainingUnit.PrepareExecution в LlmIngredientLogicalUnits.cs",
+    "knn_detail": "поиск без границы слова даёт 31 совпадение, но все они — другой тип TransformerEmbeddingKnnLogicalUnit, объявленный в 18.CapabilityTraining/LlmIngredientLogicalUnits.cs строка 57. С границей слова обращений к типу из 21.AgentInfrastructure/Logical/KnnLogicalUnit.cs ровно 0",
+    "dependency_direction": "ни один из проектов 00.TensorCore, 01.Tokenizer, 03.TransformerModel, 04.TrainingLoop, 09.Inference, 10.LoRA, 11.DPO не ссылается на 21.AgentInfrastructure: 0 упоминаний в их файлах проектов. Зависимость появляется только через 18.CapabilityTraining",
+    "why_these_two_files_are_in_my_inventory_at_all": "точный материал пары предпочтений нельзя собрать снаружи: конструктор DpoExactPairMaterial приватный (11.DPO/Models/DpoExactPairMaterial.cs строка 30), CreateBatch и CaptureAndValidate внутренние (строки 64 и 94). Единственный открытый продуктовый путь — подготовщик из 18.CapabilityTraining, а он тянет 00.Core и 21.AgentInfrastructure транзитивно. Эти два файла — сборочная зависимость, не измеряемый фактор",
+    "runtime_check": "в metrics.json записан перечень фактически загруженных сборок и отдельно признак, загружалась ли сборка AgentInfrastructure за весь прогон",
+    "risk_that_remains": "если перенос ломает сборку 00.Core или 21.AgentInfrastructure, ломается МОЯ сборка, хотя измеряемое не меняется. Это риск доступности, а не риск искажения результата"
+  },
+  "line_ending": "перевод строки без возврата каретки"
+}

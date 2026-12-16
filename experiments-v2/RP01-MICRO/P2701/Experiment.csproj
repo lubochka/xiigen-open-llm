@@ -1,0 +1,53 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The isolated owner of experiment P27-PRIMARY-01, subcase P27.1:
+       "compatibility of the parse tree categories on writing and on reading".
+
+       One factor: with what the kind of a parse tree node is encoded in the features and in
+       the answer of the trained memory:
+         arm A - the original numeric encoding of the product
+                   (StructuralVectorExtractor.NodeTypeId = the remainder of dividing
+                   the numeric value of the node kind by 200); only numbers
+                   lie in the saved state;
+         arm B - a versioned table "name of the node kind → feature number"
+                   that is saved TOGETHER with the state and is applied
+                   in the same way in training and in a query.
+
+       The diagnostic shift of the numeric values of the node kinds is applied ONLY
+       when a copy of the saved state is read. It represents another version of the
+       Roslyn parser, where the numbers of the node kinds have shifted. It does not change
+       the reference: the reference is the name of the kind of the next node, and names do not
+       depend on the numbering.
+
+       Both arms use ONE AND THE SAME product parser of features and
+       ONE AND THE SAME product nearest-neighbour predictor
+       (12.SemanticCompiler/Prediction/StructuralKnn.cs). There are NO copies of the product
+       algorithms in this owner: it has only the preparation of the data, the substitution
+       of the four fields of the node kind, saving/reading the state and recording
+       the observations.
+
+       The product code, the product tests and the former results do not
+       change. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>P2701Experiment</AssemblyName>
+    <RootNamespace>P2701Experiment</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <DebugType>portable</DebugType>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)Program.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The real product project that is executed in this experiment. -->
+    <ProjectReference Include="C:/Projects/llm_mvp_core/12.SemanticCompiler/SemanticCompiler.csproj" />
+  </ItemGroup>
+
+</Project>

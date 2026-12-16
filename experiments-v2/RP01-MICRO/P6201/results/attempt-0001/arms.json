@@ -1,0 +1,633 @@
+{
+  "arm_a": {
+    "flow": [
+      {
+        "Arm": "A_CURRENT_CODE",
+        "RowId": "p62-e01",
+        "Source": "blue widget",
+        "GoldKind": "TRANSLATION",
+        "GoldText": "синий виджет",
+        "ActualText": "синий виджет",
+        "ActualConfidence": 0.93,
+        "AdapterId": "executor-en_ru-exact-source",
+        "NativeSignature": "SVO",
+        "NativePrefixSignature": "SVO",
+        "NativeStructureSignature": "SVO|NOUN|NOUN",
+        "Verdict": "CORRECT",
+        "KnnReached": false,
+        "KnnNotReachedReason": "KNN_NOT_REACHED: ответ выдан точной памятью исходного предложения",
+        "Cascade": {
+          "Tiers": [],
+          "TierThatAnswered": "NONE"
+        }
+      },
+      {
+        "Arm": "A_CURRENT_CODE",
+        "RowId": "p62-e02",
+        "Source": "green vehicle",
+        "GoldKind": "TRANSLATION",
+        "GoldText": "зелёное транспортное средство",
+        "ActualText": "зелёное транспортное средство",
+        "ActualConfidence": 0.93,
+        "AdapterId": "executor-en_ru-exact-source",
+        "NativeSignature": "SVO",
+        "NativePrefixSignature": "SVO",
+        "NativeStructureSignature": "SVO|NOUN|NOUN",
+        "Verdict": "CORRECT",
+        "KnnReached": false,
+        "KnnNotReachedReason": "KNN_NOT_REACHED: ответ выдан точной памятью исходного предложения",
+        "Cascade": {
+          "Tiers": [],
+          "TierThatAnswered": "NONE"
+        }
+      },
+      {
+        "Arm": "A_CURRENT_CODE",
+        "RowId": "p62-e03",
+        "Source": "purple gadget",
+        "GoldKind": "ABSTAIN",
+        "GoldText": "",
+        "ActualText": "purple gadget",
+        "ActualConfidence": 0.49,
+        "AdapterId": "executor-en_ru-fallback",
+        "NativeSignature": "SVO",
+        "NativePrefixSignature": "SVO",
+        "NativeStructureSignature": "SVO|NOUN|NOUN",
+        "Verdict": "CORRECT_ABSTAIN_LIKE",
+        "KnnReached": true,
+        "KnnNotReachedReason": "",
+        "Cascade": {
+          "Tiers": [
+            {
+              "Tier": "full",
+              "Signature": "SVO",
+              "StoreHasSignature": true,
+              "SignatureLooksLowInformation": true,
+              "ThresholdUsed": 0.35,
+              "Candidates": [
+                {
+                  "CandidateSource": "blue widget",
+                  "CandidateTarget": "синий виджет",
+                  "SourceLawVerdict": "Unknown",
+                  "AdmittedByLaw": true,
+                  "SourceSimilarity": 0,
+                  "PassedThreshold": false
+                },
+                {
+                  "CandidateSource": "green vehicle",
+                  "CandidateTarget": "зелёное транспортное средство",
+                  "SourceLawVerdict": "Unknown",
+                  "AdmittedByLaw": true,
+                  "SourceSimilarity": 0,
+                  "PassedThreshold": false
+                }
+              ],
+              "ReturnedPairs": 0
+            },
+            {
+              "Tier": "prefix",
+              "Signature": "SVO",
+              "StoreHasSignature": true,
+              "SignatureLooksLowInformation": null,
+              "ThresholdUsed": 0.25,
+              "Candidates": [
+                {
+                  "CandidateSource": "blue widget",
+                  "CandidateTarget": "синий виджет",
+                  "SourceLawVerdict": "Unknown",
+                  "AdmittedByLaw": true,
+                  "SourceSimilarity": 0,
+                  "PassedThreshold": false
+                },
+                {
+                  "CandidateSource": "green vehicle",
+                  "CandidateTarget": "зелёное транспортное средство",
+                  "SourceLawVerdict": "Unknown",
+                  "AdmittedByLaw": true,
+                  "SourceSimilarity": 0,
+                  "PassedThreshold": false
+                }
+              ],
+              "ReturnedPairs": 0
+            },
+            {
+              "Tier": "structure",
+              "Signature": "SVO|NOUN|NOUN",
+              "StoreHasSignature": true,
+              "SignatureLooksLowInformation": null,
+              "ThresholdUsed": 0.35,
+              "Candidates": [
+                {
+                  "CandidateSource": "blue widget",
+                  "CandidateTarget": "синий виджет",
+                  "SourceLawVerdict": "Unknown",
+                  "AdmittedByLaw": true,
+                  "SourceSimilarity": 0,
+                  "PassedThreshold": false
+                },
+                {
+                  "CandidateSource": "green vehicle",
+                  "CandidateTarget": "зелёное транспортное средство",
+                  "SourceLawVerdict": "Unknown",
+                  "AdmittedByLaw": true,
+                  "SourceSimilarity": 0,
+                  "PassedThreshold": false
+                }
+              ],
+              "ReturnedPairs": 0
+            }
+          ],
+          "TierThatAnswered": "NONE"
+        }
+      }
+    ],
+    "component": [
+      {
+        "Arm": "A_CURRENT_CODE",
+        "RowId": "p62-e01",
+        "Source": "blue widget",
+        "GoldKind": "TRANSLATION",
+        "GoldText": "синий виджет",
+        "AssignedFullSignature": "TYPE|NOUN|VERB|RULE_SYNTAX",
+        "FullSignatureLooksLowInformation": false,
+        "FullTierThreshold": 0,
+        "TierThatAnswered": "full",
+        "ReturnedTargets": [
+          "blue widget => синий виджет",
+          "green vehicle => зелёное транспортное средство"
+        ],
+        "SelectedTarget": "синий виджет",
+        "Abstained": false,
+        "Verdict": "CORRECT",
+        "Cascade": {
+          "Tiers": [
+            {
+              "Tier": "full",
+              "Signature": "TYPE|NOUN|VERB|RULE_SYNTAX",
+              "StoreHasSignature": true,
+              "SignatureLooksLowInformation": false,
+              "ThresholdUsed": 0,
+              "Candidates": [
+                {
+                  "CandidateSource": "blue widget",
+                  "CandidateTarget": "синий виджет",
+                  "SourceLawVerdict": "Unknown",
+                  "AdmittedByLaw": true,
+                  "SourceSimilarity": 1,
+                  "PassedThreshold": true
+                },
+                {
+                  "CandidateSource": "green vehicle",
+                  "CandidateTarget": "зелёное транспортное средство",
+                  "SourceLawVerdict": "Unknown",
+                  "AdmittedByLaw": true,
+                  "SourceSimilarity": 0,
+                  "PassedThreshold": true
+                }
+              ],
+              "ReturnedPairs": 2
+            }
+          ],
+          "TierThatAnswered": "full"
+        }
+      },
+      {
+        "Arm": "A_CURRENT_CODE",
+        "RowId": "p62-e02",
+        "Source": "green vehicle",
+        "GoldKind": "TRANSLATION",
+        "GoldText": "зелёное транспортное средство",
+        "AssignedFullSignature": "TYPE|NOUN|VERB|RULE_SYNTAX",
+        "FullSignatureLooksLowInformation": false,
+        "FullTierThreshold": 0,
+        "TierThatAnswered": "full",
+        "ReturnedTargets": [
+          "blue widget => синий виджет",
+          "green vehicle => зелёное транспортное средство"
+        ],
+        "SelectedTarget": "синий виджет",
+        "Abstained": false,
+        "Verdict": "WRONG_FOREIGN_TARGET",
+        "Cascade": {
+          "Tiers": [
+            {
+              "Tier": "full",
+              "Signature": "TYPE|NOUN|VERB|RULE_SYNTAX",
+              "StoreHasSignature": true,
+              "SignatureLooksLowInformation": false,
+              "ThresholdUsed": 0,
+              "Candidates": [
+                {
+                  "CandidateSource": "blue widget",
+                  "CandidateTarget": "синий виджет",
+                  "SourceLawVerdict": "Unknown",
+                  "AdmittedByLaw": true,
+                  "SourceSimilarity": 0,
+                  "PassedThreshold": true
+                },
+                {
+                  "CandidateSource": "green vehicle",
+                  "CandidateTarget": "зелёное транспортное средство",
+                  "SourceLawVerdict": "Unknown",
+                  "AdmittedByLaw": true,
+                  "SourceSimilarity": 1,
+                  "PassedThreshold": true
+                }
+              ],
+              "ReturnedPairs": 2
+            }
+          ],
+          "TierThatAnswered": "full"
+        }
+      },
+      {
+        "Arm": "A_CURRENT_CODE",
+        "RowId": "p62-e03",
+        "Source": "purple gadget",
+        "GoldKind": "ABSTAIN",
+        "GoldText": "",
+        "AssignedFullSignature": "TYPE|NOUN|VERB|RULE_SYNTAX",
+        "FullSignatureLooksLowInformation": false,
+        "FullTierThreshold": 0,
+        "TierThatAnswered": "full",
+        "ReturnedTargets": [
+          "blue widget => синий виджет",
+          "green vehicle => зелёное транспортное средство"
+        ],
+        "SelectedTarget": "синий виджет",
+        "Abstained": false,
+        "Verdict": "WRONG_FOREIGN_TARGET",
+        "Cascade": {
+          "Tiers": [
+            {
+              "Tier": "full",
+              "Signature": "TYPE|NOUN|VERB|RULE_SYNTAX",
+              "StoreHasSignature": true,
+              "SignatureLooksLowInformation": false,
+              "ThresholdUsed": 0,
+              "Candidates": [
+                {
+                  "CandidateSource": "blue widget",
+                  "CandidateTarget": "синий виджет",
+                  "SourceLawVerdict": "Unknown",
+                  "AdmittedByLaw": true,
+                  "SourceSimilarity": 0,
+                  "PassedThreshold": true
+                },
+                {
+                  "CandidateSource": "green vehicle",
+                  "CandidateTarget": "зелёное транспортное средство",
+                  "SourceLawVerdict": "Unknown",
+                  "AdmittedByLaw": true,
+                  "SourceSimilarity": 0,
+                  "PassedThreshold": true
+                }
+              ],
+              "ReturnedPairs": 2
+            }
+          ],
+          "TierThatAnswered": "full"
+        }
+      }
+    ]
+  },
+  "arm_b": {
+    "flow": [
+      {
+        "Arm": "B_FIXED_FULL_TIER_THRESHOLD",
+        "RowId": "p62-e01",
+        "Source": "blue widget",
+        "GoldKind": "TRANSLATION",
+        "GoldText": "синий виджет",
+        "ActualText": "синий виджет",
+        "ActualConfidence": 0.93,
+        "AdapterId": "executor-en_ru-exact-source",
+        "NativeSignature": "SVO",
+        "NativePrefixSignature": "SVO",
+        "NativeStructureSignature": "SVO|NOUN|NOUN",
+        "Verdict": "CORRECT",
+        "KnnReached": false,
+        "KnnNotReachedReason": "KNN_NOT_REACHED: ответ выдан точной памятью исходного предложения",
+        "Cascade": {
+          "Tiers": [],
+          "TierThatAnswered": "NONE"
+        }
+      },
+      {
+        "Arm": "B_FIXED_FULL_TIER_THRESHOLD",
+        "RowId": "p62-e02",
+        "Source": "green vehicle",
+        "GoldKind": "TRANSLATION",
+        "GoldText": "зелёное транспортное средство",
+        "ActualText": "зелёное транспортное средство",
+        "ActualConfidence": 0.93,
+        "AdapterId": "executor-en_ru-exact-source",
+        "NativeSignature": "SVO",
+        "NativePrefixSignature": "SVO",
+        "NativeStructureSignature": "SVO|NOUN|NOUN",
+        "Verdict": "CORRECT",
+        "KnnReached": false,
+        "KnnNotReachedReason": "KNN_NOT_REACHED: ответ выдан точной памятью исходного предложения",
+        "Cascade": {
+          "Tiers": [],
+          "TierThatAnswered": "NONE"
+        }
+      },
+      {
+        "Arm": "B_FIXED_FULL_TIER_THRESHOLD",
+        "RowId": "p62-e03",
+        "Source": "purple gadget",
+        "GoldKind": "ABSTAIN",
+        "GoldText": "",
+        "ActualText": "purple gadget",
+        "ActualConfidence": 0.49,
+        "AdapterId": "executor-en_ru-fallback",
+        "NativeSignature": "SVO",
+        "NativePrefixSignature": "SVO",
+        "NativeStructureSignature": "SVO|NOUN|NOUN",
+        "Verdict": "CORRECT_ABSTAIN_LIKE",
+        "KnnReached": true,
+        "KnnNotReachedReason": "",
+        "Cascade": {
+          "Tiers": [
+            {
+              "Tier": "full",
+              "Signature": "SVO",
+              "StoreHasSignature": true,
+              "SignatureLooksLowInformation": true,
+              "ThresholdUsed": 0.35,
+              "Candidates": [
+                {
+                  "CandidateSource": "blue widget",
+                  "CandidateTarget": "синий виджет",
+                  "SourceLawVerdict": "Unknown",
+                  "AdmittedByLaw": true,
+                  "SourceSimilarity": 0,
+                  "PassedThreshold": false
+                },
+                {
+                  "CandidateSource": "green vehicle",
+                  "CandidateTarget": "зелёное транспортное средство",
+                  "SourceLawVerdict": "Unknown",
+                  "AdmittedByLaw": true,
+                  "SourceSimilarity": 0,
+                  "PassedThreshold": false
+                }
+              ],
+              "ReturnedPairs": 0
+            },
+            {
+              "Tier": "prefix",
+              "Signature": "SVO",
+              "StoreHasSignature": true,
+              "SignatureLooksLowInformation": null,
+              "ThresholdUsed": 0.25,
+              "Candidates": [
+                {
+                  "CandidateSource": "blue widget",
+                  "CandidateTarget": "синий виджет",
+                  "SourceLawVerdict": "Unknown",
+                  "AdmittedByLaw": true,
+                  "SourceSimilarity": 0,
+                  "PassedThreshold": false
+                },
+                {
+                  "CandidateSource": "green vehicle",
+                  "CandidateTarget": "зелёное транспортное средство",
+                  "SourceLawVerdict": "Unknown",
+                  "AdmittedByLaw": true,
+                  "SourceSimilarity": 0,
+                  "PassedThreshold": false
+                }
+              ],
+              "ReturnedPairs": 0
+            },
+            {
+              "Tier": "structure",
+              "Signature": "SVO|NOUN|NOUN",
+              "StoreHasSignature": true,
+              "SignatureLooksLowInformation": null,
+              "ThresholdUsed": 0.35,
+              "Candidates": [
+                {
+                  "CandidateSource": "blue widget",
+                  "CandidateTarget": "синий виджет",
+                  "SourceLawVerdict": "Unknown",
+                  "AdmittedByLaw": true,
+                  "SourceSimilarity": 0,
+                  "PassedThreshold": false
+                },
+                {
+                  "CandidateSource": "green vehicle",
+                  "CandidateTarget": "зелёное транспортное средство",
+                  "SourceLawVerdict": "Unknown",
+                  "AdmittedByLaw": true,
+                  "SourceSimilarity": 0,
+                  "PassedThreshold": false
+                }
+              ],
+              "ReturnedPairs": 0
+            }
+          ],
+          "TierThatAnswered": "NONE"
+        }
+      }
+    ],
+    "component": [
+      {
+        "Arm": "B_FIXED_FULL_TIER_THRESHOLD",
+        "RowId": "p62-e01",
+        "Source": "blue widget",
+        "GoldKind": "TRANSLATION",
+        "GoldText": "синий виджет",
+        "AssignedFullSignature": "TYPE|NOUN|VERB|RULE_SYNTAX",
+        "FullSignatureLooksLowInformation": false,
+        "FullTierThreshold": 0.35,
+        "TierThatAnswered": "full",
+        "ReturnedTargets": [
+          "blue widget => синий виджет"
+        ],
+        "SelectedTarget": "синий виджет",
+        "Abstained": false,
+        "Verdict": "CORRECT",
+        "Cascade": {
+          "Tiers": [
+            {
+              "Tier": "full",
+              "Signature": "TYPE|NOUN|VERB|RULE_SYNTAX",
+              "StoreHasSignature": true,
+              "SignatureLooksLowInformation": false,
+              "ThresholdUsed": 0.35,
+              "Candidates": [
+                {
+                  "CandidateSource": "blue widget",
+                  "CandidateTarget": "синий виджет",
+                  "SourceLawVerdict": "Unknown",
+                  "AdmittedByLaw": true,
+                  "SourceSimilarity": 1,
+                  "PassedThreshold": true
+                },
+                {
+                  "CandidateSource": "green vehicle",
+                  "CandidateTarget": "зелёное транспортное средство",
+                  "SourceLawVerdict": "Unknown",
+                  "AdmittedByLaw": true,
+                  "SourceSimilarity": 0,
+                  "PassedThreshold": false
+                }
+              ],
+              "ReturnedPairs": 1
+            }
+          ],
+          "TierThatAnswered": "full"
+        }
+      },
+      {
+        "Arm": "B_FIXED_FULL_TIER_THRESHOLD",
+        "RowId": "p62-e02",
+        "Source": "green vehicle",
+        "GoldKind": "TRANSLATION",
+        "GoldText": "зелёное транспортное средство",
+        "AssignedFullSignature": "TYPE|NOUN|VERB|RULE_SYNTAX",
+        "FullSignatureLooksLowInformation": false,
+        "FullTierThreshold": 0.35,
+        "TierThatAnswered": "full",
+        "ReturnedTargets": [
+          "green vehicle => зелёное транспортное средство"
+        ],
+        "SelectedTarget": "зелёное транспортное средство",
+        "Abstained": false,
+        "Verdict": "CORRECT",
+        "Cascade": {
+          "Tiers": [
+            {
+              "Tier": "full",
+              "Signature": "TYPE|NOUN|VERB|RULE_SYNTAX",
+              "StoreHasSignature": true,
+              "SignatureLooksLowInformation": false,
+              "ThresholdUsed": 0.35,
+              "Candidates": [
+                {
+                  "CandidateSource": "blue widget",
+                  "CandidateTarget": "синий виджет",
+                  "SourceLawVerdict": "Unknown",
+                  "AdmittedByLaw": true,
+                  "SourceSimilarity": 0,
+                  "PassedThreshold": false
+                },
+                {
+                  "CandidateSource": "green vehicle",
+                  "CandidateTarget": "зелёное транспортное средство",
+                  "SourceLawVerdict": "Unknown",
+                  "AdmittedByLaw": true,
+                  "SourceSimilarity": 1,
+                  "PassedThreshold": true
+                }
+              ],
+              "ReturnedPairs": 1
+            }
+          ],
+          "TierThatAnswered": "full"
+        }
+      },
+      {
+        "Arm": "B_FIXED_FULL_TIER_THRESHOLD",
+        "RowId": "p62-e03",
+        "Source": "purple gadget",
+        "GoldKind": "ABSTAIN",
+        "GoldText": "",
+        "AssignedFullSignature": "TYPE|NOUN|VERB|RULE_SYNTAX",
+        "FullSignatureLooksLowInformation": false,
+        "FullTierThreshold": 0.35,
+        "TierThatAnswered": "NONE",
+        "ReturnedTargets": [],
+        "SelectedTarget": "",
+        "Abstained": true,
+        "Verdict": "CORRECT",
+        "Cascade": {
+          "Tiers": [
+            {
+              "Tier": "full",
+              "Signature": "TYPE|NOUN|VERB|RULE_SYNTAX",
+              "StoreHasSignature": true,
+              "SignatureLooksLowInformation": false,
+              "ThresholdUsed": 0.35,
+              "Candidates": [
+                {
+                  "CandidateSource": "blue widget",
+                  "CandidateTarget": "синий виджет",
+                  "SourceLawVerdict": "Unknown",
+                  "AdmittedByLaw": true,
+                  "SourceSimilarity": 0,
+                  "PassedThreshold": false
+                },
+                {
+                  "CandidateSource": "green vehicle",
+                  "CandidateTarget": "зелёное транспортное средство",
+                  "SourceLawVerdict": "Unknown",
+                  "AdmittedByLaw": true,
+                  "SourceSimilarity": 0,
+                  "PassedThreshold": false
+                }
+              ],
+              "ReturnedPairs": 0
+            },
+            {
+              "Tier": "prefix",
+              "Signature": "SVO",
+              "StoreHasSignature": true,
+              "SignatureLooksLowInformation": null,
+              "ThresholdUsed": 0.25,
+              "Candidates": [
+                {
+                  "CandidateSource": "blue widget",
+                  "CandidateTarget": "синий виджет",
+                  "SourceLawVerdict": "Unknown",
+                  "AdmittedByLaw": true,
+                  "SourceSimilarity": 0,
+                  "PassedThreshold": false
+                },
+                {
+                  "CandidateSource": "green vehicle",
+                  "CandidateTarget": "зелёное транспортное средство",
+                  "SourceLawVerdict": "Unknown",
+                  "AdmittedByLaw": true,
+                  "SourceSimilarity": 0,
+                  "PassedThreshold": false
+                }
+              ],
+              "ReturnedPairs": 0
+            },
+            {
+              "Tier": "structure",
+              "Signature": "SVO|NOUN|NOUN",
+              "StoreHasSignature": true,
+              "SignatureLooksLowInformation": null,
+              "ThresholdUsed": 0.35,
+              "Candidates": [
+                {
+                  "CandidateSource": "blue widget",
+                  "CandidateTarget": "синий виджет",
+                  "SourceLawVerdict": "Unknown",
+                  "AdmittedByLaw": true,
+                  "SourceSimilarity": 0,
+                  "PassedThreshold": false
+                },
+                {
+                  "CandidateSource": "green vehicle",
+                  "CandidateTarget": "зелёное транспортное средство",
+                  "SourceLawVerdict": "Unknown",
+                  "AdmittedByLaw": true,
+                  "SourceSimilarity": 0,
+                  "PassedThreshold": false
+                }
+              ],
+              "ReturnedPairs": 0
+            }
+          ],
+          "TierThatAnswered": "NONE"
+        }
+      }
+    ]
+  }
+}

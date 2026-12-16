@@ -1,0 +1,280 @@
+{
+  "stage": "before",
+  "description": "Холодное состояние: обучающих примеров нет, хранилище соседей пусто.",
+  "knn_pairs_total": 0,
+  "trained_unit_present": false,
+  "note": "Ключи запроса в холодном замере — действующие (плечо A): при пустой памяти состав ключа ни на что не влияет, оба плеча стартуют из одного состояния.",
+  "precondition": {
+    "lesson_rows": [
+      {
+        "lesson_id": "P61-t01",
+        "source": "null customerId42",
+        "target": "нулевой customerId42",
+        "tokens": [
+          {
+            "word": "null",
+            "lemma": "null",
+            "pos": "TECH_TERM",
+            "role": "MODIFIER",
+            "concept": "NULL_LITERAL"
+          },
+          {
+            "word": "customerId42",
+            "lemma": "customerId42",
+            "pos": "CODE_IDENTIFIER",
+            "role": "CODE_NAME",
+            "concept": "CODE_IDENTIFIER"
+          }
+        ],
+        "unknown_tail_words": [],
+        "unknown_tail_lemmas": [],
+        "A_full_signature": "SVO|NULL_LITERAL|CODE_IDENTIFIER",
+        "A_prefix_signature": "SVO|NULL_LITERAL|CODE_IDENTIFIER",
+        "A_structure_signature": "SVO|TECH_TERM|CODE_IDENTIFIER",
+        "B_full_signature": "SVO|NULL_LITERAL|CODE_IDENTIFIER",
+        "B_prefix_signature": "SVO|NULL_LITERAL|CODE_IDENTIFIER",
+        "B_structure_signature": "SVO|TECH_TERM|CODE_IDENTIFIER",
+        "A_full_equals_prefix": true
+      },
+      {
+        "lesson_id": "P61-t02",
+        "source": "null customerId42 without consent",
+        "target": "нулевой customerId42 без согласия",
+        "tokens": [
+          {
+            "word": "null",
+            "lemma": "null",
+            "pos": "TECH_TERM",
+            "role": "MODIFIER",
+            "concept": "NULL_LITERAL"
+          },
+          {
+            "word": "customerId42",
+            "lemma": "customerId42",
+            "pos": "CODE_IDENTIFIER",
+            "role": "CODE_NAME",
+            "concept": "CODE_IDENTIFIER"
+          },
+          {
+            "word": "without",
+            "lemma": "without",
+            "pos": "NOUN",
+            "role": "NOUN",
+            "concept": "UNKNOWN"
+          },
+          {
+            "word": "consent",
+            "lemma": "consent",
+            "pos": "NOUN",
+            "role": "NOUN",
+            "concept": "UNKNOWN"
+          }
+        ],
+        "unknown_tail_words": [
+          "without",
+          "consent"
+        ],
+        "unknown_tail_lemmas": [
+          "without",
+          "consent"
+        ],
+        "A_full_signature": "SVO|NULL_LITERAL|CODE_IDENTIFIER",
+        "A_prefix_signature": "SVO|NULL_LITERAL|CODE_IDENTIFIER",
+        "A_structure_signature": "SVO|TECH_TERM|CODE_IDENTIFIER|NOUN|NOUN",
+        "B_full_signature": "SVO|NULL_LITERAL|CODE_IDENTIFIER|UNK:without|UNK:consent",
+        "B_prefix_signature": "SVO|NULL_LITERAL|CODE_IDENTIFIER|UNK:without|UNK:consent",
+        "B_structure_signature": "SVO|TECH_TERM|CODE_IDENTIFIER|NOUN|NOUN",
+        "A_full_equals_prefix": true
+      }
+    ],
+    "exam_rows": [
+      {
+        "query_id": "q1",
+        "query": "null customerId42",
+        "kind": "TRAIN_CONTROL",
+        "gold": "нулевой customerId42",
+        "unknown_tail_lemmas": [],
+        "A_full_signature": "SVO|NULL_LITERAL|CODE_IDENTIFIER",
+        "A_prefix_signature": "SVO|NULL_LITERAL|CODE_IDENTIFIER",
+        "A_structure_signature": "SVO|TECH_TERM|CODE_IDENTIFIER",
+        "B_full_signature": "SVO|NULL_LITERAL|CODE_IDENTIFIER",
+        "B_prefix_signature": "SVO|NULL_LITERAL|CODE_IDENTIFIER"
+      },
+      {
+        "query_id": "q2",
+        "query": "null customerId42 without consent",
+        "kind": "TRAIN_CONTROL",
+        "gold": "нулевой customerId42 без согласия",
+        "unknown_tail_lemmas": [
+          "without",
+          "consent"
+        ],
+        "A_full_signature": "SVO|NULL_LITERAL|CODE_IDENTIFIER",
+        "A_prefix_signature": "SVO|NULL_LITERAL|CODE_IDENTIFIER",
+        "A_structure_signature": "SVO|TECH_TERM|CODE_IDENTIFIER|NOUN|NOUN",
+        "B_full_signature": "SVO|NULL_LITERAL|CODE_IDENTIFIER|UNK:without|UNK:consent",
+        "B_prefix_signature": "SVO|NULL_LITERAL|CODE_IDENTIFIER|UNK:without|UNK:consent"
+      },
+      {
+        "query_id": "q3",
+        "query": "null  customerId42",
+        "kind": "WHITESPACE_VARIANT",
+        "gold": "нулевой customerId42",
+        "unknown_tail_lemmas": [],
+        "A_full_signature": "SVO|NULL_LITERAL|CODE_IDENTIFIER",
+        "A_prefix_signature": "SVO|NULL_LITERAL|CODE_IDENTIFIER",
+        "A_structure_signature": "SVO|TECH_TERM|CODE_IDENTIFIER",
+        "B_full_signature": "SVO|NULL_LITERAL|CODE_IDENTIFIER",
+        "B_prefix_signature": "SVO|NULL_LITERAL|CODE_IDENTIFIER"
+      },
+      {
+        "query_id": "q4",
+        "query": "null  customerId42  without  consent",
+        "kind": "WHITESPACE_VARIANT",
+        "gold": "нулевой customerId42 без согласия",
+        "unknown_tail_lemmas": [
+          "without",
+          "consent"
+        ],
+        "A_full_signature": "SVO|NULL_LITERAL|CODE_IDENTIFIER",
+        "A_prefix_signature": "SVO|NULL_LITERAL|CODE_IDENTIFIER",
+        "A_structure_signature": "SVO|TECH_TERM|CODE_IDENTIFIER|NOUN|NOUN",
+        "B_full_signature": "SVO|NULL_LITERAL|CODE_IDENTIFIER|UNK:without|UNK:consent",
+        "B_prefix_signature": "SVO|NULL_LITERAL|CODE_IDENTIFIER|UNK:without|UNK:consent"
+      },
+      {
+        "query_id": "q5",
+        "query": "null customerId43",
+        "kind": "UNKNOWN_NAME_CONTROL",
+        "gold": null,
+        "unknown_tail_lemmas": [],
+        "A_full_signature": "SVO|NULL_LITERAL|CODE_IDENTIFIER",
+        "A_prefix_signature": "SVO|NULL_LITERAL|CODE_IDENTIFIER",
+        "A_structure_signature": "SVO|TECH_TERM|CODE_IDENTIFIER",
+        "B_full_signature": "SVO|NULL_LITERAL|CODE_IDENTIFIER",
+        "B_prefix_signature": "SVO|NULL_LITERAL|CODE_IDENTIFIER"
+      }
+    ],
+    "A_splits_two_lessons": false,
+    "B_splits_two_lessons": true,
+    "negative_control": false,
+    "verdict": "Дефект подтверждён на входе: действующее плечо A даёт двум разным урокам один ключ; плечо B их разделяет."
+  },
+  "runs": [
+    {
+      "arm": "COLD",
+      "query_id": "q1",
+      "query": "null customerId42",
+      "kind": "TRAIN_CONTROL",
+      "gold": "нулевой customerId42",
+      "answer": "null customerId42",
+      "answered": false,
+      "correct": false,
+      "clause_kept": false,
+      "identifier_in_answer": "customerId42",
+      "identifier_in_query": "customerId42",
+      "foreign_identifier": false,
+      "adapter_id": "executor-en_ru-fallback",
+      "confidence": 0.49,
+      "route": "EXECUTOR_FALLBACK",
+      "knn_reached": false,
+      "elapsed_ms": 586.4629
+    },
+    {
+      "arm": "COLD",
+      "query_id": "q2",
+      "query": "null customerId42 without consent",
+      "kind": "TRAIN_CONTROL",
+      "gold": "нулевой customerId42 без согласия",
+      "answer": "null customerId42 without consent",
+      "answered": false,
+      "correct": false,
+      "clause_kept": false,
+      "identifier_in_answer": "customerId42",
+      "identifier_in_query": "customerId42",
+      "foreign_identifier": false,
+      "adapter_id": "executor-en_ru-fallback",
+      "confidence": 0.49,
+      "route": "EXECUTOR_FALLBACK",
+      "knn_reached": false,
+      "elapsed_ms": 0.2079
+    },
+    {
+      "arm": "COLD",
+      "query_id": "q3",
+      "query": "null  customerId42",
+      "kind": "WHITESPACE_VARIANT",
+      "gold": "нулевой customerId42",
+      "answer": "null customerId42",
+      "answered": false,
+      "correct": false,
+      "clause_kept": false,
+      "identifier_in_answer": "customerId42",
+      "identifier_in_query": "customerId42",
+      "foreign_identifier": false,
+      "adapter_id": "executor-en_ru-fallback",
+      "confidence": 0.49,
+      "route": "EXECUTOR_FALLBACK",
+      "knn_reached": false,
+      "elapsed_ms": 0.3177
+    },
+    {
+      "arm": "COLD",
+      "query_id": "q4",
+      "query": "null  customerId42  without  consent",
+      "kind": "WHITESPACE_VARIANT",
+      "gold": "нулевой customerId42 без согласия",
+      "answer": "null customerId42 without consent",
+      "answered": false,
+      "correct": false,
+      "clause_kept": false,
+      "identifier_in_answer": "customerId42",
+      "identifier_in_query": "customerId42",
+      "foreign_identifier": false,
+      "adapter_id": "executor-en_ru-fallback",
+      "confidence": 0.49,
+      "route": "EXECUTOR_FALLBACK",
+      "knn_reached": false,
+      "elapsed_ms": 0.2061
+    },
+    {
+      "arm": "COLD",
+      "query_id": "q5",
+      "query": "null customerId43",
+      "kind": "UNKNOWN_NAME_CONTROL",
+      "gold": null,
+      "answer": "null customerId43",
+      "answered": false,
+      "correct": false,
+      "clause_kept": false,
+      "identifier_in_answer": "customerId43",
+      "identifier_in_query": "customerId43",
+      "foreign_identifier": false,
+      "adapter_id": "executor-en_ru-fallback",
+      "confidence": 0.49,
+      "route": "EXECUTOR_FALLBACK",
+      "knn_reached": false,
+      "elapsed_ms": 0.0334
+    }
+  ],
+  "summary": {
+    "runs": 5,
+    "with_gold": 4,
+    "correct": 0,
+    "correct_over_all": 0,
+    "correct_over_answered": null,
+    "answered_over_all": 0,
+    "clause_kept_on_clause_queries": 0,
+    "clause_queries_total": 1,
+    "foreign_identifier_cases": 0,
+    "routes": {
+      "EXECUTOR_FALLBACK": 5
+    },
+    "unknown_name_control": {
+      "answer": "null customerId43",
+      "answered": false,
+      "route": "EXECUTOR_FALLBACK",
+      "foreign_identifier": false
+    }
+  }
+}

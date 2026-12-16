@@ -1,0 +1,50 @@
+{
+  "train": [
+    {
+      "id": "T1",
+      "fileId": 0,
+      "source": "class LessonOne { void BeforeFor(){for(int i=0;i\u003C2;i\u002B\u002B){}} int Target(){int Inner(int x){if(x\u003C0)return 0;return x;}return 7;} }"
+    },
+    {
+      "id": "T2",
+      "fileId": 1,
+      "source": "class LessonTwo { void BeforeWhile(){while(false){}} int Target(){System.Func\u003Cint,int\u003E f=x=\u003E{try{return x;}catch{return 0;}};return 8;} }"
+    },
+    {
+      "id": "T3",
+      "fileId": 2,
+      "source": "class LessonThree { void BeforeIf(){if(true)return;} int Target(int x){if(x\u003C0)return 0;return x;} }"
+    },
+    {
+      "id": "T4",
+      "fileId": 3,
+      "source": "class LessonFour { void BeforeTry(){try{}catch{}} int Target(){try{return 1;}catch{return 0;}} }"
+    }
+  ],
+  "queries": [
+    {
+      "id": "Q1",
+      "source": "class QueryOne { void Query(){for(int q=0;q\u003C3;q\u002B\u002B){}} }",
+      "expected": "Mixed",
+      "purpose": "uncalled local guard excluded"
+    },
+    {
+      "id": "Q2",
+      "source": "class QueryTwo { void Query(){while(false){}} }",
+      "expected": "Mixed",
+      "purpose": "uncalled lambda handler excluded"
+    },
+    {
+      "id": "Q3",
+      "source": "class QueryThree { void Query(){if(true)return;} }",
+      "expected": "Guard",
+      "purpose": "negative control: outer guard retained"
+    },
+    {
+      "id": "Q4",
+      "source": "class QueryFour { void Query(){try{}catch{}} }",
+      "expected": "ErrorHandling",
+      "purpose": "negative control: outer handler retained"
+    }
+  ]
+}

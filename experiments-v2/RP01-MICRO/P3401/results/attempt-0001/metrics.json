@@ -1,0 +1,477 @@
+{
+  "meaning": "показатели опыта; слева признак «ошибка/починка», остальные пять битов — только на совпадение",
+  "bugfix_bit_index": 3,
+  "exam_gold": [
+    true,
+    false,
+    true,
+    false
+  ],
+  "train_gold": [
+    true,
+    false,
+    true,
+    false
+  ],
+  "constant_answer_control": {
+    "meaning": "сколько даст постоянный ответ, не различающий строки",
+    "exam_gold_true": 2,
+    "exam_gold_false": 2,
+    "ceiling_correct_of_four": 2,
+    "note": "результат на уровне предела — отсутствие различения, а не успех"
+  },
+  "label_producer_vs_gold": {
+    "meaning": "точность САМОГО производителя метки против независимого эталона",
+    "train_arm_a_correct": 1,
+    "train_arm_b_correct": 4,
+    "exam_arm_a_correct": 1,
+    "exam_arm_b_correct": 4,
+    "of_total": 4,
+    "train_arm_a_answers": [
+      true,
+      true,
+      false,
+      true
+    ],
+    "train_arm_b_answers": [
+      true,
+      false,
+      true,
+      false
+    ],
+    "exam_arm_a_answers": [
+      true,
+      true,
+      false,
+      true
+    ],
+    "exam_arm_b_answers": [
+      true,
+      false,
+      true,
+      false
+    ]
+  },
+  "router_answer_vs_gold": {
+    "meaning": "точность ОТВЕТА обученного маршрутизатора против того же эталона",
+    "cold_correct": 2,
+    "arm_a_exam_correct": 2,
+    "arm_b_exam_correct": 2,
+    "of_total": 4,
+    "cold_answers": [
+      true,
+      true,
+      true,
+      true
+    ],
+    "arm_a_exam_answers": [
+      true,
+      true,
+      true,
+      true
+    ],
+    "arm_b_exam_answers": [
+      true,
+      true,
+      true,
+      true
+    ],
+    "distinct_answers_arm_a": 1,
+    "distinct_answers_arm_b": 1
+  },
+  "train_control": {
+    "meaning": "ответы на тех же строках, на которых учились: точный возврат выученного, не обобщение",
+    "is_exact_memory_probe": true,
+    "arm_a_answers": [
+      true,
+      true,
+      false,
+      false
+    ],
+    "arm_b_answers": [
+      true,
+      true,
+      true,
+      true
+    ],
+    "arm_a_matches_own_label": 3,
+    "arm_b_matches_own_label": 2,
+    "arm_a_correct_vs_gold": 2,
+    "arm_b_correct_vs_gold": 2,
+    "of_total": 4
+  },
+  "five_other_bits_parity": {
+    "meaning": "остальные пять битов сверяются ТОЛЬКО на совпадение между плечами",
+    "checked_bits": [
+      "Generic",
+      "CSharp",
+      "TypeScript",
+      "Orchestration",
+      "Tests"
+    ],
+    "rows_checked": 12,
+    "rows_identical": 12,
+    "rows": [
+      {
+        "What": "метка, обучающая строка f1",
+        "Identical": true,
+        "DifferingBits": [],
+        "ArmA": [
+          false,
+          false,
+          false,
+          false,
+          false
+        ],
+        "ArmB": [
+          false,
+          false,
+          false,
+          false,
+          false
+        ]
+      },
+      {
+        "What": "метка, обучающая строка f2",
+        "Identical": true,
+        "DifferingBits": [],
+        "ArmA": [
+          false,
+          false,
+          false,
+          false,
+          false
+        ],
+        "ArmB": [
+          false,
+          false,
+          false,
+          false,
+          false
+        ]
+      },
+      {
+        "What": "метка, обучающая строка f3",
+        "Identical": true,
+        "DifferingBits": [],
+        "ArmA": [
+          false,
+          false,
+          false,
+          false,
+          false
+        ],
+        "ArmB": [
+          false,
+          false,
+          false,
+          false,
+          false
+        ]
+      },
+      {
+        "What": "метка, обучающая строка f4",
+        "Identical": true,
+        "DifferingBits": [],
+        "ArmA": [
+          false,
+          false,
+          false,
+          false,
+          false
+        ],
+        "ArmB": [
+          false,
+          false,
+          false,
+          false,
+          false
+        ]
+      },
+      {
+        "What": "метка, экзаменационная строка Q1",
+        "Identical": true,
+        "DifferingBits": [],
+        "ArmA": [
+          false,
+          false,
+          false,
+          false,
+          false
+        ],
+        "ArmB": [
+          false,
+          false,
+          false,
+          false,
+          false
+        ]
+      },
+      {
+        "What": "метка, экзаменационная строка Q2",
+        "Identical": true,
+        "DifferingBits": [],
+        "ArmA": [
+          true,
+          false,
+          false,
+          false,
+          false
+        ],
+        "ArmB": [
+          true,
+          false,
+          false,
+          false,
+          false
+        ]
+      },
+      {
+        "What": "метка, экзаменационная строка Q3",
+        "Identical": true,
+        "DifferingBits": [],
+        "ArmA": [
+          true,
+          false,
+          false,
+          false,
+          false
+        ],
+        "ArmB": [
+          true,
+          false,
+          false,
+          false,
+          false
+        ]
+      },
+      {
+        "What": "метка, экзаменационная строка Q4",
+        "Identical": true,
+        "DifferingBits": [],
+        "ArmA": [
+          false,
+          false,
+          false,
+          false,
+          false
+        ],
+        "ArmB": [
+          false,
+          false,
+          false,
+          false,
+          false
+        ]
+      },
+      {
+        "What": "ответ, экзаменационная строка Q1",
+        "Identical": true,
+        "DifferingBits": [],
+        "ArmA": [
+          false,
+          false,
+          false,
+          false,
+          false
+        ],
+        "ArmB": [
+          false,
+          false,
+          false,
+          false,
+          false
+        ]
+      },
+      {
+        "What": "ответ, экзаменационная строка Q2",
+        "Identical": true,
+        "DifferingBits": [],
+        "ArmA": [
+          false,
+          false,
+          false,
+          false,
+          false
+        ],
+        "ArmB": [
+          false,
+          false,
+          false,
+          false,
+          false
+        ]
+      },
+      {
+        "What": "ответ, экзаменационная строка Q3",
+        "Identical": true,
+        "DifferingBits": [],
+        "ArmA": [
+          false,
+          false,
+          false,
+          false,
+          false
+        ],
+        "ArmB": [
+          false,
+          false,
+          false,
+          false,
+          false
+        ]
+      },
+      {
+        "What": "ответ, экзаменационная строка Q4",
+        "Identical": true,
+        "DifferingBits": [],
+        "ArmA": [
+          false,
+          false,
+          false,
+          false,
+          false
+        ],
+        "ArmB": [
+          false,
+          false,
+          false,
+          false,
+          false
+        ]
+      }
+    ]
+  },
+  "predicate_representation": {
+    "meaning": "что извлекатель признаков фактически дал на этих строках",
+    "train": [
+      {
+        "RowId": "f1",
+        "ExtractionOk": true,
+        "FailureReason": null,
+        "Predicates": [
+          1
+        ],
+        "DistinctPredicates": [
+          1
+        ]
+      },
+      {
+        "RowId": "f2",
+        "ExtractionOk": true,
+        "FailureReason": null,
+        "Predicates": [
+          1
+        ],
+        "DistinctPredicates": [
+          1
+        ]
+      },
+      {
+        "RowId": "f3",
+        "ExtractionOk": false,
+        "FailureReason": "No predicates extracted",
+        "Predicates": [],
+        "DistinctPredicates": []
+      },
+      {
+        "RowId": "f4",
+        "ExtractionOk": false,
+        "FailureReason": "No predicates extracted",
+        "Predicates": [],
+        "DistinctPredicates": []
+      }
+    ],
+    "exam": [
+      {
+        "RowId": "Q1",
+        "ExtractionOk": true,
+        "FailureReason": null,
+        "Predicates": [
+          13,
+          13,
+          1
+        ],
+        "DistinctPredicates": [
+          1,
+          13
+        ]
+      },
+      {
+        "RowId": "Q2",
+        "ExtractionOk": true,
+        "FailureReason": null,
+        "Predicates": [
+          13,
+          13,
+          1
+        ],
+        "DistinctPredicates": [
+          1,
+          13
+        ]
+      },
+      {
+        "RowId": "Q3",
+        "ExtractionOk": true,
+        "FailureReason": null,
+        "Predicates": [
+          13,
+          13
+        ],
+        "DistinctPredicates": [
+          13
+        ]
+      },
+      {
+        "RowId": "Q4",
+        "ExtractionOk": true,
+        "FailureReason": null,
+        "Predicates": [
+          13,
+          13
+        ],
+        "DistinctPredicates": [
+          13
+        ]
+      }
+    ],
+    "train_rows_without_predicates": 2,
+    "exam_rows_without_predicates": 0,
+    "distinct_train_predicate_sets": 2,
+    "distinct_exam_predicate_sets": 2
+  },
+  "budget": {
+    "lessons_assigned": 8,
+    "lessons_actual": 8,
+    "predictions_assigned": 20,
+    "predictions_actual": 20,
+    "over_budget_operations": 0,
+    "separately_counted_not_lessons_not_predictions": {
+      "extractor_calls": 8,
+      "product_autolabel_calls": 16,
+      "experimental_ast_criterion_calls": 8,
+      "private_memory_field_reads": 6
+    }
+  },
+  "cost": {
+    "arm_a_train_ms": 0.2348,
+    "arm_b_train_ms": 0.0073,
+    "arm_a_train_allocated_bytes": 128,
+    "arm_b_train_allocated_bytes": 128,
+    "arm_a_exam_ms": 15.3355,
+    "arm_b_exam_ms": 0.0781,
+    "arm_a_exam_allocated_bytes": 11504,
+    "arm_b_exam_allocated_bytes": 11296,
+    "arm_a_control_ms": 0.0428,
+    "arm_b_control_ms": 0.0268,
+    "order_note": "порядок плеч зафиксирован A→B; разницу времени одному фактору приписывать нельзя"
+  },
+  "model_shape": {
+    "neural_updates": 0,
+    "model_layers_total": null,
+    "model_layers_trainable": null,
+    "layers_note": "нейронной модели нет: обучаемая память — список размеченных наборов признаков",
+    "unit_flow_levels": "не применимо: продуктовый класс не является ILogicalUnit/ILogicalFlow"
+  }
+}

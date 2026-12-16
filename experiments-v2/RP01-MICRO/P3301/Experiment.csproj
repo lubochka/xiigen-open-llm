@@ -1,0 +1,62 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The isolated owner of experiment P33-PRIMARY-01, subcase P33.1,
+       the check profile D07 "Choice of intent and route".
+
+       What is checked by one question: does the ordinary overload
+       of the route classifier read the trained memory, or does it answer by a rule
+       of keywords regardless of the training.
+
+       The unit being checked is the real product route classifier
+       `SemanticCompiler29.RouteClassifier` (the file 29.SemanticCompiler/Routing/
+       RouteClassifier.cs). It is executed FROM THE PRODUCT through a project reference;
+       not a single line of the product code is copied into the experiment directory, and
+       the product code does not change.
+
+       The trainable memory of the unit is the closed list of labelled sets
+       of features `_train`. The writer of the memory is the method `Train`. The reader of the memory is
+       the overload `Classify(int[])` (a nearest-neighbour search by the Jaccard measure).
+       The overload `Classify(string[])` is a separate consumer: a vote by
+       the map of predicates, then a fallback to the map of keywords.
+
+       Four arms on one panel of six rows:
+         COLD - the same overload `Classify(string[])` BEFORE any training;
+         A    - `Classify(string[])` on the TRAINED instance;
+         B    - `Classify(int[])` on the same trained instance;
+         C    - `Classify(int[])` on a SEPARATE instance trained with the same
+                six rows with cyclically shifted labels.
+
+       The budget is assigned by the passport and is kept exactly: 12 lessons (two fittings
+       of the memory with 6 rows each) and 24 calls (6 + 6 + 6 + 6).
+
+       The isolated implementations of the contracts `ICompilerStorage` and
+       `ICompilerEventLogger` live in the experiment directory: they are needed only
+       to build the real product object and are not part of computing the answer.
+
+       This experiment does not change the product code, the product tests, the former results and other
+       experiments. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>P3301Experiment</AssemblyName>
+    <RootNamespace>P3301Experiment</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <DebugType>portable</DebugType>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)src/P3301Fixtures.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Program.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The real product project. The route classifier is taken from here
+         and is not copied. -->
+    <ProjectReference Include="C:/Projects/llm_mvp_core/29.SemanticCompiler/SemanticCompiler.csproj" />
+  </ItemGroup>
+
+</Project>

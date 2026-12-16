@@ -1,0 +1,51 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The isolated host of experiment P05-PRIMARY-01: the sum against the mean in scoring an answer.
+       One factor: how the scores of the separate tokens of an answer are folded into one score
+       of the answer in preference training.
+       Arm A: the sum over the scored tokens (the present behaviour of the trainer).
+       Arm B: the weighted mean over the same tokens plus a consistent denominator
+       of the derivative.
+       The product code, the product tests and former results are not changed. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>P0501Experiment</AssemblyName>
+    <RootNamespace>P0501Experiment</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)Program.cs" />
+    <!-- The separated training qualification: execution, real training, the qualification
+         of every consumer group and the fitness of the comparison are four different statements.
+         The same file is compiled into the test project, so the check calls
+         the live builder and not its own copy of the rule. It contains no calls to the model. -->
+    <Compile Include="$(MSBuildThisFileDirectory)src/P0501LearningQualificationReport.cs" />
+    <!-- The post-processor that corrects the receipt by analysis 79: it reads the already saved
+         data of the attempt and writes the corrected receipt into a new directory. It does not
+         run the experiment: 0 calls to the model, 0 optimizer updates. -->
+    <Compile Include="$(MSBuildThisFileDirectory)src/P0501AuditCorrection79Postprocess.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)src/P0501AuditCorrectionR29.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- An experimental copy of the continuous learning assembly: the same product
+         sources plus three files of the experiment. Through it come the product admission
+         door, a narrow copy of the training step and the single difference between the arms. -->
+    <ProjectReference Include="$(MSBuildThisFileDirectory)src/Libs/ContinuousLearning/ContinuousLearning.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/00.TensorCore/TensorCore.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/01.Tokenizer/Tokenizer.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/03.TransformerModel/TransformerModel.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/04.TrainingLoop/TrainingLoop.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/09.Inference/Inference.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/10.LoRA/LoRA.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/11.DPO/DPO.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/18.CapabilityTraining/CapabilityTraining.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,1 @@
+class QC{void Query(){try{}catch{}}}

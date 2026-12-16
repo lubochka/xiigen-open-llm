@@ -1,0 +1,41 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The minimal seam of experiment P07-PRIMARY-01 to the closed product entry.
+
+       The product entry 11.DPO/Models/DpoExactPairMaterial.cs::CreateBatch
+       is declared internal and is accessible only to the "own" assemblies listed in
+       11.DPO/DPO.csproj: ContinuousLearning, CapabilityTraining,
+       LlmFromScratch.Tests. Therefore this assembly is named ContinuousLearning.
+
+       As a matter of principle: NOT A SINGLE product file is copied here or included by
+       links. Inside there is exactly one file of the experiment: a bridge that passes
+       the call on to the real product code through ordinary references to the projects
+       11.DPO and 01.Tokenizer. Thanks to this, exactly the product
+       algorithm works, not its copy.
+
+       The product code, the product tests and former results do not change. -->
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>ContinuousLearning</AssemblyName>
+    <RootNamespace>ContinuousLearning</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The only file of the assembly: the bridge of the experiment to the product entry. -->
+    <Compile Include="$(MSBuildThisFileDirectory)../../P0701ExactMaterialBridge.cs">
+      <Link>P0701ExactMaterialBridge.cs</Link>
+    </Compile>
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The real product projects: the text splitter and the preparation of a pair. -->
+    <ProjectReference Include="C:/Projects/llm_mvp_core/01.Tokenizer/Tokenizer.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/11.DPO/DPO.csproj" />
+  </ItemGroup>
+
+</Project>

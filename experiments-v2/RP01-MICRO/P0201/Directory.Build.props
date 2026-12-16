@@ -1,0 +1,126 @@
+<Project>
+
+  <!-- The common properties of the isolated host of experiment P02-PRIMARY-01.
+       This file is the Directory.Build.props nearest to the projects, so the product build
+       settings higher in the tree do not get here: the experiment host stays isolated. -->
+  <PropertyGroup>
+    <!-- The root of the host itself: all output paths and the imports of the source lists are counted from it. -->
+    <P0201HostRoot>C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/P0201</P0201HostRoot>
+    <!-- The product root: the ACTUAL source files of the five libraries are taken from here.
+         The bytes are not copied and the product files are not changed: only Compile Include links. -->
+    <ProductRoot>C:/Projects/llm_mvp_core</ProductRoot>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <AppendRuntimeIdentifierToOutputPath>false</AppendRuntimeIdentifierToOutputPath>
+    <!-- The intermediate files of each project lie separately inside the experiment host,
+         so that a build of the experiment never writes into the obj of product projects. -->
+    <BaseIntermediateOutputPath>$(P0201HostRoot)/obj/$(MSBuildProjectName)/</BaseIntermediateOutputPath>
+    <MSBuildProjectExtensionsPath>$(BaseIntermediateOutputPath)</MSBuildProjectExtensionsPath>
+  </PropertyGroup>
+
+  <!-- The binary boundary of the experiment: the assigned assemblies are taken from the ready output of the simulation.
+       The five libraries being replaced are deliberately absent here: the experiment builds its own copies
+       from the product sources, otherwise the copy of continuous learning would not get the internal members of DPO. -->
+  <ItemGroup>
+    <Reference Include="27.TranslationDomain">
+      <HintPath>$(ProductRoot)/tools/Rp01SimulationDpo/bin/Release/net9.0/27.TranslationDomain.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+    <Reference Include="44.DesignConversionDomain">
+      <HintPath>$(ProductRoot)/tools/Rp01SimulationDpo/bin/Release/net9.0/44.DesignConversionDomain.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+    <Reference Include="AgentAlgorithms">
+      <HintPath>$(ProductRoot)/tools/Rp01SimulationDpo/bin/Release/net9.0/AgentAlgorithms.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+    <Reference Include="AgentInfrastructure">
+      <HintPath>$(ProductRoot)/tools/Rp01SimulationDpo/bin/Release/net9.0/AgentInfrastructure.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+    <Reference Include="AutonomousLearning">
+      <HintPath>$(ProductRoot)/tools/Rp01SimulationDpo/bin/Release/net9.0/AutonomousLearning.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+    <Reference Include="CapabilityTraining">
+      <HintPath>$(ProductRoot)/tools/Rp01SimulationDpo/bin/Release/net9.0/CapabilityTraining.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+    <Reference Include="Core">
+      <HintPath>$(ProductRoot)/tools/Rp01SimulationDpo/bin/Release/net9.0/Core.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+    <Reference Include="DatasetPipeline">
+      <HintPath>$(ProductRoot)/tools/Rp01SimulationDpo/bin/Release/net9.0/DatasetPipeline.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+    <Reference Include="DynamicDomains">
+      <HintPath>$(ProductRoot)/tools/Rp01SimulationDpo/bin/Release/net9.0/DynamicDomains.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+    <Reference Include="Embeddings">
+      <HintPath>$(ProductRoot)/tools/Rp01SimulationDpo/bin/Release/net9.0/Embeddings.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+    <Reference Include="Inference">
+      <HintPath>$(ProductRoot)/tools/Rp01SimulationDpo/bin/Release/net9.0/Inference.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+    <Reference Include="LoRA">
+      <HintPath>$(ProductRoot)/tools/Rp01SimulationDpo/bin/Release/net9.0/LoRA.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+    <Reference Include="Microsoft.CodeAnalysis.CSharp">
+      <HintPath>$(ProductRoot)/tools/Rp01SimulationDpo/bin/Release/net9.0/Microsoft.CodeAnalysis.CSharp.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+    <Reference Include="Microsoft.CodeAnalysis">
+      <HintPath>$(ProductRoot)/tools/Rp01SimulationDpo/bin/Release/net9.0/Microsoft.CodeAnalysis.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+    <Reference Include="Microsoft.Data.Sqlite">
+      <HintPath>$(ProductRoot)/tools/Rp01SimulationDpo/bin/Release/net9.0/Microsoft.Data.Sqlite.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+    <Reference Include="ModelServer">
+      <HintPath>$(ProductRoot)/tools/Rp01SimulationDpo/bin/Release/net9.0/ModelServer.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+    <Reference Include="SemanticCompiler">
+      <HintPath>$(ProductRoot)/tools/Rp01SimulationDpo/bin/Release/net9.0/SemanticCompiler.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+    <Reference Include="SemanticCompiler29">
+      <HintPath>$(ProductRoot)/tools/Rp01SimulationDpo/bin/Release/net9.0/SemanticCompiler29.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+    <Reference Include="SemanticCompilerAdapter">
+      <HintPath>$(ProductRoot)/tools/Rp01SimulationDpo/bin/Release/net9.0/SemanticCompilerAdapter.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+    <Reference Include="SQLitePCLRaw.batteries_v2">
+      <HintPath>$(ProductRoot)/tools/Rp01SimulationDpo/bin/Release/net9.0/SQLitePCLRaw.batteries_v2.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+    <Reference Include="SQLitePCLRaw.core">
+      <HintPath>$(ProductRoot)/tools/Rp01SimulationDpo/bin/Release/net9.0/SQLitePCLRaw.core.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+    <Reference Include="SQLitePCLRaw.provider.e_sqlite3">
+      <HintPath>$(ProductRoot)/tools/Rp01SimulationDpo/bin/Release/net9.0/SQLitePCLRaw.provider.e_sqlite3.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+    <Reference Include="Tokenizer">
+      <HintPath>$(ProductRoot)/tools/Rp01SimulationDpo/bin/Release/net9.0/Tokenizer.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+    <Reference Include="TrainableRouter">
+      <HintPath>$(ProductRoot)/tools/Rp01SimulationDpo/bin/Release/net9.0/TrainableRouter.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+    <Reference Include="VectorSearch">
+      <HintPath>$(ProductRoot)/tools/Rp01SimulationDpo/bin/Release/net9.0/VectorSearch.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+  </ItemGroup>
+
+</Project>

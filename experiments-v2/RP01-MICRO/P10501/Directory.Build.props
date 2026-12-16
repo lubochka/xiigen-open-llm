@@ -1,0 +1,24 @@
+<Project>
+
+  <!-- The common properties of the isolated owner of the hundred and fifth experiment.
+       This file is the Directory.Build.props nearest to the project, so the build
+       settings lying higher in the tree do not get into the experiment owner. -->
+  <PropertyGroup>
+    <!-- The root of the owner itself: the output and the source lists are counted from it. -->
+    <P10501HostRoot>C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/P10501</P10501HostRoot>
+    <!-- The product root: the ACTUAL product projects are taken from here by reference.
+         The ORIGINAL bytes of the product are neither copied nor changed. This is a statement
+         about the sources and not about the build output: see the reservation below. -->
+    <ProductRoot>C:/Projects/llm_mvp_core</ProductRoot>
+    <!-- The intermediate files lie inside the owner. The exact scope of this setting:
+         it applies only to projects lying in the tree of this file, that is, to
+         the owner's project itself. The product projects connected by reference
+         are built in the ordinary way and write their bin/obj into their own directories:
+         in the run of the hundred and fifth experiment the bin/obj of nineteen
+         product projects were updated in this way. This is the expected build output and not a change
+         of the product sources. -->
+    <BaseIntermediateOutputPath>$(P10501HostRoot)/obj/$(MSBuildProjectName)/</BaseIntermediateOutputPath>
+    <MSBuildProjectExtensionsPath>$(BaseIntermediateOutputPath)</MSBuildProjectExtensionsPath>
+  </PropertyGroup>
+
+</Project>

@@ -1,0 +1,68 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The isolated owner of experiment P10-PRIMARY-01, subcase P10.1:
+       the composite derivative of real preference training against
+       an independent central finite difference of the same loss value.
+
+       One factor: by which method one and the same derivative of the exact
+       loss function of preference training is obtained over two coordinates
+       pinned in advance:
+         arm A - the analytical derivative computed by the product
+                   backward pass inside the only real step
+                   of preference training on the training row T1;
+         arm B - an independent central finite difference of the same loss
+                   scalar, computed on separate copies of the shared start;
+                   the finite difference does not call the optimizer and does not touch
+                   the execution graph of the real step.
+
+       There is NO copy of the product training algorithm here: the admission of the data,
+       the preparation of the pair, the recipient, the profile, the legal admission, the lease, the mandate,
+       the preference trainer and the step itself are real product objects.
+       The mechanical diagnostic seam in src/ repeats exactly two formulas
+       of the product (the sum of the logarithmic probabilities of the answer and the exact loss
+       function) without a single change, so that arm B computes the same scalar.
+
+       The product code, the product tests and former results are not changed. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>P1001Experiment</AssemblyName>
+    <RootNamespace>P1001Experiment</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)src/NativeAccess.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)src/DiagnosticSeam.cs" />
+    <!-- The live builder of the derived accuracy numbers. The same file
+         is compiled into the checks as well: the bound declared in the report must
+         be compared with the measured one, and agreement must be counted for every comparison. -->
+    <Compile Include="$(MSBuildThisFileDirectory)src/P1001DerivativeAccuracySummary.cs" />
+    <!-- The mode of recomputing the derived numbers from the already saved data of the attempt:
+         0 calls to the model, 0 optimizer updates, former files are not
+         overwritten. -->
+    <Compile Include="$(MSBuildThisFileDirectory)src/P1001AuditCorrectionR29.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Program.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The real product projects that are executed in this experiment.
+         The text generator, the model, the q/v adapters, the preference trainer and
+         the whole admission chain are taken from here and are not copied. -->
+    <ProjectReference Include="C:/Projects/llm_mvp_core/00.TensorCore/TensorCore.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/01.Tokenizer/Tokenizer.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/03.TransformerModel/TransformerModel.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/04.TrainingLoop/TrainingLoop.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/09.Inference/Inference.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/10.LoRA/LoRA.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/11.DPO/DPO.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/14.ContinuousLearning/ContinuousLearning.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/18.CapabilityTraining/CapabilityTraining.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/21.AgentInfrastructure/AgentInfrastructure.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,27 @@
+{
+  "schema": "P11601-tool-wait-binding-v1",
+  "chosen_before_issuing_command": true,
+  "provider": "Claude Code, инструмент оболочки PowerShell текущей сессии",
+  "launch_tool": "PowerShell (передний план, блокирующий вызов)",
+  "wait_mechanism": "тот же вызов: передний план блокирует ход до завершения команды и возвращает её вывод и код выхода",
+  "schema_read_from": "описание инструмента в текущей сессии: «timeout is in milliseconds: default 120000, max 600000 for a foreground command»; «Working directory persists between commands»; «run_in_background runs the command detached»",
+  "handle_field": "у переднего плана отдельного идентификатора операции нет: сам вызов и есть ожидание; роль устойчивого признака выполняет собственная заявка опыта entry.claim и терминальная квитанция exit.json",
+  "ongoing_marker": "неприменимо для переднего плана: незавершённого состояния вызов не возвращает",
+  "terminal_marker": "возврат вызова с выводом и кодом выхода запускателя",
+  "timeout_semantics": "предел инструмента прекращает ожидание ВЫЗОВА; судьбу дочернего процесса определяет не инструмент, а сам запускатель: он держит собственные пределы по этапам и наблюдаемо останавливает дерево процессов",
+  "why_synchronous_is_supported_here": "пределы инструмента (600 секунд) действительно покрывают разрешённую операцию: сборка заняла 12 секунд, запуск 2 секунды при пределах договора 600 и 900 секунд; асинхронный запуск с отдельным ожиданием здесь не нужен и запрещён паспортом, который прямо требует не завершать ход словами «жду» и не создавать фоновых наблюдателей",
+  "background_waiter_created": false,
+  "polling_loop_created": false,
+  "entry_issued_times": 2,
+  "entry_issued_note": "две физические выдачи внутри одной попытки attempt-0001: первая провалила собственный обязательный контроль слепоты, вторая выполнена после исправления реализации; новая попытка attempt-0002 не создавалась",
+  "experiment_deadlines_seconds": {
+    "build": 600,
+    "run": 900,
+    "total_contract_limit": 1800
+  },
+  "host": "C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/P11601",
+  "result_root": "C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/P11601/results/attempt-0001",
+  "entry_command": "pwsh -NoProfile -File \"C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/P11601/Run-Experiment.ps1\"",
+  "direct_shell_build_invocation_used": false,
+  "direct_shell_build_invocation_note": "прямой вызов сборки из оболочки запрещён политикой среды; сборка выполнена изнутри файла-запускателя, как в опытах сто четырнадцать и сто пятнадцать"
+}

@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>N62Runner</AssemblyName>
+    <RootNamespace>N62Runner</RootNamespace>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(Variant)' == 'A'">
+    <DefineConstants>$(DefineConstants);N62_ARM_A</DefineConstants>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Variant)' == 'B'">
+    <DefineConstants>$(DefineConstants);N62_ARM_B</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="$(N62HostRoot)Libs/ContinuousLearning/ContinuousLearning.csproj" />
+    <ProjectReference Include="$(N62HostRoot)Libs/DPO/DPO.csproj" />
+    <ProjectReference Include="$(N62HostRoot)Libs/TrainingLoop/TrainingLoop.csproj" />
+    <ProjectReference Include="$(N62HostRoot)Libs/TensorCore/TensorCore.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="$(N62HostRoot)Program.cs" />
+  </ItemGroup>
+
+  <Import Project="$(N62HostRoot)References.props" />
+
+</Project>

@@ -1,0 +1,82 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The isolated owner of experiment P44-PRIMARY-01, subcase P44.1,
+       the check profile D07 "Choice of intent and route".
+
+       The question in one sentence: will the choice of a formatting template become
+       more accurate if the comparison takes into account only those features of the answer
+       that occur in the template library at all, while foreign
+       marks (writing to a log, tracing, a mark of a check)
+       are thrown away.
+
+       Two arms on the same four exam rows and on
+       ONE AND THE SAME trained state:
+         A - ALL features of the answer take part in the similarity measure;
+         B - only the intersection of the features with the vocabulary of the library.
+
+       The main trap of the experiment is laid by its own card and is named in it
+       directly: the library contains two templates of the same two
+       elements in a different order, T1 = [REVIEW, IMPLEMENT] and
+       T2 = [IMPLEMENT, REVIEW]. A similarity measure of sets does not distinguish
+       the order as a matter of principle, so a TIE is expected and not a gain.
+
+       What is taken FROM THE PRODUCT by a project reference and is NOT copied:
+         21.AgentInfrastructure - the trainable unit KnnLogicalUnit:
+           writing lessons into the memory `Train`, an ordinary answer through the contract
+           `ILogicalUnit<string,string>.ExecuteAsync`, the passport of the model
+           `Manifest`. Through it are also executed the real vocabulary
+           of the byte-level tokenizer (01.Tokenizer) and the real index
+           of close vectors (06.VectorSearch).
+         35.ExperimentsV2 - the real product library of templates
+           `BeautifierTemplateLibrary` and its vocabulary of features: it is read
+           only to prove that throwing away foreign
+           features is a native technique of the product and not an invention of the experiment.
+
+       What had to be copied narrowly and why:
+         the similarity measure `JaccardDist`, the selection by the vocabulary of the library and
+         the choice of the nearest template live in
+         35.ExperimentsV2/Experiments/E23Beautifier.cs as closed ones
+         (`private static`), they cannot be called from outside. This experiment does not change the accessibility
+         of the product members, so both branches
+         of the comparison are assembled as a narrow copy in the experiment owner. The copy is made
+         line for line and is marked in Program.cs.
+
+       A separate reservation about the explanation of the memory's answers. Building
+       the vector `Vectorize` and the stable hash `StableHash` are closed in the product
+       too. Therefore the distances to all eight remembered rows
+       are computed by repeating the same formulas in the experiment owner and
+       are OBLIGATORILY compared with the actual answer of the product over all
+       twelve calls to the trained memory: both the chosen
+       neighbour and its closeness measure are compared. Not a single reading of the experiment
+       is taken from the repeated formula.
+
+       This experiment does NOT claim generating C# code: the set
+       is an orchestration one, its elements are "check" and "do".
+
+       This experiment does not change the product code, the product tests, the former results and other
+       experiments. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>P4401Experiment</AssemblyName>
+    <RootNamespace>P4401Experiment</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <DebugType>portable</DebugType>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)Program.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The real product trainable nearest-neighbour unit. -->
+    <ProjectReference Include="C:/Projects/llm_mvp_core/21.AgentInfrastructure/AgentInfrastructure.csproj" />
+    <!-- The real product library of templates E23 and its vocabulary of features. -->
+    <ProjectReference Include="C:/Projects/llm_mvp_core/35.ExperimentsV2/ExperimentsV2.csproj" />
+  </ItemGroup>
+
+</Project>

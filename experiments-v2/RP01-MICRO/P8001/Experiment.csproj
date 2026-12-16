@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The isolated host of experiment P80-PRIMARY-01, subcase P80.1:
+       the right denominator of the marker preservation metric of a trained
+       stack detector. One factor: the expression of the metric itself;
+       the corpus, the seed, the split, the normaliser and the predictions are shared.
+       The product code and the product tests do not change; the copies of the mechanism
+       lie in src/ and are marked with the provenance and the fingerprint of the original. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>P8001Experiment</AssemblyName>
+    <RootNamespace>P8001Experiment</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)Program.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)src/NativeStackDetector.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)src/NativeSemanticNormalizer.cs" />
+  </ItemGroup>
+
+</Project>

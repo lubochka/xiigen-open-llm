@@ -1,0 +1,64 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The isolated owner of experiment P36-PRIMARY-01, subcase P36.1,
+       the check profile D07 "Choice of intent and route".
+
+       The profile is assigned by the architect of the parent session and not by the block
+       of the passport in force: the passport lists five applicable profiles and assigns
+       none of them, while the measured output here is the choice of a data basket
+       by the router.
+
+       What is checked by one question: when the router is trained further with a new
+       lesson, the calling code can pass it only the new lesson or the whole
+       accumulated list. Does the first way erase what was
+       learned before.
+
+       The unit being checked is the real product router of data
+       sets `AgentAlgorithms.PredicateDatasetRouter`
+       (the file 22.AgentAlgorithms/Context/PredicateDatasetRouter.cs). It
+       is executed FROM THE PRODUCT by a project reference; this experiment does not change
+       the product code.
+
+       THERE ARE NO COPIED LINES OF THE PRODUCT ALGORITHM HERE AT ALL, and the directory
+       src/ is not created. The passport permits a narrow copy of the changed method
+       "when the contrast requires A/B differences"; here the contrast does not require it:
+       both arms call one and the same product writer of the memory `Train`
+       (line 25) and one and the same product reader `Predict`
+       (line 31), and they differ in exactly which list of lessons is passed into
+       the second training call. A copy of the product code in such an experiment would be
+       an extra entity and would weaken the proof.
+
+       The budget is assigned by the passport and is kept exactly: 8 presentations
+       (two settings with 2 lessons each + 1 in arm A + 3 in arm B) and
+       15 predictions (3 cold + 3 before and 3 after the second training in
+       each arm). The calls that are neither a lesson nor a prediction
+       (readings of the closed fields of the memory and of the settings) are listed
+       as a separate group in metrics.json and in the report.
+
+       This experiment does not change the product code, the product tests, the former results and other
+       experiments. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>P3601Experiment</AssemblyName>
+    <RootNamespace>P3601Experiment</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <DebugType>portable</DebugType>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)Program.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The real product project. The router is taken from here; its
+         writer of the memory `Train` and its reader `Predict` are executed from
+         the product and not from a copy. -->
+    <ProjectReference Include="C:/Projects/llm_mvp_core/22.AgentAlgorithms/AgentAlgorithms.csproj" />
+  </ItemGroup>
+
+</Project>

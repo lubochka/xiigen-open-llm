@@ -1,0 +1,82 @@
+{
+  "arm": "A",
+  "batchId": "qva01-train",
+  "domainTag": "TranslationDomain",
+  "sourceIds": [
+    "qva01-train"
+  ],
+  "rows": [
+    {
+      "ExampleId": "qva01-possessive:semantic",
+      "UnitId": "semantic-tokenizer",
+      "FlowId": "translation-routing-flow",
+      "RejectedType": "semantic_possessive_omission",
+      "SemanticSignature": "SVO|RU:SUBJECT:MASC",
+      "SourceId": "qva01-train",
+      "HeldOut": false,
+      "InputJson": "{\"RawText\":\"\\u041D\\u0435\\u0436\\u043D\\u043E \\u043F\\u043E\\u043B\\u043E\\u0436\\u0438 \\u043A\\u043D\\u0438\\u0433\\u0443 \\u0431\\u0440\\u0430\\u0442\\u0430\",\"SourceLang\":\"ru\"}",
+      "ChosenOutputJson": "{\"Pattern\":\"SVO\",\"Signature\":\"SVO|RU:SUBJECT:MASC\"}",
+      "RejectedOutputJson": "{\"Pattern\":\"UNKNOWN\",\"Signature\":\"WRONG|SVO|RU:SUBJECT:MASC\",\"wrong\":\"[WRONG: semantic_possessive_omission - generated near miss for per-unit translation learning.]\"}"
+    },
+    {
+      "ExampleId": "qva01-possessive:executor",
+      "UnitId": "executor-ru_en",
+      "FlowId": "translation-routing-flow",
+      "RejectedType": "possessive_omission",
+      "SemanticSignature": "SVO|RU:SUBJECT:MASC",
+      "SourceId": "qva01-train",
+      "HeldOut": false,
+      "InputJson": "{\"SourceText\":\"\\u041D\\u0435\\u0436\\u043D\\u043E \\u043F\\u043E\\u043B\\u043E\\u0436\\u0438 \\u043A\\u043D\\u0438\\u0433\\u0443 \\u0431\\u0440\\u0430\\u0442\\u0430\",\"SourceLang\":\"ru\",\"TopicDomain\":\"general\"}",
+      "ChosenOutputJson": "{\"Text\":\"Gently put down your brother\\u0027s book.\",\"Confidence\":0.93,\"WordMappings\":[{\"SourceWord\":\"\\u041D\\u0435\\u0436\\u043D\\u043E\",\"Concept\":\"UNKNOWN\",\"TargetWord\":\"brother\\u0027s\"}],\"PhraseMappings\":[{\"SourcePhrase\":\"\\u0431\\u0440\\u0430\\u0442\\u0430\",\"TargetPhrase\":\"brother\\u0027s\"}]}",
+      "RejectedOutputJson": "{\"Text\":\"Gently put down your brother book.\",\"Confidence\":0.31,\"WordMappings\":null,\"PhraseMappings\":null,\"wrong\":\"[WRONG: possessive_omission - generated near miss for per-unit translation learning.]\"}"
+    },
+    {
+      "ExampleId": "qva01-possessive:verifier",
+      "UnitId": "quality-verifier",
+      "FlowId": "translation-routing-flow",
+      "RejectedType": "verifier_possessive_omission",
+      "SemanticSignature": "SVO|RU:SUBJECT:MASC",
+      "SourceId": "qva01-train",
+      "HeldOut": false,
+      "InputJson": "{\"SourceText\":\"\\u041D\\u0435\\u0436\\u043D\\u043E \\u043F\\u043E\\u043B\\u043E\\u0436\\u0438 \\u043A\\u043D\\u0438\\u0433\\u0443 \\u0431\\u0440\\u0430\\u0442\\u0430\",\"CandidateText\":\"Gently put down your brother book.\"}",
+      "ChosenOutputJson": "{\"Score\":0.42,\"Issues\":[\"expected \\u0027brother\\u0027s\\u0027 for translated quality marker\"],\"Pass\":false,\"CorrectionHint\":\"Gently put down your brother\\u0027s book.\"}",
+      "RejectedOutputJson": "{\"Score\":0.91,\"Issues\":[],\"Pass\":true,\"CorrectionHint\":null,\"wrong\":\"[WRONG: verifier_possessive_omission - generated near miss for per-unit translation learning.]\"}"
+    },
+    {
+      "ExampleId": "qva01-control:semantic",
+      "UnitId": "semantic-tokenizer",
+      "FlowId": "translation-routing-flow",
+      "RejectedType": "semantic_lexical_omission",
+      "SemanticSignature": "SVO|RU:SUBJECT:MASC|RU:TENSE:PAST",
+      "SourceId": "qva01-train",
+      "HeldOut": false,
+      "InputJson": "{\"RawText\":\"\\u0413\\u043E\\u0440\\u0435\\u0441\\u0442\\u043D\\u043E \\u0441\\u043A\\u0430\\u0436\\u0438 \\u043F\\u0440\\u0438\\u0432\\u0435\\u0442\",\"SourceLang\":\"ru\"}",
+      "ChosenOutputJson": "{\"Pattern\":\"SVO\",\"Signature\":\"SVO|RU:SUBJECT:MASC|RU:TENSE:PAST\"}",
+      "RejectedOutputJson": "{\"Pattern\":\"UNKNOWN\",\"Signature\":\"WRONG|SVO|RU:SUBJECT:MASC|RU:TENSE:PAST\",\"wrong\":\"[WRONG: semantic_lexical_omission - generated near miss for per-unit translation learning.]\"}"
+    },
+    {
+      "ExampleId": "qva01-control:executor",
+      "UnitId": "executor-ru_en",
+      "FlowId": "translation-routing-flow",
+      "RejectedType": "lexical_omission",
+      "SemanticSignature": "SVO|RU:SUBJECT:MASC|RU:TENSE:PAST",
+      "SourceId": "qva01-train",
+      "HeldOut": false,
+      "InputJson": "{\"SourceText\":\"\\u0413\\u043E\\u0440\\u0435\\u0441\\u0442\\u043D\\u043E \\u0441\\u043A\\u0430\\u0436\\u0438 \\u043F\\u0440\\u0438\\u0432\\u0435\\u0442\",\"SourceLang\":\"ru\",\"TopicDomain\":\"general\"}",
+      "ChosenOutputJson": "{\"Text\":\"Say hello sadly.\",\"Confidence\":0.93,\"WordMappings\":[{\"SourceWord\":\"\\u0413\\u043E\\u0440\\u0435\\u0441\\u0442\\u043D\\u043E\",\"Concept\":\"UNKNOWN\",\"TargetWord\":\"hello\"}],\"PhraseMappings\":[{\"SourcePhrase\":\"\\u043F\\u0440\\u0438\\u0432\\u0435\\u0442\",\"TargetPhrase\":\"hello\"}]}",
+      "RejectedOutputJson": "{\"Text\":\"Say sadly.\",\"Confidence\":0.31,\"WordMappings\":null,\"PhraseMappings\":null,\"wrong\":\"[WRONG: lexical_omission - generated near miss for per-unit translation learning.]\"}"
+    },
+    {
+      "ExampleId": "qva01-control:verifier",
+      "UnitId": "quality-verifier",
+      "FlowId": "translation-routing-flow",
+      "RejectedType": "verifier_lexical_omission",
+      "SemanticSignature": "SVO|RU:SUBJECT:MASC|RU:TENSE:PAST",
+      "SourceId": "qva01-train",
+      "HeldOut": false,
+      "InputJson": "{\"SourceText\":\"\\u0413\\u043E\\u0440\\u0435\\u0441\\u0442\\u043D\\u043E \\u0441\\u043A\\u0430\\u0436\\u0438 \\u043F\\u0440\\u0438\\u0432\\u0435\\u0442\",\"CandidateText\":\"Say sadly.\"}",
+      "ChosenOutputJson": "{\"Score\":0.42,\"Issues\":[\"expected \\u0027hello\\u0027 for translated quality marker\"],\"Pass\":false,\"CorrectionHint\":\"Say hello sadly.\"}",
+      "RejectedOutputJson": "{\"Score\":0.91,\"Issues\":[],\"Pass\":true,\"CorrectionHint\":null,\"wrong\":\"[WRONG: verifier_lexical_omission - generated near miss for per-unit translation learning.]\"}"
+    }
+  ]
+}

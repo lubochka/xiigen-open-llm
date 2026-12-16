@@ -1,0 +1,120 @@
+{
+  "established_by": "чтение исходников назначенных файлов до первой подгонки корпуса",
+  "note": "первые два файла скопированы в каталог опыта, последние два исполняются из продукта напрямую",
+  "files": [
+    {
+      "file": "35.ExperimentsV2/Experiments/E34HybridMatcher.cs",
+      "total_lines": 148,
+      "pinned_lines": [
+        {
+          "line": 108,
+          "text": "Score: alpha       * bm25Scores.GetValueOrDefault(id, 0)",
+          "why": "единственное место, где коэффициент смеси вообще читается: доля словесной оценки"
+        },
+        {
+          "line": 109,
+          "text": "+ (1 - alpha) * knnScores.GetValueOrDefault(id, 0)))",
+          "why": "оставшаяся доля достаётся совпадению смысловых меток; при равных составляющих сумма перестаёт зависеть от коэффициента"
+        },
+        {
+          "line": 110,
+          "text": ".OrderByDescending(x => x.Score)",
+          "why": "сортировка по убыванию устойчивая, поэтому равные оценки решает порядок появления кандидата"
+        },
+        {
+          "line": 121,
+          "text": "double bestAlpha = 0.5;",
+          "why": "начальное значение подбираемого коэффициента равно 0,5 — ровно тому, что проверяет контрольная рука"
+        },
+        {
+          "line": 122,
+          "text": "int    bestHits  = 0;",
+          "why": "начальный счёт попаданий 0: любое значение с одним попаданием уже побеждает начальное 0,5"
+        },
+        {
+          "line": 123,
+          "text": "for (double a = 0.1; a <= 0.9; a += 0.1)",
+          "why": "ряд значений строится накоплением шага 0,1 в числе с плавающей точкой"
+        },
+        {
+          "line": 131,
+          "text": "if (hits > bestHits) { bestHits = hits; bestAlpha = a; }",
+          "why": "СТРОГОЕ сравнение: при равенстве попаданий остаётся первое, то есть меньшее значение ряда"
+        },
+        {
+          "line": 89,
+          "text": "double maxBm25  = bm25Results.Count > 0 ? bm25Results[0].Score : 1.0;",
+          "why": "при пустом словесном поиске максимум подменяется единицей, и деления на ноль не происходит"
+        },
+        {
+          "line": 101,
+          "text": "knnScores[epId] = Math.Max(knnScores.GetValueOrDefault(epId, 0), sim);",
+          "why": "смысловая составляющая эпизода — наибольшее совпадение среди его обучающих строк"
+        },
+        {
+          "line": 138,
+          "text": "if (a.Count == 0 && b.Count == 0) return 1.0;",
+          "why": "две пустые метки считаются полным совпадением 1,0 — край, который стоит знать"
+        }
+      ]
+    },
+    {
+      "file": "35.ExperimentsV2/Infrastructure/BM25EpisodeMatcher.cs",
+      "total_lines": 61,
+      "pinned_lines": [
+        {
+          "line": 26,
+          "text": "_docLengths[epId] = _docLengths.GetValueOrDefault(epId, 0) + words.Count;",
+          "why": "длина текста эпизода копится по всем его обучающим строкам: эпизод с четырьмя строками получает штраф за длину"
+        },
+        {
+          "line": 33,
+          "text": "_avgDocLen = _docLengths.Count > 0 ? _docLengths.Values.Average() : 1;",
+          "why": "средняя длина текста эпизода — выученная величина, от неё зависит штраф"
+        },
+        {
+          "line": 41,
+          "text": "if (N == 0) return [];",
+          "why": "при пустом указателе поиск возвращает пустой список: это и есть состояние до обучения"
+        },
+        {
+          "line": 47,
+          "text": "double idf = Math.Log((N - df + 0.5) / (df + 0.5) + 1.0);",
+          "why": "редкое слово получает больший вес"
+        }
+      ]
+    },
+    {
+      "file": "12.SemanticCompiler/Compression/SemanticNormalizer.cs",
+      "total_lines": 28,
+      "pinned_lines": [
+        {
+          "line": 16,
+          "text": "private static readonly Regex SplitPattern = new(@\"[^a-zA-Z]+\", RegexOptions.Compiled);",
+          "why": "разбиение по всему, что не буква: цифры из обозначений файлов исчезают, поэтому обозначения в наборе буквенные"
+        },
+        {
+          "line": 22,
+          "text": ".Where(w => w.Length >= 2)",
+          "why": "слова короче двух букв выбрасываются"
+        }
+      ]
+    },
+    {
+      "file": "12.SemanticCompiler/Compression/FamilyCollapser.cs",
+      "total_lines": 24,
+      "pinned_lines": [
+        {
+          "line": 19,
+          "text": "=> text.Split(' ', StringSplitOptions.RemoveEmptyEntries)",
+          "why": "текст режется только по пробелу, без разбора языка"
+        },
+        {
+          "line": 22,
+          "text": ".Select(w => SemanticTokenizerPipeline.CollapseToOp(SemanticTokenizerPipeline.Stem(w)))",
+          "why": "каждое слово сначала теряет окончание, затем сводится к семейству действий"
+        }
+      ]
+    }
+  ]
+}

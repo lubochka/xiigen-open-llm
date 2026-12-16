@@ -1,0 +1,46 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The experimental host for experiment 117: the direction switches on the search and limits the common
+       translation answer. Arm A is the product class of the executor without changes,
+       arm B is a narrow copy of the same class with one factor.
+
+       Why there is no reference here to the project of the translation domain. On the current code the project
+       `27.TranslationDomain` does not compile by itself: its transitive dependency
+       `18.CapabilityTraining\LlmIngredientLogicalUnits.cs` gives two compilation errors
+       (lines 183 and 208, the mandatory parameter `candidatePrinciples` is not passed).
+       This is a pre-existing breakage of the product tree that has nothing to do with experiment 117,
+       and this experiment does not edit the product code. Therefore the experimental build connects exactly
+       those product files of the domain that are assigned by the passport and do not depend on a single
+       external assembly. These are the very same product bytes compiled in isolation; it is not
+       a reference to the product assembly, and it is named so in the report. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>P11701Experiment</AssemblyName>
+    <RootNamespace>P11701</RootNamespace>
+    <!-- The experimental shell does not have to observe the product rule of warnings as errors. -->
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <NoWarn>$(NoWarn);CS8600;CS8602;CS8604;CS8618;CS8625;CS0168;CS0219</NoWarn>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The core of the translation domain: the executor, the contracts, the store of nearest examples,
+         the tokenizer, the memory addresses, the source law and the phrase planner. Not one of these
+         files connects external assemblies. -->
+    <Compile Include="..\..\..\27.TranslationDomain\TranslationTrainedUnits.cs" Link="product\TranslationTrainedUnits.cs" />
+    <Compile Include="..\..\..\27.TranslationDomain\TranslationUnitContracts.cs" Link="product\TranslationUnitContracts.cs" />
+    <Compile Include="..\..\..\27.TranslationDomain\TranslationSemanticTokenizer.cs" Link="product\TranslationSemanticTokenizer.cs" />
+    <Compile Include="..\..\..\27.TranslationDomain\TranslationSemanticKey.cs" Link="product\TranslationSemanticKey.cs" />
+    <Compile Include="..\..\..\27.TranslationDomain\TranslationExactSourceKey.cs" Link="product\TranslationExactSourceKey.cs" />
+    <Compile Include="..\..\..\27.TranslationDomain\TranslationContracts.cs" Link="product\TranslationContracts.cs" />
+    <!-- The checkpoint records are connected by a mechanical subset of the same product
+         file: one record that refers to the class of the whole translation machine is omitted in it,
+         because that class pulls in external assemblies and does not concern the experiment. See src/ and the report. -->
+    <Compile Include="..\..\..\27.TranslationDomain\TranslationMemorySourceLaw.cs" Link="product\TranslationMemorySourceLaw.cs" />
+    <Compile Include="..\..\..\27.TranslationDomain\TranslationPhraseCompositionPlanner.cs" Link="product\TranslationPhraseCompositionPlanner.cs" />
+  </ItemGroup>
+
+</Project>

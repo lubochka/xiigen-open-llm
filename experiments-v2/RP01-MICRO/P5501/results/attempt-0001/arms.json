@@ -1,0 +1,630 @@
+{
+  "arm_a": {
+    "law": "TranslationMemorySourceLaw (точная копия продукта)",
+    "policy_version": "en-simple-copular-polarity-v1"
+  },
+  "arm_b": {
+    "law": "та же копия + поле знака высказывания перед допуском",
+    "polarity_field_version": "en-source-polarity-field-v2"
+  },
+  "single_factor": "знак высказывания источника у запроса и кандидата; словарные цели, порядок кандидатов, пороги совпадения слов не менялись",
+  "panel": [
+    {
+      "row_id": "R1",
+      "kind": "EXAM",
+      "source": "I can open the door",
+      "gold": "Я могу открыть дверь",
+      "arm_a_answer": "Я могу открыть дверь",
+      "arm_a_route": "executor-en_ru-exact-source",
+      "arm_a_correct": true,
+      "arm_b_answer": "Я могу открыть дверь",
+      "arm_b_route": "executor-en_ru-exact-source",
+      "arm_b_correct": true,
+      "product_consumer_answer": "Я могу открыть дверь",
+      "product_consumer_verdict": "TRANSLATED",
+      "product_consumer_correct": true,
+      "product_executor_answer": "Я могу открыть дверь",
+      "product_executor_route": "executor-en_ru-exact-source",
+      "memory_only_arm_a": "Я могу открыть дверь",
+      "memory_only_arm_a_route": "executor-en_ru-knn",
+      "memory_only_arm_a_correct": true,
+      "memory_only_arm_b": "Я могу открыть дверь",
+      "memory_only_arm_b_route": "executor-en_ru-knn",
+      "memory_only_arm_b_correct": true
+    },
+    {
+      "row_id": "R2",
+      "kind": "EXAM",
+      "source": "I can't open the door",
+      "gold": "Я не могу открыть дверь",
+      "arm_a_answer": "Я могу открыть дверь",
+      "arm_a_route": "executor-en_ru-ordinary-source-knn",
+      "arm_a_correct": false,
+      "arm_b_answer": "Я не могу открыть дверь",
+      "arm_b_route": "executor-en_ru-ordinary-source-knn",
+      "arm_b_correct": true,
+      "product_consumer_answer": "Я могу открыть дверь",
+      "product_consumer_verdict": "TRANSLATED",
+      "product_consumer_correct": false,
+      "product_executor_answer": "Я могу открыть дверь",
+      "product_executor_route": "executor-en_ru-ordinary-source-knn",
+      "memory_only_arm_a": "Я могу открыть дверь",
+      "memory_only_arm_a_route": "executor-en_ru-knn",
+      "memory_only_arm_a_correct": false,
+      "memory_only_arm_b": "Я не могу открыть дверь",
+      "memory_only_arm_b_route": "executor-en_ru-knn",
+      "memory_only_arm_b_correct": true
+    },
+    {
+      "row_id": "R3",
+      "kind": "EXAM",
+      "source": "I never open the door",
+      "gold": "Я никогда не открываю дверь",
+      "arm_a_answer": "Я никогда не открываю дверь",
+      "arm_a_route": "executor-en_ru-exact-source",
+      "arm_a_correct": true,
+      "arm_b_answer": "Я никогда не открываю дверь",
+      "arm_b_route": "executor-en_ru-exact-source",
+      "arm_b_correct": true,
+      "product_consumer_answer": "Я никогда не открываю дверь",
+      "product_consumer_verdict": "TRANSLATED",
+      "product_consumer_correct": true,
+      "product_executor_answer": "Я никогда не открываю дверь",
+      "product_executor_route": "executor-en_ru-exact-source",
+      "memory_only_arm_a": "Я могу открыть дверь",
+      "memory_only_arm_a_route": "executor-en_ru-knn",
+      "memory_only_arm_a_correct": false,
+      "memory_only_arm_b": "Я никогда не открываю дверь",
+      "memory_only_arm_b_route": "executor-en_ru-knn",
+      "memory_only_arm_b_correct": true
+    },
+    {
+      "row_id": "R4",
+      "kind": "CONTROL_SAME_SOURCE_CANNOT",
+      "source": "I cannot open the door",
+      "gold": "Я не могу открыть дверь",
+      "arm_a_answer": "Я не могу открыть дверь",
+      "arm_a_route": "executor-en_ru-exact-source",
+      "arm_a_correct": true,
+      "arm_b_answer": "Я не могу открыть дверь",
+      "arm_b_route": "executor-en_ru-exact-source",
+      "arm_b_correct": true,
+      "product_consumer_answer": "Я не могу открыть дверь",
+      "product_consumer_verdict": "TRANSLATED",
+      "product_consumer_correct": true,
+      "product_executor_answer": "Я не могу открыть дверь",
+      "product_executor_route": "executor-en_ru-exact-source",
+      "memory_only_arm_a": "Я могу открыть дверь",
+      "memory_only_arm_a_route": "executor-en_ru-knn",
+      "memory_only_arm_a_correct": false,
+      "memory_only_arm_b": "Я не могу открыть дверь",
+      "memory_only_arm_b_route": "executor-en_ru-knn",
+      "memory_only_arm_b_correct": true
+    }
+  ],
+  "train_controls": [
+    {
+      "lesson_id": "P5501-L1",
+      "source": "I can open the door",
+      "gold": "Я могу открыть дверь",
+      "arm_a_answer": "Я могу открыть дверь",
+      "arm_a_correct": true,
+      "arm_b_answer": "Я могу открыть дверь",
+      "arm_b_correct": true
+    },
+    {
+      "lesson_id": "P5501-L2",
+      "source": "I cannot open the door",
+      "gold": "Я не могу открыть дверь",
+      "arm_a_answer": "Я не могу открыть дверь",
+      "arm_a_correct": true,
+      "arm_b_answer": "Я не могу открыть дверь",
+      "arm_b_correct": true
+    },
+    {
+      "lesson_id": "P5501-L3",
+      "source": "I never open the door",
+      "gold": "Я никогда не открываю дверь",
+      "arm_a_answer": "Я никогда не открываю дверь",
+      "arm_a_correct": true,
+      "arm_b_answer": "Я никогда не открываю дверь",
+      "arm_b_correct": true
+    }
+  ],
+  "routes_and_admission": [
+    {
+      "row_id": "R1",
+      "source": "I can open the door",
+      "tokens": [
+        {
+          "Word": "I",
+          "Lemma": "I",
+          "pos": "NOUN",
+          "Role": "NOUN",
+          "concept": "UNKNOWN"
+        },
+        {
+          "Word": "can",
+          "Lemma": "can",
+          "pos": "NOUN",
+          "Role": "NOUN",
+          "concept": "UNKNOWN"
+        },
+        {
+          "Word": "open",
+          "Lemma": "open",
+          "pos": "NOUN",
+          "Role": "NOUN",
+          "concept": "UNKNOWN"
+        },
+        {
+          "Word": "the",
+          "Lemma": "the",
+          "pos": "NOUN",
+          "Role": "NOUN",
+          "concept": "UNKNOWN"
+        },
+        {
+          "Word": "door",
+          "Lemma": "door",
+          "pos": "NOUN",
+          "Role": "NOUN",
+          "concept": "UNKNOWN"
+        }
+      ],
+      "signature": "SVO",
+      "prefix_signature": "SVO",
+      "structure_signature": "SVO|NOUN|NOUN|NOUN|NOUN|NOUN",
+      "route_arm_a": "executor-en_ru-exact-source",
+      "route_arm_b": "executor-en_ru-exact-source",
+      "learned_memory_path_reached": false,
+      "admission_trace_arm_a": [],
+      "admission_trace_arm_b": []
+    },
+    {
+      "row_id": "R2",
+      "source": "I can't open the door",
+      "tokens": [
+        {
+          "Word": "I",
+          "Lemma": "I",
+          "pos": "NOUN",
+          "Role": "NOUN",
+          "concept": "UNKNOWN"
+        },
+        {
+          "Word": "can't",
+          "Lemma": "can't",
+          "pos": "NOUN",
+          "Role": "NOUN",
+          "concept": "UNKNOWN"
+        },
+        {
+          "Word": "open",
+          "Lemma": "open",
+          "pos": "NOUN",
+          "Role": "NOUN",
+          "concept": "UNKNOWN"
+        },
+        {
+          "Word": "the",
+          "Lemma": "the",
+          "pos": "NOUN",
+          "Role": "NOUN",
+          "concept": "UNKNOWN"
+        },
+        {
+          "Word": "door",
+          "Lemma": "door",
+          "pos": "NOUN",
+          "Role": "NOUN",
+          "concept": "UNKNOWN"
+        }
+      ],
+      "signature": "SVO",
+      "prefix_signature": "SVO",
+      "structure_signature": "SVO|NOUN|NOUN|NOUN|NOUN|NOUN",
+      "route_arm_a": "executor-en_ru-ordinary-source-knn",
+      "route_arm_b": "executor-en_ru-ordinary-source-knn",
+      "learned_memory_path_reached": true,
+      "admission_trace_arm_a": [
+        {
+          "Stage": "full",
+          "Signature": "SVO",
+          "QuerySource": "I can't open the door",
+          "CandidateSource": "I can open the door",
+          "CandidateTarget": "Я могу открыть дверь",
+          "LawVerdict": "Unknown",
+          "AdmittedByLaw": true,
+          "SourceSimilarity": 1,
+          "AdmittedBySimilarity": true
+        },
+        {
+          "Stage": "full",
+          "Signature": "SVO",
+          "QuerySource": "I can't open the door",
+          "CandidateSource": "I can open the door",
+          "CandidateTarget": "Я могу открыть дверь",
+          "LawVerdict": "Unknown",
+          "AdmittedByLaw": true,
+          "SourceSimilarity": 1,
+          "AdmittedBySimilarity": true
+        },
+        {
+          "Stage": "full",
+          "Signature": "SVO",
+          "QuerySource": "I can't open the door",
+          "CandidateSource": "I cannot open the door",
+          "CandidateTarget": "Я не могу открыть дверь",
+          "LawVerdict": "Unknown",
+          "AdmittedByLaw": true,
+          "SourceSimilarity": 0.6667,
+          "AdmittedBySimilarity": true
+        },
+        {
+          "Stage": "full",
+          "Signature": "SVO",
+          "QuerySource": "I can't open the door",
+          "CandidateSource": "I cannot open the door",
+          "CandidateTarget": "Я не могу открыть дверь",
+          "LawVerdict": "Unknown",
+          "AdmittedByLaw": true,
+          "SourceSimilarity": 0.6667,
+          "AdmittedBySimilarity": true
+        },
+        {
+          "Stage": "full",
+          "Signature": "SVO",
+          "QuerySource": "I can't open the door",
+          "CandidateSource": "I never open the door",
+          "CandidateTarget": "Я никогда не открываю дверь",
+          "LawVerdict": "Unknown",
+          "AdmittedByLaw": true,
+          "SourceSimilarity": 0.6667,
+          "AdmittedBySimilarity": true
+        }
+      ],
+      "admission_trace_arm_b": [
+        {
+          "Stage": "full",
+          "Signature": "SVO",
+          "QuerySource": "I can't open the door",
+          "CandidateSource": "I can open the door",
+          "CandidateTarget": "Я могу открыть дверь",
+          "LawVerdict": "Contradiction",
+          "AdmittedByLaw": false,
+          "SourceSimilarity": 1,
+          "AdmittedBySimilarity": true
+        },
+        {
+          "Stage": "full",
+          "Signature": "SVO",
+          "QuerySource": "I can't open the door",
+          "CandidateSource": "I can open the door",
+          "CandidateTarget": "Я могу открыть дверь",
+          "LawVerdict": "Contradiction",
+          "AdmittedByLaw": false,
+          "SourceSimilarity": 1,
+          "AdmittedBySimilarity": true
+        },
+        {
+          "Stage": "full",
+          "Signature": "SVO",
+          "QuerySource": "I can't open the door",
+          "CandidateSource": "I cannot open the door",
+          "CandidateTarget": "Я не могу открыть дверь",
+          "LawVerdict": "Unknown",
+          "AdmittedByLaw": true,
+          "SourceSimilarity": 0.6667,
+          "AdmittedBySimilarity": true
+        },
+        {
+          "Stage": "full",
+          "Signature": "SVO",
+          "QuerySource": "I can't open the door",
+          "CandidateSource": "I cannot open the door",
+          "CandidateTarget": "Я не могу открыть дверь",
+          "LawVerdict": "Unknown",
+          "AdmittedByLaw": true,
+          "SourceSimilarity": 0.6667,
+          "AdmittedBySimilarity": true
+        },
+        {
+          "Stage": "full",
+          "Signature": "SVO",
+          "QuerySource": "I can't open the door",
+          "CandidateSource": "I never open the door",
+          "CandidateTarget": "Я никогда не открываю дверь",
+          "LawVerdict": "Contradiction",
+          "AdmittedByLaw": false,
+          "SourceSimilarity": 0.6667,
+          "AdmittedBySimilarity": true
+        },
+        {
+          "Stage": "full",
+          "Signature": "SVO",
+          "QuerySource": "I can't open the door",
+          "CandidateSource": "I never open the door",
+          "CandidateTarget": "Я никогда не открываю дверь",
+          "LawVerdict": "Contradiction",
+          "AdmittedByLaw": false,
+          "SourceSimilarity": 0.6667,
+          "AdmittedBySimilarity": true
+        }
+      ]
+    },
+    {
+      "row_id": "R3",
+      "source": "I never open the door",
+      "tokens": [
+        {
+          "Word": "I",
+          "Lemma": "I",
+          "pos": "NOUN",
+          "Role": "NOUN",
+          "concept": "UNKNOWN"
+        },
+        {
+          "Word": "never",
+          "Lemma": "never",
+          "pos": "NOUN",
+          "Role": "NOUN",
+          "concept": "UNKNOWN"
+        },
+        {
+          "Word": "open",
+          "Lemma": "open",
+          "pos": "NOUN",
+          "Role": "NOUN",
+          "concept": "UNKNOWN"
+        },
+        {
+          "Word": "the",
+          "Lemma": "the",
+          "pos": "NOUN",
+          "Role": "NOUN",
+          "concept": "UNKNOWN"
+        },
+        {
+          "Word": "door",
+          "Lemma": "door",
+          "pos": "NOUN",
+          "Role": "NOUN",
+          "concept": "UNKNOWN"
+        }
+      ],
+      "signature": "SVO",
+      "prefix_signature": "SVO",
+      "structure_signature": "SVO|NOUN|NOUN|NOUN|NOUN|NOUN",
+      "route_arm_a": "executor-en_ru-exact-source",
+      "route_arm_b": "executor-en_ru-exact-source",
+      "learned_memory_path_reached": false,
+      "admission_trace_arm_a": [],
+      "admission_trace_arm_b": []
+    },
+    {
+      "row_id": "R4",
+      "source": "I cannot open the door",
+      "tokens": [
+        {
+          "Word": "I",
+          "Lemma": "I",
+          "pos": "NOUN",
+          "Role": "NOUN",
+          "concept": "UNKNOWN"
+        },
+        {
+          "Word": "cannot",
+          "Lemma": "cannot",
+          "pos": "NOUN",
+          "Role": "NOUN",
+          "concept": "UNKNOWN"
+        },
+        {
+          "Word": "open",
+          "Lemma": "open",
+          "pos": "NOUN",
+          "Role": "NOUN",
+          "concept": "UNKNOWN"
+        },
+        {
+          "Word": "the",
+          "Lemma": "the",
+          "pos": "NOUN",
+          "Role": "NOUN",
+          "concept": "UNKNOWN"
+        },
+        {
+          "Word": "door",
+          "Lemma": "door",
+          "pos": "NOUN",
+          "Role": "NOUN",
+          "concept": "UNKNOWN"
+        }
+      ],
+      "signature": "SVO",
+      "prefix_signature": "SVO",
+      "structure_signature": "SVO|NOUN|NOUN|NOUN|NOUN|NOUN",
+      "route_arm_a": "executor-en_ru-exact-source",
+      "route_arm_b": "executor-en_ru-exact-source",
+      "learned_memory_path_reached": false,
+      "admission_trace_arm_a": [],
+      "admission_trace_arm_b": []
+    }
+  ],
+  "admission_matrix": [
+    {
+      "query": "I can open the door",
+      "candidate": "I can open the door",
+      "polarity_query": "Positive",
+      "polarity_candidate": "Positive",
+      "law_a": "Unknown",
+      "law_b": "Unknown",
+      "source_token_overlap": 1
+    },
+    {
+      "query": "I can open the door",
+      "candidate": "I cannot open the door",
+      "polarity_query": "Positive",
+      "polarity_candidate": "NegationSimple",
+      "law_a": "Unknown",
+      "law_b": "Contradiction",
+      "source_token_overlap": 0.6667
+    },
+    {
+      "query": "I can open the door",
+      "candidate": "I never open the door",
+      "polarity_query": "Positive",
+      "polarity_candidate": "NegationAlways",
+      "law_a": "Unknown",
+      "law_b": "Contradiction",
+      "source_token_overlap": 0.6667
+    },
+    {
+      "query": "I can't open the door",
+      "candidate": "I can open the door",
+      "polarity_query": "NegationSimple",
+      "polarity_candidate": "Positive",
+      "law_a": "Unknown",
+      "law_b": "Contradiction",
+      "source_token_overlap": 1
+    },
+    {
+      "query": "I can't open the door",
+      "candidate": "I cannot open the door",
+      "polarity_query": "NegationSimple",
+      "polarity_candidate": "NegationSimple",
+      "law_a": "Unknown",
+      "law_b": "Unknown",
+      "source_token_overlap": 0.6667
+    },
+    {
+      "query": "I can't open the door",
+      "candidate": "I never open the door",
+      "polarity_query": "NegationSimple",
+      "polarity_candidate": "NegationAlways",
+      "law_a": "Unknown",
+      "law_b": "Contradiction",
+      "source_token_overlap": 0.6667
+    },
+    {
+      "query": "I never open the door",
+      "candidate": "I can open the door",
+      "polarity_query": "NegationAlways",
+      "polarity_candidate": "Positive",
+      "law_a": "Unknown",
+      "law_b": "Contradiction",
+      "source_token_overlap": 0.6667
+    },
+    {
+      "query": "I never open the door",
+      "candidate": "I cannot open the door",
+      "polarity_query": "NegationAlways",
+      "polarity_candidate": "NegationSimple",
+      "law_a": "Unknown",
+      "law_b": "Contradiction",
+      "source_token_overlap": 0.6667
+    },
+    {
+      "query": "I never open the door",
+      "candidate": "I never open the door",
+      "polarity_query": "NegationAlways",
+      "polarity_candidate": "NegationAlways",
+      "law_a": "Unknown",
+      "law_b": "Unknown",
+      "source_token_overlap": 1
+    },
+    {
+      "query": "I cannot open the door",
+      "candidate": "I can open the door",
+      "polarity_query": "NegationSimple",
+      "polarity_candidate": "Positive",
+      "law_a": "Unknown",
+      "law_b": "Contradiction",
+      "source_token_overlap": 0.6667
+    },
+    {
+      "query": "I cannot open the door",
+      "candidate": "I cannot open the door",
+      "polarity_query": "NegationSimple",
+      "polarity_candidate": "NegationSimple",
+      "law_a": "Unknown",
+      "law_b": "Unknown",
+      "source_token_overlap": 1
+    },
+    {
+      "query": "I cannot open the door",
+      "candidate": "I never open the door",
+      "polarity_query": "NegationSimple",
+      "polarity_candidate": "NegationAlways",
+      "law_a": "Unknown",
+      "law_b": "Contradiction",
+      "source_token_overlap": 0.6667
+    }
+  ],
+  "sensitivity": {
+    "baseline_arm_b": "Я не могу открыть дверь",
+    "probe_1_remove_key_pair": {
+      "removed_pairs": 3,
+      "answer": "I can't открываю the дверь",
+      "changed": true
+    },
+    "probe_2_replace_learned_value": {
+      "replaced_pairs": 3,
+      "sentinel": "Я подменённый ответ памяти",
+      "answer": "Я подменённый ответ памяти",
+      "assembled_from_memory": true
+    },
+    "probe_3_empty_memory": {
+      "answer": "I can't open the door",
+      "changed": true
+    }
+  },
+  "edge_cases": [
+    {
+      "id": "E1-never-vs-not",
+      "description": "отрицание-всегда не подменяется простым отрицанием",
+      "query": "I never open the door",
+      "candidate": "I cannot open the door",
+      "expected_law_b": "Contradiction",
+      "actual_law_a": "Unknown",
+      "actual_law_b": "Contradiction"
+    },
+    {
+      "id": "E2-cant-equals-cannot",
+      "description": "сокращение can't и полная форма cannot равнозначны в этом наборе",
+      "query": "I can't open the door",
+      "candidate": "I cannot open the door",
+      "expected_law_b": "Unknown",
+      "actual_law_a": "Unknown",
+      "actual_law_b": "Unknown"
+    },
+    {
+      "id": "E3-double-negation-abstains",
+      "description": "двойное отрицание требует контекстного эталона: поле знака права вето не даёт",
+      "query": "I cannot never open the door",
+      "candidate": "I can open the door",
+      "expected_law_b": "Unknown",
+      "actual_law_a": "Unknown",
+      "actual_law_b": "Unknown"
+    },
+    {
+      "id": "E4-known-copular-clause-preserved",
+      "description": "прежнее узкое правило связочных предложений не сломано",
+      "query": "the box is not empty",
+      "candidate": "the box is empty",
+      "expected_law_b": "Contradiction",
+      "actual_law_a": "Contradiction",
+      "actual_law_b": "Contradiction"
+    },
+    {
+      "id": "E5-same-polarity-positive-control",
+      "description": "одинаковый утвердительный знак не создаёт ложного отказа",
+      "query": "I can open the door",
+      "candidate": "I can open the door",
+      "expected_law_b": "Unknown",
+      "actual_law_a": "Unknown",
+      "actual_law_b": "Unknown"
+    }
+  ]
+}

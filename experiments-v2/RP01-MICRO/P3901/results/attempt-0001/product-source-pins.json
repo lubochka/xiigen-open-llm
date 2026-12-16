@@ -1,0 +1,104 @@
+{
+  "established_by": "чтение исполняемых исходников непосредственно перед прогоном, до первого урока",
+  "note": "номера строк найдены поиском по тексту, а не зашиты: параллельная правка чужого исполнителя их сдвинуть не может",
+  "pinned_lines": [
+    {
+      "file": "21.AgentInfrastructure/Logical/KnnLogicalUnit.cs",
+      "line": 38,
+      "text": "public sealed class KnnLogicalUnit<TInput, TOutput> : ILogicalUnit<TInput, TOutput>",
+      "needle": "public sealed class KnnLogicalUnit<TInput, TOutput> : ILogicalUnit<TInput, TOutput>",
+      "why": "разрешённый уровень иерархии обучения: единица объявлена как ILogicalUnit<TInput,TOutput>"
+    },
+    {
+      "file": "21.AgentInfrastructure/Logical/KnnLogicalUnit.cs",
+      "line": 59,
+      "text": "private readonly Dictionary<string, LogicalKnnTrainingExample<TInput, TOutput>> _examples;",
+      "needle": "private readonly Dictionary<string, LogicalKnnTrainingExample<TInput, TOutput>> _examples",
+      "why": "обучаемая память единицы — закрытый словарь учебных строк"
+    },
+    {
+      "file": "21.AgentInfrastructure/Logical/KnnLogicalUnit.cs",
+      "line": 103,
+      "text": "public static OperationResult<KnnLogicalUnit<TInput, TOutput>> Train(",
+      "needle": "public static OperationResult<KnnLogicalUnit<TInput, TOutput>> Train(",
+      "why": "писатель памяти: настоящая подгонка памяти и обучение словаря разборщика"
+    },
+    {
+      "file": "21.AgentInfrastructure/Logical/KnnLogicalUnit.cs",
+      "line": 153,
+      "text": "tokenizer.Train(trainingText, vocabSize: 320);",
+      "needle": "tokenizer.Train(trainingText, vocabSize: 320)",
+      "why": "словарь побайтового разборщика 320 на обучающем наборе, как назначено паспортом"
+    },
+    {
+      "file": "21.AgentInfrastructure/Logical/KnnLogicalUnit.cs",
+      "line": 143,
+      "text": "return OperationResult<KnnLogicalUnit<TInput, TOutput>>.Fail(\"Training example predicate ids, domain tags and evidence ids are required.\", \"TRAINING_EXAMPLE_METADATA_REQUIRED\");",
+      "needle": "return OperationResult<KnnLogicalUnit<TInput, TOutput>>.Fail(\"Training example predicate ids, domain tags and evidence ids are required.\"",
+      "why": "ПОЧИНКА 29.10.2026, следствие первое: неполная учебная строка отвергается до подготовки разборщика и указателя соседей"
+    },
+    {
+      "file": "21.AgentInfrastructure/Logical/KnnLogicalUnit.cs",
+      "line": 170,
+      "text": "PredicateIds = [.. example.PredicateIds],",
+      "needle": "PredicateIds = [.. example.PredicateIds],",
+      "why": "ПОЧИНКА 29.10.2026, следствие второе: память берёт собственные копии списков признаков на приёме"
+    },
+    {
+      "file": "21.AgentInfrastructure/Logical/KnnLogicalUnit.cs",
+      "line": 275,
+      "text": "[.. bestExample.PredicateIds],",
+      "needle": "[.. bestExample.PredicateIds],",
+      "why": "ПОЧИНКА 29.10.2026, следствие третье: ответ отдаёт собственные копии списков признаков наружу"
+    },
+    {
+      "file": "21.AgentInfrastructure/Logical/KnnLogicalUnit.cs",
+      "line": 270,
+      "text": "bestExample.Output,",
+      "needle": "bestExample.Output,",
+      "why": "ОТКРЫТЫЙ ПУНКТ: само значение ответа отдаётся наружу как есть; владение изменяемым значением починкой не закрыто"
+    },
+    {
+      "file": "21.AgentInfrastructure/Logical/KnnLogicalUnit.cs",
+      "line": 121,
+      "text": "return OperationResult<KnnLogicalUnit<TInput, TOutput>>.Fail(\"At least one training example is required.\", \"TRAINING_EXAMPLES_REQUIRED\");",
+      "needle": "return OperationResult<KnnLogicalUnit<TInput, TOutput>>.Fail(\"At least one training example is required.\"",
+      "why": "почему холодного экземпляра нет: пустую модель этот договор не создаёт"
+    },
+    {
+      "file": "21.AgentInfrastructure/Logical/KnnLogicalUnit.cs",
+      "line": 295,
+      "text": "var tokenTierWidth = Math.Max(1, dimensions / 2);",
+      "needle": "var tokenTierWidth = Math.Max(1, dimensions / 2);",
+      "why": "представление входа: половина вектора — счётчики кусочков текста; порядок слов в такой сумме не сохраняется"
+    },
+    {
+      "file": "35.ExperimentsV2/Experiments/E51ACodeContextPipeline.cs",
+      "line": 271,
+      "text": "var produced = best.RequiredPredicates.Distinct().ToArray();",
+      "needle": "var produced = best.RequiredPredicates.Distinct().ToArray();",
+      "why": "ИСТОРИЧЕСКИЙ ПРИЁМ ПЛЕЧА A: ответ не вырабатывается, а копируется из поля требуемого ответа"
+    },
+    {
+      "file": "35.ExperimentsV2/Experiments/E51ACodeContextPipeline.cs",
+      "line": 32,
+      "text": "public sealed record Trace(",
+      "needle": "public sealed record Trace(",
+      "why": "запись хода исторического опыта, которую заполняет общий экспериментальный переходник"
+    },
+    {
+      "file": "35.ExperimentsV2/Experiments/E51ACodeContextPipeline.cs",
+      "line": 490,
+      "text": "return required.Length == 0 ? 1.0 : required.Count(p.Contains) / (double)required.Length;",
+      "needle": "return required.Length == 0 ? 1.0 : required.Count(p.Contains) / (double)required.Length;",
+      "why": "историческая формула доли требуемых элементов: она слепа к порядку, поэтому точность порядка считается отдельно"
+    },
+    {
+      "file": "00.Core/LogicalContracts.cs",
+      "line": 80,
+      "text": "public sealed record LogicalUnitResult<TOutput>(",
+      "needle": "public sealed record LogicalUnitResult<TOutput>(",
+      "why": "договор ответа: значение, уверенность, признаки, доменные метки и ссылки на доказательства"
+    }
+  ]
+}

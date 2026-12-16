@@ -1,0 +1,97 @@
+{
+  "established_by": "чтение исполняемых исходников непосредственно перед прогоном, до первого урока",
+  "note": "номера строк найдены поиском по тексту, а не зашиты: параллельная правка чужого исполнителя их сдвинуть не может",
+  "pinned_lines": [
+    {
+      "file": "21.AgentInfrastructure/Logical/KnnLogicalUnit.cs",
+      "line": 38,
+      "text": "public sealed class KnnLogicalUnit<TInput, TOutput> : ILogicalUnit<TInput, TOutput>",
+      "needle": "public sealed class KnnLogicalUnit<TInput, TOutput> : ILogicalUnit<TInput, TOutput>",
+      "why": "разрешённый уровень иерархии обучения: единица объявлена как ILogicalUnit<TInput,TOutput>"
+    },
+    {
+      "file": "21.AgentInfrastructure/Logical/KnnLogicalUnit.cs",
+      "line": 59,
+      "text": "private readonly Dictionary<string, LogicalKnnTrainingExample<TInput, TOutput>> _examples;",
+      "needle": "private readonly Dictionary<string, LogicalKnnTrainingExample<TInput, TOutput>> _examples",
+      "why": "обучаемая память единицы — закрытый словарь учебных строк"
+    },
+    {
+      "file": "21.AgentInfrastructure/Logical/KnnLogicalUnit.cs",
+      "line": 103,
+      "text": "public static OperationResult<KnnLogicalUnit<TInput, TOutput>> Train(",
+      "needle": "public static OperationResult<KnnLogicalUnit<TInput, TOutput>> Train(",
+      "why": "писатель памяти: настоящая подгонка памяти и обучение словаря разборщика"
+    },
+    {
+      "file": "21.AgentInfrastructure/Logical/KnnLogicalUnit.cs",
+      "line": 153,
+      "text": "tokenizer.Train(trainingText, vocabSize: 320);",
+      "needle": "tokenizer.Train(trainingText, vocabSize: 320)",
+      "why": "словарь побайтового разборщика 320 на обучающем наборе, как назначено паспортом"
+    },
+    {
+      "file": "21.AgentInfrastructure/Logical/KnnLogicalUnit.cs",
+      "line": 143,
+      "text": "return OperationResult<KnnLogicalUnit<TInput, TOutput>>.Fail(\"Training example predicate ids, domain tags and evidence ids are required.\", \"TRAINING_EXAMPLE_METADATA_REQUIRED\");",
+      "needle": "return OperationResult<KnnLogicalUnit<TInput, TOutput>>.Fail(\"Training example predicate ids, domain tags and evidence ids are required.\"",
+      "why": "ПОЧИНКА 29.10.2026: неполная учебная строка отвергается до подготовки, поэтому все уроки подают три списка непустыми"
+    },
+    {
+      "file": "21.AgentInfrastructure/Logical/KnnLogicalUnit.cs",
+      "line": 170,
+      "text": "PredicateIds = [.. example.PredicateIds],",
+      "needle": "PredicateIds = [.. example.PredicateIds],",
+      "why": "ПОЧИНКА 29.10.2026: память берёт собственные копии списков признаков на приёме"
+    },
+    {
+      "file": "21.AgentInfrastructure/Logical/KnnLogicalUnit.cs",
+      "line": 121,
+      "text": "return OperationResult<KnnLogicalUnit<TInput, TOutput>>.Fail(\"At least one training example is required.\", \"TRAINING_EXAMPLES_REQUIRED\");",
+      "needle": "return OperationResult<KnnLogicalUnit<TInput, TOutput>>.Fail(\"At least one training example is required.\"",
+      "why": "почему холодного экземпляра нет: пустую модель этот договор не создаёт"
+    },
+    {
+      "file": "21.AgentInfrastructure/Logical/KnnLogicalUnit.cs",
+      "line": 270,
+      "text": "bestExample.Output,",
+      "needle": "bestExample.Output,",
+      "why": "читатель отдаёт сохранённый в памяти ответ; в этом опыте выход — строка, то есть неизменяемый тип"
+    },
+    {
+      "file": "35.ExperimentsV2/Experiments/E35DependencyDetector.cs",
+      "line": 15,
+      "text": "public const int SEQUENTIAL = 0;",
+      "needle": "public const int SEQUENTIAL = 0;",
+      "why": "исходный формат классов задачи: два класса, а не пять меток другого механизма"
+    },
+    {
+      "file": "35.ExperimentsV2/Experiments/E35DependencyDetector.cs",
+      "line": 20,
+      "text": "var pairs    = GenerateDependencyPairs(seed: 42, n: tier * 50);",
+      "needle": "var pairs    = GenerateDependencyPairs(seed: 42, n: tier * 50);",
+      "why": "ПРЕДМЕТ ПОДСЛУЧАЯ: первый поток случайности с зерном 42 материализует случаи"
+    },
+    {
+      "file": "35.ExperimentsV2/Experiments/E35DependencyDetector.cs",
+      "line": 21,
+      "text": "var rng      = new Random(42);",
+      "needle": "var rng      = new Random(42);",
+      "why": "ПРЕДМЕТ ПОДСЛУЧАЯ: второй, отдельно созданный поток с тем же зерном 42 задаёт порядок и разрез"
+    },
+    {
+      "file": "35.ExperimentsV2/Experiments/E35DependencyDetector.cs",
+      "line": 27,
+      "text": "bool IsSequential(string a, string b)",
+      "needle": "bool IsSequential(string a, string b)",
+      "why": "историческая неизменяемая эвристика: объявлена локальной функцией внутри Run, извне недоступна и в этом опыте не исполняется"
+    },
+    {
+      "file": "00.Core/LogicalContracts.cs",
+      "line": 80,
+      "text": "public sealed record LogicalUnitResult<TOutput>(",
+      "needle": "public sealed record LogicalUnitResult<TOutput>(",
+      "why": "договор ответа: значение, уверенность, признаки, доменные метки и ссылки на доказательства"
+    }
+  ]
+}

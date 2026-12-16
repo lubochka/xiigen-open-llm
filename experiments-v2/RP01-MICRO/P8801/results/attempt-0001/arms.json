@@ -1,0 +1,553 @@
+{
+  "lessons": [
+    {
+      "id": "d1",
+      "decisions": [
+        "decision:dynamic_runtime_topology",
+        "scope:one"
+      ],
+      "gold_packet_source": [
+        "decision:dynamic_runtime_topology"
+      ]
+    },
+    {
+      "id": "d2",
+      "decisions": [
+        "decision:dynamic_runtime_topology",
+        "scope:two"
+      ],
+      "gold_packet_source": [
+        "decision:dynamic_runtime_topology"
+      ]
+    },
+    {
+      "id": "s1",
+      "decisions": [
+        "decision:static_runtime_topology",
+        "scope:one"
+      ],
+      "gold_packet_source": [
+        "decision:static_runtime_topology"
+      ]
+    },
+    {
+      "id": "s2",
+      "decisions": [
+        "decision:static_runtime_topology",
+        "scope:two"
+      ],
+      "gold_packet_source": [
+        "decision:static_runtime_topology"
+      ]
+    }
+  ],
+  "panel": [
+    {
+      "CaseId": "eD",
+      "Kind": "exam",
+      "Decisions": [
+        "decision:dynamic_runtime_topology"
+      ],
+      "GoldSourceId": "decision:dynamic_runtime_topology"
+    },
+    {
+      "CaseId": "eS",
+      "Kind": "exam",
+      "Decisions": [
+        "decision:static_runtime_topology"
+      ],
+      "GoldSourceId": "decision:static_runtime_topology"
+    },
+    {
+      "CaseId": "d1",
+      "Kind": "control",
+      "Decisions": [
+        "decision:dynamic_runtime_topology",
+        "scope:one"
+      ],
+      "GoldSourceId": "decision:dynamic_runtime_topology"
+    },
+    {
+      "CaseId": "d2",
+      "Kind": "control",
+      "Decisions": [
+        "decision:dynamic_runtime_topology",
+        "scope:two"
+      ],
+      "GoldSourceId": "decision:dynamic_runtime_topology"
+    },
+    {
+      "CaseId": "s1",
+      "Kind": "control",
+      "Decisions": [
+        "decision:static_runtime_topology",
+        "scope:one"
+      ],
+      "GoldSourceId": "decision:static_runtime_topology"
+    },
+    {
+      "CaseId": "s2",
+      "Kind": "control",
+      "Decisions": [
+        "decision:static_runtime_topology",
+        "scope:two"
+      ],
+      "GoldSourceId": "decision:static_runtime_topology"
+    }
+  ],
+  "canonical_substitute_decisions": [
+    "decision:dynamic_runtime_topology",
+    "scope:one"
+  ],
+  "arm_a": {
+    "Arm": "A",
+    "Binding": "input_erasure_canonical_substitute",
+    "Presentations": 6,
+    "GoldMatches": 3,
+    "GoldAccuracy": 0.5,
+    "SupportedSourceCases": 3,
+    "SupportedSourceRate": 0.5,
+    "ExamPresentations": 2,
+    "ExamGoldMatches": 1,
+    "ExamGoldAccuracy": 0.5,
+    "TotalUnsupportedSourceIds": 3,
+    "TotalBlockedCoveredClaims": 3,
+    "LawfulMissingEvidenceCases": 3,
+    "MeanLearnedConfidence": 0.63,
+    "WallTimeMs": 35.2883,
+    "AllocatedBytes": 83400,
+    "LearnerCalls": 6
+  },
+  "arm_b": {
+    "Arm": "B",
+    "Binding": "actual_request_context",
+    "Presentations": 6,
+    "GoldMatches": 6,
+    "GoldAccuracy": 1,
+    "SupportedSourceCases": 6,
+    "SupportedSourceRate": 1,
+    "ExamPresentations": 2,
+    "ExamGoldMatches": 2,
+    "ExamGoldAccuracy": 1,
+    "TotalUnsupportedSourceIds": 0,
+    "TotalBlockedCoveredClaims": 0,
+    "LawfulMissingEvidenceCases": 0,
+    "MeanLearnedConfidence": 0.6348999999999999,
+    "WallTimeMs": 1.1718,
+    "AllocatedBytes": 76368,
+    "LearnerCalls": 6
+  },
+  "observations_arm_a": [
+    {
+      "Arm": "A",
+      "CaseId": "eD",
+      "Kind": "exam",
+      "ActualDecisions": [
+        "decision:dynamic_runtime_topology"
+      ],
+      "InputSeenByLearner": [
+        "decision:dynamic_runtime_topology",
+        "scope:one"
+      ],
+      "ReturnedSourceIds": [
+        "decision:dynamic_runtime_topology"
+      ],
+      "GoldSourceId": "decision:dynamic_runtime_topology",
+      "GoldSourceMatch": true,
+      "AllSourcesSupportedByActualInput": true,
+      "CoverageStatusAfterGuard": "covered",
+      "BlockedCoveredClaims": 0,
+      "UnsupportedSourceIds": [],
+      "LearnedConfidence": 0.63,
+      "FlowVerdict": "supported",
+      "FlowHumanResult": "Все источники ответа присутствуют в фактическом входе."
+    },
+    {
+      "Arm": "A",
+      "CaseId": "eS",
+      "Kind": "exam",
+      "ActualDecisions": [
+        "decision:static_runtime_topology"
+      ],
+      "InputSeenByLearner": [
+        "decision:dynamic_runtime_topology",
+        "scope:one"
+      ],
+      "ReturnedSourceIds": [
+        "decision:dynamic_runtime_topology"
+      ],
+      "GoldSourceId": "decision:static_runtime_topology",
+      "GoldSourceMatch": false,
+      "AllSourcesSupportedByActualInput": false,
+      "CoverageStatusAfterGuard": "missing_evidence",
+      "BlockedCoveredClaims": 1,
+      "UnsupportedSourceIds": [
+        "decision:dynamic_runtime_topology"
+      ],
+      "LearnedConfidence": 0.63,
+      "FlowVerdict": "missing_evidence",
+      "FlowHumanResult": "Источник ответа отсутствует в фактическом входе: decision:dynamic_runtime_topology. Заявка «покрыто» снята."
+    },
+    {
+      "Arm": "A",
+      "CaseId": "d1",
+      "Kind": "control",
+      "ActualDecisions": [
+        "decision:dynamic_runtime_topology",
+        "scope:one"
+      ],
+      "InputSeenByLearner": [
+        "decision:dynamic_runtime_topology",
+        "scope:one"
+      ],
+      "ReturnedSourceIds": [
+        "decision:dynamic_runtime_topology"
+      ],
+      "GoldSourceId": "decision:dynamic_runtime_topology",
+      "GoldSourceMatch": true,
+      "AllSourcesSupportedByActualInput": true,
+      "CoverageStatusAfterGuard": "covered",
+      "BlockedCoveredClaims": 0,
+      "UnsupportedSourceIds": [],
+      "LearnedConfidence": 0.63,
+      "FlowVerdict": "supported",
+      "FlowHumanResult": "Все источники ответа присутствуют в фактическом входе."
+    },
+    {
+      "Arm": "A",
+      "CaseId": "d2",
+      "Kind": "control",
+      "ActualDecisions": [
+        "decision:dynamic_runtime_topology",
+        "scope:two"
+      ],
+      "InputSeenByLearner": [
+        "decision:dynamic_runtime_topology",
+        "scope:one"
+      ],
+      "ReturnedSourceIds": [
+        "decision:dynamic_runtime_topology"
+      ],
+      "GoldSourceId": "decision:dynamic_runtime_topology",
+      "GoldSourceMatch": true,
+      "AllSourcesSupportedByActualInput": true,
+      "CoverageStatusAfterGuard": "covered",
+      "BlockedCoveredClaims": 0,
+      "UnsupportedSourceIds": [],
+      "LearnedConfidence": 0.63,
+      "FlowVerdict": "supported",
+      "FlowHumanResult": "Все источники ответа присутствуют в фактическом входе."
+    },
+    {
+      "Arm": "A",
+      "CaseId": "s1",
+      "Kind": "control",
+      "ActualDecisions": [
+        "decision:static_runtime_topology",
+        "scope:one"
+      ],
+      "InputSeenByLearner": [
+        "decision:dynamic_runtime_topology",
+        "scope:one"
+      ],
+      "ReturnedSourceIds": [
+        "decision:dynamic_runtime_topology"
+      ],
+      "GoldSourceId": "decision:static_runtime_topology",
+      "GoldSourceMatch": false,
+      "AllSourcesSupportedByActualInput": false,
+      "CoverageStatusAfterGuard": "missing_evidence",
+      "BlockedCoveredClaims": 1,
+      "UnsupportedSourceIds": [
+        "decision:dynamic_runtime_topology"
+      ],
+      "LearnedConfidence": 0.63,
+      "FlowVerdict": "missing_evidence",
+      "FlowHumanResult": "Источник ответа отсутствует в фактическом входе: decision:dynamic_runtime_topology. Заявка «покрыто» снята."
+    },
+    {
+      "Arm": "A",
+      "CaseId": "s2",
+      "Kind": "control",
+      "ActualDecisions": [
+        "decision:static_runtime_topology",
+        "scope:two"
+      ],
+      "InputSeenByLearner": [
+        "decision:dynamic_runtime_topology",
+        "scope:one"
+      ],
+      "ReturnedSourceIds": [
+        "decision:dynamic_runtime_topology"
+      ],
+      "GoldSourceId": "decision:static_runtime_topology",
+      "GoldSourceMatch": false,
+      "AllSourcesSupportedByActualInput": false,
+      "CoverageStatusAfterGuard": "missing_evidence",
+      "BlockedCoveredClaims": 1,
+      "UnsupportedSourceIds": [
+        "decision:dynamic_runtime_topology"
+      ],
+      "LearnedConfidence": 0.63,
+      "FlowVerdict": "missing_evidence",
+      "FlowHumanResult": "Источник ответа отсутствует в фактическом входе: decision:dynamic_runtime_topology. Заявка «покрыто» снята."
+    }
+  ],
+  "observations_arm_b": [
+    {
+      "Arm": "B",
+      "CaseId": "eD",
+      "Kind": "exam",
+      "ActualDecisions": [
+        "decision:dynamic_runtime_topology"
+      ],
+      "InputSeenByLearner": [
+        "decision:dynamic_runtime_topology"
+      ],
+      "ReturnedSourceIds": [
+        "decision:dynamic_runtime_topology"
+      ],
+      "GoldSourceId": "decision:dynamic_runtime_topology",
+      "GoldSourceMatch": true,
+      "AllSourcesSupportedByActualInput": true,
+      "CoverageStatusAfterGuard": "covered",
+      "BlockedCoveredClaims": 0,
+      "UnsupportedSourceIds": [],
+      "LearnedConfidence": 0.61,
+      "FlowVerdict": "supported",
+      "FlowHumanResult": "Все источники ответа присутствуют в фактическом входе."
+    },
+    {
+      "Arm": "B",
+      "CaseId": "eS",
+      "Kind": "exam",
+      "ActualDecisions": [
+        "decision:static_runtime_topology"
+      ],
+      "InputSeenByLearner": [
+        "decision:static_runtime_topology"
+      ],
+      "ReturnedSourceIds": [
+        "decision:static_runtime_topology"
+      ],
+      "GoldSourceId": "decision:static_runtime_topology",
+      "GoldSourceMatch": true,
+      "AllSourcesSupportedByActualInput": true,
+      "CoverageStatusAfterGuard": "covered",
+      "BlockedCoveredClaims": 0,
+      "UnsupportedSourceIds": [],
+      "LearnedConfidence": 0.61,
+      "FlowVerdict": "supported",
+      "FlowHumanResult": "Все источники ответа присутствуют в фактическом входе."
+    },
+    {
+      "Arm": "B",
+      "CaseId": "d1",
+      "Kind": "control",
+      "ActualDecisions": [
+        "decision:dynamic_runtime_topology",
+        "scope:one"
+      ],
+      "InputSeenByLearner": [
+        "decision:dynamic_runtime_topology",
+        "scope:one"
+      ],
+      "ReturnedSourceIds": [
+        "decision:dynamic_runtime_topology"
+      ],
+      "GoldSourceId": "decision:dynamic_runtime_topology",
+      "GoldSourceMatch": true,
+      "AllSourcesSupportedByActualInput": true,
+      "CoverageStatusAfterGuard": "covered",
+      "BlockedCoveredClaims": 0,
+      "UnsupportedSourceIds": [],
+      "LearnedConfidence": 0.63,
+      "FlowVerdict": "supported",
+      "FlowHumanResult": "Все источники ответа присутствуют в фактическом входе."
+    },
+    {
+      "Arm": "B",
+      "CaseId": "d2",
+      "Kind": "control",
+      "ActualDecisions": [
+        "decision:dynamic_runtime_topology",
+        "scope:two"
+      ],
+      "InputSeenByLearner": [
+        "decision:dynamic_runtime_topology",
+        "scope:two"
+      ],
+      "ReturnedSourceIds": [
+        "decision:dynamic_runtime_topology"
+      ],
+      "GoldSourceId": "decision:dynamic_runtime_topology",
+      "GoldSourceMatch": true,
+      "AllSourcesSupportedByActualInput": true,
+      "CoverageStatusAfterGuard": "covered",
+      "BlockedCoveredClaims": 0,
+      "UnsupportedSourceIds": [],
+      "LearnedConfidence": 0.6647,
+      "FlowVerdict": "supported",
+      "FlowHumanResult": "Все источники ответа присутствуют в фактическом входе."
+    },
+    {
+      "Arm": "B",
+      "CaseId": "s1",
+      "Kind": "control",
+      "ActualDecisions": [
+        "decision:static_runtime_topology",
+        "scope:one"
+      ],
+      "InputSeenByLearner": [
+        "decision:static_runtime_topology",
+        "scope:one"
+      ],
+      "ReturnedSourceIds": [
+        "decision:static_runtime_topology"
+      ],
+      "GoldSourceId": "decision:static_runtime_topology",
+      "GoldSourceMatch": true,
+      "AllSourcesSupportedByActualInput": true,
+      "CoverageStatusAfterGuard": "covered",
+      "BlockedCoveredClaims": 0,
+      "UnsupportedSourceIds": [],
+      "LearnedConfidence": 0.63,
+      "FlowVerdict": "supported",
+      "FlowHumanResult": "Все источники ответа присутствуют в фактическом входе."
+    },
+    {
+      "Arm": "B",
+      "CaseId": "s2",
+      "Kind": "control",
+      "ActualDecisions": [
+        "decision:static_runtime_topology",
+        "scope:two"
+      ],
+      "InputSeenByLearner": [
+        "decision:static_runtime_topology",
+        "scope:two"
+      ],
+      "ReturnedSourceIds": [
+        "decision:static_runtime_topology"
+      ],
+      "GoldSourceId": "decision:static_runtime_topology",
+      "GoldSourceMatch": true,
+      "AllSourcesSupportedByActualInput": true,
+      "CoverageStatusAfterGuard": "covered",
+      "BlockedCoveredClaims": 0,
+      "UnsupportedSourceIds": [],
+      "LearnedConfidence": 0.6647,
+      "FlowVerdict": "supported",
+      "FlowHumanResult": "Все источники ответа присутствуют в фактическом входе."
+    }
+  ],
+  "guard_attempts": [
+    {
+      "arm": "A",
+      "guard_case": "empty_decisions",
+      "refused": true,
+      "error_code": "CONTEXT_DECISIONS_REQUIRED",
+      "error_message": "Phase context packet carries no decisions, so there is nothing to carry forward.",
+      "rejected_before_learner": true,
+      "learner_saw_input": false
+    },
+    {
+      "arm": "A",
+      "guard_case": "carry_forward_disabled",
+      "refused": true,
+      "error_code": "CONTEXT_CARRY_FORWARD_REQUIRED",
+      "error_message": "Context carry-forward is required for the context packet bridge.",
+      "rejected_before_learner": true,
+      "learner_saw_input": false
+    },
+    {
+      "arm": "B",
+      "guard_case": "empty_decisions",
+      "refused": true,
+      "error_code": "CONTEXT_DECISIONS_REQUIRED",
+      "error_message": "Phase context packet carries no decisions, so there is nothing to carry forward.",
+      "rejected_before_learner": true,
+      "learner_saw_input": false
+    },
+    {
+      "arm": "B",
+      "guard_case": "carry_forward_disabled",
+      "refused": true,
+      "error_code": "CONTEXT_CARRY_FORWARD_REQUIRED",
+      "error_message": "Context carry-forward is required for the context packet bridge.",
+      "rejected_before_learner": true,
+      "learner_saw_input": false
+    }
+  ],
+  "historical_t34_reference": [
+    {
+      "input_case": "canonical",
+      "input_decision_count": 5,
+      "succeeded": true,
+      "packet_count": 10,
+      "returned_confidence": 0.92,
+      "returned_confidence_note": "Это закреплённая в коде постоянная, а не измеренная точность.",
+      "first_packet_sources": [
+        "decision:dynamic_runtime_topology"
+      ],
+      "all_source_ids": [
+        "decision:dynamic_runtime_topology",
+        "decision:internal_first",
+        "decision:arbiter_authority",
+        "decision:accuracy_promotion_gate",
+        "artifact:build_time_phase_sequence",
+        "constraint:base_service_inheritance",
+        "knowledge_edge:cross_phase_context_packet",
+        "rejection:static_runtime_topology",
+        "boundary:autonomous_learning_scope",
+        "output:pass_with_gaps"
+      ]
+    },
+    {
+      "input_case": "decision_absent",
+      "input_decision_count": 3,
+      "succeeded": true,
+      "packet_count": 10,
+      "returned_confidence": 0.92,
+      "returned_confidence_note": "Это закреплённая в коде постоянная, а не измеренная точность.",
+      "first_packet_sources": [
+        "decision:dynamic_runtime_topology"
+      ],
+      "all_source_ids": [
+        "decision:dynamic_runtime_topology",
+        "decision:internal_first",
+        "decision:arbiter_authority",
+        "decision:accuracy_promotion_gate",
+        "artifact:build_time_phase_sequence",
+        "constraint:base_service_inheritance",
+        "knowledge_edge:cross_phase_context_packet",
+        "rejection:static_runtime_topology",
+        "boundary:autonomous_learning_scope",
+        "output:pass_with_gaps"
+      ]
+    },
+    {
+      "input_case": "opposite_decision",
+      "input_decision_count": 1,
+      "succeeded": true,
+      "packet_count": 10,
+      "returned_confidence": 0.92,
+      "returned_confidence_note": "Это закреплённая в коде постоянная, а не измеренная точность.",
+      "first_packet_sources": [
+        "decision:dynamic_runtime_topology"
+      ],
+      "all_source_ids": [
+        "decision:dynamic_runtime_topology",
+        "decision:internal_first",
+        "decision:arbiter_authority",
+        "decision:accuracy_promotion_gate",
+        "artifact:build_time_phase_sequence",
+        "constraint:base_service_inheritance",
+        "knowledge_edge:cross_phase_context_packet",
+        "rejection:static_runtime_topology",
+        "boundary:autonomous_learning_scope",
+        "output:pass_with_gaps"
+      ]
+    }
+  ]
+}

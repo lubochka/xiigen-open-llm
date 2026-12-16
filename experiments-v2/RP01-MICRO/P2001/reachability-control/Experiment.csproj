@@ -1,0 +1,52 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The isolated owner of the pre-training reachability check for experiment P20-PRIMARY-01
+       (section 6 of the address plan for correcting the transfers of 29 October, file 95).
+
+       What is closed. In the original experiment the protection of edges could not show itself: with
+       eight neighbours for eight nodes every node is connected with all the others,
+       the pruning never fires, and there is nothing to protect. Here the same
+       trained state is raised from the saved bytes, while the search
+       structure is built anew on the same frozen vectors with two
+       neighbours: only then does the question become measurable.
+
+       There is no training here: the saved vocabulary is taken, the trained vectors do not
+       change by a single number. The original experiment owner, its results and
+       the product code do not change; the files of the experiment are only read. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>P2001ReachabilityControl</AssemblyName>
+    <RootNamespace>P2001ReachabilityControl</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <!-- The original experiment has its own entry; it is exactly this control that is launched. -->
+    <StartupObject>P2001ReachabilityControl.Program</StartupObject>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The control's own entry and a new diagnostic restoration adapter. -->
+    <Compile Include="$(MSBuildThisFileDirectory)Program.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)src/ReindexedExperimentStateAdapter.cs" />
+    <!-- The common checkable boundary of the launch settings: the root of the outputs, the designation
+         of the attempt and the path of the binding inventory come from outside and are checked before the write. -->
+    <Compile Include="$(MSBuildThisFileDirectory)../../../_runners/run-binding/RunOutputBinding.cs" />
+    <!-- The very same files of the original experiment, without a single edit: they are compiled as they are. -->
+    <Compile Include="$(MSBuildThisFileDirectory)../Program.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)../src/KnnLogicalUnit.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)../src/SeededHnswIndex.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)../src/GraphEvidence.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)../src/ExperimentStateAdapter.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The same product projects that the original experiment uses. -->
+    <ProjectReference Include="$(MSBuildThisFileDirectory)../../../../00.Core/Core.csproj" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)../../../../01.Tokenizer/Tokenizer.csproj" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)../../../../06.VectorSearch/VectorSearch.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,39 @@
+{
+  "schema": "P11601-source-identity-v1",
+  "measured_original": {
+    "path": "C:/Projects/llm_mvp_core/35.ExperimentsV2/Experiments/E43ReplayBuffer.cs",
+    "sha256": "7eb9afcc1e65a59f4a2a65b0e8cbef903df59e327eadd0dccb757db3636744c8",
+    "copied_methods": [
+      "ExtractPairs (строки 78-87) — склейка предикатов всех файлов и построение пар",
+      "BuildBigram (строки 89-99) — запись счётчиков переходов в память",
+      "Evaluate (строки 101-110) — чтение самого частого следующего предиката",
+      "ReplayRatio = 0.3f (строка 14) и Random(42) (строка 23) — доля и зерно повторного предъявления"
+    ],
+    "why_copy_not_reference": "измеряемые методы объявлены закрытыми (private static); договор исполнения запрещает открывать продуктовый API, а фактор требует двух вариантов извлечения пар, которых ссылка на проект не даёт",
+    "product_assembly_called": false,
+    "logic_extractor_called": false,
+    "logic_extractor_reason": "набор данных задаёт последовательности предикатов напрямую как локальный кодек набора и прямо предупреждает, что эти числа не равны продуктовым номерам перечисления; метки одинаковы в обоих плечах и в фактор не входят"
+  },
+  "card": {
+    "path": "C:/Projects/llm_mvp_core/docs/plans/replanning-possible-diffs/experimets/cards/P116-e43-file-boundary.md",
+    "sha256": "4f074b363be1573e6825b178975de133613619e7bed0c4411400167aa9e536be"
+  },
+  "fixture_pack": {
+    "path": "C:/Projects/llm_mvp_core/docs/plans/replanning-possible-diffs/experimets/35-P-fixture-packs.md",
+    "sha256": "5718490d7d527a7f15d25e58932219cad286411322071e4b14aaf6e64ce82e2e"
+  },
+  "copy_files": [
+    {
+      "path": "src/E43PairExtractionCopy.cs",
+      "sha256": "17196def61d7608b7c3ceba50a0924cbe439421580eb9709cb4beda2fb758161"
+    },
+    {
+      "path": "src/BoundaryChecker.cs",
+      "sha256": "e8086fdaf12134544873bafe38cf5db56dd51824b0fc864b5f8a4e3d0461db02"
+    },
+    {
+      "path": "src/BlindAnswerEvaluator.cs",
+      "sha256": "a00b851e607d4c0fbd0a709216c97f688ccb831f9b5400716434e6ad70b1640b"
+    }
+  ]
+}

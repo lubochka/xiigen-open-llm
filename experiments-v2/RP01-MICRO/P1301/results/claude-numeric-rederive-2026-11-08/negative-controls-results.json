@@ -1,0 +1,98 @@
+{
+  "checker": "rederive-claims.mjs",
+  "data_root": "C:\\Projects\\llm_mvp_core\\experiments-v2\\RP01-MICRO\\P1301\\results\\attempt-0001",
+  "copies_root": "C:\\Users\\usr01\\AppData\\Local\\Temp\\claude\\b44bbae46294784a\\8793fc8d-1332-4588-8161-7473318bae55\\scratchpad\\p1301-negative-controls",
+  "copies_deleted": true,
+  "attempt_sources_unchanged": true,
+  "manifest_before": {
+    "files": 34,
+    "aggregate": "7b2dd6443aa279bbdde24c9d91076978bcdc52e2a79303c1fc13226116acdcb5"
+  },
+  "manifest_after": {
+    "files": 34,
+    "aggregate": "7b2dd6443aa279bbdde24c9d91076978bcdc52e2a79303c1fc13226116acdcb5"
+  },
+  "failures": 0,
+  "controls": [
+    {
+      "control": "положительный, копия не испорчена",
+      "expected_exit": 0,
+      "actual_exit": 0,
+      "rejected_as_named": true,
+      "first_line": "ВЕРДИКТ: СОШЛОСЬ; код выхода 0; перевыведено и сошлось 64 из 64 утверждений"
+    },
+    {
+      "control": "подмена ВХОДНОГО числа опыта: ячейка «не число» заменена на 1",
+      "predicted": "заполненных ячеек 1 -> 2, сила вклада 1.0166667 -> 1.0333333; записанное 1.0166667 перестаёт совпадать",
+      "expected_exit": 2,
+      "actual_exit": 2,
+      "rejected_as_named": true,
+      "named_lines": [
+        "[код 2] сила вклада / C1-NAN: перевыведено сила=1.0333333 ячеек=2, записано сила=1.0166667 ячеек=1"
+      ]
+    },
+    {
+      "control": "подмена ЗАПИСАННОГО числа: сила вклада C2 выставлена в 1.0166667",
+      "predicted": "мой перевывод остаётся 1.0333333 (две заполненные ячейки) и расходится с подменённой записью",
+      "expected_exit": 2,
+      "actual_exit": 2,
+      "rejected_as_named": true,
+      "named_lines": [
+        "[код 2] сила вклада / C2-POSINF: перевыведено сила=1.0333333 ячеек=2, записано сила=1.0166667 ячеек=2"
+      ]
+    },
+    {
+      "control": "бюджет: из панели «до» удалена одна строка",
+      "predicted": "перевыведено порождений 11 вместо записанных 12",
+      "expected_exit": 3,
+      "actual_exit": 3,
+      "rejected_as_named": true,
+      "named_lines": [
+        "[код 3] бюджет / порождения: перевыведено 11, записано в metrics 12, в status 12",
+        "[код 3] бюджет / оценивающие проходы: перевыведено 11, записано в metrics 12, в status 12",
+        "[код 5] предметный результат до: перевыведено 1 из 3"
+      ]
+    },
+    {
+      "control": "сверка исходников: подменён записанный идентификатор содержимого тренера",
+      "predicted": "идентификатор из хранилища не совпадёт с подменённой записью",
+      "expected_exit": 4,
+      "actual_exit": 4,
+      "rejected_as_named": true,
+      "named_lines": [
+        "[код 4] сверка исходников / 11.DPO/DpoTrainer.cs: blob НЕ сошёлся, sha256 ок, байты ок, признак отличия от снимка дизайна ок"
+      ]
+    },
+    {
+      "control": "контрольная точка: у копии отрезаны два байта (урок строк 009-011)",
+      "predicted": "на диске 320616 байт против 320618 из указателя; размер и отпечаток из указателя ловят потерю",
+      "expected_exit": 6,
+      "actual_exit": 6,
+      "rejected_as_named": true,
+      "named_lines": [
+        "[код 6] контрольная точка / A-C4-FINITE: на диске 320616 байт / 03c796a6feb066404c559f94b3614f7b529dac571095d9fefc7d3eb49469784f, указатель обещает 320618 байт / 43d390942798543e5ea3cf3f428a6c7219f5fc6aa644526a1c91afa0cf6a0d00",
+        "[код 6] контрольные точки плеч A и B тождественны: отпечатки плеч различаются"
+      ]
+    },
+    {
+      "control": "независимость первого прогона: в его описи подменён продуктовый исходник",
+      "predicted": "различий описей станет 2 вместо 1, и второе будет не хозяином опыта",
+      "expected_exit": 7,
+      "actual_exit": 7,
+      "rejected_as_named": true,
+      "named_lines": [
+        "[код 7] первый прогон / расхождения описей: различий 2: source:product_dpo_trainer (C:/Projects/llm_mvp_core/11.DPO/DpoTrainer.cs); source:experiment_program (C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/P1301/Program.cs) — ожидалось ровно одно, сам хозяин опыта"
+      ]
+    },
+    {
+      "control": "журнал и JSON: в панели «до» подменена логарифмическая вероятность",
+      "predicted": "JSON разойдётся со строкой журнала того же измерения",
+      "expected_exit": 8,
+      "actual_exit": 8,
+      "rejected_as_named": true,
+      "named_lines": [
+        "[код 8] журнал и JSON / строка T1: журнал и JSON расходятся"
+      ]
+    }
+  ]
+}

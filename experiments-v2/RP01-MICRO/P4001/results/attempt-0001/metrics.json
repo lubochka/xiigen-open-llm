@@ -1,0 +1,94 @@
+{
+  "experiment": "P40-PRIMARY-01",
+  "subcase": "P40.1",
+  "verification_profile": "D08",
+  "run_id": "P4001-20261029195122",
+  "headline_ru": "измеренная оценка одного и того же механизма меняется на 0 процентных пунктов в зависимости только от зерна разреза",
+  "not_a_comparison_of_arms_ru": "это не утверждение, что одно плечо лучше другого: панели разные и парная точность между ними не определена",
+  "measured_accuracy_by_arm": [
+    {
+      "arm": "A",
+      "seed": 42,
+      "exam_rows": 2,
+      "exam_exact": 1,
+      "accuracy": 0.5,
+      "constant_answer_ceiling": 1,
+      "panel_can_measure": true,
+      "panel_note_ru": "панель различает хотя бы два класса"
+    },
+    {
+      "arm": "B",
+      "seed": 314159,
+      "exam_rows": 2,
+      "exam_exact": 1,
+      "accuracy": 0.5,
+      "constant_answer_ceiling": 2,
+      "panel_can_measure": false,
+      "panel_note_ru": "эта панель измерять не способна: постоянный ответ даёт на ней столько же, сколько любая модель"
+    }
+  ],
+  "accuracy_spread_from_split": 0,
+  "accuracy_spread_percentage_points": 0,
+  "any_panel_cannot_measure": true,
+  "constant_answer_ceilings": [
+    1,
+    2
+  ],
+  "error_cost_asymmetry_ru": "опасная ошибка — назвать зависимые задачи параллельными (гонка); дорогостоящая — назвать независимые последовательными (потеря скорости)",
+  "errors_by_arm": [
+    {
+      "arm": "A",
+      "unsafe_false_parallel": 0,
+      "excess_sequential": 1
+    },
+    {
+      "arm": "B",
+      "unsafe_false_parallel": 1,
+      "excess_sequential": 0
+    }
+  ],
+  "class_support_by_arm": [
+    {
+      "arm": "A",
+      "training_sequential": 3,
+      "training_parallel": 3,
+      "weakest_class_rows": 3
+    },
+    {
+      "arm": "B",
+      "training_sequential": 2,
+      "training_parallel": 4,
+      "weakest_class_rows": 2
+    }
+  ],
+  "budget": {
+    "assigned_lessons": 12,
+    "actual_lessons": 12,
+    "assigned_predictions": 20,
+    "actual_unit_calls": 20,
+    "fits": 2,
+    "over_budget_groups": [
+      {
+        "group_ru": "холодная панель до обучения",
+        "presentations": 4,
+        "unit_calls": 0,
+        "lessons": 0,
+        "reason_ru": "обязательный контроль наряда; бюджетная строка паспорта холодных наблюдений не предусматривает"
+      },
+      {
+        "group_ru": "отказ обучения на пустом наборе",
+        "presentations": 2,
+        "unit_calls": 0,
+        "lessons": 0,
+        "reason_ru": "прямое доказательство отсутствия холодного экземпляра вместо утверждения о нём; бюджетной строки нет"
+      },
+      {
+        "group_ru": "чтения закрытого поля памяти для отпечатков",
+        "presentations": 2,
+        "unit_calls": 0,
+        "lessons": 0,
+        "reason_ru": "обращениями к механизму не являются: это снимок состояния, а не предсказание"
+      }
+    ]
+  }
+}

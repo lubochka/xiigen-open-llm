@@ -1,0 +1,54 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The NEW verdict calculator for the owner of experiment P40-PRIMARY-01 (P40.1).
+
+       Why it is needed. In the former run seven different things were put together into
+       one line of the conclusion: the file results/attempt-0001/status.json declares
+       "SUPPORTED_FOR_NAMED_METRIC" and right next to it, in free text,
+       stipulates that the arms are not compared pairwise. Which exact values
+       were measured and which were only named does not follow from this record.
+
+       What this calculator does. It reads THE ALREADY SAVED observations
+       of that run and derives from them SEVEN separate values:
+         1) the completeness of the execution of the work order;
+         2) the acquisition of memory by each arm;
+         3) the support of the classes in the training and in the check part of each
+            split of the set;
+         4) the spread of the measured share of right answers between the splits;
+         5) the ceiling of a constant answer on each panel and the margin above it;
+         6) dangerous false parallelism;
+         7) excessive sequencing.
+       Only after that is it derived which CLASS of statement these numbers
+       support: a diagnostic one, about the ability of the panel to measure, or
+       a paired one, about a quality gain of one split over another.
+
+       What is NOT here. There is no training at all: not a single fitting, not a single
+       call to the trainable unit, not a single new prediction.
+       Therefore this owner of the calculator has no references to the product projects:
+       it reads only files saved on disk.
+
+       What is NOT touched. Program.cs of the experiment, Run-Experiment.ps1, src/*.cs and
+       all the former receipts results/attempt-0001/* stay as they are. This
+       project is built separately and is not part of the P4001Experiment build:
+       the neighbouring Experiment.csproj gives the list of files by name
+       (EnableDefaultCompileItems=false), so the new folder verdict/ does not
+       change its build. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>P4001VerdictFromObservations</AssemblyName>
+    <RootNamespace>P4001Verdict</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <DebugType>portable</DebugType>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)SplitSensitivityEvaluator.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Program.cs" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The shell of experiment P74-PRIMARY-01 (subcase P74.1). A separate executable
+       project; the product files and the product tests do not change. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>P7401</AssemblyName>
+    <RootNamespace>P7401</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <InvariantGlobalization>false</InvariantGlobalization>
+  </PropertyGroup>
+
+  <!-- An explicit list of files: only the program of the experiment, without wildcard patterns. -->
+  <ItemGroup>
+    <Compile Include="Program.cs" />
+  </ItemGroup>
+
+  <!-- The real product components of the trainable memory named in the inventory
+       of the model: the vocabulary of word pieces (01.Tokenizer:BpeTokenizer) and the index
+       of neighbours (06.VectorSearch:HnswIndex). They are connected as they are, are not
+       copied and not edited. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\01.Tokenizer\Tokenizer.csproj" />
+    <ProjectReference Include="..\..\..\06.VectorSearch\VectorSearch.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,82 @@
+{
+  "repository_head": "70d71a7440a6ac431aa6401ee6b6d8cd7bd9d129",
+  "design_snapshot_in_card": "6e58d068db4de36b82afff49fd8a8f98eba8eb9c",
+  "measured_original": {
+    "file": "11.DPO/DpoTrainer.cs",
+    "method": "DpoTrainer.StepVector -> StepVectorCore",
+    "sha256": "ef5c633a1b357adc366de220057689c161eafd67c62e361b9583a939f40c2af6",
+    "learning_rate_constructor_line_414": "public DpoTrainer(LlmModel policy, LlmModel reference, string checkpointDir, float learningRate = 1e-5f)",
+    "optimizer_entry_line_1423": "_optimizer.Step(... , lr: _learningRate);",
+    "permit_line_997": "using var mutationPermit = AcquireMutationPermit();"
+  },
+  "measured_optimizer": {
+    "file": "04.TrainingLoop/Optimizers/AdamW.cs",
+    "method": "AdamW.Step",
+    "sha256": "d2df3110f6f88082fbea7b87fa55b4390f2ef1f6c63dcb84ed8f2ff5c03a2b38",
+    "formula_line_96_to_106": "m = b1*m + (1-b1)*g; v = b2*v + (1-b2)*g*g; w *= 1 - lr*decay; w -= lr*mHat/(sqrt(vHat)+eps)"
+  },
+  "experiment_files": [
+    {
+      "path": "Program.cs",
+      "sha256": "bcd90c21583b9efd222e268d07ed121281d9396fa8e06479869bda343eaf0ab3"
+    },
+    {
+      "path": "src/LrStepVectorCopy.cs",
+      "sha256": "8b90bd4c6284ee48cca62f6dc9434c7352d7a65c99db6442cea06e8b3d51808c"
+    },
+    {
+      "path": "src/BlindSignEvaluator.cs",
+      "sha256": "7a2d72c40efe79d153ad55cf08e58cab4590199261f56f8ab90e0a8a06849bc1"
+    },
+    {
+      "path": "src/byte-identity-tokenizer.json",
+      "sha256": "6b7179cc7a1340429baa29ce748acdf9b9dbf6a5ae5f85cb3a748dedf2bf731b"
+    },
+    {
+      "path": "Experiment.csproj",
+      "sha256": "11d30183d2677f43f65236deb81c137ff25c565e61a294d22a06f054610c4719"
+    },
+    {
+      "path": "Run-Experiment.ps1",
+      "sha256": "847afaaa23286ea21b3ef4c2ee9da2ed3e51d216620795340a58d85a953387f6"
+    }
+  ],
+  "shared_start": [
+    {
+      "path": "S0.weights.bin",
+      "sha256": "8721dd57b11fa61b11acf37c337611129891a1d3096ae0392a89455d6d58fdec"
+    },
+    {
+      "path": "S0.optimizer.bin",
+      "sha256": "539d11e925bbff676d9e5969d8c7bfb4326ff93aa1b93f934e8ff9bbbafc15d0"
+    },
+    {
+      "path": "S0.rng.json",
+      "sha256": "f1a52f59651ee91b78219a6e897efcbc94f69e9a1b6259e2675a69c9cd5db9cc"
+    },
+    {
+      "path": "tokenizer.json",
+      "sha256": "65fbb5934ce9a9e997250d6c625408acb841fb20cb271977d328c21fd87de68a"
+    },
+    {
+      "path": "data.material.json",
+      "sha256": "0f20c602f16eb23e2ec3c5171068b04adf5178402ef951c5f34b8693f24d6f56"
+    },
+    {
+      "path": "data.source.jsonl",
+      "sha256": "5fb81eabe5099672470a6bde4403809282481f4a1ec213846c3e63177e2fd514"
+    },
+    {
+      "path": "generation.json",
+      "sha256": "1ccf772ac2a8802b5bcf0ed9beebb99cffbd27127898bc4f81ea181a8ea82d2c"
+    },
+    {
+      "path": "bundle.json",
+      "sha256": "5d790b1fb88d27058b328994526fec6e0018afa4c6180719c070c56289795c77"
+    }
+  ],
+  "weights_sha_matches_card": true,
+  "single_factor": "скорость обучения обновителя весов: одна стотысячная (плечо A) против трёх стотысячных (плечо B)",
+  "fixed_not_factor": "коэффициент предпочтения одна десятая и размер минибатча десять зафиксированы в обоих плечах",
+  "ab_patch": "в копии последовательности вызовов единственное отличие плеч — значение параметра lr, передаваемого в продуктовый AdamW.Step; все прочие аргументы, данные и состояния совпадают"
+}

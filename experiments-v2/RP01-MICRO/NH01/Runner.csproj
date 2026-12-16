@@ -1,0 +1,48 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The thin executable of the host. Only Program.cs is compiled here; the five replaced
+       libraries come by a reference to a local project and not from the binary boundary. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>NHeadRunner</AssemblyName>
+    <RootNamespace>NHeadRunner</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <OutputPath>$(NhHostRoot)/bin/$(Variant)/Release/net9.0/</OutputPath>
+    <!-- The transitive lookup is switched off: the boundary folder also contains the original five libraries,
+         which this experiment replaces with its own copies. -->
+    <_FindDependencies>false</_FindDependencies>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)Program.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="$(MSBuildThisFileDirectory)Libs/ContinuousLearning/ContinuousLearning.csproj" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)Libs/DPO/DPO.csproj" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)Libs/TrainingLoop/TrainingLoop.csproj" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)Libs/TransformerModel/TransformerModel.csproj" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)Libs/TensorCore/TensorCore.csproj" />
+  </ItemGroup>
+
+  <Import Project="$(MSBuildThisFileDirectory)References.props" />
+
+  <!-- The replaced libraries must come only from the local output of this arm. -->
+  <Target Name="NhVerifyReplacedAssemblyOrigin" AfterTargets="ResolveReferences">
+    <ItemGroup>
+      <NhReplaced Include="@(ReferencePath)"
+                  Condition="'%(Filename)' == 'TensorCore' Or '%(Filename)' == 'TransformerModel' Or '%(Filename)' == 'TrainingLoop' Or '%(Filename)' == 'DPO' Or '%(Filename)' == 'ContinuousLearning'" />
+      <NhForeign Include="@(NhReplaced)"
+                 Condition="!$([System.String]::Copy('%(FullPath)').Replace('\','/').Contains('/NH01/libbin/'))" />
+      <NhForeign Include="@(ReferencePath)" Condition="'%(Filename)' == 'Rp01SimulationDpo'" />
+    </ItemGroup>
+    <Error Condition="'@(NhForeign)' != ''"
+           Text="NH01: a replaced assembly resolved outside the local per-variant library output, or Rp01SimulationDpo was referenced: @(NhForeign)" />
+    <Message Importance="high" Text="NH01 boundary ok [$(MSBuildProjectName) variant $(Variant)]: @(NhReplaced->'%(Filename)')" />
+  </Target>
+
+</Project>

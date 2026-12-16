@@ -1,0 +1,21 @@
+<Project>
+
+  <!-- MC01 host properties. Only this file is imported here, so the production Directory.Build.props
+       stays out of the build. It runs before the SDK props, where the per-variant paths must be set. -->
+  <PropertyGroup>
+    <Variant Condition="'$(Variant)' == ''">A</Variant>
+    <MC01SourceRoot>C:/Projects/llm_mvp_core/35.ExperimentsV2/Experiments/Rp01Micro/MC01</MC01SourceRoot>
+    <MC01HostRoot>C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/MC01</MC01HostRoot>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <AppendRuntimeIdentifierToOutputPath>false</AppendRuntimeIdentifierToOutputPath>
+    <BaseIntermediateOutputPath>$(MC01HostRoot)/obj/$(Variant)/$(MSBuildProjectName)/</BaseIntermediateOutputPath>
+    <MSBuildProjectExtensionsPath>$(BaseIntermediateOutputPath)</MSBuildProjectExtensionsPath>
+  </PropertyGroup>
+
+  <!-- The variant selects which copied Trainer is compiled, so a typo must stop the build. -->
+  <Target Name="MC01RequireVariant" BeforeTargets="BeforeBuild">
+    <Error Condition="'$(Variant)' != 'A' And '$(Variant)' != 'B'"
+           Text="MC01: Variant must be exactly A or B; got '$(Variant)'." />
+  </Target>
+
+</Project>

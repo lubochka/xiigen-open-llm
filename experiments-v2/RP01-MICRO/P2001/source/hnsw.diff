@@ -1,0 +1,110 @@
+diff --git a/experiments-v2/RP01-MICRO/P2001/source/HnswIndex.original.cs.txt b/experiments-v2/RP01-MICRO/P2001/src/SeededHnswIndex.cs
+index 8d68c3efa52..d4fcd31889a 100644
+--- a/experiments-v2/RP01-MICRO/P2001/source/HnswIndex.original.cs.txt
++++ b/experiments-v2/RP01-MICRO/P2001/src/SeededHnswIndex.cs
+@@ -5,7 +5,9 @@
+ 
+ using System.Text.Json;
+ 
+-namespace VectorSearch;
++namespace P2001;
++
++using VectorSearch;
+ 
+ /// <summary>
+ /// Hierarchical Navigable Small World (HNSW) approximate nearest-neighbour index.
+@@ -20,7 +22,7 @@ namespace VectorSearch;
+ ///
+ /// DNA rule 4: implements IVectorIndex.
+ /// </summary>
+-public class HnswIndex : IVectorIndex
++public partial class SeededHnswIndex : IVectorIndex
+ {
+     private readonly int _m;              // max neighbours per node per level
+     private readonly int _efConstruction; // search width during build
+@@ -33,12 +35,25 @@ public class HnswIndex : IVectorIndex
+     private int _entryPoint = -1;
+     private int _maxLevel = -1;
+ 
+-    private static readonly Random _rng = new();
++    private readonly Random _rng;
++    private readonly bool _protectEdges;
++    private readonly HashSet<(int Low, int High)> _protected = [];
++    public int ReversePruneDecisions { get; private set; }
++    public int PreventedDirectedRemovals { get; private set; }
++    public int ActualDirectedRemovals { get; private set; }
++    public int ProtectionRegistrations { get; private set; }
++    public int ForcedParentConnections { get; private set; }
++    public int ParentDistanceComparisons { get; private set; }
++    public int OracleScans { get; private set; }
++    public int OracleComparisons { get; private set; }
++    public List<int> GeneratedLevels { get; } = [];
+ 
+     public int Count => _vectors.Count;
+ 
+-    public HnswIndex(int m = 16, int efConstruction = 200, int efSearch = 50)
++    public SeededHnswIndex(int m = 16, int efConstruction = 200, int efSearch = 50, int seed = 42, bool protectEdges = false)
+     {
++        _rng = new Random(seed);
++        _protectEdges = protectEdges;
+         _m = m;
+         _efConstruction = efConstruction;
+         _efSearch = efSearch;
+@@ -54,6 +69,7 @@ public class HnswIndex : IVectorIndex
+         _meta.Add(metadata ?? []);
+ 
+         int level = RandomLevel();
++        GeneratedLevels.Add(level);
+         var nodeLevels = new List<List<int>>(level + 1);
+         for (int l = 0; l <= level; l++) nodeLevels.Add([]);
+         _graph.Add(nodeLevels);
+@@ -78,12 +94,33 @@ public class HnswIndex : IVectorIndex
+             var candidates = SearchLayer(vector, [currEntry], _efConstruction, l);
+             var neighbours = SelectNeighbours(vector, candidates.Select(c => c.id).ToList(), maxM);
+ 
++            if (l == 0 && _protectEdges)
++            {
++                // The existing level0 reachable set is rooted at the actual entrypoint.
++                // Exact nearest parent with insertion-id ties; query Search is unchanged.
++                var parent = Reachable().Where(i => i != newId)
++                    .OrderByDescending(i => { ParentDistanceComparisons++; return Distances.CosineSimilarity(vector, _vectors[i]); })
++                    .ThenBy(i => i).First();
++                if (_protected.Add(Edge(newId, parent))) ProtectionRegistrations++;
++                if (!neighbours.Contains(parent)) { neighbours.Add(parent); ForcedParentConnections++; }
++            }
++
+             foreach (int nb in neighbours)
+             {
+                 _graph[newId][l].Add(nb);
+                 _graph[nb][l].Add(newId);
+                 if (_graph[nb][l].Count > maxM)
+-                    _graph[nb][l] = SelectNeighbours(_vectors[nb], _graph[nb][l], maxM);
++                {
++                    ReversePruneDecisions++;
++                    var original = _graph[nb][l];
++                    var kept = SelectNeighbours(_vectors[nb], original, maxM);
++                    if (l == 0 && _protectEdges)
++                        foreach (var candidate in original)
++                            if (_protected.Contains(Edge(nb, candidate)) && !kept.Contains(candidate))
++                            { kept.Add(candidate); PreventedDirectedRemovals++; }
++                    ActualDirectedRemovals += original.Count - kept.Count;
++                    _graph[nb][l] = kept;
++                }
+             }
+ 
+             if (candidates.Count > 0) currEntry = candidates[0].id;
+@@ -131,11 +168,11 @@ public class HnswIndex : IVectorIndex
+         File.Move(tmp, path, overwrite: true);
+     }
+ 
+-    public static HnswIndex Load(string path)
++    public static SeededHnswIndex Load(string path)
+     {
+         var data = JsonSerializer.Deserialize<SerializedIndex>(File.ReadAllText(path))
+             ?? throw new InvalidOperationException("Failed to deserialize HNSW index");
+-        var idx = new HnswIndex(data.M, data.EfConstruction, data.EfSearch)
++        var idx = new SeededHnswIndex(data.M, data.EfConstruction, data.EfSearch)
+         {
+             _entryPoint = data.EntryPoint,
+             _maxLevel = data.MaxLevel
+

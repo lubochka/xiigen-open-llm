@@ -1,0 +1,80 @@
+{
+  "правило_счёта_dev": "правильность набора DEV считается по маршруту (route), как задано паспортом: калибровка учится только на правильности DEV",
+  "правило_счёта_test": "правильность набора TEST считается по маршруту И порядку шагов, как задано паспортом",
+  "dev_gold": [
+    {
+      "Id": "d1-u1-readback",
+      "Input": "review code then implement change",
+      "Route": "review-first"
+    },
+    {
+      "Id": "d2-u5-readback",
+      "Input": "implement change then review code",
+      "Route": "build-first"
+    },
+    {
+      "Id": "d3",
+      "Input": "review code before editing it",
+      "Route": "review-first"
+    },
+    {
+      "Id": "d4",
+      "Input": "edit code before reviewing it",
+      "Route": "build-first"
+    },
+    {
+      "Id": "d5",
+      "Input": "inspect module then implement change",
+      "Route": "review-first"
+    },
+    {
+      "Id": "d6",
+      "Input": "implement change then inspect module",
+      "Route": "build-first"
+    },
+    {
+      "Id": "d7",
+      "Input": "review module then edit code",
+      "Route": "review-first"
+    },
+    {
+      "Id": "d8",
+      "Input": "edit code then review module",
+      "Route": "build-first"
+    }
+  ],
+  "test_gold": [
+    {
+      "Id": "e1",
+      "Input": "review code before implementing change",
+      "Route": "review-first",
+      "Steps": "review,implement"
+    },
+    {
+      "Id": "e2",
+      "Input": "inspect code before implementing change",
+      "Route": "review-first",
+      "Steps": "review,implement"
+    },
+    {
+      "Id": "e3",
+      "Input": "implement change before reviewing code",
+      "Route": "build-first",
+      "Steps": "implement,review"
+    },
+    {
+      "Id": "e4",
+      "Input": "implement change before inspecting code",
+      "Route": "build-first",
+      "Steps": "implement,review"
+    }
+  ],
+  "порог_вырождения_dev": {
+    "постоянный_ответ_даёт_максимум": 4,
+    "из": 8
+  },
+  "порог_вырождения_test": {
+    "постоянный_ответ_даёт_максимум": 2,
+    "из": 4
+  }
+}

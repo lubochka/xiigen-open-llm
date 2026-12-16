@@ -1,0 +1,38 @@
+<Project>
+
+  <Import Project="$(MSBuildThisFileDirectory)../../Directory.Build.props" />
+  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" />
+
+  <PropertyGroup>
+    <AssemblyName>ContinuousLearning</AssemblyName>
+    <RootNamespace>ContinuousLearning</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="$(Sc02HostRoot)Libs/DPO/DPO.csproj" />
+    <ProjectReference Include="$(Sc02HostRoot)Libs/TrainingLoop/TrainingLoop.csproj" />
+    <ProjectReference Include="$(Sc02HostRoot)Libs/TensorCore/TensorCore.csproj" />
+  </ItemGroup>
+
+  <!-- The friend declarations are carried over verbatim; there is no new friend for SC01Runner. -->
+  <ItemGroup>
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
+      <_Parameter1>42.ProjectWikiDomain</_Parameter1>
+    </AssemblyAttribute>
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
+      <_Parameter1>27.TranslationDomain</_Parameter1>
+    </AssemblyAttribute>
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
+      <_Parameter1>TrainableRouter</_Parameter1>
+    </AssemblyAttribute>
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
+      <_Parameter1>LlmFromScratch.Tests</_Parameter1>
+    </AssemblyAttribute>
+  </ItemGroup>
+
+  <Import Project="$(Sc02HostRoot)Sources.ContinuousLearning.props" />
+  <Import Project="$(Sc02HostRoot)References.props" />
+
+  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
+
+</Project>

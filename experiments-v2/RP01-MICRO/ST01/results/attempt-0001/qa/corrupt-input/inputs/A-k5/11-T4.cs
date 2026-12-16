@@ -1,0 +1,1 @@
+class D{void M(){while(false){}}void N(){}}

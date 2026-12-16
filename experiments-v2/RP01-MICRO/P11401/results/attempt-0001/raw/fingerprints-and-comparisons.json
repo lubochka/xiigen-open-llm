@@ -1,0 +1,49 @@
+{
+  "why": "то, что по замыслу не меняется между плечами, обязано иметь одинаковый отпечаток; то, что измеряется, — разный",
+  "invariant_must_be_equal": {
+    "start_trainable_weights": true,
+    "start_frozen_weights": true,
+    "start_moments": true,
+    "start_optimizer_step": true,
+    "reference_model": true,
+    "frozen_after_update": true,
+    "before_answers": true
+  },
+  "predicted_weights": {
+    "arm_a_pair_p": 0.990099,
+    "arm_a_pair_q": 0.00990099,
+    "arm_b_pair_p": 1,
+    "arm_c_pair_p": 1,
+    "human": "в исходном коде пара с весом ноль получает примерно одну сотую относительного веса, а пара P теряет часть веса из-за разбавленного знаменателя: вместо единицы у неё примерно 0.990"
+  },
+  "fix_versus_control_b_vs_c": {
+    "Left": "B",
+    "Right": "C",
+    "LossDifference": 0,
+    "RewardMarginDifference": 0,
+    "GradientMarginDifferenceOnPairP": 0,
+    "NormalizedWeightDifferenceOnPairP": 0,
+    "TrainableWeightsByteEqual": true,
+    "MomentsByteEqual": true,
+    "OptimizerStepEqual": true,
+    "WorstTrainableValueDifference": 0,
+    "AnyDifference": false,
+    "Human": "плечо B и плечо C совпадают: обученное состояние побайтово одинаково, потеря, градиент, моменты и шаг обновителя совпадают в допуске"
+  },
+  "original_versus_control_a_vs_c": {
+    "Left": "A",
+    "Right": "C",
+    "LossDifference": 0,
+    "RewardMarginDifference": 0,
+    "GradientMarginDifferenceOnPairP": 0.005363047122955322,
+    "NormalizedWeightDifferenceOnPairP": 0.009900987148284912,
+    "TrainableWeightsByteEqual": false,
+    "MomentsByteEqual": false,
+    "OptimizerStepEqual": true,
+    "WorstTrainableValueDifference": 3.203749656677246E-07,
+    "AnyDifference": true,
+    "Human": "плечо A и плечо C различаются: обученное состояние не совпадает побайтово, наибольшее расхождение значения обучаемого веса 3.20375E-07, расхождение потери 0"
+  },
+  "zero_weight_excludes_contribution_in_original_code": false,
+  "zero_exclusion_matches_p_only": true
+}

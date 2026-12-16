@@ -1,0 +1,156 @@
+{
+  "M_profile": "D08 — последовательность действий единицы и потока",
+  "subject_domain": "оркестрация: порядок действий и разбор результата потока",
+  "subcase": "P96.1 — последовательные против параллельных альтернатив",
+  "correct_route_choice": {
+    "cold_of_4": 0,
+    "degeneracy_floor_exam_of_4": 2,
+    "degeneracy_floor_control_of_8": 4,
+    "degeneracy_floor_total_of_12": 6,
+    "trivial_rule_exam_of_4": 4,
+    "trivial_rule_control_of_8": 8,
+    "trivial_rule_total_of_12": 12,
+    "trivial_rule_text": "первое вхождение слова проверки (review или inspect) против первого вхождения слова работы (implement или edit): кто раньше, тот и задаёт маршрут. Обучения не используется вовсе",
+    "arms": [
+      {
+        "arm": "A",
+        "human": "обе ветви одна за другой",
+        "over_card_budget": false,
+        "flow_requests": 12,
+        "branch_executions": 24,
+        "native_queries": 24,
+        "arbiter_decisions": 12,
+        "exam_correct_of_4": 4,
+        "control_correct_of_8": 8,
+        "total_correct_of_12": 12,
+        "distinct_chosen_routes": 2,
+        "chosen_provider_values": [
+          "A"
+        ],
+        "both_branch_routes_equal_of_12": 12,
+        "steps_equally_valid_of_12": 12,
+        "branches_awaited_total": 24,
+        "lost_branches_total": 0,
+        "max_observed_concurrency": 1,
+        "requests_with_overlapping_branches": 0,
+        "distinct_branch_thread_ids": 1,
+        "sync_fast_path_requests": 0,
+        "arm_wall_ms": 13.0411,
+        "arm_cpu_ms": 15.625,
+        "arm_allocated_bytes": 215480,
+        "per_request_wall_ms_median": 0.1478,
+        "per_request_wall_ms_min": 0.1299,
+        "per_request_wall_ms_max": 10.0925
+      },
+      {
+        "arm": "B",
+        "human": "обе ветви через пул потоков под ограничителем одновременности 2",
+        "over_card_budget": false,
+        "flow_requests": 12,
+        "branch_executions": 24,
+        "native_queries": 24,
+        "arbiter_decisions": 12,
+        "exam_correct_of_4": 4,
+        "control_correct_of_8": 8,
+        "total_correct_of_12": 12,
+        "distinct_chosen_routes": 2,
+        "chosen_provider_values": [
+          "A"
+        ],
+        "both_branch_routes_equal_of_12": 12,
+        "steps_equally_valid_of_12": 12,
+        "branches_awaited_total": 24,
+        "lost_branches_total": 0,
+        "max_observed_concurrency": 2,
+        "requests_with_overlapping_branches": 12,
+        "distinct_branch_thread_ids": 2,
+        "sync_fast_path_requests": 0,
+        "arm_wall_ms": 2.5595,
+        "arm_cpu_ms": 0,
+        "arm_allocated_bytes": 230512,
+        "per_request_wall_ms_median": 0.18869999999999998,
+        "per_request_wall_ms_min": 0.1544,
+        "per_request_wall_ms_max": 0.3114
+      },
+      {
+        "arm": "B-fixed",
+        "human": "тот же договор «ждём обе ветви», но без передачи синхронно завершённой работы в пул потоков",
+        "over_card_budget": true,
+        "flow_requests": 12,
+        "branch_executions": 24,
+        "native_queries": 24,
+        "arbiter_decisions": 12,
+        "exam_correct_of_4": 4,
+        "control_correct_of_8": 8,
+        "total_correct_of_12": 12,
+        "distinct_chosen_routes": 2,
+        "chosen_provider_values": [
+          "A"
+        ],
+        "both_branch_routes_equal_of_12": 12,
+        "steps_equally_valid_of_12": 12,
+        "branches_awaited_total": 24,
+        "lost_branches_total": 0,
+        "max_observed_concurrency": 1,
+        "requests_with_overlapping_branches": 0,
+        "distinct_branch_thread_ids": 1,
+        "sync_fast_path_requests": 12,
+        "arm_wall_ms": 2.3861,
+        "arm_cpu_ms": 15.625,
+        "arm_allocated_bytes": 215384,
+        "per_request_wall_ms_median": 0.17905,
+        "per_request_wall_ms_min": 0.1406,
+        "per_request_wall_ms_max": 0.2841
+      }
+    ]
+  },
+  "exact_memory_note": "восемь контролей сохранности — дословные учебные входы, то есть точный возврат выученного, а не обобщение; независимым является только экзамен из четырёх задач",
+  "branch_accounting": {
+    "branches_per_request": 2,
+    "lost_branches_total": 0,
+    "first_completed_not_used": "качество не подменяется правилом «кто первый завершился»: разрешающий выбор ждёт обе ветви и во всех схемах один и тот же",
+    "cost_fields": "поля стоимости равны нулю и временем не считаются, поэтому решает разрешение равенства по опознавателю ветви"
+  },
+  "quota_cancellation_late_result": "не измерено: общая квота ветвей, отмена и поздний результат назначены подслучаям P96.2, P96.3 и P96.4 и этим паспортом не запускаются",
+  "model_layers": {
+    "total": "не применяется: у памяти ближайших соседей слоёв модели нет",
+    "trainable": "не применяется по той же причине"
+  },
+  "unit_flow_levels": {
+    "levels_used": "уровень единицы (ILogicalUnit) и уровень экспериментального потока",
+    "executed_depth_before": 2,
+    "executed_depth_after": 2,
+    "changed": false,
+    "note": "глубина исполнения одинакова во всех трёх схемах; менялся только способ запуска двух ветвей"
+  },
+  "budget_planned_vs_actual": {
+    "planned_lessons": 16,
+    "actual_lesson_presentations": 16,
+    "planned_memory_fits": 2,
+    "actual_memory_fits": 2,
+    "planned_cold_requests_card": 4,
+    "actual_cold_requests": 4,
+    "planned_cold_branch_observations_card": 8,
+    "actual_cold_branch_observations": 8,
+    "planned_flow_in_two_card_schemes": 24,
+    "actual_flow_in_two_card_schemes": 24,
+    "planned_trained_unit_executions_card": 48,
+    "actual_trained_unit_executions_in_two_card_schemes": 48,
+    "planned_total_flow_card": 28,
+    "actual_total_flow": 40,
+    "over_budget_named_groups": [
+      "плечо B после исправления: 12 обращений потока и 24 обращения к обученной памяти, по прямому приказу владельца «сделать исправление и измерить снова»",
+      "отказ перегрузки обучения по умолчанию: 1 обращение, уроков не принято, обновлений нет"
+    ],
+    "neural_optimizer_calls": 0
+  },
+  "cost": {
+    "process_peak_working_set_bytes": 41197568,
+    "process_total_allocated_bytes": 3365248,
+    "cost_causality_note": "порядок плеч закреплён (A, затем B, затем B после исправления) и прогон один, поэтому разницу во времени нельзя приписывать фактору: первое плечо несёт стоимость первой компиляции исполняемого кода. Выделения памяти к порядку значительно менее чувствительны, поэтому ось выделений надёжнее оси времени"
+  },
+  "guard": {
+    "failures": [],
+    "empty_run_protection": "при несовпадении счётчиков с ожидаемыми прогон возвращает код 9"
+  }
+}

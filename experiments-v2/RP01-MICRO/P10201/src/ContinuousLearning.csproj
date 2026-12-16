@@ -1,0 +1,69 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The narrow assembly of the hundred and second experiment.
+       Why it is needed: the only implementation in the product of the issuer of the permission to
+       change the weights (ServerOwnedLegalTrainingTeacherAdmissionAuthority) is built
+       as a closed member inside the assembly named ContinuousLearning, while the issuing of the
+       permission itself (11.DPO/DpoMutationAdmissionCapability.cs, lines 12 and 33) is closed
+       to the friends of the preference library. The intersection of the friends of the two libraries is
+       exactly one name, the test assembly. Therefore there is one legitimate path: the code of the training step
+       must be executed INSIDE the assembly named ContinuousLearning, exactly as
+       the model owner AGC1 does it.
+
+       What this is NOT: not a single product file is copied by bytes or
+       edited. The logic being measured is connected by a REFERENCE: through Compile Include of
+       the product paths. Only one file of the experiment, with the transferred
+       sequence of calls, is a copy, and it is directly named a copy. -->
+
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <!-- The assembly name must be this one: it is exactly what gives legitimate access to the closed members
+         of the preference library declared in 11.DPO/DPO.csproj. -->
+    <AssemblyName>ContinuousLearning</AssemblyName>
+    <RootNamespace>ContinuousLearning</RootNamespace>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <!-- Its own set of files is set explicitly, otherwise only the files of the folder would get into the assembly. -->
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <!-- The product sources contain their own friend declarations inside .cs files,
+         so they must not be duplicated in the project: there would be a double attribute. -->
+    <GenerateAssemblyInfo>true</GenerateAssemblyInfo>
+    <ProductRoot>C:/Projects/llm_mvp_core</ProductRoot>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The whole continuous learning library, by a link to the product path. -->
+    <Compile Include="$(ProductRoot)/14.ContinuousLearning/**/*.cs"
+             Exclude="$(ProductRoot)/14.ContinuousLearning/bin/**/*.cs;$(ProductRoot)/14.ContinuousLearning/obj/**/*.cs" />
+    <!-- The trainable router: it declares the type of the generation settings
+         (26.TrainableRouter/Training/CodeDocumentationGenerationService.cs), which
+         the reader of the setting needs. It cannot be taken by a project reference: it itself
+         references the product training library, and then the assembly would contain
+         two libraries with the same name. -->
+    <Compile Include="$(ProductRoot)/26.TrainableRouter/**/*.cs"
+             Exclude="$(ProductRoot)/26.TrainableRouter/bin/**/*.cs;$(ProductRoot)/26.TrainableRouter/obj/**/*.cs" />
+    <!-- The reader of the product generation setting: it checks the fingerprint of the setting,
+         that is, it is a guard and not a convenience. Taken by a link, one file. -->
+    <Compile Include="$(ProductRoot)/25.ModelServer/ContinuousLearning/CodeDocumentationGenerationConfiguration.cs" />
+    <!-- The only new file of the experiment: the transferred sequence of calls. -->
+    <Compile Include="$(MSBuildThisFileDirectory)P102TrainingStepBridgeCopy.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Exactly the same nine references as in the product training library, plus two
+         cores needed by the router and the tensors. The product projects do not change. -->
+    <ProjectReference Include="$(ProductRoot)/00.Core/Core.csproj" />
+    <ProjectReference Include="$(ProductRoot)/00.TensorCore/TensorCore.csproj" />
+    <ProjectReference Include="$(ProductRoot)/01.Tokenizer/Tokenizer.csproj" />
+    <ProjectReference Include="$(ProductRoot)/03.TransformerModel/TransformerModel.csproj" />
+    <ProjectReference Include="$(ProductRoot)/04.TrainingLoop/TrainingLoop.csproj" />
+    <ProjectReference Include="$(ProductRoot)/09.Inference/Inference.csproj" />
+    <ProjectReference Include="$(ProductRoot)/10.LoRA/LoRA.csproj" />
+    <ProjectReference Include="$(ProductRoot)/11.DPO/DPO.csproj" />
+    <ProjectReference Include="$(ProductRoot)/18.CapabilityTraining/CapabilityTraining.csproj" />
+    <ProjectReference Include="$(ProductRoot)/21.AgentInfrastructure/AgentInfrastructure.csproj" />
+    <ProjectReference Include="$(ProductRoot)/29.SemanticCompiler/SemanticCompiler.csproj" />
+  </ItemGroup>
+
+</Project>

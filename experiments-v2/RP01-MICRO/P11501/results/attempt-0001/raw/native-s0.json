@@ -1,0 +1,71 @@
+{
+  "corpus_version": "v1",
+  "state_fingerprint": "4c879bba68018efbf523de417316ee7265033169bc0e79fbb6c5a3299ac3c01b",
+  "manifest": {
+    "IngredientIds": [
+      "01.Tokenizer:BpeTokenizer",
+      "03.TransformerModel:LlmModel",
+      "05.Embeddings:EmbeddingModel",
+      "06.VectorSearch:HnswIndex",
+      "E15:SEMANTIC_ROOT_TOKENIZATION",
+      "E25:PATTERN_CLASSIFIER",
+      "E25:PATTERN_CLASSIFIER_FUSION",
+      "E34V2:BM25_KNN_FUSION"
+    ],
+    "TrainingExampleCount": 4,
+    "VectorDimensions": 32,
+    "LoraAdapterCount": 0,
+    "DpoStepCount": 0
+  },
+  "native_consumer_rows": [
+    {
+      "RowId": "exam-owner",
+      "Question": "Who owns Cedar?",
+      "Gold": "Dana",
+      "Output": "C#",
+      "Confidence": 0.92,
+      "Evidence": [
+        "fact-language",
+        "E34V2:BM25_KNN_FUSION"
+      ],
+      "SelectedBy": "NATIVE_EXECUTE_ASYNC"
+    },
+    {
+      "RowId": "exam-status",
+      "Question": "What is Cedar status?",
+      "Gold": "approved",
+      "Output": "approved",
+      "Confidence": 0.93,
+      "Evidence": [
+        "fact-status",
+        "E34V2:BM25_KNN_FUSION"
+      ],
+      "SelectedBy": "NATIVE_EXECUTE_ASYNC"
+    },
+    {
+      "RowId": "exam-release",
+      "Question": "When is Cedar released?",
+      "Gold": "Friday",
+      "Output": "Dana",
+      "Confidence": 0.92,
+      "Evidence": [
+        "fact-owner",
+        "E34V2:BM25_KNN_FUSION"
+      ],
+      "SelectedBy": "NATIVE_EXECUTE_ASYNC"
+    },
+    {
+      "RowId": "exam-language",
+      "Question": "What language does Cedar use?",
+      "Gold": "C#",
+      "Output": "C#",
+      "Confidence": 0.91,
+      "Evidence": [
+        "fact-language",
+        "E34V2:BM25_KNN_FUSION"
+      ],
+      "SelectedBy": "NATIVE_EXECUTE_ASYNC"
+    }
+  ],
+  "native_consumer_query_count": 4
+}

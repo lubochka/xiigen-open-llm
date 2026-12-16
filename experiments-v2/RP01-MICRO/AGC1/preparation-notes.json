@@ -1,0 +1,71 @@
+{
+  "experiment": "GRAD-ACCUM-COPY-01",
+  "owner": "session executor; preparation of the host and of the runtime is entirely the executor's duty",
+  "factor_data_budget_changed": false,
+  "notes": [
+    {
+      "id": "P1",
+      "area": "shell runtime",
+      "what": "The card requires PowerShell Core 7 or newer (pwsh, PSEdition=Core) and forbids substituting powershell.exe. No PowerShell 7 was installed on this machine: 'where pwsh' found nothing and C:/Program Files/PowerShell did not exist.",
+      "action": "Installed PowerShell 7.6.7 as a .NET global tool ('dotnet tool install --global PowerShell'), which needs no administrator rights and lives in the user profile at C:/Users/usr01/.dotnet/tools/pwsh.exe. Both entry scripts verify PSEdition=Core and PSVersion >= 7 before any build, and the owner claim records the executable path and the version.",
+      "effect_on_experiment": "none on the factor; the card's assigned runtime is now actually present instead of being substituted"
+    },
+    {
+      "id": "P2",
+      "area": "host template",
+      "what": "The card assigns a host that did not exist (AGC1) and four native source-copy libraries plus a bridge.",
+      "action": "The host wiring was taken from the neighbouring host NH01, which already builds and runs the same five source-copy libraries against the same binary boundary. Only the host identity, the per-arm file list and the bridge are new. Every copied file under Common was compared byte for byte with the same path at the pinned commit 883496bca18113bf37e0afe683c75b05a0075048 before use: 124 of 124 identical.",
+      "effect_on_experiment": "none; arm A is the pinned original source"
+    },
+    {
+      "id": "P3",
+      "area": "first-gradient counter",
+      "what": "The card asks for the calculated removable payload, which is the sum of 4 * gradToAdd.Data.Length over the calls that actually reached the first-gradient branch. That number cannot be derived without a trace.",
+      "action": "A counter class was added to the common tensor-core copy (Common/TensorCore/Core/GradientFirstCopyDiagnostics.cs) and is called identically from the first-gradient branch of both arms. It only increments two static longs and allocates nothing. The single behavioural difference between the arms stays the outer ToArray copy.",
+      "effect_on_experiment": "instrumentation is identical in both arms; the calculated payload is reported separately from the measured allocated bytes"
+    },
+    {
+      "id": "P4",
+      "area": "arm identity",
+      "what": "A run-arm call labelled with the wrong arm would silently compare one arm against itself.",
+      "action": "Directory.Build.targets defines AGC_ARM_A or AGC_ARM_B from -p:Variant, the bridge compiles its own arm name from that constant, and run-arm refuses when the requested arm disagrees with the compiled arm.",
+      "effect_on_experiment": "none; this only rejects a mislabelled call"
+    },
+    {
+      "id": "P5",
+      "area": "shared learned start",
+      "what": "The consumer may only restore the learned start of family h512-postfix-one and may not train it itself. That family was recorded in the contract as FUTURE_NOT_MATERIALIZED: the directory did not exist and no producer host existed either.",
+      "action": "The producer assigned by contract 33 was implemented inside this host (mode --prepare-shared, arm A only) and started once through the family entry script _shared-learned-starts/h512-postfix-one/v1/Prepare.ps1, which reserves the family claim before any model work. The consumer wrapper still refuses to prepare anything and stops with SHARED_START_UNAVAILABLE when the bundle is missing or unqualified.",
+      "effect_on_experiment": "the producer cost is paid once and separately; the consumer arms keep 0 common updates and 0 common readouts"
+    },
+    {
+      "id": "P6",
+      "area": "build preflight",
+      "what": "A failed build during the assigned run would waste the one-shot attempt.",
+      "action": "Both arms were compiled once before anything was executed (preflight-build-A.log, preflight-build-B.log, both exit code 0). No model call, no training and no result directory were created by the preflight.",
+      "effect_on_experiment": "none; only the compiler ran"
+    },
+    {
+      "id": "P7",
+      "area": "owner check in the host scripts",
+      "what": "The first issuance of the consumer chain stopped at my own owner check with OWNER_START_MISMATCH. The owner claim is read back with ConvertFrom-Json, which turns the ISO-8601 time string into a DateTime object, so comparing it with the string that was passed in never matched.",
+      "action": "The inner chain now identifies its owner by the nonce in the claim plus the live owner process, and records the issuance time instead of comparing it. The claim file was neither deleted nor rewritten: the resumed issuance reuses the same owner nonce and appends a separate record to host/execution.claim.resumptions.jsonl. The wrapper now refuses a second issuance only when an arm has actually started.",
+      "state_when_repaired": "no build, no model load, no forward, no update: the chain stopped before the build step; results/attempt-0001 contained only intent.json, study.json and the verified input copy of the shared snapshot",
+      "effect_on_experiment": "none on the measured attempt; only the ownership check was repaired"
+    },
+    {
+      "id": "P8",
+      "area": "learning panel fields",
+      "what": "Contract section 6 names the exact fields the arm raw file must carry as learning_signal: input ids, scored targets with weights, predicted ids, gold rank per position, readout cost and the diagnostic forward count.",
+      "action": "The consumer part of the bridge was extended with those fields after the producer had finished and published the shared start, so the producer's recorded source fingerprints still describe the binary that produced it. Both arms were rebuilt from the extended bridge before either arm ran, so the arms are identical apart from the single factor.",
+      "effect_on_experiment": "none on the factor; the panel readout cost is reported separately and is not subtracted from the cost of the update"
+    }
+  ],
+  "unchanged": [
+    "A/TensorOps.cs is the pinned commit byte for byte apart from the shared counter call",
+    "B/TensorOps.cs differs from A only by the single line given in card section 'Единственный A/B-фактор'",
+    "the model, the preference trainer, the training loop and the continuous-learning composition are the pinned copies",
+    "in/train.jsonl is the byte copy of the pinned fixture csharp-one-pair.jsonl",
+    "budget: producer 1000 supervised updates plus 2 common readouts; consumer 1 preference update, 4 training forwards and 2 diagnostic forwards per arm"
+  ]
+}

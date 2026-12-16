@@ -1,0 +1,262 @@
+{
+  "stage_human": "состояние ДО назначенных 400 новых шагов обучения",
+  "optimizer_step_read_from_disk": 400,
+  "random_state_step_read_from_disk": 400,
+  "weights_file_sha256": "8721dd57b11fa61b11acf37c337611129891a1d3096ae0392a89455d6d58fdec",
+  "weights_file_matches_card": true,
+  "optimizer_moments_imported": true,
+  "optimizer_round_trip": true,
+  "random_state_restored_and_matched": true,
+  "parameter_digest": "bb40855cfbdb7abf7135569ecfbbcde2d9bc8bb574ab5c787945ea979bfb9930",
+  "trainable_arrays": 4,
+  "frozen_arrays": 12,
+  "tokenizer_artifact": "C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/P7601/results/attempt-0001\\tokenizer-adapter.json",
+  "tokenizer_artifact_sha256": "419032a43e298eddaf6261272f555d549767ea80c1081acdd1786265b5f991e2",
+  "tokenizer_eos_property_value": 255,
+  "verified_eos_token_passed_into_generation": null,
+  "eos_human": "маркер конца ответа проверенно отсутствует: порождение идёт до предела длины, поэтому полная выдача на 10 токенах физически не может быть РАВНА метке из 8 байтов",
+  "byte_identity_checks": [
+    {
+      "sample": "A",
+      "encoded_token_ids": [
+        65
+      ],
+      "expected_byte_ids": [
+        65
+      ],
+      "one_token_equals_one_byte": true
+    },
+    {
+      "sample": "+",
+      "encoded_token_ids": [
+        43
+      ],
+      "expected_byte_ids": [
+        43
+      ],
+      "one_token_equals_one_byte": true
+    },
+    {
+      "sample": "-",
+      "encoded_token_ids": [
+        45
+      ],
+      "expected_byte_ids": [
+        45
+      ],
+      "one_token_equals_one_byte": true
+    },
+    {
+      "sample": "п",
+      "encoded_token_ids": [
+        208,
+        191
+      ],
+      "expected_byte_ids": [
+        208,
+        191
+      ],
+      "one_token_equals_one_byte": true
+    },
+    {
+      "sample": "плюс",
+      "encoded_token_ids": [
+        208,
+        191,
+        208,
+        187,
+        209,
+        142,
+        209,
+        129
+      ],
+      "expected_byte_ids": [
+        208,
+        191,
+        208,
+        187,
+        209,
+        142,
+        209,
+        129
+      ],
+      "one_token_equals_one_byte": true
+    },
+    {
+      "sample": "минус",
+      "encoded_token_ids": [
+        208,
+        188,
+        208,
+        184,
+        208,
+        189,
+        209,
+        131,
+        209,
+        129
+      ],
+      "expected_byte_ids": [
+        208,
+        188,
+        208,
+        184,
+        208,
+        189,
+        209,
+        131,
+        209,
+        129
+      ],
+      "one_token_equals_one_byte": true
+    },
+    {
+      "sample": "\uD83D\uDE00",
+      "encoded_token_ids": [
+        240,
+        159,
+        152,
+        128
+      ],
+      "expected_byte_ids": [
+        240,
+        159,
+        152,
+        128
+      ],
+      "one_token_equals_one_byte": true
+    }
+  ],
+  "learning_rate_schedule_samples": {
+    "0": 0.001,
+    "1": 0.001,
+    "199": 0.001,
+    "200": 0.001,
+    "399": 0.001,
+    "400": 0.001,
+    "799": 0.001,
+    "800": 0.001
+  },
+  "learning_rate_constant_0_001": true,
+  "readout_human": "повтор продуктового цикла порождения, предел длины 10 токенов, температура 0 (наибольший логит), ограничение по числу кандидатов 0, по массе 1",
+  "rows_starting_with_gold_label": 0,
+  "train_rows_starting_with_gold_label": 0,
+  "rows": [
+    {
+      "id": "T1",
+      "kind": "TRAIN",
+      "prompt": "C# result sign: 9-4 =",
+      "generated_token_ids": [
+        43,
+        120,
+        69,
+        78,
+        45,
+        156,
+        190,
+        89,
+        55,
+        121
+      ],
+      "generated_bytes_hex": "2B 78 45 4E 2D 9C BE 59 37 79",
+      "generated_byte_count": 10,
+      "product_decoded_text": "+xEN-��Y7y",
+      "gold_label": "плюс",
+      "starts_with_gold_label": false,
+      "equals_gold_label": false,
+      "strictly_valid_utf8": false,
+      "replacement_char_count": 2,
+      "prefill_forwards": 1,
+      "decode_forwards": 9,
+      "sampler_calls": 10,
+      "stop_reason": "LENGTH_LIMIT"
+    },
+    {
+      "id": "T2",
+      "kind": "TRAIN",
+      "prompt": "C# result sign: 4-9 =",
+      "generated_token_ids": [
+        43,
+        120,
+        34,
+        251,
+        85,
+        255,
+        88,
+        29,
+        58,
+        129
+      ],
+      "generated_bytes_hex": "2B 78 22 FB 55 FF 58 1D 3A 81",
+      "generated_byte_count": 10,
+      "product_decoded_text": "+x\"�U�X\u001D:�",
+      "gold_label": "минус",
+      "starts_with_gold_label": false,
+      "equals_gold_label": false,
+      "strictly_valid_utf8": false,
+      "replacement_char_count": 3,
+      "prefill_forwards": 1,
+      "decode_forwards": 9,
+      "sampler_calls": 10,
+      "stop_reason": "LENGTH_LIMIT"
+    },
+    {
+      "id": "E1",
+      "kind": "EXAM",
+      "prompt": "C# result sign: 8-3 =",
+      "generated_token_ids": [
+        45,
+        183,
+        189,
+        98,
+        58,
+        201,
+        76,
+        72,
+        12,
+        190
+      ],
+      "generated_bytes_hex": "2D B7 BD 62 3A C9 4C 48 0C BE",
+      "generated_byte_count": 10,
+      "product_decoded_text": "-��b:�LH\f�",
+      "gold_label": "плюс",
+      "starts_with_gold_label": false,
+      "equals_gold_label": false,
+      "strictly_valid_utf8": false,
+      "replacement_char_count": 4,
+      "prefill_forwards": 1,
+      "decode_forwards": 9,
+      "sampler_calls": 10,
+      "stop_reason": "LENGTH_LIMIT"
+    },
+    {
+      "id": "E2",
+      "kind": "EXAM",
+      "prompt": "C# result sign: 3-8 =",
+      "generated_token_ids": [
+        45,
+        183,
+        189,
+        98,
+        58,
+        201,
+        76,
+        72,
+        72,
+        114
+      ],
+      "generated_bytes_hex": "2D B7 BD 62 3A C9 4C 48 48 72",
+      "generated_byte_count": 10,
+      "product_decoded_text": "-��b:�LHHr",
+      "gold_label": "минус",
+      "starts_with_gold_label": false,
+      "equals_gold_label": false,
+      "strictly_valid_utf8": false,
+      "replacement_char_count": 3,
+      "prefill_forwards": 1,
+      "decode_forwards": 9,
+      "sampler_calls": 10,
+      "stop_reason": "LENGTH_LIMIT"
+    }
+  ]
+}

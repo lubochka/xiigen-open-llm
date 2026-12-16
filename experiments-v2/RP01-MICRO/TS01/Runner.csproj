@@ -1,0 +1,45 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- A thin executable file of the TS01 host: only Program.cs and ordinary references to the three copies. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>TokenizerSnapshotRunner</AssemblyName>
+    <RootNamespace>TokenizerSnapshotRunner</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <OutputPath>$(Ts01HostRoot)/bin/$(Variant)/Release/net9.0/</OutputPath>
+    <!-- The transitive search is switched off: the folder of the boundary also holds the original DPO, CapabilityTraining,
+         ContinuousLearning, which this experiment replaces. -->
+    <_FindDependencies>false</_FindDependencies>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)Program.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="$(MSBuildThisFileDirectory)lib/ContinuousLearning.csproj" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)lib/CapabilityTraining.csproj" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)lib/DPO.csproj" />
+  </ItemGroup>
+
+  <Import Project="$(MSBuildThisFileDirectory)References.props" />
+
+  <!-- The replaced libraries must come only from the local output of this arm. -->
+  <Target Name="Ts01VerifyReplacedAssemblyOrigin" AfterTargets="ResolveReferences">
+    <ItemGroup>
+      <Ts01Replaced Include="@(ReferencePath)"
+                    Condition="'%(Filename)' == 'DPO' Or '%(Filename)' == 'CapabilityTraining' Or '%(Filename)' == 'ContinuousLearning'" />
+      <Ts01Foreign Include="@(Ts01Replaced)"
+                   Condition="!$([System.String]::Copy('%(FullPath)').Replace('\','/').Contains('/TS01/libbin/'))" />
+      <Ts01Foreign Include="@(ReferencePath)" Condition="'%(Filename)' == 'Rp01SimulationDpo'" />
+    </ItemGroup>
+    <Error Condition="'@(Ts01Foreign)' != ''"
+           Text="TS01: a replaced assembly resolved outside the local per-variant library output, or Rp01SimulationDpo was referenced: @(Ts01Foreign)" />
+    <Message Importance="high" Text="TS01 boundary ok [$(MSBuildProjectName) variant $(Variant)]: @(Ts01Replaced->'%(Filename)')" />
+  </Target>
+
+</Project>

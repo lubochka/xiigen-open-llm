@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The isolated host of experiment P61-PRIMARY-01, subcase P61.1, the check profile D04 (EN→RU).
+       The statement being checked: unfamiliar (UNKNOWN) words of the source do not get into the address
+       of the training memory, so "null customerId42" and "null customerId42 without consent"
+       get one and the same key and occupy one cell.
+       Arm A is the keys in force of the full and the prefix fingerprint (UNKNOWN are excluded);
+       arm B is the same keys plus the only change: an ordered sequence of the unfamiliar words
+       in lower case is appended to the key of a record and to the key of a query.
+       The product code, the product tests and the past results do not change: the real
+       parser, the real neighbour store and the real training unit are connected
+       by a project reference. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>P6101Experiment</AssemblyName>
+    <RootNamespace>P6101Experiment</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)Program.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The real translation domain: the parser, the training unit, the neighbour store. -->
+    <ProjectReference Include="C:/Projects/llm_mvp_core/27.TranslationDomain/27.TranslationDomain.csproj" />
+    <!-- The common contracts of the Unit/Flow/Orchestrator levels and OperationResult. -->
+    <ProjectReference Include="C:/Projects/llm_mvp_core/00.Core/Core.csproj" />
+  </ItemGroup>
+
+</Project>

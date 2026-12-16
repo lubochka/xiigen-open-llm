@@ -1,0 +1,233 @@
+{
+  "experiment": "P64-PRIMARY-01",
+  "subcase": "P64.1",
+  "verificationProfile": "D04 английский->русский",
+  "domain": "Перевод",
+  "namedLearner": "ExecutorUnit направления английский->русский (идентификатор единицы executor-en_ru) и его память выученных пар TranslationKnnStore",
+  "learningChain": "TranslationMachine.TrainStructuredBatchAsync -> ExecutorUnit.TrainOnExample -> изменённая память -> обычный проход оркестратора и компонентный читатель",
+  "componentPanelBefore": {
+    "panel": "компонентный, до обучения (оба читателя)",
+    "all": 4,
+    "answered": 0,
+    "correct": 0,
+    "correctOverAll": 0,
+    "answeredOverAll": 0,
+    "correctOverAnswered": null,
+    "inadmissibleTargetAccepted": 0,
+    "chosenLessonIds": [
+      {
+        "queryId": "p64-c01",
+        "chosenLessonId": null,
+        "chosenTier": null
+      },
+      {
+        "queryId": "p64-c01",
+        "chosenLessonId": null,
+        "chosenTier": null
+      },
+      {
+        "queryId": "p64-c02",
+        "chosenLessonId": null,
+        "chosenTier": null
+      },
+      {
+        "queryId": "p64-c02",
+        "chosenLessonId": null,
+        "chosenTier": null
+      }
+    ]
+  },
+  "componentPanelArmA": {
+    "panel": "компонентный, плечо A",
+    "all": 2,
+    "answered": 1,
+    "correct": 1,
+    "correctOverAll": 0.5,
+    "answeredOverAll": 0.5,
+    "correctOverAnswered": 1,
+    "inadmissibleTargetAccepted": 0,
+    "chosenLessonIds": [
+      {
+        "queryId": "p64-c01",
+        "chosenLessonId": null,
+        "chosenTier": null
+      },
+      {
+        "queryId": "p64-c02",
+        "chosenLessonId": "P6401-t04",
+        "chosenTier": "полный"
+      }
+    ]
+  },
+  "componentPanelArmB": {
+    "panel": "компонентный, плечо B",
+    "all": 2,
+    "answered": 2,
+    "correct": 2,
+    "correctOverAll": 1,
+    "answeredOverAll": 1,
+    "correctOverAnswered": 1,
+    "inadmissibleTargetAccepted": 0,
+    "chosenLessonIds": [
+      {
+        "queryId": "p64-c01",
+        "chosenLessonId": "P6401-t03",
+        "chosenTier": "префиксный"
+      },
+      {
+        "queryId": "p64-c02",
+        "chosenLessonId": "P6401-t04",
+        "chosenTier": "полный"
+      }
+    ]
+  },
+  "componentPanelArmBReloaded": {
+    "panel": "компонентный, плечо B после перезагрузки",
+    "all": 2,
+    "answered": 2,
+    "correct": 2,
+    "correctOverAll": 1,
+    "answeredOverAll": 1,
+    "correctOverAnswered": 1,
+    "inadmissibleTargetAccepted": 0,
+    "chosenLessonIds": [
+      {
+        "queryId": "p64-c01",
+        "chosenLessonId": "P6401-t03",
+        "chosenTier": "префиксный"
+      },
+      {
+        "queryId": "p64-c02",
+        "chosenLessonId": "P6401-t04",
+        "chosenTier": "полный"
+      }
+    ]
+  },
+  "controlAndEdge": {
+    "panel": "контроль и край (сверх бюджета)",
+    "all": 4,
+    "answered": 2,
+    "correct": 4,
+    "correctOverAll": 1,
+    "answeredOverAll": 0.5,
+    "correctOverAnswered": 2,
+    "inadmissibleTargetAccepted": 0,
+    "chosenLessonIds": [
+      {
+        "queryId": "p64-k01",
+        "chosenLessonId": "P6401-t03",
+        "chosenTier": "полный"
+      },
+      {
+        "queryId": "p64-k01",
+        "chosenLessonId": "P6401-t03",
+        "chosenTier": "полный"
+      },
+      {
+        "queryId": "p64-k02",
+        "chosenLessonId": null,
+        "chosenTier": null
+      },
+      {
+        "queryId": "p64-k02",
+        "chosenLessonId": null,
+        "chosenTier": null
+      }
+    ]
+  },
+  "ordinaryBefore": {
+    "all": 2,
+    "correct": 0,
+    "knnReached": 0,
+    "answers": [
+      {
+        "source": "check ledger",
+        "actual": "[EN_RU:BOOTSTRAP] check ledger",
+        "adapterId": "bootstrap-en_ru"
+      },
+      {
+        "source": "open file",
+        "actual": "[EN_RU:BOOTSTRAP] open file",
+        "adapterId": "bootstrap-en_ru"
+      }
+    ]
+  },
+  "ordinaryAfterArmA": {
+    "all": 2,
+    "correct": 2,
+    "knnReached": 0,
+    "answers": [
+      {
+        "source": "check ledger",
+        "actual": "проверь ведомость",
+        "adapterId": "executor-en_ru-exact-source"
+      },
+      {
+        "source": "open file",
+        "actual": "открой файл",
+        "adapterId": "executor-en_ru-exact-source"
+      }
+    ]
+  },
+  "ordinaryAfterArmB": {
+    "all": 2,
+    "correct": 2,
+    "knnReached": 0,
+    "answers": [
+      {
+        "source": "check ledger",
+        "actual": "проверь ведомость",
+        "adapterId": "executor-en_ru-exact-source"
+      },
+      {
+        "source": "open file",
+        "actual": "открой файл",
+        "adapterId": "executor-en_ru-exact-source"
+      }
+    ]
+  },
+  "budgetPlanned": {
+    "lessons": 4,
+    "flowCalls": 6,
+    "componentReads": 4,
+    "reloadRepeatReads": 2,
+    "totalObservations": 12
+  },
+  "budgetActual": {
+    "writerCalls": 4,
+    "ordinaryFlowCalls": 6,
+    "componentReadsInBudget": 6,
+    "componentReadsExtra": 8,
+    "totalObservationsInBudget": 12,
+    "executionCascadeCalls": 22,
+    "diagnosticCascadeCalls": 22
+  },
+  "extraOperations": [
+    "4 холодных компонентных чтения (2 запроса x 2 читателя) на пустой памяти — сверх плановых 12, нужны для измерения состояния «до» у названного потребителя",
+    "4 компонентных чтения контроля и края (контроль «одна законная запись в полном ящике» и край «все уровни недопустимы», по 2 читателя) — сверх плановых 12, назначены разделом карточки «Контроли и критерии»",
+    "22 диагностических вызовов продуктового каскада: опись уровней для трассы, самопроверка ключей-заглушек и сверка плеча A с прямым продуктовым вызовом; обучения и новых уроков они не добавляют"
+  ],
+  "cost": {
+    "elapsedHarnessMs": 1789.5558,
+    "trainingElapsedMs": 63.5577,
+    "cpuMs": 1000,
+    "workingSetBytes": 44859392,
+    "peakWorkingSetBytes": 44859392,
+    "managedAllocatedBytes": 3831992,
+    "scope": "Весь процесс хозяина опыта: холодный этап, обучение, оба плеча, контроли, запись файлов. Разделить стоимость плеча A и плеча B эти счётчики не позволяют."
+  },
+  "modelLayers": {
+    "total": "не применимо: нейронной модели в этом механизме нет",
+    "trainable": "не применимо: обучается дискретная память пар, а не веса",
+    "neuralUpdates": 0,
+    "memoryWriteCalls": 4
+  },
+  "unitFlowLevels": {
+    "declaredFlow": "translation-routing-flow",
+    "declaredUnit": "executor-en_ru",
+    "executedDepthOrdinary": "оркестратор -> поток маршрутизации -> единица-переводчик (3 уровня), фактический адаптер ответа указан в полях adapterId",
+    "executedDepthComponent": "память выученных пар напрямую (1 уровень); полный поток в компонентном чтении не участвует",
+    "changedByFactor": "не менялось: фактор меняет только порядок фильтрации внутри чтения памяти"
+  },
+  "selfCheckFailures": []
+}

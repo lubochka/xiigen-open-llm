@@ -1,0 +1,32 @@
+── Опыт 61, подслучай 61.1 «незнакомый хвост», профиль EN→RU ──
+Предусловие: Дефект подтверждён на входе: действующее плечо A даёт двум разным урокам один ключ; плечо B их разделяет.
+  P61-t01: A-полный=SVO|NULL_LITERAL|CODE_IDENTIFIER
+  P61-t02: A-полный=SVO|NULL_LITERAL|CODE_IDENTIFIER
+  P61-t01: B-полный=SVO|NULL_LITERAL|CODE_IDENTIFIER
+  P61-t02: B-полный=SVO|NULL_LITERAL|CODE_IDENTIFIER|UNK:without|UNK:consent
+
+Холодный замер: верных 0 из 4.
+Обычный путь после обучения: A — 4 из 4, B — 4 из 4.
+Выбор нужного урока в памяти: A — 2 из 4, B — 4 из 4.
+
+Прямое чтение памяти (какой урок выбран):
+  q1 «null customerId42»: A → P61-t01 (нулевой customerId42); B → P61-t01 (нулевой customerId42)
+  q2 «null customerId42 without consent»: A → P61-t01 (нулевой customerId42); B → P61-t02 (нулевой customerId42 без согласия)
+  q3 «null  customerId42»: A → P61-t01 (нулевой customerId42); B → P61-t01 (нулевой customerId42)
+  q4 «null  customerId42  without  consent»: A → P61-t01 (нулевой customerId42); B → P61-t02 (нулевой customerId42 без согласия)
+  q5 «null customerId43»: A → P61-t01 (нулевой customerId42); B → P61-t01 (нулевой customerId42)
+
+Ответы обычного потребителя:
+  A q1: «нулевой customerId42» (путь EXACT_MEMORY_HIT_KNN_NOT_REACHED, верно=True)
+  A q2: «нулевой customerId42 без согласия» (путь EXACT_MEMORY_HIT_KNN_NOT_REACHED, верно=True)
+  A q3: «нулевой customerId42» (путь EXACT_MEMORY_HIT_KNN_NOT_REACHED, верно=True)
+  A q4: «нулевой customerId42 без согласия» (путь EXACT_MEMORY_HIT_KNN_NOT_REACHED, верно=True)
+  A q5: «null customerId43» (путь EXECUTOR_FALLBACK, верно=False)
+  B q1: «нулевой customerId42» (путь EXACT_MEMORY_HIT_KNN_NOT_REACHED, верно=True)
+  B q2: «нулевой customerId42 без согласия» (путь EXACT_MEMORY_HIT_KNN_NOT_REACHED, верно=True)
+  B q3: «нулевой customerId42» (путь EXACT_MEMORY_HIT_KNN_NOT_REACHED, верно=True)
+  B q4: «нулевой customerId42 без согласия» (путь EXACT_MEMORY_HIT_KNN_NOT_REACHED, верно=True)
+  B q5: «null customerId43» (путь EXECUTOR_FALLBACK, верно=False)
+
+Бюджет: уроков 4/4, вызовов потребителя 15/15, обращений к памяти 10/10.
+[P6101] Готово за 4699 мс. Результаты: C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/P6101\results/attempt-0001

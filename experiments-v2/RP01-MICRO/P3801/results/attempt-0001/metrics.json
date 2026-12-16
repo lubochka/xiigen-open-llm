@@ -1,0 +1,185 @@
+{
+  "experiment": "P38-PRIMARY-01",
+  "subcase": "P38.1",
+  "verification_profile": "D07 — Выбор намерения и маршрута",
+  "verification_profile_assigned_by": "архитектор родительской сессии; действующий блок паспорта профиля не назначает",
+  "panel": [
+    {
+      "row": "S1",
+      "lines": "1-2",
+      "text": "// explain method\nreturn value;",
+      "assigned_features": [
+        10,
+        11
+      ],
+      "swapped_features": [
+        30,
+        31
+      ],
+      "gold": "CODE_Q"
+    },
+    {
+      "row": "S2",
+      "lines": "3-4",
+      "text": "// fix null error\nif(x==null) throw new Exception();",
+      "assigned_features": [
+        30,
+        31
+      ],
+      "swapped_features": [
+        10,
+        11
+      ],
+      "gold": "BUG"
+    }
+  ],
+  "per_row": [
+    {
+      "row": "S1",
+      "gold": "CODE_Q",
+      "cold": "ОТКАЗ:NOT_TRAINED",
+      "cold_called_method": "SemanticCompiler29.RouteClassifier.Classify(Int32[]) -> OperationResult<Domain>",
+      "arm_a_before_training": "CODE_Q",
+      "arm_a": "CODE_Q",
+      "arm_a_called_method": "SemanticCompilerAdapter.AttributedSegmentRouter.Route(IReadOnlyList<AttributedSegmentInput>, IReadOnlyDictionary<String,Object>) -> AttributedSegmentDocument[]",
+      "arm_a_domain_source": "заранее известная тема куска из продуктового компилятора (CODE_Q); у продуктового маршрутизатора она имеет приоритет над его собственным классификатором",
+      "arm_b": "CODE_Q",
+      "arm_b_called_method": "SemanticCompiler29.RouteClassifier.Classify(Int32[]) -> OperationResult<Domain>",
+      "swapped_features_answer": "BUG"
+    },
+    {
+      "row": "S2",
+      "gold": "BUG",
+      "cold": "ОТКАЗ:NOT_TRAINED",
+      "cold_called_method": "SemanticCompiler29.RouteClassifier.Classify(Int32[]) -> OperationResult<Domain>",
+      "arm_a_before_training": "BUG",
+      "arm_a": "BUG",
+      "arm_a_called_method": "SemanticCompilerAdapter.AttributedSegmentRouter.Route(IReadOnlyList<AttributedSegmentInput>, IReadOnlyDictionary<String,Object>) -> AttributedSegmentDocument[]",
+      "arm_a_domain_source": "заранее известная тема куска из продуктового компилятора (BUG); у продуктового маршрутизатора она имеет приоритет над его собственным классификатором",
+      "arm_b": "BUG",
+      "arm_b_called_method": "SemanticCompiler29.RouteClassifier.Classify(Int32[]) -> OperationResult<Domain>",
+      "swapped_features_answer": "CODE_Q"
+    }
+  ],
+  "correct_of_two": {
+    "cold": 0,
+    "arm_a_before_training": 2,
+    "arm_a": 2,
+    "arm_b": 2,
+    "denominator": 2
+  },
+  "distinct_answers": {
+    "cold": 1,
+    "arm_a": 2,
+    "arm_b": 2
+  },
+  "constant_answer_control": {
+    "ceiling": 1,
+    "denominator": 2,
+    "enumerated_candidates": [
+      {
+        "constant_answer": "CODE_Q",
+        "hits_out_of": 2,
+        "hits": 1
+      },
+      {
+        "constant_answer": "BUG",
+        "hits_out_of": 2,
+        "hits": 1
+      },
+      {
+        "constant_answer": "PLAN",
+        "hits_out_of": 2,
+        "hits": 0
+      },
+      {
+        "constant_answer": "ARCH",
+        "hits_out_of": 2,
+        "hits": 0
+      },
+      {
+        "constant_answer": "REFACTOR",
+        "hits_out_of": 2,
+        "hits": 0
+      },
+      {
+        "constant_answer": "UNKNOWN",
+        "hits_out_of": 2,
+        "hits": 0
+      }
+    ],
+    "arm_a_above_ceiling": true,
+    "arm_b_above_ceiling": true,
+    "honest_note": "предел считан перебором всех шести возможных постоянных тем; на панели из двух строк с двумя разными эталонами любой постоянный ответ попадает не более чем в один"
+  },
+  "mandatory_controls": {
+    "span_boundaries_input_and_actual_domain_saved": true,
+    "gold_never_written_into_output_object": true,
+    "gold_never_passed_to_any_mechanism": true,
+    "theme_follows_features_not_span_index": true,
+    "swap_answers_changed_of_two": 2,
+    "cold_panel_measured": 2,
+    "train_controls_are_exact_recall_not_generalisation": true,
+    "train_controls_correct": 6,
+    "train_controls_denominator": 6,
+    "zero_to_zero": false,
+    "arm_a_unchanged_by_training_rows": 2,
+    "arm_b_agrees_with_cold_rows": 0,
+    "arm_b_overload_check": "если бы плечо B совпало с холодной панелью построчно, это означало бы вызов не той перегрузки; фактическое совпадение записано в поле arm_b_agrees_with_cold_rows"
+  },
+  "memory": {
+    "rows_before": 0,
+    "rows_after": 6,
+    "fingerprint_before": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "fingerprint_after": "9198d91125e5e87e9bb696fdb9923e9859556c1ae7c81b0b5590c921ac414d1b",
+    "fingerprint_changed": true,
+    "neural_weight_updates": 0,
+    "layers": "нейронной модели нет; обучается память размеченных примеров, слоёв у неё не существует"
+  },
+  "budget": {
+    "fits_assigned": 1,
+    "fits_actual": 1,
+    "lessons_assigned": 6,
+    "lessons_actual": 6,
+    "calls_assigned": 12,
+    "calls_actual_in_budget": 12,
+    "calls_over_budget": 4,
+    "over_budget_groups": [
+      {
+        "group": "сверх бюджета, группа 1",
+        "calls": 2,
+        "reason": "обязательный контроль «тема обязана исходить из обученной памяти, а не из номера куска». Паспорт требует этот контроль, но способа не даёт и обращений под него не выделяет; способ назначил архитектор родительской сессии — перестановка признаков кусков"
+      },
+      {
+        "group": "сверх бюджета, группа 2",
+        "calls": 2,
+        "reason": "симметричная проверка к предупреждению тридцать третьего опыта: показать ИЗМЕРЕНИЕМ, а не чтением кода, что исходный путь разметки не зависит от обучения классификатора проекта 29. Бюджетная строка паспорта такой проверки не предусматривает"
+      }
+    ],
+    "card_defect": "бюджетная строка паспорта считает только уроки и предсказания плеч и не предусматривает обращений под обязательные контроли договоров 30 и 32. Это четвёртая карточка подряд с тем же дефектом: он отмечен тридцать шестым, тридцать седьмым и теперь тридцать восьмым опытом"
+  },
+  "operations_outside_the_call_counter": {
+    "preparation_compiler_calls": 5,
+    "preparation_compiler_meaning": "обращения к продуктовому компилятору подсказок: одно диагностическое на полный текст и по одному на каждый назначенный кусок в каждом из двух прогонов плеча A. Обращениями сравниваемых плеч они не являются",
+    "private_field_reads": 3,
+    "storage_save_calls": 0,
+    "storage_load_calls": 0,
+    "logger_log_calls": 0
+  },
+  "cost": {
+    "train_milliseconds": 3.1225,
+    "train_allocated_bytes": 640,
+    "process_peak_working_set_bytes": 38133760,
+    "order_note": "порядок плеч закреплён: A_ДО_ОБУЧЕНИЯ -> ХОЛОДНО -> обучение -> A -> B -> контроли -> перестановка. Поэтому разницу во времени между плечами фактору приписывать нельзя: первое обращение каждого пути несёт разовые затраты первого исполнения"
+  },
+  "boundary": {
+    "feature_extraction_from_arbitrary_code_not_claimed": "извлечение этих числовых признаков из произвольного кода опытом НЕ заявлено: признаки кусков назначены паспортом как постоянные и одинаковы до и после обучения",
+    "generalisation_not_measured": "наборы признаков панели буквально совпадают с обучающими строками, поэтому верный ответ плеча B — точный возврат выученного, а не способность отвечать на новые признаки",
+    "segmentation_not_measured": "границы кусков назначены паспортом, а не найдены механизмом; качество сегментации этим опытом не измеряется",
+    "length_metric_not_measured": "метрика длины подсказки из названия карточки в этом подслучае не измерялась вовсе",
+    "confidence_of_arm_b_not_measured": "обученная перегрузка уверенности не производит; в выходном объекте плеча B это поле заполнено нулём как признаком отсутствия, а не измеренным значением",
+    "other_subcases_not_measured": "остальные подслучаи карточки P38 этим прогоном не затрагивались"
+  },
+  "started_utc": "2026-10-29T18:29:24.3230966Z",
+  "finished_utc": "2026-10-29T18:29:25.0277571Z"
+}

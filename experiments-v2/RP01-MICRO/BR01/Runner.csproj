@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Separate generated-file roots per arm so arm A and arm B never share obj/bin state. -->
+  <PropertyGroup>
+    <BaseIntermediateOutputPath>C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/BR01/obj/$(Variant)/</BaseIntermediateOutputPath>
+    <MSBuildProjectExtensionsPath>C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/BR01/obj/$(Variant)/</MSBuildProjectExtensionsPath>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <!-- Console host for the measured A/B pair; no product reference is needed. -->
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>BpeRealizedRunner</AssemblyName>
+    <RootNamespace>BpeRealizedRunner</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <!-- Only the files listed below are compiled; no wildcard pickup. -->
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <EnableDefaultItems>false</EnableDefaultItems>
+    <OutputPath>C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/BR01/bin/$(Variant)/Release/net9.0/</OutputPath>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <AppendRuntimeIdentifierToOutputPath>false</AppendRuntimeIdentifierToOutputPath>
+    <!-- The compiled arm label is baked in so a mislabelled run-arm call fails loudly. -->
+    <DefineConstants>$(DefineConstants);VARIANT_$(Variant)</DefineConstants>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Host entry point with the measurement protocol. -->
+    <Compile Include="Program.cs" />
+    <!-- Unmodified pre-tokenizer source shared by both arms. -->
+    <Compile Include="common/RegexSplitter.cs" />
+    <!-- Exactly one arm copy of the tokenizer under test. -->
+    <Compile Include="$(Variant)/BpeTokenizer.cs" />
+  </ItemGroup>
+
+</Project>

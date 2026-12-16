@@ -1,0 +1,156 @@
+{
+  "planned": {
+    "train_accepted": 2,
+    "presentations": 12,
+    "execute_async": 12,
+    "train_refused_cold": 3,
+    "verifier_calls": 4
+  },
+  "actual": {
+    "train_accepted": 2,
+    "train_refused": 3,
+    "presentations": 12,
+    "execute_async": 12,
+    "verifier_calls": 4,
+    "entries": [
+      {
+        "call": "KnnLogicalUnit.Train",
+        "outcome": "отказ",
+        "unit": "P112-COLD-NO-POLICY",
+        "error_code": "KNN_ANSWER_SNAPSHOT_DEFAULT_POLICY_REQUIRED",
+        "lessons": 0,
+        "purpose": "холодное наблюдение: обучение без явной политики владения ответом"
+      },
+      {
+        "call": "KnnLogicalUnit.Train",
+        "outcome": "отказ",
+        "unit": "P112-ARM-A",
+        "error_code": "TRAINING_EXAMPLES_REQUIRED",
+        "lessons": 0,
+        "purpose": "холодное наблюдение: пустой набор уроков плеча A"
+      },
+      {
+        "call": "KnnLogicalUnit.Train",
+        "outcome": "отказ",
+        "unit": "P112-ARM-B",
+        "error_code": "TRAINING_EXAMPLES_REQUIRED",
+        "lessons": 0,
+        "purpose": "холодное наблюдение: пустой набор уроков плеча B"
+      },
+      {
+        "call": "MaterialLedgerVerifier.Verify",
+        "ledger": "честная ведомость плеча A",
+        "trains": 0,
+        "executes": 0
+      },
+      {
+        "call": "KnnLogicalUnit.Train",
+        "outcome": "принято",
+        "unit": "P112-ARM-A",
+        "lessons": 6,
+        "purpose": "обучение плеча A"
+      },
+      {
+        "call": "KnnLogicalUnit.ExecuteAsync",
+        "unit": "P112-ARM-A",
+        "row": "P112-POOL-07-g3B",
+        "purpose": "вопрос части DEV"
+      },
+      {
+        "call": "KnnLogicalUnit.ExecuteAsync",
+        "unit": "P112-ARM-A",
+        "row": "P112-POOL-08-g4B",
+        "purpose": "вопрос части DEV"
+      },
+      {
+        "call": "KnnLogicalUnit.ExecuteAsync",
+        "unit": "P112-ARM-A",
+        "row": "P112-TEST-01-g5",
+        "purpose": "вопрос части TEST"
+      },
+      {
+        "call": "KnnLogicalUnit.ExecuteAsync",
+        "unit": "P112-ARM-A",
+        "row": "P112-TEST-02-g5",
+        "purpose": "вопрос части TEST"
+      },
+      {
+        "call": "KnnLogicalUnit.ExecuteAsync",
+        "unit": "P112-ARM-A",
+        "row": "P112-TEST-03-g5",
+        "purpose": "вопрос части TEST"
+      },
+      {
+        "call": "KnnLogicalUnit.ExecuteAsync",
+        "unit": "P112-ARM-A",
+        "row": "P112-TEST-04-g5",
+        "purpose": "вопрос части TEST"
+      },
+      {
+        "call": "MaterialLedgerVerifier.Verify",
+        "ledger": "честная ведомость плеча B",
+        "trains": 0,
+        "executes": 0
+      },
+      {
+        "call": "KnnLogicalUnit.Train",
+        "outcome": "принято",
+        "unit": "P112-ARM-B",
+        "lessons": 6,
+        "purpose": "обучение плеча B"
+      },
+      {
+        "call": "KnnLogicalUnit.ExecuteAsync",
+        "unit": "P112-ARM-B",
+        "row": "P112-POOL-04-g4R",
+        "purpose": "вопрос части DEV"
+      },
+      {
+        "call": "KnnLogicalUnit.ExecuteAsync",
+        "unit": "P112-ARM-B",
+        "row": "P112-POOL-08-g4B",
+        "purpose": "вопрос части DEV"
+      },
+      {
+        "call": "KnnLogicalUnit.ExecuteAsync",
+        "unit": "P112-ARM-B",
+        "row": "P112-TEST-01-g5",
+        "purpose": "вопрос части TEST"
+      },
+      {
+        "call": "KnnLogicalUnit.ExecuteAsync",
+        "unit": "P112-ARM-B",
+        "row": "P112-TEST-02-g5",
+        "purpose": "вопрос части TEST"
+      },
+      {
+        "call": "KnnLogicalUnit.ExecuteAsync",
+        "unit": "P112-ARM-B",
+        "row": "P112-TEST-03-g5",
+        "purpose": "вопрос части TEST"
+      },
+      {
+        "call": "KnnLogicalUnit.ExecuteAsync",
+        "unit": "P112-ARM-B",
+        "row": "P112-TEST-04-g5",
+        "purpose": "вопрос части TEST"
+      },
+      {
+        "call": "MaterialLedgerVerifier.Verify",
+        "ledger": "испорченная ведомость: подмена семьи одной строки",
+        "trains": 0,
+        "executes": 0
+      },
+      {
+        "call": "MaterialLedgerVerifier.Verify",
+        "ledger": "испорченная ведомость: псевдоним строки экзамена внутри обучения",
+        "trains": 0,
+        "executes": 0
+      }
+    ]
+  },
+  "budget_exact": true,
+  "extra_operations": [],
+  "warmups": 0,
+  "retrain_for_recovery": 0
+}

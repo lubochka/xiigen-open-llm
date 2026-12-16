@@ -1,0 +1,67 @@
+{
+  "discriminating_input": {
+    "row_id": "E2",
+    "bits": "1100000",
+    "human": "официальная документация по нужной теме и больше ничего",
+    "gold_from_card": "HIGH",
+    "arm_A_answer": "LOW",
+    "arm_A_score": 0.08499999999999996,
+    "arm_A_score_breakdown": "0,35 за официальную документацию + 0,10 за совпадение темы − 0,365 штрафа за давность 365 дней = 0,085; порог MEDIUM равен 0,30",
+    "arm_B_answer": "HIGH",
+    "arm_B_why": "строка лежит в памяти примеров под меткой HIGH на расстоянии 0",
+    "bits_over_seven_reference_only": 0.2857142857142857
+  },
+  "second_discriminating_row": {
+    "row_id": "E5",
+    "bits": "0101100",
+    "gold": "MEDIUM",
+    "arm_A_answer": "LOW",
+    "arm_A_score": 0.25,
+    "arm_B_answer": "MEDIUM",
+    "note": "второй разошедшийся ряд, паспортом отдельно не назначенный"
+  },
+  "constant_answer_ceiling": {
+    "all9": 3,
+    "exact6": 2,
+    "new3": 1,
+    "arm_A_all9": 7,
+    "arm_B_all9": 9,
+    "arm_A_new3": 3,
+    "arm_B_new3": 3,
+    "arm_A_exceeds_ceiling_all9": true,
+    "arm_B_exceeds_ceiling_all9": true,
+    "arm_A_exceeds_ceiling_new3": true,
+    "arm_B_exceeds_ceiling_new3": true
+  },
+  "retention_check": {
+    "intervention_into_memory_performed": false,
+    "note": "в назначенном бюджете нет вмешательства в память примеров (перестановки меток, удаления, подмены), поэтому проверка удержания после вмешательства неприменима и не выполнялась"
+  },
+  "over_budget_controls": [
+    {
+      "control": "отрицательный контроль: изменено только словесное описание источника",
+      "queries": 2,
+      "why_required": "паспорт D01 требует этот контроль; его нет в назначенном числе 21",
+      "bits_unchanged": true,
+      "arm_A_before": "LOW",
+      "arm_A_after": "LOW",
+      "arm_A_score_before": 0.08499999999999996,
+      "arm_A_score_after": 0.08499999999999996,
+      "arm_A_unchanged": true,
+      "arm_B_before": "HIGH",
+      "arm_B_after": "HIGH",
+      "arm_B_unchanged": true,
+      "structural_note": "Ни одна из двух скопированных подписей не принимает текст: плечо A получает семь значений признаков, плечо B — ту же запись признаков. Описание физически не доходит до расчёта; измерение это подтверждает, а не заменяет."
+    },
+    {
+      "control": "буквальное чтение профиля D01 для различающего входа: official и domain истинны, давность 0, ссылок 0",
+      "queries": 2,
+      "why_required": "Профиль D01 паспорта прямо называет для этой записи давность 0 и популярность 0 и ожидает сумму .45 -> MEDIUM. Разметка семи разрядов задания при recent=0 даёт давность 365 дней. Оба чтения измерены и показаны рядом.",
+      "arm_A_score": 0.44999999999999996,
+      "arm_A_answer": "MEDIUM",
+      "arm_A_matches_card_expectation_045_medium": true,
+      "arm_B_answer": "HIGH",
+      "gold_from_card": "HIGH"
+    }
+  ]
+}

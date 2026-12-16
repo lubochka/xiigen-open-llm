@@ -1,0 +1,329 @@
+{
+  "experimentId": "WIKI-FEATURES-ONCE-01",
+  "arm": "B",
+  "runtimeStatus": "MEASURED_NATIVE_SOURCE_COPY",
+  "coreCommit": "ab583032562d6656de9dd5ca6fa0a325fd4b1f30",
+  "fixtureSha256": "e684017bcf44cb96c2951e2a49926d08cc9a869f38e5f229bedcda8cc23f8210",
+  "executionUtc": "2026-10-22T08:57:14.9114921+00:00",
+  "nativeConsumerReference": "ProjectWikiRequestRoutingTrainingRunner -\u003E RouteForEvaluation (source call chain; the host directly calls the same learner/reader)",
+  "scope": "cost of native lexical router Train: features built once per Train call instead of every epoch; local fresh training and native held-out reader; no product routing claim",
+  "framework": ".NET 9.0.18",
+  "os": "Microsoft Windows 10.0.26300",
+  "architecture": "X64",
+  "observedTrainingRows": 8,
+  "observedExamRows": 4,
+  "nativeEpochCount": 18,
+  "rawTrainCalls": 2,
+  "nonemptyTrainCalls": 1,
+  "rowPresentations": 144,
+  "modelUpdateCount": 7,
+  "evaluationReaderCalls": 8,
+  "initialState": {
+    "labels": [
+      "ProjectWikiRequestRouterTraining",
+      "NegativeDpoTraining",
+      "ProjectValidation",
+      "AnswerComposerTraining",
+      "DocumentationGeneratorTraining",
+      "CodeTraceTraining",
+      "EntityImpactTraining",
+      "DocumentationBuild",
+      "StackVersionTraining",
+      "AnswerVerifierTraining",
+      "TraceAggregatorTraining",
+      "QueryPlanningTraining",
+      "ContextRoutingTraining",
+      "WikiQuestionAnswer",
+      "NotProjectWiki"
+    ],
+    "biases": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "featureCount": 0,
+    "allZero": true,
+    "stateSha256": "68d955181059b3b4962ecbdfbb5a11b726a85cb003bfac34bc5022a3652952aa"
+  },
+  "trainedState": {
+    "labels": [
+      "ProjectWikiRequestRouterTraining",
+      "NegativeDpoTraining",
+      "ProjectValidation",
+      "AnswerComposerTraining",
+      "DocumentationGeneratorTraining",
+      "CodeTraceTraining",
+      "EntityImpactTraining",
+      "DocumentationBuild",
+      "StackVersionTraining",
+      "AnswerVerifierTraining",
+      "TraceAggregatorTraining",
+      "QueryPlanningTraining",
+      "ContextRoutingTraining",
+      "WikiQuestionAnswer",
+      "NotProjectWiki"
+    ],
+    "featureCount": 264,
+    "parameterCount": 3975,
+    "nonzeroParameterCount": 590,
+    "stateSha256": "e81f918fd69a627c474fd546b3c36e342ef63eadf1b611d674db6db90ef74c59",
+    "stateChanged": true,
+    "snapshotBytes": 59834,
+    "snapshotMetadataTrainingRowCount": 0,
+    "snapshotMetadataExplanation": "Native missing-gate metadata stays zero; actual training row count is observedTrainingRows.",
+    "publishAllowed": false
+  },
+  "costs": {
+    "nonemptyTrainWallMilliseconds": 10.539,
+    "nonemptyTrainElapsedTicks": 105390,
+    "stopwatchFrequency": 10000000,
+    "nonemptyTrainCpuMilliseconds": 0,
+    "nonemptyTrainAllocatedBytesCurrentThread": 150656,
+    "managedHeapBefore": 1364632,
+    "managedHeapAfter": 1513744,
+    "wholeProcessPeakWorkingSetBytes": 34603008,
+    "limitation": "One short fresh process per arm; timing includes cold helper/JIT costs and is noisy. PeakWorkingSet covers the process, not the training phase."
+  },
+  "before": {
+    "metrics": {
+      "rows": 4,
+      "correctSelected": 0,
+      "wrongSelected": 0,
+      "deferred": 4,
+      "correctSelectedRate": 0,
+      "wrongSelectedRate": 0,
+      "deferredRate": 1,
+      "routeLabelMatchesIgnoringStatusDiagnostic": 0
+    },
+    "rows": [
+      {
+        "id": "C-Q1",
+        "group": "code_trace",
+        "prompt": "Train the code trace builder on source calls from ParseInvoice to SaveInvoice.",
+        "expectedRouteKind": "CodeTraceTraining",
+        "expectedTargetUnitId": "code-trace-builder-unit",
+        "actualRouteKind": "NotProjectWiki",
+        "actualTargetUnitId": "main-orchestrator",
+        "decisionStatus": "NeedsSecondPass",
+        "confidenceDiagnostic": 0,
+        "topTwoMarginDiagnostic": 0,
+        "warnings": [
+          "request_routing_model_untrained"
+        ],
+        "correctSelected": false,
+        "wrongSelected": false,
+        "deferred": true,
+        "routeLabelMatchesIgnoringStatus": false
+      },
+      {
+        "id": "C-Q2",
+        "group": "code_trace",
+        "prompt": "Improve code trace training using the request handler source call edges.",
+        "expectedRouteKind": "CodeTraceTraining",
+        "expectedTargetUnitId": "code-trace-builder-unit",
+        "actualRouteKind": "NotProjectWiki",
+        "actualTargetUnitId": "main-orchestrator",
+        "decisionStatus": "NeedsSecondPass",
+        "confidenceDiagnostic": 0,
+        "topTwoMarginDiagnostic": 0,
+        "warnings": [
+          "request_routing_model_untrained"
+        ],
+        "correctSelected": false,
+        "wrongSelected": false,
+        "deferred": true,
+        "routeLabelMatchesIgnoringStatus": false
+      },
+      {
+        "id": "C-Q3",
+        "group": "wiki_answer",
+        "prompt": "Answer the project wiki question about invoice validation responsibilities.",
+        "expectedRouteKind": "WikiQuestionAnswer",
+        "expectedTargetUnitId": "project-local-wiki-orchestrator",
+        "actualRouteKind": "NotProjectWiki",
+        "actualTargetUnitId": "main-orchestrator",
+        "decisionStatus": "NeedsSecondPass",
+        "confidenceDiagnostic": 0,
+        "topTwoMarginDiagnostic": 0,
+        "warnings": [
+          "request_routing_model_untrained"
+        ],
+        "correctSelected": false,
+        "wrongSelected": false,
+        "deferred": true,
+        "routeLabelMatchesIgnoringStatus": false
+      },
+      {
+        "id": "C-Q4",
+        "group": "wiki_answer",
+        "prompt": "Use project wiki evidence to answer the question about customer updates.",
+        "expectedRouteKind": "WikiQuestionAnswer",
+        "expectedTargetUnitId": "project-local-wiki-orchestrator",
+        "actualRouteKind": "NotProjectWiki",
+        "actualTargetUnitId": "main-orchestrator",
+        "decisionStatus": "NeedsSecondPass",
+        "confidenceDiagnostic": 0,
+        "topTwoMarginDiagnostic": 0,
+        "warnings": [
+          "request_routing_model_untrained"
+        ],
+        "correctSelected": false,
+        "wrongSelected": false,
+        "deferred": true,
+        "routeLabelMatchesIgnoringStatus": false
+      }
+    ]
+  },
+  "after": {
+    "metrics": {
+      "rows": 4,
+      "correctSelected": 4,
+      "wrongSelected": 0,
+      "deferred": 0,
+      "correctSelectedRate": 1,
+      "wrongSelectedRate": 0,
+      "deferredRate": 0,
+      "routeLabelMatchesIgnoringStatusDiagnostic": 4
+    },
+    "rows": [
+      {
+        "id": "C-Q1",
+        "group": "code_trace",
+        "prompt": "Train the code trace builder on source calls from ParseInvoice to SaveInvoice.",
+        "expectedRouteKind": "CodeTraceTraining",
+        "expectedTargetUnitId": "code-trace-builder-unit",
+        "actualRouteKind": "CodeTraceTraining",
+        "actualTargetUnitId": "code-trace-builder-unit",
+        "decisionStatus": "Selected",
+        "confidenceDiagnostic": 0.9131705672206922,
+        "topTwoMarginDiagnostic": 0.34958483092206005,
+        "warnings": [],
+        "correctSelected": true,
+        "wrongSelected": false,
+        "deferred": false,
+        "routeLabelMatchesIgnoringStatus": true
+      },
+      {
+        "id": "C-Q2",
+        "group": "code_trace",
+        "prompt": "Improve code trace training using the request handler source call edges.",
+        "expectedRouteKind": "CodeTraceTraining",
+        "expectedTargetUnitId": "code-trace-builder-unit",
+        "actualRouteKind": "CodeTraceTraining",
+        "actualTargetUnitId": "code-trace-builder-unit",
+        "decisionStatus": "Selected",
+        "confidenceDiagnostic": 0.896643663439551,
+        "topTwoMarginDiagnostic": 0.24908708399450114,
+        "warnings": [],
+        "correctSelected": true,
+        "wrongSelected": false,
+        "deferred": false,
+        "routeLabelMatchesIgnoringStatus": true
+      },
+      {
+        "id": "C-Q3",
+        "group": "wiki_answer",
+        "prompt": "Answer the project wiki question about invoice validation responsibilities.",
+        "expectedRouteKind": "WikiQuestionAnswer",
+        "expectedTargetUnitId": "project-local-wiki-orchestrator",
+        "actualRouteKind": "WikiQuestionAnswer",
+        "actualTargetUnitId": "project-local-wiki-orchestrator",
+        "decisionStatus": "Selected",
+        "confidenceDiagnostic": 0.873445444240434,
+        "topTwoMarginDiagnostic": 0.12929049529308048,
+        "warnings": [],
+        "correctSelected": true,
+        "wrongSelected": false,
+        "deferred": false,
+        "routeLabelMatchesIgnoringStatus": true
+      },
+      {
+        "id": "C-Q4",
+        "group": "wiki_answer",
+        "prompt": "Use project wiki evidence to answer the question about customer updates.",
+        "expectedRouteKind": "WikiQuestionAnswer",
+        "expectedTargetUnitId": "project-local-wiki-orchestrator",
+        "actualRouteKind": "WikiQuestionAnswer",
+        "actualTargetUnitId": "project-local-wiki-orchestrator",
+        "decisionStatus": "Selected",
+        "confidenceDiagnostic": 0.8581786070844133,
+        "topTwoMarginDiagnostic": 0.0542570429079874,
+        "warnings": [],
+        "correctSelected": true,
+        "wrongSelected": false,
+        "deferred": false,
+        "routeLabelMatchesIgnoringStatus": true
+      }
+    ]
+  },
+  "deltaAfterMinusBefore": {
+    "correctSelected": 4,
+    "wrongSelected": 0,
+    "deferred": -4,
+    "correctSelectedRate": 1,
+    "wrongSelectedRate": 0,
+    "deferredRate": -1
+  },
+  "groups": [
+    {
+      "group": "code_trace",
+      "before": {
+        "rows": 2,
+        "correctSelected": 0,
+        "wrongSelected": 0,
+        "deferred": 2,
+        "correctSelectedRate": 0,
+        "wrongSelectedRate": 0,
+        "deferredRate": 1,
+        "routeLabelMatchesIgnoringStatusDiagnostic": 0
+      },
+      "after": {
+        "rows": 2,
+        "correctSelected": 2,
+        "wrongSelected": 0,
+        "deferred": 0,
+        "correctSelectedRate": 1,
+        "wrongSelectedRate": 0,
+        "deferredRate": 0,
+        "routeLabelMatchesIgnoringStatusDiagnostic": 2
+      }
+    },
+    {
+      "group": "wiki_answer",
+      "before": {
+        "rows": 2,
+        "correctSelected": 0,
+        "wrongSelected": 0,
+        "deferred": 2,
+        "correctSelectedRate": 0,
+        "wrongSelectedRate": 0,
+        "deferredRate": 1,
+        "routeLabelMatchesIgnoringStatusDiagnostic": 0
+      },
+      "after": {
+        "rows": 2,
+        "correctSelected": 2,
+        "wrongSelected": 0,
+        "deferred": 0,
+        "correctSelectedRate": 1,
+        "wrongSelectedRate": 0,
+        "deferredRate": 0,
+        "routeLabelMatchesIgnoringStatusDiagnostic": 2
+      }
+    }
+  ],
+  "successRule": "Any measured improvement in a useful metric counts as success for that metric and this domain. Accuracy growth is not required. Regressions must be reported beside improvements. Mechanism-only counters and missing-gate confidence are diagnostic, not standalone useful-quality gains.",
+  "productionEligibility": "NOT_EVALUATED_NOT_PUBLISHABLE"
+}

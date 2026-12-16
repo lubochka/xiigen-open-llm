@@ -1,0 +1,214 @@
+{
+  "mode": "REPLAY_READ_ONLY",
+  "configuration": {
+    "network": "ProbeNeuralNetwork 22 -> 32 -> 22",
+    "seed": 42,
+    "learning_rate": 0.05,
+    "epochs": 200,
+    "pairs_per_epoch": 12,
+    "updates_per_arm": 2400,
+    "updates_total": 4800,
+    "heavy_weight": 10,
+    "weighted_files": [
+      "f1",
+      "f3"
+    ],
+    "weight_multiplies_gradient_once": true,
+    "row_repeated_n_times": false,
+    "predicate_dictionary": [
+      "NULL_CHECK",
+      "RETURN",
+      "LOAD",
+      "SAVE",
+      "CALL",
+      "AWAIT"
+    ]
+  },
+  "train_pairs": [
+    {
+      "order": 0,
+      "File": "f1",
+      "Project": "A",
+      "Input": 0,
+      "input_name": "NULL_CHECK",
+      "Gold": 1,
+      "gold_name": "RETURN",
+      "weight_arm_A": 1,
+      "weight_arm_B": 10,
+      "InWeightedGroup": true
+    },
+    {
+      "order": 1,
+      "File": "f1",
+      "Project": "A",
+      "Input": 1,
+      "input_name": "RETURN",
+      "Gold": 0,
+      "gold_name": "NULL_CHECK",
+      "weight_arm_A": 1,
+      "weight_arm_B": 10,
+      "InWeightedGroup": true
+    },
+    {
+      "order": 2,
+      "File": "f1",
+      "Project": "A",
+      "Input": 0,
+      "input_name": "NULL_CHECK",
+      "Gold": 1,
+      "gold_name": "RETURN",
+      "weight_arm_A": 1,
+      "weight_arm_B": 10,
+      "InWeightedGroup": true
+    },
+    {
+      "order": 3,
+      "File": "f2",
+      "Project": "A",
+      "Input": 2,
+      "input_name": "LOAD",
+      "Gold": 3,
+      "gold_name": "SAVE",
+      "weight_arm_A": 1,
+      "weight_arm_B": 1,
+      "InWeightedGroup": false
+    },
+    {
+      "order": 4,
+      "File": "f2",
+      "Project": "A",
+      "Input": 3,
+      "input_name": "SAVE",
+      "Gold": 2,
+      "gold_name": "LOAD",
+      "weight_arm_A": 1,
+      "weight_arm_B": 1,
+      "InWeightedGroup": false
+    },
+    {
+      "order": 5,
+      "File": "f2",
+      "Project": "A",
+      "Input": 2,
+      "input_name": "LOAD",
+      "Gold": 3,
+      "gold_name": "SAVE",
+      "weight_arm_A": 1,
+      "weight_arm_B": 1,
+      "InWeightedGroup": false
+    },
+    {
+      "order": 6,
+      "File": "f3",
+      "Project": "B",
+      "Input": 0,
+      "input_name": "NULL_CHECK",
+      "Gold": 3,
+      "gold_name": "SAVE",
+      "weight_arm_A": 1,
+      "weight_arm_B": 10,
+      "InWeightedGroup": true
+    },
+    {
+      "order": 7,
+      "File": "f3",
+      "Project": "B",
+      "Input": 3,
+      "input_name": "SAVE",
+      "Gold": 0,
+      "gold_name": "NULL_CHECK",
+      "weight_arm_A": 1,
+      "weight_arm_B": 10,
+      "InWeightedGroup": true
+    },
+    {
+      "order": 8,
+      "File": "f3",
+      "Project": "B",
+      "Input": 0,
+      "input_name": "NULL_CHECK",
+      "Gold": 3,
+      "gold_name": "SAVE",
+      "weight_arm_A": 1,
+      "weight_arm_B": 10,
+      "InWeightedGroup": true
+    },
+    {
+      "order": 9,
+      "File": "f4",
+      "Project": "B",
+      "Input": 4,
+      "input_name": "CALL",
+      "Gold": 5,
+      "gold_name": "AWAIT",
+      "weight_arm_A": 1,
+      "weight_arm_B": 1,
+      "InWeightedGroup": false
+    },
+    {
+      "order": 10,
+      "File": "f4",
+      "Project": "B",
+      "Input": 5,
+      "input_name": "AWAIT",
+      "Gold": 4,
+      "gold_name": "CALL",
+      "weight_arm_A": 1,
+      "weight_arm_B": 1,
+      "InWeightedGroup": false
+    },
+    {
+      "order": 11,
+      "File": "f4",
+      "Project": "B",
+      "Input": 4,
+      "input_name": "CALL",
+      "Gold": 5,
+      "gold_name": "AWAIT",
+      "weight_arm_A": 1,
+      "weight_arm_B": 1,
+      "InWeightedGroup": false
+    }
+  ],
+  "epoch_loss_trace": "не измерено: построчный след потерь по эпохам существовал только в памяти единственного прогона обучения и потерян при падении записи; повтор обучения запрещён поправкой архитектора",
+  "arm_A": {
+    "weights": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    "updates_this_process": 0,
+    "HashBefore": "9d356f4e165b89d6387af3fe42e018bcec289f40a0f5fff4c849823aae1b0e6a",
+    "HashAfter": "a66d6c124f72608414ab0173dc861ca17d62c027aa8cda0006be10572dff1c52",
+    "epochs": []
+  },
+  "arm_B": {
+    "weights": [
+      10,
+      10,
+      10,
+      1,
+      1,
+      1,
+      10,
+      10,
+      10,
+      1,
+      1,
+      1
+    ],
+    "updates_this_process": 0,
+    "HashBefore": "9d356f4e165b89d6387af3fe42e018bcec289f40a0f5fff4c849823aae1b0e6a",
+    "HashAfter": "942ed013b7ef31fa6626226ab3f5464ee996cffb9f0fef00f4235a3ace25e8f6",
+    "epochs": []
+  }
+}

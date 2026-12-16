@@ -1,0 +1,79 @@
+{
+  "honest_arm_a": {
+    "Accepted": true,
+    "CheckedRows": 8,
+    "SharedFamilyCount": 2,
+    "SharedFamilies": [
+      "g3",
+      "g4"
+    ],
+    "AliasResolvedRows": 0,
+    "Findings": []
+  },
+  "honest_arm_b": {
+    "Accepted": true,
+    "CheckedRows": 8,
+    "SharedFamilyCount": 0,
+    "SharedFamilies": [],
+    "AliasResolvedRows": 0,
+    "Findings": []
+  },
+  "corruption_controls": [
+    {
+      "Name": "подмена семьи одной строки при прежних счётчиках и заявленном разбиении",
+      "HumanMutation": "строка 'review first and implement second' объявлена семьёй g9 вместо g3",
+      "Accepted": false,
+      "ExpectedAccepted": false,
+      "MatchesExpectation": true,
+      "Verdict": {
+        "Accepted": false,
+        "CheckedRows": 8,
+        "SharedFamilyCount": 0,
+        "SharedFamilies": [],
+        "AliasResolvedRows": 0,
+        "Findings": [
+          {
+            "Code": "DECLARED_FAMILY_CONTRADICTS_CONTENT",
+            "Message": "Строка 'P112-POOL-03-g3R' объявлена семьёй 'g9', но по содержанию принадлежит семье 'g3'."
+          }
+        ]
+      }
+    },
+    {
+      "Name": "псевдоним строки внешнего экзамена внутри обучения",
+      "HumanMutation": "строка экзамена 'Before implementing code, review it' добавлена в обучение под новым именем, в нижнем регистре и без запятой",
+      "Accepted": false,
+      "ExpectedAccepted": false,
+      "MatchesExpectation": true,
+      "Verdict": {
+        "Accepted": false,
+        "CheckedRows": 8,
+        "SharedFamilyCount": 0,
+        "SharedFamilies": [],
+        "AliasResolvedRows": 1,
+        "Findings": [
+          {
+            "Code": "ALIAS_CONTENT_RESOLVED",
+            "Message": "Строка 'P112-TRAIN-07-NEWNAME' узнана только по приведённому тексту: это тот же материал, что 'P112-TEST-01-g5' (семья g5)."
+          },
+          {
+            "Code": "DECLARED_FAMILY_CONTRADICTS_CONTENT",
+            "Message": "Строка 'P112-TRAIN-07-NEWNAME' объявлена семьёй 'g3', но по содержанию принадлежит семье 'g5'."
+          },
+          {
+            "Code": "DECLARED_LABEL_CONTRADICTS_CONTENT",
+            "Message": "Строка 'P112-TRAIN-07-NEWNAME' объявлена меткой 'B', но по содержанию её метка 'R'."
+          },
+          {
+            "Code": "EXTERNAL_TEST_CONTENT_INSIDE_TRAIN_OR_DEV",
+            "Message": "Строка 'P112-TRAIN-07-NEWNAME' в части 'TRAIN' содержит материал внешнего экзамена ('P112-TEST-01-g5')."
+          },
+          {
+            "Code": "TRAIN_FAMILY_SET_CLAIM_MISMATCH",
+            "Message": "Заявленные семьи обучения [g1, g2, g3] не совпали с определёнными по содержанию [g1, g2, g3, g5]."
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,296 @@
+{
+  "experiment": "P36-PRIMARY-01",
+  "subcase": "P36.1",
+  "verification_profile": "D07",
+  "verification_profile_assigned_by": "архитектор родительской сессии, не карточка",
+  "question": "стирает ли доучивание одним уроком то, что было выучено раньше",
+  "unit": {
+    "type": "AgentAlgorithms.PredicateDatasetRouter",
+    "file": "22.AgentAlgorithms/Context/PredicateDatasetRouter.cs",
+    "writer": "продуктовый Train, строка 25; он очищает память целиком, строка 27",
+    "reader": "продуктовый Predict, строка 31",
+    "copied_product_lines": 0,
+    "copied_note": "узкой копии продуктового кода в этом опыте нет вовсе: оба плеча вызывают один и тот же продуктовый Train и один и тот же продуктовый Predict, различается только переданный список уроков"
+  },
+  "label_positions": {
+    "source": "открытый продуктовый перечень PredicateDatasetRouter.DatasetNames, строки 12-13",
+    "order": [
+      "Generic",
+      "CSharp",
+      "TypeScript",
+      "BugFix",
+      "Orchestration",
+      "Tests"
+    ],
+    "CSharp": 1,
+    "BugFix": 3,
+    "Tests": 5,
+    "encoding": "единственная истина в позиции своей корзины, вектор длины 6"
+  },
+  "configuration": {
+    "k_assigned": 1,
+    "k_read_from_cold_instance": 1,
+    "dataset_count_read_from_cold_instance": 6,
+    "arm_a_k": 1,
+    "arm_b_k": 1,
+    "same_configuration_in_both_arms": true
+  },
+  "lessons": {
+    "setup": [
+      "признаки [10] → CSharp",
+      "признаки [20] → BugFix"
+    ],
+    "arm_a_second_call": [
+      "признаки [30] → Tests"
+    ],
+    "arm_b_second_call": [
+      "признаки [10] → CSharp",
+      "признаки [20] → BugFix",
+      "признаки [30] → Tests"
+    ]
+  },
+  "panel": [
+    {
+      "query": "[10]",
+      "gold_mask": "010000",
+      "gold_human": "CSharp"
+    },
+    {
+      "query": "[20]",
+      "gold_mask": "000100",
+      "gold_human": "BugFix"
+    },
+    {
+      "query": "[30]",
+      "gold_mask": "000001",
+      "gold_human": "Tests"
+    }
+  ],
+  "cold_instance": {
+    "memory_rows": 0,
+    "memory_fingerprint": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "note": "продуктовый API допускает холодный экземпляр: при пустой памяти Predict возвращает ветку строк 33-34 «все корзины истинны». Это настоящий ответ продукта, а не выдуманный вызов"
+  },
+  "before_panels": {
+    "arm_a_correct": 2,
+    "arm_b_correct": 2,
+    "denominator": 3,
+    "identical_answers": true,
+    "note": "обе панели «до» сняты на одинаково настроенных плечах; их совпадение и есть доказательство единственности фактора — до второго обучения плечи неразличимы"
+  },
+  "qualified_before_intervention": {
+    "qualified": true,
+    "arm_a": 2,
+    "arm_b": 2,
+    "note": "договор 30, раздел 2: для сравнения удержания навык обязан быть подтверждён ДО вмешательства"
+  },
+  "all_predictions_before_second_training": [
+    {
+      "Index": 1,
+      "Arm": "ХОЛОДНО",
+      "Moment": "до любого обучения",
+      "Query": "[10]",
+      "GoldMask": "010000",
+      "GoldHuman": "CSharp",
+      "AnswerMask": "111111",
+      "AnswerHuman": "все корзины истинны (ветка пустой памяти продукта)",
+      "Match": false,
+      "MemoryRowsAtPanel": 0,
+      "MemoryFingerprintAtPanel": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "DiagnosticDistances": [],
+      "DiagnosticNearest": "памяти нет: продукт возвращает ветку пустой памяти",
+      "DiagnosticTieAmongNearest": false,
+      "ElapsedMs": 20.4293
+    },
+    {
+      "Index": 2,
+      "Arm": "ХОЛОДНО",
+      "Moment": "до любого обучения",
+      "Query": "[20]",
+      "GoldMask": "000100",
+      "GoldHuman": "BugFix",
+      "AnswerMask": "111111",
+      "AnswerHuman": "все корзины истинны (ветка пустой памяти продукта)",
+      "Match": false,
+      "MemoryRowsAtPanel": 0,
+      "MemoryFingerprintAtPanel": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "DiagnosticDistances": [],
+      "DiagnosticNearest": "памяти нет: продукт возвращает ветку пустой памяти",
+      "DiagnosticTieAmongNearest": false,
+      "ElapsedMs": 0.0083
+    },
+    {
+      "Index": 3,
+      "Arm": "ХОЛОДНО",
+      "Moment": "до любого обучения",
+      "Query": "[30]",
+      "GoldMask": "000001",
+      "GoldHuman": "Tests",
+      "AnswerMask": "111111",
+      "AnswerHuman": "все корзины истинны (ветка пустой памяти продукта)",
+      "Match": false,
+      "MemoryRowsAtPanel": 0,
+      "MemoryFingerprintAtPanel": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "DiagnosticDistances": [],
+      "DiagnosticNearest": "памяти нет: продукт возвращает ветку пустой памяти",
+      "DiagnosticTieAmongNearest": false,
+      "ElapsedMs": 0.0005
+    },
+    {
+      "Index": 4,
+      "Arm": "A",
+      "Moment": "до второго обучения",
+      "Query": "[10]",
+      "GoldMask": "010000",
+      "GoldHuman": "CSharp",
+      "AnswerMask": "010000",
+      "AnswerHuman": "CSharp",
+      "Match": true,
+      "MemoryRowsAtPanel": 2,
+      "MemoryFingerprintAtPanel": "7bf62cc4201276f0d63a84536d233cc8c7e8ffdc5795c7039658667243217db4",
+      "DiagnosticDistances": [
+        {
+          "Lesson": "признаки [10] → метка 010000",
+          "Distance": 0
+        },
+        {
+          "Lesson": "признаки [20] → метка 000100",
+          "Distance": 1
+        }
+      ],
+      "DiagnosticNearest": "признаки [10] → метка 010000",
+      "DiagnosticTieAmongNearest": false,
+      "ElapsedMs": 29.3823
+    },
+    {
+      "Index": 5,
+      "Arm": "A",
+      "Moment": "до второго обучения",
+      "Query": "[20]",
+      "GoldMask": "000100",
+      "GoldHuman": "BugFix",
+      "AnswerMask": "000100",
+      "AnswerHuman": "BugFix",
+      "Match": true,
+      "MemoryRowsAtPanel": 2,
+      "MemoryFingerprintAtPanel": "7bf62cc4201276f0d63a84536d233cc8c7e8ffdc5795c7039658667243217db4",
+      "DiagnosticDistances": [
+        {
+          "Lesson": "признаки [10] → метка 010000",
+          "Distance": 1
+        },
+        {
+          "Lesson": "признаки [20] → метка 000100",
+          "Distance": 0
+        }
+      ],
+      "DiagnosticNearest": "признаки [20] → метка 000100",
+      "DiagnosticTieAmongNearest": false,
+      "ElapsedMs": 0.0256
+    },
+    {
+      "Index": 6,
+      "Arm": "A",
+      "Moment": "до второго обучения",
+      "Query": "[30]",
+      "GoldMask": "000001",
+      "GoldHuman": "Tests",
+      "AnswerMask": "010000",
+      "AnswerHuman": "CSharp",
+      "Match": false,
+      "MemoryRowsAtPanel": 2,
+      "MemoryFingerprintAtPanel": "7bf62cc4201276f0d63a84536d233cc8c7e8ffdc5795c7039658667243217db4",
+      "DiagnosticDistances": [
+        {
+          "Lesson": "признаки [10] → метка 010000",
+          "Distance": 1
+        },
+        {
+          "Lesson": "признаки [20] → метка 000100",
+          "Distance": 1
+        }
+      ],
+      "DiagnosticNearest": "признаки [10] → метка 010000",
+      "DiagnosticTieAmongNearest": true,
+      "ElapsedMs": 0.0056
+    },
+    {
+      "Index": 10,
+      "Arm": "B",
+      "Moment": "до второго обучения",
+      "Query": "[10]",
+      "GoldMask": "010000",
+      "GoldHuman": "CSharp",
+      "AnswerMask": "010000",
+      "AnswerHuman": "CSharp",
+      "Match": true,
+      "MemoryRowsAtPanel": 2,
+      "MemoryFingerprintAtPanel": "7bf62cc4201276f0d63a84536d233cc8c7e8ffdc5795c7039658667243217db4",
+      "DiagnosticDistances": [
+        {
+          "Lesson": "признаки [10] → метка 010000",
+          "Distance": 0
+        },
+        {
+          "Lesson": "признаки [20] → метка 000100",
+          "Distance": 1
+        }
+      ],
+      "DiagnosticNearest": "признаки [10] → метка 010000",
+      "DiagnosticTieAmongNearest": false,
+      "ElapsedMs": 0.0144
+    },
+    {
+      "Index": 11,
+      "Arm": "B",
+      "Moment": "до второго обучения",
+      "Query": "[20]",
+      "GoldMask": "000100",
+      "GoldHuman": "BugFix",
+      "AnswerMask": "000100",
+      "AnswerHuman": "BugFix",
+      "Match": true,
+      "MemoryRowsAtPanel": 2,
+      "MemoryFingerprintAtPanel": "7bf62cc4201276f0d63a84536d233cc8c7e8ffdc5795c7039658667243217db4",
+      "DiagnosticDistances": [
+        {
+          "Lesson": "признаки [10] → метка 010000",
+          "Distance": 1
+        },
+        {
+          "Lesson": "признаки [20] → метка 000100",
+          "Distance": 0
+        }
+      ],
+      "DiagnosticNearest": "признаки [20] → метка 000100",
+      "DiagnosticTieAmongNearest": false,
+      "ElapsedMs": 0.0132
+    },
+    {
+      "Index": 12,
+      "Arm": "B",
+      "Moment": "до второго обучения",
+      "Query": "[30]",
+      "GoldMask": "000001",
+      "GoldHuman": "Tests",
+      "AnswerMask": "010000",
+      "AnswerHuman": "CSharp",
+      "Match": false,
+      "MemoryRowsAtPanel": 2,
+      "MemoryFingerprintAtPanel": "7bf62cc4201276f0d63a84536d233cc8c7e8ffdc5795c7039658667243217db4",
+      "DiagnosticDistances": [
+        {
+          "Lesson": "признаки [10] → метка 010000",
+          "Distance": 1
+        },
+        {
+          "Lesson": "признаки [20] → метка 000100",
+          "Distance": 1
+        }
+      ],
+      "DiagnosticNearest": "признаки [10] → метка 010000",
+      "DiagnosticTieAmongNearest": true,
+      "ElapsedMs": 0.0185
+    }
+  ]
+}

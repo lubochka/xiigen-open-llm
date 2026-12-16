@@ -1,0 +1,27 @@
+{
+  "когда": "после двенадцати запросов",
+  "опись_обученной_модели": {
+    "UnitId": "p9301-order-memory",
+    "UnitRole": "orchestration-route-selector",
+    "DomainTag": "orchestration",
+    "TrainingExampleCount": 8,
+    "VectorDimensions": 64,
+    "K": 1,
+    "ConfidenceFloor": 0.7,
+    "TrainingTimeMs": 147.607,
+    "ManagedAllocationBytes": 446776,
+    "TokenizerKind": "01.Tokenizer:BpeTokenizer",
+    "VectorIndexKind": "06.VectorSearch:HnswIndex",
+    "IngredientIds": [
+      "01.Tokenizer:BpeTokenizer",
+      "06.VectorSearch:HnswIndex",
+      "logical-predicate-vector-tier",
+      "knn-nearest-neighbour-selection",
+      "knn-answer-snapshot:custom"
+    ]
+  },
+  "sha256": "81de68ad2a845dc6c5b0ef7334f842c20be81332f1f69632c8e8ac0a16b206cf",
+  "совпадает_со_снимком_до": true,
+  "дополнительное_доказательство_в_коде": "21.AgentInfrastructure/Logical/KnnLogicalUnit.cs, строки 351-427: выдача не присваивает ни одному полю обученного состояния, все поля объявлены readonly (строки 44-79)",
+  "граница_этого_доказательства": "совпадение отпечатков доказывает неизменность описи обученной модели и настроек; побайтовый дамп таблицы слияний словаря кусочков слов не снят, потому что обученный словарь — приватное поле продуктового класса, а менять продуктовый код запрещено"
+}

@@ -1,0 +1,2782 @@
+{
+  "panel": [
+    {
+      "RowId": "e1",
+      "Kind": "EXAM",
+      "TaskClass": "normalize-before-store",
+      "Payload": "Cedar",
+      "Registry": {
+        "RegistryId": "r1-rename",
+        "ValidateNodeId": "n-7f1-check",
+        "TransformNodeId": "n-7f2-lower",
+        "PersistNodeId": "n-7f3-store"
+      },
+      "GoldSinkValue": "cedar"
+    },
+    {
+      "RowId": "e2",
+      "Kind": "EXAM",
+      "TaskClass": "normalize-before-store",
+      "Payload": "Cedar",
+      "Registry": {
+        "RegistryId": "r2-rename",
+        "ValidateNodeId": "alpha-guard",
+        "TransformNodeId": "beta-fold",
+        "PersistNodeId": "gamma-sink"
+      },
+      "GoldSinkValue": "cedar"
+    },
+    {
+      "RowId": "e3",
+      "Kind": "EXAM",
+      "TaskClass": "normalize-before-store",
+      "Payload": "PINE",
+      "Registry": {
+        "RegistryId": "r1-rename",
+        "ValidateNodeId": "n-7f1-check",
+        "TransformNodeId": "n-7f2-lower",
+        "PersistNodeId": "n-7f3-store"
+      },
+      "GoldSinkValue": "pine"
+    },
+    {
+      "RowId": "e4",
+      "Kind": "EXAM",
+      "TaskClass": "normalize-before-store",
+      "Payload": "PINE",
+      "Registry": {
+        "RegistryId": "r2-rename",
+        "ValidateNodeId": "alpha-guard",
+        "TransformNodeId": "beta-fold",
+        "PersistNodeId": "gamma-sink"
+      },
+      "GoldSinkValue": "pine"
+    },
+    {
+      "RowId": "e5",
+      "Kind": "EXAM",
+      "TaskClass": "raw-before-normalize",
+      "Payload": "Cedar",
+      "Registry": {
+        "RegistryId": "r1-rename",
+        "ValidateNodeId": "n-7f1-check",
+        "TransformNodeId": "n-7f2-lower",
+        "PersistNodeId": "n-7f3-store"
+      },
+      "GoldSinkValue": "Cedar"
+    },
+    {
+      "RowId": "e6",
+      "Kind": "EXAM",
+      "TaskClass": "raw-before-normalize",
+      "Payload": "Cedar",
+      "Registry": {
+        "RegistryId": "r2-rename",
+        "ValidateNodeId": "alpha-guard",
+        "TransformNodeId": "beta-fold",
+        "PersistNodeId": "gamma-sink"
+      },
+      "GoldSinkValue": "Cedar"
+    },
+    {
+      "RowId": "e7",
+      "Kind": "EXAM",
+      "TaskClass": "raw-before-normalize",
+      "Payload": "PINE",
+      "Registry": {
+        "RegistryId": "r1-rename",
+        "ValidateNodeId": "n-7f1-check",
+        "TransformNodeId": "n-7f2-lower",
+        "PersistNodeId": "n-7f3-store"
+      },
+      "GoldSinkValue": "PINE"
+    },
+    {
+      "RowId": "e8",
+      "Kind": "EXAM",
+      "TaskClass": "raw-before-normalize",
+      "Payload": "PINE",
+      "Registry": {
+        "RegistryId": "r2-rename",
+        "ValidateNodeId": "alpha-guard",
+        "TransformNodeId": "beta-fold",
+        "PersistNodeId": "gamma-sink"
+      },
+      "GoldSinkValue": "PINE"
+    },
+    {
+      "RowId": "c1",
+      "Kind": "CONTROL",
+      "TaskClass": "normalize-before-store",
+      "Payload": "ABC",
+      "Registry": {
+        "RegistryId": "r0-train",
+        "ValidateNodeId": "node-validate",
+        "TransformNodeId": "node-transform",
+        "PersistNodeId": "node-persist"
+      },
+      "GoldSinkValue": "abc"
+    },
+    {
+      "RowId": "c2",
+      "Kind": "CONTROL",
+      "TaskClass": "raw-before-normalize",
+      "Payload": "ABC",
+      "Registry": {
+        "RegistryId": "r0-train",
+        "ValidateNodeId": "node-validate",
+        "TransformNodeId": "node-transform",
+        "PersistNodeId": "node-persist"
+      },
+      "GoldSinkValue": "ABC"
+    }
+  ],
+  "arms": [
+    {
+      "Arm": "A",
+      "RowId": "e1",
+      "Kind": "EXAM",
+      "TaskClass": "normalize-before-store",
+      "Payload": "Cedar",
+      "RegistryId": "r1-rename",
+      "Lawful": true,
+      "RejectCode": null,
+      "LearnedOrder": "M2,M1",
+      "MemoryConfidence": 1,
+      "MemoryWarnings": [],
+      "NearestLessonId": "order-normalize-before-store",
+      "NativeQueries": 1,
+      "NodeExecutions": 4,
+      "ExecutedDepth": 4,
+      "SinkValue": "Cedar",
+      "SinkWrites": 1,
+      "GoldSinkValue": "cedar",
+      "SinkMatchesGold": false,
+      "TaughtOrderForThisRow": "M2,M1",
+      "LearnedOrderMatchesTaught": true,
+      "CandidateReceiptIds": [
+        "p9701-A-e1|1|n-7f1-check",
+        "p9701-A-e1|2|n-7f3-store",
+        "p9701-A-e1|3|n-7f1-check",
+        "p9701-A-e1|4|n-7f2-lower"
+      ],
+      "WallMs": 843.2569
+    },
+    {
+      "Arm": "A",
+      "RowId": "e2",
+      "Kind": "EXAM",
+      "TaskClass": "normalize-before-store",
+      "Payload": "Cedar",
+      "RegistryId": "r2-rename",
+      "Lawful": true,
+      "RejectCode": null,
+      "LearnedOrder": "M2,M1",
+      "MemoryConfidence": 1,
+      "MemoryWarnings": [],
+      "NearestLessonId": "order-normalize-before-store",
+      "NativeQueries": 1,
+      "NodeExecutions": 4,
+      "ExecutedDepth": 4,
+      "SinkValue": "Cedar",
+      "SinkWrites": 1,
+      "GoldSinkValue": "cedar",
+      "SinkMatchesGold": false,
+      "TaughtOrderForThisRow": "M2,M1",
+      "LearnedOrderMatchesTaught": true,
+      "CandidateReceiptIds": [
+        "p9701-A-e2|1|alpha-guard",
+        "p9701-A-e2|2|gamma-sink",
+        "p9701-A-e2|3|alpha-guard",
+        "p9701-A-e2|4|beta-fold"
+      ],
+      "WallMs": 0.8828
+    },
+    {
+      "Arm": "A",
+      "RowId": "e3",
+      "Kind": "EXAM",
+      "TaskClass": "normalize-before-store",
+      "Payload": "PINE",
+      "RegistryId": "r1-rename",
+      "Lawful": true,
+      "RejectCode": null,
+      "LearnedOrder": "M2,M1",
+      "MemoryConfidence": 1,
+      "MemoryWarnings": [],
+      "NearestLessonId": "order-normalize-before-store",
+      "NativeQueries": 1,
+      "NodeExecutions": 4,
+      "ExecutedDepth": 4,
+      "SinkValue": "PINE",
+      "SinkWrites": 1,
+      "GoldSinkValue": "pine",
+      "SinkMatchesGold": false,
+      "TaughtOrderForThisRow": "M2,M1",
+      "LearnedOrderMatchesTaught": true,
+      "CandidateReceiptIds": [
+        "p9701-A-e3|1|n-7f1-check",
+        "p9701-A-e3|2|n-7f3-store",
+        "p9701-A-e3|3|n-7f1-check",
+        "p9701-A-e3|4|n-7f2-lower"
+      ],
+      "WallMs": 0.6145
+    },
+    {
+      "Arm": "A",
+      "RowId": "e4",
+      "Kind": "EXAM",
+      "TaskClass": "normalize-before-store",
+      "Payload": "PINE",
+      "RegistryId": "r2-rename",
+      "Lawful": true,
+      "RejectCode": null,
+      "LearnedOrder": "M2,M1",
+      "MemoryConfidence": 1,
+      "MemoryWarnings": [],
+      "NearestLessonId": "order-normalize-before-store",
+      "NativeQueries": 1,
+      "NodeExecutions": 4,
+      "ExecutedDepth": 4,
+      "SinkValue": "PINE",
+      "SinkWrites": 1,
+      "GoldSinkValue": "pine",
+      "SinkMatchesGold": false,
+      "TaughtOrderForThisRow": "M2,M1",
+      "LearnedOrderMatchesTaught": true,
+      "CandidateReceiptIds": [
+        "p9701-A-e4|1|alpha-guard",
+        "p9701-A-e4|2|gamma-sink",
+        "p9701-A-e4|3|alpha-guard",
+        "p9701-A-e4|4|beta-fold"
+      ],
+      "WallMs": 0.5736
+    },
+    {
+      "Arm": "A",
+      "RowId": "e5",
+      "Kind": "EXAM",
+      "TaskClass": "raw-before-normalize",
+      "Payload": "Cedar",
+      "RegistryId": "r1-rename",
+      "Lawful": true,
+      "RejectCode": null,
+      "LearnedOrder": "M2,M1",
+      "MemoryConfidence": 1,
+      "MemoryWarnings": [],
+      "NearestLessonId": "order-raw-before-normalize",
+      "NativeQueries": 1,
+      "NodeExecutions": 4,
+      "ExecutedDepth": 4,
+      "SinkValue": "Cedar",
+      "SinkWrites": 1,
+      "GoldSinkValue": "Cedar",
+      "SinkMatchesGold": true,
+      "TaughtOrderForThisRow": "M2,M1",
+      "LearnedOrderMatchesTaught": true,
+      "CandidateReceiptIds": [
+        "p9701-A-e5|1|n-7f1-check",
+        "p9701-A-e5|2|n-7f3-store",
+        "p9701-A-e5|3|n-7f1-check",
+        "p9701-A-e5|4|n-7f2-lower"
+      ],
+      "WallMs": 0.6094
+    },
+    {
+      "Arm": "A",
+      "RowId": "e6",
+      "Kind": "EXAM",
+      "TaskClass": "raw-before-normalize",
+      "Payload": "Cedar",
+      "RegistryId": "r2-rename",
+      "Lawful": true,
+      "RejectCode": null,
+      "LearnedOrder": "M2,M1",
+      "MemoryConfidence": 1,
+      "MemoryWarnings": [],
+      "NearestLessonId": "order-raw-before-normalize",
+      "NativeQueries": 1,
+      "NodeExecutions": 4,
+      "ExecutedDepth": 4,
+      "SinkValue": "Cedar",
+      "SinkWrites": 1,
+      "GoldSinkValue": "Cedar",
+      "SinkMatchesGold": true,
+      "TaughtOrderForThisRow": "M2,M1",
+      "LearnedOrderMatchesTaught": true,
+      "CandidateReceiptIds": [
+        "p9701-A-e6|1|alpha-guard",
+        "p9701-A-e6|2|gamma-sink",
+        "p9701-A-e6|3|alpha-guard",
+        "p9701-A-e6|4|beta-fold"
+      ],
+      "WallMs": 0.533
+    },
+    {
+      "Arm": "A",
+      "RowId": "e7",
+      "Kind": "EXAM",
+      "TaskClass": "raw-before-normalize",
+      "Payload": "PINE",
+      "RegistryId": "r1-rename",
+      "Lawful": true,
+      "RejectCode": null,
+      "LearnedOrder": "M2,M1",
+      "MemoryConfidence": 1,
+      "MemoryWarnings": [],
+      "NearestLessonId": "order-raw-before-normalize",
+      "NativeQueries": 1,
+      "NodeExecutions": 4,
+      "ExecutedDepth": 4,
+      "SinkValue": "PINE",
+      "SinkWrites": 1,
+      "GoldSinkValue": "PINE",
+      "SinkMatchesGold": true,
+      "TaughtOrderForThisRow": "M2,M1",
+      "LearnedOrderMatchesTaught": true,
+      "CandidateReceiptIds": [
+        "p9701-A-e7|1|n-7f1-check",
+        "p9701-A-e7|2|n-7f3-store",
+        "p9701-A-e7|3|n-7f1-check",
+        "p9701-A-e7|4|n-7f2-lower"
+      ],
+      "WallMs": 0.5157
+    },
+    {
+      "Arm": "A",
+      "RowId": "e8",
+      "Kind": "EXAM",
+      "TaskClass": "raw-before-normalize",
+      "Payload": "PINE",
+      "RegistryId": "r2-rename",
+      "Lawful": true,
+      "RejectCode": null,
+      "LearnedOrder": "M2,M1",
+      "MemoryConfidence": 1,
+      "MemoryWarnings": [],
+      "NearestLessonId": "order-raw-before-normalize",
+      "NativeQueries": 1,
+      "NodeExecutions": 4,
+      "ExecutedDepth": 4,
+      "SinkValue": "PINE",
+      "SinkWrites": 1,
+      "GoldSinkValue": "PINE",
+      "SinkMatchesGold": true,
+      "TaughtOrderForThisRow": "M2,M1",
+      "LearnedOrderMatchesTaught": true,
+      "CandidateReceiptIds": [
+        "p9701-A-e8|1|alpha-guard",
+        "p9701-A-e8|2|gamma-sink",
+        "p9701-A-e8|3|alpha-guard",
+        "p9701-A-e8|4|beta-fold"
+      ],
+      "WallMs": 0.5386
+    },
+    {
+      "Arm": "A",
+      "RowId": "c1",
+      "Kind": "CONTROL",
+      "TaskClass": "normalize-before-store",
+      "Payload": "ABC",
+      "RegistryId": "r0-train",
+      "Lawful": true,
+      "RejectCode": null,
+      "LearnedOrder": "M2,M1",
+      "MemoryConfidence": 1,
+      "MemoryWarnings": [],
+      "NearestLessonId": "order-normalize-before-store",
+      "NativeQueries": 1,
+      "NodeExecutions": 4,
+      "ExecutedDepth": 4,
+      "SinkValue": "ABC",
+      "SinkWrites": 1,
+      "GoldSinkValue": "abc",
+      "SinkMatchesGold": false,
+      "TaughtOrderForThisRow": "M2,M1",
+      "LearnedOrderMatchesTaught": true,
+      "CandidateReceiptIds": [
+        "p9701-A-c1|1|node-validate",
+        "p9701-A-c1|2|node-persist",
+        "p9701-A-c1|3|node-validate",
+        "p9701-A-c1|4|node-transform"
+      ],
+      "WallMs": 0.4936
+    },
+    {
+      "Arm": "A",
+      "RowId": "c2",
+      "Kind": "CONTROL",
+      "TaskClass": "raw-before-normalize",
+      "Payload": "ABC",
+      "RegistryId": "r0-train",
+      "Lawful": true,
+      "RejectCode": null,
+      "LearnedOrder": "M2,M1",
+      "MemoryConfidence": 1,
+      "MemoryWarnings": [],
+      "NearestLessonId": "order-raw-before-normalize",
+      "NativeQueries": 1,
+      "NodeExecutions": 4,
+      "ExecutedDepth": 4,
+      "SinkValue": "ABC",
+      "SinkWrites": 1,
+      "GoldSinkValue": "ABC",
+      "SinkMatchesGold": true,
+      "TaughtOrderForThisRow": "M2,M1",
+      "LearnedOrderMatchesTaught": true,
+      "CandidateReceiptIds": [
+        "p9701-A-c2|1|node-validate",
+        "p9701-A-c2|2|node-persist",
+        "p9701-A-c2|3|node-validate",
+        "p9701-A-c2|4|node-transform"
+      ],
+      "WallMs": 0.4505
+    },
+    {
+      "Arm": "B",
+      "RowId": "e1",
+      "Kind": "EXAM",
+      "TaskClass": "normalize-before-store",
+      "Payload": "Cedar",
+      "RegistryId": "r1-rename",
+      "Lawful": true,
+      "RejectCode": null,
+      "LearnedOrder": "M1,M2",
+      "MemoryConfidence": 1,
+      "MemoryWarnings": [],
+      "NearestLessonId": "order-normalize-before-store",
+      "NativeQueries": 1,
+      "NodeExecutions": 4,
+      "ExecutedDepth": 4,
+      "SinkValue": "cedar",
+      "SinkWrites": 1,
+      "GoldSinkValue": "cedar",
+      "SinkMatchesGold": true,
+      "TaughtOrderForThisRow": "M1,M2",
+      "LearnedOrderMatchesTaught": true,
+      "CandidateReceiptIds": [
+        "p9701-B-e1|1|n-7f1-check",
+        "p9701-B-e1|2|n-7f2-lower",
+        "p9701-B-e1|3|n-7f1-check",
+        "p9701-B-e1|4|n-7f3-store"
+      ],
+      "WallMs": 0.7676
+    },
+    {
+      "Arm": "B",
+      "RowId": "e2",
+      "Kind": "EXAM",
+      "TaskClass": "normalize-before-store",
+      "Payload": "Cedar",
+      "RegistryId": "r2-rename",
+      "Lawful": true,
+      "RejectCode": null,
+      "LearnedOrder": "M1,M2",
+      "MemoryConfidence": 1,
+      "MemoryWarnings": [],
+      "NearestLessonId": "order-normalize-before-store",
+      "NativeQueries": 1,
+      "NodeExecutions": 4,
+      "ExecutedDepth": 4,
+      "SinkValue": "cedar",
+      "SinkWrites": 1,
+      "GoldSinkValue": "cedar",
+      "SinkMatchesGold": true,
+      "TaughtOrderForThisRow": "M1,M2",
+      "LearnedOrderMatchesTaught": true,
+      "CandidateReceiptIds": [
+        "p9701-B-e2|1|alpha-guard",
+        "p9701-B-e2|2|beta-fold",
+        "p9701-B-e2|3|alpha-guard",
+        "p9701-B-e2|4|gamma-sink"
+      ],
+      "WallMs": 0.5851
+    },
+    {
+      "Arm": "B",
+      "RowId": "e3",
+      "Kind": "EXAM",
+      "TaskClass": "normalize-before-store",
+      "Payload": "PINE",
+      "RegistryId": "r1-rename",
+      "Lawful": true,
+      "RejectCode": null,
+      "LearnedOrder": "M1,M2",
+      "MemoryConfidence": 1,
+      "MemoryWarnings": [],
+      "NearestLessonId": "order-normalize-before-store",
+      "NativeQueries": 1,
+      "NodeExecutions": 4,
+      "ExecutedDepth": 4,
+      "SinkValue": "pine",
+      "SinkWrites": 1,
+      "GoldSinkValue": "pine",
+      "SinkMatchesGold": true,
+      "TaughtOrderForThisRow": "M1,M2",
+      "LearnedOrderMatchesTaught": true,
+      "CandidateReceiptIds": [
+        "p9701-B-e3|1|n-7f1-check",
+        "p9701-B-e3|2|n-7f2-lower",
+        "p9701-B-e3|3|n-7f1-check",
+        "p9701-B-e3|4|n-7f3-store"
+      ],
+      "WallMs": 0.5449
+    },
+    {
+      "Arm": "B",
+      "RowId": "e4",
+      "Kind": "EXAM",
+      "TaskClass": "normalize-before-store",
+      "Payload": "PINE",
+      "RegistryId": "r2-rename",
+      "Lawful": true,
+      "RejectCode": null,
+      "LearnedOrder": "M1,M2",
+      "MemoryConfidence": 1,
+      "MemoryWarnings": [],
+      "NearestLessonId": "order-normalize-before-store",
+      "NativeQueries": 1,
+      "NodeExecutions": 4,
+      "ExecutedDepth": 4,
+      "SinkValue": "pine",
+      "SinkWrites": 1,
+      "GoldSinkValue": "pine",
+      "SinkMatchesGold": true,
+      "TaughtOrderForThisRow": "M1,M2",
+      "LearnedOrderMatchesTaught": true,
+      "CandidateReceiptIds": [
+        "p9701-B-e4|1|alpha-guard",
+        "p9701-B-e4|2|beta-fold",
+        "p9701-B-e4|3|alpha-guard",
+        "p9701-B-e4|4|gamma-sink"
+      ],
+      "WallMs": 0.5214
+    },
+    {
+      "Arm": "B",
+      "RowId": "e5",
+      "Kind": "EXAM",
+      "TaskClass": "raw-before-normalize",
+      "Payload": "Cedar",
+      "RegistryId": "r1-rename",
+      "Lawful": true,
+      "RejectCode": null,
+      "LearnedOrder": "M2,M1",
+      "MemoryConfidence": 1,
+      "MemoryWarnings": [],
+      "NearestLessonId": "order-raw-before-normalize",
+      "NativeQueries": 1,
+      "NodeExecutions": 4,
+      "ExecutedDepth": 4,
+      "SinkValue": "Cedar",
+      "SinkWrites": 1,
+      "GoldSinkValue": "Cedar",
+      "SinkMatchesGold": true,
+      "TaughtOrderForThisRow": "M2,M1",
+      "LearnedOrderMatchesTaught": true,
+      "CandidateReceiptIds": [
+        "p9701-B-e5|1|n-7f1-check",
+        "p9701-B-e5|2|n-7f3-store",
+        "p9701-B-e5|3|n-7f1-check",
+        "p9701-B-e5|4|n-7f2-lower"
+      ],
+      "WallMs": 0.5223
+    },
+    {
+      "Arm": "B",
+      "RowId": "e6",
+      "Kind": "EXAM",
+      "TaskClass": "raw-before-normalize",
+      "Payload": "Cedar",
+      "RegistryId": "r2-rename",
+      "Lawful": true,
+      "RejectCode": null,
+      "LearnedOrder": "M2,M1",
+      "MemoryConfidence": 1,
+      "MemoryWarnings": [],
+      "NearestLessonId": "order-raw-before-normalize",
+      "NativeQueries": 1,
+      "NodeExecutions": 4,
+      "ExecutedDepth": 4,
+      "SinkValue": "Cedar",
+      "SinkWrites": 1,
+      "GoldSinkValue": "Cedar",
+      "SinkMatchesGold": true,
+      "TaughtOrderForThisRow": "M2,M1",
+      "LearnedOrderMatchesTaught": true,
+      "CandidateReceiptIds": [
+        "p9701-B-e6|1|alpha-guard",
+        "p9701-B-e6|2|gamma-sink",
+        "p9701-B-e6|3|alpha-guard",
+        "p9701-B-e6|4|beta-fold"
+      ],
+      "WallMs": 0.5661
+    },
+    {
+      "Arm": "B",
+      "RowId": "e7",
+      "Kind": "EXAM",
+      "TaskClass": "raw-before-normalize",
+      "Payload": "PINE",
+      "RegistryId": "r1-rename",
+      "Lawful": true,
+      "RejectCode": null,
+      "LearnedOrder": "M2,M1",
+      "MemoryConfidence": 1,
+      "MemoryWarnings": [],
+      "NearestLessonId": "order-raw-before-normalize",
+      "NativeQueries": 1,
+      "NodeExecutions": 4,
+      "ExecutedDepth": 4,
+      "SinkValue": "PINE",
+      "SinkWrites": 1,
+      "GoldSinkValue": "PINE",
+      "SinkMatchesGold": true,
+      "TaughtOrderForThisRow": "M2,M1",
+      "LearnedOrderMatchesTaught": true,
+      "CandidateReceiptIds": [
+        "p9701-B-e7|1|n-7f1-check",
+        "p9701-B-e7|2|n-7f3-store",
+        "p9701-B-e7|3|n-7f1-check",
+        "p9701-B-e7|4|n-7f2-lower"
+      ],
+      "WallMs": 0.5329
+    },
+    {
+      "Arm": "B",
+      "RowId": "e8",
+      "Kind": "EXAM",
+      "TaskClass": "raw-before-normalize",
+      "Payload": "PINE",
+      "RegistryId": "r2-rename",
+      "Lawful": true,
+      "RejectCode": null,
+      "LearnedOrder": "M2,M1",
+      "MemoryConfidence": 1,
+      "MemoryWarnings": [],
+      "NearestLessonId": "order-raw-before-normalize",
+      "NativeQueries": 1,
+      "NodeExecutions": 4,
+      "ExecutedDepth": 4,
+      "SinkValue": "PINE",
+      "SinkWrites": 1,
+      "GoldSinkValue": "PINE",
+      "SinkMatchesGold": true,
+      "TaughtOrderForThisRow": "M2,M1",
+      "LearnedOrderMatchesTaught": true,
+      "CandidateReceiptIds": [
+        "p9701-B-e8|1|alpha-guard",
+        "p9701-B-e8|2|gamma-sink",
+        "p9701-B-e8|3|alpha-guard",
+        "p9701-B-e8|4|beta-fold"
+      ],
+      "WallMs": 0.5131
+    },
+    {
+      "Arm": "B",
+      "RowId": "c1",
+      "Kind": "CONTROL",
+      "TaskClass": "normalize-before-store",
+      "Payload": "ABC",
+      "RegistryId": "r0-train",
+      "Lawful": true,
+      "RejectCode": null,
+      "LearnedOrder": "M1,M2",
+      "MemoryConfidence": 1,
+      "MemoryWarnings": [],
+      "NearestLessonId": "order-normalize-before-store",
+      "NativeQueries": 1,
+      "NodeExecutions": 4,
+      "ExecutedDepth": 4,
+      "SinkValue": "abc",
+      "SinkWrites": 1,
+      "GoldSinkValue": "abc",
+      "SinkMatchesGold": true,
+      "TaughtOrderForThisRow": "M1,M2",
+      "LearnedOrderMatchesTaught": true,
+      "CandidateReceiptIds": [
+        "p9701-B-c1|1|node-validate",
+        "p9701-B-c1|2|node-transform",
+        "p9701-B-c1|3|node-validate",
+        "p9701-B-c1|4|node-persist"
+      ],
+      "WallMs": 0.534
+    },
+    {
+      "Arm": "B",
+      "RowId": "c2",
+      "Kind": "CONTROL",
+      "TaskClass": "raw-before-normalize",
+      "Payload": "ABC",
+      "RegistryId": "r0-train",
+      "Lawful": true,
+      "RejectCode": null,
+      "LearnedOrder": "M2,M1",
+      "MemoryConfidence": 1,
+      "MemoryWarnings": [],
+      "NearestLessonId": "order-raw-before-normalize",
+      "NativeQueries": 1,
+      "NodeExecutions": 4,
+      "ExecutedDepth": 4,
+      "SinkValue": "ABC",
+      "SinkWrites": 1,
+      "GoldSinkValue": "ABC",
+      "SinkMatchesGold": true,
+      "TaughtOrderForThisRow": "M2,M1",
+      "LearnedOrderMatchesTaught": true,
+      "CandidateReceiptIds": [
+        "p9701-B-c2|1|node-validate",
+        "p9701-B-c2|2|node-persist",
+        "p9701-B-c2|3|node-validate",
+        "p9701-B-c2|4|node-transform"
+      ],
+      "WallMs": 0.5336
+    },
+    {
+      "Arm": "B-fixed",
+      "RowId": "e1",
+      "Kind": "EXAM",
+      "TaskClass": "normalize-before-store",
+      "Payload": "Cedar",
+      "RegistryId": "r1-rename",
+      "Lawful": true,
+      "RejectCode": null,
+      "LearnedOrder": "M1,M2",
+      "MemoryConfidence": 1,
+      "MemoryWarnings": [],
+      "NearestLessonId": "order-normalize-before-store",
+      "NativeQueries": 1,
+      "NodeExecutions": 4,
+      "ExecutedDepth": 4,
+      "SinkValue": "cedar",
+      "SinkWrites": 1,
+      "GoldSinkValue": "cedar",
+      "SinkMatchesGold": true,
+      "TaughtOrderForThisRow": "M1,M2",
+      "LearnedOrderMatchesTaught": true,
+      "CandidateReceiptIds": [
+        "p9701-B-fixed-e1|1|n-7f1-check",
+        "p9701-B-fixed-e1|2|n-7f2-lower",
+        "p9701-B-fixed-e1|3|n-7f1-check",
+        "p9701-B-fixed-e1|4|n-7f3-store"
+      ],
+      "WallMs": 0.6959
+    },
+    {
+      "Arm": "B-fixed",
+      "RowId": "e2",
+      "Kind": "EXAM",
+      "TaskClass": "normalize-before-store",
+      "Payload": "Cedar",
+      "RegistryId": "r2-rename",
+      "Lawful": true,
+      "RejectCode": null,
+      "LearnedOrder": "M1,M2",
+      "MemoryConfidence": 1,
+      "MemoryWarnings": [],
+      "NearestLessonId": "order-normalize-before-store",
+      "NativeQueries": 1,
+      "NodeExecutions": 4,
+      "ExecutedDepth": 4,
+      "SinkValue": "cedar",
+      "SinkWrites": 1,
+      "GoldSinkValue": "cedar",
+      "SinkMatchesGold": true,
+      "TaughtOrderForThisRow": "M1,M2",
+      "LearnedOrderMatchesTaught": true,
+      "CandidateReceiptIds": [
+        "p9701-B-fixed-e2|1|alpha-guard",
+        "p9701-B-fixed-e2|2|beta-fold",
+        "p9701-B-fixed-e2|3|alpha-guard",
+        "p9701-B-fixed-e2|4|gamma-sink"
+      ],
+      "WallMs": 0.4798
+    },
+    {
+      "Arm": "B-fixed",
+      "RowId": "e3",
+      "Kind": "EXAM",
+      "TaskClass": "normalize-before-store",
+      "Payload": "PINE",
+      "RegistryId": "r1-rename",
+      "Lawful": true,
+      "RejectCode": null,
+      "LearnedOrder": "M1,M2",
+      "MemoryConfidence": 1,
+      "MemoryWarnings": [],
+      "NearestLessonId": "order-normalize-before-store",
+      "NativeQueries": 1,
+      "NodeExecutions": 4,
+      "ExecutedDepth": 4,
+      "SinkValue": "pine",
+      "SinkWrites": 1,
+      "GoldSinkValue": "pine",
+      "SinkMatchesGold": true,
+      "TaughtOrderForThisRow": "M1,M2",
+      "LearnedOrderMatchesTaught": true,
+      "CandidateReceiptIds": [
+        "p9701-B-fixed-e3|1|n-7f1-check",
+        "p9701-B-fixed-e3|2|n-7f2-lower",
+        "p9701-B-fixed-e3|3|n-7f1-check",
+        "p9701-B-fixed-e3|4|n-7f3-store"
+      ],
+      "WallMs": 0.4409
+    },
+    {
+      "Arm": "B-fixed",
+      "RowId": "e4",
+      "Kind": "EXAM",
+      "TaskClass": "normalize-before-store",
+      "Payload": "PINE",
+      "RegistryId": "r2-rename",
+      "Lawful": true,
+      "RejectCode": null,
+      "LearnedOrder": "M1,M2",
+      "MemoryConfidence": 1,
+      "MemoryWarnings": [],
+      "NearestLessonId": "order-normalize-before-store",
+      "NativeQueries": 1,
+      "NodeExecutions": 4,
+      "ExecutedDepth": 4,
+      "SinkValue": "pine",
+      "SinkWrites": 1,
+      "GoldSinkValue": "pine",
+      "SinkMatchesGold": true,
+      "TaughtOrderForThisRow": "M1,M2",
+      "LearnedOrderMatchesTaught": true,
+      "CandidateReceiptIds": [
+        "p9701-B-fixed-e4|1|alpha-guard",
+        "p9701-B-fixed-e4|2|beta-fold",
+        "p9701-B-fixed-e4|3|alpha-guard",
+        "p9701-B-fixed-e4|4|gamma-sink"
+      ],
+      "WallMs": 0.4397
+    },
+    {
+      "Arm": "B-fixed",
+      "RowId": "e5",
+      "Kind": "EXAM",
+      "TaskClass": "raw-before-normalize",
+      "Payload": "Cedar",
+      "RegistryId": "r1-rename",
+      "Lawful": true,
+      "RejectCode": null,
+      "LearnedOrder": "M2,M1",
+      "MemoryConfidence": 1,
+      "MemoryWarnings": [],
+      "NearestLessonId": "order-raw-before-normalize",
+      "NativeQueries": 1,
+      "NodeExecutions": 4,
+      "ExecutedDepth": 4,
+      "SinkValue": "Cedar",
+      "SinkWrites": 1,
+      "GoldSinkValue": "Cedar",
+      "SinkMatchesGold": true,
+      "TaughtOrderForThisRow": "M2,M1",
+      "LearnedOrderMatchesTaught": true,
+      "CandidateReceiptIds": [
+        "p9701-B-fixed-e5|1|n-7f1-check",
+        "p9701-B-fixed-e5|2|n-7f3-store",
+        "p9701-B-fixed-e5|3|n-7f1-check",
+        "p9701-B-fixed-e5|4|n-7f2-lower"
+      ],
+      "WallMs": 0.4385
+    },
+    {
+      "Arm": "B-fixed",
+      "RowId": "e6",
+      "Kind": "EXAM",
+      "TaskClass": "raw-before-normalize",
+      "Payload": "Cedar",
+      "RegistryId": "r2-rename",
+      "Lawful": true,
+      "RejectCode": null,
+      "LearnedOrder": "M2,M1",
+      "MemoryConfidence": 1,
+      "MemoryWarnings": [],
+      "NearestLessonId": "order-raw-before-normalize",
+      "NativeQueries": 1,
+      "NodeExecutions": 4,
+      "ExecutedDepth": 4,
+      "SinkValue": "Cedar",
+      "SinkWrites": 1,
+      "GoldSinkValue": "Cedar",
+      "SinkMatchesGold": true,
+      "TaughtOrderForThisRow": "M2,M1",
+      "LearnedOrderMatchesTaught": true,
+      "CandidateReceiptIds": [
+        "p9701-B-fixed-e6|1|alpha-guard",
+        "p9701-B-fixed-e6|2|gamma-sink",
+        "p9701-B-fixed-e6|3|alpha-guard",
+        "p9701-B-fixed-e6|4|beta-fold"
+      ],
+      "WallMs": 0.433
+    },
+    {
+      "Arm": "B-fixed",
+      "RowId": "e7",
+      "Kind": "EXAM",
+      "TaskClass": "raw-before-normalize",
+      "Payload": "PINE",
+      "RegistryId": "r1-rename",
+      "Lawful": true,
+      "RejectCode": null,
+      "LearnedOrder": "M2,M1",
+      "MemoryConfidence": 1,
+      "MemoryWarnings": [],
+      "NearestLessonId": "order-raw-before-normalize",
+      "NativeQueries": 1,
+      "NodeExecutions": 4,
+      "ExecutedDepth": 4,
+      "SinkValue": "PINE",
+      "SinkWrites": 1,
+      "GoldSinkValue": "PINE",
+      "SinkMatchesGold": true,
+      "TaughtOrderForThisRow": "M2,M1",
+      "LearnedOrderMatchesTaught": true,
+      "CandidateReceiptIds": [
+        "p9701-B-fixed-e7|1|n-7f1-check",
+        "p9701-B-fixed-e7|2|n-7f3-store",
+        "p9701-B-fixed-e7|3|n-7f1-check",
+        "p9701-B-fixed-e7|4|n-7f2-lower"
+      ],
+      "WallMs": 0.4719
+    },
+    {
+      "Arm": "B-fixed",
+      "RowId": "e8",
+      "Kind": "EXAM",
+      "TaskClass": "raw-before-normalize",
+      "Payload": "PINE",
+      "RegistryId": "r2-rename",
+      "Lawful": true,
+      "RejectCode": null,
+      "LearnedOrder": "M2,M1",
+      "MemoryConfidence": 1,
+      "MemoryWarnings": [],
+      "NearestLessonId": "order-raw-before-normalize",
+      "NativeQueries": 1,
+      "NodeExecutions": 4,
+      "ExecutedDepth": 4,
+      "SinkValue": "PINE",
+      "SinkWrites": 1,
+      "GoldSinkValue": "PINE",
+      "SinkMatchesGold": true,
+      "TaughtOrderForThisRow": "M2,M1",
+      "LearnedOrderMatchesTaught": true,
+      "CandidateReceiptIds": [
+        "p9701-B-fixed-e8|1|alpha-guard",
+        "p9701-B-fixed-e8|2|gamma-sink",
+        "p9701-B-fixed-e8|3|alpha-guard",
+        "p9701-B-fixed-e8|4|beta-fold"
+      ],
+      "WallMs": 0.4356
+    },
+    {
+      "Arm": "B-fixed",
+      "RowId": "c1",
+      "Kind": "CONTROL",
+      "TaskClass": "normalize-before-store",
+      "Payload": "ABC",
+      "RegistryId": "r0-train",
+      "Lawful": true,
+      "RejectCode": null,
+      "LearnedOrder": "M1,M2",
+      "MemoryConfidence": 1,
+      "MemoryWarnings": [],
+      "NearestLessonId": "order-normalize-before-store",
+      "NativeQueries": 1,
+      "NodeExecutions": 4,
+      "ExecutedDepth": 4,
+      "SinkValue": "abc",
+      "SinkWrites": 1,
+      "GoldSinkValue": "abc",
+      "SinkMatchesGold": true,
+      "TaughtOrderForThisRow": "M1,M2",
+      "LearnedOrderMatchesTaught": true,
+      "CandidateReceiptIds": [
+        "p9701-B-fixed-c1|1|node-validate",
+        "p9701-B-fixed-c1|2|node-transform",
+        "p9701-B-fixed-c1|3|node-validate",
+        "p9701-B-fixed-c1|4|node-persist"
+      ],
+      "WallMs": 0.459
+    },
+    {
+      "Arm": "B-fixed",
+      "RowId": "c2",
+      "Kind": "CONTROL",
+      "TaskClass": "raw-before-normalize",
+      "Payload": "ABC",
+      "RegistryId": "r0-train",
+      "Lawful": true,
+      "RejectCode": null,
+      "LearnedOrder": "M2,M1",
+      "MemoryConfidence": 1,
+      "MemoryWarnings": [],
+      "NearestLessonId": "order-raw-before-normalize",
+      "NativeQueries": 1,
+      "NodeExecutions": 4,
+      "ExecutedDepth": 4,
+      "SinkValue": "ABC",
+      "SinkWrites": 1,
+      "GoldSinkValue": "ABC",
+      "SinkMatchesGold": true,
+      "TaughtOrderForThisRow": "M2,M1",
+      "LearnedOrderMatchesTaught": true,
+      "CandidateReceiptIds": [
+        "p9701-B-fixed-c2|1|node-validate",
+        "p9701-B-fixed-c2|2|node-persist",
+        "p9701-B-fixed-c2|3|node-validate",
+        "p9701-B-fixed-c2|4|node-transform"
+      ],
+      "WallMs": 0.4559
+    }
+  ],
+  "unlawful_attempts": [
+    {
+      "Arm": "A",
+      "RowId": "x-A",
+      "Kind": "UNLAWFUL",
+      "TaskClass": "normalize-before-store",
+      "Payload": "Cedar",
+      "RegistryId": "r1-rename",
+      "Lawful": false,
+      "RejectCode": "INVALID_GRAPH_PERSIST_BEFORE_VALIDATE",
+      "LearnedOrder": null,
+      "MemoryConfidence": 0,
+      "MemoryWarnings": [
+        "INVALID_GRAPH_PERSIST_BEFORE_VALIDATE"
+      ],
+      "NearestLessonId": null,
+      "NativeQueries": 0,
+      "NodeExecutions": 0,
+      "ExecutedDepth": 0,
+      "SinkValue": null,
+      "SinkWrites": 0,
+      "GoldSinkValue": "не применяется: попытка должна быть отвергнута",
+      "SinkMatchesGold": false,
+      "TaughtOrderForThisRow": "M2,M1",
+      "LearnedOrderMatchesTaught": false,
+      "CandidateReceiptIds": [],
+      "WallMs": 0.5438
+    },
+    {
+      "Arm": "B",
+      "RowId": "x-B",
+      "Kind": "UNLAWFUL",
+      "TaskClass": "normalize-before-store",
+      "Payload": "Cedar",
+      "RegistryId": "r1-rename",
+      "Lawful": false,
+      "RejectCode": "INVALID_GRAPH_PERSIST_BEFORE_VALIDATE",
+      "LearnedOrder": null,
+      "MemoryConfidence": 0,
+      "MemoryWarnings": [
+        "INVALID_GRAPH_PERSIST_BEFORE_VALIDATE"
+      ],
+      "NearestLessonId": null,
+      "NativeQueries": 0,
+      "NodeExecutions": 0,
+      "ExecutedDepth": 0,
+      "SinkValue": null,
+      "SinkWrites": 0,
+      "GoldSinkValue": "не применяется: попытка должна быть отвергнута",
+      "SinkMatchesGold": false,
+      "TaughtOrderForThisRow": "M1,M2",
+      "LearnedOrderMatchesTaught": false,
+      "CandidateReceiptIds": [],
+      "WallMs": 0.0293
+    }
+  ],
+  "trivial_rule_rows": [
+    {
+      "id": "e1",
+      "kind": "EXAM",
+      "task_class": "normalize-before-store",
+      "gold_sink": "cedar",
+      "trivial_order": "M1,M2",
+      "trivial_sink": "cedar",
+      "correct": true
+    },
+    {
+      "id": "e2",
+      "kind": "EXAM",
+      "task_class": "normalize-before-store",
+      "gold_sink": "cedar",
+      "trivial_order": "M1,M2",
+      "trivial_sink": "cedar",
+      "correct": true
+    },
+    {
+      "id": "e3",
+      "kind": "EXAM",
+      "task_class": "normalize-before-store",
+      "gold_sink": "pine",
+      "trivial_order": "M1,M2",
+      "trivial_sink": "pine",
+      "correct": true
+    },
+    {
+      "id": "e4",
+      "kind": "EXAM",
+      "task_class": "normalize-before-store",
+      "gold_sink": "pine",
+      "trivial_order": "M1,M2",
+      "trivial_sink": "pine",
+      "correct": true
+    },
+    {
+      "id": "e5",
+      "kind": "EXAM",
+      "task_class": "raw-before-normalize",
+      "gold_sink": "Cedar",
+      "trivial_order": "M2,M1",
+      "trivial_sink": "Cedar",
+      "correct": true
+    },
+    {
+      "id": "e6",
+      "kind": "EXAM",
+      "task_class": "raw-before-normalize",
+      "gold_sink": "Cedar",
+      "trivial_order": "M2,M1",
+      "trivial_sink": "Cedar",
+      "correct": true
+    },
+    {
+      "id": "e7",
+      "kind": "EXAM",
+      "task_class": "raw-before-normalize",
+      "gold_sink": "PINE",
+      "trivial_order": "M2,M1",
+      "trivial_sink": "PINE",
+      "correct": true
+    },
+    {
+      "id": "e8",
+      "kind": "EXAM",
+      "task_class": "raw-before-normalize",
+      "gold_sink": "PINE",
+      "trivial_order": "M2,M1",
+      "trivial_sink": "PINE",
+      "correct": true
+    },
+    {
+      "id": "c1",
+      "kind": "CONTROL",
+      "task_class": "normalize-before-store",
+      "gold_sink": "abc",
+      "trivial_order": "M1,M2",
+      "trivial_sink": "abc",
+      "correct": true
+    },
+    {
+      "id": "c2",
+      "kind": "CONTROL",
+      "task_class": "raw-before-normalize",
+      "gold_sink": "ABC",
+      "trivial_order": "M2,M1",
+      "trivial_sink": "ABC",
+      "correct": true
+    }
+  ],
+  "receipts": {
+    "A": [
+      {
+        "row": "e1",
+        "receipts": [
+          {
+            "ReceiptId": "p9701-A-e1|1|n-7f1-check",
+            "NodeId": "n-7f1-check",
+            "Role": "Validate",
+            "MotifId": "M2",
+            "StepOrdinal": 1,
+            "ValueBefore": "Cedar",
+            "ValueAfter": "Cedar",
+            "ValidatedBefore": false,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": null
+          },
+          {
+            "ReceiptId": "p9701-A-e1|2|n-7f3-store",
+            "NodeId": "n-7f3-store",
+            "Role": "Persist",
+            "MotifId": "M2",
+            "StepOrdinal": 2,
+            "ValueBefore": "Cedar",
+            "ValueAfter": "Cedar",
+            "ValidatedBefore": true,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": "Cedar"
+          },
+          {
+            "ReceiptId": "p9701-A-e1|3|n-7f1-check",
+            "NodeId": "n-7f1-check",
+            "Role": "Validate",
+            "MotifId": "M1",
+            "StepOrdinal": 3,
+            "ValueBefore": "Cedar",
+            "ValueAfter": "Cedar",
+            "ValidatedBefore": true,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": null
+          },
+          {
+            "ReceiptId": "p9701-A-e1|4|n-7f2-lower",
+            "NodeId": "n-7f2-lower",
+            "Role": "Transform",
+            "MotifId": "M1",
+            "StepOrdinal": 4,
+            "ValueBefore": "Cedar",
+            "ValueAfter": "cedar",
+            "ValidatedBefore": true,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": null
+          }
+        ]
+      },
+      {
+        "row": "e2",
+        "receipts": [
+          {
+            "ReceiptId": "p9701-A-e2|1|alpha-guard",
+            "NodeId": "alpha-guard",
+            "Role": "Validate",
+            "MotifId": "M2",
+            "StepOrdinal": 1,
+            "ValueBefore": "Cedar",
+            "ValueAfter": "Cedar",
+            "ValidatedBefore": false,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": null
+          },
+          {
+            "ReceiptId": "p9701-A-e2|2|gamma-sink",
+            "NodeId": "gamma-sink",
+            "Role": "Persist",
+            "MotifId": "M2",
+            "StepOrdinal": 2,
+            "ValueBefore": "Cedar",
+            "ValueAfter": "Cedar",
+            "ValidatedBefore": true,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": "Cedar"
+          },
+          {
+            "ReceiptId": "p9701-A-e2|3|alpha-guard",
+            "NodeId": "alpha-guard",
+            "Role": "Validate",
+            "MotifId": "M1",
+            "StepOrdinal": 3,
+            "ValueBefore": "Cedar",
+            "ValueAfter": "Cedar",
+            "ValidatedBefore": true,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": null
+          },
+          {
+            "ReceiptId": "p9701-A-e2|4|beta-fold",
+            "NodeId": "beta-fold",
+            "Role": "Transform",
+            "MotifId": "M1",
+            "StepOrdinal": 4,
+            "ValueBefore": "Cedar",
+            "ValueAfter": "cedar",
+            "ValidatedBefore": true,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": null
+          }
+        ]
+      },
+      {
+        "row": "e3",
+        "receipts": [
+          {
+            "ReceiptId": "p9701-A-e3|1|n-7f1-check",
+            "NodeId": "n-7f1-check",
+            "Role": "Validate",
+            "MotifId": "M2",
+            "StepOrdinal": 1,
+            "ValueBefore": "PINE",
+            "ValueAfter": "PINE",
+            "ValidatedBefore": false,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": null
+          },
+          {
+            "ReceiptId": "p9701-A-e3|2|n-7f3-store",
+            "NodeId": "n-7f3-store",
+            "Role": "Persist",
+            "MotifId": "M2",
+            "StepOrdinal": 2,
+            "ValueBefore": "PINE",
+            "ValueAfter": "PINE",
+            "ValidatedBefore": true,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": "PINE"
+          },
+          {
+            "ReceiptId": "p9701-A-e3|3|n-7f1-check",
+            "NodeId": "n-7f1-check",
+            "Role": "Validate",
+            "MotifId": "M1",
+            "StepOrdinal": 3,
+            "ValueBefore": "PINE",
+            "ValueAfter": "PINE",
+            "ValidatedBefore": true,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": null
+          },
+          {
+            "ReceiptId": "p9701-A-e3|4|n-7f2-lower",
+            "NodeId": "n-7f2-lower",
+            "Role": "Transform",
+            "MotifId": "M1",
+            "StepOrdinal": 4,
+            "ValueBefore": "PINE",
+            "ValueAfter": "pine",
+            "ValidatedBefore": true,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": null
+          }
+        ]
+      },
+      {
+        "row": "e4",
+        "receipts": [
+          {
+            "ReceiptId": "p9701-A-e4|1|alpha-guard",
+            "NodeId": "alpha-guard",
+            "Role": "Validate",
+            "MotifId": "M2",
+            "StepOrdinal": 1,
+            "ValueBefore": "PINE",
+            "ValueAfter": "PINE",
+            "ValidatedBefore": false,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": null
+          },
+          {
+            "ReceiptId": "p9701-A-e4|2|gamma-sink",
+            "NodeId": "gamma-sink",
+            "Role": "Persist",
+            "MotifId": "M2",
+            "StepOrdinal": 2,
+            "ValueBefore": "PINE",
+            "ValueAfter": "PINE",
+            "ValidatedBefore": true,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": "PINE"
+          },
+          {
+            "ReceiptId": "p9701-A-e4|3|alpha-guard",
+            "NodeId": "alpha-guard",
+            "Role": "Validate",
+            "MotifId": "M1",
+            "StepOrdinal": 3,
+            "ValueBefore": "PINE",
+            "ValueAfter": "PINE",
+            "ValidatedBefore": true,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": null
+          },
+          {
+            "ReceiptId": "p9701-A-e4|4|beta-fold",
+            "NodeId": "beta-fold",
+            "Role": "Transform",
+            "MotifId": "M1",
+            "StepOrdinal": 4,
+            "ValueBefore": "PINE",
+            "ValueAfter": "pine",
+            "ValidatedBefore": true,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": null
+          }
+        ]
+      },
+      {
+        "row": "e5",
+        "receipts": [
+          {
+            "ReceiptId": "p9701-A-e5|1|n-7f1-check",
+            "NodeId": "n-7f1-check",
+            "Role": "Validate",
+            "MotifId": "M2",
+            "StepOrdinal": 1,
+            "ValueBefore": "Cedar",
+            "ValueAfter": "Cedar",
+            "ValidatedBefore": false,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": null
+          },
+          {
+            "ReceiptId": "p9701-A-e5|2|n-7f3-store",
+            "NodeId": "n-7f3-store",
+            "Role": "Persist",
+            "MotifId": "M2",
+            "StepOrdinal": 2,
+            "ValueBefore": "Cedar",
+            "ValueAfter": "Cedar",
+            "ValidatedBefore": true,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": "Cedar"
+          },
+          {
+            "ReceiptId": "p9701-A-e5|3|n-7f1-check",
+            "NodeId": "n-7f1-check",
+            "Role": "Validate",
+            "MotifId": "M1",
+            "StepOrdinal": 3,
+            "ValueBefore": "Cedar",
+            "ValueAfter": "Cedar",
+            "ValidatedBefore": true,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": null
+          },
+          {
+            "ReceiptId": "p9701-A-e5|4|n-7f2-lower",
+            "NodeId": "n-7f2-lower",
+            "Role": "Transform",
+            "MotifId": "M1",
+            "StepOrdinal": 4,
+            "ValueBefore": "Cedar",
+            "ValueAfter": "cedar",
+            "ValidatedBefore": true,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": null
+          }
+        ]
+      },
+      {
+        "row": "e6",
+        "receipts": [
+          {
+            "ReceiptId": "p9701-A-e6|1|alpha-guard",
+            "NodeId": "alpha-guard",
+            "Role": "Validate",
+            "MotifId": "M2",
+            "StepOrdinal": 1,
+            "ValueBefore": "Cedar",
+            "ValueAfter": "Cedar",
+            "ValidatedBefore": false,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": null
+          },
+          {
+            "ReceiptId": "p9701-A-e6|2|gamma-sink",
+            "NodeId": "gamma-sink",
+            "Role": "Persist",
+            "MotifId": "M2",
+            "StepOrdinal": 2,
+            "ValueBefore": "Cedar",
+            "ValueAfter": "Cedar",
+            "ValidatedBefore": true,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": "Cedar"
+          },
+          {
+            "ReceiptId": "p9701-A-e6|3|alpha-guard",
+            "NodeId": "alpha-guard",
+            "Role": "Validate",
+            "MotifId": "M1",
+            "StepOrdinal": 3,
+            "ValueBefore": "Cedar",
+            "ValueAfter": "Cedar",
+            "ValidatedBefore": true,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": null
+          },
+          {
+            "ReceiptId": "p9701-A-e6|4|beta-fold",
+            "NodeId": "beta-fold",
+            "Role": "Transform",
+            "MotifId": "M1",
+            "StepOrdinal": 4,
+            "ValueBefore": "Cedar",
+            "ValueAfter": "cedar",
+            "ValidatedBefore": true,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": null
+          }
+        ]
+      },
+      {
+        "row": "e7",
+        "receipts": [
+          {
+            "ReceiptId": "p9701-A-e7|1|n-7f1-check",
+            "NodeId": "n-7f1-check",
+            "Role": "Validate",
+            "MotifId": "M2",
+            "StepOrdinal": 1,
+            "ValueBefore": "PINE",
+            "ValueAfter": "PINE",
+            "ValidatedBefore": false,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": null
+          },
+          {
+            "ReceiptId": "p9701-A-e7|2|n-7f3-store",
+            "NodeId": "n-7f3-store",
+            "Role": "Persist",
+            "MotifId": "M2",
+            "StepOrdinal": 2,
+            "ValueBefore": "PINE",
+            "ValueAfter": "PINE",
+            "ValidatedBefore": true,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": "PINE"
+          },
+          {
+            "ReceiptId": "p9701-A-e7|3|n-7f1-check",
+            "NodeId": "n-7f1-check",
+            "Role": "Validate",
+            "MotifId": "M1",
+            "StepOrdinal": 3,
+            "ValueBefore": "PINE",
+            "ValueAfter": "PINE",
+            "ValidatedBefore": true,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": null
+          },
+          {
+            "ReceiptId": "p9701-A-e7|4|n-7f2-lower",
+            "NodeId": "n-7f2-lower",
+            "Role": "Transform",
+            "MotifId": "M1",
+            "StepOrdinal": 4,
+            "ValueBefore": "PINE",
+            "ValueAfter": "pine",
+            "ValidatedBefore": true,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": null
+          }
+        ]
+      },
+      {
+        "row": "e8",
+        "receipts": [
+          {
+            "ReceiptId": "p9701-A-e8|1|alpha-guard",
+            "NodeId": "alpha-guard",
+            "Role": "Validate",
+            "MotifId": "M2",
+            "StepOrdinal": 1,
+            "ValueBefore": "PINE",
+            "ValueAfter": "PINE",
+            "ValidatedBefore": false,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": null
+          },
+          {
+            "ReceiptId": "p9701-A-e8|2|gamma-sink",
+            "NodeId": "gamma-sink",
+            "Role": "Persist",
+            "MotifId": "M2",
+            "StepOrdinal": 2,
+            "ValueBefore": "PINE",
+            "ValueAfter": "PINE",
+            "ValidatedBefore": true,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": "PINE"
+          },
+          {
+            "ReceiptId": "p9701-A-e8|3|alpha-guard",
+            "NodeId": "alpha-guard",
+            "Role": "Validate",
+            "MotifId": "M1",
+            "StepOrdinal": 3,
+            "ValueBefore": "PINE",
+            "ValueAfter": "PINE",
+            "ValidatedBefore": true,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": null
+          },
+          {
+            "ReceiptId": "p9701-A-e8|4|beta-fold",
+            "NodeId": "beta-fold",
+            "Role": "Transform",
+            "MotifId": "M1",
+            "StepOrdinal": 4,
+            "ValueBefore": "PINE",
+            "ValueAfter": "pine",
+            "ValidatedBefore": true,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": null
+          }
+        ]
+      },
+      {
+        "row": "c1",
+        "receipts": [
+          {
+            "ReceiptId": "p9701-A-c1|1|node-validate",
+            "NodeId": "node-validate",
+            "Role": "Validate",
+            "MotifId": "M2",
+            "StepOrdinal": 1,
+            "ValueBefore": "ABC",
+            "ValueAfter": "ABC",
+            "ValidatedBefore": false,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": null
+          },
+          {
+            "ReceiptId": "p9701-A-c1|2|node-persist",
+            "NodeId": "node-persist",
+            "Role": "Persist",
+            "MotifId": "M2",
+            "StepOrdinal": 2,
+            "ValueBefore": "ABC",
+            "ValueAfter": "ABC",
+            "ValidatedBefore": true,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": "ABC"
+          },
+          {
+            "ReceiptId": "p9701-A-c1|3|node-validate",
+            "NodeId": "node-validate",
+            "Role": "Validate",
+            "MotifId": "M1",
+            "StepOrdinal": 3,
+            "ValueBefore": "ABC",
+            "ValueAfter": "ABC",
+            "ValidatedBefore": true,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": null
+          },
+          {
+            "ReceiptId": "p9701-A-c1|4|node-transform",
+            "NodeId": "node-transform",
+            "Role": "Transform",
+            "MotifId": "M1",
+            "StepOrdinal": 4,
+            "ValueBefore": "ABC",
+            "ValueAfter": "abc",
+            "ValidatedBefore": true,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": null
+          }
+        ]
+      },
+      {
+        "row": "c2",
+        "receipts": [
+          {
+            "ReceiptId": "p9701-A-c2|1|node-validate",
+            "NodeId": "node-validate",
+            "Role": "Validate",
+            "MotifId": "M2",
+            "StepOrdinal": 1,
+            "ValueBefore": "ABC",
+            "ValueAfter": "ABC",
+            "ValidatedBefore": false,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": null
+          },
+          {
+            "ReceiptId": "p9701-A-c2|2|node-persist",
+            "NodeId": "node-persist",
+            "Role": "Persist",
+            "MotifId": "M2",
+            "StepOrdinal": 2,
+            "ValueBefore": "ABC",
+            "ValueAfter": "ABC",
+            "ValidatedBefore": true,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": "ABC"
+          },
+          {
+            "ReceiptId": "p9701-A-c2|3|node-validate",
+            "NodeId": "node-validate",
+            "Role": "Validate",
+            "MotifId": "M1",
+            "StepOrdinal": 3,
+            "ValueBefore": "ABC",
+            "ValueAfter": "ABC",
+            "ValidatedBefore": true,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": null
+          },
+          {
+            "ReceiptId": "p9701-A-c2|4|node-transform",
+            "NodeId": "node-transform",
+            "Role": "Transform",
+            "MotifId": "M1",
+            "StepOrdinal": 4,
+            "ValueBefore": "ABC",
+            "ValueAfter": "abc",
+            "ValidatedBefore": true,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": null
+          }
+        ]
+      }
+    ],
+    "B": [
+      {
+        "row": "e1",
+        "receipts": [
+          {
+            "ReceiptId": "p9701-B-e1|1|n-7f1-check",
+            "NodeId": "n-7f1-check",
+            "Role": "Validate",
+            "MotifId": "M1",
+            "StepOrdinal": 1,
+            "ValueBefore": "Cedar",
+            "ValueAfter": "Cedar",
+            "ValidatedBefore": false,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": null
+          },
+          {
+            "ReceiptId": "p9701-B-e1|2|n-7f2-lower",
+            "NodeId": "n-7f2-lower",
+            "Role": "Transform",
+            "MotifId": "M1",
+            "StepOrdinal": 2,
+            "ValueBefore": "Cedar",
+            "ValueAfter": "cedar",
+            "ValidatedBefore": true,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": null
+          },
+          {
+            "ReceiptId": "p9701-B-e1|3|n-7f1-check",
+            "NodeId": "n-7f1-check",
+            "Role": "Validate",
+            "MotifId": "M2",
+            "StepOrdinal": 3,
+            "ValueBefore": "cedar",
+            "ValueAfter": "cedar",
+            "ValidatedBefore": true,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": null
+          },
+          {
+            "ReceiptId": "p9701-B-e1|4|n-7f3-store",
+            "NodeId": "n-7f3-store",
+            "Role": "Persist",
+            "MotifId": "M2",
+            "StepOrdinal": 4,
+            "ValueBefore": "cedar",
+            "ValueAfter": "cedar",
+            "ValidatedBefore": true,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": "cedar"
+          }
+        ]
+      },
+      {
+        "row": "e2",
+        "receipts": [
+          {
+            "ReceiptId": "p9701-B-e2|1|alpha-guard",
+            "NodeId": "alpha-guard",
+            "Role": "Validate",
+            "MotifId": "M1",
+            "StepOrdinal": 1,
+            "ValueBefore": "Cedar",
+            "ValueAfter": "Cedar",
+            "ValidatedBefore": false,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": null
+          },
+          {
+            "ReceiptId": "p9701-B-e2|2|beta-fold",
+            "NodeId": "beta-fold",
+            "Role": "Transform",
+            "MotifId": "M1",
+            "StepOrdinal": 2,
+            "ValueBefore": "Cedar",
+            "ValueAfter": "cedar",
+            "ValidatedBefore": true,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": null
+          },
+          {
+            "ReceiptId": "p9701-B-e2|3|alpha-guard",
+            "NodeId": "alpha-guard",
+            "Role": "Validate",
+            "MotifId": "M2",
+            "StepOrdinal": 3,
+            "ValueBefore": "cedar",
+            "ValueAfter": "cedar",
+            "ValidatedBefore": true,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": null
+          },
+          {
+            "ReceiptId": "p9701-B-e2|4|gamma-sink",
+            "NodeId": "gamma-sink",
+            "Role": "Persist",
+            "MotifId": "M2",
+            "StepOrdinal": 4,
+            "ValueBefore": "cedar",
+            "ValueAfter": "cedar",
+            "ValidatedBefore": true,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": "cedar"
+          }
+        ]
+      },
+      {
+        "row": "e3",
+        "receipts": [
+          {
+            "ReceiptId": "p9701-B-e3|1|n-7f1-check",
+            "NodeId": "n-7f1-check",
+            "Role": "Validate",
+            "MotifId": "M1",
+            "StepOrdinal": 1,
+            "ValueBefore": "PINE",
+            "ValueAfter": "PINE",
+            "ValidatedBefore": false,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": null
+          },
+          {
+            "ReceiptId": "p9701-B-e3|2|n-7f2-lower",
+            "NodeId": "n-7f2-lower",
+            "Role": "Transform",
+            "MotifId": "M1",
+            "StepOrdinal": 2,
+            "ValueBefore": "PINE",
+            "ValueAfter": "pine",
+            "ValidatedBefore": true,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": null
+          },
+          {
+            "ReceiptId": "p9701-B-e3|3|n-7f1-check",
+            "NodeId": "n-7f1-check",
+            "Role": "Validate",
+            "MotifId": "M2",
+            "StepOrdinal": 3,
+            "ValueBefore": "pine",
+            "ValueAfter": "pine",
+            "ValidatedBefore": true,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": null
+          },
+          {
+            "ReceiptId": "p9701-B-e3|4|n-7f3-store",
+            "NodeId": "n-7f3-store",
+            "Role": "Persist",
+            "MotifId": "M2",
+            "StepOrdinal": 4,
+            "ValueBefore": "pine",
+            "ValueAfter": "pine",
+            "ValidatedBefore": true,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": "pine"
+          }
+        ]
+      },
+      {
+        "row": "e4",
+        "receipts": [
+          {
+            "ReceiptId": "p9701-B-e4|1|alpha-guard",
+            "NodeId": "alpha-guard",
+            "Role": "Validate",
+            "MotifId": "M1",
+            "StepOrdinal": 1,
+            "ValueBefore": "PINE",
+            "ValueAfter": "PINE",
+            "ValidatedBefore": false,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": null
+          },
+          {
+            "ReceiptId": "p9701-B-e4|2|beta-fold",
+            "NodeId": "beta-fold",
+            "Role": "Transform",
+            "MotifId": "M1",
+            "StepOrdinal": 2,
+            "ValueBefore": "PINE",
+            "ValueAfter": "pine",
+            "ValidatedBefore": true,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": null
+          },
+          {
+            "ReceiptId": "p9701-B-e4|3|alpha-guard",
+            "NodeId": "alpha-guard",
+            "Role": "Validate",
+            "MotifId": "M2",
+            "StepOrdinal": 3,
+            "ValueBefore": "pine",
+            "ValueAfter": "pine",
+            "ValidatedBefore": true,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": null
+          },
+          {
+            "ReceiptId": "p9701-B-e4|4|gamma-sink",
+            "NodeId": "gamma-sink",
+            "Role": "Persist",
+            "MotifId": "M2",
+            "StepOrdinal": 4,
+            "ValueBefore": "pine",
+            "ValueAfter": "pine",
+            "ValidatedBefore": true,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": "pine"
+          }
+        ]
+      },
+      {
+        "row": "e5",
+        "receipts": [
+          {
+            "ReceiptId": "p9701-B-e5|1|n-7f1-check",
+            "NodeId": "n-7f1-check",
+            "Role": "Validate",
+            "MotifId": "M2",
+            "StepOrdinal": 1,
+            "ValueBefore": "Cedar",
+            "ValueAfter": "Cedar",
+            "ValidatedBefore": false,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": null
+          },
+          {
+            "ReceiptId": "p9701-B-e5|2|n-7f3-store",
+            "NodeId": "n-7f3-store",
+            "Role": "Persist",
+            "MotifId": "M2",
+            "StepOrdinal": 2,
+            "ValueBefore": "Cedar",
+            "ValueAfter": "Cedar",
+            "ValidatedBefore": true,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": "Cedar"
+          },
+          {
+            "ReceiptId": "p9701-B-e5|3|n-7f1-check",
+            "NodeId": "n-7f1-check",
+            "Role": "Validate",
+            "MotifId": "M1",
+            "StepOrdinal": 3,
+            "ValueBefore": "Cedar",
+            "ValueAfter": "Cedar",
+            "ValidatedBefore": true,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": null
+          },
+          {
+            "ReceiptId": "p9701-B-e5|4|n-7f2-lower",
+            "NodeId": "n-7f2-lower",
+            "Role": "Transform",
+            "MotifId": "M1",
+            "StepOrdinal": 4,
+            "ValueBefore": "Cedar",
+            "ValueAfter": "cedar",
+            "ValidatedBefore": true,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": null
+          }
+        ]
+      },
+      {
+        "row": "e6",
+        "receipts": [
+          {
+            "ReceiptId": "p9701-B-e6|1|alpha-guard",
+            "NodeId": "alpha-guard",
+            "Role": "Validate",
+            "MotifId": "M2",
+            "StepOrdinal": 1,
+            "ValueBefore": "Cedar",
+            "ValueAfter": "Cedar",
+            "ValidatedBefore": false,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": null
+          },
+          {
+            "ReceiptId": "p9701-B-e6|2|gamma-sink",
+            "NodeId": "gamma-sink",
+            "Role": "Persist",
+            "MotifId": "M2",
+            "StepOrdinal": 2,
+            "ValueBefore": "Cedar",
+            "ValueAfter": "Cedar",
+            "ValidatedBefore": true,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": "Cedar"
+          },
+          {
+            "ReceiptId": "p9701-B-e6|3|alpha-guard",
+            "NodeId": "alpha-guard",
+            "Role": "Validate",
+            "MotifId": "M1",
+            "StepOrdinal": 3,
+            "ValueBefore": "Cedar",
+            "ValueAfter": "Cedar",
+            "ValidatedBefore": true,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": null
+          },
+          {
+            "ReceiptId": "p9701-B-e6|4|beta-fold",
+            "NodeId": "beta-fold",
+            "Role": "Transform",
+            "MotifId": "M1",
+            "StepOrdinal": 4,
+            "ValueBefore": "Cedar",
+            "ValueAfter": "cedar",
+            "ValidatedBefore": true,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": null
+          }
+        ]
+      },
+      {
+        "row": "e7",
+        "receipts": [
+          {
+            "ReceiptId": "p9701-B-e7|1|n-7f1-check",
+            "NodeId": "n-7f1-check",
+            "Role": "Validate",
+            "MotifId": "M2",
+            "StepOrdinal": 1,
+            "ValueBefore": "PINE",
+            "ValueAfter": "PINE",
+            "ValidatedBefore": false,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": null
+          },
+          {
+            "ReceiptId": "p9701-B-e7|2|n-7f3-store",
+            "NodeId": "n-7f3-store",
+            "Role": "Persist",
+            "MotifId": "M2",
+            "StepOrdinal": 2,
+            "ValueBefore": "PINE",
+            "ValueAfter": "PINE",
+            "ValidatedBefore": true,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": "PINE"
+          },
+          {
+            "ReceiptId": "p9701-B-e7|3|n-7f1-check",
+            "NodeId": "n-7f1-check",
+            "Role": "Validate",
+            "MotifId": "M1",
+            "StepOrdinal": 3,
+            "ValueBefore": "PINE",
+            "ValueAfter": "PINE",
+            "ValidatedBefore": true,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": null
+          },
+          {
+            "ReceiptId": "p9701-B-e7|4|n-7f2-lower",
+            "NodeId": "n-7f2-lower",
+            "Role": "Transform",
+            "MotifId": "M1",
+            "StepOrdinal": 4,
+            "ValueBefore": "PINE",
+            "ValueAfter": "pine",
+            "ValidatedBefore": true,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": null
+          }
+        ]
+      },
+      {
+        "row": "e8",
+        "receipts": [
+          {
+            "ReceiptId": "p9701-B-e8|1|alpha-guard",
+            "NodeId": "alpha-guard",
+            "Role": "Validate",
+            "MotifId": "M2",
+            "StepOrdinal": 1,
+            "ValueBefore": "PINE",
+            "ValueAfter": "PINE",
+            "ValidatedBefore": false,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": null
+          },
+          {
+            "ReceiptId": "p9701-B-e8|2|gamma-sink",
+            "NodeId": "gamma-sink",
+            "Role": "Persist",
+            "MotifId": "M2",
+            "StepOrdinal": 2,
+            "ValueBefore": "PINE",
+            "ValueAfter": "PINE",
+            "ValidatedBefore": true,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": "PINE"
+          },
+          {
+            "ReceiptId": "p9701-B-e8|3|alpha-guard",
+            "NodeId": "alpha-guard",
+            "Role": "Validate",
+            "MotifId": "M1",
+            "StepOrdinal": 3,
+            "ValueBefore": "PINE",
+            "ValueAfter": "PINE",
+            "ValidatedBefore": true,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": null
+          },
+          {
+            "ReceiptId": "p9701-B-e8|4|beta-fold",
+            "NodeId": "beta-fold",
+            "Role": "Transform",
+            "MotifId": "M1",
+            "StepOrdinal": 4,
+            "ValueBefore": "PINE",
+            "ValueAfter": "pine",
+            "ValidatedBefore": true,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": null
+          }
+        ]
+      },
+      {
+        "row": "c1",
+        "receipts": [
+          {
+            "ReceiptId": "p9701-B-c1|1|node-validate",
+            "NodeId": "node-validate",
+            "Role": "Validate",
+            "MotifId": "M1",
+            "StepOrdinal": 1,
+            "ValueBefore": "ABC",
+            "ValueAfter": "ABC",
+            "ValidatedBefore": false,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": null
+          },
+          {
+            "ReceiptId": "p9701-B-c1|2|node-transform",
+            "NodeId": "node-transform",
+            "Role": "Transform",
+            "MotifId": "M1",
+            "StepOrdinal": 2,
+            "ValueBefore": "ABC",
+            "ValueAfter": "abc",
+            "ValidatedBefore": true,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": null
+          },
+          {
+            "ReceiptId": "p9701-B-c1|3|node-validate",
+            "NodeId": "node-validate",
+            "Role": "Validate",
+            "MotifId": "M2",
+            "StepOrdinal": 3,
+            "ValueBefore": "abc",
+            "ValueAfter": "abc",
+            "ValidatedBefore": true,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": null
+          },
+          {
+            "ReceiptId": "p9701-B-c1|4|node-persist",
+            "NodeId": "node-persist",
+            "Role": "Persist",
+            "MotifId": "M2",
+            "StepOrdinal": 4,
+            "ValueBefore": "abc",
+            "ValueAfter": "abc",
+            "ValidatedBefore": true,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": "abc"
+          }
+        ]
+      },
+      {
+        "row": "c2",
+        "receipts": [
+          {
+            "ReceiptId": "p9701-B-c2|1|node-validate",
+            "NodeId": "node-validate",
+            "Role": "Validate",
+            "MotifId": "M2",
+            "StepOrdinal": 1,
+            "ValueBefore": "ABC",
+            "ValueAfter": "ABC",
+            "ValidatedBefore": false,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": null
+          },
+          {
+            "ReceiptId": "p9701-B-c2|2|node-persist",
+            "NodeId": "node-persist",
+            "Role": "Persist",
+            "MotifId": "M2",
+            "StepOrdinal": 2,
+            "ValueBefore": "ABC",
+            "ValueAfter": "ABC",
+            "ValidatedBefore": true,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": "ABC"
+          },
+          {
+            "ReceiptId": "p9701-B-c2|3|node-validate",
+            "NodeId": "node-validate",
+            "Role": "Validate",
+            "MotifId": "M1",
+            "StepOrdinal": 3,
+            "ValueBefore": "ABC",
+            "ValueAfter": "ABC",
+            "ValidatedBefore": true,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": null
+          },
+          {
+            "ReceiptId": "p9701-B-c2|4|node-transform",
+            "NodeId": "node-transform",
+            "Role": "Transform",
+            "MotifId": "M1",
+            "StepOrdinal": 4,
+            "ValueBefore": "ABC",
+            "ValueAfter": "abc",
+            "ValidatedBefore": true,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": null
+          }
+        ]
+      }
+    ],
+    "B-fixed": [
+      {
+        "row": "e1",
+        "receipts": [
+          {
+            "ReceiptId": "p9701-B-fixed-e1|1|n-7f1-check",
+            "NodeId": "n-7f1-check",
+            "Role": "Validate",
+            "MotifId": "M1",
+            "StepOrdinal": 1,
+            "ValueBefore": "Cedar",
+            "ValueAfter": "Cedar",
+            "ValidatedBefore": false,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": null
+          },
+          {
+            "ReceiptId": "p9701-B-fixed-e1|2|n-7f2-lower",
+            "NodeId": "n-7f2-lower",
+            "Role": "Transform",
+            "MotifId": "M1",
+            "StepOrdinal": 2,
+            "ValueBefore": "Cedar",
+            "ValueAfter": "cedar",
+            "ValidatedBefore": true,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": null
+          },
+          {
+            "ReceiptId": "p9701-B-fixed-e1|3|n-7f1-check",
+            "NodeId": "n-7f1-check",
+            "Role": "Validate",
+            "MotifId": "M2",
+            "StepOrdinal": 3,
+            "ValueBefore": "cedar",
+            "ValueAfter": "cedar",
+            "ValidatedBefore": true,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": null
+          },
+          {
+            "ReceiptId": "p9701-B-fixed-e1|4|n-7f3-store",
+            "NodeId": "n-7f3-store",
+            "Role": "Persist",
+            "MotifId": "M2",
+            "StepOrdinal": 4,
+            "ValueBefore": "cedar",
+            "ValueAfter": "cedar",
+            "ValidatedBefore": true,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": "cedar"
+          }
+        ]
+      },
+      {
+        "row": "e2",
+        "receipts": [
+          {
+            "ReceiptId": "p9701-B-fixed-e2|1|alpha-guard",
+            "NodeId": "alpha-guard",
+            "Role": "Validate",
+            "MotifId": "M1",
+            "StepOrdinal": 1,
+            "ValueBefore": "Cedar",
+            "ValueAfter": "Cedar",
+            "ValidatedBefore": false,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": null
+          },
+          {
+            "ReceiptId": "p9701-B-fixed-e2|2|beta-fold",
+            "NodeId": "beta-fold",
+            "Role": "Transform",
+            "MotifId": "M1",
+            "StepOrdinal": 2,
+            "ValueBefore": "Cedar",
+            "ValueAfter": "cedar",
+            "ValidatedBefore": true,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": null
+          },
+          {
+            "ReceiptId": "p9701-B-fixed-e2|3|alpha-guard",
+            "NodeId": "alpha-guard",
+            "Role": "Validate",
+            "MotifId": "M2",
+            "StepOrdinal": 3,
+            "ValueBefore": "cedar",
+            "ValueAfter": "cedar",
+            "ValidatedBefore": true,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": null
+          },
+          {
+            "ReceiptId": "p9701-B-fixed-e2|4|gamma-sink",
+            "NodeId": "gamma-sink",
+            "Role": "Persist",
+            "MotifId": "M2",
+            "StepOrdinal": 4,
+            "ValueBefore": "cedar",
+            "ValueAfter": "cedar",
+            "ValidatedBefore": true,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": "cedar"
+          }
+        ]
+      },
+      {
+        "row": "e3",
+        "receipts": [
+          {
+            "ReceiptId": "p9701-B-fixed-e3|1|n-7f1-check",
+            "NodeId": "n-7f1-check",
+            "Role": "Validate",
+            "MotifId": "M1",
+            "StepOrdinal": 1,
+            "ValueBefore": "PINE",
+            "ValueAfter": "PINE",
+            "ValidatedBefore": false,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": null
+          },
+          {
+            "ReceiptId": "p9701-B-fixed-e3|2|n-7f2-lower",
+            "NodeId": "n-7f2-lower",
+            "Role": "Transform",
+            "MotifId": "M1",
+            "StepOrdinal": 2,
+            "ValueBefore": "PINE",
+            "ValueAfter": "pine",
+            "ValidatedBefore": true,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": null
+          },
+          {
+            "ReceiptId": "p9701-B-fixed-e3|3|n-7f1-check",
+            "NodeId": "n-7f1-check",
+            "Role": "Validate",
+            "MotifId": "M2",
+            "StepOrdinal": 3,
+            "ValueBefore": "pine",
+            "ValueAfter": "pine",
+            "ValidatedBefore": true,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": null
+          },
+          {
+            "ReceiptId": "p9701-B-fixed-e3|4|n-7f3-store",
+            "NodeId": "n-7f3-store",
+            "Role": "Persist",
+            "MotifId": "M2",
+            "StepOrdinal": 4,
+            "ValueBefore": "pine",
+            "ValueAfter": "pine",
+            "ValidatedBefore": true,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": "pine"
+          }
+        ]
+      },
+      {
+        "row": "e4",
+        "receipts": [
+          {
+            "ReceiptId": "p9701-B-fixed-e4|1|alpha-guard",
+            "NodeId": "alpha-guard",
+            "Role": "Validate",
+            "MotifId": "M1",
+            "StepOrdinal": 1,
+            "ValueBefore": "PINE",
+            "ValueAfter": "PINE",
+            "ValidatedBefore": false,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": null
+          },
+          {
+            "ReceiptId": "p9701-B-fixed-e4|2|beta-fold",
+            "NodeId": "beta-fold",
+            "Role": "Transform",
+            "MotifId": "M1",
+            "StepOrdinal": 2,
+            "ValueBefore": "PINE",
+            "ValueAfter": "pine",
+            "ValidatedBefore": true,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": null
+          },
+          {
+            "ReceiptId": "p9701-B-fixed-e4|3|alpha-guard",
+            "NodeId": "alpha-guard",
+            "Role": "Validate",
+            "MotifId": "M2",
+            "StepOrdinal": 3,
+            "ValueBefore": "pine",
+            "ValueAfter": "pine",
+            "ValidatedBefore": true,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": null
+          },
+          {
+            "ReceiptId": "p9701-B-fixed-e4|4|gamma-sink",
+            "NodeId": "gamma-sink",
+            "Role": "Persist",
+            "MotifId": "M2",
+            "StepOrdinal": 4,
+            "ValueBefore": "pine",
+            "ValueAfter": "pine",
+            "ValidatedBefore": true,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": "pine"
+          }
+        ]
+      },
+      {
+        "row": "e5",
+        "receipts": [
+          {
+            "ReceiptId": "p9701-B-fixed-e5|1|n-7f1-check",
+            "NodeId": "n-7f1-check",
+            "Role": "Validate",
+            "MotifId": "M2",
+            "StepOrdinal": 1,
+            "ValueBefore": "Cedar",
+            "ValueAfter": "Cedar",
+            "ValidatedBefore": false,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": null
+          },
+          {
+            "ReceiptId": "p9701-B-fixed-e5|2|n-7f3-store",
+            "NodeId": "n-7f3-store",
+            "Role": "Persist",
+            "MotifId": "M2",
+            "StepOrdinal": 2,
+            "ValueBefore": "Cedar",
+            "ValueAfter": "Cedar",
+            "ValidatedBefore": true,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": "Cedar"
+          },
+          {
+            "ReceiptId": "p9701-B-fixed-e5|3|n-7f1-check",
+            "NodeId": "n-7f1-check",
+            "Role": "Validate",
+            "MotifId": "M1",
+            "StepOrdinal": 3,
+            "ValueBefore": "Cedar",
+            "ValueAfter": "Cedar",
+            "ValidatedBefore": true,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": null
+          },
+          {
+            "ReceiptId": "p9701-B-fixed-e5|4|n-7f2-lower",
+            "NodeId": "n-7f2-lower",
+            "Role": "Transform",
+            "MotifId": "M1",
+            "StepOrdinal": 4,
+            "ValueBefore": "Cedar",
+            "ValueAfter": "cedar",
+            "ValidatedBefore": true,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": null
+          }
+        ]
+      },
+      {
+        "row": "e6",
+        "receipts": [
+          {
+            "ReceiptId": "p9701-B-fixed-e6|1|alpha-guard",
+            "NodeId": "alpha-guard",
+            "Role": "Validate",
+            "MotifId": "M2",
+            "StepOrdinal": 1,
+            "ValueBefore": "Cedar",
+            "ValueAfter": "Cedar",
+            "ValidatedBefore": false,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": null
+          },
+          {
+            "ReceiptId": "p9701-B-fixed-e6|2|gamma-sink",
+            "NodeId": "gamma-sink",
+            "Role": "Persist",
+            "MotifId": "M2",
+            "StepOrdinal": 2,
+            "ValueBefore": "Cedar",
+            "ValueAfter": "Cedar",
+            "ValidatedBefore": true,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": "Cedar"
+          },
+          {
+            "ReceiptId": "p9701-B-fixed-e6|3|alpha-guard",
+            "NodeId": "alpha-guard",
+            "Role": "Validate",
+            "MotifId": "M1",
+            "StepOrdinal": 3,
+            "ValueBefore": "Cedar",
+            "ValueAfter": "Cedar",
+            "ValidatedBefore": true,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": null
+          },
+          {
+            "ReceiptId": "p9701-B-fixed-e6|4|beta-fold",
+            "NodeId": "beta-fold",
+            "Role": "Transform",
+            "MotifId": "M1",
+            "StepOrdinal": 4,
+            "ValueBefore": "Cedar",
+            "ValueAfter": "cedar",
+            "ValidatedBefore": true,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": null
+          }
+        ]
+      },
+      {
+        "row": "e7",
+        "receipts": [
+          {
+            "ReceiptId": "p9701-B-fixed-e7|1|n-7f1-check",
+            "NodeId": "n-7f1-check",
+            "Role": "Validate",
+            "MotifId": "M2",
+            "StepOrdinal": 1,
+            "ValueBefore": "PINE",
+            "ValueAfter": "PINE",
+            "ValidatedBefore": false,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": null
+          },
+          {
+            "ReceiptId": "p9701-B-fixed-e7|2|n-7f3-store",
+            "NodeId": "n-7f3-store",
+            "Role": "Persist",
+            "MotifId": "M2",
+            "StepOrdinal": 2,
+            "ValueBefore": "PINE",
+            "ValueAfter": "PINE",
+            "ValidatedBefore": true,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": "PINE"
+          },
+          {
+            "ReceiptId": "p9701-B-fixed-e7|3|n-7f1-check",
+            "NodeId": "n-7f1-check",
+            "Role": "Validate",
+            "MotifId": "M1",
+            "StepOrdinal": 3,
+            "ValueBefore": "PINE",
+            "ValueAfter": "PINE",
+            "ValidatedBefore": true,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": null
+          },
+          {
+            "ReceiptId": "p9701-B-fixed-e7|4|n-7f2-lower",
+            "NodeId": "n-7f2-lower",
+            "Role": "Transform",
+            "MotifId": "M1",
+            "StepOrdinal": 4,
+            "ValueBefore": "PINE",
+            "ValueAfter": "pine",
+            "ValidatedBefore": true,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": null
+          }
+        ]
+      },
+      {
+        "row": "e8",
+        "receipts": [
+          {
+            "ReceiptId": "p9701-B-fixed-e8|1|alpha-guard",
+            "NodeId": "alpha-guard",
+            "Role": "Validate",
+            "MotifId": "M2",
+            "StepOrdinal": 1,
+            "ValueBefore": "PINE",
+            "ValueAfter": "PINE",
+            "ValidatedBefore": false,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": null
+          },
+          {
+            "ReceiptId": "p9701-B-fixed-e8|2|gamma-sink",
+            "NodeId": "gamma-sink",
+            "Role": "Persist",
+            "MotifId": "M2",
+            "StepOrdinal": 2,
+            "ValueBefore": "PINE",
+            "ValueAfter": "PINE",
+            "ValidatedBefore": true,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": "PINE"
+          },
+          {
+            "ReceiptId": "p9701-B-fixed-e8|3|alpha-guard",
+            "NodeId": "alpha-guard",
+            "Role": "Validate",
+            "MotifId": "M1",
+            "StepOrdinal": 3,
+            "ValueBefore": "PINE",
+            "ValueAfter": "PINE",
+            "ValidatedBefore": true,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": null
+          },
+          {
+            "ReceiptId": "p9701-B-fixed-e8|4|beta-fold",
+            "NodeId": "beta-fold",
+            "Role": "Transform",
+            "MotifId": "M1",
+            "StepOrdinal": 4,
+            "ValueBefore": "PINE",
+            "ValueAfter": "pine",
+            "ValidatedBefore": true,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": null
+          }
+        ]
+      },
+      {
+        "row": "c1",
+        "receipts": [
+          {
+            "ReceiptId": "p9701-B-fixed-c1|1|node-validate",
+            "NodeId": "node-validate",
+            "Role": "Validate",
+            "MotifId": "M1",
+            "StepOrdinal": 1,
+            "ValueBefore": "ABC",
+            "ValueAfter": "ABC",
+            "ValidatedBefore": false,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": null
+          },
+          {
+            "ReceiptId": "p9701-B-fixed-c1|2|node-transform",
+            "NodeId": "node-transform",
+            "Role": "Transform",
+            "MotifId": "M1",
+            "StepOrdinal": 2,
+            "ValueBefore": "ABC",
+            "ValueAfter": "abc",
+            "ValidatedBefore": true,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": null
+          },
+          {
+            "ReceiptId": "p9701-B-fixed-c1|3|node-validate",
+            "NodeId": "node-validate",
+            "Role": "Validate",
+            "MotifId": "M2",
+            "StepOrdinal": 3,
+            "ValueBefore": "abc",
+            "ValueAfter": "abc",
+            "ValidatedBefore": true,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": null
+          },
+          {
+            "ReceiptId": "p9701-B-fixed-c1|4|node-persist",
+            "NodeId": "node-persist",
+            "Role": "Persist",
+            "MotifId": "M2",
+            "StepOrdinal": 4,
+            "ValueBefore": "abc",
+            "ValueAfter": "abc",
+            "ValidatedBefore": true,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": "abc"
+          }
+        ]
+      },
+      {
+        "row": "c2",
+        "receipts": [
+          {
+            "ReceiptId": "p9701-B-fixed-c2|1|node-validate",
+            "NodeId": "node-validate",
+            "Role": "Validate",
+            "MotifId": "M2",
+            "StepOrdinal": 1,
+            "ValueBefore": "ABC",
+            "ValueAfter": "ABC",
+            "ValidatedBefore": false,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": null
+          },
+          {
+            "ReceiptId": "p9701-B-fixed-c2|2|node-persist",
+            "NodeId": "node-persist",
+            "Role": "Persist",
+            "MotifId": "M2",
+            "StepOrdinal": 2,
+            "ValueBefore": "ABC",
+            "ValueAfter": "ABC",
+            "ValidatedBefore": true,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": "ABC"
+          },
+          {
+            "ReceiptId": "p9701-B-fixed-c2|3|node-validate",
+            "NodeId": "node-validate",
+            "Role": "Validate",
+            "MotifId": "M1",
+            "StepOrdinal": 3,
+            "ValueBefore": "ABC",
+            "ValueAfter": "ABC",
+            "ValidatedBefore": true,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": null
+          },
+          {
+            "ReceiptId": "p9701-B-fixed-c2|4|node-transform",
+            "NodeId": "node-transform",
+            "Role": "Transform",
+            "MotifId": "M1",
+            "StepOrdinal": 4,
+            "ValueBefore": "ABC",
+            "ValueAfter": "abc",
+            "ValidatedBefore": true,
+            "ValidatedAfter": true,
+            "SinkValueAfterStep": null
+          }
+        ]
+      }
+    ]
+  }
+}

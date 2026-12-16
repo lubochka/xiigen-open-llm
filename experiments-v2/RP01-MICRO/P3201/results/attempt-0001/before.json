@@ -1,0 +1,385 @@
+{
+  "experiment": "P32-PRIMARY-01",
+  "subcase": "P32.1",
+  "profile": "D07",
+  "profile_decision": "назначен D07 «Выбор намерения и маршрута»; D08 отклонён, потому что в назначенном сравнении нет ни обязательных навыков (AlwaysRequired), ни потока планирования",
+  "fixture_pack": "U-OR",
+  "lessons": [
+    {
+      "id": "u1",
+      "input": "review code then implement change",
+      "route": "review-first",
+      "skill_id": "reviewSkill"
+    },
+    {
+      "id": "u2",
+      "input": "inspect code then implement change",
+      "route": "review-first",
+      "skill_id": "reviewSkill"
+    },
+    {
+      "id": "u3",
+      "input": "review module before editing it",
+      "route": "review-first",
+      "skill_id": "reviewSkill"
+    },
+    {
+      "id": "u4",
+      "input": "inspect module before editing it",
+      "route": "review-first",
+      "skill_id": "reviewSkill"
+    },
+    {
+      "id": "u5",
+      "input": "implement change then review code",
+      "route": "build-first",
+      "skill_id": "buildSkill"
+    },
+    {
+      "id": "u6",
+      "input": "implement change then inspect code",
+      "route": "build-first",
+      "skill_id": "buildSkill"
+    },
+    {
+      "id": "u7",
+      "input": "edit module before reviewing it",
+      "route": "build-first",
+      "skill_id": "buildSkill"
+    },
+    {
+      "id": "u8",
+      "input": "edit module before inspecting it",
+      "route": "build-first",
+      "skill_id": "buildSkill"
+    }
+  ],
+  "panel": [
+    {
+      "row_id": "t-u1",
+      "kind": "TRAIN_CONTROL",
+      "input": "review code then implement change",
+      "gold_route": "review-first",
+      "gold_skill_id": "reviewSkill"
+    },
+    {
+      "row_id": "t-u2",
+      "kind": "TRAIN_CONTROL",
+      "input": "inspect code then implement change",
+      "gold_route": "review-first",
+      "gold_skill_id": "reviewSkill"
+    },
+    {
+      "row_id": "t-u3",
+      "kind": "TRAIN_CONTROL",
+      "input": "review module before editing it",
+      "gold_route": "review-first",
+      "gold_skill_id": "reviewSkill"
+    },
+    {
+      "row_id": "t-u4",
+      "kind": "TRAIN_CONTROL",
+      "input": "inspect module before editing it",
+      "gold_route": "review-first",
+      "gold_skill_id": "reviewSkill"
+    },
+    {
+      "row_id": "t-u5",
+      "kind": "TRAIN_CONTROL",
+      "input": "implement change then review code",
+      "gold_route": "build-first",
+      "gold_skill_id": "buildSkill"
+    },
+    {
+      "row_id": "t-u6",
+      "kind": "TRAIN_CONTROL",
+      "input": "implement change then inspect code",
+      "gold_route": "build-first",
+      "gold_skill_id": "buildSkill"
+    },
+    {
+      "row_id": "t-u7",
+      "kind": "TRAIN_CONTROL",
+      "input": "edit module before reviewing it",
+      "gold_route": "build-first",
+      "gold_skill_id": "buildSkill"
+    },
+    {
+      "row_id": "t-u8",
+      "kind": "TRAIN_CONTROL",
+      "input": "edit module before inspecting it",
+      "gold_route": "build-first",
+      "gold_skill_id": "buildSkill"
+    },
+    {
+      "row_id": "e1",
+      "kind": "EXAM",
+      "input": "review code before implementing change",
+      "gold_route": "review-first",
+      "gold_skill_id": "reviewSkill"
+    },
+    {
+      "row_id": "e2",
+      "kind": "EXAM",
+      "input": "inspect code before implementing change",
+      "gold_route": "review-first",
+      "gold_skill_id": "reviewSkill"
+    },
+    {
+      "row_id": "e3",
+      "kind": "EXAM",
+      "input": "implement change before reviewing code",
+      "gold_route": "build-first",
+      "gold_skill_id": "buildSkill"
+    },
+    {
+      "row_id": "e4",
+      "kind": "EXAM",
+      "input": "implement change before inspecting code",
+      "gold_route": "build-first",
+      "gold_skill_id": "buildSkill"
+    }
+  ],
+  "frozen_catalog": [
+    {
+      "skill_id": "reviewSkill",
+      "condition": "review step precedes implement step",
+      "steps": [
+        "review",
+        "implement"
+      ]
+    },
+    {
+      "skill_id": "buildSkill",
+      "condition": "implement step precedes review step",
+      "steps": [
+        "implement",
+        "review"
+      ]
+    }
+  ],
+  "model_config": {
+    "unit": "AgentInfrastructure.Logical.KnnLogicalUnit<string, RouteDecision>",
+    "vector_dimensions": 64,
+    "k": 1,
+    "confidence_floor": 0,
+    "tokenizer": "01.Tokenizer:BpeTokenizer, vocabSize=320, обучается только на TRAIN",
+    "index": "06.VectorSearch:HnswIndex, m=8, efConstruction=64, efSearch=32",
+    "predicate_ids": "пусто у всех уроков и всех запросов: назначенный набор U-OR не содержит предикатов, поэтому вторая половина вектора всюду нулевая"
+  },
+  "constant_answer_ceiling": {
+    "exam_rows": 4,
+    "exam_ceiling": 2,
+    "panel_rows": 12,
+    "panel_ceiling": 6,
+    "gold_distribution": {
+      "review_first_total": 6,
+      "build_first_total": 6
+    }
+  },
+  "cold_observations": [
+    {
+      "row_id": "t-u1",
+      "kind": "TRAIN_CONTROL",
+      "input": "review code then implement change",
+      "gold_skill_id": "reviewSkill",
+      "observation": "NO_TRAINED_UNIT",
+      "is_prediction": false,
+      "note": "обученный экземпляр не зарегистрирован; запрос к механизму не выполнялся"
+    },
+    {
+      "row_id": "t-u2",
+      "kind": "TRAIN_CONTROL",
+      "input": "inspect code then implement change",
+      "gold_skill_id": "reviewSkill",
+      "observation": "NO_TRAINED_UNIT",
+      "is_prediction": false,
+      "note": "обученный экземпляр не зарегистрирован; запрос к механизму не выполнялся"
+    },
+    {
+      "row_id": "t-u3",
+      "kind": "TRAIN_CONTROL",
+      "input": "review module before editing it",
+      "gold_skill_id": "reviewSkill",
+      "observation": "NO_TRAINED_UNIT",
+      "is_prediction": false,
+      "note": "обученный экземпляр не зарегистрирован; запрос к механизму не выполнялся"
+    },
+    {
+      "row_id": "t-u4",
+      "kind": "TRAIN_CONTROL",
+      "input": "inspect module before editing it",
+      "gold_skill_id": "reviewSkill",
+      "observation": "NO_TRAINED_UNIT",
+      "is_prediction": false,
+      "note": "обученный экземпляр не зарегистрирован; запрос к механизму не выполнялся"
+    },
+    {
+      "row_id": "t-u5",
+      "kind": "TRAIN_CONTROL",
+      "input": "implement change then review code",
+      "gold_skill_id": "buildSkill",
+      "observation": "NO_TRAINED_UNIT",
+      "is_prediction": false,
+      "note": "обученный экземпляр не зарегистрирован; запрос к механизму не выполнялся"
+    },
+    {
+      "row_id": "t-u6",
+      "kind": "TRAIN_CONTROL",
+      "input": "implement change then inspect code",
+      "gold_skill_id": "buildSkill",
+      "observation": "NO_TRAINED_UNIT",
+      "is_prediction": false,
+      "note": "обученный экземпляр не зарегистрирован; запрос к механизму не выполнялся"
+    },
+    {
+      "row_id": "t-u7",
+      "kind": "TRAIN_CONTROL",
+      "input": "edit module before reviewing it",
+      "gold_skill_id": "buildSkill",
+      "observation": "NO_TRAINED_UNIT",
+      "is_prediction": false,
+      "note": "обученный экземпляр не зарегистрирован; запрос к механизму не выполнялся"
+    },
+    {
+      "row_id": "t-u8",
+      "kind": "TRAIN_CONTROL",
+      "input": "edit module before inspecting it",
+      "gold_skill_id": "buildSkill",
+      "observation": "NO_TRAINED_UNIT",
+      "is_prediction": false,
+      "note": "обученный экземпляр не зарегистрирован; запрос к механизму не выполнялся"
+    },
+    {
+      "row_id": "e1",
+      "kind": "EXAM",
+      "input": "review code before implementing change",
+      "gold_skill_id": "reviewSkill",
+      "observation": "NO_TRAINED_UNIT",
+      "is_prediction": false,
+      "note": "обученный экземпляр не зарегистрирован; запрос к механизму не выполнялся"
+    },
+    {
+      "row_id": "e2",
+      "kind": "EXAM",
+      "input": "inspect code before implementing change",
+      "gold_skill_id": "reviewSkill",
+      "observation": "NO_TRAINED_UNIT",
+      "is_prediction": false,
+      "note": "обученный экземпляр не зарегистрирован; запрос к механизму не выполнялся"
+    },
+    {
+      "row_id": "e3",
+      "kind": "EXAM",
+      "input": "implement change before reviewing code",
+      "gold_skill_id": "buildSkill",
+      "observation": "NO_TRAINED_UNIT",
+      "is_prediction": false,
+      "note": "обученный экземпляр не зарегистрирован; запрос к механизму не выполнялся"
+    },
+    {
+      "row_id": "e4",
+      "kind": "EXAM",
+      "input": "implement change before inspecting code",
+      "gold_skill_id": "buildSkill",
+      "observation": "NO_TRAINED_UNIT",
+      "is_prediction": false,
+      "note": "обученный экземпляр не зарегистрирован; запрос к механизму не выполнялся"
+    }
+  ],
+  "query_tag_sets": {
+    "t-u1": [
+      "review",
+      "code",
+      "imple",
+      "change"
+    ],
+    "t-u2": [
+      "inspect",
+      "code",
+      "imple",
+      "change"
+    ],
+    "t-u3": [
+      "review",
+      "module",
+      "before",
+      "edit"
+    ],
+    "t-u4": [
+      "inspect",
+      "module",
+      "before",
+      "edit"
+    ],
+    "t-u5": [
+      "imple",
+      "change",
+      "review",
+      "code"
+    ],
+    "t-u6": [
+      "imple",
+      "change",
+      "inspect",
+      "code"
+    ],
+    "t-u7": [
+      "edit",
+      "module",
+      "before",
+      "review"
+    ],
+    "t-u8": [
+      "edit",
+      "module",
+      "before",
+      "inspect"
+    ],
+    "e1": [
+      "review",
+      "code",
+      "before",
+      "CREATE_OP",
+      "change"
+    ],
+    "e2": [
+      "inspect",
+      "code",
+      "before",
+      "CREATE_OP",
+      "change"
+    ],
+    "e3": [
+      "imple",
+      "change",
+      "before",
+      "review",
+      "code"
+    ],
+    "e4": [
+      "imple",
+      "change",
+      "before",
+      "inspect",
+      "code"
+    ]
+  },
+  "condition_tag_sets": {
+    "reviewSkill": [
+      "review",
+      "step",
+      "precedes",
+      "imple",
+      "step"
+    ],
+    "buildSkill": [
+      "imple",
+      "step",
+      "precedes",
+      "review",
+      "step"
+    ]
+  },
+  "condition_tag_sets_equal": true
+}

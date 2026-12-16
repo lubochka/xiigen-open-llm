@@ -1,0 +1,83 @@
+{
+  "established_by": "чтение исполняемого исходника непосредственно перед прогоном, до первого обращения к механизму",
+  "note": "номера строк найдены поиском по тексту, а не зашиты: параллельная правка чужого исполнителя их сдвинуть не может",
+  "pinned_lines": [
+    {
+      "file": "12.SemanticCompiler/Translation/PatternClassifier.cs",
+      "line": 39,
+      "text": "public void Train(IReadOnlyList<(int[] PosSeq, int Pattern)> examples)",
+      "needle": "public void Train(IReadOnlyList<(int[] PosSeq, int Pattern)> examples)",
+      "why": "ПИСАТЕЛЬ: единственный способ положить урок в обучаемую память"
+    },
+    {
+      "file": "12.SemanticCompiler/Translation/PatternClassifier.cs",
+      "line": 42,
+      "text": "_train.AddRange(examples);",
+      "needle": "_train.AddRange(examples);",
+      "why": "обучение кладёт ровно переданные строки: ни отбора, ни весов, ни градиента"
+    },
+    {
+      "file": "12.SemanticCompiler/Translation/PatternClassifier.cs",
+      "line": 58,
+      "text": "if (_train.Count == 0) return PredictByRules(posSequence);",
+      "needle": "if (_train.Count == 0) return PredictByRules(posSequence);",
+      "why": "ХОЛОДНОЕ ОБРАЩЕНИЕ: при пустой памяти обычный ответ сам передаётся правилу — поэтому холодный Predict и есть плечо A"
+    },
+    {
+      "file": "12.SemanticCompiler/Translation/PatternClassifier.cs",
+      "line": 63,
+      "text": ".OrderBy(t => SequenceDistance(queryBigrams, t.PosSeq))",
+      "needle": ".OrderBy(t => SequenceDistance(queryBigrams, t.PosSeq))",
+      "why": "устойчивая сортировка: при равных расстояниях первыми остаются записанные раньше"
+    },
+    {
+      "file": "12.SemanticCompiler/Translation/PatternClassifier.cs",
+      "line": 65,
+      "text": ".GroupBy(t => t.Pattern)",
+      "needle": ".GroupBy(t => t.Pattern)",
+      "why": "ГОЛОСОВАНИЕ: три ближайших соседа собираются по строю"
+    },
+    {
+      "file": "12.SemanticCompiler/Translation/PatternClassifier.cs",
+      "line": 66,
+      "text": ".OrderByDescending(g => g.Count())",
+      "needle": ".OrderByDescending(g => g.Count())",
+      "why": "ничья в голосовании решается порядком первого появления, а не близостью"
+    },
+    {
+      "file": "12.SemanticCompiler/Translation/PatternClassifier.cs",
+      "line": 71,
+      "text": "public static int PredictByRules(int[] posSeq)",
+      "needle": "public static int PredictByRules(int[] posSeq)",
+      "why": "ПЛЕЧО A: неизменяемое правило о положении первого глагола"
+    },
+    {
+      "file": "12.SemanticCompiler/Translation/PatternClassifier.cs",
+      "line": 84,
+      "text": "if (startsWithVerb && !hasSubjectBefore) return IMPERATIVE_V;",
+      "needle": "if (startsWithVerb && !hasSubjectBefore) return IMPERATIVE_V;",
+      "why": "правило объявляет повелительное наклонение, когда глагол впереди и подлежащего перед ним нет"
+    },
+    {
+      "file": "12.SemanticCompiler/Translation/PatternClassifier.cs",
+      "line": 86,
+      "text": "if (startsWithVerb && hasSubjectBefore)  return VSO;",
+      "needle": "if (startsWithVerb && hasSubjectBefore)  return VSO;",
+      "why": "сказуемое впереди требует подлежащего ПЕРЕД глаголом; это и есть место, где правило путает две глагольные категории"
+    },
+    {
+      "file": "12.SemanticCompiler/Translation/PatternClassifier.cs",
+      "line": 99,
+      "text": "return union == 0 ? 0 : 1.0 - (double)inter / union;",
+      "needle": "return union == 0 ? 0 : 1.0 - (double)inter / union;",
+      "why": "РАССТОЯНИЕ: Жаккар по парам соседних частей речи; именно эта формула повторена в хозяине опыта для объяснения голосов"
+    },
+    {
+      "file": "12.SemanticCompiler/Translation/PatternClassifier.cs",
+      "line": 30,
+      "text": "private const int NOUN_ID = 7;",
+      "needle": "private const int NOUN_ID = 7;",
+      "why": "номера частей речи родные, никакого перевода из чужого перечня не делалось"
+    }
+  ]
+}

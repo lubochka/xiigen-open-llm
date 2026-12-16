@@ -1,0 +1,14 @@
+{
+  "wrong_expectation": "вес пары ноль обязательно означает ноль вызовов обновителя, неизменные веса и бесплатную обработку",
+  "actual_contract": {
+    "optimizer_called_in_arm_b": 1,
+    "optimizer_step_after_arm_b": 401,
+    "optimizer_step_after_arm_c": 401,
+    "trainable_weights_changed_in_arm_b": true,
+    "frozen_weights_changed_in_arm_b": false,
+    "forward_calls_spent_on_excluded_pair": 0,
+    "backward_calls_spent_on_excluded_pair": 0
+  },
+  "human": "исключение нуля не означает «ничего не произошло»: обновитель всё равно вызывается один раз для пары P, шаг обновителя растёт, обучаемые веса меняются, а затухание веса в обновителе способно двигать параметры даже там, где градиента от данных нет. Исключается именно вклад пары Q, а не весь шаг.",
+  "excluded_pair_costs_nothing": true
+}

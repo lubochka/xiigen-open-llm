@@ -1,0 +1,11 @@
+﻿flowchart TD
+    A["Phase 3 technical design documents"] --> B["Shared phase context packet"]
+    B --> C["P3-C corrupted domain packets (9 packets, td06 absent)"]
+    C --> D["P3-C transition gate: BLOCK"]
+    D --> E["P3-L learning cycle: FeedbackRecord + LearnedDiscriminator"]
+    E --> F["Discriminator: BaseService absent → BLOCK, concern → PASS WITH GAPS"]
+    B --> G["P3-V original domain packets (10 packets, td06 present as concern)"]
+    F --> H["P3-V discriminator consulted: inactive"]
+    G --> H
+    H --> I["P3-V transition gate: PASS WITH GAPS"]
+    I --> J["Specificity confirmed: no over-generalization"]

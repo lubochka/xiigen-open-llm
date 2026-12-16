@@ -1,0 +1,100 @@
+{
+  "experiment": "P35-PRIMARY-01",
+  "subcase": "P35.1",
+  "verification_profile": "D07",
+  "verification_profile_assigned_by": "архитектор родительской сессии; действующий блок паспорта D-секцию не назначает, он перечисляет пять применимых профилей",
+  "taken": "до первого урока",
+  "assigned_k": 3,
+  "dataset_count": 6,
+  "dataset_names": [
+    "Generic",
+    "CSharp",
+    "TypeScript",
+    "BugFix",
+    "Orchestration",
+    "Tests"
+  ],
+  "query_predicates": [
+    10
+  ],
+  "label_y": {
+    "mask": "010000",
+    "names": "CSharp"
+  },
+  "label_w": {
+    "mask": "000100",
+    "names": "BugFix"
+  },
+  "memories": [
+    {
+      "name": "n0",
+      "human": "пустая память",
+      "rows": [],
+      "rows_presented": 0,
+      "gold": "111111",
+      "gold_names": "Generic, CSharp, TypeScript, BugFix, Orchestration, Tests",
+      "inside_changed_rule": false,
+      "gold_note": "прежнее поведение пустой памяти «все наборы истинны»; это контроль ВНЕ изменяемого правила — он не измеряет гипотезу"
+    },
+    {
+      "name": "n1",
+      "human": "один урок: (x, y)",
+      "rows": [
+        "[10]=>010000"
+      ],
+      "rows_presented": 1,
+      "gold": "010000",
+      "gold_names": "CSharp",
+      "inside_changed_rule": true,
+      "gold_note": "единственный выученный ответ y обязан дойти до читателя"
+    },
+    {
+      "name": "n2",
+      "human": "два урока: (x, y) и (x, w)",
+      "rows": [
+        "[10]=>010000",
+        "[10]=>000100"
+      ],
+      "rows_presented": 2,
+      "gold": "000000",
+      "gold_names": "ни одного (отказ)",
+      "inside_changed_rule": true,
+      "gold_note": "ничья один на один: правильный ответ — отказ, то есть все наборы ложны"
+    },
+    {
+      "name": "n3",
+      "human": "три урока: (x, y), (x, y) и (x, w)",
+      "rows": [
+        "[10]=>010000",
+        "[10]=>010000",
+        "[10]=>000100"
+      ],
+      "rows_presented": 3,
+      "gold": "010000",
+      "gold_names": "CSharp",
+      "inside_changed_rule": true,
+      "gold_note": "большинство два против одного за y"
+    }
+  ],
+  "cold_panel": {
+    "note": "обязательный контроль договора 30: ответы до любого урока; в бюджетную строку паспорта не входит",
+    "arm_a": {
+      "memory_rows": 0,
+      "memory_fingerprint": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "answer": "111111",
+      "answer_names": "Generic, CSharp, TypeScript, BugFix, Orchestration, Tests",
+      "elapsed_ms": 2.0719,
+      "allocated_bytes": 88
+    },
+    "arm_b": {
+      "memory_rows": 0,
+      "memory_fingerprint": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "answer": "111111",
+      "answer_names": "Generic, CSharp, TypeScript, BugFix, Orchestration, Tests",
+      "rule_text": "ветка пустой памяти: правило голосования не применяется вовсе",
+      "empty_memory_branch": true,
+      "elapsed_ms": 0.9754,
+      "allocated_bytes": 496
+    }
+  }
+}

@@ -1,0 +1,114 @@
+{
+  "experimentId": "N61-REF-CACHE",
+  "stage": "COMMON_LEARNED_START",
+  "receipt_mode": "RECOMPUTED_FROM_SAVED_WEIGHTS_NO_NEW_TRAINING",
+  "learning_qualified": true,
+  "completed_updates": 1000,
+  "completed_updates_evidence": "preparation.log records update 1000/1000 and the S0 readout of the same process that wrote S0.weights.bin",
+  "optimizer_state_captured": false,
+  "rng_snapshot_captured": false,
+  "not_captured_reason": "the first run threw on the artifact validation call after the weights were written; the in-process optimizer and random state could not be reconstructed without repeating the paid training",
+  "exact_by_id_W0": [
+    {
+      "id": "simulation-csharp-doc-f06-008",
+      "exact": false
+    },
+    {
+      "id": "simulation-csharp-doc-f21-001",
+      "exact": false
+    }
+  ],
+  "exact_by_id_S0": [
+    {
+      "id": "simulation-csharp-doc-f06-008",
+      "exact": true
+    },
+    {
+      "id": "simulation-csharp-doc-f21-001",
+      "exact": true
+    }
+  ],
+  "acquired_ids": [
+    "simulation-csharp-doc-f06-008",
+    "simulation-csharp-doc-f21-001"
+  ],
+  "failure_reason": null,
+  "policyOrigin": "SFT-derived policy from the pinned W0 root; this is not a canonical DPO parent manifest",
+  "origin": {
+    "manifestSha256": "c5f4f7da80f427b8e9aac1dabded5849f0cbc6cb444b99d2bf7daac44ec0246d",
+    "weightsSha256": "a65887cc9d97c793d00e77632013adeba5e2d36efd7e6cebe7e49ba8a9b37911"
+  },
+  "carrier": {
+    "source": "validated exact material ChosenIds[0..ChosenLength)",
+    "lengths": [
+      121,
+      123
+    ],
+    "tokenizerSha256": "e51c91d85ec486863f1862e49b378fa9f34873ee31a993114ba41995f38e5066"
+  },
+  "readouts": {
+    "W0": [
+      {
+        "id": "simulation-csharp-doc-f06-008",
+        "score": {
+          "ChosenMeanLogProbability": -7.727688,
+          "RejectedMeanLogProbability": -7.856769,
+          "ChosenNll": 7.727688,
+          "Margin": 0.12908125,
+          "ChosenCorrectTokens": 0,
+          "ChosenTargetDenominator": 46,
+          "TeacherForcedResponseExact": false,
+          "ChosenMeanGoldRank": 352.2608695652174
+        }
+      },
+      {
+        "id": "simulation-csharp-doc-f21-001",
+        "score": {
+          "ChosenMeanLogProbability": -7.3858933,
+          "RejectedMeanLogProbability": -7.334227,
+          "ChosenNll": 7.3858933,
+          "Margin": -0.05166626,
+          "ChosenCorrectTokens": 0,
+          "ChosenTargetDenominator": 44,
+          "TeacherForcedResponseExact": false,
+          "ChosenMeanGoldRank": 304.09090909090907
+        }
+      }
+    ],
+    "S0": [
+      {
+        "id": "simulation-csharp-doc-f06-008",
+        "score": {
+          "ChosenMeanLogProbability": -0.0002897947,
+          "RejectedMeanLogProbability": -1.6701089,
+          "ChosenNll": 0.0002897947,
+          "Margin": 1.6698191,
+          "ChosenCorrectTokens": 46,
+          "ChosenTargetDenominator": 46,
+          "TeacherForcedResponseExact": true,
+          "ChosenMeanGoldRank": 1
+        }
+      },
+      {
+        "id": "simulation-csharp-doc-f21-001",
+        "score": {
+          "ChosenMeanLogProbability": -0.00030099385,
+          "RejectedMeanLogProbability": -1.8873752,
+          "ChosenNll": 0.00030099385,
+          "Margin": 1.8870742,
+          "ChosenCorrectTokens": 44,
+          "ChosenTargetDenominator": 44,
+          "TeacherForcedResponseExact": true,
+          "ChosenMeanGoldRank": 1
+        }
+      }
+    ]
+  },
+  "costs": {
+    "receiptForwards": 8,
+    "updates": 0,
+    "peakWorkingSetBytes": 887652352
+  },
+  "checkpointReadbackIdentical": true,
+  "limitation": "Narrow whole-response memorisation of two pinned rows; not a general rule, not a held-out result."
+}

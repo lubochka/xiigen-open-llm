@@ -1,0 +1,49 @@
+{
+  "experiment": "P40-PRIMARY-01",
+  "subcase": "P40.1",
+  "verification_profile": "D08",
+  "run_id": "P4001-20261029195122",
+  "execution_status": "COMPLETED",
+  "execution_evidence": {
+    "expected_lessons": 12,
+    "actual_lessons": 12,
+    "expected_unit_calls": 20,
+    "actual_unit_calls": 20,
+    "expected_fits": 2,
+    "actual_fits": 2,
+    "expected_cold_observations": 4,
+    "actual_cold_observations": 4,
+    "cold_train_refusals": 2,
+    "counters_match_expected": true
+  },
+  "learning_validity": "VALID_FOR_NAMED_UNIT",
+  "learning_validity_evidence": {
+    "named_unit": "AgentInfrastructure.Logical.KnnLogicalUnit<DependencyCase,String>, опознаватели p4001-u-dep-a и p4001-u-dep-b",
+    "writer": "KnnLogicalUnit<TInput,TOutput>.Train — подгонка памяти примеров и обучение словаря побайтового разборщика",
+    "reader": "KnnLogicalUnit<TInput,TOutput>.ExecuteAsync — читает ту же память",
+    "memory_rows_before_each_arm": 0,
+    "memory_rows_after_each_arm": 6,
+    "raw_before": "before.json",
+    "raw_after": "after.json",
+    "raw_per_query": "arms.json"
+  },
+  "hypothesis_status": "SUPPORTED_FOR_NAMED_METRIC",
+  "hypothesis_evidence": {
+    "named_metric_as_written_before_run_ru": "разброс измеренной доли верных ответов на проверочной панели при смене только зерна разреза",
+    "accuracy_spread_percentage_points": 0,
+    "named_metric_corrected_after_run_ru": "запас измеренной доли верных ответов над пределом постоянного ответа на собственной панели разреза",
+    "headroom_over_constant_answer_ceiling_percentage_points": {
+      "arm_a_seed_42": 0,
+      "arm_b_seed_314159": -50
+    },
+    "headroom_spread_percentage_points": 50,
+    "constant_answer_ceiling_percent": {
+      "arm_a_seed_42": 50,
+      "arm_b_seed_314159": 100
+    },
+    "error_class_changed_with_split_ru": "первый разрез дал только дорогостоящую ошибку (лишняя последовательность), второй — опасную (зависимые задачи названы параллельными)",
+    "arms_are_not_compared_pairwise": true,
+    "any_panel_cannot_measure": true,
+    "edited_after_run_ru": "обоснование уточнено после прогона из уже сохранённых сырых данных metrics.json и arms.json: исходная узкая формулировка метрики оставлена рядом, измеренные числа не менялись, опыт не повторялся"
+  }
+}

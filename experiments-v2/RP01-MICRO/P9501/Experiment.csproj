@@ -1,0 +1,45 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The isolated owner of the ninety-fifth experiment (passport P95-PRIMARY-01,      -->
+  <!-- the subcase "training a relation with frozen units", designated in  -->
+  <!-- the card as P95.1; the subject of the training is the orchestration of a temporary input error, -->
+  <!-- the check profile "the sequence of actions of a unit and a flow").         -->
+  <!--                                                                           -->
+  <!-- There is NO copy of the trainable unit being measured here, and this is deliberate:    -->
+  <!-- the passport requires "Native KnnLogicalUnit<RelationInput, NextRole>", that is, -->
+  <!-- the real product nearest-neighbour memory with its real vocabulary    -->
+  <!-- of word pieces and its real neighbour index. Therefore the product project  -->
+  <!-- is connected by a reference, while only the sequence of the product's calls                -->
+  <!-- is carried into Program.cs by a copy, and every copy names the file and      -->
+  <!-- the lines of the source. This experiment does not change the product code.                -->
+  <!--                                                                           -->
+  <!-- The only new logic of the experiment is the file src/RelationFlowExperimentLogic.cs: -->
+  <!-- a store of feedback about a relation, a flow that applies this feedback -->
+  <!-- and calls the real memory, an explicit registry "node identifier → semantic  -->
+  <!-- role", frozen logging units and a rigid write limiter.     -->
+  <!-- This file touches neither the vocabulary of word pieces, nor the neighbour index, nor the choice of a neighbour: -->
+  <!-- it only decides which label a lesson puts into the memory and whom     -->
+  <!-- the flow actually executes after the choice.                                  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>P9501Experiment</AssemblyName>
+    <RootNamespace>P9501Experiment</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <DebugType>portable</DebugType>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)Program.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)src/RelationFlowExperimentLogic.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="C:/Projects/llm_mvp_core/21.AgentInfrastructure/AgentInfrastructure.csproj" />
+  </ItemGroup>
+
+</Project>

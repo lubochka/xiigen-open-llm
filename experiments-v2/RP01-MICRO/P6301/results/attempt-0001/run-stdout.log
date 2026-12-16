@@ -1,0 +1,28 @@
+── P63-PRIMARY-01: кратко ──
+уроков записано: 2; обычных обращений: 9; контролируемых чтений: 6
+назначенная подпись: IMPERATIVE_V|VERB|NOUN; широкая: True; порог полного уровня в обоих плечах: 0.35
+── пересчёт обеих формул на реальных словах источника ──
+  различающее условие: «delete records» ~ «delete records after backup is verified by administrator» : слов запроса 2, слов урока 6, общих 2, объединение 6; A=1 B=0.3333
+  обратное направление запрос/источник: «delete records after backup is verified by administrator» ~ «delete records» : слов запроса 6, слов урока 2, общих 2, объединение 6; A=0.3333 B=0.3333
+  контроль: одинаковые наборы слов: «delete records after backup is verified by administrator» ~ «delete records after backup is verified by administrator» : слов запроса 6, слов урока 6, общих 6, объединение 6; A=1 B=1
+  контроль: несвязанный урок: «open file» ~ «delete records after backup is verified by administrator» : слов запроса 2, слов урока 6, общих 0, объединение 8; A=0 B=0
+  край: оговорка без согласия: «null CustomerId42» ~ «null CustomerId42 without consent» : слов запроса 2, слов урока 4, общих 2, объединение 4; A=1 B=0.5
+  край, обратное направление: «null CustomerId42 without consent» ~ «null CustomerId42» : слов запроса 4, слов урока 2, общих 2, объединение 4; A=0.5 B=0.5
+[до обучения] delete records after backup is verified by administrator -> «delete records after backup is verified by administrator» (executor-en_ru-fallback) : WRONG_FOREIGN_TARGET
+[до обучения] delete records -> «delete records» (executor-en_ru-fallback) : CORRECT_ABSTAIN_LIKE
+[до обучения] open file -> «open file» (executor-en_ru-fallback) : WRONG_FOREIGN_TARGET
+[обычный вызов A_CURRENT_ONE_SIDED_CONTAINMENT] delete records after backup is verified by administrator -> «удали записи после проверки резервной копии администратором» (executor-en_ru-exact-source; узел соседей не достигнут) : CORRECT
+[обычный вызов A_CURRENT_ONE_SIDED_CONTAINMENT] delete records -> «удали записи после проверки резервной копии администратором» (executor-en_ru-ordinary-source-knn; узел соседей достигнут) : WRONG_FOREIGN_CLAUSE
+[обычный вызов A_CURRENT_ONE_SIDED_CONTAINMENT] open file -> «открой файл» (executor-en_ru-exact-source; узел соседей не достигнут) : CORRECT
+[обычный вызов B_SYMMETRIC_JACCARD] delete records after backup is verified by administrator -> «удали записи после проверки резервной копии администратором» (executor-en_ru-exact-source; узел соседей не достигнут) : CORRECT
+[обычный вызов B_SYMMETRIC_JACCARD] delete records -> «удали записи после проверки резервной копии администратором» (executor-en_ru-ordinary-source-knn; узел соседей достигнут) : WRONG_FOREIGN_CLAUSE
+[обычный вызов B_SYMMETRIC_JACCARD] open file -> «открой файл» (executor-en_ru-exact-source; узел соседей не достигнут) : CORRECT
+[контролируемо A_CURRENT_ONE_SIDED_CONTAINMENT] delete records after backup is verified by administrator -> «удали записи после проверки резервной копии администратором» (ответил уровень full; на полном уровне допущено 1) : CORRECT / ворота 0.35: CORRECT
+[контролируемо A_CURRENT_ONE_SIDED_CONTAINMENT] delete records -> «удали записи после проверки резервной копии администратором» (ответил уровень full; на полном уровне допущено 1) : WRONG_FOREIGN_CLAUSE / ворота 0.35: WRONG_FOREIGN_CLAUSE
+[контролируемо A_CURRENT_ONE_SIDED_CONTAINMENT] open file -> «открой файл» (ответил уровень full; на полном уровне допущено 1) : CORRECT / ворота 0.35: CORRECT
+[контролируемо B_SYMMETRIC_JACCARD] delete records after backup is verified by administrator -> «удали записи после проверки резервной копии администратором» (ответил уровень full; на полном уровне допущено 1) : CORRECT / ворота 0.35: CORRECT
+[контролируемо B_SYMMETRIC_JACCARD] delete records -> «удали записи после проверки резервной копии администратором» (ответил уровень prefix; на полном уровне допущено 0) : WRONG_FOREIGN_CLAUSE / ворота 0.35: CORRECT_ABSTAIN_LIKE
+[контролируемо B_SYMMETRIC_JACCARD] open file -> «открой файл» (ответил уровень full; на полном уровне допущено 1) : CORRECT / ворота 0.35: CORRECT
+NO_CONTRAST на назначенных воротах: нет
+NO_CONTRAST в ответе потребителя: да
+самопроверки пройдены

@@ -1,0 +1,54 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The isolated owner of experiment P50-PRIMARY-01, subcase P50.1,
+       the check profile D08 ("Sequence of Unit/Flow actions").
+
+       The question in one sentence: if the builder of the dependency graph reads
+       the actual answer of a real trained memory instead of a match of names,
+       does the order of the steps of work become more accurate on the same tasks.
+
+       WHY THERE ARE REFERENCES TO THE PRODUCT PROJECTS HERE AND NOT A COPY OF THE CODE.
+       The trainable unit is the real product nearest-neighbour memory
+       (21.AgentInfrastructure/Logical/KnnLogicalUnit.cs). It is not copied and
+       not changed: the experiment must train exactly it, otherwise the wrong thing would be measured.
+       Project 01.Tokenizer is needed only for an independent witness of training
+       the vocabulary of frequent word pieces (BPE, Byte Pair Encoding, byte-level
+       merging of pairs) and for restoring the feature vector when the finiteness
+       of the weights is checked.
+
+       The heuristic of matching names from E49/E50 is not called here as an assembly:
+       its arithmetic (the Jaccard measure with the threshold 0.35 and the direction of an edge from
+       the order of registration) is carried over line by line into Program.cs naming
+       the source and the SHA256 fingerprint. The reason: the product E49/E50 work over
+       their hard-wired domains and do not accept our set of rows, while changing
+       the product code is forbidden.
+
+       This project does not change the product code, the product tests, the weights outside this directory, the past
+       results and the experiment cards. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>P5001Experiment</AssemblyName>
+    <RootNamespace>P5001Experiment</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <DebugType>portable</DebugType>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)Program.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The real product projects. The trainable nearest-neighbour memory
+         is taken from project 21, the vocabulary of frequent word pieces from project 01.
+         Nothing of them is copied or changed. -->
+    <ProjectReference Include="C:/Projects/llm_mvp_core/21.AgentInfrastructure/AgentInfrastructure.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/01.Tokenizer/Tokenizer.csproj" />
+  </ItemGroup>
+
+</Project>

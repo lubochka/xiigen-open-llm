@@ -1,0 +1,114 @@
+{
+  "stage": "проверка запускателя подставным ребёнком",
+  "смысл": "срок исполняется запускателем, а не описывается после события; заявка исключительная и удерживается до терминальной записи",
+  "граница": "способность остановить подставного ребёнка НЕ доказывает нативного обучения и ничего не говорит о качестве модели",
+  "обучений": 0,
+  "cases": [
+    {
+      "case": "нормальный выход внутри срока",
+      "expected": "COMPLETED_SUCCESS",
+      "observed": "COMPLETED_SUCCESS",
+      "matched": true,
+      "detail": {
+        "stage": "подставной ребёнок: нормальный выход",
+        "outcome": "COMPLETED_SUCCESS",
+        "exit_code": 0,
+        "seconds": 2.3926305,
+        "budget_seconds": 30.0,
+        "limited_by": "срок этапа",
+        "child": {
+          "pid": 22208,
+          "start_time_utc": "2026-11-02T17:16:12.2786100Z",
+          "file": "pwsh",
+          "arguments": "-NoProfile -File C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/P10801/results/m06-repair-0001/launcher-selftest-child.ps1 -Behaviour exit-now"
+        },
+        "within_deadline": true,
+        "deadline_enforced": true,
+        "log": "selftest-case1.log"
+      }
+    },
+    {
+      "case": "превышен срок этапа",
+      "expected": "TIMEOUT_STAGE",
+      "observed": "TIMEOUT_STAGE",
+      "matched": true,
+      "detail": {
+        "stage": "подставной ребёнок: превышен срок этапа",
+        "outcome": "TIMEOUT_STAGE",
+        "exit_code": null,
+        "seconds": 2.0218354,
+        "budget_seconds": 2.0,
+        "limited_by": "срок этапа",
+        "child": {
+          "pid": 20180,
+          "start_time_utc": "2026-11-02T17:16:14.6805180Z",
+          "file": "pwsh",
+          "arguments": "-NoProfile -File C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/P10801/results/m06-repair-0001/launcher-selftest-child.ps1 -Behaviour sleep-long"
+        },
+        "partial_saved_before_kill": true,
+        "note": "ожидание прервано сроком; частичный исход сохранён до остановки дерева процессов",
+        "log": "selftest-case2.log",
+        "process_tree_stopped": true
+      }
+    },
+    {
+      "case": "превышен общий срок попытки",
+      "expected": "TIMEOUT_TOTAL",
+      "observed": "TIMEOUT_TOTAL",
+      "matched": true,
+      "detail": {
+        "stage": "подставной ребёнок: превышен общий срок",
+        "outcome": "TIMEOUT_TOTAL",
+        "exit_code": null,
+        "seconds": 1.4050666,
+        "budget_seconds": 1.3860759000000016,
+        "limited_by": "общий срок попытки",
+        "child": {
+          "pid": 17244,
+          "start_time_utc": "2026-11-02T17:16:16.9484424Z",
+          "file": "pwsh",
+          "arguments": "-NoProfile -File C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/P10801/results/m06-repair-0001/launcher-selftest-child.ps1 -Behaviour sleep-long"
+        },
+        "partial_saved_before_kill": true,
+        "note": "ожидание прервано сроком; частичный исход сохранён до остановки дерева процессов",
+        "log": "selftest-case3.log",
+        "process_tree_stopped": true
+      }
+    },
+    {
+      "case": "внук переживает родителя",
+      "expected": "родитель прерван сроком, дерево остановлено, живых процессов не осталось",
+      "observed": "TIMEOUT_STAGE",
+      "grandchild_pid": 19952,
+      "grandchild_alive_right_after_tree_stop": false,
+      "grandchild_stopped_separately": false,
+      "matched": true,
+      "detail": {
+        "stage": "подставной ребёнок: внук переживает родителя",
+        "outcome": "TIMEOUT_STAGE",
+        "exit_code": null,
+        "seconds": 4.0296068,
+        "budget_seconds": 4.0,
+        "limited_by": "срок этапа",
+        "child": {
+          "pid": 18336,
+          "start_time_utc": "2026-11-02T17:16:18.5577879Z",
+          "file": "pwsh",
+          "arguments": "-NoProfile -File C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/P10801/results/m06-repair-0001/launcher-selftest-child.ps1 -Behaviour spawn-grandchild -PidFile C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/P10801/results/m06-repair-0001/selftest-grandchild.pid"
+        },
+        "partial_saved_before_kill": true,
+        "note": "ожидание прервано сроком; частичный исход сохранён до остановки дерева процессов",
+        "log": "selftest-case4.log",
+        "process_tree_stopped": true
+      }
+    },
+    {
+      "case": "конкурентный вход при удерживаемой заявке",
+      "expected": "второе открытие заявки отклонено",
+      "observed": "отклонено",
+      "error_type": "MethodInvocationException",
+      "matched": true
+    }
+  ],
+  "all_matched": true
+}

@@ -1,0 +1,775 @@
+{
+  "experiment": "P66-PRIMARY-01",
+  "subcase": "P66.1",
+  "verificationProfile": "D05 русский->английский",
+  "domain": "Перевод",
+  "namedLearner": "ExecutorUnit направления русский->английский (идентификатор единицы executor-ru_en) и его память выученных пар TranslationKnnStore плюс карта точных исходных строк",
+  "learningChain": "две буквальных строки -> TranslationMachine.TrainStructuredBatchAsync -> ExecutorUnit.TrainOnExample -> изменённая память -> один обычный проход оркестратора на строку",
+  "measurementChain": "исходная строка проверки -> продуктовая мера доли общих слов -> отметка загрязнения -> политика панели (A или B) -> знаменатель отчёта",
+  "factor": "единственное отличие плеч: в B дополнительно печатается отдельная диагностическая панель контрастов; отметка загрязнения сохраняется и выводится без изменений, экзамен тот же, точные дубликаты исключены в обоих плечах",
+  "measurementNotTraining": "это изменение измерения, а не обучения: модель, состояние, токенизатор и шесть ответов потока у плеч одни и те же, веса заново не обучались; меняется только допустимость к панели и знаменатель отчёта",
+  "learningEvidence": {
+    "unit": "отпечаток контрольной точки памяти TranslationMachine (SHA-256 поля KnnStore, SemanticTokenizer, Executors, QualityVerifier, HasStructuredTraining)",
+    "stateHashBefore": "21670f585ac5331e27ff71db1f41d2f3b1c50acf459a550cd0f6ef13f7f45a39",
+    "stateHashAfter": "e94bcd9feb961e16eea2eb03d13de2f4572f5f666509db6626d1e311fd60e0ba",
+    "stateChanged": true,
+    "rowsTrained": 2,
+    "memoryPairsBefore": 0,
+    "memoryPairsAfter": 6,
+    "exactSourceEntriesBefore": 0,
+    "exactSourceEntriesAfter": 2,
+    "hasStructuredTrainingBefore": false,
+    "hasStructuredTrainingAfter": true,
+    "coldPanelTaken": false,
+    "coldPanelNote": "холодная панель не снималась: бюджет паспорта разрешает ровно шесть проходов. Поэтому «ноль до -> ноль после» по ответам здесь не заявляется ни в одну сторону."
+  },
+  "admissionDecisions": [
+    {
+      "rowId": "p66-e1",
+      "source": "Анна не открыла дверь",
+      "maxOverlapProduct": 0.75,
+      "maxOverlapIndependent": 0.75,
+      "nearestTrainId": "P66-t01",
+      "exactDuplicateOfTrain": false,
+      "exactDuplicateTrainId": null,
+      "similarityContaminated": true,
+      "wouldBeContaminatedAtGreaterOrEqual": true,
+      "threshold": 0.7,
+      "explanation": "почти-дубликат: наибольшая похожесть 0.7500 с уроком P66-t01 строго больше порога 0.70"
+    },
+    {
+      "rowId": "p66-e2",
+      "source": "Борис не закрыл окно",
+      "maxOverlapProduct": 0.75,
+      "maxOverlapIndependent": 0.75,
+      "nearestTrainId": "P66-t02",
+      "exactDuplicateOfTrain": false,
+      "exactDuplicateTrainId": null,
+      "similarityContaminated": true,
+      "wouldBeContaminatedAtGreaterOrEqual": true,
+      "threshold": 0.7,
+      "explanation": "почти-дубликат: наибольшая похожесть 0.7500 с уроком P66-t02 строго больше порога 0.70"
+    },
+    {
+      "rowId": "p66-e3",
+      "source": "Анна открыла окно",
+      "maxOverlapProduct": 0.5,
+      "maxOverlapIndependent": 0.5,
+      "nearestTrainId": "P66-t01",
+      "exactDuplicateOfTrain": false,
+      "exactDuplicateTrainId": null,
+      "similarityContaminated": false,
+      "wouldBeContaminatedAtGreaterOrEqual": false,
+      "threshold": 0.7,
+      "explanation": "допущен: наибольшая похожесть 0.5000 с уроком P66-t01 не превышает порог 0.70"
+    },
+    {
+      "rowId": "p66-e4",
+      "source": "Борис закрыл дверь",
+      "maxOverlapProduct": 0.5,
+      "maxOverlapIndependent": 0.5,
+      "nearestTrainId": "P66-t02",
+      "exactDuplicateOfTrain": false,
+      "exactDuplicateTrainId": null,
+      "similarityContaminated": false,
+      "wouldBeContaminatedAtGreaterOrEqual": false,
+      "threshold": 0.7,
+      "explanation": "допущен: наибольшая похожесть 0.5000 с уроком P66-t02 не превышает порог 0.70"
+    },
+    {
+      "rowId": "p66-c1",
+      "source": "Анна открыла дверь",
+      "maxOverlapProduct": 1,
+      "maxOverlapIndependent": 1,
+      "nearestTrainId": "P66-t01",
+      "exactDuplicateOfTrain": true,
+      "exactDuplicateTrainId": "P66-t01",
+      "similarityContaminated": true,
+      "wouldBeContaminatedAtGreaterOrEqual": true,
+      "threshold": 0.7,
+      "explanation": "точный дубликат урока P66-t01: ключи точного совпадения равны"
+    },
+    {
+      "rowId": "p66-c2",
+      "source": "Борис закрыл окно",
+      "maxOverlapProduct": 1,
+      "maxOverlapIndependent": 1,
+      "nearestTrainId": "P66-t02",
+      "exactDuplicateOfTrain": true,
+      "exactDuplicateTrainId": "P66-t02",
+      "similarityContaminated": true,
+      "wouldBeContaminatedAtGreaterOrEqual": true,
+      "threshold": 0.7,
+      "explanation": "точный дубликат урока P66-t02: ключи точного совпадения равны"
+    }
+  ],
+  "similarityGrid": [
+    {
+      "rowId": "p66-e1",
+      "rowSource": "Анна не открыла дверь",
+      "trainId": "P66-t01",
+      "trainSource": "Анна открыла дверь",
+      "rowTokens": [
+        "анна",
+        "дверь",
+        "не",
+        "открыла"
+      ],
+      "trainTokens": [
+        "анна",
+        "дверь",
+        "открыла"
+      ],
+      "overlapProduct": 0.75,
+      "overlapIndependent": 0.75,
+      "agree": true
+    },
+    {
+      "rowId": "p66-e1",
+      "rowSource": "Анна не открыла дверь",
+      "trainId": "P66-t02",
+      "trainSource": "Борис закрыл окно",
+      "rowTokens": [
+        "анна",
+        "дверь",
+        "не",
+        "открыла"
+      ],
+      "trainTokens": [
+        "борис",
+        "закрыл",
+        "окно"
+      ],
+      "overlapProduct": 0,
+      "overlapIndependent": 0,
+      "agree": true
+    },
+    {
+      "rowId": "p66-e2",
+      "rowSource": "Борис не закрыл окно",
+      "trainId": "P66-t01",
+      "trainSource": "Анна открыла дверь",
+      "rowTokens": [
+        "борис",
+        "закрыл",
+        "не",
+        "окно"
+      ],
+      "trainTokens": [
+        "анна",
+        "дверь",
+        "открыла"
+      ],
+      "overlapProduct": 0,
+      "overlapIndependent": 0,
+      "agree": true
+    },
+    {
+      "rowId": "p66-e2",
+      "rowSource": "Борис не закрыл окно",
+      "trainId": "P66-t02",
+      "trainSource": "Борис закрыл окно",
+      "rowTokens": [
+        "борис",
+        "закрыл",
+        "не",
+        "окно"
+      ],
+      "trainTokens": [
+        "борис",
+        "закрыл",
+        "окно"
+      ],
+      "overlapProduct": 0.75,
+      "overlapIndependent": 0.75,
+      "agree": true
+    },
+    {
+      "rowId": "p66-e3",
+      "rowSource": "Анна открыла окно",
+      "trainId": "P66-t01",
+      "trainSource": "Анна открыла дверь",
+      "rowTokens": [
+        "анна",
+        "окно",
+        "открыла"
+      ],
+      "trainTokens": [
+        "анна",
+        "дверь",
+        "открыла"
+      ],
+      "overlapProduct": 0.5,
+      "overlapIndependent": 0.5,
+      "agree": true
+    },
+    {
+      "rowId": "p66-e3",
+      "rowSource": "Анна открыла окно",
+      "trainId": "P66-t02",
+      "trainSource": "Борис закрыл окно",
+      "rowTokens": [
+        "анна",
+        "окно",
+        "открыла"
+      ],
+      "trainTokens": [
+        "борис",
+        "закрыл",
+        "окно"
+      ],
+      "overlapProduct": 0.2,
+      "overlapIndependent": 0.2,
+      "agree": true
+    },
+    {
+      "rowId": "p66-e4",
+      "rowSource": "Борис закрыл дверь",
+      "trainId": "P66-t01",
+      "trainSource": "Анна открыла дверь",
+      "rowTokens": [
+        "борис",
+        "дверь",
+        "закрыл"
+      ],
+      "trainTokens": [
+        "анна",
+        "дверь",
+        "открыла"
+      ],
+      "overlapProduct": 0.2,
+      "overlapIndependent": 0.2,
+      "agree": true
+    },
+    {
+      "rowId": "p66-e4",
+      "rowSource": "Борис закрыл дверь",
+      "trainId": "P66-t02",
+      "trainSource": "Борис закрыл окно",
+      "rowTokens": [
+        "борис",
+        "дверь",
+        "закрыл"
+      ],
+      "trainTokens": [
+        "борис",
+        "закрыл",
+        "окно"
+      ],
+      "overlapProduct": 0.5,
+      "overlapIndependent": 0.5,
+      "agree": true
+    },
+    {
+      "rowId": "p66-c1",
+      "rowSource": "Анна открыла дверь",
+      "trainId": "P66-t01",
+      "trainSource": "Анна открыла дверь",
+      "rowTokens": [
+        "анна",
+        "дверь",
+        "открыла"
+      ],
+      "trainTokens": [
+        "анна",
+        "дверь",
+        "открыла"
+      ],
+      "overlapProduct": 1,
+      "overlapIndependent": 1,
+      "agree": true
+    },
+    {
+      "rowId": "p66-c1",
+      "rowSource": "Анна открыла дверь",
+      "trainId": "P66-t02",
+      "trainSource": "Борис закрыл окно",
+      "rowTokens": [
+        "анна",
+        "дверь",
+        "открыла"
+      ],
+      "trainTokens": [
+        "борис",
+        "закрыл",
+        "окно"
+      ],
+      "overlapProduct": 0,
+      "overlapIndependent": 0,
+      "agree": true
+    },
+    {
+      "rowId": "p66-c2",
+      "rowSource": "Борис закрыл окно",
+      "trainId": "P66-t01",
+      "trainSource": "Анна открыла дверь",
+      "rowTokens": [
+        "борис",
+        "закрыл",
+        "окно"
+      ],
+      "trainTokens": [
+        "анна",
+        "дверь",
+        "открыла"
+      ],
+      "overlapProduct": 0,
+      "overlapIndependent": 0,
+      "agree": true
+    },
+    {
+      "rowId": "p66-c2",
+      "rowSource": "Борис закрыл окно",
+      "trainId": "P66-t02",
+      "trainSource": "Борис закрыл окно",
+      "rowTokens": [
+        "борис",
+        "закрыл",
+        "окно"
+      ],
+      "trainTokens": [
+        "борис",
+        "закрыл",
+        "окно"
+      ],
+      "overlapProduct": 1,
+      "overlapIndependent": 1,
+      "agree": true
+    }
+  ],
+  "handOracle": {
+    "statement": "Жаккар для трёхсловного положительного примера против четырёхсловного отрицательного обязан быть 0,75 и обязан получить отметку загрязнения",
+    "positive": "Анна открыла дверь",
+    "positiveTokenCount": 3,
+    "negative": "Анна не открыла дверь",
+    "negativeTokenCount": 4,
+    "sharedTokenCount": 3,
+    "unionTokenCount": 4,
+    "handComputed": 0.75,
+    "productReturned": 0.75,
+    "independentReturned": 0.75,
+    "contaminationFlagFromMechanism": true,
+    "verdict": "оракул сошёлся: механизм вернул 0,75 и поставил отметку загрязнения"
+  },
+  "edgeCase": {
+    "purpose": "граничный случай ровно 0,70: показать, что экзамен исключает строку при «строго больше», а отбор уроков — при «не меньше»",
+    "construction": "семь учебных слов полностью входят в десять проверочных: общих 7, объединение 10, доля 7/10",
+    "trainSide": "один два три четыре пять шесть семь",
+    "examSide": "один два три четыре пять шесть семь восемь девять десять",
+    "sharedTokenCount": 7,
+    "unionTokenCount": 10,
+    "handComputed": 0.7,
+    "overlapProduct": 0.7,
+    "overlapIndependent": 0.7,
+    "overlapProductRoundTrip": "0.7",
+    "thresholdLiteralRoundTrip": "0.7",
+    "sameDoubleAsThresholdLiteral": true,
+    "examRuleIsStrictlyGreater": "TranslationBatch029Runner.cs строка 413: closest.Similarity > threshold",
+    "examExcludes": false,
+    "trainRuleIsGreaterOrEqual": "TranslationStructuredBatchBuilder.cs строка 233: JaccardTokenSimilarity(...) >= maxOverlapThreshold",
+    "trainRejects": true,
+    "difference": "при ровно 0,70 экзамен строку НЕ исключает, а отбор уроков её отбрасывает: пороги численно равны, но сравнения разные"
+  },
+  "panels": {
+    "armA": {
+      "arm": "A",
+      "contrastPanelEnabled": false,
+      "contaminationFlagPreservedUnchanged": true,
+      "claimedAsIndependentBlindHeldOut": false,
+      "sourceFamilyGuardRemoved": false,
+      "examPanelRowIds": [
+        "p66-e3",
+        "p66-e4"
+      ],
+      "examAll": 2,
+      "examCorrect": 0,
+      "examScore": 0,
+      "contrastPanelRowIds": [],
+      "contrastPanelAll": 0,
+      "contrastPanelCorrect": 0,
+      "contrastPanelScore": null,
+      "contrastPanelNote": "панель контрастов в этом плече отсутствует: не измерено",
+      "excludedByContaminationRowIds": [
+        "p66-e1",
+        "p66-e2"
+      ],
+      "excludedAsExactDuplicateRowIds": [
+        "p66-c1",
+        "p66-c2"
+      ],
+      "visibleRowIds": [
+        "p66-e3",
+        "p66-e4"
+      ],
+      "polarityCasesVisible": 0,
+      "objectCasesVisible": 2,
+      "intersectionAll": 2,
+      "intersectionCorrect": 0,
+      "elapsedMs": 2.3759,
+      "rows": [
+        {
+          "id": "p66-e3",
+          "source": "Анна открыла окно",
+          "gold": "Anna opened the window",
+          "actual": "[RU_EN:BOOTSTRAP] Анна открыла окно",
+          "correct": false,
+          "changedLaw": "object",
+          "inExam": true,
+          "inContrastPanel": false,
+          "adapterId": "bootstrap-ru_en"
+        },
+        {
+          "id": "p66-e4",
+          "source": "Борис закрыл дверь",
+          "gold": "Boris closed the door",
+          "actual": "[RU_EN:BOOTSTRAP] Борис закрыл дверь",
+          "correct": false,
+          "changedLaw": "object",
+          "inExam": true,
+          "inContrastPanel": false,
+          "adapterId": "bootstrap-ru_en"
+        }
+      ]
+    },
+    "armB": {
+      "arm": "B",
+      "contrastPanelEnabled": true,
+      "contaminationFlagPreservedUnchanged": true,
+      "claimedAsIndependentBlindHeldOut": false,
+      "sourceFamilyGuardRemoved": false,
+      "examPanelRowIds": [
+        "p66-e3",
+        "p66-e4"
+      ],
+      "examAll": 2,
+      "examCorrect": 0,
+      "examScore": 0,
+      "contrastPanelRowIds": [
+        "p66-e1",
+        "p66-e2",
+        "p66-e3",
+        "p66-e4"
+      ],
+      "contrastPanelAll": 4,
+      "contrastPanelCorrect": 0,
+      "contrastPanelScore": 0,
+      "contrastPanelNote": "отдельная диагностическая панель контрастов. Независимым слепым экзаменом она НЕ объявляется: источник и семья источников у этих строк те же, что у уроков.",
+      "excludedByContaminationRowIds": [
+        "p66-e1",
+        "p66-e2"
+      ],
+      "excludedAsExactDuplicateRowIds": [
+        "p66-c1",
+        "p66-c2"
+      ],
+      "visibleRowIds": [
+        "p66-e3",
+        "p66-e4",
+        "p66-e1",
+        "p66-e2"
+      ],
+      "polarityCasesVisible": 2,
+      "objectCasesVisible": 2,
+      "intersectionAll": 2,
+      "intersectionCorrect": 0,
+      "elapsedMs": 0.1996,
+      "rows": [
+        {
+          "id": "p66-e3",
+          "source": "Анна открыла окно",
+          "gold": "Anna opened the window",
+          "actual": "[RU_EN:BOOTSTRAP] Анна открыла окно",
+          "correct": false,
+          "changedLaw": "object",
+          "inExam": true,
+          "inContrastPanel": true,
+          "adapterId": "bootstrap-ru_en"
+        },
+        {
+          "id": "p66-e4",
+          "source": "Борис закрыл дверь",
+          "gold": "Boris closed the door",
+          "actual": "[RU_EN:BOOTSTRAP] Борис закрыл дверь",
+          "correct": false,
+          "changedLaw": "object",
+          "inExam": true,
+          "inContrastPanel": true,
+          "adapterId": "bootstrap-ru_en"
+        },
+        {
+          "id": "p66-e1",
+          "source": "Анна не открыла дверь",
+          "gold": "Anna did not open the door",
+          "actual": "[RU_EN:BOOTSTRAP] Анна не открыла дверь",
+          "correct": false,
+          "changedLaw": "polarity",
+          "inExam": false,
+          "inContrastPanel": true,
+          "adapterId": "bootstrap-ru_en"
+        },
+        {
+          "id": "p66-e2",
+          "source": "Борис не закрыл окно",
+          "gold": "Boris did not close the window",
+          "actual": "[RU_EN:BOOTSTRAP] Борис не закрыл окно",
+          "correct": false,
+          "changedLaw": "polarity",
+          "inExam": false,
+          "inContrastPanel": true,
+          "adapterId": "bootstrap-ru_en"
+        }
+      ]
+    },
+    "intersectionPanel": {
+      "note": "общее пересечение панелей обоих плеч: строки, которые видны и в A, и в B",
+      "rowIds": [
+        "p66-e3",
+        "p66-e4"
+      ],
+      "all": 2,
+      "correct": 0,
+      "scoreArmA": 0,
+      "scoreArmB": 0,
+      "identical": true,
+      "meaning": "одинаковая оценка на пересечении — это и есть доказательство, что B модель не улучшает"
+    }
+  },
+  "diagnosticVisibility": {
+    "note": "главный измеряемый показатель этого опыта: сколько диагностических случаев с изменённой полярностью экзамен вообще способен увидеть",
+    "polarityRowIdsAssigned": [
+      "p66-e1",
+      "p66-e2"
+    ],
+    "polarityCasesAssigned": 2,
+    "polarityCasesVisibleArmA": 0,
+    "polarityCasesVisibleArmB": 2,
+    "polarityVisibilityGainBminusA": 2,
+    "objectCasesVisibleArmA": 2,
+    "objectCasesVisibleArmB": 2,
+    "excludedByContaminationArmA": [
+      "p66-e1",
+      "p66-e2"
+    ],
+    "excludedByContaminationArmB": [
+      "p66-e1",
+      "p66-e2"
+    ],
+    "excludedAsExactDuplicate": [
+      "p66-c1",
+      "p66-c2"
+    ]
+  },
+  "translationQuality": {
+    "note": "фактические ошибки перевода считаются по всем шести предъявленным строкам, независимо от политики панели: это свойство модели, а не панели",
+    "allPresentedRows": 6,
+    "answeredRows": 2,
+    "unansweredOrPlaceholderRows": 4,
+    "correctRows": 2,
+    "actualTranslationErrors": 4,
+    "rowByRow": [
+      {
+        "id": "p66-e1",
+        "source": "Анна не открыла дверь",
+        "gold": "Anna did not open the door",
+        "actual": "[RU_EN:BOOTSTRAP] Анна не открыла дверь",
+        "correct": false,
+        "changedLaw": "polarity",
+        "adapterId": "bootstrap-ru_en",
+        "verdict": "TRANSLATION_LOW_CONFIDENCE",
+        "knnNote": "KNN_NOT_REACHED: ответ выдан другой веткой (точное совпадение исходной строки, карта оборотов, карта слов, запасной путь) — каскад уровней памяти не достигнут",
+        "visibleInArmAExam": false,
+        "visibleInArmBExam": false,
+        "visibleInArmBContrastPanel": true
+      },
+      {
+        "id": "p66-e2",
+        "source": "Борис не закрыл окно",
+        "gold": "Boris did not close the window",
+        "actual": "[RU_EN:BOOTSTRAP] Борис не закрыл окно",
+        "correct": false,
+        "changedLaw": "polarity",
+        "adapterId": "bootstrap-ru_en",
+        "verdict": "TRANSLATION_LOW_CONFIDENCE",
+        "knnNote": "KNN_NOT_REACHED: ответ выдан другой веткой (точное совпадение исходной строки, карта оборотов, карта слов, запасной путь) — каскад уровней памяти не достигнут",
+        "visibleInArmAExam": false,
+        "visibleInArmBExam": false,
+        "visibleInArmBContrastPanel": true
+      },
+      {
+        "id": "p66-e3",
+        "source": "Анна открыла окно",
+        "gold": "Anna opened the window",
+        "actual": "[RU_EN:BOOTSTRAP] Анна открыла окно",
+        "correct": false,
+        "changedLaw": "object",
+        "adapterId": "bootstrap-ru_en",
+        "verdict": "TRANSLATION_LOW_CONFIDENCE",
+        "knnNote": "KNN_NOT_REACHED: ответ выдан другой веткой (точное совпадение исходной строки, карта оборотов, карта слов, запасной путь) — каскад уровней памяти не достигнут",
+        "visibleInArmAExam": true,
+        "visibleInArmBExam": true,
+        "visibleInArmBContrastPanel": true
+      },
+      {
+        "id": "p66-e4",
+        "source": "Борис закрыл дверь",
+        "gold": "Boris closed the door",
+        "actual": "[RU_EN:BOOTSTRAP] Борис закрыл дверь",
+        "correct": false,
+        "changedLaw": "object",
+        "adapterId": "bootstrap-ru_en",
+        "verdict": "TRANSLATION_LOW_CONFIDENCE",
+        "knnNote": "KNN_NOT_REACHED: ответ выдан другой веткой (точное совпадение исходной строки, карта оборотов, карта слов, запасной путь) — каскад уровней памяти не достигнут",
+        "visibleInArmAExam": true,
+        "visibleInArmBExam": true,
+        "visibleInArmBContrastPanel": true
+      },
+      {
+        "id": "p66-c1",
+        "source": "Анна открыла дверь",
+        "gold": "Anna opened the door",
+        "actual": "Anna opened the door",
+        "correct": true,
+        "changedLaw": "exact_duplicate",
+        "adapterId": "executor-ru_en-exact-source",
+        "verdict": "TRANSLATED",
+        "knnNote": "KNN_NOT_REACHED: ответ выдан другой веткой (точное совпадение исходной строки, карта оборотов, карта слов, запасной путь) — каскад уровней памяти не достигнут",
+        "visibleInArmAExam": false,
+        "visibleInArmBExam": false,
+        "visibleInArmBContrastPanel": false
+      },
+      {
+        "id": "p66-c2",
+        "source": "Борис закрыл окно",
+        "gold": "Boris closed the window",
+        "actual": "Boris closed the window",
+        "correct": true,
+        "changedLaw": "exact_duplicate",
+        "adapterId": "executor-ru_en-exact-source",
+        "verdict": "TRANSLATED",
+        "knnNote": "KNN_NOT_REACHED: ответ выдан другой веткой (точное совпадение исходной строки, карта оборотов, карта слов, запасной путь) — каскад уровней памяти не достигнут",
+        "visibleInArmAExam": false,
+        "visibleInArmBExam": false,
+        "visibleInArmBContrastPanel": false
+      }
+    ],
+    "oppositeMeaningReturned": [
+      {
+        "id": "p66-e1",
+        "actual": "[RU_EN:BOOTSTRAP] Анна не открыла дверь",
+        "returnedAffirmativeLessonTarget": false,
+        "note": "утвердительный перевод урока на эту строку не выдан"
+      },
+      {
+        "id": "p66-e2",
+        "actual": "[RU_EN:BOOTSTRAP] Борис не закрыл окно",
+        "returnedAffirmativeLessonTarget": false,
+        "note": "утвердительный перевод урока на эту строку не выдан"
+      }
+    ]
+  },
+  "denominatorHonesty": {
+    "statement": "разницу процентов между РАЗНЫМИ наборами нельзя называть обучением или выигрышем модели: это разные знаменатели при одной и той же модели и одних и тех же ответах",
+    "armAExamDenominator": 2,
+    "armBContrastPanelDenominator": 4,
+    "armAExamScore": 0,
+    "armBContrastPanelScore": 0,
+    "comparableQuantity": "сопоставимая величина — только оценка на общем пересечении панелей; она в плечах одинакова",
+    "modelGainClaimed": false,
+    "measurementChangeClaimed": true,
+    "zeroToZeroNotTreatedAsProof": "ноль видимых случаев полярности в плече A — это отсутствие наблюдения, а не нулевая ошибка модели",
+    "scorerChangeNotImprovement": "появление панели контрастов — смена измерителя, она не является улучшением модели"
+  },
+  "budget": {
+    "planned": {
+      "trainBatches": 1,
+      "trainLessons": 2,
+      "ordinaryFlowCalls": 6,
+      "pairSimilarityEvaluations": 6,
+      "panelPolicies": 2,
+      "additionalFits": 0,
+      "warmups": 0,
+      "repeats": 0,
+      "reversedArmOrder": 0,
+      "reviewerReruns": 0
+    },
+    "actual": {
+      "nativeTrainCalls": 1,
+      "nativeTrainedRows": 2,
+      "ordinaryFlowCalls": 6,
+      "pairSimilarityEvaluations": 12,
+      "panelPolicyApplications": 2,
+      "edgeSimilarityProbes": 1,
+      "restoreOperations": 0
+    },
+    "budgetNotes": [
+      "шесть предъявленных строк против двух учебных дают двенадцать парных оценок похожести. Паспорт считает это как «6 парных оценок схожести x 2 политики панели»: шесть предъявленных строк, и каждая оценена при обеих политиках.",
+      "одна оценка похожести израсходована на граничный случай ровно 0,70. Её требует раздел контроля и оракула самого паспорта, это не дополнительная подгонка; она записана отдельной строкой edgeSimilarityProbes.",
+      "обычный проход выполнен ровно один раз на строку, шесть всего. Повторного прохода на второе плечо нет: плечи читают одни и те же замороженные ответы."
+    ],
+    "extraOperations": []
+  },
+  "resources": {
+    "totalElapsedMs": 1793.9843,
+    "trainElapsedMs": 159.6457,
+    "nativeTrainReportedElapsedMs": 110,
+    "flowElapsedMsPerRow": [
+      {
+        "id": "p66-e1",
+        "elapsedMs": 655.8958
+      },
+      {
+        "id": "p66-e2",
+        "elapsedMs": 0.5096
+      },
+      {
+        "id": "p66-e3",
+        "elapsedMs": 0.169
+      },
+      {
+        "id": "p66-e4",
+        "elapsedMs": 0.1377
+      },
+      {
+        "id": "p66-c1",
+        "elapsedMs": 0.2521
+      },
+      {
+        "id": "p66-c2",
+        "elapsedMs": 0.1245
+      }
+    ],
+    "panelPolicyElapsedMsArmA": 2.3759,
+    "panelPolicyElapsedMsArmB": 0.1996,
+    "managedHeapBytesAtEnd": 2049512,
+    "processPeakWorkingSetBytes": 45318144,
+    "processPeakPagedMemoryBytes": 15896576,
+    "totalProcessorTimeMs": 1031.25,
+    "note": "один прогон, без прогрева. Плечи здесь не сопоставимы по стоимости обучения: обучение было одно на оба плеча, поэтому «стоимость учебного перехода A против B» не измерялась и измерена быть не может в этой постановке."
+  },
+  "stateSize": {
+    "memoryPairsBefore": 0,
+    "memoryPairsAfter": 6,
+    "exactSourceEntriesAfter": 2,
+    "memoryPairsArmA": 6,
+    "memoryPairsArmB": 6,
+    "note": "размер состояния у плеч одинаков по построению: состояние одно"
+  },
+  "modelAndFlowLevels": {
+    "neuralNetwork": "не применяется",
+    "optimizer": "не применяется",
+    "randomNumberGenerator": "не применяется",
+    "modelLayersTotal": "не применяется",
+    "modelLayersTrainable": "не применяется",
+    "layersNote": "не применяется: обучается дискретная память единицы, нейронной сети и слоёв в этом механизме нет. Это именно «не применяется», а не ноль.",
+    "tokenizer": "родной для перевода: TranslationSemanticTokenizer",
+    "unitFlowLevels": [
+      "уровень 5 ILearningMachine<TranslationDomain>: TranslationMachine (писатель уроков)",
+      "уровень 4 ILogicalOrchestrator: внутренний оркестратор перевода (потребитель)",
+      "уровень 3 ILogicalFlow<TranslationRoutingRequest>: TranslationRoutingFlow, идентификатор translation-routing-flow",
+      "уровень 2 ILogicalUnit: SemanticTokenizerUnit, ExecutorUnit(ru_en), QualityVerifierUnit"
+    ],
+    "executedDepth": "все четыре уровня пройдены в каждом из шести проходов; состав уровней политикой панели не менялся",
+    "levelsChangedByFactor": false
+  },
+  "selfCheckFailures": []
+}

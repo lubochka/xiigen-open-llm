@@ -1,0 +1,25 @@
+# Two groups of files of this node are evidence and byte-for-byte copies and not
+# editable text. For them any conversions of line endings are switched off.
+# The pattern is taken from the neighbouring experiments: experiments-v2/RP01-MICRO/P6001/.gitattributes
+# and experiments-v2/RP01-MICRO/P2502/.gitattributes.
+#
+# 1. The raw outputs of the runs. They are written by the product serialization of .NET and the PowerShell
+#    shell: Windows line endings are here the own format of these
+#    tools. They must not be fitted to the convenience of the repository, otherwise the saved
+#    bytes will stop matching what the run actually wrote, while inside
+#    these files there are fingerprints of the state, of the checkpoints and of the panel readings.
+results/**/*.json -text -diff
+results/**/*.log -text -diff
+
+# 2. The build harness: byte-for-byte copies of already committed files of four
+#    qualified factor nodes (FBQ01, BWS01, OPT01, LFG01). Their bytes, including
+#    the byte order mark and the Windows line endings, are kept on purpose: only in this way
+#    can a checker compare the copy with the original source by the fingerprint and see that
+#    exactly two lines are changed in it: the root of the factor sources and the connection
+#    of the experiment bridge. Converting them to another line ending format would break this comparison.
+hosts/**/*.props -text -diff
+hosts/**/*.csproj -text -diff
+
+# The node's own authored files (the experiment bridge, the shell, the launcher, the build
+# passport, the reports, the training data) are NOT affected by this rule: they are written
+# here, normalised on writing, and remain ordinary comparable text.

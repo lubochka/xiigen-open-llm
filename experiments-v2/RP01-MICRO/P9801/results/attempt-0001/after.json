@@ -1,0 +1,92 @@
+{
+  "что_это": "состояние ПОСЛЕ прогона: сравнение плеч, доказательство границы обучение/разбор, результат исправления",
+  "фактические_размеры_словаря": {
+    "плечо_A": 336,
+    "плечо_B": 336,
+    "совпали": true,
+    "предсказанный_потолок": 393,
+    "потолок_не_превышен": true,
+    "запрошено_A": 629,
+    "запрошено_B": 2048,
+    "запрошенный_размер_достигнут_A": false,
+    "запрошенный_размер_достигнут_B": false,
+    "причина_выхода_из_цикла": "пары кончились (BpeTokenizer.cs строка 72): ограничитель — корпус, а не запрос"
+  },
+  "обученные_состояния_двух_плеч_совпали": {
+    "по_отпечатку_сериализации": true,
+    "по_отпечатку_поведения": true,
+    "смысл": "два запрошенных размера дали побайтово одно и то же обученное состояние: контраст ёмкости на этом корпусе отрицательный и честный"
+  },
+  "граница_обучение_против_разбора": {
+    "плечо_A": {
+      "WhatIsProven": "обучение словаря кусочков слов меняет состояние — это настоящее обучение. Разбор текста в токены и сборка обратно состояние не меняют — это НЕ обучение. Проверено двумя независимыми способами отпечатка.",
+      "TrainChangedState": true,
+      "TrainChangedStateByBehaviour": true,
+      "EncodeChangedState": false,
+      "EncodeChangedStateByBehaviour": false,
+      "DecodeChangedState": false,
+      "DecodeChangedStateByBehaviour": false,
+      "BothMethodsAgree": true
+    },
+    "плечо_B": {
+      "WhatIsProven": "обучение словаря кусочков слов меняет состояние — это настоящее обучение. Разбор текста в токены и сборка обратно состояние не меняют — это НЕ обучение. Проверено двумя независимыми способами отпечатка.",
+      "TrainChangedState": true,
+      "TrainChangedStateByBehaviour": true,
+      "EncodeChangedState": false,
+      "EncodeChangedStateByBehaviour": false,
+      "DecodeChangedState": false,
+      "DecodeChangedStateByBehaviour": false,
+      "BothMethodsAgree": true
+    }
+  },
+  "исправление_дефекта_цены": {
+    "плечо_A": {
+      "Arm": "A",
+      "DefectFound": "применение слияний проходит по ВСЕЙ таблице слияний для КАЖДОГО куска (01.Tokenizer/BpeTokenizer.cs строка 656), поэтому цена разбора растёт вместе с размером выученного словаря даже для куска из одного байта",
+      "RepairApplied": "для каждого куска берётся только слияние с наименьшим номером из реально присутствующих в этом куске, и так повторяется, пока такие есть (src/BpeEncodeCostFix.cs, класс FixedEncode)",
+      "Oracle": "исправление считается верным только если даёт побайтово ТЕ ЖЕ последовательности токенов, что настоящий продуктовый разбор, на всех строках; расхождение означает промах исправления, а не выигрыш",
+      "ReplicaIdenticalToProduct": true,
+      "OutputIdenticalToProduct": true,
+      "FixedRoundtripExactOnAll": true,
+      "StringsChecked": 20,
+      "ProductMergePassCalls": 5920,
+      "ProductPairComparisons": 15414,
+      "ProductTableLookups": 0,
+      "ProductMergesApplied": 423,
+      "FixedMergePassCalls": 417,
+      "FixedPairComparisons": 2672,
+      "FixedTableLookups": 1872,
+      "FixedMergesApplied": 423,
+      "MergePassCallsReductionTimes": 14.19664268585132,
+      "PairComparisonsReductionTimes": 5.7687125748503,
+      "ProductReplicaSeconds": 0.001952,
+      "FixedSeconds": 0.0020885,
+      "TimerResolutionSeconds": 1E-07,
+      "CostHonestyNote": "три вида операций считаются раздельно и НЕ складываются: сравнение двух целых чисел дешевле обращения к таблице слияний. Исправление убирает проходы по всей таблице, но добавляет обращения к таблице. Время — один прогон, порядок исполнения и разогрев не контролировались, поэтому причину разницы во времени доказанной не называю; достоверны здесь счётчики операций, а не время."
+    },
+    "плечо_B": {
+      "Arm": "B",
+      "DefectFound": "применение слияний проходит по ВСЕЙ таблице слияний для КАЖДОГО куска (01.Tokenizer/BpeTokenizer.cs строка 656), поэтому цена разбора растёт вместе с размером выученного словаря даже для куска из одного байта",
+      "RepairApplied": "для каждого куска берётся только слияние с наименьшим номером из реально присутствующих в этом куске, и так повторяется, пока такие есть (src/BpeEncodeCostFix.cs, класс FixedEncode)",
+      "Oracle": "исправление считается верным только если даёт побайтово ТЕ ЖЕ последовательности токенов, что настоящий продуктовый разбор, на всех строках; расхождение означает промах исправления, а не выигрыш",
+      "ReplicaIdenticalToProduct": true,
+      "OutputIdenticalToProduct": true,
+      "FixedRoundtripExactOnAll": true,
+      "StringsChecked": 20,
+      "ProductMergePassCalls": 5920,
+      "ProductPairComparisons": 15414,
+      "ProductTableLookups": 0,
+      "ProductMergesApplied": 423,
+      "FixedMergePassCalls": 417,
+      "FixedPairComparisons": 2672,
+      "FixedTableLookups": 1872,
+      "FixedMergesApplied": 423,
+      "MergePassCallsReductionTimes": 14.19664268585132,
+      "PairComparisonsReductionTimes": 5.7687125748503,
+      "ProductReplicaSeconds": 0.0010298,
+      "FixedSeconds": 0.0007046,
+      "TimerResolutionSeconds": 1E-07,
+      "CostHonestyNote": "три вида операций считаются раздельно и НЕ складываются: сравнение двух целых чисел дешевле обращения к таблице слияний. Исправление убирает проходы по всей таблице, но добавляет обращения к таблице. Время — один прогон, порядок исполнения и разогрев не контролировались, поэтому причину разницы во времени доказанной не называю; достоверны здесь счётчики операций, а не время."
+    }
+  }
+}

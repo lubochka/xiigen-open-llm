@@ -1,0 +1,477 @@
+{
+  "shared": {
+    "pairs": [
+      {
+        "Id": "T1",
+        "Prompt": "C# result sign: 9-4 =",
+        "Chosen": "\u002B",
+        "Rejected": "-"
+      },
+      {
+        "Id": "T2",
+        "Prompt": "C# result sign: 4-9 =",
+        "Chosen": "-",
+        "Rejected": "\u002B"
+      }
+    ],
+    "learning_rate": 1E-05,
+    "beta": 0.1,
+    "updates_per_arm": 1,
+    "pairs_per_update": 2,
+    "native_materializer": "18.CapabilityTraining/LogicalDpoPreparedBatchMaterializer.cs::Prepare",
+    "native_vector_reader": "11.DPO/DpoTrainer.cs::VectorSignal (\u0441\u0442\u0440\u043E\u043A\u0438 1240..1247)",
+    "native_step_origin": "11.DPO/DpoTrainer.cs::StepVectorCore (\u0441\u0442\u0440\u043E\u043A\u0438 886..1023)",
+    "experimental_step": "experiments-v2/RP01-MICRO/P0601/src/P0601PreferenceStep.cs",
+    "experimental_factor": "experiments-v2/RP01-MICRO/P0601/src/B/P0601TeachingVectorFactor.cs",
+    "audit_salt_sha256": "30bfb7a120d11347b47a9224ea21a96e92073d7fbf0594394697d238833b7d4e",
+    "one_factor_proof": [
+      {
+        "pair_index": 0,
+        "pair_id": "T1",
+        "prompt": "C# result sign: 9-4 =",
+        "chosen": "\u002B",
+        "rejected": "-",
+        "prompt_tokens": 21,
+        "chosen_response_tokens": 1,
+        "rejected_response_tokens": 1,
+        "sequence_tokens": 22,
+        "material_digest": "cd65b09cbe7a643103cec3d21af863ea20cbd5d237263c0c6ba11182b33c6c39",
+        "inputs_identical_between_arms": true,
+        "teaching_vector_arm_a": "[-1, 1]",
+        "teaching_vector_arm_b": "[1, -1]",
+        "active_slots_arm_a": 2,
+        "active_slots_arm_b": 2,
+        "densities_equal": true,
+        "pair_weight": 1
+      },
+      {
+        "pair_index": 1,
+        "pair_id": "T2",
+        "prompt": "C# result sign: 4-9 =",
+        "chosen": "-",
+        "rejected": "\u002B",
+        "prompt_tokens": 21,
+        "chosen_response_tokens": 1,
+        "rejected_response_tokens": 1,
+        "sequence_tokens": 22,
+        "material_digest": "c25814455d91d56ff589079655e2413c3584b0c634dc2e0f124f2ec6a456f2d7",
+        "inputs_identical_between_arms": true,
+        "teaching_vector_arm_a": "[-1, 1]",
+        "teaching_vector_arm_b": "[1, -1]",
+        "active_slots_arm_a": 2,
+        "active_slots_arm_b": 2,
+        "densities_equal": true,
+        "pair_weight": 1
+      }
+    ]
+  },
+  "arm_a": {
+    "teaching_vector": "[-1, 1]",
+    "design": "\u043E\u0431\u0443\u0447\u0430\u044E\u0449\u0438\u0439 \u0432\u0435\u043A\u0442\u043E\u0440 [-1, \u002B1]: \u043F\u0435\u0440\u0432\u0430\u044F \u044F\u0447\u0435\u0439\u043A\u0430 \u043E\u0442\u0440\u0438\u0446\u0430\u0442\u0435\u043B\u044C\u043D\u0430, \u0432\u0442\u043E\u0440\u0430\u044F \u043F\u043E\u043B\u043E\u0436\u0438\u0442\u0435\u043B\u044C\u043D\u0430",
+    "objective_version": "p0601-experimental-exact-response-sum-softplus-signal-weighted",
+    "admission_namespace": "code-documentation-dpo",
+    "admission_content_sha256": "1e51b4ba7d030dc9f4dacec383f4e081d24d864fcafc8223125d558b78967818",
+    "optimizer_restored_from_bundle": true,
+    "optimizer_step_before_restore": 0,
+    "optimizer_step_after_restore": 400,
+    "optimizer_step_after_training": 401,
+    "optimizer_moment_entries_after": 4,
+    "optimizer_state_sha256_after": "226753892ab9c1f274eb9777fcedc742203234367a02556612f8df2ae2178144",
+    "random_state_step_after": 401,
+    "random_state_entries_after": 2,
+    "random_state_sha256_after": "663abae4617d1e88deeffbeb14d1c049e5219c56411a0fc99145acf07b183263",
+    "weights_sha256_after": "08e3e77eb31e86aac913626188ed732bbebb29b5a6554b968bfe108e5b007677",
+    "max_absolute_weight_delta": 1.0132789611816406E-05,
+    "max_relative_weight_delta": 0.004062374369779814,
+    "changed_named_weights": [
+      "lora.block_0000.q_proj.lora_a",
+      "lora.block_0000.q_proj.lora_b",
+      "lora.block_0000.v_proj.lora_a",
+      "lora.block_0000.v_proj.lora_b"
+    ],
+    "named_weight_deltas": {
+      "lora.block_0000.q_proj.lora_a": {
+        "values": 256,
+        "changed_values": 256,
+        "max_absolute_delta": 9.357929229736328E-06,
+        "max_relative_delta": 0.0007450166342248025,
+        "sha256_before": "434228be2c34f3338aa4903770aa7dc189db5f5b72178e6cb747681065d11cb7",
+        "sha256_after": "b4852a70e8b43505d0f2b61f933ceeeff3c33215af115d87dcfb7cfef3c5dc06"
+      },
+      "lora.block_0000.q_proj.lora_b": {
+        "values": 256,
+        "changed_values": 256,
+        "max_absolute_delta": 8.52346420288086E-06,
+        "max_relative_delta": 0.003212589271240167,
+        "sha256_before": "1ed3f6bb890d6ad824d72e1fcc6db4b47c71f362c12b3daa0606d613aee68054",
+        "sha256_after": "3f1c580944ed386a4803e399a06a2e5905ad3f5bd2d28fe36ea19587547079c8"
+      },
+      "lora.block_0000.v_proj.lora_a": {
+        "values": 256,
+        "changed_values": 256,
+        "max_absolute_delta": 1.0132789611816406E-05,
+        "max_relative_delta": 0.0025804821964438094,
+        "sha256_before": "ddc7bdf4d844ba2988df5bbb11a722a1a153a69787ede01b70c01d89b290786c",
+        "sha256_after": "c39321d258059409f113aaeece91b6a096411f1d102004587ce4bc2b05dc7602"
+      },
+      "lora.block_0000.v_proj.lora_b": {
+        "values": 128,
+        "changed_values": 128,
+        "max_absolute_delta": 9.689480066299438E-06,
+        "max_relative_delta": 0.004062374369779814,
+        "sha256_before": "b82e861e9eb7e5e6927aad6e2dc9bf1c88ba4ce4a7863aa017f27a35cec55b38",
+        "sha256_after": "785574ca95d3f5bd8bb7fa87fb68ab71f88fc5be22aa811ac5f48769010e26a2"
+      }
+    },
+    "reference_sha256_after": "afc5e585a04d9473223f0b77ffc62cbb2061b9fba33e858eeb9be3432c8fbbaf",
+    "training_wall_ms": 316.721,
+    "checkpoints": [
+      {
+        "update_number": 1,
+        "weights_path": "C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/P0601/results/attempt-0001\\arm-A\\weights-after-update-01.bin",
+        "weights_sha256": "7f8d652b2b2b792e7a82156069a7731effc773f68f11306075e79ba64fd3495b",
+        "weights_bytes": 320620,
+        "optimizer_path": "C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/P0601/results/attempt-0001\\arm-A\\optimizer-after-update-01.bin",
+        "optimizer_sha256": "226753892ab9c1f274eb9777fcedc742203234367a02556612f8df2ae2178144",
+        "describes_published_weights": true
+      }
+    ],
+    "step_records": [
+      {
+        "update_number": 1,
+        "measured_at_state": "\u0434\u043E \u043E\u0431\u043D\u043E\u0432\u043B\u0435\u043D\u0438\u044F 1 (\u043F\u043E\u0441\u043B\u0435 \u043E\u0431\u043D\u043E\u0432\u043B\u0435\u043D\u0438\u044F 0)",
+        "describes_published_weights": false,
+        "loss": 0.7162521,
+        "chosen_reward": 0,
+        "rejected_reward": 0,
+        "reward_margin": 0,
+        "improved_versus_reference_share": 0,
+        "improved_share_meaning": "\u0434\u043E\u043B\u044F \u043F\u0430\u0440 \u0441 \u043F\u043E\u043B\u043E\u0436\u0438\u0442\u0435\u043B\u044C\u043D\u044B\u043C \u0437\u0430\u043F\u0430\u0441\u043E\u043C \u041E\u0422\u041D\u041E\u0421\u0418\u0422\u0415\u041B\u042C\u041D\u041E \u042D\u0422\u0410\u041B\u041E\u041D\u041D\u041E\u0419 \u043C\u043E\u0434\u0435\u043B\u0438; \u044D\u0442\u043E \u043D\u0435 \u0434\u043E\u043B\u044F \u0432\u0435\u0440\u043D\u044B\u0445 \u043E\u0442\u0432\u0435\u0442\u043E\u0432",
+        "objective_version": "p0601-experimental-exact-response-sum-softplus-signal-weighted",
+        "reference_forward_calls": 4,
+        "policy_forward_calls": 4,
+        "backward_calls": 4,
+        "apply_optimizer_calls": 1,
+        "checkpoint_sha256": "7f8d652b2b2b792e7a82156069a7731effc773f68f11306075e79ba64fd3495b",
+        "pairs": [
+          {
+            "Prompt": "C# result sign: 9-4 =",
+            "Chosen": "\u002B",
+            "Rejected": "-",
+            "teaching_vector": "[-1, 1]",
+            "active_slots": 2,
+            "vector_signal": 1.0333333,
+            "pair_weight": 1,
+            "normalized_weight": 0.5,
+            "scaled_weight": 0.51666665,
+            "chosen_scored_positions": 1,
+            "rejected_scored_positions": 1,
+            "policy_chosen_log_probability": -1.3478643,
+            "policy_rejected_log_probability": -3.2091007,
+            "reference_chosen_log_probability": -1.3478643,
+            "reference_rejected_log_probability": -3.2091007,
+            "margin": 0,
+            "loss": 0.6931472,
+            "derivative": -0.5,
+            "upstream_chosen": -0.025833333,
+            "upstream_rejected": 0.025833333
+          },
+          {
+            "Prompt": "C# result sign: 4-9 =",
+            "Chosen": "-",
+            "Rejected": "\u002B",
+            "teaching_vector": "[-1, 1]",
+            "active_slots": 2,
+            "vector_signal": 1.0333333,
+            "pair_weight": 1,
+            "normalized_weight": 0.5,
+            "scaled_weight": 0.51666665,
+            "chosen_scored_positions": 1,
+            "rejected_scored_positions": 1,
+            "policy_chosen_log_probability": -2.428025,
+            "policy_rejected_log_probability": -2.2295988,
+            "reference_chosen_log_probability": -2.428025,
+            "reference_rejected_log_probability": -2.2295988,
+            "margin": 0,
+            "loss": 0.6931472,
+            "derivative": -0.5,
+            "upstream_chosen": -0.025833333,
+            "upstream_rejected": 0.025833333
+          }
+        ]
+      }
+    ]
+  },
+  "arm_b": {
+    "teaching_vector": "[1, -1]",
+    "design": "\u043E\u0431\u0443\u0447\u0430\u044E\u0449\u0438\u0439 \u0432\u0435\u043A\u0442\u043E\u0440 [\u002B1, -1]: \u0442\u0435 \u0436\u0435 \u0434\u0432\u0435 \u0437\u0430\u043F\u043E\u043B\u043D\u0435\u043D\u043D\u044B\u0435 \u044F\u0447\u0435\u0439\u043A\u0438, \u0437\u043D\u0430\u043A\u0438 \u0437\u0435\u0440\u043A\u0430\u043B\u044C\u043D\u044B",
+    "objective_version": "p0601-experimental-exact-response-sum-softplus-signal-weighted",
+    "admission_namespace": "code-documentation-dpo",
+    "admission_content_sha256": "1e51b4ba7d030dc9f4dacec383f4e081d24d864fcafc8223125d558b78967818",
+    "optimizer_restored_from_bundle": true,
+    "optimizer_step_before_restore": 0,
+    "optimizer_step_after_restore": 400,
+    "optimizer_step_after_training": 401,
+    "optimizer_moment_entries_after": 4,
+    "optimizer_state_sha256_after": "226753892ab9c1f274eb9777fcedc742203234367a02556612f8df2ae2178144",
+    "random_state_step_after": 401,
+    "random_state_entries_after": 2,
+    "random_state_sha256_after": "663abae4617d1e88deeffbeb14d1c049e5219c56411a0fc99145acf07b183263",
+    "weights_sha256_after": "08e3e77eb31e86aac913626188ed732bbebb29b5a6554b968bfe108e5b007677",
+    "max_absolute_weight_delta": 1.0132789611816406E-05,
+    "max_relative_weight_delta": 0.004062374369779814,
+    "changed_named_weights": [
+      "lora.block_0000.q_proj.lora_a",
+      "lora.block_0000.q_proj.lora_b",
+      "lora.block_0000.v_proj.lora_a",
+      "lora.block_0000.v_proj.lora_b"
+    ],
+    "named_weight_deltas": {
+      "lora.block_0000.q_proj.lora_a": {
+        "values": 256,
+        "changed_values": 256,
+        "max_absolute_delta": 9.357929229736328E-06,
+        "max_relative_delta": 0.0007450166342248025,
+        "sha256_before": "434228be2c34f3338aa4903770aa7dc189db5f5b72178e6cb747681065d11cb7",
+        "sha256_after": "b4852a70e8b43505d0f2b61f933ceeeff3c33215af115d87dcfb7cfef3c5dc06"
+      },
+      "lora.block_0000.q_proj.lora_b": {
+        "values": 256,
+        "changed_values": 256,
+        "max_absolute_delta": 8.52346420288086E-06,
+        "max_relative_delta": 0.003212589271240167,
+        "sha256_before": "1ed3f6bb890d6ad824d72e1fcc6db4b47c71f362c12b3daa0606d613aee68054",
+        "sha256_after": "3f1c580944ed386a4803e399a06a2e5905ad3f5bd2d28fe36ea19587547079c8"
+      },
+      "lora.block_0000.v_proj.lora_a": {
+        "values": 256,
+        "changed_values": 256,
+        "max_absolute_delta": 1.0132789611816406E-05,
+        "max_relative_delta": 0.0025804821964438094,
+        "sha256_before": "ddc7bdf4d844ba2988df5bbb11a722a1a153a69787ede01b70c01d89b290786c",
+        "sha256_after": "c39321d258059409f113aaeece91b6a096411f1d102004587ce4bc2b05dc7602"
+      },
+      "lora.block_0000.v_proj.lora_b": {
+        "values": 128,
+        "changed_values": 128,
+        "max_absolute_delta": 9.689480066299438E-06,
+        "max_relative_delta": 0.004062374369779814,
+        "sha256_before": "b82e861e9eb7e5e6927aad6e2dc9bf1c88ba4ce4a7863aa017f27a35cec55b38",
+        "sha256_after": "785574ca95d3f5bd8bb7fa87fb68ab71f88fc5be22aa811ac5f48769010e26a2"
+      }
+    },
+    "reference_sha256_after": "afc5e585a04d9473223f0b77ffc62cbb2061b9fba33e858eeb9be3432c8fbbaf",
+    "training_wall_ms": 233.3689,
+    "checkpoints": [
+      {
+        "update_number": 1,
+        "weights_path": "C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/P0601/results/attempt-0001\\arm-B\\weights-after-update-01.bin",
+        "weights_sha256": "7f8d652b2b2b792e7a82156069a7731effc773f68f11306075e79ba64fd3495b",
+        "weights_bytes": 320620,
+        "optimizer_path": "C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/P0601/results/attempt-0001\\arm-B\\optimizer-after-update-01.bin",
+        "optimizer_sha256": "226753892ab9c1f274eb9777fcedc742203234367a02556612f8df2ae2178144",
+        "describes_published_weights": true
+      }
+    ],
+    "step_records": [
+      {
+        "update_number": 1,
+        "measured_at_state": "\u0434\u043E \u043E\u0431\u043D\u043E\u0432\u043B\u0435\u043D\u0438\u044F 1 (\u043F\u043E\u0441\u043B\u0435 \u043E\u0431\u043D\u043E\u0432\u043B\u0435\u043D\u0438\u044F 0)",
+        "describes_published_weights": false,
+        "loss": 0.7162521,
+        "chosen_reward": 0,
+        "rejected_reward": 0,
+        "reward_margin": 0,
+        "improved_versus_reference_share": 0,
+        "improved_share_meaning": "\u0434\u043E\u043B\u044F \u043F\u0430\u0440 \u0441 \u043F\u043E\u043B\u043E\u0436\u0438\u0442\u0435\u043B\u044C\u043D\u044B\u043C \u0437\u0430\u043F\u0430\u0441\u043E\u043C \u041E\u0422\u041D\u041E\u0421\u0418\u0422\u0415\u041B\u042C\u041D\u041E \u042D\u0422\u0410\u041B\u041E\u041D\u041D\u041E\u0419 \u043C\u043E\u0434\u0435\u043B\u0438; \u044D\u0442\u043E \u043D\u0435 \u0434\u043E\u043B\u044F \u0432\u0435\u0440\u043D\u044B\u0445 \u043E\u0442\u0432\u0435\u0442\u043E\u0432",
+        "objective_version": "p0601-experimental-exact-response-sum-softplus-signal-weighted",
+        "reference_forward_calls": 4,
+        "policy_forward_calls": 4,
+        "backward_calls": 4,
+        "apply_optimizer_calls": 1,
+        "checkpoint_sha256": "7f8d652b2b2b792e7a82156069a7731effc773f68f11306075e79ba64fd3495b",
+        "pairs": [
+          {
+            "Prompt": "C# result sign: 9-4 =",
+            "Chosen": "\u002B",
+            "Rejected": "-",
+            "teaching_vector": "[1, -1]",
+            "active_slots": 2,
+            "vector_signal": 1.0333333,
+            "pair_weight": 1,
+            "normalized_weight": 0.5,
+            "scaled_weight": 0.51666665,
+            "chosen_scored_positions": 1,
+            "rejected_scored_positions": 1,
+            "policy_chosen_log_probability": -1.3478643,
+            "policy_rejected_log_probability": -3.2091007,
+            "reference_chosen_log_probability": -1.3478643,
+            "reference_rejected_log_probability": -3.2091007,
+            "margin": 0,
+            "loss": 0.6931472,
+            "derivative": -0.5,
+            "upstream_chosen": -0.025833333,
+            "upstream_rejected": 0.025833333
+          },
+          {
+            "Prompt": "C# result sign: 4-9 =",
+            "Chosen": "-",
+            "Rejected": "\u002B",
+            "teaching_vector": "[1, -1]",
+            "active_slots": 2,
+            "vector_signal": 1.0333333,
+            "pair_weight": 1,
+            "normalized_weight": 0.5,
+            "scaled_weight": 0.51666665,
+            "chosen_scored_positions": 1,
+            "rejected_scored_positions": 1,
+            "policy_chosen_log_probability": -2.428025,
+            "policy_rejected_log_probability": -2.2295988,
+            "reference_chosen_log_probability": -2.428025,
+            "reference_rejected_log_probability": -2.2295988,
+            "margin": 0,
+            "loss": 0.6931472,
+            "derivative": -0.5,
+            "upstream_chosen": -0.025833333,
+            "upstream_rejected": 0.025833333
+          }
+        ]
+      }
+    ]
+  },
+  "between_arms": {
+    "rule": "\u0441\u0440\u0430\u0432\u043D\u0438\u0432\u0430\u044E\u0442\u0441\u044F \u0440\u043E\u0432\u043D\u043E \u0442\u0435 \u0432\u0435\u043B\u0438\u0447\u0438\u043D\u044B, \u043A\u043E\u0442\u043E\u0440\u044B\u0435 \u043D\u0430\u0437\u0432\u0430\u043B \u043E\u0440\u0430\u043A\u0443\u043B \u043F\u0430\u0441\u043F\u043E\u0440\u0442\u0430",
+    "comparisons": [
+      {
+        "quantity": "\u043C\u043D\u043E\u0436\u0438\u0442\u0435\u043B\u044C \u043E\u0431\u0443\u0447\u0430\u044E\u0449\u0435\u0433\u043E \u0432\u0435\u043A\u0442\u043E\u0440\u0430 \u0438 \u0441\u0438\u043B\u0430 \u0432\u043A\u043B\u0430\u0434\u0430 \u043F\u0430\u0440",
+        "arm_a": "[{\u0022ActiveSlots\u0022:2,\u0022signal\u0022:\u00221.0333333\u0022,\u0022scaled\u0022:\u00220.51666665\u0022},{\u0022ActiveSlots\u0022:2,\u0022signal\u0022:\u00221.0333333\u0022,\u0022scaled\u0022:\u00220.51666665\u0022}]",
+        "arm_b": "[{\u0022ActiveSlots\u0022:2,\u0022signal\u0022:\u00221.0333333\u0022,\u0022scaled\u0022:\u00220.51666665\u0022},{\u0022ActiveSlots\u0022:2,\u0022signal\u0022:\u00221.0333333\u0022,\u0022scaled\u0022:\u00220.51666665\u0022}]",
+        "identical": true
+      },
+      {
+        "quantity": "\u043C\u043D\u043E\u0436\u0438\u0442\u0435\u043B\u0438 \u0441\u0432\u0435\u0440\u0445\u0443, \u0443\u0448\u0435\u0434\u0448\u0438\u0435 \u0432 \u043E\u0431\u0440\u0430\u0442\u043D\u044B\u0439 \u043F\u0440\u043E\u0445\u043E\u0434",
+        "arm_a": "[{\u0022chosen\u0022:\u0022-0.025833333\u0022,\u0022rejected\u0022:\u00220.025833333\u0022},{\u0022chosen\u0022:\u0022-0.025833333\u0022,\u0022rejected\u0022:\u00220.025833333\u0022}]",
+        "arm_b": "[{\u0022chosen\u0022:\u0022-0.025833333\u0022,\u0022rejected\u0022:\u00220.025833333\u0022},{\u0022chosen\u0022:\u0022-0.025833333\u0022,\u0022rejected\u0022:\u00220.025833333\u0022}]",
+        "identical": true
+      },
+      {
+        "quantity": "\u043F\u043E\u0442\u0435\u0440\u044F, \u0437\u0430\u043F\u0430\u0441 \u0438 \u0432\u043E\u0437\u043D\u0430\u0433\u0440\u0430\u0436\u0434\u0435\u043D\u0438\u044F \u043D\u0430 \u043E\u0431\u043D\u043E\u0432\u043B\u0435\u043D\u0438\u0438",
+        "arm_a": "{\u0022loss\u0022:\u00220.7162521\u0022,\u0022margin\u0022:\u00220\u0022,\u0022chosen\u0022:\u00220\u0022,\u0022rejected\u0022:\u00220\u0022}",
+        "arm_b": "{\u0022loss\u0022:\u00220.7162521\u0022,\u0022margin\u0022:\u00220\u0022,\u0022chosen\u0022:\u00220\u0022,\u0022rejected\u0022:\u00220\u0022}",
+        "identical": true
+      },
+      {
+        "quantity": "\u043E\u0442\u043F\u0435\u0447\u0430\u0442\u043E\u043A \u0432\u0441\u0435\u0445 \u0447\u0438\u0441\u0435\u043B \u043C\u043E\u0434\u0435\u043B\u0438 \u043F\u043E\u0441\u043B\u0435 \u043E\u0431\u0443\u0447\u0435\u043D\u0438\u044F",
+        "arm_a": "08e3e77eb31e86aac913626188ed732bbebb29b5a6554b968bfe108e5b007677",
+        "arm_b": "08e3e77eb31e86aac913626188ed732bbebb29b5a6554b968bfe108e5b007677",
+        "identical": true
+      },
+      {
+        "quantity": "\u043E\u0442\u043F\u0435\u0447\u0430\u0442\u043A\u0438 \u0438\u043C\u0435\u043D\u043E\u0432\u0430\u043D\u043D\u044B\u0445 \u0432\u0435\u0441\u043E\u0432 \u043F\u043E\u0441\u043B\u0435 \u043E\u0431\u0443\u0447\u0435\u043D\u0438\u044F",
+        "arm_a": "{\u0022lora.block_0000.q_proj.lora_a\u0022:{\u0022values\u0022:256,\u0022changed_values\u0022:256,\u0022max_absolute_delta\u0022:9.357929229736328E-06,\u0022max_relative_delta\u0022:0.0007450166342248025,\u0022sha256_before\u0022:\u0022434228be2c34f3338aa4903770aa7dc189db5f5b72178e6cb747681065d11cb7\u0022,\u0022sha256_after\u0022:\u0022b4852a70e8b43505d0f2b61f933ceeeff3c33215af115d87dcfb7cfef3c5dc06\u0022},\u0022lora.block_0000.q_proj.lora_b\u0022:{\u0022values\u0022:256,\u0022changed_values\u0022:256,\u0022max_absolute_delta\u0022:8.52346420288086E-06,\u0022max_relative_delta\u0022:0.003212589271240167,\u0022sha256_before\u0022:\u00221ed3f6bb890d6ad824d72e1fcc6db4b47c71f362c12b3daa0606d613aee68054\u0022,\u0022sha256_after\u0022:\u00223f1c580944ed386a4803e399a06a2e5905ad3f5bd2d28fe36ea19587547079c8\u0022},\u0022lora.block_0000.v_proj.lora_a\u0022:{\u0022values\u0022:256,\u0022changed_values\u0022:256,\u0022max_absolute_delta\u0022:1.0132789611816406E-05,\u0022max_relative_delta\u0022:0.0025804821964438094,\u0022sha256_before\u0022:\u0022ddc7bdf4d844ba2988df5bbb11a722a1a153a69787ede01b70c01d89b290786c\u0022,\u0022sha256_after\u0022:\u0022c39321d258059409f113aaeece91b6a096411f1d102004587ce4bc2b05dc7602\u0022},\u0022lora.block_0000.v_proj.lora_b\u0022:{\u0022values\u0022:128,\u0022changed_values\u0022:128,\u0022max_absolute_delta\u0022:9.689480066299438E-06,\u0022max_relative_delta\u0022:0.004062374369779814,\u0022sha256_before\u0022:\u0022b82e861e9eb7e5e6927aad6e2dc9bf1c88ba4ce4a7863aa017f27a35cec55b38\u0022,\u0022sha256_after\u0022:\u0022785574ca95d3f5bd8bb7fa87fb68ab71f88fc5be22aa811ac5f48769010e26a2\u0022}}",
+        "arm_b": "{\u0022lora.block_0000.q_proj.lora_a\u0022:{\u0022values\u0022:256,\u0022changed_values\u0022:256,\u0022max_absolute_delta\u0022:9.357929229736328E-06,\u0022max_relative_delta\u0022:0.0007450166342248025,\u0022sha256_before\u0022:\u0022434228be2c34f3338aa4903770aa7dc189db5f5b72178e6cb747681065d11cb7\u0022,\u0022sha256_after\u0022:\u0022b4852a70e8b43505d0f2b61f933ceeeff3c33215af115d87dcfb7cfef3c5dc06\u0022},\u0022lora.block_0000.q_proj.lora_b\u0022:{\u0022values\u0022:256,\u0022changed_values\u0022:256,\u0022max_absolute_delta\u0022:8.52346420288086E-06,\u0022max_relative_delta\u0022:0.003212589271240167,\u0022sha256_before\u0022:\u00221ed3f6bb890d6ad824d72e1fcc6db4b47c71f362c12b3daa0606d613aee68054\u0022,\u0022sha256_after\u0022:\u00223f1c580944ed386a4803e399a06a2e5905ad3f5bd2d28fe36ea19587547079c8\u0022},\u0022lora.block_0000.v_proj.lora_a\u0022:{\u0022values\u0022:256,\u0022changed_values\u0022:256,\u0022max_absolute_delta\u0022:1.0132789611816406E-05,\u0022max_relative_delta\u0022:0.0025804821964438094,\u0022sha256_before\u0022:\u0022ddc7bdf4d844ba2988df5bbb11a722a1a153a69787ede01b70c01d89b290786c\u0022,\u0022sha256_after\u0022:\u0022c39321d258059409f113aaeece91b6a096411f1d102004587ce4bc2b05dc7602\u0022},\u0022lora.block_0000.v_proj.lora_b\u0022:{\u0022values\u0022:128,\u0022changed_values\u0022:128,\u0022max_absolute_delta\u0022:9.689480066299438E-06,\u0022max_relative_delta\u0022:0.004062374369779814,\u0022sha256_before\u0022:\u0022b82e861e9eb7e5e6927aad6e2dc9bf1c88ba4ce4a7863aa017f27a35cec55b38\u0022,\u0022sha256_after\u0022:\u0022785574ca95d3f5bd8bb7fa87fb68ab71f88fc5be22aa811ac5f48769010e26a2\u0022}}",
+        "identical": true
+      },
+      {
+        "quantity": "\u0441\u0447\u0451\u0442\u0447\u0438\u043A \u0448\u0430\u0433\u0430 \u043E\u043F\u0442\u0438\u043C\u0438\u0437\u0430\u0442\u043E\u0440\u0430 \u043F\u043E\u0441\u043B\u0435 \u043E\u0431\u0443\u0447\u0435\u043D\u0438\u044F",
+        "arm_a": "401",
+        "arm_b": "401",
+        "identical": true
+      },
+      {
+        "quantity": "\u043E\u0442\u043F\u0435\u0447\u0430\u0442\u043E\u043A \u043C\u043E\u043C\u0435\u043D\u0442\u043E\u0432 \u043E\u043F\u0442\u0438\u043C\u0438\u0437\u0430\u0442\u043E\u0440\u0430 \u043F\u043E\u0441\u043B\u0435 \u043E\u0431\u0443\u0447\u0435\u043D\u0438\u044F",
+        "arm_a": "226753892ab9c1f274eb9777fcedc742203234367a02556612f8df2ae2178144",
+        "arm_b": "226753892ab9c1f274eb9777fcedc742203234367a02556612f8df2ae2178144",
+        "identical": true
+      },
+      {
+        "quantity": "\u043E\u0442\u043F\u0435\u0447\u0430\u0442\u043E\u043A \u0441\u043E\u0441\u0442\u043E\u044F\u043D\u0438\u044F \u0433\u0435\u043D\u0435\u0440\u0430\u0442\u043E\u0440\u0430 \u0441\u043B\u0443\u0447\u0430\u0439\u043D\u044B\u0445 \u0447\u0438\u0441\u0435\u043B",
+        "arm_a": "663abae4617d1e88deeffbeb14d1c049e5219c56411a0fc99145acf07b183263",
+        "arm_b": "663abae4617d1e88deeffbeb14d1c049e5219c56411a0fc99145acf07b183263",
+        "identical": true
+      },
+      {
+        "quantity": "\u0441\u0447\u0438\u0442\u044B\u0432\u0430\u043D\u0438\u0435 \u043F\u0430\u043D\u0435\u043B\u0438 \u043F\u043E\u0441\u043B\u0435 \u043E\u0431\u0443\u0447\u0435\u043D\u0438\u044F",
+        "arm_a": "[{\u0022Id\u0022:\u0022T1\u0022,\u0022produced\u0022:\u0022\\u002B\u0022,\u0022log_plus\u0022:-1.3475094,\u0022log_minus\u0022:-3.2094927},{\u0022Id\u0022:\u0022T2\u0022,\u0022produced\u0022:\u0022\\u002B\u0022,\u0022log_plus\u0022:-2.2309601,\u0022log_minus\u0022:-2.4281518},{\u0022Id\u0022:\u0022E1\u0022,\u0022produced\u0022:\u0022-\u0022,\u0022log_plus\u0022:-3.0517914,\u0022log_minus\u0022:-2.5718322},{\u0022Id\u0022:\u0022E2\u0022,\u0022produced\u0022:\u0022-\u0022,\u0022log_plus\u0022:-2.9353516,\u0022log_minus\u0022:-2.5480332}]",
+        "arm_b": "[{\u0022Id\u0022:\u0022T1\u0022,\u0022produced\u0022:\u0022\\u002B\u0022,\u0022log_plus\u0022:-1.3475094,\u0022log_minus\u0022:-3.2094927},{\u0022Id\u0022:\u0022T2\u0022,\u0022produced\u0022:\u0022\\u002B\u0022,\u0022log_plus\u0022:-2.2309601,\u0022log_minus\u0022:-2.4281518},{\u0022Id\u0022:\u0022E1\u0022,\u0022produced\u0022:\u0022-\u0022,\u0022log_plus\u0022:-3.0517914,\u0022log_minus\u0022:-2.5718322},{\u0022Id\u0022:\u0022E2\u0022,\u0022produced\u0022:\u0022-\u0022,\u0022log_plus\u0022:-2.9353516,\u0022log_minus\u0022:-2.5480332}]",
+        "identical": true
+      }
+    ],
+    "differing_quantities": [],
+    "all_identical": true
+  },
+  "control": {
+    "vector_signal_sign_sensitivity": {
+      "rule": "\u043D\u0430\u0442\u0438\u0432\u043D\u044B\u0439 \u043C\u043D\u043E\u0436\u0438\u0442\u0435\u043B\u044C \u043E\u0431\u0443\u0447\u0430\u044E\u0449\u0435\u0433\u043E \u0432\u0435\u043A\u0442\u043E\u0440\u0430 \u0441\u0447\u0438\u0442\u0430\u0435\u0442\u0441\u044F \u043D\u0430 \u0432\u0435\u043A\u0442\u043E\u0440\u0430\u0445 A \u0438 B \u0441 \u043E\u0434\u0438\u043D\u0430\u043A\u043E\u0432\u043E\u0439 \u043F\u043B\u043E\u0442\u043D\u043E\u0441\u0442\u044C\u044E; \u043F\u0440\u0438 density-only \u0444\u043E\u0440\u043C\u0443\u043B\u0435 \u043E\u043D \u043E\u0431\u044F\u0437\u0430\u043D \u0441\u043E\u0432\u043F\u0430\u0441\u0442\u044C, \u0438 \u044D\u0442\u043E \u0440\u0430\u0432\u0435\u043D\u0441\u0442\u0432\u043E \u043D\u0435 \u0434\u043E\u043A\u0430\u0437\u044B\u0432\u0430\u0435\u0442 \u043F\u043E\u043B\u043E\u043C\u043A\u0443 \u043E\u043F\u0442\u0438\u043C\u0438\u0437\u0430\u0442\u043E\u0440\u0430",
+      "formula": "Math.Clamp(1f \u002B (activeSlots / 60f), 1f, 2f)",
+      "vector_arm_a": "[-1, 1]",
+      "vector_arm_b": "[1, -1]",
+      "vector_control_uniform": "[1, 1]",
+      "active_slots_arm_a": 2,
+      "active_slots_arm_b": 2,
+      "active_slots_control_uniform": 2,
+      "signal_arm_a": 1.0333333,
+      "signal_arm_b": 1.0333333,
+      "signal_control_uniform": 1.0333333,
+      "absolute_gap": 0,
+      "bitwise_equal": true,
+      "equal_within_card_tolerance": true,
+      "uniform_vector_matches_arms": true,
+      "uniform_vector_recomputed_analytically": true,
+      "extra_update_performed": false,
+      "passed": true
+    },
+    "central_difference": {
+      "rule": "\u0430\u043D\u0430\u043B\u0438\u0442\u0438\u0447\u0435\u0441\u043A\u0430\u044F \u043F\u0440\u043E\u0438\u0437\u0432\u043E\u0434\u043D\u0430\u044F \u043E\u0431\u044F\u0437\u0430\u043D\u0430 \u0441\u043E\u0432\u043F\u0430\u0441\u0442\u044C \u0441 \u0446\u0435\u043D\u0442\u0440\u0430\u043B\u044C\u043D\u043E\u0439 \u0440\u0430\u0437\u043D\u043E\u0441\u0442\u044C\u044E \u043D\u0430 \u0434\u0432\u0443\u0445 \u043A\u043E\u043E\u0440\u0434\u0438\u043D\u0430\u0442\u0430\u0445 \u0432\u044B\u0445\u043E\u0434\u0430 \u043C\u043E\u0434\u0435\u043B\u0438",
+      "tolerance_source": "\u0441\u043E\u0431\u0441\u0442\u0432\u0435\u043D\u043D\u044B\u0439 \u0434\u043E\u043F\u0443\u0441\u043A \u043D\u0435\u0437\u0430\u0432\u0438\u0441\u0438\u043C\u043E\u0433\u043E \u043A\u043E\u043D\u0442\u0440\u043E\u043B\u044F \u043A\u043E\u043D\u0435\u0447\u043D\u043E\u0439 \u0440\u0430\u0437\u043D\u043E\u0441\u0442\u044C\u044E; \u0434\u043E\u043F\u0443\u0441\u043A \u0440\u0430\u0432\u0435\u043D\u0441\u0442\u0432\u0430 \u043F\u0430\u0441\u043F\u043E\u0440\u0442\u0430 (1e-5 / 1e-4) \u0438\u043C \u043D\u0435 \u0437\u0430\u043C\u0435\u043D\u044F\u0435\u0442\u0441\u044F \u0438 \u043D\u0435 \u043E\u0441\u043B\u0430\u0431\u043B\u044F\u0435\u0442\u0441\u044F",
+      "prompt": "C# result sign: 9-4 =",
+      "response": "\u002B",
+      "scored_weight": 1,
+      "checks": [
+        {
+          "coordinate_meaning": "\u0437\u043D\u0430\u0447\u0435\u043D\u0438\u0435 \u043D\u0443\u0436\u043D\u043E\u0433\u043E \u0437\u043D\u0430\u043A\u0430 \u043D\u0430 \u043E\u0446\u0435\u043D\u0451\u043D\u043D\u043E\u0439 \u043F\u043E\u0437\u0438\u0446\u0438\u0438",
+          "row": 20,
+          "column": 43,
+          "epsilon": 0.001,
+          "numeric_precision": "\u0434\u0432\u043E\u0439\u043D\u0430\u044F",
+          "numeric_derivative": 0.7402054381779877,
+          "analytic_derivative": 0.7402054667472839,
+          "absolute_difference": 2.8569296262048738E-08,
+          "relative_difference": 3.859644050940612E-08,
+          "tolerance_absolute": 0.0001,
+          "tolerance_relative": 0.01,
+          "passed": true
+        },
+        {
+          "coordinate_meaning": "\u0437\u043D\u0430\u0447\u0435\u043D\u0438\u0435 \u0441\u043E\u0441\u0435\u0434\u043D\u0435\u0433\u043E \u0437\u043D\u0430\u043A\u0430 \u043D\u0430 \u0442\u043E\u0439 \u0436\u0435 \u043F\u043E\u0437\u0438\u0446\u0438\u0438",
+          "row": 20,
+          "column": 44,
+          "epsilon": 0.001,
+          "numeric_precision": "\u0434\u0432\u043E\u0439\u043D\u0430\u044F",
+          "numeric_derivative": -0.0003638317442877792,
+          "analytic_derivative": -0.0003638315829448402,
+          "absolute_difference": 1.6134293900904595E-10,
+          "relative_difference": 4.434548154254206E-07,
+          "tolerance_absolute": 0.0001,
+          "tolerance_relative": 0.01,
+          "passed": true
+        }
+      ],
+      "passed": true
+    },
+    "native_oracle_and_readout_causality": {
+      "rule": "\u0443\u0437\u043A\u0430\u044F \u043A\u043E\u043F\u0438\u044F \u043E\u0446\u0435\u043D\u043A\u0438 \u043E\u0431\u044F\u0437\u0430\u043D\u0430 \u0441\u043E\u0432\u043F\u0430\u0441\u0442\u044C \u0441 \u043F\u0440\u043E\u0434\u0443\u043A\u0442\u043E\u0432\u043E\u0439 \u043F\u0443\u0431\u043B\u0438\u0447\u043D\u043E\u0439 \u043E\u0446\u0435\u043D\u043A\u043E\u0439 \u043D\u0430 \u0442\u043E\u0439 \u0436\u0435 \u043C\u0430\u0441\u043A\u0435; \u0440\u0430\u0441\u043F\u0440\u0435\u0434\u0435\u043B\u0435\u043D\u0438\u0435 \u043F\u0440\u0435\u0434\u0441\u043A\u0430\u0437\u044B\u0432\u0430\u044E\u0449\u0435\u0439 \u0441\u0442\u0440\u043E\u043A\u0438 \u043D\u0435 \u0434\u043E\u043B\u0436\u043D\u043E \u0437\u0430\u0432\u0438\u0441\u0435\u0442\u044C \u043E\u0442 \u0434\u043E\u043F\u0438\u0441\u0430\u043D\u043D\u043E\u0433\u043E \u0437\u043D\u0430\u043A\u0430",
+      "native_entry_point": "11.DPO/DpoTrainer.cs::EvaluateAverageNextTokenLogProbability",
+      "native_value": -1.3478643,
+      "experiment_value": -1.3478643,
+      "mask_weight": 1,
+      "absolute_gap": 0,
+      "tolerance_absolute": 0.0001,
+      "readout_distribution_absolute_gap": 0,
+      "readout_distribution_tolerance": 1E-06,
+      "one_forward_gives_both_log_probabilities": true,
+      "passed": true
+    },
+    "oracle_rule": "\u043E\u0440\u0430\u043A\u0443\u043B \u043E\u043F\u044B\u0442\u0430 \u2014 \u0441\u043E\u0432\u043F\u0430\u0434\u0435\u043D\u0438\u0435 \u043C\u043D\u043E\u0436\u0438\u0442\u0435\u043B\u044F \u0432\u0435\u043A\u0442\u043E\u0440\u0430, \u043F\u0440\u043E\u0438\u0437\u0432\u043E\u0434\u043D\u043E\u0439, \u0432\u0435\u0441\u043E\u0432, \u043C\u043E\u043C\u0435\u043D\u0442\u043E\u0432, \u0441\u043E\u0441\u0442\u043E\u044F\u043D\u0438\u044F \u0433\u0435\u043D\u0435\u0440\u0430\u0442\u043E\u0440\u0430 \u0438 \u0441\u0447\u0438\u0442\u044B\u0432\u0430\u043D\u0438\u044F \u0443 \u043E\u0431\u043E\u0438\u0445 \u043F\u043B\u0435\u0447; \u0440\u0430\u0437\u043B\u0438\u0447\u0438\u0435 \u043B\u043E\u043A\u0430\u043B\u0438\u0437\u0443\u0435\u0442\u0441\u044F \u0438 \u043D\u0435 \u043D\u0430\u0437\u044B\u0432\u0430\u0435\u0442\u0441\u044F \u0441\u0435\u043C\u0430\u043D\u0442\u0438\u0447\u0435\u0441\u043A\u0438\u043C \u043E\u0431\u0443\u0447\u0435\u043D\u0438\u0435\u043C \u043F\u043E \u043E\u0434\u043D\u043E\u043C\u0443 \u0447\u0438\u0441\u043B\u0443"
+  }
+}

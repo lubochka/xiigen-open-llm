@@ -1,0 +1,463 @@
+{
+  "experiment": "P54-PRIMARY-01",
+  "subcase": "P54.1",
+  "плечо_A": {
+    "описание": "жадный выбор слева направо, как в продукте",
+    "основная_панель_продуктовый_потребитель": [
+      {
+        "RowId": "r1",
+        "Source": "close user session",
+        "Kind": "независимый экзамен",
+        "Gold": "закрой сеанс пользователя",
+        "Answer": "закрой пользователя",
+        "AdapterId": "executor-en_ru-ordinary-source-knn",
+        "Verdict": "TRANSLATED",
+        "Confidence": 0.99,
+        "ExactCorrect": false,
+        "Outcome": "ложное принятие"
+      },
+      {
+        "RowId": "c1",
+        "Source": "close user",
+        "Kind": "учебная строка (контроль)",
+        "Gold": "закрой пользователя",
+        "Answer": "закрой пользователя",
+        "AdapterId": "executor-en_ru-exact-source",
+        "Verdict": "TRANSLATED",
+        "Confidence": 0.99,
+        "ExactCorrect": true,
+        "Outcome": "верно"
+      },
+      {
+        "RowId": "c2",
+        "Source": "user session",
+        "Kind": "учебная строка (контроль)",
+        "Gold": "сеанс пользователя",
+        "Answer": "сеанс пользователя",
+        "AdapterId": "executor-en_ru-exact-source",
+        "Verdict": "TRANSLATED",
+        "Confidence": 0.99,
+        "ExactCorrect": true,
+        "Outcome": "верно"
+      },
+      {
+        "RowId": "c3",
+        "Source": "close",
+        "Kind": "учебная строка (контроль)",
+        "Gold": "закрой",
+        "Answer": "закрой",
+        "AdapterId": "executor-en_ru-exact-source",
+        "Verdict": "TRANSLATED",
+        "Confidence": 0.99,
+        "ExactCorrect": true,
+        "Outcome": "верно"
+      }
+    ],
+    "основная_панель_копия_с_выключенным_фактором": [
+      {
+        "RowId": "r1",
+        "Reader": "A-жадный",
+        "Succeeded": false,
+        "Translation": "",
+        "SourceTokenCount": 3,
+        "CoveredSourceTokens": 2,
+        "Coverage": 0.6666666666666666,
+        "PhraseSpans": 1,
+        "PhraseTokens": 2,
+        "WordFallbackTokens": 0,
+        "ChosenSpans": [
+          "[0..1] close user -> закрой пользователя"
+        ],
+        "OrdinalKey": [
+          1
+        ],
+        "EnumeratedSegmentations": 0,
+        "EnumerationCapHit": false,
+        "FellBackToGreedy": false,
+        "RefusalKind": "покрытие исходных слов ниже порога",
+        "ExactCorrect": null
+      },
+      {
+        "RowId": "c1",
+        "Reader": "A-жадный",
+        "Succeeded": true,
+        "Translation": "закрой пользователя",
+        "SourceTokenCount": 2,
+        "CoveredSourceTokens": 2,
+        "Coverage": 1,
+        "PhraseSpans": 1,
+        "PhraseTokens": 2,
+        "WordFallbackTokens": 0,
+        "ChosenSpans": [
+          "[0..1] close user -> закрой пользователя"
+        ],
+        "OrdinalKey": [
+          1
+        ],
+        "EnumeratedSegmentations": 0,
+        "EnumerationCapHit": false,
+        "FellBackToGreedy": false,
+        "RefusalKind": "сборка состоялась",
+        "ExactCorrect": true
+      },
+      {
+        "RowId": "c2",
+        "Reader": "A-жадный",
+        "Succeeded": true,
+        "Translation": "сеанс пользователя",
+        "SourceTokenCount": 2,
+        "CoveredSourceTokens": 2,
+        "Coverage": 1,
+        "PhraseSpans": 1,
+        "PhraseTokens": 2,
+        "WordFallbackTokens": 0,
+        "ChosenSpans": [
+          "[0..1] user session -> сеанс пользователя"
+        ],
+        "OrdinalKey": [
+          2
+        ],
+        "EnumeratedSegmentations": 0,
+        "EnumerationCapHit": false,
+        "FellBackToGreedy": false,
+        "RefusalKind": "сборка состоялась",
+        "ExactCorrect": true
+      },
+      {
+        "RowId": "c3",
+        "Reader": "A-жадный",
+        "Succeeded": true,
+        "Translation": "закрой",
+        "SourceTokenCount": 1,
+        "CoveredSourceTokens": 1,
+        "Coverage": 1,
+        "PhraseSpans": 1,
+        "PhraseTokens": 1,
+        "WordFallbackTokens": 0,
+        "ChosenSpans": [
+          "[0..0] close -> закрой"
+        ],
+        "OrdinalKey": [
+          3
+        ],
+        "EnumeratedSegmentations": 0,
+        "EnumerationCapHit": false,
+        "FellBackToGreedy": false,
+        "RefusalKind": "сборка состоялась",
+        "ExactCorrect": true
+      }
+    ],
+    "краевые_случаи_продуктовый_потребитель": [
+      {
+        "RowId": "e1",
+        "Source": "close user session now please again today safely",
+        "Kind": "край: восемь содержательных слов, перебор разрешён",
+        "Gold": null,
+        "Answer": "[EN_RU:BOOTSTRAP] close user session now please again today safely",
+        "AdapterId": "bootstrap-en_ru",
+        "Verdict": "TRANSLATION_LOW_CONFIDENCE",
+        "Confidence": 0.5,
+        "ExactCorrect": null,
+        "Outcome": "отказ, эталон не задан"
+      },
+      {
+        "RowId": "e2",
+        "Source": "close user session now please again today safely tomorrow",
+        "Kind": "край: больше восьми содержательных слов, перебор запрещён",
+        "Gold": null,
+        "Answer": "[EN_RU:BOOTSTRAP] close user session now please again today safely tomorrow",
+        "AdapterId": "bootstrap-en_ru",
+        "Verdict": "TRANSLATION_LOW_CONFIDENCE",
+        "Confidence": 0.5,
+        "ExactCorrect": null,
+        "Outcome": "отказ, эталон не задан"
+      }
+    ],
+    "краевые_случаи_копия_с_выключенным_фактором": [
+      {
+        "RowId": "e1",
+        "Reader": "A-жадный",
+        "Succeeded": false,
+        "Translation": "",
+        "SourceTokenCount": 8,
+        "CoveredSourceTokens": 2,
+        "Coverage": 0.25,
+        "PhraseSpans": 1,
+        "PhraseTokens": 2,
+        "WordFallbackTokens": 0,
+        "ChosenSpans": [
+          "[0..1] close user -> закрой пользователя"
+        ],
+        "OrdinalKey": [
+          1
+        ],
+        "EnumeratedSegmentations": 0,
+        "EnumerationCapHit": false,
+        "FellBackToGreedy": false,
+        "RefusalKind": "покрытие исходных слов ниже порога",
+        "ExactCorrect": null
+      },
+      {
+        "RowId": "e2",
+        "Reader": "A-жадный",
+        "Succeeded": false,
+        "Translation": "",
+        "SourceTokenCount": 9,
+        "CoveredSourceTokens": 2,
+        "Coverage": 0.2222222222222222,
+        "PhraseSpans": 1,
+        "PhraseTokens": 2,
+        "WordFallbackTokens": 0,
+        "ChosenSpans": [
+          "[0..1] close user -> закрой пользователя"
+        ],
+        "OrdinalKey": [
+          1
+        ],
+        "EnumeratedSegmentations": 0,
+        "EnumerationCapHit": false,
+        "FellBackToGreedy": false,
+        "RefusalKind": "покрытие исходных слов ниже порога",
+        "ExactCorrect": null
+      }
+    ],
+    "точных_ответов_основная_панель": 3
+  },
+  "плечо_B": {
+    "описание": "перебор непересекающихся отрезков при не более чем восьми содержательных словах; выбор по покрытию, затем по числу отрезков, затем по порядковым номерам",
+    "основная_панель": [
+      {
+        "RowId": "r1",
+        "Reader": "B-перебор",
+        "Succeeded": true,
+        "Translation": "закрой сеанс пользователя",
+        "SourceTokenCount": 3,
+        "CoveredSourceTokens": 3,
+        "Coverage": 1,
+        "PhraseSpans": 2,
+        "PhraseTokens": 3,
+        "WordFallbackTokens": 0,
+        "ChosenSpans": [
+          "[0..0] close -> закрой",
+          "[1..2] user session -> сеанс пользователя"
+        ],
+        "OrdinalKey": [
+          3,
+          2
+        ],
+        "EnumeratedSegmentations": 5,
+        "EnumerationCapHit": false,
+        "FellBackToGreedy": false,
+        "RefusalKind": "сборка состоялась",
+        "ExactCorrect": true
+      },
+      {
+        "RowId": "c1",
+        "Reader": "B-перебор",
+        "Succeeded": true,
+        "Translation": "закрой пользователя",
+        "SourceTokenCount": 2,
+        "CoveredSourceTokens": 2,
+        "Coverage": 1,
+        "PhraseSpans": 1,
+        "PhraseTokens": 2,
+        "WordFallbackTokens": 0,
+        "ChosenSpans": [
+          "[0..1] close user -> закрой пользователя"
+        ],
+        "OrdinalKey": [
+          1
+        ],
+        "EnumeratedSegmentations": 3,
+        "EnumerationCapHit": false,
+        "FellBackToGreedy": false,
+        "RefusalKind": "сборка состоялась",
+        "ExactCorrect": true
+      },
+      {
+        "RowId": "c2",
+        "Reader": "B-перебор",
+        "Succeeded": true,
+        "Translation": "сеанс пользователя",
+        "SourceTokenCount": 2,
+        "CoveredSourceTokens": 2,
+        "Coverage": 1,
+        "PhraseSpans": 1,
+        "PhraseTokens": 2,
+        "WordFallbackTokens": 0,
+        "ChosenSpans": [
+          "[0..1] user session -> сеанс пользователя"
+        ],
+        "OrdinalKey": [
+          2
+        ],
+        "EnumeratedSegmentations": 2,
+        "EnumerationCapHit": false,
+        "FellBackToGreedy": false,
+        "RefusalKind": "сборка состоялась",
+        "ExactCorrect": true
+      },
+      {
+        "RowId": "c3",
+        "Reader": "B-перебор",
+        "Succeeded": true,
+        "Translation": "закрой",
+        "SourceTokenCount": 1,
+        "CoveredSourceTokens": 1,
+        "Coverage": 1,
+        "PhraseSpans": 1,
+        "PhraseTokens": 1,
+        "WordFallbackTokens": 0,
+        "ChosenSpans": [
+          "[0..0] close -> закрой"
+        ],
+        "OrdinalKey": [
+          3
+        ],
+        "EnumeratedSegmentations": 2,
+        "EnumerationCapHit": false,
+        "FellBackToGreedy": false,
+        "RefusalKind": "сборка состоялась",
+        "ExactCorrect": true
+      }
+    ],
+    "краевые_случаи": [
+      {
+        "RowId": "e1",
+        "Reader": "B-перебор",
+        "Succeeded": false,
+        "Translation": "",
+        "SourceTokenCount": 8,
+        "CoveredSourceTokens": 3,
+        "Coverage": 0.375,
+        "PhraseSpans": 2,
+        "PhraseTokens": 3,
+        "WordFallbackTokens": 0,
+        "ChosenSpans": [
+          "[0..0] close -> закрой",
+          "[1..2] user session -> сеанс пользователя"
+        ],
+        "OrdinalKey": [
+          3,
+          2
+        ],
+        "EnumeratedSegmentations": 5,
+        "EnumerationCapHit": false,
+        "FellBackToGreedy": false,
+        "RefusalKind": "покрытие исходных слов ниже порога",
+        "ExactCorrect": null
+      },
+      {
+        "RowId": "e2",
+        "Reader": "B-перебор",
+        "Succeeded": false,
+        "Translation": "",
+        "SourceTokenCount": 9,
+        "CoveredSourceTokens": 2,
+        "Coverage": 0.2222222222222222,
+        "PhraseSpans": 1,
+        "PhraseTokens": 2,
+        "WordFallbackTokens": 0,
+        "ChosenSpans": [
+          "[0..1] close user -> закрой пользователя"
+        ],
+        "OrdinalKey": [
+          1
+        ],
+        "EnumeratedSegmentations": 0,
+        "EnumerationCapHit": false,
+        "FellBackToGreedy": true,
+        "RefusalKind": "покрытие исходных слов ниже порога",
+        "ExactCorrect": null
+      }
+    ],
+    "итоговые_ответы_основной_панели": [
+      {
+        "строка": "r1",
+        "источник": "close user session",
+        "эталон": "закрой сеанс пользователя",
+        "ответ": "закрой сеанс пользователя",
+        "верно": true
+      },
+      {
+        "строка": "c1",
+        "источник": "close user",
+        "эталон": "закрой пользователя",
+        "ответ": "закрой пользователя",
+        "верно": true
+      },
+      {
+        "строка": "c2",
+        "источник": "user session",
+        "эталон": "сеанс пользователя",
+        "ответ": "сеанс пользователя",
+        "верно": true
+      },
+      {
+        "строка": "c3",
+        "источник": "close",
+        "эталон": "закрой",
+        "ответ": "закрой",
+        "верно": true
+      }
+    ],
+    "точных_ответов_основная_панель": 4,
+    "как_получен_итоговый_ответ": "когда сборка фразы в плече B состоялась, итоговый ответ — её текст (продуктовая цепочка вернула бы его с адреса -phrase-map); когда она отказала, ниже по цепочке код и состояние те же самые, поэтому итоговый ответ взят из фактического продуктового ответа"
+  },
+  "контроль_верности_копии": [
+    {
+      "RowId": "r1",
+      "PredictedRoute": "дальше по цепочке",
+      "PredictedText": "",
+      "ObservedAdapterId": "executor-en_ru-ordinary-source-knn",
+      "ObservedText": "закрой пользователя",
+      "Matches": true,
+      "Explanation": "копия предсказала отказ сборки фразы, продукт действительно ушёл дальше по цепочке"
+    },
+    {
+      "RowId": "c1",
+      "PredictedRoute": "точная память",
+      "PredictedText": "закрой пользователя",
+      "ObservedAdapterId": "executor-en_ru-exact-source",
+      "ObservedText": "закрой пользователя",
+      "Matches": true,
+      "Explanation": "копия предсказала перехват точной памятью, продукт так и ответил"
+    },
+    {
+      "RowId": "c2",
+      "PredictedRoute": "точная память",
+      "PredictedText": "сеанс пользователя",
+      "ObservedAdapterId": "executor-en_ru-exact-source",
+      "ObservedText": "сеанс пользователя",
+      "Matches": true,
+      "Explanation": "копия предсказала перехват точной памятью, продукт так и ответил"
+    },
+    {
+      "RowId": "c3",
+      "PredictedRoute": "точная память",
+      "PredictedText": "закрой",
+      "ObservedAdapterId": "executor-en_ru-exact-source",
+      "ObservedText": "закрой",
+      "Matches": true,
+      "Explanation": "копия предсказала перехват точной памятью, продукт так и ответил"
+    },
+    {
+      "RowId": "e1",
+      "PredictedRoute": "дальше по цепочке",
+      "PredictedText": "",
+      "ObservedAdapterId": "bootstrap-en_ru",
+      "ObservedText": "[EN_RU:BOOTSTRAP] close user session now please again today safely",
+      "Matches": true,
+      "Explanation": "копия предсказала отказ сборки фразы, продукт действительно ушёл дальше по цепочке"
+    },
+    {
+      "RowId": "e2",
+      "PredictedRoute": "дальше по цепочке",
+      "PredictedText": "",
+      "ObservedAdapterId": "bootstrap-en_ru",
+      "ObservedText": "[EN_RU:BOOTSTRAP] close user session now please again today safely tomorrow",
+      "Matches": true,
+      "Explanation": "копия предсказала отказ сборки фразы, продукт действительно ушёл дальше по цепочке"
+    }
+  ]
+}

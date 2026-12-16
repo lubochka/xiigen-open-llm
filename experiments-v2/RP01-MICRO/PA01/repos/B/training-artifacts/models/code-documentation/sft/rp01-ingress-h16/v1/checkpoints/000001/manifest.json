@@ -1,0 +1,222 @@
+{
+  "schema": "rp01-reviewed-sft-accepted-bundle-v1",
+  "role": "FreshSftBaseline",
+  "domain": "code-documentation",
+  "designPattern": "sft",
+  "modelId": "rp01-ingress-h16",
+  "modelVersion": "v1",
+  "acceptedOrdinal": 1,
+  "optimizerStep": 0,
+  "historicalUpdates": 0,
+  "localUpdates": 0,
+  "previousAccepted": null,
+  "sourceTrainingParentUnknown": false,
+  "sourceTrainingParent": null,
+  "modelStateSha256": "adfc1b3c0587574e04651821cbfffd61b73f650745c73e6e9541ee3e4b13e935",
+  "rngContinuity": "ResetAtAdoptionDropoutZero",
+  "modelConfig": {
+    "VocabSize": 256,
+    "ContextLen": 64,
+    "HiddenDim": 16,
+    "NumLayers": 1,
+    "NumHeads": 2,
+    "NumKvHeads": 1,
+    "FfnHiddenDim": 32,
+    "RopeTheta": 10000,
+    "RmsNormEps": 1E-05,
+    "HeadDim": 8,
+    "KvGroupSize": 2
+  },
+  "loraConfig": {
+    "rank": 2,
+    "alpha": 4,
+    "dropout": 0,
+    "targetModules": [
+      "q_proj",
+      "v_proj"
+    ]
+  },
+  "trainingConfig": {
+    "batchSize": 1,
+    "seqLen": 64,
+    "maxLr": 0.0003,
+    "minLr": 0.0003,
+    "warmupSteps": 0,
+    "totalSteps": 2000,
+    "gradAccumSteps": 1,
+    "gradClipNorm": 1,
+    "weightDecay": 0
+  },
+  "optimizerHyperparameters": {
+    "beta1": 0.9,
+    "beta2": 0.95,
+    "eps": 1E-08,
+    "weightDecay": 0
+  },
+  "parameterInventory": [
+    {
+      "key": "base.000000",
+      "dimensions": [
+        256,
+        16
+      ],
+      "length": 4096
+    },
+    {
+      "key": "base.000001",
+      "dimensions": [
+        16
+      ],
+      "length": 16
+    },
+    {
+      "key": "base.000002",
+      "dimensions": [
+        16,
+        16
+      ],
+      "length": 256
+    },
+    {
+      "key": "base.000003",
+      "dimensions": [
+        8,
+        16
+      ],
+      "length": 128
+    },
+    {
+      "key": "base.000004",
+      "dimensions": [
+        8,
+        16
+      ],
+      "length": 128
+    },
+    {
+      "key": "base.000005",
+      "dimensions": [
+        16,
+        16
+      ],
+      "length": 256
+    },
+    {
+      "key": "base.000006",
+      "dimensions": [
+        16
+      ],
+      "length": 16
+    },
+    {
+      "key": "base.000007",
+      "dimensions": [
+        32,
+        16
+      ],
+      "length": 512
+    },
+    {
+      "key": "base.000008",
+      "dimensions": [
+        32,
+        16
+      ],
+      "length": 512
+    },
+    {
+      "key": "base.000009",
+      "dimensions": [
+        16,
+        32
+      ],
+      "length": 512
+    },
+    {
+      "key": "base.000010",
+      "dimensions": [
+        16
+      ],
+      "length": 16
+    },
+    {
+      "key": "base.000011",
+      "dimensions": [
+        256,
+        16
+      ],
+      "length": 4096
+    },
+    {
+      "key": "lora.block_0000.q_proj.lora_a",
+      "dimensions": [
+        2,
+        16
+      ],
+      "length": 32
+    },
+    {
+      "key": "lora.block_0000.q_proj.lora_b",
+      "dimensions": [
+        16,
+        2
+      ],
+      "length": 32
+    },
+    {
+      "key": "lora.block_0000.v_proj.lora_a",
+      "dimensions": [
+        2,
+        16
+      ],
+      "length": 32
+    },
+    {
+      "key": "lora.block_0000.v_proj.lora_b",
+      "dimensions": [
+        8,
+        2
+      ],
+      "length": 16
+    }
+  ],
+  "configHashes": {
+    "modelConfigSha256": "b00fffea180c355cd4b7db8f199220e18e80acfe9ed76a02a6e2b5ddeeddd131",
+    "loraConfigSha256": "ed72f096e1d2e091ae520daeb1985e669c045e286b62c23c32be392e7936e682",
+    "trainingConfigSha256": "9f512189e4d1483d9ff62a7c30d713a93df66135147935ec6854a25d12322c65",
+    "optimizerHyperparametersSha256": "965de5df833aa627ece572cc5d644e63a82e9fdaae110b303ae141cb42f2b551"
+  },
+  "payloads": [
+    {
+      "name": "weights.bin",
+      "byteLength": 43500,
+      "sha256": "9bdc12d70fad4c4a0aa8b4125b00a41d824e89fc2f22a12f726bf15a54c6c098"
+    },
+    {
+      "name": "optimizer.bin",
+      "byteLength": 20,
+      "sha256": "34c0a75fc216d354b085f0ef523bd1d90bba6bee6c0356b0b612049772b970ba"
+    },
+    {
+      "name": "tokenizer.json",
+      "byteLength": 3261,
+      "sha256": "3bba3bc0d53fb07a5de4d28839f14c2b296b8034de37e5d561b123a9dcf95bf4"
+    },
+    {
+      "name": "rng.json",
+      "byteLength": 762,
+      "sha256": "a2f02070e80fdffd1c9609ae14199ae9852a06166bb69f896fb916edf3fac7e3"
+    },
+    {
+      "name": "source-attempt.json",
+      "byteLength": 497,
+      "sha256": "f194dafae4b2b79e661a01335e58a872c3c8de243e031ba6277783be027069f4"
+    }
+  ],
+  "provenance": {
+    "provenanceKind": "FreshLocalBaseline",
+    "sourceRoot": null,
+    "donorWeightsSha256": null,
+    "donorOptimizerSha256": null
+  }
+}

@@ -1,0 +1,109 @@
+{
+  "experiment_id": "P67-PRIMARY-01",
+  "subcase": "порядок устаревшего урока и исправления (P67.1)",
+  "profile": "английский -> русский (D04)",
+  "learning_topic": "перевод",
+  "single_factor_ru": "порядок подачи устаревшего урока и его исправления",
+  "exam_accuracy": {
+    "denominator": 2,
+    "cold_before_training_correct": 0,
+    "arm_a_correct": 2,
+    "arm_b_correct": 1,
+    "arm_a_after_reload_correct": 2,
+    "arm_b_after_reload_correct": 1
+  },
+  "learning_receipt": {
+    "unit_ru": "единица-исполнитель направления английский -> русский внутри машины перевода",
+    "writer_ru": "родной метод обучения примеру единицы-исполнителя (ExecutorUnit.TrainOnExample)",
+    "state_ru": "память точных исходных строк, карта слов, карта оборотов, общее хранилище ближайших соседей",
+    "reader_ru": "обычный путь ответа: машина -> оркестратор -> поток маршрутизации -> обученный адаптер направления -> единицы",
+    "neural_updates": 0,
+    "neural_updates_comment_ru": "нейронной сети и оптимизатора в этом механизме нет: обучается дискретная память единицы",
+    "arm_a_pairs_before": 0,
+    "arm_a_pairs_after": 2,
+    "arm_b_pairs_before": 0,
+    "arm_b_pairs_after": 2,
+    "arm_a_knn_pairs_after": 9,
+    "arm_b_knn_pairs_after": 9,
+    "arm_a_rows_trained_total": 3,
+    "arm_b_rows_trained_total": 3,
+    "batch_accuracy_field_comment_ru": "Поле точности партии в этом пути считает покрытие обязательных единиц, а не качество перевода; как учебный показатель его использовать нельзя."
+  },
+  "resources": {
+    "arm_a": {
+      "training_wall_ms": 373.258,
+      "exam_wall_ms": 0.125,
+      "arm_wall_ms": 487.732,
+      "arm_cpu_ms": 93.75,
+      "allocated_bytes": 604432,
+      "retained_heap_bytes_after_arm": 1289528,
+      "working_set_bytes_after_arm": 44965888
+    },
+    "arm_b": {
+      "training_wall_ms": 91.659,
+      "exam_wall_ms": 0.094,
+      "arm_wall_ms": 128.287,
+      "arm_cpu_ms": 15.625,
+      "allocated_bytes": 598392,
+      "retained_heap_bytes_after_arm": 1296480,
+      "working_set_bytes_after_arm": 44720128
+    },
+    "difference_b_minus_a": {
+      "arm_wall_ms": -359.445,
+      "arm_cpu_ms": -78.125,
+      "allocated_bytes": -6040
+    },
+    "process_peak_working_set_bytes": 45371392,
+    "process_peak_paged_memory_bytes": 16539648,
+    "process_total_cpu_ms": 984.375,
+    "causality_note_ru": "Плечо A выполняется первым, поэтому часть разницы во времени и в памяти объясняется прогревом среды исполнения. Отдельного контроля прогрева в бюджете нет, причина разницы ресурсов не установлена."
+  },
+  "levels": {
+    "model_layers_total": "не применимо",
+    "model_layers_trainable": "не применимо",
+    "model_layers_comment_ru": "В этом механизме нет нейронной сети: обучается дискретная память единицы, слоёв модели нет.",
+    "unit_flow_levels_executed": 4,
+    "unit_flow_levels_names_ru": [
+      "уровень 5: обучаемая машина перевода",
+      "уровень 4: оркестратор",
+      "уровень 3: поток маршрутизации направления",
+      "уровень 2: единицы токенизатора, исполнителя и проверяющего качество"
+    ],
+    "unit_flow_levels_changed_ru": "уровни не менялись между плечами: менялся только порядок уроков"
+  },
+  "budget": {
+    "planned": {
+      "lessons": 6,
+      "flow_calls": 16,
+      "reloads": 2
+    },
+    "actual": {
+      "lessons": 6,
+      "flow_calls": 16,
+      "reloads": 2
+    },
+    "flow_call_split_actual_ru": {
+      "cold": 2,
+      "intermediate_after_each_lesson": 6,
+      "final_exam": 4,
+      "after_reload": 4
+    },
+    "over_budget_operations": [],
+    "not_measured_ru": [
+      "Холодный ответ отдельно для каждого плеча не измерялся: по бюджету карточки на холодную проверку отведено два обращения к потоку, и они израсходованы на оба экзаменационных запроса одной пустой машины. Совпадение стартового состояния плеч доказано отпечатком их пустой памяти.",
+      "Край с одинаковым номером примера не запускался: это потребовало бы седьмого урока сверх бюджета шести. Вывод о нём сделан чтением кода и помечен как чтение кода, а не измерение.",
+      "Различение производителей урока (корпус, партия, дополнение) не измерялось: в этом хозяине все три урока подаются одним и тем же родным путём обучения структурной партии."
+    ]
+  },
+  "controls": {
+    "identical_content_control_ru": "Оба плеча получают побайтово одинаковое содержание трёх уроков; сравниваются отпечатки множества уроков без учёта порядка.",
+    "identical_content_control_passed": true,
+    "equal_empty_start_ru": "Оба плеча стартуют из одинаковой пустой памяти; сравниваются отпечатки обученного содержания до первого урока.",
+    "equal_empty_start_passed": true,
+    "control_lesson_preserved_arm_a": true,
+    "control_lesson_preserved_arm_b": true,
+    "reload_preserved_memory_arm_a": true,
+    "reload_preserved_memory_arm_b": true,
+    "exact_memory_disclosure_ru": "Правильный ответ приходит из памяти точных исходных строк обученной единицы. Это обученная память, но не обобщение: совпадение идёт по целой строке запроса."
+  }
+}

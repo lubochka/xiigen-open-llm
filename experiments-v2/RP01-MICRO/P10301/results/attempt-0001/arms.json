@@ -1,0 +1,502 @@
+{
+  "описание": "Плечи опыта: холодное, A, B и A после исправления.",
+  "холодное": {
+    "ArmName": "холодное",
+    "DetectorInputRule": "(нет обученного состояния)",
+    "Dispatch": [],
+    "TrainedUnitIds": [],
+    "LessonRowsOffered": 0,
+    "LessonRowsAdmitted": 0,
+    "Exam": [
+      {
+        "ItemId": "exam-cs",
+        "Raw": "Task<int> Get(); IEnumerable<int> Items;",
+        "DetectorInput": "(определитель не вызывался: получателей нет)",
+        "DetectedStack": "(не вызывался)",
+        "UnitId": null,
+        "UnitInputText": "task<int> get(); ienumerable<int> items;",
+        "Answer": null,
+        "Confidence": null,
+        "Gold": "cs-style",
+        "Correct": false,
+        "Note": "NO_TRAINED_UNIT: обученного экземпляра не существует, обучаемый блок не исполнялся",
+        "Warnings": [],
+        "EvidenceIds": []
+      },
+      {
+        "ItemId": "exam-ts",
+        "Raw": "Promise<string> fetch; Observable<string> stream;",
+        "DetectorInput": "(определитель не вызывался: получателей нет)",
+        "DetectedStack": "(не вызывался)",
+        "UnitId": null,
+        "UnitInputText": "promise<string> fetch; observable<string> stream;",
+        "Answer": null,
+        "Confidence": null,
+        "Gold": "ts-style",
+        "Correct": false,
+        "Note": "NO_TRAINED_UNIT: обученного экземпляра не существует, обучаемый блок не исполнялся",
+        "Warnings": [],
+        "EvidenceIds": []
+      },
+      {
+        "ItemId": "exam-py",
+        "Raw": "def run(self): return None",
+        "DetectorInput": "(определитель не вызывался: получателей нет)",
+        "DetectedStack": "(не вызывался)",
+        "UnitId": null,
+        "UnitInputText": "def run(self): return none",
+        "Answer": null,
+        "Confidence": null,
+        "Gold": "py-style",
+        "Correct": false,
+        "Note": "NO_TRAINED_UNIT: обученного экземпляра не существует, обучаемый блок не исполнялся",
+        "Warnings": [],
+        "EvidenceIds": []
+      },
+      {
+        "ItemId": "exam-unknown",
+        "Raw": "hello",
+        "DetectorInput": "(определитель не вызывался: получателей нет)",
+        "DetectedStack": "(не вызывался)",
+        "UnitId": null,
+        "UnitInputText": "hello",
+        "Answer": null,
+        "Confidence": null,
+        "Gold": "ABSTAIN",
+        "Correct": true,
+        "Note": "NO_TRAINED_UNIT: обученного экземпляра не существует, обучаемый блок не исполнялся",
+        "Warnings": [],
+        "EvidenceIds": []
+      }
+    ],
+    "UnitInputCorpusSha256": "87be6a5cba02d878b53f18f52e4a04168ed1dc3afbc54aa73971aff6d6bf601a",
+    "Manifests": [],
+    "TrainRefusals": [
+      "Train(пустой набор) -> TRAINING_EXAMPLES_REQUIRED"
+    ]
+  },
+  "плечо_A": {
+    "ArmName": "A",
+    "DetectorInputRule": "Detect(raw.ToLowerInvariant())",
+    "Dispatch": [
+      {
+        "LessonId": "lesson-cs",
+        "Raw": "Task<int> Get(); IEnumerable<int> Items;",
+        "DetectorInput": "task<int> get(); ienumerable<int> items;",
+        "DetectedStack": "unknown",
+        "UnitId": "(получателя нет)",
+        "UnitInputText": "task<int> get(); ienumerable<int> items;",
+        "UnitInputSha256": "80aba1509c6fc4f678793fa6d6f3ab43fe38ae1d9470edefd600c9b48843e3ab",
+        "AdmittedTarget": "(урок не допущен)",
+        "Admitted": false,
+        "Note": "метка неизвестна: фиктивный получатель не создаётся"
+      },
+      {
+        "LessonId": "lesson-ts",
+        "Raw": "Promise<string> fetch; Observable<string> stream;",
+        "DetectorInput": "promise<string> fetch; observable<string> stream;",
+        "DetectedStack": "unknown",
+        "UnitId": "(получателя нет)",
+        "UnitInputText": "promise<string> fetch; observable<string> stream;",
+        "UnitInputSha256": "76df4e0cbf58cbfe61244506cc8df90503a6743d4c4dc4bb3f2151d6f115e360",
+        "AdmittedTarget": "(урок не допущен)",
+        "Admitted": false,
+        "Note": "метка неизвестна: фиктивный получатель не создаётся"
+      },
+      {
+        "LessonId": "lesson-py",
+        "Raw": "def run(self): return None",
+        "DetectorInput": "def run(self): return none",
+        "DetectedStack": "unknown",
+        "UnitId": "(получателя нет)",
+        "UnitInputText": "def run(self): return none",
+        "UnitInputSha256": "156dd00b57bb31b2bb015b7622385fd0497f61a0839cde515868e7eb8d4724b4",
+        "AdmittedTarget": "(урок не допущен)",
+        "Admitted": false,
+        "Note": "метка неизвестна: фиктивный получатель не создаётся"
+      }
+    ],
+    "TrainedUnitIds": [],
+    "LessonRowsOffered": 3,
+    "LessonRowsAdmitted": 0,
+    "Exam": [
+      {
+        "ItemId": "exam-cs",
+        "Raw": "Task<int> Get(); IEnumerable<int> Items;",
+        "DetectorInput": "task<int> get(); ienumerable<int> items;",
+        "DetectedStack": "unknown",
+        "UnitId": null,
+        "UnitInputText": "task<int> get(); ienumerable<int> items;",
+        "Answer": null,
+        "Confidence": null,
+        "Gold": "cs-style",
+        "Correct": false,
+        "Note": "получателя для этой метки нет: воздержание, угадывание запрещено",
+        "Warnings": [],
+        "EvidenceIds": []
+      },
+      {
+        "ItemId": "exam-ts",
+        "Raw": "Promise<string> fetch; Observable<string> stream;",
+        "DetectorInput": "promise<string> fetch; observable<string> stream;",
+        "DetectedStack": "unknown",
+        "UnitId": null,
+        "UnitInputText": "promise<string> fetch; observable<string> stream;",
+        "Answer": null,
+        "Confidence": null,
+        "Gold": "ts-style",
+        "Correct": false,
+        "Note": "получателя для этой метки нет: воздержание, угадывание запрещено",
+        "Warnings": [],
+        "EvidenceIds": []
+      },
+      {
+        "ItemId": "exam-py",
+        "Raw": "def run(self): return None",
+        "DetectorInput": "def run(self): return none",
+        "DetectedStack": "unknown",
+        "UnitId": null,
+        "UnitInputText": "def run(self): return none",
+        "Answer": null,
+        "Confidence": null,
+        "Gold": "py-style",
+        "Correct": false,
+        "Note": "получателя для этой метки нет: воздержание, угадывание запрещено",
+        "Warnings": [],
+        "EvidenceIds": []
+      },
+      {
+        "ItemId": "exam-unknown",
+        "Raw": "hello",
+        "DetectorInput": "hello",
+        "DetectedStack": "unknown",
+        "UnitId": null,
+        "UnitInputText": "hello",
+        "Answer": null,
+        "Confidence": null,
+        "Gold": "ABSTAIN",
+        "Correct": true,
+        "Note": "получателя для этой метки нет: воздержание, угадывание запрещено",
+        "Warnings": [],
+        "EvidenceIds": []
+      }
+    ],
+    "UnitInputCorpusSha256": "0ab6d7c0d18b0b2627c0e2640d4f56afd6843b27b762d65f950c57b0d19392cd",
+    "Manifests": [],
+    "TrainRefusals": []
+  },
+  "плечо_B": {
+    "ArmName": "B",
+    "DetectorInputRule": "Detect(raw)",
+    "Dispatch": [
+      {
+        "LessonId": "lesson-cs",
+        "Raw": "Task<int> Get(); IEnumerable<int> Items;",
+        "DetectorInput": "Task<int> Get(); IEnumerable<int> Items;",
+        "DetectedStack": "csharp",
+        "UnitId": "B:csharp",
+        "UnitInputText": "task<int> get(); ienumerable<int> items;",
+        "UnitInputSha256": "80aba1509c6fc4f678793fa6d6f3ab43fe38ae1d9470edefd600c9b48843e3ab",
+        "AdmittedTarget": "cs-style",
+        "Admitted": true,
+        "Note": "урок допущен получателю по определённой метке"
+      },
+      {
+        "LessonId": "lesson-ts",
+        "Raw": "Promise<string> fetch; Observable<string> stream;",
+        "DetectorInput": "Promise<string> fetch; Observable<string> stream;",
+        "DetectedStack": "typescript",
+        "UnitId": "B:typescript",
+        "UnitInputText": "promise<string> fetch; observable<string> stream;",
+        "UnitInputSha256": "76df4e0cbf58cbfe61244506cc8df90503a6743d4c4dc4bb3f2151d6f115e360",
+        "AdmittedTarget": "ts-style",
+        "Admitted": true,
+        "Note": "урок допущен получателю по определённой метке"
+      },
+      {
+        "LessonId": "lesson-py",
+        "Raw": "def run(self): return None",
+        "DetectorInput": "def run(self): return None",
+        "DetectedStack": "python",
+        "UnitId": "B:python",
+        "UnitInputText": "def run(self): return none",
+        "UnitInputSha256": "156dd00b57bb31b2bb015b7622385fd0497f61a0839cde515868e7eb8d4724b4",
+        "AdmittedTarget": "py-style",
+        "Admitted": true,
+        "Note": "урок допущен получателю по определённой метке"
+      }
+    ],
+    "TrainedUnitIds": [
+      "B:csharp",
+      "B:python",
+      "B:typescript"
+    ],
+    "LessonRowsOffered": 3,
+    "LessonRowsAdmitted": 3,
+    "Exam": [
+      {
+        "ItemId": "exam-cs",
+        "Raw": "Task<int> Get(); IEnumerable<int> Items;",
+        "DetectorInput": "Task<int> Get(); IEnumerable<int> Items;",
+        "DetectedStack": "csharp",
+        "UnitId": "B:csharp",
+        "UnitInputText": "task<int> get(); ienumerable<int> items;",
+        "Answer": "cs-style",
+        "Confidence": 1,
+        "Gold": "cs-style",
+        "Correct": true,
+        "Note": "фактический выученный ответ обычного потребителя",
+        "Warnings": [],
+        "EvidenceIds": [
+          "lesson-cs",
+          "P103-PRIMARY-01"
+        ]
+      },
+      {
+        "ItemId": "exam-ts",
+        "Raw": "Promise<string> fetch; Observable<string> stream;",
+        "DetectorInput": "Promise<string> fetch; Observable<string> stream;",
+        "DetectedStack": "typescript",
+        "UnitId": "B:typescript",
+        "UnitInputText": "promise<string> fetch; observable<string> stream;",
+        "Answer": "ts-style",
+        "Confidence": 1,
+        "Gold": "ts-style",
+        "Correct": true,
+        "Note": "фактический выученный ответ обычного потребителя",
+        "Warnings": [],
+        "EvidenceIds": [
+          "lesson-ts",
+          "P103-PRIMARY-01"
+        ]
+      },
+      {
+        "ItemId": "exam-py",
+        "Raw": "def run(self): return None",
+        "DetectorInput": "def run(self): return None",
+        "DetectedStack": "python",
+        "UnitId": "B:python",
+        "UnitInputText": "def run(self): return none",
+        "Answer": "py-style",
+        "Confidence": 1,
+        "Gold": "py-style",
+        "Correct": true,
+        "Note": "фактический выученный ответ обычного потребителя",
+        "Warnings": [],
+        "EvidenceIds": [
+          "lesson-py",
+          "P103-PRIMARY-01"
+        ]
+      },
+      {
+        "ItemId": "exam-unknown",
+        "Raw": "hello",
+        "DetectorInput": "hello",
+        "DetectedStack": "unknown",
+        "UnitId": null,
+        "UnitInputText": "hello",
+        "Answer": null,
+        "Confidence": null,
+        "Gold": "ABSTAIN",
+        "Correct": true,
+        "Note": "получателя для этой метки нет: воздержание, угадывание запрещено",
+        "Warnings": [],
+        "EvidenceIds": []
+      }
+    ],
+    "UnitInputCorpusSha256": "0ab6d7c0d18b0b2627c0e2640d4f56afd6843b27b762d65f950c57b0d19392cd",
+    "Manifests": [
+      {
+        "получатель": "B:csharp",
+        "уроков_в_памяти": 1,
+        "измерений_вектора": 64,
+        "соседей": 1,
+        "порог_доверия": 0,
+        "словарь": "01.Tokenizer:BpeTokenizer",
+        "указатель": "06.VectorSearch:HnswIndex",
+        "время_обучения_мс": 80.0106,
+        "выделено_байт": 254000
+      },
+      {
+        "получатель": "B:typescript",
+        "уроков_в_памяти": 1,
+        "измерений_вектора": 64,
+        "соседей": 1,
+        "порог_доверия": 0,
+        "словарь": "01.Tokenizer:BpeTokenizer",
+        "указатель": "06.VectorSearch:HnswIndex",
+        "время_обучения_мс": 0.6674,
+        "выделено_байт": 77896
+      },
+      {
+        "получатель": "B:python",
+        "уроков_в_памяти": 1,
+        "измерений_вектора": 64,
+        "соседей": 1,
+        "порог_доверия": 0,
+        "словарь": "01.Tokenizer:BpeTokenizer",
+        "указатель": "06.VectorSearch:HnswIndex",
+        "время_обучения_мс": 0.3008,
+        "выделено_байт": 46984
+      }
+    ],
+    "TrainRefusals": []
+  },
+  "плечо_A_исправлено": {
+    "ArmName": "A-ИСПРАВЛЕНО",
+    "DetectorInputRule": "КопияБезУчётаРегистра.Detect(raw.ToLowerInvariant())",
+    "Dispatch": [
+      {
+        "LessonId": "lesson-cs",
+        "Raw": "Task<int> Get(); IEnumerable<int> Items;",
+        "DetectorInput": "task<int> get(); ienumerable<int> items;",
+        "DetectedStack": "csharp",
+        "UnitId": "A-ИСПРАВЛЕНО:csharp",
+        "UnitInputText": "task<int> get(); ienumerable<int> items;",
+        "UnitInputSha256": "80aba1509c6fc4f678793fa6d6f3ab43fe38ae1d9470edefd600c9b48843e3ab",
+        "AdmittedTarget": "cs-style",
+        "Admitted": true,
+        "Note": "урок допущен получателю по определённой метке"
+      },
+      {
+        "LessonId": "lesson-ts",
+        "Raw": "Promise<string> fetch; Observable<string> stream;",
+        "DetectorInput": "promise<string> fetch; observable<string> stream;",
+        "DetectedStack": "typescript",
+        "UnitId": "A-ИСПРАВЛЕНО:typescript",
+        "UnitInputText": "promise<string> fetch; observable<string> stream;",
+        "UnitInputSha256": "76df4e0cbf58cbfe61244506cc8df90503a6743d4c4dc4bb3f2151d6f115e360",
+        "AdmittedTarget": "ts-style",
+        "Admitted": true,
+        "Note": "урок допущен получателю по определённой метке"
+      },
+      {
+        "LessonId": "lesson-py",
+        "Raw": "def run(self): return None",
+        "DetectorInput": "def run(self): return none",
+        "DetectedStack": "python",
+        "UnitId": "A-ИСПРАВЛЕНО:python",
+        "UnitInputText": "def run(self): return none",
+        "UnitInputSha256": "156dd00b57bb31b2bb015b7622385fd0497f61a0839cde515868e7eb8d4724b4",
+        "AdmittedTarget": "py-style",
+        "Admitted": true,
+        "Note": "урок допущен получателю по определённой метке"
+      }
+    ],
+    "TrainedUnitIds": [
+      "A-ИСПРАВЛЕНО:csharp",
+      "A-ИСПРАВЛЕНО:python",
+      "A-ИСПРАВЛЕНО:typescript"
+    ],
+    "LessonRowsOffered": 3,
+    "LessonRowsAdmitted": 3,
+    "Exam": [
+      {
+        "ItemId": "exam-cs",
+        "Raw": "Task<int> Get(); IEnumerable<int> Items;",
+        "DetectorInput": "task<int> get(); ienumerable<int> items;",
+        "DetectedStack": "csharp",
+        "UnitId": "A-ИСПРАВЛЕНО:csharp",
+        "UnitInputText": "task<int> get(); ienumerable<int> items;",
+        "Answer": "cs-style",
+        "Confidence": 1,
+        "Gold": "cs-style",
+        "Correct": true,
+        "Note": "фактический выученный ответ обычного потребителя",
+        "Warnings": [],
+        "EvidenceIds": [
+          "lesson-cs",
+          "P103-PRIMARY-01"
+        ]
+      },
+      {
+        "ItemId": "exam-ts",
+        "Raw": "Promise<string> fetch; Observable<string> stream;",
+        "DetectorInput": "promise<string> fetch; observable<string> stream;",
+        "DetectedStack": "typescript",
+        "UnitId": "A-ИСПРАВЛЕНО:typescript",
+        "UnitInputText": "promise<string> fetch; observable<string> stream;",
+        "Answer": "ts-style",
+        "Confidence": 1,
+        "Gold": "ts-style",
+        "Correct": true,
+        "Note": "фактический выученный ответ обычного потребителя",
+        "Warnings": [],
+        "EvidenceIds": [
+          "lesson-ts",
+          "P103-PRIMARY-01"
+        ]
+      },
+      {
+        "ItemId": "exam-py",
+        "Raw": "def run(self): return None",
+        "DetectorInput": "def run(self): return none",
+        "DetectedStack": "python",
+        "UnitId": "A-ИСПРАВЛЕНО:python",
+        "UnitInputText": "def run(self): return none",
+        "Answer": "py-style",
+        "Confidence": 1,
+        "Gold": "py-style",
+        "Correct": true,
+        "Note": "фактический выученный ответ обычного потребителя",
+        "Warnings": [],
+        "EvidenceIds": [
+          "lesson-py",
+          "P103-PRIMARY-01"
+        ]
+      },
+      {
+        "ItemId": "exam-unknown",
+        "Raw": "hello",
+        "DetectorInput": "hello",
+        "DetectedStack": "unknown",
+        "UnitId": null,
+        "UnitInputText": "hello",
+        "Answer": null,
+        "Confidence": null,
+        "Gold": "ABSTAIN",
+        "Correct": true,
+        "Note": "получателя для этой метки нет: воздержание, угадывание запрещено",
+        "Warnings": [],
+        "EvidenceIds": []
+      }
+    ],
+    "UnitInputCorpusSha256": "0ab6d7c0d18b0b2627c0e2640d4f56afd6843b27b762d65f950c57b0d19392cd",
+    "Manifests": [
+      {
+        "получатель": "A-ИСПРАВЛЕНО:csharp",
+        "уроков_в_памяти": 1,
+        "измерений_вектора": 64,
+        "соседей": 1,
+        "порог_доверия": 0,
+        "словарь": "01.Tokenizer:BpeTokenizer",
+        "указатель": "06.VectorSearch:HnswIndex",
+        "время_обучения_мс": 0.4518,
+        "выделено_байт": 68192
+      },
+      {
+        "получатель": "A-ИСПРАВЛЕНО:typescript",
+        "уроков_в_памяти": 1,
+        "измерений_вектора": 64,
+        "соседей": 1,
+        "порог_доверия": 0,
+        "словарь": "01.Tokenizer:BpeTokenizer",
+        "указатель": "06.VectorSearch:HnswIndex",
+        "время_обучения_мс": 0.4945,
+        "выделено_байт": 77856
+      },
+      {
+        "получатель": "A-ИСПРАВЛЕНО:python",
+        "уроков_в_памяти": 1,
+        "измерений_вектора": 64,
+        "соседей": 1,
+        "порог_доверия": 0,
+        "словарь": "01.Tokenizer:BpeTokenizer",
+        "указатель": "06.VectorSearch:HnswIndex",
+        "время_обучения_мс": 0.2724,
+        "выделено_байт": 46984
+      }
+    ],
+    "TrainRefusals": []
+  }
+}

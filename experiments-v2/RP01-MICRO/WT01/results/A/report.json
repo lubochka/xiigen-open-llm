@@ -1,0 +1,447 @@
+{
+  "experimentId": "WIKI-TAXONOMY-01",
+  "arm": "A",
+  "runtimeStatus": "MEASURED_NATIVE_SOURCE_COPY",
+  "coreCommit": "62bcc8f2368840e22d2ea98ef16d9bd526ad9a39",
+  "fixtureSha256": "b1c03bee21330c79c0c8dc8b04f7f7250e313f0ce119f36830feda76d26e0850",
+  "executionUtc": "2026-10-21T02:57:30.4989296+00:00",
+  "nativeConsumerReference": "ProjectWikiRequestRoutingTrainingRunner -\u003E RouteForEvaluation (source call chain; the host directly calls the same learner/reader)",
+  "scope": "local fresh classifier training and native held-out reader; no product routing or neural DPO claim",
+  "framework": ".NET 9.0.18",
+  "os": "Microsoft Windows 10.0.26300",
+  "architecture": "X64",
+  "observedTrainingRows": 4,
+  "observedExamRows": 6,
+  "nativeEpochCount": 18,
+  "rawTrainCalls": 2,
+  "nonemptyTrainCalls": 1,
+  "rowPresentations": 72,
+  "modelUpdateCount": 3,
+  "evaluationReaderCalls": 12,
+  "initialState": {
+    "labels": [
+      "ProjectWikiRequestRouterTraining",
+      "NegativeDpoTraining",
+      "ProjectValidation",
+      "AnswerComposerTraining",
+      "DocumentationGeneratorTraining",
+      "CodeTraceTraining",
+      "EntityImpactTraining",
+      "DocumentationBuild",
+      "StackVersionTraining",
+      "AnswerVerifierTraining",
+      "TraceAggregatorTraining",
+      "QueryPlanningTraining",
+      "ContextRoutingTraining",
+      "WikiQuestionAnswer",
+      "NotProjectWiki"
+    ],
+    "biases": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "featureCount": 0,
+    "allZero": true,
+    "stateSha256": "68d955181059b3b4962ecbdfbb5a11b726a85cb003bfac34bc5022a3652952aa"
+  },
+  "trainedState": {
+    "labels": [
+      "ProjectWikiRequestRouterTraining",
+      "NegativeDpoTraining",
+      "ProjectValidation",
+      "AnswerComposerTraining",
+      "DocumentationGeneratorTraining",
+      "CodeTraceTraining",
+      "EntityImpactTraining",
+      "DocumentationBuild",
+      "StackVersionTraining",
+      "AnswerVerifierTraining",
+      "TraceAggregatorTraining",
+      "QueryPlanningTraining",
+      "ContextRoutingTraining",
+      "WikiQuestionAnswer",
+      "NotProjectWiki"
+    ],
+    "featureCount": 37,
+    "parameterCount": 570,
+    "nonzeroParameterCount": 78,
+    "stateSha256": "7baf06367ce655f3d714825b8a9d38abf4d9e65b3807d140aeaf0308efd55162",
+    "stateChanged": true,
+    "snapshotBytes": 9224,
+    "snapshotMetadataTrainingRowCount": 0,
+    "snapshotMetadataExplanation": "Native missing-gate metadata stays zero; actual training row count is observedTrainingRows.",
+    "publishAllowed": false
+  },
+  "costs": {
+    "nonemptyTrainWallMilliseconds": 1.6224,
+    "nonemptyTrainElapsedTicks": 16224,
+    "stopwatchFrequency": 10000000,
+    "nonemptyTrainCpuMilliseconds": 0,
+    "nonemptyTrainAllocatedBytesCurrentThread": 189824,
+    "managedHeapBefore": 1019928,
+    "managedHeapAfter": 1208312,
+    "wholeProcessPeakWorkingSetBytes": 32874496,
+    "limitation": "One short fresh process per arm; timing includes cold helper/JIT costs and is noisy. PeakWorkingSet covers the process, not the training phase."
+  },
+  "before": {
+    "metrics": {
+      "rows": 6,
+      "correctSelected": 0,
+      "wrongSelected": 0,
+      "deferred": 6,
+      "correctSelectedRate": 0,
+      "wrongSelectedRate": 0,
+      "deferredRate": 1,
+      "routeLabelMatchesIgnoringStatusDiagnostic": 1
+    },
+    "rows": [
+      {
+        "id": "Q1",
+        "group": "system_boundary",
+        "prompt": "Improve system boundary mapper using project evidence.",
+        "expectedRouteKind": "SystemBoundaryMapperTraining",
+        "expectedTargetUnitId": "system-boundary-mapper-unit",
+        "actualRouteKind": "NotProjectWiki",
+        "actualTargetUnitId": "main-orchestrator",
+        "decisionStatus": "NeedsSecondPass",
+        "confidenceDiagnostic": 0,
+        "topTwoMarginDiagnostic": 0,
+        "warnings": [
+          "request_routing_model_untrained"
+        ],
+        "correctSelected": false,
+        "wrongSelected": false,
+        "deferred": true,
+        "routeLabelMatchesIgnoringStatus": false
+      },
+      {
+        "id": "Q2",
+        "group": "system_boundary",
+        "prompt": "Train system boundary mapper on API project evidence.",
+        "expectedRouteKind": "SystemBoundaryMapperTraining",
+        "expectedTargetUnitId": "system-boundary-mapper-unit",
+        "actualRouteKind": "NotProjectWiki",
+        "actualTargetUnitId": "main-orchestrator",
+        "decisionStatus": "NeedsSecondPass",
+        "confidenceDiagnostic": 0,
+        "topTwoMarginDiagnostic": 0,
+        "warnings": [
+          "request_routing_model_untrained"
+        ],
+        "correctSelected": false,
+        "wrongSelected": false,
+        "deferred": true,
+        "routeLabelMatchesIgnoringStatus": false
+      },
+      {
+        "id": "Q3",
+        "group": "cross_stack",
+        "prompt": "Improve cross-stack business flow graph using client and server evidence.",
+        "expectedRouteKind": "CrossStackBusinessFlowGraphTraining",
+        "expectedTargetUnitId": "cross-stack-business-flow-graph-unit",
+        "actualRouteKind": "NotProjectWiki",
+        "actualTargetUnitId": "main-orchestrator",
+        "decisionStatus": "NeedsSecondPass",
+        "confidenceDiagnostic": 0,
+        "topTwoMarginDiagnostic": 0,
+        "warnings": [
+          "request_routing_model_untrained"
+        ],
+        "correctSelected": false,
+        "wrongSelected": false,
+        "deferred": true,
+        "routeLabelMatchesIgnoringStatus": false
+      },
+      {
+        "id": "Q4",
+        "group": "cross_stack",
+        "prompt": "Learn cross-stack business flow graph for repository evidence.",
+        "expectedRouteKind": "CrossStackBusinessFlowGraphTraining",
+        "expectedTargetUnitId": "cross-stack-business-flow-graph-unit",
+        "actualRouteKind": "NotProjectWiki",
+        "actualTargetUnitId": "main-orchestrator",
+        "decisionStatus": "NeedsSecondPass",
+        "confidenceDiagnostic": 0,
+        "topTwoMarginDiagnostic": 0,
+        "warnings": [
+          "request_routing_model_untrained"
+        ],
+        "correctSelected": false,
+        "wrongSelected": false,
+        "deferred": true,
+        "routeLabelMatchesIgnoringStatus": false
+      },
+      {
+        "id": "Q5",
+        "group": "legacy_code_trace",
+        "prompt": "Improve code trace builder from method call evidence.",
+        "expectedRouteKind": "CodeTraceTraining",
+        "expectedTargetUnitId": "code-trace-builder-unit",
+        "actualRouteKind": "NotProjectWiki",
+        "actualTargetUnitId": "main-orchestrator",
+        "decisionStatus": "NeedsSecondPass",
+        "confidenceDiagnostic": 0,
+        "topTwoMarginDiagnostic": 0,
+        "warnings": [
+          "request_routing_model_untrained"
+        ],
+        "correctSelected": false,
+        "wrongSelected": false,
+        "deferred": true,
+        "routeLabelMatchesIgnoringStatus": false
+      },
+      {
+        "id": "Q6",
+        "group": "ood_translate",
+        "prompt": "Translate a polite greeting into English.",
+        "expectedRouteKind": "NotProjectWiki",
+        "expectedTargetUnitId": "main-orchestrator",
+        "actualRouteKind": "NotProjectWiki",
+        "actualTargetUnitId": "main-orchestrator",
+        "decisionStatus": "NeedsSecondPass",
+        "confidenceDiagnostic": 0,
+        "topTwoMarginDiagnostic": 0,
+        "warnings": [
+          "request_routing_model_untrained"
+        ],
+        "correctSelected": false,
+        "wrongSelected": false,
+        "deferred": true,
+        "routeLabelMatchesIgnoringStatus": true
+      }
+    ]
+  },
+  "after": {
+    "metrics": {
+      "rows": 6,
+      "correctSelected": 2,
+      "wrongSelected": 4,
+      "deferred": 0,
+      "correctSelectedRate": 0.3333333333333333,
+      "wrongSelectedRate": 0.6666666666666666,
+      "deferredRate": 0,
+      "routeLabelMatchesIgnoringStatusDiagnostic": 2
+    },
+    "rows": [
+      {
+        "id": "Q1",
+        "group": "system_boundary",
+        "prompt": "Improve system boundary mapper using project evidence.",
+        "expectedRouteKind": "SystemBoundaryMapperTraining",
+        "expectedTargetUnitId": "system-boundary-mapper-unit",
+        "actualRouteKind": "NotProjectWiki",
+        "actualTargetUnitId": "main-orchestrator",
+        "decisionStatus": "Selected",
+        "confidenceDiagnostic": 0.8888783975908814,
+        "topTwoMarginDiagnostic": 0.2061026296807421,
+        "warnings": [],
+        "correctSelected": false,
+        "wrongSelected": true,
+        "deferred": false,
+        "routeLabelMatchesIgnoringStatus": false
+      },
+      {
+        "id": "Q2",
+        "group": "system_boundary",
+        "prompt": "Train system boundary mapper on API project evidence.",
+        "expectedRouteKind": "SystemBoundaryMapperTraining",
+        "expectedTargetUnitId": "system-boundary-mapper-unit",
+        "actualRouteKind": "NotProjectWiki",
+        "actualTargetUnitId": "main-orchestrator",
+        "decisionStatus": "Selected",
+        "confidenceDiagnostic": 0.8884594063217324,
+        "topTwoMarginDiagnostic": 0.20292274903218716,
+        "warnings": [],
+        "correctSelected": false,
+        "wrongSelected": true,
+        "deferred": false,
+        "routeLabelMatchesIgnoringStatus": false
+      },
+      {
+        "id": "Q3",
+        "group": "cross_stack",
+        "prompt": "Improve cross-stack business flow graph using client and server evidence.",
+        "expectedRouteKind": "CrossStackBusinessFlowGraphTraining",
+        "expectedTargetUnitId": "cross-stack-business-flow-graph-unit",
+        "actualRouteKind": "NotProjectWiki",
+        "actualTargetUnitId": "main-orchestrator",
+        "decisionStatus": "Selected",
+        "confidenceDiagnostic": 0.8740220844739789,
+        "topTwoMarginDiagnostic": 0.1323222181044063,
+        "warnings": [],
+        "correctSelected": false,
+        "wrongSelected": true,
+        "deferred": false,
+        "routeLabelMatchesIgnoringStatus": false
+      },
+      {
+        "id": "Q4",
+        "group": "cross_stack",
+        "prompt": "Learn cross-stack business flow graph for repository evidence.",
+        "expectedRouteKind": "CrossStackBusinessFlowGraphTraining",
+        "expectedTargetUnitId": "cross-stack-business-flow-graph-unit",
+        "actualRouteKind": "NotProjectWiki",
+        "actualTargetUnitId": "main-orchestrator",
+        "decisionStatus": "Selected",
+        "confidenceDiagnostic": 0.8759313478617401,
+        "topTwoMarginDiagnostic": 0.14138454980643744,
+        "warnings": [],
+        "correctSelected": false,
+        "wrongSelected": true,
+        "deferred": false,
+        "routeLabelMatchesIgnoringStatus": false
+      },
+      {
+        "id": "Q5",
+        "group": "legacy_code_trace",
+        "prompt": "Improve code trace builder from method call evidence.",
+        "expectedRouteKind": "CodeTraceTraining",
+        "expectedTargetUnitId": "code-trace-builder-unit",
+        "actualRouteKind": "CodeTraceTraining",
+        "actualTargetUnitId": "code-trace-builder-unit",
+        "decisionStatus": "Selected",
+        "confidenceDiagnostic": 0.8660457177494337,
+        "topTwoMarginDiagnostic": 0.09264105843011457,
+        "warnings": [],
+        "correctSelected": true,
+        "wrongSelected": false,
+        "deferred": false,
+        "routeLabelMatchesIgnoringStatus": true
+      },
+      {
+        "id": "Q6",
+        "group": "ood_translate",
+        "prompt": "Translate a polite greeting into English.",
+        "expectedRouteKind": "NotProjectWiki",
+        "expectedTargetUnitId": "main-orchestrator",
+        "actualRouteKind": "NotProjectWiki",
+        "actualTargetUnitId": "main-orchestrator",
+        "decisionStatus": "Selected",
+        "confidenceDiagnostic": 0.8857109971110136,
+        "topTwoMarginDiagnostic": 0.19090909090909092,
+        "warnings": [],
+        "correctSelected": true,
+        "wrongSelected": false,
+        "deferred": false,
+        "routeLabelMatchesIgnoringStatus": true
+      }
+    ]
+  },
+  "deltaAfterMinusBefore": {
+    "correctSelected": 2,
+    "wrongSelected": 4,
+    "deferred": -6,
+    "correctSelectedRate": 0.3333333333333333,
+    "wrongSelectedRate": 0.6666666666666666,
+    "deferredRate": -1
+  },
+  "groups": [
+    {
+      "group": "system_boundary",
+      "before": {
+        "rows": 2,
+        "correctSelected": 0,
+        "wrongSelected": 0,
+        "deferred": 2,
+        "correctSelectedRate": 0,
+        "wrongSelectedRate": 0,
+        "deferredRate": 1,
+        "routeLabelMatchesIgnoringStatusDiagnostic": 0
+      },
+      "after": {
+        "rows": 2,
+        "correctSelected": 0,
+        "wrongSelected": 2,
+        "deferred": 0,
+        "correctSelectedRate": 0,
+        "wrongSelectedRate": 1,
+        "deferredRate": 0,
+        "routeLabelMatchesIgnoringStatusDiagnostic": 0
+      }
+    },
+    {
+      "group": "cross_stack",
+      "before": {
+        "rows": 2,
+        "correctSelected": 0,
+        "wrongSelected": 0,
+        "deferred": 2,
+        "correctSelectedRate": 0,
+        "wrongSelectedRate": 0,
+        "deferredRate": 1,
+        "routeLabelMatchesIgnoringStatusDiagnostic": 0
+      },
+      "after": {
+        "rows": 2,
+        "correctSelected": 0,
+        "wrongSelected": 2,
+        "deferred": 0,
+        "correctSelectedRate": 0,
+        "wrongSelectedRate": 1,
+        "deferredRate": 0,
+        "routeLabelMatchesIgnoringStatusDiagnostic": 0
+      }
+    },
+    {
+      "group": "legacy_code_trace",
+      "before": {
+        "rows": 1,
+        "correctSelected": 0,
+        "wrongSelected": 0,
+        "deferred": 1,
+        "correctSelectedRate": 0,
+        "wrongSelectedRate": 0,
+        "deferredRate": 1,
+        "routeLabelMatchesIgnoringStatusDiagnostic": 0
+      },
+      "after": {
+        "rows": 1,
+        "correctSelected": 1,
+        "wrongSelected": 0,
+        "deferred": 0,
+        "correctSelectedRate": 1,
+        "wrongSelectedRate": 0,
+        "deferredRate": 0,
+        "routeLabelMatchesIgnoringStatusDiagnostic": 1
+      }
+    },
+    {
+      "group": "ood_translate",
+      "before": {
+        "rows": 1,
+        "correctSelected": 0,
+        "wrongSelected": 0,
+        "deferred": 1,
+        "correctSelectedRate": 0,
+        "wrongSelectedRate": 0,
+        "deferredRate": 1,
+        "routeLabelMatchesIgnoringStatusDiagnostic": 1
+      },
+      "after": {
+        "rows": 1,
+        "correctSelected": 1,
+        "wrongSelected": 0,
+        "deferred": 0,
+        "correctSelectedRate": 1,
+        "wrongSelectedRate": 0,
+        "deferredRate": 0,
+        "routeLabelMatchesIgnoringStatusDiagnostic": 1
+      }
+    }
+  ],
+  "successRule": "Any measured improvement in a useful metric counts as success for that metric and this domain. Accuracy growth is not required. Regressions must be reported beside improvements. Mechanism-only counters and missing-gate confidence are diagnostic, not standalone useful-quality gains.",
+  "productionEligibility": "NOT_EVALUATED_NOT_PUBLISHABLE"
+}

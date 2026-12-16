@@ -1,0 +1,79 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The isolated owner of experiment one hundred and fifteen (passport P115-PRIMARY-01,      -->
+  <!-- the subcase "the statistics of the trained corpus once" is P115.1;             -->
+  <!-- the check profile D01, the subject of the training: documentation,            -->
+  <!-- the facts of one project and reading the trained memory.                          -->
+  <!--                                                                           -->
+  <!-- The question of the experiment: when a trained unit answers a question, it needs two    -->
+  <!-- values about the whole corpus: the average document length and, for every word    -->
+  <!-- of the query, the number of documents with this word. Today the product computes both       -->
+  <!-- values anew inside the scoring of EVERY candidate. We check whether one  -->
+  <!-- immutable snapshot of the statistics per corpus version gives the same answer and the same    -->
+  <!-- order of candidates at a lower cost, and whether the snapshot stays bound to      -->
+  <!-- the actually trained version of the corpus.                                      -->
+  <!--                                                                           -->
+  <!-- The logic being measured is connected by a REFERENCE to the product projects and is not copied:-->
+  <!--   00.Core             - the request and response envelopes of a logical unit       -->
+  <!--   00.TensorCore       - the tensor core and the deterministic initialisation -->
+  <!--   01.Tokenizer        - the vocabulary of word pieces (trained only on TRAIN)  -->
+  <!--   03.TransformerModel - the frozen encoder V320/C128/H32/L1/Q4/KV2/FF64-->
+  <!--   05.Embeddings       - building the vector of a text with this encoder        -->
+  <!--   06.VectorSearch     - the index of close vectors m8/efC32/efS16          -->
+  <!--   18.CapabilityTraining - THE MEASURED unit TransformerEmbeddingKnnLogicalUnit:-->
+  <!--                           its Train writes lessons into the memory, its ExecuteAsync-->
+  <!--                           answers like an ordinary reader                    -->
+  <!--   21.AgentInfrastructure - the common envelope of an operation result               -->
+  <!--   23.SemanticCompilerAdapter - bringing a text to its roots (NormalizeRoots) -->
+  <!--   12.SemanticCompiler - transitively gives the classifier of a line pattern      -->
+  <!--                           from the namespace SemanticCompiler29          -->
+  <!--   10.LoRA, 11.DPO     - needed only so that 18.CapabilityTraining compiles; -->
+  <!--                           their logic is NOT measured by this experiment              -->
+  <!--                                                                           -->
+  <!-- The new logic of the experiment is only two files in src/:                             -->
+  <!--   src/Bm25StatisticsCopy.cs - a copy of THE SEQUENCE OF CALLS of the closed    -->
+  <!--     product methods ScoreCandidates and ComputeBm25LikeScore with ONE     -->
+  <!--     factor: the source of the corpus statistics. The copy is needed because both     -->
+  <!--     methods are closed (private) and an external experiment owner cannot call them, while -->
+  <!--     the execution contract forbids making a closed product API open. -->
+  <!--     For every piece of the copy the file itself names the original file and the lines.     -->
+  <!--   src/BlindEvaluator.cs - a blind evaluator of answers and an independent checker -->
+  <!--     of the provenance of the statistics (an honest and a corrupted receipt).            -->
+  <!-- This experiment changes neither the product code nor the product tests.            -->
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>P11501Experiment</AssemblyName>
+    <RootNamespace>P11501Experiment</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <DebugType>portable</DebugType>
+    <InvariantGlobalization>false</InvariantGlobalization>
+    <NoWarn>$(NoWarn);CS1591;CS0618</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)Program.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)src/Bm25StatisticsCopy.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)src/BlindEvaluator.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="C:/Projects/llm_mvp_core/00.Core/Core.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/00.TensorCore/TensorCore.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/01.Tokenizer/Tokenizer.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/03.TransformerModel/TransformerModel.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/05.Embeddings/Embeddings.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/06.VectorSearch/VectorSearch.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/10.LoRA/LoRA.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/11.DPO/DPO.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/12.SemanticCompiler/SemanticCompiler.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/18.CapabilityTraining/CapabilityTraining.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/21.AgentInfrastructure/AgentInfrastructure.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/23.SemanticCompilerAdapter/SemanticCompilerAdapter.csproj" />
+  </ItemGroup>
+
+</Project>

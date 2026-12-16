@@ -1,0 +1,216 @@
+{
+  "experiment": "P54-PRIMARY-01",
+  "subcase": "P54.1",
+  "вопрос": "читает ли выбор разбиения выученные соответствия фраз или берёт первый подходящий кусок слева направо",
+  "направление": "EN_RU",
+  "тема": "general",
+  "единица": "executor-en_ru",
+  "поток": "translation-routing-flow",
+  "холодное_состояние": {
+    "состояние": {
+      "Sha256": "cfee431c5320cef5a607114a2c1f755a5de3eb169decc39d8aac29972d2348a1",
+      "Version": "0.1.0",
+      "HasStructuredTraining": false,
+      "KnnEntries": [],
+      "PhraseMap": [],
+      "ExactSourceMap": [],
+      "WordMap": [],
+      "SurfaceWordMap": [],
+      "TrainingHistory": [],
+      "StructuredTrainingIdentities": []
+    },
+    "ответы": [
+      {
+        "RowId": "r1",
+        "Source": "close user session",
+        "Kind": "независимый экзамен",
+        "Gold": "закрой сеанс пользователя",
+        "Answer": "[EN_RU:BOOTSTRAP] close user session",
+        "AdapterId": "bootstrap-en_ru",
+        "Verdict": "TRANSLATION_LOW_CONFIDENCE",
+        "Confidence": 0.5,
+        "ExactCorrect": false,
+        "Outcome": "честный отказ"
+      },
+      {
+        "RowId": "c1",
+        "Source": "close user",
+        "Kind": "учебная строка (контроль)",
+        "Gold": "закрой пользователя",
+        "Answer": "[EN_RU:BOOTSTRAP] close user",
+        "AdapterId": "bootstrap-en_ru",
+        "Verdict": "TRANSLATION_LOW_CONFIDENCE",
+        "Confidence": 0.5,
+        "ExactCorrect": false,
+        "Outcome": "честный отказ"
+      },
+      {
+        "RowId": "c2",
+        "Source": "user session",
+        "Kind": "учебная строка (контроль)",
+        "Gold": "сеанс пользователя",
+        "Answer": "[EN_RU:BOOTSTRAP] user session",
+        "AdapterId": "bootstrap-en_ru",
+        "Verdict": "TRANSLATION_LOW_CONFIDENCE",
+        "Confidence": 0.5,
+        "ExactCorrect": false,
+        "Outcome": "честный отказ"
+      },
+      {
+        "RowId": "c3",
+        "Source": "close",
+        "Kind": "учебная строка (контроль)",
+        "Gold": "закрой",
+        "Answer": "[EN_RU:BOOTSTRAP] close",
+        "AdapterId": "bootstrap-en_ru",
+        "Verdict": "TRANSLATION_LOW_CONFIDENCE",
+        "Confidence": 0.5,
+        "ExactCorrect": false,
+        "Outcome": "честный отказ"
+      }
+    ],
+    "точных_ответов": 0
+  },
+  "уроки": [
+    {
+      "ExampleId": "P54-t01",
+      "Source": "close user",
+      "Target": "закрой пользователя"
+    },
+    {
+      "ExampleId": "P54-t02",
+      "Source": "user session",
+      "Target": "сеанс пользователя"
+    },
+    {
+      "ExampleId": "P54-t03",
+      "Source": "close",
+      "Target": "закрой"
+    }
+  ],
+  "партия": {
+    "BatchId": "p54-lessons",
+    "DomainTag": "TranslationDomain",
+    "Examples": [
+      {
+        "ExampleId": "P54-t01",
+        "UnitId": "executor-en_ru",
+        "FlowId": "translation-routing-flow",
+        "InputJson": "{\"SourceText\":\"close user\",\"SourceLang\":\"en\",\"TopicDomain\":\"general\"}",
+        "ChosenOutputJson": "{\"Text\":\"закрой пользователя\",\"Confidence\":0.95,\"WordMappings\":null,\"PhraseMappings\":[{\"SourcePhrase\":\"close user\",\"TargetPhrase\":\"закрой пользователя\"}]}",
+        "RejectedOutputJson": "{\"Text\":\"[WRONG: missing translation]\",\"Confidence\":0.1,\"WordMappings\":null,\"PhraseMappings\":null}",
+        "RejectedType": "synthetic_missing_translation",
+        "SemanticSignature": "SVO",
+        "SourceId": "p54-simulation-v1",
+        "HeldOut": false
+      },
+      {
+        "ExampleId": "P54-t02",
+        "UnitId": "executor-en_ru",
+        "FlowId": "translation-routing-flow",
+        "InputJson": "{\"SourceText\":\"user session\",\"SourceLang\":\"en\",\"TopicDomain\":\"general\"}",
+        "ChosenOutputJson": "{\"Text\":\"сеанс пользователя\",\"Confidence\":0.95,\"WordMappings\":null,\"PhraseMappings\":[{\"SourcePhrase\":\"user session\",\"TargetPhrase\":\"сеанс пользователя\"}]}",
+        "RejectedOutputJson": "{\"Text\":\"[WRONG: missing translation]\",\"Confidence\":0.1,\"WordMappings\":null,\"PhraseMappings\":null}",
+        "RejectedType": "synthetic_missing_translation",
+        "SemanticSignature": "SVO",
+        "SourceId": "p54-simulation-v1",
+        "HeldOut": false
+      },
+      {
+        "ExampleId": "P54-t03",
+        "UnitId": "executor-en_ru",
+        "FlowId": "translation-routing-flow",
+        "InputJson": "{\"SourceText\":\"close\",\"SourceLang\":\"en\",\"TopicDomain\":\"general\"}",
+        "ChosenOutputJson": "{\"Text\":\"закрой\",\"Confidence\":0.95,\"WordMappings\":null,\"PhraseMappings\":[{\"SourcePhrase\":\"close\",\"TargetPhrase\":\"закрой\"}]}",
+        "RejectedOutputJson": "{\"Text\":\"[WRONG: missing translation]\",\"Confidence\":0.1,\"WordMappings\":null,\"PhraseMappings\":null}",
+        "RejectedType": "synthetic_missing_translation",
+        "SemanticSignature": "SVO",
+        "SourceId": "p54-simulation-v1",
+        "HeldOut": false
+      }
+    ],
+    "SourceIds": [
+      "p54-simulation-v1"
+    ]
+  },
+  "состояние_до_уроков": {
+    "Sha256": "cfee431c5320cef5a607114a2c1f755a5de3eb169decc39d8aac29972d2348a1",
+    "Version": "0.1.0",
+    "HasStructuredTraining": false,
+    "KnnEntries": [],
+    "PhraseMap": [],
+    "ExactSourceMap": [],
+    "WordMap": [],
+    "SurfaceWordMap": [],
+    "TrainingHistory": [],
+    "StructuredTrainingIdentities": []
+  },
+  "состояние_после_уроков": {
+    "Sha256": "ae569381bf4a53f1e81758ec5092c39bb3b80ca67fb214a5d385b2cac31ff114",
+    "Version": "0.1.1",
+    "HasStructuredTraining": true,
+    "KnnEntries": [
+      "SVO :: close -> закрой",
+      "SVO :: close -> закрой",
+      "SVO :: close user -> закрой пользователя",
+      "SVO :: close user -> закрой пользователя",
+      "SVO :: user session -> сеанс пользователя",
+      "SVO :: user session -> сеанс пользователя",
+      "SVO|NOUN :: close -> закрой",
+      "SVO|NOUN|NOUN :: close user -> закрой пользователя",
+      "SVO|NOUN|NOUN :: user session -> сеанс пользователя"
+    ],
+    "PhraseMap": [
+      "close -> закрой",
+      "close user -> закрой пользователя",
+      "user session -> сеанс пользователя"
+    ],
+    "ExactSourceMap": [
+      "close -> закрой",
+      "close user -> закрой пользователя",
+      "user session -> сеанс пользователя"
+    ],
+    "WordMap": [],
+    "SurfaceWordMap": [],
+    "TrainingHistory": [
+      "p54-lessons: строк 3, точность 0.0000 -> 0.0000"
+    ],
+    "StructuredTrainingIdentities": [
+      "P54-t01 | executor-en_ru | p54-lessons | p54-simulation-v1",
+      "P54-t02 | executor-en_ru | p54-lessons | p54-simulation-v1",
+      "P54-t03 | executor-en_ru | p54-lessons | p54-simulation-v1"
+    ]
+  },
+  "обучение": {
+    "назначено_записей": 3,
+    "сообщено_строк_обучено": 3,
+    "наблюдается_соответствий_фраз": 3,
+    "наблюдается_записей_точной_памяти": 3,
+    "отпечаток_изменился": true,
+    "отпечаток_до": "cfee431c5320cef5a607114a2c1f755a5de3eb169decc39d8aac29972d2348a1",
+    "отпечаток_после": "ae569381bf4a53f1e81758ec5092c39bb3b80ca67fb214a5d385b2cac31ff114",
+    "время_мс": 100
+  },
+  "выученные_соответствия_фраз_с_порядковыми_номерами": [
+    {
+      "номер": 3,
+      "ключ": "close",
+      "слов": 1,
+      "перевод": "закрой"
+    },
+    {
+      "номер": 1,
+      "ключ": "close user",
+      "слов": 2,
+      "перевод": "закрой пользователя"
+    },
+    {
+      "номер": 2,
+      "ключ": "user session",
+      "слов": 2,
+      "перевод": "сеанс пользователя"
+    }
+  ],
+  "словарь_слов_пуст": true,
+  "словарь_поверхностных_форм_пуст": true
+}

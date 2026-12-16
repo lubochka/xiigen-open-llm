@@ -1,0 +1,121 @@
+{
+  "human_meaning": "контроль точности копии и измерение предлагаемой правки на той же копии; обучение не повторялось, состояние взято у уже обученных машин",
+  "copy_faithfulness": [
+    {
+      "arm": "arm-a-mode2",
+      "query": "validate payment approval ledger",
+      "nearest_pair_id": "00-b",
+      "copy_with_factor_off_equals_product_byte_for_byte": true,
+      "product_body_length": 146,
+      "copy_body_length": 146
+    },
+    {
+      "arm": "arm-a-mode2",
+      "query": "validate payment ledger release",
+      "nearest_pair_id": "00-b",
+      "copy_with_factor_off_equals_product_byte_for_byte": true,
+      "product_body_length": 145,
+      "copy_body_length": 145
+    },
+    {
+      "arm": "arm-b-mode2",
+      "query": "validate payment approval ledger",
+      "nearest_pair_id": "00-b",
+      "copy_with_factor_off_equals_product_byte_for_byte": true,
+      "product_body_length": 146,
+      "copy_body_length": 146
+    },
+    {
+      "arm": "arm-b-mode2",
+      "query": "validate payment ledger release",
+      "nearest_pair_id": "00-b",
+      "copy_with_factor_off_equals_product_byte_for_byte": true,
+      "product_body_length": 145,
+      "copy_body_length": 145
+    }
+  ],
+  "copy_faithful_all_rows": true,
+  "repaired_renders": [
+    {
+      "arm": "arm-a-mode2",
+      "query": "validate payment approval ledger",
+      "nearest_pair_id": "00-b",
+      "exact_prompt_match": false,
+      "body": "ORCHESTRATION_PLAN\r\nintent=ImplementationExecutionRequest\r\nprompt=validate payment approval ledger\r\nstyle_source=00-b\r\nmode=generalized_non_lookup",
+      "learned_plan_text_reached_body": false,
+      "body_changed_against_product": false
+    },
+    {
+      "arm": "arm-a-mode2",
+      "query": "validate payment ledger release",
+      "nearest_pair_id": "00-b",
+      "exact_prompt_match": true,
+      "body": "ORCHESTRATION_PLAN\r\nintent=ImplementationExecutionRequest\r\nprompt=validate payment ledger release\r\nstyle_source=00-b\r\nmode=generalized_non_lookup\r\nFLOW_REF=LAB-B\r\nTITLE=Receipt plan\r\nValidate payment, then save the ledger.",
+      "learned_plan_text_reached_body": true,
+      "body_changed_against_product": true
+    },
+    {
+      "arm": "arm-b-mode2",
+      "query": "validate payment approval ledger",
+      "nearest_pair_id": "00-b",
+      "exact_prompt_match": false,
+      "body": "ORCHESTRATION_PLAN\r\nintent=ImplementationExecutionRequest\r\nprompt=validate payment approval ledger\r\nstyle_source=00-b\r\nmode=generalized_non_lookup",
+      "learned_plan_text_reached_body": false,
+      "body_changed_against_product": false
+    },
+    {
+      "arm": "arm-b-mode2",
+      "query": "validate payment ledger release",
+      "nearest_pair_id": "00-b",
+      "exact_prompt_match": true,
+      "body": "ORCHESTRATION_PLAN\r\nintent=ImplementationExecutionRequest\r\nprompt=validate payment ledger release\r\nstyle_source=00-b\r\nmode=generalized_non_lookup\r\nFLOW_REF=LAB-B\r\nTITLE=Receipt plan\r\nValidate payment, then notify the owner.",
+      "learned_plan_text_reached_body": true,
+      "body_changed_against_product": true
+    }
+  ],
+  "repaired_blind_leak_passed": true,
+  "repaired_verdicts": [
+    {
+      "ArmId": "arm-a-mode2-repaired",
+      "Query": "validate payment approval ledger",
+      "Verdict": {
+        "case_id": "f75119a76caa8dd9",
+        "outcome": "в теле плана нет назначенных шагов",
+        "satisfies_gold": false,
+        "reason": "не найдено шагов: validate approval; ledger"
+      }
+    },
+    {
+      "ArmId": "arm-a-mode2-repaired",
+      "Query": "validate payment ledger release",
+      "Verdict": {
+        "case_id": "7ebccc6001ead3af",
+        "outcome": "все назначенные шаги на месте и в нужном порядке",
+        "satisfies_gold": true,
+        "reason": "найдены шаги: validate payment; save the ledger"
+      }
+    },
+    {
+      "ArmId": "arm-b-mode2-repaired",
+      "Query": "validate payment approval ledger",
+      "Verdict": {
+        "case_id": "34a7ea73d65aafc2",
+        "outcome": "в теле плана нет назначенных шагов",
+        "satisfies_gold": false,
+        "reason": "не найдено шагов: validate approval; ledger"
+      }
+    },
+    {
+      "ArmId": "arm-b-mode2-repaired",
+      "Query": "validate payment ledger release",
+      "Verdict": {
+        "case_id": "206af67acbd6175a",
+        "outcome": "в теле плана нет назначенных шагов",
+        "satisfies_gold": false,
+        "reason": "не найдено шагов: save the ledger"
+      }
+    }
+  ],
+  "train_calls_in_repair_measurement": 0,
+  "control_renders_outside_scientific_budget": 8
+}

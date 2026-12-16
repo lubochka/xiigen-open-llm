@@ -1,0 +1,69 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The isolated owner of experiment P32-PRIMARY-01, subcase P32.1,
+       the check profile D07 "Choice of intent and route".
+
+       What is checked. A trained nearest-neighbour unit remembers eight
+       lessons of the set "memory of the order of actions of one orchestration theme" (U-OR) and
+       gives a reference to a skill: the route "check first" -> the skill of checking,
+       the route "build first" -> the skill of building. The catalogue is frozen and consists
+       of exactly two skills. One factor: does the numeric score reach
+       the choice of the skill:
+         arm A - the final choice keeps the FORMER order (the former rank
+                   of the product selection). The fitness score of a skill
+                   (ScoreForKnn) and the trained score of the route are computed
+                   but do not affect the choice;
+         arm B - exactly this score (ScoreForKnn plus the trained score
+                   of the route) is connected BEFORE the choice of the skill. The tie rules
+                   did not change: the same stable descending order over the same
+                   frozen catalogue.
+
+       WHAT IS EXECUTED FROM THE PRODUCT WITHOUT COPYING:
+         21.AgentInfrastructure/Logical/KnnLogicalUnit.cs - the real trainable
+             unit (training the BPE vocabulary and building the HNSW index);
+         22.AgentAlgorithms/Skills/SkillRetriever.cs - the real method
+             ScoreForKnn, called in both arms;
+         12.SemanticCompiler - the real builder of word families that this
+             method uses inside.
+
+       WHAT IS COPIED INTO THE EXPERIMENT AND WHY: only the expression of the former order
+       of selection (src/P3201SelectorArms.cs). It lies in the closed body
+       of the product method Retrieve and in the closed method JaccardSim, and it is exactly
+       at this point that arms A and B must differ. The file-by-file fingerprints,
+       the line-by-line composition of the copy and the list of lines not carried over are in the header
+       of the copy file.
+
+       This experiment does not change the product code, the product tests, the former results and other
+       experiments. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>P3201Experiment</AssemblyName>
+    <RootNamespace>P3201Experiment</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <DebugType>portable</DebugType>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)src/P3201Catalog.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)src/P3201UnitToSelectorBridge.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)src/P3201SelectorArms.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Program.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The real product projects. The trainable unit and the fitness score
+         of a skill are taken from here and are not copied. -->
+    <ProjectReference Include="C:/Projects/llm_mvp_core/00.Core/Core.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/01.Tokenizer/Tokenizer.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/06.VectorSearch/VectorSearch.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/12.SemanticCompiler/SemanticCompiler.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/21.AgentInfrastructure/AgentInfrastructure.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/22.AgentAlgorithms/AgentAlgorithms.csproj" />
+  </ItemGroup>
+
+</Project>

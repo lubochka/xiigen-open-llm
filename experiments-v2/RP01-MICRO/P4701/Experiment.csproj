@@ -1,0 +1,132 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The isolated owner of experiment P47-PRIMARY-01, subcase P47.1.
+
+       The question in one sentence: the cache that predicts the next predicate
+       of a C# method addresses its memory by the vector of a file, and inside one file
+       different "current" predicates get into one and the same cell; will adding the current predicate
+       to the address of this memory bring the distinction back.
+
+       WHAT THE MECHANISM REALLY IS. The name "cache" is exact here, while the word
+       "semantic" from the comment of the product is not. It is a list of pairs
+       "vector → a label of the next predicate recorded in advance" and a search
+       for the nearest one by cosine closeness. It has no trainable weights, no gradient,
+       no selection of preferences. A write (`Add`) appends a row to
+       the end of the list; a read (`Lookup`) goes over the whole list, takes strictly
+       the largest closeness and returns its label if the closeness is not below
+       the threshold 0.85, otherwise it refuses. The strict "greater" comparison means that
+       on equal closeness the record added EARLIER wins: a later
+       record with the same address becomes unreachable. This is exactly what the card
+       calls "they overwrite each other", and this is the main subject of the measurement.
+
+       Two arms on the same twelve pairs of a transition of the set SEQ-CODE,
+       in one and the same feeding order f1, f2, f3, f4, with the same
+       labels of the next predicate. Exactly one factor differs: the form
+       of the memory address:
+         A - address = the vector of the file (the product's 22 positions) + a tail of 6 zeros;
+         B - address = the same vector of the file + a one-hot record of the current
+             predicate in the same 6 positions.
+       The length of the address is the same in both arms: 22 + 6 = 28. The next predicate
+       (what is being predicted) is not part of the address in either arm. The fallback
+       path by pairs of neighbours is the same in the arms. The states are built independently and
+       anew from the same twelve pairs by real calls of the product
+       write.
+
+       What is taken FROM THE PRODUCT by a project reference and is NOT copied:
+         35.ExperimentsV2/Infrastructure/PredicateCache.cs —
+           the writer of the memory `Add` (line 19), the ordinary consumer `Lookup`
+           (lines 21-31) together with its closeness measure `CosineSim`
+           (lines 44-51), the threshold 0.85 from the constructor (line 15) and the counter
+           of records `StoreCount` (line 17). All of them are open, are called
+           directly and accept an array of real numbers of any length, so
+           the experiment feeds them an address of length 28 without a single edit of the product.
+         35.ExperimentsV2/Experiments/E30PredicateCache.cs —
+           the writer of the fallback path `BuildBigram` (lines 107-117). It is declared
+           closed static inside an open class, so it is called
+           through reflection. This experiment does NOT change the accessibility of the product members.
+
+       What is COPIED and why is described line by line in the header of the file
+       src/PredicateCacheAddressCopy.cs. In short: only the building
+       of the address (`BuildVector`, lines 33-42) and two lines of reading the fallback path
+       from the body of `Run` (lines 60-61) are copied, because the first is exactly the changed
+       factor of the experiment, while the second is not moved into a separate method and cannot be called
+       separately.
+
+       Why there is no code parser here. The product `BuildVector` receives
+       the text of a file and gets the predicates out of it with the parser `LogicExtractor`.
+       The card directly assigns the typed vocabulary of the set SEQ-CODE
+       (0=NULL_CHECK, 1=RETURN, 2=LOAD, 3=SAVE, 4=CALL, 5=AWAIT) and gives
+       the sequences of predicates directly. Therefore the parser is replaced by
+       a ready sequence, while the whole arithmetic of the vector (the count, the division
+       by the sum, the array size 22) is repeated verbatim.
+
+       This experiment does not change the product code, the product tests, the former results, the cards and
+       other experiments. The area of the second executor
+       (35.ExperimentsV2/Experiments/E21PromptSplitter.cs, Tests/,
+       experiments-v2/_runners/ and
+       docs/plans/replanning-possible-diffs/fixes-based-on-experiments/)
+       is neither read nor changed. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>P4701Experiment</AssemblyName>
+    <RootNamespace>P4701Experiment</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <DebugType>portable</DebugType>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)Program.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)src/PredicateCacheAddressCopy.cs" />
+  </ItemGroup>
+
+  <!-- A FORCED WORKAROUND, 30.10.2026. Originally an ordinary
+       reference to the project 35.ExperimentsV2/ExperimentsV2.csproj stood here, as in the neighbouring
+       experiment of the same family. The build by this reference failed not in the code of the experiment:
+
+         21.AgentInfrastructure/Logical/KnnLogicalUnit.cs(223,37):
+         error CS0103: The name 'VerifyTrainedMemoryConsistency'
+         does not exist in the current context
+
+       This is an uncommitted live edit of the SECOND executor in the shared tree
+       (`git status` shows the file as changed, `git diff HEAD` shows 56 added
+       lines): the method is already called but not yet written. The project 35.ExperimentsV2
+       references 21.AgentInfrastructure, so its build is blocked
+       by someone else's work. This experiment does not read someone else's file as a source, does not edit it and
+       does not roll it back.
+
+       The workaround: instead of a reference to the assembly, THE REAL PRODUCT
+       SOURCES are connected here by their product paths. They are not copied to disk, not
+       edited, and are compiled byte for byte as they are; their SHA256
+       fingerprints are compared by the launcher before the build and once more by the worker process
+       before the first call to the mechanism. This is strictly stronger than a copy: the product code
+       is measured and not its retelling.
+
+       The price of the workaround, named honestly: the types `ExperimentsV2.PredicateCache` and
+       `ExperimentsV2.E30PredicateCache` end up in the assembly of the experiment and not in
+       the assembly of the product. This does not affect the behaviour of the memory (neither of them
+       reads its assembly, its location or its neighbours), but it is
+       a difference from the neighbouring experiment, and it is recorded in the acceptance document. -->
+  <ItemGroup>
+    <!-- The real product memory of the cache that predicts the next predicate:
+         the writer Add, the consumer Lookup, the closeness measure CosineSim, the threshold. -->
+    <Compile Include="C:/Projects/llm_mvp_core/35.ExperimentsV2/Infrastructure/PredicateCache.cs" />
+    <!-- The real product writer of the fallback path BuildBigram. -->
+    <Compile Include="C:/Projects/llm_mvp_core/35.ExperimentsV2/Experiments/E30PredicateCache.cs" />
+    <!-- The result envelope, without which the two files above do not compile. -->
+    <Compile Include="C:/Projects/llm_mvp_core/35.ExperimentsV2/Core/ResultTypes.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The code parser that the product BuildVector references.
+         The experiment does not execute it (the address is built by the vocabulary of the set), but without
+         the reference the product file will not compile. This project builds
+         successfully and does not depend on the broken neighbour. -->
+    <ProjectReference Include="C:/Projects/llm_mvp_core/12.SemanticCompiler/SemanticCompiler.csproj" />
+  </ItemGroup>
+
+</Project>

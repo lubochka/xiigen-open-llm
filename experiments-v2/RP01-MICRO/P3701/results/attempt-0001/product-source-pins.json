@@ -1,0 +1,86 @@
+{
+  "established_by": "чтение исполняемого исходника непосредственно перед прогоном, до первого урока",
+  "note": "номера строк найдены поиском по тексту, а не зашиты: параллельная правка другого исполнителя их сдвинуть не может",
+  "file": "22.AgentAlgorithms/Context/PredicateDatasetRouter.cs",
+  "total_lines": 98,
+  "pinned_lines": [
+    {
+      "line": 12,
+      "text": "public static readonly string[] DatasetNames =",
+      "needle": "public static readonly string[] DatasetNames",
+      "why": "открытый перечень корзин: ИМЕННО отсюда взята позиция каждой метки, а не из головы исполнителя"
+    },
+    {
+      "line": 13,
+      "text": "[\"Generic\", \"CSharp\", \"TypeScript\", \"BugFix\", \"Orchestration\", \"Tests\"];",
+      "needle": "[\"Generic\", \"CSharp\"",
+      "why": "сами имена корзин: Generic, CSharp, TypeScript, BugFix, Orchestration, Tests"
+    },
+    {
+      "line": 15,
+      "text": "private readonly List<(int[] Predicates, bool[] Datasets)> _train = [];",
+      "needle": "private readonly List<(int[] Predicates, bool[] Datasets)> _train",
+      "why": "обучаемая память единицы — закрытый список пар «признаки, метки»"
+    },
+    {
+      "line": 19,
+      "text": "public PredicateDatasetRouter(int k = 3, int datasetCount = 6)",
+      "needle": "public PredicateDatasetRouter(int k = 3",
+      "why": "конструктор: заданное число соседей; паспорт назначает 1 и значение передаётся явно (по умолчанию 3)"
+    },
+    {
+      "line": 25,
+      "text": "public void Train(IReadOnlyList<(int[] Predicates, bool[] Datasets)> examples)",
+      "needle": "public void Train(",
+      "why": "писатель памяти Train — настоящее обучение этой единицы"
+    },
+    {
+      "line": 28,
+      "text": "_train.AddRange(examples);",
+      "needle": "_train.AddRange(examples)",
+      "why": "в память кладутся ровно те строки и ровно в том порядке, который передал вызывающий код: отсюда и берётся разница двух настроек"
+    },
+    {
+      "line": 31,
+      "text": "public bool[] Predict(int[] queryPredicates)",
+      "needle": "public bool[] Predict(",
+      "why": "читатель Predict — он и есть читатель A"
+    },
+    {
+      "line": 33,
+      "text": "if (_train.Count == 0)",
+      "needle": "if (_train.Count == 0)",
+      "why": "ветка пустой памяти: «все шесть наборов истинны». Она даёт настоящий ответ холодной панели"
+    },
+    {
+      "line": 37,
+      "text": ".OrderBy(row => JaccardDistance(queryPredicates, row.Predicates))",
+      "needle": ".OrderBy(row => JaccardDistance",
+      "why": "ПРОВЕРЯЕМАЯ СТРОКА: устойчивая сортировка по расстоянию. При равных расстояниях порядок остаётся порядком укладки — это и есть проверяемая зависимость от порядка"
+    },
+    {
+      "line": 38,
+      "text": ".Take(_k)",
+      "needle": ".Take(_k)",
+      "why": "при k = 1 берётся ровно один ближайший сосед, поэтому ответ равен метке этого соседа"
+    },
+    {
+      "line": 51,
+      "text": "result[index] = votes > actualNeighbourCount / 2;",
+      "needle": "result[index] = votes >",
+      "why": "ПРОВЕРЯЕМАЯ СТРОКА: порог голосования и его делитель — именно его параллельно менял другой исполнитель"
+    },
+    {
+      "line": 90,
+      "text": "private static double JaccardDistance(int[] left, int[] right)",
+      "needle": "private static double JaccardDistance",
+      "why": "мера Жаккара между наборами признаков; закрыта, поэтому в узкой копии повторена дословно"
+    },
+    {
+      "line": 96,
+      "text": "return union == 0 ? 0.0 : 1.0 - (double)intersection / union;",
+      "needle": "return union == 0 ? 0.0",
+      "why": "при пустом запросе пересечение равно нулю, а объединение равно числу признаков урока: расстояние до КАЖДОГО урока одинаково"
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "Experiment": "P21-PRIMARY-01",
+  "Worker": "/root/sequential_experiment_executor",
+  "Model": "gpt-6-astra",
+  "Reasoning": "xhigh",
+  "BaseRevision": "c3ff4babf8395bc63d5ad6b01f09427c4472a4b3",
+  "CardSource": "6e58d068db4de36b82afff49fd8a8f98eba8eb9c",
+  "NativeFilesUnchangedSinceCardSource": true,
+  "Factor": "B validates shape/finite before Add mutation; A preserves native Add. Only 63d shape case exercised.",
+  "SharedInstrumentation": "Counters, immutable evidence copies, local persistence adapter; native tokenizer/vectorizer/Search/RandomLevel unchanged",
+  "Seed": "Native static Random new(); not seed42. S0 graph restored into both arms before intervention; RNG not captured.",
+  "Budget": {
+    "NativeFits": 1,
+    "Lessons": 8,
+    "BpeFits": 1,
+    "ColdObservations": 12,
+    "ExecuteRequests": 36,
+    "InvalidAddAttempts": 2,
+    "Restores": 2
+  },
+  "ToolWaitBinding": {
+    "Provider": "functions.exec/tools.exec_command",
+    "HandleField": "session_id",
+    "Wait": "tools.write_stdin chars empty, yield_time_ms 60000; same session until exit",
+    "OuterCell": "functions.wait only after Script running with cell ID",
+    "RuntimeDeadlineSeconds": 900,
+    "BuildDeadlineSeconds": 600
+  }
+}
+

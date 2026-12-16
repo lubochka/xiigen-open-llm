@@ -1,0 +1,43 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The isolated owner of experiment P53-PRIMARY-01, subcase P53.1.
+       The question of the experiment: does an erroneous training batch leave a partially applied
+       lesson in the live state of the translator memory.
+
+       Arm A is the ordinary product cycle of applying a batch without a single edit:
+       TranslationMachine.TrainStructuredBatchAsync goes over the rows of the batch and
+       applies each one at once to the live state.
+       Arm B is an experimental transaction that lives only inside this
+       owner: the whole batch is first applied in an independent copy of the state;
+       on success the prepared state is imported into the live one entirely, on
+       an error the copy is thrown away, while the live state is not touched at all.
+
+       The trainer, the state and the ordinary consumer are the product ones in both arms:
+       TranslationMachine.TrainStructuredBatchAsync, ExecutorUnit.TrainOnExample
+       and GetOrchestratorAsync. This experiment does not edit the product code: it only
+       references it and copies the order of applying a batch into its own bench.
+
+       This project does not change the product sources, the product tests and the past
+       results. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>P5301Experiment</AssemblyName>
+    <RootNamespace>P5301Experiment</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <InvariantGlobalization>false</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)Program.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="C:/Projects/llm_mvp_core/27.TranslationDomain/27.TranslationDomain.csproj" />
+  </ItemGroup>
+
+</Project>

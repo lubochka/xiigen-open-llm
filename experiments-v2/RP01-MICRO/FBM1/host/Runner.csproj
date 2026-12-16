@@ -1,0 +1,55 @@
+<Project>
+
+  <!-- The thin executable of the host. Only Program.cs is compiled here; the four
+       replaced libraries come by a reference to a local project and not from the binary
+       boundary, while the transformer model is taken from the ready output of the simulation. -->
+  <Import Project="$(MSBuildThisFileDirectory)Directory.Build.props" />
+  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" />
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>TensorLearningRunner</AssemblyName>
+    <RootNamespace>TensorLearningRunner</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <OutputPath>$(FbmHostRoot)/bin/$(Variant)/Release/net9.0/</OutputPath>
+    <!-- The transitive lookup is switched off: the boundary folder also contains the original four libraries,
+         which this experiment replaces with its own copies. -->
+    <_FindDependencies>false</_FindDependencies>
+  </PropertyGroup>
+
+  <Import Project="$(FbmHostRoot)/Variant.props" />
+
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)Program.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="$(FbmHostRoot)/Libs/ContinuousLearning/ContinuousLearning.csproj" />
+    <ProjectReference Include="$(FbmHostRoot)/Libs/DPO/DPO.csproj" />
+    <ProjectReference Include="$(FbmHostRoot)/Libs/TrainingLoop/TrainingLoop.csproj" />
+    <ProjectReference Include="$(FbmHostRoot)/Libs/TensorCore/TensorCore.csproj" />
+  </ItemGroup>
+
+  <Import Project="$(FbmHostRoot)/References.props" />
+
+  <!-- The replaced libraries must come only from the local output of this arm. -->
+  <Target Name="FbmVerifyReplacedAssemblyOrigin" AfterTargets="ResolveReferences">
+    <ItemGroup>
+      <FbmReplaced Include="@(ReferencePath)"
+                   Condition="'%(Filename)' == 'TensorCore' Or '%(Filename)' == 'TrainingLoop' Or '%(Filename)' == 'DPO' Or '%(Filename)' == 'ContinuousLearning'" />
+      <FbmForeign Include="@(FbmReplaced)"
+                  Condition="!$([System.String]::Copy('%(FullPath)').Replace('\','/').Contains('/FBM1/host/libbin/'))" />
+      <FbmForeign Include="@(ReferencePath)" Condition="'%(Filename)' == 'Rp01SimulationDpo'" />
+    </ItemGroup>
+    <Error Condition="'@(FbmForeign)' != ''"
+           Text="FBM1: a replaced assembly resolved outside the local per-variant library output, or Rp01SimulationDpo was referenced: @(FbmForeign)" />
+    <Message Importance="high" Text="FBM1 boundary ok [$(MSBuildProjectName) variant $(Variant)]: @(FbmReplaced->'%(Filename)')" />
+  </Target>
+
+  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
+
+</Project>

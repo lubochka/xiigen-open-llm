@@ -1,0 +1,76 @@
+{
+  "established_by": "чтение исполняемого исходника непосредственно перед прогоном, до первого обращения к механизму",
+  "note": "номера строк найдены поиском по тексту, а не зашиты: параллельная правка чужого исполнителя их сдвинуть не может",
+  "pinned_lines": [
+    {
+      "file": "35.ExperimentsV2/Experiments/E29DpoPairValue.cs",
+      "line": 8,
+      "text": "// E29: DpoPairValue — высококачественные DPO-пары ускоряют обучение.",
+      "needle": "// E29: DpoPairValue",
+      "why": "СТАРОЕ ИМЯ: заголовок обещает ускорение обучения высококачественными парами предпочтений"
+    },
+    {
+      "file": "35.ExperimentsV2/Experiments/E29DpoPairValue.cs",
+      "line": 36,
+      "text": "// DPO pair value = predicate diversity (distinct active dims / 22)",
+      "needle": "// DPO pair value = predicate diversity",
+      "why": "ЧЕМ ОНО ОКАЗАЛОСЬ: «ценность пары» — это разнообразие предикатов в файле, а не предпочтение между двумя ответами"
+    },
+    {
+      "file": "35.ExperimentsV2/Experiments/E29DpoPairValue.cs",
+      "line": 37,
+      "text": "var sorted       = train.OrderByDescending(x => x.Vec.Count(v => v > 0)).ToList();",
+      "needle": "train.OrderByDescending(x => x.Vec.Count(v => v > 0))",
+      "why": "ОТБОР «CHOSEN»: файлы сортируются по числу разных предикатов; никакого сравнения двух ответов нет"
+    },
+    {
+      "file": "35.ExperimentsV2/Experiments/E29DpoPairValue.cs",
+      "line": 38,
+      "text": "var chosen       = sorted.Take(sorted.Count / 2 + 1).ToList();",
+      "needle": "sorted.Take(sorted.Count / 2 + 1)",
+      "why": "ОТБОР «CHOSEN»: берётся половина списка плюс один. При равном разнообразии это просто первые файлы по порядку"
+    },
+    {
+      "file": "35.ExperimentsV2/Experiments/E29DpoPairValue.cs",
+      "line": 51,
+      "text": "var weighted    = allPairs.Concat(chosenPairs).Concat(chosenPairs).ToList();",
+      "needle": "allPairs.Concat(chosenPairs).Concat(chosenPairs)",
+      "why": "САМ ФАКТОР: «утроенный вес» — это буквально тот же список пар ещё дважды поверх общего"
+    },
+    {
+      "file": "35.ExperimentsV2/Experiments/E29DpoPairValue.cs",
+      "line": 94,
+      "text": "private static Dictionary<int, Dictionary<int, int>> BuildBigram(",
+      "needle": "private static Dictionary<int, Dictionary<int, int>> BuildBigram(",
+      "why": "ПИСАТЕЛЬ ПАМЯТИ: сюда подаются пары переходов, отсюда выходит таблица счётчиков"
+    },
+    {
+      "file": "35.ExperimentsV2/Experiments/E29DpoPairValue.cs",
+      "line": 101,
+      "text": "d[n] = d.GetValueOrDefault(n, 0) + 1;",
+      "needle": "d[n] = d.GetValueOrDefault(n, 0) + 1;",
+      "why": "ОБНОВЛЕНИЕ: одно предъявление пары прибавляет ровно единицу. Вес здесь — число предъявлений, и ничего кроме"
+    },
+    {
+      "file": "35.ExperimentsV2/Experiments/E29DpoPairValue.cs",
+      "line": 112,
+      "text": "if (!model.TryGetValue(p.Item1, out var d) || d.Count == 0) return false;",
+      "needle": "if (!model.TryGetValue(p.Item1, out var d) || d.Count == 0) return false;",
+      "why": "ОТКАЗ: если записи для текущего шага нет, потребитель отвечает «не верно» — отказ и ошибка в его ответе неразличимы"
+    },
+    {
+      "file": "35.ExperimentsV2/Experiments/E29DpoPairValue.cs",
+      "line": 113,
+      "text": "return d.MaxBy(kv => kv.Value).Key == p.Item2;",
+      "needle": "return d.MaxBy(kv => kv.Value).Key == p.Item2;",
+      "why": "ПОТРЕБИТЕЛЬ: наибольший счётчик; MaxBy заменяет лучшего только при строго большем значении, поэтому при равенстве остаётся первый записанный"
+    },
+    {
+      "file": "35.ExperimentsV2/Experiments/E29DpoPairValue.cs",
+      "line": 62,
+      "text": "PrimaryMetricName = \"pred_accuracy\",",
+      "needle": "PrimaryMetricName = \"pred_accuracy\"",
+      "why": "ПОКАЗАТЕЛЬ ПРОДУКТА: одна общая доля правильных ответов, без разделения на группы файлов"
+    }
+  ]
+}

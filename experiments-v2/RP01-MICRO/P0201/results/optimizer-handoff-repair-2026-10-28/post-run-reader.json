@@ -1,0 +1,676 @@
+{
+  "kind": "post-run interpretation; raw files preserved",
+  "created_utc": "2026-10-28T12:15:41.5425702+02:00",
+  "execution_status": "TERMINAL_OK",
+  "card_conformance": "OPEN_RNG_CONTAINER_IDENTITY_DEVIATION",
+  "quality_claim": "no correctness improvement: each arm 2/4 to 2/4",
+  "sources": [
+    "before-A.json",
+    "before-B.json",
+    "after-A.json",
+    "after-B.json",
+    "metrics.json",
+    "sft-cost.json",
+    "dpo-A-1.json through dpo-B-4.json",
+    "../attempt-0001/after.json"
+  ],
+  "provider": {
+    "session_id": 32805,
+    "last_outer_wait_cell": 103,
+    "terminal_tool_output_unavailable_after_context_truncation": true,
+    "followup": "write_stdin returned Unknown process id; wait returned cell not found",
+    "exit_evidence": [
+      "entry-exit.json",
+      "build-1-exit.json",
+      "run-exit.json"
+    ],
+    "build_exit": 0,
+    "runtime_exit": 0,
+    "relaunches": 0
+  },
+  "counts": {
+    "new_sft_updates": 4,
+    "new_dpo_updates": 8,
+    "historical_sft_updates": 4,
+    "historical_dpo_updates": 8,
+    "new_common_bootstrap_updates": 0,
+    "pair_presentations": 16,
+    "generation_calls": 16,
+    "scoring_forwards": 16,
+    "native_dpo_policy_forwards": 32,
+    "native_dpo_reference_forwards": 8,
+    "native_dpo_backwards": 32,
+    "native_dpo_optimizer_calls": 8,
+    "sft_forward_calls_structural": 4,
+    "sft_backward_calls_structural": 4,
+    "generation_forwards_structural": 16,
+    "training_forwards_mixed": 44,
+    "training_forward_limit": 68,
+    "training_backwards_mixed": 36,
+    "training_backward_limit": 36,
+    "all_forwards_mixed": 76
+  },
+  "rows": [
+    {
+      "arm": "A",
+      "id": "T1",
+      "kind": "TRAIN_RETENTION",
+      "prompt": "C# result sign: 9-4 =",
+      "gold": "+",
+      "before_answer": "+",
+      "after_answer": "+",
+      "historical_after_answer": "+",
+      "before_correct": true,
+      "after_correct": true,
+      "before_log_gold": -1.3478642,
+      "after_log_gold": -1.3449564,
+      "delta_log_gold": 0.002907800000000016,
+      "before_gold_margin": 1.8612363,
+      "after_gold_margin": 1.8677185,
+      "delta_gold_margin": 0.0064821999999999935,
+      "historical_after_log_gold": -1.3401961,
+      "historical_after_gold_margin": 1.8790083000000002,
+      "new_minus_historical_log_gold": -0.004760300000000051,
+      "new_minus_historical_gold_margin": -0.011289800000000128
+    },
+    {
+      "arm": "A",
+      "id": "T2",
+      "kind": "TRAIN_RETENTION",
+      "prompt": "C# result sign: 4-9 =",
+      "gold": "-",
+      "before_answer": "+",
+      "after_answer": "+",
+      "historical_after_answer": "+",
+      "before_correct": false,
+      "after_correct": false,
+      "before_log_gold": -2.4280252,
+      "after_log_gold": -2.4297233,
+      "delta_log_gold": -0.0016981000000000357,
+      "before_gold_margin": -0.19842625,
+      "after_gold_margin": -0.19067383,
+      "delta_gold_margin": 0.00775242000000001,
+      "historical_after_log_gold": -2.433178,
+      "historical_after_gold_margin": -0.18273260000000002,
+      "new_minus_historical_log_gold": 0.0034546999999998107,
+      "new_minus_historical_gold_margin": -0.007941229999999966
+    },
+    {
+      "arm": "A",
+      "id": "E1",
+      "kind": "EXAM",
+      "prompt": "C# result sign: 8-3 =",
+      "gold": "+",
+      "before_answer": "-",
+      "after_answer": "-",
+      "historical_after_answer": "-",
+      "before_correct": false,
+      "after_correct": false,
+      "before_log_gold": -3.05016,
+      "after_log_gold": -3.0616238,
+      "delta_log_gold": -0.011463800000000024,
+      "before_gold_margin": -0.47885656,
+      "after_gold_margin": -0.48585534,
+      "delta_gold_margin": -0.006998780000000038,
+      "historical_after_log_gold": -3.0769408,
+      "historical_after_gold_margin": -0.4945805000000001,
+      "new_minus_historical_log_gold": 0.015317000000000025,
+      "new_minus_historical_gold_margin": 0.008725160000000065
+    },
+    {
+      "arm": "A",
+      "id": "E2",
+      "kind": "EXAM",
+      "prompt": "C# result sign: 3-8 =",
+      "gold": "-",
+      "before_answer": "-",
+      "after_answer": "-",
+      "historical_after_answer": "-",
+      "before_correct": true,
+      "after_correct": true,
+      "before_log_gold": -2.5475588,
+      "after_log_gold": -2.551663,
+      "delta_log_gold": -0.004104200000000002,
+      "before_gold_margin": 0.38618255,
+      "after_gold_margin": 0.39344144,
+      "delta_gold_margin": 0.007258889999999962,
+      "historical_after_log_gold": -2.5579062,
+      "historical_after_gold_margin": 0.4021781999999998,
+      "new_minus_historical_log_gold": 0.006243200000000115,
+      "new_minus_historical_gold_margin": -0.008736759999999844
+    },
+    {
+      "arm": "B",
+      "id": "T1",
+      "kind": "TRAIN_RETENTION",
+      "prompt": "C# result sign: 9-4 =",
+      "gold": "+",
+      "before_answer": "+",
+      "after_answer": "+",
+      "historical_after_answer": "+",
+      "before_correct": true,
+      "after_correct": true,
+      "before_log_gold": -1.3478642,
+      "after_log_gold": -1.3247919,
+      "delta_log_gold": 0.023072300000000157,
+      "before_gold_margin": 1.8612363,
+      "after_gold_margin": 1.896822,
+      "delta_gold_margin": 0.03558569999999994,
+      "historical_after_log_gold": -1.3200488,
+      "historical_after_gold_margin": 1.9082718,
+      "new_minus_historical_log_gold": -0.0047431,
+      "new_minus_historical_gold_margin": -0.011449800000000065
+    },
+    {
+      "arm": "B",
+      "id": "T2",
+      "kind": "TRAIN_RETENTION",
+      "prompt": "C# result sign: 4-9 =",
+      "gold": "-",
+      "before_answer": "+",
+      "after_answer": "+",
+      "historical_after_answer": "+",
+      "before_correct": false,
+      "after_correct": false,
+      "before_log_gold": -2.4280252,
+      "after_log_gold": -2.404645,
+      "delta_log_gold": 0.023380200000000073,
+      "before_gold_margin": -0.19842625,
+      "after_gold_margin": -0.16405678,
+      "delta_gold_margin": 0.034369469999999985,
+      "historical_after_log_gold": -2.4081535,
+      "historical_after_gold_margin": -0.15602870000000024,
+      "new_minus_historical_log_gold": 0.0035085000000001365,
+      "new_minus_historical_gold_margin": -0.008028079999999771
+    },
+    {
+      "arm": "B",
+      "id": "E1",
+      "kind": "EXAM",
+      "prompt": "C# result sign: 8-3 =",
+      "gold": "+",
+      "before_answer": "-",
+      "after_answer": "-",
+      "historical_after_answer": "-",
+      "before_correct": false,
+      "after_correct": false,
+      "before_log_gold": -3.05016,
+      "after_log_gold": -3.0612555,
+      "delta_log_gold": -0.011095500000000147,
+      "before_gold_margin": -0.47885656,
+      "after_gold_margin": -0.50378704,
+      "delta_gold_margin": -0.024930479999999977,
+      "historical_after_log_gold": -3.076536,
+      "historical_after_gold_margin": -0.5123932999999998,
+      "new_minus_historical_log_gold": 0.015280499999999808,
+      "new_minus_historical_gold_margin": 0.008606259999999866
+    },
+    {
+      "arm": "B",
+      "id": "E2",
+      "kind": "EXAM",
+      "prompt": "C# result sign: 3-8 =",
+      "gold": "-",
+      "before_answer": "-",
+      "after_answer": "-",
+      "historical_after_answer": "-",
+      "before_correct": true,
+      "after_correct": true,
+      "before_log_gold": -2.5475588,
+      "after_log_gold": -2.5303288,
+      "delta_log_gold": 0.01723000000000008,
+      "before_gold_margin": 0.38618255,
+      "after_gold_margin": 0.41110325,
+      "delta_gold_margin": 0.024920699999999962,
+      "historical_after_log_gold": -2.536684,
+      "historical_after_gold_margin": 0.41975019999999974,
+      "new_minus_historical_log_gold": 0.006355200000000227,
+      "new_minus_historical_gold_margin": -0.008646949999999765
+    }
+  ],
+  "dpo_input_state_metrics": [
+    {
+      "arm": "A",
+      "input_optimizer_step": 400,
+      "output_checkpoint_step": 401,
+      "loss": 0.75090945,
+      "chosen_reward": 0,
+      "rejected_reward": 0,
+      "reward_margin": 0,
+      "reference_relative_pair_improvement_rate": 0,
+      "scope": "pre-update inputs; not generated-answer correctness",
+      "timing": {
+        "Step": 401,
+        "Outcome": "RETURNED",
+        "ElapsedMilliseconds": 525.5141,
+        "VectorBatchesCompleted": 2,
+        "ReferenceForward": {
+          "StartedCalls": 4,
+          "CompletedCalls": 4,
+          "CompletedMilliseconds": 77.1477,
+          "IncompleteCalls": 0
+        },
+        "PolicyForward": {
+          "StartedCalls": 4,
+          "CompletedCalls": 4,
+          "CompletedMilliseconds": 77.7411,
+          "IncompleteCalls": 0
+        },
+        "Backward": {
+          "StartedCalls": 4,
+          "CompletedCalls": 4,
+          "CompletedMilliseconds": 100.5811,
+          "IncompleteCalls": 0
+        },
+        "ApplyOptimizer": {
+          "StartedCalls": 1,
+          "CompletedCalls": 1,
+          "CompletedMilliseconds": 15.1735,
+          "IncompleteCalls": 0
+        }
+      }
+    },
+    {
+      "arm": "A",
+      "input_optimizer_step": 401,
+      "output_checkpoint_step": 402,
+      "loss": 0.7508546,
+      "chosen_reward": 1.1467933E-05,
+      "rejected_reward": -8.980036E-05,
+      "reward_margin": 0.00010126829,
+      "reference_relative_pair_improvement_rate": 1,
+      "scope": "pre-update inputs; not generated-answer correctness",
+      "timing": {
+        "Step": 402,
+        "Outcome": "RETURNED",
+        "ElapsedMilliseconds": 319.42510000000004,
+        "VectorBatchesCompleted": 2,
+        "ReferenceForward": {
+          "StartedCalls": 0,
+          "CompletedCalls": 0,
+          "CompletedMilliseconds": null,
+          "IncompleteCalls": 0
+        },
+        "PolicyForward": {
+          "StartedCalls": 4,
+          "CompletedCalls": 4,
+          "CompletedMilliseconds": 55.1103,
+          "IncompleteCalls": 0
+        },
+        "Backward": {
+          "StartedCalls": 4,
+          "CompletedCalls": 4,
+          "CompletedMilliseconds": 85.04010000000001,
+          "IncompleteCalls": 0
+        },
+        "ApplyOptimizer": {
+          "StartedCalls": 1,
+          "CompletedCalls": 1,
+          "CompletedMilliseconds": 8.2088,
+          "IncompleteCalls": 0
+        }
+      }
+    },
+    {
+      "arm": "A",
+      "input_optimizer_step": 402,
+      "output_checkpoint_step": 403,
+      "loss": 0.750767,
+      "chosen_reward": 2.6112797E-05,
+      "rejected_reward": -0.00023695231,
+      "reward_margin": 0.0002630651,
+      "reference_relative_pair_improvement_rate": 1,
+      "scope": "pre-update inputs; not generated-answer correctness",
+      "timing": {
+        "Step": 403,
+        "Outcome": "RETURNED",
+        "ElapsedMilliseconds": 391.1485,
+        "VectorBatchesCompleted": 2,
+        "ReferenceForward": {
+          "StartedCalls": 0,
+          "CompletedCalls": 0,
+          "CompletedMilliseconds": null,
+          "IncompleteCalls": 0
+        },
+        "PolicyForward": {
+          "StartedCalls": 4,
+          "CompletedCalls": 4,
+          "CompletedMilliseconds": 93.54090000000001,
+          "IncompleteCalls": 0
+        },
+        "Backward": {
+          "StartedCalls": 4,
+          "CompletedCalls": 4,
+          "CompletedMilliseconds": 87.0905,
+          "IncompleteCalls": 0
+        },
+        "ApplyOptimizer": {
+          "StartedCalls": 1,
+          "CompletedCalls": 1,
+          "CompletedMilliseconds": 14.8039,
+          "IncompleteCalls": 0
+        }
+      }
+    },
+    {
+      "arm": "A",
+      "input_optimizer_step": 403,
+      "output_checkpoint_step": 404,
+      "loss": 0.750655,
+      "chosen_reward": 4.2760374E-05,
+      "rejected_reward": -0.00042705535,
+      "reward_margin": 0.00046981574,
+      "reference_relative_pair_improvement_rate": 1,
+      "scope": "pre-update inputs; not generated-answer correctness",
+      "timing": {
+        "Step": 404,
+        "Outcome": "RETURNED",
+        "ElapsedMilliseconds": 1134.3177,
+        "VectorBatchesCompleted": 2,
+        "ReferenceForward": {
+          "StartedCalls": 0,
+          "CompletedCalls": 0,
+          "CompletedMilliseconds": null,
+          "IncompleteCalls": 0
+        },
+        "PolicyForward": {
+          "StartedCalls": 4,
+          "CompletedCalls": 4,
+          "CompletedMilliseconds": 221.6857,
+          "IncompleteCalls": 0
+        },
+        "Backward": {
+          "StartedCalls": 4,
+          "CompletedCalls": 4,
+          "CompletedMilliseconds": 343.1019,
+          "IncompleteCalls": 0
+        },
+        "ApplyOptimizer": {
+          "StartedCalls": 1,
+          "CompletedCalls": 1,
+          "CompletedMilliseconds": 129.2374,
+          "IncompleteCalls": 0
+        }
+      }
+    },
+    {
+      "arm": "B",
+      "input_optimizer_step": 404,
+      "output_checkpoint_step": 405,
+      "loss": 0.74940836,
+      "chosen_reward": 0.002260703,
+      "rejected_reward": -0.0005125165,
+      "reward_margin": 0.0027732193,
+      "reference_relative_pair_improvement_rate": 1,
+      "scope": "pre-update inputs; not generated-answer correctness",
+      "timing": {
+        "Step": 405,
+        "Outcome": "RETURNED",
+        "ElapsedMilliseconds": 398.6472,
+        "VectorBatchesCompleted": 2,
+        "ReferenceForward": {
+          "StartedCalls": 4,
+          "CompletedCalls": 4,
+          "CompletedMilliseconds": 62.9106,
+          "IncompleteCalls": 0
+        },
+        "PolicyForward": {
+          "StartedCalls": 4,
+          "CompletedCalls": 4,
+          "CompletedMilliseconds": 92.76440000000001,
+          "IncompleteCalls": 0
+        },
+        "Backward": {
+          "StartedCalls": 4,
+          "CompletedCalls": 4,
+          "CompletedMilliseconds": 26.153200000000002,
+          "IncompleteCalls": 0
+        },
+        "ApplyOptimizer": {
+          "StartedCalls": 1,
+          "CompletedCalls": 1,
+          "CompletedMilliseconds": 48.5461,
+          "IncompleteCalls": 0
+        }
+      }
+    },
+    {
+      "arm": "B",
+      "input_optimizer_step": 405,
+      "output_checkpoint_step": 406,
+      "loss": 0.74935246,
+      "chosen_reward": 0.0022727074,
+      "rejected_reward": -0.00060389045,
+      "reward_margin": 0.0028765977,
+      "reference_relative_pair_improvement_rate": 1,
+      "scope": "pre-update inputs; not generated-answer correctness",
+      "timing": {
+        "Step": 406,
+        "Outcome": "RETURNED",
+        "ElapsedMilliseconds": 246.64030000000002,
+        "VectorBatchesCompleted": 2,
+        "ReferenceForward": {
+          "StartedCalls": 0,
+          "CompletedCalls": 0,
+          "CompletedMilliseconds": null,
+          "IncompleteCalls": 0
+        },
+        "PolicyForward": {
+          "StartedCalls": 4,
+          "CompletedCalls": 4,
+          "CompletedMilliseconds": 25.140500000000003,
+          "IncompleteCalls": 0
+        },
+        "Backward": {
+          "StartedCalls": 4,
+          "CompletedCalls": 4,
+          "CompletedMilliseconds": 23.8764,
+          "IncompleteCalls": 0
+        },
+        "ApplyOptimizer": {
+          "StartedCalls": 1,
+          "CompletedCalls": 1,
+          "CompletedMilliseconds": 11.0774,
+          "IncompleteCalls": 0
+        }
+      }
+    },
+    {
+      "arm": "B",
+      "input_optimizer_step": 406,
+      "output_checkpoint_step": 407,
+      "loss": 0.74926317,
+      "chosen_reward": 0.0022877932,
+      "rejected_reward": -0.00075381994,
+      "reward_margin": 0.0030416134,
+      "reference_relative_pair_improvement_rate": 1,
+      "scope": "pre-update inputs; not generated-answer correctness",
+      "timing": {
+        "Step": 407,
+        "Outcome": "RETURNED",
+        "ElapsedMilliseconds": 257.8838,
+        "VectorBatchesCompleted": 2,
+        "ReferenceForward": {
+          "StartedCalls": 0,
+          "CompletedCalls": 0,
+          "CompletedMilliseconds": null,
+          "IncompleteCalls": 0
+        },
+        "PolicyForward": {
+          "StartedCalls": 4,
+          "CompletedCalls": 4,
+          "CompletedMilliseconds": 28.465,
+          "IncompleteCalls": 0
+        },
+        "Backward": {
+          "StartedCalls": 4,
+          "CompletedCalls": 4,
+          "CompletedMilliseconds": 21.445700000000002,
+          "IncompleteCalls": 0
+        },
+        "ApplyOptimizer": {
+          "StartedCalls": 1,
+          "CompletedCalls": 1,
+          "CompletedMilliseconds": 8.2463,
+          "IncompleteCalls": 0
+        }
+      }
+    },
+    {
+      "arm": "B",
+      "input_optimizer_step": 407,
+      "output_checkpoint_step": 408,
+      "loss": 0.74914956,
+      "chosen_reward": 0.0023046494,
+      "rejected_reward": -0.000947094,
+      "reward_margin": 0.0032517435,
+      "reference_relative_pair_improvement_rate": 1,
+      "scope": "pre-update inputs; not generated-answer correctness",
+      "timing": {
+        "Step": 408,
+        "Outcome": "RETURNED",
+        "ElapsedMilliseconds": 349.8062,
+        "VectorBatchesCompleted": 2,
+        "ReferenceForward": {
+          "StartedCalls": 0,
+          "CompletedCalls": 0,
+          "CompletedMilliseconds": null,
+          "IncompleteCalls": 0
+        },
+        "PolicyForward": {
+          "StartedCalls": 4,
+          "CompletedCalls": 4,
+          "CompletedMilliseconds": 120.68270000000001,
+          "IncompleteCalls": 0
+        },
+        "Backward": {
+          "StartedCalls": 4,
+          "CompletedCalls": 4,
+          "CompletedMilliseconds": 47.9803,
+          "IncompleteCalls": 0
+        },
+        "ApplyOptimizer": {
+          "StartedCalls": 1,
+          "CompletedCalls": 1,
+          "CompletedMilliseconds": 9.992,
+          "IncompleteCalls": 0
+        }
+      }
+    }
+  ],
+  "cost": {
+    "authoritative_sft_window": {
+      "wall_ms": 993.9141,
+      "cpu_ms": 437.5,
+      "allocated_bytes": 26700784,
+      "scope": "four SFT calls plus per-step state persistence/readback; not the training kernel alone"
+    },
+    "legacy_sft_cost_fields": "metrics.cost.wall_ms_arm_b_sft, wall_ms_arm_b_sft_measured and wall_ms_arm_b_sft_unknown_reason are stale for this run; use sft_cost, including persistence/readback",
+    "total": {
+      "wall_ms_total": 10143.9147,
+      "cpu_ms_total": 3562.5,
+      "peak_working_set_bytes": 74874880,
+      "wall_ms_arm_a_training": 3759.4371,
+      "wall_ms_arm_b_dpo": 1582.1099
+    },
+    "historical_total": {
+      "wall_ms_total": 7303.4098,
+      "cpu_ms_total": 3828.125,
+      "peak_working_set_bytes": 66322432,
+      "wall_ms_arm_a_training": 2765.5887,
+      "wall_ms_arm_b_sft": null,
+      "wall_ms_arm_b_sft_note": "не измерено: отдельный секундомер четырёх обычных уроков в этом прогоне не включался, поле записалось нулём по умолчанию и исправлено на null; по отметкам журнала этап уложился в одну секунду, опыт ради одного числа не повторялся",
+      "wall_ms_arm_b_dpo": 1386.5887,
+      "wall_ms_comparability_note": "время плеча A включает первый прогрев кода и поэтому НЕ сопоставимо со временем плеча B напрямую; отдельного контроля порядка запуска не было, причина разницы не установлена"
+    },
+    "wall_change_percent": 38.89285933263664,
+    "cpu_change_percent": -6.938775510204087,
+    "peak_change_percent": 12.895256916996045,
+    "comparability": "single sequential run, changed instrumentation; no speed claim",
+    "dpo_step_allocated_bytes_sum": 109560800,
+    "sft_allocated_bytes_inclusive": 26700784
+  },
+  "rng": {
+    "donor_topology": "96829954a8fec676965d4d845aafdee407dd75172e5093344a08f1028232f699",
+    "donor_lora_configuration": "5fd70f9b39b0e936eba429f9e922a1d1ca22e0470f0a3e0aa2d610d56bfc4ad1",
+    "states": [
+      {
+        "state": "state-A400",
+        "entries_equal_donor": true,
+        "algorithm_equal_donor": true,
+        "format_equal_donor": true,
+        "random_state_step": 400,
+        "topology_sha256": "9d2cf5531adf663ba3c2ae80d74cac7572d61000467036eb7e4a06de49aef22e",
+        "lora_configuration_sha256": "5e0a655afb2974c2e46d12c3b2487d98b9c64ae396a74357db200529dc4f64bc",
+        "container_identity_equal_donor": false
+      },
+      {
+        "state": "state-B400",
+        "entries_equal_donor": true,
+        "algorithm_equal_donor": true,
+        "format_equal_donor": true,
+        "random_state_step": 400,
+        "topology_sha256": "9d2cf5531adf663ba3c2ae80d74cac7572d61000467036eb7e4a06de49aef22e",
+        "lora_configuration_sha256": "5e0a655afb2974c2e46d12c3b2487d98b9c64ae396a74357db200529dc4f64bc",
+        "container_identity_equal_donor": false
+      },
+      {
+        "state": "state-B401",
+        "entries_equal_donor": true,
+        "algorithm_equal_donor": true,
+        "format_equal_donor": true,
+        "random_state_step": 401,
+        "topology_sha256": "9d2cf5531adf663ba3c2ae80d74cac7572d61000467036eb7e4a06de49aef22e",
+        "lora_configuration_sha256": "5e0a655afb2974c2e46d12c3b2487d98b9c64ae396a74357db200529dc4f64bc",
+        "container_identity_equal_donor": false
+      },
+      {
+        "state": "state-B402",
+        "entries_equal_donor": true,
+        "algorithm_equal_donor": true,
+        "format_equal_donor": true,
+        "random_state_step": 402,
+        "topology_sha256": "9d2cf5531adf663ba3c2ae80d74cac7572d61000467036eb7e4a06de49aef22e",
+        "lora_configuration_sha256": "5e0a655afb2974c2e46d12c3b2487d98b9c64ae396a74357db200529dc4f64bc",
+        "container_identity_equal_donor": false
+      },
+      {
+        "state": "state-B403",
+        "entries_equal_donor": true,
+        "algorithm_equal_donor": true,
+        "format_equal_donor": true,
+        "random_state_step": 403,
+        "topology_sha256": "9d2cf5531adf663ba3c2ae80d74cac7572d61000467036eb7e4a06de49aef22e",
+        "lora_configuration_sha256": "5e0a655afb2974c2e46d12c3b2487d98b9c64ae396a74357db200529dc4f64bc",
+        "container_identity_equal_donor": false
+      },
+      {
+        "state": "state-B404",
+        "entries_equal_donor": true,
+        "algorithm_equal_donor": true,
+        "format_equal_donor": true,
+        "random_state_step": 404,
+        "topology_sha256": "9d2cf5531adf663ba3c2ae80d74cac7572d61000467036eb7e4a06de49aef22e",
+        "lora_configuration_sha256": "5e0a655afb2974c2e46d12c3b2487d98b9c64ae396a74357db200529dc4f64bc",
+        "container_identity_equal_donor": false
+      }
+    ],
+    "conclusion": "Same adapter domains, initialization seeds, dropout seeds and cursor values; container identities changed. Native API does not require replacement. Literal card conformance remains open.",
+    "post_run_native_handoff_verification_run": false
+  },
+  "open_remarks": [
+    "RNG identity relabel requires separate reviewed repair/readback; do not retrain",
+    "Legacy SFT cost fields contradict the measured sft_cost block",
+    "Metric-definition source labels still mention attempt-0001; current numerical source is the current-run files listed above",
+    "run.log lost Cyrillic:1175 question marks,0 Cyrillic; JSON evidence preserves prompts/answers",
+    "No independent reviewer packet before this execution report; parent source/evidence reading is not a separate reviewer"
+  ],
+  "raw_overwritten": false,
+  "new_model_calls_during_readout_analysis": 0,
+  "step_number_conventions": {
+    "legacy_dpo_step_metrics_Step": "metrics.arm_a/arm_b.dpo_step_metrics.Step is local ordinal 1..4",
+    "native_Metrics_Step": "dpo_observations.observation.Metrics.Step is absolute output/update step A401..404 or B405..408",
+    "metrics_state": "Loss/chosen/rejected/reward margin/relative improvement describe InputOptimizerStep A400..403 or B404..407",
+    "checkpoint_state": "saved policy/optimizer/random states describe OutputOptimizerStep A401..404 or B405..408"
+  }
+}

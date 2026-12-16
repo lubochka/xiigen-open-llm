@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Experimental full copy of 04.TrainingLoop. The assembly name stays identical to the original, otherwise the prebuilt boundary assemblies cannot bind to it. -->
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>TrainingLoop</AssemblyName>
+    <RootNamespace>TrainingLoop</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <OutputPath>$(N61HostRoot)/libbin/$(Variant)/$(MSBuildProjectName)/Release/net9.0/</OutputPath>
+    <!-- Transitive discovery is off on purpose: the prebuilt boundary folder also contains the
+         original TrainingLoop, DPO and ContinuousLearning assemblies that this experiment replaces,
+         and resolving them would collide with the libraries built here. -->
+    <_FindDependencies>false</_FindDependencies>
+  </PropertyGroup>
+
+  <Import Project="$(N61HostRoot)/Sources.TrainingLoop.props" />
+  <Import Project="$(N61HostRoot)/References.props" />
+
+</Project>

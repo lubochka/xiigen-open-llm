@@ -1,0 +1,47 @@
+{
+  "experiment": "P02-PRIMARY-01",
+  "repair": "optimizer and RNG handoff",
+  "bundle": "C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/_shared-learned-starts/h64-rms-row/v1",
+  "start": "A/B400; B SFT400\u2192404; A DPO400\u2192404; B DPO404\u2192408; reference A/B = S0",
+  "sft": {
+    "lr": 0.001,
+    "decay": 0,
+    "clip": 1,
+    "schedule": [
+      "T1",
+      "T2",
+      "T1",
+      "T2"
+    ],
+    "loss": "full next-token sequence"
+  },
+  "dpo": {
+    "lr": 1E-05,
+    "beta": 0.1,
+    "beta1": 0.9,
+    "beta2": 0.95,
+    "epsilon": 1E-08,
+    "decay": 0.01,
+    "clipping": "none",
+    "objective": "response sum"
+  },
+  "budget": {
+    "sft": 4,
+    "dpo": 8,
+    "pairs": 16,
+    "generation": 16,
+    "scoring": 16,
+    "train_forward_limit": 68,
+    "train_backward_limit": 36
+  },
+  "reader": {
+    "max_new_tokens": 1,
+    "temperature": 0,
+    "top_k": 0,
+    "top_p": 1,
+    "eos": null
+  },
+  "command": "pwsh -NoProfile -File C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/P0201/Run-Experiment.ps1 -RunHost",
+  "source_manifest": "C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/P0201/results/optimizer-handoff-repair-2026-10-28/source-manifest.json",
+  "utc": "2026-10-28T10:03:39.4781446+00:00"
+}

@@ -1,0 +1,62 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The isolated owner of the experiment "a rare class and the denominator of a score"
+       (card number 77, the subcase number 77.1, the passport in force
+       P77-PRIMARY-01). The domain of the training is trust in a source of C# code.
+
+       The question of the experiment in simple words. The unit learns to distinguish a source of code
+       that can be trusted from a source that cannot. In
+       the training set the lowest level of trust (the label LOW) has exactly one
+       example, while the check sample has no such examples at all. Therefore the common
+       accuracy number on the check sample says nothing about the rare
+       level: it simply is not part of the denominator. The only factor of the experiment is
+       the panel of the report:
+         arm A (THE PRESENT READING) shows the original check sample;
+         arm B (THE PROPOSAL)   additionally shows a separate panel
+                 of the rare class, that is, makes the rare class measurable.
+       The training pass, the table of vectors, the order of the neighbours and the outputs themselves are
+       SHARED by both arms. Percentages of different panels are not subtracted from one another.
+
+       What exactly is trained: the trainable memory of the unit, a table of vectors
+       of features and labels of trust (13 training rows), which is built by the
+       extracted training pass and read by a vote of the five nearest
+       neighbours. A neural network, low-rank overlays, an optimizer and
+       a text tokenizer ARE NOT USED in this experiment (not zero but exactly
+       not applicable).
+
+       There is ONE training dose for the whole experiment: one training pass on 13 rows.
+       Both reading arms get ONE and the same frozen table and THE SAME
+       nine outputs. There are zero updates that belong to a separate arm.
+
+       Why there is no reference to the product project 35.ExperimentsV2. The passport
+       requires mechanically extracting the building of the vector and the vote of five
+       neighbours into a limited "training/reading" seam. In the product code these are
+       closed (private) members inside the method Run, they cannot be called from outside.
+       Therefore the seam is an exact mechanical copy, and the provenance is pinned
+       by hashes and line numbers in the file source-pins.txt. This project does not change the product sources,
+       the product tests and the past results. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>P7701Experiment</AssemblyName>
+    <RootNamespace>P7701Experiment</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <InvariantGlobalization>false</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The program of the experiment and three narrow adapters: an exact copy of splitting
+         the set by classes, an exact copy of the "training/reading" seam (building
+         the vector plus the vote of five neighbours) and the panel of the report, the very
+         only factor that distinguishes arm A from arm B. -->
+    <Compile Include="$(MSBuildThisFileDirectory)Program.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)src/P7701StratifiedSplitSeam.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)src/P7701TrustSeam.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)src/P7701RareClassPanelReport.cs" />
+  </ItemGroup>
+
+</Project>

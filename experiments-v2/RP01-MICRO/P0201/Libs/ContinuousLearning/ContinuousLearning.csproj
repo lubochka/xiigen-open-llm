@@ -1,0 +1,43 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The local copy of continuous learning for experiment P02-PRIMARY-01.
+       The assembly name must be exactly ContinuousLearning: only in this way does the friend declaration
+       in the copy of preference training open the internal members to this assembly. -->
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>ContinuousLearning</AssemblyName>
+    <RootNamespace>ContinuousLearning</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <OutputPath>$(P0201HostRoot)/libbin/$(MSBuildProjectName)/Release/net9.0/</OutputPath>
+    <_FindDependencies>false</_FindDependencies>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="$(MSBuildThisFileDirectory)../TensorCore/TensorCore.csproj" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)../TransformerModel/TransformerModel.csproj" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)../TrainingLoop/TrainingLoop.csproj" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)../DPO/DPO.csproj" />
+  </ItemGroup>
+
+  <!-- The friend declarations of the product are preserved verbatim; there is no new friend for the host. -->
+  <ItemGroup>
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
+      <_Parameter1>42.ProjectWikiDomain</_Parameter1>
+    </AssemblyAttribute>
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
+      <_Parameter1>27.TranslationDomain</_Parameter1>
+    </AssemblyAttribute>
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
+      <_Parameter1>TrainableRouter</_Parameter1>
+    </AssemblyAttribute>
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
+      <_Parameter1>LlmFromScratch.Tests</_Parameter1>
+    </AssemblyAttribute>
+  </ItemGroup>
+
+  <Import Project="$(P0201HostRoot)/Sources.ContinuousLearning.props" />
+
+</Project>

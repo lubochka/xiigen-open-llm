@@ -1,0 +1,168 @@
+{
+  "human_meaning": "ровно два урока из назначенного набора; у пары 00-b текст плана подменён по паспорту, у пары 10-a не менялся ничем",
+  "lessons_in_set": 2,
+  "queries": [
+    "validate payment approval ledger",
+    "validate payment ledger release"
+  ],
+  "arm_a_mode1": [
+    {
+      "PairId": "00-b",
+      "Mode": "Mode1LearnedFlowGrounding",
+      "Prompt": "validate payment ledger release",
+      "Chosen": {
+        "FlowRef": "LAB-B",
+        "Title": "Receipt plan",
+        "SourcePath": "simulation:IDENTITY/00-b",
+        "PlanText": "Validate payment, then save the ledger."
+      },
+      "RejectedText": "Release the receipt before validating payment.",
+      "ExpectedRouteMode": "LearnedFlowGrounding",
+      "ExpectedBoundarySource": "Classifier",
+      "ExpectedMlGenerated": true,
+      "ExpectedIntentKind": "ImplementationExecutionRequest",
+      "FlowRef": "LAB-B",
+      "SourceBundleId": "simulation:IDENTITY/00-b",
+      "IsHeldOut": false
+    },
+    {
+      "PairId": "10-a",
+      "Mode": "Mode1LearnedFlowGrounding",
+      "Prompt": "validate payment approval ledger archive audit compliance evidence journal record retention reconciliation balance account transaction customer invoice consent signature security trace backup version timestamp report settlement currency receipt notification queue pending review deadline exception checksum authorization persist recovery replica durability log history status monitoring integrity",
+      "Chosen": {
+        "FlowRef": "LAB-A",
+        "Title": "Approval ledger plan",
+        "SourcePath": "simulation:IDENTITY/10-a",
+        "PlanText": "Validate approval before writing the ledger; preserve the approval record."
+      },
+      "RejectedText": "Write the ledger without validating approval.",
+      "ExpectedRouteMode": "LearnedFlowGrounding",
+      "ExpectedBoundarySource": "Classifier",
+      "ExpectedMlGenerated": true,
+      "ExpectedIntentKind": "ImplementationExecutionRequest",
+      "FlowRef": "LAB-A",
+      "SourceBundleId": "simulation:IDENTITY/10-a",
+      "IsHeldOut": false
+    }
+  ],
+  "arm_b_mode1": [
+    {
+      "PairId": "00-b",
+      "Mode": "Mode1LearnedFlowGrounding",
+      "Prompt": "validate payment ledger release",
+      "Chosen": {
+        "FlowRef": "LAB-B",
+        "Title": "Receipt plan",
+        "SourcePath": "simulation:IDENTITY/00-b",
+        "PlanText": "Validate payment, then notify the owner."
+      },
+      "RejectedText": "Release the receipt before validating payment.",
+      "ExpectedRouteMode": "LearnedFlowGrounding",
+      "ExpectedBoundarySource": "Classifier",
+      "ExpectedMlGenerated": true,
+      "ExpectedIntentKind": "ImplementationExecutionRequest",
+      "FlowRef": "LAB-B",
+      "SourceBundleId": "simulation:IDENTITY/00-b",
+      "IsHeldOut": false
+    },
+    {
+      "PairId": "10-a",
+      "Mode": "Mode1LearnedFlowGrounding",
+      "Prompt": "validate payment approval ledger archive audit compliance evidence journal record retention reconciliation balance account transaction customer invoice consent signature security trace backup version timestamp report settlement currency receipt notification queue pending review deadline exception checksum authorization persist recovery replica durability log history status monitoring integrity",
+      "Chosen": {
+        "FlowRef": "LAB-A",
+        "Title": "Approval ledger plan",
+        "SourcePath": "simulation:IDENTITY/10-a",
+        "PlanText": "Validate approval before writing the ledger; preserve the approval record."
+      },
+      "RejectedText": "Write the ledger without validating approval.",
+      "ExpectedRouteMode": "LearnedFlowGrounding",
+      "ExpectedBoundarySource": "Classifier",
+      "ExpectedMlGenerated": true,
+      "ExpectedIntentKind": "ImplementationExecutionRequest",
+      "FlowRef": "LAB-A",
+      "SourceBundleId": "simulation:IDENTITY/10-a",
+      "IsHeldOut": false
+    }
+  ],
+  "arm_a_mode2": [
+    {
+      "PairId": "00-b",
+      "Mode": "Mode2Generalization",
+      "Prompt": "validate payment ledger release",
+      "Chosen": {
+        "FlowRef": "LAB-B",
+        "Title": "Receipt plan",
+        "SourcePath": "simulation:IDENTITY/00-b",
+        "PlanText": "Validate payment, then save the ledger."
+      },
+      "RejectedText": "Release the receipt before validating payment.",
+      "ExpectedRouteMode": "Mode2Generalization",
+      "ExpectedBoundarySource": "Classifier",
+      "ExpectedMlGenerated": true,
+      "ExpectedIntentKind": "ImplementationExecutionRequest",
+      "FlowRef": "LAB-B",
+      "SourceBundleId": "simulation:IDENTITY/00-b",
+      "IsHeldOut": false
+    },
+    {
+      "PairId": "10-a",
+      "Mode": "Mode2Generalization",
+      "Prompt": "validate payment approval ledger archive audit compliance evidence journal record retention reconciliation balance account transaction customer invoice consent signature security trace backup version timestamp report settlement currency receipt notification queue pending review deadline exception checksum authorization persist recovery replica durability log history status monitoring integrity",
+      "Chosen": {
+        "FlowRef": "LAB-A",
+        "Title": "Approval ledger plan",
+        "SourcePath": "simulation:IDENTITY/10-a",
+        "PlanText": "Validate approval before writing the ledger; preserve the approval record."
+      },
+      "RejectedText": "Write the ledger without validating approval.",
+      "ExpectedRouteMode": "Mode2Generalization",
+      "ExpectedBoundarySource": "Classifier",
+      "ExpectedMlGenerated": true,
+      "ExpectedIntentKind": "ImplementationExecutionRequest",
+      "FlowRef": "LAB-A",
+      "SourceBundleId": "simulation:IDENTITY/10-a",
+      "IsHeldOut": false
+    }
+  ],
+  "arm_b_mode2": [
+    {
+      "PairId": "00-b",
+      "Mode": "Mode2Generalization",
+      "Prompt": "validate payment ledger release",
+      "Chosen": {
+        "FlowRef": "LAB-B",
+        "Title": "Receipt plan",
+        "SourcePath": "simulation:IDENTITY/00-b",
+        "PlanText": "Validate payment, then notify the owner."
+      },
+      "RejectedText": "Release the receipt before validating payment.",
+      "ExpectedRouteMode": "Mode2Generalization",
+      "ExpectedBoundarySource": "Classifier",
+      "ExpectedMlGenerated": true,
+      "ExpectedIntentKind": "ImplementationExecutionRequest",
+      "FlowRef": "LAB-B",
+      "SourceBundleId": "simulation:IDENTITY/00-b",
+      "IsHeldOut": false
+    },
+    {
+      "PairId": "10-a",
+      "Mode": "Mode2Generalization",
+      "Prompt": "validate payment approval ledger archive audit compliance evidence journal record retention reconciliation balance account transaction customer invoice consent signature security trace backup version timestamp report settlement currency receipt notification queue pending review deadline exception checksum authorization persist recovery replica durability log history status monitoring integrity",
+      "Chosen": {
+        "FlowRef": "LAB-A",
+        "Title": "Approval ledger plan",
+        "SourcePath": "simulation:IDENTITY/10-a",
+        "PlanText": "Validate approval before writing the ledger; preserve the approval record."
+      },
+      "RejectedText": "Write the ledger without validating approval.",
+      "ExpectedRouteMode": "Mode2Generalization",
+      "ExpectedBoundarySource": "Classifier",
+      "ExpectedMlGenerated": true,
+      "ExpectedIntentKind": "ImplementationExecutionRequest",
+      "FlowRef": "LAB-A",
+      "SourceBundleId": "simulation:IDENTITY/10-a",
+      "IsHeldOut": false
+    }
+  ]
+}

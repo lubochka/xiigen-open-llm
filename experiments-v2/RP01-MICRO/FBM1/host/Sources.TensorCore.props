@@ -1,0 +1,20 @@
+<Project>
+  <!-- A copy of the tensor core. The original operations file is excluded; the copy of the selected arm is taken instead of it. -->
+  <ItemGroup>
+    <Compile Include="$(FbmWorkspaceRoot)/src/Common/TensorCore/AssemblyInfo.cs" />
+    <Compile Include="$(FbmWorkspaceRoot)/src/Common/TensorCore/Core/FrozenBroadcastDiagnostics.cs" />
+    <Compile Include="$(FbmWorkspaceRoot)/src/Common/TensorCore/Core/SimdOps.cs" />
+    <Compile Include="$(FbmWorkspaceRoot)/src/Common/TensorCore/Core/Tensor.cs" />
+    <Compile Include="$(FbmWorkspaceRoot)/src/Common/TensorCore/Core/TensorShape.cs" />
+    <Compile Include="$(FbmWorkspaceRoot)/src/Common/TensorCore/Core/TensorStorage.cs" />
+    <Compile Include="$(FbmWorkspaceRoot)/src/Common/TensorCore/Init/Initializers.cs" />
+    <Compile Include="$(FbmWorkspaceRoot)/src/Common/TensorCore/Layers/Dropout.cs" />
+    <Compile Include="$(FbmWorkspaceRoot)/src/Common/TensorCore/Layers/Embedding.cs" />
+    <Compile Include="$(FbmWorkspaceRoot)/src/Common/TensorCore/Layers/Linear.cs" />
+    <Compile Include="$(FbmWorkspaceRoot)/src/Common/TensorCore/Layers/Module.cs" />
+    <Compile Include="$(FbmWorkspaceRoot)/src/Common/TensorCore/Layers/Parameter.cs" />
+    <Compile Include="$(FbmWorkspaceRoot)/src/Common/TensorCore/Randomness/SplitMix64Random.cs" />
+    <!-- The copy of the operations file of the selected arm replaces the original file. -->
+    <Compile Include="$(FbmWorkspaceRoot)/src/$(Variant)/TensorOps.cs" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,66 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The isolated owner of experiment P37-PRIMARY-01, subcase P37.1,
+       the check profile D07 "Choice of intent and route".
+
+       The profile is assigned by the architect of the parent session and not by the block
+       of the passport in force: the passport lists five applicable profiles and assigns
+       none of them, while the measured output here is the choice of a data basket
+       by the router.
+
+       What is checked by one question: if the router of data sets is given
+       a query WITHOUT A SINGLE FEATURE, it has nothing to compare with. Will it
+       give someone's label anyway, and does this label depend simply on the order in which
+       the lessons were put into the memory.
+
+       The unit being checked is the real product router of data
+       sets `AgentAlgorithms.PredicateDatasetRouter`
+       (the file 22.AgentAlgorithms/Context/PredicateDatasetRouter.cs). It
+       is executed FROM THE PRODUCT by a project reference; this experiment does not change
+       the product code.
+
+       A narrow copy of the reading fragment IS NEEDED here and lies in src/: the contrast
+       requires differences of readers A and B inside the reading method itself, while the class
+       is closed (`sealed`), and the memory `_train`, the number of neighbours `_k` and the closeness measure
+       `JaccardDistance` are not accessible from outside. The header of the copy names the source,
+       the date, the fingerprint, what is copied line by line and what is not carried over.
+       The mandatory control of the factor being the only one: the same copy with the OLD
+       behaviour (without the guard of an empty query) on the same instances must
+       match the answer of the product.
+
+       The budget is assigned by the passport and is kept exactly: 6 lessons (two settings
+       of the memory with three lessons each) and 19 predictions (3 cold informative ones plus
+       4 queries × 2 orders of laying × 2 readers). The calls that are neither
+       a lesson nor a prediction of the budget line (readings by the copy
+       with the old behaviour, readings of the closed fields of the memory and of the settings)
+       are listed as a separate group with the reason for each in metrics.json and in
+       the report.
+
+       This experiment does not change the product code, the product tests, the former results and other
+       experiments. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>P3701Experiment</AssemblyName>
+    <RootNamespace>P3701Experiment</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <DebugType>portable</DebugType>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)Program.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)src/P3701EmptyQueryReader.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The real product project. The router is taken from here; its
+         writer of the memory `Train` and its reader `Predict` are executed from
+         the product and not from a copy. -->
+    <ProjectReference Include="C:/Projects/llm_mvp_core/22.AgentAlgorithms/AgentAlgorithms.csproj" />
+  </ItemGroup>
+
+</Project>

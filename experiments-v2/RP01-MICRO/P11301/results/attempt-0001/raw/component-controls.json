@@ -1,0 +1,89 @@
+[
+  {
+    "Name": "честная расписка плеча A",
+    "HumanMutation": "ничего не менялось",
+    "Accepted": true,
+    "ExpectedAccepted": true,
+    "MatchesExpectation": true,
+    "Verdict": {
+      "ReceiptName": "честная расписка плеча A",
+      "Accepted": true,
+      "Findings": []
+    }
+  },
+  {
+    "Name": "честная расписка плеча B",
+    "HumanMutation": "ничего не менялось",
+    "Accepted": true,
+    "ExpectedAccepted": true,
+    "MatchesExpectation": true,
+    "Verdict": {
+      "ReceiptName": "честная расписка плеча B",
+      "Accepted": true,
+      "Findings": []
+    }
+  },
+  {
+    "Name": "не число в составляющей половины признаков",
+    "HumanMutation": "одна составляющая половины признаков заменена на «не число», признак конечности оставлен честным",
+    "Accepted": false,
+    "ExpectedAccepted": false,
+    "MatchesExpectation": true,
+    "Verdict": {
+      "ReceiptName": "расписка с не числом",
+      "Accepted": false,
+      "Findings": [
+        {
+          "Code": "NON_FINITE_COMPONENT_IN_HALF",
+          "Human": "в половине вектора есть не конечная составляющая: уверенный ответ на таком векторе недопустим"
+        },
+        {
+          "Code": "FINITENESS_FLAG_DISAGREES",
+          "Human": "заявленный признак конечности чисел не совпадает с фактическим содержимым расписки"
+        }
+      ]
+    }
+  },
+  {
+    "Name": "заявленный признак не выводится из входа задачи",
+    "HumanMutation": "в расписке строки «review code before implementing change» заявлен признак обратного порядка, которого её вход не даёт",
+    "Accepted": false,
+    "ExpectedAccepted": false,
+    "MatchesExpectation": true,
+    "Verdict": {
+      "ReceiptName": "расписка с признаком не из входа",
+      "Accepted": false,
+      "Findings": [
+        {
+          "Code": "PREDICATE_NOT_DERIVABLE_FROM_INPUT",
+          "Human": "заявленные признаки не совпадают с теми, которые даёт сам вход задачи: из входа следует [ORDER_REVIEW_THEN_EDIT, TOPIC_CODE_CHANGE], в расписке заявлено [ORDER_EDIT_THEN_REVIEW, TOPIC_CODE_CHANGE]"
+        },
+        {
+          "Code": "PREDICATE_SLOT_DISAGREES",
+          "Human": "номера слотов признаков в расписке не совпадают с пересчётом по тем же именам признаков"
+        }
+      ]
+    }
+  },
+  {
+    "Name": "нормированное значение на месте сырой энергии канала",
+    "HumanMutation": "сырые энергии половин заменены их значениями после нормировки: исходная энергия подменена преобразованной",
+    "Accepted": false,
+    "ExpectedAccepted": false,
+    "MatchesExpectation": true,
+    "Verdict": {
+      "ReceiptName": "расписка с подменой сырой энергии",
+      "Accepted": false,
+      "Findings": [
+        {
+          "Code": "RAW_TEXT_ENERGY_DISAGREES",
+          "Human": "сырая энергия канала текста не воспроизводится: в расписке 0.5000003094490001, пересчёт даёт 6406"
+        },
+        {
+          "Code": "RAW_PREDICATE_ENERGY_DISAGREES",
+          "Human": "сырая энергия канала признаков не воспроизводится: в расписке 0.5000003094490001, пересчёт даёт 8"
+        }
+      ]
+    }
+  }
+]

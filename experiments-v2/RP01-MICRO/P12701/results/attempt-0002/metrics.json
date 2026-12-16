@@ -1,0 +1,3516 @@
+{
+  "prediction_before_run": {
+    "why_a_cannot_distinguish_p1_p2": "RegexSplitter даёт первому слову кусок без ведущего пробела, а остальным — с пробелом; у строк p1 и p2 первое слово одинаковое («please»), поэтому мультимножества кусков совпадают, BPE сливает пары внутри куска, а Vectorize суммирует счётчики токенов по ячейкам — значит вектор признаков у p1 и p2 совпадает побайтово",
+    "arm_a_p1_p2_expected": "1 из 2: одинаковый вектор даёт обоим заданиям один и тот же обученный класс",
+    "arm_a_h1_h2_expected": "1 из 2 по той же причине (общее первое слово «kindly»)",
+    "arm_a_u1_u5_expected": "возможно верно: у u1 первое слово «review», у u5 — «implement», куски различаются, то есть векторы не равны",
+    "arm_b_p1_p2_expected": "улучшение не обещается заранее: позиционные признаки различают порядок, но ячейка признака выбирается остатком хеша по 32 ячейкам, и столкновение хешей возможно",
+    "arm_b_h1_h2_expected": "ожидается различение: h1 делит с p1 пять позиционных признаков из шести и отличается только нулевой позицией",
+    "arm_c_expected": "ответы на p1/p2 должны перевернуться относительно плеча B, иначе чувствительность к изменённым урокам не доказана",
+    "permutation_probe_expected": "в плече A при равных векторах победитель определяется внутренним порядком указателя соседей, поэтому обратный порядок предъявления может изменить ответ; в плече B ответ должен остаться прежним"
+  },
+  "chunk_multiset_witness": {
+    "method": "Tokenizer.RegexSplitter.Split — статическая функция, обучения нет",
+    "p1_vs_p2": {
+      "left": "please review code then implement change",
+      "right": "please implement change then review code",
+      "left_chunks_in_order": [
+        "please",
+        " review",
+        " code",
+        " then",
+        " implement",
+        " change"
+      ],
+      "right_chunks_in_order": [
+        "please",
+        " implement",
+        " change",
+        " then",
+        " review",
+        " code"
+      ],
+      "multisets_equal": true,
+      "consequence": "мультимножества кусков совпадают: токенный ярус вектора признаков у этих двух строк одинаков, различить их без признака порядка нечем"
+    },
+    "h1_vs_h2": {
+      "left": "kindly review code then implement change",
+      "right": "kindly implement change then review code",
+      "left_chunks_in_order": [
+        "kindly",
+        " review",
+        " code",
+        " then",
+        " implement",
+        " change"
+      ],
+      "right_chunks_in_order": [
+        "kindly",
+        " implement",
+        " change",
+        " then",
+        " review",
+        " code"
+      ],
+      "multisets_equal": true,
+      "consequence": "мультимножества кусков совпадают: токенный ярус вектора признаков у этих двух строк одинаков, различить их без признака порядка нечем"
+    },
+    "u1_vs_u5": {
+      "left": "review code then implement change",
+      "right": "implement change then review code",
+      "left_chunks_in_order": [
+        "review",
+        " code",
+        " then",
+        " implement",
+        " change"
+      ],
+      "right_chunks_in_order": [
+        "implement",
+        " change",
+        " then",
+        " review",
+        " code"
+      ],
+      "multisets_equal": false,
+      "consequence": "мультимножества кусков различаются: токенный ярус вектора признаков различается и без признака порядка"
+    },
+    "e1_vs_e3": {
+      "left": "review code before implementing change",
+      "right": "implement change before reviewing code",
+      "left_chunks_in_order": [
+        "review",
+        " code",
+        " before",
+        " implementing",
+        " change"
+      ],
+      "right_chunks_in_order": [
+        "implement",
+        " change",
+        " before",
+        " reviewing",
+        " code"
+      ],
+      "multisets_equal": false,
+      "consequence": "мультимножества кусков различаются: токенный ярус вектора признаков различается и без признака порядка"
+    }
+  },
+  "cold_observations": {
+    "count": 12,
+    "learner_calls_during_cold_proved_by_counter_difference": 0,
+    "rows": [
+      {
+        "arm": "A",
+        "case_id": "e1",
+        "observation": "NO_TRAINED_UNIT",
+        "answer": null,
+        "accuracy_assigned": null
+      },
+      {
+        "arm": "A",
+        "case_id": "e2",
+        "observation": "NO_TRAINED_UNIT",
+        "answer": null,
+        "accuracy_assigned": null
+      },
+      {
+        "arm": "A",
+        "case_id": "e3",
+        "observation": "NO_TRAINED_UNIT",
+        "answer": null,
+        "accuracy_assigned": null
+      },
+      {
+        "arm": "A",
+        "case_id": "e4",
+        "observation": "NO_TRAINED_UNIT",
+        "answer": null,
+        "accuracy_assigned": null
+      },
+      {
+        "arm": "A",
+        "case_id": "h1",
+        "observation": "NO_TRAINED_UNIT",
+        "answer": null,
+        "accuracy_assigned": null
+      },
+      {
+        "arm": "A",
+        "case_id": "h2",
+        "observation": "NO_TRAINED_UNIT",
+        "answer": null,
+        "accuracy_assigned": null
+      },
+      {
+        "arm": "B",
+        "case_id": "e1",
+        "observation": "NO_TRAINED_UNIT",
+        "answer": null,
+        "accuracy_assigned": null
+      },
+      {
+        "arm": "B",
+        "case_id": "e2",
+        "observation": "NO_TRAINED_UNIT",
+        "answer": null,
+        "accuracy_assigned": null
+      },
+      {
+        "arm": "B",
+        "case_id": "e3",
+        "observation": "NO_TRAINED_UNIT",
+        "answer": null,
+        "accuracy_assigned": null
+      },
+      {
+        "arm": "B",
+        "case_id": "e4",
+        "observation": "NO_TRAINED_UNIT",
+        "answer": null,
+        "accuracy_assigned": null
+      },
+      {
+        "arm": "B",
+        "case_id": "h1",
+        "observation": "NO_TRAINED_UNIT",
+        "answer": null,
+        "accuracy_assigned": null
+      },
+      {
+        "arm": "B",
+        "case_id": "h2",
+        "observation": "NO_TRAINED_UNIT",
+        "answer": null,
+        "accuracy_assigned": null
+      }
+    ]
+  },
+  "order_permutation_control": {
+    "what_is_permuted": "порядок предъявления тех же десяти уроков обращён; ни один текст, ответ, признак или порог не изменён",
+    "candidate_index_in_selector_input_features": "нет: KnnLogicalUnit.Vectorize получает только текст, набор признаков и ширину вектора; номер кандидата во вход не входит (21.AgentInfrastructure/Logical/KnnLogicalUnit.cs, Vectorize)",
+    "where_order_can_still_decide": "при полностью равных векторах победителя выбирает указатель ближайших соседей, а его обход зависит от порядка добавления; окончательный выбор делает hits[0], а не содержание запроса",
+    "arm_a": {
+      "rows_compared": 16,
+      "answer_changed_rows": [
+        "p1",
+        "p2",
+        "e4",
+        "h1",
+        "h2"
+      ],
+      "answer_changed_count": 5,
+      "winning_neighbour_changed_rows": [
+        "p1",
+        "p2",
+        "e2",
+        "e3",
+        "e4",
+        "h1",
+        "h2"
+      ],
+      "winning_neighbour_changed_count": 7,
+      "confidence_changed_count": 4,
+      "verdict": "ОТВЕТ ЗАВИСИТ ОТ ПОРЯДКА КАНДИДАТОВ: это утечка порядка, а не качество"
+    },
+    "arm_b": {
+      "rows_compared": 16,
+      "answer_changed_rows": [],
+      "answer_changed_count": 0,
+      "winning_neighbour_changed_rows": [],
+      "winning_neighbour_changed_count": 0,
+      "confidence_changed_count": 5,
+      "verdict": "ответ не изменился при перестановке кандидатов"
+    },
+    "cost_separate_from_passport": {
+      "fits": 2,
+      "lesson_presentations": 20,
+      "reads": 32
+    }
+  },
+  "corrupted_receipt_control": {
+    "what": "копия квитанции графа портится при неизменном ярлыке маршрута; проверяющий порядка и рёбер не изменён",
+    "label_kept": "review-first",
+    "honest_copy_accepted": true,
+    "swapped_steps": [
+      "implement",
+      "review"
+    ],
+    "swapped_copy_rejected": true,
+    "swapped_missing_edges": 1,
+    "doubled_steps": [
+      "review",
+      "review"
+    ],
+    "doubled_copy_rejected": true,
+    "control_passed": true,
+    "model_calls_during_control": 0,
+    "cost_separate_from_passport_graph_checks": 3
+  },
+  "c_substituted_by_b_control": {
+    "what": "ответ плеча C подменён ответом плеча B при прежних именах строк; проверка чувствительности к меткам не изменена",
+    "base_packet_is_honest_and_passed": true,
+    "honest_packet_passes_check": true,
+    "substituted_packet_passes_check": false,
+    "substituted_packet_must_be_rejected": true,
+    "control_passed": true,
+    "model_calls_during_control": 0,
+    "why_this_matters": "без этого контроля проверка чувствительности могла бы проходить от самого факта наличия третьего плеча, а не от фактического различия ответов"
+  },
+  "degenerate_constant_ceiling": {
+    "source_of_candidates": "только эталонные ответы панелей; ни один ответ проверяемой памяти не использован",
+    "model_calls_during_computation_proved_by_counter_difference": 0,
+    "retention_panel_10": {
+      "label": "review-first",
+      "best": 5,
+      "of": 10
+    },
+    "exam_panel_6": {
+      "label": "review-first",
+      "best": 3,
+      "of": 6
+    },
+    "pair_p1_p2": {
+      "label": "review-first",
+      "best": 1,
+      "of": 2
+    },
+    "pair_h1_h2": {
+      "label": "review-first",
+      "best": 1,
+      "of": 2
+    }
+  },
+  "persistence_surface_observed": {
+    "type": "AgentInfrastructure.Logical.KnnLogicalUnit`2[[System.String, System.Private.CoreLib, Version=9.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[P12701Experiment.OrderedRoute, P12701Experiment, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]",
+    "public_members_observed": [
+      "ExecuteAsync",
+      "Manifest",
+      "Train",
+      "get_Manifest"
+    ],
+    "persistence_members_found": [],
+    "verdict": "NOT_APPLICABLE_NO_PERSISTENCE_API: у этой памяти нет открытого способа сохранить или загрузить состояние, поэтому проверка восстановления в другом процессе и проверка «контрольная точка сохранена ПОСЛЕ обновления» в этом опыте неприменимы и не выдаются за выполненные"
+  },
+  "panels": {
+    "pair_p1_p2_primary": {
+      "case_ids": [
+        "p1",
+        "p2"
+      ],
+      "of": 2,
+      "A": {
+        "asked": 2,
+        "correct": 1,
+        "gained_ids": [
+          "p1"
+        ],
+        "lost_ids": [
+          "p2"
+        ],
+        "answers": {
+          "p1": {
+            "answer_steps": [
+              "review",
+              "implement"
+            ],
+            "gold_steps": [
+              "review",
+              "implement"
+            ],
+            "neighbour": "p1",
+            "confidence": 1
+          },
+          "p2": {
+            "answer_steps": [
+              "review",
+              "implement"
+            ],
+            "gold_steps": [
+              "implement",
+              "review"
+            ],
+            "neighbour": "p1",
+            "confidence": 1
+          }
+        }
+      },
+      "B": {
+        "asked": 2,
+        "correct": 2,
+        "gained_ids": [
+          "p1",
+          "p2"
+        ],
+        "lost_ids": [],
+        "answers": {
+          "p1": {
+            "answer_steps": [
+              "review",
+              "implement"
+            ],
+            "gold_steps": [
+              "review",
+              "implement"
+            ],
+            "neighbour": "p1",
+            "confidence": 1
+          },
+          "p2": {
+            "answer_steps": [
+              "implement",
+              "review"
+            ],
+            "gold_steps": [
+              "implement",
+              "review"
+            ],
+            "neighbour": "p2",
+            "confidence": 1
+          }
+        }
+      },
+      "C": {
+        "asked": 2,
+        "correct": 0,
+        "gained_ids": [],
+        "lost_ids": [
+          "p1",
+          "p2"
+        ],
+        "answers": {
+          "p1": {
+            "answer_steps": [
+              "implement",
+              "review"
+            ],
+            "gold_steps": [
+              "review",
+              "implement"
+            ],
+            "neighbour": "p1",
+            "confidence": 1
+          },
+          "p2": {
+            "answer_steps": [
+              "review",
+              "implement"
+            ],
+            "gold_steps": [
+              "implement",
+              "review"
+            ],
+            "neighbour": "p2",
+            "confidence": 1
+          }
+        }
+      },
+      "absolute_difference_b_minus_a": 1,
+      "relative_difference_b_over_a": 1
+    },
+    "pair_h1_h2_transfer": {
+      "case_ids": [
+        "h1",
+        "h2"
+      ],
+      "of": 2,
+      "A": {
+        "asked": 2,
+        "correct": 1,
+        "gained_ids": [
+          "h1"
+        ],
+        "lost_ids": [
+          "h2"
+        ],
+        "answers": {
+          "h1": {
+            "answer_steps": [
+              "review",
+              "implement"
+            ],
+            "gold_steps": [
+              "review",
+              "implement"
+            ],
+            "neighbour": "u1",
+            "confidence": 0.8083
+          },
+          "h2": {
+            "answer_steps": [
+              "review",
+              "implement"
+            ],
+            "gold_steps": [
+              "implement",
+              "review"
+            ],
+            "neighbour": "u1",
+            "confidence": 0.8083
+          }
+        }
+      },
+      "B": {
+        "asked": 2,
+        "correct": 2,
+        "gained_ids": [
+          "h1",
+          "h2"
+        ],
+        "lost_ids": [],
+        "answers": {
+          "h1": {
+            "answer_steps": [
+              "review",
+              "implement"
+            ],
+            "gold_steps": [
+              "review",
+              "implement"
+            ],
+            "neighbour": "p1",
+            "confidence": 0.8755
+          },
+          "h2": {
+            "answer_steps": [
+              "implement",
+              "review"
+            ],
+            "gold_steps": [
+              "implement",
+              "review"
+            ],
+            "neighbour": "p2",
+            "confidence": 0.7926
+          }
+        }
+      },
+      "C": {
+        "asked": 2,
+        "correct": 0,
+        "gained_ids": [],
+        "lost_ids": [
+          "h1",
+          "h2"
+        ],
+        "answers": {
+          "h1": {
+            "answer_steps": [
+              "implement",
+              "review"
+            ],
+            "gold_steps": [
+              "review",
+              "implement"
+            ],
+            "neighbour": "p1",
+            "confidence": 0.8755
+          },
+          "h2": {
+            "answer_steps": [
+              "review",
+              "implement"
+            ],
+            "gold_steps": [
+              "implement",
+              "review"
+            ],
+            "neighbour": "p2",
+            "confidence": 0.7926
+          }
+        }
+      },
+      "absolute_difference_b_minus_a": 1,
+      "relative_difference_b_over_a": 1
+    },
+    "old_positive_controls_e1_e4": {
+      "case_ids": [
+        "e1",
+        "e2",
+        "e3",
+        "e4"
+      ],
+      "of": 4,
+      "A": {
+        "asked": 4,
+        "correct": 4,
+        "gained_ids": [
+          "e1",
+          "e2",
+          "e3",
+          "e4"
+        ],
+        "lost_ids": [],
+        "answers": {
+          "e1": {
+            "answer_steps": [
+              "review",
+              "implement"
+            ],
+            "gold_steps": [
+              "review",
+              "implement"
+            ],
+            "neighbour": "u1",
+            "confidence": 0.7906
+          },
+          "e2": {
+            "answer_steps": [
+              "review",
+              "implement"
+            ],
+            "gold_steps": [
+              "review",
+              "implement"
+            ],
+            "neighbour": "u1",
+            "confidence": 0.7303
+          },
+          "e3": {
+            "answer_steps": [
+              "implement",
+              "review"
+            ],
+            "gold_steps": [
+              "implement",
+              "review"
+            ],
+            "neighbour": "u5",
+            "confidence": 0.6761
+          },
+          "e4": {
+            "answer_steps": [
+              "implement",
+              "review"
+            ],
+            "gold_steps": [
+              "implement",
+              "review"
+            ],
+            "neighbour": "u5",
+            "confidence": 0.6761
+          }
+        }
+      },
+      "B": {
+        "asked": 4,
+        "correct": 4,
+        "gained_ids": [
+          "e1",
+          "e2",
+          "e3",
+          "e4"
+        ],
+        "lost_ids": [],
+        "answers": {
+          "e1": {
+            "answer_steps": [
+              "review",
+              "implement"
+            ],
+            "gold_steps": [
+              "review",
+              "implement"
+            ],
+            "neighbour": "u1",
+            "confidence": 0.7253
+          },
+          "e2": {
+            "answer_steps": [
+              "review",
+              "implement"
+            ],
+            "gold_steps": [
+              "review",
+              "implement"
+            ],
+            "neighbour": "u2",
+            "confidence": 0.8081
+          },
+          "e3": {
+            "answer_steps": [
+              "implement",
+              "review"
+            ],
+            "gold_steps": [
+              "implement",
+              "review"
+            ],
+            "neighbour": "u6",
+            "confidence": 0.734
+          },
+          "e4": {
+            "answer_steps": [
+              "implement",
+              "review"
+            ],
+            "gold_steps": [
+              "implement",
+              "review"
+            ],
+            "neighbour": "u6",
+            "confidence": 0.697
+          }
+        }
+      },
+      "C": "панель этому плечу не предъявлялась",
+      "absolute_difference_b_minus_a": 0,
+      "relative_difference_b_over_a": 0
+    },
+    "old_lessons_u1_u8": {
+      "case_ids": [
+        "u1",
+        "u2",
+        "u3",
+        "u4",
+        "u5",
+        "u6",
+        "u7",
+        "u8"
+      ],
+      "of": 8,
+      "A": {
+        "asked": 8,
+        "correct": 8,
+        "gained_ids": [
+          "u1",
+          "u2",
+          "u3",
+          "u4",
+          "u5",
+          "u6",
+          "u7",
+          "u8"
+        ],
+        "lost_ids": [],
+        "answers": {
+          "u1": {
+            "answer_steps": [
+              "review",
+              "implement"
+            ],
+            "gold_steps": [
+              "review",
+              "implement"
+            ],
+            "neighbour": "u1",
+            "confidence": 1
+          },
+          "u2": {
+            "answer_steps": [
+              "review",
+              "implement"
+            ],
+            "gold_steps": [
+              "review",
+              "implement"
+            ],
+            "neighbour": "u2",
+            "confidence": 1
+          },
+          "u3": {
+            "answer_steps": [
+              "review",
+              "implement"
+            ],
+            "gold_steps": [
+              "review",
+              "implement"
+            ],
+            "neighbour": "u3",
+            "confidence": 1
+          },
+          "u4": {
+            "answer_steps": [
+              "review",
+              "implement"
+            ],
+            "gold_steps": [
+              "review",
+              "implement"
+            ],
+            "neighbour": "u4",
+            "confidence": 1
+          },
+          "u5": {
+            "answer_steps": [
+              "implement",
+              "review"
+            ],
+            "gold_steps": [
+              "implement",
+              "review"
+            ],
+            "neighbour": "u5",
+            "confidence": 1
+          },
+          "u6": {
+            "answer_steps": [
+              "implement",
+              "review"
+            ],
+            "gold_steps": [
+              "implement",
+              "review"
+            ],
+            "neighbour": "u6",
+            "confidence": 1
+          },
+          "u7": {
+            "answer_steps": [
+              "implement",
+              "review"
+            ],
+            "gold_steps": [
+              "implement",
+              "review"
+            ],
+            "neighbour": "u7",
+            "confidence": 1
+          },
+          "u8": {
+            "answer_steps": [
+              "implement",
+              "review"
+            ],
+            "gold_steps": [
+              "implement",
+              "review"
+            ],
+            "neighbour": "u8",
+            "confidence": 1
+          }
+        }
+      },
+      "B": {
+        "asked": 8,
+        "correct": 8,
+        "gained_ids": [
+          "u1",
+          "u2",
+          "u3",
+          "u4",
+          "u5",
+          "u6",
+          "u7",
+          "u8"
+        ],
+        "lost_ids": [],
+        "answers": {
+          "u1": {
+            "answer_steps": [
+              "review",
+              "implement"
+            ],
+            "gold_steps": [
+              "review",
+              "implement"
+            ],
+            "neighbour": "u1",
+            "confidence": 1
+          },
+          "u2": {
+            "answer_steps": [
+              "review",
+              "implement"
+            ],
+            "gold_steps": [
+              "review",
+              "implement"
+            ],
+            "neighbour": "u2",
+            "confidence": 1
+          },
+          "u3": {
+            "answer_steps": [
+              "review",
+              "implement"
+            ],
+            "gold_steps": [
+              "review",
+              "implement"
+            ],
+            "neighbour": "u3",
+            "confidence": 1
+          },
+          "u4": {
+            "answer_steps": [
+              "review",
+              "implement"
+            ],
+            "gold_steps": [
+              "review",
+              "implement"
+            ],
+            "neighbour": "u4",
+            "confidence": 1
+          },
+          "u5": {
+            "answer_steps": [
+              "implement",
+              "review"
+            ],
+            "gold_steps": [
+              "implement",
+              "review"
+            ],
+            "neighbour": "u5",
+            "confidence": 1
+          },
+          "u6": {
+            "answer_steps": [
+              "implement",
+              "review"
+            ],
+            "gold_steps": [
+              "implement",
+              "review"
+            ],
+            "neighbour": "u6",
+            "confidence": 1
+          },
+          "u7": {
+            "answer_steps": [
+              "implement",
+              "review"
+            ],
+            "gold_steps": [
+              "implement",
+              "review"
+            ],
+            "neighbour": "u7",
+            "confidence": 1
+          },
+          "u8": {
+            "answer_steps": [
+              "implement",
+              "review"
+            ],
+            "gold_steps": [
+              "implement",
+              "review"
+            ],
+            "neighbour": "u8",
+            "confidence": 1
+          }
+        }
+      },
+      "C": "панель этому плечу не предъявлялась",
+      "absolute_difference_b_minus_a": 0,
+      "relative_difference_b_over_a": 0
+    },
+    "retention_all_10": {
+      "case_ids": [
+        "u1",
+        "u2",
+        "u3",
+        "u4",
+        "u5",
+        "u6",
+        "u7",
+        "u8",
+        "p1",
+        "p2"
+      ],
+      "of": 10,
+      "A": {
+        "asked": 10,
+        "correct": 9,
+        "gained_ids": [
+          "u1",
+          "u2",
+          "u3",
+          "u4",
+          "u5",
+          "u6",
+          "u7",
+          "u8",
+          "p1"
+        ],
+        "lost_ids": [
+          "p2"
+        ],
+        "answers": {
+          "u1": {
+            "answer_steps": [
+              "review",
+              "implement"
+            ],
+            "gold_steps": [
+              "review",
+              "implement"
+            ],
+            "neighbour": "u1",
+            "confidence": 1
+          },
+          "u2": {
+            "answer_steps": [
+              "review",
+              "implement"
+            ],
+            "gold_steps": [
+              "review",
+              "implement"
+            ],
+            "neighbour": "u2",
+            "confidence": 1
+          },
+          "u3": {
+            "answer_steps": [
+              "review",
+              "implement"
+            ],
+            "gold_steps": [
+              "review",
+              "implement"
+            ],
+            "neighbour": "u3",
+            "confidence": 1
+          },
+          "u4": {
+            "answer_steps": [
+              "review",
+              "implement"
+            ],
+            "gold_steps": [
+              "review",
+              "implement"
+            ],
+            "neighbour": "u4",
+            "confidence": 1
+          },
+          "u5": {
+            "answer_steps": [
+              "implement",
+              "review"
+            ],
+            "gold_steps": [
+              "implement",
+              "review"
+            ],
+            "neighbour": "u5",
+            "confidence": 1
+          },
+          "u6": {
+            "answer_steps": [
+              "implement",
+              "review"
+            ],
+            "gold_steps": [
+              "implement",
+              "review"
+            ],
+            "neighbour": "u6",
+            "confidence": 1
+          },
+          "u7": {
+            "answer_steps": [
+              "implement",
+              "review"
+            ],
+            "gold_steps": [
+              "implement",
+              "review"
+            ],
+            "neighbour": "u7",
+            "confidence": 1
+          },
+          "u8": {
+            "answer_steps": [
+              "implement",
+              "review"
+            ],
+            "gold_steps": [
+              "implement",
+              "review"
+            ],
+            "neighbour": "u8",
+            "confidence": 1
+          },
+          "p1": {
+            "answer_steps": [
+              "review",
+              "implement"
+            ],
+            "gold_steps": [
+              "review",
+              "implement"
+            ],
+            "neighbour": "p1",
+            "confidence": 1
+          },
+          "p2": {
+            "answer_steps": [
+              "review",
+              "implement"
+            ],
+            "gold_steps": [
+              "implement",
+              "review"
+            ],
+            "neighbour": "p1",
+            "confidence": 1
+          }
+        }
+      },
+      "B": {
+        "asked": 10,
+        "correct": 10,
+        "gained_ids": [
+          "u1",
+          "u2",
+          "u3",
+          "u4",
+          "u5",
+          "u6",
+          "u7",
+          "u8",
+          "p1",
+          "p2"
+        ],
+        "lost_ids": [],
+        "answers": {
+          "u1": {
+            "answer_steps": [
+              "review",
+              "implement"
+            ],
+            "gold_steps": [
+              "review",
+              "implement"
+            ],
+            "neighbour": "u1",
+            "confidence": 1
+          },
+          "u2": {
+            "answer_steps": [
+              "review",
+              "implement"
+            ],
+            "gold_steps": [
+              "review",
+              "implement"
+            ],
+            "neighbour": "u2",
+            "confidence": 1
+          },
+          "u3": {
+            "answer_steps": [
+              "review",
+              "implement"
+            ],
+            "gold_steps": [
+              "review",
+              "implement"
+            ],
+            "neighbour": "u3",
+            "confidence": 1
+          },
+          "u4": {
+            "answer_steps": [
+              "review",
+              "implement"
+            ],
+            "gold_steps": [
+              "review",
+              "implement"
+            ],
+            "neighbour": "u4",
+            "confidence": 1
+          },
+          "u5": {
+            "answer_steps": [
+              "implement",
+              "review"
+            ],
+            "gold_steps": [
+              "implement",
+              "review"
+            ],
+            "neighbour": "u5",
+            "confidence": 1
+          },
+          "u6": {
+            "answer_steps": [
+              "implement",
+              "review"
+            ],
+            "gold_steps": [
+              "implement",
+              "review"
+            ],
+            "neighbour": "u6",
+            "confidence": 1
+          },
+          "u7": {
+            "answer_steps": [
+              "implement",
+              "review"
+            ],
+            "gold_steps": [
+              "implement",
+              "review"
+            ],
+            "neighbour": "u7",
+            "confidence": 1
+          },
+          "u8": {
+            "answer_steps": [
+              "implement",
+              "review"
+            ],
+            "gold_steps": [
+              "implement",
+              "review"
+            ],
+            "neighbour": "u8",
+            "confidence": 1
+          },
+          "p1": {
+            "answer_steps": [
+              "review",
+              "implement"
+            ],
+            "gold_steps": [
+              "review",
+              "implement"
+            ],
+            "neighbour": "p1",
+            "confidence": 1
+          },
+          "p2": {
+            "answer_steps": [
+              "implement",
+              "review"
+            ],
+            "gold_steps": [
+              "implement",
+              "review"
+            ],
+            "neighbour": "p2",
+            "confidence": 1
+          }
+        }
+      },
+      "C": {
+        "asked": 2,
+        "correct": 0,
+        "gained_ids": [],
+        "lost_ids": [
+          "p1",
+          "p2"
+        ],
+        "answers": {
+          "p1": {
+            "answer_steps": [
+              "implement",
+              "review"
+            ],
+            "gold_steps": [
+              "review",
+              "implement"
+            ],
+            "neighbour": "p1",
+            "confidence": 1
+          },
+          "p2": {
+            "answer_steps": [
+              "review",
+              "implement"
+            ],
+            "gold_steps": [
+              "implement",
+              "review"
+            ],
+            "neighbour": "p2",
+            "confidence": 1
+          }
+        }
+      },
+      "absolute_difference_b_minus_a": 1,
+      "relative_difference_b_over_a": 0.1111
+    },
+    "exam_all_6": {
+      "case_ids": [
+        "e1",
+        "e2",
+        "e3",
+        "e4",
+        "h1",
+        "h2"
+      ],
+      "of": 6,
+      "A": {
+        "asked": 6,
+        "correct": 5,
+        "gained_ids": [
+          "e1",
+          "e2",
+          "e3",
+          "e4",
+          "h1"
+        ],
+        "lost_ids": [
+          "h2"
+        ],
+        "answers": {
+          "e1": {
+            "answer_steps": [
+              "review",
+              "implement"
+            ],
+            "gold_steps": [
+              "review",
+              "implement"
+            ],
+            "neighbour": "u1",
+            "confidence": 0.7906
+          },
+          "e2": {
+            "answer_steps": [
+              "review",
+              "implement"
+            ],
+            "gold_steps": [
+              "review",
+              "implement"
+            ],
+            "neighbour": "u1",
+            "confidence": 0.7303
+          },
+          "e3": {
+            "answer_steps": [
+              "implement",
+              "review"
+            ],
+            "gold_steps": [
+              "implement",
+              "review"
+            ],
+            "neighbour": "u5",
+            "confidence": 0.6761
+          },
+          "e4": {
+            "answer_steps": [
+              "implement",
+              "review"
+            ],
+            "gold_steps": [
+              "implement",
+              "review"
+            ],
+            "neighbour": "u5",
+            "confidence": 0.6761
+          },
+          "h1": {
+            "answer_steps": [
+              "review",
+              "implement"
+            ],
+            "gold_steps": [
+              "review",
+              "implement"
+            ],
+            "neighbour": "u1",
+            "confidence": 0.8083
+          },
+          "h2": {
+            "answer_steps": [
+              "review",
+              "implement"
+            ],
+            "gold_steps": [
+              "implement",
+              "review"
+            ],
+            "neighbour": "u1",
+            "confidence": 0.8083
+          }
+        }
+      },
+      "B": {
+        "asked": 6,
+        "correct": 6,
+        "gained_ids": [
+          "e1",
+          "e2",
+          "e3",
+          "e4",
+          "h1",
+          "h2"
+        ],
+        "lost_ids": [],
+        "answers": {
+          "e1": {
+            "answer_steps": [
+              "review",
+              "implement"
+            ],
+            "gold_steps": [
+              "review",
+              "implement"
+            ],
+            "neighbour": "u1",
+            "confidence": 0.7253
+          },
+          "e2": {
+            "answer_steps": [
+              "review",
+              "implement"
+            ],
+            "gold_steps": [
+              "review",
+              "implement"
+            ],
+            "neighbour": "u2",
+            "confidence": 0.8081
+          },
+          "e3": {
+            "answer_steps": [
+              "implement",
+              "review"
+            ],
+            "gold_steps": [
+              "implement",
+              "review"
+            ],
+            "neighbour": "u6",
+            "confidence": 0.734
+          },
+          "e4": {
+            "answer_steps": [
+              "implement",
+              "review"
+            ],
+            "gold_steps": [
+              "implement",
+              "review"
+            ],
+            "neighbour": "u6",
+            "confidence": 0.697
+          },
+          "h1": {
+            "answer_steps": [
+              "review",
+              "implement"
+            ],
+            "gold_steps": [
+              "review",
+              "implement"
+            ],
+            "neighbour": "p1",
+            "confidence": 0.8755
+          },
+          "h2": {
+            "answer_steps": [
+              "implement",
+              "review"
+            ],
+            "gold_steps": [
+              "implement",
+              "review"
+            ],
+            "neighbour": "p2",
+            "confidence": 0.7926
+          }
+        }
+      },
+      "C": {
+        "asked": 2,
+        "correct": 0,
+        "gained_ids": [],
+        "lost_ids": [
+          "h1",
+          "h2"
+        ],
+        "answers": {
+          "h1": {
+            "answer_steps": [
+              "implement",
+              "review"
+            ],
+            "gold_steps": [
+              "review",
+              "implement"
+            ],
+            "neighbour": "p1",
+            "confidence": 0.8755
+          },
+          "h2": {
+            "answer_steps": [
+              "review",
+              "implement"
+            ],
+            "gold_steps": [
+              "implement",
+              "review"
+            ],
+            "neighbour": "p2",
+            "confidence": 0.7926
+          }
+        }
+      },
+      "absolute_difference_b_minus_a": 1,
+      "relative_difference_b_over_a": 0.2
+    }
+  },
+  "memorization_versus_generalization": {
+    "one_rows_with_exact_matching_lesson": {
+      "definition": "строка предъявлялась при обучении дословно",
+      "ids": [
+        "u1",
+        "u2",
+        "u3",
+        "u4",
+        "u5",
+        "u6",
+        "u7",
+        "u8",
+        "p1",
+        "p2"
+      ],
+      "of": 10,
+      "correct_A": 9,
+      "correct_B": 10
+    },
+    "two_rows_without_exact_lesson_gained_by_training": {
+      "definition": "строка при обучении не предъявлялась; в необученном состоянии ответа не было вовсе",
+      "ids": [
+        "e1",
+        "e2",
+        "e3",
+        "e4",
+        "h1",
+        "h2"
+      ],
+      "of": 6,
+      "correct_A": 5,
+      "correct_B": 6
+    },
+    "three_rows_equally_correct_in_all_arms_including_untrained": {
+      "definition": "верно в A, в B и в необученном состоянии; такие строки обобщения не доказывают",
+      "count": 0,
+      "why": "в необученном состоянии обученной единицы не существует, ответа нет ни на одну строку, поэтому пересечение пусто по построению",
+      "stricter_informative_variant_correct_in_both_A_and_B": {
+        "definition": "верно и без позиционных признаков, и с ними; изучаемому фактору такие строки не приписываются",
+        "ids": [
+          "u1",
+          "u2",
+          "u3",
+          "u4",
+          "u5",
+          "u6",
+          "u7",
+          "u8",
+          "p1",
+          "e1",
+          "e2",
+          "e3",
+          "e4",
+          "h1"
+        ],
+        "count": 14
+      }
+    }
+  },
+  "confidence_separation": {
+    "A": {
+      "correct_count": 14,
+      "incorrect_count": 2,
+      "correct_min": 0.6761,
+      "correct_max": 1,
+      "incorrect_min": 0.8083,
+      "incorrect_max": 1,
+      "separates_correct_from_incorrect": false
+    },
+    "B": {
+      "correct_count": 16,
+      "incorrect_count": 0,
+      "correct_min": 0.697,
+      "correct_max": 1,
+      "incorrect_min": null,
+      "incorrect_max": null,
+      "separates_correct_from_incorrect": "нельзя судить: одна из групп пуста"
+    },
+    "C": {
+      "correct_count": 0,
+      "incorrect_count": 4,
+      "correct_min": null,
+      "correct_max": null,
+      "incorrect_min": 0.7926,
+      "incorrect_max": 1,
+      "separates_correct_from_incorrect": "нельзя судить: одна из групп пуста"
+    }
+  },
+  "graphs": {
+    "count": 12,
+    "node_calls_actual": 24,
+    "node_calls_planned": 24,
+    "cycles": 0,
+    "missing_edges_total": 1,
+    "extra_edges_total": 1,
+    "order_correct_by_arm": {
+      "A": 5,
+      "B": 6,
+      "of": 6
+    },
+    "rows": [
+      {
+        "Arm": "A",
+        "CaseId": "e1",
+        "Edges": [
+          "review->implement"
+        ],
+        "Journal": [
+          "review",
+          "implement"
+        ],
+        "HasCycle": false,
+        "MissingEdges": 0,
+        "ExtraEdges": 0,
+        "NodeCalls": 2,
+        "OrderCorrect": true
+      },
+      {
+        "Arm": "A",
+        "CaseId": "e2",
+        "Edges": [
+          "review->implement"
+        ],
+        "Journal": [
+          "review",
+          "implement"
+        ],
+        "HasCycle": false,
+        "MissingEdges": 0,
+        "ExtraEdges": 0,
+        "NodeCalls": 2,
+        "OrderCorrect": true
+      },
+      {
+        "Arm": "A",
+        "CaseId": "e3",
+        "Edges": [
+          "implement->review"
+        ],
+        "Journal": [
+          "implement",
+          "review"
+        ],
+        "HasCycle": false,
+        "MissingEdges": 0,
+        "ExtraEdges": 0,
+        "NodeCalls": 2,
+        "OrderCorrect": true
+      },
+      {
+        "Arm": "A",
+        "CaseId": "e4",
+        "Edges": [
+          "implement->review"
+        ],
+        "Journal": [
+          "implement",
+          "review"
+        ],
+        "HasCycle": false,
+        "MissingEdges": 0,
+        "ExtraEdges": 0,
+        "NodeCalls": 2,
+        "OrderCorrect": true
+      },
+      {
+        "Arm": "A",
+        "CaseId": "h1",
+        "Edges": [
+          "review->implement"
+        ],
+        "Journal": [
+          "review",
+          "implement"
+        ],
+        "HasCycle": false,
+        "MissingEdges": 0,
+        "ExtraEdges": 0,
+        "NodeCalls": 2,
+        "OrderCorrect": true
+      },
+      {
+        "Arm": "A",
+        "CaseId": "h2",
+        "Edges": [
+          "review->implement"
+        ],
+        "Journal": [
+          "review",
+          "implement"
+        ],
+        "HasCycle": false,
+        "MissingEdges": 1,
+        "ExtraEdges": 1,
+        "NodeCalls": 2,
+        "OrderCorrect": false
+      },
+      {
+        "Arm": "B",
+        "CaseId": "e1",
+        "Edges": [
+          "review->implement"
+        ],
+        "Journal": [
+          "review",
+          "implement"
+        ],
+        "HasCycle": false,
+        "MissingEdges": 0,
+        "ExtraEdges": 0,
+        "NodeCalls": 2,
+        "OrderCorrect": true
+      },
+      {
+        "Arm": "B",
+        "CaseId": "e2",
+        "Edges": [
+          "review->implement"
+        ],
+        "Journal": [
+          "review",
+          "implement"
+        ],
+        "HasCycle": false,
+        "MissingEdges": 0,
+        "ExtraEdges": 0,
+        "NodeCalls": 2,
+        "OrderCorrect": true
+      },
+      {
+        "Arm": "B",
+        "CaseId": "e3",
+        "Edges": [
+          "implement->review"
+        ],
+        "Journal": [
+          "implement",
+          "review"
+        ],
+        "HasCycle": false,
+        "MissingEdges": 0,
+        "ExtraEdges": 0,
+        "NodeCalls": 2,
+        "OrderCorrect": true
+      },
+      {
+        "Arm": "B",
+        "CaseId": "e4",
+        "Edges": [
+          "implement->review"
+        ],
+        "Journal": [
+          "implement",
+          "review"
+        ],
+        "HasCycle": false,
+        "MissingEdges": 0,
+        "ExtraEdges": 0,
+        "NodeCalls": 2,
+        "OrderCorrect": true
+      },
+      {
+        "Arm": "B",
+        "CaseId": "h1",
+        "Edges": [
+          "review->implement"
+        ],
+        "Journal": [
+          "review",
+          "implement"
+        ],
+        "HasCycle": false,
+        "MissingEdges": 0,
+        "ExtraEdges": 0,
+        "NodeCalls": 2,
+        "OrderCorrect": true
+      },
+      {
+        "Arm": "B",
+        "CaseId": "h2",
+        "Edges": [
+          "implement->review"
+        ],
+        "Journal": [
+          "implement",
+          "review"
+        ],
+        "HasCycle": false,
+        "MissingEdges": 0,
+        "ExtraEdges": 0,
+        "NodeCalls": 2,
+        "OrderCorrect": true
+      }
+    ]
+  },
+  "resources": {
+    "note": "удержанная и пиковая память раздельно не измерялись и поэтому не приводятся",
+    "fits": [
+      {
+        "arm": "A",
+        "counted_in_passport": true,
+        "wall_ms": 212.5824,
+        "cpu_ms": 109.375,
+        "allocated_bytes": 304968,
+        "manifest_training_time_ms": 81.4652,
+        "manifest_managed_allocation_bytes": 302264
+      },
+      {
+        "arm": "B",
+        "counted_in_passport": true,
+        "wall_ms": 5.14,
+        "cpu_ms": 15.625,
+        "allocated_bytes": 311720,
+        "manifest_training_time_ms": 5.0686,
+        "manifest_managed_allocation_bytes": 309080
+      },
+      {
+        "arm": "C",
+        "counted_in_passport": true,
+        "wall_ms": 2.895,
+        "cpu_ms": 0,
+        "allocated_bytes": 308592,
+        "manifest_training_time_ms": 2.843,
+        "manifest_managed_allocation_bytes": 305952
+      },
+      {
+        "arm": "A-perm",
+        "counted_in_passport": false,
+        "wall_ms": 3.9522,
+        "cpu_ms": 15.625,
+        "allocated_bytes": 301064,
+        "manifest_training_time_ms": 3.9111,
+        "manifest_managed_allocation_bytes": 298424
+      },
+      {
+        "arm": "B-perm",
+        "counted_in_passport": false,
+        "wall_ms": 3.4845,
+        "cpu_ms": 0,
+        "allocated_bytes": 308592,
+        "manifest_training_time_ms": 3.4633,
+        "manifest_managed_allocation_bytes": 305952
+      }
+    ]
+  },
+  "budget": {
+    "fits_planned": 3,
+    "fits_actual": 3,
+    "lesson_presentations_planned": 30,
+    "lesson_presentations_actual": 30,
+    "reads_planned": 36,
+    "reads_actual": 36,
+    "cold_observations_planned": 12,
+    "cold_observations_actual": 12,
+    "graphs_planned": 12,
+    "graphs_actual": 12,
+    "node_calls_planned": 24,
+    "node_calls_actual": 24,
+    "control_fits": 2,
+    "control_lesson_presentations": 20,
+    "control_reads": 32,
+    "control_graph_checks": 3
+  },
+  "prediction_versus_actual": {
+    "a_p1_p2_predicted": "1 из 2",
+    "a_p1_p2_actual": "1 из 2",
+    "a_h1_h2_predicted": "1 из 2",
+    "a_h1_h2_actual": "1 из 2",
+    "b_p1_p2_predicted": "улучшение не обещалось",
+    "b_p1_p2_actual": "2 из 2",
+    "b_h1_h2_predicted": "ожидалось различение",
+    "b_h1_h2_actual": "2 из 2",
+    "c_flip_predicted": "ответы на p1/p2 должны перевернуться",
+    "c_flip_actual": true,
+    "permutation_predicted": "в A ответ может измениться, в B должен остаться прежним",
+    "permutation_actual_a_changed": 5,
+    "permutation_actual_b_changed": 0
+  },
+  "self_confirmation_audit": [
+    {
+      "check": "правильность порядка шагов",
+      "expected_from": "эталонные шаги панели (GoldSteps), заданы до прогона",
+      "actual_from": "ответ продуктовой памяти",
+      "expected_depends_on_actual": false
+    },
+    {
+      "check": "потолок постоянного ответа",
+      "expected_from": "только эталонные ярлыки панели",
+      "actual_from": "не применимо: обращений к памяти нет",
+      "expected_depends_on_actual": false
+    },
+    {
+      "check": "испорченная копия квитанции",
+      "expected_from": "фиксированное требование «проверяющий обязан отвергнуть», задано до прогона",
+      "actual_from": "результат неизменного проверяющего на испорченной копии",
+      "expected_depends_on_actual": false
+    },
+    {
+      "check": "перестановка кандидатов",
+      "expected_from": "сравнение двух независимых прогонов между собой; эталон здесь не нужен",
+      "actual_from": "два прогона памяти",
+      "expected_depends_on_actual": false
+    },
+    {
+      "check": "равенство входного представления",
+      "expected_from": "статическая функция разбиения текста",
+      "actual_from": "та же статическая функция",
+      "expected_depends_on_actual": false
+    }
+  ],
+  "reads": [
+    {
+      "Arm": "A",
+      "CaseId": "u1",
+      "Kind": "TRAIN",
+      "Input": "review code then implement change",
+      "GoldSteps": [
+        "review",
+        "implement"
+      ],
+      "AnswerRoute": "review-first",
+      "AnswerSteps": [
+        "review",
+        "implement"
+      ],
+      "Confidence": 1,
+      "NeighbourId": "u1",
+      "EvidenceIds": [
+        "u1",
+        "U-OR:u1"
+      ],
+      "Warnings": [],
+      "Error": null,
+      "StepsCorrect": true
+    },
+    {
+      "Arm": "A",
+      "CaseId": "u2",
+      "Kind": "TRAIN",
+      "Input": "inspect code then implement change",
+      "GoldSteps": [
+        "review",
+        "implement"
+      ],
+      "AnswerRoute": "review-first",
+      "AnswerSteps": [
+        "review",
+        "implement"
+      ],
+      "Confidence": 1,
+      "NeighbourId": "u2",
+      "EvidenceIds": [
+        "u2",
+        "U-OR:u2"
+      ],
+      "Warnings": [],
+      "Error": null,
+      "StepsCorrect": true
+    },
+    {
+      "Arm": "A",
+      "CaseId": "u3",
+      "Kind": "TRAIN",
+      "Input": "review module before editing it",
+      "GoldSteps": [
+        "review",
+        "implement"
+      ],
+      "AnswerRoute": "review-first",
+      "AnswerSteps": [
+        "review",
+        "implement"
+      ],
+      "Confidence": 1,
+      "NeighbourId": "u3",
+      "EvidenceIds": [
+        "u3",
+        "U-OR:u3"
+      ],
+      "Warnings": [],
+      "Error": null,
+      "StepsCorrect": true
+    },
+    {
+      "Arm": "A",
+      "CaseId": "u4",
+      "Kind": "TRAIN",
+      "Input": "inspect module before editing it",
+      "GoldSteps": [
+        "review",
+        "implement"
+      ],
+      "AnswerRoute": "review-first",
+      "AnswerSteps": [
+        "review",
+        "implement"
+      ],
+      "Confidence": 1,
+      "NeighbourId": "u4",
+      "EvidenceIds": [
+        "u4",
+        "U-OR:u4"
+      ],
+      "Warnings": [],
+      "Error": null,
+      "StepsCorrect": true
+    },
+    {
+      "Arm": "A",
+      "CaseId": "u5",
+      "Kind": "TRAIN",
+      "Input": "implement change then review code",
+      "GoldSteps": [
+        "implement",
+        "review"
+      ],
+      "AnswerRoute": "build-first",
+      "AnswerSteps": [
+        "implement",
+        "review"
+      ],
+      "Confidence": 1,
+      "NeighbourId": "u5",
+      "EvidenceIds": [
+        "u5",
+        "U-OR:u5"
+      ],
+      "Warnings": [],
+      "Error": null,
+      "StepsCorrect": true
+    },
+    {
+      "Arm": "A",
+      "CaseId": "u6",
+      "Kind": "TRAIN",
+      "Input": "implement change then inspect code",
+      "GoldSteps": [
+        "implement",
+        "review"
+      ],
+      "AnswerRoute": "build-first",
+      "AnswerSteps": [
+        "implement",
+        "review"
+      ],
+      "Confidence": 1,
+      "NeighbourId": "u6",
+      "EvidenceIds": [
+        "u6",
+        "U-OR:u6"
+      ],
+      "Warnings": [],
+      "Error": null,
+      "StepsCorrect": true
+    },
+    {
+      "Arm": "A",
+      "CaseId": "u7",
+      "Kind": "TRAIN",
+      "Input": "edit module before reviewing it",
+      "GoldSteps": [
+        "implement",
+        "review"
+      ],
+      "AnswerRoute": "build-first",
+      "AnswerSteps": [
+        "implement",
+        "review"
+      ],
+      "Confidence": 1,
+      "NeighbourId": "u7",
+      "EvidenceIds": [
+        "u7",
+        "U-OR:u7"
+      ],
+      "Warnings": [],
+      "Error": null,
+      "StepsCorrect": true
+    },
+    {
+      "Arm": "A",
+      "CaseId": "u8",
+      "Kind": "TRAIN",
+      "Input": "edit module before inspecting it",
+      "GoldSteps": [
+        "implement",
+        "review"
+      ],
+      "AnswerRoute": "build-first",
+      "AnswerSteps": [
+        "implement",
+        "review"
+      ],
+      "Confidence": 1,
+      "NeighbourId": "u8",
+      "EvidenceIds": [
+        "u8",
+        "U-OR:u8"
+      ],
+      "Warnings": [],
+      "Error": null,
+      "StepsCorrect": true
+    },
+    {
+      "Arm": "A",
+      "CaseId": "p1",
+      "Kind": "TRAIN",
+      "Input": "please review code then implement change",
+      "GoldSteps": [
+        "review",
+        "implement"
+      ],
+      "AnswerRoute": "review-first",
+      "AnswerSteps": [
+        "review",
+        "implement"
+      ],
+      "Confidence": 1,
+      "NeighbourId": "p1",
+      "EvidenceIds": [
+        "p1",
+        "U-OR:p1"
+      ],
+      "Warnings": [],
+      "Error": null,
+      "StepsCorrect": true
+    },
+    {
+      "Arm": "A",
+      "CaseId": "p2",
+      "Kind": "TRAIN",
+      "Input": "please implement change then review code",
+      "GoldSteps": [
+        "implement",
+        "review"
+      ],
+      "AnswerRoute": "review-first",
+      "AnswerSteps": [
+        "review",
+        "implement"
+      ],
+      "Confidence": 1,
+      "NeighbourId": "p1",
+      "EvidenceIds": [
+        "p1",
+        "U-OR:p1"
+      ],
+      "Warnings": [],
+      "Error": null,
+      "StepsCorrect": false
+    },
+    {
+      "Arm": "A",
+      "CaseId": "e1",
+      "Kind": "EXAM",
+      "Input": "review code before implementing change",
+      "GoldSteps": [
+        "review",
+        "implement"
+      ],
+      "AnswerRoute": "review-first",
+      "AnswerSteps": [
+        "review",
+        "implement"
+      ],
+      "Confidence": 0.7906,
+      "NeighbourId": "u1",
+      "EvidenceIds": [
+        "u1",
+        "U-OR:u1"
+      ],
+      "Warnings": [],
+      "Error": null,
+      "StepsCorrect": true
+    },
+    {
+      "Arm": "A",
+      "CaseId": "e2",
+      "Kind": "EXAM",
+      "Input": "inspect code before implementing change",
+      "GoldSteps": [
+        "review",
+        "implement"
+      ],
+      "AnswerRoute": "review-first",
+      "AnswerSteps": [
+        "review",
+        "implement"
+      ],
+      "Confidence": 0.7303,
+      "NeighbourId": "u1",
+      "EvidenceIds": [
+        "u1",
+        "U-OR:u1"
+      ],
+      "Warnings": [],
+      "Error": null,
+      "StepsCorrect": true
+    },
+    {
+      "Arm": "A",
+      "CaseId": "e3",
+      "Kind": "EXAM",
+      "Input": "implement change before reviewing code",
+      "GoldSteps": [
+        "implement",
+        "review"
+      ],
+      "AnswerRoute": "build-first",
+      "AnswerSteps": [
+        "implement",
+        "review"
+      ],
+      "Confidence": 0.6761,
+      "NeighbourId": "u5",
+      "EvidenceIds": [
+        "u5",
+        "U-OR:u5"
+      ],
+      "Warnings": [],
+      "Error": null,
+      "StepsCorrect": true
+    },
+    {
+      "Arm": "A",
+      "CaseId": "e4",
+      "Kind": "EXAM",
+      "Input": "implement change before inspecting code",
+      "GoldSteps": [
+        "implement",
+        "review"
+      ],
+      "AnswerRoute": "build-first",
+      "AnswerSteps": [
+        "implement",
+        "review"
+      ],
+      "Confidence": 0.6761,
+      "NeighbourId": "u5",
+      "EvidenceIds": [
+        "u5",
+        "U-OR:u5"
+      ],
+      "Warnings": [],
+      "Error": null,
+      "StepsCorrect": true
+    },
+    {
+      "Arm": "A",
+      "CaseId": "h1",
+      "Kind": "EXAM",
+      "Input": "kindly review code then implement change",
+      "GoldSteps": [
+        "review",
+        "implement"
+      ],
+      "AnswerRoute": "review-first",
+      "AnswerSteps": [
+        "review",
+        "implement"
+      ],
+      "Confidence": 0.8083,
+      "NeighbourId": "u1",
+      "EvidenceIds": [
+        "u1",
+        "U-OR:u1"
+      ],
+      "Warnings": [],
+      "Error": null,
+      "StepsCorrect": true
+    },
+    {
+      "Arm": "A",
+      "CaseId": "h2",
+      "Kind": "EXAM",
+      "Input": "kindly implement change then review code",
+      "GoldSteps": [
+        "implement",
+        "review"
+      ],
+      "AnswerRoute": "review-first",
+      "AnswerSteps": [
+        "review",
+        "implement"
+      ],
+      "Confidence": 0.8083,
+      "NeighbourId": "u1",
+      "EvidenceIds": [
+        "u1",
+        "U-OR:u1"
+      ],
+      "Warnings": [],
+      "Error": null,
+      "StepsCorrect": false
+    },
+    {
+      "Arm": "B",
+      "CaseId": "u1",
+      "Kind": "TRAIN",
+      "Input": "review code then implement change",
+      "GoldSteps": [
+        "review",
+        "implement"
+      ],
+      "AnswerRoute": "review-first",
+      "AnswerSteps": [
+        "review",
+        "implement"
+      ],
+      "Confidence": 1,
+      "NeighbourId": "u1",
+      "EvidenceIds": [
+        "u1",
+        "U-OR:u1"
+      ],
+      "Warnings": [],
+      "Error": null,
+      "StepsCorrect": true
+    },
+    {
+      "Arm": "B",
+      "CaseId": "u2",
+      "Kind": "TRAIN",
+      "Input": "inspect code then implement change",
+      "GoldSteps": [
+        "review",
+        "implement"
+      ],
+      "AnswerRoute": "review-first",
+      "AnswerSteps": [
+        "review",
+        "implement"
+      ],
+      "Confidence": 1,
+      "NeighbourId": "u2",
+      "EvidenceIds": [
+        "u2",
+        "U-OR:u2"
+      ],
+      "Warnings": [],
+      "Error": null,
+      "StepsCorrect": true
+    },
+    {
+      "Arm": "B",
+      "CaseId": "u3",
+      "Kind": "TRAIN",
+      "Input": "review module before editing it",
+      "GoldSteps": [
+        "review",
+        "implement"
+      ],
+      "AnswerRoute": "review-first",
+      "AnswerSteps": [
+        "review",
+        "implement"
+      ],
+      "Confidence": 1,
+      "NeighbourId": "u3",
+      "EvidenceIds": [
+        "u3",
+        "U-OR:u3"
+      ],
+      "Warnings": [],
+      "Error": null,
+      "StepsCorrect": true
+    },
+    {
+      "Arm": "B",
+      "CaseId": "u4",
+      "Kind": "TRAIN",
+      "Input": "inspect module before editing it",
+      "GoldSteps": [
+        "review",
+        "implement"
+      ],
+      "AnswerRoute": "review-first",
+      "AnswerSteps": [
+        "review",
+        "implement"
+      ],
+      "Confidence": 1,
+      "NeighbourId": "u4",
+      "EvidenceIds": [
+        "u4",
+        "U-OR:u4"
+      ],
+      "Warnings": [],
+      "Error": null,
+      "StepsCorrect": true
+    },
+    {
+      "Arm": "B",
+      "CaseId": "u5",
+      "Kind": "TRAIN",
+      "Input": "implement change then review code",
+      "GoldSteps": [
+        "implement",
+        "review"
+      ],
+      "AnswerRoute": "build-first",
+      "AnswerSteps": [
+        "implement",
+        "review"
+      ],
+      "Confidence": 1,
+      "NeighbourId": "u5",
+      "EvidenceIds": [
+        "u5",
+        "U-OR:u5"
+      ],
+      "Warnings": [],
+      "Error": null,
+      "StepsCorrect": true
+    },
+    {
+      "Arm": "B",
+      "CaseId": "u6",
+      "Kind": "TRAIN",
+      "Input": "implement change then inspect code",
+      "GoldSteps": [
+        "implement",
+        "review"
+      ],
+      "AnswerRoute": "build-first",
+      "AnswerSteps": [
+        "implement",
+        "review"
+      ],
+      "Confidence": 1,
+      "NeighbourId": "u6",
+      "EvidenceIds": [
+        "u6",
+        "U-OR:u6"
+      ],
+      "Warnings": [],
+      "Error": null,
+      "StepsCorrect": true
+    },
+    {
+      "Arm": "B",
+      "CaseId": "u7",
+      "Kind": "TRAIN",
+      "Input": "edit module before reviewing it",
+      "GoldSteps": [
+        "implement",
+        "review"
+      ],
+      "AnswerRoute": "build-first",
+      "AnswerSteps": [
+        "implement",
+        "review"
+      ],
+      "Confidence": 1,
+      "NeighbourId": "u7",
+      "EvidenceIds": [
+        "u7",
+        "U-OR:u7"
+      ],
+      "Warnings": [],
+      "Error": null,
+      "StepsCorrect": true
+    },
+    {
+      "Arm": "B",
+      "CaseId": "u8",
+      "Kind": "TRAIN",
+      "Input": "edit module before inspecting it",
+      "GoldSteps": [
+        "implement",
+        "review"
+      ],
+      "AnswerRoute": "build-first",
+      "AnswerSteps": [
+        "implement",
+        "review"
+      ],
+      "Confidence": 1,
+      "NeighbourId": "u8",
+      "EvidenceIds": [
+        "u8",
+        "U-OR:u8"
+      ],
+      "Warnings": [],
+      "Error": null,
+      "StepsCorrect": true
+    },
+    {
+      "Arm": "B",
+      "CaseId": "p1",
+      "Kind": "TRAIN",
+      "Input": "please review code then implement change",
+      "GoldSteps": [
+        "review",
+        "implement"
+      ],
+      "AnswerRoute": "review-first",
+      "AnswerSteps": [
+        "review",
+        "implement"
+      ],
+      "Confidence": 1,
+      "NeighbourId": "p1",
+      "EvidenceIds": [
+        "p1",
+        "U-OR:p1"
+      ],
+      "Warnings": [],
+      "Error": null,
+      "StepsCorrect": true
+    },
+    {
+      "Arm": "B",
+      "CaseId": "p2",
+      "Kind": "TRAIN",
+      "Input": "please implement change then review code",
+      "GoldSteps": [
+        "implement",
+        "review"
+      ],
+      "AnswerRoute": "build-first",
+      "AnswerSteps": [
+        "implement",
+        "review"
+      ],
+      "Confidence": 1,
+      "NeighbourId": "p2",
+      "EvidenceIds": [
+        "p2",
+        "U-OR:p2"
+      ],
+      "Warnings": [],
+      "Error": null,
+      "StepsCorrect": true
+    },
+    {
+      "Arm": "B",
+      "CaseId": "e1",
+      "Kind": "EXAM",
+      "Input": "review code before implementing change",
+      "GoldSteps": [
+        "review",
+        "implement"
+      ],
+      "AnswerRoute": "review-first",
+      "AnswerSteps": [
+        "review",
+        "implement"
+      ],
+      "Confidence": 0.7253,
+      "NeighbourId": "u1",
+      "EvidenceIds": [
+        "u1",
+        "U-OR:u1"
+      ],
+      "Warnings": [],
+      "Error": null,
+      "StepsCorrect": true
+    },
+    {
+      "Arm": "B",
+      "CaseId": "e2",
+      "Kind": "EXAM",
+      "Input": "inspect code before implementing change",
+      "GoldSteps": [
+        "review",
+        "implement"
+      ],
+      "AnswerRoute": "review-first",
+      "AnswerSteps": [
+        "review",
+        "implement"
+      ],
+      "Confidence": 0.8081,
+      "NeighbourId": "u2",
+      "EvidenceIds": [
+        "u2",
+        "U-OR:u2"
+      ],
+      "Warnings": [],
+      "Error": null,
+      "StepsCorrect": true
+    },
+    {
+      "Arm": "B",
+      "CaseId": "e3",
+      "Kind": "EXAM",
+      "Input": "implement change before reviewing code",
+      "GoldSteps": [
+        "implement",
+        "review"
+      ],
+      "AnswerRoute": "build-first",
+      "AnswerSteps": [
+        "implement",
+        "review"
+      ],
+      "Confidence": 0.734,
+      "NeighbourId": "u6",
+      "EvidenceIds": [
+        "u6",
+        "U-OR:u6"
+      ],
+      "Warnings": [],
+      "Error": null,
+      "StepsCorrect": true
+    },
+    {
+      "Arm": "B",
+      "CaseId": "e4",
+      "Kind": "EXAM",
+      "Input": "implement change before inspecting code",
+      "GoldSteps": [
+        "implement",
+        "review"
+      ],
+      "AnswerRoute": "build-first",
+      "AnswerSteps": [
+        "implement",
+        "review"
+      ],
+      "Confidence": 0.697,
+      "NeighbourId": "u6",
+      "EvidenceIds": [
+        "u6",
+        "U-OR:u6"
+      ],
+      "Warnings": [],
+      "Error": null,
+      "StepsCorrect": true
+    },
+    {
+      "Arm": "B",
+      "CaseId": "h1",
+      "Kind": "EXAM",
+      "Input": "kindly review code then implement change",
+      "GoldSteps": [
+        "review",
+        "implement"
+      ],
+      "AnswerRoute": "review-first",
+      "AnswerSteps": [
+        "review",
+        "implement"
+      ],
+      "Confidence": 0.8755,
+      "NeighbourId": "p1",
+      "EvidenceIds": [
+        "p1",
+        "U-OR:p1"
+      ],
+      "Warnings": [],
+      "Error": null,
+      "StepsCorrect": true
+    },
+    {
+      "Arm": "B",
+      "CaseId": "h2",
+      "Kind": "EXAM",
+      "Input": "kindly implement change then review code",
+      "GoldSteps": [
+        "implement",
+        "review"
+      ],
+      "AnswerRoute": "build-first",
+      "AnswerSteps": [
+        "implement",
+        "review"
+      ],
+      "Confidence": 0.7926,
+      "NeighbourId": "p2",
+      "EvidenceIds": [
+        "p2",
+        "U-OR:p2"
+      ],
+      "Warnings": [],
+      "Error": null,
+      "StepsCorrect": true
+    },
+    {
+      "Arm": "C",
+      "CaseId": "p1",
+      "Kind": "TRAIN",
+      "Input": "please review code then implement change",
+      "GoldSteps": [
+        "review",
+        "implement"
+      ],
+      "AnswerRoute": "build-first",
+      "AnswerSteps": [
+        "implement",
+        "review"
+      ],
+      "Confidence": 1,
+      "NeighbourId": "p1",
+      "EvidenceIds": [
+        "p1",
+        "U-OR:p1"
+      ],
+      "Warnings": [],
+      "Error": null,
+      "StepsCorrect": false
+    },
+    {
+      "Arm": "C",
+      "CaseId": "p2",
+      "Kind": "TRAIN",
+      "Input": "please implement change then review code",
+      "GoldSteps": [
+        "implement",
+        "review"
+      ],
+      "AnswerRoute": "review-first",
+      "AnswerSteps": [
+        "review",
+        "implement"
+      ],
+      "Confidence": 1,
+      "NeighbourId": "p2",
+      "EvidenceIds": [
+        "p2",
+        "U-OR:p2"
+      ],
+      "Warnings": [],
+      "Error": null,
+      "StepsCorrect": false
+    },
+    {
+      "Arm": "C",
+      "CaseId": "h1",
+      "Kind": "EXAM",
+      "Input": "kindly review code then implement change",
+      "GoldSteps": [
+        "review",
+        "implement"
+      ],
+      "AnswerRoute": "build-first",
+      "AnswerSteps": [
+        "implement",
+        "review"
+      ],
+      "Confidence": 0.8755,
+      "NeighbourId": "p1",
+      "EvidenceIds": [
+        "p1",
+        "U-OR:p1"
+      ],
+      "Warnings": [],
+      "Error": null,
+      "StepsCorrect": false
+    },
+    {
+      "Arm": "C",
+      "CaseId": "h2",
+      "Kind": "EXAM",
+      "Input": "kindly implement change then review code",
+      "GoldSteps": [
+        "implement",
+        "review"
+      ],
+      "AnswerRoute": "review-first",
+      "AnswerSteps": [
+        "review",
+        "implement"
+      ],
+      "Confidence": 0.7926,
+      "NeighbourId": "p2",
+      "EvidenceIds": [
+        "p2",
+        "U-OR:p2"
+      ],
+      "Warnings": [],
+      "Error": null,
+      "StepsCorrect": false
+    },
+    {
+      "Arm": "A-perm",
+      "CaseId": "u1",
+      "Kind": "TRAIN",
+      "Input": "review code then implement change",
+      "GoldSteps": [
+        "review",
+        "implement"
+      ],
+      "AnswerRoute": "review-first",
+      "AnswerSteps": [
+        "review",
+        "implement"
+      ],
+      "Confidence": 1,
+      "NeighbourId": "u1",
+      "EvidenceIds": [
+        "u1",
+        "U-OR:u1"
+      ],
+      "Warnings": [],
+      "Error": null,
+      "StepsCorrect": true
+    },
+    {
+      "Arm": "A-perm",
+      "CaseId": "u2",
+      "Kind": "TRAIN",
+      "Input": "inspect code then implement change",
+      "GoldSteps": [
+        "review",
+        "implement"
+      ],
+      "AnswerRoute": "review-first",
+      "AnswerSteps": [
+        "review",
+        "implement"
+      ],
+      "Confidence": 1,
+      "NeighbourId": "u2",
+      "EvidenceIds": [
+        "u2",
+        "U-OR:u2"
+      ],
+      "Warnings": [],
+      "Error": null,
+      "StepsCorrect": true
+    },
+    {
+      "Arm": "A-perm",
+      "CaseId": "u3",
+      "Kind": "TRAIN",
+      "Input": "review module before editing it",
+      "GoldSteps": [
+        "review",
+        "implement"
+      ],
+      "AnswerRoute": "review-first",
+      "AnswerSteps": [
+        "review",
+        "implement"
+      ],
+      "Confidence": 1,
+      "NeighbourId": "u3",
+      "EvidenceIds": [
+        "u3",
+        "U-OR:u3"
+      ],
+      "Warnings": [],
+      "Error": null,
+      "StepsCorrect": true
+    },
+    {
+      "Arm": "A-perm",
+      "CaseId": "u4",
+      "Kind": "TRAIN",
+      "Input": "inspect module before editing it",
+      "GoldSteps": [
+        "review",
+        "implement"
+      ],
+      "AnswerRoute": "review-first",
+      "AnswerSteps": [
+        "review",
+        "implement"
+      ],
+      "Confidence": 1,
+      "NeighbourId": "u4",
+      "EvidenceIds": [
+        "u4",
+        "U-OR:u4"
+      ],
+      "Warnings": [],
+      "Error": null,
+      "StepsCorrect": true
+    },
+    {
+      "Arm": "A-perm",
+      "CaseId": "u5",
+      "Kind": "TRAIN",
+      "Input": "implement change then review code",
+      "GoldSteps": [
+        "implement",
+        "review"
+      ],
+      "AnswerRoute": "build-first",
+      "AnswerSteps": [
+        "implement",
+        "review"
+      ],
+      "Confidence": 1,
+      "NeighbourId": "u5",
+      "EvidenceIds": [
+        "u5",
+        "U-OR:u5"
+      ],
+      "Warnings": [],
+      "Error": null,
+      "StepsCorrect": true
+    },
+    {
+      "Arm": "A-perm",
+      "CaseId": "u6",
+      "Kind": "TRAIN",
+      "Input": "implement change then inspect code",
+      "GoldSteps": [
+        "implement",
+        "review"
+      ],
+      "AnswerRoute": "build-first",
+      "AnswerSteps": [
+        "implement",
+        "review"
+      ],
+      "Confidence": 1,
+      "NeighbourId": "u6",
+      "EvidenceIds": [
+        "u6",
+        "U-OR:u6"
+      ],
+      "Warnings": [],
+      "Error": null,
+      "StepsCorrect": true
+    },
+    {
+      "Arm": "A-perm",
+      "CaseId": "u7",
+      "Kind": "TRAIN",
+      "Input": "edit module before reviewing it",
+      "GoldSteps": [
+        "implement",
+        "review"
+      ],
+      "AnswerRoute": "build-first",
+      "AnswerSteps": [
+        "implement",
+        "review"
+      ],
+      "Confidence": 1,
+      "NeighbourId": "u7",
+      "EvidenceIds": [
+        "u7",
+        "U-OR:u7"
+      ],
+      "Warnings": [],
+      "Error": null,
+      "StepsCorrect": true
+    },
+    {
+      "Arm": "A-perm",
+      "CaseId": "u8",
+      "Kind": "TRAIN",
+      "Input": "edit module before inspecting it",
+      "GoldSteps": [
+        "implement",
+        "review"
+      ],
+      "AnswerRoute": "build-first",
+      "AnswerSteps": [
+        "implement",
+        "review"
+      ],
+      "Confidence": 1,
+      "NeighbourId": "u8",
+      "EvidenceIds": [
+        "u8",
+        "U-OR:u8"
+      ],
+      "Warnings": [],
+      "Error": null,
+      "StepsCorrect": true
+    },
+    {
+      "Arm": "A-perm",
+      "CaseId": "p1",
+      "Kind": "TRAIN",
+      "Input": "please review code then implement change",
+      "GoldSteps": [
+        "review",
+        "implement"
+      ],
+      "AnswerRoute": "build-first",
+      "AnswerSteps": [
+        "implement",
+        "review"
+      ],
+      "Confidence": 1,
+      "NeighbourId": "p2",
+      "EvidenceIds": [
+        "p2",
+        "U-OR:p2"
+      ],
+      "Warnings": [],
+      "Error": null,
+      "StepsCorrect": false
+    },
+    {
+      "Arm": "A-perm",
+      "CaseId": "p2",
+      "Kind": "TRAIN",
+      "Input": "please implement change then review code",
+      "GoldSteps": [
+        "implement",
+        "review"
+      ],
+      "AnswerRoute": "build-first",
+      "AnswerSteps": [
+        "implement",
+        "review"
+      ],
+      "Confidence": 1,
+      "NeighbourId": "p2",
+      "EvidenceIds": [
+        "p2",
+        "U-OR:p2"
+      ],
+      "Warnings": [],
+      "Error": null,
+      "StepsCorrect": true
+    },
+    {
+      "Arm": "A-perm",
+      "CaseId": "e1",
+      "Kind": "EXAM",
+      "Input": "review code before implementing change",
+      "GoldSteps": [
+        "review",
+        "implement"
+      ],
+      "AnswerRoute": "review-first",
+      "AnswerSteps": [
+        "review",
+        "implement"
+      ],
+      "Confidence": 0.7303,
+      "NeighbourId": "u1",
+      "EvidenceIds": [
+        "u1",
+        "U-OR:u1"
+      ],
+      "Warnings": [],
+      "Error": null,
+      "StepsCorrect": true
+    },
+    {
+      "Arm": "A-perm",
+      "CaseId": "e2",
+      "Kind": "EXAM",
+      "Input": "inspect code before implementing change",
+      "GoldSteps": [
+        "review",
+        "implement"
+      ],
+      "AnswerRoute": "review-first",
+      "AnswerSteps": [
+        "review",
+        "implement"
+      ],
+      "Confidence": 0.7303,
+      "NeighbourId": "u2",
+      "EvidenceIds": [
+        "u2",
+        "U-OR:u2"
+      ],
+      "Warnings": [],
+      "Error": null,
+      "StepsCorrect": true
+    },
+    {
+      "Arm": "A-perm",
+      "CaseId": "e3",
+      "Kind": "EXAM",
+      "Input": "implement change before reviewing code",
+      "GoldSteps": [
+        "implement",
+        "review"
+      ],
+      "AnswerRoute": "build-first",
+      "AnswerSteps": [
+        "implement",
+        "review"
+      ],
+      "Confidence": 0.6761,
+      "NeighbourId": "u6",
+      "EvidenceIds": [
+        "u6",
+        "U-OR:u6"
+      ],
+      "Warnings": [],
+      "Error": null,
+      "StepsCorrect": true
+    },
+    {
+      "Arm": "A-perm",
+      "CaseId": "e4",
+      "Kind": "EXAM",
+      "Input": "implement change before inspecting code",
+      "GoldSteps": [
+        "implement",
+        "review"
+      ],
+      "AnswerRoute": "review-first",
+      "AnswerSteps": [
+        "review",
+        "implement"
+      ],
+      "Confidence": 0.8,
+      "NeighbourId": "u1",
+      "EvidenceIds": [
+        "u1",
+        "U-OR:u1"
+      ],
+      "Warnings": [],
+      "Error": null,
+      "StepsCorrect": false
+    },
+    {
+      "Arm": "A-perm",
+      "CaseId": "h1",
+      "Kind": "EXAM",
+      "Input": "kindly review code then implement change",
+      "GoldSteps": [
+        "review",
+        "implement"
+      ],
+      "AnswerRoute": "build-first",
+      "AnswerSteps": [
+        "implement",
+        "review"
+      ],
+      "Confidence": 0.6794,
+      "NeighbourId": "p2",
+      "EvidenceIds": [
+        "p2",
+        "U-OR:p2"
+      ],
+      "Warnings": [],
+      "Error": null,
+      "StepsCorrect": false
+    },
+    {
+      "Arm": "A-perm",
+      "CaseId": "h2",
+      "Kind": "EXAM",
+      "Input": "kindly implement change then review code",
+      "GoldSteps": [
+        "implement",
+        "review"
+      ],
+      "AnswerRoute": "build-first",
+      "AnswerSteps": [
+        "implement",
+        "review"
+      ],
+      "Confidence": 0.6794,
+      "NeighbourId": "p2",
+      "EvidenceIds": [
+        "p2",
+        "U-OR:p2"
+      ],
+      "Warnings": [],
+      "Error": null,
+      "StepsCorrect": true
+    },
+    {
+      "Arm": "B-perm",
+      "CaseId": "u1",
+      "Kind": "TRAIN",
+      "Input": "review code then implement change",
+      "GoldSteps": [
+        "review",
+        "implement"
+      ],
+      "AnswerRoute": "review-first",
+      "AnswerSteps": [
+        "review",
+        "implement"
+      ],
+      "Confidence": 1,
+      "NeighbourId": "u1",
+      "EvidenceIds": [
+        "u1",
+        "U-OR:u1"
+      ],
+      "Warnings": [],
+      "Error": null,
+      "StepsCorrect": true
+    },
+    {
+      "Arm": "B-perm",
+      "CaseId": "u2",
+      "Kind": "TRAIN",
+      "Input": "inspect code then implement change",
+      "GoldSteps": [
+        "review",
+        "implement"
+      ],
+      "AnswerRoute": "review-first",
+      "AnswerSteps": [
+        "review",
+        "implement"
+      ],
+      "Confidence": 1,
+      "NeighbourId": "u2",
+      "EvidenceIds": [
+        "u2",
+        "U-OR:u2"
+      ],
+      "Warnings": [],
+      "Error": null,
+      "StepsCorrect": true
+    },
+    {
+      "Arm": "B-perm",
+      "CaseId": "u3",
+      "Kind": "TRAIN",
+      "Input": "review module before editing it",
+      "GoldSteps": [
+        "review",
+        "implement"
+      ],
+      "AnswerRoute": "review-first",
+      "AnswerSteps": [
+        "review",
+        "implement"
+      ],
+      "Confidence": 1,
+      "NeighbourId": "u3",
+      "EvidenceIds": [
+        "u3",
+        "U-OR:u3"
+      ],
+      "Warnings": [],
+      "Error": null,
+      "StepsCorrect": true
+    },
+    {
+      "Arm": "B-perm",
+      "CaseId": "u4",
+      "Kind": "TRAIN",
+      "Input": "inspect module before editing it",
+      "GoldSteps": [
+        "review",
+        "implement"
+      ],
+      "AnswerRoute": "review-first",
+      "AnswerSteps": [
+        "review",
+        "implement"
+      ],
+      "Confidence": 1,
+      "NeighbourId": "u4",
+      "EvidenceIds": [
+        "u4",
+        "U-OR:u4"
+      ],
+      "Warnings": [],
+      "Error": null,
+      "StepsCorrect": true
+    },
+    {
+      "Arm": "B-perm",
+      "CaseId": "u5",
+      "Kind": "TRAIN",
+      "Input": "implement change then review code",
+      "GoldSteps": [
+        "implement",
+        "review"
+      ],
+      "AnswerRoute": "build-first",
+      "AnswerSteps": [
+        "implement",
+        "review"
+      ],
+      "Confidence": 1,
+      "NeighbourId": "u5",
+      "EvidenceIds": [
+        "u5",
+        "U-OR:u5"
+      ],
+      "Warnings": [],
+      "Error": null,
+      "StepsCorrect": true
+    },
+    {
+      "Arm": "B-perm",
+      "CaseId": "u6",
+      "Kind": "TRAIN",
+      "Input": "implement change then inspect code",
+      "GoldSteps": [
+        "implement",
+        "review"
+      ],
+      "AnswerRoute": "build-first",
+      "AnswerSteps": [
+        "implement",
+        "review"
+      ],
+      "Confidence": 1,
+      "NeighbourId": "u6",
+      "EvidenceIds": [
+        "u6",
+        "U-OR:u6"
+      ],
+      "Warnings": [],
+      "Error": null,
+      "StepsCorrect": true
+    },
+    {
+      "Arm": "B-perm",
+      "CaseId": "u7",
+      "Kind": "TRAIN",
+      "Input": "edit module before reviewing it",
+      "GoldSteps": [
+        "implement",
+        "review"
+      ],
+      "AnswerRoute": "build-first",
+      "AnswerSteps": [
+        "implement",
+        "review"
+      ],
+      "Confidence": 1,
+      "NeighbourId": "u7",
+      "EvidenceIds": [
+        "u7",
+        "U-OR:u7"
+      ],
+      "Warnings": [],
+      "Error": null,
+      "StepsCorrect": true
+    },
+    {
+      "Arm": "B-perm",
+      "CaseId": "u8",
+      "Kind": "TRAIN",
+      "Input": "edit module before inspecting it",
+      "GoldSteps": [
+        "implement",
+        "review"
+      ],
+      "AnswerRoute": "build-first",
+      "AnswerSteps": [
+        "implement",
+        "review"
+      ],
+      "Confidence": 1,
+      "NeighbourId": "u8",
+      "EvidenceIds": [
+        "u8",
+        "U-OR:u8"
+      ],
+      "Warnings": [],
+      "Error": null,
+      "StepsCorrect": true
+    },
+    {
+      "Arm": "B-perm",
+      "CaseId": "p1",
+      "Kind": "TRAIN",
+      "Input": "please review code then implement change",
+      "GoldSteps": [
+        "review",
+        "implement"
+      ],
+      "AnswerRoute": "review-first",
+      "AnswerSteps": [
+        "review",
+        "implement"
+      ],
+      "Confidence": 1,
+      "NeighbourId": "p1",
+      "EvidenceIds": [
+        "p1",
+        "U-OR:p1"
+      ],
+      "Warnings": [],
+      "Error": null,
+      "StepsCorrect": true
+    },
+    {
+      "Arm": "B-perm",
+      "CaseId": "p2",
+      "Kind": "TRAIN",
+      "Input": "please implement change then review code",
+      "GoldSteps": [
+        "implement",
+        "review"
+      ],
+      "AnswerRoute": "build-first",
+      "AnswerSteps": [
+        "implement",
+        "review"
+      ],
+      "Confidence": 1,
+      "NeighbourId": "p2",
+      "EvidenceIds": [
+        "p2",
+        "U-OR:p2"
+      ],
+      "Warnings": [],
+      "Error": null,
+      "StepsCorrect": true
+    },
+    {
+      "Arm": "B-perm",
+      "CaseId": "e1",
+      "Kind": "EXAM",
+      "Input": "review code before implementing change",
+      "GoldSteps": [
+        "review",
+        "implement"
+      ],
+      "AnswerRoute": "review-first",
+      "AnswerSteps": [
+        "review",
+        "implement"
+      ],
+      "Confidence": 0.7165,
+      "NeighbourId": "u1",
+      "EvidenceIds": [
+        "u1",
+        "U-OR:u1"
+      ],
+      "Warnings": [],
+      "Error": null,
+      "StepsCorrect": true
+    },
+    {
+      "Arm": "B-perm",
+      "CaseId": "e2",
+      "Kind": "EXAM",
+      "Input": "inspect code before implementing change",
+      "GoldSteps": [
+        "review",
+        "implement"
+      ],
+      "AnswerRoute": "review-first",
+      "AnswerSteps": [
+        "review",
+        "implement"
+      ],
+      "Confidence": 0.8081,
+      "NeighbourId": "u2",
+      "EvidenceIds": [
+        "u2",
+        "U-OR:u2"
+      ],
+      "Warnings": [],
+      "Error": null,
+      "StepsCorrect": true
+    },
+    {
+      "Arm": "B-perm",
+      "CaseId": "e3",
+      "Kind": "EXAM",
+      "Input": "implement change before reviewing code",
+      "GoldSteps": [
+        "implement",
+        "review"
+      ],
+      "AnswerRoute": "build-first",
+      "AnswerSteps": [
+        "implement",
+        "review"
+      ],
+      "Confidence": 0.7391,
+      "NeighbourId": "u6",
+      "EvidenceIds": [
+        "u6",
+        "U-OR:u6"
+      ],
+      "Warnings": [],
+      "Error": null,
+      "StepsCorrect": true
+    },
+    {
+      "Arm": "B-perm",
+      "CaseId": "e4",
+      "Kind": "EXAM",
+      "Input": "implement change before inspecting code",
+      "GoldSteps": [
+        "implement",
+        "review"
+      ],
+      "AnswerRoute": "build-first",
+      "AnswerSteps": [
+        "implement",
+        "review"
+      ],
+      "Confidence": 0.7062,
+      "NeighbourId": "u6",
+      "EvidenceIds": [
+        "u6",
+        "U-OR:u6"
+      ],
+      "Warnings": [],
+      "Error": null,
+      "StepsCorrect": true
+    },
+    {
+      "Arm": "B-perm",
+      "CaseId": "h1",
+      "Kind": "EXAM",
+      "Input": "kindly review code then implement change",
+      "GoldSteps": [
+        "review",
+        "implement"
+      ],
+      "AnswerRoute": "review-first",
+      "AnswerSteps": [
+        "review",
+        "implement"
+      ],
+      "Confidence": 0.8712,
+      "NeighbourId": "p1",
+      "EvidenceIds": [
+        "p1",
+        "U-OR:p1"
+      ],
+      "Warnings": [],
+      "Error": null,
+      "StepsCorrect": true
+    },
+    {
+      "Arm": "B-perm",
+      "CaseId": "h2",
+      "Kind": "EXAM",
+      "Input": "kindly implement change then review code",
+      "GoldSteps": [
+        "implement",
+        "review"
+      ],
+      "AnswerRoute": "build-first",
+      "AnswerSteps": [
+        "implement",
+        "review"
+      ],
+      "Confidence": 0.7804,
+      "NeighbourId": "p2",
+      "EvidenceIds": [
+        "p2",
+        "U-OR:p2"
+      ],
+      "Warnings": [],
+      "Error": null,
+      "StepsCorrect": true
+    }
+  ],
+  "run_identity": {
+    "attempt_id": "attempt-0002",
+    "host_root": "C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/P12701",
+    "started_utc": "2026-11-03T07:25:20.2532577Z",
+    "finished_utc": "2026-11-03T07:25:20.6409678Z",
+    "wall_ms": 387.5866,
+    "assembly_location": "C:\\Projects\\llm_mvp_core\\experiments-v2\\RP01-MICRO\\P12701\\bin\\Release\\net9.0\\P12701Experiment.dll",
+    "product_assembly_knn": "C:\\Projects\\llm_mvp_core\\experiments-v2\\RP01-MICRO\\P12701\\bin\\Release\\net9.0\\AgentInfrastructure.dll",
+    "product_assembly_tokenizer": "C:\\Projects\\llm_mvp_core\\experiments-v2\\RP01-MICRO\\P12701\\bin\\Release\\net9.0\\Tokenizer.dll",
+    "vector_dimensions": 64,
+    "neighbour_count": 1,
+    "confidence_floor": 0,
+    "tokenizer_vocab_size_inside_product_train": 320,
+    "route_label_mapping": "карточка «implement-first» = продуктовый DTO «build-first»; «review-first» совпадает"
+  }
+}

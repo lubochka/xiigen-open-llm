@@ -1,0 +1,60 @@
+{
+  "experimentId": "HNSW-QUERY-NORM-REUSE-01",
+  "shortId": "HNQ01",
+  "runId": "run01",
+  "sourcePin": "fb9175cc752d41e1cb525e0609b7c96140940217",
+  "fixturePrefix": "docs/plans/replanning-possible-diffs/experimets/results/2026-10-18/P125-enru-memory-01",
+  "sources": [
+    { "repoPath": "00.Core/OperationResult.cs", "blob": "2bfde76ca7d99f63eb657e736330da177838c644", "copyName": "OperationResult.cs", "projection": "full" },
+    { "repoPath": "00.Core/LogicalContracts.cs", "blob": "fbba6f97f226d96d0d36ed08d6befa8338e86434", "copyName": "LogicalContracts.cs", "projection": "prefix", "prefixLines": 111, "markerLine": "// This record carries a request to execute one logical flow." },
+    { "repoPath": "29.SemanticCompiler/Core/Core.cs", "blob": "0dc09344f15816c11f23e3166bfe8e24ff9fada9", "copyName": "SemanticCore.cs", "projection": "full" },
+    { "repoPath": "01.Tokenizer/BpeTokenizer.cs", "blob": "d7c5e69308a32bf832ec4b087097a35b26f51d64", "copyName": "BpeTokenizer.cs", "projection": "full" },
+    { "repoPath": "01.Tokenizer/RegexSplitter.cs", "blob": "ad3eed613fb90777af20ed07b6f8340b8c16bfd9", "copyName": "RegexSplitter.cs", "projection": "full" },
+    { "repoPath": "01.Tokenizer/VocabEntry.cs", "blob": "396257edb67bf0c409362f487c3d0b6d10b4225d", "copyName": "VocabEntry.cs", "projection": "full" },
+    { "repoPath": "06.VectorSearch/IVectorIndex.cs", "blob": "e952a8679d098b9e511f2a656b98f7c55b044504", "copyName": "IVectorIndex.cs", "projection": "full" },
+    { "repoPath": "06.VectorSearch/Distances.cs", "blob": "3bef456735d33aa23228c6aee72dde308a09bcac", "copyName": "Distances.cs", "projection": "full-unchanged-in-both-arms" },
+    { "repoPath": "06.VectorSearch/HnswIndex.cs", "blob": "03287c05bcd6c4422d679a3b2e37a03f418918d6", "copyName": "HnswIndex.cs", "projection": "full-with-declared-adaptations" },
+    { "repoPath": "21.AgentInfrastructure/Logical/KnnLogicalUnit.cs", "blob": "2957816a88aa9cdcd3020bb81be56b5dfff165e0", "copyName": "KnnLogicalUnit.cs", "projection": "full-learner-unchanged" }
+  ],
+  "fixtures": [
+    { "name": "training-batch-B.json", "blob": "0c2a3d9a0da31b7277c0d215fb79ddebda49aa6c" },
+    { "name": "eval-inputs.json", "blob": "585bf30cad84b57b2e1f3fe8c00f171f2348c313" },
+    { "name": "panel-gold.json", "blob": "af73d89cfd5b42f954380437bc5596b46dae9498" }
+  ],
+  "sharedAdaptations": [
+    "HnswIndex: private static readonly Random _rng = new(7331);",
+    "HnswIndex.Add: using var scope = LabProbe.MeasureAdd();",
+    "HnswIndex.GreedySearch/SearchLayer/SelectNeighbours: LabProbe.QueryMethod(query.Length) at method start",
+    "HnswIndex: five cosine sites routed through an arm-specific probe wrapper that increments the same counter"
+  ],
+  "armA": {
+    "cosineWrapper": "OriginalCosineWithProbe(a, b) -> LabProbe.CosineCall(); Distances.CosineSimilarity(a, b)",
+    "querySquaredNorm": "absent"
+  },
+  "armB": {
+    "cosineWrapper": "PatchedCosineWithProbe(a, b, na) -> LabProbe.CosineCall(); CosineWithQueryNorm(a, b, na)",
+    "querySquaredNorm": "one QuerySquaredNorm(query) per GreedySearch/SearchLayer/SelectNeighbours call"
+  },
+  "trainingRows": [
+    { "id": "tr01", "source": "validate the file", "target": "проверь файл" },
+    { "id": "tr02", "source": "delete the cache", "target": "удали кэш" },
+    { "id": "tr03", "source": "copy the report", "target": "скопируй отчёт" },
+    { "id": "tr04", "source": "move the config", "target": "перемести конфигурацию" },
+    { "id": "tr05", "source": "upload the image", "target": "загрузи изображение" },
+    { "id": "tr06", "source": "download the package", "target": "скачай пакет" },
+    { "id": "tr07", "source": "save the draft", "target": "сохрани черновик" },
+    { "id": "tr08", "source": "archive the log", "target": "архивируй журнал" }
+  ],
+  "student": {
+    "unitId": "hnq01-enru",
+    "unitRole": "translation-executor",
+    "domainTag": "TranslationDomain",
+    "vectorDimensions": 64,
+    "k": 3,
+    "confidenceFloor": 0.70,
+    "bpeVocabSize": 320,
+    "hnsw": { "m": 8, "efConstruction": 64, "efSearch": 32, "seed": 7331 }
+  },
+  "budget": { "trainPerArm": 2, "addPerArm": 12, "executePerArm": 48, "savePerArm": 2 },
+  "ceilingsSeconds": { "build": 120, "arm": 120, "runAfterBuild": 300 }
+}

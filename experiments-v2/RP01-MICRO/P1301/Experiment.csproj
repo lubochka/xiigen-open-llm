@@ -1,0 +1,66 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The isolated owner of experiment P13-PRIMARY-01, subcase P13.1:
+       a non-numeric value in a training vector before the trained
+       state of the recipient is changed.
+
+       One factor: whether there is a finiteness check of EVERY element of the training
+       vector at the same input boundary right before the state is changed:
+         arm A - the present input as it is: the training vector goes into
+                   the product step by vectors without an additional check
+                   at this boundary;
+         arm B - the same input plus one checker that goes over
+                   every element of the training vector immediately before
+                   the call of the step and refuses if a value is not
+                   a finite number.
+
+       What is NOT done in either arm: not a single existing product check is switched off
+       or bypassed. The product finiteness check,
+       which stands higher upstream in the input of the logical
+       unit of preference training, works in both arms as it is; its
+       refusal is exactly the measured result and not an obstacle.
+
+       There is NO copy of the product training algorithm here: the admission of the data,
+       the projection of the content, the preparation of the exact pair, the recipient, the profile,
+       the legal admission, the lease, the mandate, the preference trainer, the step by
+       vectors, the optimizer and the text generator are real product
+       objects from the references below. In src/ there are only a narrow reflection
+       adapter to the assigned closed members of the product and the checker
+       of arm B itself.
+
+       The product code, the product tests and the former results do not
+       change. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>P1301Experiment</AssemblyName>
+    <RootNamespace>P1301Experiment</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <DebugType>portable</DebugType>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)src/NativeAccess.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)src/FiniteIngressValidator.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Program.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The real product projects that are executed in this experiment. -->
+    <ProjectReference Include="C:/Projects/llm_mvp_core/00.TensorCore/TensorCore.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/01.Tokenizer/Tokenizer.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/03.TransformerModel/TransformerModel.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/04.TrainingLoop/TrainingLoop.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/09.Inference/Inference.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/10.LoRA/LoRA.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/11.DPO/DPO.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/14.ContinuousLearning/ContinuousLearning.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/18.CapabilityTraining/CapabilityTraining.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/21.AgentInfrastructure/AgentInfrastructure.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,62 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The isolated owner of the experiment "one file on both sides of the split of the training
+       data" (card P82, subcase P82.1, the domain of parsing C# code,
+       passport P82-PRIMARY-01).
+
+       The question of the experiment in simple words. The predictor of the next code parse node
+       learns from a stream of nodes of two files in a row. Now the training part
+       is cut off by the share 0.8 of the total number of nodes, and this share falls into
+       THE MIDDLE of the second file: part of its nodes is in the training, part is outside. The question:
+       what will change if the whole first file and nothing more is taken into the training.
+
+       Arm A is as now: the first floor(0.8 x N) nodes of the common stream.
+           The rule is taken from the live code: 35.ExperimentsV2/Experiments/
+           E09StructuralKnn.cs lines 30-32.
+       Arm B is the only change: the training nodes are entirely the first file,
+           LoopSeed, if it fits into the same share 0.8.
+
+       The only variable factor is WHICH nodes get into the training. Everything
+       else is the same: two fresh predictors with five neighbours, one formula
+       of the vector, ONE common stable encoder of the node kind, cross-file transitions
+       are excluded in both arms, the exam is external and the same.
+
+       Two important observations of the live code that the experiment must take into account.
+       1. In the original logic the label being predicted is the ordinal number of the node kind
+          INSIDE ONE FILE (E09StructuralKnn.cs lines 113-114). When training
+          on two files, one integer means different node kinds, while one kind
+          gets different numbers. The reference of the card is the kind of the next node, so
+          the main measurement goes by the common stable encoder of the node kind, while
+          the per-file numbering is shown by a separate diagnostic panel.
+          This is a change of the MEASUREMENT and not a change of the training.
+       2. The number of the file lies in the vector (12.SemanticCompiler/Prediction/
+          StructuralKnn.cs line 153), but the distance function does NOT use it
+          (in the same place, lines 27-35). So the difference of the arms can come only from the composition
+          of the training pairs.
+
+       This project does not change the product sources, the product tests and the past results:
+       it only references them. The predictor and the formula of the vector
+       are called from the product as they are. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>P8201Experiment</AssemblyName>
+    <RootNamespace>P8201Experiment</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <InvariantGlobalization>false</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)Program.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)src/E09FileSplitSeam.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="C:/Projects/llm_mvp_core/12.SemanticCompiler/SemanticCompiler.csproj" />
+  </ItemGroup>
+
+</Project>

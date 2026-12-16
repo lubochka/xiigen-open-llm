@@ -1,0 +1,64 @@
+{
+  "experiment": "N63-INGRESS-LENGTH-LEARNED-01",
+  "PARENT_USED": true,
+  "ADMISSION_REPAIRED": true,
+  "learningVerdict": "LEARNING_IMPROVED_PARTIAL",
+  "armA": {
+    "admitted": 300,
+    "deferred": 0,
+    "trainSucceeded": false,
+    "errorCode": "TRAINING_EXAMPLE_CONTEXT_EXCEEDED",
+    "updates": 0,
+    "stateChanged": false,
+    "trainResponseCorrectTokens": [
+      3,
+      3
+    ],
+    "trainResponseTargets": 42,
+    "trainResponseNllMean": [
+      4.800813544242783,
+      4.800813544242783
+    ],
+    "exactRows": [
+      0,
+      0
+    ]
+  },
+  "armB": {
+    "admitted": 200,
+    "deferred": 100,
+    "trainSucceeded": true,
+    "errorCode": "",
+    "updates": 200,
+    "stateChanged": true,
+    "trainResponseCorrectTokens": [
+      3,
+      4
+    ],
+    "trainResponseTargets": 42,
+    "trainResponseNllMean": [
+      4.800813544242783,
+      4.727502428435791
+    ],
+    "exactRows": [
+      0,
+      0
+    ]
+  },
+  "cost": {
+    "armA": {
+      "trainElapsedMs": 193.2979,
+      "trainCpuMs": 46.875,
+      "trainAllocatedBytes": 655144,
+      "peakWorkingSetBytes": 49500160
+    },
+    "armB": {
+      "trainElapsedMs": 856.334,
+      "trainCpuMs": 1171.875,
+      "trainAllocatedBytes": 313372816,
+      "peakWorkingSetBytes": 52264960
+    },
+    "note": "Отказ без обновлений и двести обновлений — разная работа; это не ускорение."
+  },
+  "utc": "2026-10-23T09:56:44.674325+00:00"
+}

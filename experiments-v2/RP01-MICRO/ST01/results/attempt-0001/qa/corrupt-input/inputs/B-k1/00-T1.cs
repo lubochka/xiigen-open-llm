@@ -1,0 +1,1 @@
+class A{void M(){for(int i=0;i<2;i++){}}async Task<int> N()=>await R();}

@@ -1,0 +1,38 @@
+{
+  "schema": "P11601-physical-attempts-v1",
+  "attempt_root": "results/attempt-0001",
+  "new_attempt_root_created": false,
+  "rule_applied": "две физические попытки учитываются даже внутри одного имени attempt-0001; существующие корень результата, заявка и частичные данные сохраняются, новый каталог results-NN не выбирается",
+  "physical_attempts": [
+    {
+      "ordinal": 1,
+      "state": "FAILED",
+      "exit_code": 2,
+      "failed_mandatory_control": "собственный контроль слепоты входной записи проверяющего происхождения",
+      "cause": "вычисляемое свойство LooksFileLocal записи пары попадало в сериализованный JSON входа слепого проверяющего и прямо выдавало ему готовый ответ на главную проверку",
+      "classification": "дефект экспериментальной реализации при ПРАВИЛЬНОМ требовании контроля; не дефект данных, не устаревший договор, не инфраструктура",
+      "fix": "свойству добавлено исключение из сериализации; проверяющий вычисляет законность сам из имён файлов, позиций, записанных последовательностей и их отпечатков",
+      "gold_or_threshold_or_skip_used_to_heal": false,
+      "evidence_preserved_at": "results/attempt-0001/physical-run-1-failed/",
+      "evidence_deleted": false,
+      "training_in_this_physical_attempt": "обучение состоялось: записи в память 21 и 17; результат не принят из-за провала обязательного контроля, поэтому научные числа этого запуска не используются",
+      "scientific_numbers_used_from_this_attempt": false
+    },
+    {
+      "ordinal": 2,
+      "state": "COMPLETED",
+      "exit_code": 0,
+      "mandatory_controls_failed": 0,
+      "predict_calls": 36,
+      "unique_train_pairs": 27,
+      "evidence_at": "results/attempt-0001/",
+      "scientific_numbers_used_from_this_attempt": true
+    }
+  ],
+  "budget_accounting": {
+    "assigned_predict_calls": 36,
+    "predict_calls_physical_attempt_1": 36,
+    "predict_calls_physical_attempt_2": 36,
+    "note": "назначенный паспортом бюджет относится к принятому результату опыта и в нём соблюдён ровно: 36 из 36. Обращения первого физического запуска НЕ списываются со счёта молча: они перечислены здесь отдельно как фактический расход неудавшегося запуска, его числа в научный результат не входят."
+  }
+}

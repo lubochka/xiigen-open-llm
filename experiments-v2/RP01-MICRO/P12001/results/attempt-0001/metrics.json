@@ -1,0 +1,78 @@
+{
+  "experiment_id": "P120-PRIMARY-01",
+  "subcase": "P120.1",
+  "card": "docs/plans/replanning-possible-diffs/experimets/cards/P120-semantic-compression-laws.md",
+  "learner": "12.SemanticCompiler/Prediction/NgramPredictor.cs BigramModelV2 (счётная память переходов)",
+  "consumer": "12.SemanticCompiler/Prediction/NgramPredictor.cs:125 BigramModelV2.Predict",
+  "execution_status": "COMPLETED",
+  "learning_validity": "VALID_FOR_NAMED_UNIT",
+  "hypothesis_status": "SUPPORTED_FOR_NAMED_METRIC",
+  "training_budget": {
+    "assigned_count_fits_total": 2,
+    "actual_count_fits_total": 2,
+    "assigned_files_per_fit": 4,
+    "actual_files_per_fit": 4,
+    "assigned_pair_cap_per_arm": 128,
+    "actual_lawful_pairs_arm_a": 2,
+    "actual_lawful_pairs_arm_b": 4,
+    "assigned_predict_budget_total": 20,
+    "actual_predict_calls_total": 18,
+    "presentations_files_per_arm": 4,
+    "native_count_updates_arm_a": 8,
+    "native_count_updates_arm_b": 10,
+    "boundary_artifact_updates_arm_a": 6,
+    "boundary_artifact_updates_arm_b": 6,
+    "neural_forward_passes": 0,
+    "neural_backward_passes": 0,
+    "human": "обучаемая часть — счётная память переходов, а не нейронная сеть: прямых и обратных проходов у неё нет, а настоящим обучением является построение счётной таблицы из предъявленных пар"
+  },
+  "before_after": {
+    "arm_a_cold_answers_supported": 0,
+    "arm_b_cold_answers_supported": 0,
+    "arm_a_exam_answered_from_learned_transitions": 2,
+    "arm_b_exam_answered_from_learned_transitions": 4,
+    "exam_total": 4,
+    "arm_a_exam_refusals": 2,
+    "arm_b_exam_refusals": 0,
+    "ratio_b_over_a": 2,
+    "ratio_human": "отношение считается по числу ответов, выведенных из наблюдённых переходов"
+  },
+  "negation_retention": [
+    {
+      "marker": "not",
+      "observed_occurrences_in_source_words": 1,
+      "kept_in_arm_a": 0,
+      "kept_in_arm_b": 1,
+      "arm_a_retention": 0,
+      "arm_b_retention": 1,
+      "human": "сохранность считается по фактическим вхождениям этого слова"
+    },
+    {
+      "marker": "no",
+      "observed_occurrences_in_source_words": 1,
+      "kept_in_arm_a": 0,
+      "kept_in_arm_b": 1,
+      "arm_a_retention": 0,
+      "arm_b_retention": 1,
+      "human": "сохранность считается по фактическим вхождениям этого слова"
+    }
+  ],
+  "invalid_fixture_rows": 1,
+  "lineage_controls_all_as_expected": true,
+  "degeneracy_threshold_share": 0.5,
+  "degeneracy_constant_answer": "file",
+  "exemption_cost": {
+    "arm_a_vocabulary_size": 6,
+    "arm_b_vocabulary_size": 8,
+    "vocabulary_growth": 2,
+    "arm_a_lawful_pairs": 2,
+    "arm_b_lawful_pairs": 4,
+    "arm_a_perplexity_product_scorer": 3.8458932055013695,
+    "arm_b_perplexity_product_scorer": 4.779225984271398,
+    "human": "рост словаря и рост числа переходов — это цена сохранения отрицания; сжатие от этого становится слабее, и обе величины показаны рядом"
+  },
+  "product_measurer_e15_is_success": false,
+  "product_measurer_e15_error": "Too few Level1 tokens: 6. Need ≥ 10.",
+  "product_measurer_cross_file_pairs": 3,
+  "copy_fidelity_mismatch_count": 0
+}

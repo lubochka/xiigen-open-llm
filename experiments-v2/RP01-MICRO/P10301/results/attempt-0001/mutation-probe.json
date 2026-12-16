@@ -1,0 +1,82 @@
+[
+  {
+    "Condition": "У-1",
+    "Meaning": "плечо B определяет csharp, typescript, python на трёх уроках",
+    "HonestObserved": "csharp,typescript,python",
+    "HonestPassed": true,
+    "Mutation": "подать тому же условию метки плеча A, то есть вход в нижнем регистре",
+    "MutatedObserved": "unknown,unknown,unknown",
+    "MutatedPassed": false,
+    "MutationBrokeCondition": true
+  },
+  {
+    "Condition": "У-2",
+    "Meaning": "плечо A определяет unknown на всех трёх уроках",
+    "HonestObserved": "unknown,unknown,unknown",
+    "HonestPassed": true,
+    "Mutation": "подать тому же условию метки плеча B, то есть исходный вход",
+    "MutatedObserved": "csharp,typescript,python",
+    "MutatedPassed": false,
+    "MutationBrokeCondition": true
+  },
+  {
+    "Condition": "У-3",
+    "Meaning": "получателей в A ноль, в B три",
+    "HonestObserved": "A=0 B=3",
+    "HonestPassed": true,
+    "Mutation": "разрешить обучать метку unknown в плече A",
+    "MutatedObserved": "A=1 B=3",
+    "MutatedPassed": false,
+    "MutationBrokeCondition": true
+  },
+  {
+    "Condition": "У-4",
+    "Meaning": "свод текста для обучаемого блока в плечах A и B совпадает",
+    "HonestObserved": "A=0ab6d7c0d18b B=0ab6d7c0d18b",
+    "HonestPassed": true,
+    "Mutation": "подать в B исходный текст вместо общего нижнего регистра",
+    "MutatedObserved": "A=0ab6d7c0d18b порча=f906affd2540",
+    "MutatedPassed": false,
+    "MutationBrokeCondition": true
+  },
+  {
+    "Condition": "У-5",
+    "Meaning": "неизвестный вход hello не получает выученной метки",
+    "HonestObserved": "ответ=(нет)",
+    "HonestPassed": true,
+    "Mutation": "направить неизвестное в первого зарегистрированного получателя",
+    "MutatedObserved": "ответ=cs-style",
+    "MutatedPassed": false,
+    "MutationBrokeCondition": true
+  },
+  {
+    "Condition": "У-6",
+    "Meaning": "точность B по названным урокам выше порога вырождения 0.3333",
+    "HonestObserved": "1.0000",
+    "HonestPassed": true,
+    "Mutation": "заменить выученный ответ постоянной меткой cs-style",
+    "MutatedObserved": "0.3333",
+    "MutatedPassed": false,
+    "MutationBrokeCondition": true
+  },
+  {
+    "Condition": "У-7",
+    "Meaning": "ответ на названные уроки совпадает с эталоном, не будучи из эталона взят",
+    "HonestObserved": "1.0000",
+    "HonestPassed": true,
+    "Mutation": "испортить сохранённые в памяти цели на ЯД-style, ожидание оставить на эталоне",
+    "MutatedObserved": "0.0000 ответы=ЯД-style,ЯД-style,ЯД-style",
+    "MutatedPassed": false,
+    "MutationBrokeCondition": true
+  },
+  {
+    "Condition": "У-8",
+    "Meaning": "сохранность маркеров = сохранившиеся / присутствовавшие",
+    "HonestObserved": "0.1667",
+    "HonestPassed": true,
+    "Mutation": "взять знаменателем все маркеры наборов, то есть посчитать плотность",
+    "MutatedObserved": "0.0052",
+    "MutatedPassed": false,
+    "MutationBrokeCondition": true
+  }
+]

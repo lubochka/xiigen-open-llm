@@ -1,0 +1,60 @@
+<Project>
+
+  <!-- The shell of arm B. -->
+  <PropertyGroup>
+    <!-- The outputs are set before the toolset is imported, otherwise they will be common. -->
+    <ImportDirectoryBuildProps>false</ImportDirectoryBuildProps>
+    <ImportDirectoryBuildTargets>false</ImportDirectoryBuildTargets>
+    <BaseIntermediateOutputPath>obj/SEXP01Runner/</BaseIntermediateOutputPath>
+    <MSBuildProjectExtensionsPath>obj/SEXP01Runner/</MSBuildProjectExtensionsPath>
+    <BaseOutputPath>bin/SEXP01Runner/</BaseOutputPath>
+  </PropertyGroup>
+
+  <Import Project="$(MSBuildSDKsPath)/Microsoft.NET.Sdk/Sdk/Sdk.props" />
+
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>SEXP01Runner</AssemblyName>
+    <RootNamespace>SEXP01Runner</RootNamespace>
+    <Version>1.0.0.0</Version>
+    <AssemblyVersion>1.0.0.0</AssemblyVersion>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <_FindDependencies>false</_FindDependencies>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)../../host/Program.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="$(MSBuildThisFileDirectory)ContinuousLearning.csproj" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)TrainingLoop.csproj" />
+  </ItemGroup>
+
+  <Import Project="$(MSBuildThisFileDirectory)../../References.props" />
+
+  <Import Project="$(MSBuildSDKsPath)/Microsoft.NET.Sdk/Sdk/Sdk.targets" />
+
+  <!-- The build is permitted only to the valid owner of the issued attempt. -->
+  <Target Name="SexpGuardOwner" BeforeTargets="PrepareForBuild">
+    <Exec Command="pwsh -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildThisFileDirectory)../../GuardOwner.ps1&quot; -OwnerNonce &quot;$(OwnerNonce)&quot;" />
+  </Target>
+
+  <!-- Both assemblies must come only from the output of this arm. -->
+  <Target Name="SexpVerifyBoundary" AfterTargets="ResolveReferences">
+    <ItemGroup>
+      <SexpForeign Include="@(ReferencePath)"
+                   Condition="'%(Filename)' == 'ContinuousLearning' Or '%(Filename)' == 'TrainingLoop' Or '%(Filename)' == 'Rp01SimulationDpo'" />
+      <SexpOwn Include="@(SexpForeign)"
+               Condition="$([System.String]::Copy('%(FullPath)').Replace('\','/').Contains('/SEXP01/projects/B/bin/'))" />
+      <SexpBad Include="@(SexpForeign)"
+               Condition="!$([System.String]::Copy('%(FullPath)').Replace('\','/').Contains('/SEXP01/projects/B/bin/'))" />
+    </ItemGroup>
+    <Error Condition="'@(SexpBad)' != ''"
+           Text="SEXP01 B: assembly resolved outside this arm output: @(SexpBad)" />
+  </Target>
+
+</Project>

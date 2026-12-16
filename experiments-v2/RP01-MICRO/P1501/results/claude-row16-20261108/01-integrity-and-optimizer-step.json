@@ -1,0 +1,1174 @@
+{
+  "summary": {
+    "check": "P1501-Q016-integrity-substitution-and-optimizer-step-on-disk",
+    "published_tip": "dc5747ccabf6b24bed0a5c1a42c4b6c746bbbf70",
+    "run_tip_from_head_txt": "8db2eeefd6f1cbfa21d9c7f50e23fb2a654e5934",
+    "experiment_own_publishing_commit": "46c4ff4e77eed6f1459d864c7385fe69efde5db9",
+    "experiment_own_publishing_commit_subject": "P15: replay сохраняет T1 logP, 8 DPO updates; T2/E2 и allocations хуже",
+    "experiment_own_publishing_commit_date": "Wed Oct 28 18:02:58 2026 +0200",
+    "tracked_files_at_tip": 90,
+    "byte_identical_plain": 62,
+    "lfs_pointer_matches_disk": 28,
+    "mismatched_or_missing": 0,
+    "working_tree_dirty_entries_outside_my_evidence_dir": 0,
+    "untracked_files_in_scope_total": 4,
+    "untracked_outside_my_evidence_dir": 0,
+    "lfs_tracked_binaries": 28,
+    "substituted_after_experiment": 20,
+    "pristine_objects_available": 28,
+    "optimizer_files_refused_by_format_on_disk": 2,
+    "method_note": "Для файлов под указателем больших файлов сравнивались размер и отпечаток ИЗ УКАЗАТЕЛЯ с файлом на диске; содержимое файла с указателем не сравнивалось. Счётчик шага прочитан как 32-битное целое на смещении 12."
+  },
+  "integrity": [
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/Experiment.csproj",
+      "disk_sha256": "9436b53bd0c7420bdd3a40211aac610ccf18ade234046dc3a8ea73a9e0fed505",
+      "disk_bytes": 1713,
+      "storage": "plain-blob",
+      "git_bytes": 1713,
+      "verdict": "BYTE_IDENTICAL"
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/Program.cs",
+      "disk_sha256": "201b4e89854c5450ed1cf385507a22ffe63e42357335432cb116a4de3d6f5828",
+      "disk_bytes": 27235,
+      "storage": "plain-blob",
+      "git_bytes": 27235,
+      "verdict": "BYTE_IDENTICAL"
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/Run-Experiment.ps1",
+      "disk_sha256": "ddf4e689909e5990dda5b28b029609204fb98c187bd3110fb2a6db6786874505",
+      "disk_bytes": 4268,
+      "storage": "plain-blob",
+      "git_bytes": 4268,
+      "verdict": "BYTE_IDENTICAL"
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/results/attempt-0001/A/after.json",
+      "disk_sha256": "8b6f5a711cda5531e176cd586305a1bfee486f8d1156e25c67edc1df3bef6e03",
+      "disk_bytes": 1170,
+      "storage": "plain-blob",
+      "git_bytes": 1170,
+      "verdict": "BYTE_IDENTICAL"
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/results/attempt-0001/A/before.json",
+      "disk_sha256": "ad8800549b74e4682df648a0ecee22b6274215670f38b95d4718a739796a59ce",
+      "disk_bytes": 1174,
+      "storage": "plain-blob",
+      "git_bytes": 1174,
+      "verdict": "BYTE_IDENTICAL"
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/results/attempt-0001/A/before.optimizer.bin",
+      "disk_sha256": "539d11e925bbff676d9e5969d8c7bfb4326ff93aa1b93f934e8ff9bbbafc15d0",
+      "disk_bytes": 7384,
+      "storage": "lfs-pointer",
+      "pointer_oid": "539d11e925bbff676d9e5969d8c7bfb4326ff93aa1b93f934e8ff9bbbafc15d0",
+      "pointer_size": 7384,
+      "verdict": "LFS_POINTER_MATCHES_DISK"
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/results/attempt-0001/A/before.rng.json",
+      "disk_sha256": "8ad9e324f0cd18c8ed1e947ae95f51e2547f0d08e141509f35042835c2dbef5b",
+      "disk_bytes": 762,
+      "storage": "plain-blob",
+      "git_bytes": 762,
+      "verdict": "BYTE_IDENTICAL"
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/results/attempt-0001/A/before.weights.bin",
+      "disk_sha256": "b2cfad490fa8d4cb9efc4fe57b1361307eef22e32f9be93b35346a390f29c808",
+      "disk_bytes": 320618,
+      "storage": "lfs-pointer",
+      "pointer_oid": "b2cfad490fa8d4cb9efc4fe57b1361307eef22e32f9be93b35346a390f29c808",
+      "pointer_size": 320618,
+      "verdict": "LFS_POINTER_MATCHES_DISK"
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/results/attempt-0001/A/checkpoints/dpo_policy_step_000401.bin",
+      "disk_sha256": "11319fb1cd71abc1b754e9c9e1e8e7fb88ff0831a8d400e24c4e72ff83f1d432",
+      "disk_bytes": 320618,
+      "storage": "lfs-pointer",
+      "pointer_oid": "11319fb1cd71abc1b754e9c9e1e8e7fb88ff0831a8d400e24c4e72ff83f1d432",
+      "pointer_size": 320618,
+      "verdict": "LFS_POINTER_MATCHES_DISK"
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/results/attempt-0001/A/checkpoints/dpo_policy_step_000402.bin",
+      "disk_sha256": "384b548188fc3da63fcdd5de75df0acc051506eb47fa6a9859b0bcc5584a1c27",
+      "disk_bytes": 320618,
+      "storage": "lfs-pointer",
+      "pointer_oid": "384b548188fc3da63fcdd5de75df0acc051506eb47fa6a9859b0bcc5584a1c27",
+      "pointer_size": 320618,
+      "verdict": "LFS_POINTER_MATCHES_DISK"
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/results/attempt-0001/A/checkpoints/dpo_policy_step_000403.bin",
+      "disk_sha256": "2307a3c831668af20b51a38ec7bb7414a5f047dbcd85128bbd473bfd34c1d9a7",
+      "disk_bytes": 320618,
+      "storage": "lfs-pointer",
+      "pointer_oid": "2307a3c831668af20b51a38ec7bb7414a5f047dbcd85128bbd473bfd34c1d9a7",
+      "pointer_size": 320618,
+      "verdict": "LFS_POINTER_MATCHES_DISK"
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/results/attempt-0001/A/checkpoints/dpo_policy_step_000404.bin",
+      "disk_sha256": "c7a278e1d3aa75e24d675d8886026cc062dfbf506ef94ec72275156acb17ee21",
+      "disk_bytes": 320618,
+      "storage": "lfs-pointer",
+      "pointer_oid": "c7a278e1d3aa75e24d675d8886026cc062dfbf506ef94ec72275156acb17ee21",
+      "pointer_size": 320618,
+      "verdict": "LFS_POINTER_MATCHES_DISK"
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/results/attempt-0001/A/checkpoints/dpo_step_000401.json",
+      "disk_sha256": "11b71f89b4858aca88ab7d268cb964e11b909fb4f638d8cf94041a915b4c2f46",
+      "disk_bytes": 158,
+      "storage": "plain-blob",
+      "git_bytes": 158,
+      "verdict": "BYTE_IDENTICAL"
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/results/attempt-0001/A/checkpoints/dpo_step_000402.json",
+      "disk_sha256": "ff1f8f97b4882be592a532d2216d003e0368a7771ca35910cfc3e1bdfb387c62",
+      "disk_bytes": 194,
+      "storage": "plain-blob",
+      "git_bytes": 194,
+      "verdict": "BYTE_IDENTICAL"
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/results/attempt-0001/A/checkpoints/dpo_step_000403.json",
+      "disk_sha256": "7b9f8303a4b14f6fdff92d2a34c6b30f22d477d5f685855c803689c7077eb7dd",
+      "disk_bytes": 193,
+      "storage": "plain-blob",
+      "git_bytes": 193,
+      "verdict": "BYTE_IDENTICAL"
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/results/attempt-0001/A/checkpoints/dpo_step_000404.json",
+      "disk_sha256": "df6628e1572648a3a7e7c5bf12b7268205a7e99b2782ffcc81c752ddc19dcf7d",
+      "disk_bytes": 191,
+      "storage": "plain-blob",
+      "git_bytes": 191,
+      "verdict": "BYTE_IDENTICAL"
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/results/attempt-0001/A/effective.json",
+      "disk_sha256": "d7dc159304a7ce025d406a1f33614d52015c2111c3bd1beae57ad0524ef9d2f1",
+      "disk_bytes": 1257,
+      "storage": "plain-blob",
+      "git_bytes": 1257,
+      "verdict": "BYTE_IDENTICAL"
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/results/attempt-0001/A/state-delta.json",
+      "disk_sha256": "afeb7d13cd7785050f3fa144e79cf4c23a0326a683e10ab4b7ad21bdb28b3405",
+      "disk_bytes": 2097,
+      "storage": "plain-blob",
+      "git_bytes": 2097,
+      "verdict": "BYTE_IDENTICAL"
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/results/attempt-0001/A/step-401.json",
+      "disk_sha256": "5db23435258a8f1d88c1112ad173932547bf224e7ae273ee06607b061684e1e2",
+      "disk_bytes": 1528,
+      "storage": "plain-blob",
+      "git_bytes": 1528,
+      "verdict": "BYTE_IDENTICAL"
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/results/attempt-0001/A/step-401.optimizer.bin",
+      "disk_sha256": "22ae37ba20ecd880c9ddfb6c9c1c74e95aced92e5601e28b1e912219bec691ca",
+      "disk_bytes": 7384,
+      "storage": "lfs-pointer",
+      "pointer_oid": "22ae37ba20ecd880c9ddfb6c9c1c74e95aced92e5601e28b1e912219bec691ca",
+      "pointer_size": 7384,
+      "verdict": "LFS_POINTER_MATCHES_DISK"
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/results/attempt-0001/A/step-401.rng.json",
+      "disk_sha256": "1eb4847d2357dc0540e00356b99c7874fa95a7964d02cd78f92eb5afe7ab020b",
+      "disk_bytes": 762,
+      "storage": "plain-blob",
+      "git_bytes": 762,
+      "verdict": "BYTE_IDENTICAL"
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/results/attempt-0001/A/step-401.weights.bin",
+      "disk_sha256": "11319fb1cd71abc1b754e9c9e1e8e7fb88ff0831a8d400e24c4e72ff83f1d432",
+      "disk_bytes": 320618,
+      "storage": "lfs-pointer",
+      "pointer_oid": "11319fb1cd71abc1b754e9c9e1e8e7fb88ff0831a8d400e24c4e72ff83f1d432",
+      "pointer_size": 320618,
+      "verdict": "LFS_POINTER_MATCHES_DISK"
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/results/attempt-0001/A/step-402.json",
+      "disk_sha256": "2198f2828c9f0dababc8310304f6b5e4bbcb3b8b73ab47d5d7dbaf52ad1c0051",
+      "disk_bytes": 1559,
+      "storage": "plain-blob",
+      "git_bytes": 1559,
+      "verdict": "BYTE_IDENTICAL"
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/results/attempt-0001/A/step-402.optimizer.bin",
+      "disk_sha256": "b9179e7e5670d21f44410b570c9f0dbb5b55970552d46d7db3ce5016075024f7",
+      "disk_bytes": 7384,
+      "storage": "lfs-pointer",
+      "pointer_oid": "b9179e7e5670d21f44410b570c9f0dbb5b55970552d46d7db3ce5016075024f7",
+      "pointer_size": 7384,
+      "verdict": "LFS_POINTER_MATCHES_DISK"
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/results/attempt-0001/A/step-402.rng.json",
+      "disk_sha256": "10ad3a1116630482f7625002fdea1198bbb644e2ba8025b4b24b62108883b414",
+      "disk_bytes": 762,
+      "storage": "plain-blob",
+      "git_bytes": 762,
+      "verdict": "BYTE_IDENTICAL"
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/results/attempt-0001/A/step-402.weights.bin",
+      "disk_sha256": "384b548188fc3da63fcdd5de75df0acc051506eb47fa6a9859b0bcc5584a1c27",
+      "disk_bytes": 320618,
+      "storage": "lfs-pointer",
+      "pointer_oid": "384b548188fc3da63fcdd5de75df0acc051506eb47fa6a9859b0bcc5584a1c27",
+      "pointer_size": 320618,
+      "verdict": "LFS_POINTER_MATCHES_DISK"
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/results/attempt-0001/A/step-403.json",
+      "disk_sha256": "84c94b888e2037a447d7d7d816945e57b71e8fff782c0d6f35a3c850eeca2a1f",
+      "disk_bytes": 1592,
+      "storage": "plain-blob",
+      "git_bytes": 1592,
+      "verdict": "BYTE_IDENTICAL"
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/results/attempt-0001/A/step-403.optimizer.bin",
+      "disk_sha256": "6c6fd9771b6bbef847bacbf4f2e4dda32d982a97189cdaf3a2cfba5b3cedc440",
+      "disk_bytes": 7383,
+      "storage": "lfs-pointer",
+      "pointer_oid": "6c6fd9771b6bbef847bacbf4f2e4dda32d982a97189cdaf3a2cfba5b3cedc440",
+      "pointer_size": 7383,
+      "verdict": "LFS_POINTER_MATCHES_DISK"
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/results/attempt-0001/A/step-403.rng.json",
+      "disk_sha256": "19671ef9ab386d954ffcf0ffa252ac417a145ac90590f5df9881183cf1256ffc",
+      "disk_bytes": 762,
+      "storage": "plain-blob",
+      "git_bytes": 762,
+      "verdict": "BYTE_IDENTICAL"
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/results/attempt-0001/A/step-403.weights.bin",
+      "disk_sha256": "2307a3c831668af20b51a38ec7bb7414a5f047dbcd85128bbd473bfd34c1d9a7",
+      "disk_bytes": 320618,
+      "storage": "lfs-pointer",
+      "pointer_oid": "2307a3c831668af20b51a38ec7bb7414a5f047dbcd85128bbd473bfd34c1d9a7",
+      "pointer_size": 320618,
+      "verdict": "LFS_POINTER_MATCHES_DISK"
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/results/attempt-0001/A/step-404.json",
+      "disk_sha256": "4a7792d32c3eb580fe5556247336eda0587a8d329082ef73dc2f619de348a8f1",
+      "disk_bytes": 1567,
+      "storage": "plain-blob",
+      "git_bytes": 1567,
+      "verdict": "BYTE_IDENTICAL"
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/results/attempt-0001/A/step-404.optimizer.bin",
+      "disk_sha256": "08eb22927cb43ce130c0791a6eeb6738060aa26d93eac5a307d64d260664f814",
+      "disk_bytes": 7384,
+      "storage": "lfs-pointer",
+      "pointer_oid": "08eb22927cb43ce130c0791a6eeb6738060aa26d93eac5a307d64d260664f814",
+      "pointer_size": 7384,
+      "verdict": "LFS_POINTER_MATCHES_DISK"
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/results/attempt-0001/A/step-404.rng.json",
+      "disk_sha256": "ea55cc90a8297da9e70ce04cd6904908250a89e54067eb352eecce460fc1e2e3",
+      "disk_bytes": 762,
+      "storage": "plain-blob",
+      "git_bytes": 762,
+      "verdict": "BYTE_IDENTICAL"
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/results/attempt-0001/A/step-404.weights.bin",
+      "disk_sha256": "c7a278e1d3aa75e24d675d8886026cc062dfbf506ef94ec72275156acb17ee21",
+      "disk_bytes": 320618,
+      "storage": "lfs-pointer",
+      "pointer_oid": "c7a278e1d3aa75e24d675d8886026cc062dfbf506ef94ec72275156acb17ee21",
+      "pointer_size": 320618,
+      "verdict": "LFS_POINTER_MATCHES_DISK"
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/results/attempt-0001/B/after.json",
+      "disk_sha256": "76d64958247983d6dde47ee2d48e666e500a5bc369cf1a992ea3b473c5e9172b",
+      "disk_bytes": 1170,
+      "storage": "plain-blob",
+      "git_bytes": 1170,
+      "verdict": "BYTE_IDENTICAL"
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/results/attempt-0001/B/before.json",
+      "disk_sha256": "ad8800549b74e4682df648a0ecee22b6274215670f38b95d4718a739796a59ce",
+      "disk_bytes": 1174,
+      "storage": "plain-blob",
+      "git_bytes": 1174,
+      "verdict": "BYTE_IDENTICAL"
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/results/attempt-0001/B/before.optimizer.bin",
+      "disk_sha256": "539d11e925bbff676d9e5969d8c7bfb4326ff93aa1b93f934e8ff9bbbafc15d0",
+      "disk_bytes": 7384,
+      "storage": "lfs-pointer",
+      "pointer_oid": "539d11e925bbff676d9e5969d8c7bfb4326ff93aa1b93f934e8ff9bbbafc15d0",
+      "pointer_size": 7384,
+      "verdict": "LFS_POINTER_MATCHES_DISK"
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/results/attempt-0001/B/before.rng.json",
+      "disk_sha256": "8ad9e324f0cd18c8ed1e947ae95f51e2547f0d08e141509f35042835c2dbef5b",
+      "disk_bytes": 762,
+      "storage": "plain-blob",
+      "git_bytes": 762,
+      "verdict": "BYTE_IDENTICAL"
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/results/attempt-0001/B/before.weights.bin",
+      "disk_sha256": "b2cfad490fa8d4cb9efc4fe57b1361307eef22e32f9be93b35346a390f29c808",
+      "disk_bytes": 320618,
+      "storage": "lfs-pointer",
+      "pointer_oid": "b2cfad490fa8d4cb9efc4fe57b1361307eef22e32f9be93b35346a390f29c808",
+      "pointer_size": 320618,
+      "verdict": "LFS_POINTER_MATCHES_DISK"
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/results/attempt-0001/B/checkpoints/dpo_policy_step_000401.bin",
+      "disk_sha256": "11319fb1cd71abc1b754e9c9e1e8e7fb88ff0831a8d400e24c4e72ff83f1d432",
+      "disk_bytes": 320618,
+      "storage": "lfs-pointer",
+      "pointer_oid": "11319fb1cd71abc1b754e9c9e1e8e7fb88ff0831a8d400e24c4e72ff83f1d432",
+      "pointer_size": 320618,
+      "verdict": "LFS_POINTER_MATCHES_DISK"
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/results/attempt-0001/B/checkpoints/dpo_policy_step_000402.bin",
+      "disk_sha256": "643c1dc0f2ad3cd8ad896768f0a06fd4db166f7c20fd0657658fb0a0e0d0b205",
+      "disk_bytes": 320618,
+      "storage": "lfs-pointer",
+      "pointer_oid": "643c1dc0f2ad3cd8ad896768f0a06fd4db166f7c20fd0657658fb0a0e0d0b205",
+      "pointer_size": 320618,
+      "verdict": "LFS_POINTER_MATCHES_DISK"
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/results/attempt-0001/B/checkpoints/dpo_policy_step_000403.bin",
+      "disk_sha256": "a6d4474b0c154ac1b11e140808186ebc52ca990517b0623aec3198de9df202ac",
+      "disk_bytes": 320618,
+      "storage": "lfs-pointer",
+      "pointer_oid": "a6d4474b0c154ac1b11e140808186ebc52ca990517b0623aec3198de9df202ac",
+      "pointer_size": 320618,
+      "verdict": "LFS_POINTER_MATCHES_DISK"
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/results/attempt-0001/B/checkpoints/dpo_policy_step_000404.bin",
+      "disk_sha256": "99d654e0e32fb9980c09c1931e1eaaa5f473769e4bb83fb13305da1074aea8f7",
+      "disk_bytes": 320618,
+      "storage": "lfs-pointer",
+      "pointer_oid": "99d654e0e32fb9980c09c1931e1eaaa5f473769e4bb83fb13305da1074aea8f7",
+      "pointer_size": 320618,
+      "verdict": "LFS_POINTER_MATCHES_DISK"
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/results/attempt-0001/B/checkpoints/dpo_step_000401.json",
+      "disk_sha256": "11b71f89b4858aca88ab7d268cb964e11b909fb4f638d8cf94041a915b4c2f46",
+      "disk_bytes": 158,
+      "storage": "plain-blob",
+      "git_bytes": 158,
+      "verdict": "BYTE_IDENTICAL"
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/results/attempt-0001/B/checkpoints/dpo_step_000402.json",
+      "disk_sha256": "3d1283168431551114896831a21faa730a29c0be539f48da2c50f5969decb367",
+      "disk_bytes": 196,
+      "storage": "plain-blob",
+      "git_bytes": 196,
+      "verdict": "BYTE_IDENTICAL"
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/results/attempt-0001/B/checkpoints/dpo_step_000403.json",
+      "disk_sha256": "1ff24631ad12168840b29359216383a74b6b1cb767bf95a88bad407b49b12ea7",
+      "disk_bytes": 194,
+      "storage": "plain-blob",
+      "git_bytes": 194,
+      "verdict": "BYTE_IDENTICAL"
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/results/attempt-0001/B/checkpoints/dpo_step_000404.json",
+      "disk_sha256": "88d367c2d8e5fabfb401add7a7aa2f7cea0489752dec9aabbf1d97e36a16058d",
+      "disk_bytes": 193,
+      "storage": "plain-blob",
+      "git_bytes": 193,
+      "verdict": "BYTE_IDENTICAL"
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/results/attempt-0001/B/effective.json",
+      "disk_sha256": "d7dc159304a7ce025d406a1f33614d52015c2111c3bd1beae57ad0524ef9d2f1",
+      "disk_bytes": 1257,
+      "storage": "plain-blob",
+      "git_bytes": 1257,
+      "verdict": "BYTE_IDENTICAL"
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/results/attempt-0001/B/state-delta.json",
+      "disk_sha256": "c1c79098c91f0a8e049d26cfb49e3666d456fae0eb10b7ce6306613ccaeea8ae",
+      "disk_bytes": 2094,
+      "storage": "plain-blob",
+      "git_bytes": 2094,
+      "verdict": "BYTE_IDENTICAL"
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/results/attempt-0001/B/step-401.json",
+      "disk_sha256": "72d191d0b7e02b2fd4c0006dc2ddf837dd0986c19531fbc5921a8443f0ebf1e6",
+      "disk_bytes": 1542,
+      "storage": "plain-blob",
+      "git_bytes": 1542,
+      "verdict": "BYTE_IDENTICAL"
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/results/attempt-0001/B/step-401.optimizer.bin",
+      "disk_sha256": "22ae37ba20ecd880c9ddfb6c9c1c74e95aced92e5601e28b1e912219bec691ca",
+      "disk_bytes": 7384,
+      "storage": "lfs-pointer",
+      "pointer_oid": "22ae37ba20ecd880c9ddfb6c9c1c74e95aced92e5601e28b1e912219bec691ca",
+      "pointer_size": 7384,
+      "verdict": "LFS_POINTER_MATCHES_DISK"
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/results/attempt-0001/B/step-401.rng.json",
+      "disk_sha256": "1eb4847d2357dc0540e00356b99c7874fa95a7964d02cd78f92eb5afe7ab020b",
+      "disk_bytes": 762,
+      "storage": "plain-blob",
+      "git_bytes": 762,
+      "verdict": "BYTE_IDENTICAL"
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/results/attempt-0001/B/step-401.weights.bin",
+      "disk_sha256": "11319fb1cd71abc1b754e9c9e1e8e7fb88ff0831a8d400e24c4e72ff83f1d432",
+      "disk_bytes": 320618,
+      "storage": "lfs-pointer",
+      "pointer_oid": "11319fb1cd71abc1b754e9c9e1e8e7fb88ff0831a8d400e24c4e72ff83f1d432",
+      "pointer_size": 320618,
+      "verdict": "LFS_POINTER_MATCHES_DISK"
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/results/attempt-0001/B/step-402.json",
+      "disk_sha256": "0854b8e2555414c9a50f8fb9cde34b6e099df91694f17bba3f8a7dd94a0f91f2",
+      "disk_bytes": 1578,
+      "storage": "plain-blob",
+      "git_bytes": 1578,
+      "verdict": "BYTE_IDENTICAL"
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/results/attempt-0001/B/step-402.optimizer.bin",
+      "disk_sha256": "cb3b025a9b4fcb1a83ca12ff2bc85b42cd2bcad517d7dd609dfb68d43d5acaa9",
+      "disk_bytes": 7384,
+      "storage": "lfs-pointer",
+      "pointer_oid": "cb3b025a9b4fcb1a83ca12ff2bc85b42cd2bcad517d7dd609dfb68d43d5acaa9",
+      "pointer_size": 7384,
+      "verdict": "LFS_POINTER_MATCHES_DISK"
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/results/attempt-0001/B/step-402.rng.json",
+      "disk_sha256": "10ad3a1116630482f7625002fdea1198bbb644e2ba8025b4b24b62108883b414",
+      "disk_bytes": 762,
+      "storage": "plain-blob",
+      "git_bytes": 762,
+      "verdict": "BYTE_IDENTICAL"
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/results/attempt-0001/B/step-402.weights.bin",
+      "disk_sha256": "643c1dc0f2ad3cd8ad896768f0a06fd4db166f7c20fd0657658fb0a0e0d0b205",
+      "disk_bytes": 320618,
+      "storage": "lfs-pointer",
+      "pointer_oid": "643c1dc0f2ad3cd8ad896768f0a06fd4db166f7c20fd0657658fb0a0e0d0b205",
+      "pointer_size": 320618,
+      "verdict": "LFS_POINTER_MATCHES_DISK"
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/results/attempt-0001/B/step-403.json",
+      "disk_sha256": "b5d28ffe6e05222c9caa6880e38045ad326d6b388a2f7958fe573d4a2f348c31",
+      "disk_bytes": 1575,
+      "storage": "plain-blob",
+      "git_bytes": 1575,
+      "verdict": "BYTE_IDENTICAL"
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/results/attempt-0001/B/step-403.optimizer.bin",
+      "disk_sha256": "f84628173a92650be8641f8acaed9237a7a82f68436b83a36affe350be207d2b",
+      "disk_bytes": 7384,
+      "storage": "lfs-pointer",
+      "pointer_oid": "f84628173a92650be8641f8acaed9237a7a82f68436b83a36affe350be207d2b",
+      "pointer_size": 7384,
+      "verdict": "LFS_POINTER_MATCHES_DISK"
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/results/attempt-0001/B/step-403.rng.json",
+      "disk_sha256": "19671ef9ab386d954ffcf0ffa252ac417a145ac90590f5df9881183cf1256ffc",
+      "disk_bytes": 762,
+      "storage": "plain-blob",
+      "git_bytes": 762,
+      "verdict": "BYTE_IDENTICAL"
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/results/attempt-0001/B/step-403.weights.bin",
+      "disk_sha256": "a6d4474b0c154ac1b11e140808186ebc52ca990517b0623aec3198de9df202ac",
+      "disk_bytes": 320618,
+      "storage": "lfs-pointer",
+      "pointer_oid": "a6d4474b0c154ac1b11e140808186ebc52ca990517b0623aec3198de9df202ac",
+      "pointer_size": 320618,
+      "verdict": "LFS_POINTER_MATCHES_DISK"
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/results/attempt-0001/B/step-404.json",
+      "disk_sha256": "7db4aaac6bd3ae40844339118460ec8fa2c4b20c9bda99da625f3c06fa98d187",
+      "disk_bytes": 1574,
+      "storage": "plain-blob",
+      "git_bytes": 1574,
+      "verdict": "BYTE_IDENTICAL"
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/results/attempt-0001/B/step-404.optimizer.bin",
+      "disk_sha256": "28d88659fd86f52a37a9bf2fc51a48312d05707de56b0995380a7ddf95f376b3",
+      "disk_bytes": 7383,
+      "storage": "lfs-pointer",
+      "pointer_oid": "28d88659fd86f52a37a9bf2fc51a48312d05707de56b0995380a7ddf95f376b3",
+      "pointer_size": 7383,
+      "verdict": "LFS_POINTER_MATCHES_DISK"
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/results/attempt-0001/B/step-404.rng.json",
+      "disk_sha256": "ea55cc90a8297da9e70ce04cd6904908250a89e54067eb352eecce460fc1e2e3",
+      "disk_bytes": 762,
+      "storage": "plain-blob",
+      "git_bytes": 762,
+      "verdict": "BYTE_IDENTICAL"
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/results/attempt-0001/B/step-404.weights.bin",
+      "disk_sha256": "99d654e0e32fb9980c09c1931e1eaaa5f473769e4bb83fb13305da1074aea8f7",
+      "disk_bytes": 320618,
+      "storage": "lfs-pointer",
+      "pointer_oid": "99d654e0e32fb9980c09c1931e1eaaa5f473769e4bb83fb13305da1074aea8f7",
+      "pointer_size": 320618,
+      "verdict": "LFS_POINTER_MATCHES_DISK"
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/results/attempt-0001/after.json",
+      "disk_sha256": "35b0811a0a38f5c021decfc1f42334517aca685b15d033905b3256e1bb7a1864",
+      "disk_bytes": 2852,
+      "storage": "plain-blob",
+      "git_bytes": 2852,
+      "verdict": "BYTE_IDENTICAL"
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/results/attempt-0001/arms.json",
+      "disk_sha256": "78ea8666bbcd345632099c83353f149e8eb68414a69ebf9c5136187d93e856f8",
+      "disk_bytes": 7857,
+      "storage": "plain-blob",
+      "git_bytes": 7857,
+      "verdict": "BYTE_IDENTICAL"
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/results/attempt-0001/before.json",
+      "disk_sha256": "0a267278fb96a4ae818c7df1492013ebb82a328c5a95b566d1fec0183453f9a4",
+      "disk_bytes": 2862,
+      "storage": "plain-blob",
+      "git_bytes": 2862,
+      "verdict": "BYTE_IDENTICAL"
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/results/attempt-0001/build-1.receipt.json",
+      "disk_sha256": "97bad885dd2fcef8153fd381cc51676280b36e0356875cbcec6f40935f311714",
+      "disk_bytes": 191,
+      "storage": "plain-blob",
+      "git_bytes": 191,
+      "verdict": "BYTE_IDENTICAL"
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/results/attempt-0001/build-1.stderr.log",
+      "disk_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "disk_bytes": 0,
+      "storage": "plain-blob",
+      "git_bytes": 0,
+      "verdict": "BYTE_IDENTICAL"
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/results/attempt-0001/build-1.stdout.log",
+      "disk_sha256": "4644e1a87e57b513dd2779288bd37c0f620ce10621a85b654ec77cfdbcd14355",
+      "disk_bytes": 28582,
+      "storage": "plain-blob",
+      "git_bytes": 28582,
+      "verdict": "BYTE_IDENTICAL"
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/results/attempt-0001/entry-receipt.json",
+      "disk_sha256": "7f75dad5ce4ca298a9ca3f65252c3256e45e276adfb05fda03006f8dc7d4c53b",
+      "disk_bytes": 213,
+      "storage": "plain-blob",
+      "git_bytes": 213,
+      "verdict": "BYTE_IDENTICAL"
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/results/attempt-0001/entry.claim",
+      "disk_sha256": "8a2bc4b975a13fb67c6b554a437a2ec441b5995facda2285d1b21d71a1ccd01f",
+      "disk_bytes": 59,
+      "storage": "plain-blob",
+      "git_bytes": 59,
+      "verdict": "BYTE_IDENTICAL"
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/results/attempt-0001/execution-context.json",
+      "disk_sha256": "b8fdbeabacf6ba1d6d05e38cbf65e3cae90eda7aa9cc827a8d4a9fc730e01257",
+      "disk_bytes": 4496,
+      "storage": "plain-blob",
+      "git_bytes": 4496,
+      "verdict": "BYTE_IDENTICAL"
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/results/attempt-0001/exit.json",
+      "disk_sha256": "7f75dad5ce4ca298a9ca3f65252c3256e45e276adfb05fda03006f8dc7d4c53b",
+      "disk_bytes": 213,
+      "storage": "plain-blob",
+      "git_bytes": 213,
+      "verdict": "BYTE_IDENTICAL"
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/results/attempt-0001/head.txt",
+      "disk_sha256": "208684034ed81f2303e325fa8d9eb52038a1a5ae8b6125fa5ced1f2293c16dce",
+      "disk_bytes": 41,
+      "storage": "plain-blob",
+      "git_bytes": 41,
+      "verdict": "BYTE_IDENTICAL"
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/results/attempt-0001/inputs.json",
+      "disk_sha256": "97289cb263a40202f8a574bb3b8b684339ce78d1208550757c0c3a5c1d02aba3",
+      "disk_bytes": 1998,
+      "storage": "plain-blob",
+      "git_bytes": 1998,
+      "verdict": "BYTE_IDENTICAL"
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/results/attempt-0001/material.json",
+      "disk_sha256": "1179fd275c5b073157448506d61022547e3a9eeb05ec4c71289f360478e56d72",
+      "disk_bytes": 8168,
+      "storage": "plain-blob",
+      "git_bytes": 8168,
+      "verdict": "BYTE_IDENTICAL"
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/results/attempt-0001/metrics.json",
+      "disk_sha256": "70b92b6459da9221cae22b96dc56b535404c1726a80cc8fc9ba5f9195362448a",
+      "disk_bytes": 23763,
+      "storage": "plain-blob",
+      "git_bytes": 23763,
+      "verdict": "BYTE_IDENTICAL"
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/results/attempt-0001/native-members.json",
+      "disk_sha256": "e58830fbbe59de70022bd43aef7887c7e08c5586f4832c8a7bf8254174034325",
+      "disk_bytes": 1172,
+      "storage": "plain-blob",
+      "git_bytes": 1172,
+      "verdict": "BYTE_IDENTICAL"
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/results/attempt-0001/report.md",
+      "disk_sha256": "b2ee8871a8c65b4d88ba49b8a7680dc789eacac2e84edb63e47d0c7dffb54185",
+      "disk_bytes": 6869,
+      "storage": "plain-blob",
+      "git_bytes": 6869,
+      "verdict": "BYTE_IDENTICAL"
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/results/attempt-0001/runtime-process.json",
+      "disk_sha256": "1d534d0a44634a62619c51d9dd9794c3488ea65dfe58f928a46ee384fc0ea53f",
+      "disk_bytes": 128,
+      "storage": "plain-blob",
+      "git_bytes": 128,
+      "verdict": "BYTE_IDENTICAL"
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/results/attempt-0001/runtime.claim",
+      "disk_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "disk_bytes": 0,
+      "storage": "plain-blob",
+      "git_bytes": 0,
+      "verdict": "BYTE_IDENTICAL"
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/results/attempt-0001/runtime.stderr.log",
+      "disk_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "disk_bytes": 0,
+      "storage": "plain-blob",
+      "git_bytes": 0,
+      "verdict": "BYTE_IDENTICAL"
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/results/attempt-0001/runtime.stdout.log",
+      "disk_sha256": "797a0ed3e88084dec4a4e9a93bd6ef24d73ac91c3cbdb3abaf3c25d86ff90402",
+      "disk_bytes": 203,
+      "storage": "plain-blob",
+      "git_bytes": 203,
+      "verdict": "BYTE_IDENTICAL"
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/results/attempt-0001/schedule.json",
+      "disk_sha256": "69f7e8087658925f03b7633d5bc3955d1acde51eaef2d1fbab055a82c7959369",
+      "disk_bytes": 325,
+      "storage": "plain-blob",
+      "git_bytes": 325,
+      "verdict": "BYTE_IDENTICAL"
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/results/attempt-0001/source-manifest.json",
+      "disk_sha256": "107197f1d502e2ffe90921da31bde147f8dfaf7cb8be772d27a0b1de0a15d34c",
+      "disk_bytes": 2596,
+      "storage": "plain-blob",
+      "git_bytes": 2596,
+      "verdict": "BYTE_IDENTICAL"
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/results/attempt-0001/status.json",
+      "disk_sha256": "0dbee3bc200a6402588ebb84acc900358cc8d4134ba2542518b0a69ebbd5f7b0",
+      "disk_bytes": 674,
+      "storage": "plain-blob",
+      "git_bytes": 674,
+      "verdict": "BYTE_IDENTICAL"
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/src/NativeAccess.cs",
+      "disk_sha256": "c7a957495b5aee3194db67cb2beb73bf2804624d6686e3edca581cfac3fd64d4",
+      "disk_bytes": 11199,
+      "storage": "plain-blob",
+      "git_bytes": 11199,
+      "verdict": "BYTE_IDENTICAL"
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/src/byte-identity-tokenizer.json",
+      "disk_sha256": "b29006a74dc82394dea810e425acbccd6e00e0b1c128f4a68ff0a1e056bfe038",
+      "disk_bytes": 5050,
+      "storage": "plain-blob",
+      "git_bytes": 5050,
+      "verdict": "BYTE_IDENTICAL"
+    }
+  ],
+  "substitution": [
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/results/attempt-0001/A/before.optimizer.bin",
+      "published_by_experiment_size": 7384,
+      "published_by_experiment_oid": "539d11e925bbff676d9e5969d8c7bfb4326ff93aa1b93f934e8ff9bbbafc15d0",
+      "current_tip_size": 7384,
+      "substituted": false,
+      "size_deficit_now": 0,
+      "pristine_object_present": true,
+      "pristine_bytes": 7384,
+      "pristine_sha256_matches_pointer": true
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/results/attempt-0001/A/before.weights.bin",
+      "published_by_experiment_size": 320620,
+      "published_by_experiment_oid": "8721dd57b11fa61b11acf37c337611129891a1d3096ae0392a89455d6d58fdec",
+      "current_tip_size": 320618,
+      "substituted": true,
+      "size_deficit_now": 2,
+      "pristine_object_present": true,
+      "pristine_bytes": 320620,
+      "pristine_sha256_matches_pointer": true
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/results/attempt-0001/A/checkpoints/dpo_policy_step_000401.bin",
+      "published_by_experiment_size": 320620,
+      "published_by_experiment_oid": "88784dd64cd8aa44d568ffc80d7844bbe253d686c85d8159d52dc7e199d13ccb",
+      "current_tip_size": 320618,
+      "substituted": true,
+      "size_deficit_now": 2,
+      "pristine_object_present": true,
+      "pristine_bytes": 320620,
+      "pristine_sha256_matches_pointer": true
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/results/attempt-0001/A/checkpoints/dpo_policy_step_000402.bin",
+      "published_by_experiment_size": 320620,
+      "published_by_experiment_oid": "61c08000242d475a64c079160f76b8f8f008c8d90febfb1012bc41e48e8e71f4",
+      "current_tip_size": 320618,
+      "substituted": true,
+      "size_deficit_now": 2,
+      "pristine_object_present": true,
+      "pristine_bytes": 320620,
+      "pristine_sha256_matches_pointer": true
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/results/attempt-0001/A/checkpoints/dpo_policy_step_000403.bin",
+      "published_by_experiment_size": 320620,
+      "published_by_experiment_oid": "d673eb15340d5edc0ecc24dd1e77d21691b20f7040da2c3bdabb6cb9ac31a215",
+      "current_tip_size": 320618,
+      "substituted": true,
+      "size_deficit_now": 2,
+      "pristine_object_present": true,
+      "pristine_bytes": 320620,
+      "pristine_sha256_matches_pointer": true
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/results/attempt-0001/A/checkpoints/dpo_policy_step_000404.bin",
+      "published_by_experiment_size": 320620,
+      "published_by_experiment_oid": "765f5f2770a9b1bedcc498d90ff374ee2f26463ccddcee2d0f4caacd786890cc",
+      "current_tip_size": 320618,
+      "substituted": true,
+      "size_deficit_now": 2,
+      "pristine_object_present": true,
+      "pristine_bytes": 320620,
+      "pristine_sha256_matches_pointer": true
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/results/attempt-0001/A/step-401.optimizer.bin",
+      "published_by_experiment_size": 7384,
+      "published_by_experiment_oid": "22ae37ba20ecd880c9ddfb6c9c1c74e95aced92e5601e28b1e912219bec691ca",
+      "current_tip_size": 7384,
+      "substituted": false,
+      "size_deficit_now": 0,
+      "pristine_object_present": true,
+      "pristine_bytes": 7384,
+      "pristine_sha256_matches_pointer": true
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/results/attempt-0001/A/step-401.weights.bin",
+      "published_by_experiment_size": 320620,
+      "published_by_experiment_oid": "88784dd64cd8aa44d568ffc80d7844bbe253d686c85d8159d52dc7e199d13ccb",
+      "current_tip_size": 320618,
+      "substituted": true,
+      "size_deficit_now": 2,
+      "pristine_object_present": true,
+      "pristine_bytes": 320620,
+      "pristine_sha256_matches_pointer": true
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/results/attempt-0001/A/step-402.optimizer.bin",
+      "published_by_experiment_size": 7384,
+      "published_by_experiment_oid": "b9179e7e5670d21f44410b570c9f0dbb5b55970552d46d7db3ce5016075024f7",
+      "current_tip_size": 7384,
+      "substituted": false,
+      "size_deficit_now": 0,
+      "pristine_object_present": true,
+      "pristine_bytes": 7384,
+      "pristine_sha256_matches_pointer": true
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/results/attempt-0001/A/step-402.weights.bin",
+      "published_by_experiment_size": 320620,
+      "published_by_experiment_oid": "61c08000242d475a64c079160f76b8f8f008c8d90febfb1012bc41e48e8e71f4",
+      "current_tip_size": 320618,
+      "substituted": true,
+      "size_deficit_now": 2,
+      "pristine_object_present": true,
+      "pristine_bytes": 320620,
+      "pristine_sha256_matches_pointer": true
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/results/attempt-0001/A/step-403.optimizer.bin",
+      "published_by_experiment_size": 7384,
+      "published_by_experiment_oid": "cddd3df7c5376c1f4e4716bfc3a6ab2a38360e662b335baa6b356f2ec4cb4825",
+      "current_tip_size": 7383,
+      "substituted": true,
+      "size_deficit_now": 1,
+      "pristine_object_present": true,
+      "pristine_bytes": 7384,
+      "pristine_sha256_matches_pointer": true
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/results/attempt-0001/A/step-403.weights.bin",
+      "published_by_experiment_size": 320620,
+      "published_by_experiment_oid": "d673eb15340d5edc0ecc24dd1e77d21691b20f7040da2c3bdabb6cb9ac31a215",
+      "current_tip_size": 320618,
+      "substituted": true,
+      "size_deficit_now": 2,
+      "pristine_object_present": true,
+      "pristine_bytes": 320620,
+      "pristine_sha256_matches_pointer": true
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/results/attempt-0001/A/step-404.optimizer.bin",
+      "published_by_experiment_size": 7384,
+      "published_by_experiment_oid": "08eb22927cb43ce130c0791a6eeb6738060aa26d93eac5a307d64d260664f814",
+      "current_tip_size": 7384,
+      "substituted": false,
+      "size_deficit_now": 0,
+      "pristine_object_present": true,
+      "pristine_bytes": 7384,
+      "pristine_sha256_matches_pointer": true
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/results/attempt-0001/A/step-404.weights.bin",
+      "published_by_experiment_size": 320620,
+      "published_by_experiment_oid": "765f5f2770a9b1bedcc498d90ff374ee2f26463ccddcee2d0f4caacd786890cc",
+      "current_tip_size": 320618,
+      "substituted": true,
+      "size_deficit_now": 2,
+      "pristine_object_present": true,
+      "pristine_bytes": 320620,
+      "pristine_sha256_matches_pointer": true
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/results/attempt-0001/B/before.optimizer.bin",
+      "published_by_experiment_size": 7384,
+      "published_by_experiment_oid": "539d11e925bbff676d9e5969d8c7bfb4326ff93aa1b93f934e8ff9bbbafc15d0",
+      "current_tip_size": 7384,
+      "substituted": false,
+      "size_deficit_now": 0,
+      "pristine_object_present": true,
+      "pristine_bytes": 7384,
+      "pristine_sha256_matches_pointer": true
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/results/attempt-0001/B/before.weights.bin",
+      "published_by_experiment_size": 320620,
+      "published_by_experiment_oid": "8721dd57b11fa61b11acf37c337611129891a1d3096ae0392a89455d6d58fdec",
+      "current_tip_size": 320618,
+      "substituted": true,
+      "size_deficit_now": 2,
+      "pristine_object_present": true,
+      "pristine_bytes": 320620,
+      "pristine_sha256_matches_pointer": true
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/results/attempt-0001/B/checkpoints/dpo_policy_step_000401.bin",
+      "published_by_experiment_size": 320620,
+      "published_by_experiment_oid": "88784dd64cd8aa44d568ffc80d7844bbe253d686c85d8159d52dc7e199d13ccb",
+      "current_tip_size": 320618,
+      "substituted": true,
+      "size_deficit_now": 2,
+      "pristine_object_present": true,
+      "pristine_bytes": 320620,
+      "pristine_sha256_matches_pointer": true
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/results/attempt-0001/B/checkpoints/dpo_policy_step_000402.bin",
+      "published_by_experiment_size": 320620,
+      "published_by_experiment_oid": "75f5c72b4d0e76b60254159e1ffad6d7e84c8d7d45534e9a80a01dff589d4df5",
+      "current_tip_size": 320618,
+      "substituted": true,
+      "size_deficit_now": 2,
+      "pristine_object_present": true,
+      "pristine_bytes": 320620,
+      "pristine_sha256_matches_pointer": true
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/results/attempt-0001/B/checkpoints/dpo_policy_step_000403.bin",
+      "published_by_experiment_size": 320620,
+      "published_by_experiment_oid": "c2fbbd3f26eeb7a4c5a39e5012ecc9660c07d3c95ad99254a6aff2215ef0ea9a",
+      "current_tip_size": 320618,
+      "substituted": true,
+      "size_deficit_now": 2,
+      "pristine_object_present": true,
+      "pristine_bytes": 320620,
+      "pristine_sha256_matches_pointer": true
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/results/attempt-0001/B/checkpoints/dpo_policy_step_000404.bin",
+      "published_by_experiment_size": 320620,
+      "published_by_experiment_oid": "c826479f8085a6f6e6017a22f4a0d97d263c7be128436da50a8de91b54eb6b45",
+      "current_tip_size": 320618,
+      "substituted": true,
+      "size_deficit_now": 2,
+      "pristine_object_present": true,
+      "pristine_bytes": 320620,
+      "pristine_sha256_matches_pointer": true
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/results/attempt-0001/B/step-401.optimizer.bin",
+      "published_by_experiment_size": 7384,
+      "published_by_experiment_oid": "22ae37ba20ecd880c9ddfb6c9c1c74e95aced92e5601e28b1e912219bec691ca",
+      "current_tip_size": 7384,
+      "substituted": false,
+      "size_deficit_now": 0,
+      "pristine_object_present": true,
+      "pristine_bytes": 7384,
+      "pristine_sha256_matches_pointer": true
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/results/attempt-0001/B/step-401.weights.bin",
+      "published_by_experiment_size": 320620,
+      "published_by_experiment_oid": "88784dd64cd8aa44d568ffc80d7844bbe253d686c85d8159d52dc7e199d13ccb",
+      "current_tip_size": 320618,
+      "substituted": true,
+      "size_deficit_now": 2,
+      "pristine_object_present": true,
+      "pristine_bytes": 320620,
+      "pristine_sha256_matches_pointer": true
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/results/attempt-0001/B/step-402.optimizer.bin",
+      "published_by_experiment_size": 7384,
+      "published_by_experiment_oid": "cb3b025a9b4fcb1a83ca12ff2bc85b42cd2bcad517d7dd609dfb68d43d5acaa9",
+      "current_tip_size": 7384,
+      "substituted": false,
+      "size_deficit_now": 0,
+      "pristine_object_present": true,
+      "pristine_bytes": 7384,
+      "pristine_sha256_matches_pointer": true
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/results/attempt-0001/B/step-402.weights.bin",
+      "published_by_experiment_size": 320620,
+      "published_by_experiment_oid": "75f5c72b4d0e76b60254159e1ffad6d7e84c8d7d45534e9a80a01dff589d4df5",
+      "current_tip_size": 320618,
+      "substituted": true,
+      "size_deficit_now": 2,
+      "pristine_object_present": true,
+      "pristine_bytes": 320620,
+      "pristine_sha256_matches_pointer": true
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/results/attempt-0001/B/step-403.optimizer.bin",
+      "published_by_experiment_size": 7384,
+      "published_by_experiment_oid": "f84628173a92650be8641f8acaed9237a7a82f68436b83a36affe350be207d2b",
+      "current_tip_size": 7384,
+      "substituted": false,
+      "size_deficit_now": 0,
+      "pristine_object_present": true,
+      "pristine_bytes": 7384,
+      "pristine_sha256_matches_pointer": true
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/results/attempt-0001/B/step-403.weights.bin",
+      "published_by_experiment_size": 320620,
+      "published_by_experiment_oid": "c2fbbd3f26eeb7a4c5a39e5012ecc9660c07d3c95ad99254a6aff2215ef0ea9a",
+      "current_tip_size": 320618,
+      "substituted": true,
+      "size_deficit_now": 2,
+      "pristine_object_present": true,
+      "pristine_bytes": 320620,
+      "pristine_sha256_matches_pointer": true
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/results/attempt-0001/B/step-404.optimizer.bin",
+      "published_by_experiment_size": 7384,
+      "published_by_experiment_oid": "d83f03958e420f48e7c3c455e99e11f7e9f813261c360c6e4c73cf0fbac70d4e",
+      "current_tip_size": 7383,
+      "substituted": true,
+      "size_deficit_now": 1,
+      "pristine_object_present": true,
+      "pristine_bytes": 7384,
+      "pristine_sha256_matches_pointer": true
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P1501/results/attempt-0001/B/step-404.weights.bin",
+      "published_by_experiment_size": 320620,
+      "published_by_experiment_oid": "c826479f8085a6f6e6017a22f4a0d97d263c7be128436da50a8de91b54eb6b45",
+      "current_tip_size": 320618,
+      "substituted": true,
+      "size_deficit_now": 2,
+      "pristine_object_present": true,
+      "pristine_bytes": 320620,
+      "pristine_sha256_matches_pointer": true
+    }
+  ],
+  "optimizer_steps_on_disk": [
+    {
+      "which": "общий старт S0 (донор)",
+      "step_from_bytes": 400,
+      "bytes": 7384,
+      "trailing": 0,
+      "parse": "OK"
+    },
+    {
+      "arm": "A",
+      "label": "before",
+      "bytes": 7384,
+      "step_from_bytes": 400,
+      "trailing": 0,
+      "parse": "OK"
+    },
+    {
+      "arm": "A",
+      "label": "step-401",
+      "bytes": 7384,
+      "step_from_bytes": 401,
+      "trailing": 0,
+      "parse": "OK"
+    },
+    {
+      "arm": "A",
+      "label": "step-402",
+      "bytes": 7384,
+      "step_from_bytes": 402,
+      "trailing": 0,
+      "parse": "OK"
+    },
+    {
+      "arm": "A",
+      "label": "step-403",
+      "bytes": 7383,
+      "step_from_bytes": null,
+      "parse": "REFUSED_BY_FORMAT",
+      "deficit_vs_7384": 1,
+      "note": "файл на диске короче структурно требуемого; продуктовый загрузчик по той же причине вернул бы null"
+    },
+    {
+      "arm": "A",
+      "label": "step-404",
+      "bytes": 7384,
+      "step_from_bytes": 404,
+      "trailing": 0,
+      "parse": "OK"
+    },
+    {
+      "arm": "B",
+      "label": "before",
+      "bytes": 7384,
+      "step_from_bytes": 400,
+      "trailing": 0,
+      "parse": "OK"
+    },
+    {
+      "arm": "B",
+      "label": "step-401",
+      "bytes": 7384,
+      "step_from_bytes": 401,
+      "trailing": 0,
+      "parse": "OK"
+    },
+    {
+      "arm": "B",
+      "label": "step-402",
+      "bytes": 7384,
+      "step_from_bytes": 402,
+      "trailing": 0,
+      "parse": "OK"
+    },
+    {
+      "arm": "B",
+      "label": "step-403",
+      "bytes": 7384,
+      "step_from_bytes": 403,
+      "trailing": 0,
+      "parse": "OK"
+    },
+    {
+      "arm": "B",
+      "label": "step-404",
+      "bytes": 7383,
+      "step_from_bytes": null,
+      "parse": "REFUSED_BY_FORMAT",
+      "deficit_vs_7384": 1,
+      "note": "файл на диске короче структурно требуемого; продуктовый загрузчик по той же причине вернул бы null"
+    }
+  ],
+  "working_tree_dirty_outside_my_dir": []
+}

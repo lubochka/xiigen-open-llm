@@ -1,0 +1,35 @@
+<Project>
+
+  <!-- The host of experiment SILU-SIGMOID-REUSE-01. The common files of the repository and the product tree
+       do not take part: the composition is closed by this file, while the build output and the intermediate files
+       stay inside the experiment directory. -->
+  <PropertyGroup>
+    <ImportDirectoryBuildProps>false</ImportDirectoryBuildProps>
+    <ImportDirectoryBuildTargets>false</ImportDirectoryBuildTargets>
+    <BaseOutputPath>C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/SILU01/bin/</BaseOutputPath>
+    <BaseIntermediateOutputPath>C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/SILU01/obj/</BaseIntermediateOutputPath>
+    <MSBuildProjectExtensionsPath>C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/SILU01/obj/</MSBuildProjectExtensionsPath>
+  </PropertyGroup>
+
+  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" />
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>SILU01</AssemblyName>
+    <RootNamespace>Silu01</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="src/**/*.cs" />
+    <Compile Include="Program.cs" />
+  </ItemGroup>
+
+  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
+
+</Project>

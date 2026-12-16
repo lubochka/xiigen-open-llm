@@ -1,0 +1,111 @@
+{
+  "meaning": "обученное состояние трёх единиц: что именно запомнено и с какими настройками",
+  "export_import_api": "в продуктовой единице KnnLogicalUnit нет метода выгрузки и загрузки состояния; поэтому здесь записана наблюдаемая обученная таблица, а не перезагружаемая контрольная точка",
+  "units": [
+    {
+      "unit": "explain",
+      "manifest": {
+        "unit_id": "P9001-unit-explain",
+        "unit_role": "intent-specialist",
+        "domain_tag": "orchestration-csharp-intent",
+        "training_example_count": 2,
+        "vector_dimensions": 64,
+        "k": 1,
+        "confidence_floor": 0,
+        "training_time_ms": 205.7552,
+        "managed_allocation_bytes": 136024,
+        "tokenizer_kind": "01.Tokenizer:BpeTokenizer",
+        "vector_index_kind": "06.VectorSearch:HnswIndex",
+        "ingredient_ids": [
+          "01.Tokenizer:BpeTokenizer",
+          "06.VectorSearch:HnswIndex",
+          "logical-predicate-vector-tier",
+          "knn-nearest-neighbour-selection",
+          "knn-answer-snapshot:known-immutable"
+        ]
+      },
+      "memory_rows": [
+        {
+          "id": "r1",
+          "input": "explain this C# method",
+          "output": "explain"
+        },
+        {
+          "id": "r2",
+          "input": "describe the C# return value",
+          "output": "explain"
+        }
+      ]
+    },
+    {
+      "unit": "implement",
+      "manifest": {
+        "unit_id": "P9001-unit-implement",
+        "unit_role": "intent-specialist",
+        "domain_tag": "orchestration-csharp-intent",
+        "training_example_count": 2,
+        "vector_dimensions": 64,
+        "k": 1,
+        "confidence_floor": 0,
+        "training_time_ms": 1.4914,
+        "managed_allocation_bytes": 84576,
+        "tokenizer_kind": "01.Tokenizer:BpeTokenizer",
+        "vector_index_kind": "06.VectorSearch:HnswIndex",
+        "ingredient_ids": [
+          "01.Tokenizer:BpeTokenizer",
+          "06.VectorSearch:HnswIndex",
+          "logical-predicate-vector-tier",
+          "knn-nearest-neighbour-selection",
+          "knn-answer-snapshot:known-immutable"
+        ]
+      },
+      "memory_rows": [
+        {
+          "id": "r3",
+          "input": "implement this C# method",
+          "output": "implement"
+        },
+        {
+          "id": "r4",
+          "input": "write a C# null guard",
+          "output": "implement"
+        }
+      ]
+    },
+    {
+      "unit": "test",
+      "manifest": {
+        "unit_id": "P9001-unit-test",
+        "unit_role": "intent-specialist",
+        "domain_tag": "orchestration-csharp-intent",
+        "training_example_count": 2,
+        "vector_dimensions": 64,
+        "k": 1,
+        "confidence_floor": 0,
+        "training_time_ms": 0.6392,
+        "managed_allocation_bytes": 73112,
+        "tokenizer_kind": "01.Tokenizer:BpeTokenizer",
+        "vector_index_kind": "06.VectorSearch:HnswIndex",
+        "ingredient_ids": [
+          "01.Tokenizer:BpeTokenizer",
+          "06.VectorSearch:HnswIndex",
+          "logical-predicate-vector-tier",
+          "knn-nearest-neighbour-selection",
+          "knn-answer-snapshot:known-immutable"
+        ]
+      },
+      "memory_rows": [
+        {
+          "id": "r5",
+          "input": "test this C# method",
+          "output": "test"
+        },
+        {
+          "id": "r6",
+          "input": "add C# null guard tests",
+          "output": "test"
+        }
+      ]
+    }
+  ]
+}

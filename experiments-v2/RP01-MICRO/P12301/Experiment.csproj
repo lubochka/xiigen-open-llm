@@ -1,0 +1,66 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The isolated owner of experiment one hundred and twenty-three.                              -->
+  <!-- Passport: docs/plans/replanning-possible-diffs/experimets/cards/           -->
+  <!--          P123-design-conversion-critic-evidence.md,                       -->
+  <!--          the upper section "The current assignment to the executor - 3 November 2026"     -->
+  <!--          plus the section "P123-PRIMARY-01", subcase P123.2/3 (a new         -->
+  <!--          geometric prototype), the check profile D13                   -->
+  <!--          "Figma -> HTML/CSS: the structure and the placement of elements".         -->
+  <!--                                                                           -->
+  <!-- THE QUESTION OF THE EXPERIMENT IN HUMAN WORDS. The trainable critic of a layout must      -->
+  <!-- decide for itself whether the button "Save" is covered by an overlay. Between the scene and       -->
+  <!-- the critic there is a bridge that prepares its input. If this bridge throws away -->
+  <!-- the actual geometry and always feeds one and the same canonical scene     -->
+  <!-- "the overlay is aside", the critic physically cannot see the overlap, and    -->
+  <!-- at the same time the fields of the quality check stay the same, so from outside        -->
+  <!-- the substitution is not noticeable. The experiment measures exactly one thing: does the answer         -->
+  <!-- of the trained memory change when the bridge begins to deliver the real rectangles.  -->
+  <!--                                                                           -->
+  <!-- WHY THIS IS A DIRECT CALL OF THE PRODUCT AND NOT A COPY. The card names the teacher   -->
+  <!-- with the word "native" and gives its exact address:                                  -->
+  <!--   21.AgentInfrastructure/Logical/KnnLogicalUnit.cs::Train/ExecuteAsync    -->
+  <!--   44.DesignConversionDomain/DesignConversionTrainedUnits.cs::             -->
+  <!--       DesignConversionRuntimeScaffoldCriticUnit.ExecuteAsync              -->
+  <!-- Therefore the experiment owner references the live product projects with      -->
+  <!-- ProjectReference and calls their real methods. A copy of the sources is not -->
+  <!-- carried here: a direct call of the live product is stronger than a copy, and the card   -->
+  <!-- directly admits it with the words "native path". This experiment does not change -->
+  <!-- the product code and the product tests by a single byte.                                       -->
+  <!--                                                                           -->
+  <!-- A RELAXATION FOR EXPERIMENTAL CODE. The card permits the small experiment owner    -->
+  <!-- plain DTOs, throw/try-catch and its own log format; the product    -->
+  <!-- OperationResult envelope and a comment on every line are not required here. -->
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>GeometryCritic</AssemblyName>
+    <RootNamespace>P12301Experiment</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <!-- The build takes exactly one program file: a random .cs from neighbouring      -->
+    <!-- directories must not get into the experiment owner.                            -->
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <DebugType>portable</DebugType>
+    <!-- The experiment sets the number formatting signs itself with the invariant culture,   -->
+    <!-- so the globalization of the runtime stays switched on and imposes nothing.  -->
+    <InvariantGlobalization>false</InvariantGlobalization>
+    <NoWarn>$(NoWarn);CS1591;CS0618</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)Program.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The live trainable neighbour memory block: Train and ExecuteAsync are called     -->
+    <!-- directly from the product project, without a copy of the source.                   -->
+    <ProjectReference Include="C:/Projects/llm_mvp_core/21.AgentInfrastructure/AgentInfrastructure.csproj" />
+    <!-- The live historical skeleton critic of a layout: a separate diagnostic     -->
+    <!-- that shows that it reads only the fed fields of the quality check.      -->
+    <ProjectReference Include="C:/Projects/llm_mvp_core/44.DesignConversionDomain/44.DesignConversionDomain.csproj" />
+  </ItemGroup>
+
+</Project>

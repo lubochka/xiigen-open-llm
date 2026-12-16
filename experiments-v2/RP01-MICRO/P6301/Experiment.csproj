@@ -1,0 +1,53 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The isolated owner of the experiment "one-sided containment and foreign provisos"
+       (card P63, subcase P63.1, the check profile D04 English→Russian,
+       passport P63-PRIMARY-01).
+
+       The question of the experiment in simple words: the translator remembers lessons and for a new
+       text looks for the most similar learned lesson. So as not to give someone else's translation,
+       there is a check of the similarity of the sources: how many common meaningful words the query
+       and the lesson have. Now this share is computed one-sidedly: the common words are divided by
+       the number of words of the QUERY. Therefore the short query "delete records", all words
+       of which are part of the long lesson "delete records after backup is verified by
+       administrator", gets the score 1.0 and confidently takes someone else's translation
+       together with someone else's proviso about the backup.
+
+       Arm A is an exact copy of the product code in force:
+           similarity = common words / the number of words of the query.
+       Arm B is the same copy with the only change of one factor:
+           similarity = common words / the number of words of the union (the Jaccard measure)
+           on THE SAME words of the source.
+       The similarity threshold of the source (0.35 at the broad levels and 0.25 at the prefix one),
+       the law of source compatibility, the set of candidates, the tokenization, the stop words
+       and the data are the same in both arms.
+
+       The training is the product one in both arms: TranslationMachine
+       .TrainStructuredBatchAsync -> ExecutorUnit.TrainOnExample, then one
+       saved snapshot of the state (ExportCheckpoint) is cloned into both
+       readers.
+
+       This project does not change the product sources, the product tests and the past
+       results: it only references them. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>P6301Experiment</AssemblyName>
+    <RootNamespace>P6301Experiment</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <InvariantGlobalization>false</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)Program.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="C:/Projects/llm_mvp_core/27.TranslationDomain/27.TranslationDomain.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,108 @@
+{
+  "established_by": "чтение исходников назначенных файлов до первого урока",
+  "note": "перечисленные файлы исполняются из продукта через ссылку на проект; копий в каталоге опыта нет",
+  "files": [
+    {
+      "file": "29.SemanticCompiler/Routing/RouteClassifier.cs",
+      "total_lines": 126,
+      "pinned_lines": [
+        {
+          "line": 14,
+          "text": "private readonly List<(int[] Predicates, Domain Domain)> _train = [];",
+          "why": "обучаемая память единицы — закрытый список размеченных наборов признаков"
+        },
+        {
+          "line": 18,
+          "text": "public RouteClassifier(ICompilerStorage storage, ICompilerEventLogger logger, int k = 5)",
+          "why": "конструктор: число соседей по умолчанию 5, паспорт назначает 1, значение передаётся явно"
+        },
+        {
+          "line": 21,
+          "text": "_k = Math.Max(1, k);",
+          "why": "число соседей приводится к минимуму 1"
+        },
+        {
+          "line": 25,
+          "text": "private static readonly Dictionary<Domain, string[]> KeywordMap = new()",
+          "why": "карта ключевых слов — статическая, от обучения не зависит"
+        },
+        {
+          "line": 35,
+          "text": "private static readonly Dictionary<string, Domain> PredicateDomainMap = new()",
+          "why": "карта предикатов — тоже статическая"
+        },
+        {
+          "line": 52,
+          "text": "public Domain Classify(string[] tokens)",
+          "why": "сигнатура ОБЫЧНОЙ перегрузки по тексту: именно про неё задана гипотеза"
+        },
+        {
+          "line": 57,
+          "text": "var votes = tokens",
+          "why": "голосование по карте предикатов — первый путь обычной перегрузки"
+        },
+        {
+          "line": 66,
+          "text": "return ClassifyByKeywords(string.Join(\" \", tokens));",
+          "why": "откат на правило ключевых слов — второй путь обычной перегрузки"
+        },
+        {
+          "line": 70,
+          "text": "public void Train(IReadOnlyList<(int[] Predicates, Domain Domain)> examples)",
+          "why": "писатель обученной памяти"
+        },
+        {
+          "line": 72,
+          "text": "_train.Clear();",
+          "why": "память очищается целиком: шесть строк — это ОДНА подгонка, а не шесть добавлений"
+        },
+        {
+          "line": 77,
+          "text": "public OperationResult<Domain> Classify(int[] predicates)",
+          "why": "сигнатура ОБУЧЕННОЙ перегрузки по признакам — читатель памяти"
+        },
+        {
+          "line": 79,
+          "text": "if (_train.Count == 0)",
+          "why": "пустая память отвечает отказом NOT_TRAINED"
+        },
+        {
+          "line": 83,
+          "text": ".OrderBy(t => JaccardDist(predicates, t.Predicates))",
+          "why": "отбор ближайших соседей по мере Жаккара"
+        },
+        {
+          "line": 93,
+          "text": "public static Domain ClassifyByKeywords(string text)",
+          "why": "правило ключевых слов — статический метод, обученной памяти не видит"
+        },
+        {
+          "line": 96,
+          "text": "foreach (var domain in new[] { Domain.BUG, Domain.REFACTOR, Domain.PLAN, Domain.ARCH })",
+          "why": "приоритет меток в правиле ключевых слов"
+        },
+        {
+          "line": 118,
+          "text": "private static double JaccardDist(int[] a, int[] b)",
+          "why": "мера Жаккара между наборами признаков"
+        }
+      ]
+    },
+    {
+      "file": "29.SemanticCompiler/Core/Core.cs",
+      "total_lines": 114,
+      "pinned_lines": [
+        {
+          "line": 86,
+          "text": "protected BaseService(ICompilerStorage storage, ICompilerEventLogger logger)",
+          "why": "конструктор базового сервиса требует хранилище и журнал — для них в опыте сделаны изолированные реализации"
+        },
+        {
+          "line": 94,
+          "text": "public enum Domain { CODE_Q, BUG, PLAN, ARCH, REFACTOR, UNKNOWN }",
+          "why": "перечень маршрутов: в наборе участвуют три из шести"
+        }
+      ]
+    }
+  ]
+}

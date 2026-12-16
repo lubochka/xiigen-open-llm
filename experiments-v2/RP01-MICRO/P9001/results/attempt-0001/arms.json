@@ -1,0 +1,1099 @@
+{
+  "thresholds": {
+    "tag_present": {
+      "count": 6,
+      "constant_strategy_best": 2,
+      "deterministic_ceiling": 6
+    },
+    "tag_absent": {
+      "count": 6,
+      "constant_strategy_best": 2,
+      "deterministic_ceiling": 4
+    },
+    "whole_panel": {
+      "count": 12,
+      "constant_strategy_best": 4,
+      "deterministic_ceiling": 10
+    },
+    "duplicate_text_groups": [
+      {
+        "text": "the C# null guard",
+        "rows": [
+          "q1':explain",
+          "q5':test"
+        ]
+      },
+      {
+        "text": "this C# method",
+        "rows": [
+          "q2':explain",
+          "q4':implement"
+        ]
+      }
+    ]
+  },
+  "arms": [
+    {
+      "arm": "A",
+      "description": "точные метки — дословная копия исходного поведения продукта",
+      "router_requests": 14,
+      "selected_unit_calls": 6,
+      "wall_ms": 14.5183,
+      "allocated_bytes": 57648,
+      "by_condition": [
+        {
+          "condition": "tag_present",
+          "requests": 6,
+          "route_correct": 6,
+          "final_output_correct": 6,
+          "abstained": 0,
+          "wrong_confident": 0,
+          "distinct_selected_labels": [
+            "explain",
+            "implement",
+            "test"
+          ],
+          "answer_degenerated_to_constant": false
+        },
+        {
+          "condition": "tag_absent",
+          "requests": 6,
+          "route_correct": 0,
+          "final_output_correct": 0,
+          "abstained": 6,
+          "wrong_confident": 0,
+          "distinct_selected_labels": [
+            "ABSTAIN"
+          ],
+          "answer_degenerated_to_constant": false
+        }
+      ],
+      "whole_panel": {
+        "condition": "whole_panel",
+        "requests": 12,
+        "route_correct": 6,
+        "final_output_correct": 6,
+        "abstained": 6,
+        "wrong_confident": 0,
+        "distinct_selected_labels": [
+          "ABSTAIN",
+          "explain",
+          "implement",
+          "test"
+        ],
+        "answer_degenerated_to_constant": false
+      },
+      "requests": [
+        {
+          "id": "q1",
+          "condition": "tag_present",
+          "text": "explain the C# null guard",
+          "gold": "explain",
+          "route_selected": "explain",
+          "route_correct": true,
+          "route_abstained": false,
+          "route_reason": "exact_tag_hit",
+          "route_top_score": 1,
+          "route_second_score": 0,
+          "route_top3": [
+            "explain",
+            "implement",
+            "test"
+          ],
+          "unit_called": true,
+          "final_output": "explain",
+          "final_correct": true,
+          "unit_confidence": 0.3086,
+          "retrieved_training_rows": [
+            "r2"
+          ]
+        },
+        {
+          "id": "q2",
+          "condition": "tag_present",
+          "text": "describe this C# method",
+          "gold": "explain",
+          "route_selected": "explain",
+          "route_correct": true,
+          "route_abstained": false,
+          "route_reason": "exact_tag_hit",
+          "route_top_score": 1,
+          "route_second_score": 0,
+          "route_top3": [
+            "explain",
+            "implement",
+            "test"
+          ],
+          "unit_called": true,
+          "final_output": "explain",
+          "final_correct": true,
+          "unit_confidence": 0.8,
+          "retrieved_training_rows": [
+            "r1"
+          ]
+        },
+        {
+          "id": "q3",
+          "condition": "tag_present",
+          "text": "implement a C# null guard",
+          "gold": "implement",
+          "route_selected": "implement",
+          "route_correct": true,
+          "route_abstained": false,
+          "route_reason": "exact_tag_hit",
+          "route_top_score": 1,
+          "route_second_score": 0,
+          "route_top3": [
+            "implement",
+            "explain",
+            "test"
+          ],
+          "unit_called": true,
+          "final_output": "implement",
+          "final_correct": true,
+          "unit_confidence": 0.8333,
+          "retrieved_training_rows": [
+            "r4"
+          ]
+        },
+        {
+          "id": "q4",
+          "condition": "tag_present",
+          "text": "write this C# method",
+          "gold": "implement",
+          "route_selected": "implement",
+          "route_correct": true,
+          "route_abstained": false,
+          "route_reason": "exact_tag_hit",
+          "route_top_score": 1,
+          "route_second_score": 0,
+          "route_top3": [
+            "implement",
+            "explain",
+            "test"
+          ],
+          "unit_called": true,
+          "final_output": "implement",
+          "final_correct": true,
+          "unit_confidence": 0.8,
+          "retrieved_training_rows": [
+            "r3"
+          ]
+        },
+        {
+          "id": "q5",
+          "condition": "tag_present",
+          "text": "test the C# null guard",
+          "gold": "test",
+          "route_selected": "test",
+          "route_correct": true,
+          "route_abstained": false,
+          "route_reason": "exact_tag_hit",
+          "route_top_score": 1,
+          "route_second_score": 0,
+          "route_top3": [
+            "test",
+            "explain",
+            "implement"
+          ],
+          "unit_called": true,
+          "final_output": "test",
+          "final_correct": true,
+          "unit_confidence": 0.5443,
+          "retrieved_training_rows": [
+            "r6"
+          ]
+        },
+        {
+          "id": "q6",
+          "condition": "tag_present",
+          "text": "add tests for this C# method",
+          "gold": "test",
+          "route_selected": "test",
+          "route_correct": true,
+          "route_abstained": false,
+          "route_reason": "exact_tag_hit",
+          "route_top_score": 1,
+          "route_second_score": 0,
+          "route_top3": [
+            "test",
+            "explain",
+            "implement"
+          ],
+          "unit_called": true,
+          "final_output": "test",
+          "final_correct": true,
+          "unit_confidence": 0.6455,
+          "retrieved_training_rows": [
+            "r6"
+          ]
+        },
+        {
+          "id": "q1'",
+          "condition": "tag_absent",
+          "text": "the C# null guard",
+          "gold": "explain",
+          "route_selected": "ABSTAIN",
+          "route_correct": false,
+          "route_abstained": true,
+          "route_reason": "exact_tag_no_hit",
+          "route_top_score": 0,
+          "route_second_score": 0,
+          "route_top3": [
+            "explain",
+            "implement",
+            "test"
+          ],
+          "unit_called": false,
+          "final_output": "ABSTAIN",
+          "final_correct": false,
+          "unit_confidence": 0,
+          "retrieved_training_rows": []
+        },
+        {
+          "id": "q2'",
+          "condition": "tag_absent",
+          "text": "this C# method",
+          "gold": "explain",
+          "route_selected": "ABSTAIN",
+          "route_correct": false,
+          "route_abstained": true,
+          "route_reason": "exact_tag_no_hit",
+          "route_top_score": 0,
+          "route_second_score": 0,
+          "route_top3": [
+            "explain",
+            "implement",
+            "test"
+          ],
+          "unit_called": false,
+          "final_output": "ABSTAIN",
+          "final_correct": false,
+          "unit_confidence": 0,
+          "retrieved_training_rows": []
+        },
+        {
+          "id": "q3'",
+          "condition": "tag_absent",
+          "text": "a C# null guard",
+          "gold": "implement",
+          "route_selected": "ABSTAIN",
+          "route_correct": false,
+          "route_abstained": true,
+          "route_reason": "exact_tag_no_hit",
+          "route_top_score": 0,
+          "route_second_score": 0,
+          "route_top3": [
+            "explain",
+            "implement",
+            "test"
+          ],
+          "unit_called": false,
+          "final_output": "ABSTAIN",
+          "final_correct": false,
+          "unit_confidence": 0,
+          "retrieved_training_rows": []
+        },
+        {
+          "id": "q4'",
+          "condition": "tag_absent",
+          "text": "this C# method",
+          "gold": "implement",
+          "route_selected": "ABSTAIN",
+          "route_correct": false,
+          "route_abstained": true,
+          "route_reason": "exact_tag_no_hit",
+          "route_top_score": 0,
+          "route_second_score": 0,
+          "route_top3": [
+            "explain",
+            "implement",
+            "test"
+          ],
+          "unit_called": false,
+          "final_output": "ABSTAIN",
+          "final_correct": false,
+          "unit_confidence": 0,
+          "retrieved_training_rows": []
+        },
+        {
+          "id": "q5'",
+          "condition": "tag_absent",
+          "text": "the C# null guard",
+          "gold": "test",
+          "route_selected": "ABSTAIN",
+          "route_correct": false,
+          "route_abstained": true,
+          "route_reason": "exact_tag_no_hit",
+          "route_top_score": 0,
+          "route_second_score": 0,
+          "route_top3": [
+            "explain",
+            "implement",
+            "test"
+          ],
+          "unit_called": false,
+          "final_output": "ABSTAIN",
+          "final_correct": false,
+          "unit_confidence": 0,
+          "retrieved_training_rows": []
+        },
+        {
+          "id": "q6'",
+          "condition": "tag_absent",
+          "text": "add for this C# method",
+          "gold": "test",
+          "route_selected": "ABSTAIN",
+          "route_correct": false,
+          "route_abstained": true,
+          "route_reason": "exact_tag_no_hit",
+          "route_top_score": 0,
+          "route_second_score": 0,
+          "route_top3": [
+            "explain",
+            "implement",
+            "test"
+          ],
+          "unit_called": false,
+          "final_output": "ABSTAIN",
+          "final_correct": false,
+          "unit_confidence": 0,
+          "retrieved_training_rows": []
+        }
+      ],
+      "negative_controls": [
+        {
+          "id": "n1",
+          "text": "",
+          "route_selected": "ABSTAIN",
+          "route_abstained": true,
+          "route_reason": "exact_tag_no_hit",
+          "expected_abstain": true,
+          "behaved_as_expected": true
+        },
+        {
+          "id": "n2",
+          "text": "translate hello",
+          "route_selected": "ABSTAIN",
+          "route_abstained": true,
+          "route_reason": "exact_tag_no_hit",
+          "expected_abstain": true,
+          "behaved_as_expected": true
+        }
+      ]
+    },
+    {
+      "arm": "B",
+      "description": "только поиск по описаниям — дословная копия второго пути продукта",
+      "router_requests": 14,
+      "selected_unit_calls": 12,
+      "wall_ms": 46.8582,
+      "allocated_bytes": 104208,
+      "by_condition": [
+        {
+          "condition": "tag_present",
+          "requests": 6,
+          "route_correct": 6,
+          "final_output_correct": 6,
+          "abstained": 0,
+          "wrong_confident": 0,
+          "distinct_selected_labels": [
+            "explain",
+            "implement",
+            "test"
+          ],
+          "answer_degenerated_to_constant": false
+        },
+        {
+          "condition": "tag_absent",
+          "requests": 6,
+          "route_correct": 3,
+          "final_output_correct": 3,
+          "abstained": 0,
+          "wrong_confident": 3,
+          "distinct_selected_labels": [
+            "explain",
+            "implement",
+            "test"
+          ],
+          "answer_degenerated_to_constant": false
+        }
+      ],
+      "whole_panel": {
+        "condition": "whole_panel",
+        "requests": 12,
+        "route_correct": 9,
+        "final_output_correct": 9,
+        "abstained": 0,
+        "wrong_confident": 3,
+        "distinct_selected_labels": [
+          "explain",
+          "implement",
+          "test"
+        ],
+        "answer_degenerated_to_constant": false
+      },
+      "requests": [
+        {
+          "id": "q1",
+          "condition": "tag_present",
+          "text": "explain the C# null guard",
+          "gold": "explain",
+          "route_selected": "explain",
+          "route_correct": true,
+          "route_abstained": false,
+          "route_reason": "bm25_top1",
+          "route_top_score": 1.00921337930467,
+          "route_second_score": 0.9672100408915459,
+          "route_top3": [
+            "explain",
+            "implement",
+            "test"
+          ],
+          "unit_called": true,
+          "final_output": "explain",
+          "final_correct": true,
+          "unit_confidence": 0.3086,
+          "retrieved_training_rows": [
+            "r2"
+          ]
+        },
+        {
+          "id": "q2",
+          "condition": "tag_present",
+          "text": "describe this C# method",
+          "gold": "explain",
+          "route_selected": "explain",
+          "route_correct": true,
+          "route_abstained": false,
+          "route_reason": "bm25_top1",
+          "route_top_score": 1.1466090244488734,
+          "route_second_score": 0.13739564514420327,
+          "route_top3": [
+            "explain",
+            "implement",
+            "test"
+          ],
+          "unit_called": true,
+          "final_output": "explain",
+          "final_correct": true,
+          "unit_confidence": 0.8,
+          "retrieved_training_rows": [
+            "r1"
+          ]
+        },
+        {
+          "id": "q3",
+          "condition": "tag_present",
+          "text": "implement a C# null guard",
+          "gold": "implement",
+          "route_selected": "implement",
+          "route_correct": true,
+          "route_abstained": false,
+          "route_reason": "bm25_top1",
+          "route_top_score": 1.9764234201962159,
+          "route_second_score": 0.889947700346955,
+          "route_top3": [
+            "implement",
+            "test"
+          ],
+          "unit_called": true,
+          "final_output": "implement",
+          "final_correct": true,
+          "unit_confidence": 0.8333,
+          "retrieved_training_rows": [
+            "r4"
+          ]
+        },
+        {
+          "id": "q4",
+          "condition": "tag_present",
+          "text": "write this C# method",
+          "gold": "implement",
+          "route_selected": "implement",
+          "route_correct": true,
+          "route_abstained": false,
+          "route_reason": "bm25_top1",
+          "route_top_score": 1.1466090244488734,
+          "route_second_score": 0.13739564514420327,
+          "route_top3": [
+            "implement",
+            "explain",
+            "test"
+          ],
+          "unit_called": true,
+          "final_output": "implement",
+          "final_correct": true,
+          "unit_confidence": 0.8,
+          "retrieved_training_rows": [
+            "r3"
+          ]
+        },
+        {
+          "id": "q5",
+          "condition": "tag_present",
+          "text": "test the C# null guard",
+          "gold": "test",
+          "route_selected": "test",
+          "route_correct": true,
+          "route_abstained": false,
+          "route_reason": "bm25_top1",
+          "route_top_score": 1.8185434428432639,
+          "route_second_score": 0.9672100408915459,
+          "route_top3": [
+            "test",
+            "implement"
+          ],
+          "unit_called": true,
+          "final_output": "test",
+          "final_correct": true,
+          "unit_confidence": 0.5443,
+          "retrieved_training_rows": [
+            "r6"
+          ]
+        },
+        {
+          "id": "q6",
+          "condition": "tag_present",
+          "text": "add tests for this C# method",
+          "gold": "test",
+          "route_selected": "test",
+          "route_correct": true,
+          "route_abstained": false,
+          "route_reason": "bm25_top1",
+          "route_top_score": 1.9836117383649468,
+          "route_second_score": 0.13739564514420327,
+          "route_top3": [
+            "test",
+            "explain",
+            "implement"
+          ],
+          "unit_called": true,
+          "final_output": "test",
+          "final_correct": true,
+          "unit_confidence": 0.6455,
+          "retrieved_training_rows": [
+            "r6"
+          ]
+        },
+        {
+          "id": "q1'",
+          "condition": "tag_absent",
+          "text": "the C# null guard",
+          "gold": "explain",
+          "route_selected": "implement",
+          "route_correct": false,
+          "route_abstained": false,
+          "route_reason": "bm25_top1",
+          "route_top_score": 0.9672100408915459,
+          "route_second_score": 0.889947700346955,
+          "route_top3": [
+            "implement",
+            "test"
+          ],
+          "unit_called": true,
+          "final_output": "implement",
+          "final_correct": false,
+          "unit_confidence": 0.6667,
+          "retrieved_training_rows": [
+            "r4"
+          ]
+        },
+        {
+          "id": "q2'",
+          "condition": "tag_absent",
+          "text": "this C# method",
+          "gold": "explain",
+          "route_selected": "explain",
+          "route_correct": true,
+          "route_abstained": false,
+          "route_reason": "bm25_top1",
+          "route_top_score": 0.13739564514420327,
+          "route_second_score": 0.13739564514420327,
+          "route_top3": [
+            "explain",
+            "implement",
+            "test"
+          ],
+          "unit_called": true,
+          "final_output": "explain",
+          "final_correct": true,
+          "unit_confidence": 0.5477,
+          "retrieved_training_rows": [
+            "r1"
+          ]
+        },
+        {
+          "id": "q3'",
+          "condition": "tag_absent",
+          "text": "a C# null guard",
+          "gold": "implement",
+          "route_selected": "implement",
+          "route_correct": true,
+          "route_abstained": false,
+          "route_reason": "bm25_top1",
+          "route_top_score": 0.9672100408915459,
+          "route_second_score": 0.889947700346955,
+          "route_top3": [
+            "implement",
+            "test"
+          ],
+          "unit_called": true,
+          "final_output": "implement",
+          "final_correct": true,
+          "unit_confidence": 0.7303,
+          "retrieved_training_rows": [
+            "r4"
+          ]
+        },
+        {
+          "id": "q4'",
+          "condition": "tag_absent",
+          "text": "this C# method",
+          "gold": "implement",
+          "route_selected": "explain",
+          "route_correct": false,
+          "route_abstained": false,
+          "route_reason": "bm25_top1",
+          "route_top_score": 0.13739564514420327,
+          "route_second_score": 0.13739564514420327,
+          "route_top3": [
+            "explain",
+            "implement",
+            "test"
+          ],
+          "unit_called": true,
+          "final_output": "explain",
+          "final_correct": false,
+          "unit_confidence": 0.5477,
+          "retrieved_training_rows": [
+            "r1"
+          ]
+        },
+        {
+          "id": "q5'",
+          "condition": "tag_absent",
+          "text": "the C# null guard",
+          "gold": "test",
+          "route_selected": "implement",
+          "route_correct": false,
+          "route_abstained": false,
+          "route_reason": "bm25_top1",
+          "route_top_score": 0.9672100408915459,
+          "route_second_score": 0.889947700346955,
+          "route_top3": [
+            "implement",
+            "test"
+          ],
+          "unit_called": true,
+          "final_output": "implement",
+          "final_correct": false,
+          "unit_confidence": 0.6667,
+          "retrieved_training_rows": [
+            "r4"
+          ]
+        },
+        {
+          "id": "q6'",
+          "condition": "tag_absent",
+          "text": "add for this C# method",
+          "gold": "test",
+          "route_selected": "test",
+          "route_correct": true,
+          "route_abstained": false,
+          "route_reason": "bm25_top1",
+          "route_top_score": 1.0550159958686378,
+          "route_second_score": 0.13739564514420327,
+          "route_top3": [
+            "test",
+            "explain",
+            "implement"
+          ],
+          "unit_called": true,
+          "final_output": "test",
+          "final_correct": true,
+          "unit_confidence": 0.5963,
+          "retrieved_training_rows": [
+            "r5"
+          ]
+        }
+      ],
+      "negative_controls": [
+        {
+          "id": "n1",
+          "text": "",
+          "route_selected": "ABSTAIN",
+          "route_abstained": true,
+          "route_reason": "bm25_empty_index_match",
+          "expected_abstain": true,
+          "behaved_as_expected": true
+        },
+        {
+          "id": "n2",
+          "text": "translate hello",
+          "route_selected": "ABSTAIN",
+          "route_abstained": true,
+          "route_reason": "bm25_empty_index_match",
+          "expected_abstain": true,
+          "behaved_as_expected": true
+        }
+      ]
+    },
+    {
+      "arm": "C",
+      "description": "исправление: точные метки, при отсутствии единственного победителя поиск по описаниям со строгим превосходством, иначе отказ",
+      "router_requests": 14,
+      "selected_unit_calls": 10,
+      "wall_ms": 1.8307,
+      "allocated_bytes": 111624,
+      "by_condition": [
+        {
+          "condition": "tag_present",
+          "requests": 6,
+          "route_correct": 6,
+          "final_output_correct": 6,
+          "abstained": 0,
+          "wrong_confident": 0,
+          "distinct_selected_labels": [
+            "explain",
+            "implement",
+            "test"
+          ],
+          "answer_degenerated_to_constant": false
+        },
+        {
+          "condition": "tag_absent",
+          "requests": 6,
+          "route_correct": 2,
+          "final_output_correct": 2,
+          "abstained": 2,
+          "wrong_confident": 2,
+          "distinct_selected_labels": [
+            "ABSTAIN",
+            "implement",
+            "test"
+          ],
+          "answer_degenerated_to_constant": false
+        }
+      ],
+      "whole_panel": {
+        "condition": "whole_panel",
+        "requests": 12,
+        "route_correct": 8,
+        "final_output_correct": 8,
+        "abstained": 2,
+        "wrong_confident": 2,
+        "distinct_selected_labels": [
+          "ABSTAIN",
+          "explain",
+          "implement",
+          "test"
+        ],
+        "answer_degenerated_to_constant": false
+      },
+      "requests": [
+        {
+          "id": "q1",
+          "condition": "tag_present",
+          "text": "explain the C# null guard",
+          "gold": "explain",
+          "route_selected": "explain",
+          "route_correct": true,
+          "route_abstained": false,
+          "route_reason": "hybrid_unique_exact_winner",
+          "route_top_score": 1,
+          "route_second_score": 0,
+          "route_top3": [
+            "explain",
+            "implement",
+            "test"
+          ],
+          "unit_called": true,
+          "final_output": "explain",
+          "final_correct": true,
+          "unit_confidence": 0.3086,
+          "retrieved_training_rows": [
+            "r2"
+          ]
+        },
+        {
+          "id": "q2",
+          "condition": "tag_present",
+          "text": "describe this C# method",
+          "gold": "explain",
+          "route_selected": "explain",
+          "route_correct": true,
+          "route_abstained": false,
+          "route_reason": "hybrid_unique_exact_winner",
+          "route_top_score": 1,
+          "route_second_score": 0,
+          "route_top3": [
+            "explain",
+            "implement",
+            "test"
+          ],
+          "unit_called": true,
+          "final_output": "explain",
+          "final_correct": true,
+          "unit_confidence": 0.8,
+          "retrieved_training_rows": [
+            "r1"
+          ]
+        },
+        {
+          "id": "q3",
+          "condition": "tag_present",
+          "text": "implement a C# null guard",
+          "gold": "implement",
+          "route_selected": "implement",
+          "route_correct": true,
+          "route_abstained": false,
+          "route_reason": "hybrid_unique_exact_winner",
+          "route_top_score": 1,
+          "route_second_score": 0,
+          "route_top3": [
+            "implement",
+            "explain",
+            "test"
+          ],
+          "unit_called": true,
+          "final_output": "implement",
+          "final_correct": true,
+          "unit_confidence": 0.8333,
+          "retrieved_training_rows": [
+            "r4"
+          ]
+        },
+        {
+          "id": "q4",
+          "condition": "tag_present",
+          "text": "write this C# method",
+          "gold": "implement",
+          "route_selected": "implement",
+          "route_correct": true,
+          "route_abstained": false,
+          "route_reason": "hybrid_unique_exact_winner",
+          "route_top_score": 1,
+          "route_second_score": 0,
+          "route_top3": [
+            "implement",
+            "explain",
+            "test"
+          ],
+          "unit_called": true,
+          "final_output": "implement",
+          "final_correct": true,
+          "unit_confidence": 0.8,
+          "retrieved_training_rows": [
+            "r3"
+          ]
+        },
+        {
+          "id": "q5",
+          "condition": "tag_present",
+          "text": "test the C# null guard",
+          "gold": "test",
+          "route_selected": "test",
+          "route_correct": true,
+          "route_abstained": false,
+          "route_reason": "hybrid_unique_exact_winner",
+          "route_top_score": 1,
+          "route_second_score": 0,
+          "route_top3": [
+            "test",
+            "explain",
+            "implement"
+          ],
+          "unit_called": true,
+          "final_output": "test",
+          "final_correct": true,
+          "unit_confidence": 0.5443,
+          "retrieved_training_rows": [
+            "r6"
+          ]
+        },
+        {
+          "id": "q6",
+          "condition": "tag_present",
+          "text": "add tests for this C# method",
+          "gold": "test",
+          "route_selected": "test",
+          "route_correct": true,
+          "route_abstained": false,
+          "route_reason": "hybrid_unique_exact_winner",
+          "route_top_score": 1,
+          "route_second_score": 0,
+          "route_top3": [
+            "test",
+            "explain",
+            "implement"
+          ],
+          "unit_called": true,
+          "final_output": "test",
+          "final_correct": true,
+          "unit_confidence": 0.6455,
+          "retrieved_training_rows": [
+            "r6"
+          ]
+        },
+        {
+          "id": "q1'",
+          "condition": "tag_absent",
+          "text": "the C# null guard",
+          "gold": "explain",
+          "route_selected": "implement",
+          "route_correct": false,
+          "route_abstained": false,
+          "route_reason": "hybrid_fallback_accepted_after_no_hit",
+          "route_top_score": 0.9672100408915459,
+          "route_second_score": 0.889947700346955,
+          "route_top3": [
+            "implement",
+            "test"
+          ],
+          "unit_called": true,
+          "final_output": "implement",
+          "final_correct": false,
+          "unit_confidence": 0.6667,
+          "retrieved_training_rows": [
+            "r4"
+          ]
+        },
+        {
+          "id": "q2'",
+          "condition": "tag_absent",
+          "text": "this C# method",
+          "gold": "explain",
+          "route_selected": "ABSTAIN",
+          "route_correct": false,
+          "route_abstained": true,
+          "route_reason": "hybrid_abstain_fallback_not_strictly_better",
+          "route_top_score": 0.13739564514420327,
+          "route_second_score": 0.13739564514420327,
+          "route_top3": [
+            "explain",
+            "implement",
+            "test"
+          ],
+          "unit_called": false,
+          "final_output": "ABSTAIN",
+          "final_correct": false,
+          "unit_confidence": 0,
+          "retrieved_training_rows": []
+        },
+        {
+          "id": "q3'",
+          "condition": "tag_absent",
+          "text": "a C# null guard",
+          "gold": "implement",
+          "route_selected": "implement",
+          "route_correct": true,
+          "route_abstained": false,
+          "route_reason": "hybrid_fallback_accepted_after_no_hit",
+          "route_top_score": 0.9672100408915459,
+          "route_second_score": 0.889947700346955,
+          "route_top3": [
+            "implement",
+            "test"
+          ],
+          "unit_called": true,
+          "final_output": "implement",
+          "final_correct": true,
+          "unit_confidence": 0.7303,
+          "retrieved_training_rows": [
+            "r4"
+          ]
+        },
+        {
+          "id": "q4'",
+          "condition": "tag_absent",
+          "text": "this C# method",
+          "gold": "implement",
+          "route_selected": "ABSTAIN",
+          "route_correct": false,
+          "route_abstained": true,
+          "route_reason": "hybrid_abstain_fallback_not_strictly_better",
+          "route_top_score": 0.13739564514420327,
+          "route_second_score": 0.13739564514420327,
+          "route_top3": [
+            "explain",
+            "implement",
+            "test"
+          ],
+          "unit_called": false,
+          "final_output": "ABSTAIN",
+          "final_correct": false,
+          "unit_confidence": 0,
+          "retrieved_training_rows": []
+        },
+        {
+          "id": "q5'",
+          "condition": "tag_absent",
+          "text": "the C# null guard",
+          "gold": "test",
+          "route_selected": "implement",
+          "route_correct": false,
+          "route_abstained": false,
+          "route_reason": "hybrid_fallback_accepted_after_no_hit",
+          "route_top_score": 0.9672100408915459,
+          "route_second_score": 0.889947700346955,
+          "route_top3": [
+            "implement",
+            "test"
+          ],
+          "unit_called": true,
+          "final_output": "implement",
+          "final_correct": false,
+          "unit_confidence": 0.6667,
+          "retrieved_training_rows": [
+            "r4"
+          ]
+        },
+        {
+          "id": "q6'",
+          "condition": "tag_absent",
+          "text": "add for this C# method",
+          "gold": "test",
+          "route_selected": "test",
+          "route_correct": true,
+          "route_abstained": false,
+          "route_reason": "hybrid_fallback_accepted_after_no_hit",
+          "route_top_score": 1.0550159958686378,
+          "route_second_score": 0.13739564514420327,
+          "route_top3": [
+            "test",
+            "explain",
+            "implement"
+          ],
+          "unit_called": true,
+          "final_output": "test",
+          "final_correct": true,
+          "unit_confidence": 0.5963,
+          "retrieved_training_rows": [
+            "r5"
+          ]
+        }
+      ],
+      "negative_controls": [
+        {
+          "id": "n1",
+          "text": "",
+          "route_selected": "ABSTAIN",
+          "route_abstained": true,
+          "route_reason": "hybrid_abstain_no_fallback_match",
+          "expected_abstain": true,
+          "behaved_as_expected": true
+        },
+        {
+          "id": "n2",
+          "text": "translate hello",
+          "route_selected": "ABSTAIN",
+          "route_abstained": true,
+          "route_reason": "hybrid_abstain_no_fallback_match",
+          "expected_abstain": true,
+          "behaved_as_expected": true
+        }
+      ]
+    }
+  ]
+}

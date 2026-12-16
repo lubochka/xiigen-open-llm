@@ -1,0 +1,57 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The isolated owner of the experiment "an exam must see the minimal contrast of
+       meaning" (card P66, subcase P66.1, the check profile D05
+       Russian->English, passport P66-PRIMARY-01).
+
+       The question of the experiment in simple words: the translator's exam has a protection from
+       cheating. A check row is compared with all training rows by
+       the share of common words (the Jaccard measure). If the similarity is strictly greater than 0.70,
+       the row is thrown out of the exam as contaminated by the training history.
+
+       The trouble is that the minimal contrast of meaning "Анна открыла дверь" (Anna opened the door)
+       against "Анна НЕ открыла дверь" (Anna did NOT open the door) differs by exactly one word "не" (not) and
+       has a similarity of 0.75, above the threshold. While the substitution of the object "Анна открыла ОКНО" (Anna opened the WINDOW)
+       has a similarity of only 0.50 and passes. So the protection throws out exactly those
+       cases that are the only ones to check the meaning and not the form.
+
+       Arm A is as now: a similarity strictly greater than 0.70 excludes a row from
+           the exam; the decision is the product one:
+           TranslationBatch029Runner.FindSimilarityContamination, threshold 0.70.
+       Arm B is the only change: the same contamination mark is kept
+           and printed without changes, the exam is the same, but ADDITIONALLY
+           a separate diagnostic panel of contrasts is printed. It is not declared
+           an independent blind exam, the protection by the family of sources is not
+           lifted, exact duplicates of a lesson are excluded in both arms.
+
+       This is a change of the MEASUREMENT and not of the training. There is one training for both arms:
+       TranslationMachine.TrainStructuredBatchAsync -> ExecutorUnit.TrainOnExample.
+       An ordinary pass through the orchestrator is performed once per row, its
+       six answers are frozen, and both arms read exactly them. A neural
+       network, an optimizer and a random number generator are not used.
+
+       This project does not change the product sources, the product tests and the past
+       results: it only references them. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>P6601Experiment</AssemblyName>
+    <RootNamespace>P6601Experiment</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <InvariantGlobalization>false</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)Program.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)src/ExamAdmissionSeam.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="C:/Projects/llm_mvp_core/27.TranslationDomain/27.TranslationDomain.csproj" />
+  </ItemGroup>
+
+</Project>

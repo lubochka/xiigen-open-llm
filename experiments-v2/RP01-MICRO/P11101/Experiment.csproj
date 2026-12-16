@@ -1,0 +1,60 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The owner of the hundred and eleventh experiment (passport P111-PRIMARY-01, subcase
+       P111.1, the check profile D08 "Sequence of Unit/Flow actions").
+
+       What is checked. A reward (a correction of an answer) must change the memory
+       of EXACTLY the owner that actually gave the answer and not of any
+       unit with the same query text. Therefore two different trained units live
+       in the experiment, with THE SAME query text and DIFFERENT correct
+       answers: as a matter of principle the query text is not the key of the owner.
+
+       The only factor lies in the addressing and not in the training algorithm:
+         arm A - the dispatcher updates the FIRST registered owner;
+         arm B - the dispatcher looks for the owner by the selected identifier,
+                   which the execution trace explicitly carries.
+       The training mechanism itself is shared by the arms and unchanged.
+
+       Why the original mechanism is connected by source files and not by a reference to
+       project 21. The passport names the original address
+       21.AgentInfrastructure/Logical/KnnLogicalUnit.cs. A reference to the whole project
+       21 would pull in thirteen foreign projects that do not take part in the experiment.
+       Therefore exactly two source files of the mechanism are compiled here with THE SAME
+       BYTES (a narrow copy of the changed mechanism in the experiment owner, contract 34),
+       while their own dependencies are connected by ordinary project references.
+       The product sources, meanwhile, do not change by a single byte. -->
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>P11101Experiment</AssemblyName>
+    <RootNamespace>P11101</RootNamespace>
+    <!-- The same compilation conditions as in the product project 21, otherwise
+         "the same bytes" would mean another semantics of parsing. -->
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <!-- The experiment owner is built separately and is not part of the common solution list. -->
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The result envelope, the contracts of a logical unit and its request/response:
+         00.Core/OperationResult.cs and 00.Core/LogicalContracts.cs. -->
+    <ProjectReference Include="..\..\..\00.Core\Core.csproj" />
+    <!-- The trainable vocabulary of word pieces: 01.Tokenizer/BpeTokenizer.cs. -->
+    <ProjectReference Include="..\..\..\01.Tokenizer\Tokenizer.csproj" />
+    <!-- The trainable neighbour index: 06.VectorSearch/HnswIndex.cs. -->
+    <ProjectReference Include="..\..\..\06.VectorSearch\VectorSearch.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The learning mechanism under study itself, with the same bytes. -->
+    <Compile Include="..\..\..\21.AgentInfrastructure\Logical\KnnLogicalUnit.cs"
+             Link="copied-mechanism\KnnLogicalUnit.cs" />
+    <!-- The policy of owning the answer value that its training requires. -->
+    <Compile Include="..\..\..\21.AgentInfrastructure\Logical\IKnnAnswerSnapshot.cs"
+             Link="copied-mechanism\IKnnAnswerSnapshot.cs" />
+  </ItemGroup>
+
+</Project>

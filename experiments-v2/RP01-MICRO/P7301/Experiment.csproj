@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The isolated host of experiment P73-PRIMARY-01, subcase P73.1
+       ("the project feature is part of the trainable predictor"), the check profile D08
+       ("the order of actions of a Unit/Flow flow"), the data set SEQ-CODE.
+
+       What is trained here: two copies of a minimal neural network of the original mechanism
+       35.ExperimentsV2/Core/ProbeNeuralNetwork.cs (the tip of the server,
+       fingerprint 18d1a7b26a4b43265b4e33c9df2ce266ec7b20d5982f7136f029bcd597d867b1).
+       Arm A keeps three project coordinates at zero, arm B puts into them
+       one hot bit of the project. Everything else (the shape, the seed, the learning step,
+       the order of the pairs, the number of updates, the expression that chooses the answer) is the same.
+
+       The product code, the product tests and the past results do not change.
+       There are deliberately no references to the product assemblies: the input adapter of nine
+       coordinates is incompatible with the product input by a token number, so
+       the card permits a narrow copy of the mechanism inside this host. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>P7301</AssemblyName>
+    <RootNamespace>P7301</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <InvariantGlobalization>false</InvariantGlobalization>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)Program.cs" />
+  </ItemGroup>
+
+</Project>

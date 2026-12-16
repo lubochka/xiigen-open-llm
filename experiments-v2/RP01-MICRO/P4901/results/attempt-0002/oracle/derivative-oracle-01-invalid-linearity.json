@@ -1,0 +1,363 @@
+{
+  "oracle": "независимая проверка производной одного шага обучения",
+  "experiment": "P49-PRIMARY-01",
+  "subcase": "P49.1",
+  "attempt": "attempt-0002",
+  "shape": "22 -> 32 -> 22",
+  "learning_rate": 0.05,
+  "seed": 42,
+  "checked_pair": {
+    "current_token": 0,
+    "next_token": 1
+  },
+  "points": [
+    {
+      "warm_updates_before_check": 0,
+      "backward_order": "inplace",
+      "loss_from_class": 3.1331596,
+      "loss_from_oracle_double": 3.1331595238995025,
+      "loss_absolute_difference": 1.1355166940063555E-07,
+      "gold_probability": 0.04357988780631771,
+      "loss_clamp_reached": false,
+      "oracle_1_separate_derivative": {
+        "max_abs_true_derivative": 0.9564201121936823,
+        "max_abs_difference": 0.008164709306620777,
+        "relative_difference": 0.008536739454269613,
+        "by_block": [
+          {
+            "block": "эмбеддинги входных токенов",
+            "values": 704,
+            "max_abs_true_derivative": 0.10354524594131062,
+            "max_abs_difference": 0.005601642355442818,
+            "relative_difference": 0.054098498724101975
+          },
+          {
+            "block": "веса первого слоя",
+            "values": 1024,
+            "max_abs_true_derivative": 0.03159616066511681,
+            "max_abs_difference": 0.0014604100859565532,
+            "relative_difference": 0.04622112482067777
+          },
+          {
+            "block": "сдвиги первого слоя",
+            "values": 32,
+            "max_abs_true_derivative": 0.17665711132385067,
+            "max_abs_difference": 0.008164709306620777,
+            "relative_difference": 0.046217835474809156
+          },
+          {
+            "block": "веса второго слоя",
+            "values": 704,
+            "max_abs_true_derivative": 0.16296496056359489,
+            "max_abs_difference": 1.5110781628746572E-07,
+            "relative_difference": 9.272411429111962E-07
+          },
+          {
+            "block": "сдвиги второго слоя",
+            "values": 22,
+            "max_abs_true_derivative": 0.9564201121936823,
+            "max_abs_difference": 2.6933987373745083E-08,
+            "relative_difference": 2.816125155708849E-08
+          }
+        ]
+      },
+      "oracle_2_central_difference": {
+        "method": "центральная разность по функции потерь, двойная точность",
+        "delta": 1E-05,
+        "compared_coordinates": 1209,
+        "excluded_kink_coordinates": 0,
+        "max_relative_difference": 1.1598793330933807E-06,
+        "worst_block": "веса первого слоя",
+        "note": "сравнивается с отдельной производной оракула 1, а не с шагом класса: это проверка самой формулы производной, независимо от порядка обновлений"
+      },
+      "oracle_3_step_linearity_in_learning_rate": {
+        "method": "шаг делится на скорость обучения; у верного порядка результат от неё не зависит",
+        "max_relative_deviation": 0.008536739454269613,
+        "by_learning_rate": [
+          {
+            "learning_rate": 0.05,
+            "relative_deviation_from_true_derivative": 0.008536739454269613
+          },
+          {
+            "learning_rate": 0.025,
+            "relative_deviation_from_true_derivative": 0.004268374592986479
+          },
+          {
+            "learning_rate": 0.0125,
+            "relative_deviation_from_true_derivative": 0.0021341775559619706
+          },
+          {
+            "learning_rate": 0.00625,
+            "relative_deviation_from_true_derivative": 0.001067074168655403
+          },
+          {
+            "learning_rate": 0.003125,
+            "relative_deviation_from_true_derivative": 0.0005335322125907463
+          }
+        ],
+        "note": "подготовка для каждой скорости выполняется заново из того же начального состояния"
+      }
+    },
+    {
+      "warm_updates_before_check": 0,
+      "backward_order": "prestep",
+      "loss_from_class": 3.1331596,
+      "loss_from_oracle_double": 3.1331595238995025,
+      "loss_absolute_difference": 1.1355166940063555E-07,
+      "gold_probability": 0.04357988780631771,
+      "loss_clamp_reached": false,
+      "oracle_1_separate_derivative": {
+        "max_abs_true_derivative": 0.9564201121936823,
+        "max_abs_difference": 1.5110781628746572E-07,
+        "relative_difference": 1.5799313958473644E-07,
+        "by_block": [
+          {
+            "block": "эмбеддинги входных токенов",
+            "values": 704,
+            "max_abs_true_derivative": 0.10354524594131062,
+            "max_abs_difference": 1.3840093950057142E-07,
+            "relative_difference": 1.3366228284301626E-06
+          },
+          {
+            "block": "веса первого слоя",
+            "values": 1024,
+            "max_abs_true_derivative": 0.03159616066511681,
+            "max_abs_difference": 1.4760947649686967E-07,
+            "relative_difference": 4.671753573523107E-06
+          },
+          {
+            "block": "сдвиги первого слоя",
+            "values": 32,
+            "max_abs_true_derivative": 0.17665711132385067,
+            "max_abs_difference": 3.416224436669779E-08,
+            "relative_difference": 1.9338165393223834E-07
+          },
+          {
+            "block": "веса второго слоя",
+            "values": 704,
+            "max_abs_true_derivative": 0.16296496056359489,
+            "max_abs_difference": 1.5110781628746572E-07,
+            "relative_difference": 9.272411429111962E-07
+          },
+          {
+            "block": "сдвиги второго слоя",
+            "values": 22,
+            "max_abs_true_derivative": 0.9564201121936823,
+            "max_abs_difference": 2.6933987373745083E-08,
+            "relative_difference": 2.816125155708849E-08
+          }
+        ]
+      },
+      "oracle_2_central_difference": {
+        "method": "центральная разность по функции потерь, двойная точность",
+        "delta": 1E-05,
+        "compared_coordinates": 1209,
+        "excluded_kink_coordinates": 0,
+        "max_relative_difference": 1.1598793330933807E-06,
+        "worst_block": "веса первого слоя",
+        "note": "сравнивается с отдельной производной оракула 1, а не с шагом класса: это проверка самой формулы производной, независимо от порядка обновлений"
+      },
+      "oracle_3_step_linearity_in_learning_rate": {
+        "method": "шаг делится на скорость обучения; у верного порядка результат от неё не зависит",
+        "max_relative_deviation": 2.492133201713093E-06,
+        "by_learning_rate": [
+          {
+            "learning_rate": 0.05,
+            "relative_deviation_from_true_derivative": 1.5799313958473644E-07
+          },
+          {
+            "learning_rate": 0.025,
+            "relative_deviation_from_true_derivative": 3.1377455680310496E-07
+          },
+          {
+            "learning_rate": 0.0125,
+            "relative_deviation_from_true_derivative": 6.271084417709559E-07
+          },
+          {
+            "learning_rate": 0.00625,
+            "relative_deviation_from_true_derivative": 1.2473357294107337E-06
+          },
+          {
+            "learning_rate": 0.003125,
+            "relative_deviation_from_true_derivative": 2.492133201713093E-06
+          }
+        ],
+        "note": "подготовка для каждой скорости выполняется заново из того же начального состояния"
+      }
+    },
+    {
+      "warm_updates_before_check": 600,
+      "backward_order": "inplace",
+      "loss_from_class": 0.004323517,
+      "loss_from_oracle_double": 0.00432348837715326,
+      "loss_absolute_difference": 2.8595209734805227E-08,
+      "gold_probability": 0.9956858444437616,
+      "loss_clamp_reached": false,
+      "oracle_1_separate_derivative": {
+        "max_abs_true_derivative": 0.011286918683134133,
+        "max_abs_difference": 7.724562741235307E-06,
+        "relative_difference": 0.0006843818900527742,
+        "by_block": [
+          {
+            "block": "эмбеддинги входных токенов",
+            "values": 704,
+            "max_abs_true_derivative": 0.005592727776901224,
+            "max_abs_difference": 7.724562741235307E-06,
+            "relative_difference": 0.0013811798194682155
+          },
+          {
+            "block": "веса первого слоя",
+            "values": 1024,
+            "max_abs_true_derivative": 0.0025646012227479786,
+            "max_abs_difference": 2.4822999303559905E-06,
+            "relative_difference": 0.0009679087369755669
+          },
+          {
+            "block": "сдвиги первого слоя",
+            "values": 32,
+            "max_abs_true_derivative": 0.0039608471424184164,
+            "max_abs_difference": 3.817648662901747E-06,
+            "relative_difference": 0.0009638465019305857
+          },
+          {
+            "block": "веса второго слоя",
+            "values": 704,
+            "max_abs_true_derivative": 0.011286918683134133,
+            "max_abs_difference": 4.574574871241783E-07,
+            "relative_difference": 4.052988242112083E-05
+          },
+          {
+            "block": "сдвиги второго слоя",
+            "values": 22,
+            "max_abs_true_derivative": 0.004314155556238375,
+            "max_abs_difference": 9.572888375051808E-07,
+            "relative_difference": 0.0002218948355074767
+          }
+        ]
+      },
+      "oracle_2_central_difference": {
+        "method": "центральная разность по функции потерь, двойная точность",
+        "delta": 1E-05,
+        "compared_coordinates": 1138,
+        "excluded_kink_coordinates": 0,
+        "max_relative_difference": 0.007364095237710569,
+        "worst_block": "веса второго слоя",
+        "note": "сравнивается с отдельной производной оракула 1, а не с шагом класса: это проверка самой формулы производной, независимо от порядка обновлений"
+      },
+      "oracle_3_step_linearity_in_learning_rate": {
+        "method": "шаг делится на скорость обучения; у верного порядка результат от неё не зависит",
+        "max_relative_deviation": 79.86150645221377,
+        "by_learning_rate": [
+          {
+            "learning_rate": 0.05,
+            "relative_deviation_from_true_derivative": 0.0006843818900527742
+          },
+          {
+            "learning_rate": 0.025,
+            "relative_deviation_from_true_derivative": 4.224883452924132
+          },
+          {
+            "learning_rate": 0.0125,
+            "relative_deviation_from_true_derivative": 27.89548946316323
+          },
+          {
+            "learning_rate": 0.00625,
+            "relative_deviation_from_true_derivative": 64.04173804483985
+          },
+          {
+            "learning_rate": 0.003125,
+            "relative_deviation_from_true_derivative": 79.86150645221377
+          }
+        ],
+        "note": "подготовка для каждой скорости выполняется заново из того же начального состояния"
+      }
+    },
+    {
+      "warm_updates_before_check": 600,
+      "backward_order": "prestep",
+      "loss_from_class": 0.0044573196,
+      "loss_from_oracle_double": 0.004457245074137509,
+      "loss_absolute_difference": 7.454685920470216E-08,
+      "gold_probability": 0.9955526737004128,
+      "loss_clamp_reached": false,
+      "oracle_1_separate_derivative": {
+        "max_abs_true_derivative": 0.011213562839377937,
+        "max_abs_difference": 8.48492543448372E-07,
+        "relative_difference": 7.566663295173022E-05,
+        "by_block": [
+          {
+            "block": "эмбеддинги входных токенов",
+            "values": 704,
+            "max_abs_true_derivative": 0.005923709723312644,
+            "max_abs_difference": 5.840974532178925E-07,
+            "relative_difference": 9.860332131386998E-05
+          },
+          {
+            "block": "веса первого слоя",
+            "values": 1024,
+            "max_abs_true_derivative": 0.0025431713652916514,
+            "max_abs_difference": 3.2888613613209737E-07,
+            "relative_difference": 0.00012932126423748902
+          },
+          {
+            "block": "сдвиги первого слоя",
+            "values": 32,
+            "max_abs_true_derivative": 0.003965155686038281,
+            "max_abs_difference": 2.993097257884651E-07,
+            "relative_difference": 7.548498709454595E-05
+          },
+          {
+            "block": "веса второго слоя",
+            "values": 704,
+            "max_abs_true_derivative": 0.011213562839377937,
+            "max_abs_difference": 6.533648895549679E-07,
+            "relative_difference": 5.8265593095941735E-05
+          },
+          {
+            "block": "сдвиги второго слоя",
+            "values": 22,
+            "max_abs_true_derivative": 0.004447326299587218,
+            "max_abs_difference": 8.48492543448372E-07,
+            "relative_difference": 0.00019078711259102476
+          }
+        ]
+      },
+      "oracle_2_central_difference": {
+        "method": "центральная разность по функции потерь, двойная точность",
+        "delta": 1E-05,
+        "compared_coordinates": 1117,
+        "excluded_kink_coordinates": 0,
+        "max_relative_difference": 0.005582856773822388,
+        "worst_block": "веса второго слоя",
+        "note": "сравнивается с отдельной производной оракула 1, а не с шагом класса: это проверка самой формулы производной, независимо от порядка обновлений"
+      },
+      "oracle_3_step_linearity_in_learning_rate": {
+        "method": "шаг делится на скорость обучения; у верного порядка результат от неё не зависит",
+        "max_relative_deviation": 80.38056582341329,
+        "by_learning_rate": [
+          {
+            "learning_rate": 0.05,
+            "relative_deviation_from_true_derivative": 7.566663295173022E-05
+          },
+          {
+            "learning_rate": 0.025,
+            "relative_deviation_from_true_derivative": 4.378340830181898
+          },
+          {
+            "learning_rate": 0.0125,
+            "relative_deviation_from_true_derivative": 27.853903597411232
+          },
+          {
+            "learning_rate": 0.00625,
+            "relative_deviation_from_true_derivative": 64.7422149085833
+          },
+          {
+            "learning_rate": 0.003125,
+            "relative_deviation_from_true_derivative": 80.38056582341329
+          }
+        ],
+        "note": "подготовка для каждой скорости выполняется заново из того же начального состояния"
+      }
+    }
+  ]
+}

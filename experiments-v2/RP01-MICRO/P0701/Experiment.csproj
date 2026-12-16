@@ -1,0 +1,41 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The isolated owner of experiment P07-PRIMARY-01: does the difference between
+       a good and a bad answer reach the units of text that the model sees.
+
+       One factor: the REPRESENTATION of the input of preference training:
+         arm A (diagnostic) - the joint split Encode(question+answer);
+         arm B (live)       - the separate Encode(question), Encode(answer)
+                                     and the answer mask, exactly as the product
+                                     DpoExactPairMaterial.CreateBatch does it.
+
+       This is a comparison of two representations and NOT a proposal to replace the live
+       separate split with the joint one.
+
+       The product code, the product tests and former results do not change. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>P0701Experiment</AssemblyName>
+    <RootNamespace>P0701Experiment</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)Program.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- A seam to the closed product entry: an assembly made of one bridge file. -->
+    <ProjectReference Include="$(MSBuildThisFileDirectory)src/Libs/ContinuousLearning/ContinuousLearning.csproj" />
+    <!-- The real product projects that are executed in this experiment. -->
+    <ProjectReference Include="C:/Projects/llm_mvp_core/00.TensorCore/TensorCore.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/01.Tokenizer/Tokenizer.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/11.DPO/DPO.csproj" />
+  </ItemGroup>
+
+</Project>

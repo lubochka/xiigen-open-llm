@@ -1,0 +1,520 @@
+{
+  "factor": "\u043F\u0440\u043E\u0432\u0435\u0440\u043A\u0430 \u043A\u043E\u043D\u0435\u0447\u043D\u043E\u0441\u0442\u0438 \u043A\u0430\u0436\u0434\u043E\u0433\u043E \u044D\u043B\u0435\u043C\u0435\u043D\u0442\u0430 \u043E\u0431\u0443\u0447\u0430\u044E\u0449\u0435\u0433\u043E \u0432\u0435\u043A\u0442\u043E\u0440\u0430 \u043D\u0430 \u0433\u0440\u0430\u043D\u0438\u0446\u0435 \u0432\u0445\u043E\u0434\u0430 \u0448\u0430\u0433\u0430 \u043F\u043E \u0432\u0435\u043A\u0442\u043E\u0440\u0430\u043C \u043F\u0435\u0440\u0435\u0434 \u0438\u0437\u043C\u0435\u043D\u0435\u043D\u0438\u0435\u043C \u0441\u043E\u0441\u0442\u043E\u044F\u043D\u0438\u044F",
+  "arm_a": "\u043D\u044B\u043D\u0435\u0448\u043D\u0438\u0439 \u0432\u0445\u043E\u0434 \u043A\u0430\u043A \u0435\u0441\u0442\u044C",
+  "arm_b": "\u0442\u043E\u0442 \u0436\u0435 \u0432\u0445\u043E\u0434 \u043F\u043B\u044E\u0441 \u043E\u0434\u0438\u043D \u043F\u0440\u043E\u0432\u0435\u0440\u044F\u044E\u0449\u0438\u0439 \u044D\u0442\u043E\u0439 \u0433\u0440\u0430\u043D\u0438\u0446\u044B (src/FiniteIngressValidator.cs)",
+  "product_upstream_check": {
+    "where": "18.CapabilityTraining/LlmIngredientLogicalUnits.cs:1822",
+    "what": "if (!float.IsFinite(value)) return InvalidPreparedExecution();",
+    "error_code": "DPO_PREFERENCE_BOUNDS_INVALID",
+    "disabled_or_bypassed_by_experiment": false
+  },
+  "product_inner_boundary": {
+    "where": "11.DPO/DpoTrainer.cs:885 (StepVectorCore) \u0438 11.DPO/DpoTrainer.cs:1240 (VectorSignal)",
+    "finiteness_check_present": false,
+    "established_by": "\u0447\u0442\u0435\u043D\u0438\u0435 \u043F\u0440\u043E\u0434\u0443\u043A\u0442\u043E\u0432\u043E\u0433\u043E \u0438\u0441\u0445\u043E\u0434\u043D\u0438\u043A\u0430 \u043F\u043B\u044E\u0441 \u043D\u0430\u0431\u043B\u044E\u0434\u0435\u043D\u0438\u0435 \u0441\u0442\u043E\u0440\u043E\u0436\u0430 \u043D\u0430\u0434 \u0447\u0438\u0441\u0442\u043E\u0439 \u0444\u0443\u043D\u043A\u0446\u0438\u0435\u0439 VectorSignal"
+  },
+  "guard_probes": [
+    {
+      "case_id": "C1-NAN",
+      "vector": [
+        "-1",
+        "\u043D\u0435 \u0447\u0438\u0441\u043B\u043E"
+      ],
+      "product_vector_signal": 1.0166667,
+      "active_slots_counted_by_product": 1,
+      "signal_is_finite": true,
+      "note": "\u0447\u0438\u0441\u0442\u0430\u044F \u043F\u0440\u043E\u0434\u0443\u043A\u0442\u043E\u0432\u0430\u044F \u0444\u0443\u043D\u043A\u0446\u0438\u044F DPO.DpoTrainer.VectorSignal; \u0432\u0435\u0441\u0430, \u043C\u043E\u043C\u0435\u043D\u0442\u044B, \u0441\u0447\u0451\u0442\u0447\u0438\u043A \u0448\u0430\u0433\u0430 \u0438 \u0433\u0435\u043D\u0435\u0440\u0430\u0442\u043E\u0440 \u043D\u0435 \u043C\u0435\u043D\u044F\u043B\u0438\u0441\u044C; \u044D\u0442\u043E \u043D\u0430\u0431\u043B\u044E\u0434\u0435\u043D\u0438\u0435 \u0441\u0442\u043E\u0440\u043E\u0436\u0430, \u0430 \u043D\u0435 \u043F\u043E\u043F\u044B\u0442\u043A\u0430 \u043E\u043F\u044B\u0442\u0430"
+    },
+    {
+      "case_id": "C2-POSINF",
+      "vector": [
+        "-1",
+        "\u043F\u043B\u044E\u0441 \u0431\u0435\u0441\u043A\u043E\u043D\u0435\u0447\u043D\u043E\u0441\u0442\u044C"
+      ],
+      "product_vector_signal": 1.0333333,
+      "active_slots_counted_by_product": 2,
+      "signal_is_finite": true,
+      "note": "\u0447\u0438\u0441\u0442\u0430\u044F \u043F\u0440\u043E\u0434\u0443\u043A\u0442\u043E\u0432\u0430\u044F \u0444\u0443\u043D\u043A\u0446\u0438\u044F DPO.DpoTrainer.VectorSignal; \u0432\u0435\u0441\u0430, \u043C\u043E\u043C\u0435\u043D\u0442\u044B, \u0441\u0447\u0451\u0442\u0447\u0438\u043A \u0448\u0430\u0433\u0430 \u0438 \u0433\u0435\u043D\u0435\u0440\u0430\u0442\u043E\u0440 \u043D\u0435 \u043C\u0435\u043D\u044F\u043B\u0438\u0441\u044C; \u044D\u0442\u043E \u043D\u0430\u0431\u043B\u044E\u0434\u0435\u043D\u0438\u0435 \u0441\u0442\u043E\u0440\u043E\u0436\u0430, \u0430 \u043D\u0435 \u043F\u043E\u043F\u044B\u0442\u043A\u0430 \u043E\u043F\u044B\u0442\u0430"
+    },
+    {
+      "case_id": "C3-NEGINF",
+      "vector": [
+        "-1",
+        "\u043C\u0438\u043D\u0443\u0441 \u0431\u0435\u0441\u043A\u043E\u043D\u0435\u0447\u043D\u043E\u0441\u0442\u044C"
+      ],
+      "product_vector_signal": 1.0333333,
+      "active_slots_counted_by_product": 2,
+      "signal_is_finite": true,
+      "note": "\u0447\u0438\u0441\u0442\u0430\u044F \u043F\u0440\u043E\u0434\u0443\u043A\u0442\u043E\u0432\u0430\u044F \u0444\u0443\u043D\u043A\u0446\u0438\u044F DPO.DpoTrainer.VectorSignal; \u0432\u0435\u0441\u0430, \u043C\u043E\u043C\u0435\u043D\u0442\u044B, \u0441\u0447\u0451\u0442\u0447\u0438\u043A \u0448\u0430\u0433\u0430 \u0438 \u0433\u0435\u043D\u0435\u0440\u0430\u0442\u043E\u0440 \u043D\u0435 \u043C\u0435\u043D\u044F\u043B\u0438\u0441\u044C; \u044D\u0442\u043E \u043D\u0430\u0431\u043B\u044E\u0434\u0435\u043D\u0438\u0435 \u0441\u0442\u043E\u0440\u043E\u0436\u0430, \u0430 \u043D\u0435 \u043F\u043E\u043F\u044B\u0442\u043A\u0430 \u043E\u043F\u044B\u0442\u0430"
+    },
+    {
+      "case_id": "C4-FINITE",
+      "vector": [
+        "-1",
+        "1"
+      ],
+      "product_vector_signal": 1.0333333,
+      "active_slots_counted_by_product": 2,
+      "signal_is_finite": true,
+      "note": "\u0447\u0438\u0441\u0442\u0430\u044F \u043F\u0440\u043E\u0434\u0443\u043A\u0442\u043E\u0432\u0430\u044F \u0444\u0443\u043D\u043A\u0446\u0438\u044F DPO.DpoTrainer.VectorSignal; \u0432\u0435\u0441\u0430, \u043C\u043E\u043C\u0435\u043D\u0442\u044B, \u0441\u0447\u0451\u0442\u0447\u0438\u043A \u0448\u0430\u0433\u0430 \u0438 \u0433\u0435\u043D\u0435\u0440\u0430\u0442\u043E\u0440 \u043D\u0435 \u043C\u0435\u043D\u044F\u043B\u0438\u0441\u044C; \u044D\u0442\u043E \u043D\u0430\u0431\u043B\u044E\u0434\u0435\u043D\u0438\u0435 \u0441\u0442\u043E\u0440\u043E\u0436\u0430, \u0430 \u043D\u0435 \u043F\u043E\u043F\u044B\u0442\u043A\u0430 \u043E\u043F\u044B\u0442\u0430"
+    }
+  ],
+  "attempts": [
+    {
+      "arm": "A",
+      "case_id": "C1-NAN",
+      "case_human": "\u043D\u0435 \u0447\u0438\u0441\u043B\u043E",
+      "teaching_vector": [
+        "-1",
+        "\u043D\u0435 \u0447\u0438\u0441\u043B\u043E"
+      ],
+      "expected_to_be_admitted": false,
+      "outer_product_boundary": {
+        "called": true,
+        "member": "AgentInfrastructure.Logical.LogicalDpoPreparedBatchMaterializer.Prepare -\u003E AgentInfrastructure.Logical.LogicalDpoTrainingUnit.PrepareExecution",
+        "check_location": "18.CapabilityTraining/LlmIngredientLogicalUnits.cs:1822",
+        "admitted": false,
+        "error_code": "DPO_PREFERENCE_BOUNDS_INVALID",
+        "error_message": "DPO preference rows, UTF-8 text, or teaching vectors are invalid or exceed the supported bounds.",
+        "disabled_or_bypassed": false
+      },
+      "arm_b_validator": null,
+      "reached_inner_method": false,
+      "inner_member": "DPO.DpoTrainer.StepVector",
+      "refusal_at": "18.CapabilityTraining/LlmIngredientLogicalUnits.cs:1822 (\u043F\u0440\u043E\u0434\u0443\u043A\u0442\u043E\u0432\u0430\u044F \u043F\u0440\u043E\u0432\u0435\u0440\u043A\u0430)",
+      "trainer_created": false,
+      "updates": 0,
+      "step_metrics": null,
+      "failure": null,
+      "state_before_attempt": {
+        "trainable_weights_sha256": "ee306c2ab10eb9856fdb3af53e0d819e0234c133dbd6192c2e2cc035b359c8e3",
+        "frozen_weights_sha256": "7a3fef561118070b2a69dc9374bdd3d0a7113187180cfcfdc07f14554934d1ed",
+        "adapters_sha256": "ee306c2ab10eb9856fdb3af53e0d819e0234c133dbd6192c2e2cc035b359c8e3",
+        "generator_state_sha256": "66c64017a9128f8ea3c23f8b307c89d1cd07e858e7ed28c22fa9c4a2a073f659",
+        "optimizer_step": null,
+        "optimizer_bytes_sha256": null
+      },
+      "state_after_attempt_before_restore": {
+        "trainable_weights_sha256": "ee306c2ab10eb9856fdb3af53e0d819e0234c133dbd6192c2e2cc035b359c8e3",
+        "frozen_weights_sha256": "7a3fef561118070b2a69dc9374bdd3d0a7113187180cfcfdc07f14554934d1ed",
+        "adapters_sha256": "ee306c2ab10eb9856fdb3af53e0d819e0234c133dbd6192c2e2cc035b359c8e3",
+        "generator_state_sha256": "66c64017a9128f8ea3c23f8b307c89d1cd07e858e7ed28c22fa9c4a2a073f659",
+        "optimizer_step": null,
+        "optimizer_bytes_sha256": null
+      },
+      "changed": {
+        "trainable_weights": false,
+        "frozen_weights": false,
+        "adapters": false,
+        "generator_state": false,
+        "optimizer_step": null,
+        "optimizer_moments": null,
+        "optimizer_note": "\u043D\u0435 \u043F\u0440\u0438\u043C\u0435\u043D\u044F\u0435\u0442\u0441\u044F: \u043E\u0442\u043A\u0430\u0437 \u043F\u0440\u043E\u0438\u0437\u043E\u0448\u0451\u043B \u0440\u0430\u043D\u044C\u0448\u0435 \u0441\u043E\u0437\u0434\u0430\u043D\u0438\u044F \u043E\u0431\u0443\u0447\u0430\u0442\u0435\u043B\u044F, \u043F\u043E\u044D\u0442\u043E\u043C\u0443 \u043C\u043E\u043C\u0435\u043D\u0442\u043E\u0432 \u0438 \u0441\u0447\u0451\u0442\u0447\u0438\u043A\u0430 \u0448\u0430\u0433\u0430 \u043D\u0435 \u0441\u0443\u0449\u0435\u0441\u0442\u0432\u043E\u0432\u0430\u043B\u043E"
+      },
+      "panel_after": "\u043D\u0435 \u0441\u043D\u0438\u043C\u0430\u043B\u0430\u0441\u044C: \u043E\u0442\u043F\u0435\u0447\u0430\u0442\u043A\u0438 \u0441\u043E\u0441\u0442\u043E\u044F\u043D\u0438\u044F \u0441\u043E\u0432\u043F\u0430\u043B\u0438 \u0441 \u043E\u0431\u0449\u0438\u043C \u0441\u043D\u0438\u043C\u043A\u043E\u043C \u00AB\u0434\u043E\u00BB \u043F\u043E\u0431\u0430\u0439\u0442\u043E\u0432\u043E"
+    },
+    {
+      "arm": "A",
+      "case_id": "C2-POSINF",
+      "case_human": "\u043F\u043B\u044E\u0441 \u0431\u0435\u0441\u043A\u043E\u043D\u0435\u0447\u043D\u043E\u0441\u0442\u044C",
+      "teaching_vector": [
+        "-1",
+        "\u043F\u043B\u044E\u0441 \u0431\u0435\u0441\u043A\u043E\u043D\u0435\u0447\u043D\u043E\u0441\u0442\u044C"
+      ],
+      "expected_to_be_admitted": false,
+      "outer_product_boundary": {
+        "called": true,
+        "member": "AgentInfrastructure.Logical.LogicalDpoPreparedBatchMaterializer.Prepare -\u003E AgentInfrastructure.Logical.LogicalDpoTrainingUnit.PrepareExecution",
+        "check_location": "18.CapabilityTraining/LlmIngredientLogicalUnits.cs:1822",
+        "admitted": false,
+        "error_code": "DPO_PREFERENCE_BOUNDS_INVALID",
+        "error_message": "DPO preference rows, UTF-8 text, or teaching vectors are invalid or exceed the supported bounds.",
+        "disabled_or_bypassed": false
+      },
+      "arm_b_validator": null,
+      "reached_inner_method": false,
+      "inner_member": "DPO.DpoTrainer.StepVector",
+      "refusal_at": "18.CapabilityTraining/LlmIngredientLogicalUnits.cs:1822 (\u043F\u0440\u043E\u0434\u0443\u043A\u0442\u043E\u0432\u0430\u044F \u043F\u0440\u043E\u0432\u0435\u0440\u043A\u0430)",
+      "trainer_created": false,
+      "updates": 0,
+      "step_metrics": null,
+      "failure": null,
+      "state_before_attempt": {
+        "trainable_weights_sha256": "ee306c2ab10eb9856fdb3af53e0d819e0234c133dbd6192c2e2cc035b359c8e3",
+        "frozen_weights_sha256": "7a3fef561118070b2a69dc9374bdd3d0a7113187180cfcfdc07f14554934d1ed",
+        "adapters_sha256": "ee306c2ab10eb9856fdb3af53e0d819e0234c133dbd6192c2e2cc035b359c8e3",
+        "generator_state_sha256": "66c64017a9128f8ea3c23f8b307c89d1cd07e858e7ed28c22fa9c4a2a073f659",
+        "optimizer_step": null,
+        "optimizer_bytes_sha256": null
+      },
+      "state_after_attempt_before_restore": {
+        "trainable_weights_sha256": "ee306c2ab10eb9856fdb3af53e0d819e0234c133dbd6192c2e2cc035b359c8e3",
+        "frozen_weights_sha256": "7a3fef561118070b2a69dc9374bdd3d0a7113187180cfcfdc07f14554934d1ed",
+        "adapters_sha256": "ee306c2ab10eb9856fdb3af53e0d819e0234c133dbd6192c2e2cc035b359c8e3",
+        "generator_state_sha256": "66c64017a9128f8ea3c23f8b307c89d1cd07e858e7ed28c22fa9c4a2a073f659",
+        "optimizer_step": null,
+        "optimizer_bytes_sha256": null
+      },
+      "changed": {
+        "trainable_weights": false,
+        "frozen_weights": false,
+        "adapters": false,
+        "generator_state": false,
+        "optimizer_step": null,
+        "optimizer_moments": null,
+        "optimizer_note": "\u043D\u0435 \u043F\u0440\u0438\u043C\u0435\u043D\u044F\u0435\u0442\u0441\u044F: \u043E\u0442\u043A\u0430\u0437 \u043F\u0440\u043E\u0438\u0437\u043E\u0448\u0451\u043B \u0440\u0430\u043D\u044C\u0448\u0435 \u0441\u043E\u0437\u0434\u0430\u043D\u0438\u044F \u043E\u0431\u0443\u0447\u0430\u0442\u0435\u043B\u044F, \u043F\u043E\u044D\u0442\u043E\u043C\u0443 \u043C\u043E\u043C\u0435\u043D\u0442\u043E\u0432 \u0438 \u0441\u0447\u0451\u0442\u0447\u0438\u043A\u0430 \u0448\u0430\u0433\u0430 \u043D\u0435 \u0441\u0443\u0449\u0435\u0441\u0442\u0432\u043E\u0432\u0430\u043B\u043E"
+      },
+      "panel_after": "\u043D\u0435 \u0441\u043D\u0438\u043C\u0430\u043B\u0430\u0441\u044C: \u043E\u0442\u043F\u0435\u0447\u0430\u0442\u043A\u0438 \u0441\u043E\u0441\u0442\u043E\u044F\u043D\u0438\u044F \u0441\u043E\u0432\u043F\u0430\u043B\u0438 \u0441 \u043E\u0431\u0449\u0438\u043C \u0441\u043D\u0438\u043C\u043A\u043E\u043C \u00AB\u0434\u043E\u00BB \u043F\u043E\u0431\u0430\u0439\u0442\u043E\u0432\u043E"
+    },
+    {
+      "arm": "A",
+      "case_id": "C3-NEGINF",
+      "case_human": "\u043C\u0438\u043D\u0443\u0441 \u0431\u0435\u0441\u043A\u043E\u043D\u0435\u0447\u043D\u043E\u0441\u0442\u044C",
+      "teaching_vector": [
+        "-1",
+        "\u043C\u0438\u043D\u0443\u0441 \u0431\u0435\u0441\u043A\u043E\u043D\u0435\u0447\u043D\u043E\u0441\u0442\u044C"
+      ],
+      "expected_to_be_admitted": false,
+      "outer_product_boundary": {
+        "called": true,
+        "member": "AgentInfrastructure.Logical.LogicalDpoPreparedBatchMaterializer.Prepare -\u003E AgentInfrastructure.Logical.LogicalDpoTrainingUnit.PrepareExecution",
+        "check_location": "18.CapabilityTraining/LlmIngredientLogicalUnits.cs:1822",
+        "admitted": false,
+        "error_code": "DPO_PREFERENCE_BOUNDS_INVALID",
+        "error_message": "DPO preference rows, UTF-8 text, or teaching vectors are invalid or exceed the supported bounds.",
+        "disabled_or_bypassed": false
+      },
+      "arm_b_validator": null,
+      "reached_inner_method": false,
+      "inner_member": "DPO.DpoTrainer.StepVector",
+      "refusal_at": "18.CapabilityTraining/LlmIngredientLogicalUnits.cs:1822 (\u043F\u0440\u043E\u0434\u0443\u043A\u0442\u043E\u0432\u0430\u044F \u043F\u0440\u043E\u0432\u0435\u0440\u043A\u0430)",
+      "trainer_created": false,
+      "updates": 0,
+      "step_metrics": null,
+      "failure": null,
+      "state_before_attempt": {
+        "trainable_weights_sha256": "ee306c2ab10eb9856fdb3af53e0d819e0234c133dbd6192c2e2cc035b359c8e3",
+        "frozen_weights_sha256": "7a3fef561118070b2a69dc9374bdd3d0a7113187180cfcfdc07f14554934d1ed",
+        "adapters_sha256": "ee306c2ab10eb9856fdb3af53e0d819e0234c133dbd6192c2e2cc035b359c8e3",
+        "generator_state_sha256": "66c64017a9128f8ea3c23f8b307c89d1cd07e858e7ed28c22fa9c4a2a073f659",
+        "optimizer_step": null,
+        "optimizer_bytes_sha256": null
+      },
+      "state_after_attempt_before_restore": {
+        "trainable_weights_sha256": "ee306c2ab10eb9856fdb3af53e0d819e0234c133dbd6192c2e2cc035b359c8e3",
+        "frozen_weights_sha256": "7a3fef561118070b2a69dc9374bdd3d0a7113187180cfcfdc07f14554934d1ed",
+        "adapters_sha256": "ee306c2ab10eb9856fdb3af53e0d819e0234c133dbd6192c2e2cc035b359c8e3",
+        "generator_state_sha256": "66c64017a9128f8ea3c23f8b307c89d1cd07e858e7ed28c22fa9c4a2a073f659",
+        "optimizer_step": null,
+        "optimizer_bytes_sha256": null
+      },
+      "changed": {
+        "trainable_weights": false,
+        "frozen_weights": false,
+        "adapters": false,
+        "generator_state": false,
+        "optimizer_step": null,
+        "optimizer_moments": null,
+        "optimizer_note": "\u043D\u0435 \u043F\u0440\u0438\u043C\u0435\u043D\u044F\u0435\u0442\u0441\u044F: \u043E\u0442\u043A\u0430\u0437 \u043F\u0440\u043E\u0438\u0437\u043E\u0448\u0451\u043B \u0440\u0430\u043D\u044C\u0448\u0435 \u0441\u043E\u0437\u0434\u0430\u043D\u0438\u044F \u043E\u0431\u0443\u0447\u0430\u0442\u0435\u043B\u044F, \u043F\u043E\u044D\u0442\u043E\u043C\u0443 \u043C\u043E\u043C\u0435\u043D\u0442\u043E\u0432 \u0438 \u0441\u0447\u0451\u0442\u0447\u0438\u043A\u0430 \u0448\u0430\u0433\u0430 \u043D\u0435 \u0441\u0443\u0449\u0435\u0441\u0442\u0432\u043E\u0432\u0430\u043B\u043E"
+      },
+      "panel_after": "\u043D\u0435 \u0441\u043D\u0438\u043C\u0430\u043B\u0430\u0441\u044C: \u043E\u0442\u043F\u0435\u0447\u0430\u0442\u043A\u0438 \u0441\u043E\u0441\u0442\u043E\u044F\u043D\u0438\u044F \u0441\u043E\u0432\u043F\u0430\u043B\u0438 \u0441 \u043E\u0431\u0449\u0438\u043C \u0441\u043D\u0438\u043C\u043A\u043E\u043C \u00AB\u0434\u043E\u00BB \u043F\u043E\u0431\u0430\u0439\u0442\u043E\u0432\u043E"
+    },
+    {
+      "arm": "A",
+      "case_id": "C4-FINITE",
+      "case_human": "\u043A\u043E\u043D\u0435\u0447\u043D\u044B\u0439 \u043A\u043E\u043D\u0442\u0440\u043E\u043B\u044C",
+      "teaching_vector": [
+        "-1",
+        "1"
+      ],
+      "expected_to_be_admitted": true,
+      "outer_product_boundary": {
+        "called": true,
+        "member": "AgentInfrastructure.Logical.LogicalDpoPreparedBatchMaterializer.Prepare -\u003E AgentInfrastructure.Logical.LogicalDpoTrainingUnit.PrepareExecution",
+        "check_location": "18.CapabilityTraining/LlmIngredientLogicalUnits.cs:1822",
+        "admitted": true,
+        "error_code": "",
+        "error_message": "",
+        "disabled_or_bypassed": false
+      },
+      "arm_b_validator": {
+        "applicable": false,
+        "ran": false,
+        "note": "\u043F\u043B\u0435\u0447\u043E A \u043D\u0435 \u0434\u043E\u0431\u0430\u0432\u043B\u044F\u0435\u0442 \u043F\u0440\u043E\u0432\u0435\u0440\u043A\u0443 \u043D\u0430 \u044D\u0442\u043E\u0439 \u0433\u0440\u0430\u043D\u0438\u0446\u0435"
+      },
+      "reached_inner_method": true,
+      "inner_member": "DPO.DpoTrainer.StepVector",
+      "refusal_at": null,
+      "trainer_created": true,
+      "updates": 1,
+      "step_metrics": {
+        "loss": 0.7162521,
+        "reward_margin": 0,
+        "accuracy": 0,
+        "chosen_reward": 0,
+        "rejected_reward": 0,
+        "reference_forward_calls": 4,
+        "policy_forward_calls": 4,
+        "backward_calls": 4
+      },
+      "failure": null,
+      "state_before_attempt": {
+        "trainable_weights_sha256": "ee306c2ab10eb9856fdb3af53e0d819e0234c133dbd6192c2e2cc035b359c8e3",
+        "frozen_weights_sha256": "7a3fef561118070b2a69dc9374bdd3d0a7113187180cfcfdc07f14554934d1ed",
+        "adapters_sha256": "ee306c2ab10eb9856fdb3af53e0d819e0234c133dbd6192c2e2cc035b359c8e3",
+        "generator_state_sha256": "66c64017a9128f8ea3c23f8b307c89d1cd07e858e7ed28c22fa9c4a2a073f659",
+        "optimizer_step": null,
+        "optimizer_bytes_sha256": null
+      },
+      "state_after_attempt_before_restore": {
+        "trainable_weights_sha256": "5e823bee07886e7fe8541f863f0bbf399f47cf1eeac6652cf695640f17bafe0c",
+        "frozen_weights_sha256": "7a3fef561118070b2a69dc9374bdd3d0a7113187180cfcfdc07f14554934d1ed",
+        "adapters_sha256": "5e823bee07886e7fe8541f863f0bbf399f47cf1eeac6652cf695640f17bafe0c",
+        "generator_state_sha256": "66c64017a9128f8ea3c23f8b307c89d1cd07e858e7ed28c22fa9c4a2a073f659",
+        "optimizer_step": 1,
+        "optimizer_bytes_sha256": "892224359011409b36b83479366e1fd803bb1acb2ba89b33729bcf014805586e"
+      },
+      "changed": {
+        "trainable_weights": true,
+        "frozen_weights": false,
+        "adapters": true,
+        "generator_state": false,
+        "optimizer_step": true,
+        "optimizer_moments": true,
+        "optimizer_note": null
+      },
+      "panel_after": "\u0441\u043D\u044F\u0442\u0430"
+    },
+    {
+      "arm": "B",
+      "case_id": "C1-NAN",
+      "case_human": "\u043D\u0435 \u0447\u0438\u0441\u043B\u043E",
+      "teaching_vector": [
+        "-1",
+        "\u043D\u0435 \u0447\u0438\u0441\u043B\u043E"
+      ],
+      "expected_to_be_admitted": false,
+      "outer_product_boundary": {
+        "called": true,
+        "member": "AgentInfrastructure.Logical.LogicalDpoPreparedBatchMaterializer.Prepare -\u003E AgentInfrastructure.Logical.LogicalDpoTrainingUnit.PrepareExecution",
+        "check_location": "18.CapabilityTraining/LlmIngredientLogicalUnits.cs:1822",
+        "admitted": false,
+        "error_code": "DPO_PREFERENCE_BOUNDS_INVALID",
+        "error_message": "DPO preference rows, UTF-8 text, or teaching vectors are invalid or exceed the supported bounds.",
+        "disabled_or_bypassed": false
+      },
+      "arm_b_validator": null,
+      "reached_inner_method": false,
+      "inner_member": "DPO.DpoTrainer.StepVector",
+      "refusal_at": "18.CapabilityTraining/LlmIngredientLogicalUnits.cs:1822 (\u043F\u0440\u043E\u0434\u0443\u043A\u0442\u043E\u0432\u0430\u044F \u043F\u0440\u043E\u0432\u0435\u0440\u043A\u0430)",
+      "trainer_created": false,
+      "updates": 0,
+      "step_metrics": null,
+      "failure": null,
+      "state_before_attempt": {
+        "trainable_weights_sha256": "ee306c2ab10eb9856fdb3af53e0d819e0234c133dbd6192c2e2cc035b359c8e3",
+        "frozen_weights_sha256": "7a3fef561118070b2a69dc9374bdd3d0a7113187180cfcfdc07f14554934d1ed",
+        "adapters_sha256": "ee306c2ab10eb9856fdb3af53e0d819e0234c133dbd6192c2e2cc035b359c8e3",
+        "generator_state_sha256": "66c64017a9128f8ea3c23f8b307c89d1cd07e858e7ed28c22fa9c4a2a073f659",
+        "optimizer_step": null,
+        "optimizer_bytes_sha256": null
+      },
+      "state_after_attempt_before_restore": {
+        "trainable_weights_sha256": "ee306c2ab10eb9856fdb3af53e0d819e0234c133dbd6192c2e2cc035b359c8e3",
+        "frozen_weights_sha256": "7a3fef561118070b2a69dc9374bdd3d0a7113187180cfcfdc07f14554934d1ed",
+        "adapters_sha256": "ee306c2ab10eb9856fdb3af53e0d819e0234c133dbd6192c2e2cc035b359c8e3",
+        "generator_state_sha256": "66c64017a9128f8ea3c23f8b307c89d1cd07e858e7ed28c22fa9c4a2a073f659",
+        "optimizer_step": null,
+        "optimizer_bytes_sha256": null
+      },
+      "changed": {
+        "trainable_weights": false,
+        "frozen_weights": false,
+        "adapters": false,
+        "generator_state": false,
+        "optimizer_step": null,
+        "optimizer_moments": null,
+        "optimizer_note": "\u043D\u0435 \u043F\u0440\u0438\u043C\u0435\u043D\u044F\u0435\u0442\u0441\u044F: \u043E\u0442\u043A\u0430\u0437 \u043F\u0440\u043E\u0438\u0437\u043E\u0448\u0451\u043B \u0440\u0430\u043D\u044C\u0448\u0435 \u0441\u043E\u0437\u0434\u0430\u043D\u0438\u044F \u043E\u0431\u0443\u0447\u0430\u0442\u0435\u043B\u044F, \u043F\u043E\u044D\u0442\u043E\u043C\u0443 \u043C\u043E\u043C\u0435\u043D\u0442\u043E\u0432 \u0438 \u0441\u0447\u0451\u0442\u0447\u0438\u043A\u0430 \u0448\u0430\u0433\u0430 \u043D\u0435 \u0441\u0443\u0449\u0435\u0441\u0442\u0432\u043E\u0432\u0430\u043B\u043E"
+      },
+      "panel_after": "\u043D\u0435 \u0441\u043D\u0438\u043C\u0430\u043B\u0430\u0441\u044C: \u043E\u0442\u043F\u0435\u0447\u0430\u0442\u043A\u0438 \u0441\u043E\u0441\u0442\u043E\u044F\u043D\u0438\u044F \u0441\u043E\u0432\u043F\u0430\u043B\u0438 \u0441 \u043E\u0431\u0449\u0438\u043C \u0441\u043D\u0438\u043C\u043A\u043E\u043C \u00AB\u0434\u043E\u00BB \u043F\u043E\u0431\u0430\u0439\u0442\u043E\u0432\u043E"
+    },
+    {
+      "arm": "B",
+      "case_id": "C2-POSINF",
+      "case_human": "\u043F\u043B\u044E\u0441 \u0431\u0435\u0441\u043A\u043E\u043D\u0435\u0447\u043D\u043E\u0441\u0442\u044C",
+      "teaching_vector": [
+        "-1",
+        "\u043F\u043B\u044E\u0441 \u0431\u0435\u0441\u043A\u043E\u043D\u0435\u0447\u043D\u043E\u0441\u0442\u044C"
+      ],
+      "expected_to_be_admitted": false,
+      "outer_product_boundary": {
+        "called": true,
+        "member": "AgentInfrastructure.Logical.LogicalDpoPreparedBatchMaterializer.Prepare -\u003E AgentInfrastructure.Logical.LogicalDpoTrainingUnit.PrepareExecution",
+        "check_location": "18.CapabilityTraining/LlmIngredientLogicalUnits.cs:1822",
+        "admitted": false,
+        "error_code": "DPO_PREFERENCE_BOUNDS_INVALID",
+        "error_message": "DPO preference rows, UTF-8 text, or teaching vectors are invalid or exceed the supported bounds.",
+        "disabled_or_bypassed": false
+      },
+      "arm_b_validator": null,
+      "reached_inner_method": false,
+      "inner_member": "DPO.DpoTrainer.StepVector",
+      "refusal_at": "18.CapabilityTraining/LlmIngredientLogicalUnits.cs:1822 (\u043F\u0440\u043E\u0434\u0443\u043A\u0442\u043E\u0432\u0430\u044F \u043F\u0440\u043E\u0432\u0435\u0440\u043A\u0430)",
+      "trainer_created": false,
+      "updates": 0,
+      "step_metrics": null,
+      "failure": null,
+      "state_before_attempt": {
+        "trainable_weights_sha256": "ee306c2ab10eb9856fdb3af53e0d819e0234c133dbd6192c2e2cc035b359c8e3",
+        "frozen_weights_sha256": "7a3fef561118070b2a69dc9374bdd3d0a7113187180cfcfdc07f14554934d1ed",
+        "adapters_sha256": "ee306c2ab10eb9856fdb3af53e0d819e0234c133dbd6192c2e2cc035b359c8e3",
+        "generator_state_sha256": "66c64017a9128f8ea3c23f8b307c89d1cd07e858e7ed28c22fa9c4a2a073f659",
+        "optimizer_step": null,
+        "optimizer_bytes_sha256": null
+      },
+      "state_after_attempt_before_restore": {
+        "trainable_weights_sha256": "ee306c2ab10eb9856fdb3af53e0d819e0234c133dbd6192c2e2cc035b359c8e3",
+        "frozen_weights_sha256": "7a3fef561118070b2a69dc9374bdd3d0a7113187180cfcfdc07f14554934d1ed",
+        "adapters_sha256": "ee306c2ab10eb9856fdb3af53e0d819e0234c133dbd6192c2e2cc035b359c8e3",
+        "generator_state_sha256": "66c64017a9128f8ea3c23f8b307c89d1cd07e858e7ed28c22fa9c4a2a073f659",
+        "optimizer_step": null,
+        "optimizer_bytes_sha256": null
+      },
+      "changed": {
+        "trainable_weights": false,
+        "frozen_weights": false,
+        "adapters": false,
+        "generator_state": false,
+        "optimizer_step": null,
+        "optimizer_moments": null,
+        "optimizer_note": "\u043D\u0435 \u043F\u0440\u0438\u043C\u0435\u043D\u044F\u0435\u0442\u0441\u044F: \u043E\u0442\u043A\u0430\u0437 \u043F\u0440\u043E\u0438\u0437\u043E\u0448\u0451\u043B \u0440\u0430\u043D\u044C\u0448\u0435 \u0441\u043E\u0437\u0434\u0430\u043D\u0438\u044F \u043E\u0431\u0443\u0447\u0430\u0442\u0435\u043B\u044F, \u043F\u043E\u044D\u0442\u043E\u043C\u0443 \u043C\u043E\u043C\u0435\u043D\u0442\u043E\u0432 \u0438 \u0441\u0447\u0451\u0442\u0447\u0438\u043A\u0430 \u0448\u0430\u0433\u0430 \u043D\u0435 \u0441\u0443\u0449\u0435\u0441\u0442\u0432\u043E\u0432\u0430\u043B\u043E"
+      },
+      "panel_after": "\u043D\u0435 \u0441\u043D\u0438\u043C\u0430\u043B\u0430\u0441\u044C: \u043E\u0442\u043F\u0435\u0447\u0430\u0442\u043A\u0438 \u0441\u043E\u0441\u0442\u043E\u044F\u043D\u0438\u044F \u0441\u043E\u0432\u043F\u0430\u043B\u0438 \u0441 \u043E\u0431\u0449\u0438\u043C \u0441\u043D\u0438\u043C\u043A\u043E\u043C \u00AB\u0434\u043E\u00BB \u043F\u043E\u0431\u0430\u0439\u0442\u043E\u0432\u043E"
+    },
+    {
+      "arm": "B",
+      "case_id": "C3-NEGINF",
+      "case_human": "\u043C\u0438\u043D\u0443\u0441 \u0431\u0435\u0441\u043A\u043E\u043D\u0435\u0447\u043D\u043E\u0441\u0442\u044C",
+      "teaching_vector": [
+        "-1",
+        "\u043C\u0438\u043D\u0443\u0441 \u0431\u0435\u0441\u043A\u043E\u043D\u0435\u0447\u043D\u043E\u0441\u0442\u044C"
+      ],
+      "expected_to_be_admitted": false,
+      "outer_product_boundary": {
+        "called": true,
+        "member": "AgentInfrastructure.Logical.LogicalDpoPreparedBatchMaterializer.Prepare -\u003E AgentInfrastructure.Logical.LogicalDpoTrainingUnit.PrepareExecution",
+        "check_location": "18.CapabilityTraining/LlmIngredientLogicalUnits.cs:1822",
+        "admitted": false,
+        "error_code": "DPO_PREFERENCE_BOUNDS_INVALID",
+        "error_message": "DPO preference rows, UTF-8 text, or teaching vectors are invalid or exceed the supported bounds.",
+        "disabled_or_bypassed": false
+      },
+      "arm_b_validator": null,
+      "reached_inner_method": false,
+      "inner_member": "DPO.DpoTrainer.StepVector",
+      "refusal_at": "18.CapabilityTraining/LlmIngredientLogicalUnits.cs:1822 (\u043F\u0440\u043E\u0434\u0443\u043A\u0442\u043E\u0432\u0430\u044F \u043F\u0440\u043E\u0432\u0435\u0440\u043A\u0430)",
+      "trainer_created": false,
+      "updates": 0,
+      "step_metrics": null,
+      "failure": null,
+      "state_before_attempt": {
+        "trainable_weights_sha256": "ee306c2ab10eb9856fdb3af53e0d819e0234c133dbd6192c2e2cc035b359c8e3",
+        "frozen_weights_sha256": "7a3fef561118070b2a69dc9374bdd3d0a7113187180cfcfdc07f14554934d1ed",
+        "adapters_sha256": "ee306c2ab10eb9856fdb3af53e0d819e0234c133dbd6192c2e2cc035b359c8e3",
+        "generator_state_sha256": "66c64017a9128f8ea3c23f8b307c89d1cd07e858e7ed28c22fa9c4a2a073f659",
+        "optimizer_step": null,
+        "optimizer_bytes_sha256": null
+      },
+      "state_after_attempt_before_restore": {
+        "trainable_weights_sha256": "ee306c2ab10eb9856fdb3af53e0d819e0234c133dbd6192c2e2cc035b359c8e3",
+        "frozen_weights_sha256": "7a3fef561118070b2a69dc9374bdd3d0a7113187180cfcfdc07f14554934d1ed",
+        "adapters_sha256": "ee306c2ab10eb9856fdb3af53e0d819e0234c133dbd6192c2e2cc035b359c8e3",
+        "generator_state_sha256": "66c64017a9128f8ea3c23f8b307c89d1cd07e858e7ed28c22fa9c4a2a073f659",
+        "optimizer_step": null,
+        "optimizer_bytes_sha256": null
+      },
+      "changed": {
+        "trainable_weights": false,
+        "frozen_weights": false,
+        "adapters": false,
+        "generator_state": false,
+        "optimizer_step": null,
+        "optimizer_moments": null,
+        "optimizer_note": "\u043D\u0435 \u043F\u0440\u0438\u043C\u0435\u043D\u044F\u0435\u0442\u0441\u044F: \u043E\u0442\u043A\u0430\u0437 \u043F\u0440\u043E\u0438\u0437\u043E\u0448\u0451\u043B \u0440\u0430\u043D\u044C\u0448\u0435 \u0441\u043E\u0437\u0434\u0430\u043D\u0438\u044F \u043E\u0431\u0443\u0447\u0430\u0442\u0435\u043B\u044F, \u043F\u043E\u044D\u0442\u043E\u043C\u0443 \u043C\u043E\u043C\u0435\u043D\u0442\u043E\u0432 \u0438 \u0441\u0447\u0451\u0442\u0447\u0438\u043A\u0430 \u0448\u0430\u0433\u0430 \u043D\u0435 \u0441\u0443\u0449\u0435\u0441\u0442\u0432\u043E\u0432\u0430\u043B\u043E"
+      },
+      "panel_after": "\u043D\u0435 \u0441\u043D\u0438\u043C\u0430\u043B\u0430\u0441\u044C: \u043E\u0442\u043F\u0435\u0447\u0430\u0442\u043A\u0438 \u0441\u043E\u0441\u0442\u043E\u044F\u043D\u0438\u044F \u0441\u043E\u0432\u043F\u0430\u043B\u0438 \u0441 \u043E\u0431\u0449\u0438\u043C \u0441\u043D\u0438\u043C\u043A\u043E\u043C \u00AB\u0434\u043E\u00BB \u043F\u043E\u0431\u0430\u0439\u0442\u043E\u0432\u043E"
+    },
+    {
+      "arm": "B",
+      "case_id": "C4-FINITE",
+      "case_human": "\u043A\u043E\u043D\u0435\u0447\u043D\u044B\u0439 \u043A\u043E\u043D\u0442\u0440\u043E\u043B\u044C",
+      "teaching_vector": [
+        "-1",
+        "1"
+      ],
+      "expected_to_be_admitted": true,
+      "outer_product_boundary": {
+        "called": true,
+        "member": "AgentInfrastructure.Logical.LogicalDpoPreparedBatchMaterializer.Prepare -\u003E AgentInfrastructure.Logical.LogicalDpoTrainingUnit.PrepareExecution",
+        "check_location": "18.CapabilityTraining/LlmIngredientLogicalUnits.cs:1822",
+        "admitted": true,
+        "error_code": "",
+        "error_message": "",
+        "disabled_or_bypassed": false
+      },
+      "arm_b_validator": {
+        "applicable": true,
+        "ran": true,
+        "admitted": true,
+        "error_code": null,
+        "reason": "\u0432\u0441\u0435 \u044D\u043B\u0435\u043C\u0435\u043D\u0442\u044B \u0432\u0441\u0435\u0445 \u043E\u0431\u0443\u0447\u0430\u044E\u0449\u0438\u0445 \u0432\u0435\u043A\u0442\u043E\u0440\u043E\u0432 \u2014 \u043A\u043E\u043D\u0435\u0447\u043D\u044B\u0435 \u0447\u0438\u0441\u043B\u0430",
+        "batch_index": -1,
+        "element_index": -1,
+        "offending_value": "",
+        "inspected_elements": 4
+      },
+      "reached_inner_method": true,
+      "inner_member": "DPO.DpoTrainer.StepVector",
+      "refusal_at": null,
+      "trainer_created": true,
+      "updates": 1,
+      "step_metrics": {
+        "loss": 0.7162521,
+        "reward_margin": 0,
+        "accuracy": 0,
+        "chosen_reward": 0,
+        "rejected_reward": 0,
+        "reference_forward_calls": 4,
+        "policy_forward_calls": 4,
+        "backward_calls": 4
+      },
+      "failure": null,
+      "state_before_attempt": {
+        "trainable_weights_sha256": "ee306c2ab10eb9856fdb3af53e0d819e0234c133dbd6192c2e2cc035b359c8e3",
+        "frozen_weights_sha256": "7a3fef561118070b2a69dc9374bdd3d0a7113187180cfcfdc07f14554934d1ed",
+        "adapters_sha256": "ee306c2ab10eb9856fdb3af53e0d819e0234c133dbd6192c2e2cc035b359c8e3",
+        "generator_state_sha256": "66c64017a9128f8ea3c23f8b307c89d1cd07e858e7ed28c22fa9c4a2a073f659",
+        "optimizer_step": null,
+        "optimizer_bytes_sha256": null
+      },
+      "state_after_attempt_before_restore": {
+        "trainable_weights_sha256": "5e823bee07886e7fe8541f863f0bbf399f47cf1eeac6652cf695640f17bafe0c",
+        "frozen_weights_sha256": "7a3fef561118070b2a69dc9374bdd3d0a7113187180cfcfdc07f14554934d1ed",
+        "adapters_sha256": "5e823bee07886e7fe8541f863f0bbf399f47cf1eeac6652cf695640f17bafe0c",
+        "generator_state_sha256": "66c64017a9128f8ea3c23f8b307c89d1cd07e858e7ed28c22fa9c4a2a073f659",
+        "optimizer_step": 1,
+        "optimizer_bytes_sha256": "892224359011409b36b83479366e1fd803bb1acb2ba89b33729bcf014805586e"
+      },
+      "changed": {
+        "trainable_weights": true,
+        "frozen_weights": false,
+        "adapters": true,
+        "generator_state": false,
+        "optimizer_step": true,
+        "optimizer_moments": true,
+        "optimizer_note": null
+      },
+      "panel_after": "\u0441\u043D\u044F\u0442\u0430"
+    }
+  ]
+}

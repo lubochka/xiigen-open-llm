@@ -1,0 +1,21 @@
+﻿<Project>
+
+  <!-- Properties of the KGB host. Only this file is imported, so the product build settings
+       do not get into the experiment. It is executed before the SDK properties, where the paths by variant are set. -->
+  <PropertyGroup>
+    <Variant Condition="'$(Variant)' == ''">A</Variant>
+    <KgbHostRoot>C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/KGB</KgbHostRoot>
+    <KgbSourceRoot>C:/Projects/llm_mvp_core/35.ExperimentsV2/Experiments/Rp01Micro/KGB</KgbSourceRoot>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <AppendRuntimeIdentifierToOutputPath>false</AppendRuntimeIdentifierToOutputPath>
+    <BaseIntermediateOutputPath>$(KgbHostRoot)/obj/$(Variant)/$(MSBuildProjectName)/</BaseIntermediateOutputPath>
+    <MSBuildProjectExtensionsPath>$(BaseIntermediateOutputPath)</MSBuildProjectExtensionsPath>
+  </PropertyGroup>
+
+  <!-- The variant selects which copy of the matrix multiplication is compiled, so a typo must stop the build. -->
+  <Target Name="KgbRequireVariant" BeforeTargets="BeforeBuild">
+    <Error Condition="'$(Variant)' != 'A' And '$(Variant)' != 'B'"
+           Text="KGB: Variant must be exactly A or B; got '$(Variant)'." />
+  </Target>
+
+</Project>

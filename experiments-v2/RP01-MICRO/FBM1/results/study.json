@@ -1,0 +1,87 @@
+{
+  "experimentId": "FROZEN-BROADCAST-MAP-01",
+  "card": "C:/Projects/llm_mvp_core/docs/plans/replanning-possible-diffs/experimets/cards/FROZEN-BROADCAST-MAP-01.md",
+  "contract": "C:/Projects/llm_mvp_core/docs/plans/replanning-possible-diffs/experimets/27-tensor-learning-execution-contract.md",
+  "pin": "883496bca18113bf37e0afe683c75b05a0075048",
+  "factor": {
+    "source": "00.TensorCore/Core/TensorOps.cs::MultiplyBroadcast(Tensor,Tensor,CancellationToken)",
+    "A": "массив обратного отображения индексов создаётся всегда, в том числе при полностью замороженном умножении",
+    "B": "при обеих замороженных сторонах метод возвращается до создания этого массива",
+    "unchanged": [
+      "координатный алгоритм FlatToIndices и все его выделения",
+      "та же арифметика умножения и выравнивание по правому краю",
+      "частота проверки отмены",
+      "ветвь с градиентом и её обратный проход",
+      "защитная копия внутри конструктора тензора",
+      "модель, эталон, адаптеры q_proj/v_proj, маски, носитель данных, оптимизатор, генератор случайных чисел, публикация"
+    ]
+  },
+  "input": {
+    "trainJsonl": "experiments-v2/RP01-MICRO/FBM1/host/train.jsonl",
+    "sha256": "5b265faaa2046a49449de0f5a44423a28df65bcf79b2c5fabc55e7d6796ba1f6",
+    "rows": 1,
+    "id": "simulation-csharp-doc-f06-008"
+  },
+  "config": {
+    "profile": "rp01-csharp-small/v1",
+    "path": "config/code-documentation/generation-v1.json",
+    "sha256": "e1f960b8c7d883f84c9b4e55d24c7284794cee2fecfd71beac5835d199746f40"
+  },
+  "b0": {
+    "weightsSha256": "a65887cc9d97c793d00e77632013adeba5e2d36efd7e6cebe7e49ba8a9b37911",
+    "manifestSha256": "c5f4f7da80f427b8e9aac1dabded5849f0cbc6cb444b99d2bf7daac44ec0246d",
+    "step": 1,
+    "dpoApplication": "InitialBaselineNoUpdate"
+  },
+  "sharedStartFamily": "h512-postfix-one",
+  "sharedStartVersion": "v1",
+  "armOrder": [
+    "A",
+    "B"
+  ],
+  "budgetPerArm": {
+    "stepVectorUpdates": 1,
+    "trainingForwards": 4,
+    "backwards": 2,
+    "diagTrainForwards": 2,
+    "generate": 0,
+    "teacherCalls": 0,
+    "commonUpdates": 0,
+    "commonReadouts": 0
+  },
+  "budgetTotal": {
+    "stepVectorUpdates": 2,
+    "trainingForwards": 8,
+    "backwards": 4,
+    "diagTrainForwards": 4,
+    "generate": 0,
+    "teacherCalls": 0,
+    "commonUpdates": 0,
+    "commonReadouts": 0
+  },
+  "deadlinesSeconds": {
+    "chain": 14400,
+    "preparation": 10800,
+    "buildEach": 600,
+    "armEach": 900,
+    "summary": 120
+  },
+  "noRetry": true,
+  "resultRoot": "C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/FBM1/results",
+  "attempt": "0001",
+  "ownerNonce": "9840d3420af3411691d3bf7d2a52ebc0",
+  "issuedUtc": "2026-10-22T14:47:32.5809532Z",
+  "sharedStart": {
+    "learningQualified": true,
+    "bundle": "C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/_shared-learned-starts/h512-postfix-one/v1/bundle.json",
+    "version": "v1",
+    "acquiredIds": [
+      "simulation-csharp-doc-f06-008"
+    ],
+    "optimizerStep": 1000,
+    "commonUpdatesHere": 0,
+    "commonReadoutsHere": 0,
+    "inputCopy": "C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/FBM1/results/common",
+    "family": "h512-postfix-one"
+  }
+}

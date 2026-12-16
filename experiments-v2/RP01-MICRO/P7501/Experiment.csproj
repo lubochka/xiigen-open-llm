@@ -1,0 +1,65 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The isolated owner of the experiment "choosing the sign of a result" (the card about the rest
+       of the protective return of the sampler, number 75, subcase 75.1, the passport
+       of the experiment in force P75-PRIMARY-01).
+
+       The question of the experiment in simple words. When the model gives the next token not
+       greedily but randomly, the sampler lays the candidates out into segments and throws
+       a random value. If because of rounding the sum of the segments turned out slightly
+       less than one, the throw may not hit any segment. What then
+       to return is the only factor:
+         arm A (THE HISTORICAL behaviour, already corrected): the last NUMBER
+                 OF THE VOCABULARY, even if this candidate is thrown away and its probability is zero;
+         arm B (THE PRESENT PRODUCT): the last candidate with a positive
+                 probability, while the throw is stretched in advance to the actual mass.
+
+       IMPORTANT: the product today is NOT broken. It was corrected by commits 9a199e5bd60 and
+       563e9b7f96d (28.10.2026) and e9e491d009b (29.10.2026). Arm A is an explicit
+       historical ablation that lives only in the src directory of this experiment; the product
+       is not replaced by old code.
+
+       What exactly is trained: the low-rank overlays of the query and the value (four
+       trainable arrays) inside the native transformer model. A lesson is written by the native
+       supervised training method (04.TrainingLoop/Trainer.cs, the method
+       TrainSupervisedNextTokenStep). There is ONE training dose for the whole experiment: both
+       readers get one and the same trained result, and its fingerprint
+       must match byte for byte.
+
+       This project does not change the product sources, the product tests and the past
+       results: it only references them. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>P7501Experiment</AssemblyName>
+    <RootNamespace>P7501Experiment</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <InvariantGlobalization>false</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The program of the experiment and three narrow adapters: the historical arm together with
+         a common extract of the closed cut-offs, a controlled random value and
+         (through a separate bridge assembly) access to the closed product entries. -->
+    <Compile Include="$(MSBuildThisFileDirectory)Program.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)src/P7501HistoricalResidualSampler.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)src/P7501ForcedRandom.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- A seam to the closed product entries: an assembly made of one bridge file. -->
+    <ProjectReference Include="$(MSBuildThisFileDirectory)src/Libs/InferenceBridge/InferenceBridge.csproj" />
+    <!-- The real product projects that are executed in this experiment. -->
+    <ProjectReference Include="C:/Projects/llm_mvp_core/00.TensorCore/TensorCore.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/01.Tokenizer/Tokenizer.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/03.TransformerModel/TransformerModel.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/04.TrainingLoop/TrainingLoop.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/09.Inference/Inference.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/10.LoRA/LoRA.csproj" />
+  </ItemGroup>
+
+</Project>

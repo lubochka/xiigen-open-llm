@@ -1,0 +1,189 @@
+{
+  "default_policy_probe": {
+    "counted_as": "наблюдение сверх бюджета, названная группа; уроков не принято, обновлений нет",
+    "answer_type": "P9701Experiment.OrderedMotifIds",
+    "succeeded": false,
+    "error_code": "KNN_ANSWER_SNAPSHOT_DEFAULT_POLICY_REQUIRED",
+    "error_message": "Answer type 'P9701Experiment.OrderedMotifIds' is not a supported immutable answer type, so the default overload cannot own its answers. Call the overload that takes an explicit IKnnAnswerSnapshot<OrderedMotifIds>: use KnnAnswerSnapshot.FromCopy for a typed copy owner that also copies nested collections, or KnnAnswerSnapshot.DeclaredShared to state shared access explicitly (declared shared access is not ownership).",
+    "note": "ответ памяти — запись с массивом опознавателей мотивов внутри; закрытый перечень заведомо неизменяемых типов её не содержит, поэтому политика владения ответом передаётся явно"
+  },
+  "training": {
+    "memory_fits_card_budget": 2,
+    "memory_fits_including_fix_arm": "посчитано ниже после плеча исправления",
+    "lesson_presentations_so_far": 4,
+    "feedback_applied_count": 1,
+    "feedback_changed_task_class": "normalize-before-store",
+    "feedback_new_order": [
+      "M1",
+      "M2"
+    ],
+    "untouched_task_class": "raw-before-normalize",
+    "untouched_order": [
+      "M2",
+      "M1"
+    ],
+    "note": "две строки набора — один приём обучения памяти, а не две замены набора: словарь кусочков слов обучается один раз на общем учебном тексте (KnnLogicalUnit.cs строка 252)",
+    "records": [
+      {
+        "state": "s0",
+        "succeeded": true,
+        "over_card_budget": false,
+        "lessons": 2,
+        "lesson_rows": [
+          {
+            "id": "order-normalize-before-store",
+            "learning_text": "normalize-before-store|M1:Validate>Transform|M2:Validate>Persist",
+            "taught_order": [
+              "M2",
+              "M1"
+            ],
+            "predicate_ids": []
+          },
+          {
+            "id": "order-raw-before-normalize",
+            "learning_text": "raw-before-normalize|M1:Validate>Transform|M2:Validate>Persist",
+            "taught_order": [
+              "M2",
+              "M1"
+            ],
+            "predicate_ids": []
+          }
+        ],
+        "declared_training_ms": 238.5076,
+        "wall_ms": 411.0677,
+        "declared_allocated_bytes": 304120,
+        "process_allocated_bytes": 305136,
+        "manifest_training_example_count": 2,
+        "vector_dimensions": 64,
+        "k": 1,
+        "confidence_floor": 0.7,
+        "tokenizer_kind": "01.Tokenizer:BpeTokenizer",
+        "vector_index_kind": "06.VectorSearch:HnswIndex",
+        "ingredient_ids": [
+          "01.Tokenizer:BpeTokenizer",
+          "06.VectorSearch:HnswIndex",
+          "logical-predicate-vector-tier",
+          "knn-nearest-neighbour-selection",
+          "knn-answer-snapshot:custom"
+        ],
+        "neural_updates": 0
+      },
+      {
+        "state": "s1",
+        "succeeded": true,
+        "over_card_budget": false,
+        "lessons": 2,
+        "lesson_rows": [
+          {
+            "id": "order-normalize-before-store",
+            "learning_text": "normalize-before-store|M1:Validate>Transform|M2:Validate>Persist",
+            "taught_order": [
+              "M1",
+              "M2"
+            ],
+            "predicate_ids": []
+          },
+          {
+            "id": "order-raw-before-normalize",
+            "learning_text": "raw-before-normalize|M1:Validate>Transform|M2:Validate>Persist",
+            "taught_order": [
+              "M2",
+              "M1"
+            ],
+            "predicate_ids": []
+          }
+        ],
+        "declared_training_ms": 0.9884,
+        "wall_ms": 1.0387,
+        "declared_allocated_bytes": 111200,
+        "process_allocated_bytes": 112216,
+        "manifest_training_example_count": 2,
+        "vector_dimensions": 64,
+        "k": 1,
+        "confidence_floor": 0.7,
+        "tokenizer_kind": "01.Tokenizer:BpeTokenizer",
+        "vector_index_kind": "06.VectorSearch:HnswIndex",
+        "ingredient_ids": [
+          "01.Tokenizer:BpeTokenizer",
+          "06.VectorSearch:HnswIndex",
+          "logical-predicate-vector-tier",
+          "knn-nearest-neighbour-selection",
+          "knn-answer-snapshot:custom"
+        ],
+        "neural_updates": 0
+      },
+      {
+        "state": "s2-fixed",
+        "succeeded": true,
+        "over_card_budget": true,
+        "lessons": 2,
+        "lesson_rows": [
+          {
+            "id": "order-normalize-before-store",
+            "learning_text": "normalize-before-store",
+            "taught_order": [
+              "M1",
+              "M2"
+            ],
+            "predicate_ids": [
+              "M1:Validate>Transform",
+              "M2:Validate>Persist"
+            ]
+          },
+          {
+            "id": "order-raw-before-normalize",
+            "learning_text": "raw-before-normalize",
+            "taught_order": [
+              "M2",
+              "M1"
+            ],
+            "predicate_ids": [
+              "M1:Validate>Transform",
+              "M2:Validate>Persist"
+            ]
+          }
+        ],
+        "declared_training_ms": 1.6985,
+        "wall_ms": 1.7157,
+        "declared_allocated_bytes": 49776,
+        "process_allocated_bytes": 50792,
+        "manifest_training_example_count": 2,
+        "vector_dimensions": 64,
+        "k": 1,
+        "confidence_floor": 0.7,
+        "tokenizer_kind": "01.Tokenizer:BpeTokenizer",
+        "vector_index_kind": "06.VectorSearch:HnswIndex",
+        "ingredient_ids": [
+          "01.Tokenizer:BpeTokenizer",
+          "06.VectorSearch:HnswIndex",
+          "logical-predicate-vector-tier",
+          "knn-nearest-neighbour-selection",
+          "knn-answer-snapshot:custom"
+        ],
+        "neural_updates": 0
+      }
+    ]
+  },
+  "tokenize_is_not_training": {
+    "twin_state_sha256_before_encode": "7614278c6338561b71048cd35445f7ab5612d6e4721f79594045c13c5d49fbb9",
+    "twin_state_sha256_after_encodes": "7614278c6338561b71048cd35445f7ab5612d6e4721f79594045c13c5d49fbb9",
+    "unchanged": true,
+    "encode_calls": 10,
+    "token_counts": [
+      19,
+      19,
+      19,
+      19,
+      19,
+      19,
+      19,
+      19,
+      19,
+      19
+    ],
+    "distinct_learning_texts_in_panel": 2,
+    "source_parse_in_path": false,
+    "source_parse_note": "разбора исходного кода и установки грамматического фильтра в пути этого опыта нет; измеряемый словарь внутри обученной памяти остаётся настоящим и закрытым, двойник нужен только для этой проверки",
+    "encode_reads_only_note": "BpeTokenizer.Encode (строки 125-136) только читает таблицу слияний: присваиваний в словарь в этом пути нет"
+  }
+}

@@ -1,0 +1,65 @@
+{
+  "card": "SVD-DIRECTED-TARGET-01",
+  "run_id": "attempt-0001",
+  "execution_status": "COMPLETED",
+  "learning_validity": "VALID_FOR_NAMED_UNIT",
+  "learning_unit": "native directed PPMI + truncated SVD factorization: learner E10FactorProbe.FitForProbe -> changed state = saved factor sides -> consumer = ArgmaxDot over candidates",
+  "learning_evidence": {
+    "nonzero_before_gate": "both self controls correct in both arms with positive trained rows (PPMI 0.9976, row sums 300/299)",
+    "self_control_before": {
+      "A": 2,
+      "B": 2
+    },
+    "directed_before": {
+      "A": 1,
+      "B": 1
+    },
+    "directed_before_were_zero_ties": 3,
+    "directed_after": {
+      "A": 0,
+      "B": 3
+    },
+    "acquisition_gate": "B acquired dir-01 and dir-12 with positive trained transitions (score 2.584361 = PPMI value); dir-20 moved from a zero-score tie to a positive-score answer",
+    "reference_bigram_after": 5,
+    "constant_zero_control": 1
+  },
+  "hypothesis_status": "SUPPORTED_FOR_NAMED_METRIC",
+  "named_metrics": [
+    "correct answers on the 5 designated queries after training",
+    "Frobenius error of reconstructing the directed PPMI matrix"
+  ],
+  "headline": {
+    "after_correct_A": 2,
+    "after_correct_B": 5,
+    "after_directed_A": 0,
+    "after_directed_B": 3,
+    "before_correct_A": 3,
+    "before_correct_B": 3,
+    "frobenius_error_symmetric_after": 6.327445092886427,
+    "frobenius_error_directed_after": 2.0011965036106153e-15,
+    "ppmi_frobenius_norm_after": 5.290939494205002,
+    "active_block_max_asymmetry_after": 2.58436125251871,
+    "source_factors_identical_between_arms": true
+  },
+  "regression_observed": {
+    "A_before_to_after": "3/5 -> 2/5",
+    "explanation": "the only directed point A had before was a zero-score tie on an untrained row; after training the symmetric assembly scores the observed token itself highest"
+  },
+  "cost_observation": {
+    "retained_factor_bytes_A": 120000,
+    "retained_factor_bytes_B": 240000,
+    "extra_retained_bytes_for_B": 120000,
+    "fit_allocated_bytes_A": 7577464,
+    "fit_allocated_bytes_B": 7697488,
+    "note": "saving the right side costs exactly one extra 500x30 double array; no time claim is made from a single fixed-order run"
+  },
+  "causal_attribution": "single source factor; source factors proven bit-identical between arms, so the difference comes only from which side is read",
+  "counters_actual": {
+    "factor_fits": 4,
+    "reference_bigram_fits": 2,
+    "factor_queries": 20,
+    "reference_queries": 10
+  },
+  "counters_match_card": true,
+  "unknown_fields": null
+}

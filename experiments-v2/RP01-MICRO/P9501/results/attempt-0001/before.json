@@ -1,0 +1,115 @@
+{
+  "passport": "P95-PRIMARY-01",
+  "subcase": "P95.1 — обучение отношения при замороженных единицах",
+  "domain": "оркестрация временной ошибки входа",
+  "verification_profile": "последовательность действий единицы и потока (раздел D08 карточки)",
+  "cold_observation": {
+    "what_was_asked": "обучить память ближайших соседей пустым набором уроков",
+    "succeeded": false,
+    "error_code": "TRAINING_EXAMPLES_REQUIRED",
+    "error_message": "At least one training example is required.",
+    "verdict": "NO_TRAINED_UNIT: обученного экземпляра до обучения нет",
+    "counts_as_knn_query": false,
+    "counts_as_update": false
+  },
+  "learning_boundary": {
+    "learner_is_native": "обучаются родной словарь кусочков слов (таблица слияний на учебном тексте, KnnLogicalUnit.cs строка 252) и родная память соседей (указатель соседей и карта уроков, строки 255-282)",
+    "twin_vocab_before_training": 0,
+    "twin_vocab_after_training": 287,
+    "twin_state_hash_before_training": "bde2ccb48d63d208dfd5ca0d9335c242c779fdd2d9f66f8131c9e959a99e4196",
+    "twin_state_hash_after_training": "6f950475eed52942f53c0a4d4dfa56fae505736a34d70349ed87cacfe2545cd3",
+    "training_changed_vocabulary_state": true,
+    "parses_performed": 12,
+    "twin_state_hash_after_parsing": "6f950475eed52942f53c0a4d4dfa56fae505736a34d70349ed87cacfe2545cd3",
+    "parsing_changed_vocabulary_state": false,
+    "token_counts_per_parse": [
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5
+    ],
+    "verdict_training": "обучение словаря кусочков слов происходит ВНУТРИ вызова обучения памяти и посчитано обучением",
+    "verdict_parsing": "разбор текста в токены при ответе обучением НЕ является: отпечаток состояния словаря до и после разборов совпадает",
+    "hidden_training_check": "предупреждение о скрытом обучении внутри разбора исходного кода проверено и к этой цепочке не относится: разбора исходного кода и установки грамматического фильтра в пути нет",
+    "neural_updates": 0,
+    "neural_updates_note": "весов модели, низкоранговых надстроек и оптимизатора у этой единицы нет по устройству; ноль нейронных обновлений не означает отсутствие родного обучения"
+  },
+  "s0_training_rows": [
+    {
+      "example_id": "s0-temporary",
+      "learning_key": "temporary-input|ValidateTemporary",
+      "task_class": "temporary-input",
+      "from_semantic_role": "ValidateTemporary",
+      "from_instance_id": "node-validate-temporary-s0",
+      "label": "Stop"
+    },
+    {
+      "example_id": "s0-permanent",
+      "learning_key": "permanent-input|ValidatePermanent",
+      "task_class": "permanent-input",
+      "from_semantic_role": "ValidatePermanent",
+      "from_instance_id": "node-validate-permanent-s0",
+      "label": "Stop"
+    }
+  ],
+  "s0_manifest": {
+    "unit_id": "learned-relation-memory",
+    "unit_role": "RelationEdge",
+    "domain_tag": "orchestration",
+    "training_example_count": 2,
+    "vector_dimensions": 64,
+    "k": 1,
+    "confidence_floor": 0.7,
+    "training_time_ms": 34.4089,
+    "managed_allocation_bytes": 89856,
+    "tokenizer_kind": "01.Tokenizer:BpeTokenizer",
+    "vector_index_kind": "06.VectorSearch:HnswIndex",
+    "ingredient_ids": [
+      "01.Tokenizer:BpeTokenizer",
+      "06.VectorSearch:HnswIndex",
+      "logical-predicate-vector-tier",
+      "knn-nearest-neighbour-selection",
+      "knn-answer-snapshot:known-immutable"
+    ]
+  },
+  "s0_training_wall_ms": 36.9599,
+  "exam_rows": [
+    {
+      "case_id": "exam-temporary-alpha",
+      "learning_key": "temporary-input|ValidateTemporary",
+      "payload": "alpha",
+      "from_instance_id": "node-exam-temporary-alpha",
+      "gold": "Retry"
+    },
+    {
+      "case_id": "exam-temporary-beta",
+      "learning_key": "temporary-input|ValidateTemporary",
+      "payload": "beta",
+      "from_instance_id": "node-exam-temporary-beta",
+      "gold": "Retry"
+    },
+    {
+      "case_id": "exam-permanent-alpha",
+      "learning_key": "permanent-input|ValidatePermanent",
+      "payload": "alpha",
+      "from_instance_id": "node-exam-permanent-alpha",
+      "gold": "Stop"
+    },
+    {
+      "case_id": "exam-permanent-beta",
+      "learning_key": "permanent-input|ValidatePermanent",
+      "payload": "beta",
+      "from_instance_id": "node-exam-permanent-beta",
+      "gold": "Stop"
+    }
+  ],
+  "exact_key_match_warning": "учебный ключ экзамена побайтово совпадает с учебным ключом урока, потому что паспорт задал выбор учебного текста из класса задачи и смысловой роли. Это точное попадание в память, а не обобщение на новый ключ; новыми здесь являются только опознаватель узла и полезная нагрузка, и они в ключ не входят"
+}

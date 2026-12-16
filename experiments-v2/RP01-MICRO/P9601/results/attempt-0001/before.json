@@ -1,0 +1,95 @@
+{
+  "cold_stage": {
+    "note": "обученного экземпляра не существует: конструктор продуктовой памяти закрыт (KnnLogicalUnit.cs строка 81), поэтому холодное наблюдение выражается отказом ветви, а не вызовом пустой памяти",
+    "cold_flow_requests": 4,
+    "cold_branch_observations": 8,
+    "native_queries_during_cold": 0,
+    "arbiter_decisions_during_cold": 0,
+    "correct_of_requests": 0,
+    "error_codes": [
+      "NO_TRAINED_UNIT"
+    ],
+    "refusal_is_input_independent": "код ветви возвращает отказ до любого чтения входа (AsyncAlternativesFlowLogic.cs, ветка unit is null), поэтому холодный ответ не зависит от задачи панели"
+  },
+  "default_policy_probe": {
+    "counted_as": "наблюдение сверх бюджета, названная группа; уроков не принято, обновлений нет",
+    "succeeded": false,
+    "error_code": "KNN_ANSWER_SNAPSHOT_DEFAULT_POLICY_REQUIRED",
+    "error_message": "Answer type 'P9601Experiment.OrchestrationPlan' is not a supported immutable answer type, so the default overload cannot own its answers. Call the overload that takes an explicit IKnnAnswerSnapshot<OrchestrationPlan>: use KnnAnswerSnapshot.FromCopy for a typed copy owner that also copies nested collections, or KnnAnswerSnapshot.DeclaredShared to state shared access explicitly (declared shared access is not ownership)."
+  },
+  "training": {
+    "memory_fits": 2,
+    "lesson_presentations": 16,
+    "note": "восемь уроков — один приём обучения памяти, а не восемь замен набора (внутри обучения словарь кусочков слов обучается один раз на общем учебном тексте, KnnLogicalUnit.cs строка 252)",
+    "records": [
+      {
+        "provider": "A",
+        "lessons": 8,
+        "declared_training_ms": 100.8775,
+        "wall_ms": 213.5148,
+        "declared_allocated_bytes": 444576,
+        "process_allocated_bytes": 446824,
+        "manifest_training_example_count": 8,
+        "vector_dimensions": 64,
+        "k": 1,
+        "confidence_floor": 0,
+        "tokenizer_kind": "01.Tokenizer:BpeTokenizer",
+        "vector_index_kind": "06.VectorSearch:HnswIndex",
+        "ingredient_ids": [
+          "01.Tokenizer:BpeTokenizer",
+          "06.VectorSearch:HnswIndex",
+          "logical-predicate-vector-tier",
+          "knn-nearest-neighbour-selection",
+          "knn-answer-snapshot:custom"
+        ],
+        "neural_updates": 0,
+        "neural_updates_reason": "у памяти ближайших соседей нет ни весов модели, ни низкоранговых надстроек, ни оптимизатора"
+      },
+      {
+        "provider": "B",
+        "lessons": 8,
+        "declared_training_ms": 1.6619,
+        "wall_ms": 1.6828,
+        "declared_allocated_bytes": 257848,
+        "process_allocated_bytes": 260032,
+        "manifest_training_example_count": 8,
+        "vector_dimensions": 64,
+        "k": 1,
+        "confidence_floor": 0,
+        "tokenizer_kind": "01.Tokenizer:BpeTokenizer",
+        "vector_index_kind": "06.VectorSearch:HnswIndex",
+        "ingredient_ids": [
+          "01.Tokenizer:BpeTokenizer",
+          "06.VectorSearch:HnswIndex",
+          "logical-predicate-vector-tier",
+          "knn-nearest-neighbour-selection",
+          "knn-answer-snapshot:custom"
+        ],
+        "neural_updates": 0,
+        "neural_updates_reason": "у памяти ближайших соседей нет ни весов модели, ни низкоранговых надстроек, ни оптимизатора"
+      }
+    ]
+  },
+  "tokenize_is_not_training": {
+    "twin_state_sha256_before_encode": "5ff0a1bbd48c7865d612a941061bda71385008fdff63e084a712896c9b2197b7",
+    "twin_state_sha256_after_12_encodes": "5ff0a1bbd48c7865d612a941061bda71385008fdff63e084a712896c9b2197b7",
+    "unchanged": true,
+    "encode_calls": 12,
+    "token_counts": [
+      6,
+      6,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5
+    ],
+    "source_parse_in_path": false,
+    "source_parse_note": "разбора исходного кода и установки грамматического фильтра в пути этого опыта нет; измеряемый словарь внутри обученной памяти остаётся настоящим и закрытым, двойник нужен только для этой проверки"
+  }
+}

@@ -1,0 +1,52 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The isolated owner of experiment P55-PRIMARY-01, subcase P55.1, profile D04 (EN -> RU).
+
+       The question of the experiment: is the negation of the source phrase kept when a candidate
+       from the learned memory of translations is admitted, or does the protective source law
+       not see the forms "can't" and "never" and let through a candidate with the opposite
+       meaning.
+
+       Arm A is the protective source law as in the product: a narrow rule
+       recognises only simple linking English sentences of the kind
+       "the box is not empty"; everything else gets the verdict "I do not know" and
+       cannot reject a candidate.
+       Arm B is an edit of only the experimental copy of the law: before the same
+       admission, the field of the statement's sign with a version number
+       is computed for the query and for the candidate: "can't" is brought to "cannot" (a simple negation),
+       "never" to the separate value "negation-always", an affirmative
+       sentence stays positive. A mismatch of the sign = a contradiction,
+       the candidate is not admitted. The dictionary targets and the order of the candidates do not
+       change.
+
+       The trainer, the state and the ordinary consumer are the product ones:
+       TranslationMachine.TrainStructuredBatchAsync, ExecutorUnit.TrainOnExample,
+       TranslationMachine.GetOrchestratorAsync. The experiment COPIES the path of reading
+       the learned memory (TranslationKnnStore.FindExactWithSourceGuard,
+       TranslationMemorySourceLaw.Compare and ExecutorUnit.Execute) into its own bench
+       and does not edit the product code.
+
+       This project does not change the product sources, the product tests and the past
+       results. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>P5501Experiment</AssemblyName>
+    <RootNamespace>P5501Experiment</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <InvariantGlobalization>false</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)Program.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="C:/Projects/llm_mvp_core/27.TranslationDomain/27.TranslationDomain.csproj" />
+  </ItemGroup>
+
+</Project>

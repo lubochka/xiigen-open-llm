@@ -1,0 +1,46 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The owner of the SECOND attempt of experiment P49-PRIMARY-01, subcase P49.1, the check
+       profile D02 (recognising the structure of C#: which predicate comes next).
+
+       Why a second attempt is needed, in one sentence: the first attempt computed
+       the backward pass so that the derivative of the lower layer read an already updated
+       weight, that is, the conclusion stood not on the derivative that the loss function
+       gives; this attempt repeats the same experiment on the same data and compares
+       the former order with the right one.
+
+       WHY A SEPARATE OWNER AND NOT AN EDIT OF THE FIRST ATTEMPT. The files of the first
+       attempt (../Program.cs and ../src/ProbeNeuralNetworkCopy.cs) are already
+       published work; the work order directly forbids changing them even by a byte.
+       Therefore both files are copied here, and only the copies are edited. What exactly
+       differs from the copy of the first attempt is listed in the header of
+       src/ProbeNeuralNetworkCopy.cs and in the header of Program.cs.
+
+       The build directories of the first attempt (../bin, ../obj) are not
+       affected by this project either: it has its own bin/obj inside attempt-0002.
+
+       This project does not change the product code, the product tests, the former results, the cards and other
+       experiments. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>P4901Experiment2</AssemblyName>
+    <RootNamespace>P4901Experiment</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <DebugType>portable</DebugType>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The list of files is explicit: automatic collection is switched off above, so
+         the files of the first attempt from the parent directory do not get here. -->
+    <Compile Include="$(MSBuildThisFileDirectory)Program.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)src/ProbeNeuralNetworkCopy.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)src/DerivativeOracle.cs" />
+  </ItemGroup>
+
+</Project>

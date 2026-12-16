@@ -1,0 +1,135 @@
+{
+  "experimentId": "METHOD-KNN-TARGET-SCOPE-01",
+  "source": {
+    "A": "C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/MKSC01/results/attempt-0001/A/arm.json",
+    "B": "C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/MKSC01/results/attempt-0001/B/arm.json"
+  },
+  "modelCallsHere": 0,
+  "rows": [
+    {
+      "id": "Q1",
+      "gold": "Mixed",
+      "purpose": "uncalled local guard excluded",
+      "beforeA": "Mixed",
+      "afterA": "Guard",
+      "beforeB": "Mixed",
+      "afterB": "Mixed",
+      "sameQueryKinds": true
+    },
+    {
+      "id": "Q2",
+      "gold": "Mixed",
+      "purpose": "uncalled lambda handler excluded",
+      "beforeA": "Mixed",
+      "afterA": "ErrorHandling",
+      "beforeB": "Mixed",
+      "afterB": "Mixed",
+      "sameQueryKinds": true
+    },
+    {
+      "id": "Q3",
+      "gold": "Guard",
+      "purpose": "negative control: outer guard retained",
+      "beforeA": "Mixed",
+      "afterA": "Guard",
+      "beforeB": "Mixed",
+      "afterB": "Guard",
+      "sameQueryKinds": true
+    },
+    {
+      "id": "Q4",
+      "gold": "ErrorHandling",
+      "purpose": "negative control: outer handler retained",
+      "beforeA": "Mixed",
+      "afterA": "ErrorHandling",
+      "beforeB": "Mixed",
+      "afterB": "ErrorHandling",
+      "sameQueryKinds": true
+    }
+  ],
+  "correct": {
+    "beforeA": 2,
+    "afterA": 2,
+    "beforeB": 2,
+    "afterB": 4,
+    "total": 4
+  },
+  "sameQueryFeatures": true,
+  "trainingPairs": {
+    "A": 4,
+    "B": 4
+  },
+  "costs": {
+    "A": {
+      "extractAndScopeProducer": {
+        "wallMilliseconds": 259.4924,
+        "elapsedTicks": 2594924,
+        "cpuMilliseconds": 203.125,
+        "allocatedBytes": 4995528
+      },
+      "predictBefore": {
+        "wallMilliseconds": 2.5373,
+        "elapsedTicks": 25373,
+        "cpuMilliseconds": 0,
+        "allocatedBytes": 856
+      },
+      "train": {
+        "wallMilliseconds": 6.5307,
+        "elapsedTicks": 65307,
+        "cpuMilliseconds": 0,
+        "allocatedBytes": 1112
+      },
+      "predictAfter": {
+        "wallMilliseconds": 18.57,
+        "elapsedTicks": 185700,
+        "cpuMilliseconds": 15.625,
+        "allocatedBytes": 8584
+      },
+      "combinedMeasuredIntervals": {
+        "wallMilliseconds": 287.1304,
+        "cpuMilliseconds": 218.75,
+        "allocatedBytes": 5006080,
+        "note": "\u0418\u043D\u0442\u0435\u0440\u0432\u0430\u043B\u044B \u043D\u0435 \u0432\u043B\u043E\u0436\u0435\u043D\u044B \u0434\u0440\u0443\u0433 \u0432 \u0434\u0440\u0443\u0433\u0430, \u043F\u043E\u044D\u0442\u043E\u043C\u0443 \u0438\u0445 \u0441\u0443\u043C\u043C\u0430 \u043E\u0441\u043C\u044B\u0441\u043B\u0435\u043D\u043D\u0430."
+      },
+      "wholeProcessPeakWorkingSetBytes": 41046016,
+      "stopwatchFrequency": 10000000,
+      "limitation": "\u041E\u0434\u0438\u043D \u043A\u043E\u0440\u043E\u0442\u043A\u0438\u0439 \u043F\u0440\u043E\u0446\u0435\u0441\u0441 \u043D\u0430 \u043F\u043B\u0435\u0447\u043E; \u0432\u0440\u0435\u043C\u044F \u0432\u043A\u043B\u044E\u0447\u0430\u0435\u0442 \u043F\u0440\u043E\u0433\u0440\u0435\u0432 \u0441\u0440\u0435\u0434\u044B \u0438 \u0440\u0430\u0437\u043E\u0432\u0443\u044E \u043A\u043E\u043C\u043F\u0438\u043B\u044F\u0446\u0438\u044E."
+    },
+    "B": {
+      "extractAndScopeProducer": {
+        "wallMilliseconds": 163.5099,
+        "elapsedTicks": 1635099,
+        "cpuMilliseconds": 156.25,
+        "allocatedBytes": 4983192
+      },
+      "predictBefore": {
+        "wallMilliseconds": 1.6547,
+        "elapsedTicks": 16547,
+        "cpuMilliseconds": 0,
+        "allocatedBytes": 856
+      },
+      "train": {
+        "wallMilliseconds": 3.724,
+        "elapsedTicks": 37240,
+        "cpuMilliseconds": 0,
+        "allocatedBytes": 2136
+      },
+      "predictAfter": {
+        "wallMilliseconds": 11.8715,
+        "elapsedTicks": 118715,
+        "cpuMilliseconds": 15.625,
+        "allocatedBytes": 8584
+      },
+      "combinedMeasuredIntervals": {
+        "wallMilliseconds": 180.76009999999997,
+        "cpuMilliseconds": 171.875,
+        "allocatedBytes": 4994768,
+        "note": "\u0418\u043D\u0442\u0435\u0440\u0432\u0430\u043B\u044B \u043D\u0435 \u0432\u043B\u043E\u0436\u0435\u043D\u044B \u0434\u0440\u0443\u0433 \u0432 \u0434\u0440\u0443\u0433\u0430, \u043F\u043E\u044D\u0442\u043E\u043C\u0443 \u0438\u0445 \u0441\u0443\u043C\u043C\u0430 \u043E\u0441\u043C\u044B\u0441\u043B\u0435\u043D\u043D\u0430."
+      },
+      "wholeProcessPeakWorkingSetBytes": 40890368,
+      "stopwatchFrequency": 10000000,
+      "limitation": "\u041E\u0434\u0438\u043D \u043A\u043E\u0440\u043E\u0442\u043A\u0438\u0439 \u043F\u0440\u043E\u0446\u0435\u0441\u0441 \u043D\u0430 \u043F\u043B\u0435\u0447\u043E; \u0432\u0440\u0435\u043C\u044F \u0432\u043A\u043B\u044E\u0447\u0430\u0435\u0442 \u043F\u0440\u043E\u0433\u0440\u0435\u0432 \u0441\u0440\u0435\u0434\u044B \u0438 \u0440\u0430\u0437\u043E\u0432\u0443\u044E \u043A\u043E\u043C\u043F\u0438\u043B\u044F\u0446\u0438\u044E."
+    }
+  },
+  "summarizedUtc": "2026-10-22T10:35:34.1933746+00:00"
+}

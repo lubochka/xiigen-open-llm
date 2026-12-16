@@ -1,0 +1,104 @@
+{
+  "established_by": "чтение исполняемых исходников непосредственно перед прогоном, до первого обращения к механизму",
+  "note": "номера строк найдены поиском по тексту, а не зашиты: параллельная правка чужого исполнителя их сдвинуть не может",
+  "pinned_lines": [
+    {
+      "file": "22.AgentAlgorithms/Pipeline/InternalFirstAiSupport.cs",
+      "line": 90,
+      "text": "var response = internalResponse.ToLowerInvariant();",
+      "needle": "var response = internalResponse.ToLowerInvariant();",
+      "why": "НАЗНАЧЕННЫЙ ПРОВЕРЯЮЩИЙ: он нормализует и сканирует ТОЛЬКО сам ответ"
+    },
+    {
+      "file": "22.AgentAlgorithms/Pipeline/InternalFirstAiSupport.cs",
+      "line": 94,
+      "text": ".Where(p => response.Contains(p.ToLowerInvariant(), StringComparison.Ordinal))",
+      "needle": ".Where(p => response.Contains(p.ToLowerInvariant(), StringComparison.Ordinal))",
+      "why": "поиск требуемого признака идёт по ответу; исходный запрос в этом поиске не участвует вовсе"
+    },
+    {
+      "file": "22.AgentAlgorithms/Pipeline/InternalFirstAiSupport.cs",
+      "line": 121,
+      "text": "bool needsExternal = confidence < confidenceThreshold && missing.Length > 0;",
+      "needle": "bool needsExternal = confidence < confidenceThreshold && missing.Length > 0;",
+      "why": "отказ проверяющего рождается только когда уверенность ниже порога И признак отсутствует"
+    },
+    {
+      "file": "15.OrchestratorModel/QualityOrchestrator.cs",
+      "line": 35,
+      "text": "string taskDescription, string result, string outputType)",
+      "needle": "string taskDescription, string result, string outputType",
+      "why": "ВТОРОЙ НАЗВАННЫЙ ЧЛЕН: описание задачи принимается параметром"
+    },
+    {
+      "file": "15.OrchestratorModel/QualityOrchestrator.cs",
+      "line": 43,
+      "text": "if (result.Length < 10)",
+      "needle": "if (result.Length < 10)",
+      "why": "единственная всегда действующая проверка смотрит на длину ответа; описание задачи не читается ни одной строкой"
+    },
+    {
+      "file": "27.TranslationDomain/TranslationMachine.cs",
+      "line": 206,
+      "text": "public Task<OperationResult<LearningMachineExport>> ExportAsync(CancellationToken ct = default)",
+      "needle": "public Task<OperationResult<LearningMachineExport>> ExportAsync(CancellationToken ct = default)",
+      "why": "ВЫВОЗ: по комментарию выше него он не сохраняет обученное состояние, а поле ссылки на снимок — заглушка"
+    },
+    {
+      "file": "27.TranslationDomain/TranslationMachine.cs",
+      "line": 218,
+      "text": "CheckpointRef: $\"{MachineId}/{_currentVersion}/checkpoint\",",
+      "needle": "CheckpointRef: $\"{MachineId}/{_currentVersion}/checkpoint\",",
+      "why": "ссылка на снимок у вывоза — собранная строка, а не путь к файлу с состоянием"
+    },
+    {
+      "file": "27.TranslationDomain/TranslationMachine.cs",
+      "line": 252,
+      "text": "_accuracyAfterLastBatch = export.AccuracyAtExport;",
+      "needle": "_accuracyAfterLastBatch = export.AccuracyAtExport;",
+      "why": "ВВОЗ восстанавливает ровно два скаляра: точность и версию"
+    },
+    {
+      "file": "27.TranslationDomain/TranslationMachine.cs",
+      "line": 552,
+      "text": "public async Task<OperationResult<LearningMachineExport>> SaveCheckpointAsync(",
+      "needle": "public async Task<OperationResult<LearningMachineExport>> SaveCheckpointAsync(",
+      "why": "НАСТОЯЩАЯ ПАРА, половина первая: запись обученного состояния на диск"
+    },
+    {
+      "file": "27.TranslationDomain/TranslationMachine.cs",
+      "line": 611,
+      "text": "public static async Task<OperationResult<TranslationMachineLoadResult>> LoadCheckpointAsync(",
+      "needle": "public static async Task<OperationResult<TranslationMachineLoadResult>> LoadCheckpointAsync(",
+      "why": "НАСТОЯЩАЯ ПАРА, половина вторая: восстановление обученного состояния с диска"
+    },
+    {
+      "file": "27.TranslationDomain/TranslationMachine.cs",
+      "line": 112,
+      "text": "trainer.TrainOnExample(example);",
+      "needle": "trainer.TrainOnExample(example);",
+      "why": "ОБУЧЕНИЕ: партия уроков разводится по единицам и попадает в настоящий обучаемый приёмник"
+    },
+    {
+      "file": "27.TranslationDomain/TranslationTrainedUnits.cs",
+      "line": 415,
+      "text": "_exactSourceMap[exactSourceKey] = chosen.Text;",
+      "needle": "_exactSourceMap[exactSourceKey] = chosen.Text;",
+      "why": "СОСТОЯНИЕ: урок пишет точное соответствие источника выбранному ответу"
+    },
+    {
+      "file": "27.TranslationDomain/TranslationTrainedUnits.cs",
+      "line": 267,
+      "text": "if (_exactSourceMap.TryGetValue(normalizedSource, out var exactTranslation))",
+      "needle": "if (_exactSourceMap.TryGetValue(normalizedSource, out var exactTranslation))",
+      "why": "ОБЫЧНЫЙ ОТВЕТ: то же самое состояние читается на первом же шаге ответа"
+    },
+    {
+      "file": "27.TranslationDomain/TranslationMemorySourceLaw.cs",
+      "line": 19,
+      "text": "private static readonly Regex SimpleClause = new(",
+      "needle": "private static readonly Regex SimpleClause = new(",
+      "why": "защита от противоположной полярности действует только на связочные предложения вида «the door is not open» и к строкам этого набора не применяется"
+    }
+  ]
+}

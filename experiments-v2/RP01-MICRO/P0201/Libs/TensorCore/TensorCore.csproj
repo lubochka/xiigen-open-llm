@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The local copy of the tensor core for experiment P02-PRIMARY-01. -->
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <!-- The assembly name matches the product one: the friend declarations of the product work as they are. -->
+    <AssemblyName>TensorCore</AssemblyName>
+    <RootNamespace>TensorCore</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <!-- The sources are listed only by the list of links: nothing is picked up from the host folder. -->
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <OutputPath>$(P0201HostRoot)/libbin/$(MSBuildProjectName)/Release/net9.0/</OutputPath>
+    <!-- The transitive lookup is switched off: the folder of the binary boundary also contains the original five libraries. -->
+    <_FindDependencies>false</_FindDependencies>
+  </PropertyGroup>
+
+  <Import Project="$(P0201HostRoot)/Sources.TensorCore.props" />
+
+</Project>

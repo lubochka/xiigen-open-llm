@@ -1,0 +1,62 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The isolated owner of experiment P43-PRIMARY-01, subcase P43.9,
+       the check profile D06 "Parts of speech, morphology and relations".
+
+       The question in one sentence: which recognises the structure of a sentence better by
+       the sequence of parts of speech, an unchangeable rule about the position
+       of the verb or a trainable memory of eight examples, when a part
+       of speech that never occurred in the training
+       is inserted into the exam row.
+
+       Two arms on the same four exam rows:
+         A - a prediction by the unchangeable rule: the static method
+             PredictByRules. An empty memory gives the same: with a zero
+             number of remembered rows Predict itself passes the query to the rule.
+             Therefore a cold call to Predict is exactly arm A, and it is also
+             the assigned control of the untrained fallback path.
+         B - the very same product memory after training on eight
+             given rows, three nearest neighbours, a vote.
+
+       What is taken FROM THE PRODUCT by a project reference and is NOT copied:
+         12.SemanticCompiler - the structure classifier `PatternClassifier`
+           (the training `Train`, the ordinary answer `Predict`, the rule
+           `PredictByRules`, the names of the structures `PatternNames`).
+
+       Copied lines of the product code: 0. A narrow copy was not
+       needed: all the needed members are declared open.
+
+       A separate reservation about the votes of the neighbours. The distance between rows
+       is computed by the closed method `SequenceDistance`, it cannot be read from
+       inside. Therefore the explanation of an answer is built by repeating the same
+       formula in the experiment owner and is OBLIGATORILY compared with the actual
+       answer of the product over all twelve calls to the trained memory.
+       A mismatch of even one answer stops the experiment with code 9.
+       This is an explanation of the answer and not a replacement of the mechanism: not a single reading
+       of the experiment is taken from the repeated formula.
+
+       This experiment does not change the product code, the product tests, the former results and other
+       experiments. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>P4301Experiment</AssemblyName>
+    <RootNamespace>P4301Experiment</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <DebugType>portable</DebugType>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)Program.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The real product classifier of the structure of a sentence. -->
+    <ProjectReference Include="C:/Projects/llm_mvp_core/12.SemanticCompiler/SemanticCompiler.csproj" />
+  </ItemGroup>
+
+</Project>

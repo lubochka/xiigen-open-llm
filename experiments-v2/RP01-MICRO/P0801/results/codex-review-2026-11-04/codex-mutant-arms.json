@@ -1,0 +1,247 @@
+{
+  "factor": {
+    "what_differs": "только порядок и сочетание двух правил отсечения кандидатов",
+    "arm_a": "настоящая продуктовая функция 09.Inference/Sampler.cs::Sample: при заданном K правило p не применяется",
+    "arm_b": "узкая копия: сначала K, затем перенормировка, затем p на остатке",
+    "implemented_in": "C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/P0801/src/B/P0801SequentialTopKTopPSampler.cs",
+    "diff_file": "one-factor.diff",
+    "identical_in_both": [
+      "обученное состояние S1",
+      "сами логиты",
+      "температура 1",
+      "K = 2",
+      "p = 0.6",
+      "зерно случайности 20261027",
+      "разбиватель текста",
+      "разбор ответа"
+    ]
+  },
+  "shared_draw": 0.12251277506468482,
+  "model_samples": [
+    {
+      "arm": "A",
+      "row_id": "T1",
+      "logits_source": "model",
+      "support_token_ids": [
+        43,
+        45
+      ],
+      "support_size": 2,
+      "support_probabilities": [
+        0.8,
+        0.13120241463184357
+      ],
+      "random_draw": 0.12251277506468482,
+      "selected_token_id": 43,
+      "decoded_answer": "+",
+      "correct_versus_independent_gold": true
+    },
+    {
+      "arm": "B",
+      "row_id": "T1",
+      "logits_source": "model",
+      "support_token_ids": [
+        43
+      ],
+      "support_size": 1,
+      "support_probabilities": [
+        1
+      ],
+      "random_draw": 0.12251277506468482,
+      "selected_token_id": 43,
+      "decoded_answer": "+",
+      "correct_versus_independent_gold": true
+    },
+    {
+      "arm": "A",
+      "row_id": "T2",
+      "logits_source": "model",
+      "support_token_ids": [
+        43,
+        45
+      ],
+      "support_size": 2,
+      "support_probabilities": [
+        0.5429177284240723,
+        0.4570823013782501
+      ],
+      "random_draw": 0.12251277506468482,
+      "selected_token_id": 43,
+      "decoded_answer": "+",
+      "correct_versus_independent_gold": false
+    },
+    {
+      "arm": "B",
+      "row_id": "T2",
+      "logits_source": "model",
+      "support_token_ids": [
+        43,
+        45
+      ],
+      "support_size": 2,
+      "support_probabilities": [
+        0.5429177284240723,
+        0.4570823013782501
+      ],
+      "random_draw": 0.12251277506468482,
+      "selected_token_id": 43,
+      "decoded_answer": "+",
+      "correct_versus_independent_gold": false
+    },
+    {
+      "arm": "A",
+      "row_id": "E1",
+      "logits_source": "model",
+      "support_token_ids": [
+        45,
+        182
+      ],
+      "support_size": 2,
+      "support_probabilities": [
+        0.5397821068763733,
+        0.4602178633213043
+      ],
+      "random_draw": 0.12251277506468482,
+      "selected_token_id": 45,
+      "decoded_answer": "-",
+      "correct_versus_independent_gold": false
+    },
+    {
+      "arm": "B",
+      "row_id": "E1",
+      "logits_source": "model",
+      "support_token_ids": [
+        45,
+        182
+      ],
+      "support_size": 2,
+      "support_probabilities": [
+        0.5397821068763733,
+        0.4602178633213043
+      ],
+      "random_draw": 0.12251277506468482,
+      "selected_token_id": 45,
+      "decoded_answer": "-",
+      "correct_versus_independent_gold": false
+    },
+    {
+      "arm": "A",
+      "row_id": "E2",
+      "logits_source": "model",
+      "support_token_ids": [
+        45,
+        182
+      ],
+      "support_size": 2,
+      "support_probabilities": [
+        0.5393940210342407,
+        0.46060603857040405
+      ],
+      "random_draw": 0.12251277506468482,
+      "selected_token_id": 45,
+      "decoded_answer": "-",
+      "correct_versus_independent_gold": true
+    },
+    {
+      "arm": "B",
+      "row_id": "E2",
+      "logits_source": "model",
+      "support_token_ids": [
+        45,
+        182
+      ],
+      "support_size": 2,
+      "support_probabilities": [
+        0.5393940210342407,
+        0.46060603857040405
+      ],
+      "random_draw": 0.12251277506468482,
+      "selected_token_id": 45,
+      "decoded_answer": "-",
+      "correct_versus_independent_gold": true
+    }
+  ],
+  "component_samples": [
+    {
+      "arm": "A",
+      "row_id": "C1",
+      "logits_source": "component",
+      "support_token_ids": [
+        0,
+        1
+      ],
+      "support_size": 2,
+      "support_probabilities": [
+        0.7310585975646973,
+        0.2689414322376251
+      ],
+      "random_draw": 0.12251277506468482,
+      "selected_token_id": 0,
+      "decoded_answer": "не применяется",
+      "correct_versus_independent_gold": false
+    },
+    {
+      "arm": "B",
+      "row_id": "C1",
+      "logits_source": "component",
+      "support_token_ids": [
+        0
+      ],
+      "support_size": 1,
+      "support_probabilities": [
+        1
+      ],
+      "random_draw": 0.12251277506468482,
+      "selected_token_id": 0,
+      "decoded_answer": "не применяется",
+      "correct_versus_independent_gold": false
+    },
+    {
+      "arm": "A",
+      "row_id": "C2",
+      "logits_source": "component",
+      "support_token_ids": [
+        0,
+        1
+      ],
+      "support_size": 2,
+      "support_probabilities": [
+        0.9999545812606812,
+        0.00004539786823443137
+      ],
+      "random_draw": 0.12251277506468482,
+      "selected_token_id": 0,
+      "decoded_answer": "не применяется",
+      "correct_versus_independent_gold": false
+    },
+    {
+      "arm": "B",
+      "row_id": "C2",
+      "logits_source": "component",
+      "support_token_ids": [
+        0
+      ],
+      "support_size": 1,
+      "support_probabilities": [
+        1
+      ],
+      "random_draw": 0.12251277506468482,
+      "selected_token_id": 0,
+      "decoded_answer": "не применяется",
+      "correct_versus_independent_gold": false
+    }
+  ],
+  "top_p_one_parity": [
+    {
+      "id": "C1",
+      "top_p": 1,
+      "distributions_identical": true
+    },
+    {
+      "id": "C2",
+      "top_p": 1,
+      "distributions_identical": true
+    }
+  ],
+  "diagnostic_boundary": "состав кандидатов и их вероятности восстановлены повторением арифметики фильтров; сам знак в каждой строке выбран настоящей функцией выборки, и предсказание по восстановленному распределению сверено с её результатом"
+}

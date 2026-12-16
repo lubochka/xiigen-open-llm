@@ -1,0 +1,1241 @@
+{
+  "experiment": "P52-PRIMARY-01",
+  "subcase": "P52.1",
+  "factor": "источник пометок правил для адреса учебной ячейки",
+  "arms": [
+    {
+      "ArmId": "COLD",
+      "Description": "холодное состояние без обучения",
+      "RuleTagSource": "нет обучения",
+      "BatchJson": null,
+      "BatchSha256": null,
+      "Records": [],
+      "LessonsAssigned": 0,
+      "LessonsPerformed": 0,
+      "TrainedUnitCount": 0,
+      "PromotedUnitIds": [],
+      "StructuredIdentitiesAfter": 0,
+      "StateSha256Before": "93d8eeba7d962003e3df5219c7f040e6fc8b80555bbc4cf4928401a3938c09a1",
+      "StateSha256After": "93d8eeba7d962003e3df5219c7f040e6fc8b80555bbc4cf4928401a3938c09a1",
+      "StateChanged": false,
+      "KnnEntriesBefore": 0,
+      "KnnEntriesAfter": 0,
+      "PatternCorrectionsAfter": 0,
+      "SignatureCorrectionsAfter": 0,
+      "ExactSourceEntriesAfter": 0,
+      "VerifierMarkerRulesAfter": 0,
+      "KnnSignaturesAfter": [],
+      "PatternCorrectionSignaturesAfter": [],
+      "Answers": [
+        {
+          "RowId": "e1",
+          "Source": "Он проверил файл",
+          "Kind": "исходная строка",
+          "GoldTarget": "He checked the file",
+          "GoldTense": "PAST",
+          "Text": "[RU_EN:BOOTSTRAP] Он проверил файл",
+          "AdapterId": "bootstrap-ru_en",
+          "Verdict": "TRANSLATION_LOW_CONFIDENCE",
+          "Confidence": 0.5,
+          "AnswerTense": "NONE",
+          "ExactCorrect": false,
+          "TenseCorrect": false,
+          "Outcome": "честный отказ"
+        },
+        {
+          "RowId": "e2",
+          "Source": "Он проверяет файл",
+          "Kind": "исходная строка",
+          "GoldTarget": "He checks the file",
+          "GoldTense": "PRESENT",
+          "Text": "[RU_EN:BOOTSTRAP] Он проверяет файл",
+          "AdapterId": "bootstrap-ru_en",
+          "Verdict": "TRANSLATION_LOW_CONFIDENCE",
+          "Confidence": 0.5,
+          "AnswerTense": "NONE",
+          "ExactCorrect": false,
+          "TenseCorrect": false,
+          "Outcome": "честный отказ"
+        },
+        {
+          "RowId": "e3",
+          "Source": "Он проверил файл.",
+          "Kind": "вариант с точкой",
+          "GoldTarget": "He checked the file",
+          "GoldTense": "PAST",
+          "Text": "[RU_EN:BOOTSTRAP] Он проверил файл.",
+          "AdapterId": "bootstrap-ru_en",
+          "Verdict": "TRANSLATION_LOW_CONFIDENCE",
+          "Confidence": 0.5,
+          "AnswerTense": "NONE",
+          "ExactCorrect": false,
+          "TenseCorrect": false,
+          "Outcome": "честный отказ"
+        },
+        {
+          "RowId": "e4",
+          "Source": "Он проверяет файл.",
+          "Kind": "вариант с точкой",
+          "GoldTarget": "He checks the file",
+          "GoldTense": "PRESENT",
+          "Text": "[RU_EN:BOOTSTRAP] Он проверяет файл.",
+          "AdapterId": "bootstrap-ru_en",
+          "Verdict": "TRANSLATION_LOW_CONFIDENCE",
+          "Confidence": 0.5,
+          "AnswerTense": "NONE",
+          "ExactCorrect": false,
+          "TenseCorrect": false,
+          "Outcome": "честный отказ"
+        }
+      ],
+      "Readbacks": [],
+      "Probes": [],
+      "AddressLabels": [],
+      "TrainMs": 0,
+      "AnswerMs": 661,
+      "AllocatedBytes": 640056
+    },
+    {
+      "ArmId": "A",
+      "Description": "продуктовый сборщик без правок",
+      "RuleTagSource": "пометки из отвергнутого варианта",
+      "BatchJson": "{\"BatchId\":\"p52-primary-01\",\"DomainTag\":\"TranslationDomain\",\"Examples\":[{\"ExampleId\":\"P52-t01:semantic\",\"UnitId\":\"semantic-tokenizer\",\"FlowId\":\"translation-routing-flow\",\"InputJson\":\"{\\\"RawText\\\":\\\"\\\\u041E\\\\u043D \\\\u043F\\\\u0440\\\\u043E\\\\u0432\\\\u0435\\\\u0440\\\\u0438\\\\u043B \\\\u0444\\\\u0430\\\\u0439\\\\u043B\\\",\\\"SourceLang\\\":\\\"ru\\\"}\",\"ChosenOutputJson\":\"{\\\"Pattern\\\":\\\"SOV\\\",\\\"Signature\\\":\\\"SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PRESENT\\\"}\",\"RejectedOutputJson\":\"{\\\"Pattern\\\":\\\"UNKNOWN\\\",\\\"Signature\\\":\\\"WRONG|SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PRESENT\\\",\\\"wrong\\\":\\\"[WRONG: semantic_tense - generated near miss for per-unit translation learning.]\\\"}\",\"RejectedType\":\"semantic_tense\",\"SemanticSignature\":\"SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PRESENT\",\"SourceId\":\"simulation\",\"HeldOut\":false},{\"ExampleId\":\"P52-t01:executor\",\"UnitId\":\"executor-ru_en\",\"FlowId\":\"translation-routing-flow\",\"InputJson\":\"{\\\"SourceText\\\":\\\"\\\\u041E\\\\u043D \\\\u043F\\\\u0440\\\\u043E\\\\u0432\\\\u0435\\\\u0440\\\\u0438\\\\u043B \\\\u0444\\\\u0430\\\\u0439\\\\u043B\\\",\\\"SourceLang\\\":\\\"ru\\\",\\\"TopicDomain\\\":\\\"general\\\"}\",\"ChosenOutputJson\":\"{\\\"Text\\\":\\\"He checked the file\\\",\\\"Confidence\\\":0.93,\\\"WordMappings\\\":[{\\\"SourceWord\\\":\\\"\\\\u041E\\\\u043D\\\",\\\"Concept\\\":\\\"UNKNOWN\\\",\\\"TargetWord\\\":\\\"He\\\"}],\\\"PhraseMappings\\\":null}\",\"RejectedOutputJson\":\"{\\\"Text\\\":\\\"He checks the file\\\",\\\"Confidence\\\":0.31,\\\"WordMappings\\\":null,\\\"PhraseMappings\\\":null,\\\"wrong\\\":\\\"[WRONG: tense - generated near miss for per-unit translation learning.]\\\"}\",\"RejectedType\":\"tense\",\"SemanticSignature\":\"SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PRESENT\",\"SourceId\":\"simulation\",\"HeldOut\":false},{\"ExampleId\":\"P52-t01:verifier\",\"UnitId\":\"quality-verifier\",\"FlowId\":\"translation-routing-flow\",\"InputJson\":\"{\\\"SourceText\\\":\\\"\\\\u041E\\\\u043D \\\\u043F\\\\u0440\\\\u043E\\\\u0432\\\\u0435\\\\u0440\\\\u0438\\\\u043B \\\\u0444\\\\u0430\\\\u0439\\\\u043B\\\",\\\"CandidateText\\\":\\\"He checks the file\\\"}\",\"ChosenOutputJson\":\"{\\\"Score\\\":0.42,\\\"Issues\\\":[\\\"expected \\\\u0027He\\\\u0027 for translated quality marker\\\"],\\\"Pass\\\":false,\\\"CorrectionHint\\\":\\\"He checked the file\\\"}\",\"RejectedOutputJson\":\"{\\\"Score\\\":0.91,\\\"Issues\\\":[],\\\"Pass\\\":true,\\\"CorrectionHint\\\":null,\\\"wrong\\\":\\\"[WRONG: verifier_tense - generated near miss for per-unit translation learning.]\\\"}\",\"RejectedType\":\"verifier_tense\",\"SemanticSignature\":\"SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PRESENT\",\"SourceId\":\"simulation\",\"HeldOut\":false},{\"ExampleId\":\"P52-t02:semantic\",\"UnitId\":\"semantic-tokenizer\",\"FlowId\":\"translation-routing-flow\",\"InputJson\":\"{\\\"RawText\\\":\\\"\\\\u041E\\\\u043D \\\\u043F\\\\u0440\\\\u043E\\\\u0432\\\\u0435\\\\u0440\\\\u044F\\\\u0435\\\\u0442 \\\\u0444\\\\u0430\\\\u0439\\\\u043B\\\",\\\"SourceLang\\\":\\\"ru\\\"}\",\"ChosenOutputJson\":\"{\\\"Pattern\\\":\\\"SOV\\\",\\\"Signature\\\":\\\"SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PAST\\\"}\",\"RejectedOutputJson\":\"{\\\"Pattern\\\":\\\"UNKNOWN\\\",\\\"Signature\\\":\\\"WRONG|SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PAST\\\",\\\"wrong\\\":\\\"[WRONG: semantic_tense - generated near miss for per-unit translation learning.]\\\"}\",\"RejectedType\":\"semantic_tense\",\"SemanticSignature\":\"SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PAST\",\"SourceId\":\"simulation\",\"HeldOut\":false},{\"ExampleId\":\"P52-t02:executor\",\"UnitId\":\"executor-ru_en\",\"FlowId\":\"translation-routing-flow\",\"InputJson\":\"{\\\"SourceText\\\":\\\"\\\\u041E\\\\u043D \\\\u043F\\\\u0440\\\\u043E\\\\u0432\\\\u0435\\\\u0440\\\\u044F\\\\u0435\\\\u0442 \\\\u0444\\\\u0430\\\\u0439\\\\u043B\\\",\\\"SourceLang\\\":\\\"ru\\\",\\\"TopicDomain\\\":\\\"general\\\"}\",\"ChosenOutputJson\":\"{\\\"Text\\\":\\\"He checks the file\\\",\\\"Confidence\\\":0.93,\\\"WordMappings\\\":[{\\\"SourceWord\\\":\\\"\\\\u041E\\\\u043D\\\",\\\"Concept\\\":\\\"UNKNOWN\\\",\\\"TargetWord\\\":\\\"He\\\"}],\\\"PhraseMappings\\\":null}\",\"RejectedOutputJson\":\"{\\\"Text\\\":\\\"He checked the file\\\",\\\"Confidence\\\":0.31,\\\"WordMappings\\\":null,\\\"PhraseMappings\\\":null,\\\"wrong\\\":\\\"[WRONG: tense - generated near miss for per-unit translation learning.]\\\"}\",\"RejectedType\":\"tense\",\"SemanticSignature\":\"SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PAST\",\"SourceId\":\"simulation\",\"HeldOut\":false},{\"ExampleId\":\"P52-t02:verifier\",\"UnitId\":\"quality-verifier\",\"FlowId\":\"translation-routing-flow\",\"InputJson\":\"{\\\"SourceText\\\":\\\"\\\\u041E\\\\u043D \\\\u043F\\\\u0440\\\\u043E\\\\u0432\\\\u0435\\\\u0440\\\\u044F\\\\u0435\\\\u0442 \\\\u0444\\\\u0430\\\\u0439\\\\u043B\\\",\\\"CandidateText\\\":\\\"He checked the file\\\"}\",\"ChosenOutputJson\":\"{\\\"Score\\\":0.42,\\\"Issues\\\":[\\\"expected \\\\u0027He\\\\u0027 for translated quality marker\\\"],\\\"Pass\\\":false,\\\"CorrectionHint\\\":\\\"He checks the file\\\"}\",\"RejectedOutputJson\":\"{\\\"Score\\\":0.91,\\\"Issues\\\":[],\\\"Pass\\\":true,\\\"CorrectionHint\\\":null,\\\"wrong\\\":\\\"[WRONG: verifier_tense - generated near miss for per-unit translation learning.]\\\"}\",\"RejectedType\":\"verifier_tense\",\"SemanticSignature\":\"SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PAST\",\"SourceId\":\"simulation\",\"HeldOut\":false}],\"SourceIds\":[\"simulation\"]}",
+      "BatchSha256": "f1be7ef7912d6f133a841af3582f5bb19a48f0ff2f3986e838d24a3ef2c1b194",
+      "Records": [
+        {
+          "ExampleId": "P52-t01:semantic",
+          "UnitId": "semantic-tokenizer",
+          "SemanticSignature": "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PRESENT",
+          "RejectedType": "semantic_tense",
+          "InputJson": "{\"RawText\":\"\\u041E\\u043D \\u043F\\u0440\\u043E\\u0432\\u0435\\u0440\\u0438\\u043B \\u0444\\u0430\\u0439\\u043B\",\"SourceLang\":\"ru\"}",
+          "ChosenOutputJson": "{\"Pattern\":\"SOV\",\"Signature\":\"SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PRESENT\"}",
+          "RejectedOutputJson": "{\"Pattern\":\"UNKNOWN\",\"Signature\":\"WRONG|SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PRESENT\",\"wrong\":\"[WRONG: semantic_tense - generated near miss for per-unit translation learning.]\"}"
+        },
+        {
+          "ExampleId": "P52-t01:executor",
+          "UnitId": "executor-ru_en",
+          "SemanticSignature": "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PRESENT",
+          "RejectedType": "tense",
+          "InputJson": "{\"SourceText\":\"\\u041E\\u043D \\u043F\\u0440\\u043E\\u0432\\u0435\\u0440\\u0438\\u043B \\u0444\\u0430\\u0439\\u043B\",\"SourceLang\":\"ru\",\"TopicDomain\":\"general\"}",
+          "ChosenOutputJson": "{\"Text\":\"He checked the file\",\"Confidence\":0.93,\"WordMappings\":[{\"SourceWord\":\"\\u041E\\u043D\",\"Concept\":\"UNKNOWN\",\"TargetWord\":\"He\"}],\"PhraseMappings\":null}",
+          "RejectedOutputJson": "{\"Text\":\"He checks the file\",\"Confidence\":0.31,\"WordMappings\":null,\"PhraseMappings\":null,\"wrong\":\"[WRONG: tense - generated near miss for per-unit translation learning.]\"}"
+        },
+        {
+          "ExampleId": "P52-t01:verifier",
+          "UnitId": "quality-verifier",
+          "SemanticSignature": "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PRESENT",
+          "RejectedType": "verifier_tense",
+          "InputJson": "{\"SourceText\":\"\\u041E\\u043D \\u043F\\u0440\\u043E\\u0432\\u0435\\u0440\\u0438\\u043B \\u0444\\u0430\\u0439\\u043B\",\"CandidateText\":\"He checks the file\"}",
+          "ChosenOutputJson": "{\"Score\":0.42,\"Issues\":[\"expected \\u0027He\\u0027 for translated quality marker\"],\"Pass\":false,\"CorrectionHint\":\"He checked the file\"}",
+          "RejectedOutputJson": "{\"Score\":0.91,\"Issues\":[],\"Pass\":true,\"CorrectionHint\":null,\"wrong\":\"[WRONG: verifier_tense - generated near miss for per-unit translation learning.]\"}"
+        },
+        {
+          "ExampleId": "P52-t02:semantic",
+          "UnitId": "semantic-tokenizer",
+          "SemanticSignature": "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PAST",
+          "RejectedType": "semantic_tense",
+          "InputJson": "{\"RawText\":\"\\u041E\\u043D \\u043F\\u0440\\u043E\\u0432\\u0435\\u0440\\u044F\\u0435\\u0442 \\u0444\\u0430\\u0439\\u043B\",\"SourceLang\":\"ru\"}",
+          "ChosenOutputJson": "{\"Pattern\":\"SOV\",\"Signature\":\"SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PAST\"}",
+          "RejectedOutputJson": "{\"Pattern\":\"UNKNOWN\",\"Signature\":\"WRONG|SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PAST\",\"wrong\":\"[WRONG: semantic_tense - generated near miss for per-unit translation learning.]\"}"
+        },
+        {
+          "ExampleId": "P52-t02:executor",
+          "UnitId": "executor-ru_en",
+          "SemanticSignature": "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PAST",
+          "RejectedType": "tense",
+          "InputJson": "{\"SourceText\":\"\\u041E\\u043D \\u043F\\u0440\\u043E\\u0432\\u0435\\u0440\\u044F\\u0435\\u0442 \\u0444\\u0430\\u0439\\u043B\",\"SourceLang\":\"ru\",\"TopicDomain\":\"general\"}",
+          "ChosenOutputJson": "{\"Text\":\"He checks the file\",\"Confidence\":0.93,\"WordMappings\":[{\"SourceWord\":\"\\u041E\\u043D\",\"Concept\":\"UNKNOWN\",\"TargetWord\":\"He\"}],\"PhraseMappings\":null}",
+          "RejectedOutputJson": "{\"Text\":\"He checked the file\",\"Confidence\":0.31,\"WordMappings\":null,\"PhraseMappings\":null,\"wrong\":\"[WRONG: tense - generated near miss for per-unit translation learning.]\"}"
+        },
+        {
+          "ExampleId": "P52-t02:verifier",
+          "UnitId": "quality-verifier",
+          "SemanticSignature": "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PAST",
+          "RejectedType": "verifier_tense",
+          "InputJson": "{\"SourceText\":\"\\u041E\\u043D \\u043F\\u0440\\u043E\\u0432\\u0435\\u0440\\u044F\\u0435\\u0442 \\u0444\\u0430\\u0439\\u043B\",\"CandidateText\":\"He checked the file\"}",
+          "ChosenOutputJson": "{\"Score\":0.42,\"Issues\":[\"expected \\u0027He\\u0027 for translated quality marker\"],\"Pass\":false,\"CorrectionHint\":\"He checks the file\"}",
+          "RejectedOutputJson": "{\"Score\":0.91,\"Issues\":[],\"Pass\":true,\"CorrectionHint\":null,\"wrong\":\"[WRONG: verifier_tense - generated near miss for per-unit translation learning.]\"}"
+        }
+      ],
+      "LessonsAssigned": 6,
+      "LessonsPerformed": 6,
+      "TrainedUnitCount": 3,
+      "PromotedUnitIds": [
+        "executor-ru_en",
+        "quality-verifier",
+        "semantic-tokenizer"
+      ],
+      "StructuredIdentitiesAfter": 6,
+      "StateSha256Before": "93d8eeba7d962003e3df5219c7f040e6fc8b80555bbc4cf4928401a3938c09a1",
+      "StateSha256After": "c9787ab4695af3ac65261ce61315d85fb5197eb0a2a79572b48c64fb9957fbe7",
+      "StateChanged": true,
+      "KnnEntriesBefore": 0,
+      "KnnEntriesAfter": 6,
+      "PatternCorrectionsAfter": 2,
+      "SignatureCorrectionsAfter": 2,
+      "ExactSourceEntriesAfter": 2,
+      "VerifierMarkerRulesAfter": 0,
+      "KnnSignaturesAfter": [
+        "SOV|PRON|VERB|VERB|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC",
+        "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC",
+        "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PAST",
+        "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PRESENT"
+      ],
+      "PatternCorrectionSignaturesAfter": [
+        "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PAST",
+        "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PRESENT"
+      ],
+      "Answers": [
+        {
+          "RowId": "e1",
+          "Source": "Он проверил файл",
+          "Kind": "исходная строка",
+          "GoldTarget": "He checked the file",
+          "GoldTense": "PAST",
+          "Text": "He checked the file",
+          "AdapterId": "executor-ru_en-exact-source",
+          "Verdict": "TRANSLATED",
+          "Confidence": 0.99,
+          "AnswerTense": "PAST",
+          "ExactCorrect": true,
+          "TenseCorrect": true,
+          "Outcome": "верно"
+        },
+        {
+          "RowId": "e2",
+          "Source": "Он проверяет файл",
+          "Kind": "исходная строка",
+          "GoldTarget": "He checks the file",
+          "GoldTense": "PRESENT",
+          "Text": "He checks the file",
+          "AdapterId": "executor-ru_en-exact-source",
+          "Verdict": "TRANSLATED",
+          "Confidence": 0.99,
+          "AnswerTense": "PRESENT",
+          "ExactCorrect": true,
+          "TenseCorrect": true,
+          "Outcome": "верно"
+        },
+        {
+          "RowId": "e3",
+          "Source": "Он проверил файл.",
+          "Kind": "вариант с точкой",
+          "GoldTarget": "He checked the file",
+          "GoldTense": "PAST",
+          "Text": "He checked the file",
+          "AdapterId": "executor-ru_en-exact-source",
+          "Verdict": "TRANSLATED",
+          "Confidence": 0.99,
+          "AnswerTense": "PAST",
+          "ExactCorrect": true,
+          "TenseCorrect": true,
+          "Outcome": "верно"
+        },
+        {
+          "RowId": "e4",
+          "Source": "Он проверяет файл.",
+          "Kind": "вариант с точкой",
+          "GoldTarget": "He checks the file",
+          "GoldTense": "PRESENT",
+          "Text": "He checks the file",
+          "AdapterId": "executor-ru_en-exact-source",
+          "Verdict": "TRANSLATED",
+          "Confidence": 0.99,
+          "AnswerTense": "PRESENT",
+          "ExactCorrect": true,
+          "TenseCorrect": true,
+          "Outcome": "верно"
+        }
+      ],
+      "Readbacks": [
+        {
+          "Source": "Он проверил файл",
+          "Pattern": "SOV",
+          "Signature": "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PRESENT",
+          "PrefixSignature": "SOV",
+          "StructureSignature": "SOV|PRON|VERB|VERB",
+          "RuleTags": [
+            "RU:SUBJECT:MASC",
+            "RU:TENSE:PAST",
+            "RU:VERB_GENDER:MASC",
+            "RU:AGREEMENT:SUBJECT_MASC_PAST_MASC"
+          ],
+          "Tokens": [
+            "Он/он/PRON/SUBJECT/UNKNOWN",
+            "проверил/провер/VERB/VERB/UNKNOWN",
+            "файл/фай/VERB/VERB/UNKNOWN"
+          ]
+        },
+        {
+          "Source": "Он проверяет файл",
+          "Pattern": "SOV",
+          "Signature": "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PAST",
+          "PrefixSignature": "SOV",
+          "StructureSignature": "SOV|PRON|VERB|VERB",
+          "RuleTags": [
+            "RU:SUBJECT:MASC",
+            "RU:TENSE:PAST",
+            "RU:VERB_GENDER:MASC",
+            "RU:AGREEMENT:SUBJECT_MASC_PAST_MASC"
+          ],
+          "Tokens": [
+            "Он/он/PRON/SUBJECT/UNKNOWN",
+            "проверяет/проверя/VERB/VERB/UNKNOWN",
+            "файл/фай/VERB/VERB/UNKNOWN"
+          ]
+        }
+      ],
+      "Probes": [
+        {
+          "RowId": "e1",
+          "QuerySignature": "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC",
+          "QueryPrefixSignature": "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC",
+          "QueryStructureSignature": "SOV|PRON|VERB|VERB|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC",
+          "FullSignatureBucketHit": false,
+          "FullSignatureTargets": [],
+          "PrefixBucketHit": true,
+          "PrefixTargets": [
+            "He checked the file",
+            "He checks the file"
+          ],
+          "StructureBucketHit": true,
+          "StructureTargets": [
+            "He checked the file",
+            "He checks the file"
+          ],
+          "PatternCorrectionHit": false
+        },
+        {
+          "RowId": "e2",
+          "QuerySignature": "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC",
+          "QueryPrefixSignature": "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC",
+          "QueryStructureSignature": "SOV|PRON|VERB|VERB|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC",
+          "FullSignatureBucketHit": false,
+          "FullSignatureTargets": [],
+          "PrefixBucketHit": true,
+          "PrefixTargets": [
+            "He checked the file",
+            "He checks the file"
+          ],
+          "StructureBucketHit": true,
+          "StructureTargets": [
+            "He checked the file",
+            "He checks the file"
+          ],
+          "PatternCorrectionHit": false
+        },
+        {
+          "RowId": "e3",
+          "QuerySignature": "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC",
+          "QueryPrefixSignature": "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC",
+          "QueryStructureSignature": "SOV|PRON|VERB|VERB|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC",
+          "FullSignatureBucketHit": false,
+          "FullSignatureTargets": [],
+          "PrefixBucketHit": true,
+          "PrefixTargets": [
+            "He checked the file",
+            "He checks the file"
+          ],
+          "StructureBucketHit": true,
+          "StructureTargets": [
+            "He checked the file",
+            "He checks the file"
+          ],
+          "PatternCorrectionHit": false
+        },
+        {
+          "RowId": "e4",
+          "QuerySignature": "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST",
+          "QueryPrefixSignature": "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST",
+          "QueryStructureSignature": "SOV|PRON|VERB|VERB|RU:SUBJECT:MASC|RU:TENSE:PAST",
+          "FullSignatureBucketHit": false,
+          "FullSignatureTargets": [],
+          "PrefixBucketHit": false,
+          "PrefixTargets": [],
+          "StructureBucketHit": false,
+          "StructureTargets": [],
+          "PatternCorrectionHit": false
+        }
+      ],
+      "AddressLabels": [
+        {
+          "PairId": "P52-t01",
+          "TrueTense": "PAST",
+          "StoredSignature": "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PRESENT",
+          "AppendedRuleTag": "RULE:TENSE_PRESENT",
+          "LabelMatchesTrueTense": false
+        },
+        {
+          "PairId": "P52-t02",
+          "TrueTense": "PRESENT",
+          "StoredSignature": "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PAST",
+          "AppendedRuleTag": "RULE:TENSE_PAST",
+          "LabelMatchesTrueTense": false
+        }
+      ],
+      "TrainMs": 213,
+      "AnswerMs": 5,
+      "AllocatedBytes": 581664
+    },
+    {
+      "ArmId": "B",
+      "Description": "копия сборщика, изменён только источник пометок",
+      "RuleTagSource": "пометки из закреплённого списка проверенных",
+      "BatchJson": "{\"BatchId\":\"p52-primary-01\",\"DomainTag\":\"TranslationDomain\",\"Examples\":[{\"ExampleId\":\"P52-t01:semantic\",\"UnitId\":\"semantic-tokenizer\",\"FlowId\":\"translation-routing-flow\",\"InputJson\":\"{\\\"RawText\\\":\\\"\\\\u041E\\\\u043D \\\\u043F\\\\u0440\\\\u043E\\\\u0432\\\\u0435\\\\u0440\\\\u0438\\\\u043B \\\\u0444\\\\u0430\\\\u0439\\\\u043B\\\",\\\"SourceLang\\\":\\\"ru\\\"}\",\"ChosenOutputJson\":\"{\\\"Pattern\\\":\\\"SOV\\\",\\\"Signature\\\":\\\"SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PAST\\\"}\",\"RejectedOutputJson\":\"{\\\"Pattern\\\":\\\"UNKNOWN\\\",\\\"Signature\\\":\\\"WRONG|SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PAST\\\",\\\"wrong\\\":\\\"[WRONG: semantic_tense - generated near miss for per-unit translation learning.]\\\"}\",\"RejectedType\":\"semantic_tense\",\"SemanticSignature\":\"SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PAST\",\"SourceId\":\"simulation\",\"HeldOut\":false},{\"ExampleId\":\"P52-t01:executor\",\"UnitId\":\"executor-ru_en\",\"FlowId\":\"translation-routing-flow\",\"InputJson\":\"{\\\"SourceText\\\":\\\"\\\\u041E\\\\u043D \\\\u043F\\\\u0440\\\\u043E\\\\u0432\\\\u0435\\\\u0440\\\\u0438\\\\u043B \\\\u0444\\\\u0430\\\\u0439\\\\u043B\\\",\\\"SourceLang\\\":\\\"ru\\\",\\\"TopicDomain\\\":\\\"general\\\"}\",\"ChosenOutputJson\":\"{\\\"Text\\\":\\\"He checked the file\\\",\\\"Confidence\\\":0.93,\\\"WordMappings\\\":[{\\\"SourceWord\\\":\\\"\\\\u041E\\\\u043D\\\",\\\"Concept\\\":\\\"UNKNOWN\\\",\\\"TargetWord\\\":\\\"He\\\"}],\\\"PhraseMappings\\\":null}\",\"RejectedOutputJson\":\"{\\\"Text\\\":\\\"He checks the file\\\",\\\"Confidence\\\":0.31,\\\"WordMappings\\\":null,\\\"PhraseMappings\\\":null,\\\"wrong\\\":\\\"[WRONG: tense - generated near miss for per-unit translation learning.]\\\"}\",\"RejectedType\":\"tense\",\"SemanticSignature\":\"SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PAST\",\"SourceId\":\"simulation\",\"HeldOut\":false},{\"ExampleId\":\"P52-t01:verifier\",\"UnitId\":\"quality-verifier\",\"FlowId\":\"translation-routing-flow\",\"InputJson\":\"{\\\"SourceText\\\":\\\"\\\\u041E\\\\u043D \\\\u043F\\\\u0440\\\\u043E\\\\u0432\\\\u0435\\\\u0440\\\\u0438\\\\u043B \\\\u0444\\\\u0430\\\\u0439\\\\u043B\\\",\\\"CandidateText\\\":\\\"He checks the file\\\"}\",\"ChosenOutputJson\":\"{\\\"Score\\\":0.42,\\\"Issues\\\":[\\\"expected \\\\u0027He\\\\u0027 for translated quality marker\\\"],\\\"Pass\\\":false,\\\"CorrectionHint\\\":\\\"He checked the file\\\"}\",\"RejectedOutputJson\":\"{\\\"Score\\\":0.91,\\\"Issues\\\":[],\\\"Pass\\\":true,\\\"CorrectionHint\\\":null,\\\"wrong\\\":\\\"[WRONG: verifier_tense - generated near miss for per-unit translation learning.]\\\"}\",\"RejectedType\":\"verifier_tense\",\"SemanticSignature\":\"SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PAST\",\"SourceId\":\"simulation\",\"HeldOut\":false},{\"ExampleId\":\"P52-t02:semantic\",\"UnitId\":\"semantic-tokenizer\",\"FlowId\":\"translation-routing-flow\",\"InputJson\":\"{\\\"RawText\\\":\\\"\\\\u041E\\\\u043D \\\\u043F\\\\u0440\\\\u043E\\\\u0432\\\\u0435\\\\u0440\\\\u044F\\\\u0435\\\\u0442 \\\\u0444\\\\u0430\\\\u0439\\\\u043B\\\",\\\"SourceLang\\\":\\\"ru\\\"}\",\"ChosenOutputJson\":\"{\\\"Pattern\\\":\\\"SOV\\\",\\\"Signature\\\":\\\"SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PRESENT\\\"}\",\"RejectedOutputJson\":\"{\\\"Pattern\\\":\\\"UNKNOWN\\\",\\\"Signature\\\":\\\"WRONG|SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PRESENT\\\",\\\"wrong\\\":\\\"[WRONG: semantic_tense - generated near miss for per-unit translation learning.]\\\"}\",\"RejectedType\":\"semantic_tense\",\"SemanticSignature\":\"SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PRESENT\",\"SourceId\":\"simulation\",\"HeldOut\":false},{\"ExampleId\":\"P52-t02:executor\",\"UnitId\":\"executor-ru_en\",\"FlowId\":\"translation-routing-flow\",\"InputJson\":\"{\\\"SourceText\\\":\\\"\\\\u041E\\\\u043D \\\\u043F\\\\u0440\\\\u043E\\\\u0432\\\\u0435\\\\u0440\\\\u044F\\\\u0435\\\\u0442 \\\\u0444\\\\u0430\\\\u0439\\\\u043B\\\",\\\"SourceLang\\\":\\\"ru\\\",\\\"TopicDomain\\\":\\\"general\\\"}\",\"ChosenOutputJson\":\"{\\\"Text\\\":\\\"He checks the file\\\",\\\"Confidence\\\":0.93,\\\"WordMappings\\\":[{\\\"SourceWord\\\":\\\"\\\\u041E\\\\u043D\\\",\\\"Concept\\\":\\\"UNKNOWN\\\",\\\"TargetWord\\\":\\\"He\\\"}],\\\"PhraseMappings\\\":null}\",\"RejectedOutputJson\":\"{\\\"Text\\\":\\\"He checked the file\\\",\\\"Confidence\\\":0.31,\\\"WordMappings\\\":null,\\\"PhraseMappings\\\":null,\\\"wrong\\\":\\\"[WRONG: tense - generated near miss for per-unit translation learning.]\\\"}\",\"RejectedType\":\"tense\",\"SemanticSignature\":\"SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PRESENT\",\"SourceId\":\"simulation\",\"HeldOut\":false},{\"ExampleId\":\"P52-t02:verifier\",\"UnitId\":\"quality-verifier\",\"FlowId\":\"translation-routing-flow\",\"InputJson\":\"{\\\"SourceText\\\":\\\"\\\\u041E\\\\u043D \\\\u043F\\\\u0440\\\\u043E\\\\u0432\\\\u0435\\\\u0440\\\\u044F\\\\u0435\\\\u0442 \\\\u0444\\\\u0430\\\\u0439\\\\u043B\\\",\\\"CandidateText\\\":\\\"He checked the file\\\"}\",\"ChosenOutputJson\":\"{\\\"Score\\\":0.42,\\\"Issues\\\":[\\\"expected \\\\u0027He\\\\u0027 for translated quality marker\\\"],\\\"Pass\\\":false,\\\"CorrectionHint\\\":\\\"He checks the file\\\"}\",\"RejectedOutputJson\":\"{\\\"Score\\\":0.91,\\\"Issues\\\":[],\\\"Pass\\\":true,\\\"CorrectionHint\\\":null,\\\"wrong\\\":\\\"[WRONG: verifier_tense - generated near miss for per-unit translation learning.]\\\"}\",\"RejectedType\":\"verifier_tense\",\"SemanticSignature\":\"SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PRESENT\",\"SourceId\":\"simulation\",\"HeldOut\":false}],\"SourceIds\":[\"simulation\"]}",
+      "BatchSha256": "7a229c2828399e7849f26eb4eec4146254ba527abb4ad88fab0a4520bdd893da",
+      "Records": [
+        {
+          "ExampleId": "P52-t01:semantic",
+          "UnitId": "semantic-tokenizer",
+          "SemanticSignature": "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PAST",
+          "RejectedType": "semantic_tense",
+          "InputJson": "{\"RawText\":\"\\u041E\\u043D \\u043F\\u0440\\u043E\\u0432\\u0435\\u0440\\u0438\\u043B \\u0444\\u0430\\u0439\\u043B\",\"SourceLang\":\"ru\"}",
+          "ChosenOutputJson": "{\"Pattern\":\"SOV\",\"Signature\":\"SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PAST\"}",
+          "RejectedOutputJson": "{\"Pattern\":\"UNKNOWN\",\"Signature\":\"WRONG|SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PAST\",\"wrong\":\"[WRONG: semantic_tense - generated near miss for per-unit translation learning.]\"}"
+        },
+        {
+          "ExampleId": "P52-t01:executor",
+          "UnitId": "executor-ru_en",
+          "SemanticSignature": "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PAST",
+          "RejectedType": "tense",
+          "InputJson": "{\"SourceText\":\"\\u041E\\u043D \\u043F\\u0440\\u043E\\u0432\\u0435\\u0440\\u0438\\u043B \\u0444\\u0430\\u0439\\u043B\",\"SourceLang\":\"ru\",\"TopicDomain\":\"general\"}",
+          "ChosenOutputJson": "{\"Text\":\"He checked the file\",\"Confidence\":0.93,\"WordMappings\":[{\"SourceWord\":\"\\u041E\\u043D\",\"Concept\":\"UNKNOWN\",\"TargetWord\":\"He\"}],\"PhraseMappings\":null}",
+          "RejectedOutputJson": "{\"Text\":\"He checks the file\",\"Confidence\":0.31,\"WordMappings\":null,\"PhraseMappings\":null,\"wrong\":\"[WRONG: tense - generated near miss for per-unit translation learning.]\"}"
+        },
+        {
+          "ExampleId": "P52-t01:verifier",
+          "UnitId": "quality-verifier",
+          "SemanticSignature": "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PAST",
+          "RejectedType": "verifier_tense",
+          "InputJson": "{\"SourceText\":\"\\u041E\\u043D \\u043F\\u0440\\u043E\\u0432\\u0435\\u0440\\u0438\\u043B \\u0444\\u0430\\u0439\\u043B\",\"CandidateText\":\"He checks the file\"}",
+          "ChosenOutputJson": "{\"Score\":0.42,\"Issues\":[\"expected \\u0027He\\u0027 for translated quality marker\"],\"Pass\":false,\"CorrectionHint\":\"He checked the file\"}",
+          "RejectedOutputJson": "{\"Score\":0.91,\"Issues\":[],\"Pass\":true,\"CorrectionHint\":null,\"wrong\":\"[WRONG: verifier_tense - generated near miss for per-unit translation learning.]\"}"
+        },
+        {
+          "ExampleId": "P52-t02:semantic",
+          "UnitId": "semantic-tokenizer",
+          "SemanticSignature": "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PRESENT",
+          "RejectedType": "semantic_tense",
+          "InputJson": "{\"RawText\":\"\\u041E\\u043D \\u043F\\u0440\\u043E\\u0432\\u0435\\u0440\\u044F\\u0435\\u0442 \\u0444\\u0430\\u0439\\u043B\",\"SourceLang\":\"ru\"}",
+          "ChosenOutputJson": "{\"Pattern\":\"SOV\",\"Signature\":\"SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PRESENT\"}",
+          "RejectedOutputJson": "{\"Pattern\":\"UNKNOWN\",\"Signature\":\"WRONG|SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PRESENT\",\"wrong\":\"[WRONG: semantic_tense - generated near miss for per-unit translation learning.]\"}"
+        },
+        {
+          "ExampleId": "P52-t02:executor",
+          "UnitId": "executor-ru_en",
+          "SemanticSignature": "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PRESENT",
+          "RejectedType": "tense",
+          "InputJson": "{\"SourceText\":\"\\u041E\\u043D \\u043F\\u0440\\u043E\\u0432\\u0435\\u0440\\u044F\\u0435\\u0442 \\u0444\\u0430\\u0439\\u043B\",\"SourceLang\":\"ru\",\"TopicDomain\":\"general\"}",
+          "ChosenOutputJson": "{\"Text\":\"He checks the file\",\"Confidence\":0.93,\"WordMappings\":[{\"SourceWord\":\"\\u041E\\u043D\",\"Concept\":\"UNKNOWN\",\"TargetWord\":\"He\"}],\"PhraseMappings\":null}",
+          "RejectedOutputJson": "{\"Text\":\"He checked the file\",\"Confidence\":0.31,\"WordMappings\":null,\"PhraseMappings\":null,\"wrong\":\"[WRONG: tense - generated near miss for per-unit translation learning.]\"}"
+        },
+        {
+          "ExampleId": "P52-t02:verifier",
+          "UnitId": "quality-verifier",
+          "SemanticSignature": "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PRESENT",
+          "RejectedType": "verifier_tense",
+          "InputJson": "{\"SourceText\":\"\\u041E\\u043D \\u043F\\u0440\\u043E\\u0432\\u0435\\u0440\\u044F\\u0435\\u0442 \\u0444\\u0430\\u0439\\u043B\",\"CandidateText\":\"He checked the file\"}",
+          "ChosenOutputJson": "{\"Score\":0.42,\"Issues\":[\"expected \\u0027He\\u0027 for translated quality marker\"],\"Pass\":false,\"CorrectionHint\":\"He checks the file\"}",
+          "RejectedOutputJson": "{\"Score\":0.91,\"Issues\":[],\"Pass\":true,\"CorrectionHint\":null,\"wrong\":\"[WRONG: verifier_tense - generated near miss for per-unit translation learning.]\"}"
+        }
+      ],
+      "LessonsAssigned": 6,
+      "LessonsPerformed": 6,
+      "TrainedUnitCount": 3,
+      "PromotedUnitIds": [
+        "executor-ru_en",
+        "quality-verifier",
+        "semantic-tokenizer"
+      ],
+      "StructuredIdentitiesAfter": 6,
+      "StateSha256Before": "93d8eeba7d962003e3df5219c7f040e6fc8b80555bbc4cf4928401a3938c09a1",
+      "StateSha256After": "ef1914fcc944b6f687cfd0b049fbaa3eeb99319f9f3c694badb971d6c0caa83d",
+      "StateChanged": true,
+      "KnnEntriesBefore": 0,
+      "KnnEntriesAfter": 6,
+      "PatternCorrectionsAfter": 2,
+      "SignatureCorrectionsAfter": 2,
+      "ExactSourceEntriesAfter": 2,
+      "VerifierMarkerRulesAfter": 0,
+      "KnnSignaturesAfter": [
+        "SOV|PRON|VERB|VERB|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC",
+        "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC",
+        "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PAST",
+        "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PRESENT"
+      ],
+      "PatternCorrectionSignaturesAfter": [
+        "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PAST",
+        "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PRESENT"
+      ],
+      "Answers": [
+        {
+          "RowId": "e1",
+          "Source": "Он проверил файл",
+          "Kind": "исходная строка",
+          "GoldTarget": "He checked the file",
+          "GoldTense": "PAST",
+          "Text": "He checked the file",
+          "AdapterId": "executor-ru_en-exact-source",
+          "Verdict": "TRANSLATED",
+          "Confidence": 0.99,
+          "AnswerTense": "PAST",
+          "ExactCorrect": true,
+          "TenseCorrect": true,
+          "Outcome": "верно"
+        },
+        {
+          "RowId": "e2",
+          "Source": "Он проверяет файл",
+          "Kind": "исходная строка",
+          "GoldTarget": "He checks the file",
+          "GoldTense": "PRESENT",
+          "Text": "He checks the file",
+          "AdapterId": "executor-ru_en-exact-source",
+          "Verdict": "TRANSLATED",
+          "Confidence": 0.99,
+          "AnswerTense": "PRESENT",
+          "ExactCorrect": true,
+          "TenseCorrect": true,
+          "Outcome": "верно"
+        },
+        {
+          "RowId": "e3",
+          "Source": "Он проверил файл.",
+          "Kind": "вариант с точкой",
+          "GoldTarget": "He checked the file",
+          "GoldTense": "PAST",
+          "Text": "He checked the file",
+          "AdapterId": "executor-ru_en-exact-source",
+          "Verdict": "TRANSLATED",
+          "Confidence": 0.99,
+          "AnswerTense": "PAST",
+          "ExactCorrect": true,
+          "TenseCorrect": true,
+          "Outcome": "верно"
+        },
+        {
+          "RowId": "e4",
+          "Source": "Он проверяет файл.",
+          "Kind": "вариант с точкой",
+          "GoldTarget": "He checks the file",
+          "GoldTense": "PRESENT",
+          "Text": "He checks the file",
+          "AdapterId": "executor-ru_en-exact-source",
+          "Verdict": "TRANSLATED",
+          "Confidence": 0.99,
+          "AnswerTense": "PRESENT",
+          "ExactCorrect": true,
+          "TenseCorrect": true,
+          "Outcome": "верно"
+        }
+      ],
+      "Readbacks": [
+        {
+          "Source": "Он проверил файл",
+          "Pattern": "SOV",
+          "Signature": "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PAST",
+          "PrefixSignature": "SOV",
+          "StructureSignature": "SOV|PRON|VERB|VERB",
+          "RuleTags": [
+            "RU:SUBJECT:MASC",
+            "RU:TENSE:PAST",
+            "RU:VERB_GENDER:MASC",
+            "RU:AGREEMENT:SUBJECT_MASC_PAST_MASC"
+          ],
+          "Tokens": [
+            "Он/он/PRON/SUBJECT/UNKNOWN",
+            "проверил/провер/VERB/VERB/UNKNOWN",
+            "файл/фай/VERB/VERB/UNKNOWN"
+          ]
+        },
+        {
+          "Source": "Он проверяет файл",
+          "Pattern": "SOV",
+          "Signature": "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PRESENT",
+          "PrefixSignature": "SOV",
+          "StructureSignature": "SOV|PRON|VERB|VERB",
+          "RuleTags": [
+            "RU:SUBJECT:MASC",
+            "RU:TENSE:PAST",
+            "RU:VERB_GENDER:MASC",
+            "RU:AGREEMENT:SUBJECT_MASC_PAST_MASC"
+          ],
+          "Tokens": [
+            "Он/он/PRON/SUBJECT/UNKNOWN",
+            "проверяет/проверя/VERB/VERB/UNKNOWN",
+            "файл/фай/VERB/VERB/UNKNOWN"
+          ]
+        }
+      ],
+      "Probes": [
+        {
+          "RowId": "e1",
+          "QuerySignature": "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC",
+          "QueryPrefixSignature": "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC",
+          "QueryStructureSignature": "SOV|PRON|VERB|VERB|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC",
+          "FullSignatureBucketHit": false,
+          "FullSignatureTargets": [],
+          "PrefixBucketHit": true,
+          "PrefixTargets": [
+            "He checked the file",
+            "He checks the file"
+          ],
+          "StructureBucketHit": true,
+          "StructureTargets": [
+            "He checked the file",
+            "He checks the file"
+          ],
+          "PatternCorrectionHit": false
+        },
+        {
+          "RowId": "e2",
+          "QuerySignature": "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC",
+          "QueryPrefixSignature": "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC",
+          "QueryStructureSignature": "SOV|PRON|VERB|VERB|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC",
+          "FullSignatureBucketHit": false,
+          "FullSignatureTargets": [],
+          "PrefixBucketHit": true,
+          "PrefixTargets": [
+            "He checked the file",
+            "He checks the file"
+          ],
+          "StructureBucketHit": true,
+          "StructureTargets": [
+            "He checked the file",
+            "He checks the file"
+          ],
+          "PatternCorrectionHit": false
+        },
+        {
+          "RowId": "e3",
+          "QuerySignature": "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC",
+          "QueryPrefixSignature": "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC",
+          "QueryStructureSignature": "SOV|PRON|VERB|VERB|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC",
+          "FullSignatureBucketHit": false,
+          "FullSignatureTargets": [],
+          "PrefixBucketHit": true,
+          "PrefixTargets": [
+            "He checked the file",
+            "He checks the file"
+          ],
+          "StructureBucketHit": true,
+          "StructureTargets": [
+            "He checked the file",
+            "He checks the file"
+          ],
+          "PatternCorrectionHit": false
+        },
+        {
+          "RowId": "e4",
+          "QuerySignature": "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST",
+          "QueryPrefixSignature": "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST",
+          "QueryStructureSignature": "SOV|PRON|VERB|VERB|RU:SUBJECT:MASC|RU:TENSE:PAST",
+          "FullSignatureBucketHit": false,
+          "FullSignatureTargets": [],
+          "PrefixBucketHit": false,
+          "PrefixTargets": [],
+          "StructureBucketHit": false,
+          "StructureTargets": [],
+          "PatternCorrectionHit": false
+        }
+      ],
+      "AddressLabels": [
+        {
+          "PairId": "P52-t01",
+          "TrueTense": "PAST",
+          "StoredSignature": "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PAST",
+          "AppendedRuleTag": "RULE:TENSE_PAST",
+          "LabelMatchesTrueTense": true
+        },
+        {
+          "PairId": "P52-t02",
+          "TrueTense": "PRESENT",
+          "StoredSignature": "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PRESENT",
+          "AppendedRuleTag": "RULE:TENSE_PRESENT",
+          "LabelMatchesTrueTense": true
+        }
+      ],
+      "TrainMs": 64,
+      "AnswerMs": 2,
+      "AllocatedBytes": 502552
+    },
+    {
+      "ArmId": "A-COPY-OFF",
+      "Description": "та же копия с выключенным фактором (контроль верности копии)",
+      "RuleTagSource": "пометки из отвергнутого варианта",
+      "BatchJson": "{\"BatchId\":\"p52-primary-01\",\"DomainTag\":\"TranslationDomain\",\"Examples\":[{\"ExampleId\":\"P52-t01:semantic\",\"UnitId\":\"semantic-tokenizer\",\"FlowId\":\"translation-routing-flow\",\"InputJson\":\"{\\\"RawText\\\":\\\"\\\\u041E\\\\u043D \\\\u043F\\\\u0440\\\\u043E\\\\u0432\\\\u0435\\\\u0440\\\\u0438\\\\u043B \\\\u0444\\\\u0430\\\\u0439\\\\u043B\\\",\\\"SourceLang\\\":\\\"ru\\\"}\",\"ChosenOutputJson\":\"{\\\"Pattern\\\":\\\"SOV\\\",\\\"Signature\\\":\\\"SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PRESENT\\\"}\",\"RejectedOutputJson\":\"{\\\"Pattern\\\":\\\"UNKNOWN\\\",\\\"Signature\\\":\\\"WRONG|SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PRESENT\\\",\\\"wrong\\\":\\\"[WRONG: semantic_tense - generated near miss for per-unit translation learning.]\\\"}\",\"RejectedType\":\"semantic_tense\",\"SemanticSignature\":\"SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PRESENT\",\"SourceId\":\"simulation\",\"HeldOut\":false},{\"ExampleId\":\"P52-t01:executor\",\"UnitId\":\"executor-ru_en\",\"FlowId\":\"translation-routing-flow\",\"InputJson\":\"{\\\"SourceText\\\":\\\"\\\\u041E\\\\u043D \\\\u043F\\\\u0440\\\\u043E\\\\u0432\\\\u0435\\\\u0440\\\\u0438\\\\u043B \\\\u0444\\\\u0430\\\\u0439\\\\u043B\\\",\\\"SourceLang\\\":\\\"ru\\\",\\\"TopicDomain\\\":\\\"general\\\"}\",\"ChosenOutputJson\":\"{\\\"Text\\\":\\\"He checked the file\\\",\\\"Confidence\\\":0.93,\\\"WordMappings\\\":[{\\\"SourceWord\\\":\\\"\\\\u041E\\\\u043D\\\",\\\"Concept\\\":\\\"UNKNOWN\\\",\\\"TargetWord\\\":\\\"He\\\"}],\\\"PhraseMappings\\\":null}\",\"RejectedOutputJson\":\"{\\\"Text\\\":\\\"He checks the file\\\",\\\"Confidence\\\":0.31,\\\"WordMappings\\\":null,\\\"PhraseMappings\\\":null,\\\"wrong\\\":\\\"[WRONG: tense - generated near miss for per-unit translation learning.]\\\"}\",\"RejectedType\":\"tense\",\"SemanticSignature\":\"SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PRESENT\",\"SourceId\":\"simulation\",\"HeldOut\":false},{\"ExampleId\":\"P52-t01:verifier\",\"UnitId\":\"quality-verifier\",\"FlowId\":\"translation-routing-flow\",\"InputJson\":\"{\\\"SourceText\\\":\\\"\\\\u041E\\\\u043D \\\\u043F\\\\u0440\\\\u043E\\\\u0432\\\\u0435\\\\u0440\\\\u0438\\\\u043B \\\\u0444\\\\u0430\\\\u0439\\\\u043B\\\",\\\"CandidateText\\\":\\\"He checks the file\\\"}\",\"ChosenOutputJson\":\"{\\\"Score\\\":0.42,\\\"Issues\\\":[\\\"expected \\\\u0027He\\\\u0027 for translated quality marker\\\"],\\\"Pass\\\":false,\\\"CorrectionHint\\\":\\\"He checked the file\\\"}\",\"RejectedOutputJson\":\"{\\\"Score\\\":0.91,\\\"Issues\\\":[],\\\"Pass\\\":true,\\\"CorrectionHint\\\":null,\\\"wrong\\\":\\\"[WRONG: verifier_tense - generated near miss for per-unit translation learning.]\\\"}\",\"RejectedType\":\"verifier_tense\",\"SemanticSignature\":\"SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PRESENT\",\"SourceId\":\"simulation\",\"HeldOut\":false},{\"ExampleId\":\"P52-t02:semantic\",\"UnitId\":\"semantic-tokenizer\",\"FlowId\":\"translation-routing-flow\",\"InputJson\":\"{\\\"RawText\\\":\\\"\\\\u041E\\\\u043D \\\\u043F\\\\u0440\\\\u043E\\\\u0432\\\\u0435\\\\u0440\\\\u044F\\\\u0435\\\\u0442 \\\\u0444\\\\u0430\\\\u0439\\\\u043B\\\",\\\"SourceLang\\\":\\\"ru\\\"}\",\"ChosenOutputJson\":\"{\\\"Pattern\\\":\\\"SOV\\\",\\\"Signature\\\":\\\"SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PAST\\\"}\",\"RejectedOutputJson\":\"{\\\"Pattern\\\":\\\"UNKNOWN\\\",\\\"Signature\\\":\\\"WRONG|SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PAST\\\",\\\"wrong\\\":\\\"[WRONG: semantic_tense - generated near miss for per-unit translation learning.]\\\"}\",\"RejectedType\":\"semantic_tense\",\"SemanticSignature\":\"SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PAST\",\"SourceId\":\"simulation\",\"HeldOut\":false},{\"ExampleId\":\"P52-t02:executor\",\"UnitId\":\"executor-ru_en\",\"FlowId\":\"translation-routing-flow\",\"InputJson\":\"{\\\"SourceText\\\":\\\"\\\\u041E\\\\u043D \\\\u043F\\\\u0440\\\\u043E\\\\u0432\\\\u0435\\\\u0440\\\\u044F\\\\u0435\\\\u0442 \\\\u0444\\\\u0430\\\\u0439\\\\u043B\\\",\\\"SourceLang\\\":\\\"ru\\\",\\\"TopicDomain\\\":\\\"general\\\"}\",\"ChosenOutputJson\":\"{\\\"Text\\\":\\\"He checks the file\\\",\\\"Confidence\\\":0.93,\\\"WordMappings\\\":[{\\\"SourceWord\\\":\\\"\\\\u041E\\\\u043D\\\",\\\"Concept\\\":\\\"UNKNOWN\\\",\\\"TargetWord\\\":\\\"He\\\"}],\\\"PhraseMappings\\\":null}\",\"RejectedOutputJson\":\"{\\\"Text\\\":\\\"He checked the file\\\",\\\"Confidence\\\":0.31,\\\"WordMappings\\\":null,\\\"PhraseMappings\\\":null,\\\"wrong\\\":\\\"[WRONG: tense - generated near miss for per-unit translation learning.]\\\"}\",\"RejectedType\":\"tense\",\"SemanticSignature\":\"SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PAST\",\"SourceId\":\"simulation\",\"HeldOut\":false},{\"ExampleId\":\"P52-t02:verifier\",\"UnitId\":\"quality-verifier\",\"FlowId\":\"translation-routing-flow\",\"InputJson\":\"{\\\"SourceText\\\":\\\"\\\\u041E\\\\u043D \\\\u043F\\\\u0440\\\\u043E\\\\u0432\\\\u0435\\\\u0440\\\\u044F\\\\u0435\\\\u0442 \\\\u0444\\\\u0430\\\\u0439\\\\u043B\\\",\\\"CandidateText\\\":\\\"He checked the file\\\"}\",\"ChosenOutputJson\":\"{\\\"Score\\\":0.42,\\\"Issues\\\":[\\\"expected \\\\u0027He\\\\u0027 for translated quality marker\\\"],\\\"Pass\\\":false,\\\"CorrectionHint\\\":\\\"He checks the file\\\"}\",\"RejectedOutputJson\":\"{\\\"Score\\\":0.91,\\\"Issues\\\":[],\\\"Pass\\\":true,\\\"CorrectionHint\\\":null,\\\"wrong\\\":\\\"[WRONG: verifier_tense - generated near miss for per-unit translation learning.]\\\"}\",\"RejectedType\":\"verifier_tense\",\"SemanticSignature\":\"SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PAST\",\"SourceId\":\"simulation\",\"HeldOut\":false}],\"SourceIds\":[\"simulation\"]}",
+      "BatchSha256": "f1be7ef7912d6f133a841af3582f5bb19a48f0ff2f3986e838d24a3ef2c1b194",
+      "Records": [
+        {
+          "ExampleId": "P52-t01:semantic",
+          "UnitId": "semantic-tokenizer",
+          "SemanticSignature": "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PRESENT",
+          "RejectedType": "semantic_tense",
+          "InputJson": "{\"RawText\":\"\\u041E\\u043D \\u043F\\u0440\\u043E\\u0432\\u0435\\u0440\\u0438\\u043B \\u0444\\u0430\\u0439\\u043B\",\"SourceLang\":\"ru\"}",
+          "ChosenOutputJson": "{\"Pattern\":\"SOV\",\"Signature\":\"SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PRESENT\"}",
+          "RejectedOutputJson": "{\"Pattern\":\"UNKNOWN\",\"Signature\":\"WRONG|SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PRESENT\",\"wrong\":\"[WRONG: semantic_tense - generated near miss for per-unit translation learning.]\"}"
+        },
+        {
+          "ExampleId": "P52-t01:executor",
+          "UnitId": "executor-ru_en",
+          "SemanticSignature": "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PRESENT",
+          "RejectedType": "tense",
+          "InputJson": "{\"SourceText\":\"\\u041E\\u043D \\u043F\\u0440\\u043E\\u0432\\u0435\\u0440\\u0438\\u043B \\u0444\\u0430\\u0439\\u043B\",\"SourceLang\":\"ru\",\"TopicDomain\":\"general\"}",
+          "ChosenOutputJson": "{\"Text\":\"He checked the file\",\"Confidence\":0.93,\"WordMappings\":[{\"SourceWord\":\"\\u041E\\u043D\",\"Concept\":\"UNKNOWN\",\"TargetWord\":\"He\"}],\"PhraseMappings\":null}",
+          "RejectedOutputJson": "{\"Text\":\"He checks the file\",\"Confidence\":0.31,\"WordMappings\":null,\"PhraseMappings\":null,\"wrong\":\"[WRONG: tense - generated near miss for per-unit translation learning.]\"}"
+        },
+        {
+          "ExampleId": "P52-t01:verifier",
+          "UnitId": "quality-verifier",
+          "SemanticSignature": "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PRESENT",
+          "RejectedType": "verifier_tense",
+          "InputJson": "{\"SourceText\":\"\\u041E\\u043D \\u043F\\u0440\\u043E\\u0432\\u0435\\u0440\\u0438\\u043B \\u0444\\u0430\\u0439\\u043B\",\"CandidateText\":\"He checks the file\"}",
+          "ChosenOutputJson": "{\"Score\":0.42,\"Issues\":[\"expected \\u0027He\\u0027 for translated quality marker\"],\"Pass\":false,\"CorrectionHint\":\"He checked the file\"}",
+          "RejectedOutputJson": "{\"Score\":0.91,\"Issues\":[],\"Pass\":true,\"CorrectionHint\":null,\"wrong\":\"[WRONG: verifier_tense - generated near miss for per-unit translation learning.]\"}"
+        },
+        {
+          "ExampleId": "P52-t02:semantic",
+          "UnitId": "semantic-tokenizer",
+          "SemanticSignature": "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PAST",
+          "RejectedType": "semantic_tense",
+          "InputJson": "{\"RawText\":\"\\u041E\\u043D \\u043F\\u0440\\u043E\\u0432\\u0435\\u0440\\u044F\\u0435\\u0442 \\u0444\\u0430\\u0439\\u043B\",\"SourceLang\":\"ru\"}",
+          "ChosenOutputJson": "{\"Pattern\":\"SOV\",\"Signature\":\"SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PAST\"}",
+          "RejectedOutputJson": "{\"Pattern\":\"UNKNOWN\",\"Signature\":\"WRONG|SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PAST\",\"wrong\":\"[WRONG: semantic_tense - generated near miss for per-unit translation learning.]\"}"
+        },
+        {
+          "ExampleId": "P52-t02:executor",
+          "UnitId": "executor-ru_en",
+          "SemanticSignature": "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PAST",
+          "RejectedType": "tense",
+          "InputJson": "{\"SourceText\":\"\\u041E\\u043D \\u043F\\u0440\\u043E\\u0432\\u0435\\u0440\\u044F\\u0435\\u0442 \\u0444\\u0430\\u0439\\u043B\",\"SourceLang\":\"ru\",\"TopicDomain\":\"general\"}",
+          "ChosenOutputJson": "{\"Text\":\"He checks the file\",\"Confidence\":0.93,\"WordMappings\":[{\"SourceWord\":\"\\u041E\\u043D\",\"Concept\":\"UNKNOWN\",\"TargetWord\":\"He\"}],\"PhraseMappings\":null}",
+          "RejectedOutputJson": "{\"Text\":\"He checked the file\",\"Confidence\":0.31,\"WordMappings\":null,\"PhraseMappings\":null,\"wrong\":\"[WRONG: tense - generated near miss for per-unit translation learning.]\"}"
+        },
+        {
+          "ExampleId": "P52-t02:verifier",
+          "UnitId": "quality-verifier",
+          "SemanticSignature": "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PAST",
+          "RejectedType": "verifier_tense",
+          "InputJson": "{\"SourceText\":\"\\u041E\\u043D \\u043F\\u0440\\u043E\\u0432\\u0435\\u0440\\u044F\\u0435\\u0442 \\u0444\\u0430\\u0439\\u043B\",\"CandidateText\":\"He checked the file\"}",
+          "ChosenOutputJson": "{\"Score\":0.42,\"Issues\":[\"expected \\u0027He\\u0027 for translated quality marker\"],\"Pass\":false,\"CorrectionHint\":\"He checks the file\"}",
+          "RejectedOutputJson": "{\"Score\":0.91,\"Issues\":[],\"Pass\":true,\"CorrectionHint\":null,\"wrong\":\"[WRONG: verifier_tense - generated near miss for per-unit translation learning.]\"}"
+        }
+      ],
+      "LessonsAssigned": 6,
+      "LessonsPerformed": 6,
+      "TrainedUnitCount": 3,
+      "PromotedUnitIds": [
+        "executor-ru_en",
+        "quality-verifier",
+        "semantic-tokenizer"
+      ],
+      "StructuredIdentitiesAfter": 6,
+      "StateSha256Before": "93d8eeba7d962003e3df5219c7f040e6fc8b80555bbc4cf4928401a3938c09a1",
+      "StateSha256After": "c9787ab4695af3ac65261ce61315d85fb5197eb0a2a79572b48c64fb9957fbe7",
+      "StateChanged": true,
+      "KnnEntriesBefore": 0,
+      "KnnEntriesAfter": 6,
+      "PatternCorrectionsAfter": 2,
+      "SignatureCorrectionsAfter": 2,
+      "ExactSourceEntriesAfter": 2,
+      "VerifierMarkerRulesAfter": 0,
+      "KnnSignaturesAfter": [
+        "SOV|PRON|VERB|VERB|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC",
+        "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC",
+        "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PAST",
+        "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PRESENT"
+      ],
+      "PatternCorrectionSignaturesAfter": [
+        "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PAST",
+        "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PRESENT"
+      ],
+      "Answers": [
+        {
+          "RowId": "e1",
+          "Source": "Он проверил файл",
+          "Kind": "исходная строка",
+          "GoldTarget": "He checked the file",
+          "GoldTense": "PAST",
+          "Text": "He checked the file",
+          "AdapterId": "executor-ru_en-exact-source",
+          "Verdict": "TRANSLATED",
+          "Confidence": 0.99,
+          "AnswerTense": "PAST",
+          "ExactCorrect": true,
+          "TenseCorrect": true,
+          "Outcome": "верно"
+        },
+        {
+          "RowId": "e2",
+          "Source": "Он проверяет файл",
+          "Kind": "исходная строка",
+          "GoldTarget": "He checks the file",
+          "GoldTense": "PRESENT",
+          "Text": "He checks the file",
+          "AdapterId": "executor-ru_en-exact-source",
+          "Verdict": "TRANSLATED",
+          "Confidence": 0.99,
+          "AnswerTense": "PRESENT",
+          "ExactCorrect": true,
+          "TenseCorrect": true,
+          "Outcome": "верно"
+        },
+        {
+          "RowId": "e3",
+          "Source": "Он проверил файл.",
+          "Kind": "вариант с точкой",
+          "GoldTarget": "He checked the file",
+          "GoldTense": "PAST",
+          "Text": "He checked the file",
+          "AdapterId": "executor-ru_en-exact-source",
+          "Verdict": "TRANSLATED",
+          "Confidence": 0.99,
+          "AnswerTense": "PAST",
+          "ExactCorrect": true,
+          "TenseCorrect": true,
+          "Outcome": "верно"
+        },
+        {
+          "RowId": "e4",
+          "Source": "Он проверяет файл.",
+          "Kind": "вариант с точкой",
+          "GoldTarget": "He checks the file",
+          "GoldTense": "PRESENT",
+          "Text": "He checks the file",
+          "AdapterId": "executor-ru_en-exact-source",
+          "Verdict": "TRANSLATED",
+          "Confidence": 0.99,
+          "AnswerTense": "PRESENT",
+          "ExactCorrect": true,
+          "TenseCorrect": true,
+          "Outcome": "верно"
+        }
+      ],
+      "Readbacks": [
+        {
+          "Source": "Он проверил файл",
+          "Pattern": "SOV",
+          "Signature": "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PRESENT",
+          "PrefixSignature": "SOV",
+          "StructureSignature": "SOV|PRON|VERB|VERB",
+          "RuleTags": [
+            "RU:SUBJECT:MASC",
+            "RU:TENSE:PAST",
+            "RU:VERB_GENDER:MASC",
+            "RU:AGREEMENT:SUBJECT_MASC_PAST_MASC"
+          ],
+          "Tokens": [
+            "Он/он/PRON/SUBJECT/UNKNOWN",
+            "проверил/провер/VERB/VERB/UNKNOWN",
+            "файл/фай/VERB/VERB/UNKNOWN"
+          ]
+        },
+        {
+          "Source": "Он проверяет файл",
+          "Pattern": "SOV",
+          "Signature": "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PAST",
+          "PrefixSignature": "SOV",
+          "StructureSignature": "SOV|PRON|VERB|VERB",
+          "RuleTags": [
+            "RU:SUBJECT:MASC",
+            "RU:TENSE:PAST",
+            "RU:VERB_GENDER:MASC",
+            "RU:AGREEMENT:SUBJECT_MASC_PAST_MASC"
+          ],
+          "Tokens": [
+            "Он/он/PRON/SUBJECT/UNKNOWN",
+            "проверяет/проверя/VERB/VERB/UNKNOWN",
+            "файл/фай/VERB/VERB/UNKNOWN"
+          ]
+        }
+      ],
+      "Probes": [
+        {
+          "RowId": "e1",
+          "QuerySignature": "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC",
+          "QueryPrefixSignature": "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC",
+          "QueryStructureSignature": "SOV|PRON|VERB|VERB|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC",
+          "FullSignatureBucketHit": false,
+          "FullSignatureTargets": [],
+          "PrefixBucketHit": true,
+          "PrefixTargets": [
+            "He checked the file",
+            "He checks the file"
+          ],
+          "StructureBucketHit": true,
+          "StructureTargets": [
+            "He checked the file",
+            "He checks the file"
+          ],
+          "PatternCorrectionHit": false
+        },
+        {
+          "RowId": "e2",
+          "QuerySignature": "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC",
+          "QueryPrefixSignature": "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC",
+          "QueryStructureSignature": "SOV|PRON|VERB|VERB|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC",
+          "FullSignatureBucketHit": false,
+          "FullSignatureTargets": [],
+          "PrefixBucketHit": true,
+          "PrefixTargets": [
+            "He checked the file",
+            "He checks the file"
+          ],
+          "StructureBucketHit": true,
+          "StructureTargets": [
+            "He checked the file",
+            "He checks the file"
+          ],
+          "PatternCorrectionHit": false
+        },
+        {
+          "RowId": "e3",
+          "QuerySignature": "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC",
+          "QueryPrefixSignature": "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC",
+          "QueryStructureSignature": "SOV|PRON|VERB|VERB|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC",
+          "FullSignatureBucketHit": false,
+          "FullSignatureTargets": [],
+          "PrefixBucketHit": true,
+          "PrefixTargets": [
+            "He checked the file",
+            "He checks the file"
+          ],
+          "StructureBucketHit": true,
+          "StructureTargets": [
+            "He checked the file",
+            "He checks the file"
+          ],
+          "PatternCorrectionHit": false
+        },
+        {
+          "RowId": "e4",
+          "QuerySignature": "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST",
+          "QueryPrefixSignature": "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST",
+          "QueryStructureSignature": "SOV|PRON|VERB|VERB|RU:SUBJECT:MASC|RU:TENSE:PAST",
+          "FullSignatureBucketHit": false,
+          "FullSignatureTargets": [],
+          "PrefixBucketHit": false,
+          "PrefixTargets": [],
+          "StructureBucketHit": false,
+          "StructureTargets": [],
+          "PatternCorrectionHit": false
+        }
+      ],
+      "AddressLabels": [
+        {
+          "PairId": "P52-t01",
+          "TrueTense": "PAST",
+          "StoredSignature": "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PRESENT",
+          "AppendedRuleTag": "RULE:TENSE_PRESENT",
+          "LabelMatchesTrueTense": false
+        },
+        {
+          "PairId": "P52-t02",
+          "TrueTense": "PRESENT",
+          "StoredSignature": "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PAST",
+          "AppendedRuleTag": "RULE:TENSE_PAST",
+          "LabelMatchesTrueTense": false
+        }
+      ],
+      "TrainMs": 14,
+      "AnswerMs": 0,
+      "AllocatedBytes": 503320
+    },
+    {
+      "ArmId": "B-MUT",
+      "Description": "та же копия с переставленными проверенными пометками (чувствительность)",
+      "RuleTagSource": "переставленные проверенные пометки",
+      "BatchJson": "{\"BatchId\":\"p52-primary-01\",\"DomainTag\":\"TranslationDomain\",\"Examples\":[{\"ExampleId\":\"P52-t01:semantic\",\"UnitId\":\"semantic-tokenizer\",\"FlowId\":\"translation-routing-flow\",\"InputJson\":\"{\\\"RawText\\\":\\\"\\\\u041E\\\\u043D \\\\u043F\\\\u0440\\\\u043E\\\\u0432\\\\u0435\\\\u0440\\\\u0438\\\\u043B \\\\u0444\\\\u0430\\\\u0439\\\\u043B\\\",\\\"SourceLang\\\":\\\"ru\\\"}\",\"ChosenOutputJson\":\"{\\\"Pattern\\\":\\\"SOV\\\",\\\"Signature\\\":\\\"SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PRESENT\\\"}\",\"RejectedOutputJson\":\"{\\\"Pattern\\\":\\\"UNKNOWN\\\",\\\"Signature\\\":\\\"WRONG|SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PRESENT\\\",\\\"wrong\\\":\\\"[WRONG: semantic_tense - generated near miss for per-unit translation learning.]\\\"}\",\"RejectedType\":\"semantic_tense\",\"SemanticSignature\":\"SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PRESENT\",\"SourceId\":\"simulation\",\"HeldOut\":false},{\"ExampleId\":\"P52-t01:executor\",\"UnitId\":\"executor-ru_en\",\"FlowId\":\"translation-routing-flow\",\"InputJson\":\"{\\\"SourceText\\\":\\\"\\\\u041E\\\\u043D \\\\u043F\\\\u0440\\\\u043E\\\\u0432\\\\u0435\\\\u0440\\\\u0438\\\\u043B \\\\u0444\\\\u0430\\\\u0439\\\\u043B\\\",\\\"SourceLang\\\":\\\"ru\\\",\\\"TopicDomain\\\":\\\"general\\\"}\",\"ChosenOutputJson\":\"{\\\"Text\\\":\\\"He checked the file\\\",\\\"Confidence\\\":0.93,\\\"WordMappings\\\":[{\\\"SourceWord\\\":\\\"\\\\u041E\\\\u043D\\\",\\\"Concept\\\":\\\"UNKNOWN\\\",\\\"TargetWord\\\":\\\"He\\\"}],\\\"PhraseMappings\\\":null}\",\"RejectedOutputJson\":\"{\\\"Text\\\":\\\"He checks the file\\\",\\\"Confidence\\\":0.31,\\\"WordMappings\\\":null,\\\"PhraseMappings\\\":null,\\\"wrong\\\":\\\"[WRONG: tense - generated near miss for per-unit translation learning.]\\\"}\",\"RejectedType\":\"tense\",\"SemanticSignature\":\"SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PRESENT\",\"SourceId\":\"simulation\",\"HeldOut\":false},{\"ExampleId\":\"P52-t01:verifier\",\"UnitId\":\"quality-verifier\",\"FlowId\":\"translation-routing-flow\",\"InputJson\":\"{\\\"SourceText\\\":\\\"\\\\u041E\\\\u043D \\\\u043F\\\\u0440\\\\u043E\\\\u0432\\\\u0435\\\\u0440\\\\u0438\\\\u043B \\\\u0444\\\\u0430\\\\u0439\\\\u043B\\\",\\\"CandidateText\\\":\\\"He checks the file\\\"}\",\"ChosenOutputJson\":\"{\\\"Score\\\":0.42,\\\"Issues\\\":[\\\"expected \\\\u0027He\\\\u0027 for translated quality marker\\\"],\\\"Pass\\\":false,\\\"CorrectionHint\\\":\\\"He checked the file\\\"}\",\"RejectedOutputJson\":\"{\\\"Score\\\":0.91,\\\"Issues\\\":[],\\\"Pass\\\":true,\\\"CorrectionHint\\\":null,\\\"wrong\\\":\\\"[WRONG: verifier_tense - generated near miss for per-unit translation learning.]\\\"}\",\"RejectedType\":\"verifier_tense\",\"SemanticSignature\":\"SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PRESENT\",\"SourceId\":\"simulation\",\"HeldOut\":false},{\"ExampleId\":\"P52-t02:semantic\",\"UnitId\":\"semantic-tokenizer\",\"FlowId\":\"translation-routing-flow\",\"InputJson\":\"{\\\"RawText\\\":\\\"\\\\u041E\\\\u043D \\\\u043F\\\\u0440\\\\u043E\\\\u0432\\\\u0435\\\\u0440\\\\u044F\\\\u0435\\\\u0442 \\\\u0444\\\\u0430\\\\u0439\\\\u043B\\\",\\\"SourceLang\\\":\\\"ru\\\"}\",\"ChosenOutputJson\":\"{\\\"Pattern\\\":\\\"SOV\\\",\\\"Signature\\\":\\\"SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PAST\\\"}\",\"RejectedOutputJson\":\"{\\\"Pattern\\\":\\\"UNKNOWN\\\",\\\"Signature\\\":\\\"WRONG|SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PAST\\\",\\\"wrong\\\":\\\"[WRONG: semantic_tense - generated near miss for per-unit translation learning.]\\\"}\",\"RejectedType\":\"semantic_tense\",\"SemanticSignature\":\"SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PAST\",\"SourceId\":\"simulation\",\"HeldOut\":false},{\"ExampleId\":\"P52-t02:executor\",\"UnitId\":\"executor-ru_en\",\"FlowId\":\"translation-routing-flow\",\"InputJson\":\"{\\\"SourceText\\\":\\\"\\\\u041E\\\\u043D \\\\u043F\\\\u0440\\\\u043E\\\\u0432\\\\u0435\\\\u0440\\\\u044F\\\\u0435\\\\u0442 \\\\u0444\\\\u0430\\\\u0439\\\\u043B\\\",\\\"SourceLang\\\":\\\"ru\\\",\\\"TopicDomain\\\":\\\"general\\\"}\",\"ChosenOutputJson\":\"{\\\"Text\\\":\\\"He checks the file\\\",\\\"Confidence\\\":0.93,\\\"WordMappings\\\":[{\\\"SourceWord\\\":\\\"\\\\u041E\\\\u043D\\\",\\\"Concept\\\":\\\"UNKNOWN\\\",\\\"TargetWord\\\":\\\"He\\\"}],\\\"PhraseMappings\\\":null}\",\"RejectedOutputJson\":\"{\\\"Text\\\":\\\"He checked the file\\\",\\\"Confidence\\\":0.31,\\\"WordMappings\\\":null,\\\"PhraseMappings\\\":null,\\\"wrong\\\":\\\"[WRONG: tense - generated near miss for per-unit translation learning.]\\\"}\",\"RejectedType\":\"tense\",\"SemanticSignature\":\"SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PAST\",\"SourceId\":\"simulation\",\"HeldOut\":false},{\"ExampleId\":\"P52-t02:verifier\",\"UnitId\":\"quality-verifier\",\"FlowId\":\"translation-routing-flow\",\"InputJson\":\"{\\\"SourceText\\\":\\\"\\\\u041E\\\\u043D \\\\u043F\\\\u0440\\\\u043E\\\\u0432\\\\u0435\\\\u0440\\\\u044F\\\\u0435\\\\u0442 \\\\u0444\\\\u0430\\\\u0439\\\\u043B\\\",\\\"CandidateText\\\":\\\"He checked the file\\\"}\",\"ChosenOutputJson\":\"{\\\"Score\\\":0.42,\\\"Issues\\\":[\\\"expected \\\\u0027He\\\\u0027 for translated quality marker\\\"],\\\"Pass\\\":false,\\\"CorrectionHint\\\":\\\"He checks the file\\\"}\",\"RejectedOutputJson\":\"{\\\"Score\\\":0.91,\\\"Issues\\\":[],\\\"Pass\\\":true,\\\"CorrectionHint\\\":null,\\\"wrong\\\":\\\"[WRONG: verifier_tense - generated near miss for per-unit translation learning.]\\\"}\",\"RejectedType\":\"verifier_tense\",\"SemanticSignature\":\"SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PAST\",\"SourceId\":\"simulation\",\"HeldOut\":false}],\"SourceIds\":[\"simulation\"]}",
+      "BatchSha256": "f1be7ef7912d6f133a841af3582f5bb19a48f0ff2f3986e838d24a3ef2c1b194",
+      "Records": [
+        {
+          "ExampleId": "P52-t01:semantic",
+          "UnitId": "semantic-tokenizer",
+          "SemanticSignature": "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PRESENT",
+          "RejectedType": "semantic_tense",
+          "InputJson": "{\"RawText\":\"\\u041E\\u043D \\u043F\\u0440\\u043E\\u0432\\u0435\\u0440\\u0438\\u043B \\u0444\\u0430\\u0439\\u043B\",\"SourceLang\":\"ru\"}",
+          "ChosenOutputJson": "{\"Pattern\":\"SOV\",\"Signature\":\"SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PRESENT\"}",
+          "RejectedOutputJson": "{\"Pattern\":\"UNKNOWN\",\"Signature\":\"WRONG|SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PRESENT\",\"wrong\":\"[WRONG: semantic_tense - generated near miss for per-unit translation learning.]\"}"
+        },
+        {
+          "ExampleId": "P52-t01:executor",
+          "UnitId": "executor-ru_en",
+          "SemanticSignature": "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PRESENT",
+          "RejectedType": "tense",
+          "InputJson": "{\"SourceText\":\"\\u041E\\u043D \\u043F\\u0440\\u043E\\u0432\\u0435\\u0440\\u0438\\u043B \\u0444\\u0430\\u0439\\u043B\",\"SourceLang\":\"ru\",\"TopicDomain\":\"general\"}",
+          "ChosenOutputJson": "{\"Text\":\"He checked the file\",\"Confidence\":0.93,\"WordMappings\":[{\"SourceWord\":\"\\u041E\\u043D\",\"Concept\":\"UNKNOWN\",\"TargetWord\":\"He\"}],\"PhraseMappings\":null}",
+          "RejectedOutputJson": "{\"Text\":\"He checks the file\",\"Confidence\":0.31,\"WordMappings\":null,\"PhraseMappings\":null,\"wrong\":\"[WRONG: tense - generated near miss for per-unit translation learning.]\"}"
+        },
+        {
+          "ExampleId": "P52-t01:verifier",
+          "UnitId": "quality-verifier",
+          "SemanticSignature": "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PRESENT",
+          "RejectedType": "verifier_tense",
+          "InputJson": "{\"SourceText\":\"\\u041E\\u043D \\u043F\\u0440\\u043E\\u0432\\u0435\\u0440\\u0438\\u043B \\u0444\\u0430\\u0439\\u043B\",\"CandidateText\":\"He checks the file\"}",
+          "ChosenOutputJson": "{\"Score\":0.42,\"Issues\":[\"expected \\u0027He\\u0027 for translated quality marker\"],\"Pass\":false,\"CorrectionHint\":\"He checked the file\"}",
+          "RejectedOutputJson": "{\"Score\":0.91,\"Issues\":[],\"Pass\":true,\"CorrectionHint\":null,\"wrong\":\"[WRONG: verifier_tense - generated near miss for per-unit translation learning.]\"}"
+        },
+        {
+          "ExampleId": "P52-t02:semantic",
+          "UnitId": "semantic-tokenizer",
+          "SemanticSignature": "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PAST",
+          "RejectedType": "semantic_tense",
+          "InputJson": "{\"RawText\":\"\\u041E\\u043D \\u043F\\u0440\\u043E\\u0432\\u0435\\u0440\\u044F\\u0435\\u0442 \\u0444\\u0430\\u0439\\u043B\",\"SourceLang\":\"ru\"}",
+          "ChosenOutputJson": "{\"Pattern\":\"SOV\",\"Signature\":\"SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PAST\"}",
+          "RejectedOutputJson": "{\"Pattern\":\"UNKNOWN\",\"Signature\":\"WRONG|SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PAST\",\"wrong\":\"[WRONG: semantic_tense - generated near miss for per-unit translation learning.]\"}"
+        },
+        {
+          "ExampleId": "P52-t02:executor",
+          "UnitId": "executor-ru_en",
+          "SemanticSignature": "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PAST",
+          "RejectedType": "tense",
+          "InputJson": "{\"SourceText\":\"\\u041E\\u043D \\u043F\\u0440\\u043E\\u0432\\u0435\\u0440\\u044F\\u0435\\u0442 \\u0444\\u0430\\u0439\\u043B\",\"SourceLang\":\"ru\",\"TopicDomain\":\"general\"}",
+          "ChosenOutputJson": "{\"Text\":\"He checks the file\",\"Confidence\":0.93,\"WordMappings\":[{\"SourceWord\":\"\\u041E\\u043D\",\"Concept\":\"UNKNOWN\",\"TargetWord\":\"He\"}],\"PhraseMappings\":null}",
+          "RejectedOutputJson": "{\"Text\":\"He checked the file\",\"Confidence\":0.31,\"WordMappings\":null,\"PhraseMappings\":null,\"wrong\":\"[WRONG: tense - generated near miss for per-unit translation learning.]\"}"
+        },
+        {
+          "ExampleId": "P52-t02:verifier",
+          "UnitId": "quality-verifier",
+          "SemanticSignature": "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PAST",
+          "RejectedType": "verifier_tense",
+          "InputJson": "{\"SourceText\":\"\\u041E\\u043D \\u043F\\u0440\\u043E\\u0432\\u0435\\u0440\\u044F\\u0435\\u0442 \\u0444\\u0430\\u0439\\u043B\",\"CandidateText\":\"He checked the file\"}",
+          "ChosenOutputJson": "{\"Score\":0.42,\"Issues\":[\"expected \\u0027He\\u0027 for translated quality marker\"],\"Pass\":false,\"CorrectionHint\":\"He checks the file\"}",
+          "RejectedOutputJson": "{\"Score\":0.91,\"Issues\":[],\"Pass\":true,\"CorrectionHint\":null,\"wrong\":\"[WRONG: verifier_tense - generated near miss for per-unit translation learning.]\"}"
+        }
+      ],
+      "LessonsAssigned": 6,
+      "LessonsPerformed": 6,
+      "TrainedUnitCount": 3,
+      "PromotedUnitIds": [
+        "executor-ru_en",
+        "quality-verifier",
+        "semantic-tokenizer"
+      ],
+      "StructuredIdentitiesAfter": 6,
+      "StateSha256Before": "93d8eeba7d962003e3df5219c7f040e6fc8b80555bbc4cf4928401a3938c09a1",
+      "StateSha256After": "c9787ab4695af3ac65261ce61315d85fb5197eb0a2a79572b48c64fb9957fbe7",
+      "StateChanged": true,
+      "KnnEntriesBefore": 0,
+      "KnnEntriesAfter": 6,
+      "PatternCorrectionsAfter": 2,
+      "SignatureCorrectionsAfter": 2,
+      "ExactSourceEntriesAfter": 2,
+      "VerifierMarkerRulesAfter": 0,
+      "KnnSignaturesAfter": [
+        "SOV|PRON|VERB|VERB|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC",
+        "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC",
+        "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PAST",
+        "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PRESENT"
+      ],
+      "PatternCorrectionSignaturesAfter": [
+        "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PAST",
+        "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PRESENT"
+      ],
+      "Answers": [
+        {
+          "RowId": "e1",
+          "Source": "Он проверил файл",
+          "Kind": "исходная строка",
+          "GoldTarget": "He checked the file",
+          "GoldTense": "PAST",
+          "Text": "He checked the file",
+          "AdapterId": "executor-ru_en-exact-source",
+          "Verdict": "TRANSLATED",
+          "Confidence": 0.99,
+          "AnswerTense": "PAST",
+          "ExactCorrect": true,
+          "TenseCorrect": true,
+          "Outcome": "верно"
+        },
+        {
+          "RowId": "e2",
+          "Source": "Он проверяет файл",
+          "Kind": "исходная строка",
+          "GoldTarget": "He checks the file",
+          "GoldTense": "PRESENT",
+          "Text": "He checks the file",
+          "AdapterId": "executor-ru_en-exact-source",
+          "Verdict": "TRANSLATED",
+          "Confidence": 0.99,
+          "AnswerTense": "PRESENT",
+          "ExactCorrect": true,
+          "TenseCorrect": true,
+          "Outcome": "верно"
+        },
+        {
+          "RowId": "e3",
+          "Source": "Он проверил файл.",
+          "Kind": "вариант с точкой",
+          "GoldTarget": "He checked the file",
+          "GoldTense": "PAST",
+          "Text": "He checked the file",
+          "AdapterId": "executor-ru_en-exact-source",
+          "Verdict": "TRANSLATED",
+          "Confidence": 0.99,
+          "AnswerTense": "PAST",
+          "ExactCorrect": true,
+          "TenseCorrect": true,
+          "Outcome": "верно"
+        },
+        {
+          "RowId": "e4",
+          "Source": "Он проверяет файл.",
+          "Kind": "вариант с точкой",
+          "GoldTarget": "He checks the file",
+          "GoldTense": "PRESENT",
+          "Text": "He checks the file",
+          "AdapterId": "executor-ru_en-exact-source",
+          "Verdict": "TRANSLATED",
+          "Confidence": 0.99,
+          "AnswerTense": "PRESENT",
+          "ExactCorrect": true,
+          "TenseCorrect": true,
+          "Outcome": "верно"
+        }
+      ],
+      "Readbacks": [
+        {
+          "Source": "Он проверил файл",
+          "Pattern": "SOV",
+          "Signature": "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PRESENT",
+          "PrefixSignature": "SOV",
+          "StructureSignature": "SOV|PRON|VERB|VERB",
+          "RuleTags": [
+            "RU:SUBJECT:MASC",
+            "RU:TENSE:PAST",
+            "RU:VERB_GENDER:MASC",
+            "RU:AGREEMENT:SUBJECT_MASC_PAST_MASC"
+          ],
+          "Tokens": [
+            "Он/он/PRON/SUBJECT/UNKNOWN",
+            "проверил/провер/VERB/VERB/UNKNOWN",
+            "файл/фай/VERB/VERB/UNKNOWN"
+          ]
+        },
+        {
+          "Source": "Он проверяет файл",
+          "Pattern": "SOV",
+          "Signature": "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PAST",
+          "PrefixSignature": "SOV",
+          "StructureSignature": "SOV|PRON|VERB|VERB",
+          "RuleTags": [
+            "RU:SUBJECT:MASC",
+            "RU:TENSE:PAST",
+            "RU:VERB_GENDER:MASC",
+            "RU:AGREEMENT:SUBJECT_MASC_PAST_MASC"
+          ],
+          "Tokens": [
+            "Он/он/PRON/SUBJECT/UNKNOWN",
+            "проверяет/проверя/VERB/VERB/UNKNOWN",
+            "файл/фай/VERB/VERB/UNKNOWN"
+          ]
+        }
+      ],
+      "Probes": [
+        {
+          "RowId": "e1",
+          "QuerySignature": "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC",
+          "QueryPrefixSignature": "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC",
+          "QueryStructureSignature": "SOV|PRON|VERB|VERB|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC",
+          "FullSignatureBucketHit": false,
+          "FullSignatureTargets": [],
+          "PrefixBucketHit": true,
+          "PrefixTargets": [
+            "He checked the file",
+            "He checks the file"
+          ],
+          "StructureBucketHit": true,
+          "StructureTargets": [
+            "He checked the file",
+            "He checks the file"
+          ],
+          "PatternCorrectionHit": false
+        },
+        {
+          "RowId": "e2",
+          "QuerySignature": "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC",
+          "QueryPrefixSignature": "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC",
+          "QueryStructureSignature": "SOV|PRON|VERB|VERB|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC",
+          "FullSignatureBucketHit": false,
+          "FullSignatureTargets": [],
+          "PrefixBucketHit": true,
+          "PrefixTargets": [
+            "He checked the file",
+            "He checks the file"
+          ],
+          "StructureBucketHit": true,
+          "StructureTargets": [
+            "He checked the file",
+            "He checks the file"
+          ],
+          "PatternCorrectionHit": false
+        },
+        {
+          "RowId": "e3",
+          "QuerySignature": "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC",
+          "QueryPrefixSignature": "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC",
+          "QueryStructureSignature": "SOV|PRON|VERB|VERB|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC",
+          "FullSignatureBucketHit": false,
+          "FullSignatureTargets": [],
+          "PrefixBucketHit": true,
+          "PrefixTargets": [
+            "He checked the file",
+            "He checks the file"
+          ],
+          "StructureBucketHit": true,
+          "StructureTargets": [
+            "He checked the file",
+            "He checks the file"
+          ],
+          "PatternCorrectionHit": false
+        },
+        {
+          "RowId": "e4",
+          "QuerySignature": "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST",
+          "QueryPrefixSignature": "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST",
+          "QueryStructureSignature": "SOV|PRON|VERB|VERB|RU:SUBJECT:MASC|RU:TENSE:PAST",
+          "FullSignatureBucketHit": false,
+          "FullSignatureTargets": [],
+          "PrefixBucketHit": false,
+          "PrefixTargets": [],
+          "StructureBucketHit": false,
+          "StructureTargets": [],
+          "PatternCorrectionHit": false
+        }
+      ],
+      "AddressLabels": [
+        {
+          "PairId": "P52-t01",
+          "TrueTense": "PAST",
+          "StoredSignature": "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PRESENT",
+          "AppendedRuleTag": "RULE:TENSE_PRESENT",
+          "LabelMatchesTrueTense": false
+        },
+        {
+          "PairId": "P52-t02",
+          "TrueTense": "PRESENT",
+          "StoredSignature": "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PAST",
+          "AppendedRuleTag": "RULE:TENSE_PAST",
+          "LabelMatchesTrueTense": false
+        }
+      ],
+      "TrainMs": 18,
+      "AnswerMs": 0,
+      "AllocatedBytes": 501872
+    }
+  ],
+  "batch_json": {
+    "a_product": "{\"BatchId\":\"p52-primary-01\",\"DomainTag\":\"TranslationDomain\",\"Examples\":[{\"ExampleId\":\"P52-t01:semantic\",\"UnitId\":\"semantic-tokenizer\",\"FlowId\":\"translation-routing-flow\",\"InputJson\":\"{\\\"RawText\\\":\\\"\\\\u041E\\\\u043D \\\\u043F\\\\u0440\\\\u043E\\\\u0432\\\\u0435\\\\u0440\\\\u0438\\\\u043B \\\\u0444\\\\u0430\\\\u0439\\\\u043B\\\",\\\"SourceLang\\\":\\\"ru\\\"}\",\"ChosenOutputJson\":\"{\\\"Pattern\\\":\\\"SOV\\\",\\\"Signature\\\":\\\"SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PRESENT\\\"}\",\"RejectedOutputJson\":\"{\\\"Pattern\\\":\\\"UNKNOWN\\\",\\\"Signature\\\":\\\"WRONG|SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PRESENT\\\",\\\"wrong\\\":\\\"[WRONG: semantic_tense - generated near miss for per-unit translation learning.]\\\"}\",\"RejectedType\":\"semantic_tense\",\"SemanticSignature\":\"SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PRESENT\",\"SourceId\":\"simulation\",\"HeldOut\":false},{\"ExampleId\":\"P52-t01:executor\",\"UnitId\":\"executor-ru_en\",\"FlowId\":\"translation-routing-flow\",\"InputJson\":\"{\\\"SourceText\\\":\\\"\\\\u041E\\\\u043D \\\\u043F\\\\u0440\\\\u043E\\\\u0432\\\\u0435\\\\u0440\\\\u0438\\\\u043B \\\\u0444\\\\u0430\\\\u0439\\\\u043B\\\",\\\"SourceLang\\\":\\\"ru\\\",\\\"TopicDomain\\\":\\\"general\\\"}\",\"ChosenOutputJson\":\"{\\\"Text\\\":\\\"He checked the file\\\",\\\"Confidence\\\":0.93,\\\"WordMappings\\\":[{\\\"SourceWord\\\":\\\"\\\\u041E\\\\u043D\\\",\\\"Concept\\\":\\\"UNKNOWN\\\",\\\"TargetWord\\\":\\\"He\\\"}],\\\"PhraseMappings\\\":null}\",\"RejectedOutputJson\":\"{\\\"Text\\\":\\\"He checks the file\\\",\\\"Confidence\\\":0.31,\\\"WordMappings\\\":null,\\\"PhraseMappings\\\":null,\\\"wrong\\\":\\\"[WRONG: tense - generated near miss for per-unit translation learning.]\\\"}\",\"RejectedType\":\"tense\",\"SemanticSignature\":\"SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PRESENT\",\"SourceId\":\"simulation\",\"HeldOut\":false},{\"ExampleId\":\"P52-t01:verifier\",\"UnitId\":\"quality-verifier\",\"FlowId\":\"translation-routing-flow\",\"InputJson\":\"{\\\"SourceText\\\":\\\"\\\\u041E\\\\u043D \\\\u043F\\\\u0440\\\\u043E\\\\u0432\\\\u0435\\\\u0440\\\\u0438\\\\u043B \\\\u0444\\\\u0430\\\\u0439\\\\u043B\\\",\\\"CandidateText\\\":\\\"He checks the file\\\"}\",\"ChosenOutputJson\":\"{\\\"Score\\\":0.42,\\\"Issues\\\":[\\\"expected \\\\u0027He\\\\u0027 for translated quality marker\\\"],\\\"Pass\\\":false,\\\"CorrectionHint\\\":\\\"He checked the file\\\"}\",\"RejectedOutputJson\":\"{\\\"Score\\\":0.91,\\\"Issues\\\":[],\\\"Pass\\\":true,\\\"CorrectionHint\\\":null,\\\"wrong\\\":\\\"[WRONG: verifier_tense - generated near miss for per-unit translation learning.]\\\"}\",\"RejectedType\":\"verifier_tense\",\"SemanticSignature\":\"SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PRESENT\",\"SourceId\":\"simulation\",\"HeldOut\":false},{\"ExampleId\":\"P52-t02:semantic\",\"UnitId\":\"semantic-tokenizer\",\"FlowId\":\"translation-routing-flow\",\"InputJson\":\"{\\\"RawText\\\":\\\"\\\\u041E\\\\u043D \\\\u043F\\\\u0440\\\\u043E\\\\u0432\\\\u0435\\\\u0440\\\\u044F\\\\u0435\\\\u0442 \\\\u0444\\\\u0430\\\\u0439\\\\u043B\\\",\\\"SourceLang\\\":\\\"ru\\\"}\",\"ChosenOutputJson\":\"{\\\"Pattern\\\":\\\"SOV\\\",\\\"Signature\\\":\\\"SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PAST\\\"}\",\"RejectedOutputJson\":\"{\\\"Pattern\\\":\\\"UNKNOWN\\\",\\\"Signature\\\":\\\"WRONG|SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PAST\\\",\\\"wrong\\\":\\\"[WRONG: semantic_tense - generated near miss for per-unit translation learning.]\\\"}\",\"RejectedType\":\"semantic_tense\",\"SemanticSignature\":\"SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PAST\",\"SourceId\":\"simulation\",\"HeldOut\":false},{\"ExampleId\":\"P52-t02:executor\",\"UnitId\":\"executor-ru_en\",\"FlowId\":\"translation-routing-flow\",\"InputJson\":\"{\\\"SourceText\\\":\\\"\\\\u041E\\\\u043D \\\\u043F\\\\u0440\\\\u043E\\\\u0432\\\\u0435\\\\u0440\\\\u044F\\\\u0435\\\\u0442 \\\\u0444\\\\u0430\\\\u0439\\\\u043B\\\",\\\"SourceLang\\\":\\\"ru\\\",\\\"TopicDomain\\\":\\\"general\\\"}\",\"ChosenOutputJson\":\"{\\\"Text\\\":\\\"He checks the file\\\",\\\"Confidence\\\":0.93,\\\"WordMappings\\\":[{\\\"SourceWord\\\":\\\"\\\\u041E\\\\u043D\\\",\\\"Concept\\\":\\\"UNKNOWN\\\",\\\"TargetWord\\\":\\\"He\\\"}],\\\"PhraseMappings\\\":null}\",\"RejectedOutputJson\":\"{\\\"Text\\\":\\\"He checked the file\\\",\\\"Confidence\\\":0.31,\\\"WordMappings\\\":null,\\\"PhraseMappings\\\":null,\\\"wrong\\\":\\\"[WRONG: tense - generated near miss for per-unit translation learning.]\\\"}\",\"RejectedType\":\"tense\",\"SemanticSignature\":\"SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PAST\",\"SourceId\":\"simulation\",\"HeldOut\":false},{\"ExampleId\":\"P52-t02:verifier\",\"UnitId\":\"quality-verifier\",\"FlowId\":\"translation-routing-flow\",\"InputJson\":\"{\\\"SourceText\\\":\\\"\\\\u041E\\\\u043D \\\\u043F\\\\u0440\\\\u043E\\\\u0432\\\\u0435\\\\u0440\\\\u044F\\\\u0435\\\\u0442 \\\\u0444\\\\u0430\\\\u0439\\\\u043B\\\",\\\"CandidateText\\\":\\\"He checked the file\\\"}\",\"ChosenOutputJson\":\"{\\\"Score\\\":0.42,\\\"Issues\\\":[\\\"expected \\\\u0027He\\\\u0027 for translated quality marker\\\"],\\\"Pass\\\":false,\\\"CorrectionHint\\\":\\\"He checks the file\\\"}\",\"RejectedOutputJson\":\"{\\\"Score\\\":0.91,\\\"Issues\\\":[],\\\"Pass\\\":true,\\\"CorrectionHint\\\":null,\\\"wrong\\\":\\\"[WRONG: verifier_tense - generated near miss for per-unit translation learning.]\\\"}\",\"RejectedType\":\"verifier_tense\",\"SemanticSignature\":\"SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PAST\",\"SourceId\":\"simulation\",\"HeldOut\":false}],\"SourceIds\":[\"simulation\"]}",
+    "b_verified": "{\"BatchId\":\"p52-primary-01\",\"DomainTag\":\"TranslationDomain\",\"Examples\":[{\"ExampleId\":\"P52-t01:semantic\",\"UnitId\":\"semantic-tokenizer\",\"FlowId\":\"translation-routing-flow\",\"InputJson\":\"{\\\"RawText\\\":\\\"\\\\u041E\\\\u043D \\\\u043F\\\\u0440\\\\u043E\\\\u0432\\\\u0435\\\\u0440\\\\u0438\\\\u043B \\\\u0444\\\\u0430\\\\u0439\\\\u043B\\\",\\\"SourceLang\\\":\\\"ru\\\"}\",\"ChosenOutputJson\":\"{\\\"Pattern\\\":\\\"SOV\\\",\\\"Signature\\\":\\\"SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PAST\\\"}\",\"RejectedOutputJson\":\"{\\\"Pattern\\\":\\\"UNKNOWN\\\",\\\"Signature\\\":\\\"WRONG|SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PAST\\\",\\\"wrong\\\":\\\"[WRONG: semantic_tense - generated near miss for per-unit translation learning.]\\\"}\",\"RejectedType\":\"semantic_tense\",\"SemanticSignature\":\"SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PAST\",\"SourceId\":\"simulation\",\"HeldOut\":false},{\"ExampleId\":\"P52-t01:executor\",\"UnitId\":\"executor-ru_en\",\"FlowId\":\"translation-routing-flow\",\"InputJson\":\"{\\\"SourceText\\\":\\\"\\\\u041E\\\\u043D \\\\u043F\\\\u0440\\\\u043E\\\\u0432\\\\u0435\\\\u0440\\\\u0438\\\\u043B \\\\u0444\\\\u0430\\\\u0439\\\\u043B\\\",\\\"SourceLang\\\":\\\"ru\\\",\\\"TopicDomain\\\":\\\"general\\\"}\",\"ChosenOutputJson\":\"{\\\"Text\\\":\\\"He checked the file\\\",\\\"Confidence\\\":0.93,\\\"WordMappings\\\":[{\\\"SourceWord\\\":\\\"\\\\u041E\\\\u043D\\\",\\\"Concept\\\":\\\"UNKNOWN\\\",\\\"TargetWord\\\":\\\"He\\\"}],\\\"PhraseMappings\\\":null}\",\"RejectedOutputJson\":\"{\\\"Text\\\":\\\"He checks the file\\\",\\\"Confidence\\\":0.31,\\\"WordMappings\\\":null,\\\"PhraseMappings\\\":null,\\\"wrong\\\":\\\"[WRONG: tense - generated near miss for per-unit translation learning.]\\\"}\",\"RejectedType\":\"tense\",\"SemanticSignature\":\"SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PAST\",\"SourceId\":\"simulation\",\"HeldOut\":false},{\"ExampleId\":\"P52-t01:verifier\",\"UnitId\":\"quality-verifier\",\"FlowId\":\"translation-routing-flow\",\"InputJson\":\"{\\\"SourceText\\\":\\\"\\\\u041E\\\\u043D \\\\u043F\\\\u0440\\\\u043E\\\\u0432\\\\u0435\\\\u0440\\\\u0438\\\\u043B \\\\u0444\\\\u0430\\\\u0439\\\\u043B\\\",\\\"CandidateText\\\":\\\"He checks the file\\\"}\",\"ChosenOutputJson\":\"{\\\"Score\\\":0.42,\\\"Issues\\\":[\\\"expected \\\\u0027He\\\\u0027 for translated quality marker\\\"],\\\"Pass\\\":false,\\\"CorrectionHint\\\":\\\"He checked the file\\\"}\",\"RejectedOutputJson\":\"{\\\"Score\\\":0.91,\\\"Issues\\\":[],\\\"Pass\\\":true,\\\"CorrectionHint\\\":null,\\\"wrong\\\":\\\"[WRONG: verifier_tense - generated near miss for per-unit translation learning.]\\\"}\",\"RejectedType\":\"verifier_tense\",\"SemanticSignature\":\"SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PAST\",\"SourceId\":\"simulation\",\"HeldOut\":false},{\"ExampleId\":\"P52-t02:semantic\",\"UnitId\":\"semantic-tokenizer\",\"FlowId\":\"translation-routing-flow\",\"InputJson\":\"{\\\"RawText\\\":\\\"\\\\u041E\\\\u043D \\\\u043F\\\\u0440\\\\u043E\\\\u0432\\\\u0435\\\\u0440\\\\u044F\\\\u0435\\\\u0442 \\\\u0444\\\\u0430\\\\u0439\\\\u043B\\\",\\\"SourceLang\\\":\\\"ru\\\"}\",\"ChosenOutputJson\":\"{\\\"Pattern\\\":\\\"SOV\\\",\\\"Signature\\\":\\\"SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PRESENT\\\"}\",\"RejectedOutputJson\":\"{\\\"Pattern\\\":\\\"UNKNOWN\\\",\\\"Signature\\\":\\\"WRONG|SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PRESENT\\\",\\\"wrong\\\":\\\"[WRONG: semantic_tense - generated near miss for per-unit translation learning.]\\\"}\",\"RejectedType\":\"semantic_tense\",\"SemanticSignature\":\"SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PRESENT\",\"SourceId\":\"simulation\",\"HeldOut\":false},{\"ExampleId\":\"P52-t02:executor\",\"UnitId\":\"executor-ru_en\",\"FlowId\":\"translation-routing-flow\",\"InputJson\":\"{\\\"SourceText\\\":\\\"\\\\u041E\\\\u043D \\\\u043F\\\\u0440\\\\u043E\\\\u0432\\\\u0435\\\\u0440\\\\u044F\\\\u0435\\\\u0442 \\\\u0444\\\\u0430\\\\u0439\\\\u043B\\\",\\\"SourceLang\\\":\\\"ru\\\",\\\"TopicDomain\\\":\\\"general\\\"}\",\"ChosenOutputJson\":\"{\\\"Text\\\":\\\"He checks the file\\\",\\\"Confidence\\\":0.93,\\\"WordMappings\\\":[{\\\"SourceWord\\\":\\\"\\\\u041E\\\\u043D\\\",\\\"Concept\\\":\\\"UNKNOWN\\\",\\\"TargetWord\\\":\\\"He\\\"}],\\\"PhraseMappings\\\":null}\",\"RejectedOutputJson\":\"{\\\"Text\\\":\\\"He checked the file\\\",\\\"Confidence\\\":0.31,\\\"WordMappings\\\":null,\\\"PhraseMappings\\\":null,\\\"wrong\\\":\\\"[WRONG: tense - generated near miss for per-unit translation learning.]\\\"}\",\"RejectedType\":\"tense\",\"SemanticSignature\":\"SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PRESENT\",\"SourceId\":\"simulation\",\"HeldOut\":false},{\"ExampleId\":\"P52-t02:verifier\",\"UnitId\":\"quality-verifier\",\"FlowId\":\"translation-routing-flow\",\"InputJson\":\"{\\\"SourceText\\\":\\\"\\\\u041E\\\\u043D \\\\u043F\\\\u0440\\\\u043E\\\\u0432\\\\u0435\\\\u0440\\\\u044F\\\\u0435\\\\u0442 \\\\u0444\\\\u0430\\\\u0439\\\\u043B\\\",\\\"CandidateText\\\":\\\"He checked the file\\\"}\",\"ChosenOutputJson\":\"{\\\"Score\\\":0.42,\\\"Issues\\\":[\\\"expected \\\\u0027He\\\\u0027 for translated quality marker\\\"],\\\"Pass\\\":false,\\\"CorrectionHint\\\":\\\"He checks the file\\\"}\",\"RejectedOutputJson\":\"{\\\"Score\\\":0.91,\\\"Issues\\\":[],\\\"Pass\\\":true,\\\"CorrectionHint\\\":null,\\\"wrong\\\":\\\"[WRONG: verifier_tense - generated near miss for per-unit translation learning.]\\\"}\",\"RejectedType\":\"verifier_tense\",\"SemanticSignature\":\"SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PRESENT\",\"SourceId\":\"simulation\",\"HeldOut\":false}],\"SourceIds\":[\"simulation\"]}",
+    "copy_off": "{\"BatchId\":\"p52-primary-01\",\"DomainTag\":\"TranslationDomain\",\"Examples\":[{\"ExampleId\":\"P52-t01:semantic\",\"UnitId\":\"semantic-tokenizer\",\"FlowId\":\"translation-routing-flow\",\"InputJson\":\"{\\\"RawText\\\":\\\"\\\\u041E\\\\u043D \\\\u043F\\\\u0440\\\\u043E\\\\u0432\\\\u0435\\\\u0440\\\\u0438\\\\u043B \\\\u0444\\\\u0430\\\\u0439\\\\u043B\\\",\\\"SourceLang\\\":\\\"ru\\\"}\",\"ChosenOutputJson\":\"{\\\"Pattern\\\":\\\"SOV\\\",\\\"Signature\\\":\\\"SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PRESENT\\\"}\",\"RejectedOutputJson\":\"{\\\"Pattern\\\":\\\"UNKNOWN\\\",\\\"Signature\\\":\\\"WRONG|SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PRESENT\\\",\\\"wrong\\\":\\\"[WRONG: semantic_tense - generated near miss for per-unit translation learning.]\\\"}\",\"RejectedType\":\"semantic_tense\",\"SemanticSignature\":\"SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PRESENT\",\"SourceId\":\"simulation\",\"HeldOut\":false},{\"ExampleId\":\"P52-t01:executor\",\"UnitId\":\"executor-ru_en\",\"FlowId\":\"translation-routing-flow\",\"InputJson\":\"{\\\"SourceText\\\":\\\"\\\\u041E\\\\u043D \\\\u043F\\\\u0440\\\\u043E\\\\u0432\\\\u0435\\\\u0440\\\\u0438\\\\u043B \\\\u0444\\\\u0430\\\\u0439\\\\u043B\\\",\\\"SourceLang\\\":\\\"ru\\\",\\\"TopicDomain\\\":\\\"general\\\"}\",\"ChosenOutputJson\":\"{\\\"Text\\\":\\\"He checked the file\\\",\\\"Confidence\\\":0.93,\\\"WordMappings\\\":[{\\\"SourceWord\\\":\\\"\\\\u041E\\\\u043D\\\",\\\"Concept\\\":\\\"UNKNOWN\\\",\\\"TargetWord\\\":\\\"He\\\"}],\\\"PhraseMappings\\\":null}\",\"RejectedOutputJson\":\"{\\\"Text\\\":\\\"He checks the file\\\",\\\"Confidence\\\":0.31,\\\"WordMappings\\\":null,\\\"PhraseMappings\\\":null,\\\"wrong\\\":\\\"[WRONG: tense - generated near miss for per-unit translation learning.]\\\"}\",\"RejectedType\":\"tense\",\"SemanticSignature\":\"SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PRESENT\",\"SourceId\":\"simulation\",\"HeldOut\":false},{\"ExampleId\":\"P52-t01:verifier\",\"UnitId\":\"quality-verifier\",\"FlowId\":\"translation-routing-flow\",\"InputJson\":\"{\\\"SourceText\\\":\\\"\\\\u041E\\\\u043D \\\\u043F\\\\u0440\\\\u043E\\\\u0432\\\\u0435\\\\u0440\\\\u0438\\\\u043B \\\\u0444\\\\u0430\\\\u0439\\\\u043B\\\",\\\"CandidateText\\\":\\\"He checks the file\\\"}\",\"ChosenOutputJson\":\"{\\\"Score\\\":0.42,\\\"Issues\\\":[\\\"expected \\\\u0027He\\\\u0027 for translated quality marker\\\"],\\\"Pass\\\":false,\\\"CorrectionHint\\\":\\\"He checked the file\\\"}\",\"RejectedOutputJson\":\"{\\\"Score\\\":0.91,\\\"Issues\\\":[],\\\"Pass\\\":true,\\\"CorrectionHint\\\":null,\\\"wrong\\\":\\\"[WRONG: verifier_tense - generated near miss for per-unit translation learning.]\\\"}\",\"RejectedType\":\"verifier_tense\",\"SemanticSignature\":\"SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PRESENT\",\"SourceId\":\"simulation\",\"HeldOut\":false},{\"ExampleId\":\"P52-t02:semantic\",\"UnitId\":\"semantic-tokenizer\",\"FlowId\":\"translation-routing-flow\",\"InputJson\":\"{\\\"RawText\\\":\\\"\\\\u041E\\\\u043D \\\\u043F\\\\u0440\\\\u043E\\\\u0432\\\\u0435\\\\u0440\\\\u044F\\\\u0435\\\\u0442 \\\\u0444\\\\u0430\\\\u0439\\\\u043B\\\",\\\"SourceLang\\\":\\\"ru\\\"}\",\"ChosenOutputJson\":\"{\\\"Pattern\\\":\\\"SOV\\\",\\\"Signature\\\":\\\"SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PAST\\\"}\",\"RejectedOutputJson\":\"{\\\"Pattern\\\":\\\"UNKNOWN\\\",\\\"Signature\\\":\\\"WRONG|SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PAST\\\",\\\"wrong\\\":\\\"[WRONG: semantic_tense - generated near miss for per-unit translation learning.]\\\"}\",\"RejectedType\":\"semantic_tense\",\"SemanticSignature\":\"SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PAST\",\"SourceId\":\"simulation\",\"HeldOut\":false},{\"ExampleId\":\"P52-t02:executor\",\"UnitId\":\"executor-ru_en\",\"FlowId\":\"translation-routing-flow\",\"InputJson\":\"{\\\"SourceText\\\":\\\"\\\\u041E\\\\u043D \\\\u043F\\\\u0440\\\\u043E\\\\u0432\\\\u0435\\\\u0440\\\\u044F\\\\u0435\\\\u0442 \\\\u0444\\\\u0430\\\\u0439\\\\u043B\\\",\\\"SourceLang\\\":\\\"ru\\\",\\\"TopicDomain\\\":\\\"general\\\"}\",\"ChosenOutputJson\":\"{\\\"Text\\\":\\\"He checks the file\\\",\\\"Confidence\\\":0.93,\\\"WordMappings\\\":[{\\\"SourceWord\\\":\\\"\\\\u041E\\\\u043D\\\",\\\"Concept\\\":\\\"UNKNOWN\\\",\\\"TargetWord\\\":\\\"He\\\"}],\\\"PhraseMappings\\\":null}\",\"RejectedOutputJson\":\"{\\\"Text\\\":\\\"He checked the file\\\",\\\"Confidence\\\":0.31,\\\"WordMappings\\\":null,\\\"PhraseMappings\\\":null,\\\"wrong\\\":\\\"[WRONG: tense - generated near miss for per-unit translation learning.]\\\"}\",\"RejectedType\":\"tense\",\"SemanticSignature\":\"SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PAST\",\"SourceId\":\"simulation\",\"HeldOut\":false},{\"ExampleId\":\"P52-t02:verifier\",\"UnitId\":\"quality-verifier\",\"FlowId\":\"translation-routing-flow\",\"InputJson\":\"{\\\"SourceText\\\":\\\"\\\\u041E\\\\u043D \\\\u043F\\\\u0440\\\\u043E\\\\u0432\\\\u0435\\\\u0440\\\\u044F\\\\u0435\\\\u0442 \\\\u0444\\\\u0430\\\\u0439\\\\u043B\\\",\\\"CandidateText\\\":\\\"He checked the file\\\"}\",\"ChosenOutputJson\":\"{\\\"Score\\\":0.42,\\\"Issues\\\":[\\\"expected \\\\u0027He\\\\u0027 for translated quality marker\\\"],\\\"Pass\\\":false,\\\"CorrectionHint\\\":\\\"He checks the file\\\"}\",\"RejectedOutputJson\":\"{\\\"Score\\\":0.91,\\\"Issues\\\":[],\\\"Pass\\\":true,\\\"CorrectionHint\\\":null,\\\"wrong\\\":\\\"[WRONG: verifier_tense - generated near miss for per-unit translation learning.]\\\"}\",\"RejectedType\":\"verifier_tense\",\"SemanticSignature\":\"SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PAST\",\"SourceId\":\"simulation\",\"HeldOut\":false}],\"SourceIds\":[\"simulation\"]}",
+    "b_mutated": "{\"BatchId\":\"p52-primary-01\",\"DomainTag\":\"TranslationDomain\",\"Examples\":[{\"ExampleId\":\"P52-t01:semantic\",\"UnitId\":\"semantic-tokenizer\",\"FlowId\":\"translation-routing-flow\",\"InputJson\":\"{\\\"RawText\\\":\\\"\\\\u041E\\\\u043D \\\\u043F\\\\u0440\\\\u043E\\\\u0432\\\\u0435\\\\u0440\\\\u0438\\\\u043B \\\\u0444\\\\u0430\\\\u0439\\\\u043B\\\",\\\"SourceLang\\\":\\\"ru\\\"}\",\"ChosenOutputJson\":\"{\\\"Pattern\\\":\\\"SOV\\\",\\\"Signature\\\":\\\"SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PRESENT\\\"}\",\"RejectedOutputJson\":\"{\\\"Pattern\\\":\\\"UNKNOWN\\\",\\\"Signature\\\":\\\"WRONG|SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PRESENT\\\",\\\"wrong\\\":\\\"[WRONG: semantic_tense - generated near miss for per-unit translation learning.]\\\"}\",\"RejectedType\":\"semantic_tense\",\"SemanticSignature\":\"SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PRESENT\",\"SourceId\":\"simulation\",\"HeldOut\":false},{\"ExampleId\":\"P52-t01:executor\",\"UnitId\":\"executor-ru_en\",\"FlowId\":\"translation-routing-flow\",\"InputJson\":\"{\\\"SourceText\\\":\\\"\\\\u041E\\\\u043D \\\\u043F\\\\u0440\\\\u043E\\\\u0432\\\\u0435\\\\u0440\\\\u0438\\\\u043B \\\\u0444\\\\u0430\\\\u0439\\\\u043B\\\",\\\"SourceLang\\\":\\\"ru\\\",\\\"TopicDomain\\\":\\\"general\\\"}\",\"ChosenOutputJson\":\"{\\\"Text\\\":\\\"He checked the file\\\",\\\"Confidence\\\":0.93,\\\"WordMappings\\\":[{\\\"SourceWord\\\":\\\"\\\\u041E\\\\u043D\\\",\\\"Concept\\\":\\\"UNKNOWN\\\",\\\"TargetWord\\\":\\\"He\\\"}],\\\"PhraseMappings\\\":null}\",\"RejectedOutputJson\":\"{\\\"Text\\\":\\\"He checks the file\\\",\\\"Confidence\\\":0.31,\\\"WordMappings\\\":null,\\\"PhraseMappings\\\":null,\\\"wrong\\\":\\\"[WRONG: tense - generated near miss for per-unit translation learning.]\\\"}\",\"RejectedType\":\"tense\",\"SemanticSignature\":\"SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PRESENT\",\"SourceId\":\"simulation\",\"HeldOut\":false},{\"ExampleId\":\"P52-t01:verifier\",\"UnitId\":\"quality-verifier\",\"FlowId\":\"translation-routing-flow\",\"InputJson\":\"{\\\"SourceText\\\":\\\"\\\\u041E\\\\u043D \\\\u043F\\\\u0440\\\\u043E\\\\u0432\\\\u0435\\\\u0440\\\\u0438\\\\u043B \\\\u0444\\\\u0430\\\\u0439\\\\u043B\\\",\\\"CandidateText\\\":\\\"He checks the file\\\"}\",\"ChosenOutputJson\":\"{\\\"Score\\\":0.42,\\\"Issues\\\":[\\\"expected \\\\u0027He\\\\u0027 for translated quality marker\\\"],\\\"Pass\\\":false,\\\"CorrectionHint\\\":\\\"He checked the file\\\"}\",\"RejectedOutputJson\":\"{\\\"Score\\\":0.91,\\\"Issues\\\":[],\\\"Pass\\\":true,\\\"CorrectionHint\\\":null,\\\"wrong\\\":\\\"[WRONG: verifier_tense - generated near miss for per-unit translation learning.]\\\"}\",\"RejectedType\":\"verifier_tense\",\"SemanticSignature\":\"SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PRESENT\",\"SourceId\":\"simulation\",\"HeldOut\":false},{\"ExampleId\":\"P52-t02:semantic\",\"UnitId\":\"semantic-tokenizer\",\"FlowId\":\"translation-routing-flow\",\"InputJson\":\"{\\\"RawText\\\":\\\"\\\\u041E\\\\u043D \\\\u043F\\\\u0440\\\\u043E\\\\u0432\\\\u0435\\\\u0440\\\\u044F\\\\u0435\\\\u0442 \\\\u0444\\\\u0430\\\\u0439\\\\u043B\\\",\\\"SourceLang\\\":\\\"ru\\\"}\",\"ChosenOutputJson\":\"{\\\"Pattern\\\":\\\"SOV\\\",\\\"Signature\\\":\\\"SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PAST\\\"}\",\"RejectedOutputJson\":\"{\\\"Pattern\\\":\\\"UNKNOWN\\\",\\\"Signature\\\":\\\"WRONG|SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PAST\\\",\\\"wrong\\\":\\\"[WRONG: semantic_tense - generated near miss for per-unit translation learning.]\\\"}\",\"RejectedType\":\"semantic_tense\",\"SemanticSignature\":\"SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PAST\",\"SourceId\":\"simulation\",\"HeldOut\":false},{\"ExampleId\":\"P52-t02:executor\",\"UnitId\":\"executor-ru_en\",\"FlowId\":\"translation-routing-flow\",\"InputJson\":\"{\\\"SourceText\\\":\\\"\\\\u041E\\\\u043D \\\\u043F\\\\u0440\\\\u043E\\\\u0432\\\\u0435\\\\u0440\\\\u044F\\\\u0435\\\\u0442 \\\\u0444\\\\u0430\\\\u0439\\\\u043B\\\",\\\"SourceLang\\\":\\\"ru\\\",\\\"TopicDomain\\\":\\\"general\\\"}\",\"ChosenOutputJson\":\"{\\\"Text\\\":\\\"He checks the file\\\",\\\"Confidence\\\":0.93,\\\"WordMappings\\\":[{\\\"SourceWord\\\":\\\"\\\\u041E\\\\u043D\\\",\\\"Concept\\\":\\\"UNKNOWN\\\",\\\"TargetWord\\\":\\\"He\\\"}],\\\"PhraseMappings\\\":null}\",\"RejectedOutputJson\":\"{\\\"Text\\\":\\\"He checked the file\\\",\\\"Confidence\\\":0.31,\\\"WordMappings\\\":null,\\\"PhraseMappings\\\":null,\\\"wrong\\\":\\\"[WRONG: tense - generated near miss for per-unit translation learning.]\\\"}\",\"RejectedType\":\"tense\",\"SemanticSignature\":\"SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PAST\",\"SourceId\":\"simulation\",\"HeldOut\":false},{\"ExampleId\":\"P52-t02:verifier\",\"UnitId\":\"quality-verifier\",\"FlowId\":\"translation-routing-flow\",\"InputJson\":\"{\\\"SourceText\\\":\\\"\\\\u041E\\\\u043D \\\\u043F\\\\u0440\\\\u043E\\\\u0432\\\\u0435\\\\u0440\\\\u044F\\\\u0435\\\\u0442 \\\\u0444\\\\u0430\\\\u0439\\\\u043B\\\",\\\"CandidateText\\\":\\\"He checked the file\\\"}\",\"ChosenOutputJson\":\"{\\\"Score\\\":0.42,\\\"Issues\\\":[\\\"expected \\\\u0027He\\\\u0027 for translated quality marker\\\"],\\\"Pass\\\":false,\\\"CorrectionHint\\\":\\\"He checks the file\\\"}\",\"RejectedOutputJson\":\"{\\\"Score\\\":0.91,\\\"Issues\\\":[],\\\"Pass\\\":true,\\\"CorrectionHint\\\":null,\\\"wrong\\\":\\\"[WRONG: verifier_tense - generated near miss for per-unit translation learning.]\\\"}\",\"RejectedType\":\"verifier_tense\",\"SemanticSignature\":\"SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PAST\",\"SourceId\":\"simulation\",\"HeldOut\":false}],\"SourceIds\":[\"simulation\"]}"
+  },
+  "batch_sha256": {
+    "a_product": "f1be7ef7912d6f133a841af3582f5bb19a48f0ff2f3986e838d24a3ef2c1b194",
+    "b_verified": "7a229c2828399e7849f26eb4eec4146254ba527abb4ad88fab0a4520bdd893da",
+    "copy_off": "f1be7ef7912d6f133a841af3582f5bb19a48f0ff2f3986e838d24a3ef2c1b194",
+    "b_mutated": "f1be7ef7912d6f133a841af3582f5bb19a48f0ff2f3986e838d24a3ef2c1b194"
+  },
+  "copy_fidelity_batch_identical": true,
+  "mutation_equals_product_arm": true
+}

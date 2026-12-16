@@ -1,0 +1,872 @@
+{
+  "check": "P1401-rederive-changed-qv-values-from-saved-bytes",
+  "method": "Разбор сохранённых байтов по формату продукта (03.TransformerModel/LlmModel.cs, WriteKeyedCheckpoint) и побайтовое выравнивание против общего старта S0. Файлы не изменялись.",
+  "s0": {
+    "path": "experiments-v2/RP01-MICRO/_shared-learned-starts/h64-rms-row/v1/S0.weights.bin",
+    "size": 320620,
+    "structurally_required_size": 320620,
+    "size_is_structurally_complete": true,
+    "entries": 16,
+    "trailing_bytes": 0,
+    "total_floats": 79936,
+    "qv_adapter_entries": [
+      {
+        "key": "lora.block_0000.q_proj.lora_a",
+        "dims": [
+          4,
+          64
+        ],
+        "count": 256
+      },
+      {
+        "key": "lora.block_0000.q_proj.lora_b",
+        "dims": [
+          64,
+          4
+        ],
+        "count": 256
+      },
+      {
+        "key": "lora.block_0000.v_proj.lora_a",
+        "dims": [
+          4,
+          64
+        ],
+        "count": 256
+      },
+      {
+        "key": "lora.block_0000.v_proj.lora_b",
+        "dims": [
+          32,
+          4
+        ],
+        "count": 128
+      }
+    ],
+    "qv_adapter_total_values": 896
+  },
+  "files": [
+    {
+      "arm": "A",
+      "label": "policy-at-step-return",
+      "path": "experiments-v2/RP01-MICRO/P1401/results/attempt-0001/continuation-01/A/policy-at-step-return.weights.bin",
+      "size": 320618,
+      "size_vs_required": -2,
+      "cr_deletions_found": 2,
+      "cr_deletion_offsets_in_s0": [
+        36124,
+        56972
+      ],
+      "byte_value_differences_outside_deletions": 1827,
+      "difference_class": "CR_BEFORE_LF_DELETED",
+      "realigned_in_memory_size": 320620,
+      "realigned_matches_required": true,
+      "parsed_entries": 16,
+      "parsed_trailing_bytes": 0,
+      "entry_table_identical_to_s0": true,
+      "per_entry": [
+        {
+          "key": "base.token_embedding.weight",
+          "is_qv_adapter": false,
+          "values": 16384,
+          "changed": 0,
+          "max_abs_delta": 0
+        },
+        {
+          "key": "base.block_0.norm1.gamma",
+          "is_qv_adapter": false,
+          "values": 64,
+          "changed": 0,
+          "max_abs_delta": 0
+        },
+        {
+          "key": "base.block_0.attn.q_proj.weight",
+          "is_qv_adapter": false,
+          "values": 4096,
+          "changed": 0,
+          "max_abs_delta": 0
+        },
+        {
+          "key": "base.block_0.attn.k_proj.weight",
+          "is_qv_adapter": false,
+          "values": 2048,
+          "changed": 0,
+          "max_abs_delta": 0
+        },
+        {
+          "key": "base.block_0.attn.v_proj.weight",
+          "is_qv_adapter": false,
+          "values": 2048,
+          "changed": 0,
+          "max_abs_delta": 0
+        },
+        {
+          "key": "base.block_0.attn.o_proj.weight",
+          "is_qv_adapter": false,
+          "values": 4096,
+          "changed": 0,
+          "max_abs_delta": 0
+        },
+        {
+          "key": "base.block_0.norm2.gamma",
+          "is_qv_adapter": false,
+          "values": 64,
+          "changed": 0,
+          "max_abs_delta": 0
+        },
+        {
+          "key": "base.block_0.ffn.gate_proj.weight",
+          "is_qv_adapter": false,
+          "values": 11264,
+          "changed": 0,
+          "max_abs_delta": 0
+        },
+        {
+          "key": "base.block_0.ffn.up_proj.weight",
+          "is_qv_adapter": false,
+          "values": 11264,
+          "changed": 0,
+          "max_abs_delta": 0
+        },
+        {
+          "key": "base.block_0.ffn.down_proj.weight",
+          "is_qv_adapter": false,
+          "values": 11264,
+          "changed": 0,
+          "max_abs_delta": 0
+        },
+        {
+          "key": "base.final_norm.gamma",
+          "is_qv_adapter": false,
+          "values": 64,
+          "changed": 0,
+          "max_abs_delta": 0
+        },
+        {
+          "key": "base.lm_head.weight",
+          "is_qv_adapter": false,
+          "values": 16384,
+          "changed": 0,
+          "max_abs_delta": 0
+        },
+        {
+          "key": "lora.block_0000.q_proj.lora_a",
+          "is_qv_adapter": true,
+          "values": 256,
+          "changed": 256,
+          "max_abs_delta": 0.000010073184967041016
+        },
+        {
+          "key": "lora.block_0000.q_proj.lora_b",
+          "is_qv_adapter": true,
+          "values": 256,
+          "changed": 256,
+          "max_abs_delta": 0.000010028481483459473
+        },
+        {
+          "key": "lora.block_0000.v_proj.lora_a",
+          "is_qv_adapter": true,
+          "values": 256,
+          "changed": 256,
+          "max_abs_delta": 0.000010073184967041016
+        },
+        {
+          "key": "lora.block_0000.v_proj.lora_b",
+          "is_qv_adapter": true,
+          "values": 128,
+          "changed": 128,
+          "max_abs_delta": 0.000010028481483459473
+        }
+      ],
+      "changed_qv_adapter_values": 896,
+      "changed_frozen_base_values": 0,
+      "matches_row_claim_896": true,
+      "verdict": "ROW_CLAIM_896_REDERIVED"
+    },
+    {
+      "arm": "A",
+      "label": "policy-after",
+      "path": "experiments-v2/RP01-MICRO/P1401/results/attempt-0001/continuation-01/A/policy-after.weights.bin",
+      "size": 320618,
+      "size_vs_required": -2,
+      "cr_deletions_found": 2,
+      "cr_deletion_offsets_in_s0": [
+        36124,
+        56972
+      ],
+      "byte_value_differences_outside_deletions": 1827,
+      "difference_class": "CR_BEFORE_LF_DELETED",
+      "realigned_in_memory_size": 320620,
+      "realigned_matches_required": true,
+      "parsed_entries": 16,
+      "parsed_trailing_bytes": 0,
+      "entry_table_identical_to_s0": true,
+      "per_entry": [
+        {
+          "key": "base.token_embedding.weight",
+          "is_qv_adapter": false,
+          "values": 16384,
+          "changed": 0,
+          "max_abs_delta": 0
+        },
+        {
+          "key": "base.block_0.norm1.gamma",
+          "is_qv_adapter": false,
+          "values": 64,
+          "changed": 0,
+          "max_abs_delta": 0
+        },
+        {
+          "key": "base.block_0.attn.q_proj.weight",
+          "is_qv_adapter": false,
+          "values": 4096,
+          "changed": 0,
+          "max_abs_delta": 0
+        },
+        {
+          "key": "base.block_0.attn.k_proj.weight",
+          "is_qv_adapter": false,
+          "values": 2048,
+          "changed": 0,
+          "max_abs_delta": 0
+        },
+        {
+          "key": "base.block_0.attn.v_proj.weight",
+          "is_qv_adapter": false,
+          "values": 2048,
+          "changed": 0,
+          "max_abs_delta": 0
+        },
+        {
+          "key": "base.block_0.attn.o_proj.weight",
+          "is_qv_adapter": false,
+          "values": 4096,
+          "changed": 0,
+          "max_abs_delta": 0
+        },
+        {
+          "key": "base.block_0.norm2.gamma",
+          "is_qv_adapter": false,
+          "values": 64,
+          "changed": 0,
+          "max_abs_delta": 0
+        },
+        {
+          "key": "base.block_0.ffn.gate_proj.weight",
+          "is_qv_adapter": false,
+          "values": 11264,
+          "changed": 0,
+          "max_abs_delta": 0
+        },
+        {
+          "key": "base.block_0.ffn.up_proj.weight",
+          "is_qv_adapter": false,
+          "values": 11264,
+          "changed": 0,
+          "max_abs_delta": 0
+        },
+        {
+          "key": "base.block_0.ffn.down_proj.weight",
+          "is_qv_adapter": false,
+          "values": 11264,
+          "changed": 0,
+          "max_abs_delta": 0
+        },
+        {
+          "key": "base.final_norm.gamma",
+          "is_qv_adapter": false,
+          "values": 64,
+          "changed": 0,
+          "max_abs_delta": 0
+        },
+        {
+          "key": "base.lm_head.weight",
+          "is_qv_adapter": false,
+          "values": 16384,
+          "changed": 0,
+          "max_abs_delta": 0
+        },
+        {
+          "key": "lora.block_0000.q_proj.lora_a",
+          "is_qv_adapter": true,
+          "values": 256,
+          "changed": 256,
+          "max_abs_delta": 0.000010073184967041016
+        },
+        {
+          "key": "lora.block_0000.q_proj.lora_b",
+          "is_qv_adapter": true,
+          "values": 256,
+          "changed": 256,
+          "max_abs_delta": 0.000010028481483459473
+        },
+        {
+          "key": "lora.block_0000.v_proj.lora_a",
+          "is_qv_adapter": true,
+          "values": 256,
+          "changed": 256,
+          "max_abs_delta": 0.000010073184967041016
+        },
+        {
+          "key": "lora.block_0000.v_proj.lora_b",
+          "is_qv_adapter": true,
+          "values": 128,
+          "changed": 128,
+          "max_abs_delta": 0.000010028481483459473
+        }
+      ],
+      "changed_qv_adapter_values": 896,
+      "changed_frozen_base_values": 0,
+      "matches_row_claim_896": true,
+      "verdict": "ROW_CLAIM_896_REDERIVED"
+    },
+    {
+      "arm": "A",
+      "label": "checkpoint-step-1",
+      "path": "experiments-v2/RP01-MICRO/P1401/results/attempt-0001/continuation-01/A/checkpoints/dpo_policy_step_000001.bin",
+      "size": 320618,
+      "size_vs_required": -2,
+      "cr_deletions_found": 2,
+      "cr_deletion_offsets_in_s0": [
+        36124,
+        56972
+      ],
+      "byte_value_differences_outside_deletions": 1827,
+      "difference_class": "CR_BEFORE_LF_DELETED",
+      "realigned_in_memory_size": 320620,
+      "realigned_matches_required": true,
+      "parsed_entries": 16,
+      "parsed_trailing_bytes": 0,
+      "entry_table_identical_to_s0": true,
+      "per_entry": [
+        {
+          "key": "base.token_embedding.weight",
+          "is_qv_adapter": false,
+          "values": 16384,
+          "changed": 0,
+          "max_abs_delta": 0
+        },
+        {
+          "key": "base.block_0.norm1.gamma",
+          "is_qv_adapter": false,
+          "values": 64,
+          "changed": 0,
+          "max_abs_delta": 0
+        },
+        {
+          "key": "base.block_0.attn.q_proj.weight",
+          "is_qv_adapter": false,
+          "values": 4096,
+          "changed": 0,
+          "max_abs_delta": 0
+        },
+        {
+          "key": "base.block_0.attn.k_proj.weight",
+          "is_qv_adapter": false,
+          "values": 2048,
+          "changed": 0,
+          "max_abs_delta": 0
+        },
+        {
+          "key": "base.block_0.attn.v_proj.weight",
+          "is_qv_adapter": false,
+          "values": 2048,
+          "changed": 0,
+          "max_abs_delta": 0
+        },
+        {
+          "key": "base.block_0.attn.o_proj.weight",
+          "is_qv_adapter": false,
+          "values": 4096,
+          "changed": 0,
+          "max_abs_delta": 0
+        },
+        {
+          "key": "base.block_0.norm2.gamma",
+          "is_qv_adapter": false,
+          "values": 64,
+          "changed": 0,
+          "max_abs_delta": 0
+        },
+        {
+          "key": "base.block_0.ffn.gate_proj.weight",
+          "is_qv_adapter": false,
+          "values": 11264,
+          "changed": 0,
+          "max_abs_delta": 0
+        },
+        {
+          "key": "base.block_0.ffn.up_proj.weight",
+          "is_qv_adapter": false,
+          "values": 11264,
+          "changed": 0,
+          "max_abs_delta": 0
+        },
+        {
+          "key": "base.block_0.ffn.down_proj.weight",
+          "is_qv_adapter": false,
+          "values": 11264,
+          "changed": 0,
+          "max_abs_delta": 0
+        },
+        {
+          "key": "base.final_norm.gamma",
+          "is_qv_adapter": false,
+          "values": 64,
+          "changed": 0,
+          "max_abs_delta": 0
+        },
+        {
+          "key": "base.lm_head.weight",
+          "is_qv_adapter": false,
+          "values": 16384,
+          "changed": 0,
+          "max_abs_delta": 0
+        },
+        {
+          "key": "lora.block_0000.q_proj.lora_a",
+          "is_qv_adapter": true,
+          "values": 256,
+          "changed": 256,
+          "max_abs_delta": 0.000010073184967041016
+        },
+        {
+          "key": "lora.block_0000.q_proj.lora_b",
+          "is_qv_adapter": true,
+          "values": 256,
+          "changed": 256,
+          "max_abs_delta": 0.000010028481483459473
+        },
+        {
+          "key": "lora.block_0000.v_proj.lora_a",
+          "is_qv_adapter": true,
+          "values": 256,
+          "changed": 256,
+          "max_abs_delta": 0.000010073184967041016
+        },
+        {
+          "key": "lora.block_0000.v_proj.lora_b",
+          "is_qv_adapter": true,
+          "values": 128,
+          "changed": 128,
+          "max_abs_delta": 0.000010028481483459473
+        }
+      ],
+      "changed_qv_adapter_values": 896,
+      "changed_frozen_base_values": 0,
+      "matches_row_claim_896": true,
+      "verdict": "ROW_CLAIM_896_REDERIVED"
+    },
+    {
+      "arm": "B",
+      "label": "policy-at-step-return",
+      "path": "experiments-v2/RP01-MICRO/P1401/results/attempt-0001/continuation-01/B/policy-at-step-return.weights.bin",
+      "size": 320618,
+      "size_vs_required": -2,
+      "cr_deletions_found": 2,
+      "cr_deletion_offsets_in_s0": [
+        36124,
+        56972
+      ],
+      "byte_value_differences_outside_deletions": 1827,
+      "difference_class": "CR_BEFORE_LF_DELETED",
+      "realigned_in_memory_size": 320620,
+      "realigned_matches_required": true,
+      "parsed_entries": 16,
+      "parsed_trailing_bytes": 0,
+      "entry_table_identical_to_s0": true,
+      "per_entry": [
+        {
+          "key": "base.token_embedding.weight",
+          "is_qv_adapter": false,
+          "values": 16384,
+          "changed": 0,
+          "max_abs_delta": 0
+        },
+        {
+          "key": "base.block_0.norm1.gamma",
+          "is_qv_adapter": false,
+          "values": 64,
+          "changed": 0,
+          "max_abs_delta": 0
+        },
+        {
+          "key": "base.block_0.attn.q_proj.weight",
+          "is_qv_adapter": false,
+          "values": 4096,
+          "changed": 0,
+          "max_abs_delta": 0
+        },
+        {
+          "key": "base.block_0.attn.k_proj.weight",
+          "is_qv_adapter": false,
+          "values": 2048,
+          "changed": 0,
+          "max_abs_delta": 0
+        },
+        {
+          "key": "base.block_0.attn.v_proj.weight",
+          "is_qv_adapter": false,
+          "values": 2048,
+          "changed": 0,
+          "max_abs_delta": 0
+        },
+        {
+          "key": "base.block_0.attn.o_proj.weight",
+          "is_qv_adapter": false,
+          "values": 4096,
+          "changed": 0,
+          "max_abs_delta": 0
+        },
+        {
+          "key": "base.block_0.norm2.gamma",
+          "is_qv_adapter": false,
+          "values": 64,
+          "changed": 0,
+          "max_abs_delta": 0
+        },
+        {
+          "key": "base.block_0.ffn.gate_proj.weight",
+          "is_qv_adapter": false,
+          "values": 11264,
+          "changed": 0,
+          "max_abs_delta": 0
+        },
+        {
+          "key": "base.block_0.ffn.up_proj.weight",
+          "is_qv_adapter": false,
+          "values": 11264,
+          "changed": 0,
+          "max_abs_delta": 0
+        },
+        {
+          "key": "base.block_0.ffn.down_proj.weight",
+          "is_qv_adapter": false,
+          "values": 11264,
+          "changed": 0,
+          "max_abs_delta": 0
+        },
+        {
+          "key": "base.final_norm.gamma",
+          "is_qv_adapter": false,
+          "values": 64,
+          "changed": 0,
+          "max_abs_delta": 0
+        },
+        {
+          "key": "base.lm_head.weight",
+          "is_qv_adapter": false,
+          "values": 16384,
+          "changed": 0,
+          "max_abs_delta": 0
+        },
+        {
+          "key": "lora.block_0000.q_proj.lora_a",
+          "is_qv_adapter": true,
+          "values": 256,
+          "changed": 256,
+          "max_abs_delta": 0.000010073184967041016
+        },
+        {
+          "key": "lora.block_0000.q_proj.lora_b",
+          "is_qv_adapter": true,
+          "values": 256,
+          "changed": 256,
+          "max_abs_delta": 0.000010028481483459473
+        },
+        {
+          "key": "lora.block_0000.v_proj.lora_a",
+          "is_qv_adapter": true,
+          "values": 256,
+          "changed": 256,
+          "max_abs_delta": 0.000010073184967041016
+        },
+        {
+          "key": "lora.block_0000.v_proj.lora_b",
+          "is_qv_adapter": true,
+          "values": 128,
+          "changed": 128,
+          "max_abs_delta": 0.000010028481483459473
+        }
+      ],
+      "changed_qv_adapter_values": 896,
+      "changed_frozen_base_values": 0,
+      "matches_row_claim_896": true,
+      "verdict": "ROW_CLAIM_896_REDERIVED"
+    },
+    {
+      "arm": "B",
+      "label": "policy-after",
+      "path": "experiments-v2/RP01-MICRO/P1401/results/attempt-0001/continuation-01/B/policy-after.weights.bin",
+      "size": 320618,
+      "size_vs_required": -2,
+      "cr_deletions_found": 2,
+      "cr_deletion_offsets_in_s0": [
+        36124,
+        56972
+      ],
+      "byte_value_differences_outside_deletions": 1827,
+      "difference_class": "CR_BEFORE_LF_DELETED",
+      "realigned_in_memory_size": 320620,
+      "realigned_matches_required": true,
+      "parsed_entries": 16,
+      "parsed_trailing_bytes": 0,
+      "entry_table_identical_to_s0": true,
+      "per_entry": [
+        {
+          "key": "base.token_embedding.weight",
+          "is_qv_adapter": false,
+          "values": 16384,
+          "changed": 0,
+          "max_abs_delta": 0
+        },
+        {
+          "key": "base.block_0.norm1.gamma",
+          "is_qv_adapter": false,
+          "values": 64,
+          "changed": 0,
+          "max_abs_delta": 0
+        },
+        {
+          "key": "base.block_0.attn.q_proj.weight",
+          "is_qv_adapter": false,
+          "values": 4096,
+          "changed": 0,
+          "max_abs_delta": 0
+        },
+        {
+          "key": "base.block_0.attn.k_proj.weight",
+          "is_qv_adapter": false,
+          "values": 2048,
+          "changed": 0,
+          "max_abs_delta": 0
+        },
+        {
+          "key": "base.block_0.attn.v_proj.weight",
+          "is_qv_adapter": false,
+          "values": 2048,
+          "changed": 0,
+          "max_abs_delta": 0
+        },
+        {
+          "key": "base.block_0.attn.o_proj.weight",
+          "is_qv_adapter": false,
+          "values": 4096,
+          "changed": 0,
+          "max_abs_delta": 0
+        },
+        {
+          "key": "base.block_0.norm2.gamma",
+          "is_qv_adapter": false,
+          "values": 64,
+          "changed": 0,
+          "max_abs_delta": 0
+        },
+        {
+          "key": "base.block_0.ffn.gate_proj.weight",
+          "is_qv_adapter": false,
+          "values": 11264,
+          "changed": 0,
+          "max_abs_delta": 0
+        },
+        {
+          "key": "base.block_0.ffn.up_proj.weight",
+          "is_qv_adapter": false,
+          "values": 11264,
+          "changed": 0,
+          "max_abs_delta": 0
+        },
+        {
+          "key": "base.block_0.ffn.down_proj.weight",
+          "is_qv_adapter": false,
+          "values": 11264,
+          "changed": 0,
+          "max_abs_delta": 0
+        },
+        {
+          "key": "base.final_norm.gamma",
+          "is_qv_adapter": false,
+          "values": 64,
+          "changed": 0,
+          "max_abs_delta": 0
+        },
+        {
+          "key": "base.lm_head.weight",
+          "is_qv_adapter": false,
+          "values": 16384,
+          "changed": 0,
+          "max_abs_delta": 0
+        },
+        {
+          "key": "lora.block_0000.q_proj.lora_a",
+          "is_qv_adapter": true,
+          "values": 256,
+          "changed": 256,
+          "max_abs_delta": 0.000010073184967041016
+        },
+        {
+          "key": "lora.block_0000.q_proj.lora_b",
+          "is_qv_adapter": true,
+          "values": 256,
+          "changed": 256,
+          "max_abs_delta": 0.000010028481483459473
+        },
+        {
+          "key": "lora.block_0000.v_proj.lora_a",
+          "is_qv_adapter": true,
+          "values": 256,
+          "changed": 256,
+          "max_abs_delta": 0.000010073184967041016
+        },
+        {
+          "key": "lora.block_0000.v_proj.lora_b",
+          "is_qv_adapter": true,
+          "values": 128,
+          "changed": 128,
+          "max_abs_delta": 0.000010028481483459473
+        }
+      ],
+      "changed_qv_adapter_values": 896,
+      "changed_frozen_base_values": 0,
+      "matches_row_claim_896": true,
+      "verdict": "ROW_CLAIM_896_REDERIVED"
+    },
+    {
+      "arm": "B",
+      "label": "checkpoint-step-1",
+      "path": "experiments-v2/RP01-MICRO/P1401/results/attempt-0001/continuation-01/B/checkpoints/dpo_policy_step_000001.bin",
+      "size": 320618,
+      "size_vs_required": -2,
+      "cr_deletions_found": 2,
+      "cr_deletion_offsets_in_s0": [
+        36124,
+        56972
+      ],
+      "byte_value_differences_outside_deletions": 1827,
+      "difference_class": "CR_BEFORE_LF_DELETED",
+      "realigned_in_memory_size": 320620,
+      "realigned_matches_required": true,
+      "parsed_entries": 16,
+      "parsed_trailing_bytes": 0,
+      "entry_table_identical_to_s0": true,
+      "per_entry": [
+        {
+          "key": "base.token_embedding.weight",
+          "is_qv_adapter": false,
+          "values": 16384,
+          "changed": 0,
+          "max_abs_delta": 0
+        },
+        {
+          "key": "base.block_0.norm1.gamma",
+          "is_qv_adapter": false,
+          "values": 64,
+          "changed": 0,
+          "max_abs_delta": 0
+        },
+        {
+          "key": "base.block_0.attn.q_proj.weight",
+          "is_qv_adapter": false,
+          "values": 4096,
+          "changed": 0,
+          "max_abs_delta": 0
+        },
+        {
+          "key": "base.block_0.attn.k_proj.weight",
+          "is_qv_adapter": false,
+          "values": 2048,
+          "changed": 0,
+          "max_abs_delta": 0
+        },
+        {
+          "key": "base.block_0.attn.v_proj.weight",
+          "is_qv_adapter": false,
+          "values": 2048,
+          "changed": 0,
+          "max_abs_delta": 0
+        },
+        {
+          "key": "base.block_0.attn.o_proj.weight",
+          "is_qv_adapter": false,
+          "values": 4096,
+          "changed": 0,
+          "max_abs_delta": 0
+        },
+        {
+          "key": "base.block_0.norm2.gamma",
+          "is_qv_adapter": false,
+          "values": 64,
+          "changed": 0,
+          "max_abs_delta": 0
+        },
+        {
+          "key": "base.block_0.ffn.gate_proj.weight",
+          "is_qv_adapter": false,
+          "values": 11264,
+          "changed": 0,
+          "max_abs_delta": 0
+        },
+        {
+          "key": "base.block_0.ffn.up_proj.weight",
+          "is_qv_adapter": false,
+          "values": 11264,
+          "changed": 0,
+          "max_abs_delta": 0
+        },
+        {
+          "key": "base.block_0.ffn.down_proj.weight",
+          "is_qv_adapter": false,
+          "values": 11264,
+          "changed": 0,
+          "max_abs_delta": 0
+        },
+        {
+          "key": "base.final_norm.gamma",
+          "is_qv_adapter": false,
+          "values": 64,
+          "changed": 0,
+          "max_abs_delta": 0
+        },
+        {
+          "key": "base.lm_head.weight",
+          "is_qv_adapter": false,
+          "values": 16384,
+          "changed": 0,
+          "max_abs_delta": 0
+        },
+        {
+          "key": "lora.block_0000.q_proj.lora_a",
+          "is_qv_adapter": true,
+          "values": 256,
+          "changed": 256,
+          "max_abs_delta": 0.000010073184967041016
+        },
+        {
+          "key": "lora.block_0000.q_proj.lora_b",
+          "is_qv_adapter": true,
+          "values": 256,
+          "changed": 256,
+          "max_abs_delta": 0.000010028481483459473
+        },
+        {
+          "key": "lora.block_0000.v_proj.lora_a",
+          "is_qv_adapter": true,
+          "values": 256,
+          "changed": 256,
+          "max_abs_delta": 0.000010073184967041016
+        },
+        {
+          "key": "lora.block_0000.v_proj.lora_b",
+          "is_qv_adapter": true,
+          "values": 128,
+          "changed": 128,
+          "max_abs_delta": 0.000010028481483459473
+        }
+      ],
+      "changed_qv_adapter_values": 896,
+      "changed_frozen_base_values": 0,
+      "matches_row_claim_896": true,
+      "verdict": "ROW_CLAIM_896_REDERIVED"
+    }
+  ]
+}

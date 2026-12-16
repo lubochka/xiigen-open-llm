@@ -1,0 +1,226 @@
+{
+  "schema": "rp01-reviewed-sft-accepted-bundle-v1",
+  "role": "ImportedReviewedSftSnapshot",
+  "domain": "code-documentation",
+  "designPattern": "sft",
+  "modelId": "rp01-ingress-h16",
+  "modelVersion": "v1",
+  "acceptedOrdinal": 2,
+  "optimizerStep": 1000,
+  "historicalUpdates": 1000,
+  "localUpdates": 0,
+  "previousAccepted": {
+    "relativeManifestPath": "training-artifacts/models/code-documentation/sft/rp01-ingress-h16/v1/checkpoints/000001/manifest.json",
+    "manifestSha256": "b4b9e034b3bad3f84dc29f82a0e6cfc08bf1e405112100e107141e573721aa97",
+    "acceptedOrdinal": 1
+  },
+  "sourceTrainingParentUnknown": true,
+  "sourceTrainingParent": null,
+  "modelStateSha256": "db44f1a437653299b345dc83c85523aad1ba1c55d3285865fe92501e5e78e386",
+  "rngContinuity": "ResetAtAdoptionDropoutZero",
+  "modelConfig": {
+    "VocabSize": 256,
+    "ContextLen": 64,
+    "HiddenDim": 16,
+    "NumLayers": 1,
+    "NumHeads": 2,
+    "NumKvHeads": 1,
+    "FfnHiddenDim": 32,
+    "RopeTheta": 10000,
+    "RmsNormEps": 1E-05,
+    "HeadDim": 8,
+    "KvGroupSize": 2
+  },
+  "loraConfig": {
+    "rank": 2,
+    "alpha": 4,
+    "dropout": 0,
+    "targetModules": [
+      "q_proj",
+      "v_proj"
+    ]
+  },
+  "trainingConfig": {
+    "batchSize": 1,
+    "seqLen": 64,
+    "maxLr": 0.0003,
+    "minLr": 0.0003,
+    "warmupSteps": 0,
+    "totalSteps": 2000,
+    "gradAccumSteps": 1,
+    "gradClipNorm": 1,
+    "weightDecay": 0
+  },
+  "optimizerHyperparameters": {
+    "beta1": 0.9,
+    "beta2": 0.95,
+    "eps": 1E-08,
+    "weightDecay": 0
+  },
+  "parameterInventory": [
+    {
+      "key": "base.000000",
+      "dimensions": [
+        256,
+        16
+      ],
+      "length": 4096
+    },
+    {
+      "key": "base.000001",
+      "dimensions": [
+        16
+      ],
+      "length": 16
+    },
+    {
+      "key": "base.000002",
+      "dimensions": [
+        16,
+        16
+      ],
+      "length": 256
+    },
+    {
+      "key": "base.000003",
+      "dimensions": [
+        8,
+        16
+      ],
+      "length": 128
+    },
+    {
+      "key": "base.000004",
+      "dimensions": [
+        8,
+        16
+      ],
+      "length": 128
+    },
+    {
+      "key": "base.000005",
+      "dimensions": [
+        16,
+        16
+      ],
+      "length": 256
+    },
+    {
+      "key": "base.000006",
+      "dimensions": [
+        16
+      ],
+      "length": 16
+    },
+    {
+      "key": "base.000007",
+      "dimensions": [
+        32,
+        16
+      ],
+      "length": 512
+    },
+    {
+      "key": "base.000008",
+      "dimensions": [
+        32,
+        16
+      ],
+      "length": 512
+    },
+    {
+      "key": "base.000009",
+      "dimensions": [
+        16,
+        32
+      ],
+      "length": 512
+    },
+    {
+      "key": "base.000010",
+      "dimensions": [
+        16
+      ],
+      "length": 16
+    },
+    {
+      "key": "base.000011",
+      "dimensions": [
+        256,
+        16
+      ],
+      "length": 4096
+    },
+    {
+      "key": "lora.block_0000.q_proj.lora_a",
+      "dimensions": [
+        2,
+        16
+      ],
+      "length": 32
+    },
+    {
+      "key": "lora.block_0000.q_proj.lora_b",
+      "dimensions": [
+        16,
+        2
+      ],
+      "length": 32
+    },
+    {
+      "key": "lora.block_0000.v_proj.lora_a",
+      "dimensions": [
+        2,
+        16
+      ],
+      "length": 32
+    },
+    {
+      "key": "lora.block_0000.v_proj.lora_b",
+      "dimensions": [
+        8,
+        2
+      ],
+      "length": 16
+    }
+  ],
+  "configHashes": {
+    "modelConfigSha256": "b00fffea180c355cd4b7db8f199220e18e80acfe9ed76a02a6e2b5ddeeddd131",
+    "loraConfigSha256": "ed72f096e1d2e091ae520daeb1985e669c045e286b62c23c32be392e7936e682",
+    "trainingConfigSha256": "9f512189e4d1483d9ff62a7c30d713a93df66135147935ec6854a25d12322c65",
+    "optimizerHyperparametersSha256": "965de5df833aa627ece572cc5d644e63a82e9fdaae110b303ae141cb42f2b551"
+  },
+  "payloads": [
+    {
+      "name": "weights.bin",
+      "byteLength": 43500,
+      "sha256": "ba8ec8c20250bc431da4bf9993ff22c508422cd7224b5c57cec33ce7b98c6e0e"
+    },
+    {
+      "name": "optimizer.bin",
+      "byteLength": 1112,
+      "sha256": "603cf13423f7c6ae5af073a4ea824f49009175b145ce551f6c1b5cf59b66842a"
+    },
+    {
+      "name": "tokenizer.json",
+      "byteLength": 3261,
+      "sha256": "3bba3bc0d53fb07a5de4d28839f14c2b296b8034de37e5d561b123a9dcf95bf4"
+    },
+    {
+      "name": "rng.json",
+      "byteLength": 765,
+      "sha256": "7f75acabdd1297985a227a6e154950ee1ac7a10bf6bb4252bca212e82e8cc5ad"
+    },
+    {
+      "name": "source-attempt.json",
+      "byteLength": 1160,
+      "sha256": "0ea0d02b9b1b6ebb0bf5974df50ec611ff65a68199f82aae71d12a16579a74f2"
+    }
+  ],
+  "provenance": {
+    "provenanceKind": "ReviewedHistoricalSftImport",
+    "sourceRoot": "C:\\Projects\\llm_mvp_core\\experiments-v2\\RP01-MICRO\\PA01\\repos\\B\\training-artifacts\\models\\code-documentation\\sft\\rp01-ingress-h16\\v1\\candidates\\import-restore-1000",
+    "donorWeightsSha256": "ba8ec8c20250bc431da4bf9993ff22c508422cd7224b5c57cec33ce7b98c6e0e",
+    "donorOptimizerSha256": "603cf13423f7c6ae5af073a4ea824f49009175b145ce551f6c1b5cf59b66842a"
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "experiment": "P108-PRIMARY-01",
+  "mode": "verify-saved",
+  "outcome": "COMPLETED_SUCCESS",
+  "exit_code": 0,
+  "reason": "приёмка измерителя по сохранённым квитанциям",
+  "pid": 21352,
+  "pid_start_time_utc": "2026-11-02T17:26:57.4016728Z",
+  "finished_utc": "2026-11-02T17:27:42.2190337Z",
+  "total_deadline_seconds": 1500,
+  "total_elapsed_seconds": 43.8466974,
+  "total_within_deadline": true,
+  "deadline_enforced": true,
+  "meaning": "COMPLETED_SUCCESS — этап дошёл до конца с кодом 0; FAILED_TERMINAL — дошёл до конца с ненулевым кодом; TIMEOUT_STAGE и TIMEOUT_TOTAL — исход прерван сроком и частичный результат сохранён до остановки дерева процессов; CONCURRENT_ENTRY_REFUSED — заявку удерживал другой процесс",
+  "stages": [
+    {
+      "stage": "сборка хозяина опыта",
+      "outcome": "COMPLETED_SUCCESS",
+      "exit_code": 0,
+      "seconds": 41.9002467,
+      "budget_seconds": 600.0,
+      "limited_by": "срок этапа",
+      "child": {
+        "pid": 4928,
+        "start_time_utc": "2026-11-02T17:26:58.4840292Z",
+        "file": "dotnet",
+        "arguments": "build C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/P10801/Experiment.csproj -c Release --nologo -v minimal"
+      },
+      "within_deadline": true,
+      "deadline_enforced": true,
+      "log": "build-1.stdout.log"
+    },
+    {
+      "stage": "приёмка измерителя по сохранённым квитанциям",
+      "outcome": "COMPLETED_SUCCESS",
+      "exit_code": 0,
+      "seconds": 1.5847276,
+      "budget_seconds": 900.0,
+      "limited_by": "срок этапа",
+      "child": {
+        "pid": 19048,
+        "start_time_utc": "2026-11-02T17:27:40.6191318Z",
+        "file": "dotnet",
+        "arguments": "exec C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/P10801/bin/Release/net9.0/P10801Experiment.dll --verify-saved C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/P10801/results/attempt-0001 C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/P10801/results/m06-repair-0001"
+      },
+      "within_deadline": true,
+      "deadline_enforced": true,
+      "log": "verify-saved.stdout.log"
+    }
+  ]
+}

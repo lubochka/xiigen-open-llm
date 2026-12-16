@@ -1,0 +1,45 @@
+{
+  "stage": "after",
+  "description": "Итог после настоящего обучения обоих плеч: что изменилось и чего не изменилось.",
+  "comparison": {
+    "learning_happened": true,
+    "cold_correct_of_4": 0,
+    "arm_A_consumer_correct_of_4": 4,
+    "arm_B_consumer_correct_of_4": 4,
+    "arm_A_component_correct_lesson": 2,
+    "arm_B_component_correct_lesson": 4,
+    "component_expected_cases": 4,
+    "negative_control": false,
+    "gained_cases": [
+      "память: q2 «null customerId42 without consent» — в A выбран P61-t01, в B P61-t02",
+      "память: q4 «null  customerId42  without  consent» — в A выбран P61-t01, в B P61-t02"
+    ],
+    "lost_cases": [],
+    "knn_reached_in_ordinary_path_A": 0,
+    "knn_reached_in_ordinary_path_B": 0
+  },
+  "budget": {
+    "planned_lessons": 4,
+    "actual_lessons": 4,
+    "planned_consumer_calls": 15,
+    "actual_consumer_calls": 15,
+    "planned_component_lookups": 10,
+    "actual_component_lookups": 10,
+    "planned_total_operations": 25,
+    "actual_total_operations": 29,
+    "outside_planned_budget": {
+      "tokenizations": 5,
+      "tokenizations_note": "Разбор каждой уникальной строки ровно один раз; это подготовка ключей, а не урок, вызов потребителя или измерительное обращение к памяти.",
+      "state_read_calls": 7,
+      "state_read_note": "Чтение ячеек памяти для сохранения состояния до/после. Не измерительные обращения: это сериализация состояния.",
+      "extra_producer_prefix_writes": 1,
+      "extra_producer_prefix_writes_note": "Плечо B: дописывание хвоста к префиксному ключу записи, которое продуктовый writer сам сделать не может."
+    },
+    "no_warmup": true,
+    "no_repeat_runs": true,
+    "no_reverse_order_run": true,
+    "no_facade_check": true
+  },
+  "arm_A_state_pairs_total": 6,
+  "arm_B_state_pairs_total": 7
+}

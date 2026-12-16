@@ -1,0 +1,42 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The owner of the SECOND attempt of experiment P48-PRIMARY-01, subcase P48.1.
+
+       Why a second attempt. The first attempt trained both arms completely (2400
+       updates each), but its saved state after the training is not numeric: 1971 and
+       1974 weights out of 2486 are "not a number". There was nothing left to distinguish by, and the training goal
+       stayed open. This attempt finds the step at which the state first
+       stopped being a number, corrects the cause in the backward pass and repeats
+       the assigned comparison so that the training takes place.
+
+       A separate project in a subdirectory is chosen deliberately: the parent
+       Experiment.csproj lists the files by name (EnableDefaultCompileItems
+       is switched off), so the appearance of this subdirectory does not change a single byte
+       of the first attempt and does not break its build. The file of the first attempt
+       ../src/WeightedProbeNetworkCopy.cs is compiled here WITHOUT CHANGES:
+       it is needed as the reference for proving the byte-for-byte match
+       of the "former order" with the published run.
+
+       This project does not change the product code, the product tests, the cards, the first attempt and other
+       experiments. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>P4801Attempt2</AssemblyName>
+    <RootNamespace>P4801Experiment</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <DebugType>portable</DebugType>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)Program.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)PreStepProbeNetwork.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)../src/WeightedProbeNetworkCopy.cs" />
+  </ItemGroup>
+
+</Project>

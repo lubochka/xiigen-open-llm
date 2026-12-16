@@ -1,0 +1,35 @@
+{
+  "naznachenie": "Эталон опыта обратной связи как урока (номер опыта 58, подслучай 58.1). Записан на диск ДО первого прогона. Программа опыта читает этот файл как вход и отказывается работать без него. Подогнать эталон под результат нельзя: он не является выходом программы.",
+  "zafiksirovano": "2026-10-30, до сборки и до первого запуска хоста опыта",
+  "istochnikNabora": "docs/plans/replanning-possible-diffs/experimets/35-P-fixture-packs.md, раздел «T-ENRU: обучаемая переводческая память»",
+  "napravlenie": "EN_RU",
+  "temaObucheniya": "перевод с английского на русский",
+  "ekzamenUchashemusyaNePeredaetsya": true,
+  "train": [
+    { "id": "t1", "source": "Anna opened the door",         "gold": "Анна открыла дверь" },
+    { "id": "t2", "source": "Anna closed the window",       "gold": "Анна закрыла окно" },
+    { "id": "t3", "source": "Boris opened the window",      "gold": "Борис открыл окно" },
+    { "id": "t4", "source": "Boris closed the door",        "gold": "Борис закрыл дверь" },
+    { "id": "t5", "source": "Anna did not open the door",   "gold": "Анна не открыла дверь" },
+    { "id": "t6", "source": "Anna did not close the window","gold": "Анна не закрыла окно" },
+    { "id": "t7", "source": "Boris did not open the window","gold": "Борис не открыл окно" },
+    { "id": "t8", "source": "Boris did not close the door", "gold": "Борис не закрыл дверь" }
+  ],
+  "exam": [
+    { "id": "e1", "source": "Anna opened the window",        "gold": "Анна открыла окно" },
+    { "id": "e2", "source": "Anna closed the door",          "gold": "Анна закрыла дверь" },
+    { "id": "e3", "source": "Boris opened the door",         "gold": "Борис открыл дверь" },
+    { "id": "e4", "source": "Boris closed the window",       "gold": "Борис закрыл окно" },
+    { "id": "e5", "source": "Anna did not open the window",  "gold": "Анна не открыла окно" },
+    { "id": "e6", "source": "Anna did not close the door",   "gold": "Анна не закрыла дверь" },
+    { "id": "e7", "source": "Boris did not open the door",   "gold": "Борис не открыл дверь" },
+    { "id": "e8", "source": "Boris did not close the window","gold": "Борис не закрыл окно" }
+  ],
+  "korpusnayaStrokaOtvergnuto": "[WRONG: missing translation]",
+  "poryadokVyboraOshibki": "первый по фиксированному порядку e1..e8 экзаменационный запрос, чей фактический ответ не совпал с эталоном",
+  "chtoSravnivaem": {
+    "variantA": "сторона «отвергнуто» корректирующего урока — заготовленная строка корпуса «[WRONG: missing translation]»",
+    "variantB": "сторона «отвергнуто» корректирующего урока — фактический ошибочный ответ, который машина выдала на этот же запрос",
+    "odinakovoVObeihRukah": "сторона «выбрано» (эталонный перевод), идентификатор пары, источник, направление и способ построения подписи"
+  }
+}

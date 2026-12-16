@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <AssemblyName>P7001</AssemblyName>
+    <RootNamespace>P7001</RootNamespace>
+    <!-- The isolated host of the experiment: warnings are not turned into errors. -->
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <NoWarn>CS0168;CS0219;CS8600;CS8602;CS8604</NoWarn>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The native product components named by passport P70-PRIMARY-01:
+         the common result envelope (00.Core), the vocabulary of word pieces (01.Tokenizer),
+         the index of approximate neighbours (06.VectorSearch) and the trainable
+         nearest-neighbour unit itself (21.AgentInfrastructure/Logical). -->
+    <ProjectReference Include="..\..\..\00.Core\Core.csproj" />
+    <ProjectReference Include="..\..\..\01.Tokenizer\Tokenizer.csproj" />
+    <ProjectReference Include="..\..\..\06.VectorSearch\VectorSearch.csproj" />
+    <ProjectReference Include="..\..\..\21.AgentInfrastructure\AgentInfrastructure.csproj" />
+  </ItemGroup>
+
+</Project>

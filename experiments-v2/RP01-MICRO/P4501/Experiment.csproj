@@ -1,0 +1,91 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The isolated owner of experiment P45-PRIMARY-01, subcase P45.1,
+       the check profile D04 "EN→RU".
+
+       The question in one sentence: does the rearrangement of the parts of an answer
+       that stands at the place where the translation machine composes the answer read the trained
+       translation memory, or does it work past it.
+
+       Two readers on the same eight exam rows and on
+       ONE AND THE SAME trained state:
+         A - the existing fallback rearrangement of the product
+             (ApplyE27Reorder: it swaps the adjacent "проверка" (check) and "null");
+         B - the rules of the historical rearranger E27 at the same place
+             of composing the answer; the pattern of the structure is taken ONLY from the native
+             parser of the translation machine.
+
+       What is taken FROM THE PRODUCT by a project reference and is NOT copied:
+         27.TranslationDomain - the translation machine as a whole: training
+           TrainStructuredBatchAsync → ExecutorUnit.TrainOnExample,
+           saving SaveCheckpointAsync, loading LoadCheckpointAsync,
+           the ordinary consumer GetOrchestratorAsync → the routing flow
+           → the direction adapter; the native parser
+           TranslationSemanticTokenizer and its shell
+           SemanticTokenizerUnit; the nearest-neighbour memory
+           TranslationKnnStore (the open AddPair and FindNearestCascade);
+           the quality checker QualityVerifierUnit; the regular fallback
+           adapter BootstrapTranslationAdapter; the flow
+           TranslationRoutingFlow.
+         35.ExperimentsV2 - the rules of arm B: ExperimentsV2.PatternReorderer
+           and ExperimentsV2.TaggedWord, that is, exactly the rules that
+           the historical experiment E27PatternReorderer executes.
+         12.SemanticCompiler - the numeric designations of the sentence structure
+           SemanticCompiler.PatternClassifier, which the same
+           historical rearranger uses.
+
+       What had to be copied narrowly and why:
+         the place where the answer is composed lives in
+         27.TranslationDomain/TranslationTrainedUnits.cs inside
+         ExecutorUnit as closed members (`private`/`private static`):
+         the rearrangement ApplyE27Reorder itself and the method Execute that
+         calls it. They cannot be called from outside, and one step cannot be substituted in them.
+         This experiment does NOT change the accessibility of the product members (contract 34
+         directly forbids it), so the place of composing the answer is repeated
+         by a narrow copy in Program.cs with a full header: the source, the date,
+         the fingerprint, what is carried over line by line and what is not carried over, with
+         the reason. The faithfulness of the copy is proved by a separate control beyond the
+         budget: the same copied path with the product rearrangement
+         must give exactly the same eight answers as the unchanged
+         product.
+
+       The card tells to create equal arms by exporting and importing
+       (ExportAsync/ImportAsync). The forty-second experiment measured that this pair
+       carries over 0 records of the trained memory out of 24 and 0 right answers out of 8
+       while returning a success. This is not measured again: the equal arms
+       are created here by the real pair SaveCheckpointAsync +
+       LoadCheckpointAsync, and the equality is proved by the match
+       of the fingerprints of the trained state.
+
+       The reverse translation direction RU→EN is NOT added to the set:
+       a direct ban of the card.
+
+       This experiment does not change the product code, the product tests, the former results and other
+       experiments. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>P4501Experiment</AssemblyName>
+    <RootNamespace>P4501Experiment</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <DebugType>portable</DebugType>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)Program.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The real product translation machine and all its trainable units. -->
+    <ProjectReference Include="C:/Projects/llm_mvp_core/27.TranslationDomain/27.TranslationDomain.csproj" />
+    <!-- The rules of the historical rearranger E27: this is arm B. -->
+    <ProjectReference Include="C:/Projects/llm_mvp_core/35.ExperimentsV2/ExperimentsV2.csproj" />
+    <!-- The numeric designations of the sentence structure for the historical rearranger. -->
+    <ProjectReference Include="C:/Projects/llm_mvp_core/12.SemanticCompiler/SemanticCompiler.csproj" />
+  </ItemGroup>
+
+</Project>

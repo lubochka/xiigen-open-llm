@@ -1,0 +1,66 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The isolated owner of experiment one hundred and twenty-four.                           -->
+  <!-- Passport: docs/plans/replanning-possible-diffs/experimets/cards/           -->
+  <!--          P124-p3-fixed-discriminator-contract.md,                         -->
+  <!--          the upper section "The current assignment to the executor - 3 November 2026"     -->
+  <!--          plus the section "P124-PRIMARY-01"; subcase P124.2                  -->
+  <!--          ("a change of the trained state after feedback,           -->
+  <!--          separately from adding a rule"), the check profile D02           -->
+  <!--          "C# structure and classification".                                  -->
+  <!--                                                                           -->
+  <!-- THE QUESTION OF THE EXPERIMENT IN HUMAN WORDS. The contract of a project requires a class  -->
+  <!-- to inherit a named base class. The historical separator knew only   -->
+  <!-- one name, BaseService, and it was hard-wired in advance. The new trainable neighbour        -->
+  <!-- memory block learns from two lessons about BaseService and then gets     -->
+  <!-- one feedback about another contract, ProjectService. The experiment measures exactly -->
+  <!-- one thing: does the answer of the trained memory change after this feedback,        -->
+  <!-- is the former law about BaseService kept, and is the memory sensitive to  -->
+  <!-- a wrong label in the same feedback.                                    -->
+  <!--                                                                           -->
+  <!-- WHY THIS IS A DIRECT CALL OF THE PRODUCT AND NOT A COPY. The passport names the teacher     -->
+  <!-- with the word "native" and gives its exact address:                                   -->
+  <!--   21.AgentInfrastructure/Logical/KnnLogicalUnit.cs::Train/ExecuteAsync     -->
+  <!-- Therefore the experiment owner references the live product project with a         -->
+  <!-- ProjectReference and calls its real methods. A copy of the source is not  -->
+  <!-- carried here: a direct call of the live product is stronger than a copy, and the passport     -->
+  <!-- directly admits it with the words «Новый learner — ... KnnLogicalUnit.cs::Train/» ("The new learner is ...")     -->
+  <!-- "ExecuteAsync". This experiment does not change the product code and the product tests          -->
+  <!-- by a single byte. The parsing of the C# source text goes through Roslyn, which -->
+  <!-- comes with the same product project (Microsoft.CodeAnalysis.CSharp).      -->
+  <!--                                                                           -->
+  <!-- A RELAXATION FOR EXPERIMENTAL CODE. The card permits the small experiment owner     -->
+  <!-- plain DTOs, throw/try-catch and its own log format; the product     -->
+  <!-- OperationResult envelope and a comment on every line are not required here.  -->
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>ContractDiscriminator</AssemblyName>
+    <RootNamespace>P12401Experiment</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <!-- The build takes exactly the named files: a random .cs from neighbouring directories -->
+    <!-- must not get into the experiment owner.                                      -->
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <DebugType>portable</DebugType>
+    <!-- The experiment sets the number format itself with the invariant culture, so            -->
+    <!-- the globalization of the runtime stays switched on and imposes nothing.          -->
+    <InvariantGlobalization>false</InvariantGlobalization>
+    <NoWarn>$(NoWarn);CS1591;CS0618</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)Program.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)src/ContractCoverageFlow.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The live trainable neighbour memory block: Train and ExecuteAsync are called     -->
+    <!-- directly from the product project, without a copy of the source. The same project    -->
+    <!-- brings Roslyn, with which the C# source text is parsed.                  -->
+    <ProjectReference Include="C:/Projects/llm_mvp_core/21.AgentInfrastructure/AgentInfrastructure.csproj" />
+  </ItemGroup>
+
+</Project>

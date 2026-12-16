@@ -1,0 +1,59 @@
+{
+  "mode": "identity-preserving native restore only",
+  "source_result": "C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/P0201/results/optimizer-handoff-repair-2026-10-28",
+  "donor_bundle": "C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/_shared-learned-starts/h64-rms-row/v1",
+  "TopologySha256": "96829954a8fec676965d4d845aafdee407dd75172e5093344a08f1028232f699",
+  "LoraConfigurationSha256": "5fd70f9b39b0e936eba429f9e922a1d1ca22e0470f0a3e0aa2d610d56bfc4ad1",
+  "inputs": [
+    {
+      "Name": "A400",
+      "Step": 400,
+      "Weights": "C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/P0201/results/optimizer-handoff-repair-2026-10-28/state-A400/weights.bin",
+      "Optimizer": "C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/P0201/results/optimizer-handoff-repair-2026-10-28/state-A400/optimizer.bin",
+      "Random": "C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/P0201/results/optimizer-handoff-repair-2026-10-28/state-A400/rng.json",
+      "NativeRandom": false,
+      "PaidParameterHash": "afc5e585a04d9473223f0b77ffc62cbb2061b9fba33e858eeb9be3432c8fbbaf"
+    },
+    {
+      "Name": "B404",
+      "Step": 404,
+      "Weights": "C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/P0201/results/optimizer-handoff-repair-2026-10-28/state-B404/weights.bin",
+      "Optimizer": "C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/P0201/results/optimizer-handoff-repair-2026-10-28/state-B404/optimizer.bin",
+      "Random": "C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/P0201/results/optimizer-handoff-repair-2026-10-28/state-B404/rng.json",
+      "NativeRandom": false,
+      "PaidParameterHash": "60f543d08c8a42af5e3a3aaf80c1b06b634f962962da92ca8c47fcb29fddb829"
+    },
+    {
+      "Name": "A404-final",
+      "Step": 404,
+      "Weights": "C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/P0201/results/optimizer-handoff-repair-2026-10-28/dpo-arm-A/dpo_policy_step_000404.bin",
+      "Optimizer": "C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/P0201/results/optimizer-handoff-repair-2026-10-28/dpo-arm-A/dpo_optimizer_step_000404.bin",
+      "Random": "C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/P0201/results/optimizer-handoff-repair-2026-10-28/dpo-arm-A/dpo_random_state_step_000404.bin",
+      "NativeRandom": true,
+      "PaidParameterHash": "715fd6c466f29b9a8def1cefb01c7463770aedd5c3019be945b976d590235caf"
+    },
+    {
+      "Name": "B408-final",
+      "Step": 408,
+      "Weights": "C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/P0201/results/optimizer-handoff-repair-2026-10-28/dpo-arm-B/dpo_policy_step_000408.bin",
+      "Optimizer": "C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/P0201/results/optimizer-handoff-repair-2026-10-28/dpo-arm-B/dpo_optimizer_step_000408.bin",
+      "Random": "C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/P0201/results/optimizer-handoff-repair-2026-10-28/dpo-arm-B/dpo_random_state_step_000408.bin",
+      "NativeRandom": true,
+      "PaidParameterHash": "f25d6fb8561575f0c5c6ee818cc00e026270e2076cba4d9c76939eb28e98e20c"
+    }
+  ],
+  "reference": "independent original S0 for each restore",
+  "call_chain": "RunIdentityRecovery -\u003E RestoreArmStateOnly -\u003E WithRestoredTrainer -\u003E native proof/factory/TryRestoreContinuationState -\u003E full readback -\u003E ReadbackOnly",
+  "excluded_calls": [
+    "Trainer.TrainStep",
+    "RunUpdates",
+    "DpoTrainer.StepVector",
+    "Forward",
+    "Backward",
+    "GenerateDetailed",
+    "scoring",
+    "optimizer update"
+  ],
+  "zero_call_evidence_kind": "source call-chain exclusion, not measured per-operation telemetry",
+  "command": "pwsh -NoProfile -File C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/P0201/Run-Experiment.ps1 -RecoverIdentity"
+}

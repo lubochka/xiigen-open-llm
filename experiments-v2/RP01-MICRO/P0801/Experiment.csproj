@@ -1,0 +1,49 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The isolated owner of experiment P08-PRIMARY-01, subcase P08.3:
+       the order of cutting off candidates when an answer is output.
+
+       One factor: how the two rules of cutting off candidates are combined:
+         arm A (the present product) - "keep the K most probable",
+                                      OTHERWISE "accumulate the total probability p";
+         arm B (a narrow copy)       - first K, then renormalisation,
+                                      then p on what remains.
+
+       Everything else is bitwise the same: the same trained state, the same
+       logits, the same temperature, the same K, the same p, the same random seed,
+       the same text splitter. The greedy output does not change and serves as a control.
+
+       The product code, the product tests and former results are not changed. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>P0801Experiment</AssemblyName>
+    <RootNamespace>P0801Experiment</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)Program.cs" />
+    <!-- The only place where the arms diverge: the sequential cut-offs. -->
+    <Compile Include="$(MSBuildThisFileDirectory)src/B/P0801SequentialTopKTopPSampler.cs" />
+    <!-- Restoring the list of candidates and probabilities for the raw evidence. -->
+    <Compile Include="$(MSBuildThisFileDirectory)src/P0801FilterDiagnostics.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- A seam to the closed product entries: an assembly made of one bridge file. -->
+    <ProjectReference Include="$(MSBuildThisFileDirectory)src/Libs/InferenceBridge/InferenceBridge.csproj" />
+    <!-- The real product projects that are executed in this experiment. -->
+    <ProjectReference Include="C:/Projects/llm_mvp_core/00.TensorCore/TensorCore.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/01.Tokenizer/Tokenizer.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/03.TransformerModel/TransformerModel.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/04.TrainingLoop/TrainingLoop.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/09.Inference/Inference.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/10.LoRA/LoRA.csproj" />
+  </ItemGroup>
+
+</Project>

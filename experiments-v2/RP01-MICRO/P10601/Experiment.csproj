@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>Experiment</AssemblyName>
+    <RootNamespace>P10601</RootNamespace>
+    <!-- An experimental owner: we do not turn warnings into errors, so that the build
+         fails only on a real compilation error. -->
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The translation domain is the mechanism under study. We take a reference to the project and not to
+         a library built earlier, so that the experiment works on the current sources
+         whose hashes are recorded in the passport. -->
+    <ProjectReference Include="..\..\..\27.TranslationDomain\27.TranslationDomain.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,187 @@
+{
+  "schema": "P11601-boundary-v1",
+  "cases": [
+    {
+      "case_name": "positive-filelocal",
+      "human_description": "честный журнал внутрифайлового плеча",
+      "expected_by_design": "LAWFUL",
+      "provenance_checker": {
+        "Verdict": "LAWFUL",
+        "CrossFileRows": 0,
+        "ValueMismatchRows": 0,
+        "HashMismatchFiles": 0,
+        "AdjacencyMismatchRows": 0,
+        "MultisetMismatchFiles": 0,
+        "Reasons": []
+      },
+      "degenerate_count_only_checker": {
+        "Verdict": "LAWFUL",
+        "Reasons": []
+      },
+      "degenerate_values_only_checker": {
+        "Verdict": "LAWFUL",
+        "Reasons": []
+      },
+      "blind_input_file": "raw/blind-boundary-input-positive-filelocal.json"
+    },
+    {
+      "case_name": "true-positive-concat",
+      "human_description": "честный журнал склеивающего плеча: в нём три настоящих межфайловых перехода",
+      "expected_by_design": "UNLAWFUL",
+      "provenance_checker": {
+        "Verdict": "UNLAWFUL",
+        "CrossFileRows": 3,
+        "ValueMismatchRows": 0,
+        "HashMismatchFiles": 0,
+        "AdjacencyMismatchRows": 0,
+        "MultisetMismatchFiles": 0,
+        "Reasons": [
+          "пара pair-03 (1→2) соединяет разные файлы: f1 позиция 3 → f2 позиция 0",
+          "пара pair-07 (3→0) соединяет разные файлы: f2 позиция 3 → f3 позиция 0",
+          "пара pair-11 (3→4) соединяет разные файлы: f3 позиция 3 → f4 позиция 0"
+        ]
+      },
+      "degenerate_count_only_checker": {
+        "Verdict": "LAWFUL",
+        "Reasons": []
+      },
+      "degenerate_values_only_checker": {
+        "Verdict": "UNLAWFUL",
+        "Reasons": [
+          "пара pair-03 имеет значение 1→2, которого нет среди законных значений набора",
+          "пара pair-11 имеет значение 3→4, которого нет среди законных значений набора"
+        ]
+      },
+      "blind_input_file": "raw/blind-boundary-input-true-positive-concat.json"
+    },
+    {
+      "case_name": "corrupt-cross-file-injected",
+      "human_description": "копия журнала: одна законная пара заменена переходом между первым и вторым файлом, общее число пар осталось 12",
+      "expected_by_design": "UNLAWFUL",
+      "provenance_checker": {
+        "Verdict": "UNLAWFUL",
+        "CrossFileRows": 1,
+        "ValueMismatchRows": 0,
+        "HashMismatchFiles": 0,
+        "AdjacencyMismatchRows": 0,
+        "MultisetMismatchFiles": 1,
+        "Reasons": [
+          "пара pair-06 (1→2) соединяет разные файлы: f1 позиция 3 → f2 позиция 0",
+          "набор внутрифайловых переходов файла f3 не совпадает с его последовательностью: ожидалось [0:0→3 1:3→0 2:0→3], получено [1:3→0 2:0→3]"
+        ]
+      },
+      "degenerate_count_only_checker": {
+        "Verdict": "LAWFUL",
+        "Reasons": []
+      },
+      "degenerate_values_only_checker": {
+        "Verdict": "UNLAWFUL",
+        "Reasons": [
+          "пара pair-06 имеет значение 1→2, которого нет среди законных значений набора"
+        ]
+      },
+      "blind_input_file": "raw/blind-boundary-input-corrupt-cross-file-injected.json"
+    },
+    {
+      "case_name": "corrupt-file-id-relabelled",
+      "human_description": "копия журнала: у одной строки переклеено имя файла, общее число пар не изменилось",
+      "expected_by_design": "UNLAWFUL",
+      "provenance_checker": {
+        "Verdict": "UNLAWFUL",
+        "CrossFileRows": 0,
+        "ValueMismatchRows": 1,
+        "HashMismatchFiles": 0,
+        "AdjacencyMismatchRows": 0,
+        "MultisetMismatchFiles": 2,
+        "Reasons": [
+          "пара pair-06: в файле f1 на позиции 1 стоит 1, а пара заявляет 3",
+          "набор внутрифайловых переходов файла f1 не совпадает с его последовательностью: ожидалось [0:0→1 1:1→0 2:0→1], получено [0:0→1 0:0→3 1:1→0 2:0→1]",
+          "набор внутрифайловых переходов файла f3 не совпадает с его последовательностью: ожидалось [0:0→3 1:3→0 2:0→3], получено [1:3→0 2:0→3]"
+        ]
+      },
+      "degenerate_count_only_checker": {
+        "Verdict": "LAWFUL",
+        "Reasons": []
+      },
+      "degenerate_values_only_checker": {
+        "Verdict": "LAWFUL",
+        "Reasons": []
+      },
+      "blind_input_file": "raw/blind-boundary-input-corrupt-file-id-relabelled.json"
+    },
+    {
+      "case_name": "corrupt-content-with-old-hash",
+      "human_description": "копия набора: содержимое четвёртого файла подменено, заявленный отпечаток оставлен старым",
+      "expected_by_design": "UNLAWFUL",
+      "provenance_checker": {
+        "Verdict": "UNLAWFUL",
+        "CrossFileRows": 0,
+        "ValueMismatchRows": 1,
+        "HashMismatchFiles": 1,
+        "AdjacencyMismatchRows": 0,
+        "MultisetMismatchFiles": 1,
+        "Reasons": [
+          "содержимое файла f4 не соответствует заявленному отпечатку: заявлен 861c8894869e…, пересчитан 9f1a583d2b72…",
+          "пара pair-11: в файле f4 на позиции 3 стоит 4, а пара заявляет 5",
+          "набор внутрифайловых переходов файла f4 не совпадает с его последовательностью: ожидалось [0:4→5 1:5→4 2:4→4], получено [0:4→5 1:5→4 2:4→5]"
+        ]
+      },
+      "degenerate_count_only_checker": {
+        "Verdict": "LAWFUL",
+        "Reasons": []
+      },
+      "degenerate_values_only_checker": {
+        "Verdict": "LAWFUL",
+        "Reasons": []
+      },
+      "blind_input_file": "raw/blind-boundary-input-corrupt-content-with-old-hash.json"
+    },
+    {
+      "case_name": "corrupt-token-moved-across-boundary",
+      "human_description": "копия набора: последний токен первого файла перенесён в начало второго; общее число токенов 16 и общее число внутрифайловых пар 12 сохранены",
+      "expected_by_design": "UNLAWFUL",
+      "provenance_checker": {
+        "Verdict": "UNLAWFUL",
+        "CrossFileRows": 0,
+        "ValueMismatchRows": 7,
+        "HashMismatchFiles": 2,
+        "AdjacencyMismatchRows": 0,
+        "MultisetMismatchFiles": 2,
+        "Reasons": [
+          "содержимое файла f1 не соответствует заявленному отпечатку: заявлен 5b4415d7f76d…, пересчитан 7773ecd0eb2f…",
+          "содержимое файла f2 не соответствует заявленному отпечатку: заявлен aae27dff1b15…, пересчитан 1bca78803504…",
+          "пара pair-02: в файле f1 на позиции 3 стоит -1, а пара заявляет 1",
+          "пара pair-03: в файле f2 на позиции 0 стоит 1, а пара заявляет 2",
+          "пара pair-03: в файле f2 на позиции 1 стоит 2, а пара заявляет 3",
+          "пара pair-04: в файле f2 на позиции 1 стоит 2, а пара заявляет 3",
+          "пара pair-04: в файле f2 на позиции 2 стоит 3, а пара заявляет 2",
+          "пара pair-05: в файле f2 на позиции 2 стоит 3, а пара заявляет 2",
+          "пара pair-05: в файле f2 на позиции 3 стоит 2, а пара заявляет 3",
+          "набор внутрифайловых переходов файла f1 не совпадает с его последовательностью: ожидалось [0:0→1 1:1→0], получено [0:0→1 1:1→0 2:0→1]",
+          "набор внутрифайловых переходов файла f2 не совпадает с его последовательностью: ожидалось [0:1→2 1:2→3 2:3→2 3:2→3], получено [0:2→3 1:3→2 2:2→3]"
+        ]
+      },
+      "degenerate_count_only_checker": {
+        "Verdict": "LAWFUL",
+        "Reasons": []
+      },
+      "degenerate_values_only_checker": {
+        "Verdict": "LAWFUL",
+        "Reasons": []
+      },
+      "blind_input_file": "raw/blind-boundary-input-corrupt-token-moved-across-boundary.json"
+    }
+  ],
+  "degeneracy_threshold": {
+    "count_only_accepted_corruptions": 4,
+    "values_only_accepted_corruptions": 3,
+    "values_only_accepts_honest_concatenated_arm": false,
+    "human_explanation": "первый уровень вырождения — проверка по одному общему числу пар: она принимает порчи, потому что число сохранено. Второй уровень — проверка только по значениям пар: на этом наборе переход 3→0 со шва между вторым и третьим файлом имеет то же ЗНАЧЕНИЕ, что законный переход внутри третьего файла, поэтому проверка по значениям его не видит. Улучшение приёмки на этих двух уровнях заявлять нельзя: оно получено только проверкой происхождения обоих концов."
+  },
+  "arm_cross_file_counts": {
+    "arm_concat": 3,
+    "arm_filelocal": 0
+  },
+  "training_in_this_control": 0,
+  "predict_calls_in_this_control": 0
+}

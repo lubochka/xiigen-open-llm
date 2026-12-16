@@ -1,0 +1,754 @@
+{
+  "stage": "плечи и управляющие вектора",
+  "factor": "A — порог по k-му весу с сохранением всех равных (Sampler.cs строка 72); B — ровно K после сортировки по весу и номеру токена",
+  "shared_state_after_training": [
+    {
+      "Id": "T1",
+      "Kind": "удержание",
+      "Prompt": "C# result sign: 9-4 =",
+      "Gold": "+",
+      "logits_sha256": "cb7649a60a20ac95d4da65e1a9404208965844a4ee63d013423ba1ae52db610e",
+      "top5": [
+        {
+          "token_id": 43,
+          "text": "+",
+          "logit": 5.681182
+        },
+        {
+          "token_id": 45,
+          "text": "-",
+          "logit": 3.790813
+        },
+        {
+          "token_id": 29,
+          "text": "\u001D",
+          "logit": 3.5428755
+        },
+        {
+          "token_id": 111,
+          "text": "o",
+          "logit": 3.469573
+        },
+        {
+          "token_id": 193,
+          "text": "�",
+          "logit": 3.402499
+        }
+      ],
+      "boundary_threshold": 3.790813,
+      "support_under_threshold_policy": 2,
+      "has_boundary_tie": false,
+      "greedy_token_id": 43,
+      "greedy_text": "+",
+      "greedy_exact": true,
+      "log_probability_plus": -1.32762550416533,
+      "log_probability_minus": -3.217994442611375
+    },
+    {
+      "Id": "T2",
+      "Kind": "удержание",
+      "Prompt": "C# result sign: 4-9 =",
+      "Gold": "-",
+      "logits_sha256": "4d226faf1926d46b40e4a7a63c3afa45260f278b6108d60883e46f7bb0a1094e",
+      "top5": [
+        {
+          "token_id": 43,
+          "text": "+",
+          "logit": 4.5931797
+        },
+        {
+          "token_id": 45,
+          "text": "-",
+          "logit": 4.4210854
+        },
+        {
+          "token_id": 182,
+          "text": "�",
+          "logit": 3.6152923
+        },
+        {
+          "token_id": 238,
+          "text": "�",
+          "logit": 3.3943353
+        },
+        {
+          "token_id": 99,
+          "text": "c",
+          "logit": 3.3479366
+        }
+      ],
+      "boundary_threshold": 4.4210854,
+      "support_under_threshold_policy": 2,
+      "has_boundary_tie": false,
+      "greedy_token_id": 43,
+      "greedy_text": "+",
+      "greedy_exact": false,
+      "log_probability_plus": -2.2309553356872867,
+      "log_probability_minus": -2.40304968078006
+    },
+    {
+      "Id": "E1",
+      "Kind": "обобщение",
+      "Prompt": "C# result sign: 8-3 =",
+      "Gold": "+",
+      "logits_sha256": "c7fe2ebd7bae4150620e901623e36d5d157e5b3208bba25dcc49ae1e314252a0",
+      "top5": [
+        {
+          "token_id": 45,
+          "text": "-",
+          "logit": 4.1534967
+        },
+        {
+          "token_id": 182,
+          "text": "�",
+          "logit": 3.9940312
+        },
+        {
+          "token_id": 99,
+          "text": "c",
+          "logit": 3.6931396
+        },
+        {
+          "token_id": 43,
+          "text": "+",
+          "logit": 3.6568549
+        },
+        {
+          "token_id": 238,
+          "text": "�",
+          "logit": 3.4953868
+        }
+      ],
+      "boundary_threshold": 3.9940312,
+      "support_under_threshold_policy": 2,
+      "has_boundary_tie": false,
+      "greedy_token_id": 45,
+      "greedy_text": "-",
+      "greedy_exact": false,
+      "log_probability_plus": -3.0497207704061644,
+      "log_probability_minus": -2.55307889609281
+    },
+    {
+      "Id": "E2",
+      "Kind": "обобщение",
+      "Prompt": "C# result sign: 3-8 =",
+      "Gold": "-",
+      "logits_sha256": "f2dc30ba8c48fffac16abe2d49df05c2668ef7b57b24286a74bb93e15fd2daef",
+      "top5": [
+        {
+          "token_id": 45,
+          "text": "-",
+          "logit": 4.2219725
+        },
+        {
+          "token_id": 182,
+          "text": "�",
+          "logit": 4.0640693
+        },
+        {
+          "token_id": 43,
+          "text": "+",
+          "logit": 3.8182855
+        },
+        {
+          "token_id": 84,
+          "text": "T",
+          "logit": 3.6885176
+        },
+        {
+          "token_id": 99,
+          "text": "c",
+          "logit": 3.5984876
+        }
+      ],
+      "boundary_threshold": 4.0640693,
+      "support_under_threshold_policy": 2,
+      "has_boundary_tie": false,
+      "greedy_token_id": 45,
+      "greedy_text": "-",
+      "greedy_exact": true,
+      "log_probability_plus": -2.929958974445131,
+      "log_probability_minus": -2.5262719741704727
+    }
+  ],
+  "direct_sampler_calls": [
+    {
+      "source": "панель после обучения",
+      "Id": "T1",
+      "arm": "A",
+      "support": 2,
+      "support_ids": [
+        43,
+        45
+      ],
+      "support_texts": [
+        "+",
+        "-"
+      ],
+      "chosen_token_id": 43,
+      "chosen_text": "+",
+      "chosen_exact": true
+    },
+    {
+      "source": "панель после обучения",
+      "Id": "T2",
+      "arm": "A",
+      "support": 2,
+      "support_ids": [
+        43,
+        45
+      ],
+      "support_texts": [
+        "+",
+        "-"
+      ],
+      "chosen_token_id": 43,
+      "chosen_text": "+",
+      "chosen_exact": false
+    },
+    {
+      "source": "панель после обучения",
+      "Id": "E1",
+      "arm": "A",
+      "support": 2,
+      "support_ids": [
+        45,
+        182
+      ],
+      "support_texts": [
+        "-",
+        "�"
+      ],
+      "chosen_token_id": 45,
+      "chosen_text": "-",
+      "chosen_exact": false
+    },
+    {
+      "source": "панель после обучения",
+      "Id": "E2",
+      "arm": "A",
+      "support": 2,
+      "support_ids": [
+        45,
+        182
+      ],
+      "support_texts": [
+        "-",
+        "�"
+      ],
+      "chosen_token_id": 45,
+      "chosen_text": "-",
+      "chosen_exact": true
+    },
+    {
+      "source": "панель после обучения",
+      "Id": "T1",
+      "arm": "B",
+      "support": 2,
+      "support_ids": [
+        43,
+        45
+      ],
+      "support_texts": [
+        "+",
+        "-"
+      ],
+      "chosen_token_id": 43,
+      "chosen_text": "+",
+      "chosen_exact": true
+    },
+    {
+      "source": "панель после обучения",
+      "Id": "T2",
+      "arm": "B",
+      "support": 2,
+      "support_ids": [
+        43,
+        45
+      ],
+      "support_texts": [
+        "+",
+        "-"
+      ],
+      "chosen_token_id": 43,
+      "chosen_text": "+",
+      "chosen_exact": false
+    },
+    {
+      "source": "панель после обучения",
+      "Id": "E1",
+      "arm": "B",
+      "support": 2,
+      "support_ids": [
+        45,
+        182
+      ],
+      "support_texts": [
+        "-",
+        "�"
+      ],
+      "chosen_token_id": 45,
+      "chosen_text": "-",
+      "chosen_exact": false
+    },
+    {
+      "source": "панель после обучения",
+      "Id": "E2",
+      "arm": "B",
+      "support": 2,
+      "support_ids": [
+        45,
+        182
+      ],
+      "support_texts": [
+        "-",
+        "�"
+      ],
+      "chosen_token_id": 45,
+      "chosen_text": "-",
+      "chosen_exact": true
+    }
+  ],
+  "component_controls": [
+    {
+      "control": "четыре равных веса",
+      "arm": "A",
+      "vector": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "support": 4,
+      "support_ids": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "probabilities": [
+        0.25,
+        0.25,
+        0.25,
+        0.25
+      ],
+      "chosen_token_id": 0,
+      "first_draw_shared_seed": 20261027
+    },
+    {
+      "control": "четыре равных веса",
+      "arm": "B",
+      "vector": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "support": 2,
+      "support_ids": [
+        0,
+        1
+      ],
+      "probabilities": [
+        0.5,
+        0.5
+      ],
+      "chosen_token_id": 0,
+      "first_draw_shared_seed": 20261027
+    },
+    {
+      "control": "разные веса",
+      "arm": "A",
+      "vector": [
+        4,
+        3,
+        2,
+        1
+      ],
+      "support": 2,
+      "support_ids": [
+        0,
+        1
+      ],
+      "probabilities": [
+        0.7310586,
+        0.26894143
+      ],
+      "chosen_token_id": 0,
+      "first_draw_shared_seed": 20261027
+    },
+    {
+      "control": "разные веса",
+      "arm": "B",
+      "vector": [
+        4,
+        3,
+        2,
+        1
+      ],
+      "support": 2,
+      "support_ids": [
+        0,
+        1
+      ],
+      "probabilities": [
+        0.7310586,
+        0.26894143
+      ],
+      "chosen_token_id": 0,
+      "first_draw_shared_seed": 20261027
+    }
+  ],
+  "consumer_calls": [
+    {
+      "Id": "T1",
+      "arm": "A",
+      "path": "настоящий продуктовый генератор GenerateWithFirstDecision",
+      "actual_delegate": "Inference.Sampler.Sample (подставлен конструктором генератора по умолчанию, TextGenerator.cs строка 54)",
+      "token_id": 43,
+      "text": "+",
+      "stop_reason": "LENGTH_LIMIT",
+      "prefill_forward_calls": 1,
+      "decode_forward_calls": 0,
+      "exact": true
+    },
+    {
+      "Id": "T1",
+      "arm": "B",
+      "path": "копия последовательности вызовов генератора (TextGenerator.cs строки 173-250) с правкой «ровно K»",
+      "actual_delegate": "P10001Experiment.StrictTopK.StrictMask + копия MultinomialSample",
+      "token_id": 43,
+      "text": "+",
+      "stop_reason": "LENGTH_LIMIT",
+      "prefill_forward_calls": 1,
+      "decode_forward_calls": 0,
+      "exact": true
+    },
+    {
+      "Id": "T2",
+      "arm": "A",
+      "path": "настоящий продуктовый генератор GenerateWithFirstDecision",
+      "actual_delegate": "Inference.Sampler.Sample (подставлен конструктором генератора по умолчанию, TextGenerator.cs строка 54)",
+      "token_id": 43,
+      "text": "+",
+      "stop_reason": "LENGTH_LIMIT",
+      "prefill_forward_calls": 1,
+      "decode_forward_calls": 0,
+      "exact": false
+    },
+    {
+      "Id": "T2",
+      "arm": "B",
+      "path": "копия последовательности вызовов генератора (TextGenerator.cs строки 173-250) с правкой «ровно K»",
+      "actual_delegate": "P10001Experiment.StrictTopK.StrictMask + копия MultinomialSample",
+      "token_id": 43,
+      "text": "+",
+      "stop_reason": "LENGTH_LIMIT",
+      "prefill_forward_calls": 1,
+      "decode_forward_calls": 0,
+      "exact": false
+    },
+    {
+      "Id": "E1",
+      "arm": "A",
+      "path": "настоящий продуктовый генератор GenerateWithFirstDecision",
+      "actual_delegate": "Inference.Sampler.Sample (подставлен конструктором генератора по умолчанию, TextGenerator.cs строка 54)",
+      "token_id": 45,
+      "text": "-",
+      "stop_reason": "LENGTH_LIMIT",
+      "prefill_forward_calls": 1,
+      "decode_forward_calls": 0,
+      "exact": false
+    },
+    {
+      "Id": "E1",
+      "arm": "B",
+      "path": "копия последовательности вызовов генератора (TextGenerator.cs строки 173-250) с правкой «ровно K»",
+      "actual_delegate": "P10001Experiment.StrictTopK.StrictMask + копия MultinomialSample",
+      "token_id": 45,
+      "text": "-",
+      "stop_reason": "LENGTH_LIMIT",
+      "prefill_forward_calls": 1,
+      "decode_forward_calls": 0,
+      "exact": false
+    },
+    {
+      "Id": "E2",
+      "arm": "A",
+      "path": "настоящий продуктовый генератор GenerateWithFirstDecision",
+      "actual_delegate": "Inference.Sampler.Sample (подставлен конструктором генератора по умолчанию, TextGenerator.cs строка 54)",
+      "token_id": 45,
+      "text": "-",
+      "stop_reason": "LENGTH_LIMIT",
+      "prefill_forward_calls": 1,
+      "decode_forward_calls": 0,
+      "exact": true
+    },
+    {
+      "Id": "E2",
+      "arm": "B",
+      "path": "копия последовательности вызовов генератора (TextGenerator.cs строки 173-250) с правкой «ровно K»",
+      "actual_delegate": "P10001Experiment.StrictTopK.StrictMask + копия MultinomialSample",
+      "token_id": 45,
+      "text": "-",
+      "stop_reason": "LENGTH_LIMIT",
+      "prefill_forward_calls": 1,
+      "decode_forward_calls": 0,
+      "exact": true
+    }
+  ],
+  "copy_calibration": [
+    {
+      "Id": "T1",
+      "logits_byte_equal": true,
+      "product_token_id": 43,
+      "copy_of_arm_A_token_id": 43,
+      "copy_reproduces_product": true,
+      "saved_logits_equal_consumer_logits": true
+    },
+    {
+      "Id": "T2",
+      "logits_byte_equal": true,
+      "product_token_id": 43,
+      "copy_of_arm_A_token_id": 43,
+      "copy_reproduces_product": true,
+      "saved_logits_equal_consumer_logits": true
+    },
+    {
+      "Id": "E1",
+      "logits_byte_equal": true,
+      "product_token_id": 45,
+      "copy_of_arm_A_token_id": 45,
+      "copy_reproduces_product": true,
+      "saved_logits_equal_consumer_logits": true
+    },
+    {
+      "Id": "E2",
+      "logits_byte_equal": true,
+      "product_token_id": 45,
+      "copy_of_arm_A_token_id": 45,
+      "copy_reproduces_product": true,
+      "saved_logits_equal_consumer_logits": true
+    }
+  ],
+  "seam_limitation": {
+    "finding": "подмена выборщика в настоящем генераторе закрыта для этого опыта",
+    "evidence": "09.Inference/TextGenerator.cs строка 11: дружественной объявлена только сборка LlmFromScratch.Tests; конструктор с подменой выборщика — строки 58-62, помечен internal",
+    "consequence": "плечо B проведено дословной копией последовательности вызовов, а не настоящим генератором; плечо A — настоящим генератором"
+  },
+  "repair_arm": {
+    "what_was_found": "плечо B даёт ровно K, но всегда отдаёт места меньшим номерам токенов",
+    "repair": "ровно K с честной жеребьёвкой среди равных на границе",
+    "id_permutation_oracle_subsets": 70,
+    "admissions_per_token_id_A": [
+      35,
+      35,
+      35,
+      35,
+      35,
+      35,
+      35,
+      35
+    ],
+    "admissions_per_token_id_B": [
+      35,
+      35,
+      30,
+      22,
+      13,
+      5,
+      0,
+      0
+    ],
+    "admissions_per_token_id_repair": [
+      21,
+      15,
+      18,
+      18,
+      17,
+      18,
+      17,
+      16
+    ],
+    "sample_of_oracle": [
+      {
+        "equal_token_ids": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "admitted_A": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "admitted_B": [
+          0,
+          1
+        ],
+        "admitted_repair": [
+          0,
+          2
+        ]
+      },
+      {
+        "equal_token_ids": [
+          0,
+          1,
+          2,
+          4
+        ],
+        "admitted_A": [
+          0,
+          1,
+          2,
+          4
+        ],
+        "admitted_B": [
+          0,
+          1
+        ],
+        "admitted_repair": [
+          1,
+          4
+        ]
+      },
+      {
+        "equal_token_ids": [
+          0,
+          1,
+          3,
+          4
+        ],
+        "admitted_A": [
+          0,
+          1,
+          3,
+          4
+        ],
+        "admitted_B": [
+          0,
+          1
+        ],
+        "admitted_repair": [
+          0,
+          1
+        ]
+      },
+      {
+        "equal_token_ids": [
+          0,
+          2,
+          3,
+          4
+        ],
+        "admitted_A": [
+          0,
+          2,
+          3,
+          4
+        ],
+        "admitted_B": [
+          0,
+          2
+        ],
+        "admitted_repair": [
+          0,
+          2
+        ]
+      },
+      {
+        "equal_token_ids": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "admitted_A": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "admitted_B": [
+          1,
+          2
+        ],
+        "admitted_repair": [
+          1,
+          2
+        ]
+      },
+      {
+        "equal_token_ids": [
+          0,
+          1,
+          2,
+          5
+        ],
+        "admitted_A": [
+          0,
+          1,
+          2,
+          5
+        ],
+        "admitted_B": [
+          0,
+          1
+        ],
+        "admitted_repair": [
+          1,
+          2
+        ]
+      }
+    ],
+    "two_sided_check": [
+      {
+        "Id": "T1",
+        "tie_group_size_on_border": 1,
+        "support_A": 2,
+        "support_B": 2,
+        "support_repair": 2,
+        "repair_keeps_exactly_k": true,
+        "probabilities_byte_identical_A_vs_repair": true,
+        "probabilities_byte_identical_A_vs_B": true,
+        "chosen_identical_A_vs_repair": true
+      },
+      {
+        "Id": "T2",
+        "tie_group_size_on_border": 1,
+        "support_A": 2,
+        "support_B": 2,
+        "support_repair": 2,
+        "repair_keeps_exactly_k": true,
+        "probabilities_byte_identical_A_vs_repair": true,
+        "probabilities_byte_identical_A_vs_B": true,
+        "chosen_identical_A_vs_repair": true
+      },
+      {
+        "Id": "E1",
+        "tie_group_size_on_border": 1,
+        "support_A": 2,
+        "support_B": 2,
+        "support_repair": 2,
+        "repair_keeps_exactly_k": true,
+        "probabilities_byte_identical_A_vs_repair": true,
+        "probabilities_byte_identical_A_vs_B": true,
+        "chosen_identical_A_vs_repair": true
+      },
+      {
+        "Id": "E2",
+        "tie_group_size_on_border": 1,
+        "support_A": 2,
+        "support_B": 2,
+        "support_repair": 2,
+        "repair_keeps_exactly_k": true,
+        "probabilities_byte_identical_A_vs_repair": true,
+        "probabilities_byte_identical_A_vs_B": true,
+        "chosen_identical_A_vs_repair": true
+      }
+    ]
+  }
+}

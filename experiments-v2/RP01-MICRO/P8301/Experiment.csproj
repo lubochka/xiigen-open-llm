@@ -1,0 +1,71 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The isolated owner of the experiment "the expression body of a method turns into empty"
+       (card P83, subcase P83.1, the check profile D02, recognising
+       the structure and the roles of C# code, passport P83-PRIMARY-01).
+
+       The question of the experiment in simple words. The mechanism that predicts the kind of the next
+       method describes every method by the set of features of its body. If a method
+       is written in one line through an arrow, the product extractor does NOT look
+       into this expression and gives an EMPTY set of features. The question: what will change
+       if the expression body is read when there is no block body.
+
+       Arm A is the product code as it is: only a block body.
+           The addresses of the live code: the packing of the signature
+           12.SemanticCompiler/Prediction/MethodKnn.cs lines 122-134 (the conditional
+           access to the body in line 125, the stub word "Empty" in line 132);
+           the set of features in the same place, lines 137-151 (an early exit with an empty
+           set in lines 140-141).
+       Arm B is the only change: when there is no block body, the
+           expression body is read together with the expression itself, in both halves.
+
+       Why a copy of the extractor is needed. Both halves are closed (private), they cannot be called
+       separately from outside. The copy lies in src/E13ExpressionBodySeam.cs,
+       the edit is hidden behind a switch, and the faithfulness of the copy is proved by a number:
+       with the edit switched off it must match the product extraction,
+       zero mismatches are required. The training and the answer in BOTH arms are performed by
+       one and the same product predictor MethodKnnPredictor, so
+       the equality of everything except one factor is ensured by construction.
+
+       Two observations of the live code that the experiment must take into account.
+       1. The defect of the distance is two-sided (MethodKnn.cs lines 275-283): two
+          empty sets are declared to be at distance ZERO, a false ideal
+          match; an empty one against a non-empty one gives EXACTLY ONE, the maximum
+          remoteness. So a one-line method is at the same time maximally far
+          from its semantic twin and ideally close to an abstract
+          declaration, a declaration in an interface and an external method.
+       2. An untrained memory answers with the constant "mixed" (lines 261-262),
+          so part of the exam is guessed without any training. The control
+          of a constant answer is mandatory.
+
+       The number of neighbours in the card is one; in the product it is five
+       (12.SemanticCompiler/SemanticCompilerFacade.cs lines 45-46). Therefore
+       every statement of the experiment is bound to its own setting, while the product
+       setting is measured by separate panels, including a volume
+       that exceeds the number of neighbours.
+
+       This project does not change the product sources, the product tests and the past
+       results: it only references them. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>P8301Experiment</AssemblyName>
+    <RootNamespace>P8301Experiment</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <InvariantGlobalization>false</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)Program.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)src/E13ExpressionBodySeam.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="C:/Projects/llm_mvp_core/12.SemanticCompiler/SemanticCompiler.csproj" />
+  </ItemGroup>
+
+</Project>

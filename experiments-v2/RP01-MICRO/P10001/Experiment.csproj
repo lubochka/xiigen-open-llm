@@ -1,0 +1,45 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The isolated owner of the hundredth experiment (passport P100-PRIMARY-01, the subcase      -->
+  <!-- "the selection of candidates leaves more than K at equal weights" is P100.1 in the card; -->
+  <!-- the check profile is "a programming language: the sign of the result of a difference in C#";    -->
+  <!-- the subject of the training is a programming language.                          -->
+  <!--                                                                             -->
+  <!-- The logic being measured is connected by a REFERENCE to the product projects and is not           -->
+  <!-- copied: the tensor core (00), the vocabulary of word pieces (01), the model (03),-->
+  <!-- the training step and the weight updater (04), the generator and the sampler (09), the trainable  -->
+  <!-- adapters (10). This experiment does not change the product code.                 -->
+  <!--                                                                             -->
+  <!-- The only new logic of the experiment is src/StrictTopK.cs: it has a copy of the product   -->
+  <!-- mask by the number of candidates, the edit being checked "exactly K", the repair arm,   -->
+  <!-- a copy of the random choice and a copy of the sequence of generator calls.       -->
+  <!-- For every copy the file itself names the original file and the lines of the source.       -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>P10001Experiment</AssemblyName>
+    <RootNamespace>P10001Experiment</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <DebugType>portable</DebugType>
+    <InvariantGlobalization>false</InvariantGlobalization>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)Program.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)src/StrictTopK.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="C:/Projects/llm_mvp_core/00.TensorCore/TensorCore.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/01.Tokenizer/Tokenizer.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/03.TransformerModel/TransformerModel.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/04.TrainingLoop/TrainingLoop.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/09.Inference/Inference.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/10.LoRA/LoRA.csproj" />
+  </ItemGroup>
+
+</Project>

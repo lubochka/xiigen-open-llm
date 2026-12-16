@@ -1,0 +1,64 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The isolated owner of experiment P29-PRIMARY-01, subcase P29.1
+       "the training memory of formulas".
+
+       What is checked. The trainable memory of correspondences "left part of a formula ->
+       right part" learns from four rows of the subject set FORMULAS and
+       then answers a query of the kind "left part =". Three arms:
+         A - training with an empty set of lessons: no trained unit appears
+             at all (NO_TRAINED_UNIT), no invented instance is created,
+             ten logical calls to A are recorded WITHOUT calling for an answer;
+         B - four lessons "input = reference";
+         C - the same four inputs, but the right parts are cyclically shifted by one
+             step (the main control of the experiment).
+       If B and C answer identically, the answer is taken not from a learned
+       correspondence; it is exactly arm C that proves the dependence of the answer on the really
+       learned right parts.
+
+       THERE ARE NO COPIES OF THE PRODUCT CODE IN THIS EXPERIMENT.
+       The assigned teacher, the state and the ordinary consumer are executed directly
+       from the product projects by the references below:
+         the teacher   - 21.AgentInfrastructure/Logical/ExpressionCompletionUnit.cs,
+                     the static method Train;
+         the state - 23.SemanticCompilerAdapter/ExpressionCompletionCore.cs,
+                     the dictionary of learned correspondences that Train writes;
+         the consumer - the same ExpressionCompletionUnit, an ordinary call of
+                     ExecuteAsync through the product contract of a logical
+                     unit ILogicalUnit<string, string> from 00.Core.
+       The normalisation of a formula record stays the native product one
+       (ExpressionCompletionCore.Normalise) and is the same in both training
+       arms: it is not a factor of the comparison.
+
+       The only factor of the comparison is THE CONTENT OF THE LESSONS (which right parts
+       are written into the memory). The code, the normalisation, the order of the lessons, the panel of queries
+       and the way of reading the answer are literally the same in arms B and C.
+
+       This experiment does not change the product code, the product tests, the common CI and the former
+       results. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>P2901Experiment</AssemblyName>
+    <RootNamespace>P2901Experiment</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <DebugType>portable</DebugType>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)Program.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The real product teacher and the ordinary consumer of the answer. -->
+    <ProjectReference Include="C:/Projects/llm_mvp_core/21.AgentInfrastructure/AgentInfrastructure.csproj" />
+    <!-- The real product store of learned correspondences and the native
+         normalisation of a formula record. -->
+    <ProjectReference Include="C:/Projects/llm_mvp_core/23.SemanticCompilerAdapter/SemanticCompilerAdapter.csproj" />
+  </ItemGroup>
+
+</Project>

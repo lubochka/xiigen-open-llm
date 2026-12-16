@@ -1,0 +1,55 @@
+{
+  "experiment_id": "P67-PRIMARY-01",
+  "subcase": "порядок устаревшего урока и исправления (P67.1)",
+  "profile": "английский -> русский (D04)",
+  "learning_topic": "перевод",
+  "unit_id": "executor-en_ru",
+  "flow_id": "translation-routing-flow",
+  "source_id": "p67-simulation-v1",
+  "direction": "en -> ru",
+  "topic_domain": "general",
+  "lessons": [
+    {
+      "example_id": "P67-t01",
+      "role": "устаревший урок",
+      "source": "check file",
+      "target": "удали файл",
+      "semantic_signature": "SVO",
+      "prefix_signature": "SVO",
+      "structure_signature": "SVO|NOUN|NOUN",
+      "input_json": "{\"SourceText\":\"check file\",\"SourceLang\":\"en\",\"TopicDomain\":\"general\"}",
+      "chosen_output_json": "{\"Text\":\"удали файл\",\"Confidence\":0.95,\"WordMappings\":null,\"PhraseMappings\":null}",
+      "rejected_output_json": "{\"Text\":\"[WRONG: missing translation]\",\"Confidence\":0.1,\"WordMappings\":null,\"PhraseMappings\":null}",
+      "rejected_type": "synthetic_missing_translation",
+      "held_out": false
+    },
+    {
+      "example_id": "P67-t02",
+      "role": "проверенное исправление",
+      "source": "check file",
+      "target": "проверь файл",
+      "semantic_signature": "SVO",
+      "prefix_signature": "SVO",
+      "structure_signature": "SVO|NOUN|NOUN",
+      "input_json": "{\"SourceText\":\"check file\",\"SourceLang\":\"en\",\"TopicDomain\":\"general\"}",
+      "chosen_output_json": "{\"Text\":\"проверь файл\",\"Confidence\":0.95,\"WordMappings\":null,\"PhraseMappings\":null}",
+      "rejected_output_json": "{\"Text\":\"[WRONG: missing translation]\",\"Confidence\":0.1,\"WordMappings\":null,\"PhraseMappings\":null}",
+      "rejected_type": "synthetic_missing_translation",
+      "held_out": false
+    },
+    {
+      "example_id": "P67-t03",
+      "role": "контрольный урок на другой строке",
+      "source": "open file",
+      "target": "открой файл",
+      "semantic_signature": "SVO",
+      "prefix_signature": "SVO",
+      "structure_signature": "SVO|NOUN|NOUN",
+      "input_json": "{\"SourceText\":\"open file\",\"SourceLang\":\"en\",\"TopicDomain\":\"general\"}",
+      "chosen_output_json": "{\"Text\":\"открой файл\",\"Confidence\":0.95,\"WordMappings\":null,\"PhraseMappings\":null}",
+      "rejected_output_json": "{\"Text\":\"[WRONG: missing translation]\",\"Confidence\":0.1,\"WordMappings\":null,\"PhraseMappings\":null}",
+      "rejected_type": "synthetic_missing_translation",
+      "held_out": false
+    }
+  ]
+}

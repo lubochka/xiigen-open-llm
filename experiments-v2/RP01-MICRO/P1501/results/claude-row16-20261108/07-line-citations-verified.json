@@ -1,0 +1,100 @@
+{
+  "check": "P1501-Q016-my-own-line-citations-reread",
+  "citations_total": 5,
+  "confirmed": 5,
+  "not_confirmed": 0,
+  "citations": [
+    {
+      "citation": "04.TrainingLoop/Optimizers/AdamWPortableState.cs строки 78-91",
+      "i_claimed": "метка формата XIIGADWS и текущая версия 2 объявлены здесь; рядом объявлены границы: не более 1000000 записей, не более 1024 байт на имя, не более 1 ГиБ на файл, не менее 25 байт на запись",
+      "reread": true,
+      "required_markers": 7,
+      "markers_found": 7,
+      "missing_markers": [],
+      "first_line": "public sealed class AdamWPortableState",
+      "last_line": "",
+      "verdict": "CITATION_CONFIRMS_CLAIM"
+    },
+    {
+      "citation": "04.TrainingLoop/Optimizers/AdamWPortableState.cs строки 130-196",
+      "i_claimed": "ToBytes задаёт раскладку: метка, версия, шаг, число записей, затем на каждую запись имя, размерности, длина и два массива моментов — поэтому счётчик шага лежит на смещении 12",
+      "reread": true,
+      "required_markers": 7,
+      "markers_found": 7,
+      "missing_markers": [],
+      "first_line": "public byte[] ToBytes()",
+      "last_line": "",
+      "verdict": "CITATION_CONFIRMS_CLAIM"
+    },
+    {
+      "citation": "04.TrainingLoop/Optimizers/AdamWPortableState.cs строки 199-232",
+      "i_claimed": "чтение закрыто по отказу: обрезанный, лишний или несогласованный набор байтов даёт null, а не частично собранное состояние, и вызывающая сторона обязана остановить маршрут, а не начинать со свежим оптимизатором",
+      "reread": true,
+      "required_markers": 4,
+      "markers_found": 4,
+      "missing_markers": [],
+      "first_line": "",
+      "last_line": "}",
+      "verdict": "CITATION_CONFIRMS_CLAIM"
+    },
+    {
+      "citation": "04.TrainingLoop/Optimizers/AdamWPortableState.cs строки 234-260",
+      "i_claimed": "заголовок проверяется строго: длина не меньше заголовка (строка 244), совпадение метки (246), ровно текущая версия формата (253) и неотрицательный шаг (259)",
+      "reread": true,
+      "required_markers": 5,
+      "markers_found": 5,
+      "missing_markers": [],
+      "first_line": "private static bool TryReadHeader(",
+      "last_line": "return false;",
+      "verdict": "CITATION_CONFIRMS_CLAIM"
+    },
+    {
+      "citation": "03.TransformerModel/LlmModel.cs строки 1449-1473",
+      "i_claimed": "формат контрольной точки весов: метка, версия, вид артефакта, отпечаток настроек, число записей, затем имя, ранг, размерности, длина и значения каждой записи",
+      "reread": true,
+      "required_markers": 4,
+      "markers_found": 4,
+      "missing_markers": [],
+      "first_line": "private static void WriteKeyedCheckpoint(",
+      "last_line": "}",
+      "verdict": "CITATION_CONFIRMS_CLAIM"
+    }
+  ],
+  "nearby_boundaries_named": [
+    {
+      "bound": "не более 1 000 000 записей состояния (AdamWPortableState.cs строка 86)",
+      "fires": false,
+      "why": "фактически 4 записи — по одной на каждый адаптер запроса и значения"
+    },
+    {
+      "bound": "не более 1024 байт на имя записи (строка 87)",
+      "fires": false,
+      "why": "самое длинное имя 29 байт"
+    },
+    {
+      "bound": "не более 1 000 000 000 значений момента (строка 88)",
+      "fires": false,
+      "why": "фактически 256 и 128"
+    },
+    {
+      "bound": "не более 1 ГиБ на файл состояния (строка 89)",
+      "fires": false,
+      "why": "фактический размер 7384 байта"
+    },
+    {
+      "bound": "не менее 25 байт на запись (строка 90)",
+      "fires": false,
+      "why": "фактическая запись около 2097 байт"
+    },
+    {
+      "bound": "шаг обязан быть неотрицательным (строки 100-101 и проверка в TryReadHeader)",
+      "fires": false,
+      "why": "фактические шаги 400..404 положительны"
+    },
+    {
+      "bound": "отказ при несовпадении длины: offset != bytes.Length даёт null (FromBytes)",
+      "fires": true,
+      "why": "ЭТА граница срабатывает на двух подменённых файлах по 7383 байта: они на 1 байт короче требуемых 7384, поэтому продуктовый загрузчик вернул бы null и обязан остановить маршрут. Ограничение моего вывода: я не исполнял этот код на C#, а вывел отказ из определения формата и дефицита размера"
+    }
+  ]
+}

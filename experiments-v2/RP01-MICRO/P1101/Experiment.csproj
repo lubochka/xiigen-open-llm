@@ -1,0 +1,62 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The isolated owner of experiment P11-PRIMARY-01, subcase P11.1:
+       does the training signal reach back to the embedding table.
+
+       One factor: the link "output of the embedding layer → parent embedding
+       table" in the backward pass:
+         arm A - the assigned experimental ablation: the embedding layer
+                   receives an untrainable view of the same table, so its
+                   output is created without a link to the table (the historical
+                   detached behaviour); the table, meanwhile, remains
+                   a trainable recipient of the optimizer;
+         arm B - the present product backward pass that adds up
+                   the contributions of repeating tokens into one row of the table.
+
+       There is NO copy of the product training algorithm here: the model, the embedding
+       layer, the supervised training step, the optimizer and the text generator are
+       real product objects. In src/ there are only a narrow reflection
+       adapter to the assigned members of the product, an independent oracle of addition
+       (it writes its numbers itself) and a verbatim copy of two product loss
+       formulas for an independent control by a finite difference.
+
+       The product code, the product tests and former results are not changed. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>P1101Experiment</AssemblyName>
+    <RootNamespace>P1101Experiment</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)src/NativeAccess.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)src/EmbeddingReachabilityAblation.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)src/ScatterAddOracle.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)src/ProductLossSeam.cs" />
+    <!-- The shared builder of the acceptance receipt: every mandatory control affects
+         the common result, while the local conclusion of the oracle lives separately. The same file is compiled
+         into the test project, so the check calls the live builder and not its own
+         copy of the rule. It contains no calls to the model. -->
+    <Compile Include="$(MSBuildThisFileDirectory)src/P1101DiagnosticReceipt.cs" />
+    <!-- Recomputing the receipt from the already saved data of the attempt: 0 calls to the model,
+         0 optimizer updates, the former files of the attempt are not overwritten. -->
+    <Compile Include="$(MSBuildThisFileDirectory)src/P1101AuditCorrectionR29.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Program.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The real product projects that are executed in this experiment. -->
+    <ProjectReference Include="C:/Projects/llm_mvp_core/00.TensorCore/TensorCore.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/01.Tokenizer/Tokenizer.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/03.TransformerModel/TransformerModel.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/04.TrainingLoop/TrainingLoop.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/09.Inference/Inference.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/10.LoRA/LoRA.csproj" />
+  </ItemGroup>
+
+</Project>

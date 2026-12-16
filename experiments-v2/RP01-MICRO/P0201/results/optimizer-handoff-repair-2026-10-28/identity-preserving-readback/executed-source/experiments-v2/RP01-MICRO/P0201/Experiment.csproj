@@ -1,0 +1,53 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The thin executable of the host of experiment P02-PRIMARY-01. Only Program.cs
+       is compiled here; the five libraries come by references to local projects and not from
+       the binary boundary. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>P0201Experiment</AssemblyName>
+    <RootNamespace>P0201Experiment</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <OutputPath>$(P0201HostRoot)/bin/Release/net9.0/</OutputPath>
+    <!-- The transitive lookup is switched off: the folder of the binary boundary also contains the original five
+         libraries, which this experiment replaces with its own copies. -->
+    <_FindDependencies>false</_FindDependencies>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)Program.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)IdentityRecovery.cs" />
+    <!-- A pure summary of the separated readings. The same file is compiled into the test
+         project too, so the check calls the live computation of the report and not its own copy
+         of the formula. It contains no calls to the model. -->
+    <Compile Include="$(MSBuildThisFileDirectory)src/PreferenceSeparationReport.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="$(MSBuildThisFileDirectory)Libs/ContinuousLearning/ContinuousLearning.csproj" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)Libs/DPO/DPO.csproj" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)Libs/TrainingLoop/TrainingLoop.csproj" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)Libs/TransformerModel/TransformerModel.csproj" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)Libs/TensorCore/TensorCore.csproj" />
+  </ItemGroup>
+
+  <!-- The five replaced libraries must come only from the local output of the experiment.
+       If even one comes from the binary boundary, the copy of continuous learning loses
+       access to the internal members, and the experiment would silently run on the wrong build. -->
+  <Target Name="P0201VerifyReplacedAssemblyOrigin" AfterTargets="ResolveReferences">
+    <ItemGroup>
+      <P0201Replaced Include="@(ReferencePath)"
+                     Condition="'%(Filename)' == 'TensorCore' Or '%(Filename)' == 'TransformerModel' Or '%(Filename)' == 'TrainingLoop' Or '%(Filename)' == 'DPO' Or '%(Filename)' == 'ContinuousLearning'" />
+      <P0201Foreign Include="@(P0201Replaced)"
+                    Condition="!$([System.String]::Copy('%(FullPath)').Replace('\','/').Contains('/P0201/libbin/'))" />
+    </ItemGroup>
+    <Error Condition="'@(P0201Foreign)' != ''"
+           Text="P0201: a replaced assembly resolved outside the local library output: @(P0201Foreign)" />
+    <Message Importance="high" Text="P0201 boundary ok [$(MSBuildProjectName)]: @(P0201Replaced->'%(Filename)')" />
+  </Target>
+
+</Project>

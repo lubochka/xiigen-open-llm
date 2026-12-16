@@ -1,0 +1,188 @@
+{
+  "verification": "independent re-check of queue row Q018 (card P17-PRIMARY-01)",
+  "verifier_model_requested": "opus-5",
+  "verifier_reasoning_requested": "max",
+  "verification_date_utc": "2026-11-08",
+  "read_only": true,
+  "wrote_only_into": "experiments-v2/RP01-MICRO/P1701/results/claude-row18-20261108/",
+  "byte_integrity": {
+    "verdict": "NOT_CORRUPTED",
+    "git_core_autocrlf": "false",
+    "git_text_eol_attributes": "unspecified for every checked path",
+    "tracked_files_excluding_build_dirs": 47,
+    "files_byte_identical_to_history": 47,
+    "working_tree_clean_for_dir": true,
+    "commits_touching_dir_all_branches": ["12d13b460d4"],
+    "commit_date": "2026-10-28",
+    "commit_subject": "P17: полное перекодирование сохранило 8/8 против 6/8; цена rebuild +145%",
+    "shrinking_commit": null,
+    "files_containing_cr": 22,
+    "files_with_mtime_2026_11_01": 22,
+    "cr_set_equals_nov01_set": true,
+    "files_with_mtime_2026_10_28": 25,
+    "interpretation": "the 22 files touched on 2026-11-01 are exactly the files that still contain carriage returns; their bytes equal the original commit, so no carriage return was cut from this experiment",
+    "answer_files_and_tokenizers_mtime": "2026-10-28, LF-only, byte identical to history"
+  },
+  "learning_reality": {
+    "verdict": "REAL",
+    "native_learner_call": "experiments-v2/RP01-MICRO/P1701/Program.cs:45-46 -> KnnLogicalUnit<string,PlanOutput>.Train",
+    "before_state": {
+      "file": "before.json",
+      "state": "NO_TRAINED_UNIT",
+      "native_queries": 0,
+      "observations": 12,
+      "all_outputs_null": true
+    },
+    "qualification_enforced_by_code": {
+      "where": "Program.cs:55-56",
+      "requires_train_correct": 8,
+      "requires_distinct_routes_in_train_answers": 2,
+      "meaning": "the run could only reach exit 0 if the eight original lessons were acquired before the intervention and the answers were not a single constant route"
+    },
+    "budget_enforced_by_code": {
+      "where": "Program.cs:66-69",
+      "asserted": "NewLessons==10, BpeFitAttempts==3, BpeFitsCompleted==3, InitialIndexBuilds==1, RebuildAttempts==2, RebuildsCompleted==2, IndexAddsCompleted==26, QueryAttempts==38, QueriesCompleted==38, ColdObservations==12, NoRefitControlEncodes==8, BpeInputRows==26, Vectorizations==64"
+    },
+    "three_distinct_things": {
+      "saving_and_rereading_data": "RestoresCompleted=2; S0/A/B states and indexes saved and reloaded",
+      "changing_trained_state": "10 lesson presentations, 3 tokenizer refits, 26 index adds; B changed coordinates of 5 stored records",
+      "real_measured_run": "exit 0, pid 27720, runtime 1.9962109 s, build 17.1571611 s with 0 warnings on 2026-10-28"
+    }
+  },
+  "core_claim_old_memory_drift": {
+    "verdict": "CONFIRMED",
+    "s0": {"train": "8/8", "exam": "4/4", "all": "12/12", "refusals": 0},
+    "arm_a": {"train": "6/8", "exam": "4/4", "new": "1/1", "all": "11/13", "refusals": 0},
+    "arm_b": {"train": "8/8", "exam": "4/4", "new": "1/1", "all": "13/13", "refusals": 0},
+    "arm_a_wrong_rows": [
+      {"id": "u5", "gold_route": "build-first", "actual_route": "review-first", "selected_id": "u9", "confidence": 0.6},
+      {"id": "u6", "gold_route": "build-first", "actual_route": "review-first", "selected_id": "u9", "confidence": 0.6}
+    ],
+    "arm_b_wrong_rows": [],
+    "gained_b_over_a": ["u5", "u6"],
+    "lost_b_vs_a": [],
+    "lost_from_s0": {"A": ["u5", "u6"], "B": []},
+    "mechanism_by_coordinates": {
+      "a_keeps_s0_vectors_for_old_ids": "8 of 8, bitwise",
+      "b_keeps_s0_vectors_for_old_ids": "3 of 8",
+      "b_changed_ids": ["u1", "u2", "u3", "u5", "u6"],
+      "b_unchanged_ids_by_coincidence": ["u4", "u7", "u8"],
+      "reused_old_vectors_counter": {"A": 8, "B": 0},
+      "rebuild_encoded_rows_counter": {"A": 1, "B": 9},
+      "tokenizer_blob_after_refit": {"A": "ae64c85c5aceb799ef7526d7357b45bb9072a72f", "B": "ae64c85c5aceb799ef7526d7357b45bb9072a72f", "identical": true},
+      "tokenizer_blob_s0": "ec91fa62f3be88afda875021fc8eb47a824cdf71",
+      "ids_present_exactly_once": {"A": true, "B": true},
+      "vector_width": 64,
+      "hnsw_params_identical": {"m": 8, "efConstruction": 64, "efSearch": 32}
+    }
+  },
+  "controls": {
+    "no_refit_control": {
+      "cases": 8,
+      "all_bitwise_equal": true,
+      "additional_fits": 0,
+      "additional_queries": 0,
+      "independently_recomputed_from_stored_arrays": "all 8 Equal flags reproduced, 0 mismatches"
+    },
+    "constant_answer_control": {"constant_route": "review-first", "s0_train": "4/8", "after_adding": "5/9", "exam": "2/4", "constant_refusal": "0"},
+    "comparator_negative_control": {
+      "method": "in-memory copy of arm B with one vector replaced by its arm A variant; no disk write",
+      "chosen_id": "u1",
+      "chosen_because": "coordinates genuinely differ between A and B for this id",
+      "ids_count_width_unchanged": true,
+      "mismatch_detected": true,
+      "unmutated_copy_reported_equal": true,
+      "not_discriminating_id_avoided": "u4 (A==B there, so a swap would be undetectable)"
+    },
+    "honest_caveat_checked": {
+      "claim": "u9 matches u2 by bag-vector, so arm B answering u9 correctly does not prove separate generalization",
+      "verified": true,
+      "b_u9_equals_b_u2": true,
+      "a_u9_equals_a_u2": false
+    }
+  },
+  "number_recheck": {
+    "allocations_encode_and_rebuild": {"a": 26944, "b": 66128, "delta": 39184, "recomputed_pct": 145.427553, "published": "+145.428%", "rounding_matches": true},
+    "rebuild_wall_ms": {"a": 0.9291, "b": 1.114, "delta": 0.1849, "recomputed_pct": 19.901, "published": "+.1849 ms / +19.901%", "matches": true},
+    "whole_window_allocations": {"a": 651392, "b": 572504, "recomputed_pct": -12.1107, "published": "-12.111%", "matches": true},
+    "counters_sum_of_arms_equals_top_level": true,
+    "per_arm_counters": {
+      "S0": {"lessons": 8, "bpe_fits": 1, "bpe_rows": 8, "initial_builds": 1, "rebuilds": 0, "adds": 8, "queries": 12, "vectorizations": 28, "no_refit_encodes": 8},
+      "A": {"lessons": 1, "bpe_fits": 1, "bpe_rows": 9, "initial_builds": 0, "rebuilds": 1, "adds": 9, "queries": 13, "vectorizations": 14},
+      "B": {"lessons": 1, "bpe_fits": 1, "bpe_rows": 9, "initial_builds": 0, "rebuilds": 1, "adds": 9, "queries": 13, "vectorizations": 22}
+    },
+    "totals": {"lessons": 10, "bpe_fits": 3, "bpe_rows": 26, "initial_builds": 1, "rebuilds": 2, "adds": 26, "native_queries": 38, "vectorizations": 64, "cold": 12, "all_observations": 50},
+    "runtime_three_different_numbers": {
+      "inside_metrics_json": 0.9195678,
+      "inside_terminal_counters": 0.9525988,
+      "external_process_exit_json": 1.9962109,
+      "note": "the report quotes the external process time, which is correct for wall time of the run; the inner windows are about half of it"
+    }
+  },
+  "native_full_reencode": {
+    "verdict": "CONFIRMED_IN_PRODUCT_CODE",
+    "file": "21.AgentInfrastructure/Logical/KnnLogicalUnit.cs",
+    "method": "KnnLogicalUnit<TInput,TOutput>.Train (overload with an explicit answer-ownership policy, declared at line 160)",
+    "evidence_lines": {
+      "250": "var tokenizer = new BpeTokenizer();",
+      "252": "tokenizer.Train(trainingText, vocabSize: 320);",
+      "255": "var index = new HnswIndex(m: 8, efConstruction: 64, efSearch: 32);",
+      "259_282": "for over every example in examples",
+      "281": "index.Add(Vectorize(tokenizer, textSelector(example.Input), NormalizePredicates(example.PredicateIds), dimensions), trimmedId);"
+    },
+    "consequence": "native training always builds a fresh tokenizer and a fresh index and re-encodes every row, so the stale-vector state of arm A is not reachable through native Train; no fix is required",
+    "report_link_imprecision": "the report cites #L137, which is a comment inside the first Train overload (declared at line 120); the actual re-encode is lines 250-281 of the second overload"
+  },
+  "build_and_run_today": {
+    "build_command": "dotnet build \"experiments-v2/RP01-MICRO/P1701/Experiment.csproj\" -c Release --nologo -v minimal",
+    "cwd": "C:/Projects/llm_mvp_core",
+    "build_exit": 0,
+    "build_elapsed_seconds": 14.53,
+    "warnings_today": 2,
+    "errors_today": 0,
+    "warning_detail": "CS0618 'LogicalExecutionFlags.UseConfidenceFloor' is obsolete, at experiments-v2/RP01-MICRO/P1701/src/KnnLogicalUnit.cs(242,28) and experiments-v2/RP01-MICRO/P1701/Program.cs(144,56)",
+    "warnings_on_2026_10_28": 0,
+    "cause_of_difference": "commit d3df5e25723 of 2026-11-02 (\"local cs files\") added [Obsolete( at 00.Core/LogicalContracts.cs:95",
+    "is_this_an_experiment_defect": false,
+    "rerun_probe": {
+      "command": "dotnet experiments-v2/RP01-MICRO/P1701/bin/Release/net9.0/P1701Experiment.dll",
+      "exit": 3762504530,
+      "elapsed_seconds": 0.932,
+      "failure": "System.IO.IOException: The file 'results/attempt-0001/runtime.claim' already exists, at Program.cs:line 23",
+      "guard_is_outside_try": true,
+      "files_in_attempt_0001_changed": 0,
+      "files_in_attempt_0001_added": 0,
+      "conclusion": "the experiment protects itself against a second run; a repeat into attempt-0001 is impossible without changing the experiment, and the card forbids overwriting it"
+    },
+    "rerun_required": false,
+    "rerun_required_reason": "learning is confirmed from saved state and the experiment's own counters, so the card's repeat condition is not triggered"
+  },
+  "head_drift": {
+    "head_recorded_by_experiment": "709ba046520e82f83ebb229016d6088d7c91dca9",
+    "head_now": "281083be5ea343a538e48a0b7179add4fd7ed69c",
+    "recorded_head_is_ancestor_of_head_now": true,
+    "dependency_commits_after_the_experiment": [
+      "d673addfbbf 2026-11-03",
+      "d3df5e25723 2026-11-02",
+      "e093aa83d02 2026-10-30",
+      "78b18201777 2026-10-30",
+      "3814bf1fd42 2026-10-30",
+      "337d1b65c4f 2026-10-30",
+      "03baa4e5ebf 2026-10-30",
+      "5b4fdad0907 2026-10-30",
+      "719d7ac6ef9 2026-10-29"
+    ],
+    "inference_limit": "the product code the experiment depends on changed after 2026-10-28, so a fresh run today would not necessarily reproduce the same resource numbers"
+  },
+  "final_verdict": {
+    "learning_was_real": true,
+    "core_claim_confirmed": true,
+    "all_published_numbers_confirmed": true,
+    "benefit_claim_is_not_overstated": true,
+    "findings_against_the_record": [
+      "the citation #L137 for native full re-encode points at a comment, not at the re-encoding code (lines 250-281)",
+      "a build today produces 2 obsolete-API warnings instead of 0, caused by a product change of 2026-11-02, not by the experiment"
+    ],
+    "downgrade_needed": false
+  }
+}

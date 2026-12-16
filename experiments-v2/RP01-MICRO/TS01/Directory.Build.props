@@ -1,0 +1,20 @@
+﻿<Project>
+
+  <!-- The properties of the TS01 host. This is the nearest build file, there are no product Directory.Build files at the root,
+       so nothing is mixed into the experiment. The paths per arm are set before the SDK properties. -->
+  <PropertyGroup>
+    <Variant Condition="'$(Variant)' == ''">A</Variant>
+    <Ts01HostRoot>C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/TS01</Ts01HostRoot>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <AppendRuntimeIdentifierToOutputPath>false</AppendRuntimeIdentifierToOutputPath>
+    <BaseIntermediateOutputPath>$(Ts01HostRoot)/obj/$(Variant)/$(MSBuildProjectName)/</BaseIntermediateOutputPath>
+    <MSBuildProjectExtensionsPath>$(BaseIntermediateOutputPath)</MSBuildProjectExtensionsPath>
+  </PropertyGroup>
+
+  <!-- The arm chooses which two copies are compiled, so a misprint must stop the build. -->
+  <Target Name="Ts01RequireVariant" BeforeTargets="BeforeBuild">
+    <Error Condition="'$(Variant)' != 'A' And '$(Variant)' != 'B'"
+           Text="TS01: Variant must be exactly A or B; got '$(Variant)'." />
+  </Target>
+
+</Project>

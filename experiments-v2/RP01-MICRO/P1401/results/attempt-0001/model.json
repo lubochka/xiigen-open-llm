@@ -1,0 +1,42 @@
+{
+  "Config": {
+    "VocabSize": 256,
+    "ContextLen": 64,
+    "HiddenDim": 64,
+    "NumLayers": 1,
+    "NumHeads": 4,
+    "NumKvHeads": 2,
+    "FfnHiddenDim": 176,
+    "RopeTheta": 10000,
+    "RmsNormEps": 1E-05,
+    "HeadDim": 16,
+    "KvGroupSize": 2
+  },
+  "lora": {
+    "Rank": 4,
+    "Alpha": 8,
+    "Dropout": 0,
+    "TargetModules": [
+      "q_proj",
+      "v_proj"
+    ],
+    "Scaling": 2
+  },
+  "total_layers": 1,
+  "trainable_layers": 1,
+  "trainable_parameters": 896,
+  "total_parameters": 79936,
+  "unit": "LogicalDpoTrainingUnit",
+  "flow": "Store \u2192 Prepare \u2192 StepVector \u2192 GenerateDetailed",
+  "optimizer": {
+    "origin": "fresh DPO; donor SFT400 lineage only",
+    "step": 0,
+    "lr": 1E-05,
+    "beta": 0.1,
+    "beta1": 0.9,
+    "beta2": 0.95,
+    "epsilon": 1E-08,
+    "weight_decay": 0.01,
+    "clipping": "native StepVector performs no clipping; no experimental clipping added"
+  }
+}

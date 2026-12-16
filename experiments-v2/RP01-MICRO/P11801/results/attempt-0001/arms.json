@@ -1,0 +1,165 @@
+{
+  "human_meaning": "по каждому плечу: что обучено, что прочитано и каким путём",
+  "arms": [
+    {
+      "arm": "arm-a-mode1",
+      "mode1_knn_size": 2,
+      "mode2_knn_size": 0,
+      "trained_pair_ids": [
+        "00-b",
+        "10-a"
+      ],
+      "train_batch_call_count": 1,
+      "rows_trained": 2,
+      "state_fingerprint_sha256": "e26e64dab93c50330f8128ec7b96a8c151300156f71fb89720155876f4ee6246",
+      "observations": [
+        {
+          "arm": "arm-a-mode1",
+          "query": "validate payment approval ledger",
+          "route_mode": "LearnedFlowGrounding",
+          "intent_kind": "ImplementationExecutionRequest",
+          "ml_generated": true,
+          "flow_ref": "LAB-A",
+          "confidence": 1,
+          "warnings": [],
+          "body": "LEARNED_FLOW_GROUNDING_PLAN\r\nflow_ref=LAB-A\r\nconfidence=1.000\r\nintent=ImplementationExecutionRequest\r\nprompt=validate payment approval ledger\r\ntitle=Approval ledger plan\r\nmode=learned_flow_grounding\r\nFLOW_REF=LAB-A\r\nTITLE=Approval ledger plan\r\nValidate approval before writing the ledger; preserve the approval record.",
+          "learned_plan_text_in_body": true,
+          "style_source_in_body": false
+        },
+        {
+          "arm": "arm-a-mode1",
+          "query": "validate payment ledger release",
+          "route_mode": "LearnedFlowGrounding",
+          "intent_kind": "ImplementationExecutionRequest",
+          "ml_generated": true,
+          "flow_ref": "LAB-B",
+          "confidence": 1,
+          "warnings": [],
+          "body": "LEARNED_FLOW_GROUNDING_PLAN\r\nflow_ref=LAB-B\r\nconfidence=1.000\r\nintent=ImplementationExecutionRequest\r\nprompt=validate payment ledger release\r\ntitle=Receipt plan\r\nmode=learned_flow_grounding\r\nFLOW_REF=LAB-B\r\nTITLE=Receipt plan\r\nValidate payment, then save the ledger.",
+          "learned_plan_text_in_body": true,
+          "style_source_in_body": false
+        }
+      ]
+    },
+    {
+      "arm": "arm-b-mode1",
+      "mode1_knn_size": 2,
+      "mode2_knn_size": 0,
+      "trained_pair_ids": [
+        "00-b",
+        "10-a"
+      ],
+      "train_batch_call_count": 1,
+      "rows_trained": 2,
+      "state_fingerprint_sha256": "a325c039a2a7fe4fe6ef9cd214aa729ffe86b6ca74e2370d9b7b18a65fa7843c",
+      "observations": [
+        {
+          "arm": "arm-b-mode1",
+          "query": "validate payment approval ledger",
+          "route_mode": "LearnedFlowGrounding",
+          "intent_kind": "ImplementationExecutionRequest",
+          "ml_generated": true,
+          "flow_ref": "LAB-A",
+          "confidence": 1,
+          "warnings": [],
+          "body": "LEARNED_FLOW_GROUNDING_PLAN\r\nflow_ref=LAB-A\r\nconfidence=1.000\r\nintent=ImplementationExecutionRequest\r\nprompt=validate payment approval ledger\r\ntitle=Approval ledger plan\r\nmode=learned_flow_grounding\r\nFLOW_REF=LAB-A\r\nTITLE=Approval ledger plan\r\nValidate approval before writing the ledger; preserve the approval record.",
+          "learned_plan_text_in_body": true,
+          "style_source_in_body": false
+        },
+        {
+          "arm": "arm-b-mode1",
+          "query": "validate payment ledger release",
+          "route_mode": "LearnedFlowGrounding",
+          "intent_kind": "ImplementationExecutionRequest",
+          "ml_generated": true,
+          "flow_ref": "LAB-B",
+          "confidence": 1,
+          "warnings": [],
+          "body": "LEARNED_FLOW_GROUNDING_PLAN\r\nflow_ref=LAB-B\r\nconfidence=1.000\r\nintent=ImplementationExecutionRequest\r\nprompt=validate payment ledger release\r\ntitle=Receipt plan\r\nmode=learned_flow_grounding\r\nFLOW_REF=LAB-B\r\nTITLE=Receipt plan\r\nValidate payment, then notify the owner.",
+          "learned_plan_text_in_body": true,
+          "style_source_in_body": false
+        }
+      ]
+    },
+    {
+      "arm": "arm-a-mode2",
+      "mode1_knn_size": 0,
+      "mode2_knn_size": 2,
+      "trained_pair_ids": [
+        "00-b",
+        "10-a"
+      ],
+      "train_batch_call_count": 1,
+      "rows_trained": 2,
+      "state_fingerprint_sha256": "90894506c90e272d7a0580f9d78927dba7342d6bd049f2f42a65a75ac4fc0405",
+      "observations": [
+        {
+          "arm": "arm-a-mode2",
+          "query": "validate payment approval ledger",
+          "route_mode": "Mode2Generalization",
+          "intent_kind": "ImplementationExecutionRequest",
+          "ml_generated": true,
+          "flow_ref": null,
+          "confidence": null,
+          "warnings": [],
+          "body": "ORCHESTRATION_PLAN\r\nintent=ImplementationExecutionRequest\r\nprompt=validate payment approval ledger\r\nstyle_source=00-b\r\nmode=generalized_non_lookup",
+          "learned_plan_text_in_body": false,
+          "style_source_in_body": true
+        },
+        {
+          "arm": "arm-a-mode2",
+          "query": "validate payment ledger release",
+          "route_mode": "Mode2Generalization",
+          "intent_kind": "ImplementationExecutionRequest",
+          "ml_generated": true,
+          "flow_ref": null,
+          "confidence": null,
+          "warnings": [],
+          "body": "ORCHESTRATION_PLAN\r\nintent=ImplementationExecutionRequest\r\nprompt=validate payment ledger release\r\nstyle_source=00-b\r\nmode=generalized_non_lookup",
+          "learned_plan_text_in_body": false,
+          "style_source_in_body": true
+        }
+      ]
+    },
+    {
+      "arm": "arm-b-mode2",
+      "mode1_knn_size": 0,
+      "mode2_knn_size": 2,
+      "trained_pair_ids": [
+        "00-b",
+        "10-a"
+      ],
+      "train_batch_call_count": 1,
+      "rows_trained": 2,
+      "state_fingerprint_sha256": "dae8bced8015d23fc24625c2a78767ec612a26cf35c8a83fdd3f5319b4bafb8a",
+      "observations": [
+        {
+          "arm": "arm-b-mode2",
+          "query": "validate payment approval ledger",
+          "route_mode": "Mode2Generalization",
+          "intent_kind": "ImplementationExecutionRequest",
+          "ml_generated": true,
+          "flow_ref": null,
+          "confidence": null,
+          "warnings": [],
+          "body": "ORCHESTRATION_PLAN\r\nintent=ImplementationExecutionRequest\r\nprompt=validate payment approval ledger\r\nstyle_source=00-b\r\nmode=generalized_non_lookup",
+          "learned_plan_text_in_body": false,
+          "style_source_in_body": true
+        },
+        {
+          "arm": "arm-b-mode2",
+          "query": "validate payment ledger release",
+          "route_mode": "Mode2Generalization",
+          "intent_kind": "ImplementationExecutionRequest",
+          "ml_generated": true,
+          "flow_ref": null,
+          "confidence": null,
+          "warnings": [],
+          "body": "ORCHESTRATION_PLAN\r\nintent=ImplementationExecutionRequest\r\nprompt=validate payment ledger release\r\nstyle_source=00-b\r\nmode=generalized_non_lookup",
+          "learned_plan_text_in_body": false,
+          "style_source_in_body": true
+        }
+      ]
+    }
+  ]
+}

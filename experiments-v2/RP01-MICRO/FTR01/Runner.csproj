@@ -1,0 +1,36 @@
+<Project>
+
+  <!-- The parent Directory.Build.* are switched off before Sdk.props, so that the experiment shell
+       does not pick up the product settings. The output and the intermediate files are its own. -->
+  <PropertyGroup>
+    <ImportDirectoryBuildProps>false</ImportDirectoryBuildProps>
+    <ImportDirectoryBuildTargets>false</ImportDirectoryBuildTargets>
+    <ArtifactRoot>$(MSBuildThisFileDirectory)</ArtifactRoot>
+    <!-- The same copy of the sources as in the original experiment 02: it already contains
+         the single factor: reusing the transposed matrix.
+         The directory is only read. -->
+    <SharedSrc>$(MSBuildThisFileDirectory)../LFT01/experiments-v2/RP01-MICRO/NEURAL-FROZEN-TRANSPOSE-01/src/</SharedSrc>
+    <BaseOutputPath>$(ArtifactRoot)bin/</BaseOutputPath>
+    <BaseIntermediateOutputPath>$(ArtifactRoot)obj/</BaseIntermediateOutputPath>
+    <MSBuildProjectExtensionsPath>$(ArtifactRoot)obj/</MSBuildProjectExtensionsPath>
+  </PropertyGroup>
+
+  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" />
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <AssemblyName>FTR01</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(SharedSrc)**/*.cs" />
+    <Compile Include="$(ArtifactRoot)Program.cs" />
+  </ItemGroup>
+
+  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
+
+</Project>

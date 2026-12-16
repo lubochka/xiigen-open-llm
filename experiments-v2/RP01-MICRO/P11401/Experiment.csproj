@@ -1,0 +1,69 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The isolated owner of experiment one hundred and fourteen (passport P114-PRIMARY-01,     -->
+  <!-- the subcase "the lower threshold of one hundredth against a real zero" is P114.2;     -->
+  <!-- the check profile D01, the subject of the training: a programming language,    -->
+  <!-- the sign of the result of an integer difference in C#.                              -->
+  <!--                                                                            -->
+  <!-- The question of the experiment: does a pair weight equal to zero really exclude its contribution,  -->
+  <!-- or does the pair still shift the trained state by a side path: through      -->
+  <!-- the denominator of the averaging, the lower threshold of the weight or the accumulator of corrections.         -->
+  <!--                                                                            -->
+  <!-- The logic being measured is connected by a REFERENCE to the product projects and is not copied:-->
+  <!--   00.TensorCore      - the tensor core, the backward pass                    -->
+  <!--   01.Tokenizer       - the vocabulary of word pieces                                -->
+  <!--   03.TransformerModel- the model, the forward pass, weight snapshots                  -->
+  <!--   04.TrainingLoop    - THE AdamW WEIGHT UPDATER (the real training step)      -->
+  <!--   09.Inference       - the text generator (reading its own answer)        -->
+  <!--   10.LoRA            - the trainable adapters of rank 4 (the only weights)   -->
+  <!--   11.DPO             - THE MEASURED step of preference training and the scoring    -->
+  <!--   18.CapabilityTraining - the open product preparer of exact pairs       -->
+  <!--                           (LogicalDpoPreparedBatchMaterializer).            -->
+  <!--                                                                            -->
+  <!-- ATTENTION about the dependencies: 18.CapabilityTraining transitively pulls in 00.Core and -->
+  <!-- 21.AgentInfrastructure. Their logic is NOT measured by this experiment; they are needed      -->
+  <!-- only so that the open preparer of exact pairs compiles.                      -->
+  <!--                                                                            -->
+  <!-- The new logic of the experiment is only two files in src/:                              -->
+  <!--   src/ZeroWeightStepCopy.cs - a copy of THE SEQUENCE OF CALLS of the product -->
+  <!--     step 11.DPO/DpoTrainer.cs::StepVectorCore (lines 919-1073) with ONE     -->
+  <!--     factor: the policy of the pair weight before averaging. The copy is needed because -->
+  <!--     the product step takes a live server permission to change the weights     -->
+  <!--     (line 939) that an external owner cannot reach. For every piece of the copy the    -->
+  <!--     file itself names the original file and the lines of the source.                    -->
+  <!--   src/BlindEvaluator.cs - a blind evaluator of answers, an independent checker   -->
+  <!--     of receipts and analytical checks of the weight policy.                        -->
+  <!-- This experiment changes neither the product code nor the product tests.              -->
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>P11401Experiment</AssemblyName>
+    <RootNamespace>P11401Experiment</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <DebugType>portable</DebugType>
+    <InvariantGlobalization>false</InvariantGlobalization>
+    <NoWarn>$(NoWarn);CS1591;CS0618</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)Program.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)src/ZeroWeightStepCopy.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)src/BlindEvaluator.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="C:/Projects/llm_mvp_core/00.TensorCore/TensorCore.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/01.Tokenizer/Tokenizer.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/03.TransformerModel/TransformerModel.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/04.TrainingLoop/TrainingLoop.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/09.Inference/Inference.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/10.LoRA/LoRA.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/11.DPO/DPO.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/18.CapabilityTraining/CapabilityTraining.csproj" />
+  </ItemGroup>
+
+</Project>

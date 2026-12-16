@@ -1,0 +1,140 @@
+{
+  "card": "FILE-STATIC-RECEIVER-01",
+  "startedUtc": "2026-10-22T23:43:48.6532577\u002B00:00",
+  "pinned_core_commit": "43e2337d68dad0e4ab8d7fbb0cea38406b592b61",
+  "pinned_blob_sha1": "ef7a88a3c4c2540569b9ce6f204d8e4750875501",
+  "fixture_path": "C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/FSR01/fixtures/file-static-receiver.json",
+  "fixture_sha256": "bc4a70298103d95728c0aa69211cbf5d93ac0dcc3babd7d36b163c43a27d1c69",
+  "model": "native FileActionKnnPredictor(k=3)",
+  "k": 3,
+  "training_size_before_common_train": 0,
+  "training_size_after_common_train": 6,
+  "empty_reader_note": "\u041F\u0443\u0441\u0442\u043E\u0439 \u0447\u0438\u0442\u0430\u0442\u0435\u043B\u044C \u043F\u043E \u0438\u0441\u0445\u043E\u0434\u043D\u0438\u043A\u0443 \u0432\u0441\u0435\u0433\u0434\u0430 \u043E\u0442\u0432\u0435\u0447\u0430\u0435\u0442 ADD_METHOD; \u043F\u0443\u0441\u0442\u043E\u0435 \u0447\u0442\u0435\u043D\u0438\u0435 \u043D\u0435 \u0432\u044B\u043F\u043E\u043B\u043D\u044F\u043B\u043E\u0441\u044C \u0438 \u0437\u0430 \u0438\u0437\u043C\u0435\u0440\u0435\u043D\u0438\u0435 \u043D\u0435 \u0432\u044B\u0434\u0430\u0451\u0442\u0441\u044F.",
+  "common_labels_arm_a": [
+    "ADD_METHOD",
+    "ADD_METHOD",
+    "ADD_METHOD",
+    "ADD_NULL_CHECK",
+    "ADD_NULL_CHECK",
+    "ADD_NULL_CHECK"
+  ],
+  "common_labels_arm_b": [
+    "ADD_METHOD",
+    "ADD_METHOD",
+    "ADD_METHOD",
+    "ADD_NULL_CHECK",
+    "ADD_NULL_CHECK",
+    "ADD_NULL_CHECK"
+  ],
+  "common_labels_agree": true,
+  "common_panel": {
+    "panel": "S0",
+    "rows": [
+      {
+        "id": "C-M1",
+        "family": "plain",
+        "gold": "ADD_METHOD",
+        "predicted": "ADD_METHOD",
+        "correct": true,
+        "false_null_check": false
+      },
+      {
+        "id": "C-M2",
+        "family": "plain",
+        "gold": "ADD_METHOD",
+        "predicted": "ADD_METHOD",
+        "correct": true,
+        "false_null_check": false
+      },
+      {
+        "id": "C-M3",
+        "family": "plain",
+        "gold": "ADD_METHOD",
+        "predicted": "ADD_METHOD",
+        "correct": true,
+        "false_null_check": false
+      },
+      {
+        "id": "C-N1",
+        "family": "instance",
+        "gold": "ADD_NULL_CHECK",
+        "predicted": "ADD_NULL_CHECK",
+        "correct": true,
+        "false_null_check": false
+      },
+      {
+        "id": "C-N2",
+        "family": "instance",
+        "gold": "ADD_NULL_CHECK",
+        "predicted": "ADD_NULL_CHECK",
+        "correct": true,
+        "false_null_check": false
+      },
+      {
+        "id": "C-N3",
+        "family": "instance",
+        "gold": "ADD_NULL_CHECK",
+        "predicted": "ADD_NULL_CHECK",
+        "correct": true,
+        "false_null_check": false
+      },
+      {
+        "id": "S1",
+        "family": "static",
+        "gold": "ADD_METHOD",
+        "predicted": "ADD_NULL_CHECK",
+        "correct": false,
+        "false_null_check": true
+      },
+      {
+        "id": "S2",
+        "family": "static",
+        "gold": "ADD_METHOD",
+        "predicted": "ADD_NULL_CHECK",
+        "correct": false,
+        "false_null_check": true
+      },
+      {
+        "id": "S3",
+        "family": "static",
+        "gold": "ADD_METHOD",
+        "predicted": "ADD_NULL_CHECK",
+        "correct": false,
+        "false_null_check": true
+      },
+      {
+        "id": "Q-CS",
+        "family": "collision-static",
+        "gold": "ADD_METHOD",
+        "predicted": "ADD_NULL_CHECK",
+        "correct": false,
+        "false_null_check": true
+      },
+      {
+        "id": "Q-CI",
+        "family": "collision-instance",
+        "gold": "ADD_NULL_CHECK",
+        "predicted": "ADD_NULL_CHECK",
+        "correct": true,
+        "false_null_check": false
+      }
+    ],
+    "correct_by_group": {
+      "plain": "3/3",
+      "instance": "3/3",
+      "static": "0/3",
+      "collision": "1/2"
+    },
+    "false_null_check_by_group": {
+      "plain": 0,
+      "instance": 0,
+      "static": 3,
+      "collision": 1
+    },
+    "false_null_check_total": 4,
+    "whole_panel_correct": 7,
+    "whole_panel_total": 11
+  },
+  "qualified": true,
+  "qualification_rule": "TrainingSize=6, plain 3/3, instance 3/3"
+}

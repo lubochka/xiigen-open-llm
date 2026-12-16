@@ -1,0 +1,56 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The isolated owner of experiment P42-PRIMARY-01, subcase P42.1,
+       the check profile D08 "Sequence of Unit/Flow actions".
+
+       The question in one sentence: does a refusal of the checker reach a real
+       correcting lesson that changes the state of the translation machine and
+       the next ordinary answer, or does the chain break somewhere in the middle.
+
+       Two arms on one and the same pair of exam rows:
+         A - the string "не " (Russian "not ") + the candidate is substituted into
+             the answer that the checker sees. This is a DELIBERATE experimental error
+             of substituting a feature of the query and NOT a behaviour of the product
+             methods of checking.
+         B - only the candidate is passed to the checker, without a substitution.
+
+       What is taken FROM THE PRODUCT by a project reference and is NOT copied:
+         27.TranslationDomain - the translation machine `TranslationMachine`
+           (the training `TrainStructuredBatchAsync`, the snapshot `SaveCheckpointAsync`
+           and `LoadCheckpointAsync`, the ordinary consumer `GetOrchestratorAsync`),
+           its executing unit `ExecutorUnit`, its flow
+           `TranslationRoutingFlow` and its direction adapters;
+         22.AgentAlgorithms - the assigned checker
+           `InternalResultExaminer.Examine`.
+
+       Copied lines of the product code: 0. A narrow copy was not needed:
+       all the needed members are declared open. This experiment did not change
+       the accessibility of the product members.
+
+       This experiment does not change the product code, the product tests, the former results and other
+       experiments. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>P4201Experiment</AssemblyName>
+    <RootNamespace>P4201Experiment</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <DebugType>portable</DebugType>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)Program.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The real translation machine and its trainable executing unit. -->
+    <ProjectReference Include="C:/Projects/llm_mvp_core/27.TranslationDomain/27.TranslationDomain.csproj" />
+    <!-- The real assigned checker of an answer. -->
+    <ProjectReference Include="C:/Projects/llm_mvp_core/22.AgentAlgorithms/AgentAlgorithms.csproj" />
+  </ItemGroup>
+
+</Project>

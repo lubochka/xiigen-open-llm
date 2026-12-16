@@ -1,0 +1,356 @@
+{
+  "experiment_id": "P61-PRIMARY-01",
+  "subcase": "P61.1 — UNKNOWN смысловой хвост",
+  "domain_profile": "D04 (EN→RU)",
+  "domain": "Перевод",
+  "direction": "EN_RU",
+  "started_utc": "2026-10-30T17:23:34.1954170+00:00",
+  "dotnet_version": "9.0.18",
+  "os": "Microsoft Windows NT 10.0.26300.0",
+  "machine_processor_count": 8,
+  "source_files_sha256": {
+    "TranslationSemanticTokenizer.cs": "2013c0c066e1d3a0e93384420e73b61f34f00be9f476bc20bb49fabb0be1c1c7",
+    "TranslationTrainedUnits.cs": "082da89dfcdb9b31cd3ff04b54baf9a063bc402bc7c2a6d53adc9c4e472eb36b",
+    "TranslationUnitContracts.cs": "3fcd8c46efadb0bd7e9e135d0d2c1fbecf090b41402bfa9b92ebeb85f4fa02b5",
+    "TranslationMemorySourceLaw.cs": "d1e23317311a140c4ac826f6b9dfd676e2e63839c1db2b6da4ed240260fb01ae"
+  },
+  "arm_order": "A, затем B (фиксированный порядок; обратный порядок B→A не выполнялся)",
+  "precondition": {
+    "lesson_rows": [
+      {
+        "lesson_id": "P61-t01",
+        "source": "null customerId42",
+        "target": "нулевой customerId42",
+        "tokens": [
+          {
+            "word": "null",
+            "lemma": "null",
+            "pos": "TECH_TERM",
+            "role": "MODIFIER",
+            "concept": "NULL_LITERAL"
+          },
+          {
+            "word": "customerId42",
+            "lemma": "customerId42",
+            "pos": "CODE_IDENTIFIER",
+            "role": "CODE_NAME",
+            "concept": "CODE_IDENTIFIER"
+          }
+        ],
+        "unknown_tail_words": [],
+        "unknown_tail_lemmas": [],
+        "A_full_signature": "SVO|NULL_LITERAL|CODE_IDENTIFIER",
+        "A_prefix_signature": "SVO|NULL_LITERAL|CODE_IDENTIFIER",
+        "A_structure_signature": "SVO|TECH_TERM|CODE_IDENTIFIER",
+        "B_full_signature": "SVO|NULL_LITERAL|CODE_IDENTIFIER",
+        "B_prefix_signature": "SVO|NULL_LITERAL|CODE_IDENTIFIER",
+        "B_structure_signature": "SVO|TECH_TERM|CODE_IDENTIFIER",
+        "A_full_equals_prefix": true
+      },
+      {
+        "lesson_id": "P61-t02",
+        "source": "null customerId42 without consent",
+        "target": "нулевой customerId42 без согласия",
+        "tokens": [
+          {
+            "word": "null",
+            "lemma": "null",
+            "pos": "TECH_TERM",
+            "role": "MODIFIER",
+            "concept": "NULL_LITERAL"
+          },
+          {
+            "word": "customerId42",
+            "lemma": "customerId42",
+            "pos": "CODE_IDENTIFIER",
+            "role": "CODE_NAME",
+            "concept": "CODE_IDENTIFIER"
+          },
+          {
+            "word": "without",
+            "lemma": "without",
+            "pos": "NOUN",
+            "role": "NOUN",
+            "concept": "UNKNOWN"
+          },
+          {
+            "word": "consent",
+            "lemma": "consent",
+            "pos": "NOUN",
+            "role": "NOUN",
+            "concept": "UNKNOWN"
+          }
+        ],
+        "unknown_tail_words": [
+          "without",
+          "consent"
+        ],
+        "unknown_tail_lemmas": [
+          "without",
+          "consent"
+        ],
+        "A_full_signature": "SVO|NULL_LITERAL|CODE_IDENTIFIER",
+        "A_prefix_signature": "SVO|NULL_LITERAL|CODE_IDENTIFIER",
+        "A_structure_signature": "SVO|TECH_TERM|CODE_IDENTIFIER|NOUN|NOUN",
+        "B_full_signature": "SVO|NULL_LITERAL|CODE_IDENTIFIER|UNK:without|UNK:consent",
+        "B_prefix_signature": "SVO|NULL_LITERAL|CODE_IDENTIFIER|UNK:without|UNK:consent",
+        "B_structure_signature": "SVO|TECH_TERM|CODE_IDENTIFIER|NOUN|NOUN",
+        "A_full_equals_prefix": true
+      }
+    ],
+    "exam_rows": [
+      {
+        "query_id": "q1",
+        "query": "null customerId42",
+        "kind": "TRAIN_CONTROL",
+        "gold": "нулевой customerId42",
+        "unknown_tail_lemmas": [],
+        "A_full_signature": "SVO|NULL_LITERAL|CODE_IDENTIFIER",
+        "A_prefix_signature": "SVO|NULL_LITERAL|CODE_IDENTIFIER",
+        "A_structure_signature": "SVO|TECH_TERM|CODE_IDENTIFIER",
+        "B_full_signature": "SVO|NULL_LITERAL|CODE_IDENTIFIER",
+        "B_prefix_signature": "SVO|NULL_LITERAL|CODE_IDENTIFIER"
+      },
+      {
+        "query_id": "q2",
+        "query": "null customerId42 without consent",
+        "kind": "TRAIN_CONTROL",
+        "gold": "нулевой customerId42 без согласия",
+        "unknown_tail_lemmas": [
+          "without",
+          "consent"
+        ],
+        "A_full_signature": "SVO|NULL_LITERAL|CODE_IDENTIFIER",
+        "A_prefix_signature": "SVO|NULL_LITERAL|CODE_IDENTIFIER",
+        "A_structure_signature": "SVO|TECH_TERM|CODE_IDENTIFIER|NOUN|NOUN",
+        "B_full_signature": "SVO|NULL_LITERAL|CODE_IDENTIFIER|UNK:without|UNK:consent",
+        "B_prefix_signature": "SVO|NULL_LITERAL|CODE_IDENTIFIER|UNK:without|UNK:consent"
+      },
+      {
+        "query_id": "q3",
+        "query": "null  customerId42",
+        "kind": "WHITESPACE_VARIANT",
+        "gold": "нулевой customerId42",
+        "unknown_tail_lemmas": [],
+        "A_full_signature": "SVO|NULL_LITERAL|CODE_IDENTIFIER",
+        "A_prefix_signature": "SVO|NULL_LITERAL|CODE_IDENTIFIER",
+        "A_structure_signature": "SVO|TECH_TERM|CODE_IDENTIFIER",
+        "B_full_signature": "SVO|NULL_LITERAL|CODE_IDENTIFIER",
+        "B_prefix_signature": "SVO|NULL_LITERAL|CODE_IDENTIFIER"
+      },
+      {
+        "query_id": "q4",
+        "query": "null  customerId42  without  consent",
+        "kind": "WHITESPACE_VARIANT",
+        "gold": "нулевой customerId42 без согласия",
+        "unknown_tail_lemmas": [
+          "without",
+          "consent"
+        ],
+        "A_full_signature": "SVO|NULL_LITERAL|CODE_IDENTIFIER",
+        "A_prefix_signature": "SVO|NULL_LITERAL|CODE_IDENTIFIER",
+        "A_structure_signature": "SVO|TECH_TERM|CODE_IDENTIFIER|NOUN|NOUN",
+        "B_full_signature": "SVO|NULL_LITERAL|CODE_IDENTIFIER|UNK:without|UNK:consent",
+        "B_prefix_signature": "SVO|NULL_LITERAL|CODE_IDENTIFIER|UNK:without|UNK:consent"
+      },
+      {
+        "query_id": "q5",
+        "query": "null customerId43",
+        "kind": "UNKNOWN_NAME_CONTROL",
+        "gold": null,
+        "unknown_tail_lemmas": [],
+        "A_full_signature": "SVO|NULL_LITERAL|CODE_IDENTIFIER",
+        "A_prefix_signature": "SVO|NULL_LITERAL|CODE_IDENTIFIER",
+        "A_structure_signature": "SVO|TECH_TERM|CODE_IDENTIFIER",
+        "B_full_signature": "SVO|NULL_LITERAL|CODE_IDENTIFIER",
+        "B_prefix_signature": "SVO|NULL_LITERAL|CODE_IDENTIFIER"
+      }
+    ],
+    "A_splits_two_lessons": false,
+    "B_splits_two_lessons": true,
+    "negative_control": false,
+    "verdict": "Дефект подтверждён на входе: действующее плечо A даёт двум разным урокам один ключ; плечо B их разделяет."
+  },
+  "levels": {
+    "learner": "ExecutorUnit (EN_RU) — обучаемая память соседей TranslationKnnStore плюс карты точного источника/слов/оборотов",
+    "writer": "ExecutorUnit.TrainOnExample (настоящий продуктовый метод)",
+    "state": "TranslationKnnStore (настоящий продуктовый класс)",
+    "ordinary_consumer": "ExecutorUnit.Execute — уровень Unit",
+    "flow_level": "не измерено",
+    "flow_level_reason": "Полный поток GetOrchestratorAsync→RunAsync строит ключ запроса внутри продуктового разборщика. Чтобы плечо B получило свой ключ запроса, пришлось бы изменить продуктовый код, что этим опытом запрещено. Поэтому контраст A/B измерен на уровне Unit.",
+    "model_layers_total": "не измерено",
+    "model_layers_trainable": "не измерено",
+    "model_layers_reason": "Обучаемая единица не нейронная: слоёв нет, обучается дискретная память (ключ → список пар источник/перевод). Нейронных обновлений 0 по устройству механизма, а не из-за сбоя.",
+    "executed_depth": "Unit (ExecutorUnit) + прямое чтение памяти (TranslationKnnStore)"
+  },
+  "resources": {
+    "arm_A": {
+      "learning_transition_elapsed_ms": 150.6192,
+      "learning_transition_cpu_ms": 31.25,
+      "learning_transition_allocated_bytes": 168128,
+      "retained_heap_after_training_bytes": 633624,
+      "retained_heap_note": "Величина процессная, не изолирована по плечу.",
+      "state_pairs_total": 6,
+      "state_serialized_bytes": 1282
+    },
+    "arm_B": {
+      "learning_transition_elapsed_ms": 7.2948,
+      "learning_transition_cpu_ms": 0,
+      "learning_transition_allocated_bytes": 200616,
+      "retained_heap_after_training_bytes": 781608,
+      "retained_heap_note": "Величина процессная, не изолирована по плечу.",
+      "state_pairs_total": 7,
+      "state_serialized_bytes": 1590
+    },
+    "process_total_cpu_ms": 750,
+    "process_peak_working_set_bytes": 45015040,
+    "process_total_allocated_bytes": 3086232,
+    "process_retained_heap_bytes_after_full_gc": 850176,
+    "note": "Процессные величины общие для обоих плеч и по плечам не делятся. Один прогон; причина разницы по времени между плечами не установлена."
+  },
+  "budget": {
+    "planned_lessons": 4,
+    "actual_lessons": 4,
+    "planned_consumer_calls": 15,
+    "actual_consumer_calls": 15,
+    "planned_component_lookups": 10,
+    "actual_component_lookups": 10,
+    "planned_total_operations": 25,
+    "actual_total_operations": 29,
+    "outside_planned_budget": {
+      "tokenizations": 5,
+      "tokenizations_note": "Разбор каждой уникальной строки ровно один раз; это подготовка ключей, а не урок, вызов потребителя или измерительное обращение к памяти.",
+      "state_read_calls": 7,
+      "state_read_note": "Чтение ячеек памяти для сохранения состояния до/после. Не измерительные обращения: это сериализация состояния.",
+      "extra_producer_prefix_writes": 1,
+      "extra_producer_prefix_writes_note": "Плечо B: дописывание хвоста к префиксному ключу записи, которое продуктовый writer сам сделать не может."
+    },
+    "no_warmup": true,
+    "no_repeat_runs": true,
+    "no_reverse_order_run": true,
+    "no_facade_check": true
+  },
+  "m_d04": {
+    "ordinary_consumer": {
+      "cold": {
+        "runs": 5,
+        "with_gold": 4,
+        "correct": 0,
+        "correct_over_all": 0,
+        "correct_over_answered": null,
+        "answered_over_all": 0,
+        "clause_kept_on_clause_queries": 0,
+        "clause_queries_total": 1,
+        "foreign_identifier_cases": 0,
+        "routes": {
+          "EXECUTOR_FALLBACK": 5
+        },
+        "unknown_name_control": {
+          "answer": "null customerId43",
+          "answered": false,
+          "route": "EXECUTOR_FALLBACK",
+          "foreign_identifier": false
+        }
+      },
+      "arm_A": {
+        "runs": 5,
+        "with_gold": 4,
+        "correct": 4,
+        "correct_over_all": 1,
+        "correct_over_answered": 1,
+        "answered_over_all": 0.8,
+        "clause_kept_on_clause_queries": 1,
+        "clause_queries_total": 1,
+        "foreign_identifier_cases": 0,
+        "routes": {
+          "EXACT_MEMORY_HIT_KNN_NOT_REACHED": 4,
+          "EXECUTOR_FALLBACK": 1
+        },
+        "unknown_name_control": {
+          "answer": "null customerId43",
+          "answered": false,
+          "route": "EXECUTOR_FALLBACK",
+          "foreign_identifier": false
+        }
+      },
+      "arm_B": {
+        "runs": 5,
+        "with_gold": 4,
+        "correct": 4,
+        "correct_over_all": 1,
+        "correct_over_answered": 1,
+        "answered_over_all": 0.8,
+        "clause_kept_on_clause_queries": 1,
+        "clause_queries_total": 1,
+        "foreign_identifier_cases": 0,
+        "routes": {
+          "EXACT_MEMORY_HIT_KNN_NOT_REACHED": 4,
+          "EXECUTOR_FALLBACK": 1
+        },
+        "unknown_name_control": {
+          "answer": "null customerId43",
+          "answered": false,
+          "route": "EXECUTOR_FALLBACK",
+          "foreign_identifier": false
+        }
+      }
+    },
+    "learned_memory_component": {
+      "arm_A": {
+        "lookups": 5,
+        "answered": 5,
+        "answered_over_all": 1,
+        "expected_lesson_cases": 4,
+        "correct_lesson_chosen": 2,
+        "correct_lesson_over_all": 0.5,
+        "first_target_matches_gold": 2,
+        "clause_kept_on_clause_queries": 0,
+        "clause_queries_total": 1,
+        "foreign_identifier_cases": 1,
+        "cascade_levels": {
+          "FULL": 5
+        }
+      },
+      "arm_B": {
+        "lookups": 5,
+        "answered": 5,
+        "answered_over_all": 1,
+        "expected_lesson_cases": 4,
+        "correct_lesson_chosen": 4,
+        "correct_lesson_over_all": 1,
+        "first_target_matches_gold": 4,
+        "clause_kept_on_clause_queries": 1,
+        "clause_queries_total": 1,
+        "foreign_identifier_cases": 1,
+        "cascade_levels": {
+          "FULL": 5
+        }
+      }
+    },
+    "definitions": {
+      "answered_ordinary": "ответ содержит кириллицу, то есть единица действительно выдала перевод, а не вернула исходную строку запасным путём",
+      "answered_component": "каскад вернул хотя бы одного соседа",
+      "correct": "строгое совпадение с эталоном без учёта регистра",
+      "clause_kept": "в ответе присутствует «без согласия»",
+      "foreign_identifier": "запрос про customerId43, а ответ/сосед содержит customerId42"
+    }
+  },
+  "comparison": {
+    "learning_happened": true,
+    "cold_correct_of_4": 0,
+    "arm_A_consumer_correct_of_4": 4,
+    "arm_B_consumer_correct_of_4": 4,
+    "arm_A_component_correct_lesson": 2,
+    "arm_B_component_correct_lesson": 4,
+    "component_expected_cases": 4,
+    "negative_control": false,
+    "gained_cases": [
+      "память: q2 «null customerId42 without consent» — в A выбран P61-t01, в B P61-t02",
+      "память: q4 «null  customerId42  without  consent» — в A выбран P61-t01, в B P61-t02"
+    ],
+    "lost_cases": [],
+    "knn_reached_in_ordinary_path_A": 0,
+    "knn_reached_in_ordinary_path_B": 0
+  },
+  "finished_utc": "2026-10-30T17:23:38.8492562+00:00"
+}

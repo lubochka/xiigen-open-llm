@@ -1,0 +1,21 @@
+<Project>
+
+  <!-- N61 / LC-REF-CACHE host properties. This file sits only inside the host root, so the
+       nearest-Directory.Build.props rule keeps the production one out of this build.
+       It runs before the SDK props, which is where the per-variant intermediate path has to be set. -->
+  <PropertyGroup>
+    <Variant Condition="'$(Variant)' == ''">A</Variant>
+    <N61SourceRoot>C:/Projects/llm_mvp_core/35.ExperimentsV2/Experiments/Rp01Micro/N61RefCache</N61SourceRoot>
+    <N61HostRoot>C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/N61-REF-CACHE</N61HostRoot>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <BaseIntermediateOutputPath>$(N61HostRoot)/obj/$(Variant)/$(MSBuildProjectName)/</BaseIntermediateOutputPath>
+    <MSBuildProjectExtensionsPath>$(BaseIntermediateOutputPath)</MSBuildProjectExtensionsPath>
+  </PropertyGroup>
+
+  <!-- The variant selects which copied DpoTrainer is compiled, so a typo must stop the build. -->
+  <Target Name="N61RequireVariant" BeforeTargets="BeforeBuild">
+    <Error Condition="'$(Variant)' != 'A' And '$(Variant)' != 'B'"
+           Text="N61: Variant must be exactly A or B; got '$(Variant)'." />
+  </Target>
+
+</Project>

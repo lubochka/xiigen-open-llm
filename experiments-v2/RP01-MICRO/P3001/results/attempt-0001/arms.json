@@ -1,0 +1,78 @@
+{
+  "shared_corpus_fit": {
+    "pairs": 12,
+    "episodes": 6,
+    "ms": 8.0485,
+    "allocated_bytes": 17656
+  },
+  "arm_A": {
+    "alpha_before": 0.5,
+    "alpha_after": 0.5,
+    "alpha_fit_performed": false,
+    "why": "намеренно замороженная контрольная рука: коэффициент закреплён на 0,5",
+    "dev_readouts": 0
+  },
+  "arm_B": {
+    "alpha_before": 0.5,
+    "alpha_before_note": "0,5 — начальное значение самого переносимого кода подбора (bestAlpha = 0.5 до первого сравнения), то есть до обучения рука B совпадает с рукой A",
+    "alpha_after": 0.1,
+    "alpha_fit_performed": true,
+    "alpha_fit_ms": 5.4994,
+    "alpha_fit_allocated_bytes": 14104,
+    "dev_readouts": 18,
+    "visited_alphas_exact": [
+      "0.1",
+      "0.2",
+      "0.30000000000000004",
+      "0.4",
+      "0.5",
+      "0.6",
+      "0.7",
+      "0.7999999999999999",
+      "0.8999999999999999"
+    ],
+    "per_alpha_dev_hits": [
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2
+    ],
+    "dev_rows": [
+      {
+        "row_id": "dev1",
+        "query": "projecta echo nullcheck",
+        "gold": "RETURN"
+      },
+      {
+        "row_id": "dev2",
+        "query": "projecta foxtrot load",
+        "gold": "SAVE"
+      }
+    ],
+    "tie_rule": "строгое сравнение hits > bestHits в переносимом коде: при равенстве остаётся ПЕРВОЕ, то есть меньшее значение ряда"
+  },
+  "nominal_grid_completion": {
+    "nominal_grid": [
+      0.1,
+      0.2,
+      0.3,
+      0.4,
+      0.5,
+      0.6,
+      0.7,
+      0.8,
+      0.9
+    ],
+    "missing_from_native_loop": [],
+    "rows": [],
+    "full_grid_best_hits": 2,
+    "full_grid_best_alpha_with_same_tie_rule": 0.1,
+    "used_by_arm_B": false,
+    "why": "паспорт назначает ряд из девяти значений и 18 настроечных считываний; родной цикл накапливает шаг в double и может не дойти до последнего значения. Недостающие значения измерены отдельно и на выбор руки B не влияют"
+  }
+}

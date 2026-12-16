@@ -1,0 +1,99 @@
+{
+  "Control": "P21-SHAPE-PREFLIGHT-ACCEPTANCE-01",
+  "RunId": "de612a8b7107424e9155ad1cc2acf511",
+  "RunBindingManifest": "results/attempt-0001/run-binding.json",
+  "Purpose": "Страж формы обязан не только отвергать неправильный вход, но и пропускать правильный",
+  "Plan": "docs/plans/replanning-possible-diffs/fixes-based-on-experiments/95-experiment-transfers-repair-plan-2026-10-29.md, раздел 7",
+  "ExecutionStatus": "COMPLETED",
+  "ShapeGuardStatus": "ACCEPTS_VALID_AND_REJECTS_INVALID",
+  "Clone1Rejection": {
+    "Completed": false,
+    "ExceptionType": "System.ArgumentException",
+    "CountBefore": 8,
+    "CountAfter": 8,
+    "IdsUnchanged": true,
+    "GraphUnchanged": true,
+    "ShapeRejections": 1,
+    "OrdinaryAnswersPreserved": 12,
+    "TruncatedDimensions": 63
+  },
+  "Clone2Acceptance": {
+    "NewExampleId": "valid-next",
+    "SourceExampleId": "u1",
+    "CountBefore": 8,
+    "CountAfter": 9,
+    "NewIdInIndex": true,
+    "MembershipSearch": {
+      "TopK": 9,
+      "EfSearch": 9,
+      "ResultIds": [
+        "u1",
+        "valid-next",
+        "u2",
+        "u5",
+        "u6",
+        "u3",
+        "u4",
+        "u7",
+        "u8"
+      ]
+    },
+    "MappingCount": 9,
+    "ReadBack": {
+      "ExampleId": "valid-next",
+      "Route": "review-first",
+      "Steps": [
+        "review",
+        "implement"
+      ],
+      "DomainTags": [
+        "code-work-orchestration"
+      ]
+    },
+    "OrdinaryQuery": {
+      "Id": "u1",
+      "Route": "review-first",
+      "SelectedId": "u1"
+    }
+  },
+  "Controls": {
+    "RejectEverything": {
+      "Name": "REJECT_EVERYTHING",
+      "FailedAsExpected": true,
+      "FailedAssert": "ACCEPTANCE_OF_VALID_INPUT",
+      "CountAfter": 8,
+      "CountBefore": 8,
+      "ExceptionType": "System.ArgumentException"
+    },
+    "DisabledGuard": {
+      "Name": "DISABLED_GUARD",
+      "FailedAsExpected": true,
+      "FailedAssert": "REJECTION_AND_NO_MUTATION",
+      "CountAfter": 9,
+      "CountBefore": 8,
+      "ExceptionType": null
+    },
+    "DifferentReasons": true
+  },
+  "Dose": {
+    "NewBpeFits": 0,
+    "Bootstraps": 0,
+    "Restores": 4,
+    "AddAttempts": 4,
+    "UnitQueries": 13,
+    "PostFaultUnitQueries": 12,
+    "OrdinaryValidQueries": 1,
+    "IndexMembershipSearches": 1
+  },
+  "SourceHashes": {
+    "state.json": "0a46ae499d9f3c198309cafc3e10552b77f88a05ee8bcb99cce82ab1fc1b82b6",
+    "index.json": "f9fc76519f366d13e81925e77c9e47966beb934bf948feea9d67726a29544c4f",
+    "tokenizer.json": "5ff0a1bbd48c7865d612a941061bda71385008fdff63e084a712896c9b2197b7"
+  },
+  "NotClaimed": {
+    "ConsumerProofOfNewId": "Совпадение ответа не доказывает, что прочитано именно новое обозначение: среди одинаковых векторов первым законно остаётся исходное. Для этого нужен отдельный контраст с заранее различимым запросом, и он здесь не заявляется.",
+    "NaNInfinityAliasMidAddRollback": "Не проверялось и со статусом проверенного стража формы не смешивается.",
+    "TiePolicy": "Правило выбора при равных расстояниях не менялось и фактором не является."
+  },
+  "Boundary": "Это проверка допуска на обученном состоянии, а не новое приобретение качества"
+}

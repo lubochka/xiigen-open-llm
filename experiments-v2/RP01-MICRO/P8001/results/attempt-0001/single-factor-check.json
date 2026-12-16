@@ -1,0 +1,20 @@
+{
+  "arms_touch_classifier": false,
+  "differing_line_count": 6,
+  "comments_stripped": true,
+  "arm_b_statements": 29,
+  "model_call_tokens_in_arms": [],
+  "single_factor_proven": true,
+  "allowed_difference_pattern": "(rowNumerator =|rowDenominator =|return new ArmReport)",
+  "unexpected_differences": [],
+  "source_file": "Program.cs",
+  "differing_lines": [
+    "=> int rowNumerator = survivedRawPresent.Length;",
+    "=> int rowDenominator = rawPresent.Length;",
+    "=> return new ArmReport(\"B\", \"знаменатель = число маркеров, фактически присутствовавших в сыром тексте\", numerator, denominator, denominator > 0 ? numerator / (double)denominator : 0, countedRows, unmeasuredRows, perRow);",
+    "<= int rowNumerator = survivedAll.Length;",
+    "<= int rowDenominator = known.Length;",
+    "<= return new ArmReport(\"A\", \"знаменатель = 6 слотов x число примеров (теоретический максимум)\", numerator, denominator, denominator > 0 ? numerator / (double)denominator : 0, countedRows, unmeasuredRows, perRow);"
+  ],
+  "arm_a_statements": 29
+}

@@ -1,0 +1,66 @@
+{
+  "checked_before_first_model_call": true,
+  "product_pins": [
+    {
+      "file": "35.ExperimentsV2/Core/ProbeNeuralNetwork.cs",
+      "actual": "0c00ea617bcfa6a66981d547cad8c8bf62ebe836b29698a4115283bb599b0e02",
+      "matched": true,
+      "matched_label": "редакция ПОСЛЕ ремонта продукта, коммит d3df5e2572375f0293b3a3f0ba12c386c775e0cc от 02.11.2026",
+      "known_revisions": [
+        {
+          "label": "редакция ДО ремонта продукта, с неё снята копия первой попытки 30.10.2026",
+          "sha256": "5370ca84ff70463479e05e56ad84394697115f4a843fc7f9a0ec67ea8f263521"
+        },
+        {
+          "label": "редакция ПОСЛЕ ремонта продукта, коммит d3df5e2572375f0293b3a3f0ba12c386c775e0cc от 02.11.2026",
+          "sha256": "0c00ea617bcfa6a66981d547cad8c8bf62ebe836b29698a4115283bb599b0e02"
+        }
+      ]
+    },
+    {
+      "file": "35.ExperimentsV2/Experiments/E44DatasetWeighterV2.cs",
+      "actual": "34022a17c8519ed455673aaeee92268d1d7031f3bfde7d6833283f038fb84365",
+      "matched": true,
+      "matched_label": "редакция, закреплённая первой попыткой; не менялась",
+      "known_revisions": [
+        {
+          "label": "редакция, закреплённая первой попыткой; не менялась",
+          "sha256": "34022a17c8519ed455673aaeee92268d1d7031f3bfde7d6833283f038fb84365"
+        }
+      ]
+    }
+  ],
+  "all_product_pins_match_a_known_revision": true,
+  "product_repair_found": {
+    "statement": "продуктовая сеть 35.ExperimentsV2/Core/ProbeNeuralNetwork.cs была починена ОТДЕЛЬНОЙ работой уже после первой попытки этого опыта",
+    "commit": "d3df5e2572375f0293b3a3f0ba12c386c775e0cc",
+    "commit_date": "2026-11-02",
+    "named_in_product_comment_as": "изменение поведения от 30.10.2026, работа C04 адресного плана исправлений номер 105 в папке docs/plans/replanning-possible-diffs/fixes-based-on-experiments",
+    "what_the_product_repair_says": "прямой проход и ВСЕ производные считаются относительно одного состояния весов — того, что было до шага; ни одно обновление не применяется, пока не посчитана последняя производная",
+    "product_comment_also_says": "любой результат, снятый этой сетью до 30.10.2026 (опыты E11, E28, E29, E31, E44, E45, E48 и их копии в experiments-v2), получен на неверном обратном проходе и не сравним с результатами после правки напрямую; повторный научный прогон — отдельная работа",
+    "consequence_for_this_experiment": "копия первой попытки снята с редакции ДО ремонта и унесла дефект с собой. Исправление этой попытки совпадает с продуктовым по существу: производная по скрытому состоянию берётся из веса второго слоя до шага, производная по эмбеддингу — из веса первого слоя до шага. Порядок накопления по индексам (i внешний, j внутренний) у обоих одинаков, поэтому значения совпадают побитово; продуктовый файл этим опытом не компилируется и не изменяется"
+  },
+  "experiment_files": [
+    {
+      "file": "experiments-v2/RP01-MICRO/P4801/src/WeightedProbeNetworkCopy.cs",
+      "exists": true,
+      "sha256": "21531e5436efb6756ed36e62054f350ecd9945b651a9e677030f69cc78cd9247"
+    },
+    {
+      "file": "experiments-v2/RP01-MICRO/P4801/attempt-0002/PreStepProbeNetwork.cs",
+      "exists": true,
+      "sha256": "2b5254a0ce92d304fadf9fa6d9120362704f626e89edf52f0588f19d3985f71e"
+    },
+    {
+      "file": "experiments-v2/RP01-MICRO/P4801/attempt-0002/Program.cs",
+      "exists": true,
+      "sha256": "1198fa26bc7867cd454ff0325641c38686dd424328fc447d55afdb4319d8ed84"
+    },
+    {
+      "file": "experiments-v2/RP01-MICRO/P4801/attempt-0002/Experiment.csproj",
+      "exists": true,
+      "sha256": "c1efea1c0c50cceefae0c8d0f3633e9923656e805110258853cea16fa11fe095"
+    }
+  ],
+  "note": "продуктовые файлы этим опытом не изменяются; копия первой попытки src/WeightedProbeNetworkCopy.cs не изменена и компилируется рядом как эталон"
+}

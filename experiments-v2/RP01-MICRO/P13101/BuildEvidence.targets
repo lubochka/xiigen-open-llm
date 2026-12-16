@@ -1,0 +1,16 @@
+<Project>
+  <!-- Each referenced project records the bytes passed to CoreCompile. -->
+  <Target Name="RecordP131CompileInputs" BeforeTargets="CoreCompile" Condition="'$(P131EvidenceRoot)' != ''">
+    <ItemGroup>
+      <_P131Inputs Include="@(Compile->'%(FullPath)');$(MSBuildProjectFullPath);$(MSBuildAllProjects)" />
+    </ItemGroup>
+    <GetFileHash Files="@(_P131Inputs)" Algorithm="SHA256">
+      <Output TaskParameter="Items" ItemName="_P131HashedInputs" />
+    </GetFileHash>
+    <WriteLinesToFile File="$(P131EvidenceRoot)/$(AssemblyName)-$(TargetFramework)-$(Configuration).inputs.txt"
+      Lines="@(_P131HashedInputs->'%(FullPath)|%(FileHash)')" Overwrite="false" Encoding="UTF-8" />
+    <WriteLinesToFile File="$(P131EvidenceRoot)/$(AssemblyName)-$(TargetFramework)-$(Configuration).properties.txt"
+      Lines="Project=$(MSBuildProjectFullPath);Configuration=$(Configuration);TargetFramework=$(TargetFramework);AssemblyName=$(AssemblyName);TargetPath=$(TargetPath)"
+      Overwrite="false" Encoding="UTF-8" />
+  </Target>
+</Project>

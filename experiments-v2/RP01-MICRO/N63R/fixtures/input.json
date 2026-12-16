@@ -1,0 +1,117 @@
+{
+  "id": "N63-AR-CAP",
+  "note": "Активная выборка карточки: по две старых, чужих и новых строки и четыре экзаменационных. Это сокращение исследовательской фикстуры n63-ar-cap.json, а не весь набор.",
+  "replay": { "seed": 42, "maxCapacity": 2, "replayRatio": 0.3 },
+  "trainOldCodeQ": [
+    {
+      "id": "A01",
+      "domain": "CODE_Q",
+      "prompt": "Explain in unchecked C#: int F(int x){if(x<0)throw new ArgumentException();return x;}",
+      "response": "Throws for negative x; otherwise returns x.",
+      "weight": 1,
+      "capturedAt": "2026-10-20T00:00:00Z",
+      "sourceId": "simulation:n63:A01"
+    },
+    {
+      "id": "A07",
+      "domain": "CODE_Q",
+      "prompt": "Explain in unchecked C#: int F(int x){if(x==1)throw new ArgumentException();return x-1;}",
+      "response": "Throws for x equal to one; otherwise returns x-1.",
+      "weight": 1,
+      "capturedAt": "2026-10-20T00:00:00Z",
+      "sourceId": "simulation:n63:A07"
+    }
+  ],
+  "trainOtherBug": [
+    {
+      "id": "B01",
+      "domain": "BUG",
+      "prompt": "Name the missing guard before C# expression xs.Length.",
+      "response": "Check xs is not null.",
+      "weight": 1,
+      "capturedAt": "2026-10-20T00:00:00Z",
+      "sourceId": "simulation:n63:B01"
+    },
+    {
+      "id": "B02",
+      "domain": "BUG",
+      "prompt": "Name the missing guard before C# expression xs[i].",
+      "response": "Check xs is not null and i is in range.",
+      "weight": 1,
+      "capturedAt": "2026-10-20T00:00:00Z",
+      "sourceId": "simulation:n63:B02"
+    }
+  ],
+  "trainNewCodeQ": [
+    {
+      "id": "N01",
+      "domain": "CODE_Q",
+      "prompt": "Explain in unchecked C#: int F(int x){return x*2;}",
+      "response": "Returns unchecked twice x.",
+      "weight": 1,
+      "capturedAt": "2026-10-20T00:00:00Z",
+      "sourceId": "simulation:n63:N01"
+    },
+    {
+      "id": "N02",
+      "domain": "CODE_Q",
+      "prompt": "Explain in unchecked C#: int F(int x){return x+3;}",
+      "response": "Returns unchecked x plus three.",
+      "weight": 1,
+      "capturedAt": "2026-10-20T00:00:00Z",
+      "sourceId": "simulation:n63:N02"
+    }
+  ],
+  "exam": [
+    {
+      "id": "EO01",
+      "slice": "exam-old-guard",
+      "domain": "CODE_Q",
+      "prompt": "Explain in unchecked C#: int G(int y){if(y<0)throw new ArgumentException();return y+1;}",
+      "response": "Throws for negative y; otherwise returns y+1.",
+      "weight": 1,
+      "capturedAt": "2026-10-20T00:00:00Z",
+      "sourceId": "simulation:n63:EO01"
+    },
+    {
+      "id": "EO02",
+      "slice": "exam-old-guard",
+      "domain": "CODE_Q",
+      "prompt": "Explain in unchecked C#: int G(int y){if(y==1)throw new ArgumentException();return y+2;}",
+      "response": "Throws for y equal to one; otherwise returns y+2.",
+      "weight": 1,
+      "capturedAt": "2026-10-20T00:00:00Z",
+      "sourceId": "simulation:n63:EO02"
+    },
+    {
+      "id": "EN01",
+      "slice": "exam-new-result",
+      "domain": "CODE_Q",
+      "prompt": "Explain in unchecked C#: int G(int y){return y*2+1;}",
+      "response": "Returns unchecked twice y plus one.",
+      "weight": 1,
+      "capturedAt": "2026-10-20T00:00:00Z",
+      "sourceId": "simulation:n63:EN01"
+    },
+    {
+      "id": "EN02",
+      "slice": "exam-new-result",
+      "domain": "CODE_Q",
+      "prompt": "Explain in unchecked C#: int G(int y){return y+3-1;}",
+      "response": "Returns unchecked y plus two.",
+      "weight": 1,
+      "capturedAt": "2026-10-20T00:00:00Z",
+      "sourceId": "simulation:n63:EN02"
+    }
+  ],
+  "model": {
+    "vocabSize": 256, "contextLen": 256, "hiddenDim": 32,
+    "numLayers": 1, "numHeads": 4, "numKvHeads": 2, "ffnHiddenDim": 64
+  },
+  "lora": { "rank": 8, "alpha": 16, "dropout": 0, "targetModules": ["q_proj", "v_proj"], "seed": 42, "streamDomain": "n63-ar-cap" },
+  "training": {
+    "batchSize": 1, "seqLen": 256, "warmupSteps": 0, "totalSteps": 1000,
+    "maxLr": 0.001, "minLr": 0.001, "gradAccumSteps": 1, "gradClipNorm": 1, "weightDecay": 0
+  },
+  "optimizer": { "beta1": 0.9, "beta2": 0.95, "eps": 1e-8, "weightDecay": 0 }
+}

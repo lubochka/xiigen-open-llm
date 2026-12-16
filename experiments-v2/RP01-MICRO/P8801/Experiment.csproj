@@ -1,0 +1,41 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    A thin executable owner of experiment 88 (P8801).
+
+    The mechanism being checked is carried into this project BY A VERBATIM COPY: the files in
+    the src/ directory contain the copied product code naming the original
+    file and the lines. This experiment does not change the product files.
+
+    Only two product components of the training are connected by references,
+    the ones named in the inventory of the trained model: the vocabulary of word pieces (01.Tokenizer)
+    and the nearest-neighbour index (06.VectorSearch). They must not be copied,
+    otherwise the inventory would stop describing the real components. Both projects
+    have no dependencies of their own, so the build stays short.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>P8801Experiment</AssemblyName>
+    <RootNamespace>P8801Experiment</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="src/CopiedOperationResult.cs" />
+    <Compile Include="src/CopiedProductLogic.cs" />
+    <Compile Include="src/CopiedT34Mechanism.cs" />
+    <Compile Include="src/ContextKnnUnitBridge.cs" />
+    <Compile Include="Program.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../../01.Tokenizer/Tokenizer.csproj" />
+    <ProjectReference Include="../../../06.VectorSearch/VectorSearch.csproj" />
+  </ItemGroup>
+
+</Project>

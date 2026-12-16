@@ -1,0 +1,68 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The isolated owner of the experiment "the step of advancing the position in the data loader
+       of pre-training" (the card about the token stream of pre-training, number 68,
+       the subcase number 68.1, the passport of the experiment in force
+       P68-PRIMARY-01).
+
+       The question of the experiment in simple words: the training data loader gives windows from
+       one and the same token stream. After giving one sample it shifts
+       its reading position. Arm A shifts the position by one token, so
+       neighbouring windows repeat each other almost entirely. Arm B shifts
+       the position by the whole length of the window, so the windows go one after another and do not repeat.
+       The number of training updates is the same, four per arm; the question is
+       whether the coverage of the source text is then the same and whether the price
+       of the training is the same.
+
+       What exactly is trained: the low-rank overlays of the query and the value
+       (four trainable arrays) inside the native transformer model. A lesson
+       is written by the native supervised training method (04.TrainingLoop/Trainer.cs,
+       the method TrainSupervisedNextTokenStep): a forward pass, cross
+       entropy, a backward pass, limiting the norm, a step of the AdamW optimizer.
+       This state is read by an ordinary forward pass of the model in the exam.
+
+       The only factor is changed in the copy of the loader inside the src directory
+       of this experiment: one line of advancing the position. Arm A calls the product
+       loader directly (02.DatasetPipeline/DataLoader.cs), arm B calls
+       a narrow copy with one changed line. The set builder, the end-of-file
+       marker, the shift of the target and the sorting of the shards are the same in both arms,
+       because one and the same product code performs them.
+
+       This project does not change the product sources, the product tests and the past
+       results: it only references them. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>P6801Experiment</AssemblyName>
+    <RootNamespace>P6801Experiment</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <InvariantGlobalization>false</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The program of the experiment and the only narrow adapter: the copy of the loader with
+         an edit of one line for arm B. This experiment has no other own files
+         with code. -->
+    <Compile Include="$(MSBuildThisFileDirectory)Program.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)src/DataLoaderWindowStride.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The references to the product projects: the original mechanism is read as it is,
+         without a copy and without edits. The set builder and the loader of arm A are from
+         the data set project; the tokenizer is the donor byte one; the model,
+         the trainer, the optimizer and the low-rank overlays are from their
+         projects. -->
+    <ProjectReference Include="C:/Projects/llm_mvp_core/01.Tokenizer/Tokenizer.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/02.DatasetPipeline/DatasetPipeline.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/03.TransformerModel/TransformerModel.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/04.TrainingLoop/TrainingLoop.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/10.LoRA/LoRA.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/00.TensorCore/TensorCore.csproj" />
+  </ItemGroup>
+
+</Project>

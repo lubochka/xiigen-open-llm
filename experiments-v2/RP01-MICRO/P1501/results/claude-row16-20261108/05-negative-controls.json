@@ -1,0 +1,298 @@
+{
+  "check": "P1501-Q016-negative-controls",
+  "predictions_source_file": "experiments-v2/RP01-MICRO/P1501/results/claude-row16-20261108/04-negative-control-predictions-written-before-run.json",
+  "predictions_were_written_before_this_run": true,
+  "experiment_files_modified": false,
+  "all_tampering_on_copies_in_temp_sandbox": true,
+  "negative_controls_run": 6,
+  "rejected_as_predicted": 6,
+  "positive_control_passed": true,
+  "results": [
+    {
+      "id": "POSITIVE",
+      "tamper_applied": "нет",
+      "prediction_from_file": "все шесть контролей проходят, код выхода 0",
+      "named_control": "все шесть",
+      "observed": {
+        "optimizer_steps": {
+          "A": [
+            400,
+            401,
+            402,
+            403,
+            404
+          ],
+          "B": [
+            400,
+            401,
+            402,
+            403,
+            404
+          ]
+        },
+        "updates_A": 4,
+        "updates_B": 4,
+        "A_before_matches_donor": true,
+        "B_before_matches_donor": true,
+        "changed_frozen_base_total": 0,
+        "first_divergence": "step-402",
+        "gold_logP_B_minus_A": {
+          "T1": 0.0077442,
+          "T2": -0.0083241,
+          "E1": 0.0086613,
+          "E2": -0.0068687
+        }
+      },
+      "failed_controls": [],
+      "exit_code": 0,
+      "verdict": "PASS_AS_PREDICTED"
+    },
+    {
+      "id": "NC-1",
+      "tamper_applied": "счётчик шага на смещении 12 заменён с 404 на 403",
+      "prediction_from_file": "число обновлений плеча A станет 3 вместо 4; последний прочитанный шаг станет 403 вместо 404; отказ с ненулевым кодом выхода",
+      "named_control": "C1_optimizer_step_advances_400_to_404_in_both_arms",
+      "observed": {
+        "optimizer_steps": {
+          "A": [
+            400,
+            401,
+            402,
+            403,
+            403
+          ],
+          "B": [
+            400,
+            401,
+            402,
+            403,
+            404
+          ]
+        },
+        "updates_A": 3,
+        "updates_B": 4,
+        "A_before_matches_donor": true,
+        "B_before_matches_donor": true,
+        "changed_frozen_base_total": 0,
+        "first_divergence": "step-402",
+        "gold_logP_B_minus_A": {
+          "T1": 0.0077442,
+          "T2": -0.0083241,
+          "E1": 0.0086613,
+          "E2": -0.0068687
+        }
+      },
+      "failed_controls": [
+        "C1_optimizer_step_advances_400_to_404_in_both_arms"
+      ],
+      "exit_code": 3,
+      "verdict": "REJECTED_AS_PREDICTED"
+    },
+    {
+      "id": "NC-2",
+      "tamper_applied": "одно значение замороженной основы увеличено на 1,0",
+      "prediction_from_file": "число изменённых значений замороженной основы станет 1 вместо 0; отказ с ненулевым кодом выхода",
+      "named_control": "C2_frozen_base_unchanged_across_all_states",
+      "observed": {
+        "optimizer_steps": {
+          "A": [
+            400,
+            401,
+            402,
+            403,
+            404
+          ],
+          "B": [
+            400,
+            401,
+            402,
+            403,
+            404
+          ]
+        },
+        "updates_A": 4,
+        "updates_B": 4,
+        "A_before_matches_donor": true,
+        "B_before_matches_donor": true,
+        "changed_frozen_base_total": 1,
+        "first_divergence": "step-402",
+        "gold_logP_B_minus_A": {
+          "T1": 0.0077442,
+          "T2": -0.0083241,
+          "E1": 0.0086613,
+          "E2": -0.0068687
+        }
+      },
+      "failed_controls": [
+        "C2_frozen_base_unchanged_across_all_states"
+      ],
+      "exit_code": 3,
+      "verdict": "REJECTED_AS_PREDICTED"
+    },
+    {
+      "id": "NC-3",
+      "tamper_applied": "одно значение первого момента увеличено на 1,0",
+      "prediction_from_file": "совпадение состояния 'до' плеча B с донорским станет ложным (было истинным для обоих плеч); отказ с ненулевым кодом выхода",
+      "named_control": "C3_both_arms_restore_identical_donor_optimizer_at_step_400",
+      "observed": {
+        "optimizer_steps": {
+          "A": [
+            400,
+            401,
+            402,
+            403,
+            404
+          ],
+          "B": [
+            400,
+            401,
+            402,
+            403,
+            404
+          ]
+        },
+        "updates_A": 4,
+        "updates_B": 4,
+        "A_before_matches_donor": true,
+        "B_before_matches_donor": false,
+        "changed_frozen_base_total": 0,
+        "first_divergence": "step-402",
+        "gold_logP_B_minus_A": {
+          "T1": 0.0077442,
+          "T2": -0.0083241,
+          "E1": 0.0086613,
+          "E2": -0.0068687
+        }
+      },
+      "failed_controls": [
+        "C3_both_arms_restore_identical_donor_optimizer_at_step_400"
+      ],
+      "exit_code": 3,
+      "verdict": "REJECTED_AS_PREDICTED"
+    },
+    {
+      "id": "NC-4",
+      "tamper_applied": "логарифм вероятности золотого ответа T1 плеча B увеличен на 0,001",
+      "prediction_from_file": "разность по T1 станет 0,0087442 вместо 0,0077442; отказ с ненулевым кодом выхода",
+      "named_control": "C4_gold_logP_B_minus_A_matches_row",
+      "observed": {
+        "optimizer_steps": {
+          "A": [
+            400,
+            401,
+            402,
+            403,
+            404
+          ],
+          "B": [
+            400,
+            401,
+            402,
+            403,
+            404
+          ]
+        },
+        "updates_A": 4,
+        "updates_B": 4,
+        "A_before_matches_donor": true,
+        "B_before_matches_donor": true,
+        "changed_frozen_base_total": 0,
+        "first_divergence": "step-402",
+        "gold_logP_B_minus_A": {
+          "T1": 0.0087442,
+          "T2": -0.0083241,
+          "E1": 0.0086613,
+          "E2": -0.0068687
+        }
+      },
+      "failed_controls": [
+        "C4_gold_logP_B_minus_A_matches_row"
+      ],
+      "exit_code": 3,
+      "verdict": "REJECTED_AS_PREDICTED"
+    },
+    {
+      "id": "NC-5",
+      "tamper_applied": "одно адаптерное значение на шаге 401 изменено на 1e-3",
+      "prediction_from_file": "первая точка расхождения плеч сдвинется с шага 402 на шаг 401; отказ с ненулевым кодом выхода",
+      "named_control": "C5_arms_diverge_exactly_at_step_402",
+      "observed": {
+        "optimizer_steps": {
+          "A": [
+            400,
+            401,
+            402,
+            403,
+            404
+          ],
+          "B": [
+            400,
+            401,
+            402,
+            403,
+            404
+          ]
+        },
+        "updates_A": 4,
+        "updates_B": 4,
+        "A_before_matches_donor": true,
+        "B_before_matches_donor": true,
+        "changed_frozen_base_total": 0,
+        "first_divergence": "step-401",
+        "gold_logP_B_minus_A": {
+          "T1": 0.0077442,
+          "T2": -0.0083241,
+          "E1": 0.0086613,
+          "E2": -0.0068687
+        }
+      },
+      "failed_controls": [
+        "C5_arms_diverge_exactly_at_step_402"
+      ],
+      "exit_code": 3,
+      "verdict": "REJECTED_AS_PREDICTED"
+    },
+    {
+      "id": "NC-6",
+      "tamper_applied": "удалены 2 байта вне доказанного класса, смещение 503",
+      "prediction_from_file": "класс разницы будет определён как UNPROVEN, восстановление выравнивания не выполняется; отказ с ненулевым кодом выхода, разбор этого файла прекращён",
+      "named_control": "C6_difference_class_proven_cr_before_lf",
+      "observed": {
+        "optimizer_steps": {
+          "A": [
+            400,
+            401,
+            402,
+            403,
+            404
+          ],
+          "B": [
+            400,
+            401,
+            402,
+            403,
+            404
+          ]
+        },
+        "updates_A": 4,
+        "updates_B": 4,
+        "A_before_matches_donor": true,
+        "B_before_matches_donor": true,
+        "unproven_file": "A_step-404",
+        "difference_class": "UNPROVEN",
+        "changed_frozen_base_total": 0,
+        "gold_logP_B_minus_A": {
+          "T1": 0.0077442,
+          "T2": -0.0083241,
+          "E1": 0.0086613,
+          "E2": -0.0068687
+        }
+      },
+      "failed_controls": [
+        "C6_difference_class_proven_cr_before_lf"
+      ],
+      "exit_code": 3,
+      "verdict": "REJECTED_AS_PREDICTED"
+    }
+  ]
+}

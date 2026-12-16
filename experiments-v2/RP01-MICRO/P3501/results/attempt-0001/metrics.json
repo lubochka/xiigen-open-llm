@@ -1,0 +1,195 @@
+{
+  "experiment": "P35-PRIMARY-01",
+  "subcase": "P35.1",
+  "verification_profile": "D07",
+  "hypothesis": "большинство голосов по фактически найденному числу соседей вместо заданного",
+  "named_metric": "доля памятей внутри изменяемого правила (n1, n2, n3), где ответ читателя равен эталону",
+  "answer_panel": [
+    {
+      "memory": "n0",
+      "human": "пустая память",
+      "inside_changed_rule": false,
+      "gold": "111111",
+      "cold": "111111",
+      "arm_a": "111111",
+      "arm_b": "111111",
+      "cold_match": true,
+      "arm_a_match": true,
+      "arm_b_match": true
+    },
+    {
+      "memory": "n1",
+      "human": "один урок: (x, y)",
+      "inside_changed_rule": true,
+      "gold": "010000",
+      "cold": "111111",
+      "arm_a": "000000",
+      "arm_b": "010000",
+      "cold_match": false,
+      "arm_a_match": false,
+      "arm_b_match": true
+    },
+    {
+      "memory": "n2",
+      "human": "два урока: (x, y) и (x, w)",
+      "inside_changed_rule": true,
+      "gold": "000000",
+      "cold": "111111",
+      "arm_a": "000000",
+      "arm_b": "000000",
+      "cold_match": false,
+      "arm_a_match": true,
+      "arm_b_match": true
+    },
+    {
+      "memory": "n3",
+      "human": "три урока: (x, y), (x, y) и (x, w)",
+      "inside_changed_rule": true,
+      "gold": "010000",
+      "cold": "111111",
+      "arm_a": "010000",
+      "arm_b": "010000",
+      "cold_match": false,
+      "arm_a_match": true,
+      "arm_b_match": true
+    }
+  ],
+  "inside_changed_rule_scores": {
+    "denominator": 3,
+    "cold": 0,
+    "arm_a": 2,
+    "arm_b": 3,
+    "gained_a_to_b": [
+      "n1"
+    ],
+    "lost_a_to_b": []
+  },
+  "constant_answer_control": {
+    "note": "лучшее, чего может добиться ответ, не зависящий от памяти; перебраны все 64 постоянных вектора длины шесть",
+    "ceiling": 2,
+    "denominator": 3,
+    "best_constant_mask": "010000",
+    "constant_most_frequent_training_label_y": 2,
+    "constant_refusal_all_false": 1,
+    "constant_empty_memory_default_all_true": 0,
+    "arm_a_vs_ceiling": "ровно на пределе — различения не показано",
+    "arm_b_vs_ceiling": "выше предела"
+  },
+  "mandatory_controls": {
+    "control_1_tie_stays_refusal": {
+      "arm_a": true,
+      "arm_b": true,
+      "passed": true
+    },
+    "control_2_single_label_read_at_n1": {
+      "arm_a": false,
+      "arm_b": true,
+      "passed": true
+    },
+    "control_3_no_lesson_duplication_no_k_change": {
+      "lessons_per_memory_as_assigned": true,
+      "k_stable_everywhere": true,
+      "k_value": 3,
+      "passed": true
+    },
+    "control_4_constant_answer_ceiling": {
+      "ceiling": 2,
+      "arm_a": 2,
+      "arm_b": 3
+    },
+    "control_5_cold_panel": {
+      "arm_a_answer": "111111",
+      "arm_b_answer": "111111",
+      "correct_inside_changed_rule": 0,
+      "denominator": 3
+    },
+    "control_6_train_row_recall": {
+      "exam_query_equals_training_features": true,
+      "note": "запрос экзамена [10] буквально совпадает с признаками каждой обучающей строки; поэтому любой верный ответ здесь есть ТОЧНЫЙ ВОЗВРАТ ВЫУЧЕННОГО, а не обобщение. Независимого экзамена на новых признаках этот опыт не содержит вовсе"
+    },
+    "control_7_zero_to_zero": {
+      "cold": 0,
+      "arm_a": 2,
+      "arm_b": 3,
+      "acquisition_arm_a": 2,
+      "acquisition_arm_b": 3,
+      "is_zero_to_zero": false
+    },
+    "control_8_single_factor_parity": {
+      "matches": 4,
+      "of": 4,
+      "passed": true
+    }
+  },
+  "budget": {
+    "assigned_lessons_per_arm": 6,
+    "assigned_lessons_total": 12,
+    "assigned_predictions_per_arm": 4,
+    "assigned_predictions_total": 8,
+    "actual_lessons_arm_a": 6,
+    "actual_lessons_arm_b": 6,
+    "actual_lessons_total": 12,
+    "actual_predictions_arm_a": 4,
+    "actual_predictions_arm_b": 4,
+    "actual_predictions_total": 8,
+    "train_calls_arm_a": 4,
+    "train_calls_arm_b": 4,
+    "exact": true
+  },
+  "operations_outside_the_two_assigned_counters": {
+    "note": "обязательные контроли договоров 30 и 32 в бюджетную строку паспорта не входят; это известный недостаток карточки, они перечислены отдельно и не спрятаны внутри основных счётчиков",
+    "cold_panel_predictions": {
+      "count": 2,
+      "reason": "договор 30, раздел 2: измерять предсказания до обучения обязательно; бюджетные 4 предсказания плеча заняты четырьмя памятями"
+    },
+    "single_factor_parity_predictions": {
+      "count": 4,
+      "reason": "договор 32, раздел «Один фактор и причинность»: нужно доказать, что копия чтения отличается от продукта ровно делителем"
+    },
+    "private_memory_field_reads": {
+      "count": 27,
+      "reason": "чтение закрытого поля памяти _train: сырые состояния до и после; ни уроком, ни предсказанием не является"
+    },
+    "private_config_field_reads": {
+      "count": 18,
+      "reason": "чтение закрытых полей _k и _datasetCount: доказательство одинаковой настройки плеч"
+    },
+    "train_calls_with_zero_rows": {
+      "count": 2,
+      "reason": "Train(n0) в каждом плече: вызов есть, предъявленных строк ноль — поэтому в счётчике уроков он даёт ноль"
+    }
+  },
+  "resources": {
+    "arm_a_train_ms": 0.2778,
+    "arm_b_train_ms": 0.0072,
+    "arm_a_read_ms": 13.8314,
+    "arm_b_read_ms": 1.3347,
+    "arm_a_train_bytes": 264,
+    "arm_b_train_bytes": 264,
+    "arm_a_read_bytes": 6128,
+    "arm_b_read_bytes": 9584,
+    "total_ms": 115.6215,
+    "peak_working_set_bytes": 31232000,
+    "neural_updates": 0,
+    "layers": "у памяти примеров слоёв не существует",
+    "timing_caveat": "порядок плеч закреплён ХОЛОДНАЯ → A → B, поэтому разницу во времени фактору приписывать нельзя: почти весь разрыв — первая компиляция на лету"
+  },
+  "exact_memory_boundary": {
+    "single_query": "весь опыт задаёт один-единственный запрос признаков [10]",
+    "single_k": 3,
+    "memory_shapes": 4,
+    "label_space": "bool[6] в порядке DatasetNames",
+    "what_is_not_measured": [
+      "обобщение на новые признаки: экзаменационный запрос буквально совпадает с обучающими признаками",
+      "поведение при других значениях заданного числа соседей",
+      "поведение при неодинаковых признаках у обучающих строк — здесь все расстояния равны нулю",
+      "влияние на настоящие наборы данных продукта и на вызывающие стороны",
+      "цена изменения на больших памятях"
+    ]
+  },
+  "execution_status": "COMPLETED",
+  "learning_validity": "VALID_FOR_NAMED_UNIT",
+  "learning_validity_why": "память изменилась с 0 строк до 1, 2 и 3 строк, читатель прочитал именно это состояние, холодная панель дала 0 из 3, и лучшее плечо дало 3 из 3 — выше предела постоянного ответа 2",
+  "hypothesis_status": "SUPPORTED_FOR_NAMED_METRIC",
+  "hypothesis_why": "на показателе «доля памятей внутри изменяемого правила, где ответ равен эталону» плечо B дало 3 из 3 против 2 из 3 у плеча A; плечо B превысило предел постоянного ответа 2, плечо A осталось ровно на нём"
+}

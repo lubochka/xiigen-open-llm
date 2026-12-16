@@ -1,0 +1,61 @@
+{
+  "why": "честная расписка первого шага обязана пройти независимый расчёт обновителя весов",
+  "independent_formula": "w_после = w_до*(1 - lr*затухание) - lr*(m/bc1)/(sqrt(v/bc2) + eps)",
+  "tolerance_rule": "расхождение сравнивается с величиной самого шага: допуск равен одной сотой от фактического шага, но не меньше интервала одинарной точности около значения веса; абсолютный допуск паспорта для этой проверки непригоден и это доказано попыткой attempt-0001",
+  "history": "в попытке attempt-0001 этот же контроль не отклонил копию с утроенной скоростью обучения; измеритель исправлен, первый подсчёт сохранён историческим (raw/measurer-repair.json)",
+  "gradient_census_note": "изменение параметра НЕ считается доказательством переписи градиента: перепись подтверждается отдельно из первого и второго моментов",
+  "probe_tensor": {
+    "Key": "lora.block_0000.q_proj.lora_b",
+    "Length": 256,
+    "GradientL2Norm": 0.28645228633553976,
+    "GradientMaxAbsolute": 0.09310086071491241,
+    "ProbeIndex": 9,
+    "WeightBefore": -0.11300604045391083,
+    "WeightAfter": -0.1130075752735138,
+    "MeasuredGradient": 0.09310086071491241,
+    "FirstMomentBefore": 0.0013831676915287971,
+    "FirstMomentAfter": 0.01055493950843811,
+    "SecondMomentBefore": 0.0044339494779706,
+    "SecondMomentAfter": 0.00464564049616456,
+    "ExpectedWeightAfter": -0.11300757773049556,
+    "WorstAbsoluteMismatchOverAllElements": 1.707552738094975E-08,
+    "WorstFormulaRatioOverAllElements": 0.584036603799679,
+    "GradientFromFirstMomentAtProbe": 0.0931008639934191,
+    "GradientMagnitudeFromSecondMomentAtProbe": 0.09310085301665398,
+    "WorstFirstMomentCensusRatioOverAllElements": 0.10288789305807097,
+    "WorstSecondMomentCensusRatioResolvableOnly": 0.49934237428626255,
+    "SecondMomentCensusResolvableElements": 245,
+    "SecondMomentCensusUnresolvableElements": 11
+  },
+  "honest_receipt": {
+    "verdict": {
+      "Accepted": true,
+      "WorstAbsoluteMismatch": 2.456981770815325E-09,
+      "WorstRelativeMismatch": 0.0016008277233798527,
+      "Reason": "независимый пересчёт шага обновителя совпал с записанным весом после шага: расхождение 2.457E-09 при величине шага 1.535E-06"
+    },
+    "must_be_accepted": true
+  },
+  "damaged_learning_rate_receipt": {
+    "verdict": {
+      "Accepted": false,
+      "WorstAbsoluteMismatch": 3.077010151258941E-06,
+      "WorstRelativeMismatch": 2.0048024831791813,
+      "Reason": "независимый пересчёт шага обновителя не совпал: расхождение 3.077E-06 при величине шага 1.535E-06, допуск 1.535E-08"
+    },
+    "must_be_refused": true
+  },
+  "damaged_step_number_receipt": {
+    "verdict": {
+      "Accepted": true,
+      "WorstAbsoluteMismatch": 2.4569826034825937E-09,
+      "WorstRelativeMismatch": 0.0016008282658978574,
+      "Reason": "независимый пересчёт шага обновителя совпал с записанным весом после шага: расхождение 2.457E-09 при величине шага 1.535E-06"
+    },
+    "must_be_refused_or_explained": true
+  },
+  "damaged_step_number_note": "на номере шага 400 и выше поправки смещения уже практически равны единице, поэтому сдвиг номера шага численно неразличим; это наблюдение измерителя, а не зачёт порчи",
+  "all_steps_formula_reproduced": true,
+  "all_steps_gradient_census_consistent": true,
+  "check_passed": true
+}

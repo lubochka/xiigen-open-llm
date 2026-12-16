@@ -1,0 +1,172 @@
+{
+  "panel": "фактические признаки до обучения",
+  "rows": [
+    {
+      "group": "train-guard-async",
+      "indexInFile": 0,
+      "packed": "fn void A(int) [If LessThan NumericLiteral Ret]",
+      "bag": [
+        "If",
+        "LessThan",
+        "NumericLiteral",
+        "Ret"
+      ],
+      "bagSize": 4,
+      "canonicalLabel": "Guard",
+      "obligations": [
+        "Guard"
+      ]
+    },
+    {
+      "group": "train-guard-async",
+      "indexInFile": 1,
+      "packed": "fn System.Threading.Tasks.Task B(int) [If LessThan NumericLiteral Ret Expression Await Call SimpleMemberAccess]",
+      "bag": [
+        "Await",
+        "Call",
+        "Expression",
+        "If",
+        "LessThan",
+        "NumericLiteral",
+        "Ret",
+        "SimpleMemberAccess"
+      ],
+      "bagSize": 8,
+      "canonicalLabel": "Guard",
+      "obligations": [
+        "Async",
+        "Guard"
+      ]
+    },
+    {
+      "group": "train-loop",
+      "indexInFile": 0,
+      "packed": "fn void A() [For NumericLiteral LessThan PostIncrement Block]",
+      "bag": [
+        "Block",
+        "For",
+        "LessThan",
+        "NumericLiteral",
+        "PostIncrement"
+      ],
+      "bagSize": 5,
+      "canonicalLabel": "Loop",
+      "obligations": [
+        "Loop"
+      ]
+    },
+    {
+      "group": "train-loop",
+      "indexInFile": 1,
+      "packed": "fn void B() [For NumericLiteral LessThan PostIncrement Block]",
+      "bag": [
+        "Block",
+        "For",
+        "LessThan",
+        "NumericLiteral",
+        "PostIncrement"
+      ],
+      "bagSize": 5,
+      "canonicalLabel": "Loop",
+      "obligations": [
+        "Loop"
+      ]
+    },
+    {
+      "group": "exam-query",
+      "indexInFile": 0,
+      "packed": "fn void Q1(int) [If LessThan NumericLiteral Ret]",
+      "bag": [
+        "If",
+        "LessThan",
+        "NumericLiteral",
+        "Ret"
+      ],
+      "bagSize": 4,
+      "canonicalLabel": "Guard",
+      "obligations": [
+        "Guard"
+      ]
+    },
+    {
+      "group": "exam-query",
+      "indexInFile": 0,
+      "packed": "fn void Q2(int) [If LessThan NumericLiteral Ret]",
+      "bag": [
+        "If",
+        "LessThan",
+        "NumericLiteral",
+        "Ret"
+      ],
+      "bagSize": 4,
+      "canonicalLabel": "Guard",
+      "obligations": [
+        "Guard"
+      ]
+    },
+    {
+      "group": "exam-query",
+      "indexInFile": 0,
+      "packed": "fn void Q3() [For NumericLiteral LessThan PostIncrement Block]",
+      "bag": [
+        "Block",
+        "For",
+        "LessThan",
+        "NumericLiteral",
+        "PostIncrement"
+      ],
+      "bagSize": 5,
+      "canonicalLabel": "Loop",
+      "obligations": [
+        "Loop"
+      ]
+    },
+    {
+      "group": "exam-query",
+      "indexInFile": 0,
+      "packed": "fn void Q4() [For NumericLiteral LessThan PostIncrement Block]",
+      "bag": [
+        "Block",
+        "For",
+        "LessThan",
+        "NumericLiteral",
+        "PostIncrement"
+      ],
+      "bagSize": 5,
+      "canonicalLabel": "Loop",
+      "obligations": [
+        "Loop"
+      ]
+    }
+  ],
+  "collapseDemonstration": {
+    "method": "fn System.Threading.Tasks.Task B(int) [If LessThan NumericLiteral Ret Expression Await Call SimpleMemberAccess]",
+    "bag": [
+      "Await",
+      "Call",
+      "Expression",
+      "If",
+      "LessThan",
+      "NumericLiteral",
+      "Ret",
+      "SimpleMemberAccess"
+    ],
+    "awaitInBag": true,
+    "priorityLabel": "Guard",
+    "obligationsFromSameBag": [
+      "Async",
+      "Guard"
+    ],
+    "meaning": "признак ожидания в наборе есть; приоритетная метка его не передаёт"
+  },
+  "unknownKind": {
+    "source": "class E{void M(){try{}catch{}finally{}}}",
+    "bag": [
+      "Block",
+      "Catch",
+      "Try"
+    ],
+    "finallyTokenDropped": true,
+    "meaning": "неизвестный признак отбрасывается при сборке и не создаёт обязанности ни в одном плече"
+  }
+}

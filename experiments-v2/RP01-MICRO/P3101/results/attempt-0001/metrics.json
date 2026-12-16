@@ -1,0 +1,69 @@
+{
+  "experiment": "P31-PRIMARY-01",
+  "subcase": "P31.1",
+  "domain_profile": "D01 — документация по C#",
+  "budget_planned": {
+    "lessons": 6,
+    "arm_A_queries": 9,
+    "arm_B_queries": 9,
+    "empty_B_cold_queries": 3,
+    "total": 21
+  },
+  "budget_actual": {
+    "lessons": 6,
+    "arm_A_queries": 9,
+    "arm_B_queries": 9,
+    "empty_B_cold_queries": 3,
+    "total": 27
+  },
+  "budget_matches_plan": false,
+  "over_budget_operations": {
+    "total_extra_queries": 4,
+    "items": [
+      {
+        "name": "отрицательный контроль: переписано только словесное описание",
+        "queries": 2,
+        "reason": "прямое требование профиля D01 и задания; в назначенное число 21 не входит"
+      },
+      {
+        "name": "буквальное чтение профиля D01 для различающего входа (давность 0, ссылок 0)",
+        "queries": 2,
+        "reason": "профиль D01 ожидает для этой записи сумму .45 -> MEDIUM; разметка разрядов задания даёт давность 365 дней. Оба чтения показаны рядом, расхождение не спрятано"
+      }
+    ],
+    "diagnostic_distance_computations_not_queries": 9,
+    "diagnostic_note": "расчёт расстояний для списка соседей выполнен ПОСЛЕ получения ответов, состояния не создаёт и ответом не является"
+  },
+  "learning": {
+    "neural_updates": 0,
+    "memory_examples_before": 0,
+    "memory_examples_after": 6,
+    "model_layers_total": "не применимо",
+    "model_layers_trainable": "не применимо",
+    "unit_flow_levels_used": "ни один уровень обучаемой единицы, потока, оркестратора или обучающей машины не задействован: оба механизма живут вне этой иерархии"
+  },
+  "resources": {
+    "train_ms": 5.1486,
+    "train_allocated_bytes": 768,
+    "arm_A_panel_ms": 27.847299999999997,
+    "arm_A_panel_allocated_bytes": 2584,
+    "arm_B_panel_ms": 19.3405,
+    "arm_B_panel_allocated_bytes": 21216,
+    "process_cpu_ms": 562.5,
+    "process_peak_working_set_bytes": 39702528,
+    "order_note": "порядок всегда A, затем B: первая по порядку панель несёт разовую подготовку среды исполнения, поэтому разница во времени причиной фактора не объявляется"
+  },
+  "results": {
+    "arm_A_correct_all9": 7,
+    "arm_B_correct_all9": 9,
+    "arm_A_correct_exact6": 4,
+    "arm_B_correct_exact6": 6,
+    "arm_A_correct_new3": 3,
+    "arm_B_correct_new3": 3,
+    "gained_rows": [
+      "E2",
+      "E5"
+    ],
+    "lost_rows": []
+  }
+}

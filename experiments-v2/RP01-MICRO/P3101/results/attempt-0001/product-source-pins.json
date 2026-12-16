@@ -1,0 +1,108 @@
+{
+  "established_by": "чтение исходников назначенных файлов до первого урока",
+  "note": "оба файла скопированы в каталог опыта; напрямую из продукта в этом опыте не исполняется ничего",
+  "files": [
+    {
+      "file": "16.AutonomousLearning/TrustScorer/TrustScorer.cs",
+      "total_lines": 102,
+      "pinned_lines": [
+        {
+          "line": 29,
+          "text": "private const double W_IsInternal = 0.30;",
+          "why": "вес внутреннего источника 0,30 — оригинал НЕ делит сумму на семь"
+        },
+        {
+          "line": 32,
+          "text": "private const double W_IsOfficialDocs = 0.35;",
+          "why": "вес официальной документации 0,35 — самый большой из семи"
+        },
+        {
+          "line": 33,
+          "text": "private const double W_DomainMatch = 0.10;",
+          "why": "вес совпадения темы 0,10"
+        },
+        {
+          "line": 34,
+          "text": "private const double W_PopularityUnit = 0.05;",
+          "why": "надбавка за каждую единицу популярности 0,05"
+        },
+        {
+          "line": 35,
+          "text": "private const double W_UpdateDayUnit = 0.001;",
+          "why": "штраф за каждый день давности 0,001: 365 дней съедают 0,365"
+        },
+        {
+          "line": 36,
+          "text": "private const double HighThreshold = 0.70;",
+          "why": "порог уровня HIGH равен 0,70"
+        },
+        {
+          "line": 37,
+          "text": "private const double MediumThreshold = 0.30;",
+          "why": "порог уровня MEDIUM равен 0,30"
+        },
+        {
+          "line": 95,
+          "text": "score = Math.Clamp(score, 0.0, 1.0);",
+          "why": "оценка зажимается в отрезок от 0 до 1 — отрицательная сумма становится нулём"
+        },
+        {
+          "line": 97,
+          "text": "var level = score >= HighThreshold ? CoreTrustLevel.High :",
+          "why": "уровень выбирается двумя сравнениями порогов; промежуточных состояний нет"
+        }
+      ]
+    },
+    {
+      "file": "35.ExperimentsV2/Experiments/E40TrustScorerV2.cs",
+      "total_lines": 148,
+      "pinned_lines": [
+        {
+          "line": 57,
+          "text": "float[] q = ToVector(x.Features);",
+          "why": "начало выражения голосования: размеченные векторы сортируются по расстоянию"
+        },
+        {
+          "line": 60,
+          "text": ".Take(5)",
+          "why": "берутся пять ближайших — это и есть k=5"
+        },
+        {
+          "line": 61,
+          "text": ".GroupBy(t => t.Trust)",
+          "why": "голоса группируются по метке доверия"
+        },
+        {
+          "line": 62,
+          "text": ".OrderByDescending(g => g.Count())",
+          "why": "сортировка по числу голосов УСТОЙЧИВАЯ: при ничьей побеждает класс, чей ближайший пример встретился раньше"
+        },
+        {
+          "line": 63,
+          "text": ".First().Key;",
+          "why": "First() на пустой памяти выбрасывает исключение — это и есть честное «обученной единицы нет»"
+        },
+        {
+          "line": 107,
+          "text": "Math.Max(0, 1f - f.UpdateDaysAgo / 365f),",
+          "why": "координата свежести: max(0, 1 − дней/365); при 0 дней ровно 1, при 365 ровно 0"
+        },
+        {
+          "line": 108,
+          "text": "f.PopularityScore / 3f,",
+          "why": "координата популярности делится на 3; при 3 ссылках ровно 1"
+        },
+        {
+          "line": 114,
+          "text": "=> Math.Sqrt(a.Zip(b).Sum(p => Math.Pow(p.First - p.Second, 2)));",
+          "why": "евклидово расстояние по семи координатам"
+        },
+        {
+          "line": 46,
+          "text": "int pred = x.Features.IsInternal || x.Features.IsOfficialDocs ? HIGH : MEDIUM;",
+          "why": "правило-эталон исторического прогона «внутренний либо официальный -> HIGH»; это НЕ назначенное здесь плечо A"
+        }
+      ]
+    }
+  ]
+}

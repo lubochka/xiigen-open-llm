@@ -1,0 +1,100 @@
+{
+  "experiment": "P62-PRIMARY-01",
+  "subcase": "P62.1",
+  "verification_profile": "D04 английский→русский",
+  "hypothesis": "дополнительная пометка про синтаксис правила отключает защиту по похожести источника на полном уровне",
+  "assigned_full_signature": "TYPE|NOUN|VERB|RULE_SYNTAX",
+  "contrast_signature_without_rule_tag": "TYPE|NOUN|VERB",
+  "arm_a": {
+    "name": "A_CURRENT_CODE",
+    "full_tier_threshold_for_assigned_signature": 0,
+    "assigned_signature_looks_low_information": false,
+    "full_tier_threshold_for_contrast_signature": 0.35,
+    "contrast_signature_looks_low_information": true,
+    "flow_correct": 2,
+    "flow_correct_abstain": 1,
+    "flow_wrong": 0,
+    "flow_knn_not_reached": 2,
+    "component_correct": 1,
+    "component_wrong_foreign_target": 2,
+    "component_abstained": 0
+  },
+  "arm_b": {
+    "name": "B_FIXED_FULL_TIER_THRESHOLD",
+    "full_tier_threshold_for_assigned_signature": 0.35,
+    "assigned_signature_looks_low_information": false,
+    "flow_correct": 2,
+    "flow_correct_abstain": 1,
+    "flow_wrong": 0,
+    "flow_knn_not_reached": 2,
+    "component_correct": 3,
+    "component_wrong_foreign_target": 0,
+    "component_abstained": 1
+  },
+  "cold_before_training": {
+    "flow_correct": 0,
+    "flow_correct_abstain": 1,
+    "flow_wrong": 2
+  },
+  "gained_cases_component": [
+    {
+      "Id": "p62-e02",
+      "Source": "green vehicle",
+      "a": "WRONG_FOREIGN_TARGET",
+      "b": "CORRECT"
+    },
+    {
+      "Id": "p62-e03",
+      "Source": "purple gadget",
+      "a": "WRONG_FOREIGN_TARGET",
+      "b": "CORRECT"
+    }
+  ],
+  "lost_cases_component": [],
+  "no_contrast": false,
+  "state": {
+    "hash_before_training": "168771ba7c9c1d559c275ab0ec10e7ba64c1e0c234a259a684a373feb89df8f8",
+    "hash_after_training": "36ea3b905745941ab9bb258c16e891eb62aca44ab6f62d74e6addbaee486624a",
+    "pairs_after_training": 6,
+    "signatures_written": [
+      "SVO",
+      "SVO|NOUN|NOUN",
+      "TYPE|NOUN|VERB|RULE_SYNTAX"
+    ],
+    "executor_state_sizes_arm_a": {
+      "word_map": 0,
+      "surface_word_map": 0,
+      "phrase_map": 0,
+      "exact_source_map": 2
+    },
+    "executor_state_sizes_arm_b": {
+      "word_map": 0,
+      "surface_word_map": 0,
+      "phrase_map": 0,
+      "exact_source_map": 2
+    }
+  },
+  "budget": {
+    "planned_lessons": 2,
+    "actual_lessons": 2,
+    "planned_flow_calls": 9,
+    "actual_flow_calls": 9,
+    "planned_component_reads": 6,
+    "actual_component_reads": 6,
+    "planned_total_operations": 15,
+    "actual_total_operations": 15,
+    "budget_matches": true
+  },
+  "resources": {
+    "cold_stage_ms": 343.2862,
+    "training_stage_ms": 641.9898,
+    "arm_a_stage_ms": 360.6599,
+    "arm_b_stage_ms": 0.6029,
+    "total_ms": 1836.2029,
+    "allocated_bytes_whole_run": 1964056,
+    "managed_heap_bytes_at_end": 2245576,
+    "process_peak_working_set_bytes": 44244992,
+    "note": "время и память измерены одним прогоном; причина различий между этапами не установлена"
+  },
+  "self_check_failures": []
+}

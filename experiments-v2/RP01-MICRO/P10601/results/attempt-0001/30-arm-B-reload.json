@@ -1,0 +1,111 @@
+{
+  "note": "новая машина, восстановление открытым ImportCheckpoint, новых уроков 0",
+  "source_file": "C:\\Projects\\llm_mvp_core\\experiments-v2\\RP01-MICRO\\P10601\\results\\attempt-0001\\states\\arm-B-after-reloaded-from.json",
+  "source_file_sha256": "576d1bb1dbb532e6e000b01cc755488be4c3d5220b82e1bd0a313a935eab5a35",
+  "import_succeeded": true,
+  "reads": [
+    {
+      "UnitReadSeq": 13,
+      "Stage": "arm-B-reload-exact",
+      "Text": "проверь файл",
+      "TextUtf8Hex": "d0bfd180d0bed0b2d0b5d180d18c20d184d0b0d0b9d0bb",
+      "Lang": "ru",
+      "Pattern": "IMPERATIVE_V",
+      "Signature": "IMPERATIVE_V|VALIDATE_CHECK|FILE_REF",
+      "PrefixSignature": "IMPERATIVE_V",
+      "StructureSignature": "IMPERATIVE_V|NOUN|VERB",
+      "RuleTags": [
+        "RU:SUBJECT:MASC",
+        "RU:TENSE:PAST",
+        "RU:VERB_GENDER:MASC",
+        "RU:AGREEMENT:SUBJECT_MASC_PAST_MASC"
+      ],
+      "Tokens": [
+        {
+          "Word": "проверь",
+          "WordUtf8Hex": "d0bfd180d0bed0b2d0b5d180d18c",
+          "Lemma": "проверь",
+          "Pos": "NOUN",
+          "Role": "NOUN",
+          "Concept": "UNKNOWN"
+        },
+        {
+          "Word": "файл",
+          "WordUtf8Hex": "d184d0b0d0b9d0bb",
+          "Lemma": "фай",
+          "Pos": "VERB",
+          "Role": "IMPERATIVE",
+          "Concept": "UNKNOWN"
+        }
+      ]
+    },
+    {
+      "UnitReadSeq": 14,
+      "Stage": "arm-B-reload-exact",
+      "Text": "файл проверен",
+      "TextUtf8Hex": "d184d0b0d0b9d0bb20d0bfd180d0bed0b2d0b5d180d0b5d0bd",
+      "Lang": "ru",
+      "Pattern": "SVO",
+      "Signature": "SVO|FILE_REF|VALIDATE_CHECK",
+      "PrefixSignature": "SVO",
+      "StructureSignature": "SVO|VERB|NOUN",
+      "RuleTags": [
+        "RU:SUBJECT:MASC",
+        "RU:TENSE:PAST",
+        "RU:VERB_GENDER:MASC",
+        "RU:AGREEMENT:SUBJECT_MASC_PAST_MASC"
+      ],
+      "Tokens": [
+        {
+          "Word": "файл",
+          "WordUtf8Hex": "d184d0b0d0b9d0bb",
+          "Lemma": "фай",
+          "Pos": "VERB",
+          "Role": "IMPERATIVE",
+          "Concept": "UNKNOWN"
+        },
+        {
+          "Word": "проверен",
+          "WordUtf8Hex": "d0bfd180d0bed0b2d0b5d180d0b5d0bd",
+          "Lemma": "проверен",
+          "Pos": "NOUN",
+          "Role": "DIRECT_OBJ",
+          "Concept": "UNKNOWN"
+        }
+      ]
+    }
+  ],
+  "verdicts": [
+    {
+      "Case": "arm-B-reload/exact-train/P106-t01",
+      "ExpectedPattern": "IMPERATIVE_V",
+      "ActualPattern": "IMPERATIVE_V",
+      "PatternMatches": true,
+      "ExpectedSignature": "IMPERATIVE_V|VALIDATE_CHECK|FILE_REF",
+      "ActualSignature": "IMPERATIVE_V|VALIDATE_CHECK|FILE_REF",
+      "SignatureExactMatches": true,
+      "UnknownSignatureComponents": [
+        "FILE_REF"
+      ],
+      "ActionPresent": true,
+      "ObjectPresent": true,
+      "NegationPresent": false
+    },
+    {
+      "Case": "arm-B-reload/exact-train/P106-t02",
+      "ExpectedPattern": "SVO",
+      "ActualPattern": "SVO",
+      "PatternMatches": true,
+      "ExpectedSignature": "SVO|FILE_REF|VALIDATE_CHECK",
+      "ActualSignature": "SVO|FILE_REF|VALIDATE_CHECK",
+      "SignatureExactMatches": true,
+      "UnknownSignatureComponents": [
+        "FILE_REF"
+      ],
+      "ActionPresent": true,
+      "ObjectPresent": true,
+      "NegationPresent": false
+    }
+  ],
+  "reloaded_semantic_section_sha256": "59d8f3b0640b8e6b301dcb86e7dc432b053e730abb53fa397f2d76161692578b"
+}

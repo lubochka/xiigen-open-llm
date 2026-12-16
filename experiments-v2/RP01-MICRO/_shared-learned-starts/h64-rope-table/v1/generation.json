@@ -1,0 +1,46 @@
+{
+  "model": {
+    "VocabSize": 256,
+    "ContextLen": 64,
+    "HiddenDim": 64,
+    "NumLayers": 1,
+    "NumHeads": 4,
+    "NumKvHeads": 2,
+    "FfnHiddenDim": 176,
+    "RopeTheta": 10000,
+    "RmsNormEps": 1E-05,
+    "HeadDim": 16,
+    "KvGroupSize": 2
+  },
+  "baseSeed": 62001,
+  "loraSeed": 62002,
+  "stream": "rope-training-table-probe-v1",
+  "lora": {
+    "rank": 4,
+    "alpha": 8,
+    "dropout": 0,
+    "targets": [
+      "q_proj",
+      "v_proj"
+    ]
+  },
+  "training": {
+    "batchSize": 1,
+    "seqLen": 64,
+    "warmup": 0,
+    "totalSteps": 404,
+    "maxLr": 0.001,
+    "minLr": 0.001,
+    "gradClipNorm": 1,
+    "gradAccumSteps": 1,
+    "weightDecay": 0
+  },
+  "optimizer": {
+    "name": "AdamW",
+    "beta1": 0.9,
+    "beta2": 0.95,
+    "weightDecay": 0,
+    "eps": 1E-08
+  },
+  "updates": 400
+}

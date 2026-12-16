@@ -1,0 +1,79 @@
+{
+  "опыт": "P47-PRIMARY-01",
+  "подслучай": "P47.1",
+  "сверка_выполнена": "внутри рабочего процесса, до первого обращения к механизму",
+  "продуктовые_файлы": [
+    {
+      "путь": "35.ExperimentsV2/Infrastructure/PredicateCache.cs",
+      "отпечаток_при_первом_чтении": "f369dda4bd0540dfea3af1016bd0df1a19337eb83753e3935ee78165c00b178b",
+      "отпечаток_на_прогоне": "f369dda4bd0540dfea3af1016bd0df1a19337eb83753e3935ee78165c00b178b",
+      "совпал": true
+    },
+    {
+      "путь": "35.ExperimentsV2/Experiments/E30PredicateCache.cs",
+      "отпечаток_при_первом_чтении": "291784f0af4fce68ba67a53f44fc92533f4273d82f8dcf6f06a8ad8be568f00f",
+      "отпечаток_на_прогоне": "291784f0af4fce68ba67a53f44fc92533f4273d82f8dcf6f06a8ad8be568f00f",
+      "совпал": true
+    },
+    {
+      "путь": "35.ExperimentsV2/ExperimentsV2.csproj",
+      "отпечаток_при_первом_чтении": "f7d6f65311c740f6d69a9d5988d617865b094b0fb45ce52edbbc15df8b7784ed",
+      "отпечаток_на_прогоне": "f7d6f65311c740f6d69a9d5988d617865b094b0fb45ce52edbbc15df8b7784ed",
+      "совпал": true
+    }
+  ],
+  "все_отпечатки_совпали": true,
+  "опорные_строки": [
+    {
+      "файл": "PredicateCache.cs",
+      "строка": "public void Add(float[] vec, int predicted) => _store.Add((vec, predicted));",
+      "найдена": true
+    },
+    {
+      "файл": "PredicateCache.cs",
+      "строка": "public (bool Found, int Prediction) Lookup(float[] query)",
+      "найдена": true
+    },
+    {
+      "файл": "PredicateCache.cs",
+      "строка": "if (sim > bestSim) { bestSim = sim; bestPred = pred; }",
+      "найдена": true
+    },
+    {
+      "файл": "PredicateCache.cs",
+      "строка": "return bestSim >= _threshold ? (true, bestPred) : (false, -1);",
+      "найдена": true
+    },
+    {
+      "файл": "PredicateCache.cs",
+      "строка": "var vec = new float[22];",
+      "найдена": true
+    },
+    {
+      "файл": "PredicateCache.cs",
+      "строка": "if (total > 0) for (int i = 0; i < 22; i++) vec[i] /= total;",
+      "найдена": true
+    },
+    {
+      "файл": "E30PredicateCache.cs",
+      "строка": "var cache = new PredicateCache(threshold: 0.85f);",
+      "найдена": true
+    },
+    {
+      "файл": "E30PredicateCache.cs",
+      "строка": "foreach (var p in trainPairs) cache.Add(p.Vec, p.Next);",
+      "найдена": true
+    },
+    {
+      "файл": "E30PredicateCache.cs",
+      "строка": "private static Dictionary<int, Dictionary<int, int>> BuildBigram(",
+      "найдена": true
+    },
+    {
+      "файл": "E30PredicateCache.cs",
+      "строка": "? d.MaxBy(kv => kv.Value).Key : -1;",
+      "найдена": true
+    }
+  ],
+  "опорных_строк_найдено": "10 из 10"
+}

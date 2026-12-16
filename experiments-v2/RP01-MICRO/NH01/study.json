@@ -1,0 +1,68 @@
+{
+  "experimentId": "N-HEAD-01",
+  "runIdPrefix": "N-HEAD-01:",
+  "pin": "ab583032562d6656de9dd5ca6fa0a325fd4b1f30",
+  "factor": {
+    "A": "язык-голова считается по всем строкам последовательности, как в исходном коде",
+    "B": "язык-голова считается только по строкам, чьи следующие токены оценивает маска ответа",
+    "unchanged": [
+      "полный префикс и внимание",
+      "цель и маски ответа",
+      "идентификаторы и дополнение",
+      "эталонная модель",
+      "адаптеры q_proj/v_proj",
+      "оптимизатор",
+      "генератор случайных чисел",
+      "публикация и аренда обучения"
+    ]
+  },
+  "input": {
+    "trainJsonl": "experiments-v2/RP01-MICRO/NH01/train.jsonl",
+    "sha256": "91f9409b03dce081e9cd8f431f52fa4157715c44c9d8d22d561fe87fd79a8a95",
+    "rows": 2,
+    "origin": "simulation; байтовая копия закреплённого набора карточки"
+  },
+  "config": {
+    "profile": "rp01-csharp-small/v1",
+    "path": "config/code-documentation/generation-v1.json",
+    "sha256": "e1f960b8c7d883f84c9b4e55d24c7284794cee2fecfd71beac5835d199746f40"
+  },
+  "b0": {
+    "weightsSha256": "a65887cc9d97c793d00e77632013adeba5e2d36efd7e6cebe7e49ba8a9b37911",
+    "manifestSha256": "c5f4f7da80f427b8e9aac1dabded5849f0cbc6cb444b99d2bf7daac44ec0246d",
+    "step": 1,
+    "parentCheckpoint": null,
+    "dpoApplication": "InitialBaselineNoUpdate"
+  },
+  "sharedStart": {
+    "family": "h512-dt-segmented",
+    "version": "v1",
+    "bundle": "experiments-v2/RP01-MICRO/_shared-learned-starts/h512-dt-segmented/v1/bundle.json",
+    "bundleSha256": "da3f8dda39ff980c24013a27b8253a3861e8514e2cc16aee5b787cc41f42814d",
+    "preparedBy": "DPO-TOKENIZER-SNAPSHOT-01",
+    "commonUpdatesHere": 0,
+    "commonReadoutsHere": 0
+  },
+  "armOrder": [
+    "A",
+    "B"
+  ],
+  "budgetPerArm": {
+    "stepVectorUpdates": 2,
+    "trainingForwards": 8,
+    "backwards": 4,
+    "diagTrainForwards": 4,
+    "generate": 0,
+    "teacherCalls": 0
+  },
+  "budgetTotal": {
+    "stepVectorUpdates": 4,
+    "trainingForwards": 16,
+    "backwards": 8,
+    "diagTrainForwards": 8,
+    "generate": 0,
+    "teacherCalls": 0
+  },
+  "noRetry": true,
+  "resultRoot": "experiments-v2/RP01-MICRO/NH01/results/attempt-0001"
+}

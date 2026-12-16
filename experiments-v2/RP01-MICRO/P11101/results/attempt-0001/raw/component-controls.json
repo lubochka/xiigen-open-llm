@@ -1,0 +1,121 @@
+{
+  "honest_positive": {
+    "verdict": "ADDRESSED_CORRECTLY",
+    "reasons": [
+      "награда ушла выбранному владельцу «U2»; остальные памяти прежние"
+    ],
+    "changed_owners": [
+      "U2"
+    ]
+  },
+  "corruption_foreign_owner": {
+    "what_was_corrupted": "ответ и личность объекта НЕ адресованного владельца в КОПИИ квитанции; счёт владельцев и идентификаторы не менялись",
+    "verifier_knew_mutation_name": false,
+    "verifier_knew_arm_name": false,
+    "verifier_received_dispatcher_boolean": false,
+    "gold_recomputed_from_corrupted_data": false,
+    "verdict": {
+      "verdict": "INCONSISTENT_RECEIPT",
+      "reasons": [
+        "после одной публикации изменилось владельцев: 2 (U1, U2); ожидается ровно один"
+      ],
+      "changed_owners": [
+        "U1",
+        "U2"
+      ]
+    }
+  },
+  "corruption_swapped_updated_id": {
+    "what_was_corrupted": "поле «обновлённый владелец» в КОПИИ квитанции при прежнем изменённом состоянии",
+    "verifier_knew_mutation_name": false,
+    "new_fit_performed": false,
+    "verdict": {
+      "verdict": "INCONSISTENT_RECEIPT",
+      "reasons": [
+        "квитанция заявляет обновление «U2», а фактически изменилась память «U1»"
+      ],
+      "changed_owners": [
+        "U1"
+      ]
+    }
+  },
+  "duplicate_delivery": {
+    "first_admitted": true,
+    "repeat_reason": "DUPLICATE_DELIVERY_IDEMPOTENT_NO_OP",
+    "extra_train_calls": 0
+  },
+  "neighbour_liveness": {
+    "probe": "close ticket",
+    "u2_answer": "archive",
+    "u2_confidence": 0.6093
+  },
+  "input_consumption": {
+    "probe": "close ticket",
+    "u1_answer_on_other_text": "review",
+    "u1_answer_on_assigned_text": "review",
+    "input_sensitivity_status": "VACUOUS_BY_ASSIGNED_CORPUS_SIZE_1",
+    "honest_note": "назначенный набор содержит одну строку на владельца и число соседей равно единице, поэтому ближайшим соседом любого запроса остаётся единственная строка. Это предел назначенного состава данных, а не свойство адресации; различение запросов этим паспортом не измеряется"
+  },
+  "cancellation": {
+    "refused": true,
+    "error_code": "CANCELLED",
+    "retrieval_performed": false
+  },
+  "final_live_world": {
+    "u1": {
+      "owner_id": "U1",
+      "object_identity": 31249235,
+      "manifest_structural_sha256": "5c9d33599523e6ca23d6db637e6b94c350a87bc644cdfcb60a5db972a7b25526",
+      "manifest_training_time_ms": 81.3611,
+      "manifest_allocation_bytes": 243208,
+      "manifest_training_example_count": 1,
+      "corpus_provenance_sha256": "09bbe48a64d6a92ff5e2081cd5bd95c3113b899999477ac8583b7c193e6bc85c",
+      "corpus_provenance_text": "U1-R1\u001Eapprove report\u001Ereview",
+      "answer_readout_literal": "review",
+      "answer_readout_confidence": 1,
+      "answer_readout_sha256": "c97ace4c8fef2cee8fa0f3c9f52aab18dbd4f42438afe362ffb8f75ce4c04b84",
+      "answer_evidence_ids": [
+        "U1-R1",
+        "evidence:U1-R1"
+      ],
+      "tokenizer_state_bytes_sha256": "unavailable:no-public-exporter-on-trained-unit",
+      "index_state_bytes_sha256": "unavailable:no-public-exporter-on-trained-unit"
+    },
+    "u2": {
+      "owner_id": "U2",
+      "object_identity": 3586874,
+      "manifest_structural_sha256": "d56d4ef347063e1efd1096dff9427b1fcc41c32f37049b7a3be47931aa6dcba8",
+      "manifest_training_time_ms": 0.3875,
+      "manifest_allocation_bytes": 32840,
+      "manifest_training_example_count": 1,
+      "corpus_provenance_sha256": "e54aed4ba3ef07ab2b32f670f928290396a9d45d329ad86cf01a24033ee0ed25",
+      "corpus_provenance_text": "U2-R1\u001Eapprove report\u001Earchive",
+      "answer_readout_literal": "archive",
+      "answer_readout_confidence": 1,
+      "answer_readout_sha256": "0eb3e36bfb24dcd9bb1d1bece1531216b59539a8fde17ee80224af0653c92aa3",
+      "answer_evidence_ids": [
+        "U2-R1",
+        "evidence:U2-R1"
+      ],
+      "tokenizer_state_bytes_sha256": "unavailable:no-public-exporter-on-trained-unit",
+      "index_state_bytes_sha256": "unavailable:no-public-exporter-on-trained-unit"
+    }
+  },
+  "not_observed": [
+    {
+      "edge": "diamond dependency",
+      "status": "NOT_OBSERVED",
+      "reason": "этим паспортом не назначен; требует настоящего потока, то есть подслучая P111.2"
+    },
+    {
+      "edge": "two valid alternatives",
+      "status": "NOT_OBSERVED",
+      "reason": "назначенный набор содержит один правильный ответ на владельца"
+    },
+    {
+      "edge": "cancel after completion",
+      "status": "NOT_OBSERVED",
+      "reason": "родной метод проверяет отмену только на входе; точки отмены после завершения в нём нет"
+    }
+  ]
+}

@@ -1,0 +1,110 @@
+{
+  "experiment": "P01-PRIMARY-01",
+  "created_utc": "2026-10-28T09:02:25.2334066+00:00",
+  "purpose": "Editorial sidecar for existing raw; no model calls and no raw mutation",
+  "source": "11.DPO/DpoTrainer.cs: StepVectorCore policy forward before ApplyOptimizer; publication afterwards",
+  "execution_source": "executed-source/RecoveryProgram.cs.txt",
+  "panels": {
+    "before_policy_optimizer_step": 400,
+    "after_policy_optimizer_step": 404,
+    "row_clock_fields": "Started/Finished in before/after-A/B.json"
+  },
+  "records": [
+    {
+      "arm": "A",
+      "raw": "dpo-A-1.json",
+      "metrics_step": 401,
+      "loss_and_rewards_policy_input_optimizer_step": 400,
+      "reference_weights_optimizer_step": 400,
+      "published_output_optimizer_step": 401,
+      "input_state": "state-S400-arm-A",
+      "output_state": "state-DPO1-arm-A",
+      "observation": "loss/rewards are computed before ApplyOptimizer; saved weights and optimizer are post-update",
+      "exact_forward_timestamp": "not recorded; raw started/finished bound the whole update"
+    },
+    {
+      "arm": "A",
+      "raw": "dpo-A-2.json",
+      "metrics_step": 402,
+      "loss_and_rewards_policy_input_optimizer_step": 401,
+      "reference_weights_optimizer_step": 400,
+      "published_output_optimizer_step": 402,
+      "input_state": "state-DPO1-arm-A",
+      "output_state": "state-DPO2-arm-A",
+      "observation": "loss/rewards are computed before ApplyOptimizer; saved weights and optimizer are post-update",
+      "exact_forward_timestamp": "not recorded; raw started/finished bound the whole update"
+    },
+    {
+      "arm": "A",
+      "raw": "dpo-A-3.json",
+      "metrics_step": 403,
+      "loss_and_rewards_policy_input_optimizer_step": 402,
+      "reference_weights_optimizer_step": 400,
+      "published_output_optimizer_step": 403,
+      "input_state": "state-DPO2-arm-A",
+      "output_state": "state-DPO3-arm-A",
+      "observation": "loss/rewards are computed before ApplyOptimizer; saved weights and optimizer are post-update",
+      "exact_forward_timestamp": "not recorded; raw started/finished bound the whole update"
+    },
+    {
+      "arm": "A",
+      "raw": "dpo-A-4.json",
+      "metrics_step": 404,
+      "loss_and_rewards_policy_input_optimizer_step": 403,
+      "reference_weights_optimizer_step": 400,
+      "published_output_optimizer_step": 404,
+      "input_state": "state-DPO3-arm-A",
+      "output_state": "state-DPO4-arm-A",
+      "observation": "loss/rewards are computed before ApplyOptimizer; saved weights and optimizer are post-update",
+      "exact_forward_timestamp": "not recorded; raw started/finished bound the whole update"
+    },
+    {
+      "arm": "B",
+      "raw": "dpo-B-1.json",
+      "metrics_step": 401,
+      "loss_and_rewards_policy_input_optimizer_step": 400,
+      "reference_weights_optimizer_step": 400,
+      "published_output_optimizer_step": 401,
+      "input_state": "state-S400-arm-B",
+      "output_state": "state-DPO1-arm-B",
+      "observation": "loss/rewards are computed before ApplyOptimizer; saved weights and optimizer are post-update",
+      "exact_forward_timestamp": "not recorded; raw started/finished bound the whole update"
+    },
+    {
+      "arm": "B",
+      "raw": "dpo-B-2.json",
+      "metrics_step": 402,
+      "loss_and_rewards_policy_input_optimizer_step": 401,
+      "reference_weights_optimizer_step": 400,
+      "published_output_optimizer_step": 402,
+      "input_state": "state-DPO1-arm-B",
+      "output_state": "state-DPO2-arm-B",
+      "observation": "loss/rewards are computed before ApplyOptimizer; saved weights and optimizer are post-update",
+      "exact_forward_timestamp": "not recorded; raw started/finished bound the whole update"
+    },
+    {
+      "arm": "B",
+      "raw": "dpo-B-3.json",
+      "metrics_step": 403,
+      "loss_and_rewards_policy_input_optimizer_step": 402,
+      "reference_weights_optimizer_step": 400,
+      "published_output_optimizer_step": 403,
+      "input_state": "state-DPO2-arm-B",
+      "output_state": "state-DPO3-arm-B",
+      "observation": "loss/rewards are computed before ApplyOptimizer; saved weights and optimizer are post-update",
+      "exact_forward_timestamp": "not recorded; raw started/finished bound the whole update"
+    },
+    {
+      "arm": "B",
+      "raw": "dpo-B-4.json",
+      "metrics_step": 404,
+      "loss_and_rewards_policy_input_optimizer_step": 403,
+      "reference_weights_optimizer_step": 400,
+      "published_output_optimizer_step": 404,
+      "input_state": "state-DPO3-arm-B",
+      "output_state": "state-DPO4-arm-B",
+      "observation": "loss/rewards are computed before ApplyOptimizer; saved weights and optimizer are post-update",
+      "exact_forward_timestamp": "not recorded; raw started/finished bound the whole update"
+    }
+  ]
+}

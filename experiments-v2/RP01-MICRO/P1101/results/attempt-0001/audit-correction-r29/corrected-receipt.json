@@ -1,0 +1,162 @@
+{
+  "source_attempt": "C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/P1101/results/attempt-0001",
+  "model_calls": 0,
+  "optimizer_updates": 0,
+  "builder": "P1101/src/P1101DiagnosticReceipt.cs",
+  "receipt": {
+    "ExperimentId": "P11-PRIMARY-01",
+    "ExecutionStatus": "COMPLETED",
+    "ExecutionComplete": true,
+    "MandatoryControls": [
+      {
+        "Id": "scatter_oracle",
+        "Passed": true,
+        "Observed": "agrees=True; absent_rows_zero=True; repeated_rows=2"
+      },
+      {
+        "Id": "finite_difference_panel",
+        "Passed": true,
+        "Observed": "9/9"
+      },
+      {
+        "Id": "arm_a_readout_unchanged",
+        "Passed": true,
+        "Observed": "changed_coordinates=0; answer_transition=False"
+      },
+      {
+        "Id": "frozen_and_reference_intact",
+        "Passed": true,
+        "Observed": "reference=True; frozen_a=True; frozen_b=True"
+      },
+      {
+        "Id": "before_panel_suitable",
+        "Passed": true,
+        "Observed": "arms_agree=True; rows_a=4; rows_b=4"
+      },
+      {
+        "Id": "actual_learning_transition",
+        "Passed": true,
+        "Observed": "effective_updates_b=4; answer_transition_b=True"
+      },
+      {
+        "Id": "budget_completeness",
+        "Passed": true,
+        "Observed": "model_forwards=59; model_backwards=9; layer_forwards=3; layer_backwards=1; deadline=True"
+      }
+    ],
+    "FailedMandatoryControls": [],
+    "AllMandatoryControlsAccepted": true,
+    "LocalScatterFindingHolds": true,
+    "RowTransitions": [
+      {
+        "Arm": "A",
+        "RowId": "T1",
+        "Kind": "обучение и удержание",
+        "Gold": "+",
+        "Before": "+",
+        "After": "+",
+        "Transition": "удержано"
+      },
+      {
+        "Arm": "A",
+        "RowId": "T2",
+        "Kind": "обучение и удержание",
+        "Gold": "-",
+        "Before": "+",
+        "After": "+",
+        "Transition": "не выучено"
+      },
+      {
+        "Arm": "A",
+        "RowId": "E1",
+        "Kind": "экзамен",
+        "Gold": "+",
+        "Before": "-",
+        "After": "-",
+        "Transition": "не выучено"
+      },
+      {
+        "Arm": "A",
+        "RowId": "E2",
+        "Kind": "экзамен",
+        "Gold": "-",
+        "Before": "-",
+        "After": "-",
+        "Transition": "удержано"
+      },
+      {
+        "Arm": "B",
+        "RowId": "T1",
+        "Kind": "обучение и удержание",
+        "Gold": "+",
+        "Before": "+",
+        "After": "+",
+        "Transition": "удержано"
+      },
+      {
+        "Arm": "B",
+        "RowId": "T2",
+        "Kind": "обучение и удержание",
+        "Gold": "-",
+        "Before": "+",
+        "After": "+",
+        "Transition": "не выучено"
+      },
+      {
+        "Arm": "B",
+        "RowId": "E1",
+        "Kind": "экзамен",
+        "Gold": "+",
+        "Before": "-",
+        "After": "+",
+        "Transition": "исправлено"
+      },
+      {
+        "Arm": "B",
+        "RowId": "E2",
+        "Kind": "экзамен",
+        "Gold": "-",
+        "Before": "-",
+        "After": "+",
+        "Transition": "испорчено"
+      }
+    ],
+    "ArmA": {
+      "Arm": "A",
+      "CorrectBefore": 2,
+      "CorrectAfter": 2,
+      "OptimizerCalls": 4,
+      "EffectiveUpdates": 0,
+      "ChangedCoordinates": 0,
+      "ObservedAnswerTransition": false,
+      "LearningQualification": "INVALID_NO_EFFECTIVE_UPDATE"
+    },
+    "ArmB": {
+      "Arm": "B",
+      "CorrectBefore": 2,
+      "CorrectAfter": 2,
+      "OptimizerCalls": 4,
+      "EffectiveUpdates": 4,
+      "ChangedCoordinates": 1088,
+      "ObservedAnswerTransition": true,
+      "LearningQualification": "VALID_FOR_NAMED_UNIT"
+    },
+    "ConstantPlusBaselineCorrect": 2,
+    "PanelRows": 4,
+    "BeatsConstantPlusBaseline": false,
+    "Budget": {
+      "MainModelForwards": 40,
+      "ControlModelForwards": 19,
+      "TotalModelForwards": 59,
+      "MainModelBackwards": 8,
+      "ControlModelBackwards": 1,
+      "TotalModelBackwards": 9,
+      "LayerForwards": 3,
+      "LayerBackwards": 1,
+      "MatchesExpectation": true,
+      "DeadlineHeld": true
+    },
+    "HypothesisStatus": "SUPPORTED_FOR_NAMED_METRIC",
+    "TransferAdmission": "NOT_ADMITTED_AT_OR_BELOW_CONSTANT_PLUS_BASELINE"
+  }
+}

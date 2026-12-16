@@ -1,0 +1,1 @@
+class QD{void Query(){while(false){}}}

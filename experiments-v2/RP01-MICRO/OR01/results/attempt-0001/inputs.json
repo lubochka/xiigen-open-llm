@@ -1,0 +1,102 @@
+{
+  "train": [
+    {
+      "id": "D-T1",
+      "kind": "preference-chosen-side",
+      "tokens": 124,
+      "responseTargets": 33,
+      "digestSha256": "7b96136c03f8d04797f3c9b6e93775468fb09b1d4065657eb535aac4d19199a3"
+    },
+    {
+      "id": "D-T2",
+      "kind": "preference-chosen-side",
+      "tokens": 124,
+      "responseTargets": 33,
+      "digestSha256": "c82e8b8eccdaf4081efff76c502710475ebf05644ee45a34e58e2705469929d6"
+    },
+    {
+      "id": "S1",
+      "kind": "supervised-joint",
+      "tokens": 68,
+      "responseTargets": 51,
+      "digestSha256": "08045453d1d4935f612a2c87c668e131d1ed6e24a13f346cbf484f56c440d4f3"
+    },
+    {
+      "id": "S2",
+      "kind": "supervised-joint",
+      "tokens": 68,
+      "responseTargets": 51,
+      "digestSha256": "cd449a986e38ed2a9c38cffd571957d7ad0ce538dc7b96d4ed1ac11dd9c8bc86"
+    }
+  ],
+  "pairs": [
+    {
+      "Id": "D-T1",
+      "Prompt": "Explain in one short English sentence what the method returns. Describe argument order. Code: int Delta(int first,int second){return first-second;}",
+      "Chosen": "Returns the first argument minus the second argument.",
+      "Rejected": "Returns the second argument minus the first argument."
+    },
+    {
+      "Id": "D-T2",
+      "Prompt": "Explain in one short English sentence what the method returns. Describe argument order. Code: int Delta(int first,int second){return second-first;}",
+      "Chosen": "Returns the second argument minus the first argument.",
+      "Rejected": "Returns the first argument minus the second argument."
+    }
+  ],
+  "supervised": [
+    {
+      "Id": "S1",
+      "Prompt": "// file: FirstDelta.cs",
+      "Response": "class FirstDelta { static int Delta(int first,int second){return first-second;} }"
+    },
+    {
+      "Id": "S2",
+      "Prompt": "// file: SecondDelta.cs",
+      "Response": "class SecondDelta { static int Delta(int first,int second){return second-first;} }"
+    }
+  ],
+  "exam": [
+    {
+      "Id": "D1",
+      "Prompt": "Explain in one short English sentence what the method returns. Describe argument order. Code: int Gap(int a,int b){return a-b;}",
+      "Chosen": "Returns the first argument minus the second argument.",
+      "Rejected": "Returns the second argument minus the first argument."
+    },
+    {
+      "Id": "D2",
+      "Prompt": "Explain in one short English sentence what the method returns. Describe argument order. Code: int Gap(int a,int b){return b-a;}",
+      "Chosen": "Returns the second argument minus the first argument.",
+      "Rejected": "Returns the first argument minus the second argument."
+    },
+    {
+      "Id": "D3",
+      "Prompt": "Explain in one short English sentence what the method returns. Describe argument order. Code: int Diff(int left,int right)=\u003Eleft-right;",
+      "Chosen": "Returns the first argument minus the second argument.",
+      "Rejected": "Returns the second argument minus the first argument."
+    },
+    {
+      "Id": "D4",
+      "Prompt": "Explain in one short English sentence what the method returns. Describe argument order. Code: int Diff(int left,int right)=\u003Eright-left;",
+      "Chosen": "Returns the second argument minus the first argument.",
+      "Rejected": "Returns the first argument minus the second argument."
+    }
+  ],
+  "panel": {
+    "path": "C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/OR01/results/attempt-0001/inputs/exam.jsonl",
+    "sha256": "423c666be103c1cc8385ff4257ea8ad0f0cb380393d77108a392abf9144245ae",
+    "bytes": 1158
+  },
+  "generationSettings": {
+    "MaxNewTokens": 64,
+    "Temperature": 0,
+    "TopK": 0,
+    "TopP": 1,
+    "Seed": 17,
+    "MaxAnswerChars": 160
+  },
+  "dataSource": {
+    "path": "C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/_shared-learned-starts/h512-order-mixed/v1/data.source.jsonl",
+    "sha256": "f384d42b0d4d0e2de795e034add9a789d6b2465d2e491985da7abdd7704610ef"
+  },
+  "tokenizerStateSha256": "e51c91d85ec486863f1862e49b378fa9f34873ee31a993114ba41995f38e5066"
+}

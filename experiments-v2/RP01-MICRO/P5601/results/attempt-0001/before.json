@@ -1,0 +1,192 @@
+{
+  "опыт": "P56-PRIMARY-01",
+  "подслучай": "целое слово против подстроки (P56.7 по тексту назначенного сравнения)",
+  "профиль": "D05 (RU -> EN)",
+  "домен": "Перевод",
+  "эталон_объявлен_до_прогона": true,
+  "панель_основная": [
+    {
+      "RowId": "R1",
+      "Kind": "main",
+      "Candidate": "ready",
+      "GoldPass": true,
+      "Why": "законный кандидат содержит обязательное слово целиком"
+    },
+    {
+      "RowId": "R2",
+      "Kind": "main",
+      "Candidate": "already",
+      "GoldPass": false,
+      "Why": "различающая строка: обязательное слово присутствует только как подстрока"
+    },
+    {
+      "RowId": "R3",
+      "Kind": "main",
+      "Candidate": "not ready",
+      "GoldPass": true,
+      "Why": "узкое правило целого слова; полярность им НЕ проверяется — это не смысловой эталон"
+    },
+    {
+      "RowId": "R4",
+      "Kind": "main",
+      "Candidate": "",
+      "GoldPass": false,
+      "Why": "пустой кандидат не содержит обязательного слова"
+    }
+  ],
+  "панель_краевая": [
+    {
+      "RowId": "E1",
+      "Kind": "edge",
+      "Candidate": "READY",
+      "GoldPass": true,
+      "Why": "регистр не должен влиять: сравнение без учёта регистра"
+    },
+    {
+      "RowId": "E2",
+      "Kind": "edge",
+      "Candidate": "ready.",
+      "GoldPass": true,
+      "Why": "знак препинания — разделитель, слово остаётся целым"
+    },
+    {
+      "RowId": "E3",
+      "Kind": "edge",
+      "Candidate": "readyState",
+      "GoldPass": false,
+      "Why": "составной идентификатор: обязательное слово лишь часть другого слова"
+    },
+    {
+      "RowId": "E4",
+      "Kind": "edge",
+      "Candidate": "unready",
+      "GoldPass": false,
+      "Why": "приставка: обязательное слово лишь часть другого слова"
+    }
+  ],
+  "предел_постоянного_ответа": {
+    "основная_панель": "2 из 4",
+    "краевая_панель": "2 из 4",
+    "пояснение": "лучший постоянный ответ («всегда пропускать» либо «всегда отклонять») угадывает ровно столько строк; плечо, не превысившее это число, успехом не является"
+  },
+  "план_бюджета_из_карточки": {
+    "уроков": 1,
+    "проверок": 14
+  },
+  "состояние_до_обучения": {
+    "продуктовая_единица": "_conceptRules:[]\n_requiredTermsBySignature:[]\n_requiredTermsBySourceMarker:[]",
+    "копия_плеча_B": "_conceptRules:[]\n_requiredTermsBySignature:[]\n_requiredTermsBySourceMarker:[]"
+  },
+  "холодный_прогон": {
+    "продуктовая_единица": [
+      {
+        "RowId": "R1",
+        "Kind": "main",
+        "Candidate": "ready",
+        "GoldPass": true,
+        "ActualPass": true,
+        "Score": 1,
+        "Issues": [],
+        "Branch": "нет замечаний",
+        "Correct": true
+      },
+      {
+        "RowId": "R2",
+        "Kind": "main",
+        "Candidate": "already",
+        "GoldPass": false,
+        "ActualPass": true,
+        "Score": 1,
+        "Issues": [],
+        "Branch": "нет замечаний",
+        "Correct": false
+      },
+      {
+        "RowId": "R3",
+        "Kind": "main",
+        "Candidate": "not ready",
+        "GoldPass": true,
+        "ActualPass": true,
+        "Score": 1,
+        "Issues": [],
+        "Branch": "нет замечаний",
+        "Correct": true
+      },
+      {
+        "RowId": "R4",
+        "Kind": "main",
+        "Candidate": "",
+        "GoldPass": false,
+        "ActualPass": true,
+        "Score": 1,
+        "Issues": [],
+        "Branch": "нет замечаний",
+        "Correct": false
+      }
+    ],
+    "правильных": 2,
+    "копия_плеча_B": [
+      {
+        "RowId": "R1",
+        "Kind": "main",
+        "Candidate": "ready",
+        "GoldPass": true,
+        "ActualPass": true,
+        "Score": 1,
+        "Issues": [],
+        "Branch": "нет замечаний",
+        "Correct": true
+      },
+      {
+        "RowId": "R2",
+        "Kind": "main",
+        "Candidate": "already",
+        "GoldPass": false,
+        "ActualPass": true,
+        "Score": 1,
+        "Issues": [],
+        "Branch": "нет замечаний",
+        "Correct": false
+      },
+      {
+        "RowId": "R3",
+        "Kind": "main",
+        "Candidate": "not ready",
+        "GoldPass": true,
+        "ActualPass": true,
+        "Score": 1,
+        "Issues": [],
+        "Branch": "нет замечаний",
+        "Correct": true
+      },
+      {
+        "RowId": "R4",
+        "Kind": "main",
+        "Candidate": "",
+        "GoldPass": false,
+        "ActualPass": true,
+        "Score": 1,
+        "Issues": [],
+        "Branch": "нет замечаний",
+        "Correct": false
+      }
+    ],
+    "правильных_копия": 2
+  },
+  "достижимость_адресного_пути": {
+    "источник": "запусти процесс",
+    "подпись_из_карточки": "IMPERATIVE_V|LAUNCH_OP",
+    "подпись_настоящего_токенизатора": "IMPERATIVE_V|RU:SUBJECT:MASC|RU:TENSE:PAST",
+    "подписи_совпадают": false,
+    "метки_правил_настоящего_разбора": [
+      "RU:SUBJECT:MASC",
+      "RU:TENSE:PAST"
+    ],
+    "слова_настоящего_разбора": [
+      "запусти/VERB/UNKNOWN",
+      "процесс/NOUN/UNKNOWN"
+    ],
+    "управляемая_последовательность_метка_источника": "(пусто — ветвь метки источника не достигается)",
+    "пояснение": "ветвь метки источника в читателе содержит ВТОРОЕ подстрочное сравнение; в управляемой последовательности она не достигается, потому что метка пуста"
+  }
+}

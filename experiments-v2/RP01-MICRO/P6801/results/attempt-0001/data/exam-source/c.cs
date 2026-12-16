@@ -1,0 +1,1 @@
+class C{int H(){return 3;}}

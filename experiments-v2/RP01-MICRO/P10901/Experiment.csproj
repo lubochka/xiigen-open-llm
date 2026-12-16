@@ -1,0 +1,42 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The owner of the hundred and ninth experiment (passport P109-PRIMARY-01).
+       The only factor of this experiment lies IN THE DATA and not in the code: arm A
+       learns from the deliberately wrong label "20" for the expression 2+3*4, arm B from
+       the correct label "14". Therefore the native training method and the native
+       answer generator are NOT copied: both arms call one and the same
+       product code through real project references. The passport says
+       this directly: «Меняются только два экспериментальных TRAIN target в H» (only two experimental
+       TRAIN targets in H change), «Trainer общий» (the Trainer is shared). -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>P10901Experiment</AssemblyName>
+    <RootNamespace>P10901</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <!-- The experiment owner is built separately and is not part of the common solution list. -->
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The training step: 04.TrainingLoop/Trainer.cs::TrainSupervisedNextTokenStep. -->
+    <ProjectReference Include="..\..\..\04.TrainingLoop\TrainingLoop.csproj" />
+    <!-- The ordinary consumer of the answer: 09.Inference/TextGenerator.cs::GenerateDetailed. -->
+    <ProjectReference Include="..\..\..\09.Inference\Inference.csproj" />
+    <!-- The model itself and its checkpoint. -->
+    <ProjectReference Include="..\..\..\03.TransformerModel\TransformerModel.csproj" />
+    <!-- The low-rank q/v adapters, which are exactly what is trained. -->
+    <ProjectReference Include="..\..\..\10.LoRA\LoRA.csproj" />
+    <!-- The vocabulary: the byte codec is expressed by the regular vocabulary loader. -->
+    <ProjectReference Include="..\..\..\01.Tokenizer\Tokenizer.csproj" />
+    <!-- The tensors and the deterministic initial distribution of the weights. -->
+    <ProjectReference Include="..\..\..\00.TensorCore\TensorCore.csproj" />
+  </ItemGroup>
+
+  <!-- The independent arithmetic reference (src\ArithmeticOracle.cs) and the unchanged
+       answer evaluator (src\AnswerEvaluator.cs) are picked up by the build toolset
+       itself: an explicit list here would include the files twice. -->
+
+</Project>

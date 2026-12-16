@@ -1,0 +1,49 @@
+{
+  "verifier_input_fields": [
+    "ReceiptId",
+    "DeclaredCorpusVersion",
+    "DeclaredCorpusContentHash",
+    "DeclaredTokenizerPayloadIdentity",
+    "DeclaredPreprocessingVersion",
+    "DeclaredSnapshotRevision",
+    "DeclaredDocumentCount",
+    "DeclaredAverageLength",
+    "DeclaredDocumentFrequency",
+    "DeclaredDocumentLengths"
+  ],
+  "verifier_blindness": "проверяющему не передаются ни имя плеча, ни имя повреждения, ни ожидаемый исход; имена расписок — непрозрачные ключи",
+  "honest": {
+    "receipt_id": "274ac4f2254621fc",
+    "verdict": {
+      "ReceiptId": "274ac4f2254621fc",
+      "Accepted": true,
+      "Refusals": [],
+      "RecomputedCorpusContentHash": "7732465d27b0e2864e8f0bfb2ecadaad91baeb382de0842e3ae039b879c67896",
+      "RecomputedDocumentCount": 4,
+      "RecomputedAverageLength": 2,
+      "DocumentCountMatched": true,
+      "ContentHashMatched": true,
+      "DocumentFrequencyMatched": true
+    }
+  },
+  "control_copy": {
+    "receipt_id": "032e9b2e67a30d60",
+    "verdict": {
+      "ReceiptId": "032e9b2e67a30d60",
+      "Accepted": false,
+      "Refusals": [
+        "отпечаток содержимого корпуса в расписке (3dcd8958c4b3) не совпадает с пересчитанным по настоящему корпусу (7732465d27b0)",
+        "в расписке нет длины документа «fact-status-correction»"
+      ],
+      "RecomputedCorpusContentHash": "7732465d27b0e2864e8f0bfb2ecadaad91baeb382de0842e3ae039b879c67896",
+      "RecomputedDocumentCount": 4,
+      "RecomputedAverageLength": 2,
+      "DocumentCountMatched": true,
+      "ContentHashMatched": false,
+      "DocumentFrequencyMatched": true
+    }
+  },
+  "document_count_unchanged": true,
+  "control_rejected_despite_equal_document_count": true,
+  "load_bearing_field": "отпечаток содержимого корпуса: он один и отличил подмену, потому что частота документов и число документов у обеих версий совпали"
+}

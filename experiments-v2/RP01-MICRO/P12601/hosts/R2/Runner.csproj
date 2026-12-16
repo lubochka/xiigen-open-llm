@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- A thin executable. Only Program.cs, without the code of the former instrument. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>N62Runner</AssemblyName>
+    <RootNamespace>N62Runner</RootNamespace>
+  </PropertyGroup>
+
+  <!-- The arm is wired into the build, so that the requested arm cannot be substituted. -->
+  <!-- The factor is wired into the build: the requested factor cannot be substituted. -->
+  <PropertyGroup>
+    <DefineConstants>$(DefineConstants);P126_FACTOR_R2</DefineConstants>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(Variant)' == 'A'">
+    <DefineConstants>$(DefineConstants);N62_ARM_A</DefineConstants>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Variant)' == 'B'">
+    <DefineConstants>$(DefineConstants);N62_ARM_B</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="$(N62HostRoot)Libs/ContinuousLearning/ContinuousLearning.csproj" />
+    <ProjectReference Include="$(N62HostRoot)Libs/DPO/DPO.csproj" />
+    <ProjectReference Include="$(N62HostRoot)Libs/TrainingLoop/TrainingLoop.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="$(P126Root)Program.cs" />
+  </ItemGroup>
+
+  <Import Project="$(N62HostRoot)References.props" />
+
+</Project>

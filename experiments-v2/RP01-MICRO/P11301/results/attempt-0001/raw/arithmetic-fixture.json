@@ -1,0 +1,54 @@
+{
+  "fixture": "8 слотов текста по 40 счётчиков, признак задачи весом 2; WRONG — тот же текст с другим признаком; CORRECT — тот же признак с переносом 4 счётчиков между двумя слотами текста",
+  "no_training_here": true,
+  "policy_a": {
+    "policy": "A:общая L2 по всем 64 числам",
+    "raw_text_energy": 12800,
+    "raw_predicate_energy": 4,
+    "raw_predicate_fraction": 0.000312,
+    "normalized_text_energy": 0.999688,
+    "normalized_predicate_energy": 0.000312,
+    "normalized_predicate_fraction": 0.000312,
+    "cosine_base_vs_wrong_predicate": 0.9996876,
+    "cosine_base_vs_correct_predicate_moved_text": 0.99875273,
+    "correct_is_nearer": false,
+    "margin": -0.00093487,
+    "human": "правильный случай НЕ ближе: канал признаков подавлен текстом"
+  },
+  "policy_b": {
+    "policy": "B:раздельная L2 по каждой половине 32, вес 1/корень из 2",
+    "raw_text_energy": 12800,
+    "raw_predicate_energy": 4,
+    "raw_predicate_fraction": 0.000312,
+    "normalized_text_energy": 0.5,
+    "normalized_predicate_energy": 0.5,
+    "normalized_predicate_fraction": 0.5,
+    "cosine_base_vs_wrong_predicate": 0.50000001,
+    "cosine_base_vs_correct_predicate_moved_text": 0.99937617,
+    "correct_is_nearer": true,
+    "margin": 0.49937616,
+    "human": "правильный случай ближе: канал признаков различим"
+  },
+  "zero_channels_policy_a": {
+    "policy": "A:общая L2 по всем 64 числам",
+    "text_only_predicate_half_norm": 0,
+    "text_only_final_norm": 0.99999998,
+    "predicate_only_text_half_norm": 0,
+    "predicate_only_final_norm": 1,
+    "both_zero_final_norm": 0,
+    "both_zero_has_no_finite_confidence": true,
+    "empty_half_stays_zero": true,
+    "human": "пустая половина остаётся нулевой; при двух пустых каналах вектор нулевой, и уверенного ответа на нём нет"
+  },
+  "zero_channels_policy_b": {
+    "policy": "B:раздельная L2 по каждой половине 32, вес 1/корень из 2",
+    "text_only_predicate_half_norm": 0,
+    "text_only_final_norm": 0.99999998,
+    "predicate_only_text_half_norm": 0,
+    "predicate_only_final_norm": 1,
+    "both_zero_final_norm": 0,
+    "both_zero_has_no_finite_confidence": true,
+    "empty_half_stays_zero": true,
+    "human": "пустая половина остаётся нулевой; при двух пустых каналах вектор нулевой, и уверенного ответа на нём нет"
+  }
+}

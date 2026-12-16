@@ -1,0 +1,73 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- An experimental copy of the continuous learning assembly for experiment P05-PRIMARY-01.
+       It is EXACTLY the product sources from 14.ContinuousLearning that are taken: not a single file
+       is copied or edited. Three files of the experiment are added into the same assembly,
+       and only because the server side of the admission and the check of the exact
+       pair material are visible only to their own preference training assemblies:
+         1) a bridge to the product door of permission to change the weights;
+         2) a narrow experimental copy of the changeable way of folding an answer;
+         3) a narrow experimental copy of the preference training step, which
+            keeps all the guards and the recipient of the product path.
+       The product code, the product tests and former results are not changed. -->
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>ContinuousLearning</AssemblyName>
+    <RootNamespace>ContinuousLearning</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- All product sources of the continuous learning assembly, as they lie in the repository. -->
+    <Compile Include="C:/Projects/llm_mvp_core/14.ContinuousLearning/**/*.cs"
+             Exclude="C:/Projects/llm_mvp_core/14.ContinuousLearning/bin/**/*.cs;C:/Projects/llm_mvp_core/14.ContinuousLearning/obj/**/*.cs">
+      <Link>native/%(RecursiveDir)%(Filename)%(Extension)</Link>
+    </Compile>
+    <!-- The first added file: the bridge of the experiment to the product admission door. -->
+    <Compile Include="$(MSBuildThisFileDirectory)../../P05Q01AdmissionBridge.cs">
+      <Link>P05Q01AdmissionBridge.cs</Link>
+    </Compile>
+    <!-- The second added file: the only place where arms A and B diverge. -->
+    <Compile Include="$(MSBuildThisFileDirectory)../../B/P05Q01ResponseReduction.cs">
+      <Link>B/P05Q01ResponseReduction.cs</Link>
+    </Compile>
+    <!-- The third added file: the preference training step with all the guards. -->
+    <Compile Include="$(MSBuildThisFileDirectory)../../P05Q01PreferenceStep.cs">
+      <Link>P05Q01PreferenceStep.cs</Link>
+    </Compile>
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The same dependencies as in the product project file of 14.ContinuousLearning. -->
+    <ProjectReference Include="C:/Projects/llm_mvp_core/01.Tokenizer/Tokenizer.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/03.TransformerModel/TransformerModel.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/04.TrainingLoop/TrainingLoop.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/09.Inference/Inference.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/10.LoRA/LoRA.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/11.DPO/DPO.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/18.CapabilityTraining/CapabilityTraining.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/21.AgentInfrastructure/AgentInfrastructure.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/29.SemanticCompiler/SemanticCompiler.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The same "own assemblies" declarations as in the product project file. -->
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
+      <_Parameter1>42.ProjectWikiDomain</_Parameter1>
+    </AssemblyAttribute>
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
+      <_Parameter1>27.TranslationDomain</_Parameter1>
+    </AssemblyAttribute>
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
+      <_Parameter1>TrainableRouter</_Parameter1>
+    </AssemblyAttribute>
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
+      <_Parameter1>LlmFromScratch.Tests</_Parameter1>
+    </AssemblyAttribute>
+  </ItemGroup>
+
+</Project>

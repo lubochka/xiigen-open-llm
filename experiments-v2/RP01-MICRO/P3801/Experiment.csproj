@@ -1,0 +1,71 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The isolated owner of experiment P38-PRIMARY-01, subcase P38.1,
+       the check profile D07 "Choice of intent and route".
+
+       What is checked by one question: can the theme of a piece of text be assigned by a
+       TRAINED route classifier, and does its answer come from the trained
+       memory and not from the number of the piece.
+
+       The trainable unit being checked is the real product route
+       classifier `SemanticCompiler29.RouteClassifier` (the file
+       29.SemanticCompiler/Routing/RouteClassifier.cs). It is executed FROM
+       THE PRODUCT by a project reference; not a single line of its algorithm is copied into the
+       experiment directory, and the product code does not change.
+
+       The warning of the thirty-third experiment is taken into account in the code: this class has
+       TWO overloads of the same name, and the ordinary one of them does not read the trained memory
+       at all. Therefore arm B calls exactly the overload by numeric features
+       `Classify(int[])`, and every call records the actually called
+       member of the class by its full name.
+
+       Two arms on one panel of two pieces:
+         A - the original markup path: the product prompt compiler
+             `SemanticCompiler29.DevelopmentPromptCompiler` plus the product
+             markup router
+             `SemanticCompilerAdapter.AttributedSegmentRouter` (the very path
+             that 35.ExperimentsV2/Experiments/E24AttributedRouter.cs uses);
+         B - the same output object `AttributedSegmentDocument`, but the theme is taken
+             from the trained classifier of project 29.
+
+       The budget is assigned by the passport and is kept exactly: one fitting of the memory with
+       six lessons and 12 calls to the mechanism (2 cold + 2 in arm A +
+       2 in arm B + 6 control ones on the training rows). The mandatory
+       controls that the budget line of the passport did not foresee are moved
+       into separate groups beyond the budget and are listed in the report.
+
+       The isolated implementations of the contracts `ICompilerStorage` and
+       `ICompilerEventLogger` lie in the experiment directory: they are needed only
+       to build the real product object and are not part of computing the answer.
+
+       This experiment does not change the product code, the product tests, the former results and other
+       experiments. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>P3801Experiment</AssemblyName>
+    <RootNamespace>P3801Experiment</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <DebugType>portable</DebugType>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)src/P3801IsolatedCompilerContracts.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)src/P3801Fixtures.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)src/P3801E24SegmentInputBridge.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Program.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The real product projects. The trainable route classifier and
+         the prompt compiler are taken from project 29, the markup router
+         of arm A from project 23. Nothing of them is copied. -->
+    <ProjectReference Include="C:/Projects/llm_mvp_core/29.SemanticCompiler/SemanticCompiler.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/23.SemanticCompilerAdapter/SemanticCompilerAdapter.csproj" />
+  </ItemGroup>
+
+</Project>

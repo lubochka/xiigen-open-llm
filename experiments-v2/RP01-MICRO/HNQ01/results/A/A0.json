@@ -1,0 +1,315 @@
+{
+  "experimentId": "HNSW-QUERY-NORM-REUSE-01",
+  "arm": "A",
+  "stage": "before",
+  "lessonCount": 4,
+  "trainSucceeded": true,
+  "trainErrorCode": "",
+  "trainErrorMessage": "",
+  "trainMeasurement": {
+    "ticksBefore": 4268569211041,
+    "ticksAfter": 4268570218439,
+    "stopwatchFrequency": 10000000,
+    "wallMs": 100.7398,
+    "allocatedBefore": 1076568,
+    "allocatedAfter": 1447552,
+    "allocatedBytes": 370984,
+    "cpuBeforeMs": 343.75,
+    "cpuAfterMs": 453.125,
+    "cpuMs": 109.375,
+    "cpuSampledOutsideAllocationAndTimeRegion": true,
+    "forcedGarbageCollection": false
+  },
+  "manifest": {
+    "unitId": "hnq01-enru",
+    "unitRole": "translation-executor",
+    "domainTag": "TranslationDomain",
+    "trainingExampleCount": 4,
+    "vectorDimensions": 64,
+    "k": 3,
+    "confidenceFloor": 0.7,
+    "trainingTimeMs": 97.7576,
+    "managedAllocationBytes": 370592,
+    "tokenizerKind": "01.Tokenizer:BpeTokenizer",
+    "vectorIndexKind": "06.VectorSearch:HnswIndex",
+    "ingredientIds": [
+      "01.Tokenizer:BpeTokenizer",
+      "06.VectorSearch:HnswIndex",
+      "logical-predicate-vector-tier",
+      "knn-nearest-neighbour-selection"
+    ]
+  },
+  "probe": {
+    "addCalls": 4,
+    "cosineCalls": 14,
+    "queryMethodCalls": 8,
+    "queryMethodLengthSum": 512,
+    "derivedNormBuilds": 14,
+    "derivedNormElements": 896,
+    "derivedIsArithmeticProxyNotCpuTime": true
+  },
+  "perAdd": [
+    {
+      "ordinal": 1,
+      "elapsedTicks": 17604,
+      "elapsedMs": 1.7604,
+      "allocatedBytes": 816,
+      "cosineCalls": 0,
+      "queryMethodCalls": 0,
+      "queryMethodLengthSum": 0
+    },
+    {
+      "ordinal": 2,
+      "elapsedTicks": 197005,
+      "elapsedMs": 19.7005,
+      "allocatedBytes": 1920,
+      "cosineCalls": 2,
+      "queryMethodCalls": 2,
+      "queryMethodLengthSum": 128
+    },
+    {
+      "ordinal": 3,
+      "elapsedTicks": 29835,
+      "elapsedMs": 2.9835,
+      "allocatedBytes": 1728,
+      "cosineCalls": 4,
+      "queryMethodCalls": 2,
+      "queryMethodLengthSum": 128
+    },
+    {
+      "ordinal": 4,
+      "elapsedTicks": 4594,
+      "elapsedMs": 0.4594,
+      "allocatedBytes": 3360,
+      "cosineCalls": 8,
+      "queryMethodCalls": 4,
+      "queryMethodLengthSum": 256
+    }
+  ],
+  "scoring": [
+    {
+      "caseId": "x01",
+      "bucket": "exact",
+      "normalizedOutput": "проверь файл",
+      "correct": true,
+      "acceptedVariantIndex": 0
+    },
+    {
+      "caseId": "x02",
+      "bucket": "exact",
+      "normalizedOutput": "удали кэш",
+      "correct": true,
+      "acceptedVariantIndex": 0
+    },
+    {
+      "caseId": "x03",
+      "bucket": "exact",
+      "normalizedOutput": "скопируй отчет",
+      "correct": true,
+      "acceptedVariantIndex": 0
+    },
+    {
+      "caseId": "x04",
+      "bucket": "exact",
+      "normalizedOutput": "перемести конфигурацию",
+      "correct": true,
+      "acceptedVariantIndex": 0
+    },
+    {
+      "caseId": "x05",
+      "bucket": "exact",
+      "normalizedOutput": "перемести конфигурацию",
+      "correct": false,
+      "acceptedVariantIndex": -1
+    },
+    {
+      "caseId": "x06",
+      "bucket": "exact",
+      "normalizedOutput": "перемести конфигурацию",
+      "correct": false,
+      "acceptedVariantIndex": -1
+    },
+    {
+      "caseId": "x07",
+      "bucket": "exact",
+      "normalizedOutput": "перемести конфигурацию",
+      "correct": false,
+      "acceptedVariantIndex": -1
+    },
+    {
+      "caseId": "x08",
+      "bucket": "exact",
+      "normalizedOutput": "проверь файл",
+      "correct": false,
+      "acceptedVariantIndex": -1
+    },
+    {
+      "caseId": "n01",
+      "bucket": "near",
+      "normalizedOutput": "проверь файл",
+      "correct": true,
+      "acceptedVariantIndex": 0
+    },
+    {
+      "caseId": "n02",
+      "bucket": "near",
+      "normalizedOutput": "удали кэш",
+      "correct": true,
+      "acceptedVariantIndex": 0
+    },
+    {
+      "caseId": "n03",
+      "bucket": "near",
+      "normalizedOutput": "скопируй отчет",
+      "correct": true,
+      "acceptedVariantIndex": 0
+    },
+    {
+      "caseId": "ev01",
+      "bucket": "composition",
+      "normalizedOutput": "проверь файл",
+      "correct": false,
+      "acceptedVariantIndex": -1
+    },
+    {
+      "caseId": "ev02",
+      "bucket": "composition",
+      "normalizedOutput": "проверь файл",
+      "correct": false,
+      "acceptedVariantIndex": -1
+    },
+    {
+      "caseId": "ev03",
+      "bucket": "composition",
+      "normalizedOutput": "скопируй отчет",
+      "correct": false,
+      "acceptedVariantIndex": -1
+    },
+    {
+      "caseId": "ev04",
+      "bucket": "composition",
+      "normalizedOutput": "скопируй отчет",
+      "correct": false,
+      "acceptedVariantIndex": -1
+    },
+    {
+      "caseId": "ev05",
+      "bucket": "composition",
+      "normalizedOutput": "перемести конфигурацию",
+      "correct": false,
+      "acceptedVariantIndex": -1
+    },
+    {
+      "caseId": "ev06",
+      "bucket": "composition",
+      "normalizedOutput": "перемести конфигурацию",
+      "correct": false,
+      "acceptedVariantIndex": -1
+    },
+    {
+      "caseId": "ev07",
+      "bucket": "composition",
+      "normalizedOutput": "перемести конфигурацию",
+      "correct": false,
+      "acceptedVariantIndex": -1
+    },
+    {
+      "caseId": "ev08",
+      "bucket": "composition",
+      "normalizedOutput": "проверь файл",
+      "correct": false,
+      "acceptedVariantIndex": -1
+    },
+    {
+      "caseId": "cc01",
+      "bucket": "edge",
+      "normalizedOutput": "перемести конфигурацию",
+      "correct": false,
+      "acceptedVariantIndex": -1
+    },
+    {
+      "caseId": "cc02",
+      "bucket": "edge",
+      "normalizedOutput": "проверь файл",
+      "correct": false,
+      "acceptedVariantIndex": -1
+    },
+    {
+      "caseId": "cc03",
+      "bucket": "edge",
+      "normalizedOutput": "проверь файл",
+      "correct": false,
+      "acceptedVariantIndex": -1
+    },
+    {
+      "caseId": "cc04",
+      "bucket": "edge",
+      "normalizedOutput": "перемести конфигурацию",
+      "correct": false,
+      "acceptedVariantIndex": -1
+    },
+    {
+      "caseId": "cc05",
+      "bucket": "edge",
+      "normalizedOutput": "удали кэш",
+      "correct": false,
+      "acceptedVariantIndex": -1
+    }
+  ],
+  "bucketSummary": {
+    "oldExact": {
+      "correct": 4,
+      "total": 4
+    },
+    "newExact": {
+      "correct": 0,
+      "total": 4
+    },
+    "near": {
+      "correct": 3,
+      "total": 3
+    },
+    "composition": {
+      "correct": 0,
+      "total": 8
+    },
+    "edge": {
+      "correct": 0,
+      "total": 5
+    },
+    "exactIsTrainMemoryNotHeldOutGeneralization": true
+  },
+  "indexSnapshot": {
+    "file": "index-before.json",
+    "count": 4,
+    "sha256": "8513b90d12d0c0fa509b81f5d47b6dbf878b1e7bc05fa8e81fb6e3cdc9adf73e",
+    "savedOutsideTrainInterval": true,
+    "fullUnitRestoreNotPromised": true
+  },
+  "inputRowHashes": [
+    {
+      "id": "tr01",
+      "source": "validate the file",
+      "target": "проверь файл",
+      "sha256": "4759ebf568f53ac89de06861d315b2d3cf526375abe5bbde4767a11d9b713238"
+    },
+    {
+      "id": "tr02",
+      "source": "delete the cache",
+      "target": "удали кэш",
+      "sha256": "cc4e0e406911729bb0877f4d0113ff47db20b6edbf15a3f8ca2479130db1a64f"
+    },
+    {
+      "id": "tr03",
+      "source": "copy the report",
+      "target": "скопируй отчёт",
+      "sha256": "4c1d456acd530c117eece6388b63459e307e1ec13cbe260581c70876c678d7e8"
+    },
+    {
+      "id": "tr04",
+      "source": "move the config",
+      "target": "перемести конфигурацию",
+      "sha256": "5ba246aadd12b565b93c5ed8ee4c96a1995c8342578f88c2727b3ceef1102b06"
+    }
+  ]
+}

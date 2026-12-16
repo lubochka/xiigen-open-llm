@@ -1,0 +1,49 @@
+{
+  "version": "code-documentation-generation-server-config-v1",
+  "domainSlug": "csharp-code-documentation",
+  "designPatternSlug": "ilearning-unit",
+  "modelIdSlug": "rp01-csharp-small",
+  "modelVersion": "v1",
+  "modelConfig": {
+    "vocabSize": 629,
+    "contextLen": 2048,
+    "hiddenDim": 512,
+    "numLayers": 4,
+    "numHeads": 8,
+    "numKvHeads": 2,
+    "ffnHiddenDim": 1408,
+    "ropeTheta": 10000,
+    "rmsNormEps": 1E-05
+  },
+  "runtimeCompatibility": {
+    "configSha256": "8cf38d269f806356191c614ccbf3bcafdb3c7e339f02e9d77bdade4e9fcd68ae",
+    "topologySha256": "f220de4520adbec3ddb8c23eabb0d485f6bb052f0c0dc9a50a8a5d9c3448cbfb",
+    "tokenizerSha256": "e51c91d85ec486863f1862e49b378fa9f34873ee31a993114ba41995f38e5066",
+    "trainerSha256": "072c44dc601db8f224334b45eadb8cd64d46320dfc7c97a1431af77bcc4b7492",
+    "schemaSha256": "dbe38f58f2ba1d3972777fc1cae69593e3bf33057b009763cc73383735d4f7d6",
+    "compatibilityKey": "rp01-small-csharp-bpe-train-only-v1"
+  },
+  "settings": {
+    "maxNewTokens": 256,
+    "temperature": 0,
+    "topK": 0,
+    "topP": 1,
+    "seed": 20261014,
+    "maxAnswerChars": 4096
+  },
+  "loraConfig": {
+    "rank": 8,
+    "alpha": 16,
+    "dropout": 0,
+    "targetModules": [
+      "q_proj",
+      "v_proj"
+    ]
+  },
+  "adapterSeedAuthority": {
+    "rootInitializationSeed": 20261014,
+    "policyDropoutStreamDomain": "rp01-policy",
+    "referenceDropoutStreamDomain": "rp01-reference"
+  },
+  "baseInitializationSeed": 20261014
+}

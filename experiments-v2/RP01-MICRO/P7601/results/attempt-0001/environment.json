@@ -1,0 +1,162 @@
+{
+  "card_human": "граница незавершённого знака в кодировке UTF-8: хвост и повреждения внутри ответа (карточка 76)",
+  "card_id": "P76-PRIMARY-01",
+  "subcase_human": "обрезать только незавершённый хвост UTF-8 перед расшифровкой (подслучай 76.1)",
+  "domain_human": "язык программирования C#: знак результата целочисленной разности, русская метка знака",
+  "one_factor_human": "политика расшифровки одних и тех же выданных байтов: плечо A оставляет знаки-заменители, плечо B удаляет ровно один финальный незавершённый хвост UTF-8",
+  "requested_model": "opus",
+  "requested_reasoning_effort": "max",
+  "runtime_model_or_unavailable": "недоступно из программы: модель исполнителя платформой не раскрывается",
+  "mode_verified_from_work_order": true,
+  "machine": "HOST_NAME",
+  "os": "Microsoft Windows NT 10.0.26300.0",
+  "dotnet": "9.0.18",
+  "processors": 8,
+  "started_utc": "2026-10-31T11:16:57.2301675Z",
+  "result_root": "C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/P7601/results/attempt-0001",
+  "product_source_pins": [
+    {
+      "human": "продуктовый расшифровщик, плечо A",
+      "path": "C:/Projects/llm_mvp_core/01.Tokenizer/BpeTokenizer.cs",
+      "sha256": "1d5dd808bf8dbaa930b78cea538dbc707f072cbe2f6409907dfdd3f3618b122b",
+      "exists": true
+    },
+    {
+      "human": "продуктовый порождатель текста",
+      "path": "C:/Projects/llm_mvp_core/09.Inference/TextGenerator.cs",
+      "sha256": "0438819a11ece57b3fa76cca4480f015cb360312be6756e794337316f2e9b2c7",
+      "exists": true
+    },
+    {
+      "human": "продуктовый выбиральщик следующего токена",
+      "path": "C:/Projects/llm_mvp_core/09.Inference/Sampler.cs",
+      "sha256": "4b4a8e25bbda93124ee57379cc79686d15822c2cf961c5c959afafc4139df99a",
+      "exists": true
+    },
+    {
+      "human": "продуктовое хранилище ключей-значений",
+      "path": "C:/Projects/llm_mvp_core/09.Inference/KvCache.cs",
+      "sha256": "b46da0e064316f82423296f9864528687a9d3deec780567e4461aa3b85078beb",
+      "exists": true
+    },
+    {
+      "human": "продуктовый обучатель с учителем",
+      "path": "C:/Projects/llm_mvp_core/04.TrainingLoop/Trainer.cs",
+      "sha256": "f62ac9a1085a855e8eba237f3a27f7020f298df27e94690ce923d377c251038e",
+      "exists": true
+    },
+    {
+      "human": "продуктовый оптимизатор AdamW",
+      "path": "C:/Projects/llm_mvp_core/04.TrainingLoop/Optimizers/AdamW.cs",
+      "sha256": "d2df3110f6f88082fbea7b87fa55b4390f2ef1f6c63dcb84ed8f2ff5c03a2b38",
+      "exists": true
+    },
+    {
+      "human": "продуктовое расписание скорости обучения",
+      "path": "C:/Projects/llm_mvp_core/04.TrainingLoop/Schedulers/CosineWithWarmup.cs",
+      "sha256": "3a1b6d7e9d1dca2bccb1665980db24a1962066bc908a36598f610b31e06ecfab",
+      "exists": true
+    },
+    {
+      "human": "продуктовая модель",
+      "path": "C:/Projects/llm_mvp_core/03.TransformerModel/LlmModel.cs",
+      "sha256": "2306b84a8487bc212c0212c43aa09360af5c5595289c2c392dcbffe00305fb15",
+      "exists": true
+    }
+  ],
+  "experiment_own_source_pins": [
+    {
+      "path": "C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/P7601/Experiment.csproj",
+      "sha256": "d20f7d0d1cef13fe0a34a7674633527f885eedb80e0ef6ce52f0b17a849f7eee",
+      "exists": true
+    },
+    {
+      "path": "C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/P7601/Program.cs",
+      "sha256": "f27b2379fa54ae0d5e3c9c353b1c0d48c189185cc411642887cff350347ee31f",
+      "exists": true
+    },
+    {
+      "path": "C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/P7601/src/P7601IncompleteUtf8TailTrim.cs",
+      "sha256": "de1fe14f16259637b2599f9be05dc9afdd5adbd5155ace3e733fbd223a850f08",
+      "exists": true
+    },
+    {
+      "path": "C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/P7601/src/P7601GenerationCapture.cs",
+      "sha256": "87594729d422c365c09eb41c988a903d291de8138b430910cdc7544f16370049",
+      "exists": true
+    },
+    {
+      "path": "C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/P7601/Run-Experiment.ps1",
+      "sha256": "32716f630d0732d8892b35a7c2d75256f5ba358d782a35abd61572a28df60ff2",
+      "exists": true
+    }
+  ],
+  "shared_start_pins": [
+    {
+      "name": "S0.optimizer.bin",
+      "sha256": "539d11e925bbff676d9e5969d8c7bfb4326ff93aa1b93f934e8ff9bbbafc15d0",
+      "bytes": 7384
+    },
+    {
+      "name": "S0.rng.json",
+      "sha256": "f1a52f59651ee91b78219a6e897efcbc94f69e9a1b6259e2675a69c9cd5db9cc",
+      "bytes": 761
+    },
+    {
+      "name": "S0.weights.bin",
+      "sha256": "8721dd57b11fa61b11acf37c337611129891a1d3096ae0392a89455d6d58fdec",
+      "bytes": 320620
+    },
+    {
+      "name": "authority.json",
+      "sha256": "e832a8dcc83c2a42009408c24ade0a508409571525991ceab8c28a1592f70339",
+      "bytes": 1097
+    },
+    {
+      "name": "bundle.json",
+      "sha256": "5d790b1fb88d27058b328994526fec6e0018afa4c6180719c070c56289795c77",
+      "bytes": 2135
+    },
+    {
+      "name": "data.material.json",
+      "sha256": "0f20c602f16eb23e2ec3c5171068b04adf5178402ef951c5f34b8693f24d6f56",
+      "bytes": 1928
+    },
+    {
+      "name": "data.source.jsonl",
+      "sha256": "5fb81eabe5099672470a6bde4403809282481f4a1ec213846c3e63177e2fd514",
+      "bytes": 121
+    },
+    {
+      "name": "execution.claim",
+      "sha256": "32757fd2f7e087cb972f2584044dff9578ac28796888d275bbfba07b6e0a359a",
+      "bytes": 289
+    },
+    {
+      "name": "generation.json",
+      "sha256": "1ccf772ac2a8802b5bcf0ed9beebb99cffbd27127898bc4f81ea181a8ea82d2c",
+      "bytes": 850
+    },
+    {
+      "name": "preparation.json",
+      "sha256": "1515ff51ee2c13c25ff1f7910207d92c2df3d63637adb9fe60b71055aa3c8a6e",
+      "bytes": 24586
+    },
+    {
+      "name": "source-manifest.json",
+      "sha256": "34b95a736bd887f907221d05352d5b5502c8153e8b484131ad18f2780121b9fb",
+      "bytes": 322
+    },
+    {
+      "name": "study.claim",
+      "sha256": "68a977ffdf81cf6c066078e5bdb6c2da83603728bb870057fe3f38405d73e483",
+      "bytes": 281
+    },
+    {
+      "name": "tokenizer.json",
+      "sha256": "65fbb5934ce9a9e997250d6c625408acb841fb20cb271977d328c21fd87de68a",
+      "bytes": 819
+    }
+  ],
+  "production_sources_modified_by_this_experiment": false
+}

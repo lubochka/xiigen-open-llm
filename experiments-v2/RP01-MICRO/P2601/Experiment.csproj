@@ -1,0 +1,45 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The isolated owner of experiment P26-PRIMARY-01, subcase P26.1:
+       "mapping the positions of the tokenizer to the nodes of the parse tree".
+
+       One factor: how the position of a tokenizer token is converted into a position
+       inside the source text before the trained memory is called:
+         arm A - the ordinal number of the token is put directly as a character
+                   offset (the erroneous reading, which is exactly what is checked);
+         arm B - the decoded segment is accumulated, and the character position
+                   is taken from its length.
+
+       Both arms use ONE AND THE SAME product objects:
+       the parser of structural features and the nearest-neighbour predictor
+       (12.SemanticCompiler/Prediction/StructuralKnn.cs) and the tokenizer
+       (01.Tokenizer/BpeTokenizer.cs). There are NO copies of the product algorithms in this
+       owner: it has only the preparation of the data, the conversion of positions and the recording
+       of observations.
+
+       The product code, the product tests and the former results do not
+       change. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>P2601Experiment</AssemblyName>
+    <RootNamespace>P2601Experiment</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <DebugType>portable</DebugType>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)Program.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The real product projects that are executed in this experiment. -->
+    <ProjectReference Include="C:/Projects/llm_mvp_core/01.Tokenizer/Tokenizer.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/12.SemanticCompiler/SemanticCompiler.csproj" />
+  </ItemGroup>
+
+</Project>

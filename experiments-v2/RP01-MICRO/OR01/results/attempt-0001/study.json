@@ -1,0 +1,35 @@
+{
+  "experimentId": "E-DPO-SFT-ORDER",
+  "attemptRoot": "C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/OR01/results/attempt-0001",
+  "factor": "order of the two real stages: arm A runs the preference update first and the two supervised lessons after it, arm B runs the two supervised lessons first and the preference update last",
+  "sharedStart": {
+    "familyId": "h512-order-mixed",
+    "bundle": "C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/_shared-learned-starts/h512-order-mixed/v1/bundle.json",
+    "bundleSha256": "a783b48ce42e0d4fa87418510b2fd36e3afdbed4b4cbc0c2a632cd62f592e6e8",
+    "status": "COMPLETE",
+    "learningQualified": true,
+    "optimizerStep": 1000,
+    "restoreMode": "weights, random state and the supervised optimizer at step 1000 are restored; the preference optimizer is fresh at step 0"
+  },
+  "armOrder": [
+    "A",
+    "B"
+  ],
+  "expectedSteps": {
+    "preference": 1,
+    "supervisedAfterBoth": 1002
+  },
+  "budget": {
+    "commonUpdates": 0,
+    "commonReadouts": 0,
+    "preferenceUpdatesPerArm": 1,
+    "supervisedUpdatesPerArm": 2,
+    "diagTrainForwardsPerArm": 8,
+    "evaluationStatesPerArm": 2
+  },
+  "noRetry": true,
+  "owner": {
+    "pid": 21792,
+    "startedUtc": "2026-10-21T22:17:22.9528972+00:00"
+  }
+}

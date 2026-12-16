@@ -1,0 +1,70 @@
+{
+  "check": "P1501-Q016-negative-control-predictions",
+  "written_before_any_control_was_run": true,
+  "why_this_file_exists": "Требование координатора: предсказание пишется ДО запуска. Этот файл записан на диск раньше, чем был выполнен скрипт контролей; скрипт контролей читает предсказания отсюда и сравнивает с фактом, а не наоборот.",
+  "sandbox": "C:/Users/usr01/AppData/Local/Temp/claude/b44bbae46294784a/8793fc8d-1332-4588-8161-7473318bae55/scratchpad/row16/nc",
+  "experiment_files_will_not_be_modified": true,
+  "named_controls": {
+    "C1_optimizer_step_advances_400_to_404_in_both_arms": "счётчик шага, прочитанный из байтов, идёт 400 -> 401 -> 402 -> 403 -> 404 в обоих плечах; число обновлений = 404 - 400 = 4 на плечо",
+    "C2_frozen_base_unchanged_across_all_states": "ни одно значение замороженной основы не отличается от общего старта ни в одном из десяти сохранённых файлов весов",
+    "C3_both_arms_restore_identical_donor_optimizer_at_step_400": "состояние оптимизатора 'до' у обоих плеч побайтово совпадает с донорским состоянием общего старта",
+    "C4_gold_logP_B_minus_A_matches_row": "разность логарифма вероятности золотого ответа между плечами совпадает с записанной в строке по всем четырём задачам с точностью лучше 1e-7",
+    "C5_arms_diverge_exactly_at_step_402": "веса плеч A и B тождественны на 'до' и на шаге 401 и начинают различаться ровно на шаге 402",
+    "C6_difference_class_proven_cr_before_lf": "если размер файла отличается от структурно требуемого, разница допускается к восстановлению выравнивания ТОЛЬКО как удаление байта 0x0D перед 0x0A; любая иная разница прекращает разбор"
+  },
+  "positive_control": {
+    "id": "POSITIVE",
+    "tamper": "нет; нетронутые копии исходных объектов опыта",
+    "prediction": "все шесть контролей проходят, код выхода 0"
+  },
+  "negative_controls": [
+    {
+      "id": "NC-1",
+      "strength": "сильнейший: подмена одного входного числа",
+      "tamper": "в копии A/step-404.optimizer.bin 32-битное целое на смещении 12 (счётчик шага) заменено с 404 на 403",
+      "named_control": "C1_optimizer_step_advances_400_to_404_in_both_arms",
+      "predicted_output_number": "число обновлений плеча A станет 3 вместо 4; последний прочитанный шаг станет 403 вместо 404",
+      "predicted_verdict": "отказ с ненулевым кодом выхода"
+    },
+    {
+      "id": "NC-2",
+      "strength": "порча замороженной основы",
+      "tamper": "в копии A/step-404.weights.bin первое значение записи base.token_embedding.weight увеличено на 1,0",
+      "named_control": "C2_frozen_base_unchanged_across_all_states",
+      "predicted_output_number": "число изменённых значений замороженной основы станет 1 вместо 0",
+      "predicted_verdict": "отказ с ненулевым кодом выхода"
+    },
+    {
+      "id": "NC-3",
+      "strength": "порча восстановления донорского состояния",
+      "tamper": "в копии B/before.optimizer.bin первое значение первого момента увеличено на 1,0",
+      "named_control": "C3_both_arms_restore_identical_donor_optimizer_at_step_400",
+      "predicted_output_number": "совпадение состояния 'до' плеча B с донорским станет ложным (было истинным для обоих плеч)",
+      "predicted_verdict": "отказ с ненулевым кодом выхода"
+    },
+    {
+      "id": "NC-4",
+      "strength": "подмена одного входного числа в показаниях панели",
+      "tamper": "в копии записанных показаний логарифм вероятности золотого ответа задачи T1 плеча B после обучения увеличен на 0,001",
+      "named_control": "C4_gold_logP_B_minus_A_matches_row",
+      "predicted_output_number": "разность по T1 станет 0,0087442 вместо 0,0077442",
+      "predicted_verdict": "отказ с ненулевым кодом выхода"
+    },
+    {
+      "id": "NC-5",
+      "strength": "сдвиг точки расхождения плеч",
+      "tamper": "в копии A/step-401.weights.bin первое значение записи lora.block_0000.q_proj.lora_a увеличено на 1e-3",
+      "named_control": "C5_arms_diverge_exactly_at_step_402",
+      "predicted_output_number": "первая точка расхождения плеч сдвинется с шага 402 на шаг 401",
+      "predicted_verdict": "отказ с ненулевым кодом выхода"
+    },
+    {
+      "id": "NC-6",
+      "strength": "проверка предохранителя восстановления выравнивания",
+      "tamper": "из копии A/step-404.weights.bin удалены 2 байта, не относящиеся к доказанному классу (ни один из них не 0x0D)",
+      "named_control": "C6_difference_class_proven_cr_before_lf",
+      "predicted_output_number": "класс разницы будет определён как UNPROVEN, восстановление выравнивания не выполняется",
+      "predicted_verdict": "отказ с ненулевым кодом выхода, разбор этого файла прекращён"
+    }
+  ]
+}

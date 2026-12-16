@@ -1,0 +1,20 @@
+<Project>
+
+  <!-- Properties of the experiment host. The parent build settings of the product do not get here;
+       the output paths are separated by arm, so that the arms never mix. -->
+  <PropertyGroup>
+    <Variant Condition="'$(Variant)' == ''">A</Variant>
+    <NhHostRoot>C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/NH01</NhHostRoot>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <AppendRuntimeIdentifierToOutputPath>false</AppendRuntimeIdentifierToOutputPath>
+    <BaseIntermediateOutputPath>$(NhHostRoot)/obj/$(Variant)/$(MSBuildProjectName)/</BaseIntermediateOutputPath>
+    <MSBuildProjectExtensionsPath>$(BaseIntermediateOutputPath)</MSBuildProjectExtensionsPath>
+  </PropertyGroup>
+
+  <!-- The arm selects which three copies are compiled, so a typo must stop the build. -->
+  <Target Name="NhRequireVariant" BeforeTargets="BeforeBuild">
+    <Error Condition="'$(Variant)' != 'A' And '$(Variant)' != 'B'"
+           Text="NH01: Variant must be exactly A or B; got '$(Variant)'." />
+  </Target>
+
+</Project>

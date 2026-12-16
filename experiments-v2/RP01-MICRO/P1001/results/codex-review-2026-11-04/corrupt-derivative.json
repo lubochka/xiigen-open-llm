@@ -1,0 +1,235 @@
+{
+  "what_is_compared": "аналитическая производная точной функции потерь обучения предпочтению, снятая с единственного настоящего шага, против независимой центральной конечной разности той же величины",
+  "arm_a_source": "первый момент AdamW после единственного обновления со свежего нуля: первый момент равен (1 - beta1) * градиент, поэтому сырая производная восстанавливается точно; второй момент даёт независимое восстановление её величины",
+  "arm_b_source": "центральная конечная разность на независимых копиях общего старта; оптимизатор не вызывается, исполняемый граф настоящего шага не затрагивается",
+  "native_clipping_applied": false,
+  "native_clipping_note": "DpoTrainer.ApplyOptimizer вызывает AdamW.Step без ограничения длины градиента, поэтому сырая производная и применённая совпадают; сравнение «до ограничения» выполняется тривиально",
+  "derivative_scaling": {
+    "vector_signal": 1.0833334,
+    "vector_weight": 1,
+    "scaled_weight": 1.0833334,
+    "note": "обучатель умножает производную величины потерь на этот множитель; для сравнения с конечной разностью множитель снят"
+  },
+  "tolerances": {
+    "max_absolute": 0.0001,
+    "max_relative": 0.01,
+    "near_zero_threshold": 0.000001
+  },
+  "rows": [
+    {
+      "coordinate": "q_proj",
+      "human": "проекция запроса",
+      "binding_key": "lora.block_0000.q_proj.lora_b",
+      "index": 0,
+      "epsilon": 0.001,
+      "analytic_derivative": 0.16927593784053738,
+      "finite_difference": -0.16927719116210938,
+      "absolute_error": 0.0000012533215719978674,
+      "relative_error": 0.000007403960116502737,
+      "near_zero_finite_difference": false,
+      "verdict": "СОГЛАСУЕТСЯ"
+    },
+    {
+      "coordinate": "q_proj",
+      "human": "проекция запроса",
+      "binding_key": "lora.block_0000.q_proj.lora_b",
+      "index": 0,
+      "epsilon": 0.003,
+      "analytic_derivative": -0.16927593784053738,
+      "finite_difference": -0.16926725705464682,
+      "absolute_error": 0.000008680785890557985,
+      "relative_error": 0.00005128186558171974,
+      "near_zero_finite_difference": false,
+      "verdict": "СОГЛАСУЕТСЯ"
+    },
+    {
+      "coordinate": "q_proj",
+      "human": "проекция запроса",
+      "binding_key": "lora.block_0000.q_proj.lora_b",
+      "index": 0,
+      "epsilon": 0.01,
+      "analytic_derivative": -0.16927593784053738,
+      "finite_difference": -0.16925036907196045,
+      "absolute_error": 0.000025568768576927914,
+      "relative_error": 0.00015104786246119872,
+      "near_zero_finite_difference": false,
+      "verdict": "СОГЛАСУЕТСЯ"
+    },
+    {
+      "coordinate": "v_proj",
+      "human": "проекция значения",
+      "binding_key": "lora.block_0000.v_proj.lora_b",
+      "index": 0,
+      "epsilon": 0.001,
+      "analytic_derivative": -0.0662832350443607,
+      "finite_difference": -0.06631016731262207,
+      "absolute_error": 0.000026932268261364856,
+      "relative_error": 0.00040615593886819115,
+      "near_zero_finite_difference": false,
+      "verdict": "СОГЛАСУЕТСЯ"
+    },
+    {
+      "coordinate": "v_proj",
+      "human": "проекция значения",
+      "binding_key": "lora.block_0000.v_proj.lora_b",
+      "index": 0,
+      "epsilon": 0.003,
+      "analytic_derivative": -0.0662832350443607,
+      "finite_difference": -0.06629029909769694,
+      "absolute_error": 0.000007064053336239273,
+      "relative_error": 0.00010656239951230952,
+      "near_zero_finite_difference": false,
+      "verdict": "СОГЛАСУЕТСЯ"
+    },
+    {
+      "coordinate": "v_proj",
+      "human": "проекция значения",
+      "binding_key": "lora.block_0000.v_proj.lora_b",
+      "index": 0,
+      "epsilon": 0.01,
+      "analytic_derivative": -0.0662832350443607,
+      "finite_difference": -0.06628334522247314,
+      "absolute_error": 1.1017811243907438e-7,
+      "relative_error": 0.0000016622292080955333,
+      "near_zero_finite_difference": false,
+      "verdict": "СОГЛАСУЕТСЯ"
+    }
+  ],
+  "coordinates": [
+    {
+      "coordinate": "q_proj",
+      "human": "проекция запроса",
+      "binding_key": "lora.block_0000.q_proj.lora_b",
+      "index": 0,
+      "start_value": 0.02612099,
+      "value_after_step": 0.026130987,
+      "first_moment_after_step": -0.018338231,
+      "second_moment_after_step": 0.0016814533,
+      "analytic_derivative": -0.16927593784053738,
+      "analytic_derivative_as_applied_by_optimizer": -0.18338227272033691,
+      "magnitude_recovered_from_second_moment": 0.1692759424802497,
+      "magnitude_recovery_absolute_difference": 4.6397123365515824e-9,
+      "agreed_epsilons": [
+        0.001,
+        0.003,
+        0.01
+      ],
+      "agreed_on_any_epsilon": true,
+      "per_epsilon": [
+        {
+          "epsilon": 0.001,
+          "loss_plus": 0.6929797,
+          "loss_minus": 0.69331825,
+          "margin_plus": 0.00033506157,
+          "margin_minus": -0.000342083,
+          "margin_symmetry_should_be_near_zero": -0.0000035107077565044165,
+          "analytic_derivative": -0.16927593784053738,
+          "analytic_derivative_as_applied_by_optimizer": -0.18338227272033691,
+          "finite_difference": -0.16927719116210938,
+          "absolute_error": 0.0000012533215719978674,
+          "relative_error": 0.000007403960116502737,
+          "near_zero_finite_difference": false,
+          "verdict": "СОГЛАСУЕТСЯ"
+        },
+        {
+          "epsilon": 0.003,
+          "loss_plus": 0.6926558,
+          "loss_minus": 0.6936714,
+          "margin_plus": 0.0009829641,
+          "margin_minus": -0.0010481358,
+          "margin_symmetry_should_be_near_zero": -0.00003258587094023824,
+          "analytic_derivative": -0.16927593784053738,
+          "analytic_derivative_as_applied_by_optimizer": -0.18338227272033691,
+          "finite_difference": -0.16926725705464682,
+          "absolute_error": 0.000008680785890557985,
+          "relative_error": 0.00005128186558171974,
+          "near_zero_finite_difference": false,
+          "verdict": "СОГЛАСУЕТСЯ"
+        },
+        {
+          "epsilon": 0.01,
+          "loss_plus": 0.6916368,
+          "loss_minus": 0.6950218,
+          "margin_plus": 0.003023088,
+          "margin_minus": -0.0037457228,
+          "margin_symmetry_should_be_near_zero": -0.0003613174194470048,
+          "analytic_derivative": -0.16927593784053738,
+          "analytic_derivative_as_applied_by_optimizer": -0.18338227272033691,
+          "finite_difference": -0.16925036907196045,
+          "absolute_error": 0.000025568768576927914,
+          "relative_error": 0.00015104786246119872,
+          "near_zero_finite_difference": false,
+          "verdict": "СОГЛАСУЕТСЯ"
+        }
+      ]
+    },
+    {
+      "coordinate": "v_proj",
+      "human": "проекция значения",
+      "binding_key": "lora.block_0000.v_proj.lora_b",
+      "index": 0,
+      "start_value": -0.059857797,
+      "value_after_step": -0.05984779,
+      "first_moment_after_step": -0.0071806856,
+      "second_moment_after_step": 0.0002578112,
+      "analytic_derivative": -0.0662832350443607,
+      "analytic_derivative_as_applied_by_optimizer": -0.07180684059858322,
+      "magnitude_recovered_from_second_moment": 0.06628323744904689,
+      "magnitude_recovery_absolute_difference": 2.404686186285865e-9,
+      "agreed_epsilons": [
+        0.001,
+        0.003,
+        0.01
+      ],
+      "agreed_on_any_epsilon": true,
+      "per_epsilon": [
+        {
+          "epsilon": 0.001,
+          "loss_plus": 0.6930811,
+          "loss_minus": 0.6932137,
+          "margin_plus": 0.0001322031,
+          "margin_minus": -0.00013301373,
+          "margin_symmetry_should_be_near_zero": -4.053144948557019e-7,
+          "analytic_derivative": -0.0662832350443607,
+          "analytic_derivative_as_applied_by_optimizer": -0.07180684059858322,
+          "finite_difference": -0.06631016731262207,
+          "absolute_error": 0.000026932268261364856,
+          "relative_error": 0.00040615593886819115,
+          "near_zero_finite_difference": false,
+          "verdict": "СОГЛАСУЕТСЯ"
+        },
+        {
+          "epsilon": 0.003,
+          "loss_plus": 0.69294995,
+          "loss_minus": 0.6933477,
+          "margin_plus": 0.00039446354,
+          "margin_minus": -0.0004009843,
+          "margin_symmetry_should_be_near_zero": -0.00000326038571074605,
+          "analytic_derivative": -0.0662832350443607,
+          "analytic_derivative_as_applied_by_optimizer": -0.07180684059858322,
+          "finite_difference": -0.06629029909769694,
+          "absolute_error": 0.000007064053336239273,
+          "relative_error": 0.00010656239951230952,
+          "near_zero_finite_difference": false,
+          "verdict": "СОГЛАСУЕТСЯ"
+        },
+        {
+          "epsilon": 0.01,
+          "loss_plus": 0.6925027,
+          "loss_minus": 0.69382834,
+          "margin_plus": 0.0012893915,
+          "margin_minus": -0.001361835,
+          "margin_symmetry_should_be_near_zero": -0.000036221754271537066,
+          "analytic_derivative": -0.0662832350443607,
+          "analytic_derivative_as_applied_by_optimizer": -0.07180684059858322,
+          "finite_difference": -0.06628334522247314,
+          "absolute_error": 1.1017811243907438e-7,
+          "relative_error": 0.0000016622292080955333,
+          "near_zero_finite_difference": false,
+          "verdict": "СОГЛАСУЕТСЯ"
+        }
+      ]
+    }
+  ],
+  "all_coordinates_agreed_on_some_epsilon": true
+}

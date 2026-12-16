@@ -1,0 +1,70 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The isolated owner of experiment P30-PRIMARY-01, subcase P30.1
+       "a trainable mixing coefficient instead of a constant one".
+
+       What is checked. The twelve transitions of the set CODE-SEQUENCE
+       (SEQ-CODE) become search episodes "project and current predicate ->
+       which predicate comes next". The score of a candidate is given by two
+       components: the word one (BM25) and the match of the semantic tags (Jaccard
+       by the product FamilyCollapser.CollapsedTags). The mixing coefficient
+       decides whose share is larger.
+         A - the coefficient is fixed at 0.5 and is not trained; this is a deliberately
+             frozen control arm;
+         B - the coefficient is chosen by two tuning queries from the series
+             0.1 ... 0.9, on a tie the smaller value is taken.
+       The corpus and the features computed in advance are ONE set for both arms.
+
+       WHAT IS EXECUTED FROM THE PRODUCT DIRECTLY, WITHOUT COPIES:
+         the normalisation of words - 12.SemanticCompiler/Compression/
+                              SemanticNormalizer.cs;
+         the semantic tags    - 12.SemanticCompiler/Compression/
+                              FamilyCollapser.cs (CollapseString) on top of
+                              SemanticTokenizerPipeline (throwing out
+                              service words, cutting off endings, reducing
+                              synonyms to families of actions).
+
+       WHAT IS COPIED INTO THE EXPERIMENT AND WHY:
+         src/Bm25EpisodeMatcherCopy.cs - a line-by-line copy
+             35.ExperimentsV2/Infrastructure/BM25EpisodeMatcher.cs;
+         src/HybridFusionCopy.cs       - a line-by-line copy of the closed methods
+             FusedRank, TuneAlpha and JaccardSim from
+             35.ExperimentsV2/Experiments/E34HybridMatcher.cs.
+       The copies are needed for two reasons. First: the compared factor of the experiment
+       lies INSIDE these closed methods, the product has no open way of setting
+       the mixing coefficient from outside. Second: the passport requires one
+       common set of features computed in advance for both arms, while the original
+       recomputes the features on every call. The equality of the cut form
+       to the original one is proved in the run itself by comparing both forms.
+       The experiment deliberately does not take a reference to the assembly 35.ExperimentsV2: it has
+       eleven copies of neighbouring experiments and nine references to product
+       projects, and its build does not concern the mechanism being checked.
+
+       This experiment does not change the product code, the product tests, the common check cycle and the former
+       results. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>P3001Experiment</AssemblyName>
+    <RootNamespace>P3001Experiment</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <DebugType>portable</DebugType>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)Program.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)src/Bm25EpisodeMatcherCopy.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)src/HybridFusionCopy.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The real product normalisation of words and the real product reduction
+         of words to families of actions. -->
+    <ProjectReference Include="C:/Projects/llm_mvp_core/12.SemanticCompiler/SemanticCompiler.csproj" />
+  </ItemGroup>
+
+</Project>

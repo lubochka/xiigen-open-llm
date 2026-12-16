@@ -1,0 +1,100 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The isolated owner of experiment one hundred and twenty.                                 -->
+  <!-- Passport: docs/plans/replanning-possible-diffs/experimets/cards/          -->
+  <!--          P120-semantic-compression-laws.md, section P120-PRIMARY-01,      -->
+  <!--          subcase P120.1 "a negation in a method name is not removed         -->
+  <!--          by the list of service words".                                        -->
+  <!--          The subject of the training: a programming language, namely which word    -->
+  <!--          comes next in the name of a C# method.                               -->
+  <!--                                                                          -->
+  <!-- THE QUESTION OF THE EXPERIMENT IN HUMAN WORDS. Before training, the product compressor of meaning   -->
+  <!-- throws out service words ("a", "the", "is", "has" and so      -->
+  <!-- on). The same list holds two negations, "not" and "no". Because of this  -->
+  <!-- the method name IsNotEmpty turns into the single word "empty" after compression,     -->
+  <!-- that is, it becomes indistinguishable from the name IsEmpty: the negation disappears.      -->
+  <!-- The experiment checks exactly one thing: if "not" and "no" are kept, does         -->
+  <!-- the kept negation reach the memory of transitions and its ordinary answer.        -->
+  <!--                                                                          -->
+  <!-- ONE FACTOR AT A TIME. Arm A is today's product behaviour without       -->
+  <!-- changes: the product method of the first level of compression itself is called.        -->
+  <!-- Arm B differs in exactly one thing: the two words "not" and "no" stop          -->
+  <!-- counting as service words. The rule of cutting off endings, the length threshold, the parsing    -->
+  <!-- of names and the list of service words itself stay the product ones and unchanged:    -->
+  <!-- arm B reuses the product check of a service word and only     -->
+  <!-- frees these two words from it. The card names three independent   -->
+  <!-- comparisons (P120.1 the negation, P120.2 synonyms of operations, P120.3 a common       -->
+  <!-- external goal), and the passport assigns only the first for execution. The second and   -->
+  <!-- the third are not touched here.                                           -->
+  <!--                                                                          -->
+  <!-- WHY THERE ARE REFERENCES TO THE PRODUCT PROJECTS HERE AND NOT A SELECTION OF FILES.         -->
+  <!-- The lesson of experiment one hundred and seventeen: a piece-by-piece set of product files turned out    -->
+  <!-- not to be closed, the build failed, and the failure proved nothing about the product.      -->
+  <!-- Experiments one hundred and eighteen and one hundred and nineteen did it right: the references       -->
+  <!-- point to the product projects themselves, the transitive closure is computed by         -->
+  <!-- MSBuild. Here it is the same.                                              -->
+  <!--                                                                          -->
+  <!-- What each reference gives:                                                   -->
+  <!--   12.SemanticCompiler - THE MEASURED memory of transitions                       -->
+  <!--                         (12.SemanticCompiler/Prediction/NgramPredictor.cs,-->
+  <!--                          the class BigramModelV2: Train is the training of the counting    -->
+  <!--                          table, Predict is the ordinary consumer,          -->
+  <!--                          Evaluate is the product measuring tool)               -->
+  <!--   35.ExperimentsV2    - THE MEASURED compressor of meaning                       -->
+  <!--                         (35.ExperimentsV2/Infrastructure/                 -->
+  <!--                          SemanticTokenizerPipeline.cs: Level0Tokens,      -->
+  <!--                          Level1Tokens, IsStopword, Stem, Encode)          -->
+  <!--                         and the product measuring tool of experiment E15                -->
+  <!--                         (35.ExperimentsV2/Experiments/                    -->
+  <!--                          E15SemanticTokenizer.cs), with which    -->
+  <!--                          the measurement of this copy is compared.                            -->
+  <!--                                                                          -->
+  <!-- ATTENTION about the dependencies: 35.ExperimentsV2 transitively pulls in the tokenizer, -->
+  <!-- the search engine, the graph engine, the agent infrastructure and the algorithms.     -->
+  <!-- Their logic is NOT measured by this experiment; they are needed only so that       -->
+  <!-- the product compressor of meaning compiles.                                            -->
+  <!--                                                                          -->
+  <!-- The new logic of the experiment is only two files in src/:                             -->
+  <!--   src/NegationKeepingLevel1Copy.cs - a narrow copy of THE SEQUENCE       -->
+  <!--     OF CALLS of the product method of the first level of compression                     -->
+  <!--     (35.ExperimentsV2/Infrastructure/SemanticTokenizerPipeline.cs:32-37)  -->
+  <!--     with one difference: the two negations are freed from the list of service      -->
+  <!--     words. The copy is needed because the list of service words itself is closed        -->
+  <!--     (in the same place, lines 118-125: a private static readonly field), while the product -->
+  <!--     method of the first level does not accept a parameter "which words to keep".   -->
+  <!--     The parsing of names, the cutting off of endings, the length threshold and the check of a service    -->
+  <!--     word stay the product ones and are called by reference; only        -->
+  <!--     the sequence of calls is copied.                                     -->
+  <!--   src/PairLineageVerifier.cs - a checker of the provenance of the pairs: it compares     -->
+  <!--     the recorded transitions with the actual streams of words. Its input       -->
+  <!--     record physically has neither the name of the arm, nor the name of the corruption, nor the expected    -->
+  <!--     outcome. Next to it is the threshold of degeneration (a constant answerer).                -->
+  <!--                                                                          -->
+  <!-- This experiment changes neither the product code nor the product tests.            -->
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>P12001Experiment</AssemblyName>
+    <RootNamespace>P12001Experiment</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <DebugType>portable</DebugType>
+    <InvariantGlobalization>false</InvariantGlobalization>
+    <NoWarn>$(NoWarn);CS1591;CS0618</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)Program.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)src/NegationKeepingLevel1Copy.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)src/PairLineageVerifier.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="C:/Projects/llm_mvp_core/12.SemanticCompiler/SemanticCompiler.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/35.ExperimentsV2/ExperimentsV2.csproj" />
+  </ItemGroup>
+
+</Project>

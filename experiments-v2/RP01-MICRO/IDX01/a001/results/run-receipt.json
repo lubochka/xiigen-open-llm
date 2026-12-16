@@ -1,0 +1,154 @@
+{
+  "experiment": "IDENTITY-TRAIN-INDEX-01",
+  "attempt": "a001",
+  "ownerNonce": "cd7829940e0e41f1b84fa3d237a6d49c",
+  "entry": "C:/Python314/python.exe C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/IDX01/host/run.py",
+  "status": "COMPLETED",
+  "attemptsPerStep": 1,
+  "retries": 0,
+  "steps": [
+    {
+      "step": "prepare",
+      "command": [
+        "C:/Python314/python.exe",
+        "-X",
+        "utf8",
+        "-I",
+        "C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/IDX01/host/prepare.py"
+      ],
+      "pid": 6648,
+      "deadlineSeconds": 30,
+      "startedUtc": "2026-10-22T18:17:13Z",
+      "timedOut": false,
+      "exitCode": 0,
+      "elapsedSeconds": 4.224,
+      "tail": [
+        "IDX01 prepare completed: 9 sources, 20 dependencies, 4 inputs."
+      ]
+    },
+    {
+      "step": "buildA",
+      "command": [
+        "dotnet",
+        "build",
+        "C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/IDX01/a001/A/Runner.csproj",
+        "-c",
+        "Release",
+        "--nologo"
+      ],
+      "pid": 15196,
+      "deadlineSeconds": 120,
+      "startedUtc": "2026-10-22T18:17:17Z",
+      "timedOut": false,
+      "exitCode": 0,
+      "elapsedSeconds": 7.65,
+      "tail": [
+        "    0 Error(s)",
+        "",
+        "Time Elapsed 00:00:06.89"
+      ]
+    },
+    {
+      "step": "buildB",
+      "command": [
+        "dotnet",
+        "build",
+        "C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/IDX01/a001/B/Runner.csproj",
+        "-c",
+        "Release",
+        "--nologo"
+      ],
+      "pid": 14656,
+      "deadlineSeconds": 120,
+      "startedUtc": "2026-10-22T18:17:25Z",
+      "timedOut": false,
+      "exitCode": 0,
+      "elapsedSeconds": 2.65,
+      "tail": [
+        "    0 Error(s)",
+        "",
+        "Time Elapsed 00:00:02.29"
+      ]
+    },
+    {
+      "step": "W",
+      "command": [
+        "dotnet",
+        "C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/IDX01/a001/A/bin/Release/net9.0/Runner.dll",
+        "--mode",
+        "W",
+        "--out",
+        "C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/IDX01/a001/results/W"
+      ],
+      "pid": 33308,
+      "deadlineSeconds": 120,
+      "startedUtc": "2026-10-22T18:17:27Z",
+      "timedOut": false,
+      "exitCode": 0,
+      "elapsedSeconds": 1.218,
+      "tail": [
+        "IDX01 phase W completed."
+      ]
+    },
+    {
+      "step": "A",
+      "command": [
+        "dotnet",
+        "C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/IDX01/a001/A/bin/Release/net9.0/Runner.dll",
+        "--mode",
+        "A",
+        "--out",
+        "C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/IDX01/a001/results/A"
+      ],
+      "pid": 11252,
+      "deadlineSeconds": 60,
+      "startedUtc": "2026-10-22T18:17:29Z",
+      "timedOut": false,
+      "exitCode": 0,
+      "elapsedSeconds": 0.892,
+      "tail": [
+        "IDX01 phase A completed."
+      ]
+    },
+    {
+      "step": "B",
+      "command": [
+        "dotnet",
+        "C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/IDX01/a001/B/bin/Release/net9.0/Runner.dll",
+        "--mode",
+        "B",
+        "--out",
+        "C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/IDX01/a001/results/B"
+      ],
+      "pid": 19492,
+      "deadlineSeconds": 60,
+      "startedUtc": "2026-10-22T18:17:30Z",
+      "timedOut": false,
+      "exitCode": 0,
+      "elapsedSeconds": 1.051,
+      "tail": [
+        "IDX01 phase B completed."
+      ]
+    },
+    {
+      "step": "compare",
+      "command": [
+        "C:/Python314/python.exe",
+        "-X",
+        "utf8",
+        "-I",
+        "C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/IDX01/host/compare.py"
+      ],
+      "pid": 36648,
+      "deadlineSeconds": 30,
+      "startedUtc": "2026-10-22T18:17:31Z",
+      "timedOut": false,
+      "exitCode": 0,
+      "elapsedSeconds": 0.466,
+      "tail": [
+        "IDX01 compare completed: 96 rows, budget within assigned = True."
+      ]
+    }
+  ],
+  "finishedUtc": "2026-10-22T18:17:31Z"
+}

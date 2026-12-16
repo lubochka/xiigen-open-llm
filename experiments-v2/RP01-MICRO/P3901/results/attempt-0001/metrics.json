@@ -1,0 +1,133 @@
+{
+  "experiment": "P39-PRIMARY-01",
+  "subcase": "P39.1",
+  "verification_profile": "D08",
+  "verification_profile_assigned_by": "архитектор родительской сессии: карточка перечисляет четыре применимых профиля и ни одного не назначает",
+  "domain_ru": "оркестрация: порядок действий над кодом",
+  "mechanism": "AgentInfrastructure.Logical.KnnLogicalUnit<String,OrderAnswer>",
+  "mechanism_version_ru": "починенная 29.10.2026 редакция, коммит 719d7ac6ef",
+  "panel_scores": {
+    "meaning_ru": "верным считается одновременное совпадение маршрута и порядка шагов",
+    "exam_rows": 4,
+    "cold_available": 0,
+    "cold_exact": 0,
+    "arm_a_before_training_exact": 4,
+    "arm_a_exact": 4,
+    "arm_b_exact": 4,
+    "arm_b_route_only_correct": 4,
+    "train_controls_rows": 8,
+    "train_controls_exact": 8,
+    "train_controls_note_ru": "это точный возврат выученного: входы контролей буквально совпадают с уроками"
+  },
+  "constant_answer_ceiling": {
+    "method_ru": "перебор всех различных постоянных ответов: эталонных и фактически выданных",
+    "candidates": [
+      "build-first|implement,review",
+      "corrupted-by-caller|review,implement,corrupted-step",
+      "review-first|review,implement"
+    ],
+    "exam_exact_ceiling": 2,
+    "exam_route_ceiling": 2,
+    "exam_total": 4,
+    "exam_best_constant": "build-first|implement,review",
+    "train_controls_exact_ceiling": 4,
+    "train_controls_total": 8,
+    "arm_a_exceeds_exam_ceiling": true,
+    "arm_b_exceeds_exam_ceiling": true,
+    "oracle_perfection_is_not_a_learned_skill_ru": "идеальная точность плеча A приобретённым навыком не является: ответ скопирован из поля требуемого ответа и измерен тем же числом до обучения"
+  },
+  "oracle_independence_control": {
+    "meaning_ru": "обязательный контроль: подстановка оракулом не зависит от обучения, и это доказано измерением",
+    "arm_a_before_training_exact": 4,
+    "arm_a_after_training_exact": 4,
+    "answers_identical_row_by_row": true,
+    "unit_calls_made_by_arm_a": 0
+  },
+  "diagnostic_corruption": {
+    "meaning_ru": "ответ обязан измениться, когда изменено содержимое первого урока и переобучения той же единицы не было",
+    "route_ru": "построена изменённая копия учебных данных и обучена отдельная единица из такой же пустой памяти",
+    "why_this_route_ru": "прежний путь — изменить снаружи массивы, переданные при обучении, — закрыт починкой 29.10.2026 намеренно; вывоза и ввоза обученной памяти договор этой единицы не предусматривает, поэтому изменить сохранённое состояние до загрузки нечем",
+    "query_selection_rule_ru": "выбрана проверочная строка, чьим ближайшим соседом в чистом прогоне плеча B был урок u1",
+    "query_id": "e1",
+    "query_text": "review code before implementing change",
+    "clean_answer": "review-first|review,implement",
+    "corrupted_answer": "build-first|implement,review",
+    "nearest_neighbour_clean": "u1",
+    "nearest_neighbour_corrupted": "u1",
+    "answer_changed": true,
+    "retraining_of_the_same_unit": false
+  },
+  "known_open_item_mutable_value": {
+    "meaning_ru": "подтверждение уже известного открытого пункта, не находка этого опыта",
+    "caller_mutated_returned_value": true,
+    "stored_memory_changed": true,
+    "next_answer_changed_without_retraining": true,
+    "probe_before": "review-first|review,implement",
+    "probe_after": "corrupted-by-caller|review,implement,corrupted-step"
+  },
+  "budget": {
+    "assigned_lessons": 8,
+    "assigned_queries": 21,
+    "actual_lesson_presentations": 16,
+    "actual_fits": 2,
+    "actual_panel_presentations": 27,
+    "actual_unit_execute_calls": 15,
+    "in_budget_presentations": 21,
+    "over_budget_groups": [
+      {
+        "group": "плечо A до обучения",
+        "presentations": 4,
+        "unit_calls": 0,
+        "reason_ru": "обязательный контроль: независимость подстановки от обучения доказывается измерением, а не чтением кода"
+      },
+      {
+        "group": "проверка владения изменяемым значением ответа",
+        "presentations": 2,
+        "unit_calls": 2,
+        "reason_ru": "подтверждение известного открытого пункта после починки 29.10.2026; бюджетная строка паспорта такой проверки не предусматривает"
+      },
+      {
+        "group": "вторая подгонка памяти для диагностической порчи",
+        "presentations": 0,
+        "lesson_presentations": 8,
+        "reason_ru": "починка 29.10.2026 закрыла порчу уже обученной памяти снаружи; честный путь требует обучить отдельную единицу на изменённой копии учебных данных, а бюджетная строка паспорта считает только восемь уроков"
+      }
+    ],
+    "statement_defect_for_card_author_ru": "пятая карточка подряд, где бюджетная строка не предусматривает обращений и уроков под собственные обязательные контроли карточки и договоров 30 и 32"
+  },
+  "resources": {
+    "fit_wall_ms": 522.5935,
+    "fit_manifest_ms": 231.6662,
+    "fit_managed_allocation_bytes": 445024,
+    "run_wall_ms": 1502.2308,
+    "process_peak_working_set_bytes": 44642304,
+    "note_ru": "порядок этапов закреплён, первое обращение каждого пути несёт разовые затраты первого исполнения; плечам эти числа не приписываются",
+    "neural_weight_updates": 0,
+    "model_layers_total": null,
+    "model_layers_trainable": null,
+    "layers_note_ru": "нейронной модели нет: обучается память примеров и словарь разборщика, слоёв у них не существует"
+  },
+  "allowed_hierarchy_classification": {
+    "allowed_level": "ILogicalUnit<TInput,TOutput>",
+    "evidence_ru": "KnnLogicalUnit<TInput,TOutput> объявлен как ILogicalUnit<TInput,TOutput> (21.AgentInfrastructure/Logical/KnnLogicalUnit.cs, строка 38), и плечо B вызывает именно его ExecuteAsync",
+    "non_level_detail": "поиск ближайшего соседа по косинусной мере над двухъярусным вектором и память примеров — внутренняя деталь внутри разрешённого уровня",
+    "runtime_authority": true,
+    "semantic_claim": "baseline"
+  },
+  "e51_trace_mapping_ru": {
+    "record": "ExperimentsV2.E51ACodeContextPipeline.Trace — настоящая продуктовая запись, заполняется по каждому предъявлению обоих плеч",
+    "expected_domain": "эталонный маршрут",
+    "predicted_domain": "выданный маршрут",
+    "code_predicates": "слова запроса",
+    "produced_predicates": "выданные шаги",
+    "predicate_overlap": "историческая формула доли требуемых элементов среди выданных; она СЛЕПА К ПОРЯДКУ, поэтому точность порядка считается отдельным полем steps_exact_ordered",
+    "no_forbidden_predicates": "в наборе U-OR запрещённых элементов нет, поле всегда true"
+  },
+  "counters_guard": {
+    "expected_unit_execute_calls": 15,
+    "expected_presentations": 27,
+    "expected_fits": 2,
+    "expected_lesson_presentations": 16,
+    "counters_ok": true
+  }
+}

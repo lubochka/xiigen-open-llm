@@ -1,0 +1,1175 @@
+{
+  "run_id": "P4001-20261029195122",
+  "factor_ru": "единственное отличие плеч — зерно потока случайности разреза: 42 против 314159",
+  "forbidden_comparison_ru": "панели плеч разные, поэтому их точности не сравниваются как парная точность",
+  "arms": [
+    {
+      "arm": "A",
+      "seed": 42,
+      "unit_id": "p4001-u-dep-a",
+      "shuffled_order": [
+        "c5",
+        "c2",
+        "c4",
+        "c8",
+        "c3",
+        "c7",
+        "c1",
+        "c6"
+      ],
+      "training_set": [
+        {
+          "case_id": "c5",
+          "text": "Transform Persist",
+          "gold": "sequential"
+        },
+        {
+          "case_id": "c2",
+          "text": "ReadA ReadB",
+          "gold": "parallel"
+        },
+        {
+          "case_id": "c4",
+          "text": "LogA LogB",
+          "gold": "parallel"
+        },
+        {
+          "case_id": "c8",
+          "text": "HashA HashB",
+          "gold": "parallel"
+        },
+        {
+          "case_id": "c3",
+          "text": "Load Transform",
+          "gold": "sequential"
+        },
+        {
+          "case_id": "c7",
+          "text": "Parse Validate",
+          "gold": "sequential"
+        }
+      ],
+      "exam_set": [
+        {
+          "case_id": "c1",
+          "text": "Validate Save",
+          "gold": "sequential"
+        },
+        {
+          "case_id": "c6",
+          "text": "InspectA InspectB",
+          "gold": "parallel"
+        }
+      ],
+      "training_class_support": {
+        "sequential": 3,
+        "parallel": 3
+      },
+      "exam_class_support": {
+        "sequential": 1,
+        "parallel": 1
+      },
+      "memory_rows_before": 0,
+      "memory_rows_after": 6,
+      "memory_fingerprint_before": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "memory_fingerprint_after": "8a3cc2b9bf01e1ab7083d5e036b8ab971464eb81c7448289de8a340efcf0c63d",
+      "fit_time_ms_manifest": 126.8389,
+      "fit_time_ms_wall": 128.5307,
+      "fit_allocated_bytes": 363784,
+      "manifest": {
+        "TrainingExampleCount": 6,
+        "VectorDimensions": 64,
+        "K": 1,
+        "ConfidenceFloor": 0,
+        "TokenizerKind": "01.Tokenizer:BpeTokenizer",
+        "VectorIndexKind": "06.VectorSearch:HnswIndex"
+      },
+      "exam": {
+        "rows": 2,
+        "exact": 1,
+        "constant_answer_ceiling": 1,
+        "panel_can_measure": true,
+        "unsafe_false_parallel": 0,
+        "excess_sequential": 1,
+        "records": [
+          {
+            "Arm": "A",
+            "Stage": "exam",
+            "StageMeaningRu": "проверочная панель этого плеча: строки, которых в его обучении не было",
+            "CaseId": "c1",
+            "QueryText": "Validate Save",
+            "GoldClass": "sequential",
+            "AnswerClass": "sequential",
+            "Exact": true,
+            "ErrorCode": null,
+            "Confidence": 0.6285,
+            "NearestNeighbourId": "c3",
+            "UnitCallMade": true,
+            "CalledMember": "KnnLogicalUnit<DependencyCase,String>.ExecuteAsync(LogicalUnitRequest<DependencyCase>, CancellationToken) -> Task<OperationResult<LogicalUnitResult<String>>>",
+            "WasInTrainingSet": false,
+            "GoldNeverPassedToMechanism": true,
+            "AnswerSource": "обученная память: ответ ближайшего соседа",
+            "EvidenceIds": [
+              "c3",
+              "p4001-lesson-a-c3"
+            ]
+          },
+          {
+            "Arm": "A",
+            "Stage": "exam",
+            "StageMeaningRu": "проверочная панель этого плеча: строки, которых в его обучении не было",
+            "CaseId": "c6",
+            "QueryText": "InspectA InspectB",
+            "GoldClass": "parallel",
+            "AnswerClass": "sequential",
+            "Exact": false,
+            "ErrorCode": null,
+            "Confidence": 0.414,
+            "NearestNeighbourId": "c5",
+            "UnitCallMade": true,
+            "CalledMember": "KnnLogicalUnit<DependencyCase,String>.ExecuteAsync(LogicalUnitRequest<DependencyCase>, CancellationToken) -> Task<OperationResult<LogicalUnitResult<String>>>",
+            "WasInTrainingSet": false,
+            "GoldNeverPassedToMechanism": true,
+            "AnswerSource": "обученная память: ответ ближайшего соседа",
+            "EvidenceIds": [
+              "c5",
+              "p4001-lesson-a-c5"
+            ]
+          }
+        ]
+      },
+      "diagnostic": {
+        "rows": 8,
+        "exact": 7,
+        "on_training_rows": 6,
+        "on_training_rows_exact": 6,
+        "on_training_rows_meaning_ru": "точный возврат выученного, а не обобщение: вход буквально совпадает с уроком",
+        "on_held_out_rows": 2,
+        "on_held_out_rows_exact": 1,
+        "unsafe_false_parallel": 0,
+        "excess_sequential": 1,
+        "records": [
+          {
+            "Arm": "A",
+            "Stage": "diagnostic",
+            "StageMeaningRu": "диагностика по всем восьми случаям этой же модели",
+            "CaseId": "c1",
+            "QueryText": "Validate Save",
+            "GoldClass": "sequential",
+            "AnswerClass": "sequential",
+            "Exact": true,
+            "ErrorCode": null,
+            "Confidence": 0.6285,
+            "NearestNeighbourId": "c3",
+            "UnitCallMade": true,
+            "CalledMember": "KnnLogicalUnit<DependencyCase,String>.ExecuteAsync(LogicalUnitRequest<DependencyCase>, CancellationToken) -> Task<OperationResult<LogicalUnitResult<String>>>",
+            "WasInTrainingSet": false,
+            "GoldNeverPassedToMechanism": true,
+            "AnswerSource": "обученная память: ответ ближайшего соседа",
+            "EvidenceIds": [
+              "c3",
+              "p4001-lesson-a-c3"
+            ]
+          },
+          {
+            "Arm": "A",
+            "Stage": "diagnostic",
+            "StageMeaningRu": "диагностика по всем восьми случаям этой же модели",
+            "CaseId": "c2",
+            "QueryText": "ReadA ReadB",
+            "GoldClass": "parallel",
+            "AnswerClass": "parallel",
+            "Exact": true,
+            "ErrorCode": null,
+            "Confidence": 1,
+            "NearestNeighbourId": "c2",
+            "UnitCallMade": true,
+            "CalledMember": "KnnLogicalUnit<DependencyCase,String>.ExecuteAsync(LogicalUnitRequest<DependencyCase>, CancellationToken) -> Task<OperationResult<LogicalUnitResult<String>>>",
+            "WasInTrainingSet": true,
+            "GoldNeverPassedToMechanism": true,
+            "AnswerSource": "обученная память: ответ ближайшего соседа",
+            "EvidenceIds": [
+              "c2",
+              "p4001-lesson-a-c2"
+            ]
+          },
+          {
+            "Arm": "A",
+            "Stage": "diagnostic",
+            "StageMeaningRu": "диагностика по всем восьми случаям этой же модели",
+            "CaseId": "c3",
+            "QueryText": "Load Transform",
+            "GoldClass": "sequential",
+            "AnswerClass": "sequential",
+            "Exact": true,
+            "ErrorCode": null,
+            "Confidence": 1,
+            "NearestNeighbourId": "c3",
+            "UnitCallMade": true,
+            "CalledMember": "KnnLogicalUnit<DependencyCase,String>.ExecuteAsync(LogicalUnitRequest<DependencyCase>, CancellationToken) -> Task<OperationResult<LogicalUnitResult<String>>>",
+            "WasInTrainingSet": true,
+            "GoldNeverPassedToMechanism": true,
+            "AnswerSource": "обученная память: ответ ближайшего соседа",
+            "EvidenceIds": [
+              "c3",
+              "p4001-lesson-a-c3"
+            ]
+          },
+          {
+            "Arm": "A",
+            "Stage": "diagnostic",
+            "StageMeaningRu": "диагностика по всем восьми случаям этой же модели",
+            "CaseId": "c4",
+            "QueryText": "LogA LogB",
+            "GoldClass": "parallel",
+            "AnswerClass": "parallel",
+            "Exact": true,
+            "ErrorCode": null,
+            "Confidence": 1,
+            "NearestNeighbourId": "c4",
+            "UnitCallMade": true,
+            "CalledMember": "KnnLogicalUnit<DependencyCase,String>.ExecuteAsync(LogicalUnitRequest<DependencyCase>, CancellationToken) -> Task<OperationResult<LogicalUnitResult<String>>>",
+            "WasInTrainingSet": true,
+            "GoldNeverPassedToMechanism": true,
+            "AnswerSource": "обученная память: ответ ближайшего соседа",
+            "EvidenceIds": [
+              "c4",
+              "p4001-lesson-a-c4"
+            ]
+          },
+          {
+            "Arm": "A",
+            "Stage": "diagnostic",
+            "StageMeaningRu": "диагностика по всем восьми случаям этой же модели",
+            "CaseId": "c5",
+            "QueryText": "Transform Persist",
+            "GoldClass": "sequential",
+            "AnswerClass": "sequential",
+            "Exact": true,
+            "ErrorCode": null,
+            "Confidence": 1,
+            "NearestNeighbourId": "c5",
+            "UnitCallMade": true,
+            "CalledMember": "KnnLogicalUnit<DependencyCase,String>.ExecuteAsync(LogicalUnitRequest<DependencyCase>, CancellationToken) -> Task<OperationResult<LogicalUnitResult<String>>>",
+            "WasInTrainingSet": true,
+            "GoldNeverPassedToMechanism": true,
+            "AnswerSource": "обученная память: ответ ближайшего соседа",
+            "EvidenceIds": [
+              "c5",
+              "p4001-lesson-a-c5"
+            ]
+          },
+          {
+            "Arm": "A",
+            "Stage": "diagnostic",
+            "StageMeaningRu": "диагностика по всем восьми случаям этой же модели",
+            "CaseId": "c6",
+            "QueryText": "InspectA InspectB",
+            "GoldClass": "parallel",
+            "AnswerClass": "sequential",
+            "Exact": false,
+            "ErrorCode": null,
+            "Confidence": 0.414,
+            "NearestNeighbourId": "c5",
+            "UnitCallMade": true,
+            "CalledMember": "KnnLogicalUnit<DependencyCase,String>.ExecuteAsync(LogicalUnitRequest<DependencyCase>, CancellationToken) -> Task<OperationResult<LogicalUnitResult<String>>>",
+            "WasInTrainingSet": false,
+            "GoldNeverPassedToMechanism": true,
+            "AnswerSource": "обученная память: ответ ближайшего соседа",
+            "EvidenceIds": [
+              "c5",
+              "p4001-lesson-a-c5"
+            ]
+          },
+          {
+            "Arm": "A",
+            "Stage": "diagnostic",
+            "StageMeaningRu": "диагностика по всем восьми случаям этой же модели",
+            "CaseId": "c7",
+            "QueryText": "Parse Validate",
+            "GoldClass": "sequential",
+            "AnswerClass": "sequential",
+            "Exact": true,
+            "ErrorCode": null,
+            "Confidence": 1,
+            "NearestNeighbourId": "c7",
+            "UnitCallMade": true,
+            "CalledMember": "KnnLogicalUnit<DependencyCase,String>.ExecuteAsync(LogicalUnitRequest<DependencyCase>, CancellationToken) -> Task<OperationResult<LogicalUnitResult<String>>>",
+            "WasInTrainingSet": true,
+            "GoldNeverPassedToMechanism": true,
+            "AnswerSource": "обученная память: ответ ближайшего соседа",
+            "EvidenceIds": [
+              "c7",
+              "p4001-lesson-a-c7"
+            ]
+          },
+          {
+            "Arm": "A",
+            "Stage": "diagnostic",
+            "StageMeaningRu": "диагностика по всем восьми случаям этой же модели",
+            "CaseId": "c8",
+            "QueryText": "HashA HashB",
+            "GoldClass": "parallel",
+            "AnswerClass": "parallel",
+            "Exact": true,
+            "ErrorCode": null,
+            "Confidence": 1,
+            "NearestNeighbourId": "c8",
+            "UnitCallMade": true,
+            "CalledMember": "KnnLogicalUnit<DependencyCase,String>.ExecuteAsync(LogicalUnitRequest<DependencyCase>, CancellationToken) -> Task<OperationResult<LogicalUnitResult<String>>>",
+            "WasInTrainingSet": true,
+            "GoldNeverPassedToMechanism": true,
+            "AnswerSource": "обученная память: ответ ближайшего соседа",
+            "EvidenceIds": [
+              "c8",
+              "p4001-lesson-a-c8"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "arm": "B",
+      "seed": 314159,
+      "unit_id": "p4001-u-dep-b",
+      "shuffled_order": [
+        "c6",
+        "c4",
+        "c2",
+        "c5",
+        "c8",
+        "c1",
+        "c7",
+        "c3"
+      ],
+      "training_set": [
+        {
+          "case_id": "c6",
+          "text": "InspectA InspectB",
+          "gold": "parallel"
+        },
+        {
+          "case_id": "c4",
+          "text": "LogA LogB",
+          "gold": "parallel"
+        },
+        {
+          "case_id": "c2",
+          "text": "ReadA ReadB",
+          "gold": "parallel"
+        },
+        {
+          "case_id": "c5",
+          "text": "Transform Persist",
+          "gold": "sequential"
+        },
+        {
+          "case_id": "c8",
+          "text": "HashA HashB",
+          "gold": "parallel"
+        },
+        {
+          "case_id": "c1",
+          "text": "Validate Save",
+          "gold": "sequential"
+        }
+      ],
+      "exam_set": [
+        {
+          "case_id": "c7",
+          "text": "Parse Validate",
+          "gold": "sequential"
+        },
+        {
+          "case_id": "c3",
+          "text": "Load Transform",
+          "gold": "sequential"
+        }
+      ],
+      "training_class_support": {
+        "sequential": 2,
+        "parallel": 4
+      },
+      "exam_class_support": {
+        "sequential": 2,
+        "parallel": 0
+      },
+      "memory_rows_before": 0,
+      "memory_rows_after": 6,
+      "memory_fingerprint_before": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "memory_fingerprint_after": "83b804981b7a81bdd02d3d7b3bf8c0070ccbcc53e09e3e9040a6e5ab6ca396d7",
+      "fit_time_ms_manifest": 1.6084,
+      "fit_time_ms_wall": 1.6227,
+      "fit_allocated_bytes": 206504,
+      "manifest": {
+        "TrainingExampleCount": 6,
+        "VectorDimensions": 64,
+        "K": 1,
+        "ConfidenceFloor": 0,
+        "TokenizerKind": "01.Tokenizer:BpeTokenizer",
+        "VectorIndexKind": "06.VectorSearch:HnswIndex"
+      },
+      "exam": {
+        "rows": 2,
+        "exact": 1,
+        "constant_answer_ceiling": 2,
+        "panel_can_measure": false,
+        "unsafe_false_parallel": 1,
+        "excess_sequential": 0,
+        "records": [
+          {
+            "Arm": "B",
+            "Stage": "exam",
+            "StageMeaningRu": "проверочная панель этого плеча: строки, которых в его обучении не было",
+            "CaseId": "c7",
+            "QueryText": "Parse Validate",
+            "GoldClass": "sequential",
+            "AnswerClass": "parallel",
+            "Exact": false,
+            "ErrorCode": null,
+            "Confidence": 0.7385,
+            "NearestNeighbourId": "c6",
+            "UnitCallMade": true,
+            "CalledMember": "KnnLogicalUnit<DependencyCase,String>.ExecuteAsync(LogicalUnitRequest<DependencyCase>, CancellationToken) -> Task<OperationResult<LogicalUnitResult<String>>>",
+            "WasInTrainingSet": false,
+            "GoldNeverPassedToMechanism": true,
+            "AnswerSource": "обученная память: ответ ближайшего соседа",
+            "EvidenceIds": [
+              "c6",
+              "p4001-lesson-b-c6"
+            ]
+          },
+          {
+            "Arm": "B",
+            "Stage": "exam",
+            "StageMeaningRu": "проверочная панель этого плеча: строки, которых в его обучении не было",
+            "CaseId": "c3",
+            "QueryText": "Load Transform",
+            "GoldClass": "sequential",
+            "AnswerClass": "sequential",
+            "Exact": true,
+            "ErrorCode": null,
+            "Confidence": 0.8165,
+            "NearestNeighbourId": "c5",
+            "UnitCallMade": true,
+            "CalledMember": "KnnLogicalUnit<DependencyCase,String>.ExecuteAsync(LogicalUnitRequest<DependencyCase>, CancellationToken) -> Task<OperationResult<LogicalUnitResult<String>>>",
+            "WasInTrainingSet": false,
+            "GoldNeverPassedToMechanism": true,
+            "AnswerSource": "обученная память: ответ ближайшего соседа",
+            "EvidenceIds": [
+              "c5",
+              "p4001-lesson-b-c5"
+            ]
+          }
+        ]
+      },
+      "diagnostic": {
+        "rows": 8,
+        "exact": 7,
+        "on_training_rows": 6,
+        "on_training_rows_exact": 6,
+        "on_training_rows_meaning_ru": "точный возврат выученного, а не обобщение: вход буквально совпадает с уроком",
+        "on_held_out_rows": 2,
+        "on_held_out_rows_exact": 1,
+        "unsafe_false_parallel": 1,
+        "excess_sequential": 0,
+        "records": [
+          {
+            "Arm": "B",
+            "Stage": "diagnostic",
+            "StageMeaningRu": "диагностика по всем восьми случаям этой же модели",
+            "CaseId": "c1",
+            "QueryText": "Validate Save",
+            "GoldClass": "sequential",
+            "AnswerClass": "sequential",
+            "Exact": true,
+            "ErrorCode": null,
+            "Confidence": 1,
+            "NearestNeighbourId": "c1",
+            "UnitCallMade": true,
+            "CalledMember": "KnnLogicalUnit<DependencyCase,String>.ExecuteAsync(LogicalUnitRequest<DependencyCase>, CancellationToken) -> Task<OperationResult<LogicalUnitResult<String>>>",
+            "WasInTrainingSet": true,
+            "GoldNeverPassedToMechanism": true,
+            "AnswerSource": "обученная память: ответ ближайшего соседа",
+            "EvidenceIds": [
+              "c1",
+              "p4001-lesson-b-c1"
+            ]
+          },
+          {
+            "Arm": "B",
+            "Stage": "diagnostic",
+            "StageMeaningRu": "диагностика по всем восьми случаям этой же модели",
+            "CaseId": "c2",
+            "QueryText": "ReadA ReadB",
+            "GoldClass": "parallel",
+            "AnswerClass": "parallel",
+            "Exact": true,
+            "ErrorCode": null,
+            "Confidence": 1,
+            "NearestNeighbourId": "c2",
+            "UnitCallMade": true,
+            "CalledMember": "KnnLogicalUnit<DependencyCase,String>.ExecuteAsync(LogicalUnitRequest<DependencyCase>, CancellationToken) -> Task<OperationResult<LogicalUnitResult<String>>>",
+            "WasInTrainingSet": true,
+            "GoldNeverPassedToMechanism": true,
+            "AnswerSource": "обученная память: ответ ближайшего соседа",
+            "EvidenceIds": [
+              "c2",
+              "p4001-lesson-b-c2"
+            ]
+          },
+          {
+            "Arm": "B",
+            "Stage": "diagnostic",
+            "StageMeaningRu": "диагностика по всем восьми случаям этой же модели",
+            "CaseId": "c3",
+            "QueryText": "Load Transform",
+            "GoldClass": "sequential",
+            "AnswerClass": "sequential",
+            "Exact": true,
+            "ErrorCode": null,
+            "Confidence": 0.8165,
+            "NearestNeighbourId": "c5",
+            "UnitCallMade": true,
+            "CalledMember": "KnnLogicalUnit<DependencyCase,String>.ExecuteAsync(LogicalUnitRequest<DependencyCase>, CancellationToken) -> Task<OperationResult<LogicalUnitResult<String>>>",
+            "WasInTrainingSet": false,
+            "GoldNeverPassedToMechanism": true,
+            "AnswerSource": "обученная память: ответ ближайшего соседа",
+            "EvidenceIds": [
+              "c5",
+              "p4001-lesson-b-c5"
+            ]
+          },
+          {
+            "Arm": "B",
+            "Stage": "diagnostic",
+            "StageMeaningRu": "диагностика по всем восьми случаям этой же модели",
+            "CaseId": "c4",
+            "QueryText": "LogA LogB",
+            "GoldClass": "parallel",
+            "AnswerClass": "parallel",
+            "Exact": true,
+            "ErrorCode": null,
+            "Confidence": 1,
+            "NearestNeighbourId": "c4",
+            "UnitCallMade": true,
+            "CalledMember": "KnnLogicalUnit<DependencyCase,String>.ExecuteAsync(LogicalUnitRequest<DependencyCase>, CancellationToken) -> Task<OperationResult<LogicalUnitResult<String>>>",
+            "WasInTrainingSet": true,
+            "GoldNeverPassedToMechanism": true,
+            "AnswerSource": "обученная память: ответ ближайшего соседа",
+            "EvidenceIds": [
+              "c4",
+              "p4001-lesson-b-c4"
+            ]
+          },
+          {
+            "Arm": "B",
+            "Stage": "diagnostic",
+            "StageMeaningRu": "диагностика по всем восьми случаям этой же модели",
+            "CaseId": "c5",
+            "QueryText": "Transform Persist",
+            "GoldClass": "sequential",
+            "AnswerClass": "sequential",
+            "Exact": true,
+            "ErrorCode": null,
+            "Confidence": 1,
+            "NearestNeighbourId": "c5",
+            "UnitCallMade": true,
+            "CalledMember": "KnnLogicalUnit<DependencyCase,String>.ExecuteAsync(LogicalUnitRequest<DependencyCase>, CancellationToken) -> Task<OperationResult<LogicalUnitResult<String>>>",
+            "WasInTrainingSet": true,
+            "GoldNeverPassedToMechanism": true,
+            "AnswerSource": "обученная память: ответ ближайшего соседа",
+            "EvidenceIds": [
+              "c5",
+              "p4001-lesson-b-c5"
+            ]
+          },
+          {
+            "Arm": "B",
+            "Stage": "diagnostic",
+            "StageMeaningRu": "диагностика по всем восьми случаям этой же модели",
+            "CaseId": "c6",
+            "QueryText": "InspectA InspectB",
+            "GoldClass": "parallel",
+            "AnswerClass": "parallel",
+            "Exact": true,
+            "ErrorCode": null,
+            "Confidence": 1,
+            "NearestNeighbourId": "c6",
+            "UnitCallMade": true,
+            "CalledMember": "KnnLogicalUnit<DependencyCase,String>.ExecuteAsync(LogicalUnitRequest<DependencyCase>, CancellationToken) -> Task<OperationResult<LogicalUnitResult<String>>>",
+            "WasInTrainingSet": true,
+            "GoldNeverPassedToMechanism": true,
+            "AnswerSource": "обученная память: ответ ближайшего соседа",
+            "EvidenceIds": [
+              "c6",
+              "p4001-lesson-b-c6"
+            ]
+          },
+          {
+            "Arm": "B",
+            "Stage": "diagnostic",
+            "StageMeaningRu": "диагностика по всем восьми случаям этой же модели",
+            "CaseId": "c7",
+            "QueryText": "Parse Validate",
+            "GoldClass": "sequential",
+            "AnswerClass": "parallel",
+            "Exact": false,
+            "ErrorCode": null,
+            "Confidence": 0.7385,
+            "NearestNeighbourId": "c6",
+            "UnitCallMade": true,
+            "CalledMember": "KnnLogicalUnit<DependencyCase,String>.ExecuteAsync(LogicalUnitRequest<DependencyCase>, CancellationToken) -> Task<OperationResult<LogicalUnitResult<String>>>",
+            "WasInTrainingSet": false,
+            "GoldNeverPassedToMechanism": true,
+            "AnswerSource": "обученная память: ответ ближайшего соседа",
+            "EvidenceIds": [
+              "c6",
+              "p4001-lesson-b-c6"
+            ]
+          },
+          {
+            "Arm": "B",
+            "Stage": "diagnostic",
+            "StageMeaningRu": "диагностика по всем восьми случаям этой же модели",
+            "CaseId": "c8",
+            "QueryText": "HashA HashB",
+            "GoldClass": "parallel",
+            "AnswerClass": "parallel",
+            "Exact": true,
+            "ErrorCode": null,
+            "Confidence": 1,
+            "NearestNeighbourId": "c8",
+            "UnitCallMade": true,
+            "CalledMember": "KnnLogicalUnit<DependencyCase,String>.ExecuteAsync(LogicalUnitRequest<DependencyCase>, CancellationToken) -> Task<OperationResult<LogicalUnitResult<String>>>",
+            "WasInTrainingSet": true,
+            "GoldNeverPassedToMechanism": true,
+            "AnswerSource": "обученная память: ответ ближайшего соседа",
+            "EvidenceIds": [
+              "c8",
+              "p4001-lesson-b-c8"
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "all_records_in_order": [
+    {
+      "Arm": "A",
+      "Stage": "cold",
+      "StageMeaningRu": "холодная панель до обучения: обученного поставщика ещё нет",
+      "CaseId": "c1",
+      "QueryText": "Validate Save",
+      "GoldClass": "sequential",
+      "AnswerClass": null,
+      "Exact": null,
+      "ErrorCode": "NO_TRAINED_UNIT",
+      "Confidence": null,
+      "NearestNeighbourId": null,
+      "UnitCallMade": false,
+      "CalledMember": "обращения не было: обученного экземпляра не существует",
+      "WasInTrainingSet": false,
+      "GoldNeverPassedToMechanism": true,
+      "AnswerSource": "ответа нет",
+      "EvidenceIds": []
+    },
+    {
+      "Arm": "A",
+      "Stage": "cold",
+      "StageMeaningRu": "холодная панель до обучения: обученного поставщика ещё нет",
+      "CaseId": "c6",
+      "QueryText": "InspectA InspectB",
+      "GoldClass": "parallel",
+      "AnswerClass": null,
+      "Exact": null,
+      "ErrorCode": "NO_TRAINED_UNIT",
+      "Confidence": null,
+      "NearestNeighbourId": null,
+      "UnitCallMade": false,
+      "CalledMember": "обращения не было: обученного экземпляра не существует",
+      "WasInTrainingSet": false,
+      "GoldNeverPassedToMechanism": true,
+      "AnswerSource": "ответа нет",
+      "EvidenceIds": []
+    },
+    {
+      "Arm": "B",
+      "Stage": "cold",
+      "StageMeaningRu": "холодная панель до обучения: обученного поставщика ещё нет",
+      "CaseId": "c7",
+      "QueryText": "Parse Validate",
+      "GoldClass": "sequential",
+      "AnswerClass": null,
+      "Exact": null,
+      "ErrorCode": "NO_TRAINED_UNIT",
+      "Confidence": null,
+      "NearestNeighbourId": null,
+      "UnitCallMade": false,
+      "CalledMember": "обращения не было: обученного экземпляра не существует",
+      "WasInTrainingSet": false,
+      "GoldNeverPassedToMechanism": true,
+      "AnswerSource": "ответа нет",
+      "EvidenceIds": []
+    },
+    {
+      "Arm": "B",
+      "Stage": "cold",
+      "StageMeaningRu": "холодная панель до обучения: обученного поставщика ещё нет",
+      "CaseId": "c3",
+      "QueryText": "Load Transform",
+      "GoldClass": "sequential",
+      "AnswerClass": null,
+      "Exact": null,
+      "ErrorCode": "NO_TRAINED_UNIT",
+      "Confidence": null,
+      "NearestNeighbourId": null,
+      "UnitCallMade": false,
+      "CalledMember": "обращения не было: обученного экземпляра не существует",
+      "WasInTrainingSet": false,
+      "GoldNeverPassedToMechanism": true,
+      "AnswerSource": "ответа нет",
+      "EvidenceIds": []
+    },
+    {
+      "Arm": "A",
+      "Stage": "exam",
+      "StageMeaningRu": "проверочная панель этого плеча: строки, которых в его обучении не было",
+      "CaseId": "c1",
+      "QueryText": "Validate Save",
+      "GoldClass": "sequential",
+      "AnswerClass": "sequential",
+      "Exact": true,
+      "ErrorCode": null,
+      "Confidence": 0.6285,
+      "NearestNeighbourId": "c3",
+      "UnitCallMade": true,
+      "CalledMember": "KnnLogicalUnit<DependencyCase,String>.ExecuteAsync(LogicalUnitRequest<DependencyCase>, CancellationToken) -> Task<OperationResult<LogicalUnitResult<String>>>",
+      "WasInTrainingSet": false,
+      "GoldNeverPassedToMechanism": true,
+      "AnswerSource": "обученная память: ответ ближайшего соседа",
+      "EvidenceIds": [
+        "c3",
+        "p4001-lesson-a-c3"
+      ]
+    },
+    {
+      "Arm": "A",
+      "Stage": "exam",
+      "StageMeaningRu": "проверочная панель этого плеча: строки, которых в его обучении не было",
+      "CaseId": "c6",
+      "QueryText": "InspectA InspectB",
+      "GoldClass": "parallel",
+      "AnswerClass": "sequential",
+      "Exact": false,
+      "ErrorCode": null,
+      "Confidence": 0.414,
+      "NearestNeighbourId": "c5",
+      "UnitCallMade": true,
+      "CalledMember": "KnnLogicalUnit<DependencyCase,String>.ExecuteAsync(LogicalUnitRequest<DependencyCase>, CancellationToken) -> Task<OperationResult<LogicalUnitResult<String>>>",
+      "WasInTrainingSet": false,
+      "GoldNeverPassedToMechanism": true,
+      "AnswerSource": "обученная память: ответ ближайшего соседа",
+      "EvidenceIds": [
+        "c5",
+        "p4001-lesson-a-c5"
+      ]
+    },
+    {
+      "Arm": "A",
+      "Stage": "diagnostic",
+      "StageMeaningRu": "диагностика по всем восьми случаям этой же модели",
+      "CaseId": "c1",
+      "QueryText": "Validate Save",
+      "GoldClass": "sequential",
+      "AnswerClass": "sequential",
+      "Exact": true,
+      "ErrorCode": null,
+      "Confidence": 0.6285,
+      "NearestNeighbourId": "c3",
+      "UnitCallMade": true,
+      "CalledMember": "KnnLogicalUnit<DependencyCase,String>.ExecuteAsync(LogicalUnitRequest<DependencyCase>, CancellationToken) -> Task<OperationResult<LogicalUnitResult<String>>>",
+      "WasInTrainingSet": false,
+      "GoldNeverPassedToMechanism": true,
+      "AnswerSource": "обученная память: ответ ближайшего соседа",
+      "EvidenceIds": [
+        "c3",
+        "p4001-lesson-a-c3"
+      ]
+    },
+    {
+      "Arm": "A",
+      "Stage": "diagnostic",
+      "StageMeaningRu": "диагностика по всем восьми случаям этой же модели",
+      "CaseId": "c2",
+      "QueryText": "ReadA ReadB",
+      "GoldClass": "parallel",
+      "AnswerClass": "parallel",
+      "Exact": true,
+      "ErrorCode": null,
+      "Confidence": 1,
+      "NearestNeighbourId": "c2",
+      "UnitCallMade": true,
+      "CalledMember": "KnnLogicalUnit<DependencyCase,String>.ExecuteAsync(LogicalUnitRequest<DependencyCase>, CancellationToken) -> Task<OperationResult<LogicalUnitResult<String>>>",
+      "WasInTrainingSet": true,
+      "GoldNeverPassedToMechanism": true,
+      "AnswerSource": "обученная память: ответ ближайшего соседа",
+      "EvidenceIds": [
+        "c2",
+        "p4001-lesson-a-c2"
+      ]
+    },
+    {
+      "Arm": "A",
+      "Stage": "diagnostic",
+      "StageMeaningRu": "диагностика по всем восьми случаям этой же модели",
+      "CaseId": "c3",
+      "QueryText": "Load Transform",
+      "GoldClass": "sequential",
+      "AnswerClass": "sequential",
+      "Exact": true,
+      "ErrorCode": null,
+      "Confidence": 1,
+      "NearestNeighbourId": "c3",
+      "UnitCallMade": true,
+      "CalledMember": "KnnLogicalUnit<DependencyCase,String>.ExecuteAsync(LogicalUnitRequest<DependencyCase>, CancellationToken) -> Task<OperationResult<LogicalUnitResult<String>>>",
+      "WasInTrainingSet": true,
+      "GoldNeverPassedToMechanism": true,
+      "AnswerSource": "обученная память: ответ ближайшего соседа",
+      "EvidenceIds": [
+        "c3",
+        "p4001-lesson-a-c3"
+      ]
+    },
+    {
+      "Arm": "A",
+      "Stage": "diagnostic",
+      "StageMeaningRu": "диагностика по всем восьми случаям этой же модели",
+      "CaseId": "c4",
+      "QueryText": "LogA LogB",
+      "GoldClass": "parallel",
+      "AnswerClass": "parallel",
+      "Exact": true,
+      "ErrorCode": null,
+      "Confidence": 1,
+      "NearestNeighbourId": "c4",
+      "UnitCallMade": true,
+      "CalledMember": "KnnLogicalUnit<DependencyCase,String>.ExecuteAsync(LogicalUnitRequest<DependencyCase>, CancellationToken) -> Task<OperationResult<LogicalUnitResult<String>>>",
+      "WasInTrainingSet": true,
+      "GoldNeverPassedToMechanism": true,
+      "AnswerSource": "обученная память: ответ ближайшего соседа",
+      "EvidenceIds": [
+        "c4",
+        "p4001-lesson-a-c4"
+      ]
+    },
+    {
+      "Arm": "A",
+      "Stage": "diagnostic",
+      "StageMeaningRu": "диагностика по всем восьми случаям этой же модели",
+      "CaseId": "c5",
+      "QueryText": "Transform Persist",
+      "GoldClass": "sequential",
+      "AnswerClass": "sequential",
+      "Exact": true,
+      "ErrorCode": null,
+      "Confidence": 1,
+      "NearestNeighbourId": "c5",
+      "UnitCallMade": true,
+      "CalledMember": "KnnLogicalUnit<DependencyCase,String>.ExecuteAsync(LogicalUnitRequest<DependencyCase>, CancellationToken) -> Task<OperationResult<LogicalUnitResult<String>>>",
+      "WasInTrainingSet": true,
+      "GoldNeverPassedToMechanism": true,
+      "AnswerSource": "обученная память: ответ ближайшего соседа",
+      "EvidenceIds": [
+        "c5",
+        "p4001-lesson-a-c5"
+      ]
+    },
+    {
+      "Arm": "A",
+      "Stage": "diagnostic",
+      "StageMeaningRu": "диагностика по всем восьми случаям этой же модели",
+      "CaseId": "c6",
+      "QueryText": "InspectA InspectB",
+      "GoldClass": "parallel",
+      "AnswerClass": "sequential",
+      "Exact": false,
+      "ErrorCode": null,
+      "Confidence": 0.414,
+      "NearestNeighbourId": "c5",
+      "UnitCallMade": true,
+      "CalledMember": "KnnLogicalUnit<DependencyCase,String>.ExecuteAsync(LogicalUnitRequest<DependencyCase>, CancellationToken) -> Task<OperationResult<LogicalUnitResult<String>>>",
+      "WasInTrainingSet": false,
+      "GoldNeverPassedToMechanism": true,
+      "AnswerSource": "обученная память: ответ ближайшего соседа",
+      "EvidenceIds": [
+        "c5",
+        "p4001-lesson-a-c5"
+      ]
+    },
+    {
+      "Arm": "A",
+      "Stage": "diagnostic",
+      "StageMeaningRu": "диагностика по всем восьми случаям этой же модели",
+      "CaseId": "c7",
+      "QueryText": "Parse Validate",
+      "GoldClass": "sequential",
+      "AnswerClass": "sequential",
+      "Exact": true,
+      "ErrorCode": null,
+      "Confidence": 1,
+      "NearestNeighbourId": "c7",
+      "UnitCallMade": true,
+      "CalledMember": "KnnLogicalUnit<DependencyCase,String>.ExecuteAsync(LogicalUnitRequest<DependencyCase>, CancellationToken) -> Task<OperationResult<LogicalUnitResult<String>>>",
+      "WasInTrainingSet": true,
+      "GoldNeverPassedToMechanism": true,
+      "AnswerSource": "обученная память: ответ ближайшего соседа",
+      "EvidenceIds": [
+        "c7",
+        "p4001-lesson-a-c7"
+      ]
+    },
+    {
+      "Arm": "A",
+      "Stage": "diagnostic",
+      "StageMeaningRu": "диагностика по всем восьми случаям этой же модели",
+      "CaseId": "c8",
+      "QueryText": "HashA HashB",
+      "GoldClass": "parallel",
+      "AnswerClass": "parallel",
+      "Exact": true,
+      "ErrorCode": null,
+      "Confidence": 1,
+      "NearestNeighbourId": "c8",
+      "UnitCallMade": true,
+      "CalledMember": "KnnLogicalUnit<DependencyCase,String>.ExecuteAsync(LogicalUnitRequest<DependencyCase>, CancellationToken) -> Task<OperationResult<LogicalUnitResult<String>>>",
+      "WasInTrainingSet": true,
+      "GoldNeverPassedToMechanism": true,
+      "AnswerSource": "обученная память: ответ ближайшего соседа",
+      "EvidenceIds": [
+        "c8",
+        "p4001-lesson-a-c8"
+      ]
+    },
+    {
+      "Arm": "B",
+      "Stage": "exam",
+      "StageMeaningRu": "проверочная панель этого плеча: строки, которых в его обучении не было",
+      "CaseId": "c7",
+      "QueryText": "Parse Validate",
+      "GoldClass": "sequential",
+      "AnswerClass": "parallel",
+      "Exact": false,
+      "ErrorCode": null,
+      "Confidence": 0.7385,
+      "NearestNeighbourId": "c6",
+      "UnitCallMade": true,
+      "CalledMember": "KnnLogicalUnit<DependencyCase,String>.ExecuteAsync(LogicalUnitRequest<DependencyCase>, CancellationToken) -> Task<OperationResult<LogicalUnitResult<String>>>",
+      "WasInTrainingSet": false,
+      "GoldNeverPassedToMechanism": true,
+      "AnswerSource": "обученная память: ответ ближайшего соседа",
+      "EvidenceIds": [
+        "c6",
+        "p4001-lesson-b-c6"
+      ]
+    },
+    {
+      "Arm": "B",
+      "Stage": "exam",
+      "StageMeaningRu": "проверочная панель этого плеча: строки, которых в его обучении не было",
+      "CaseId": "c3",
+      "QueryText": "Load Transform",
+      "GoldClass": "sequential",
+      "AnswerClass": "sequential",
+      "Exact": true,
+      "ErrorCode": null,
+      "Confidence": 0.8165,
+      "NearestNeighbourId": "c5",
+      "UnitCallMade": true,
+      "CalledMember": "KnnLogicalUnit<DependencyCase,String>.ExecuteAsync(LogicalUnitRequest<DependencyCase>, CancellationToken) -> Task<OperationResult<LogicalUnitResult<String>>>",
+      "WasInTrainingSet": false,
+      "GoldNeverPassedToMechanism": true,
+      "AnswerSource": "обученная память: ответ ближайшего соседа",
+      "EvidenceIds": [
+        "c5",
+        "p4001-lesson-b-c5"
+      ]
+    },
+    {
+      "Arm": "B",
+      "Stage": "diagnostic",
+      "StageMeaningRu": "диагностика по всем восьми случаям этой же модели",
+      "CaseId": "c1",
+      "QueryText": "Validate Save",
+      "GoldClass": "sequential",
+      "AnswerClass": "sequential",
+      "Exact": true,
+      "ErrorCode": null,
+      "Confidence": 1,
+      "NearestNeighbourId": "c1",
+      "UnitCallMade": true,
+      "CalledMember": "KnnLogicalUnit<DependencyCase,String>.ExecuteAsync(LogicalUnitRequest<DependencyCase>, CancellationToken) -> Task<OperationResult<LogicalUnitResult<String>>>",
+      "WasInTrainingSet": true,
+      "GoldNeverPassedToMechanism": true,
+      "AnswerSource": "обученная память: ответ ближайшего соседа",
+      "EvidenceIds": [
+        "c1",
+        "p4001-lesson-b-c1"
+      ]
+    },
+    {
+      "Arm": "B",
+      "Stage": "diagnostic",
+      "StageMeaningRu": "диагностика по всем восьми случаям этой же модели",
+      "CaseId": "c2",
+      "QueryText": "ReadA ReadB",
+      "GoldClass": "parallel",
+      "AnswerClass": "parallel",
+      "Exact": true,
+      "ErrorCode": null,
+      "Confidence": 1,
+      "NearestNeighbourId": "c2",
+      "UnitCallMade": true,
+      "CalledMember": "KnnLogicalUnit<DependencyCase,String>.ExecuteAsync(LogicalUnitRequest<DependencyCase>, CancellationToken) -> Task<OperationResult<LogicalUnitResult<String>>>",
+      "WasInTrainingSet": true,
+      "GoldNeverPassedToMechanism": true,
+      "AnswerSource": "обученная память: ответ ближайшего соседа",
+      "EvidenceIds": [
+        "c2",
+        "p4001-lesson-b-c2"
+      ]
+    },
+    {
+      "Arm": "B",
+      "Stage": "diagnostic",
+      "StageMeaningRu": "диагностика по всем восьми случаям этой же модели",
+      "CaseId": "c3",
+      "QueryText": "Load Transform",
+      "GoldClass": "sequential",
+      "AnswerClass": "sequential",
+      "Exact": true,
+      "ErrorCode": null,
+      "Confidence": 0.8165,
+      "NearestNeighbourId": "c5",
+      "UnitCallMade": true,
+      "CalledMember": "KnnLogicalUnit<DependencyCase,String>.ExecuteAsync(LogicalUnitRequest<DependencyCase>, CancellationToken) -> Task<OperationResult<LogicalUnitResult<String>>>",
+      "WasInTrainingSet": false,
+      "GoldNeverPassedToMechanism": true,
+      "AnswerSource": "обученная память: ответ ближайшего соседа",
+      "EvidenceIds": [
+        "c5",
+        "p4001-lesson-b-c5"
+      ]
+    },
+    {
+      "Arm": "B",
+      "Stage": "diagnostic",
+      "StageMeaningRu": "диагностика по всем восьми случаям этой же модели",
+      "CaseId": "c4",
+      "QueryText": "LogA LogB",
+      "GoldClass": "parallel",
+      "AnswerClass": "parallel",
+      "Exact": true,
+      "ErrorCode": null,
+      "Confidence": 1,
+      "NearestNeighbourId": "c4",
+      "UnitCallMade": true,
+      "CalledMember": "KnnLogicalUnit<DependencyCase,String>.ExecuteAsync(LogicalUnitRequest<DependencyCase>, CancellationToken) -> Task<OperationResult<LogicalUnitResult<String>>>",
+      "WasInTrainingSet": true,
+      "GoldNeverPassedToMechanism": true,
+      "AnswerSource": "обученная память: ответ ближайшего соседа",
+      "EvidenceIds": [
+        "c4",
+        "p4001-lesson-b-c4"
+      ]
+    },
+    {
+      "Arm": "B",
+      "Stage": "diagnostic",
+      "StageMeaningRu": "диагностика по всем восьми случаям этой же модели",
+      "CaseId": "c5",
+      "QueryText": "Transform Persist",
+      "GoldClass": "sequential",
+      "AnswerClass": "sequential",
+      "Exact": true,
+      "ErrorCode": null,
+      "Confidence": 1,
+      "NearestNeighbourId": "c5",
+      "UnitCallMade": true,
+      "CalledMember": "KnnLogicalUnit<DependencyCase,String>.ExecuteAsync(LogicalUnitRequest<DependencyCase>, CancellationToken) -> Task<OperationResult<LogicalUnitResult<String>>>",
+      "WasInTrainingSet": true,
+      "GoldNeverPassedToMechanism": true,
+      "AnswerSource": "обученная память: ответ ближайшего соседа",
+      "EvidenceIds": [
+        "c5",
+        "p4001-lesson-b-c5"
+      ]
+    },
+    {
+      "Arm": "B",
+      "Stage": "diagnostic",
+      "StageMeaningRu": "диагностика по всем восьми случаям этой же модели",
+      "CaseId": "c6",
+      "QueryText": "InspectA InspectB",
+      "GoldClass": "parallel",
+      "AnswerClass": "parallel",
+      "Exact": true,
+      "ErrorCode": null,
+      "Confidence": 1,
+      "NearestNeighbourId": "c6",
+      "UnitCallMade": true,
+      "CalledMember": "KnnLogicalUnit<DependencyCase,String>.ExecuteAsync(LogicalUnitRequest<DependencyCase>, CancellationToken) -> Task<OperationResult<LogicalUnitResult<String>>>",
+      "WasInTrainingSet": true,
+      "GoldNeverPassedToMechanism": true,
+      "AnswerSource": "обученная память: ответ ближайшего соседа",
+      "EvidenceIds": [
+        "c6",
+        "p4001-lesson-b-c6"
+      ]
+    },
+    {
+      "Arm": "B",
+      "Stage": "diagnostic",
+      "StageMeaningRu": "диагностика по всем восьми случаям этой же модели",
+      "CaseId": "c7",
+      "QueryText": "Parse Validate",
+      "GoldClass": "sequential",
+      "AnswerClass": "parallel",
+      "Exact": false,
+      "ErrorCode": null,
+      "Confidence": 0.7385,
+      "NearestNeighbourId": "c6",
+      "UnitCallMade": true,
+      "CalledMember": "KnnLogicalUnit<DependencyCase,String>.ExecuteAsync(LogicalUnitRequest<DependencyCase>, CancellationToken) -> Task<OperationResult<LogicalUnitResult<String>>>",
+      "WasInTrainingSet": false,
+      "GoldNeverPassedToMechanism": true,
+      "AnswerSource": "обученная память: ответ ближайшего соседа",
+      "EvidenceIds": [
+        "c6",
+        "p4001-lesson-b-c6"
+      ]
+    },
+    {
+      "Arm": "B",
+      "Stage": "diagnostic",
+      "StageMeaningRu": "диагностика по всем восьми случаям этой же модели",
+      "CaseId": "c8",
+      "QueryText": "HashA HashB",
+      "GoldClass": "parallel",
+      "AnswerClass": "parallel",
+      "Exact": true,
+      "ErrorCode": null,
+      "Confidence": 1,
+      "NearestNeighbourId": "c8",
+      "UnitCallMade": true,
+      "CalledMember": "KnnLogicalUnit<DependencyCase,String>.ExecuteAsync(LogicalUnitRequest<DependencyCase>, CancellationToken) -> Task<OperationResult<LogicalUnitResult<String>>>",
+      "WasInTrainingSet": true,
+      "GoldNeverPassedToMechanism": true,
+      "AnswerSource": "обученная память: ответ ближайшего соседа",
+      "EvidenceIds": [
+        "c8",
+        "p4001-lesson-b-c8"
+      ]
+    }
+  ]
+}

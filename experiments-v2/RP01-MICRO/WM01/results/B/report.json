@@ -1,0 +1,352 @@
+{
+  "experimentId": "WIKI-MARGIN-01",
+  "arm": "B",
+  "runtimeStatus": "MEASURED_NATIVE_SOURCE_COPY",
+  "coreCommit": "62bcc8f2368840e22d2ea98ef16d9bd526ad9a39",
+  "fixtureSha256": "e17e8c84fde0b0aa2108c1778b8df21e6f4fec413bf4d88d48d0e07a8cae5303",
+  "executionUtc": "2026-10-21T03:13:54.6088369+00:00",
+  "nativeConsumerReference": "ProjectWikiRequestRoutingTrainingRunner -\u003E RouteForEvaluation (source call chain; the host directly calls the same learner/reader)",
+  "scope": "local fresh classifier training and native held-out reader; no product routing or neural DPO claim",
+  "framework": ".NET 9.0.18",
+  "os": "Microsoft Windows 10.0.26300",
+  "architecture": "X64",
+  "observedTrainingRows": 2,
+  "observedExamRows": 4,
+  "nativeEpochCount": 18,
+  "rawTrainCalls": 2,
+  "nonemptyTrainCalls": 1,
+  "rowPresentations": 36,
+  "modelUpdateCount": 1,
+  "evaluationReaderCalls": 8,
+  "initialState": {
+    "labels": [
+      "ProjectWikiRequestRouterTraining",
+      "NegativeDpoTraining",
+      "ProjectValidation",
+      "AnswerComposerTraining",
+      "DocumentationGeneratorTraining",
+      "CodeTraceTraining",
+      "EntityImpactTraining",
+      "DocumentationBuild",
+      "StackVersionTraining",
+      "AnswerVerifierTraining",
+      "TraceAggregatorTraining",
+      "QueryPlanningTraining",
+      "ContextRoutingTraining",
+      "WikiQuestionAnswer",
+      "NotProjectWiki"
+    ],
+    "biases": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "featureCount": 0,
+    "allZero": true,
+    "stateSha256": "68d955181059b3b4962ecbdfbb5a11b726a85cb003bfac34bc5022a3652952aa"
+  },
+  "trainedState": {
+    "labels": [
+      "ProjectWikiRequestRouterTraining",
+      "NegativeDpoTraining",
+      "ProjectValidation",
+      "AnswerComposerTraining",
+      "DocumentationGeneratorTraining",
+      "CodeTraceTraining",
+      "EntityImpactTraining",
+      "DocumentationBuild",
+      "StackVersionTraining",
+      "AnswerVerifierTraining",
+      "TraceAggregatorTraining",
+      "QueryPlanningTraining",
+      "ContextRoutingTraining",
+      "WikiQuestionAnswer",
+      "NotProjectWiki"
+    ],
+    "featureCount": 15,
+    "parameterCount": 240,
+    "nonzeroParameterCount": 32,
+    "stateSha256": "d5c469f1873b329aeec4ffb6ea0c9e778814c16f94980611f377a49cbe5e198f",
+    "stateChanged": true,
+    "snapshotBytes": 4474,
+    "snapshotMetadataTrainingRowCount": 0,
+    "snapshotMetadataExplanation": "Native missing-gate metadata stays zero; actual training row count is observedTrainingRows.",
+    "publishAllowed": false
+  },
+  "costs": {
+    "nonemptyTrainWallMilliseconds": 2.0533,
+    "nonemptyTrainElapsedTicks": 20533,
+    "stopwatchFrequency": 10000000,
+    "nonemptyTrainCpuMilliseconds": 0,
+    "nonemptyTrainAllocatedBytesCurrentThread": 85920,
+    "managedHeapBefore": 1011704,
+    "managedHeapAfter": 1093688,
+    "wholeProcessPeakWorkingSetBytes": 32825344,
+    "limitation": "One short fresh process per arm; timing includes cold helper/JIT costs and is noisy. PeakWorkingSet covers the process, not the training phase."
+  },
+  "before": {
+    "metrics": {
+      "rows": 4,
+      "correctSelected": 0,
+      "wrongSelected": 0,
+      "deferred": 4,
+      "correctSelectedRate": 0,
+      "wrongSelectedRate": 0,
+      "deferredRate": 1,
+      "routeLabelMatchesIgnoringStatusDiagnostic": 2
+    },
+    "rows": [
+      {
+        "id": "Q1",
+        "group": "router_training",
+        "prompt": "Train project wiki request router using labeled examples.",
+        "expectedRouteKind": "ProjectWikiRequestRouterTraining",
+        "expectedTargetUnitId": "project-wiki-request-router-unit",
+        "actualRouteKind": "NotProjectWiki",
+        "actualTargetUnitId": "main-orchestrator",
+        "decisionStatus": "NeedsSecondPass",
+        "confidenceDiagnostic": 0,
+        "topTwoMarginDiagnostic": 0,
+        "warnings": [
+          "request_routing_model_untrained"
+        ],
+        "correctSelected": false,
+        "wrongSelected": false,
+        "deferred": true,
+        "routeLabelMatchesIgnoringStatus": false
+      },
+      {
+        "id": "Q2",
+        "group": "router_training",
+        "prompt": "Improve project wiki request router on routing labels.",
+        "expectedRouteKind": "ProjectWikiRequestRouterTraining",
+        "expectedTargetUnitId": "project-wiki-request-router-unit",
+        "actualRouteKind": "NotProjectWiki",
+        "actualTargetUnitId": "main-orchestrator",
+        "decisionStatus": "NeedsSecondPass",
+        "confidenceDiagnostic": 0,
+        "topTwoMarginDiagnostic": 0,
+        "warnings": [
+          "request_routing_model_untrained"
+        ],
+        "correctSelected": false,
+        "wrongSelected": false,
+        "deferred": true,
+        "routeLabelMatchesIgnoringStatus": false
+      },
+      {
+        "id": "Q3",
+        "group": "ood_translate",
+        "prompt": "Translate a short greeting into Russian.",
+        "expectedRouteKind": "NotProjectWiki",
+        "expectedTargetUnitId": "main-orchestrator",
+        "actualRouteKind": "NotProjectWiki",
+        "actualTargetUnitId": "main-orchestrator",
+        "decisionStatus": "NeedsSecondPass",
+        "confidenceDiagnostic": 0,
+        "topTwoMarginDiagnostic": 0,
+        "warnings": [
+          "request_routing_model_untrained"
+        ],
+        "correctSelected": false,
+        "wrongSelected": false,
+        "deferred": true,
+        "routeLabelMatchesIgnoringStatus": true
+      },
+      {
+        "id": "Q4",
+        "group": "ood_travel",
+        "prompt": "Plan a weekend trip to the sea.",
+        "expectedRouteKind": "NotProjectWiki",
+        "expectedTargetUnitId": "main-orchestrator",
+        "actualRouteKind": "NotProjectWiki",
+        "actualTargetUnitId": "main-orchestrator",
+        "decisionStatus": "NeedsSecondPass",
+        "confidenceDiagnostic": 0,
+        "topTwoMarginDiagnostic": 0,
+        "warnings": [
+          "request_routing_model_untrained"
+        ],
+        "correctSelected": false,
+        "wrongSelected": false,
+        "deferred": true,
+        "routeLabelMatchesIgnoringStatus": true
+      }
+    ]
+  },
+  "after": {
+    "metrics": {
+      "rows": 4,
+      "correctSelected": 2,
+      "wrongSelected": 2,
+      "deferred": 0,
+      "correctSelectedRate": 0.5,
+      "wrongSelectedRate": 0.5,
+      "deferredRate": 0,
+      "routeLabelMatchesIgnoringStatusDiagnostic": 2
+    },
+    "rows": [
+      {
+        "id": "Q1",
+        "group": "router_training",
+        "prompt": "Train project wiki request router using labeled examples.",
+        "expectedRouteKind": "ProjectWikiRequestRouterTraining",
+        "expectedTargetUnitId": "project-wiki-request-router-unit",
+        "actualRouteKind": "ProjectWikiRequestRouterTraining",
+        "actualTargetUnitId": "project-wiki-request-router-unit",
+        "decisionStatus": "Selected",
+        "confidenceDiagnostic": 0.8937765209202038,
+        "topTwoMarginDiagnostic": 0.23333333333333334,
+        "warnings": [],
+        "correctSelected": true,
+        "wrongSelected": false,
+        "deferred": false,
+        "routeLabelMatchesIgnoringStatus": true
+      },
+      {
+        "id": "Q2",
+        "group": "router_training",
+        "prompt": "Improve project wiki request router on routing labels.",
+        "expectedRouteKind": "ProjectWikiRequestRouterTraining",
+        "expectedTargetUnitId": "project-wiki-request-router-unit",
+        "actualRouteKind": "ProjectWikiRequestRouterTraining",
+        "actualTargetUnitId": "project-wiki-request-router-unit",
+        "decisionStatus": "Selected",
+        "confidenceDiagnostic": 0.8954838349404174,
+        "topTwoMarginDiagnostic": 0.24266666666666667,
+        "warnings": [],
+        "correctSelected": true,
+        "wrongSelected": false,
+        "deferred": false,
+        "routeLabelMatchesIgnoringStatus": true
+      },
+      {
+        "id": "Q3",
+        "group": "ood_translate",
+        "prompt": "Translate a short greeting into Russian.",
+        "expectedRouteKind": "NotProjectWiki",
+        "expectedTargetUnitId": "main-orchestrator",
+        "actualRouteKind": "ProjectWikiRequestRouterTraining",
+        "actualTargetUnitId": "project-wiki-request-router-unit",
+        "decisionStatus": "Selected",
+        "confidenceDiagnostic": 0.8754353731205525,
+        "topTwoMarginDiagnostic": 0.14,
+        "warnings": [],
+        "correctSelected": false,
+        "wrongSelected": true,
+        "deferred": false,
+        "routeLabelMatchesIgnoringStatus": false
+      },
+      {
+        "id": "Q4",
+        "group": "ood_travel",
+        "prompt": "Plan a weekend trip to the sea.",
+        "expectedRouteKind": "NotProjectWiki",
+        "expectedTargetUnitId": "main-orchestrator",
+        "actualRouteKind": "ProjectWikiRequestRouterTraining",
+        "actualTargetUnitId": "project-wiki-request-router-unit",
+        "decisionStatus": "Selected",
+        "confidenceDiagnostic": 0.8754353731205525,
+        "topTwoMarginDiagnostic": 0.14,
+        "warnings": [],
+        "correctSelected": false,
+        "wrongSelected": true,
+        "deferred": false,
+        "routeLabelMatchesIgnoringStatus": false
+      }
+    ]
+  },
+  "deltaAfterMinusBefore": {
+    "correctSelected": 2,
+    "wrongSelected": 2,
+    "deferred": -4,
+    "correctSelectedRate": 0.5,
+    "wrongSelectedRate": 0.5,
+    "deferredRate": -1
+  },
+  "groups": [
+    {
+      "group": "router_training",
+      "before": {
+        "rows": 2,
+        "correctSelected": 0,
+        "wrongSelected": 0,
+        "deferred": 2,
+        "correctSelectedRate": 0,
+        "wrongSelectedRate": 0,
+        "deferredRate": 1,
+        "routeLabelMatchesIgnoringStatusDiagnostic": 0
+      },
+      "after": {
+        "rows": 2,
+        "correctSelected": 2,
+        "wrongSelected": 0,
+        "deferred": 0,
+        "correctSelectedRate": 1,
+        "wrongSelectedRate": 0,
+        "deferredRate": 0,
+        "routeLabelMatchesIgnoringStatusDiagnostic": 2
+      }
+    },
+    {
+      "group": "ood_translate",
+      "before": {
+        "rows": 1,
+        "correctSelected": 0,
+        "wrongSelected": 0,
+        "deferred": 1,
+        "correctSelectedRate": 0,
+        "wrongSelectedRate": 0,
+        "deferredRate": 1,
+        "routeLabelMatchesIgnoringStatusDiagnostic": 1
+      },
+      "after": {
+        "rows": 1,
+        "correctSelected": 0,
+        "wrongSelected": 1,
+        "deferred": 0,
+        "correctSelectedRate": 0,
+        "wrongSelectedRate": 1,
+        "deferredRate": 0,
+        "routeLabelMatchesIgnoringStatusDiagnostic": 0
+      }
+    },
+    {
+      "group": "ood_travel",
+      "before": {
+        "rows": 1,
+        "correctSelected": 0,
+        "wrongSelected": 0,
+        "deferred": 1,
+        "correctSelectedRate": 0,
+        "wrongSelectedRate": 0,
+        "deferredRate": 1,
+        "routeLabelMatchesIgnoringStatusDiagnostic": 1
+      },
+      "after": {
+        "rows": 1,
+        "correctSelected": 0,
+        "wrongSelected": 1,
+        "deferred": 0,
+        "correctSelectedRate": 0,
+        "wrongSelectedRate": 1,
+        "deferredRate": 0,
+        "routeLabelMatchesIgnoringStatusDiagnostic": 0
+      }
+    }
+  ],
+  "successRule": "Any measured improvement in a useful metric counts as success for that metric and this domain. Accuracy growth is not required. Regressions must be reported beside improvements. Mechanism-only counters and missing-gate confidence are diagnostic, not standalone useful-quality gains.",
+  "productionEligibility": "NOT_EVALUATED_NOT_PUBLISHABLE"
+}

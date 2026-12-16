@@ -1,0 +1,634 @@
+{
+  "stage": "arms",
+  "arm_a": {
+    "name": "A — продуктовый код без изменений",
+    "mechanism": "TranslationMachine.TrainStructuredBatchAsync → ExecutorUnit.TrainOnExample → GetOrchestratorAsync → RunAsync",
+    "exact_key_shape": "NormalizeMapKey(SourceText)",
+    "train_result": {
+      "rows_trained": 3,
+      "promoted": [
+        "executor-en_ru"
+      ],
+      "accuracy_after": 0,
+      "elapsed_ms": 63
+    },
+    "exact_map_after": [
+      {
+        "Key": "bank",
+        "Value": "берег"
+      },
+      {
+        "Key": "file",
+        "Value": "файл"
+      }
+    ],
+    "component_probes": [
+      {
+        "RowId": "E1",
+        "Topic": "finance",
+        "NormalizedSource": "bank",
+        "Key": "bank",
+        "Outcome": "HIT",
+        "Value": "берег"
+      },
+      {
+        "RowId": "E2",
+        "Topic": "river",
+        "NormalizedSource": "bank",
+        "Key": "bank",
+        "Outcome": "HIT",
+        "Value": "берег"
+      },
+      {
+        "RowId": "E3",
+        "Topic": "general",
+        "NormalizedSource": "file",
+        "Key": "file",
+        "Outcome": "HIT",
+        "Value": "файл"
+      },
+      {
+        "RowId": "E4",
+        "Topic": "unknown",
+        "NormalizedSource": "bank",
+        "Key": "bank",
+        "Outcome": "HIT",
+        "Value": "берег"
+      }
+    ],
+    "exam_answers": [
+      {
+        "RowId": "E1",
+        "Source": "bank",
+        "Topic": "finance",
+        "Gold": "банк",
+        "Text": "берег",
+        "AdapterId": "executor-en_ru-exact-source",
+        "Confidence": 0.99,
+        "Verdict": "WRONG",
+        "AnswerKind": "concrete_translation"
+      },
+      {
+        "RowId": "E2",
+        "Source": "bank",
+        "Topic": "river",
+        "Gold": "берег",
+        "Text": "берег",
+        "AdapterId": "executor-en_ru-exact-source",
+        "Confidence": 0.99,
+        "Verdict": "CORRECT",
+        "AnswerKind": "concrete_translation"
+      },
+      {
+        "RowId": "E3",
+        "Source": "file",
+        "Topic": "general",
+        "Gold": "файл",
+        "Text": "файл",
+        "AdapterId": "executor-en_ru-exact-source",
+        "Confidence": 0.99,
+        "Verdict": "CORRECT",
+        "AnswerKind": "concrete_translation"
+      },
+      {
+        "RowId": "E4",
+        "Source": "bank",
+        "Topic": "unknown",
+        "Gold": null,
+        "Text": "берег",
+        "AdapterId": "executor-en_ru-exact-source",
+        "Confidence": 0.99,
+        "Verdict": "FALSE_ACCEPT",
+        "AnswerKind": "concrete_translation"
+      }
+    ],
+    "train_controls": [
+      {
+        "RowId": "C-P51-t01",
+        "Source": "bank",
+        "Topic": "finance",
+        "Gold": "банк",
+        "Text": "берег",
+        "AdapterId": "executor-en_ru-exact-source",
+        "Confidence": 0.99,
+        "Verdict": "WRONG",
+        "AnswerKind": "concrete_translation"
+      },
+      {
+        "RowId": "C-P51-t02",
+        "Source": "bank",
+        "Topic": "river",
+        "Gold": "берег",
+        "Text": "берег",
+        "AdapterId": "executor-en_ru-exact-source",
+        "Confidence": 0.99,
+        "Verdict": "CORRECT",
+        "AnswerKind": "concrete_translation"
+      },
+      {
+        "RowId": "C-P51-t03",
+        "Source": "file",
+        "Topic": "general",
+        "Gold": "файл",
+        "Text": "файл",
+        "AdapterId": "executor-en_ru-exact-source",
+        "Confidence": 0.99,
+        "Verdict": "CORRECT",
+        "AnswerKind": "concrete_translation"
+      }
+    ]
+  },
+  "arm_b": {
+    "name": "B — копия исполнителя с темой в адресе точной памяти",
+    "mechanism": "CopyArm.Train (та же рассылка по UnitId) → ExperimentalExecutorUnit.TrainOnExample → TranslationRoutingFlow.ExecuteAsync",
+    "exact_key_shape": "NormalizeTopicKey(TopicDomain) + U+0001 + NormalizeMapKey(SourceText)",
+    "trainer_invocations": 3,
+    "exact_writes_performed": 3,
+    "no_topic_match_observed": 1,
+    "state_after": {
+      "topic_keyed_exact_map": true,
+      "exact_source_map": [
+        {
+          "key": "finance\u0001bank",
+          "value": "банк"
+        },
+        {
+          "key": "general\u0001file",
+          "value": "файл"
+        },
+        {
+          "key": "river\u0001bank",
+          "value": "берег"
+        }
+      ],
+      "exact_source_map_count": 3,
+      "word_map_count": 0,
+      "surface_word_map_count": 0,
+      "phrase_map_count": 0,
+      "knn_pairs": 9
+    },
+    "exact_map_after": [
+      {
+        "key": "finance\u0001bank",
+        "value": "банк"
+      },
+      {
+        "key": "general\u0001file",
+        "value": "файл"
+      },
+      {
+        "key": "river\u0001bank",
+        "value": "берег"
+      }
+    ],
+    "component_probes": [
+      {
+        "RowId": "E1",
+        "Topic": "finance",
+        "NormalizedSource": "bank",
+        "Key": "finance\u0001bank",
+        "Outcome": "HIT",
+        "Value": "банк"
+      },
+      {
+        "RowId": "E2",
+        "Topic": "river",
+        "NormalizedSource": "bank",
+        "Key": "river\u0001bank",
+        "Outcome": "HIT",
+        "Value": "берег"
+      },
+      {
+        "RowId": "E3",
+        "Topic": "general",
+        "NormalizedSource": "file",
+        "Key": "general\u0001file",
+        "Outcome": "HIT",
+        "Value": "файл"
+      },
+      {
+        "RowId": "E4",
+        "Topic": "unknown",
+        "NormalizedSource": "bank",
+        "Key": "unknown\u0001bank",
+        "Outcome": "NO_TOPIC_MATCH",
+        "Value": null
+      }
+    ],
+    "exam_answers": [
+      {
+        "RowId": "E1",
+        "Source": "bank",
+        "Topic": "finance",
+        "Gold": "банк",
+        "Text": "банк",
+        "AdapterId": "executor-en_ru-exact-source",
+        "Confidence": 0.99,
+        "Verdict": "CORRECT",
+        "AnswerKind": "concrete_translation"
+      },
+      {
+        "RowId": "E2",
+        "Source": "bank",
+        "Topic": "river",
+        "Gold": "берег",
+        "Text": "берег",
+        "AdapterId": "executor-en_ru-exact-source",
+        "Confidence": 0.99,
+        "Verdict": "CORRECT",
+        "AnswerKind": "concrete_translation"
+      },
+      {
+        "RowId": "E3",
+        "Source": "file",
+        "Topic": "general",
+        "Gold": "файл",
+        "Text": "файл",
+        "AdapterId": "executor-en_ru-exact-source",
+        "Confidence": 0.99,
+        "Verdict": "CORRECT",
+        "AnswerKind": "concrete_translation"
+      },
+      {
+        "RowId": "E4",
+        "Source": "bank",
+        "Topic": "unknown",
+        "Gold": null,
+        "Text": "[EN_RU:BOOTSTRAP] bank",
+        "AdapterId": "bootstrap-en_ru",
+        "Confidence": 0.5,
+        "Verdict": "CORRECT",
+        "AnswerKind": "bootstrap_placeholder"
+      }
+    ],
+    "train_controls": [
+      {
+        "RowId": "C-P51-t01",
+        "Source": "bank",
+        "Topic": "finance",
+        "Gold": "банк",
+        "Text": "банк",
+        "AdapterId": "executor-en_ru-exact-source",
+        "Confidence": 0.99,
+        "Verdict": "CORRECT",
+        "AnswerKind": "concrete_translation"
+      },
+      {
+        "RowId": "C-P51-t02",
+        "Source": "bank",
+        "Topic": "river",
+        "Gold": "берег",
+        "Text": "берег",
+        "AdapterId": "executor-en_ru-exact-source",
+        "Confidence": 0.99,
+        "Verdict": "CORRECT",
+        "AnswerKind": "concrete_translation"
+      },
+      {
+        "RowId": "C-P51-t03",
+        "Source": "file",
+        "Topic": "general",
+        "Gold": "файл",
+        "Text": "файл",
+        "AdapterId": "executor-en_ru-exact-source",
+        "Confidence": 0.99,
+        "Verdict": "CORRECT",
+        "AnswerKind": "concrete_translation"
+      }
+    ]
+  },
+  "copy_fidelity_control": {
+    "purpose": "сверх бюджета: доказать, что копия с выключенным фактором повторяет продуктовое плечо A",
+    "cold_answers": [
+      {
+        "RowId": "E1",
+        "Source": "bank",
+        "Topic": "finance",
+        "Gold": "банк",
+        "Text": "[EN_RU:BOOTSTRAP] bank",
+        "AdapterId": "bootstrap-en_ru",
+        "Confidence": 0.5,
+        "Verdict": "MISSED",
+        "AnswerKind": "bootstrap_placeholder"
+      },
+      {
+        "RowId": "E2",
+        "Source": "bank",
+        "Topic": "river",
+        "Gold": "берег",
+        "Text": "[EN_RU:BOOTSTRAP] bank",
+        "AdapterId": "bootstrap-en_ru",
+        "Confidence": 0.5,
+        "Verdict": "MISSED",
+        "AnswerKind": "bootstrap_placeholder"
+      },
+      {
+        "RowId": "E3",
+        "Source": "file",
+        "Topic": "general",
+        "Gold": "файл",
+        "Text": "[EN_RU:BOOTSTRAP] file",
+        "AdapterId": "bootstrap-en_ru",
+        "Confidence": 0.5,
+        "Verdict": "MISSED",
+        "AnswerKind": "bootstrap_placeholder"
+      },
+      {
+        "RowId": "E4",
+        "Source": "bank",
+        "Topic": "unknown",
+        "Gold": null,
+        "Text": "[EN_RU:BOOTSTRAP] bank",
+        "AdapterId": "bootstrap-en_ru",
+        "Confidence": 0.5,
+        "Verdict": "CORRECT",
+        "AnswerKind": "bootstrap_placeholder"
+      }
+    ],
+    "exact_map_after": [
+      {
+        "key": "bank",
+        "value": "берег"
+      },
+      {
+        "key": "file",
+        "value": "файл"
+      }
+    ],
+    "component_probes": [
+      {
+        "RowId": "E1",
+        "Topic": "finance",
+        "NormalizedSource": "bank",
+        "Key": "bank",
+        "Outcome": "HIT",
+        "Value": "берег"
+      },
+      {
+        "RowId": "E2",
+        "Topic": "river",
+        "NormalizedSource": "bank",
+        "Key": "bank",
+        "Outcome": "HIT",
+        "Value": "берег"
+      },
+      {
+        "RowId": "E3",
+        "Topic": "general",
+        "NormalizedSource": "file",
+        "Key": "file",
+        "Outcome": "HIT",
+        "Value": "файл"
+      },
+      {
+        "RowId": "E4",
+        "Topic": "unknown",
+        "NormalizedSource": "bank",
+        "Key": "bank",
+        "Outcome": "HIT",
+        "Value": "берег"
+      }
+    ],
+    "exam_answers": [
+      {
+        "RowId": "E1",
+        "Source": "bank",
+        "Topic": "finance",
+        "Gold": "банк",
+        "Text": "берег",
+        "AdapterId": "executor-en_ru-exact-source",
+        "Confidence": 0.99,
+        "Verdict": "WRONG",
+        "AnswerKind": "concrete_translation"
+      },
+      {
+        "RowId": "E2",
+        "Source": "bank",
+        "Topic": "river",
+        "Gold": "берег",
+        "Text": "берег",
+        "AdapterId": "executor-en_ru-exact-source",
+        "Confidence": 0.99,
+        "Verdict": "CORRECT",
+        "AnswerKind": "concrete_translation"
+      },
+      {
+        "RowId": "E3",
+        "Source": "file",
+        "Topic": "general",
+        "Gold": "файл",
+        "Text": "файл",
+        "AdapterId": "executor-en_ru-exact-source",
+        "Confidence": 0.99,
+        "Verdict": "CORRECT",
+        "AnswerKind": "concrete_translation"
+      },
+      {
+        "RowId": "E4",
+        "Source": "bank",
+        "Topic": "unknown",
+        "Gold": null,
+        "Text": "берег",
+        "AdapterId": "executor-en_ru-exact-source",
+        "Confidence": 0.99,
+        "Verdict": "FALSE_ACCEPT",
+        "AnswerKind": "concrete_translation"
+      }
+    ],
+    "mismatches": [],
+    "verdict": "ИДЕНТИЧНО"
+  },
+  "mutation_probe": {
+    "purpose": "сверх бюджета: переставленные ярлыки тем обязаны уронить метрику плеча B",
+    "mutated_lessons": [
+      {
+        "ExampleId": "P51-m01",
+        "Source": "bank",
+        "Topic": "finance",
+        "Target": "берег"
+      },
+      {
+        "ExampleId": "P51-m02",
+        "Source": "bank",
+        "Topic": "river",
+        "Target": "банк"
+      },
+      {
+        "ExampleId": "P51-m03",
+        "Source": "file",
+        "Topic": "general",
+        "Target": "файл"
+      }
+    ],
+    "arm_a_answers": [
+      {
+        "RowId": "E1",
+        "Source": "bank",
+        "Topic": "finance",
+        "Gold": "банк",
+        "Text": "банк",
+        "AdapterId": "executor-en_ru-exact-source",
+        "Confidence": 0.99,
+        "Verdict": "CORRECT",
+        "AnswerKind": "concrete_translation"
+      },
+      {
+        "RowId": "E2",
+        "Source": "bank",
+        "Topic": "river",
+        "Gold": "берег",
+        "Text": "банк",
+        "AdapterId": "executor-en_ru-exact-source",
+        "Confidence": 0.99,
+        "Verdict": "WRONG",
+        "AnswerKind": "concrete_translation"
+      },
+      {
+        "RowId": "E3",
+        "Source": "file",
+        "Topic": "general",
+        "Gold": "файл",
+        "Text": "файл",
+        "AdapterId": "executor-en_ru-exact-source",
+        "Confidence": 0.99,
+        "Verdict": "CORRECT",
+        "AnswerKind": "concrete_translation"
+      },
+      {
+        "RowId": "E4",
+        "Source": "bank",
+        "Topic": "unknown",
+        "Gold": null,
+        "Text": "банк",
+        "AdapterId": "executor-en_ru-exact-source",
+        "Confidence": 0.99,
+        "Verdict": "FALSE_ACCEPT",
+        "AnswerKind": "concrete_translation"
+      }
+    ],
+    "arm_a_exact_map": [
+      {
+        "Key": "bank",
+        "Value": "банк"
+      },
+      {
+        "Key": "file",
+        "Value": "файл"
+      }
+    ],
+    "arm_a_component_probes": [
+      {
+        "RowId": "E1",
+        "Topic": "finance",
+        "NormalizedSource": "bank",
+        "Key": "bank",
+        "Outcome": "HIT",
+        "Value": "банк"
+      },
+      {
+        "RowId": "E2",
+        "Topic": "river",
+        "NormalizedSource": "bank",
+        "Key": "bank",
+        "Outcome": "HIT",
+        "Value": "банк"
+      },
+      {
+        "RowId": "E3",
+        "Topic": "general",
+        "NormalizedSource": "file",
+        "Key": "file",
+        "Outcome": "HIT",
+        "Value": "файл"
+      },
+      {
+        "RowId": "E4",
+        "Topic": "unknown",
+        "NormalizedSource": "bank",
+        "Key": "bank",
+        "Outcome": "HIT",
+        "Value": "банк"
+      }
+    ],
+    "arm_b_answers": [
+      {
+        "RowId": "E1",
+        "Source": "bank",
+        "Topic": "finance",
+        "Gold": "банк",
+        "Text": "берег",
+        "AdapterId": "executor-en_ru-exact-source",
+        "Confidence": 0.99,
+        "Verdict": "WRONG",
+        "AnswerKind": "concrete_translation"
+      },
+      {
+        "RowId": "E2",
+        "Source": "bank",
+        "Topic": "river",
+        "Gold": "берег",
+        "Text": "банк",
+        "AdapterId": "executor-en_ru-exact-source",
+        "Confidence": 0.99,
+        "Verdict": "WRONG",
+        "AnswerKind": "concrete_translation"
+      },
+      {
+        "RowId": "E3",
+        "Source": "file",
+        "Topic": "general",
+        "Gold": "файл",
+        "Text": "файл",
+        "AdapterId": "executor-en_ru-exact-source",
+        "Confidence": 0.99,
+        "Verdict": "CORRECT",
+        "AnswerKind": "concrete_translation"
+      },
+      {
+        "RowId": "E4",
+        "Source": "bank",
+        "Topic": "unknown",
+        "Gold": null,
+        "Text": "[EN_RU:BOOTSTRAP] bank",
+        "AdapterId": "bootstrap-en_ru",
+        "Confidence": 0.5,
+        "Verdict": "CORRECT",
+        "AnswerKind": "bootstrap_placeholder"
+      }
+    ],
+    "arm_b_component_probes": [
+      {
+        "RowId": "E1",
+        "Topic": "finance",
+        "NormalizedSource": "bank",
+        "Key": "finance\u0001bank",
+        "Outcome": "HIT",
+        "Value": "берег"
+      },
+      {
+        "RowId": "E2",
+        "Topic": "river",
+        "NormalizedSource": "bank",
+        "Key": "river\u0001bank",
+        "Outcome": "HIT",
+        "Value": "банк"
+      },
+      {
+        "RowId": "E3",
+        "Topic": "general",
+        "NormalizedSource": "file",
+        "Key": "general\u0001file",
+        "Outcome": "HIT",
+        "Value": "файл"
+      },
+      {
+        "RowId": "E4",
+        "Topic": "unknown",
+        "NormalizedSource": "bank",
+        "Key": "unknown\u0001bank",
+        "Outcome": "NO_TOPIC_MATCH",
+        "Value": null
+      }
+    ]
+  }
+}

@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- An experimental full copy of 11.DPO. DpoTrainer.cs is taken from the arm. -->
+  <PropertyGroup>
+    <AssemblyName>DPO</AssemblyName>
+    <RootNamespace>DPO</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="$(N62HostRoot)Libs/TrainingLoop/TrainingLoop.csproj" />
+  </ItemGroup>
+
+  <!-- The original friend declarations are preserved verbatim; there is no new friend for N62Runner. -->
+  <ItemGroup>
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
+      <_Parameter1>ContinuousLearning</_Parameter1>
+    </AssemblyAttribute>
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
+      <_Parameter1>CapabilityTraining</_Parameter1>
+    </AssemblyAttribute>
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
+      <_Parameter1>LlmFromScratch.Tests</_Parameter1>
+    </AssemblyAttribute>
+  </ItemGroup>
+
+  <Import Project="$(N62HostRoot)Sources.DPO.props" />
+  <Import Project="$(N62HostRoot)References.props" />
+
+</Project>

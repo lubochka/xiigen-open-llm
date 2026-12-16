@@ -1,0 +1,71 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The isolated owner of experiment P39-PRIMARY-01, subcase P39.1,
+       the check profile D08 "Sequence of Unit/Flow actions".
+
+       What is checked by one question: can a REAL trained unit answer instead of an answer about
+       the order of actions that an oracle SUBSTITUTED, and
+       does its answer depend on what it was taught.
+
+       The trainable unit being checked is the real product nearest-neighbour
+       block `AgentInfrastructure.Logical.KnnLogicalUnit<TInput,TOutput>`
+       (the file 21.AgentInfrastructure/Logical/KnnLogicalUnit.cs). It is executed
+       FROM THE PRODUCT by a project reference; not a single line of its algorithm is copied into the
+       experiment directory, and the product code does not change. The version measured is
+       the one REPAIRED on 29 October 2026 by commit 719d7ac6ef: the memory takes
+       its own copies of the three feature lists on acceptance and gives its own
+       copies on output, while an incomplete training row is rejected before
+       the tokenizer and the neighbour index are prepared. Therefore the training set of this experiment
+       feeds all three lists non-empty.
+
+       The record of the course of the historical experiment is also taken from the product: a common
+       experimental adapter fills the real record
+       `ExperimentsV2.E51ACodeContextPipeline.Trace` (the file
+       35.ExperimentsV2/Experiments/E51ACodeContextPipeline.cs) for every
+       presentation of both arms. The historical way of filling
+       the answer by an oracle is there too: the line `var produced = best.RequiredPredicates...`
+       copies the field of the required answer instead of working it out.
+
+       Two arms on one panel of four check rows of the set U-OR:
+         A - the historical output FILLED BY AN ORACLE: the route and the steps
+             are copied from the field of the required answer and do not call the mechanism;
+         B - on the same presentation calls the REGISTERED unit
+             `ExecuteAsync` and returns its route and steps; the fields with the expected
+             answer are not passed to arm B at all.
+
+       The budget is assigned by the passport: 8 lessons and 21 queries (4 cold +
+       8 control ones on the training rows + 4 in arm A + 4 in arm B +
+       1 diagnostic one). The mandatory controls that the budget line
+       of the passport did not foresee are moved into separate groups beyond the budget and
+       are listed in the report.
+
+       This experiment does not change the product code, the product tests, the former results and other
+       experiments. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>P3901Experiment</AssemblyName>
+    <RootNamespace>P3901Experiment</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <DebugType>portable</DebugType>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)src/P3901Fixtures.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)src/P3901OutputSuppliers.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Program.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The real product projects. The trainable nearest-neighbour block is taken
+         from project 21, the record of the course of the historical experiment from project 35.
+         Nothing of them is copied. -->
+    <ProjectReference Include="C:/Projects/llm_mvp_core/21.AgentInfrastructure/AgentInfrastructure.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/35.ExperimentsV2/ExperimentsV2.csproj" />
+  </ItemGroup>
+
+</Project>

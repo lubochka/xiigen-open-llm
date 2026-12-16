@@ -1,0 +1,389 @@
+{
+  "experiment": "P52-PRIMARY-01",
+  "subcase": "P52.1",
+  "domain": "перевод, русский в английский, семья пар по времени глагола",
+  "learner": "TranslationMachine.TrainStructuredBatchAsync -> SemanticTokenizerUnit/ExecutorUnit/QualityVerifierUnit",
+  "consumer": "TranslationMachine.GetOrchestratorAsync -> RunAsync -> TranslationRoutingFlow -> TrainedTranslationAdapter",
+  "factor": "источник пометок правил: отвергнутый вариант против закреплённого списка проверенных",
+  "panel": {
+    "rows": 4,
+    "exact_metric": "полное совпадение текста ответа с правильным целевым текстом",
+    "tense_metric": "время глагола в фактическом тексте ответа: checked = прошедшее, checks = настоящее",
+    "constant_answer_ceiling_exact": 2,
+    "constant_answer_ceiling_tense": 2,
+    "constant_answer_ceiling_answer": "He checked the file"
+  },
+  "scores": {
+    "cold": {
+      "Exact": 0,
+      "Tense": 0,
+      "FalseAccepts": 0,
+      "Refusals": 4,
+      "Total": 4
+    },
+    "a": {
+      "Exact": 4,
+      "Tense": 4,
+      "FalseAccepts": 0,
+      "Refusals": 0,
+      "Total": 4
+    },
+    "b": {
+      "Exact": 4,
+      "Tense": 4,
+      "FalseAccepts": 0,
+      "Refusals": 0,
+      "Total": 4
+    },
+    "copy_off": {
+      "Exact": 4,
+      "Tense": 4,
+      "FalseAccepts": 0,
+      "Refusals": 0,
+      "Total": 4
+    },
+    "b_mutated": {
+      "Exact": 4,
+      "Tense": 4,
+      "FalseAccepts": 0,
+      "Refusals": 0,
+      "Total": 4
+    }
+  },
+  "learning": [
+    {
+      "ArmId": "A",
+      "lessons_assigned": 6,
+      "lessons_performed": 6,
+      "trained_units": 3,
+      "promoted_unit_ids": [
+        "executor-ru_en",
+        "quality-verifier",
+        "semantic-tokenizer"
+      ],
+      "structured_identities": 6,
+      "state_sha_before": "93d8eeba7d962003e3df5219c7f040e6fc8b80555bbc4cf4928401a3938c09a1",
+      "state_sha_after": "c9787ab4695af3ac65261ce61315d85fb5197eb0a2a79572b48c64fb9957fbe7",
+      "state_changed": true,
+      "knn_entries_before": 0,
+      "knn_entries_after": 6,
+      "pattern_corrections_after": 2,
+      "signature_corrections_after": 2,
+      "exact_source_entries_after": 2,
+      "verifier_marker_rules_after": 0
+    },
+    {
+      "ArmId": "B",
+      "lessons_assigned": 6,
+      "lessons_performed": 6,
+      "trained_units": 3,
+      "promoted_unit_ids": [
+        "executor-ru_en",
+        "quality-verifier",
+        "semantic-tokenizer"
+      ],
+      "structured_identities": 6,
+      "state_sha_before": "93d8eeba7d962003e3df5219c7f040e6fc8b80555bbc4cf4928401a3938c09a1",
+      "state_sha_after": "ef1914fcc944b6f687cfd0b049fbaa3eeb99319f9f3c694badb971d6c0caa83d",
+      "state_changed": true,
+      "knn_entries_before": 0,
+      "knn_entries_after": 6,
+      "pattern_corrections_after": 2,
+      "signature_corrections_after": 2,
+      "exact_source_entries_after": 2,
+      "verifier_marker_rules_after": 0
+    },
+    {
+      "ArmId": "A-COPY-OFF",
+      "lessons_assigned": 6,
+      "lessons_performed": 6,
+      "trained_units": 3,
+      "promoted_unit_ids": [
+        "executor-ru_en",
+        "quality-verifier",
+        "semantic-tokenizer"
+      ],
+      "structured_identities": 6,
+      "state_sha_before": "93d8eeba7d962003e3df5219c7f040e6fc8b80555bbc4cf4928401a3938c09a1",
+      "state_sha_after": "c9787ab4695af3ac65261ce61315d85fb5197eb0a2a79572b48c64fb9957fbe7",
+      "state_changed": true,
+      "knn_entries_before": 0,
+      "knn_entries_after": 6,
+      "pattern_corrections_after": 2,
+      "signature_corrections_after": 2,
+      "exact_source_entries_after": 2,
+      "verifier_marker_rules_after": 0
+    },
+    {
+      "ArmId": "B-MUT",
+      "lessons_assigned": 6,
+      "lessons_performed": 6,
+      "trained_units": 3,
+      "promoted_unit_ids": [
+        "executor-ru_en",
+        "quality-verifier",
+        "semantic-tokenizer"
+      ],
+      "structured_identities": 6,
+      "state_sha_before": "93d8eeba7d962003e3df5219c7f040e6fc8b80555bbc4cf4928401a3938c09a1",
+      "state_sha_after": "c9787ab4695af3ac65261ce61315d85fb5197eb0a2a79572b48c64fb9957fbe7",
+      "state_changed": true,
+      "knn_entries_before": 0,
+      "knn_entries_after": 6,
+      "pattern_corrections_after": 2,
+      "signature_corrections_after": 2,
+      "exact_source_entries_after": 2,
+      "verifier_marker_rules_after": 0
+    }
+  ],
+  "address": {
+    "base_tokenization_separates_tense": false,
+    "train_signature_a": [
+      {
+        "ExampleId": "P52-t01:executor",
+        "SemanticSignature": "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PRESENT"
+      },
+      {
+        "ExampleId": "P52-t02:executor",
+        "SemanticSignature": "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PAST"
+      }
+    ],
+    "train_signature_b": [
+      {
+        "ExampleId": "P52-t01:executor",
+        "SemanticSignature": "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PAST"
+      },
+      {
+        "ExampleId": "P52-t02:executor",
+        "SemanticSignature": "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC|RULE:TENSE_PRESENT"
+      }
+    ],
+    "address_label_correct_a": 0,
+    "address_label_correct_b": 2,
+    "address_label_correct_b_mutated": 0,
+    "full_signature_reachable_a": 0,
+    "full_signature_reachable_b": 0,
+    "probes_a": [
+      {
+        "RowId": "e1",
+        "QuerySignature": "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC",
+        "QueryPrefixSignature": "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC",
+        "QueryStructureSignature": "SOV|PRON|VERB|VERB|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC",
+        "FullSignatureBucketHit": false,
+        "FullSignatureTargets": [],
+        "PrefixBucketHit": true,
+        "PrefixTargets": [
+          "He checked the file",
+          "He checks the file"
+        ],
+        "StructureBucketHit": true,
+        "StructureTargets": [
+          "He checked the file",
+          "He checks the file"
+        ],
+        "PatternCorrectionHit": false
+      },
+      {
+        "RowId": "e2",
+        "QuerySignature": "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC",
+        "QueryPrefixSignature": "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC",
+        "QueryStructureSignature": "SOV|PRON|VERB|VERB|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC",
+        "FullSignatureBucketHit": false,
+        "FullSignatureTargets": [],
+        "PrefixBucketHit": true,
+        "PrefixTargets": [
+          "He checked the file",
+          "He checks the file"
+        ],
+        "StructureBucketHit": true,
+        "StructureTargets": [
+          "He checked the file",
+          "He checks the file"
+        ],
+        "PatternCorrectionHit": false
+      },
+      {
+        "RowId": "e3",
+        "QuerySignature": "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC",
+        "QueryPrefixSignature": "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC",
+        "QueryStructureSignature": "SOV|PRON|VERB|VERB|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC",
+        "FullSignatureBucketHit": false,
+        "FullSignatureTargets": [],
+        "PrefixBucketHit": true,
+        "PrefixTargets": [
+          "He checked the file",
+          "He checks the file"
+        ],
+        "StructureBucketHit": true,
+        "StructureTargets": [
+          "He checked the file",
+          "He checks the file"
+        ],
+        "PatternCorrectionHit": false
+      },
+      {
+        "RowId": "e4",
+        "QuerySignature": "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST",
+        "QueryPrefixSignature": "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST",
+        "QueryStructureSignature": "SOV|PRON|VERB|VERB|RU:SUBJECT:MASC|RU:TENSE:PAST",
+        "FullSignatureBucketHit": false,
+        "FullSignatureTargets": [],
+        "PrefixBucketHit": false,
+        "PrefixTargets": [],
+        "StructureBucketHit": false,
+        "StructureTargets": [],
+        "PatternCorrectionHit": false
+      }
+    ],
+    "probes_b": [
+      {
+        "RowId": "e1",
+        "QuerySignature": "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC",
+        "QueryPrefixSignature": "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC",
+        "QueryStructureSignature": "SOV|PRON|VERB|VERB|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC",
+        "FullSignatureBucketHit": false,
+        "FullSignatureTargets": [],
+        "PrefixBucketHit": true,
+        "PrefixTargets": [
+          "He checked the file",
+          "He checks the file"
+        ],
+        "StructureBucketHit": true,
+        "StructureTargets": [
+          "He checked the file",
+          "He checks the file"
+        ],
+        "PatternCorrectionHit": false
+      },
+      {
+        "RowId": "e2",
+        "QuerySignature": "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC",
+        "QueryPrefixSignature": "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC",
+        "QueryStructureSignature": "SOV|PRON|VERB|VERB|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC",
+        "FullSignatureBucketHit": false,
+        "FullSignatureTargets": [],
+        "PrefixBucketHit": true,
+        "PrefixTargets": [
+          "He checked the file",
+          "He checks the file"
+        ],
+        "StructureBucketHit": true,
+        "StructureTargets": [
+          "He checked the file",
+          "He checks the file"
+        ],
+        "PatternCorrectionHit": false
+      },
+      {
+        "RowId": "e3",
+        "QuerySignature": "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC",
+        "QueryPrefixSignature": "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC",
+        "QueryStructureSignature": "SOV|PRON|VERB|VERB|RU:SUBJECT:MASC|RU:TENSE:PAST|RU:VERB_GENDER:MASC|RU:AGREEMENT:SUBJECT_MASC_PAST_MASC",
+        "FullSignatureBucketHit": false,
+        "FullSignatureTargets": [],
+        "PrefixBucketHit": true,
+        "PrefixTargets": [
+          "He checked the file",
+          "He checks the file"
+        ],
+        "StructureBucketHit": true,
+        "StructureTargets": [
+          "He checked the file",
+          "He checks the file"
+        ],
+        "PatternCorrectionHit": false
+      },
+      {
+        "RowId": "e4",
+        "QuerySignature": "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST",
+        "QueryPrefixSignature": "SOV|RU:SUBJECT:MASC|RU:TENSE:PAST",
+        "QueryStructureSignature": "SOV|PRON|VERB|VERB|RU:SUBJECT:MASC|RU:TENSE:PAST",
+        "FullSignatureBucketHit": false,
+        "FullSignatureTargets": [],
+        "PrefixBucketHit": false,
+        "PrefixTargets": [],
+        "StructureBucketHit": false,
+        "StructureTargets": [],
+        "PatternCorrectionHit": false
+      }
+    ]
+  },
+  "contrast": {
+    "answers_differ_between_arms": false,
+    "stored_address_differs_between_arms": true,
+    "verdict": "NO_CONTRAST_ON_ANSWERS_ADDRESS_DIFFERS"
+  },
+  "copy_fidelity": {
+    "batch_identical": true,
+    "answer_mismatches": [],
+    "state_identical": true
+  },
+  "mutation_sensitivity": {
+    "description": "переставленные проверенные пометки: сильнейшая возможная подмена фактора",
+    "mutation_batch_equals_product_arm": true,
+    "exact_before": 4,
+    "exact_after": 4,
+    "tense_before": 4,
+    "tense_after": 4,
+    "address_label_before": 2,
+    "address_label_after": 0,
+    "dropped_on_answers": false,
+    "dropped_on_address": true
+  },
+  "resources": [
+    {
+      "ArmId": "COLD",
+      "train_ms": 0,
+      "answer_ms": 661,
+      "allocated_bytes": 640056
+    },
+    {
+      "ArmId": "A",
+      "train_ms": 213,
+      "answer_ms": 5,
+      "allocated_bytes": 581664
+    },
+    {
+      "ArmId": "B",
+      "train_ms": 64,
+      "answer_ms": 2,
+      "allocated_bytes": 502552
+    },
+    {
+      "ArmId": "A-COPY-OFF",
+      "train_ms": 14,
+      "answer_ms": 0,
+      "allocated_bytes": 503320
+    },
+    {
+      "ArmId": "B-MUT",
+      "train_ms": 18,
+      "answer_ms": 0,
+      "allocated_bytes": 501872
+    }
+  ],
+  "process": {
+    "total_ms": 3631,
+    "peak_working_set_bytes": 50237440,
+    "gc_total_memory_bytes": 3173944
+  },
+  "budget": {
+    "card_unit_lessons": 12,
+    "actual_unit_lessons_in_budget": 12,
+    "card_flow_calls": 12,
+    "actual_flow_calls_in_budget": 12,
+    "card_tokenize_readbacks": 4,
+    "actual_tokenize_readbacks_in_budget": 4,
+    "over_budget_unit_lessons": 12,
+    "over_budget_flow_calls": 8,
+    "over_budget_tokenize_readbacks": 4,
+    "over_budget_base_tokenizer_reads": 6,
+    "over_budget_address_probes": 16,
+    "over_budget_reason": "четыре отдельно объявленных добавления: (1) контроль верности копии — плечо на копии с выключенным фактором, без него разницу A/B нельзя приписать одному источнику; (2) проверка чувствительности к подмене — прямо предписана нарядом исполнителя; (3) чтения базового разборщика до обучения — карточка требует предъявить фактические подписи учебных строк; (4) адресные пробы — карточка требует показать, достигнут ли изменённый адрес обычным запросом"
+  },
+  "problems": [
+    "адресный путь не достигнут ни одной строкой экзамена ни в одном плече: адрес учебной ячейки, в который дописана пометка правила, обычным запросом не читается",
+    "проверка чувствительности не уронила метрику плеча B: точные ответы 4->4, время 4->4; адресная метка упала 2->0, но на ответах это не сказалось"
+  ],
+  "exit_code": 9
+}

@@ -1,0 +1,62 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The isolated owner of experiment P81-PRIMARY-01, subcase P81.1,
+       the check profile D01 (documentation: the sign of a C# result).
+
+       The human statement. A trained model answers with one sign, "+" or
+       "-", to a query of the form "C# result sign: 9-4 =". The experiment measures whether
+       the sign of the preference depends on the query itself or is determined only by the text
+       of the answer. For every query the value is taken
+         d(query) = the logarithm of the probability of "+" minus the logarithm of the probability of "-",
+       and the contrast is computed
+         C = d(the first lesson) − d(the second lesson).
+
+       One factor: THE BYTES OF THE QUERY. The reading code of both arms is one and the same:
+         arm A - the query "C# result sign: 9-4 =" (the first lesson, the reference "+");
+         arm B - the query "C# result sign: 4-9 =" (the second lesson, the reference "-").
+       Everything else is bitwise the same: one state after the training,
+       the same candidates "+"/"-", one and the same normalisation, one seed
+       of the output, the training switched off.
+
+       There is NO copy of the product algorithm here. The real product
+       entry points read:
+         03.TransformerModel/LlmModel.cs::Forward - inside both reading points;
+         11.DPO/DpoTrainer.cs::EvaluateAverageNextTokenLogProbability —
+           the conditional logarithm of the probability of a candidate at the given query;
+         09.Inference/TextGenerator.cs::GenerateWithFirstDecision - the same
+           GenerateCore as in GenerateDetailed, with a capture of the logits of the same
+           only pre-filling pass;
+         04.TrainingLoop/Trainer.cs::TrainSupervisedNextTokenStep - the training step.
+
+       The product code, the product tests and former results are not changed. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>P8101Experiment</AssemblyName>
+    <RootNamespace>P8101Experiment</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)Program.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The real product projects that are executed in this experiment.
+         No bridge to closed entries is needed: the text generator, the conditional
+         scoring of a candidate, the training step and both points of reading the model are declared
+         open. -->
+    <ProjectReference Include="C:/Projects/llm_mvp_core/00.TensorCore/TensorCore.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/01.Tokenizer/Tokenizer.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/03.TransformerModel/TransformerModel.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/04.TrainingLoop/TrainingLoop.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/09.Inference/Inference.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/10.LoRA/LoRA.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/11.DPO/DPO.csproj" />
+  </ItemGroup>
+
+</Project>

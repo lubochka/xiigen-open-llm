@@ -1,0 +1,81 @@
+{
+  "schema": "P11601-data-v1",
+  "vocabulary_is_local_codec_not_product_enum": true,
+  "vocabulary": {
+    "0": "NULL_CHECK (проверка на пустую ссылку)",
+    "1": "RETURN (выход из метода)",
+    "2": "LOAD (чтение данных)",
+    "3": "SAVE (запись данных)",
+    "4": "CALL (вызов)",
+    "5": "AWAIT (ожидание)"
+  },
+  "fixed_file_order": [
+    "f1",
+    "f2",
+    "f3",
+    "f4"
+  ],
+  "files": [
+    {
+      "project": "A",
+      "file": "f1",
+      "tokens": [
+        0,
+        1,
+        0,
+        1
+      ],
+      "content_sha256": "5b4415d7f76d878bd3f75318f9a44c7f2bac69f1807a72add77f1fa424aa28bd",
+      "file_local_pairs": 3
+    },
+    {
+      "project": "A",
+      "file": "f2",
+      "tokens": [
+        2,
+        3,
+        2,
+        3
+      ],
+      "content_sha256": "aae27dff1b1595196df86cae43230aaeb9067d104a3287152a193f8019d0c5bd",
+      "file_local_pairs": 3
+    },
+    {
+      "project": "B",
+      "file": "f3",
+      "tokens": [
+        0,
+        3,
+        0,
+        3
+      ],
+      "content_sha256": "0e9030e0964e17ea34f5c5bf813fed1f54aae5d32dbc131f2a5965fbe21761cb",
+      "file_local_pairs": 3
+    },
+    {
+      "project": "B",
+      "file": "f4",
+      "tokens": [
+        4,
+        5,
+        4,
+        5
+      ],
+      "content_sha256": "861c8894869ef91d6c0fdc05fbaf906caf733d399aa6122b878b88006a279e44",
+      "file_local_pairs": 3
+    }
+  ],
+  "exam_source_disjoint_files": [
+    "t1/A:[0,1]",
+    "t2/A:[2,3]",
+    "t3/B:[0,3]",
+    "t4/B:[4,5]"
+  ],
+  "exam_gold_queries": [
+    "(A,0)→1",
+    "(A,2)→3",
+    "(B,0)→3",
+    "(B,4)→5"
+  ],
+  "conditioning_note": "обучаемая единица — счётная память по ОДНОМУ текущему предикату, без условия на проект; поэтому предикат 0 имеет два законных учебных ответа (1 в проекте A и 3 в проекте B) и оба экзаменационных вопроса по предикату 0 одновременно выполнены быть не могут — это намеренный конфликт набора данных"
+}

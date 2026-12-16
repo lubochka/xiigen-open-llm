@@ -1,0 +1,138 @@
+{
+  "familyId": "h512-dt-joint",
+  "stage": "SHARED_LEARNED_START_PRODUCER",
+  "producerCard": "C:/Projects/llm_mvp_core/docs/plans/replanning-possible-diffs/experimets/cards/E-SFT-RESPONSE-MASK.md",
+  "learning_qualified": true,
+  "completed_updates": 1000,
+  "failure_reason": null,
+  "acquired_ids": [
+    "D-T1",
+    "D-T2"
+  ],
+  "exact_by_id_W0": [
+    {
+      "id": "D-T1",
+      "exact": false
+    },
+    {
+      "id": "D-T2",
+      "exact": false
+    }
+  ],
+  "exact_by_id_S0": [
+    {
+      "id": "D-T1",
+      "exact": true
+    },
+    {
+      "id": "D-T2",
+      "exact": true
+    }
+  ],
+  "panel": {
+    "W0": [
+      {
+        "id": "D-T1",
+        "score": {
+          "ResponseTargets": 33,
+          "CorrectTargets": 1,
+          "ResponseExact": false,
+          "MeanNll": 7.2080827,
+          "MeanGoldRank": 295
+        }
+      },
+      {
+        "id": "D-T2",
+        "score": {
+          "ResponseTargets": 33,
+          "CorrectTargets": 0,
+          "ResponseExact": false,
+          "MeanNll": 7.468654,
+          "MeanGoldRank": 312.8484848484849
+        }
+      }
+    ],
+    "S0": [
+      {
+        "id": "D-T1",
+        "score": {
+          "ResponseTargets": 33,
+          "CorrectTargets": 33,
+          "ResponseExact": true,
+          "MeanNll": 0.00015603148,
+          "MeanGoldRank": 1
+        }
+      },
+      {
+        "id": "D-T2",
+        "score": {
+          "ResponseTargets": 33,
+          "CorrectTargets": 33,
+          "ResponseExact": true,
+          "MeanNll": 0.00016043046,
+          "MeanGoldRank": 1
+        }
+      }
+    ]
+  },
+  "carrier": {
+    "rule": "joint tokenizer.Encode(Prompt \u002B LF \u002B Chosen); inputs ids[0..T-2], targets ids[1..T-1]",
+    "rows": [
+      {
+        "id": "D-T1",
+        "tokens": 125,
+        "promptBytes": 147,
+        "boundary": 148,
+        "responseTargets": 33
+      },
+      {
+        "id": "D-T2",
+        "tokens": 125,
+        "promptBytes": 147,
+        "boundary": 148,
+        "responseTargets": 33
+      }
+    ]
+  },
+  "supervisedLoss": {
+    "first": 7.412171,
+    "last": 0.0060946913
+  },
+  "costs": {
+    "wallMs": 1707817.2421,
+    "allocatedBytes": 581517444496,
+    "commonReadoutForwards": 4,
+    "updates": 1000,
+    "peakWorkingSetBytes": 1113636864
+  },
+  "policyOrigin": "SFT-derived policy from the pinned W0 root; not a canonical DPO parent manifest",
+  "origin": {
+    "manifestSha256": "c5f4f7da80f427b8e9aac1dabded5849f0cbc6cb444b99d2bf7daac44ec0246d",
+    "weightsSha256": "a65887cc9d97c793d00e77632013adeba5e2d36efd7e6cebe7e49ba8a9b37911"
+  },
+  "rng": {
+    "topologySha256": "f220de4520adbec3ddb8c23eabb0d485f6bb052f0c0dc9a50a8a5d9c3448cbfb",
+    "loraConfigurationSha256": "4df9bab2d5115d8368c3f36fdf6c4f31ba8ed43bb65200c41a5c563795d02c35",
+    "preparationStep": 1000
+  },
+  "optimizerStep": 1000,
+  "writeOutcomes": [
+    {
+      "file": "S0.weights.bin",
+      "outcome": "WRITTEN"
+    },
+    {
+      "file": "S0.optimizer.bin",
+      "outcome": "WRITTEN"
+    },
+    {
+      "file": "S0.rng.json",
+      "outcome": "WRITTEN"
+    },
+    {
+      "file": "preparation.json",
+      "outcome": "WRITTEN"
+    }
+  ],
+  "limitation": "Narrow whole-response memorisation of two pinned rows; not a general rule, not a held-out result."
+}

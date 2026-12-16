@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The owner of the hundred and eighth experiment (address P108-PRIMARY-01). It references
+       the REAL product project of the trainable infrastructure: both arms must
+       call one and the same native method of reading the trained memory. There is no copy
+       of the product parsing of predicate identifications and of building the vector here. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>P10801Experiment</AssemblyName>
+    <RootNamespace>P10801</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <!-- The experiment owner is built separately and is not part of the common solution list. -->
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The trainable nearest-neighbour unit lives in project 21; the vocabulary
+         of word pieces (01) and the neighbour index (06) come through it. -->
+    <ProjectReference Include="..\..\..\21.AgentInfrastructure\AgentInfrastructure.csproj" />
+  </ItemGroup>
+
+</Project>

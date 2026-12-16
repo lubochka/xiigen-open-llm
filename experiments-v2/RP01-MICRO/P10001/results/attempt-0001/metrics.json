@@ -1,0 +1,120 @@
+{
+  "stage": "показатели",
+  "domain": "язык программирования: знак результата целочисленной разности в C#",
+  "mechanism": "отбор ровно K кандидатов перед случайным выбором следующего токена",
+  "scored": [
+    {
+      "metric": "предметная точность всей панели после обучения",
+      "unit": "верных из 4",
+      "value": 0.5,
+      "degeneracy_threshold": 0.5,
+      "trivial_rule": "всегда отвечать плюс",
+      "trivial_rule_result": 0.5,
+      "metric_degenerate": true,
+      "note": "эталоны: плюс, минус, плюс, минус"
+    },
+    {
+      "metric": "точность на обобщении после обучения",
+      "unit": "верных из 2",
+      "value": 0.5,
+      "degeneracy_threshold": 0.5,
+      "trivial_rule": "всегда отвечать плюс",
+      "trivial_rule_result": 0.5,
+      "metric_degenerate": true,
+      "note": "строки 8-3 и 3-8 моделью не виделись"
+    },
+    {
+      "metric": "удержание выученного после обучения",
+      "unit": "верных из 2",
+      "value": 0.5,
+      "degeneracy_threshold": 0.5,
+      "trivial_rule": "всегда отвечать плюс",
+      "trivial_rule_result": 0.5,
+      "metric_degenerate": true,
+      "note": "учебные строки 9-4 и 4-9"
+    },
+    {
+      "metric": "обнаружение равных весов на панели",
+      "unit": "строк из 4",
+      "value": 0,
+      "degeneracy_threshold": 1,
+      "trivial_rule": "всегда отвечать «равных нет»",
+      "trivial_rule_result": 1,
+      "metric_degenerate": true,
+      "note": "показатель вырожден, если равенств в настоящих весах нет"
+    }
+  ],
+  "support_cardinality": {
+    "equal_weights_A": 4,
+    "equal_weights_B": 2,
+    "unique_weights_A": 2,
+    "unique_weights_B": 2,
+    "real_panel_A": [
+      2,
+      2,
+      2,
+      2
+    ]
+  },
+  "id_bias": {
+    "admissions_per_token_id_A": [
+      35,
+      35,
+      35,
+      35,
+      35,
+      35,
+      35,
+      35
+    ],
+    "admissions_per_token_id_B": [
+      35,
+      35,
+      30,
+      22,
+      13,
+      5,
+      0,
+      0
+    ],
+    "admissions_per_token_id_repair": [
+      21,
+      15,
+      18,
+      18,
+      17,
+      18,
+      17,
+      16
+    ],
+    "distinct_ids_admitted_A": 8,
+    "distinct_ids_admitted_B": 6,
+    "distinct_ids_admitted_repair": 8
+  },
+  "sampling_cost": {
+    "arm_A_ms": 4.886,
+    "arm_B_ms": 0.3785,
+    "arm_A_allocated_bytes": 62264,
+    "arm_B_allocated_bytes": 68056,
+    "resolution_note": "четыре обращения на плечо; разница времени ниже разрешения измерителя и причинно не установлена"
+  },
+  "budget": {
+    "designed_forward": 20,
+    "actual_forward": 20,
+    "designed_sampler_calls": 24,
+    "actual_sampler_calls": 24,
+    "extra_sampler_calls_outside_budget": 14,
+    "extra_calls_note": "сверх бюджета: 2 продуктовых жадных обращения на эталонах, 4 обращения калибровки копии, 8 обращений починочного плеча и жеребьёвки оракула; ни одно не делает прямого прохода модели",
+    "real_updates": 4,
+    "optimizer_calls": 4,
+    "model_layers_total": 1,
+    "trainable_parameter_tensors": 4,
+    "trainable_weight_values": 896,
+    "unit_flow_levels": "не применяется: обучаемая единица — нейронные надстройки, уровни Unit/Flow этим опытом не затрагивались"
+  },
+  "process": {
+    "elapsed_seconds": 2.5022863,
+    "peak_working_set_bytes": 51888128,
+    "total_allocated_bytes": 55404312
+  }
+}

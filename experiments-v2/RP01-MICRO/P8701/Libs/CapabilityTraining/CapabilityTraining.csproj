@@ -1,0 +1,73 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    A local copy of the capability training for experiment 87.
+
+    WHY IT IS NEEDED AT ALL. The card requires presenting a mixed batch to
+    the ORDINARY protected entry of preference training and directly forbids
+    its own bypasses of the admission. But the trainer factory with an execution profile
+    (`DpoTrainer.CreateForProjectLora`), the capture of the parameter recipient
+    (`DpoProjectLoraRecipient.Capture`), the capture of the profile
+    (`DpoExecutionProfile.Capture`) and the interface of issuing the permission for a mutation
+    (`IDpoMutationAdmissionIssuer`) are closed and visible only to FRIENDS of the preference
+    training assembly. The friends are declared in the product itself
+    (`11.DPO/DPO.csproj`): the capability training, the continuous learning and
+    the test assembly. Therefore the bridge of the experiment is compiled EXACTLY here, inside
+    a copy with the assembly name exactly `CapabilityTraining`.
+
+    WHY EXACTLY THIS FRIEND AND NOT THE CONTINUOUS LEARNING. The capability
+    training has 14 files and 11 project references; the continuous learning has 81
+    files, and it itself references the capability training. The smaller friend is taken.
+
+    THE PROVENANCE IS ONE SOURCE. The sources are taken BY A LINK to the actual files
+    of the product; the bytes are not copied, the product files do not change. The ready
+    binary boundary (the build of 16 October) is not used at all, so
+    a split list "what is from the current sources and what is from the boundary" is not needed:
+    everything is from the current sources. A new friend assembly is NOT added to the product.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <!-- The assembly name must be exactly this one: the friendship is declared by name. -->
+    <AssemblyName>CapabilityTraining</AssemblyName>
+    <RootNamespace>CapabilityTraining</RootNamespace>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <ProductRoot>C:/Projects/llm_mvp_core</ProductRoot>
+    <HostRoot>$(ProductRoot)/experiments-v2/RP01-MICRO/P8701</HostRoot>
+    <!-- The intermediate files stay at their default, that is, in obj next to THIS
+         project file: it lies inside the experiment owner, so the build of the experiment
+         never writes into the obj of the product projects anyway. The path of the intermediate files
+         must not be reassigned inside the project file: it is read
+         earlier than the project file (error MSB3540). -->
+    <OutputPath>$(HostRoot)/libbin/CapabilityTrainingLocal/</OutputPath>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- 14 actual files of the product by a link. -->
+    <Compile Include="$(ProductRoot)/18.CapabilityTraining/**/*.cs"
+             Exclude="$(ProductRoot)/18.CapabilityTraining/bin/**/*.cs;$(ProductRoot)/18.CapabilityTraining/obj/**/*.cs" />
+    <!-- The only file of the experiment in this assembly. -->
+    <Compile Include="$(HostRoot)/src/Bridge/P8701MixedObjectiveBridge.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The references repeat the product project file of the capability training verbatim. -->
+    <ProjectReference Include="$(ProductRoot)/00.Core/Core.csproj" />
+    <ProjectReference Include="$(ProductRoot)/00.TensorCore/TensorCore.csproj" />
+    <ProjectReference Include="$(ProductRoot)/01.Tokenizer/Tokenizer.csproj" />
+    <ProjectReference Include="$(ProductRoot)/03.TransformerModel/TransformerModel.csproj" />
+    <ProjectReference Include="$(ProductRoot)/05.Embeddings/Embeddings.csproj" />
+    <ProjectReference Include="$(ProductRoot)/06.VectorSearch/VectorSearch.csproj" />
+    <ProjectReference Include="$(ProductRoot)/10.LoRA/LoRA.csproj" />
+    <ProjectReference Include="$(ProductRoot)/11.DPO/DPO.csproj" />
+    <ProjectReference Include="$(ProductRoot)/12.SemanticCompiler/SemanticCompiler.csproj" />
+    <ProjectReference Include="$(ProductRoot)/21.AgentInfrastructure/AgentInfrastructure.csproj" />
+    <ProjectReference Include="$(ProductRoot)/23.SemanticCompilerAdapter/SemanticCompilerAdapter.csproj" />
+    <!-- The bridge needs the training loop: the optimizer and the portable state. -->
+    <ProjectReference Include="$(ProductRoot)/04.TrainingLoop/TrainingLoop.csproj" />
+  </ItemGroup>
+
+</Project>

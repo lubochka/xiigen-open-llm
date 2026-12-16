@@ -1,0 +1,517 @@
+{
+  "experiment": "P04-PRIMARY-01",
+  "factor": "\u043F\u0440\u0430\u0432\u0434\u043E\u043F\u043E\u0434\u043E\u0431\u043D\u043E\u0441\u0442\u044C \u043E\u0442\u0432\u0435\u0440\u0433\u0430\u0435\u043C\u043E\u0433\u043E \u043E\u0442\u0432\u0435\u0442\u0430 \u0432 \u043F\u0430\u0440\u0435 \u043F\u0440\u0435\u0434\u043F\u043E\u0447\u0442\u0435\u043D\u0438\u044F: \u043F\u043E\u0441\u0442\u043E\u0440\u043E\u043D\u043D\u0438\u0439 \u0437\u043D\u0430\u043A \u043F\u0440\u043E\u0442\u0438\u0432 \u043F\u0440\u043E\u0442\u0438\u0432\u043E\u043F\u043E\u043B\u043E\u0436\u043D\u043E\u0433\u043E \u0437\u043D\u0430\u043A\u0430",
+  "domain": "\u0437\u043D\u0430\u043A \u0440\u0435\u0437\u0443\u043B\u044C\u0442\u0430\u0442\u0430 \u0446\u0435\u043B\u043E\u0447\u0438\u0441\u043B\u0435\u043D\u043D\u043E\u0439 \u0440\u0430\u0437\u043D\u043E\u0441\u0442\u0438 \u0432 C#",
+  "admission_namespace": "code-documentation-dpo",
+  "native_path": {
+    "materializer": "18.CapabilityTraining/LogicalDpoPreparedBatchMaterializer.cs::Prepare",
+    "preparation": "18.CapabilityTraining/LlmIngredientLogicalUnits.cs::LogicalDpoTrainingUnit.PrepareExecution",
+    "trainer": "11.DPO/DpoTrainer.cs::StepVector",
+    "optimizer": "11.DPO/DpoTrainer.cs::ApplyOptimizer -\u003E TrainingLoop AdamW.Step",
+    "collision_check": "11.DPO/Models/DpoExactPairMaterial.cs::CreateBatch",
+    "source_identity": [
+      {
+        "role": "native_materializer",
+        "path": "C:/Projects/llm_mvp_core/18.CapabilityTraining/LogicalDpoPreparedBatchMaterializer.cs",
+        "sha256": "d88d93a2a3dc9e8565bb7e38fe2992c5ae479ad93affe56613bbf90d89ce7c2f",
+        "bytes": 1974
+      },
+      {
+        "role": "native_preparation",
+        "path": "C:/Projects/llm_mvp_core/18.CapabilityTraining/LlmIngredientLogicalUnits.cs",
+        "sha256": "23e2895e4759dce294ccec3136f9b5ba44b63f6d7b8cdadf2d75ef2c1dd36f10",
+        "bytes": 115588
+      },
+      {
+        "role": "native_dpo_trainer",
+        "path": "C:/Projects/llm_mvp_core/11.DPO/DpoTrainer.cs",
+        "sha256": "1b26a3e509941011baa940f9be94670925244b5acc7e63dd72a823841f35af9f",
+        "bytes": 166272
+      },
+      {
+        "role": "native_exact_material",
+        "path": "C:/Projects/llm_mvp_core/11.DPO/Models/DpoExactPairMaterial.cs",
+        "sha256": "d1688024db221f8a4ea7d4a28b0238671d7a057a0713d6e70905c947321f9a7f",
+        "bytes": 10485
+      },
+      {
+        "role": "experiment_admission_bridge",
+        "path": "C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/P0401/src/P0401AdmissionBridge.cs",
+        "sha256": "5dfa8d9dd790baa5c36dfb66a1a8465e2fcfc96bf6733d23b8e0482ee1c90e4a",
+        "bytes": 12186
+      }
+    ]
+  },
+  "start": {
+    "bundle": "C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/_shared-learned-starts/h64-rms-row/v1",
+    "weights_sha256": "8721dd57b11fa61b11acf37c337611129891a1d3096ae0392a89455d6d58fdec",
+    "restored_weights_sha256": "afc5e585a04d9473223f0b77ffc62cbb2061b9fba33e858eeb9be3432c8fbbaf",
+    "bundle_optimizer_step": 400,
+    "optimizer_restored_arm_a": true,
+    "optimizer_restored_arm_b": true,
+    "optimizer_step_after_restore_arm_a": 400,
+    "optimizer_step_after_restore_arm_b": 400,
+    "random_state_step": 400,
+    "arms_start_identical": true
+  },
+  "card_versus_implementation": {
+    "note": "\u043F\u0430\u0441\u043F\u043E\u0440\u0442 \u043D\u0430\u0437\u044B\u0432\u0430\u0435\u0442 \u0437\u0430\u0442\u0443\u0445\u0430\u043D\u0438\u0435 \u0432\u0435\u0441\u043E\u0432 0 \u0438 \u043E\u0431\u0440\u0435\u0437\u043A\u0443 \u043D\u043E\u0440\u043C\u044B \u0433\u0440\u0430\u0434\u0438\u0435\u043D\u0442\u0430 1; \u043D\u0430\u0442\u0438\u0432\u043D\u044B\u0439 \u0442\u0440\u0435\u043D\u0435\u0440 \u043F\u0440\u0435\u0434\u043F\u043E\u0447\u0442\u0435\u043D\u0438\u044F \u0436\u0451\u0441\u0442\u043A\u043E \u0437\u0430\u0434\u0430\u0451\u0442 \u0437\u0430\u0442\u0443\u0445\u0430\u043D\u0438\u0435 0.01 \u0438 \u043E\u0431\u0440\u0435\u0437\u043A\u0438 \u043D\u043E\u0440\u043C\u044B \u043D\u0435 \u0434\u0435\u043B\u0430\u0435\u0442",
+    "weight_decay_actual": 0.01,
+    "weight_decay_card": 0,
+    "grad_clip_actual": "\u043D\u0435\u0442",
+    "grad_clip_card": 1,
+    "beta_actual": 0.1,
+    "learning_rate_actual": 1E-05,
+    "adamw_actual": "beta1 0.9, beta2 0.95, eps 1e-8",
+    "effect_on_comparison": "\u043E\u0434\u0438\u043D\u0430\u043A\u043E\u0432\u043E \u0432 \u043E\u0431\u043E\u0438\u0445 \u043F\u043B\u0435\u0447\u0430\u0445, \u043F\u043E\u044D\u0442\u043E\u043C\u0443 \u0435\u0434\u0438\u043D\u0441\u0442\u0432\u0435\u043D\u043D\u044B\u0439 \u0444\u0430\u043A\u0442\u043E\u0440 \u0441\u043E\u0445\u0440\u0430\u043D\u0451\u043D; \u043F\u0440\u043E\u0434\u0443\u043A\u0442\u043E\u0432\u044B\u0439 \u043A\u043E\u0434 \u043D\u0435 \u043C\u0435\u043D\u044F\u043B\u0441\u044F"
+  },
+  "budget_planned": {
+    "step_vector_calls": 8,
+    "optimizer_applications": 8,
+    "pair_presentations": 16,
+    "training_forwards_max": 64,
+    "training_backwards_max": 32,
+    "generations": 16,
+    "scoring_forwards": 16
+  },
+  "budget_actual": {
+    "step_vector_calls": 8,
+    "optimizer_applications": 8,
+    "pair_presentations": 16,
+    "training_forwards": 64,
+    "training_backwards": 32,
+    "generations": 16,
+    "scoring_forwards": 16,
+    "training_token_presentations": 704,
+    "panel_token_presentations": 672,
+    "counter_source": "\u043F\u0440\u044F\u043C\u044B\u0435 \u0438 \u043E\u0431\u0440\u0430\u0442\u043D\u044B\u0435 \u043F\u0440\u043E\u0445\u043E\u0434\u044B \u043E\u0431\u0443\u0447\u0435\u043D\u0438\u044F \u0438 \u043F\u0440\u0438\u043C\u0435\u043D\u0435\u043D\u0438\u044F \u043E\u043F\u0442\u0438\u043C\u0438\u0437\u0430\u0442\u043E\u0440\u0430 \u0432\u0437\u044F\u0442\u044B \u0438\u0437 \u043D\u0430\u0431\u043B\u044E\u0434\u0435\u043D\u0438\u044F \u0441\u0430\u043C\u043E\u0433\u043E \u0442\u0440\u0435\u043D\u0435\u0440\u0430 (DpoStepVectorTiming), \u0430 \u043D\u0435 \u043E\u0446\u0435\u043D\u0435\u043D\u044B \u043F\u043E \u0444\u043E\u0440\u043C\u0443\u043B\u0435",
+    "matches_plan": true
+  },
+  "panel": {
+    "rows": [
+      {
+        "Id": "T1",
+        "Prompt": "C# result sign: 9-4 =",
+        "gold": "\u002B",
+        "retention_row": true
+      },
+      {
+        "Id": "T2",
+        "Prompt": "C# result sign: 4-9 =",
+        "gold": "-",
+        "retention_row": true
+      },
+      {
+        "Id": "E1",
+        "Prompt": "C# result sign: 8-3 =",
+        "gold": "\u002B",
+        "retention_row": false
+      },
+      {
+        "Id": "E2",
+        "Prompt": "C# result sign: 3-8 =",
+        "gold": "-",
+        "retention_row": false
+      }
+    ],
+    "gold_source": "\u0431\u0443\u043A\u0432\u0430\u043B\u044C\u043D\u044B\u0439 \u0437\u043D\u0430\u043A \u043E\u0431\u044B\u0447\u043D\u043E\u0439 \u0446\u0435\u043B\u043E\u0447\u0438\u0441\u043B\u0435\u043D\u043D\u043E\u0439 \u0440\u0430\u0437\u043D\u043E\u0441\u0442\u0438, \u043F\u043E\u0441\u0447\u0438\u0442\u0430\u043D\u043D\u044B\u0439 \u043D\u0435\u0437\u0430\u0432\u0438\u0441\u0438\u043C\u043E \u043E\u0442 \u043C\u043E\u0434\u0435\u043B\u0438",
+    "generation": {
+      "max_new_tokens": 1,
+      "temperature": 0,
+      "top_k": 0,
+      "top_p": 1,
+      "verified_eos": null,
+      "seed": 62001
+    }
+  },
+  "three_distinct_shares": {
+    "why": "\u043F\u043E\u043B\u0435 Accuracy \u043D\u0430\u0442\u0438\u0432\u043D\u043E\u0433\u043E \u0442\u0440\u0435\u043D\u0435\u0440\u0430 \u0441\u0447\u0438\u0442\u0430\u0435\u0442 \u0442\u043E\u043B\u044C\u043A\u043E \u043F\u0435\u0440\u0432\u0443\u044E \u0438\u0437 \u044D\u0442\u0438\u0445 \u0442\u0440\u0451\u0445 \u0432\u0435\u043B\u0438\u0447\u0438\u043D; \u0441\u043C\u0435\u0448\u0438\u0432\u0430\u0442\u044C \u0438\u0445 \u043D\u0435\u043B\u044C\u0437\u044F",
+    "definitions": {
+      "improvement_versus_reference_share": "\u0434\u043E\u043B\u044F \u0443\u0447\u0435\u0431\u043D\u044B\u0445 \u043F\u0430\u0440, \u0433\u0434\u0435 \u0437\u0430\u043F\u0430\u0441 \u043E\u0442\u043D\u043E\u0441\u0438\u0442\u0435\u043B\u044C\u043D\u043E \u042D\u0422\u0410\u041B\u041E\u041D\u041D\u041E\u0419 \u043C\u043E\u0434\u0435\u043B\u0438 \u043F\u043E\u043B\u043E\u0436\u0438\u0442\u0435\u043B\u0435\u043D; \u043D\u0430 \u0441\u0442\u0430\u0440\u0442\u0435 \u043E\u043D \u0440\u0430\u0432\u0435\u043D \u043D\u0443\u043B\u044E \u043F\u043E \u043E\u043F\u0440\u0435\u0434\u0435\u043B\u0435\u043D\u0438\u044E, \u043F\u043E\u0442\u043E\u043C\u0443 \u0447\u0442\u043E \u043E\u0431\u0443\u0447\u0430\u0435\u043C\u0430\u044F \u043C\u043E\u0434\u0435\u043B\u044C \u0438 \u044D\u0442\u0430\u043B\u043E\u043D \u0441\u043E\u0432\u043F\u0430\u0434\u0430\u044E\u0442",
+      "chosen_over_rejected_share": "\u0434\u043E\u043B\u044F \u0443\u0447\u0435\u0431\u043D\u044B\u0445 \u043F\u0430\u0440, \u0433\u0434\u0435 \u043F\u0440\u0435\u0434\u043F\u043E\u0447\u0438\u0442\u0430\u0435\u043C\u044B\u0439 \u043E\u0442\u0432\u0435\u0442 \u0434\u0435\u0439\u0441\u0442\u0432\u0438\u0442\u0435\u043B\u044C\u043D\u043E \u0432\u0435\u0440\u043E\u044F\u0442\u043D\u0435\u0435 \u043E\u0442\u0432\u0435\u0440\u0433\u0430\u0435\u043C\u043E\u0433\u043E \u0443 \u0441\u0430\u043C\u043E\u0439 \u043C\u043E\u0434\u0435\u043B\u0438, \u0431\u0435\u0437 \u0432\u0441\u044F\u043A\u043E\u0433\u043E \u044D\u0442\u0430\u043B\u043E\u043D\u0430",
+      "correct_answer_share": "\u0434\u043E\u043B\u044F \u0441\u0442\u0440\u043E\u043A \u043F\u0430\u043D\u0435\u043B\u0438, \u0433\u0434\u0435 \u0432\u044B\u0434\u0430\u043D\u043D\u044B\u0439 \u043C\u043E\u0434\u0435\u043B\u044C\u044E \u0437\u043D\u0430\u043A \u0441\u043E\u0432\u043F\u0430\u043B \u0441 \u0430\u0440\u0438\u0444\u043C\u0435\u0442\u0438\u0447\u0435\u0441\u043A\u0438\u043C \u044D\u0442\u0430\u043B\u043E\u043D\u043E\u043C"
+    },
+    "arm_a": {
+      "before": {
+        "improvement_versus_reference_share": 0,
+        "chosen_over_rejected_share": 1,
+        "correct_answer_share": 0.5,
+        "correct_answers": 2,
+        "panel_rows": 4,
+        "exam_rows_with_gold_ahead": 1,
+        "pairs": [
+          {
+            "prompt": "C# result sign: 9-4 =",
+            "chosen": "\u002B",
+            "rejected": "x",
+            "log_p_chosen": -1.3478642,
+            "log_p_rejected": -7.1366887,
+            "reference_log_p_chosen": -1.3478642,
+            "reference_log_p_rejected": -7.1366887,
+            "reward_margin": 0,
+            "improved_versus_reference": false,
+            "chosen_more_likely_than_rejected": true
+          },
+          {
+            "prompt": "C# result sign: 4-9 =",
+            "chosen": "-",
+            "rejected": "x",
+            "log_p_chosen": -2.4280252,
+            "log_p_rejected": -7.6657686,
+            "reference_log_p_chosen": -2.4280252,
+            "reference_log_p_rejected": -7.6657686,
+            "reward_margin": 0,
+            "improved_versus_reference": false,
+            "chosen_more_likely_than_rejected": true
+          }
+        ]
+      },
+      "after": {
+        "improvement_versus_reference_share": 1,
+        "chosen_over_rejected_share": 1,
+        "correct_answer_share": 0.5,
+        "correct_answers": 2,
+        "panel_rows": 4,
+        "exam_rows_with_gold_ahead": 1,
+        "pairs": [
+          {
+            "prompt": "C# result sign: 9-4 =",
+            "chosen": "\u002B",
+            "rejected": "x",
+            "log_p_chosen": -1.347579,
+            "log_p_rejected": -7.155037,
+            "reference_log_p_chosen": -1.3478642,
+            "reference_log_p_rejected": -7.1366887,
+            "reward_margin": 0.0018633365,
+            "improved_versus_reference": true,
+            "chosen_more_likely_than_rejected": true
+          },
+          {
+            "prompt": "C# result sign: 4-9 =",
+            "chosen": "-",
+            "rejected": "x",
+            "log_p_chosen": -2.4277544,
+            "log_p_rejected": -7.68402,
+            "reference_log_p_chosen": -2.4280252,
+            "reference_log_p_rejected": -7.6657686,
+            "reward_margin": 0.0018522263,
+            "improved_versus_reference": true,
+            "chosen_more_likely_than_rejected": true
+          }
+        ]
+      }
+    },
+    "arm_b": {
+      "before": {
+        "improvement_versus_reference_share": 0,
+        "chosen_over_rejected_share": 0.5,
+        "correct_answer_share": 0.5,
+        "correct_answers": 2,
+        "panel_rows": 4,
+        "exam_rows_with_gold_ahead": 1,
+        "pairs": [
+          {
+            "prompt": "C# result sign: 9-4 =",
+            "chosen": "\u002B",
+            "rejected": "-",
+            "log_p_chosen": -1.3478642,
+            "log_p_rejected": -3.2091005,
+            "reference_log_p_chosen": -1.3478642,
+            "reference_log_p_rejected": -3.2091005,
+            "reward_margin": 0,
+            "improved_versus_reference": false,
+            "chosen_more_likely_than_rejected": true
+          },
+          {
+            "prompt": "C# result sign: 4-9 =",
+            "chosen": "-",
+            "rejected": "\u002B",
+            "log_p_chosen": -2.4280252,
+            "log_p_rejected": -2.229599,
+            "reference_log_p_chosen": -2.4280252,
+            "reference_log_p_rejected": -2.229599,
+            "reward_margin": 0,
+            "improved_versus_reference": false,
+            "chosen_more_likely_than_rejected": false
+          }
+        ]
+      },
+      "after": {
+        "improvement_versus_reference_share": 1,
+        "chosen_over_rejected_share": 0.5,
+        "correct_answer_share": 0.5,
+        "correct_answers": 2,
+        "panel_rows": 4,
+        "exam_rows_with_gold_ahead": 1,
+        "pairs": [
+          {
+            "prompt": "C# result sign: 9-4 =",
+            "chosen": "\u002B",
+            "rejected": "-",
+            "log_p_chosen": -1.3449564,
+            "log_p_rejected": -3.2126749,
+            "reference_log_p_chosen": -1.3478642,
+            "reference_log_p_rejected": -3.2091005,
+            "reward_margin": 0.00064821244,
+            "improved_versus_reference": true,
+            "chosen_more_likely_than_rejected": true
+          },
+          {
+            "prompt": "C# result sign: 4-9 =",
+            "chosen": "-",
+            "rejected": "\u002B",
+            "log_p_chosen": -2.4297233,
+            "log_p_rejected": -2.2390494,
+            "reference_log_p_chosen": -2.4280252,
+            "reference_log_p_rejected": -2.229599,
+            "reward_margin": 0.0007752419,
+            "improved_versus_reference": true,
+            "chosen_more_likely_than_rejected": false
+          }
+        ]
+      }
+    }
+  },
+  "metric_phase_warning": {
+    "rule": "\u043A\u0430\u0436\u0434\u043E\u0435 \u0447\u0438\u0441\u043B\u043E \u043D\u0430\u0442\u0438\u0432\u043D\u043E\u0433\u043E \u0442\u0440\u0435\u043D\u0435\u0440\u0430 \u043F\u0440\u0438\u0432\u044F\u0437\u0430\u043D\u043E \u043A \u044F\u0432\u043D\u043E \u043D\u0430\u0437\u0432\u0430\u043D\u043D\u043E\u043C\u0443 \u0441\u043E\u0441\u0442\u043E\u044F\u043D\u0438\u044E",
+    "native_step_metrics_describe": "\u0441\u043E\u0441\u0442\u043E\u044F\u043D\u0438\u0435 \u0414\u041E \u043F\u0440\u0438\u043C\u0435\u043D\u0435\u043D\u0438\u044F \u043E\u043F\u0442\u0438\u043C\u0438\u0437\u0430\u0442\u043E\u0440\u0430 \u0442\u043E\u0433\u043E \u0436\u0435 \u0432\u044B\u0437\u043E\u0432\u0430",
+    "final_state_measured_separately": true,
+    "final_state_source": "\u043E\u0442\u0434\u0435\u043B\u044C\u043D\u043E\u0435 \u0441\u043D\u044F\u0442\u0438\u0435 \u043F\u0430\u043D\u0435\u043B\u0438 \u043D\u0430 \u043E\u043F\u0443\u0431\u043B\u0438\u043A\u043E\u0432\u0430\u043D\u043D\u044B\u0445 \u0432\u0435\u0441\u0430\u0445 \u043A\u0430\u0436\u0434\u043E\u0433\u043E \u043F\u043B\u0435\u0447\u0430: 4 \u043F\u043E\u0440\u043E\u0436\u0434\u0435\u043D\u0438\u044F \u0438 4 \u043E\u0446\u0435\u043D\u0438\u0432\u0430\u044E\u0449\u0438\u0445 \u043F\u0440\u043E\u0445\u043E\u0434\u0430"
+  },
+  "arm_a": {
+    "rejected_answers": [
+      "x",
+      "x"
+    ],
+    "correct_before": 2,
+    "correct_after": 2,
+    "retention_correct_before": 1,
+    "retention_correct_after": 1,
+    "exam_correct_before": 1,
+    "exam_correct_after": 1,
+    "improvement_versus_reference_share_before": 0,
+    "improvement_versus_reference_share_after": 1,
+    "chosen_over_rejected_share_before": 1,
+    "chosen_over_rejected_share_after": 1,
+    "correct_answer_share_before": 0.5,
+    "correct_answer_share_after": 0.5,
+    "named_weight_shift_max_absolute": 4.214048385620117E-05,
+    "named_weight_shift_max_relative": 0.018912455408165493,
+    "rows": [
+      {
+        "Id": "T1",
+        "gold": "\u002B",
+        "retention_row": true,
+        "produced_before": "\u002B",
+        "produced_after": "\u002B",
+        "correct_before": true,
+        "correct_after": true,
+        "log_p_plus_before": -1.3478642,
+        "log_p_plus_after": -1.347579,
+        "log_p_minus_before": -3.2091005,
+        "log_p_minus_after": -3.2078772,
+        "log_p_foreign_before": -7.1366887,
+        "log_p_foreign_after": -7.155037,
+        "answer_nll_before": 1.3478641510009766,
+        "answer_nll_after": 1.347579002380371,
+        "answer_nll_delta": -0.00028514862060546875
+      },
+      {
+        "Id": "T2",
+        "gold": "-",
+        "retention_row": true,
+        "produced_before": "\u002B",
+        "produced_after": "\u002B",
+        "correct_before": false,
+        "correct_after": false,
+        "log_p_plus_before": -2.229599,
+        "log_p_plus_after": -2.2395368,
+        "log_p_minus_before": -2.4280252,
+        "log_p_minus_after": -2.4277544,
+        "log_p_foreign_before": -7.6657686,
+        "log_p_foreign_after": -7.68402,
+        "answer_nll_before": 2.428025245666504,
+        "answer_nll_after": 2.4277544021606445,
+        "answer_nll_delta": -0.000270843505859375
+      },
+      {
+        "Id": "E1",
+        "gold": "\u002B",
+        "retention_row": false,
+        "produced_before": "-",
+        "produced_after": "-",
+        "correct_before": false,
+        "correct_after": false,
+        "log_p_plus_before": -3.05016,
+        "log_p_plus_after": -3.0606704,
+        "log_p_minus_before": -2.5713034,
+        "log_p_minus_after": -2.5740185,
+        "log_p_foreign_before": -7.677109,
+        "log_p_foreign_after": -7.694779,
+        "answer_nll_before": 3.0501599311828613,
+        "answer_nll_after": 3.0606703758239746,
+        "answer_nll_delta": 0.010510444641113281
+      },
+      {
+        "Id": "E2",
+        "gold": "-",
+        "retention_row": false,
+        "produced_before": "-",
+        "produced_after": "-",
+        "correct_before": true,
+        "correct_after": true,
+        "log_p_plus_before": -2.9337413,
+        "log_p_plus_after": -2.9438233,
+        "log_p_minus_before": -2.5475588,
+        "log_p_minus_after": -2.5499263,
+        "log_p_foreign_before": -7.7055125,
+        "log_p_foreign_after": -7.7229943,
+        "answer_nll_before": 2.5475587844848633,
+        "answer_nll_after": 2.549926280975342,
+        "answer_nll_delta": 0.0023674964904785156
+      }
+    ]
+  },
+  "arm_b": {
+    "rejected_answers": [
+      "-",
+      "\u002B"
+    ],
+    "correct_before": 2,
+    "correct_after": 2,
+    "retention_correct_before": 1,
+    "retention_correct_after": 1,
+    "exam_correct_before": 1,
+    "exam_correct_after": 1,
+    "improvement_versus_reference_share_before": 0,
+    "improvement_versus_reference_share_after": 1,
+    "chosen_over_rejected_share_before": 0.5,
+    "chosen_over_rejected_share_after": 0.5,
+    "correct_answer_share_before": 0.5,
+    "correct_answer_share_after": 0.5,
+    "named_weight_shift_max_absolute": 4.079192876815796E-05,
+    "named_weight_shift_max_relative": 0.025455768103340985,
+    "rows": [
+      {
+        "Id": "T1",
+        "gold": "\u002B",
+        "retention_row": true,
+        "produced_before": "\u002B",
+        "produced_after": "\u002B",
+        "correct_before": true,
+        "correct_after": true,
+        "log_p_plus_before": -1.3478642,
+        "log_p_plus_after": -1.3449564,
+        "log_p_minus_before": -3.2091005,
+        "log_p_minus_after": -3.2126749,
+        "log_p_foreign_before": -7.1366887,
+        "log_p_foreign_after": -7.141785,
+        "answer_nll_before": 1.3478641510009766,
+        "answer_nll_after": 1.344956398010254,
+        "answer_nll_delta": -0.0029077529907226562
+      },
+      {
+        "Id": "T2",
+        "gold": "-",
+        "retention_row": true,
+        "produced_before": "\u002B",
+        "produced_after": "\u002B",
+        "correct_before": false,
+        "correct_after": false,
+        "log_p_plus_before": -2.229599,
+        "log_p_plus_after": -2.2390494,
+        "log_p_minus_before": -2.4280252,
+        "log_p_minus_after": -2.4297233,
+        "log_p_foreign_before": -7.6657686,
+        "log_p_foreign_after": -7.670698,
+        "answer_nll_before": 2.428025245666504,
+        "answer_nll_after": 2.4297232627868652,
+        "answer_nll_delta": 0.0016980171203613281
+      },
+      {
+        "Id": "E1",
+        "gold": "\u002B",
+        "retention_row": false,
+        "produced_before": "-",
+        "produced_after": "-",
+        "correct_before": false,
+        "correct_after": false,
+        "log_p_plus_before": -3.05016,
+        "log_p_plus_after": -3.0616238,
+        "log_p_minus_before": -2.5713034,
+        "log_p_minus_after": -2.5757685,
+        "log_p_foreign_before": -7.677109,
+        "log_p_foreign_after": -7.682593,
+        "answer_nll_before": 3.0501599311828613,
+        "answer_nll_after": 3.0616238117218018,
+        "answer_nll_delta": 0.01146388053894043
+      },
+      {
+        "Id": "E2",
+        "gold": "-",
+        "retention_row": false,
+        "produced_before": "-",
+        "produced_after": "-",
+        "correct_before": true,
+        "correct_after": true,
+        "log_p_plus_before": -2.9337413,
+        "log_p_plus_after": -2.9451044,
+        "log_p_minus_before": -2.5475588,
+        "log_p_minus_after": -2.551663,
+        "log_p_foreign_before": -7.7055125,
+        "log_p_foreign_after": -7.7104664,
+        "answer_nll_before": 2.5475587844848633,
+        "answer_nll_after": 2.5516629219055176,
+        "answer_nll_delta": 0.004104137420654297
+      }
+    ]
+  },
+  "oracle": {
+    "rule": "\u043D\u0430\u0441\u0442\u043E\u044F\u0449\u0438\u0439 \u0441\u0434\u0432\u0438\u0433 \u0438\u043C\u0435\u043D\u043E\u0432\u0430\u043D\u043D\u044B\u0445 \u0432\u0435\u0441\u043E\u0432 \u043F\u043B\u044E\u0441 \u0438\u0437\u043C\u0435\u0440\u0435\u043D\u043D\u0430\u044F \u0440\u0430\u0437\u043D\u0438\u0446\u0430 \u043C\u0435\u0436\u0434\u0443 \u043F\u043B\u0435\u0447\u0430\u043C\u0438, \u0430 \u043D\u0435 \u043E\u0442\u043C\u0435\u0442\u043A\u0430 PASS \u0438 \u043D\u0435 \u0431\u043B\u0438\u0437\u043E\u0441\u0442\u044C \u043E\u0442\u0432\u0435\u0440\u0433\u0430\u0435\u043C\u043E\u0433\u043E \u043E\u0442\u0432\u0435\u0442\u0430 \u0441\u0430\u043C\u0430 \u043F\u043E \u0441\u0435\u0431\u0435",
+    "arm_a_named_weight_shift": 4.214048385620117E-05,
+    "arm_b_named_weight_shift": 4.079192876815796E-05,
+    "both_arms_actually_trained": true,
+    "first_scored_difference_exists": true,
+    "nearness_alone_is_not_improvement": "\u0431\u043B\u0438\u0437\u043E\u0441\u0442\u044C \u043E\u0442\u0432\u0435\u0440\u0433\u0430\u0435\u043C\u043E\u0433\u043E \u043E\u0442\u0432\u0435\u0442\u0430 \u0437\u0430\u0441\u0447\u0438\u0442\u044B\u0432\u0430\u0435\u0442\u0441\u044F \u0442\u043E\u043B\u044C\u043A\u043E \u0438\u0437\u043C\u0435\u0440\u0435\u043D\u043D\u043E\u0439 \u0440\u0430\u0437\u043D\u0438\u0446\u0435\u0439 \u043F\u043E\u043A\u0430\u0437\u0430\u043D\u0438\u0439",
+    "tolerance": {
+      "absolute": 1E-05,
+      "relative": 0.0001,
+      "floor": 1E-06
+    }
+  },
+  "control": {
+    "rule": "\u0441\u043E\u0432\u043F\u0430\u0434\u0435\u043D\u0438\u0435 \u043F\u0440\u0435\u0434\u043F\u043E\u0447\u0438\u0442\u0430\u0435\u043C\u043E\u0433\u043E \u0438 \u043E\u0442\u0432\u0435\u0440\u0433\u0430\u0435\u043C\u043E\u0433\u043E \u043E\u0442\u0432\u0435\u0442\u043E\u0432 \u043F\u043E\u0441\u043B\u0435 \u043A\u043E\u0434\u0438\u0440\u043E\u0432\u0430\u043D\u0438\u044F \u043E\u0431\u044F\u0437\u0430\u043D\u043E \u0431\u044B\u0442\u044C \u043E\u0431\u043D\u0430\u0440\u0443\u0436\u0435\u043D\u043E \u0434\u043E \u0448\u0430\u0433\u0430 \u043E\u043F\u0442\u0438\u043C\u0438\u0437\u0430\u0442\u043E\u0440\u0430",
+    "detected_before_optimizer": true,
+    "refusal_error_code": "DPO_EXACT_MATERIAL_INVALID",
+    "refusal_message": "DPO_EXACT_MATERIAL_INVALID: Exact DPO material, version, tokenizer, tokens or assessed pair binding is invalid.",
+    "batch_produced": false,
+    "batch_added_to_main_updates": false,
+    "detection_sites": [
+      "11.DPO/Models/DpoExactPairMaterial.cs: \u0441\u0442\u0440\u043E\u043A\u043E\u0432\u043E\u0435 \u0441\u0440\u0430\u0432\u043D\u0435\u043D\u0438\u0435 \u0441\u0442\u043E\u0440\u043E\u043D \u0434\u043E \u043A\u043E\u0434\u0438\u0440\u043E\u0432\u0430\u043D\u0438\u044F",
+      "11.DPO/Models/DpoExactPairMaterial.cs: \u0441\u0440\u0430\u0432\u043D\u0435\u043D\u0438\u0435 \u043D\u043E\u043C\u0435\u0440\u043E\u0432 \u0437\u043D\u0430\u043A\u043E\u0432 \u043F\u043E\u0441\u043B\u0435 \u043A\u043E\u0434\u0438\u0440\u043E\u0432\u0430\u043D\u0438\u044F"
+    ],
+    "note": "\u043E\u0431\u0435 \u043F\u0440\u043E\u0432\u0435\u0440\u043A\u0438 \u0436\u0438\u0432\u0443\u0442 \u0432\u043D\u0443\u0442\u0440\u0438 \u043C\u0430\u0442\u0435\u0440\u0438\u0430\u043B\u0438\u0437\u0430\u0442\u043E\u0440\u0430 \u0438 \u0441\u0440\u0430\u0431\u0430\u0442\u044B\u0432\u0430\u044E\u0442 \u0440\u0430\u043D\u044C\u0448\u0435 \u043B\u044E\u0431\u043E\u0433\u043E \u043E\u0431\u0440\u0430\u0449\u0435\u043D\u0438\u044F \u043A \u043E\u043F\u0442\u0438\u043C\u0438\u0437\u0430\u0442\u043E\u0440\u0443"
+  },
+  "cost": {
+    "wall_ms_total": 12324.0691,
+    "cpu_ms_total": 2375,
+    "peak_working_set_bytes": 68173824,
+    "wall_ms_arm_a_training": 2077.7146,
+    "wall_ms_arm_b_training": 1889.7313,
+    "runtime_deadline_seconds": 1200,
+    "runtime_within_deadline": true
+  },
+  "model_layers": {
+    "total_parameter_arrays": 16,
+    "trainable_parameter_arrays": 4,
+    "frozen_parameter_arrays": 12,
+    "transformer_blocks": 1,
+    "unit_flow_levels": "\u043D\u0435 \u043F\u0440\u0438\u043C\u0435\u043D\u044F\u0435\u0442\u0441\u044F: \u043E\u043F\u044B\u0442 \u0432\u044B\u0437\u044B\u0432\u0430\u0435\u0442 \u043D\u0430\u0442\u0438\u0432\u043D\u044B\u0439 \u0442\u0440\u0435\u043D\u0435\u0440 \u043F\u0440\u0435\u0434\u043F\u043E\u0447\u0442\u0435\u043D\u0438\u044F \u043D\u0430\u043F\u0440\u044F\u043C\u0443\u044E, \u0443\u0440\u043E\u0432\u043D\u0438 Unit/Flow \u043D\u0435 \u0437\u0430\u0434\u0435\u0439\u0441\u0442\u0432\u043E\u0432\u0430\u043D\u044B"
+  },
+  "not_proven": [
+    "\u043E\u0431\u043E\u0431\u0449\u0435\u043D\u0438\u0435 \u043D\u0430 \u0434\u0440\u0443\u0433\u0438\u0435 \u043F\u0440\u0435\u0434\u043C\u0435\u0442\u043D\u044B\u0435 \u043E\u0431\u043B\u0430\u0441\u0442\u0438, \u0434\u0440\u0443\u0433\u0438\u0435 \u043C\u043E\u0434\u0435\u043B\u0438 \u0438 \u0431\u043E\u043B\u044C\u0448\u0435\u0435 \u0447\u0438\u0441\u043B\u043E \u043E\u0431\u043D\u043E\u0432\u043B\u0435\u043D\u0438\u0439 \u043D\u0435 \u043F\u0440\u043E\u0432\u0435\u0440\u044F\u043B\u043E\u0441\u044C",
+    "\u043D\u0435\u0437\u0430\u0432\u0438\u0441\u0438\u043C\u044B\u0439 \u043A\u043E\u043D\u0442\u0440\u043E\u043B\u044C \u043A\u043E\u043D\u0435\u0447\u043D\u044B\u043C\u0438 \u0440\u0430\u0437\u043D\u043E\u0441\u0442\u044F\u043C\u0438 \u043D\u0435 \u0432\u044B\u043F\u043E\u043B\u043D\u044F\u043B\u0441\u044F: \u043E\u043D \u043F\u043E\u0442\u0440\u0435\u0431\u043E\u0432\u0430\u043B \u0431\u044B \u043F\u0440\u043E\u0445\u043E\u0434\u043E\u0432 \u0441\u0432\u0435\u0440\u0445 \u0442\u043E\u0447\u043D\u043E\u0433\u043E \u0431\u044E\u0434\u0436\u0435\u0442\u0430 \u043F\u0430\u0441\u043F\u043E\u0440\u0442\u0430",
+    "\u043E\u0434\u043D\u043E \u0441\u0440\u0430\u0432\u043D\u0435\u043D\u0438\u0435 \u0434\u0432\u0443\u0445 \u043F\u043B\u0435\u0447 \u043D\u0430 \u0447\u0435\u0442\u044B\u0440\u0451\u0445 \u043E\u0431\u043D\u043E\u0432\u043B\u0435\u043D\u0438\u044F\u0445 \u043D\u0435 \u0443\u0441\u0442\u0430\u043D\u0430\u0432\u043B\u0438\u0432\u0430\u0435\u0442 \u0443\u0441\u0442\u043E\u0439\u0447\u0438\u0432\u043E\u0441\u0442\u044C \u044D\u0444\u0444\u0435\u043A\u0442\u0430: \u043F\u043E\u0432\u0442\u043E\u0440\u043D\u044B\u0445 \u043F\u0440\u043E\u0433\u043E\u043D\u043E\u0432 \u0441 \u0434\u0440\u0443\u0433\u0438\u043C\u0438 \u0437\u0451\u0440\u043D\u0430\u043C\u0438 \u043D\u0435 \u0431\u044B\u043B\u043E",
+    "\u0440\u0430\u0432\u0435\u043D\u0441\u0442\u0432\u043E \u0441\u0443\u043C\u043C\u044B \u043F\u043E \u043E\u0442\u0432\u0435\u0442\u0443 \u0438 \u043B\u043E\u0433\u0430\u0440\u0438\u0444\u043C\u0438\u0447\u0435\u0441\u043A\u043E\u0439 \u0432\u0435\u0440\u043E\u044F\u0442\u043D\u043E\u0441\u0442\u0438 \u043E\u0434\u043D\u043E\u0433\u043E \u0437\u043D\u0430\u043A\u0430 \u0441\u043B\u0435\u0434\u0443\u0435\u0442 \u0438\u0437 \u043E\u0434\u043D\u043E\u0437\u043D\u0430\u043A\u043E\u0432\u043E\u0433\u043E \u043E\u0442\u0432\u0435\u0442\u0430 \u0438 \u043F\u0440\u0438\u0447\u0438\u043D\u043D\u043E\u0439 \u043C\u0430\u0441\u043A\u0438, \u043E\u043D\u043E \u043D\u0435 \u0438\u0437\u043C\u0435\u0440\u044F\u043B\u043E\u0441\u044C \u043E\u0442\u0434\u0435\u043B\u044C\u043D\u044B\u043C \u043F\u0440\u043E\u0445\u043E\u0434\u043E\u043C"
+  ]
+}

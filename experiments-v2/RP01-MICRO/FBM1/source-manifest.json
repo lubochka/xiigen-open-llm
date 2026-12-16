@@ -1,0 +1,104 @@
+{
+  "experimentId": "FROZEN-BROADCAST-MAP-01",
+  "host": "C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/FBM1",
+  "sourcePin": "883496bca18113bf37e0afe683c75b05a0075048",
+  "measured_path": "TransformerModel.RmsNorm -> TensorCore.Core.TensorOps.MultiplyBroadcast(Tensor,Tensor,CancellationToken)",
+  "factor": {
+    "source": "00.TensorCore/Core/TensorOps.cs",
+    "method": "MultiplyBroadcast(Tensor, Tensor, CancellationToken)",
+    "A": "the backward index map is always allocated, including fully frozen calls",
+    "B": "when both sides are frozen the method returns before allocating the backward index map",
+    "unchanged": [
+      "FlatToIndices and its allocations",
+      "float arithmetic and right alignment",
+      "cancellation cadence",
+      "the gradient branch and its backward closure",
+      "the defensive copy inside the tensor constructor"
+    ]
+  },
+  "sourceClosure": {
+    "manifest": "docs/plans/replanning-possible-diffs/2026-10-20-card-reconciliation/eaed-tensor-source-closure.json",
+    "rows": 114,
+    "libraries": {
+      "TensorCore": 13,
+      "TrainingLoop": 6,
+      "DPO": 14,
+      "ContinuousLearning": 81
+    },
+    "materializedIdenticalToPin": 114,
+    "verification": "every destination was re-hashed on disk as a git blob and compared with the manifest object id"
+  },
+  "addedFiles": {
+    "src/Common/TensorCore/Core/FrozenBroadcastDiagnostics.cs": {
+      "sha256": "57e3e6cd478e9fa585d8e77fa1ba9dcbf05a5dbf358ef23e652bf01969ccc70c",
+      "semantics": "per-call observer, identical in both arms, counts reached calls and frozen-call elements"
+    },
+    "src/Common/ContinuousLearning/N62ExperimentBridge.cs": {
+      "sha256": "f4196adde604854b55486644450721c914c2c56a6f7dbb27788fc5d7549275e1",
+      "semantics": "consumer bridge: restores the shared learned start and runs one preference update per arm"
+    }
+  },
+  "armSources": {
+    "src/A/TensorOps.cs": {
+      "sha256": "313aecb7291fbe9d478d061437088d47b23a56a66649c66e928c21aa52b8e245",
+      "semantics": "pinned original plus the shared per-call observer"
+    },
+    "src/B/TensorOps.cs": {
+      "sha256": "cdf4435676f9142d3b71418e7ff801949a7add01a26bd4b89c4eaa02372d325f",
+      "semantics": "same file plus the single no-grad branch of this card"
+    },
+    "src/pinned-TensorOps.reference.cs": {
+      "sha256": "91eca0cadd00203fbb587b870a969e5292628ac80b9bc9085ba90e7b454f8877",
+      "semantics": "untouched pinned file kept for comparison"
+    }
+  },
+  "a_b_diff": [
+    "--- src/A/TensorOps.cs",
+    "+++ src/B/TensorOps.cs",
+    "@@ -170,6 +170,29 @@",
+    "         FrozenBroadcastDiagnostics.CountBroadcast(a.Shape.TotalElements, a.RequiresGrad, b.RequiresGrad);",
+    " ",
+    "         var data = new float[a.Shape.TotalElements];",
+    "+",
+    "+        // ФАКТОР ОПЫТА (только плечо B): когда обе стороны заморожены, обратное",
+    "+        // отображение индексов никто не прочитает, поэтому массив не создаётся.",
+    "+        if (!a.RequiresGrad && !b.RequiresGrad)",
+    "+        {",
+    "+            for (int flat = 0; flat < data.Length; flat++)",
+    "+            {",
+    "+                if ((flat & 4095) == 0)",
+    "+                    cancellationToken.ThrowIfCancellationRequested();",
+    "+                var indices = FlatToIndices(flat, a.Shape);",
+    "+                int bFlat = 0;",
+    "+                for (int dimension = 0; dimension < b.Shape.Rank; dimension++)",
+    "+                {",
+    "+                    int bDimension = b.Shape.Dimensions[dimension];",
+    "+                    int bIndex = bDimension == 1 ? 0 : indices[rankOffset + dimension];",
+    "+                    bFlat = bFlat * bDimension + bIndex;",
+    "+                }",
+    "+                data[flat] = a.Data[flat] * b.Data[bFlat];",
+    "+            }",
+    "+",
+    "+            return new Tensor(data, a.Shape);",
+    "+        }",
+    "+",
+    "         var mappedBIndices = new int[data.Length];",
+    "         for (int flat = 0; flat < data.Length; flat++)",
+    "         {"
+  ],
+  "fixture": {
+    "path": "experiments-v2/RP01-MICRO/FBM1/host/train.jsonl",
+    "sha256": "5b265faaa2046a49449de0f5a44423a28df65bcf79b2c5fabc55e7d6796ba1f6",
+    "origin": "C:/Users/usr01/Documents/xiigen/llm mvp/design to code session/replanning/possibleDifs/2026-10-20-learning-signal-and-cost-audit/fixtures/csharp-one-pair.jsonl",
+    "rows": 1,
+    "id": "simulation-csharp-doc-f06-008"
+  },
+  "toolchain": {
+    "dotnetSdks": [
+      "9.0.316 [C:\\Program Files\\dotnet\\sdk]",
+      "10.0.302 [C:\\Program Files\\dotnet\\sdk]"
+    ],
+    "powershell": "7.6.7|Core",
+    "powershellPath": "C:/Users/usr01/.dotnet/tools/pwsh.exe"
+  }
+}

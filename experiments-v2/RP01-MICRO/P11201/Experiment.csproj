@@ -1,0 +1,64 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The owner of the hundred and twelfth experiment (passport P112-PRIMARY-01, subcase
+       P112.1 "Split by source family", the check profile D08
+       "Sequence of Unit/Flow actions", the subject of the training is the orchestration
+       of a code change in C#).
+
+       What is checked. The exam must consist of families of material known to be
+       independent. Therefore the only factor lies in the POLICY
+       OF SPLITTING the training material and not in the training algorithm:
+         arm A - a split by separate rows: the first
+                   six rows of the shuffled set go to training, the last
+                   two go to the check set; the families g3 and g4 thereby end up both in
+                   training and in the check;
+         arm B - a split by whole families: the families g1, g2, g3 go entirely
+                   to training, the family g4 goes entirely to the check.
+       The training mechanism, its settings and the external exam (family g5) are
+       shared by the arms and unchanged.
+
+       Why the original mechanism is connected by source files and not by a reference to
+       project 21. The passport names the original address
+       21.AgentInfrastructure/Logical/KnnLogicalUnit.cs. A reference to the whole project
+       21 would pull in dozens of foreign projects that do not take part in the experiment.
+       Therefore exactly two source files of the mechanism are compiled here with THE SAME
+       BYTES through Compile Include (a narrow copy of the changed mechanism in
+       the experiment owner, contract 34). This is exactly "copying the logic": the bytes
+       of the product file do not change by a single character, and the experiment trains and
+       queries exactly them. No separate copy of the source is created on disk,
+       so there can be no divergence of a copy from the product. -->
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>P11201Experiment</AssemblyName>
+    <RootNamespace>P11201</RootNamespace>
+    <!-- The same compilation conditions as in the product project 21, otherwise
+         "the same bytes" would mean another semantics of parsing. -->
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <!-- The experiment owner is built separately and is not part of the common solution list. -->
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The result envelope, the contracts of a logical unit and its request/response:
+         00.Core/OperationResult.cs and 00.Core/LogicalContracts.cs. -->
+    <ProjectReference Include="..\..\..\00.Core\Core.csproj" />
+    <!-- The trainable vocabulary of word pieces: 01.Tokenizer/BpeTokenizer.cs. -->
+    <ProjectReference Include="..\..\..\01.Tokenizer\Tokenizer.csproj" />
+    <!-- The trainable neighbour index: 06.VectorSearch/HnswIndex.cs. -->
+    <ProjectReference Include="..\..\..\06.VectorSearch\VectorSearch.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The learning mechanism under study itself, with the same bytes. -->
+    <Compile Include="..\..\..\21.AgentInfrastructure\Logical\KnnLogicalUnit.cs"
+             Link="copied-mechanism\KnnLogicalUnit.cs" />
+    <!-- The policy of owning the answer value that its training requires. -->
+    <Compile Include="..\..\..\21.AgentInfrastructure\Logical\IKnnAnswerSnapshot.cs"
+             Link="copied-mechanism\IKnnAnswerSnapshot.cs" />
+  </ItemGroup>
+
+</Project>

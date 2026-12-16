@@ -1,0 +1,115 @@
+{
+  "experiment": "P115-PRIMARY-01",
+  "subcase": "P115.1",
+  "domain_profile": "D01",
+  "domain": "документация",
+  "execution_status": "COMPLETED",
+  "learning_validity": "VALID_FOR_NAMED_UNIT",
+  "learning_unit": "AgentInfrastructure.Logical.TransformerEmbeddingKnnLogicalUnit<string>",
+  "learning_chain": "Train записывает четыре урока в память единицы и в указатель близких векторов -> изменённое состояние -> обычный читатель ExecuteAsync отвечает из этого состояния",
+  "neural_updates": 0,
+  "neural_updates_reason": "назначено обучение памяти единицы; шаг по весам паспортом не назначен",
+  "memory_writes_fit1": 4,
+  "memory_writes_fit2": 4,
+  "state_fingerprint_v1": "4c879bba68018efbf523de417316ee7265033169bc0e79fbb6c5a3299ac3c01b",
+  "state_fingerprint_v2": "9571a635315f7c51cb754cbb6ba5984867a23bb64b69f6ee35f31c8ddba8641b",
+  "state_changed_after_correction": true,
+  "encoder_weights_sha_before": "7c3a241336a9af4f0a532dceaa96b53722a6df1a365fe6d27b1d3b42ceb86b97",
+  "encoder_weights_sha_after": "7c3a241336a9af4f0a532dceaa96b53722a6df1a365fe6d27b1d3b42ceb86b97",
+  "encoder_stayed_frozen": true,
+  "budget": {
+    "assigned_presentations": 8,
+    "actual_presentations": 8,
+    "assigned_queries": 18,
+    "actual_queries_in_budget": 18,
+    "breakdown": {
+      "cold": 4,
+      "native_s0": 4,
+      "arm_queries": 10
+    },
+    "beyond_budget_listed_separately": {
+      "arm_queries": 6,
+      "reason": "удержание трёх остальных фактов на обновлённом состоянии: паспорт требует проверить удержание сразу после вмешательства"
+    },
+    "native_train_calls": 2
+  },
+  "parity": {
+    "ScoresIdentical": true,
+    "RankingIdentical": true,
+    "TargetsIdentical": true,
+    "ConfidenceIdentical": true,
+    "WorstScoreDifference": 0,
+    "Mismatches": [],
+    "RowsCompared": 4,
+    "CandidatesCompared": 16
+  },
+  "cost": {
+    "measured_inside": "фактическая оценка кандидатов, а не холостая петля",
+    "stopwatch_resolution_nanoseconds": 100,
+    "warm_queries_each_arm": 4,
+    "tokenize_calls": {
+      "arm_recompute": 156,
+      "arm_snapshot": 4,
+      "difference": -152,
+      "times_cheaper": 39
+    },
+    "characters_scanned": {
+      "arm_recompute": 1988,
+      "arm_snapshot": 88,
+      "difference": -1900
+    },
+    "allocated_bytes": {
+      "arm_recompute": 159344,
+      "arm_snapshot": 28336,
+      "difference": -131008
+    },
+    "elapsed_milliseconds": {
+      "arm_recompute": 14.2165,
+      "arm_snapshot": 1.0302,
+      "difference": -13.1863
+    },
+    "snapshot_cold_build": {
+      "corpus_version": "v1",
+      "tokenize_calls": 4,
+      "characters_scanned": 50,
+      "elapsed_ticks": 100631,
+      "elapsed_milliseconds": 10.0631,
+      "allocated_bytes": 6800
+    },
+    "process_peak_working_set_bytes": 48275456,
+    "caution": "четыре запроса на плечо — короткое измерение; разница времени не объявляется доказанной причиной, повторные прогоны и прогрев паспортом не назначены. Точный измеритель здесь — число приведений текста к корням: оно детерминировано."
+  },
+  "invalidation": {
+    "old_target_returned_arm_recompute": false,
+    "old_target_returned_arm_snapshot": false,
+    "honest_receipt_accepted": true,
+    "control_receipt_accepted": false,
+    "control_rejected_despite_equal_document_count": true,
+    "average_length_changed_between_versions": false,
+    "document_frequency_changed_between_versions": false
+  },
+  "blind": {
+    "total": 20,
+    "correct": 10,
+    "accuracy": 0.5,
+    "degeneracy_constant": "C#",
+    "degeneracy_rows": 5,
+    "degeneracy_share": 0.25,
+    "accuracy_above_degeneracy": true
+  },
+  "hypothesis_status": "SUPPORTED_FOR_NAMED_METRIC",
+  "warnings": [],
+  "model_layers": {
+    "total": 1,
+    "trainable": 0,
+    "reason": "кодировщик заморожен"
+  },
+  "unit_flow_levels": {
+    "unit_levels": 1,
+    "flow_levels": 0,
+    "executed_depth": 1,
+    "reason": "измеряемый механизм живёт внутри одной единицы ILogicalUnit; поток в этом опыте не задействован"
+  },
+  "elapsed_seconds": 3.6623512,
+  "started_utc": "2026-11-02T21:06:32.1693099Z"
+}

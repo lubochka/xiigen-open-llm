@@ -1,0 +1,182 @@
+{
+  "learner": "MethodKnnPredictor — обучаемая память пар «текущий метод → вид следующего»",
+  "learner_state_before": {
+    "trained_pairs": 0,
+    "reachable_answers": []
+  },
+  "neural_updates": "не применяется: паспорт прямо исключает нейронные обновления и AdamW у этого механизма",
+  "optimizer_state": "не применяется по той же причине",
+  "random_number_generator": "не применяется: весь расчёт детерминирован, случайности в механизме нет",
+  "tokenizer": "родной разбор Roslyn плюс набор сокращённых видов узлов (KindBag)",
+  "methods_extracted": 11,
+  "file_local_pairs": 8,
+  "train_boundary_pairs": 6,
+  "train_boundary_methods": 8,
+  "train_pair_ids": [
+    "f0:M0->f0:M1",
+    "f1:M0->f1:M1",
+    "f1:M1->f1:M2",
+    "f1:M2->f1:M3",
+    "f1:M3->f1:M4",
+    "f2:M0->f2:M1"
+  ],
+  "exam_pair_ids": [
+    "f2:M1->f2:M2",
+    "f2:M2->f2:M3"
+  ],
+  "methods": [
+    {
+      "global_position": 0,
+      "id": "f0:M0",
+      "packed": "fn int M_0() [Ret NumericLiteral]",
+      "kind_bag": [
+        "NumericLiteral",
+        "Ret"
+      ],
+      "canonical_kind": "Mixed",
+      "inside_methods_prefix_of_arm_a": true
+    },
+    {
+      "global_position": 1,
+      "id": "f0:M1",
+      "packed": "fn void M_1() [For NumericLiteral LessThan PostIncrement Block]",
+      "kind_bag": [
+        "Block",
+        "For",
+        "LessThan",
+        "NumericLiteral",
+        "PostIncrement"
+      ],
+      "canonical_kind": "Loop",
+      "inside_methods_prefix_of_arm_a": true
+    },
+    {
+      "global_position": 2,
+      "id": "f1:M0",
+      "packed": "fn void M_0() [For NumericLiteral LessThan PostIncrement Block]",
+      "kind_bag": [
+        "Block",
+        "For",
+        "LessThan",
+        "NumericLiteral",
+        "PostIncrement"
+      ],
+      "canonical_kind": "Loop",
+      "inside_methods_prefix_of_arm_a": true
+    },
+    {
+      "global_position": 3,
+      "id": "f1:M1",
+      "packed": "fn void M_1() [For NumericLiteral LessThan PostIncrement Block]",
+      "kind_bag": [
+        "Block",
+        "For",
+        "LessThan",
+        "NumericLiteral",
+        "PostIncrement"
+      ],
+      "canonical_kind": "Loop",
+      "inside_methods_prefix_of_arm_a": true
+    },
+    {
+      "global_position": 4,
+      "id": "f1:M2",
+      "packed": "fn void M_2() [For NumericLiteral LessThan PostIncrement Block]",
+      "kind_bag": [
+        "Block",
+        "For",
+        "LessThan",
+        "NumericLiteral",
+        "PostIncrement"
+      ],
+      "canonical_kind": "Loop",
+      "inside_methods_prefix_of_arm_a": true
+    },
+    {
+      "global_position": 5,
+      "id": "f1:M3",
+      "packed": "fn void M_3() [For NumericLiteral LessThan PostIncrement Block]",
+      "kind_bag": [
+        "Block",
+        "For",
+        "LessThan",
+        "NumericLiteral",
+        "PostIncrement"
+      ],
+      "canonical_kind": "Loop",
+      "inside_methods_prefix_of_arm_a": true
+    },
+    {
+      "global_position": 6,
+      "id": "f1:M4",
+      "packed": "fn void M_4() [For NumericLiteral LessThan PostIncrement Block]",
+      "kind_bag": [
+        "Block",
+        "For",
+        "LessThan",
+        "NumericLiteral",
+        "PostIncrement"
+      ],
+      "canonical_kind": "Loop",
+      "inside_methods_prefix_of_arm_a": true
+    },
+    {
+      "global_position": 7,
+      "id": "f2:M0",
+      "packed": "fn void M_0(int) [If LessThan NumericLiteral Ret]",
+      "kind_bag": [
+        "If",
+        "LessThan",
+        "NumericLiteral",
+        "Ret"
+      ],
+      "canonical_kind": "Guard",
+      "inside_methods_prefix_of_arm_a": true
+    },
+    {
+      "global_position": 8,
+      "id": "f2:M1",
+      "packed": "fn void M_1(int) [If LessThan NumericLiteral Ret]",
+      "kind_bag": [
+        "If",
+        "LessThan",
+        "NumericLiteral",
+        "Ret"
+      ],
+      "canonical_kind": "Guard",
+      "inside_methods_prefix_of_arm_a": false
+    },
+    {
+      "global_position": 9,
+      "id": "f2:M2",
+      "packed": "fn void M_2(int) [If LessThan NumericLiteral Ret]",
+      "kind_bag": [
+        "If",
+        "LessThan",
+        "NumericLiteral",
+        "Ret"
+      ],
+      "canonical_kind": "Guard",
+      "inside_methods_prefix_of_arm_a": false
+    },
+    {
+      "global_position": 10,
+      "id": "f2:M3",
+      "packed": "fn void M_3(int) [If LessThan NumericLiteral Ret]",
+      "kind_bag": [
+        "If",
+        "LessThan",
+        "NumericLiteral",
+        "Ret"
+      ],
+      "canonical_kind": "Guard",
+      "inside_methods_prefix_of_arm_a": false
+    }
+  ],
+  "cold_exam_answers": [
+    "Mixed",
+    "Mixed"
+  ],
+  "cold_exam_accuracy": 0,
+  "cold_answer_meaning": "пустая память отвечает «Mixed» по умолчанию: это не вид Guard, поэтому оба экзаменационных вопроса до обучения неверны"
+}

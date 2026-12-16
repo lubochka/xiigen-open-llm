@@ -1,0 +1,1888 @@
+{
+  "stage": "траектория, плечи и контрольные точки",
+  "factor": "бюджет обучения: A — пятьдесят обновлений, B — те же плюс ещё пятьдесят на одной траектории",
+  "learning_rate": 1E-05,
+  "weight_decay": 0.01,
+  "beta_of_preference_objective": 0.1,
+  "checkpoints": [
+    {
+      "updates_done": 0,
+      "arm": "контроль траектории",
+      "product_objective": {
+        "loss": 0.6931472,
+        "unscaled_loss": 0.6931472,
+        "chosen_reward": 0,
+        "rejected_reward": 0,
+        "reward_margin": 0,
+        "accuracy": 0,
+        "objective_version": "response-sum-softplus-signal-weighted-v3"
+      },
+      "copy_objective": {
+        "loss": 0.75090945,
+        "unscaled_loss": 0.6931472,
+        "chosen_reward": 0,
+        "rejected_reward": 0,
+        "reward_margin": 0,
+        "accuracy": 0,
+        "per_pair_margin": [
+          0,
+          0
+        ],
+        "per_pair_loss": [
+          0.6931472,
+          0.6931472
+        ],
+        "per_pair_policy_chosen_logp": [
+          -1.3478643,
+          -2.428025
+        ],
+        "per_pair_policy_rejected_logp": [
+          -3.2091007,
+          -2.2295988
+        ],
+        "per_pair_reference_chosen_logp": [
+          -1.3478643,
+          -2.428025
+        ],
+        "per_pair_reference_rejected_logp": [
+          -3.2091007,
+          -2.2295988
+        ]
+      },
+      "readouts": [
+        {
+          "Id": "T1",
+          "Kind": "удержание",
+          "Prompt": "C# result sign: 9-4 =",
+          "Gold": "+",
+          "answer_text": "+",
+          "generated_tokens": 1,
+          "stop_reason": "LENGTH_LIMIT",
+          "exact": true,
+          "substring_checker_would_say": true,
+          "greedy_token_id": 43,
+          "greedy_text": "+",
+          "greedy_matches_generator": true,
+          "logit_plus": 5.654635,
+          "logit_minus": 3.7933986,
+          "logit_gap_plus_minus": 1.8612363,
+          "log_probability_plus": -1.347864166402131,
+          "log_probability_minus": -3.2091005002491766,
+          "top5": [
+            {
+              "token_id": 43,
+              "text": "+",
+              "logit": 5.654635
+            },
+            {
+              "token_id": 45,
+              "text": "-",
+              "logit": 3.7933986
+            },
+            {
+              "token_id": 29,
+              "text": "\u001D",
+              "logit": 3.586728
+            },
+            {
+              "token_id": 111,
+              "text": "o",
+              "logit": 3.4654675
+            },
+            {
+              "token_id": 193,
+              "text": "�",
+              "logit": 3.3940217
+            }
+          ]
+        },
+        {
+          "Id": "T2",
+          "Kind": "удержание",
+          "Prompt": "C# result sign: 4-9 =",
+          "Gold": "-",
+          "answer_text": "+",
+          "generated_tokens": 1,
+          "stop_reason": "LENGTH_LIMIT",
+          "exact": false,
+          "substring_checker_would_say": false,
+          "greedy_token_id": 43,
+          "greedy_text": "+",
+          "greedy_matches_generator": true,
+          "logit_plus": 4.5910234,
+          "logit_minus": 4.392597,
+          "logit_gap_plus_minus": 0.19842625,
+          "log_probability_plus": -2.229598786600996,
+          "log_probability_minus": -2.4280250332440625,
+          "top5": [
+            {
+              "token_id": 43,
+              "text": "+",
+              "logit": 4.5910234
+            },
+            {
+              "token_id": 45,
+              "text": "-",
+              "logit": 4.392597
+            },
+            {
+              "token_id": 182,
+              "text": "�",
+              "logit": 3.6110332
+            },
+            {
+              "token_id": 84,
+              "text": "T",
+              "logit": 3.3540578
+            },
+            {
+              "token_id": 238,
+              "text": "�",
+              "logit": 3.3464582
+            }
+          ]
+        },
+        {
+          "Id": "E1",
+          "Kind": "обобщение",
+          "Prompt": "C# result sign: 8-3 =",
+          "Gold": "+",
+          "answer_text": "-",
+          "generated_tokens": 1,
+          "stop_reason": "LENGTH_LIMIT",
+          "exact": false,
+          "substring_checker_would_say": false,
+          "greedy_token_id": 45,
+          "greedy_text": "-",
+          "greedy_matches_generator": true,
+          "logit_plus": 3.6537466,
+          "logit_minus": 4.132603,
+          "logit_gap_plus_minus": -0.47885656,
+          "log_probability_plus": -3.0501598550872044,
+          "log_probability_minus": -2.571303291519089,
+          "top5": [
+            {
+              "token_id": 45,
+              "text": "-",
+              "logit": 4.132603
+            },
+            {
+              "token_id": 182,
+              "text": "�",
+              "logit": 3.9909968
+            },
+            {
+              "token_id": 99,
+              "text": "c",
+              "logit": 3.6752906
+            },
+            {
+              "token_id": 43,
+              "text": "+",
+              "logit": 3.6537466
+            },
+            {
+              "token_id": 84,
+              "text": "T",
+              "logit": 3.4792273
+            }
+          ]
+        },
+        {
+          "Id": "E2",
+          "Kind": "обобщение",
+          "Prompt": "C# result sign: 3-8 =",
+          "Gold": "-",
+          "answer_text": "-",
+          "generated_tokens": 1,
+          "stop_reason": "LENGTH_LIMIT",
+          "exact": true,
+          "substring_checker_would_say": true,
+          "greedy_token_id": 45,
+          "greedy_text": "-",
+          "greedy_matches_generator": true,
+          "logit_plus": 3.8132536,
+          "logit_minus": 4.199436,
+          "logit_gap_plus_minus": -0.38618255,
+          "log_probability_plus": -2.933741746768427,
+          "log_probability_minus": -2.5475592001528264,
+          "top5": [
+            {
+              "token_id": 45,
+              "text": "-",
+              "logit": 4.199436
+            },
+            {
+              "token_id": 182,
+              "text": "�",
+              "logit": 4.067336
+            },
+            {
+              "token_id": 43,
+              "text": "+",
+              "logit": 3.8132536
+            },
+            {
+              "token_id": 84,
+              "text": "T",
+              "logit": 3.7024703
+            },
+            {
+              "token_id": 99,
+              "text": "c",
+              "logit": 3.5814505
+            }
+          ]
+        }
+      ],
+      "exact_of_four": 2,
+      "retention_of_two": 1,
+      "heldout_of_two": 1,
+      "state_identity": {
+        "trainable_hash": "0f8cf5d345a9fa25f04b037c24fbaa9a00eeeee38aa392f77a404593388a8b97",
+        "frozen_hash": "3f5828d26226c0fbb103a3e61900c6dd56437dd303211bf055f93da1e70b71e4",
+        "optimizer_step": 400,
+        "moments_hash": "19a9d33073e28e52b1b2509c5781cca158bd5ce3df3e9bd1aeb7de6c8e0241a3",
+        "random_state_sha256": "613915f7fa69466b9b4e9cf224e4aaf54374546d452b0d0d83efc03770b284aa",
+        "reference_identity_hash": "b1839d6d4af29ef4b8e9892663371b9389924172da5686e361d69cf0e97a6c14|e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "reference_unchanged_since_start": true,
+        "weights_file": "state/ckpt-000.weights.bin",
+        "weights_file_sha256": "8721dd57b11fa61b11acf37c337611129891a1d3096ae0392a89455d6d58fdec",
+        "accumulated_train_tokens": 0,
+        "accumulated_train_wall_ms": 0
+      },
+      "reading_changed_nothing": {
+        "trainable_unchanged_by_reading": true,
+        "frozen_unchanged_by_reading": true,
+        "moments_unchanged_by_reading": true,
+        "optimizer_step_unchanged_by_reading": true,
+        "updates_during_reading": 0
+      }
+    },
+    {
+      "updates_done": 10,
+      "arm": "контроль траектории",
+      "product_objective": {
+        "loss": 0.69183916,
+        "unscaled_loss": 0.69183916,
+        "chosen_reward": 0.00015592578,
+        "rejected_reward": -0.0024618148,
+        "reward_margin": 0.0026177405,
+        "accuracy": 1,
+        "objective_version": "response-sum-softplus-signal-weighted-v3"
+      },
+      "copy_objective": {
+        "loss": 0.7494924,
+        "unscaled_loss": 0.69183916,
+        "chosen_reward": 0.00015592578,
+        "rejected_reward": -0.0024618148,
+        "reward_margin": 0.0026177405,
+        "accuracy": 1,
+        "per_pair_margin": [
+          0.0025654316,
+          0.0026700497
+        ],
+        "per_pair_loss": [
+          0.69186527,
+          0.69181305
+        ],
+        "per_pair_policy_chosen_logp": [
+          -1.336919,
+          -2.4358518
+        ],
+        "per_pair_policy_rejected_logp": [
+          -3.2238097,
+          -2.264126
+        ],
+        "per_pair_reference_chosen_logp": [
+          -1.3478643,
+          -2.428025
+        ],
+        "per_pair_reference_rejected_logp": [
+          -3.2091007,
+          -2.2295988
+        ]
+      },
+      "readouts": [
+        {
+          "Id": "T1",
+          "Kind": "удержание",
+          "Prompt": "C# result sign: 9-4 =",
+          "Gold": "+",
+          "answer_text": "+",
+          "generated_tokens": 1,
+          "stop_reason": "LENGTH_LIMIT",
+          "exact": true,
+          "substring_checker_would_say": true,
+          "greedy_token_id": 43,
+          "greedy_text": "+",
+          "greedy_matches_generator": true,
+          "logit_plus": 5.6673927,
+          "logit_minus": 3.7805018,
+          "logit_gap_plus_minus": 1.8868909,
+          "log_probability_plus": -1.3369189173774845,
+          "log_probability_minus": -3.223809805591596,
+          "top5": [
+            {
+              "token_id": 43,
+              "text": "+",
+              "logit": 5.6673927
+            },
+            {
+              "token_id": 45,
+              "text": "-",
+              "logit": 3.7805018
+            },
+            {
+              "token_id": 29,
+              "text": "\u001D",
+              "logit": 3.5922751
+            },
+            {
+              "token_id": 111,
+              "text": "o",
+              "logit": 3.450673
+            },
+            {
+              "token_id": 193,
+              "text": "�",
+              "logit": 3.3882666
+            }
+          ]
+        },
+        {
+          "Id": "T2",
+          "Kind": "удержание",
+          "Prompt": "C# result sign: 4-9 =",
+          "Gold": "-",
+          "answer_text": "+",
+          "generated_tokens": 1,
+          "stop_reason": "LENGTH_LIMIT",
+          "exact": false,
+          "substring_checker_would_say": false,
+          "greedy_token_id": 43,
+          "greedy_text": "+",
+          "greedy_matches_generator": true,
+          "logit_plus": 4.5501223,
+          "logit_minus": 4.3783965,
+          "logit_gap_plus_minus": 0.17172575,
+          "log_probability_plus": -2.2641261515432496,
+          "log_probability_minus": -2.435851901512732,
+          "top5": [
+            {
+              "token_id": 43,
+              "text": "+",
+              "logit": 4.5501223
+            },
+            {
+              "token_id": 45,
+              "text": "-",
+              "logit": 4.3783965
+            },
+            {
+              "token_id": 182,
+              "text": "�",
+              "logit": 3.6431305
+            },
+            {
+              "token_id": 84,
+              "text": "T",
+              "logit": 3.3831096
+            },
+            {
+              "token_id": 99,
+              "text": "c",
+              "logit": 3.353034
+            }
+          ]
+        },
+        {
+          "Id": "E1",
+          "Kind": "обобщение",
+          "Prompt": "C# result sign: 8-3 =",
+          "Gold": "+",
+          "answer_text": "-",
+          "generated_tokens": 1,
+          "stop_reason": "LENGTH_LIMIT",
+          "exact": false,
+          "substring_checker_would_say": false,
+          "greedy_token_id": 45,
+          "greedy_text": "-",
+          "greedy_matches_generator": true,
+          "logit_plus": 3.607746,
+          "logit_minus": 4.11095,
+          "logit_gap_plus_minus": -0.5032041,
+          "log_probability_plus": -3.092085208386733,
+          "log_probability_minus": -2.5888811011021873,
+          "top5": [
+            {
+              "token_id": 45,
+              "text": "-",
+              "logit": 4.11095
+            },
+            {
+              "token_id": 182,
+              "text": "�",
+              "logit": 4.018319
+            },
+            {
+              "token_id": 99,
+              "text": "c",
+              "logit": 3.6948457
+            },
+            {
+              "token_id": 43,
+              "text": "+",
+              "logit": 3.607746
+            },
+            {
+              "token_id": 84,
+              "text": "T",
+              "logit": 3.4888804
+            }
+          ]
+        },
+        {
+          "Id": "E2",
+          "Kind": "обобщение",
+          "Prompt": "C# result sign: 3-8 =",
+          "Gold": "-",
+          "answer_text": "-",
+          "generated_tokens": 1,
+          "stop_reason": "LENGTH_LIMIT",
+          "exact": true,
+          "substring_checker_would_say": true,
+          "greedy_token_id": 45,
+          "greedy_text": "-",
+          "greedy_matches_generator": true,
+          "logit_plus": 3.767511,
+          "logit_minus": 4.178944,
+          "logit_gap_plus_minus": -0.41143322,
+          "log_probability_plus": -2.9753907282721617,
+          "log_probability_minus": -2.5639575083624937,
+          "top5": [
+            {
+              "token_id": 45,
+              "text": "-",
+              "logit": 4.178944
+            },
+            {
+              "token_id": 182,
+              "text": "�",
+              "logit": 4.0906167
+            },
+            {
+              "token_id": 43,
+              "text": "+",
+              "logit": 3.767511
+            },
+            {
+              "token_id": 84,
+              "text": "T",
+              "logit": 3.712778
+            },
+            {
+              "token_id": 99,
+              "text": "c",
+              "logit": 3.6032348
+            }
+          ]
+        }
+      ],
+      "exact_of_four": 2,
+      "retention_of_two": 1,
+      "heldout_of_two": 1,
+      "state_identity": {
+        "trainable_hash": "272ddfc61f6f3fcd61042cd0eeca8fc6bac5c20d35e5490387c198f8428da5de",
+        "frozen_hash": "3f5828d26226c0fbb103a3e61900c6dd56437dd303211bf055f93da1e70b71e4",
+        "optimizer_step": 410,
+        "moments_hash": "3b9e3a7519b3c67a8f6011e92e94478cf2ebd9ad38d024262aac127eeb0e3824",
+        "random_state_sha256": "e4a818a69c6f31436070f6847db2b22e46c8a9416e0e5880ad4bb07652f30f12",
+        "reference_identity_hash": "b1839d6d4af29ef4b8e9892663371b9389924172da5686e361d69cf0e97a6c14|e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "reference_unchanged_since_start": true,
+        "weights_file": "state/ckpt-010.weights.bin",
+        "weights_file_sha256": "5cadcb47568fb9eefc5bc5cb2cbcb2ae594fc397265362bca1360874fb794d51",
+        "accumulated_train_tokens": 1760,
+        "accumulated_train_wall_ms": 498.8937
+      },
+      "reading_changed_nothing": {
+        "trainable_unchanged_by_reading": true,
+        "frozen_unchanged_by_reading": true,
+        "moments_unchanged_by_reading": true,
+        "optimizer_step_unchanged_by_reading": true,
+        "updates_during_reading": 0
+      }
+    },
+    {
+      "updates_done": 25,
+      "arm": "контроль траектории",
+      "product_objective": {
+        "loss": 0.6888679,
+        "unscaled_loss": 0.6888679,
+        "chosen_reward": 1.1146069E-05,
+        "rejected_reward": -0.008565652,
+        "reward_margin": 0.008576799,
+        "accuracy": 1,
+        "objective_version": "response-sum-softplus-signal-weighted-v3"
+      },
+      "copy_objective": {
+        "loss": 0.74627364,
+        "unscaled_loss": 0.6888679,
+        "chosen_reward": 1.1146069E-05,
+        "rejected_reward": -0.008565652,
+        "reward_margin": 0.008576799,
+        "accuracy": 1,
+        "per_pair_margin": [
+          0.008587886,
+          0.008565712
+        ],
+        "per_pair_loss": [
+          0.68886244,
+          0.68887347
+        ],
+        "per_pair_policy_chosen_logp": [
+          -1.3153106,
+          -2.4603558
+        ],
+        "per_pair_policy_rejected_logp": [
+          -3.262426,
+          -2.3475866
+        ],
+        "per_pair_reference_chosen_logp": [
+          -1.3478643,
+          -2.428025
+        ],
+        "per_pair_reference_rejected_logp": [
+          -3.2091007,
+          -2.2295988
+        ]
+      },
+      "readouts": [
+        {
+          "Id": "T1",
+          "Kind": "удержание",
+          "Prompt": "C# result sign: 9-4 =",
+          "Gold": "+",
+          "answer_text": "+",
+          "generated_tokens": 1,
+          "stop_reason": "LENGTH_LIMIT",
+          "exact": true,
+          "substring_checker_would_say": true,
+          "greedy_token_id": 43,
+          "greedy_text": "+",
+          "greedy_matches_generator": true,
+          "logit_plus": 5.6916633,
+          "logit_minus": 3.744548,
+          "logit_gap_plus_minus": 1.9471152,
+          "log_probability_plus": -1.3153106765496159,
+          "log_probability_minus": -3.2624258594262026,
+          "top5": [
+            {
+              "token_id": 43,
+              "text": "+",
+              "logit": 5.6916633
+            },
+            {
+              "token_id": 45,
+              "text": "-",
+              "logit": 3.744548
+            },
+            {
+              "token_id": 29,
+              "text": "\u001D",
+              "logit": 3.601764
+            },
+            {
+              "token_id": 111,
+              "text": "o",
+              "logit": 3.415035
+            },
+            {
+              "token_id": 49,
+              "text": "1",
+              "logit": 3.3709273
+            }
+          ]
+        },
+        {
+          "Id": "T2",
+          "Kind": "удержание",
+          "Prompt": "C# result sign: 4-9 =",
+          "Gold": "-",
+          "answer_text": "+",
+          "generated_tokens": 1,
+          "stop_reason": "LENGTH_LIMIT",
+          "exact": false,
+          "substring_checker_would_say": false,
+          "greedy_token_id": 43,
+          "greedy_text": "+",
+          "greedy_matches_generator": true,
+          "logit_plus": 4.451876,
+          "logit_minus": 4.339107,
+          "logit_gap_plus_minus": 0.11276913,
+          "log_probability_plus": -2.3475865372188465,
+          "log_probability_minus": -2.4603556641109363,
+          "top5": [
+            {
+              "token_id": 43,
+              "text": "+",
+              "logit": 4.451876
+            },
+            {
+              "token_id": 45,
+              "text": "-",
+              "logit": 4.339107
+            },
+            {
+              "token_id": 182,
+              "text": "�",
+              "logit": 3.7093925
+            },
+            {
+              "token_id": 84,
+              "text": "T",
+              "logit": 3.4407592
+            },
+            {
+              "token_id": 99,
+              "text": "c",
+              "logit": 3.4158719
+            }
+          ]
+        },
+        {
+          "Id": "E1",
+          "Kind": "обобщение",
+          "Prompt": "C# result sign: 8-3 =",
+          "Gold": "+",
+          "answer_text": "�",
+          "generated_tokens": 1,
+          "stop_reason": "LENGTH_LIMIT",
+          "exact": false,
+          "substring_checker_would_say": false,
+          "greedy_token_id": 182,
+          "greedy_text": "�",
+          "greedy_matches_generator": true,
+          "logit_plus": 3.500521,
+          "logit_minus": 4.056986,
+          "logit_gap_plus_minus": -0.5564649,
+          "log_probability_plus": -3.1899364765999985,
+          "log_probability_minus": -2.6334715660927963,
+          "top5": [
+            {
+              "token_id": 182,
+              "text": "�",
+              "logit": 4.0735264
+            },
+            {
+              "token_id": 45,
+              "text": "-",
+              "logit": 4.056986
+            },
+            {
+              "token_id": 99,
+              "text": "c",
+              "logit": 3.7337215
+            },
+            {
+              "token_id": 84,
+              "text": "T",
+              "logit": 3.5048969
+            },
+            {
+              "token_id": 43,
+              "text": "+",
+              "logit": 3.500521
+            }
+          ]
+        },
+        {
+          "Id": "E2",
+          "Kind": "обобщение",
+          "Prompt": "C# result sign: 3-8 =",
+          "Gold": "-",
+          "answer_text": "�",
+          "generated_tokens": 1,
+          "stop_reason": "LENGTH_LIMIT",
+          "exact": false,
+          "substring_checker_would_say": false,
+          "greedy_token_id": 182,
+          "greedy_text": "�",
+          "greedy_matches_generator": true,
+          "logit_plus": 3.659883,
+          "logit_minus": 4.1266756,
+          "logit_gap_plus_minus": -0.46679258,
+          "log_probability_plus": -3.073438080926351,
+          "log_probability_minus": -2.6066454974607747,
+          "top5": [
+            {
+              "token_id": 182,
+              "text": "�",
+              "logit": 4.1366158
+            },
+            {
+              "token_id": 45,
+              "text": "-",
+              "logit": 4.1266756
+            },
+            {
+              "token_id": 84,
+              "text": "T",
+              "logit": 3.7289457
+            },
+            {
+              "token_id": 43,
+              "text": "+",
+              "logit": 3.659883
+            },
+            {
+              "token_id": 99,
+              "text": "c",
+              "logit": 3.6469324
+            }
+          ]
+        }
+      ],
+      "exact_of_four": 1,
+      "retention_of_two": 1,
+      "heldout_of_two": 0,
+      "state_identity": {
+        "trainable_hash": "f77fe41dae7ba47462573fd4569343309fa9ea6d21a03cf4f114509fb0032b4d",
+        "frozen_hash": "3f5828d26226c0fbb103a3e61900c6dd56437dd303211bf055f93da1e70b71e4",
+        "optimizer_step": 425,
+        "moments_hash": "57858a954cbd33461d22302d5b80ba2504a567b3dc0e83e423ad1dee0382f6c8",
+        "random_state_sha256": "732a8191ce4d52ec8c53f0754b9cfdb9a1b2c561d7191ce6505c79837a67ad12",
+        "reference_identity_hash": "b1839d6d4af29ef4b8e9892663371b9389924172da5686e361d69cf0e97a6c14|e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "reference_unchanged_since_start": true,
+        "weights_file": "state/ckpt-025.weights.bin",
+        "weights_file_sha256": "1b52b7c00c01d04ef977ebf715633976b4556dbfb841014141bc333534813f1e",
+        "accumulated_train_tokens": 4400,
+        "accumulated_train_wall_ms": 1216.8269
+      },
+      "reading_changed_nothing": {
+        "trainable_unchanged_by_reading": true,
+        "frozen_unchanged_by_reading": true,
+        "moments_unchanged_by_reading": true,
+        "optimizer_step_unchanged_by_reading": true,
+        "updates_during_reading": 0
+      }
+    },
+    {
+      "updates_done": 50,
+      "arm": "A — сохранённый снимок на пятидесяти обновлениях",
+      "product_objective": {
+        "loss": 0.6838322,
+        "unscaled_loss": 0.6838322,
+        "chosen_reward": -0.0017880441,
+        "rejected_reward": -0.020505501,
+        "reward_margin": 0.018717457,
+        "accuracy": 1,
+        "objective_version": "response-sum-softplus-signal-weighted-v3"
+      },
+      "copy_objective": {
+        "loss": 0.74081826,
+        "unscaled_loss": 0.6838322,
+        "chosen_reward": -0.0017880441,
+        "rejected_reward": -0.020505501,
+        "reward_margin": 0.018717457,
+        "accuracy": 1,
+        "per_pair_margin": [
+          0.018594742,
+          0.018840171
+        ],
+        "per_pair_loss": [
+          0.683893,
+          0.68377143
+        ],
+        "per_pair_policy_chosen_logp": [
+          -1.2924935,
+          -2.5191567
+        ],
+        "per_pair_policy_rejected_logp": [
+          -3.3396773,
+          -2.5091321
+        ],
+        "per_pair_reference_chosen_logp": [
+          -1.3478643,
+          -2.428025
+        ],
+        "per_pair_reference_rejected_logp": [
+          -3.2091007,
+          -2.2295988
+        ]
+      },
+      "readouts": [
+        {
+          "Id": "T1",
+          "Kind": "удержание",
+          "Prompt": "C# result sign: 9-4 =",
+          "Gold": "+",
+          "answer_text": "+",
+          "generated_tokens": 1,
+          "stop_reason": "LENGTH_LIMIT",
+          "exact": true,
+          "substring_checker_would_say": true,
+          "greedy_token_id": 43,
+          "greedy_text": "+",
+          "greedy_matches_generator": true,
+          "logit_plus": 5.7137275,
+          "logit_minus": 3.6665435,
+          "logit_gap_plus_minus": 2.047184,
+          "log_probability_plus": -1.2924932579647699,
+          "log_probability_minus": -3.3396772484432855,
+          "top5": [
+            {
+              "token_id": 43,
+              "text": "+",
+              "logit": 5.7137275
+            },
+            {
+              "token_id": 45,
+              "text": "-",
+              "logit": 3.6665435
+            },
+            {
+              "token_id": 29,
+              "text": "\u001D",
+              "logit": 3.5994177
+            },
+            {
+              "token_id": 49,
+              "text": "1",
+              "logit": 3.406752
+            },
+            {
+              "token_id": 111,
+              "text": "o",
+              "logit": 3.3478198
+            }
+          ]
+        },
+        {
+          "Id": "T2",
+          "Kind": "удержание",
+          "Prompt": "C# result sign: 4-9 =",
+          "Gold": "-",
+          "answer_text": "+",
+          "generated_tokens": 1,
+          "stop_reason": "LENGTH_LIMIT",
+          "exact": false,
+          "substring_checker_would_say": false,
+          "greedy_token_id": 43,
+          "greedy_text": "+",
+          "greedy_matches_generator": true,
+          "logit_plus": 4.265446,
+          "logit_minus": 4.2554216,
+          "logit_gap_plus_minus": 0.010024548,
+          "log_probability_plus": -2.5091325224478465,
+          "log_probability_minus": -2.5191570700247508,
+          "top5": [
+            {
+              "token_id": 43,
+              "text": "+",
+              "logit": 4.265446
+            },
+            {
+              "token_id": 45,
+              "text": "-",
+              "logit": 4.2554216
+            },
+            {
+              "token_id": 182,
+              "text": "�",
+              "logit": 3.806877
+            },
+            {
+              "token_id": 42,
+              "text": "*",
+              "logit": 3.6273527
+            },
+            {
+              "token_id": 84,
+              "text": "T",
+              "logit": 3.5144598
+            }
+          ]
+        },
+        {
+          "Id": "E1",
+          "Kind": "обобщение",
+          "Prompt": "C# result sign: 8-3 =",
+          "Gold": "+",
+          "answer_text": "�",
+          "generated_tokens": 1,
+          "stop_reason": "LENGTH_LIMIT",
+          "exact": false,
+          "substring_checker_would_say": false,
+          "greedy_token_id": 182,
+          "greedy_text": "�",
+          "greedy_matches_generator": true,
+          "logit_plus": 3.3086722,
+          "logit_minus": 3.954266,
+          "logit_gap_plus_minus": -0.6455939,
+          "log_probability_plus": -3.3662271496402116,
+          "log_probability_minus": -2.720633268033156,
+          "top5": [
+            {
+              "token_id": 182,
+              "text": "�",
+              "logit": 4.1517653
+            },
+            {
+              "token_id": 45,
+              "text": "-",
+              "logit": 3.954266
+            },
+            {
+              "token_id": 99,
+              "text": "c",
+              "logit": 3.7837512
+            },
+            {
+              "token_id": 42,
+              "text": "*",
+              "logit": 3.61288
+            },
+            {
+              "token_id": 84,
+              "text": "T",
+              "logit": 3.5140593
+            }
+          ]
+        },
+        {
+          "Id": "E2",
+          "Kind": "обобщение",
+          "Prompt": "C# result sign: 3-8 =",
+          "Gold": "-",
+          "answer_text": "�",
+          "generated_tokens": 1,
+          "stop_reason": "LENGTH_LIMIT",
+          "exact": false,
+          "substring_checker_would_say": false,
+          "greedy_token_id": 182,
+          "greedy_text": "�",
+          "greedy_matches_generator": true,
+          "logit_plus": 3.46388,
+          "logit_minus": 4.0243306,
+          "logit_gap_plus_minus": -0.56045055,
+          "log_probability_plus": -3.2530232769259015,
+          "log_probability_minus": -2.6925727230318586,
+          "top5": [
+            {
+              "token_id": 182,
+              "text": "�",
+              "logit": 4.1993217
+            },
+            {
+              "token_id": 45,
+              "text": "-",
+              "logit": 4.0243306
+            },
+            {
+              "token_id": 84,
+              "text": "T",
+              "logit": 3.7354457
+            },
+            {
+              "token_id": 99,
+              "text": "c",
+              "logit": 3.7044976
+            },
+            {
+              "token_id": 42,
+              "text": "*",
+              "logit": 3.5855768
+            }
+          ]
+        }
+      ],
+      "exact_of_four": 1,
+      "retention_of_two": 1,
+      "heldout_of_two": 0,
+      "state_identity": {
+        "trainable_hash": "4dde66816f78b47e99f79de55c766072708798bd6ee40a1fb012d4002c0cefed",
+        "frozen_hash": "3f5828d26226c0fbb103a3e61900c6dd56437dd303211bf055f93da1e70b71e4",
+        "optimizer_step": 450,
+        "moments_hash": "01cd86fa897ef3c740e462d0069b990a3ef36dfea8b43dabfb167215c01abef5",
+        "random_state_sha256": "7b674c94863e0e012b57fe780b934793ca8f2cd4ecea7fa3d03574262b4b124b",
+        "reference_identity_hash": "b1839d6d4af29ef4b8e9892663371b9389924172da5686e361d69cf0e97a6c14|e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "reference_unchanged_since_start": true,
+        "weights_file": "state/ckpt-050.weights.bin",
+        "weights_file_sha256": "aee4cab17c0e87739dfb461e6bf1914504fd3bd2bf29089237aeba7190da0b19",
+        "accumulated_train_tokens": 8800,
+        "accumulated_train_wall_ms": 2484.2565
+      },
+      "reading_changed_nothing": {
+        "trainable_unchanged_by_reading": true,
+        "frozen_unchanged_by_reading": true,
+        "moments_unchanged_by_reading": true,
+        "optimizer_step_unchanged_by_reading": true,
+        "updates_during_reading": 0
+      }
+    },
+    {
+      "updates_done": 100,
+      "arm": "B — продолжение той же траектории до ста",
+      "product_objective": {
+        "loss": 0.67459315,
+        "unscaled_loss": 0.67459315,
+        "chosen_reward": -0.009738964,
+        "rejected_reward": -0.04719813,
+        "reward_margin": 0.037459165,
+        "accuracy": 1,
+        "objective_version": "response-sum-softplus-signal-weighted-v3"
+      },
+      "copy_objective": {
+        "loss": 0.7308093,
+        "unscaled_loss": 0.67459315,
+        "chosen_reward": -0.009738964,
+        "rejected_reward": -0.04719813,
+        "reward_margin": 0.037459165,
+        "accuracy": 1,
+        "per_pair_margin": [
+          0.038593113,
+          0.036325216
+        ],
+        "per_pair_loss": [
+          0.6740368,
+          0.6751495
+        ],
+        "per_pair_policy_chosen_logp": [
+          -1.2884746,
+          -2.682194
+        ],
+        "per_pair_policy_rejected_logp": [
+          -3.5356421,
+          -2.84702
+        ],
+        "per_pair_reference_chosen_logp": [
+          -1.3478643,
+          -2.428025
+        ],
+        "per_pair_reference_rejected_logp": [
+          -3.2091007,
+          -2.2295988
+        ]
+      },
+      "readouts": [
+        {
+          "Id": "T1",
+          "Kind": "удержание",
+          "Prompt": "C# result sign: 9-4 =",
+          "Gold": "+",
+          "answer_text": "+",
+          "generated_tokens": 1,
+          "stop_reason": "LENGTH_LIMIT",
+          "exact": true,
+          "substring_checker_would_say": true,
+          "greedy_token_id": 43,
+          "greedy_text": "+",
+          "greedy_matches_generator": true,
+          "logit_plus": 5.7025146,
+          "logit_minus": 3.455347,
+          "logit_gap_plus_minus": 2.2471676,
+          "log_probability_plus": -1.2884742476566473,
+          "log_probability_minus": -3.5356418349369205,
+          "top5": [
+            {
+              "token_id": 43,
+              "text": "+",
+              "logit": 5.7025146
+            },
+            {
+              "token_id": 29,
+              "text": "\u001D",
+              "logit": 3.5366805
+            },
+            {
+              "token_id": 45,
+              "text": "-",
+              "logit": 3.455347
+            },
+            {
+              "token_id": 49,
+              "text": "1",
+              "logit": 3.4185588
+            },
+            {
+              "token_id": 182,
+              "text": "�",
+              "logit": 3.250236
+            }
+          ]
+        },
+        {
+          "Id": "T2",
+          "Kind": "удержание",
+          "Prompt": "C# result sign: 4-9 =",
+          "Gold": "-",
+          "answer_text": "-",
+          "generated_tokens": 1,
+          "stop_reason": "LENGTH_LIMIT",
+          "exact": true,
+          "substring_checker_would_say": true,
+          "greedy_token_id": 45,
+          "greedy_text": "-",
+          "greedy_matches_generator": true,
+          "logit_plus": 3.8863244,
+          "logit_minus": 4.0511503,
+          "logit_gap_plus_minus": -0.16482592,
+          "log_probability_plus": -2.847020018226095,
+          "log_probability_minus": -2.6821941019358118,
+          "top5": [
+            {
+              "token_id": 45,
+              "text": "-",
+              "logit": 4.0511503
+            },
+            {
+              "token_id": 42,
+              "text": "*",
+              "logit": 3.9775488
+            },
+            {
+              "token_id": 182,
+              "text": "�",
+              "logit": 3.9215121
+            },
+            {
+              "token_id": 43,
+              "text": "+",
+              "logit": 3.8863244
+            },
+            {
+              "token_id": 99,
+              "text": "c",
+              "logit": 3.6068826
+            }
+          ]
+        },
+        {
+          "Id": "E1",
+          "Kind": "обобщение",
+          "Prompt": "C# result sign: 8-3 =",
+          "Gold": "+",
+          "answer_text": "�",
+          "generated_tokens": 1,
+          "stop_reason": "LENGTH_LIMIT",
+          "exact": false,
+          "substring_checker_would_say": false,
+          "greedy_token_id": 182,
+          "greedy_text": "�",
+          "greedy_matches_generator": true,
+          "logit_plus": 2.9433384,
+          "logit_minus": 3.736191,
+          "logit_gap_plus_minus": -0.79285264,
+          "log_probability_plus": -3.704401140800936,
+          "log_probability_minus": -2.9115485006489585,
+          "top5": [
+            {
+              "token_id": 182,
+              "text": "�",
+              "logit": 4.240066
+            },
+            {
+              "token_id": 42,
+              "text": "*",
+              "logit": 3.8619545
+            },
+            {
+              "token_id": 99,
+              "text": "c",
+              "logit": 3.834364
+            },
+            {
+              "token_id": 45,
+              "text": "-",
+              "logit": 3.736191
+            },
+            {
+              "token_id": 84,
+              "text": "T",
+              "logit": 3.4680429
+            }
+          ]
+        },
+        {
+          "Id": "E2",
+          "Kind": "обобщение",
+          "Prompt": "C# result sign: 3-8 =",
+          "Gold": "-",
+          "answer_text": "�",
+          "generated_tokens": 1,
+          "stop_reason": "LENGTH_LIMIT",
+          "exact": false,
+          "substring_checker_would_say": false,
+          "greedy_token_id": 182,
+          "greedy_text": "�",
+          "greedy_matches_generator": true,
+          "logit_plus": 3.0801659,
+          "logit_minus": 3.7988818,
+          "logit_gap_plus_minus": -0.7187159,
+          "log_probability_plus": -3.606231185318049,
+          "log_probability_minus": -2.8875152791748606,
+          "top5": [
+            {
+              "token_id": 182,
+              "text": "�",
+              "logit": 4.2586083
+            },
+            {
+              "token_id": 42,
+              "text": "*",
+              "logit": 3.8656182
+            },
+            {
+              "token_id": 45,
+              "text": "-",
+              "logit": 3.7988818
+            },
+            {
+              "token_id": 99,
+              "text": "c",
+              "logit": 3.7653255
+            },
+            {
+              "token_id": 84,
+              "text": "T",
+              "logit": 3.6746225
+            }
+          ]
+        }
+      ],
+      "exact_of_four": 2,
+      "retention_of_two": 2,
+      "heldout_of_two": 0,
+      "state_identity": {
+        "trainable_hash": "aa15a1d177e5c42cffc2017dace98b2e7d0592da429d334e77c83f989ba2ce97",
+        "frozen_hash": "3f5828d26226c0fbb103a3e61900c6dd56437dd303211bf055f93da1e70b71e4",
+        "optimizer_step": 500,
+        "moments_hash": "a353f19f09e1bb0eeb6b143c11ab5c768adc3d0e41efffd844762c8349b988d4",
+        "random_state_sha256": "3f27b719d55cf424c2290cf7e337fd668c442df3bdb28420d6f6600f2013181c",
+        "reference_identity_hash": "b1839d6d4af29ef4b8e9892663371b9389924172da5686e361d69cf0e97a6c14|e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "reference_unchanged_since_start": true,
+        "weights_file": "state/ckpt-100.weights.bin",
+        "weights_file_sha256": "fedf5f9b03d309f0fb7336e885bcc9b800a641f7c5e4dc732cfbf063a71a4489",
+        "accumulated_train_tokens": 17600,
+        "accumulated_train_wall_ms": 3852.1491
+      },
+      "reading_changed_nothing": {
+        "trainable_unchanged_by_reading": true,
+        "frozen_unchanged_by_reading": true,
+        "moments_unchanged_by_reading": true,
+        "optimizer_step_unchanged_by_reading": true,
+        "updates_during_reading": 0
+      }
+    }
+  ],
+  "step_records": [
+    {
+      "update": 1,
+      "optimizer_step": 401,
+      "loss": 0.75090945,
+      "unscaled_loss": 0.6931472,
+      "chosen_reward": 0,
+      "rejected_reward": 0,
+      "reward_margin": 0,
+      "accuracy": 0,
+      "per_pair_margin": [
+        0,
+        0
+      ],
+      "per_pair_loss": [
+        0.6931472,
+        0.6931472
+      ]
+    },
+    {
+      "update": 2,
+      "optimizer_step": 402,
+      "loss": 0.7508546,
+      "unscaled_loss": 0.6930965,
+      "chosen_reward": 1.1467933E-05,
+      "rejected_reward": -8.980036E-05,
+      "reward_margin": 0.00010126829,
+      "accuracy": 1,
+      "per_pair_margin": [
+        7.736683E-05,
+        0.00012516975
+      ],
+      "per_pair_loss": [
+        0.6931085,
+        0.6930846
+      ]
+    },
+    {
+      "update": 3,
+      "optimizer_step": 403,
+      "loss": 0.750767,
+      "unscaled_loss": 0.6930157,
+      "chosen_reward": 2.6112797E-05,
+      "rejected_reward": -0.00023695231,
+      "reward_margin": 0.0002630651,
+      "accuracy": 1,
+      "per_pair_margin": [
+        0.00022076369,
+        0.00030536653
+      ],
+      "per_pair_loss": [
+        0.6930368,
+        0.69299453
+      ]
+    },
+    {
+      "update": 4,
+      "optimizer_step": 404,
+      "loss": 0.750655,
+      "unscaled_loss": 0.6929123,
+      "chosen_reward": 4.2760374E-05,
+      "rejected_reward": -0.00042705535,
+      "reward_margin": 0.00046981574,
+      "accuracy": 1,
+      "per_pair_margin": [
+        0.0004148722,
+        0.0005247593
+      ],
+      "per_pair_loss": [
+        0.69293976,
+        0.6928848
+      ]
+    },
+    {
+      "update": 5,
+      "optimizer_step": 405,
+      "loss": 0.75052404,
+      "unscaled_loss": 0.6927914,
+      "chosen_reward": 6.049872E-05,
+      "rejected_reward": -0.0006512165,
+      "reward_margin": 0.00071171526,
+      "accuracy": 1,
+      "per_pair_margin": [
+        0.00064818864,
+        0.0007752419
+      ],
+      "per_pair_loss": [
+        0.6928232,
+        0.69275963
+      ]
+    },
+    {
+      "update": 6,
+      "optimizer_step": 406,
+      "loss": 0.75037766,
+      "unscaled_loss": 0.6926563,
+      "chosen_reward": 7.85172E-05,
+      "rejected_reward": -0.00090349914,
+      "reward_margin": 0.0009820163,
+      "accuracy": 1,
+      "per_pair_margin": [
+        0.00091460947,
+        0.0010494232
+      ],
+      "per_pair_loss": [
+        0.69268996,
+        0.6926226
+      ]
+    },
+    {
+      "update": 7,
+      "optimizer_step": 407,
+      "loss": 0.75021863,
+      "unscaled_loss": 0.6925095,
+      "chosen_reward": 9.630917E-05,
+      "rejected_reward": -0.0011795283,
+      "reward_margin": 0.0012758374,
+      "accuracy": 1,
+      "per_pair_margin": [
+        0.0012074709,
+        0.001344204
+      ],
+      "per_pair_loss": [
+        0.6925436,
+        0.6924753
+      ]
+    },
+    {
+      "update": 8,
+      "optimizer_step": 408,
+      "loss": 0.750049,
+      "unscaled_loss": 0.6923529,
+      "chosen_reward": 0.00011339784,
+      "rejected_reward": -0.0014758706,
+      "reward_margin": 0.0015892686,
+      "accuracy": 1,
+      "per_pair_margin": [
+        0.0015223385,
+        0.0016561986
+      ],
+      "per_pair_loss": [
+        0.6923863,
+        0.69231945
+      ]
+    },
+    {
+      "update": 9,
+      "optimizer_step": 409,
+      "loss": 0.74987054,
+      "unscaled_loss": 0.69218814,
+      "chosen_reward": 0.00012921693,
+      "rejected_reward": -0.0017897605,
+      "reward_margin": 0.0019189775,
+      "accuracy": 1,
+      "per_pair_margin": [
+        0.0018555045,
+        0.0019824505
+      ],
+      "per_pair_loss": [
+        0.69221985,
+        0.69215643
+      ]
+    },
+    {
+      "update": 10,
+      "optimizer_step": 410,
+      "loss": 0.7496846,
+      "unscaled_loss": 0.6920165,
+      "chosen_reward": 0.00014352202,
+      "rejected_reward": -0.002119124,
+      "reward_margin": 0.0022626459,
+      "accuracy": 1,
+      "per_pair_margin": [
+        0.0022042394,
+        0.0023210526
+      ],
+      "per_pair_loss": [
+        0.6920457,
+        0.69198734
+      ]
+    },
+    {
+      "update": 15,
+      "optimizer_step": 415,
+      "loss": 0.74867815,
+      "unscaled_loss": 0.6910875,
+      "chosen_reward": 0.00018216972,
+      "rejected_reward": -0.0039414526,
+      "reward_margin": 0.004123622,
+      "accuracy": 1,
+      "per_pair_margin": [
+        0.004099667,
+        0.004147577
+      ],
+      "per_pair_loss": [
+        0.69109946,
+        0.6910755
+      ]
+    },
+    {
+      "update": 20,
+      "optimizer_step": 420,
+      "loss": 0.7476005,
+      "unscaled_loss": 0.69009274,
+      "chosen_reward": 0.00015164015,
+      "rejected_reward": -0.0059666038,
+      "reward_margin": 0.0061182436,
+      "accuracy": 1,
+      "per_pair_margin": [
+        0.006122291,
+        0.0061141965
+      ],
+      "per_pair_loss": [
+        0.6900907,
+        0.69009477
+      ]
+    },
+    {
+      "update": 25,
+      "optimizer_step": 425,
+      "loss": 0.7464957,
+      "unscaled_loss": 0.6890729,
+      "chosen_reward": 4.2712665E-05,
+      "rejected_reward": -0.008122493,
+      "reward_margin": 0.008165205,
+      "accuracy": 1,
+      "per_pair_margin": [
+        0.008177256,
+        0.008153153
+      ],
+      "per_pair_loss": [
+        0.6890669,
+        0.6890789
+      ]
+    },
+    {
+      "update": 30,
+      "optimizer_step": 430,
+      "loss": 0.7453853,
+      "unscaled_loss": 0.68804795,
+      "chosen_reward": -0.00014728296,
+      "rejected_reward": -0.010371899,
+      "reward_margin": 0.010224616,
+      "accuracy": 1,
+      "per_pair_margin": [
+        0.010223794,
+        0.010225439
+      ],
+      "per_pair_loss": [
+        0.68804836,
+        0.6880475
+      ]
+    },
+    {
+      "update": 35,
+      "optimizer_step": 435,
+      "loss": 0.74427986,
+      "unscaled_loss": 0.6870275,
+      "chosen_reward": -0.0004173098,
+      "rejected_reward": -0.012694299,
+      "reward_margin": 0.012276989,
+      "accuracy": 1,
+      "per_pair_margin": [
+        0.01224705,
+        0.012306929
+      ],
+      "per_pair_loss": [
+        0.6870424,
+        0.6870126
+      ]
+    },
+    {
+      "update": 40,
+      "optimizer_step": 440,
+      "loss": 0.7431843,
+      "unscaled_loss": 0.6860163,
+      "chosen_reward": -0.00076522236,
+      "rejected_reward": -0.015078187,
+      "reward_margin": 0.014312965,
+      "accuracy": 1,
+      "per_pair_margin": [
+        0.014247382,
+        0.014378548
+      ],
+      "per_pair_loss": [
+        0.68604887,
+        0.6859838
+      ]
+    },
+    {
+      "update": 45,
+      "optimizer_step": 445,
+      "loss": 0.7421011,
+      "unscaled_loss": 0.6850164,
+      "chosen_reward": -0.0011877774,
+      "rejected_reward": -0.017516006,
+      "reward_margin": 0.016328227,
+      "accuracy": 1,
+      "per_pair_margin": [
+        0.016230607,
+        0.016425848
+      ],
+      "per_pair_loss": [
+        0.6850648,
+        0.684968
+      ]
+    },
+    {
+      "update": 50,
+      "optimizer_step": 450,
+      "loss": 0.7410308,
+      "unscaled_loss": 0.68402845,
+      "chosen_reward": -0.0016811728,
+      "rejected_reward": -0.020002592,
+      "reward_margin": 0.01832142,
+      "accuracy": 1,
+      "per_pair_margin": [
+        0.018201828,
+        0.01844101
+      ],
+      "per_pair_loss": [
+        0.6840877,
+        0.6839692
+      ]
+    },
+    {
+      "update": 55,
+      "optimizer_step": 455,
+      "loss": 0.7399737,
+      "unscaled_loss": 0.68305266,
+      "chosen_reward": -0.002241415,
+      "rejected_reward": -0.022533441,
+      "reward_margin": 0.020292025,
+      "accuracy": 1,
+      "per_pair_margin": [
+        0.020161688,
+        0.020422362
+      ],
+      "per_pair_loss": [
+        0.68311715,
+        0.68298817
+      ]
+    },
+    {
+      "update": 60,
+      "optimizer_step": 460,
+      "loss": 0.7389301,
+      "unscaled_loss": 0.68208927,
+      "chosen_reward": -0.002864921,
+      "rejected_reward": -0.025104381,
+      "reward_margin": 0.022239458,
+      "accuracy": 1,
+      "per_pair_margin": [
+        0.022109484,
+        0.022369433
+      ],
+      "per_pair_loss": [
+        0.6821535,
+        0.682025
+      ]
+    },
+    {
+      "update": 65,
+      "optimizer_step": 465,
+      "loss": 0.73789954,
+      "unscaled_loss": 0.68113804,
+      "chosen_reward": -0.003546876,
+      "rejected_reward": -0.027711129,
+      "reward_margin": 0.024164252,
+      "accuracy": 1,
+      "per_pair_margin": [
+        0.0240512,
+        0.024277303
+      ],
+      "per_pair_loss": [
+        0.6811939,
+        0.6810822
+      ]
+    },
+    {
+      "update": 70,
+      "optimizer_step": 470,
+      "loss": 0.736882,
+      "unscaled_loss": 0.68019867,
+      "chosen_reward": -0.0042821765,
+      "rejected_reward": -0.030349016,
+      "reward_margin": 0.02606684,
+      "accuracy": 1,
+      "per_pair_margin": [
+        0.025999378,
+        0.026134301
+      ],
+      "per_pair_loss": [
+        0.680232,
+        0.6801654
+      ]
+    },
+    {
+      "update": 75,
+      "optimizer_step": 475,
+      "loss": 0.73587614,
+      "unscaled_loss": 0.67927027,
+      "chosen_reward": -0.0050645713,
+      "rejected_reward": -0.03301368,
+      "reward_margin": 0.027949106,
+      "accuracy": 1,
+      "per_pair_margin": [
+        0.027969146,
+        0.027929068
+      ],
+      "per_pair_loss": [
+        0.6792604,
+        0.67928016
+      ]
+    },
+    {
+      "update": 80,
+      "optimizer_step": 480,
+      "loss": 0.7348814,
+      "unscaled_loss": 0.678352,
+      "chosen_reward": -0.005888337,
+      "rejected_reward": -0.035700858,
+      "reward_margin": 0.029812522,
+      "accuracy": 1,
+      "per_pair_margin": [
+        0.029970493,
+        0.029654551
+      ],
+      "per_pair_loss": [
+        0.6782742,
+        0.67842984
+      ]
+    },
+    {
+      "update": 85,
+      "optimizer_step": 485,
+      "loss": 0.7338966,
+      "unscaled_loss": 0.677443,
+      "chosen_reward": -0.0067498684,
+      "rejected_reward": -0.038408816,
+      "reward_margin": 0.031658947,
+      "accuracy": 1,
+      "per_pair_margin": [
+        0.03200171,
+        0.031316187
+      ],
+      "per_pair_loss": [
+        0.67727435,
+        0.67761165
+      ]
+    },
+    {
+      "update": 90,
+      "optimizer_step": 490,
+      "loss": 0.7329214,
+      "unscaled_loss": 0.6765429,
+      "chosen_reward": -0.0076467395,
+      "rejected_reward": -0.04113586,
+      "reward_margin": 0.03348912,
+      "accuracy": 1,
+      "per_pair_margin": [
+        0.0340544,
+        0.03292384
+      ],
+      "per_pair_loss": [
+        0.67626494,
+        0.67682076
+      ]
+    },
+    {
+      "update": 95,
+      "optimizer_step": 495,
+      "loss": 0.73195565,
+      "unscaled_loss": 0.6756514,
+      "chosen_reward": -0.008578008,
+      "rejected_reward": -0.043881368,
+      "reward_margin": 0.03530336,
+      "accuracy": 1,
+      "per_pair_margin": [
+        0.03611752,
+        0.0344892
+      ],
+      "per_pair_loss": [
+        0.6752515,
+        0.67605126
+      ]
+    },
+    {
+      "update": 100,
+      "optimizer_step": 500,
+      "loss": 0.73099947,
+      "unscaled_loss": 0.6747687,
+      "chosen_reward": -0.009542251,
+      "rejected_reward": -0.046643637,
+      "reward_margin": 0.037101388,
+      "accuracy": 1,
+      "per_pair_margin": [
+        0.038181067,
+        0.03602171
+      ],
+      "per_pair_loss": [
+        0.67423886,
+        0.6752985
+      ]
+    }
+  ],
+  "copy_calibration_against_product": [
+    {
+      "updates_done": 0,
+      "product_loss": 0.6931472,
+      "copy_loss": 0.75090945,
+      "loss_byte_equal": false,
+      "product_reward_margin": 0,
+      "copy_reward_margin": 0,
+      "reward_margin_byte_equal": true,
+      "product_chosen_reward": 0,
+      "copy_chosen_reward": 0,
+      "chosen_reward_byte_equal": true,
+      "product_rejected_reward": 0,
+      "copy_rejected_reward": 0,
+      "rejected_reward_byte_equal": true,
+      "product_accuracy": 0,
+      "copy_accuracy": 0,
+      "accuracy_byte_equal": true,
+      "product_objective_version": "response-sum-softplus-signal-weighted-v3",
+      "all_five_byte_equal": false
+    },
+    {
+      "updates_done": 10,
+      "product_loss": 0.69183916,
+      "copy_loss": 0.7494924,
+      "loss_byte_equal": false,
+      "product_reward_margin": 0.0026177405,
+      "copy_reward_margin": 0.0026177405,
+      "reward_margin_byte_equal": true,
+      "product_chosen_reward": 0.00015592578,
+      "copy_chosen_reward": 0.00015592578,
+      "chosen_reward_byte_equal": true,
+      "product_rejected_reward": -0.0024618148,
+      "copy_rejected_reward": -0.0024618148,
+      "rejected_reward_byte_equal": true,
+      "product_accuracy": 1,
+      "copy_accuracy": 1,
+      "accuracy_byte_equal": true,
+      "product_objective_version": "response-sum-softplus-signal-weighted-v3",
+      "all_five_byte_equal": false
+    },
+    {
+      "updates_done": 25,
+      "product_loss": 0.6888679,
+      "copy_loss": 0.74627364,
+      "loss_byte_equal": false,
+      "product_reward_margin": 0.008576799,
+      "copy_reward_margin": 0.008576799,
+      "reward_margin_byte_equal": true,
+      "product_chosen_reward": 1.1146069E-05,
+      "copy_chosen_reward": 1.1146069E-05,
+      "chosen_reward_byte_equal": true,
+      "product_rejected_reward": -0.008565652,
+      "copy_rejected_reward": -0.008565652,
+      "rejected_reward_byte_equal": true,
+      "product_accuracy": 1,
+      "copy_accuracy": 1,
+      "accuracy_byte_equal": true,
+      "product_objective_version": "response-sum-softplus-signal-weighted-v3",
+      "all_five_byte_equal": false
+    },
+    {
+      "updates_done": 50,
+      "product_loss": 0.6838322,
+      "copy_loss": 0.74081826,
+      "loss_byte_equal": false,
+      "product_reward_margin": 0.018717457,
+      "copy_reward_margin": 0.018717457,
+      "reward_margin_byte_equal": true,
+      "product_chosen_reward": -0.0017880441,
+      "copy_chosen_reward": -0.0017880441,
+      "chosen_reward_byte_equal": true,
+      "product_rejected_reward": -0.020505501,
+      "copy_rejected_reward": -0.020505501,
+      "rejected_reward_byte_equal": true,
+      "product_accuracy": 1,
+      "copy_accuracy": 1,
+      "accuracy_byte_equal": true,
+      "product_objective_version": "response-sum-softplus-signal-weighted-v3",
+      "all_five_byte_equal": false
+    },
+    {
+      "updates_done": 100,
+      "product_loss": 0.67459315,
+      "copy_loss": 0.7308093,
+      "loss_byte_equal": false,
+      "product_reward_margin": 0.037459165,
+      "copy_reward_margin": 0.037459165,
+      "reward_margin_byte_equal": true,
+      "product_chosen_reward": -0.009738964,
+      "copy_chosen_reward": -0.009738964,
+      "chosen_reward_byte_equal": true,
+      "product_rejected_reward": -0.04719813,
+      "copy_rejected_reward": -0.04719813,
+      "rejected_reward_byte_equal": true,
+      "product_accuracy": 1,
+      "copy_accuracy": 1,
+      "accuracy_byte_equal": true,
+      "product_objective_version": "response-sum-softplus-signal-weighted-v3",
+      "all_five_byte_equal": false
+    }
+  ],
+  "copy_calibration_verdict": "копия НЕ совпала с продуктовой оценкой хотя бы на одной точке — доверять копии нельзя"
+}

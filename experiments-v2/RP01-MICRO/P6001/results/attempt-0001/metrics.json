@@ -1,0 +1,654 @@
+{
+  "experiment_id": "P60-PRIMARY-01",
+  "subcase": "P60.1",
+  "domain_profile": "D04 (EN→RU)",
+  "domain": "Перевод",
+  "started_utc": "2026-10-30T15:55:39.0502936+00:00",
+  "dotnet_version": "9.0.18",
+  "os": "Microsoft Windows NT 10.0.26300.0",
+  "source_files_sha256": {
+    "TranslationTrainedUnits.cs": "082da89dfcdb9b31cd3ff04b54baf9a063bc402bc7c2a6d53adc9c4e472eb36b",
+    "TranslationUnitContracts.cs": "3fcd8c46efadb0bd7e9e135d0d2c1fbecf090b41402bfa9b92ebeb85f4fa02b5",
+    "TranslationSemanticTokenizer.cs": "2013c0c066e1d3a0e93384420e73b61f34f00be9f476bc20bb49fabb0be1c1c7",
+    "TranslationMemorySourceLaw.cs": "d1e23317311a140c4ac826f6b9dfd676e2e63839c1db2b6da4ed240260fb01ae",
+    "TranslationMachine.cs": "4745fbd2835f4f99993d447e0e98240bdf56cf8ea182dcdbf749947734112d1c"
+  },
+  "precondition": {
+    "checked_by": "27.TranslationDomain/TranslationSemanticTokenizer.Tokenize (настоящий разборщик)",
+    "train_rows": [
+      {
+        "lesson_id": "P60-t01",
+        "source": "check red file",
+        "full_signature": "SVO",
+        "prefix_signature": "SVO",
+        "structure_signature": "SVO|NOUN|NOUN|NOUN",
+        "rule_tags": [],
+        "concepts": [
+          "check:UNKNOWN",
+          "red:UNKNOWN",
+          "file:UNKNOWN"
+        ],
+        "natural_full_equals_prefix": true
+      },
+      {
+        "lesson_id": "P60-t02",
+        "source": "check blue file",
+        "full_signature": "SVO",
+        "prefix_signature": "SVO",
+        "structure_signature": "SVO|NOUN|NOUN|NOUN",
+        "rule_tags": [],
+        "concepts": [
+          "check:UNKNOWN",
+          "blue:UNKNOWN",
+          "file:UNKNOWN"
+        ],
+        "natural_full_equals_prefix": true
+      },
+      {
+        "lesson_id": "P60-t03",
+        "source": "check green file",
+        "full_signature": "SVO",
+        "prefix_signature": "SVO",
+        "structure_signature": "SVO|NOUN|NOUN|NOUN",
+        "rule_tags": [],
+        "concepts": [
+          "check:UNKNOWN",
+          "green:UNKNOWN",
+          "file:UNKNOWN"
+        ],
+        "natural_full_equals_prefix": true
+      },
+      {
+        "lesson_id": "P60-t04",
+        "source": "check yellow file",
+        "full_signature": "SVO",
+        "prefix_signature": "SVO",
+        "structure_signature": "SVO|NOUN|NOUN|NOUN",
+        "rule_tags": [],
+        "concepts": [
+          "check:UNKNOWN",
+          "yellow:UNKNOWN",
+          "file:UNKNOWN"
+        ],
+        "natural_full_equals_prefix": true
+      }
+    ],
+    "query_rows": [
+      {
+        "query_id": "q1",
+        "query": "check red file",
+        "full_signature": "SVO",
+        "prefix_signature": "SVO",
+        "structure_signature": "SVO|NOUN|NOUN|NOUN",
+        "natural_full_equals_prefix": true
+      },
+      {
+        "query_id": "q2",
+        "query": "check blue file",
+        "full_signature": "SVO",
+        "prefix_signature": "SVO",
+        "structure_signature": "SVO|NOUN|NOUN|NOUN",
+        "natural_full_equals_prefix": true
+      },
+      {
+        "query_id": "q3",
+        "query": "check green file",
+        "full_signature": "SVO",
+        "prefix_signature": "SVO",
+        "structure_signature": "SVO|NOUN|NOUN|NOUN",
+        "natural_full_equals_prefix": true
+      },
+      {
+        "query_id": "q4",
+        "query": "check yellow file",
+        "full_signature": "SVO",
+        "prefix_signature": "SVO",
+        "structure_signature": "SVO|NOUN|NOUN|NOUN",
+        "natural_full_equals_prefix": true
+      },
+      {
+        "query_id": "q5",
+        "query": "please check yellow file",
+        "full_signature": "SVO",
+        "prefix_signature": "SVO",
+        "structure_signature": "SVO|NOUN|NOUN|NOUN|NOUN",
+        "natural_full_equals_prefix": true
+      }
+    ],
+    "lessons_with_natural_full_equals_prefix": 4,
+    "lessons_total": 4,
+    "verdict": "ALIAS_NATURAL: полный отпечаток и так равен префиксному у всех уроков"
+  },
+  "training": {
+    "arm_A_route": "продуктовый TranslationMachine.TrainStructuredBatchAsync → ExecutorUnit.TrainOnExample",
+    "arm_A_rows_trained": 4,
+    "arm_A_promoted_units": [
+      "executor-en_ru"
+    ],
+    "arm_A_accuracy_before": 0,
+    "arm_A_accuracy_after": 0,
+    "arm_A_elapsed_ms": 236,
+    "arm_A_allocated_bytes": 333000,
+    "arm_B_route": "копия того же обучающего метода в host, единственное изменение — Distinct по ключам внутри одного вызова",
+    "arm_B_rows_trained": 4,
+    "arm_B_elapsed_ms": 5,
+    "arm_B_allocated_bytes": 16104,
+    "fidelity_copy_A_state_equals_product_state": true,
+    "fidelity_exact_source_map_equal_between_arms": true,
+    "fidelity_note": "Копия A' дала то же состояние памяти соседей, что продуктовое обучение: плечо B отличается от продукта ровно одним изменением."
+  },
+  "state": {
+    "A": {
+      "arm": "A",
+      "pairs_total": 12,
+      "unique_triples": 8,
+      "duplicate_pairs": 4,
+      "signature_buckets": 2,
+      "state_bytes": 1704,
+      "buckets": [
+        {
+          "signature": "SVO",
+          "pairs": 8,
+          "unique_sources": 4,
+          "duplicate_pairs": 4,
+          "order": [
+            "check red file",
+            "check red file",
+            "check blue file",
+            "check blue file",
+            "check green file",
+            "check green file",
+            "check yellow file",
+            "check yellow file"
+          ]
+        },
+        {
+          "signature": "SVO|NOUN|NOUN|NOUN",
+          "pairs": 4,
+          "unique_sources": 4,
+          "duplicate_pairs": 0,
+          "order": [
+            "check red file",
+            "check blue file",
+            "check green file",
+            "check yellow file"
+          ]
+        }
+      ]
+    },
+    "B": {
+      "arm": "B",
+      "pairs_total": 8,
+      "unique_triples": 8,
+      "duplicate_pairs": 0,
+      "signature_buckets": 2,
+      "state_bytes": 1164,
+      "buckets": [
+        {
+          "signature": "SVO",
+          "pairs": 4,
+          "unique_sources": 4,
+          "duplicate_pairs": 0,
+          "order": [
+            "check red file",
+            "check blue file",
+            "check green file",
+            "check yellow file"
+          ]
+        },
+        {
+          "signature": "SVO|NOUN|NOUN|NOUN",
+          "pairs": 4,
+          "unique_sources": 4,
+          "duplicate_pairs": 0,
+          "order": [
+            "check red file",
+            "check blue file",
+            "check green file",
+            "check yellow file"
+          ]
+        }
+      ]
+    },
+    "B_RELOAD": {
+      "arm": "B_RELOAD",
+      "pairs_total": 8,
+      "unique_triples": 8,
+      "duplicate_pairs": 0,
+      "signature_buckets": 2,
+      "state_bytes": 1164,
+      "buckets": [
+        {
+          "signature": "SVO",
+          "pairs": 4,
+          "unique_sources": 4,
+          "duplicate_pairs": 0,
+          "order": [
+            "check red file",
+            "check blue file",
+            "check green file",
+            "check yellow file"
+          ]
+        },
+        {
+          "signature": "SVO|NOUN|NOUN|NOUN",
+          "pairs": 4,
+          "unique_sources": 4,
+          "duplicate_pairs": 0,
+          "order": [
+            "check red file",
+            "check blue file",
+            "check green file",
+            "check yellow file"
+          ]
+        }
+      ]
+    },
+    "duplicates_removed_B_vs_A": 4,
+    "pairs_removed_B_vs_A": 4,
+    "state_bytes_saved_B_vs_A": 540,
+    "duplicates_survive_cold_reload": true
+  },
+  "flow": {
+    "cold": {
+      "runs": 5,
+      "train_controls_correct": 0,
+      "train_controls_total": 4,
+      "routes": {
+        "BOOTSTRAP_FALLBACK": 5
+      },
+      "new_composition_answer": "[EN_RU:BOOTSTRAP] please check yellow file",
+      "new_composition_route": "BOOTSTRAP_FALLBACK",
+      "new_composition_mentions_late_fourth_lesson": false
+    },
+    "A": {
+      "runs": 5,
+      "train_controls_correct": 4,
+      "train_controls_total": 4,
+      "routes": {
+        "EXACT_MEMORY_HIT_KNN_NOT_REACHED": 4,
+        "BOOTSTRAP_FALLBACK": 1
+      },
+      "new_composition_answer": "[EN_RU:BOOTSTRAP] please check yellow file",
+      "new_composition_route": "BOOTSTRAP_FALLBACK",
+      "new_composition_mentions_late_fourth_lesson": false
+    },
+    "B": {
+      "runs": 5,
+      "train_controls_correct": 4,
+      "train_controls_total": 4,
+      "routes": {
+        "EXACT_MEMORY_HIT_KNN_NOT_REACHED": 4,
+        "KNN_HIT": 1
+      },
+      "new_composition_answer": "проверь жёлтый файл",
+      "new_composition_route": "KNN_HIT",
+      "new_composition_mentions_late_fourth_lesson": true
+    },
+    "B_RELOAD": {
+      "runs": 5,
+      "train_controls_correct": 4,
+      "train_controls_total": 4,
+      "routes": {
+        "EXACT_MEMORY_HIT_KNN_NOT_REACHED": 4,
+        "KNN_HIT": 1
+      },
+      "new_composition_answer": "проверь жёлтый файл",
+      "new_composition_route": "KNN_HIT",
+      "new_composition_mentions_late_fourth_lesson": true
+    },
+    "retention_train_controls_correct_after_intervention_B": 4,
+    "retention_train_controls_total": 4,
+    "retention_checked_before_any_restore": true
+  },
+  "component": {
+    "level": "настоящий TranslationKnnStore.FindNearestCascade, k=5, закон источника без изменений",
+    "A": [
+      {
+        "arm": "A",
+        "query_id": "q1",
+        "query": "check red file",
+        "kind": "TRAIN_CONTROL",
+        "gold": "проверь красный файл",
+        "returned_count": 5,
+        "returned": [
+          {
+            "source": "check red file",
+            "target": "проверь красный файл"
+          },
+          {
+            "source": "check red file",
+            "target": "проверь красный файл"
+          },
+          {
+            "source": "check blue file",
+            "target": "проверь синий файл"
+          },
+          {
+            "source": "check blue file",
+            "target": "проверь синий файл"
+          },
+          {
+            "source": "check green file",
+            "target": "проверь зелёный файл"
+          }
+        ],
+        "unique_lessons_in_top_k": 3,
+        "duplicate_slots_in_top_k": 2,
+        "late_fourth_lesson_present": false,
+        "late_fourth_lesson_position": null,
+        "first_target": "проверь красный файл"
+      },
+      {
+        "arm": "A",
+        "query_id": "q2",
+        "query": "check blue file",
+        "kind": "TRAIN_CONTROL",
+        "gold": "проверь синий файл",
+        "returned_count": 5,
+        "returned": [
+          {
+            "source": "check red file",
+            "target": "проверь красный файл"
+          },
+          {
+            "source": "check red file",
+            "target": "проверь красный файл"
+          },
+          {
+            "source": "check blue file",
+            "target": "проверь синий файл"
+          },
+          {
+            "source": "check blue file",
+            "target": "проверь синий файл"
+          },
+          {
+            "source": "check green file",
+            "target": "проверь зелёный файл"
+          }
+        ],
+        "unique_lessons_in_top_k": 3,
+        "duplicate_slots_in_top_k": 2,
+        "late_fourth_lesson_present": false,
+        "late_fourth_lesson_position": null,
+        "first_target": "проверь красный файл"
+      },
+      {
+        "arm": "A",
+        "query_id": "q3",
+        "query": "check green file",
+        "kind": "TRAIN_CONTROL",
+        "gold": "проверь зелёный файл",
+        "returned_count": 5,
+        "returned": [
+          {
+            "source": "check red file",
+            "target": "проверь красный файл"
+          },
+          {
+            "source": "check red file",
+            "target": "проверь красный файл"
+          },
+          {
+            "source": "check blue file",
+            "target": "проверь синий файл"
+          },
+          {
+            "source": "check blue file",
+            "target": "проверь синий файл"
+          },
+          {
+            "source": "check green file",
+            "target": "проверь зелёный файл"
+          }
+        ],
+        "unique_lessons_in_top_k": 3,
+        "duplicate_slots_in_top_k": 2,
+        "late_fourth_lesson_present": false,
+        "late_fourth_lesson_position": null,
+        "first_target": "проверь красный файл"
+      },
+      {
+        "arm": "A",
+        "query_id": "q4",
+        "query": "check yellow file",
+        "kind": "TRAIN_CONTROL",
+        "gold": "проверь жёлтый файл",
+        "returned_count": 5,
+        "returned": [
+          {
+            "source": "check red file",
+            "target": "проверь красный файл"
+          },
+          {
+            "source": "check red file",
+            "target": "проверь красный файл"
+          },
+          {
+            "source": "check blue file",
+            "target": "проверь синий файл"
+          },
+          {
+            "source": "check blue file",
+            "target": "проверь синий файл"
+          },
+          {
+            "source": "check green file",
+            "target": "проверь зелёный файл"
+          }
+        ],
+        "unique_lessons_in_top_k": 3,
+        "duplicate_slots_in_top_k": 2,
+        "late_fourth_lesson_present": false,
+        "late_fourth_lesson_position": null,
+        "first_target": "проверь красный файл"
+      },
+      {
+        "arm": "A",
+        "query_id": "q5",
+        "query": "please check yellow file",
+        "kind": "NEW_COMPOSITION",
+        "gold": null,
+        "returned_count": 5,
+        "returned": [
+          {
+            "source": "check red file",
+            "target": "проверь красный файл"
+          },
+          {
+            "source": "check red file",
+            "target": "проверь красный файл"
+          },
+          {
+            "source": "check blue file",
+            "target": "проверь синий файл"
+          },
+          {
+            "source": "check blue file",
+            "target": "проверь синий файл"
+          },
+          {
+            "source": "check green file",
+            "target": "проверь зелёный файл"
+          }
+        ],
+        "unique_lessons_in_top_k": 3,
+        "duplicate_slots_in_top_k": 2,
+        "late_fourth_lesson_present": false,
+        "late_fourth_lesson_position": null,
+        "first_target": "проверь красный файл"
+      }
+    ],
+    "B": [
+      {
+        "arm": "B",
+        "query_id": "q1",
+        "query": "check red file",
+        "kind": "TRAIN_CONTROL",
+        "gold": "проверь красный файл",
+        "returned_count": 4,
+        "returned": [
+          {
+            "source": "check red file",
+            "target": "проверь красный файл"
+          },
+          {
+            "source": "check blue file",
+            "target": "проверь синий файл"
+          },
+          {
+            "source": "check green file",
+            "target": "проверь зелёный файл"
+          },
+          {
+            "source": "check yellow file",
+            "target": "проверь жёлтый файл"
+          }
+        ],
+        "unique_lessons_in_top_k": 4,
+        "duplicate_slots_in_top_k": 0,
+        "late_fourth_lesson_present": true,
+        "late_fourth_lesson_position": 4,
+        "first_target": "проверь красный файл"
+      },
+      {
+        "arm": "B",
+        "query_id": "q2",
+        "query": "check blue file",
+        "kind": "TRAIN_CONTROL",
+        "gold": "проверь синий файл",
+        "returned_count": 4,
+        "returned": [
+          {
+            "source": "check red file",
+            "target": "проверь красный файл"
+          },
+          {
+            "source": "check blue file",
+            "target": "проверь синий файл"
+          },
+          {
+            "source": "check green file",
+            "target": "проверь зелёный файл"
+          },
+          {
+            "source": "check yellow file",
+            "target": "проверь жёлтый файл"
+          }
+        ],
+        "unique_lessons_in_top_k": 4,
+        "duplicate_slots_in_top_k": 0,
+        "late_fourth_lesson_present": true,
+        "late_fourth_lesson_position": 4,
+        "first_target": "проверь красный файл"
+      },
+      {
+        "arm": "B",
+        "query_id": "q3",
+        "query": "check green file",
+        "kind": "TRAIN_CONTROL",
+        "gold": "проверь зелёный файл",
+        "returned_count": 4,
+        "returned": [
+          {
+            "source": "check red file",
+            "target": "проверь красный файл"
+          },
+          {
+            "source": "check blue file",
+            "target": "проверь синий файл"
+          },
+          {
+            "source": "check green file",
+            "target": "проверь зелёный файл"
+          },
+          {
+            "source": "check yellow file",
+            "target": "проверь жёлтый файл"
+          }
+        ],
+        "unique_lessons_in_top_k": 4,
+        "duplicate_slots_in_top_k": 0,
+        "late_fourth_lesson_present": true,
+        "late_fourth_lesson_position": 4,
+        "first_target": "проверь красный файл"
+      },
+      {
+        "arm": "B",
+        "query_id": "q4",
+        "query": "check yellow file",
+        "kind": "TRAIN_CONTROL",
+        "gold": "проверь жёлтый файл",
+        "returned_count": 4,
+        "returned": [
+          {
+            "source": "check red file",
+            "target": "проверь красный файл"
+          },
+          {
+            "source": "check blue file",
+            "target": "проверь синий файл"
+          },
+          {
+            "source": "check green file",
+            "target": "проверь зелёный файл"
+          },
+          {
+            "source": "check yellow file",
+            "target": "проверь жёлтый файл"
+          }
+        ],
+        "unique_lessons_in_top_k": 4,
+        "duplicate_slots_in_top_k": 0,
+        "late_fourth_lesson_present": true,
+        "late_fourth_lesson_position": 4,
+        "first_target": "проверь красный файл"
+      },
+      {
+        "arm": "B",
+        "query_id": "q5",
+        "query": "please check yellow file",
+        "kind": "NEW_COMPOSITION",
+        "gold": null,
+        "returned_count": 4,
+        "returned": [
+          {
+            "source": "check red file",
+            "target": "проверь красный файл"
+          },
+          {
+            "source": "check blue file",
+            "target": "проверь синий файл"
+          },
+          {
+            "source": "check green file",
+            "target": "проверь зелёный файл"
+          },
+          {
+            "source": "check yellow file",
+            "target": "проверь жёлтый файл"
+          }
+        ],
+        "unique_lessons_in_top_k": 4,
+        "duplicate_slots_in_top_k": 0,
+        "late_fourth_lesson_present": true,
+        "late_fourth_lesson_position": 4,
+        "first_target": "проверь красный файл"
+      }
+    ]
+  },
+  "budget": {
+    "planned_lessons": 8,
+    "actual_lessons": 8,
+    "planned_flow_runs": 20,
+    "actual_flow_runs": 20,
+    "planned_component_calls": 10,
+    "actual_component_calls": 10,
+    "planned_total": 30,
+    "actual_total": 38,
+    "extra_lessons_for_fidelity_check": 4,
+    "extra_standalone_tokenizations": 13,
+    "extra_note": "Сверх плана: 4 предъявления урока копии A' ради доказательства точности копии и отдельные вызовы разборщика для предусловия и построения учебных строк. В основной результат эти операции не вливаются."
+  }
+}

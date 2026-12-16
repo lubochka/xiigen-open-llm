@@ -1,0 +1,41 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The isolated owner of experiment P52-PRIMARY-01, subcase P52.1.
+       The question of the experiment: does a rule mark taken from the rejected variant
+       of a training pair set the right training address of the translator.
+
+       Arm A is the product assembler of a batch without a single edit: the rule marks
+       are taken from the rejected variant, which in these two lessons points to
+       the opposite tense.
+       Arm B is a narrow copy of the same assembler inside this owner, where
+       exactly one source is changed: the marks are taken from a pinned list
+       of verified marks of these two training rows. The right variant,
+       the rejected variant, the word correspondences and the order are the former ones.
+
+       The trainer, the state and the ordinary consumer are the product ones in both arms:
+       TranslationMachine.TrainStructuredBatchAsync and GetOrchestratorAsync.
+
+       This project does not change the product sources, the product tests and the past
+       results: it only references them. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>P5201Experiment</AssemblyName>
+    <RootNamespace>P5201Experiment</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <InvariantGlobalization>false</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)Program.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="C:/Projects/llm_mvp_core/27.TranslationDomain/27.TranslationDomain.csproj" />
+  </ItemGroup>
+
+</Project>

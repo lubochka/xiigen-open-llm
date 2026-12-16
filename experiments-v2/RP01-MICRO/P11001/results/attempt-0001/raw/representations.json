@@ -1,0 +1,444 @@
+{
+  "meaning": "фактические представления входов и отдельно правильные ответы",
+  "codec_identity": {
+    "name": "SEQ-CODE local one-hot codec",
+    "source": "docs/plans/replanning-possible-diffs/experimets/35-P-fixture-packs.md, раздел SEQ-CODE",
+    "token_names": [
+      "NULL_CHECK",
+      "RETURN",
+      "LOAD",
+      "SAVE",
+      "CALL",
+      "AWAIT"
+    ],
+    "vector_length": 22,
+    "rule": "вход сети — вектор длиной 22 из нулей с единицей на координате текущего шага; родной Probe берёт строку таблицы эмбеддингов по номеру шага, что арифметически то же самое",
+    "coordinates_6_to_21": "нули: набор назначает шесть занятых координат, остальные заполняются нулями",
+    "reversible": true,
+    "example_token": 3,
+    "example_vector": [
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  "train_pairs": [
+    {
+      "pair_id": "train-01",
+      "file_id": "f1",
+      "project_id": "A",
+      "current_side_id": "f1:0",
+      "next_side_id": "f1:1",
+      "model_visible_input_one_hot_index": 0,
+      "current_name": "NULL_CHECK"
+    },
+    {
+      "pair_id": "train-02",
+      "file_id": "f1",
+      "project_id": "A",
+      "current_side_id": "f1:1",
+      "next_side_id": "f1:0",
+      "model_visible_input_one_hot_index": 1,
+      "current_name": "RETURN"
+    },
+    {
+      "pair_id": "train-03",
+      "file_id": "f1",
+      "project_id": "A",
+      "current_side_id": "f1:0",
+      "next_side_id": "f1:1",
+      "model_visible_input_one_hot_index": 0,
+      "current_name": "NULL_CHECK"
+    },
+    {
+      "pair_id": "train-04",
+      "file_id": "f2",
+      "project_id": "A",
+      "current_side_id": "f2:2",
+      "next_side_id": "f2:3",
+      "model_visible_input_one_hot_index": 2,
+      "current_name": "LOAD"
+    },
+    {
+      "pair_id": "train-05",
+      "file_id": "f2",
+      "project_id": "A",
+      "current_side_id": "f2:3",
+      "next_side_id": "f2:2",
+      "model_visible_input_one_hot_index": 3,
+      "current_name": "SAVE"
+    },
+    {
+      "pair_id": "train-06",
+      "file_id": "f2",
+      "project_id": "A",
+      "current_side_id": "f2:2",
+      "next_side_id": "f2:3",
+      "model_visible_input_one_hot_index": 2,
+      "current_name": "LOAD"
+    },
+    {
+      "pair_id": "train-07",
+      "file_id": "f3",
+      "project_id": "B",
+      "current_side_id": "f3:0",
+      "next_side_id": "f3:3",
+      "model_visible_input_one_hot_index": 0,
+      "current_name": "NULL_CHECK"
+    },
+    {
+      "pair_id": "train-08",
+      "file_id": "f3",
+      "project_id": "B",
+      "current_side_id": "f3:3",
+      "next_side_id": "f3:0",
+      "model_visible_input_one_hot_index": 3,
+      "current_name": "SAVE"
+    },
+    {
+      "pair_id": "train-09",
+      "file_id": "f3",
+      "project_id": "B",
+      "current_side_id": "f3:0",
+      "next_side_id": "f3:3",
+      "model_visible_input_one_hot_index": 0,
+      "current_name": "NULL_CHECK"
+    },
+    {
+      "pair_id": "train-10",
+      "file_id": "f4",
+      "project_id": "B",
+      "current_side_id": "f4:4",
+      "next_side_id": "f4:5",
+      "model_visible_input_one_hot_index": 4,
+      "current_name": "CALL"
+    },
+    {
+      "pair_id": "train-11",
+      "file_id": "f4",
+      "project_id": "B",
+      "current_side_id": "f4:5",
+      "next_side_id": "f4:4",
+      "model_visible_input_one_hot_index": 5,
+      "current_name": "AWAIT"
+    },
+    {
+      "pair_id": "train-12",
+      "file_id": "f4",
+      "project_id": "B",
+      "current_side_id": "f4:4",
+      "next_side_id": "f4:5",
+      "model_visible_input_one_hot_index": 4,
+      "current_name": "CALL"
+    }
+  ],
+  "train_targets_stored_separately": [
+    {
+      "pair_id": "train-01",
+      "gold_token": 1,
+      "gold_name": "RETURN"
+    },
+    {
+      "pair_id": "train-02",
+      "gold_token": 0,
+      "gold_name": "NULL_CHECK"
+    },
+    {
+      "pair_id": "train-03",
+      "gold_token": 1,
+      "gold_name": "RETURN"
+    },
+    {
+      "pair_id": "train-04",
+      "gold_token": 3,
+      "gold_name": "SAVE"
+    },
+    {
+      "pair_id": "train-05",
+      "gold_token": 2,
+      "gold_name": "LOAD"
+    },
+    {
+      "pair_id": "train-06",
+      "gold_token": 3,
+      "gold_name": "SAVE"
+    },
+    {
+      "pair_id": "train-07",
+      "gold_token": 3,
+      "gold_name": "SAVE"
+    },
+    {
+      "pair_id": "train-08",
+      "gold_token": 0,
+      "gold_name": "NULL_CHECK"
+    },
+    {
+      "pair_id": "train-09",
+      "gold_token": 3,
+      "gold_name": "SAVE"
+    },
+    {
+      "pair_id": "train-10",
+      "gold_token": 5,
+      "gold_name": "AWAIT"
+    },
+    {
+      "pair_id": "train-11",
+      "gold_token": 4,
+      "gold_name": "CALL"
+    },
+    {
+      "pair_id": "train-12",
+      "gold_token": 5,
+      "gold_name": "AWAIT"
+    }
+  ],
+  "panel_items": [
+    {
+      "item_id": "panel-01",
+      "kind": "GOLD_QUERY",
+      "origin": "gold-1",
+      "project_id": "A",
+      "model_visible_input_one_hot_index": 0,
+      "current_name": "NULL_CHECK"
+    },
+    {
+      "item_id": "panel-02",
+      "kind": "GOLD_QUERY",
+      "origin": "gold-2",
+      "project_id": "A",
+      "model_visible_input_one_hot_index": 2,
+      "current_name": "LOAD"
+    },
+    {
+      "item_id": "panel-03",
+      "kind": "GOLD_QUERY",
+      "origin": "gold-3",
+      "project_id": "B",
+      "model_visible_input_one_hot_index": 0,
+      "current_name": "NULL_CHECK"
+    },
+    {
+      "item_id": "panel-04",
+      "kind": "GOLD_QUERY",
+      "origin": "gold-4",
+      "project_id": "B",
+      "model_visible_input_one_hot_index": 4,
+      "current_name": "CALL"
+    },
+    {
+      "item_id": "panel-05",
+      "kind": "TRAIN_CONTROL",
+      "origin": "f1",
+      "project_id": "A",
+      "model_visible_input_one_hot_index": 0,
+      "current_name": "NULL_CHECK"
+    },
+    {
+      "item_id": "panel-06",
+      "kind": "TRAIN_CONTROL",
+      "origin": "f1",
+      "project_id": "A",
+      "model_visible_input_one_hot_index": 1,
+      "current_name": "RETURN"
+    },
+    {
+      "item_id": "panel-07",
+      "kind": "TRAIN_CONTROL",
+      "origin": "f1",
+      "project_id": "A",
+      "model_visible_input_one_hot_index": 0,
+      "current_name": "NULL_CHECK"
+    },
+    {
+      "item_id": "panel-08",
+      "kind": "TRAIN_CONTROL",
+      "origin": "f2",
+      "project_id": "A",
+      "model_visible_input_one_hot_index": 2,
+      "current_name": "LOAD"
+    },
+    {
+      "item_id": "panel-09",
+      "kind": "TRAIN_CONTROL",
+      "origin": "f2",
+      "project_id": "A",
+      "model_visible_input_one_hot_index": 3,
+      "current_name": "SAVE"
+    },
+    {
+      "item_id": "panel-10",
+      "kind": "TRAIN_CONTROL",
+      "origin": "f2",
+      "project_id": "A",
+      "model_visible_input_one_hot_index": 2,
+      "current_name": "LOAD"
+    },
+    {
+      "item_id": "panel-11",
+      "kind": "TRAIN_CONTROL",
+      "origin": "f3",
+      "project_id": "B",
+      "model_visible_input_one_hot_index": 0,
+      "current_name": "NULL_CHECK"
+    },
+    {
+      "item_id": "panel-12",
+      "kind": "TRAIN_CONTROL",
+      "origin": "f3",
+      "project_id": "B",
+      "model_visible_input_one_hot_index": 3,
+      "current_name": "SAVE"
+    },
+    {
+      "item_id": "panel-13",
+      "kind": "TRAIN_CONTROL",
+      "origin": "f3",
+      "project_id": "B",
+      "model_visible_input_one_hot_index": 0,
+      "current_name": "NULL_CHECK"
+    },
+    {
+      "item_id": "panel-14",
+      "kind": "TRAIN_CONTROL",
+      "origin": "f4",
+      "project_id": "B",
+      "model_visible_input_one_hot_index": 4,
+      "current_name": "CALL"
+    },
+    {
+      "item_id": "panel-15",
+      "kind": "TRAIN_CONTROL",
+      "origin": "f4",
+      "project_id": "B",
+      "model_visible_input_one_hot_index": 5,
+      "current_name": "AWAIT"
+    },
+    {
+      "item_id": "panel-16",
+      "kind": "TRAIN_CONTROL",
+      "origin": "f4",
+      "project_id": "B",
+      "model_visible_input_one_hot_index": 4,
+      "current_name": "CALL"
+    }
+  ],
+  "panel_gold_stored_separately": [
+    {
+      "item_id": "panel-01",
+      "gold_token": 1,
+      "gold_name": "RETURN"
+    },
+    {
+      "item_id": "panel-02",
+      "gold_token": 3,
+      "gold_name": "SAVE"
+    },
+    {
+      "item_id": "panel-03",
+      "gold_token": 3,
+      "gold_name": "SAVE"
+    },
+    {
+      "item_id": "panel-04",
+      "gold_token": 5,
+      "gold_name": "AWAIT"
+    },
+    {
+      "item_id": "panel-05",
+      "gold_token": 1,
+      "gold_name": "RETURN"
+    },
+    {
+      "item_id": "panel-06",
+      "gold_token": 0,
+      "gold_name": "NULL_CHECK"
+    },
+    {
+      "item_id": "panel-07",
+      "gold_token": 1,
+      "gold_name": "RETURN"
+    },
+    {
+      "item_id": "panel-08",
+      "gold_token": 3,
+      "gold_name": "SAVE"
+    },
+    {
+      "item_id": "panel-09",
+      "gold_token": 2,
+      "gold_name": "LOAD"
+    },
+    {
+      "item_id": "panel-10",
+      "gold_token": 3,
+      "gold_name": "SAVE"
+    },
+    {
+      "item_id": "panel-11",
+      "gold_token": 3,
+      "gold_name": "SAVE"
+    },
+    {
+      "item_id": "panel-12",
+      "gold_token": 0,
+      "gold_name": "NULL_CHECK"
+    },
+    {
+      "item_id": "panel-13",
+      "gold_token": 3,
+      "gold_name": "SAVE"
+    },
+    {
+      "item_id": "panel-14",
+      "gold_token": 5,
+      "gold_name": "AWAIT"
+    },
+    {
+      "item_id": "panel-15",
+      "gold_token": 4,
+      "gold_name": "CALL"
+    },
+    {
+      "item_id": "panel-16",
+      "gold_token": 5,
+      "gold_name": "AWAIT"
+    }
+  ],
+  "overlap_after_encoding": {
+    "gold_queries": 4,
+    "gold_inputs_also_present_in_train": 4,
+    "verdict": "ВСЕ проверочные входы встречаются в обучении: модели не передаются ни файл, ни проект, поэтому панель измеряет УДЕРЖАНИЕ известных отображений, а не обобщение на новый вход",
+    "conflicting_targets": {
+      "вход 0 (NULL_CHECK)": {
+        "ответ 1 (RETURN)": 3,
+        "ответ 3 (SAVE)": 3
+      },
+      "вход 3 (SAVE)": {
+        "ответ 2 (LOAD)": 1,
+        "ответ 0 (NULL_CHECK)": 1
+      }
+    },
+    "deterministic_ceiling": 12
+  }
+}

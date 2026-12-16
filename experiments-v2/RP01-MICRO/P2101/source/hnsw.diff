@@ -1,0 +1,49 @@
+diff --git a/06.VectorSearch/HnswIndex.cs b/C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/P2101/src/HnswIndex.cs
+index c3f71cba29b..cf9a93fc310 100644
+--- a/06.VectorSearch/HnswIndex.cs
++++ b/C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/P2101/src/HnswIndex.cs
+@@ -5,7 +5,8 @@
+ 
+ using System.Text.Json;
+ 
+-namespace VectorSearch;
++using VectorSearch;
++namespace P2101.Native;
+ 
+ /// <summary>
+ /// Hierarchical Navigable Small World (HNSW) approximate nearest-neighbour index.
+@@ -20,7 +21,7 @@ namespace VectorSearch;
+ ///
+ /// DNA rule 4: implements IVectorIndex.
+ /// </summary>
+-public class HnswIndex : IVectorIndex
++public partial class HnswIndex : IVectorIndex
+ {
+     private readonly int _m;              // max neighbours per node per level
+     private readonly int _efConstruction; // search width during build
+@@ -48,6 +49,20 @@ public class HnswIndex : IVectorIndex
+ 
+     public void Add(float[] vector, string id, Dictionary<string, string>? metadata = null)
+     {
++        // P21 sole factor: reject malformed ingress before RNG, arrays or graph mutate.
++        if (GuardIngress)
++        {
++            if (vector.Length != ExpectedDimensions)
++            {
++                ShapeRejections++;
++                throw new ArgumentException($"VECTOR_DIMENSION_MISMATCH: expected {ExpectedDimensions}, actual {vector.Length}");
++            }
++            if (vector.Any(value => !float.IsFinite(value)))
++            {
++                FiniteRejections++;
++                throw new ArgumentException("VECTOR_NONFINITE");
++            }
++        }
+         int newId = _vectors.Count;
+         _vectors.Add(vector);
+         _ids.Add(id);
+@@ -285,3 +300,4 @@ public class HnswIndex : IVectorIndex
+         public int EfSearch { get; set; }
+     }
+ }
++

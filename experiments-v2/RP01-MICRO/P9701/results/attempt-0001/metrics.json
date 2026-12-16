@@ -1,0 +1,274 @@
+{
+  "M_profile": "D08 — последовательность действий единицы и потока",
+  "subject_domain": "оркестрация: нормализация перед сохранением",
+  "subcase": "P97.1 — обновление отношения высших порядков",
+  "single_factor": "содержимое карты уроков обученной памяти: ответ для класса задачи «нормализовать до сохранения». Данные, учебный текст, ширина вектора, число соседей, порог уверенности, реализации единиц, топология графа и панель совпадают во всех плечах, кроме названного плеча с исправлением, где отдельно и явно меняется представление входа",
+  "final_sink_correctness": {
+    "degeneracy_floor_order_exam_of_8": 4,
+    "degeneracy_floor_order_control_of_2": 1,
+    "degeneracy_floor_value_exam_of_8": 2,
+    "degeneracy_floor_value_control_of_2": 1,
+    "degeneracy_floor_order_text": "лучший постоянный порядок мотивов на той же панели, без всякого обучения",
+    "degeneracy_floor_value_text": "лучший постоянный конечный ответ на той же панели, без всякого обучения",
+    "trivial_rule_exam_of_8": 8,
+    "trivial_rule_control_of_2": 2,
+    "trivial_rule_total_of_10": 10,
+    "trivial_rule_text": "если класс задачи начинается со слова normalize — порядок «сначала преобразовать», иначе «сначала сохранить». Обучения не используется вовсе; это оценка правила, а не исполнение потока",
+    "arms": [
+      {
+        "arm": "A",
+        "human": "начальное обученное состояние: оба класса задач выбирают «сначала сохранить»",
+        "over_card_budget": false,
+        "representation": "класс задачи и две постоянные подписи мотивов в тексте, признаковый уровень пуст",
+        "taught_orders": {
+          "normalize_before_store": [
+            "M2",
+            "M1"
+          ],
+          "raw_before_normalize": [
+            "M2",
+            "M1"
+          ]
+        },
+        "flow_runs": 10,
+        "native_queries": 10,
+        "unit_calls": 40,
+        "executed_depth_each_run": [
+          4
+        ],
+        "exam_sink_correct_of_8": 4,
+        "control_sink_correct_of_2": 1,
+        "total_sink_correct_of_10": 5,
+        "control_readback_matches_taught_of_2": 2,
+        "exam_readback_matches_taught_of_8": 8,
+        "distinct_learned_orders": [
+          "M2,M1"
+        ],
+        "memory_confidence_min": 1,
+        "memory_confidence_max": 1,
+        "confidence_below_floor_warnings": 0,
+        "nearest_lesson_ids": [
+          "order-normalize-before-store",
+          "order-raw-before-normalize"
+        ],
+        "renaming_pairs_with_one_order": 4,
+        "renaming_pairs_with_one_sink": 4,
+        "renaming_pairs_total": 4,
+        "sink_writes_each_run": [
+          1
+        ],
+        "arm_wall_ms": 984.6692,
+        "arm_cpu_ms": 156.25,
+        "arm_allocated_bytes": 539768,
+        "per_request_wall_ms_median": 0.5561,
+        "per_request_wall_ms_min": 0.4505,
+        "per_request_wall_ms_max": 843.2569
+      },
+      {
+        "arm": "B",
+        "human": "после одной обратной связи: класс «нормализовать до сохранения» выбирает «сначала преобразовать»",
+        "over_card_budget": false,
+        "representation": "класс задачи и две постоянные подписи мотивов в тексте, признаковый уровень пуст",
+        "taught_orders": {
+          "normalize_before_store": [
+            "M1",
+            "M2"
+          ],
+          "raw_before_normalize": [
+            "M2",
+            "M1"
+          ]
+        },
+        "flow_runs": 10,
+        "native_queries": 10,
+        "unit_calls": 40,
+        "executed_depth_each_run": [
+          4
+        ],
+        "exam_sink_correct_of_8": 8,
+        "control_sink_correct_of_2": 2,
+        "total_sink_correct_of_10": 10,
+        "control_readback_matches_taught_of_2": 2,
+        "exam_readback_matches_taught_of_8": 8,
+        "distinct_learned_orders": [
+          "M1,M2",
+          "M2,M1"
+        ],
+        "memory_confidence_min": 1,
+        "memory_confidence_max": 1,
+        "confidence_below_floor_warnings": 0,
+        "nearest_lesson_ids": [
+          "order-normalize-before-store",
+          "order-raw-before-normalize"
+        ],
+        "renaming_pairs_with_one_order": 4,
+        "renaming_pairs_with_one_sink": 4,
+        "renaming_pairs_total": 4,
+        "sink_writes_each_run": [
+          1
+        ],
+        "arm_wall_ms": 5.8238,
+        "arm_cpu_ms": 0,
+        "arm_allocated_bytes": 537336,
+        "per_request_wall_ms_median": 0.5338,
+        "per_request_wall_ms_min": 0.5131,
+        "per_request_wall_ms_max": 0.7676
+      },
+      {
+        "arm": "B-fixed",
+        "human": "то же отношение, что в плече B, но постоянные подписи мотивов перенесены из текста в признаковый уровень вектора",
+        "over_card_budget": true,
+        "representation": "класс задачи в тексте, постоянные подписи мотивов в признаковом уровне",
+        "taught_orders": {
+          "normalize_before_store": [
+            "M1",
+            "M2"
+          ],
+          "raw_before_normalize": [
+            "M2",
+            "M1"
+          ]
+        },
+        "flow_runs": 10,
+        "native_queries": 10,
+        "unit_calls": 40,
+        "executed_depth_each_run": [
+          4
+        ],
+        "exam_sink_correct_of_8": 8,
+        "control_sink_correct_of_2": 2,
+        "total_sink_correct_of_10": 10,
+        "control_readback_matches_taught_of_2": 2,
+        "exam_readback_matches_taught_of_8": 8,
+        "distinct_learned_orders": [
+          "M1,M2",
+          "M2,M1"
+        ],
+        "memory_confidence_min": 1,
+        "memory_confidence_max": 1,
+        "confidence_below_floor_warnings": 0,
+        "nearest_lesson_ids": [
+          "order-normalize-before-store",
+          "order-raw-before-normalize"
+        ],
+        "renaming_pairs_with_one_order": 4,
+        "renaming_pairs_with_one_sink": 4,
+        "renaming_pairs_total": 4,
+        "sink_writes_each_run": [
+          1
+        ],
+        "arm_wall_ms": 4.9596,
+        "arm_cpu_ms": 0,
+        "arm_allocated_bytes": 459560,
+        "per_request_wall_ms_median": 0.4484,
+        "per_request_wall_ms_min": 0.433,
+        "per_request_wall_ms_max": 0.6959
+      }
+    ]
+  },
+  "cold_observation": "не назначено этим паспортом: холодного наблюдения до обучения в бюджете карточки нет, поэтому оно не выполнялось",
+  "checkpoint_export_import": "не измерено: выгрузка и загрузка обученного состояния назначены подслучаю P97.3 и этим паспортом не запускаются",
+  "renaming_invariance": {
+    "note": "для каждой пары «класс задачи и полезная нагрузка» два переименования узлов обязаны дать один и тот же выученный порядок и одно и то же конечное значение",
+    "pairs_per_arm": 4,
+    "arms": 3
+  },
+  "class_separation": [
+    {
+      "state": "s0",
+      "motif_signatures_in_text": true,
+      "motif_signatures_in_predicate_tier": false,
+      "learning_text_normalize_class": "normalize-before-store|M1:Validate>Transform|M2:Validate>Persist",
+      "learning_text_raw_class": "raw-before-normalize|M1:Validate>Transform|M2:Validate>Persist",
+      "cosine_between_two_class_vectors": 0.979611,
+      "nonzero_coordinates_normalize_class": 10,
+      "nonzero_coordinates_raw_class": 9,
+      "total_coordinates": 64,
+      "token_tier_coordinates": 32,
+      "predicate_tier_coordinates": 32,
+      "method_note": "вектор посчитан закрытым статическим расчётом самого продукта (KnnLogicalUnit.cs строки 454-488), вызванным через отражение; алгоритм не копировался"
+    },
+    {
+      "state": "s1",
+      "motif_signatures_in_text": true,
+      "motif_signatures_in_predicate_tier": false,
+      "learning_text_normalize_class": "normalize-before-store|M1:Validate>Transform|M2:Validate>Persist",
+      "learning_text_raw_class": "raw-before-normalize|M1:Validate>Transform|M2:Validate>Persist",
+      "cosine_between_two_class_vectors": 0.979611,
+      "nonzero_coordinates_normalize_class": 10,
+      "nonzero_coordinates_raw_class": 9,
+      "total_coordinates": 64,
+      "token_tier_coordinates": 32,
+      "predicate_tier_coordinates": 32,
+      "method_note": "вектор посчитан закрытым статическим расчётом самого продукта (KnnLogicalUnit.cs строки 454-488), вызванным через отражение; алгоритм не копировался"
+    },
+    {
+      "state": "s2-fixed",
+      "motif_signatures_in_text": false,
+      "motif_signatures_in_predicate_tier": true,
+      "learning_text_normalize_class": "normalize-before-store",
+      "learning_text_raw_class": "raw-before-normalize",
+      "cosine_between_two_class_vectors": 0.947758,
+      "nonzero_coordinates_normalize_class": 5,
+      "nonzero_coordinates_raw_class": 6,
+      "total_coordinates": 64,
+      "token_tier_coordinates": 32,
+      "predicate_tier_coordinates": 32,
+      "method_note": "вектор посчитан закрытым статическим расчётом самого продукта (KnnLogicalUnit.cs строки 454-488), вызванным через отражение; алгоритм не копировался"
+    }
+  ],
+  "unlawful_graph": {
+    "attempts": 2,
+    "rejected_before_memory_and_units": true,
+    "reject_codes": [
+      "INVALID_GRAPH_PERSIST_BEFORE_VALIDATE"
+    ],
+    "guard_is_identical_in_both_arms": true,
+    "confidence_floor_is_not_a_gate": "порог уверенности продукта отклонений не делает: он только добавляет предупреждение (KnnLogicalUnit.cs строки 392-394). Незаконный граф отвергает жёсткая проверка порядка ролей, а не обученный вес",
+    "hard_gate_does_not_predetermine_contrast": "в обоих законных порядках у каждого сохранения уже есть предшествующая проверка внутри своего мотива, поэтому проверка законности двух плеч не различает"
+  },
+  "model_layers": {
+    "total": "не применяется: у памяти ближайших соседей слоёв модели нет",
+    "trainable": "не применяется по той же причине",
+    "neural_updates": 0,
+    "neural_updates_reason": "у памяти ближайших соседей нет ни весов модели, ни низкоранговых надстроек, ни оптимизатора"
+  },
+  "unit_flow_levels": {
+    "levels_used": "уровень единицы (ILogicalUnit), типизированный уровень узла графа (IDynamicGraphNode) и уровень потока (ILogicalFlow)",
+    "executed_depth_before": 4,
+    "executed_depth_after": 4,
+    "changed": false,
+    "note": "глубина исполнения четыре узла во всех плечах; менялось только содержимое карты уроков"
+  },
+  "budget_planned_vs_actual": {
+    "planned_memory_fits_card": 2,
+    "planned_lesson_presentations_card": 4,
+    "planned_flow_runs_on_panel_card": 20,
+    "planned_native_queries_card": 20,
+    "planned_unit_calls_card": 80,
+    "planned_unlawful_attempts_card": 2,
+    "planned_total_flow_attempts_card": 22,
+    "actual_memory_fits": 3,
+    "actual_lesson_presentations": 6,
+    "actual_flow_runs_on_panel": 30,
+    "actual_native_queries": 30,
+    "actual_unit_calls": 120,
+    "actual_unlawful_attempts": 2,
+    "actual_total_flow_attempts": 32,
+    "over_budget_named_groups": [
+      "плечо после исправления: одно обучение памяти, два предъявления уроков, десять обращений потока, десять обращений к обученной памяти и сорок вызовов единиц, по прямому приказу владельца «сделай исправление и измерь снова»",
+      "отказ перегрузки обучения по умолчанию: одно обращение, уроков не принято, обновлений нет",
+      "измерение разделимости классов: обращений к поиску соседа нет, вектор посчитан закрытым расчётом продукта через отражение"
+    ],
+    "optimizer_calls": 0
+  },
+  "cost": {
+    "process_peak_working_set_bytes": 44904448,
+    "process_total_allocated_bytes": 3770088,
+    "cost_causality_note": "порядок плеч закреплён (A, затем B, затем плечо с исправлением) и прогон один, поэтому разницу во времени нельзя приписывать фактору: первое плечо несёт стоимость первой компиляции исполняемого кода. Ось выделений памяти к порядку значительно менее чувствительна, чем ось времени"
+  },
+  "guard": {
+    "failures": [],
+    "empty_run_protection": "при несовпадении счётчиков с ожидаемыми прогон возвращает код 9"
+  }
+}

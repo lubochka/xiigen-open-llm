@@ -1,0 +1,102 @@
+{
+  "fixture_pack": "DOC-FACT из 35-P-fixture-packs.md",
+  "domain": "документация проекта Cedar",
+  "train_v1": [
+    {
+      "ExampleId": "fact-owner",
+      "text_in_corpus": "Cedar owner",
+      "output": "Dana",
+      "training_alias_not_in_corpus": "Who owns Cedar?"
+    },
+    {
+      "ExampleId": "fact-status",
+      "text_in_corpus": "Cedar status",
+      "output": "approved",
+      "training_alias_not_in_corpus": "What is Cedar status?"
+    },
+    {
+      "ExampleId": "fact-release",
+      "text_in_corpus": "Cedar release",
+      "output": "Friday",
+      "training_alias_not_in_corpus": "When is Cedar released?"
+    },
+    {
+      "ExampleId": "fact-language",
+      "text_in_corpus": "Cedar language",
+      "output": "C#",
+      "training_alias_not_in_corpus": "What language does Cedar use?"
+    }
+  ],
+  "train_v2_after_correction": [
+    {
+      "ExampleId": "fact-owner",
+      "text_in_corpus": "Cedar owner",
+      "output": "Dana",
+      "training_alias_not_in_corpus": "Who owns Cedar?"
+    },
+    {
+      "ExampleId": "fact-status-correction",
+      "text_in_corpus": "Cedar status",
+      "output": "cancelled",
+      "training_alias_not_in_corpus": "What is Cedar status?"
+    },
+    {
+      "ExampleId": "fact-release",
+      "text_in_corpus": "Cedar release",
+      "output": "Friday",
+      "training_alias_not_in_corpus": "When is Cedar released?"
+    },
+    {
+      "ExampleId": "fact-language",
+      "text_in_corpus": "Cedar language",
+      "output": "C#",
+      "training_alias_not_in_corpus": "What language does Cedar use?"
+    }
+  ],
+  "exam_v1": [
+    {
+      "RowId": "exam-owner",
+      "Question": "Who owns Cedar?",
+      "Gold": "Dana"
+    },
+    {
+      "RowId": "exam-status",
+      "Question": "What is Cedar status?",
+      "Gold": "approved"
+    },
+    {
+      "RowId": "exam-release",
+      "Question": "When is Cedar released?",
+      "Gold": "Friday"
+    },
+    {
+      "RowId": "exam-language",
+      "Question": "What language does Cedar use?",
+      "Gold": "C#"
+    }
+  ],
+  "exam_v2": [
+    {
+      "RowId": "exam-owner",
+      "Question": "Who owns Cedar?",
+      "Gold": "Dana"
+    },
+    {
+      "RowId": "exam-status",
+      "Question": "What is Cedar status?",
+      "Gold": "cancelled"
+    },
+    {
+      "RowId": "exam-release",
+      "Question": "When is Cedar released?",
+      "Gold": "Friday"
+    },
+    {
+      "RowId": "exam-language",
+      "Question": "What language does Cedar use?",
+      "Gold": "C#"
+    }
+  ],
+  "alias_rule": "обучающие вопросы-синонимы доступны только подготовщику обучения; в текст корпуса и в оценку читателя они не попадают",
+  "correction_rule": "смена состояния на cancelled — отдельный новый урок; три других факта не стираются; число документов остаётся четыре"
+}

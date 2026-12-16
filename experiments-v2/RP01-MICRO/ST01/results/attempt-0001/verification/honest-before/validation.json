@@ -1,0 +1,944 @@
+{
+  "verdict": {
+    "Procedure": "VALID",
+    "LearningControls": "PRESERVED",
+    "ExitCode": 0,
+    "Reasons": [],
+    "Checks": [
+      {
+        "Id": "SOURCE_BINDING",
+        "Type": "procedure_integrity",
+        "Passed": true,
+        "Consumer": "Verification.Evaluate",
+        "Predicate": "exact identity/stage and actual source bytes",
+        "Expected": "one terminal Q130 source-bound run",
+        "Observed": "READOUT_COMPLETE; errors=0",
+        "Findings": []
+      },
+      {
+        "Id": "COPY_A_NATIVE_FIDELITY",
+        "Type": "procedure_integrity",
+        "Passed": true,
+        "Consumer": "pre-Train admission / Verification.Evaluate",
+        "Predicate": "all six native/copied A methods, target keys and sets equal; B ordinary methods equal",
+        "Expected": "T1\u2013T4,S1,S2 exact parity",
+        "Observed": "fixtures=6",
+        "Findings": []
+      },
+      {
+        "Id": "SCOPE_TARGET",
+        "Type": "procedure_integrity",
+        "Passed": true,
+        "Consumer": "pre-Train Scope / native TrainWithTargetScope / Verification.Evaluate",
+        "Predicate": "independent literal source/owner/span/payload/kinds and exact panel multiplicity",
+        "Expected": "four families; k5 three copies per family; outer-only target",
+        "Observed": "scope problems=0",
+        "Findings": []
+      },
+      {
+        "Id": "SCOPE_CONTROL",
+        "Type": "procedure_integrity",
+        "Passed": true,
+        "Consumer": "Scope used by pre-Train admission and saved verifier",
+        "Predicate": "same predicate accepts honest T1/B and rejects only its removed Await",
+        "Expected": "SCOPE/TARGET_KIND_MISMATCH after unchanged IDs/source/counts",
+        "Observed": "expected branch reached",
+        "Findings": []
+      },
+      {
+        "Id": "CURRENT_QUERY_UNCHANGED",
+        "Type": "procedure_integrity",
+        "Passed": true,
+        "Consumer": "native Predict",
+        "Predicate": "every recorded query equals frozen Current features",
+        "Expected": "four unchanged exam feature sets",
+        "Observed": "exact bags and IDs compared",
+        "Findings": []
+      },
+      {
+        "Id": "ACTUAL_NATIVE_PAIRS",
+        "Type": "procedure_integrity",
+        "Passed": true,
+        "Consumer": "native Predict -\u003E _pairs.Next.KindBag",
+        "Predicate": "read-only actual memory equals every admitted adjacent pair, including multiplicity",
+        "Expected": "empty before; 4/12 pairs after",
+        "Observed": "problems=0",
+        "Findings": []
+      },
+      {
+        "Id": "ANSWER_COMPLETENESS",
+        "Type": "procedure_integrity",
+        "Passed": true,
+        "Consumer": "scientific scorer",
+        "Predicate": "all eight answers per arm present exactly once; nonempty finite timing",
+        "Expected": "32 complete native outputs",
+        "Observed": "32",
+        "Findings": []
+      },
+      {
+        "Id": "LEARNED_BLOCK_CONTROLS",
+        "Type": "learning_control",
+        "Passed": true,
+        "Consumer": "learning acceptance / common finalizer",
+        "Predicate": "post E2=Async and E4=Simple; complete wrong answer means learning OPEN, not invalid measurement",
+        "Expected": "2/2 assigned learned controls per arm",
+        "Observed": "preserved",
+        "Findings": []
+      },
+      {
+        "Id": "DOSE",
+        "Type": "procedure_integrity",
+        "Passed": true,
+        "Consumer": "common finalizer / outer runner",
+        "Predicate": "exact four fresh objects and physical call counters",
+        "Expected": "4 Train / 32 presentations / 32 Predict",
+        "Observed": "4/32/32",
+        "Findings": []
+      },
+      {
+        "Id": "MEASUREMENTS",
+        "Type": "procedure_integrity",
+        "Passed": true,
+        "Consumer": "report resource comparison",
+        "Predicate": "all assigned measurement windows; sub-resolution wall/CPU null",
+        "Expected": "54 extraction, 4 native Train, 58 observer windows; 32 Predict wall in answers",
+        "Observed": "samples=116",
+        "Findings": []
+      }
+    ]
+  },
+  "FinalizerCalibration": true,
+  "FinalizerControls": [
+    {
+      "Id": "ALL",
+      "Mutation": "honest-before",
+      "ExpectedExit": 0,
+      "ObservedExit": 0,
+      "ObservedLearningControls": "PRESERVED"
+    },
+    {
+      "Id": "SOURCE_BINDING",
+      "Mutation": "false",
+      "ExpectedExit": 9,
+      "ObservedExit": 9,
+      "ObservedLearningControls": "PRESERVED"
+    },
+    {
+      "Id": "SOURCE_BINDING",
+      "Mutation": "unknown",
+      "ExpectedExit": 9,
+      "ObservedExit": 9,
+      "ObservedLearningControls": "PRESERVED"
+    },
+    {
+      "Id": "SOURCE_BINDING",
+      "Mutation": "missing",
+      "ExpectedExit": 9,
+      "ObservedExit": 9,
+      "ObservedLearningControls": "PRESERVED"
+    },
+    {
+      "Id": "SOURCE_BINDING",
+      "Mutation": "duplicate",
+      "ExpectedExit": 9,
+      "ObservedExit": 9,
+      "ObservedLearningControls": "PRESERVED"
+    },
+    {
+      "Id": "SOURCE_BINDING",
+      "Mutation": "wrong-type",
+      "ExpectedExit": 9,
+      "ObservedExit": 9,
+      "ObservedLearningControls": "PRESERVED"
+    },
+    {
+      "Id": "COPY_A_NATIVE_FIDELITY",
+      "Mutation": "false",
+      "ExpectedExit": 9,
+      "ObservedExit": 9,
+      "ObservedLearningControls": "PRESERVED"
+    },
+    {
+      "Id": "COPY_A_NATIVE_FIDELITY",
+      "Mutation": "unknown",
+      "ExpectedExit": 9,
+      "ObservedExit": 9,
+      "ObservedLearningControls": "PRESERVED"
+    },
+    {
+      "Id": "COPY_A_NATIVE_FIDELITY",
+      "Mutation": "missing",
+      "ExpectedExit": 9,
+      "ObservedExit": 9,
+      "ObservedLearningControls": "PRESERVED"
+    },
+    {
+      "Id": "COPY_A_NATIVE_FIDELITY",
+      "Mutation": "duplicate",
+      "ExpectedExit": 9,
+      "ObservedExit": 9,
+      "ObservedLearningControls": "PRESERVED"
+    },
+    {
+      "Id": "COPY_A_NATIVE_FIDELITY",
+      "Mutation": "wrong-type",
+      "ExpectedExit": 9,
+      "ObservedExit": 9,
+      "ObservedLearningControls": "PRESERVED"
+    },
+    {
+      "Id": "SCOPE_TARGET",
+      "Mutation": "false",
+      "ExpectedExit": 9,
+      "ObservedExit": 9,
+      "ObservedLearningControls": "PRESERVED"
+    },
+    {
+      "Id": "SCOPE_TARGET",
+      "Mutation": "unknown",
+      "ExpectedExit": 9,
+      "ObservedExit": 9,
+      "ObservedLearningControls": "PRESERVED"
+    },
+    {
+      "Id": "SCOPE_TARGET",
+      "Mutation": "missing",
+      "ExpectedExit": 9,
+      "ObservedExit": 9,
+      "ObservedLearningControls": "PRESERVED"
+    },
+    {
+      "Id": "SCOPE_TARGET",
+      "Mutation": "duplicate",
+      "ExpectedExit": 9,
+      "ObservedExit": 9,
+      "ObservedLearningControls": "PRESERVED"
+    },
+    {
+      "Id": "SCOPE_TARGET",
+      "Mutation": "wrong-type",
+      "ExpectedExit": 9,
+      "ObservedExit": 9,
+      "ObservedLearningControls": "PRESERVED"
+    },
+    {
+      "Id": "SCOPE_CONTROL",
+      "Mutation": "false",
+      "ExpectedExit": 9,
+      "ObservedExit": 9,
+      "ObservedLearningControls": "PRESERVED"
+    },
+    {
+      "Id": "SCOPE_CONTROL",
+      "Mutation": "unknown",
+      "ExpectedExit": 9,
+      "ObservedExit": 9,
+      "ObservedLearningControls": "PRESERVED"
+    },
+    {
+      "Id": "SCOPE_CONTROL",
+      "Mutation": "missing",
+      "ExpectedExit": 9,
+      "ObservedExit": 9,
+      "ObservedLearningControls": "PRESERVED"
+    },
+    {
+      "Id": "SCOPE_CONTROL",
+      "Mutation": "duplicate",
+      "ExpectedExit": 9,
+      "ObservedExit": 9,
+      "ObservedLearningControls": "PRESERVED"
+    },
+    {
+      "Id": "SCOPE_CONTROL",
+      "Mutation": "wrong-type",
+      "ExpectedExit": 9,
+      "ObservedExit": 9,
+      "ObservedLearningControls": "PRESERVED"
+    },
+    {
+      "Id": "CURRENT_QUERY_UNCHANGED",
+      "Mutation": "false",
+      "ExpectedExit": 9,
+      "ObservedExit": 9,
+      "ObservedLearningControls": "PRESERVED"
+    },
+    {
+      "Id": "CURRENT_QUERY_UNCHANGED",
+      "Mutation": "unknown",
+      "ExpectedExit": 9,
+      "ObservedExit": 9,
+      "ObservedLearningControls": "PRESERVED"
+    },
+    {
+      "Id": "CURRENT_QUERY_UNCHANGED",
+      "Mutation": "missing",
+      "ExpectedExit": 9,
+      "ObservedExit": 9,
+      "ObservedLearningControls": "PRESERVED"
+    },
+    {
+      "Id": "CURRENT_QUERY_UNCHANGED",
+      "Mutation": "duplicate",
+      "ExpectedExit": 9,
+      "ObservedExit": 9,
+      "ObservedLearningControls": "PRESERVED"
+    },
+    {
+      "Id": "CURRENT_QUERY_UNCHANGED",
+      "Mutation": "wrong-type",
+      "ExpectedExit": 9,
+      "ObservedExit": 9,
+      "ObservedLearningControls": "PRESERVED"
+    },
+    {
+      "Id": "ACTUAL_NATIVE_PAIRS",
+      "Mutation": "false",
+      "ExpectedExit": 9,
+      "ObservedExit": 9,
+      "ObservedLearningControls": "PRESERVED"
+    },
+    {
+      "Id": "ACTUAL_NATIVE_PAIRS",
+      "Mutation": "unknown",
+      "ExpectedExit": 9,
+      "ObservedExit": 9,
+      "ObservedLearningControls": "PRESERVED"
+    },
+    {
+      "Id": "ACTUAL_NATIVE_PAIRS",
+      "Mutation": "missing",
+      "ExpectedExit": 9,
+      "ObservedExit": 9,
+      "ObservedLearningControls": "PRESERVED"
+    },
+    {
+      "Id": "ACTUAL_NATIVE_PAIRS",
+      "Mutation": "duplicate",
+      "ExpectedExit": 9,
+      "ObservedExit": 9,
+      "ObservedLearningControls": "PRESERVED"
+    },
+    {
+      "Id": "ACTUAL_NATIVE_PAIRS",
+      "Mutation": "wrong-type",
+      "ExpectedExit": 9,
+      "ObservedExit": 9,
+      "ObservedLearningControls": "PRESERVED"
+    },
+    {
+      "Id": "ANSWER_COMPLETENESS",
+      "Mutation": "false",
+      "ExpectedExit": 9,
+      "ObservedExit": 9,
+      "ObservedLearningControls": "PRESERVED"
+    },
+    {
+      "Id": "ANSWER_COMPLETENESS",
+      "Mutation": "unknown",
+      "ExpectedExit": 9,
+      "ObservedExit": 9,
+      "ObservedLearningControls": "PRESERVED"
+    },
+    {
+      "Id": "ANSWER_COMPLETENESS",
+      "Mutation": "missing",
+      "ExpectedExit": 9,
+      "ObservedExit": 9,
+      "ObservedLearningControls": "PRESERVED"
+    },
+    {
+      "Id": "ANSWER_COMPLETENESS",
+      "Mutation": "duplicate",
+      "ExpectedExit": 9,
+      "ObservedExit": 9,
+      "ObservedLearningControls": "PRESERVED"
+    },
+    {
+      "Id": "ANSWER_COMPLETENESS",
+      "Mutation": "wrong-type",
+      "ExpectedExit": 9,
+      "ObservedExit": 9,
+      "ObservedLearningControls": "PRESERVED"
+    },
+    {
+      "Id": "LEARNED_BLOCK_CONTROLS",
+      "Mutation": "false",
+      "ExpectedExit": 0,
+      "ObservedExit": 0,
+      "ObservedLearningControls": "OPEN"
+    },
+    {
+      "Id": "LEARNED_BLOCK_CONTROLS",
+      "Mutation": "unknown",
+      "ExpectedExit": 9,
+      "ObservedExit": 9,
+      "ObservedLearningControls": "OPEN"
+    },
+    {
+      "Id": "LEARNED_BLOCK_CONTROLS",
+      "Mutation": "missing",
+      "ExpectedExit": 9,
+      "ObservedExit": 9,
+      "ObservedLearningControls": "OPEN"
+    },
+    {
+      "Id": "LEARNED_BLOCK_CONTROLS",
+      "Mutation": "duplicate",
+      "ExpectedExit": 9,
+      "ObservedExit": 9,
+      "ObservedLearningControls": "OPEN"
+    },
+    {
+      "Id": "LEARNED_BLOCK_CONTROLS",
+      "Mutation": "wrong-type",
+      "ExpectedExit": 9,
+      "ObservedExit": 9,
+      "ObservedLearningControls": "OPEN"
+    },
+    {
+      "Id": "DOSE",
+      "Mutation": "false",
+      "ExpectedExit": 9,
+      "ObservedExit": 9,
+      "ObservedLearningControls": "PRESERVED"
+    },
+    {
+      "Id": "DOSE",
+      "Mutation": "unknown",
+      "ExpectedExit": 9,
+      "ObservedExit": 9,
+      "ObservedLearningControls": "PRESERVED"
+    },
+    {
+      "Id": "DOSE",
+      "Mutation": "missing",
+      "ExpectedExit": 9,
+      "ObservedExit": 9,
+      "ObservedLearningControls": "PRESERVED"
+    },
+    {
+      "Id": "DOSE",
+      "Mutation": "duplicate",
+      "ExpectedExit": 9,
+      "ObservedExit": 9,
+      "ObservedLearningControls": "PRESERVED"
+    },
+    {
+      "Id": "DOSE",
+      "Mutation": "wrong-type",
+      "ExpectedExit": 9,
+      "ObservedExit": 9,
+      "ObservedLearningControls": "PRESERVED"
+    },
+    {
+      "Id": "MEASUREMENTS",
+      "Mutation": "false",
+      "ExpectedExit": 9,
+      "ObservedExit": 9,
+      "ObservedLearningControls": "PRESERVED"
+    },
+    {
+      "Id": "MEASUREMENTS",
+      "Mutation": "unknown",
+      "ExpectedExit": 9,
+      "ObservedExit": 9,
+      "ObservedLearningControls": "PRESERVED"
+    },
+    {
+      "Id": "MEASUREMENTS",
+      "Mutation": "missing",
+      "ExpectedExit": 9,
+      "ObservedExit": 9,
+      "ObservedLearningControls": "PRESERVED"
+    },
+    {
+      "Id": "MEASUREMENTS",
+      "Mutation": "duplicate",
+      "ExpectedExit": 9,
+      "ObservedExit": 9,
+      "ObservedLearningControls": "PRESERVED"
+    },
+    {
+      "Id": "MEASUREMENTS",
+      "Mutation": "wrong-type",
+      "ExpectedExit": 9,
+      "ObservedExit": 9,
+      "ObservedLearningControls": "PRESERVED"
+    },
+    {
+      "Id": "ALL",
+      "Mutation": "honest-after",
+      "ExpectedExit": 0,
+      "ObservedExit": 0,
+      "ObservedLearningControls": "PRESERVED"
+    }
+  ],
+  "CounterfactualControls": [
+    {
+      "Id": "lawful-no-gain",
+      "EvidenceType": "SYNTHETIC_SAVED_VERIFIER_CONTROL_NOT_MODEL_OUTPUT",
+      "ExpectedExit": 0,
+      "ObservedExit": 0,
+      "ExpectedLearningControls": "ANY",
+      "ObservedLearningControls": "PRESERVED",
+      "Checks": [
+        {
+          "Id": "SOURCE_BINDING",
+          "Type": "procedure_integrity",
+          "Passed": true,
+          "Consumer": "Verification.Evaluate",
+          "Predicate": "exact identity/stage and actual source bytes",
+          "Expected": "one terminal Q130 source-bound run",
+          "Observed": "READOUT_COMPLETE; errors=0",
+          "Findings": []
+        },
+        {
+          "Id": "COPY_A_NATIVE_FIDELITY",
+          "Type": "procedure_integrity",
+          "Passed": true,
+          "Consumer": "pre-Train admission / Verification.Evaluate",
+          "Predicate": "all six native/copied A methods, target keys and sets equal; B ordinary methods equal",
+          "Expected": "T1\u2013T4,S1,S2 exact parity",
+          "Observed": "fixtures=6",
+          "Findings": []
+        },
+        {
+          "Id": "SCOPE_TARGET",
+          "Type": "procedure_integrity",
+          "Passed": true,
+          "Consumer": "pre-Train Scope / native TrainWithTargetScope / Verification.Evaluate",
+          "Predicate": "independent literal source/owner/span/payload/kinds and exact panel multiplicity",
+          "Expected": "four families; k5 three copies per family; outer-only target",
+          "Observed": "scope problems=0",
+          "Findings": []
+        },
+        {
+          "Id": "SCOPE_CONTROL",
+          "Type": "procedure_integrity",
+          "Passed": true,
+          "Consumer": "Scope used by pre-Train admission and saved verifier",
+          "Predicate": "same predicate accepts honest T1/B and rejects only its removed Await",
+          "Expected": "SCOPE/TARGET_KIND_MISMATCH after unchanged IDs/source/counts",
+          "Observed": "expected branch reached",
+          "Findings": []
+        },
+        {
+          "Id": "CURRENT_QUERY_UNCHANGED",
+          "Type": "procedure_integrity",
+          "Passed": true,
+          "Consumer": "native Predict",
+          "Predicate": "every recorded query equals frozen Current features",
+          "Expected": "four unchanged exam feature sets",
+          "Observed": "exact bags and IDs compared",
+          "Findings": []
+        },
+        {
+          "Id": "ACTUAL_NATIVE_PAIRS",
+          "Type": "procedure_integrity",
+          "Passed": true,
+          "Consumer": "native Predict -\u003E _pairs.Next.KindBag",
+          "Predicate": "read-only actual memory equals every admitted adjacent pair, including multiplicity",
+          "Expected": "empty before; 4/12 pairs after",
+          "Observed": "problems=0",
+          "Findings": []
+        },
+        {
+          "Id": "ANSWER_COMPLETENESS",
+          "Type": "procedure_integrity",
+          "Passed": true,
+          "Consumer": "scientific scorer",
+          "Predicate": "all eight answers per arm present exactly once; nonempty finite timing",
+          "Expected": "32 complete native outputs",
+          "Observed": "32",
+          "Findings": []
+        },
+        {
+          "Id": "LEARNED_BLOCK_CONTROLS",
+          "Type": "learning_control",
+          "Passed": true,
+          "Consumer": "learning acceptance / common finalizer",
+          "Predicate": "post E2=Async and E4=Simple; complete wrong answer means learning OPEN, not invalid measurement",
+          "Expected": "2/2 assigned learned controls per arm",
+          "Observed": "preserved",
+          "Findings": []
+        },
+        {
+          "Id": "DOSE",
+          "Type": "procedure_integrity",
+          "Passed": true,
+          "Consumer": "common finalizer / outer runner",
+          "Predicate": "exact four fresh objects and physical call counters",
+          "Expected": "4 Train / 32 presentations / 32 Predict",
+          "Observed": "4/32/32",
+          "Findings": []
+        },
+        {
+          "Id": "MEASUREMENTS",
+          "Type": "procedure_integrity",
+          "Passed": true,
+          "Consumer": "report resource comparison",
+          "Predicate": "all assigned measurement windows; sub-resolution wall/CPU null",
+          "Expected": "54 extraction, 4 native Train, 58 observer windows; 32 Predict wall in answers",
+          "Observed": "samples=116",
+          "Findings": []
+        }
+      ]
+    },
+    {
+      "Id": "complete-control-loss",
+      "EvidenceType": "SYNTHETIC_SAVED_VERIFIER_CONTROL_NOT_MODEL_OUTPUT",
+      "ExpectedExit": 0,
+      "ObservedExit": 0,
+      "ExpectedLearningControls": "OPEN",
+      "ObservedLearningControls": "OPEN",
+      "Checks": [
+        {
+          "Id": "SOURCE_BINDING",
+          "Type": "procedure_integrity",
+          "Passed": true,
+          "Consumer": "Verification.Evaluate",
+          "Predicate": "exact identity/stage and actual source bytes",
+          "Expected": "one terminal Q130 source-bound run",
+          "Observed": "READOUT_COMPLETE; errors=0",
+          "Findings": []
+        },
+        {
+          "Id": "COPY_A_NATIVE_FIDELITY",
+          "Type": "procedure_integrity",
+          "Passed": true,
+          "Consumer": "pre-Train admission / Verification.Evaluate",
+          "Predicate": "all six native/copied A methods, target keys and sets equal; B ordinary methods equal",
+          "Expected": "T1\u2013T4,S1,S2 exact parity",
+          "Observed": "fixtures=6",
+          "Findings": []
+        },
+        {
+          "Id": "SCOPE_TARGET",
+          "Type": "procedure_integrity",
+          "Passed": true,
+          "Consumer": "pre-Train Scope / native TrainWithTargetScope / Verification.Evaluate",
+          "Predicate": "independent literal source/owner/span/payload/kinds and exact panel multiplicity",
+          "Expected": "four families; k5 three copies per family; outer-only target",
+          "Observed": "scope problems=0",
+          "Findings": []
+        },
+        {
+          "Id": "SCOPE_CONTROL",
+          "Type": "procedure_integrity",
+          "Passed": true,
+          "Consumer": "Scope used by pre-Train admission and saved verifier",
+          "Predicate": "same predicate accepts honest T1/B and rejects only its removed Await",
+          "Expected": "SCOPE/TARGET_KIND_MISMATCH after unchanged IDs/source/counts",
+          "Observed": "expected branch reached",
+          "Findings": []
+        },
+        {
+          "Id": "CURRENT_QUERY_UNCHANGED",
+          "Type": "procedure_integrity",
+          "Passed": true,
+          "Consumer": "native Predict",
+          "Predicate": "every recorded query equals frozen Current features",
+          "Expected": "four unchanged exam feature sets",
+          "Observed": "exact bags and IDs compared",
+          "Findings": []
+        },
+        {
+          "Id": "ACTUAL_NATIVE_PAIRS",
+          "Type": "procedure_integrity",
+          "Passed": true,
+          "Consumer": "native Predict -\u003E _pairs.Next.KindBag",
+          "Predicate": "read-only actual memory equals every admitted adjacent pair, including multiplicity",
+          "Expected": "empty before; 4/12 pairs after",
+          "Observed": "problems=0",
+          "Findings": []
+        },
+        {
+          "Id": "ANSWER_COMPLETENESS",
+          "Type": "procedure_integrity",
+          "Passed": true,
+          "Consumer": "scientific scorer",
+          "Predicate": "all eight answers per arm present exactly once; nonempty finite timing",
+          "Expected": "32 complete native outputs",
+          "Observed": "32",
+          "Findings": []
+        },
+        {
+          "Id": "LEARNED_BLOCK_CONTROLS",
+          "Type": "learning_control",
+          "Passed": false,
+          "Consumer": "learning acceptance / common finalizer",
+          "Predicate": "post E2=Async and E4=Simple; complete wrong answer means learning OPEN, not invalid measurement",
+          "Expected": "2/2 assigned learned controls per arm",
+          "Observed": "learning goal OPEN: learned-control loss",
+          "Findings": []
+        },
+        {
+          "Id": "DOSE",
+          "Type": "procedure_integrity",
+          "Passed": true,
+          "Consumer": "common finalizer / outer runner",
+          "Predicate": "exact four fresh objects and physical call counters",
+          "Expected": "4 Train / 32 presentations / 32 Predict",
+          "Observed": "4/32/32",
+          "Findings": []
+        },
+        {
+          "Id": "MEASUREMENTS",
+          "Type": "procedure_integrity",
+          "Passed": true,
+          "Consumer": "report resource comparison",
+          "Predicate": "all assigned measurement windows; sub-resolution wall/CPU null",
+          "Expected": "54 extraction, 4 native Train, 58 observer windows; 32 Predict wall in answers",
+          "Observed": "samples=116",
+          "Findings": []
+        }
+      ]
+    },
+    {
+      "Id": "missing-control-answer",
+      "EvidenceType": "SYNTHETIC_SAVED_VERIFIER_CONTROL_NOT_MODEL_OUTPUT",
+      "ExpectedExit": 9,
+      "ObservedExit": 9,
+      "ExpectedLearningControls": "OPEN",
+      "ObservedLearningControls": "OPEN",
+      "Checks": [
+        {
+          "Id": "SOURCE_BINDING",
+          "Type": "procedure_integrity",
+          "Passed": true,
+          "Consumer": "Verification.Evaluate",
+          "Predicate": "exact identity/stage and actual source bytes",
+          "Expected": "one terminal Q130 source-bound run",
+          "Observed": "READOUT_COMPLETE; errors=0",
+          "Findings": []
+        },
+        {
+          "Id": "COPY_A_NATIVE_FIDELITY",
+          "Type": "procedure_integrity",
+          "Passed": true,
+          "Consumer": "pre-Train admission / Verification.Evaluate",
+          "Predicate": "all six native/copied A methods, target keys and sets equal; B ordinary methods equal",
+          "Expected": "T1\u2013T4,S1,S2 exact parity",
+          "Observed": "fixtures=6",
+          "Findings": []
+        },
+        {
+          "Id": "SCOPE_TARGET",
+          "Type": "procedure_integrity",
+          "Passed": true,
+          "Consumer": "pre-Train Scope / native TrainWithTargetScope / Verification.Evaluate",
+          "Predicate": "independent literal source/owner/span/payload/kinds and exact panel multiplicity",
+          "Expected": "four families; k5 three copies per family; outer-only target",
+          "Observed": "scope problems=0",
+          "Findings": []
+        },
+        {
+          "Id": "SCOPE_CONTROL",
+          "Type": "procedure_integrity",
+          "Passed": true,
+          "Consumer": "Scope used by pre-Train admission and saved verifier",
+          "Predicate": "same predicate accepts honest T1/B and rejects only its removed Await",
+          "Expected": "SCOPE/TARGET_KIND_MISMATCH after unchanged IDs/source/counts",
+          "Observed": "expected branch reached",
+          "Findings": []
+        },
+        {
+          "Id": "CURRENT_QUERY_UNCHANGED",
+          "Type": "procedure_integrity",
+          "Passed": true,
+          "Consumer": "native Predict",
+          "Predicate": "every recorded query equals frozen Current features",
+          "Expected": "four unchanged exam feature sets",
+          "Observed": "exact bags and IDs compared",
+          "Findings": []
+        },
+        {
+          "Id": "ACTUAL_NATIVE_PAIRS",
+          "Type": "procedure_integrity",
+          "Passed": true,
+          "Consumer": "native Predict -\u003E _pairs.Next.KindBag",
+          "Predicate": "read-only actual memory equals every admitted adjacent pair, including multiplicity",
+          "Expected": "empty before; 4/12 pairs after",
+          "Observed": "problems=0",
+          "Findings": []
+        },
+        {
+          "Id": "ANSWER_COMPLETENESS",
+          "Type": "procedure_integrity",
+          "Passed": false,
+          "Consumer": "scientific scorer",
+          "Predicate": "all eight answers per arm present exactly once; nonempty finite timing",
+          "Expected": "32 complete native outputs",
+          "Observed": "31",
+          "Findings": []
+        },
+        {
+          "Id": "LEARNED_BLOCK_CONTROLS",
+          "Type": "learning_control",
+          "Passed": false,
+          "Consumer": "learning acceptance / common finalizer",
+          "Predicate": "post E2=Async and E4=Simple; complete wrong answer means learning OPEN, not invalid measurement",
+          "Expected": "2/2 assigned learned controls per arm",
+          "Observed": "learning goal OPEN: learned-control loss",
+          "Findings": []
+        },
+        {
+          "Id": "DOSE",
+          "Type": "procedure_integrity",
+          "Passed": true,
+          "Consumer": "common finalizer / outer runner",
+          "Predicate": "exact four fresh objects and physical call counters",
+          "Expected": "4 Train / 32 presentations / 32 Predict",
+          "Observed": "4/32/32",
+          "Findings": []
+        },
+        {
+          "Id": "MEASUREMENTS",
+          "Type": "procedure_integrity",
+          "Passed": true,
+          "Consumer": "report resource comparison",
+          "Predicate": "all assigned measurement windows; sub-resolution wall/CPU null",
+          "Expected": "54 extraction, 4 native Train, 58 observer windows; 32 Predict wall in answers",
+          "Observed": "samples=116",
+          "Findings": []
+        }
+      ]
+    }
+  ],
+  "SchemaControls": [
+    {
+      "Field": "ExperimentId",
+      "ExpectedStage": "SCHEMA",
+      "ObservedStage": "SCHEMA",
+      "ExpectedAccepted": false,
+      "ObservedAccepted": false,
+      "Detail": "JSON deserialization for type \u0027ScopedExpressionExperiment.RunEvidence\u0027 was missing required properties including: \u0027ExperimentId\u0027."
+    },
+    {
+      "Field": "AttemptId",
+      "ExpectedStage": "SCHEMA",
+      "ObservedStage": "SCHEMA",
+      "ExpectedAccepted": false,
+      "ObservedAccepted": false,
+      "Detail": "JSON deserialization for type \u0027ScopedExpressionExperiment.RunEvidence\u0027 was missing required properties including: \u0027AttemptId\u0027."
+    },
+    {
+      "Field": "SourcePin",
+      "ExpectedStage": "SCHEMA",
+      "ObservedStage": "SCHEMA",
+      "ExpectedAccepted": false,
+      "ObservedAccepted": false,
+      "Detail": "JSON deserialization for type \u0027ScopedExpressionExperiment.RunEvidence\u0027 was missing required properties including: \u0027SourcePin\u0027."
+    },
+    {
+      "Field": "Stage",
+      "ExpectedStage": "SCHEMA",
+      "ObservedStage": "SCHEMA",
+      "ExpectedAccepted": false,
+      "ObservedAccepted": false,
+      "Detail": "JSON deserialization for type \u0027ScopedExpressionExperiment.RunEvidence\u0027 was missing required properties including: \u0027Stage\u0027."
+    },
+    {
+      "Field": "StartedUtc",
+      "ExpectedStage": "SCHEMA",
+      "ObservedStage": "SCHEMA",
+      "ExpectedAccepted": false,
+      "ObservedAccepted": false,
+      "Detail": "JSON deserialization for type \u0027ScopedExpressionExperiment.RunEvidence\u0027 was missing required properties including: \u0027StartedUtc\u0027."
+    },
+    {
+      "Field": "FinishedUtc",
+      "ExpectedStage": "SCHEMA",
+      "ObservedStage": "SCHEMA",
+      "ExpectedAccepted": false,
+      "ObservedAccepted": false,
+      "Detail": "JSON deserialization for type \u0027ScopedExpressionExperiment.RunEvidence\u0027 was missing required properties including: \u0027FinishedUtc\u0027."
+    },
+    {
+      "Field": "Arms[0].BeforePairs",
+      "ExpectedStage": "SCHEMA",
+      "ObservedStage": "SCHEMA",
+      "ExpectedAccepted": false,
+      "ObservedAccepted": false,
+      "Detail": "JSON deserialization for type \u0027ScopedExpressionExperiment.ArmEvidence\u0027 was missing required properties including: \u0027BeforePairs\u0027."
+    },
+    {
+      "Field": "Arms[0].AfterPairs[0].Current.FileId",
+      "ExpectedStage": "SCHEMA",
+      "ObservedStage": "SCHEMA",
+      "ExpectedAccepted": false,
+      "ObservedAccepted": false,
+      "Detail": "JSON deserialization for type \u0027ScopedExpressionExperiment.PackedEvidence\u0027 was missing required properties including: \u0027FileId\u0027."
+    },
+    {
+      "Field": "Resources[0].CpuMs=explicit-null",
+      "ExpectedStage": "DESERIALIZED",
+      "ObservedStage": "DESERIALIZED",
+      "ExpectedAccepted": true,
+      "ObservedAccepted": true,
+      "Detail": ""
+    }
+  ],
+  "InputUnchanged": true,
+  "InputFiles": [
+    "{\u0022Path\u0022:\u0022A-k1.json\u0022,\u0022Sha256\u0022:\u00224bdb7f4d38352956f6c440e35b94af816c1253e45e37b270fe956836a05c85e4\u0022}",
+    "{\u0022Path\u0022:\u0022A-k1.update-intent.json\u0022,\u0022Sha256\u0022:\u002226ce506cadbf6c4fc073bec38ed1351137673692ef00f4f7386651501748826b\u0022}",
+    "{\u0022Path\u0022:\u0022A-k5.json\u0022,\u0022Sha256\u0022:\u0022e9b5fed0b3ad6f5aa3b0d443364f8f4bab6bcf518e3e9865265e4e749ff0bc56\u0022}",
+    "{\u0022Path\u0022:\u0022A-k5.update-intent.json\u0022,\u0022Sha256\u0022:\u00221881a3f6bb0521ef6849b5bab2e906c005572eefed64d10caf528036fce408a2\u0022}",
+    "{\u0022Path\u0022:\u0022B-k1.json\u0022,\u0022Sha256\u0022:\u002244a760911dd3ea7eb5c8c3cf6ebf2867861cadcac73a1ad4a46d0518054480b6\u0022}",
+    "{\u0022Path\u0022:\u0022B-k1.update-intent.json\u0022,\u0022Sha256\u0022:\u0022684c9fbbaf416004727d3cb0841914e2bed7ee5500ca8d7cbb407d24636e944b\u0022}",
+    "{\u0022Path\u0022:\u0022B-k5.json\u0022,\u0022Sha256\u0022:\u00223b802b14fa5597fbe887f3b3f5157790c699026a72fa75528ef712f6bed7a3de\u0022}",
+    "{\u0022Path\u0022:\u0022B-k5.update-intent.json\u0022,\u0022Sha256\u0022:\u0022f2f02b8098103b77bfc7a8fc3515b0eb91e82f8b29a0a1f4a9273d192e687faa\u0022}",
+    "{\u0022Path\u0022:\u0022inputs\\\\A-k1\\\\00-T1.cs\u0022,\u0022Sha256\u0022:\u0022b27e419c8e8ea1a44ad831052bf95588a5694c50e9e38b55e74d8298632998ce\u0022}",
+    "{\u0022Path\u0022:\u0022inputs\\\\A-k1\\\\01-T2.cs\u0022,\u0022Sha256\u0022:\u00220a54e4382cac88fa809238cee9074ca2ca23f4eb0630af0fc5fa43ac49bffc4b\u0022}",
+    "{\u0022Path\u0022:\u0022inputs\\\\A-k1\\\\02-T3.cs\u0022,\u0022Sha256\u0022:\u00221295412fce8c34d7a3211744983ab716717fb400e81041be7c7700b5b636a470\u0022}",
+    "{\u0022Path\u0022:\u0022inputs\\\\A-k1\\\\03-T4.cs\u0022,\u0022Sha256\u0022:\u0022c7e56c53911993115481c2bae1fdbf2e6ac7dc414578692b4e2232d784a9ca1a\u0022}",
+    "{\u0022Path\u0022:\u0022inputs\\\\A-k5\\\\00-T1.cs\u0022,\u0022Sha256\u0022:\u0022b27e419c8e8ea1a44ad831052bf95588a5694c50e9e38b55e74d8298632998ce\u0022}",
+    "{\u0022Path\u0022:\u0022inputs\\\\A-k5\\\\01-T1.cs\u0022,\u0022Sha256\u0022:\u0022b27e419c8e8ea1a44ad831052bf95588a5694c50e9e38b55e74d8298632998ce\u0022}",
+    "{\u0022Path\u0022:\u0022inputs\\\\A-k5\\\\02-T1.cs\u0022,\u0022Sha256\u0022:\u0022b27e419c8e8ea1a44ad831052bf95588a5694c50e9e38b55e74d8298632998ce\u0022}",
+    "{\u0022Path\u0022:\u0022inputs\\\\A-k5\\\\03-T2.cs\u0022,\u0022Sha256\u0022:\u00220a54e4382cac88fa809238cee9074ca2ca23f4eb0630af0fc5fa43ac49bffc4b\u0022}",
+    "{\u0022Path\u0022:\u0022inputs\\\\A-k5\\\\04-T2.cs\u0022,\u0022Sha256\u0022:\u00220a54e4382cac88fa809238cee9074ca2ca23f4eb0630af0fc5fa43ac49bffc4b\u0022}",
+    "{\u0022Path\u0022:\u0022inputs\\\\A-k5\\\\05-T2.cs\u0022,\u0022Sha256\u0022:\u00220a54e4382cac88fa809238cee9074ca2ca23f4eb0630af0fc5fa43ac49bffc4b\u0022}",
+    "{\u0022Path\u0022:\u0022inputs\\\\A-k5\\\\06-T3.cs\u0022,\u0022Sha256\u0022:\u00221295412fce8c34d7a3211744983ab716717fb400e81041be7c7700b5b636a470\u0022}",
+    "{\u0022Path\u0022:\u0022inputs\\\\A-k5\\\\07-T3.cs\u0022,\u0022Sha256\u0022:\u00221295412fce8c34d7a3211744983ab716717fb400e81041be7c7700b5b636a470\u0022}",
+    "{\u0022Path\u0022:\u0022inputs\\\\A-k5\\\\08-T3.cs\u0022,\u0022Sha256\u0022:\u00221295412fce8c34d7a3211744983ab716717fb400e81041be7c7700b5b636a470\u0022}",
+    "{\u0022Path\u0022:\u0022inputs\\\\A-k5\\\\09-T4.cs\u0022,\u0022Sha256\u0022:\u0022c7e56c53911993115481c2bae1fdbf2e6ac7dc414578692b4e2232d784a9ca1a\u0022}",
+    "{\u0022Path\u0022:\u0022inputs\\\\A-k5\\\\10-T4.cs\u0022,\u0022Sha256\u0022:\u0022c7e56c53911993115481c2bae1fdbf2e6ac7dc414578692b4e2232d784a9ca1a\u0022}",
+    "{\u0022Path\u0022:\u0022inputs\\\\A-k5\\\\11-T4.cs\u0022,\u0022Sha256\u0022:\u0022c7e56c53911993115481c2bae1fdbf2e6ac7dc414578692b4e2232d784a9ca1a\u0022}",
+    "{\u0022Path\u0022:\u0022inputs\\\\B-k1\\\\00-T1.cs\u0022,\u0022Sha256\u0022:\u0022b27e419c8e8ea1a44ad831052bf95588a5694c50e9e38b55e74d8298632998ce\u0022}",
+    "{\u0022Path\u0022:\u0022inputs\\\\B-k1\\\\01-T2.cs\u0022,\u0022Sha256\u0022:\u00220a54e4382cac88fa809238cee9074ca2ca23f4eb0630af0fc5fa43ac49bffc4b\u0022}",
+    "{\u0022Path\u0022:\u0022inputs\\\\B-k1\\\\02-T3.cs\u0022,\u0022Sha256\u0022:\u00221295412fce8c34d7a3211744983ab716717fb400e81041be7c7700b5b636a470\u0022}",
+    "{\u0022Path\u0022:\u0022inputs\\\\B-k1\\\\03-T4.cs\u0022,\u0022Sha256\u0022:\u0022c7e56c53911993115481c2bae1fdbf2e6ac7dc414578692b4e2232d784a9ca1a\u0022}",
+    "{\u0022Path\u0022:\u0022inputs\\\\B-k5\\\\00-T1.cs\u0022,\u0022Sha256\u0022:\u0022b27e419c8e8ea1a44ad831052bf95588a5694c50e9e38b55e74d8298632998ce\u0022}",
+    "{\u0022Path\u0022:\u0022inputs\\\\B-k5\\\\01-T1.cs\u0022,\u0022Sha256\u0022:\u0022b27e419c8e8ea1a44ad831052bf95588a5694c50e9e38b55e74d8298632998ce\u0022}",
+    "{\u0022Path\u0022:\u0022inputs\\\\B-k5\\\\02-T1.cs\u0022,\u0022Sha256\u0022:\u0022b27e419c8e8ea1a44ad831052bf95588a5694c50e9e38b55e74d8298632998ce\u0022}",
+    "{\u0022Path\u0022:\u0022inputs\\\\B-k5\\\\03-T2.cs\u0022,\u0022Sha256\u0022:\u00220a54e4382cac88fa809238cee9074ca2ca23f4eb0630af0fc5fa43ac49bffc4b\u0022}",
+    "{\u0022Path\u0022:\u0022inputs\\\\B-k5\\\\04-T2.cs\u0022,\u0022Sha256\u0022:\u00220a54e4382cac88fa809238cee9074ca2ca23f4eb0630af0fc5fa43ac49bffc4b\u0022}",
+    "{\u0022Path\u0022:\u0022inputs\\\\B-k5\\\\05-T2.cs\u0022,\u0022Sha256\u0022:\u00220a54e4382cac88fa809238cee9074ca2ca23f4eb0630af0fc5fa43ac49bffc4b\u0022}",
+    "{\u0022Path\u0022:\u0022inputs\\\\B-k5\\\\06-T3.cs\u0022,\u0022Sha256\u0022:\u00221295412fce8c34d7a3211744983ab716717fb400e81041be7c7700b5b636a470\u0022}",
+    "{\u0022Path\u0022:\u0022inputs\\\\B-k5\\\\07-T3.cs\u0022,\u0022Sha256\u0022:\u00221295412fce8c34d7a3211744983ab716717fb400e81041be7c7700b5b636a470\u0022}",
+    "{\u0022Path\u0022:\u0022inputs\\\\B-k5\\\\08-T3.cs\u0022,\u0022Sha256\u0022:\u00221295412fce8c34d7a3211744983ab716717fb400e81041be7c7700b5b636a470\u0022}",
+    "{\u0022Path\u0022:\u0022inputs\\\\B-k5\\\\09-T4.cs\u0022,\u0022Sha256\u0022:\u0022c7e56c53911993115481c2bae1fdbf2e6ac7dc414578692b4e2232d784a9ca1a\u0022}",
+    "{\u0022Path\u0022:\u0022inputs\\\\B-k5\\\\10-T4.cs\u0022,\u0022Sha256\u0022:\u0022c7e56c53911993115481c2bae1fdbf2e6ac7dc414578692b4e2232d784a9ca1a\u0022}",
+    "{\u0022Path\u0022:\u0022inputs\\\\B-k5\\\\11-T4.cs\u0022,\u0022Sha256\u0022:\u0022c7e56c53911993115481c2bae1fdbf2e6ac7dc414578692b4e2232d784a9ca1a\u0022}",
+    "{\u0022Path\u0022:\u0022inputs\\\\exam\\\\E1.cs\u0022,\u0022Sha256\u0022:\u0022df34e6c677ba9d678e68ccc2dd5356eb7bbf868e7bd44d4cc1ad7703b0a8458f\u0022}",
+    "{\u0022Path\u0022:\u0022inputs\\\\exam\\\\E2.cs\u0022,\u0022Sha256\u0022:\u002211d311e10d9d2d371134d3229e1f72a7f1479339ae6e2f884b2709e02f4d6609\u0022}",
+    "{\u0022Path\u0022:\u0022inputs\\\\exam\\\\E3.cs\u0022,\u0022Sha256\u0022:\u002263568c6ee8d39d8bc6d7ceeccb7ba3cbaa66bef1b8927b5a923d0d9e2720d7e0\u0022}",
+    "{\u0022Path\u0022:\u0022inputs\\\\exam\\\\E4.cs\u0022,\u0022Sha256\u0022:\u0022aaa953bf0c923acd96a1e68e445ed370c49b7c9e0fd667311575795cc3a22af8\u0022}",
+    "{\u0022Path\u0022:\u0022inputs\\\\preflight\\\\S1.cs\u0022,\u0022Sha256\u0022:\u002266253aee7c88ce9324aefd90e9a64e9505cbf577673706723bd8ab5a1e1d8ee9\u0022}",
+    "{\u0022Path\u0022:\u0022inputs\\\\preflight\\\\S2.cs\u0022,\u0022Sha256\u0022:\u002248ee20db7406e7d1c4763fdd7f4c477a5972f10b95578252fe1bb4131de7976a\u0022}",
+    "{\u0022Path\u0022:\u0022inputs\\\\preflight\\\\T1.cs\u0022,\u0022Sha256\u0022:\u0022b27e419c8e8ea1a44ad831052bf95588a5694c50e9e38b55e74d8298632998ce\u0022}",
+    "{\u0022Path\u0022:\u0022inputs\\\\preflight\\\\T2.cs\u0022,\u0022Sha256\u0022:\u00220a54e4382cac88fa809238cee9074ca2ca23f4eb0630af0fc5fa43ac49bffc4b\u0022}",
+    "{\u0022Path\u0022:\u0022inputs\\\\preflight\\\\T3.cs\u0022,\u0022Sha256\u0022:\u00221295412fce8c34d7a3211744983ab716717fb400e81041be7c7700b5b636a470\u0022}",
+    "{\u0022Path\u0022:\u0022inputs\\\\preflight\\\\T4.cs\u0022,\u0022Sha256\u0022:\u0022c7e56c53911993115481c2bae1fdbf2e6ac7dc414578692b4e2232d784a9ca1a\u0022}",
+    "{\u0022Path\u0022:\u0022metrics.json\u0022,\u0022Sha256\u0022:\u00224056cf149bce961beaf0126d0eca54f139c0ff72c2bbe2343cb7727821c30e38\u0022}",
+    "{\u0022Path\u0022:\u0022preflight.json\u0022,\u0022Sha256\u0022:\u002201145e196d76695cd26a7c397573630645933fb14bfa3eba3c2d5029ebc20561\u0022}",
+    "{\u0022Path\u0022:\u0022primary.claim\u0022,\u0022Sha256\u0022:\u0022e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\u0022}",
+    "{\u0022Path\u0022:\u0022runtime-identity.json\u0022,\u0022Sha256\u0022:\u0022c1c586c8c73f773ea6e907a783fd851cf48ccf92e56c9ddd3c0c3e159ecda4fb\u0022}"
+  ],
+  "ExitCode": 0,
+  "InputRoot": "C:\\Projects\\llm_mvp_core\\experiments-v2\\RP01-MICRO\\ST01\\results\\attempt-0001\\raw",
+  "VerificationOutputRoot": "C:\\Projects\\llm_mvp_core\\experiments-v2\\RP01-MICRO\\ST01\\results\\attempt-0001\\verification\\honest-before",
+  "VerifierAssemblySha256": "a4940cf08c25f4159c1173b5cf7a883a2d354fa7377695347496e5adde61feb6"
+}

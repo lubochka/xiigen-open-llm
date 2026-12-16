@@ -1,0 +1,1 @@
+class S{int N(){int Local(){try{return 1;}catch{return 0;}}return 8;}}

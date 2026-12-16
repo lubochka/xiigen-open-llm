@@ -1,0 +1,51 @@
+<Project>
+
+  <!-- Belongs only to the Host-root of experiment E-OPT-STEP, not to the repository root. -->
+  <PropertyGroup>
+    <N62HostRoot>$(MSBuildThisFileDirectory)</N62HostRoot>
+    <N62SourceRoot>C:/Projects/llm_mvp_core/35.ExperimentsV2/Experiments/Rp01Micro/E-OPT-STEP</N62SourceRoot>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <BaseIntermediateOutputPath>$(MSBuildThisFileDirectory)obj/$(Variant)/$(MSBuildProjectName)/</BaseIntermediateOutputPath>
+    <MSBuildProjectExtensionsPath>$(BaseIntermediateOutputPath)</MSBuildProjectExtensionsPath>
+    <!--
+      The transitive lookup of dependencies is switched off deliberately, as in N62-R1 and N62-R2.
+      The full set of 27 assemblies is set explicitly; otherwise the ready assemblies of the boundary pull in
+      the ORIGINAL DLLs of the same name lying next to them, and GenerateDepsFile fails on
+      a duplicate key.
+    -->
+    <_FindDependencies>false</_FindDependencies>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(MSBuildProjectName)' == 'Runner'">
+    <OutputPath>$(MSBuildThisFileDirectory)bin/$(Variant)/Release/net9.0/</OutputPath>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(MSBuildProjectName)' != 'Runner'">
+    <OutputPath>$(MSBuildThisFileDirectory)libbin/$(Variant)/$(MSBuildProjectName)/Release/net9.0/</OutputPath>
+  </PropertyGroup>
+
+  <Target Name="N62RequireVariant" BeforeTargets="PrepareForBuild">
+    <Error Condition="'$(Variant)' != 'A' And '$(Variant)' != 'B'"
+           Text="E-OPT-STEP: Variant must be exactly A or B. Received '$(Variant)'." />
+  </Target>
+
+  <Target Name="N62VerifyReplacedAssemblyOrigin" AfterTargets="ResolveReferences">
+    <ItemGroup>
+      <N62Replaced Include="@(ReferencePath)"
+                   Condition="'%(Filename)' == 'TrainingLoop' Or '%(Filename)' == 'DPO' Or '%(Filename)' == 'ContinuousLearning'" />
+      <N62Foreign Include="@(N62Replaced)"
+                  Condition="!$([System.String]::Copy('%(FullPath)').Replace('\','/').Contains('/libbin/$(Variant)/'))" />
+    </ItemGroup>
+    <Error Condition="'@(N62Foreign)' != ''"
+           Text="E-OPT-STEP: replaced assembly resolved outside the local ProjectReference output of variant $(Variant): @(N62Foreign)" />
+    <Message Importance="high" Text="E-OPT-STEP boundary ok [$(MSBuildProjectName)/$(Variant)]: @(N62Replaced->'%(Filename)')" />
+  </Target>
+
+</Project>

@@ -1,0 +1,69 @@
+{
+  "experiment": "P29-PRIMARY-01",
+  "subcase": "P29.1",
+  "domain": "символическая запись формул: обучаемая связь левой и правой части",
+  "budget": {
+    "planned": {
+      "lessons_total": 8,
+      "train_calls_with_lessons": 2,
+      "empty_admission_without_updates": 1,
+      "queries_per_trained_arm": 10,
+      "queries_total": 20,
+      "logical_requests_to_arm_A_without_execute": 10
+    },
+    "actual": {
+      "lessons_total": 8,
+      "train_calls_total": 3,
+      "empty_admission_without_updates": 1,
+      "queries_total": 20,
+      "logical_requests_to_arm_A_without_execute": 10
+    },
+    "planned_sum_lessons_plus_queries": 28,
+    "actual_sum_lessons_plus_queries": 28,
+    "repeats_of_run": 0
+  },
+  "over_budget_operations": [
+    {
+      "operation": "разбор записи формулы родной нормализацией ExpressionCompletionCore.Normalise",
+      "count": 10,
+      "is_query_to_trained_memory": false,
+      "reason": "Договор 34 требует до первого обращения к модели установить ДЕЙСТВИТЕЛЬНОЕ поведение назначенного механизма. Без этого утверждение «иная запись попадает в тот же ключ» было бы рассуждением, а не измерением. Это чистая функция разбора строки: состояния она не создаёт и обученную память не спрашивает, поэтому в основной счёт не включена."
+    },
+    {
+      "operation": "разбор уроков продуктовым ExpressionCorpusBuilder.ExtractPairs для записи состояния",
+      "count": 2,
+      "is_query_to_trained_memory": false,
+      "reason": "Нужен, чтобы показать, какую именно левую часть учитель вырезал из урока. Чистая функция: обучения не выполняет и памяти не спрашивает."
+    }
+  ],
+  "resources": {
+    "arm_B": {
+      "train_milliseconds": 0.6931,
+      "train_allocated_bytes": 3312,
+      "panel_milliseconds": 27.7096,
+      "panel_allocated_bytes": 14672
+    },
+    "arm_C": {
+      "train_milliseconds": 0.6603,
+      "train_allocated_bytes": 3312,
+      "panel_milliseconds": 0.4241,
+      "panel_allocated_bytes": 14456
+    },
+    "fixed_order_note": "Порядок всегда A, затем B, затем C. Первая обучающаяся рука несёт разовую подготовку среды исполнения, поэтому разница по времени причиной фактора не объявляется.",
+    "process_cpu_ms": 562.5,
+    "process_peak_working_set_bytes": 38432768
+  },
+  "model_shape": {
+    "neural_layers": null,
+    "neural_layers_note": "Не применимо: у этого обучаемого нет ни слоёв, ни оптимизатора, ни генератора случайных чисел. Нейронных обновлений 0 — обучается память соответствий единицы.",
+    "architecture_levels_used": [
+      "ILogicalUnit<string,string>"
+    ],
+    "architecture_levels_not_used": [
+      "ILogicalFlow",
+      "ILogicalOrchestrator",
+      "ILearningMachine"
+    ]
+  },
+  "headline": "рука B: 8 из 8 отвечаемых строк верны при потолке постоянного ответа 2; рука C со сдвинутыми правыми частями совпала с рукой B на 0 из 8 отвеченных строк"
+}

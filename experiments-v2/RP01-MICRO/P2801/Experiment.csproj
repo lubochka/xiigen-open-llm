@@ -1,0 +1,82 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The isolated owner of experiment P28-PRIMARY-01, subcase P28.1,
+       the second contrast: "a feature of belonging to a family instead of one number
+       of the family size".
+
+       One factor: which TWO last coordinates of the vector are added to the common
+       eight-position record of the surface form of a word:
+         arm A - one number: the size of the word family divided by 4
+                   (the ninth coordinate), the tenth coordinate is always zero;
+         arm B - two coordinates of belonging to a family: one in
+                   the ninth coordinate for the family WALK and one in the tenth
+                   coordinate for the family SAIL.
+       The total size of the vector is the same in both arms and equals ten.
+
+       Everything else in the arms is literally the same: one and the same list of eight
+       surface forms, one and the same table of families, the same four
+       lessons, one and the same exam, one and the same trainable memory of nearest
+       neighbours (number of neighbours 1, confidence threshold 0, an exact search by
+       cosine), one and the same order of writing the lessons and one and the same rule
+       for resolving ties.
+
+       The table of families (walk/walks/walking/walked -> WALK;
+       sail/sails/sailing/sailed -> SAIL) is a GIVEN LANGUAGE
+       RULE and not a learned extractor of the word stem. The unit learned no part of this
+       table; it is given to both arms in advance and identically.
+
+       What in this owner is a narrow experimental copy of the product.
+       The product trainable unit is 21.AgentInfrastructure/Logical/KnnLogicalUnit.cs.
+       It cannot be applied to this comparison directly for three reasons
+       that are visible right in its source:
+         1) line 41 sets a lower bound of the vector size of 16, and line 126
+            raises any requested size to it, so the 10 coordinates assigned
+            by the card are not reachable through its open entry;
+         2) building the vector (the method Vectorize, lines 266-300) is closed
+            (private static) and hard-wires the BPE subword tokenizer and
+            the hash layout of the features; there is no point of substituting the representation there,
+            while the card directly requires that BPE does NOT take part in this
+            comparison;
+         3) the index is the approximate HNSW (line 142), whereas the card
+            requires the same EXACT index in both arms.
+       Therefore the src directory holds a narrow copy of the training and the answering part of this
+       product trainable unit with exactly two differences, THE SAME in both
+       arms: an external vector encoder instead of the closed Vectorize and an exact
+       search instead of the approximate HNSW. The input checks, the refusal codes,
+       the measurement of the training, the composition of the model passport and the rule of answering by
+       the nearest neighbour are kept as in the product.
+
+       The real product contracts are executed without copies: the request envelope,
+       the response envelope, the execution flags and the common result envelope are taken from
+       the product project 00.Core and are connected by the reference below.
+
+       This experiment does not change the product code, the product tests, the common CI and the former
+       results. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>P2801Experiment</AssemblyName>
+    <RootNamespace>P2801Experiment</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <DebugType>portable</DebugType>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)src/MorphologySets.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)src/MorphologyVectorAdapter.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)src/ExperimentalKnnMemoryUnit.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Program.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The real product contracts of a logical unit: ILogicalUnit,
+         LogicalUnitRequest, LogicalUnitResult, LogicalExecutionFlags and
+         OperationResult. There are no copies of these contracts in the experiment. -->
+    <ProjectReference Include="C:/Projects/llm_mvp_core/00.Core/Core.csproj" />
+  </ItemGroup>
+
+</Project>

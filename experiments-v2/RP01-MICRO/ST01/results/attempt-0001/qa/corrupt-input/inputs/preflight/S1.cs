@@ -1,0 +1,1 @@
+class S{System.Func<Task> N()=>async()=>await R();}

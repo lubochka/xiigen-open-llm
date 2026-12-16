@@ -1,0 +1,107 @@
+diff --git a/C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/P1801/source/KnnLogicalUnit.original.txt b/C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/P1801/src/KnnLogicalUnit.cs
+index 2957816a88a..47755766643 100644
+--- a/C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/P1801/source/KnnLogicalUnit.original.txt
++++ b/C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/P1801/src/KnnLogicalUnit.cs
+@@ -35,7 +35,7 @@ public sealed record LogicalKnnModelManifest(
+     string[] IngredientIds);
+ 
+ // This logical unit is the first learned-unit bridge: BPE tokenisation + predicate features + HNSW KNN inference.
+-public sealed class KnnLogicalUnit<TInput, TOutput> : ILogicalUnit<TInput, TOutput>
++public sealed partial class KnnLogicalUnit<TInput, TOutput> : ILogicalUnit<TInput, TOutput>
+ {
+     // The minimum vector width keeps token and predicate tiers separate.
+     private const int MinimumVectorDimensions = 16;
+@@ -110,6 +110,7 @@ public sealed class KnnLogicalUnit<TInput, TOutput> : ILogicalUnit<TInput, TOutp
+         int k = 3,
+         double confidenceFloor = 0.70)
+     {
++        ActiveProbe.TrainAttempts++;
+         // Validate identity fields first.
+         if (string.IsNullOrWhiteSpace(unitId))
+             return OperationResult<KnnLogicalUnit<TInput, TOutput>>.Fail("Unit id is required.", "UNIT_ID_REQUIRED");
+@@ -136,7 +137,10 @@ public sealed class KnnLogicalUnit<TInput, TOutput> : ILogicalUnit<TInput, TOutp
+             // Train BPE over the same text corpus the unit will classify.
+             var tokenizer = new BpeTokenizer();
+             var trainingText = string.Join(Environment.NewLine, examples.Select(example => textSelector(example.Input)));
++            ActiveProbe.BpeFitAttempts++;
++            ActiveProbe.BpeInputRows += examples.Count;
+             tokenizer.Train(trainingText, vocabSize: 320);
++            ActiveProbe.BpeFitsCompleted++;
+ 
+             // Build the HNSW vector index.
+             var index = new HnswIndex(m: 8, efConstruction: 64, efSearch: 32);
+@@ -150,7 +154,9 @@ public sealed class KnnLogicalUnit<TInput, TOutput> : ILogicalUnit<TInput, TOutp
+                 // Store the example and add its vector.
+                 var trimmedId = example.ExampleId.Trim();
+                 exampleMap[trimmedId] = example with { ExampleId = trimmedId };
++                ActiveProbe.LessonPresentations++;
+                 index.Add(Vectorize(tokenizer, textSelector(example.Input), NormalizePredicates(example.PredicateIds), dimensions), trimmedId);
++                ActiveProbe.IndexAddsCompleted++;
+             }
+ 
+             // Stop training measurement.
+@@ -177,6 +183,7 @@ public sealed class KnnLogicalUnit<TInput, TOutput> : ILogicalUnit<TInput, TOutp
+                     "knn-nearest-neighbour-selection"
+                 ]);
+ 
++            ActiveProbe.TrainsCompleted++;
+             // Return the trained logical unit.
+             return OperationResult<KnnLogicalUnit<TInput, TOutput>>.Ok(new KnnLogicalUnit<TInput, TOutput>(
+                 unitId.Trim(),
+@@ -203,6 +210,10 @@ public sealed class KnnLogicalUnit<TInput, TOutput> : ILogicalUnit<TInput, TOutp
+         LogicalUnitRequest<TInput> request,
+         CancellationToken cancellationToken = default)
+     {
++        ActiveProbe.ExecuteRequests++;
++        ActiveProbe.LastHits = [];
++        ActiveProbe.LastQuery = [];
++        ActiveProbe.LastOriginalQuery = [];
+         // Return cancellation through the shared operation envelope.
+         if (cancellationToken.IsCancellationRequested)
+             return Task.FromResult(OperationResult<LogicalUnitResult<TOutput>>.Fail("Cancelled.", "CANCELLED"));
+@@ -220,7 +231,26 @@ public sealed class KnnLogicalUnit<TInput, TOutput> : ILogicalUnit<TInput, TOutp
+ 
+             // Search nearest training examples.
+             var query = Vectorize(_tokenizer, _textSelector(request.Input), queryPredicates, _vectorDimensions);
++            // Assigned fault seam: shorten exactly the next query in each cloned reader.
++            ActiveProbe.LastOriginalQuery = query.ToArray();
++            if (TruncateNextQuery)
++            {
++                TruncateNextQuery = false;
++                query = query[..^1];
++                ActiveProbe.TruncatedQueries++;
++            }
++            ActiveProbe.LastQuery = query.ToArray();
++            // The only A/B factor. No search or learner mutation occurs on this refusal.
++            if (GuardDimensions && query.Length != _vectorDimensions)
++            {
++                ActiveProbe.DimensionRefusals++;
++                return Task.FromResult(OperationResult<LogicalUnitResult<TOutput>>.Fail(
++                    $"Query dimension {query.Length} does not match learned dimension {_vectorDimensions}.", "QUERY_DIMENSION_MISMATCH"));
++            }
++            ActiveProbe.SearchAttempts++;
+             var hits = _index.Search(query, _k);
++            ActiveProbe.SearchesCompleted++;
++            ActiveProbe.LastHits = hits.Select(hit => new P1801.Hit(hit.id, hit.score)).ToArray();
+             if (hits.Count == 0)
+                 return Task.FromResult(OperationResult<LogicalUnitResult<TOutput>>.Fail("No learned neighbours were found.", "NO_KNN_NEIGHBOURS"));
+ 
+@@ -265,6 +295,7 @@ public sealed class KnnLogicalUnit<TInput, TOutput> : ILogicalUnit<TInput, TOutp
+     // Convert text and predicates into a two-tier vector: BPE token tier + predicate tier.
+     private static float[] Vectorize(BpeTokenizer tokenizer, string text, HashSet<string> predicates, int dimensions)
+     {
++        ActiveProbe.Vectorizations++;
+         // Split the vector into token and predicate halves.
+         var vector = new float[dimensions];
+         var tokenTierWidth = Math.Max(1, dimensions / 2);
+@@ -272,7 +303,9 @@ public sealed class KnnLogicalUnit<TInput, TOutput> : ILogicalUnit<TInput, TOutp
+         var predicateTierWidth = dimensions - predicateTierOffset;
+ 
+         // Add BPE token counts to the token tier.
+-        foreach (var token in tokenizer.Encode(text ?? string.Empty))
++        var tokens = tokenizer.Encode(text ?? string.Empty);
++        ActiveProbe.LastTokenIds = tokens.ToArray();
++        foreach (var token in tokens)
+         {
+             var slot = Math.Abs(token) % tokenTierWidth;
+             vector[slot] += 1.0f;

@@ -1,0 +1,50 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The isolated owner of experiment P09-PRIMARY-01, subcase P09.1:
+       a full forward pass against pre-filling an empty cache.
+
+       One factor: through which product entry ONE AND THE SAME trained
+       state is read on the same token numbers:
+         arm A - LlmModel.Forward(ids, training: false): the whole query in one
+                   pass without a key and value cache;
+         arm B - LlmModel.ForwardWithCache(ids, an empty KvCache): the same query
+                   in the same single call, but through the cache path that begins from zero.
+
+       Everything else is bitwise the same: the same state after training, the same
+       token numbers, the same q/v adapters, training is switched off. Every row
+       of the panel has its own separate cache.
+
+       There is NO copy of the product algorithm here: both arms are real product
+       methods of one file, 03.TransformerModel/LlmModel.cs. Attention and positions
+       do not change, only measurements are added.
+
+       The product code, the product tests and former results are not changed. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>P0901Experiment</AssemblyName>
+    <RootNamespace>P0901Experiment</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)Program.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The real product projects that are executed in this experiment.
+         No bridge to closed entries is needed: the text generator, both
+         points of reading the model and the key/value store are declared open. -->
+    <ProjectReference Include="C:/Projects/llm_mvp_core/00.TensorCore/TensorCore.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/01.Tokenizer/Tokenizer.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/03.TransformerModel/TransformerModel.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/04.TrainingLoop/TrainingLoop.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/09.Inference/Inference.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/10.LoRA/LoRA.csproj" />
+  </ItemGroup>
+
+</Project>

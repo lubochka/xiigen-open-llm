@@ -1,0 +1,602 @@
+{
+  "run_id": "P111-PRIMARY-01/attempt-0001",
+  "subcase": "P111.1",
+  "domain_profile": "D08",
+  "domain": "Оркестрация",
+  "executor_model": "Opus 5 (claude-opus-5), режим сессии по умолчанию",
+  "independent_reviewer": "не выполнялась",
+  "five_separate_outcomes": {
+    "process_status": "COMPLETED",
+    "measurement_status": "VALID",
+    "budget_status": "WITHIN_ASSIGNMENT",
+    "hypothesis_result": "SUPPORTED_FOR_ADDRESSING_METRIC",
+    "transfer_status": "NOT_ATTEMPTED",
+    "transfer_reason": "продуктового потребителя этого экспериментального диспетчера не существует: паспорт называет его экспериментальной стыковкой, а не неисправностью текущего распорядителя обучения"
+  },
+  "execution_status": "COMPLETED",
+  "learning_validity": "VALID_FOR_NAMED_UNIT",
+  "hypothesis_status": "SUPPORTED_FOR_NAMED_METRIC",
+  "training_performed": {
+    "learner_file_method": "21.AgentInfrastructure/Logical/KnnLogicalUnit.cs :: KnnLogicalUnit<TInput,TOutput>.Train (строка 160)",
+    "what_is_trained": "словарь кусочков слов BpeTokenizer.Train(text, vocabSize: 320) (строка 252), указатель соседей HnswIndex с добавлением векторов (строка 281) и отображение запроса в ответ",
+    "writer": "KnnLogicalUnit.Train",
+    "changed_state": "новый обученный экземпляр с собственными словарём, указателем и отображением ответа",
+    "ordinary_consumer": "KnnLogicalUnit.ExecuteAsync (строка 351) через договор ILogicalUnit из 00.Core/LogicalContracts.cs",
+    "neural_updates": 0,
+    "neural_updates_reason": "путь обучаемой памяти единицы: нейронных градиентов в этом механизме нет по устройству; договор 34 прямо называет обучение памяти и словаря настоящим обучением этого учителя",
+    "native_train_calls_total": 6,
+    "lesson_presentations": 6,
+    "trained_state_changed": true,
+    "trained_state_change_evidence": "у адресованного владельца изменились личность объекта памяти и фактический ответ обычному потребителю",
+    "unchanged_by_design": "у НЕ адресованного владельца личность объекта и буквальный ответ те же",
+    "gold_not_substituted": "правильный ответ принесён паспортом отдельным полем квитанции и не выводится из фактического ответа модели"
+  },
+  "addressing_results": {
+    "u1_case_arm_parity": true,
+    "u1_case_a_verdict": "ADDRESSED_CORRECTLY",
+    "u1_case_b_verdict": "ADDRESSED_CORRECTLY",
+    "u2_case_a_verdict": "MISCREDIT",
+    "u2_case_b_verdict": "ADDRESSED_CORRECTLY",
+    "missing_case_a_verdict": "REJECTED_BEFORE_FIT_STATE_PRESERVED",
+    "missing_case_b_verdict": "REJECTED_BEFORE_FIT_STATE_PRESERVED",
+    "correct_recipient_credit_arm_a": "1 из 2 обучающих случаев",
+    "correct_recipient_credit_arm_b": "2 из 2 обучающих случаев",
+    "miscredit_count_arm_a": 1,
+    "miscredit_count_arm_b": 0,
+    "unselected_mutation_count": 1,
+    "duplicate_delivery_idempotent": true,
+    "retention_of_untouched_owner": true
+  },
+  "cost": {
+    "wall_ms_total": 681.5856,
+    "allocated_bytes_total_thread": 3457232,
+    "cpu_ms_total_process": 406.25,
+    "cpu_ms_per_arm": null,
+    "cpu_ms_per_arm_reason": "процессорное время одного плеча ниже шага счётчика процесса; не измерено",
+    "peak_working_set_bytes_process": 41996288,
+    "peak_working_set_per_arm": null,
+    "peak_working_set_per_arm_reason": "пик рабочего набора измеряется процессом целиком и по плечам не разделяется",
+    "retained_heap_bytes_end": 4183176,
+    "retained_heap_per_arm": null,
+    "retained_heap_per_arm_reason": "принудительная сборка мусора между плечами изменила бы измеряемые условия; не измерено",
+    "preparation_cost": {
+      "s0_preparation_wall_ms": 85.202,
+      "s0_preparation_allocated_bytes": 284344,
+      "s0_preparation_lessons": 2,
+      "s0_restore_fits": 0,
+      "s0_restore_mechanism": "возврат ссылки на неизменный обученный экземпляр; повторного обучения для восстановления нет"
+    },
+    "training_cost_per_call": [
+      {
+        "owner_id": "U1",
+        "purpose": "подготовка исходной памяти U1: урок «approve report» -> «review»",
+        "corpus_sha256": "09bbe48a64d6a92ff5e2081cd5bd95c3113b899999477ac8583b7c193e6bc85c",
+        "rows": 1,
+        "wall_ms_outer": 83.0643,
+        "allocated_bytes_outer": 244184,
+        "native_manifest_training_time_ms": 81.3611,
+        "native_manifest_allocation_bytes": 243208,
+        "cpu_ms_per_call": null,
+        "cpu_ms_per_call_reason": "процессорное время одного вызова ниже шага счётчика процесса; не измерено"
+      },
+      {
+        "owner_id": "U2",
+        "purpose": "подготовка исходной памяти U2: тот же запрос -> «archive»",
+        "corpus_sha256": "e54aed4ba3ef07ab2b32f670f928290396a9d45d329ad86cf01a24033ee0ed25",
+        "rows": 1,
+        "wall_ms_outer": 0.454,
+        "allocated_bytes_outer": 33752,
+        "native_manifest_training_time_ms": 0.3875,
+        "native_manifest_allocation_bytes": 32840,
+        "cpu_ms_per_call": null,
+        "cpu_ms_per_call_reason": "процессорное время одного вызова ниже шага счётчика процесса; не измерено"
+      },
+      {
+        "owner_id": "U1",
+        "purpose": "case-U1/A: исправление ответа владельца U1 на «review then notify»",
+        "corpus_sha256": "0ebfc7d7d2387983e810361f313cf50c5d56f39446d56ec67d060f27486c2f0a",
+        "rows": 1,
+        "wall_ms_outer": 0.2567,
+        "allocated_bytes_outer": 33752,
+        "native_manifest_training_time_ms": 0.2399,
+        "native_manifest_allocation_bytes": 32840,
+        "cpu_ms_per_call": null,
+        "cpu_ms_per_call_reason": "процессорное время одного вызова ниже шага счётчика процесса; не измерено"
+      },
+      {
+        "owner_id": "U1",
+        "purpose": "case-U1/B: исправление ответа владельца U1 на «review then notify»",
+        "corpus_sha256": "0ebfc7d7d2387983e810361f313cf50c5d56f39446d56ec67d060f27486c2f0a",
+        "rows": 1,
+        "wall_ms_outer": 0.2401,
+        "allocated_bytes_outer": 33752,
+        "native_manifest_training_time_ms": 0.2226,
+        "native_manifest_allocation_bytes": 32840,
+        "cpu_ms_per_call": null,
+        "cpu_ms_per_call_reason": "процессорное время одного вызова ниже шага счётчика процесса; не измерено"
+      },
+      {
+        "owner_id": "U1",
+        "purpose": "case-U2/A: исправление ответа владельца U1 на «archive then notify»",
+        "corpus_sha256": "d3754b7b51ae120a6f79330216a1c4f12dc52ae74600f103a41870b8125a21b4",
+        "rows": 1,
+        "wall_ms_outer": 0.1753,
+        "allocated_bytes_outer": 33752,
+        "native_manifest_training_time_ms": 0.1669,
+        "native_manifest_allocation_bytes": 32840,
+        "cpu_ms_per_call": null,
+        "cpu_ms_per_call_reason": "процессорное время одного вызова ниже шага счётчика процесса; не измерено"
+      },
+      {
+        "owner_id": "U2",
+        "purpose": "case-U2/B: исправление ответа владельца U2 на «archive then notify»",
+        "corpus_sha256": "d88892b6ef1ff77afdd075725f24ec3c684bec2ae2676bc4861dca871eb10acc",
+        "rows": 1,
+        "wall_ms_outer": 0.1912,
+        "allocated_bytes_outer": 33752,
+        "native_manifest_training_time_ms": 0.1849,
+        "native_manifest_allocation_bytes": 32840,
+        "cpu_ms_per_call": null,
+        "cpu_ms_per_call_reason": "процессорное время одного вызова ниже шага счётчика процесса; не измерено"
+      }
+    ],
+    "reading_cost": {
+      "s0_baseline_wall_ms": 40.1876,
+      "s0_baseline_allocated_bytes": 17464,
+      "s0_baseline_queries": 2
+    }
+  },
+  "model_structure": {
+    "model_layers_total": null,
+    "model_layers_trainable": null,
+    "model_layers_reason": "N/A: путь обучаемой памяти единицы, нейронных слоёв в нём нет",
+    "unit_levels": "уровень 2 договора обучаемой машины: ILogicalUnit",
+    "unit_levels_before": "уровень 2",
+    "unit_levels_after": "уровень 2",
+    "flow_levels": null,
+    "flow_levels_reason": "N/A: поток в этом подслучае не участвует; поток — подслучай P111.2, этим паспортом не назначен",
+    "executed_depth": 1
+  },
+  "state_family_sensitivity": [
+    {
+      "family": "object_identity",
+      "meaning": "личность объекта памяти",
+      "status": "SENSITIVE",
+      "note": "исправление создаёт новый экземпляр памяти, замена видна"
+    },
+    {
+      "family": "answer_readout",
+      "meaning": "фактический ответ обычному потребителю",
+      "status": "SENSITIVE",
+      "note": "единственная семья, которая читает выученное содержание через обычный путь потребителя"
+    },
+    {
+      "family": "manifest_structural",
+      "meaning": "описание обученной модели без изменчивых измерений",
+      "status": "VACUOUS",
+      "note": "к исправлению ТОЛЬКО целевого ответа нечувствительно по устройству: число строк, размерности, число соседей и состав ингредиентов те же"
+    },
+    {
+      "family": "corpus_provenance",
+      "meaning": "происхождение поданного набора",
+      "status": "SENSITIVE",
+      "note": "это вход обучения, а не чтение памяти; пригодно как происхождение, не как доказательство состояния"
+    },
+    {
+      "family": "tokenizer_state_bytes",
+      "meaning": "байты обученного словаря кусочков слов",
+      "status": "UNMEASURED",
+      "note": "у обученной единицы нет открытого способа выдать свой словарь; менять доступность продуктового кода запрещено, выдуманный отпечаток запрещён"
+    },
+    {
+      "family": "index_state_bytes",
+      "meaning": "байты обученного указателя соседей",
+      "status": "UNMEASURED",
+      "note": "та же причина: поле закрыто"
+    }
+  ],
+  "required_check_ids": [
+    "CHK-01-cold-no-trained-unit",
+    "CHK-02-native-train-succeeded",
+    "CHK-03-owner-sensitivity-baseline",
+    "CHK-04-exactly-one-owner-changed-per-publish",
+    "CHK-05-neighbour-read-before-s0-return",
+    "CHK-06-missing-owner-rejected-before-fit",
+    "CHK-07-corruption-foreign-owner-rejected",
+    "CHK-08-corruption-swapped-updated-id-rejected",
+    "CHK-09-honest-receipt-accepted",
+    "CHK-10-duplicate-delivery-idempotent",
+    "CHK-11-neighbour-baseline-is-live",
+    "CHK-12-extra-call-changes-ledger-not-unique-inputs",
+    "CHK-13-budget-exact"
+  ],
+  "required_checks": [
+    {
+      "check_id": "CHK-01-cold-no-trained-unit",
+      "check_passed": true,
+      "raw_actual": [
+        {
+          "slot": "U1",
+          "observation": "NO_TRAINED_UNIT",
+          "is_model_output": false,
+          "retrieval_calls": 0,
+          "native_error_code": "TRAINING_EXAMPLES_REQUIRED",
+          "native_error_message": "At least one training example is required.",
+          "instance_created": false
+        },
+        {
+          "slot": "U2",
+          "observation": "NO_TRAINED_UNIT",
+          "is_model_output": false,
+          "retrieval_calls": 0,
+          "native_error_code": "TRAINING_EXAMPLES_REQUIRED",
+          "native_error_message": "At least one training example is required.",
+          "instance_created": false
+        }
+      ],
+      "frozen_expected": {
+        "count": 2,
+        "error_code": "TRAINING_EXAMPLES_REQUIRED",
+        "instance_created": false,
+        "retrieval_calls": 0
+      },
+      "stage": "2-cold-observations",
+      "reason": "обучение пустым набором отказало своим кодом; пустая модель не создана, памяти не читались — это наблюдение инфраструктуры, а не предсказание модели"
+    },
+    {
+      "check_id": "CHK-02-native-train-succeeded",
+      "check_passed": true,
+      "raw_actual": {
+        "u1": {
+          "unit_id": "U1",
+          "unit_role": "action-sequence-decider",
+          "domain_tag": "orchestration",
+          "training_example_count": 1,
+          "vector_dimensions": 64,
+          "k": 1,
+          "lesson_request_confidence_threshold": 0,
+          "training_time_ms": 81.3611,
+          "managed_allocation_bytes": 243208,
+          "tokenizer_kind": "01.Tokenizer:BpeTokenizer",
+          "vector_index_kind": "06.VectorSearch:HnswIndex",
+          "ingredient_ids": [
+            "01.Tokenizer:BpeTokenizer",
+            "06.VectorSearch:HnswIndex",
+            "logical-predicate-vector-tier",
+            "knn-nearest-neighbour-selection",
+            "knn-answer-snapshot:known-immutable"
+          ]
+        },
+        "u2": {
+          "unit_id": "U2",
+          "unit_role": "action-sequence-decider",
+          "domain_tag": "orchestration",
+          "training_example_count": 1,
+          "vector_dimensions": 64,
+          "k": 1,
+          "lesson_request_confidence_threshold": 0,
+          "training_time_ms": 0.3875,
+          "managed_allocation_bytes": 32840,
+          "tokenizer_kind": "01.Tokenizer:BpeTokenizer",
+          "vector_index_kind": "06.VectorSearch:HnswIndex",
+          "ingredient_ids": [
+            "01.Tokenizer:BpeTokenizer",
+            "06.VectorSearch:HnswIndex",
+            "logical-predicate-vector-tier",
+            "knn-nearest-neighbour-selection",
+            "knn-answer-snapshot:known-immutable"
+          ]
+        }
+      },
+      "frozen_expected": {
+        "training_example_count": 1,
+        "vector_dimensions": 64,
+        "k": 1
+      },
+      "stage": "3-train-s0",
+      "reason": "родной обучающий метод обучил словарь кусочков слов и построил указатель соседей для каждой памяти"
+    },
+    {
+      "check_id": "CHK-03-owner-sensitivity-baseline",
+      "check_passed": true,
+      "raw_actual": {
+        "same_query": "approve report",
+        "u1_answer": "review",
+        "u1_confidence": 1,
+        "u2_answer": "archive",
+        "u2_confidence": 1
+      },
+      "frozen_expected": {
+        "u1_answer": "review",
+        "u2_answer": "archive",
+        "answers_must_differ": true
+      },
+      "stage": "4-s0-baseline",
+      "reason": "на ОДНОМ И ТОМ ЖЕ тексте запроса две памяти отвечают по-разному: ответ определяется владельцем, а не текстом запроса"
+    },
+    {
+      "check_id": "CHK-04-exactly-one-owner-changed-per-publish",
+      "check_passed": true,
+      "raw_actual": {
+        "case-U1/A": [
+          "U1"
+        ],
+        "case-U1/B": [
+          "U1"
+        ],
+        "case-U2/A": [
+          "U1"
+        ],
+        "case-U2/B": [
+          "U2"
+        ]
+      },
+      "frozen_expected": {
+        "changed_owners_per_single_publish": 1
+      },
+      "stage": "5-cases-and-arms",
+      "reason": "каждая одиночная публикация изменила ровно одну память"
+    },
+    {
+      "check_id": "CHK-05-neighbour-read-before-s0-return",
+      "check_passed": true,
+      "raw_actual": [
+        {
+          "case_arm": "case-U1/A",
+          "read_order": "после публикации, ДО возврата ссылок на исходные памяти",
+          "s0_reference_returned_yet": false,
+          "u1_answer": "review then notify",
+          "u2_answer": "archive"
+        },
+        {
+          "case_arm": "case-U1/B",
+          "read_order": "после публикации, ДО возврата ссылок на исходные памяти",
+          "s0_reference_returned_yet": false,
+          "u1_answer": "review then notify",
+          "u2_answer": "archive"
+        },
+        {
+          "case_arm": "case-U2/A",
+          "read_order": "после публикации, ДО возврата ссылок на исходные памяти",
+          "s0_reference_returned_yet": false,
+          "u1_answer": "archive then notify",
+          "u2_answer": "archive"
+        },
+        {
+          "case_arm": "case-U2/B",
+          "read_order": "после публикации, ДО возврата ссылок на исходные памяти",
+          "s0_reference_returned_yet": false,
+          "u1_answer": "review",
+          "u2_answer": "archive then notify"
+        }
+      ],
+      "frozen_expected": {
+        "foreign_owner_answer": "unchanged",
+        "foreign_owner_object_identity": "unchanged",
+        "read_order": "before S0 reference return"
+      },
+      "stage": "5-cases-and-arms",
+      "reason": "чужая память прочитана сразу после публикации, ДО возврата ссылок, и осталась прежней по ответу и личности объекта"
+    },
+    {
+      "check_id": "CHK-06-missing-owner-rejected-before-fit",
+      "check_passed": true,
+      "raw_actual": [
+        {
+          "arm": "A",
+          "admitted": false,
+          "reject_reason_code": "UNKNOWN_SELECTED_OWNER",
+          "reject_stage": "admission-before-fit",
+          "fit_attempted": false,
+          "publish_performed": false,
+          "registry_version_before": 6,
+          "registry_version_after": 6,
+          "addressing_verdict": {
+            "verdict": "REJECTED_BEFORE_FIT_STATE_PRESERVED",
+            "reasons": [
+              "отказ на стадии «admission-before-fit» с причиной «UNKNOWN_SELECTED_OWNER»; обе памяти прежние"
+            ],
+            "changed_owners": []
+          },
+          "u1_answer": "review",
+          "u2_answer": "archive"
+        },
+        {
+          "arm": "B",
+          "admitted": false,
+          "reject_reason_code": "UNKNOWN_SELECTED_OWNER",
+          "reject_stage": "admission-before-fit",
+          "fit_attempted": false,
+          "publish_performed": false,
+          "registry_version_before": 6,
+          "registry_version_after": 6,
+          "addressing_verdict": {
+            "verdict": "REJECTED_BEFORE_FIT_STATE_PRESERVED",
+            "reasons": [
+              "отказ на стадии «admission-before-fit» с причиной «UNKNOWN_SELECTED_OWNER»; обе памяти прежние"
+            ],
+            "changed_owners": []
+          },
+          "u1_answer": "review",
+          "u2_answer": "archive"
+        }
+      ],
+      "frozen_expected": {
+        "admitted": false,
+        "reject_reason_code": "UNKNOWN_SELECTED_OWNER",
+        "reject_stage": "admission-before-fit",
+        "state_changes": 0,
+        "registry_version_unchanged": true
+      },
+      "stage": "6-missing-owner",
+      "reason": "неизвестный владелец отвергнут ДО обучения в обоих плечах; ни одна память и версия реестра не изменились"
+    },
+    {
+      "check_id": "CHK-09-honest-receipt-accepted",
+      "check_passed": true,
+      "raw_actual": {
+        "verdict": "ADDRESSED_CORRECTLY",
+        "reasons": [
+          "награда ушла выбранному владельцу «U2»; остальные памяти прежние"
+        ],
+        "changed_owners": [
+          "U2"
+        ]
+      },
+      "frozen_expected": {
+        "verdict": "ADDRESSED_CORRECTLY"
+      },
+      "stage": "7-implementation-controls",
+      "reason": "честная квитанция принята тем же проверяющим: он не отвергает всё подряд"
+    },
+    {
+      "check_id": "CHK-07-corruption-foreign-owner-rejected",
+      "check_passed": true,
+      "raw_actual": {
+        "verdict": "INCONSISTENT_RECEIPT",
+        "reasons": [
+          "после одной публикации изменилось владельцев: 2 (U1, U2); ожидается ровно один"
+        ],
+        "changed_owners": [
+          "U1",
+          "U2"
+        ]
+      },
+      "frozen_expected": {
+        "verdict": "INCONSISTENT_RECEIPT",
+        "stage": "addressing-verification",
+        "expected_reason_class": "после одной публикации изменилось больше одной памяти"
+      },
+      "stage": "7-implementation-controls",
+      "reason": "подмена состояния и ответа чужого владельца при прежних счёте и идентификаторах отвергнута; имени мутации, имени плеча и ожидаемого исхода проверяющий не получал"
+    },
+    {
+      "check_id": "CHK-08-corruption-swapped-updated-id-rejected",
+      "check_passed": true,
+      "raw_actual": {
+        "verdict": "INCONSISTENT_RECEIPT",
+        "reasons": [
+          "квитанция заявляет обновление «U2», а фактически изменилась память «U1»"
+        ],
+        "changed_owners": [
+          "U1"
+        ]
+      },
+      "frozen_expected": {
+        "verdict": "INCONSISTENT_RECEIPT",
+        "stage": "addressing-verification",
+        "expected_reason_class": "заявленный обновлённый владелец не совпал с фактически изменившимся"
+      },
+      "stage": "7-implementation-controls",
+      "reason": "подмена имени обновлённого владельца при прежнем изменённом состоянии обнаружена без нового обучения"
+    },
+    {
+      "check_id": "CHK-10-duplicate-delivery-idempotent",
+      "check_passed": true,
+      "raw_actual": {
+        "dedup_key": "(запуск, награда, владелец)",
+        "first_admitted": true,
+        "second_admitted": false,
+        "second_reason": "DUPLICATE_DELIVERY_IDEMPOTENT_NO_OP",
+        "third_admitted": false,
+        "third_reason": "DUPLICATE_DELIVERY_IDEMPOTENT_NO_OP",
+        "train_calls_before": 6,
+        "train_calls_after": 6
+      },
+      "frozen_expected": {
+        "first_admitted": true,
+        "repeat_admitted": false,
+        "repeat_reason": "DUPLICATE_DELIVERY_IDEMPOTENT_NO_OP",
+        "extra_train_calls": 0
+      },
+      "stage": "7-implementation-controls",
+      "reason": "повторная доставка той же награды тому же владельцу — пустая операция с явной квитанцией и без единого нового обучения"
+    },
+    {
+      "check_id": "CHK-11-neighbour-baseline-is-live",
+      "check_passed": true,
+      "raw_actual": {
+        "probe_input": "close ticket",
+        "u2_answer": "archive",
+        "u2_confidence": 0.6093,
+        "u1_answer": "review",
+        "u1_confidence": 0.6093
+      },
+      "frozen_expected": {
+        "answer_not_empty": true
+      },
+      "stage": "7-implementation-controls",
+      "reason": "на отдельном контрольном входе память соседа отвечает: «не изменилось» означает сохранность ЖИВОЙ памяти, а не пустоту"
+    },
+    {
+      "check_id": "CHK-12-extra-call-changes-ledger-not-unique-inputs",
+      "check_passed": true,
+      "raw_actual": {
+        "calls_before": 2,
+        "calls_after": 3,
+        "unique_inputs_before": 2,
+        "unique_inputs_after": 2
+      },
+      "frozen_expected": {
+        "calls_delta": 1,
+        "unique_inputs_delta": 0
+      },
+      "stage": "7-implementation-controls",
+      "reason": "один лишний вызов с тем же входом увеличил счёт вызовов на единицу при неизменном числе разных входов"
+    },
+    {
+      "check_id": "CHK-13-budget-exact",
+      "check_passed": true,
+      "raw_actual": {
+        "scientific": {
+          "lesson_presentations": 6,
+          "native_train_calls": 6,
+          "native_queries": 14,
+          "cold_observations": 2,
+          "total_observations": 16,
+          "non_model_observations": 2,
+          "fits_for_s0_restore": 0,
+          "warmups": 0
+        },
+        "implementation_controls": {
+          "native_queries": 5,
+          "native_train_calls": 0,
+          "cancelled_queries": 1
+        }
+      },
+      "frozen_expected": {
+        "lesson_presentations": 6,
+        "native_train_calls": 6,
+        "native_queries": 14,
+        "cold_observations": 2,
+        "control_train_calls": 0
+      },
+      "stage": "9-budget",
+      "reason": "научный расход точен: 6 предъявлений уроков, 6 родных обучений, 14 родных запросов, 2 холодных наблюдения, 0 обучений для восстановления. Реализационные контроли — 5 запросов и ни одного обучения"
+    }
+  ],
+  "all_required_checks_present": true,
+  "all_required_checks_passed": true,
+  "source_identity": {
+    "mechanism_file": "C:/Projects/llm_mvp_core/21.AgentInfrastructure/Logical/KnnLogicalUnit.cs",
+    "mechanism_sha256": "3dfc1e9f40f0800e6cb8b431efc1609dbce1d08a9fc35d1e8a5ea298b2b5d70a",
+    "mechanism_bytes": 28052,
+    "answer_policy_file": "C:/Projects/llm_mvp_core/21.AgentInfrastructure/Logical/IKnnAnswerSnapshot.cs",
+    "answer_policy_sha256": "a36324e2549990c7d9037b1d0ae77338675254c9ef3f49e9b434fe8e0d519932",
+    "answer_policy_bytes": 21209,
+    "card_file": "C:/Projects/llm_mvp_core/docs/plans/replanning-possible-diffs/experimets/cards/P111-reward-credit.md",
+    "card_sha256": "e28fb83a4035127de0b57d12842285d771bd32d8cbae9ecf545bd0b478ba6adf",
+    "card_bytes": 99390,
+    "compiled_how": "Compile Include теми же байтами в хозяине опыта; продуктовые файлы не изменены",
+    "ab_diff": "продуктовый обучающий механизм у плеч ОДИНАКОВ; различается только экспериментальный диспетчер награды: плечо A обновляет первого зарегистрированного владельца, плечо B ищет владельца по выбранному идентификатору",
+    "assembly_name": "P11101Experiment",
+    "assembly_sha256": "c8ee432b0a282f5ed69734c82441171ad0c348203552b1aec0953c5b1854952e"
+  },
+  "conclusion_boundary": [
+    "Плечо A — назначенная абляция адресации, а не доказанная неисправность текущего продуктового распорядителя обучения LearningEventScheduler.",
+    "Новый механизм типизированной замены НЕ объявляется исправлением всех потребителей награды.",
+    "Проверено только поведение экспериментального диспетчера над двумя родными обученными единицами с одной строкой набора каждая.",
+    "Различение разных текстов запроса этим паспортом не измеряется: при одной строке набора и одном соседе ответ постоянен по входу.",
+    "Подслучаи P111.2 (ребро потока) и P111.3 (полный отрицательный контроль невыбранных ветвей) этим прогоном не выполнены."
+  ]
+}

@@ -1,0 +1,70 @@
+{
+  "meaning_ru": "состояние после обучения и после каждой проверки",
+  "after_fit": {
+    "memory_rows": 8,
+    "memory_fingerprint": "c113bd36b0af3b7d814c9912f452f4a844477838002a5c3afddf8383ebac94bd",
+    "memory_dump": [
+      "u1=>review-first|review,implement",
+      "u2=>review-first|review,implement",
+      "u3=>review-first|review,implement",
+      "u4=>review-first|review,implement",
+      "u5=>build-first|implement,review",
+      "u6=>build-first|implement,review",
+      "u7=>build-first|implement,review",
+      "u8=>build-first|implement,review"
+    ]
+  },
+  "manifest": {
+    "unit_id": "p3901-u-or-order-unit",
+    "unit_role": "orchestration-order-answer-supplier",
+    "domain_tag": "orchestration-order",
+    "training_example_count": 8,
+    "vector_dimensions": 64,
+    "k": 1,
+    "confidence_floor": 0,
+    "training_time_ms": 231.6662,
+    "managed_allocation_bytes": 445024,
+    "tokenizer_kind": "01.Tokenizer:BpeTokenizer",
+    "vector_index_kind": "06.VectorSearch:HnswIndex",
+    "ingredient_ids": [
+      "01.Tokenizer:BpeTokenizer",
+      "06.VectorSearch:HnswIndex",
+      "logical-predicate-vector-tier",
+      "knn-nearest-neighbour-selection"
+    ]
+  },
+  "corrupted_copy": {
+    "meaning_ru": "отдельная единица, обученная из такой же пустой памяти на копии учебных данных с заменённым ответом урока u1",
+    "memory_rows": 8,
+    "memory_fingerprint": "25026d80698c60d26d5642c538b48db3b8a5adfc65802138005b133238cb3a4e",
+    "memory_dump": [
+      "u1=>build-first|implement,review",
+      "u2=>review-first|review,implement",
+      "u3=>review-first|review,implement",
+      "u4=>review-first|review,implement",
+      "u5=>build-first|implement,review",
+      "u6=>build-first|implement,review",
+      "u7=>build-first|implement,review",
+      "u8=>build-first|implement,review"
+    ],
+    "fingerprint_differs_from_clean": true
+  },
+  "mutable_value_probe": {
+    "meaning_ru": "известный открытый пункт: сегодняшняя починка закрыла владение списками признаков, но не владение изменяемым значением ответа",
+    "mutation_applied": true,
+    "memory_fingerprint_before_mutation": "c113bd36b0af3b7d814c9912f452f4a844477838002a5c3afddf8383ebac94bd",
+    "memory_fingerprint_after_mutation": "d82ba3c6f9ac09ebe87a11b3b90789d7078b5406452b0f5a1826000db44a84bd",
+    "memory_changed_by_caller_mutation": true,
+    "memory_dump_after_mutation": [
+      "u1=>corrupted-by-caller|review,implement,corrupted-step",
+      "u2=>review-first|review,implement",
+      "u3=>review-first|review,implement",
+      "u4=>review-first|review,implement",
+      "u5=>build-first|implement,review",
+      "u6=>build-first|implement,review",
+      "u7=>build-first|implement,review",
+      "u8=>build-first|implement,review"
+    ],
+    "answer_changed_without_retraining": true
+  }
+}

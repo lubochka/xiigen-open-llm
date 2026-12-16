@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The isolated host of experiment P60-PRIMARY-01, subcase P60.1, the check profile D04 (EN→RU).
+       The statement being checked: one lesson must not occupy two places in the neighbour memory
+       under the same fingerprint. Arm A is the product sequence of three records
+       (the full, the prefix and the structural fingerprint) without comparing the keys; arm B is the same
+       list of keys plus the only change: throw away the repeats inside one training
+       call on one example. The product code, the product tests and the past results
+       do not change: the real neighbour store and the contracts are connected by a project reference. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>P6001Experiment</AssemblyName>
+    <RootNamespace>P6001Experiment</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)Program.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The real translation domain: the training method, the neighbour store, the flow and the machine. -->
+    <ProjectReference Include="C:/Projects/llm_mvp_core/27.TranslationDomain/27.TranslationDomain.csproj" />
+    <!-- The common contracts of the Unit/Flow/Orchestrator levels and OperationResult. -->
+    <ProjectReference Include="C:/Projects/llm_mvp_core/00.Core/Core.csproj" />
+  </ItemGroup>
+
+</Project>

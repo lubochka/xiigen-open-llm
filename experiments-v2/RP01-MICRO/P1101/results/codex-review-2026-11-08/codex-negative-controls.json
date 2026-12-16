@@ -1,0 +1,41 @@
+{
+  "check_name": "P1101 negative controls for the saved-claims verifier",
+  "checked_at_utc": "2026-11-08T09:31:50Z",
+  "originals_modified": false,
+  "new_model_or_native_calls": 0,
+  "cases": [
+    {
+      "id": "mutant-1-coordinate-count",
+      "why": "число изменённых чисел таблицы занижено с 1088 до 1080 при прежних 17 строках",
+      "expected_gate": "ROWS_TIMES_COLUMNS_MATCH_COORDINATES",
+      "exit_code": 2,
+      "rejected_as_expected": true,
+      "expected_gate_named": true
+    },
+    {
+      "id": "mutant-2-failed-control-hidden",
+      "why": "один обязательный контроль объявлен непрошедшим, но общий признак принятия оставлен прежним",
+      "expected_gate": "MANDATORY_CONTROL_ACCEPTANCE_CONSISTENT",
+      "exit_code": 2,
+      "rejected_as_expected": true,
+      "expected_gate_named": true
+    },
+    {
+      "id": "mutant-3-arm-a-moved",
+      "why": "у плеча A подменён один логарифм вероятности в панели «после», то есть состояние будто бы сдвинулось",
+      "expected_gate": "ARM_A_PANEL_IDENTICAL_BEFORE_AFTER",
+      "exit_code": 2,
+      "rejected_as_expected": true,
+      "expected_gate_named": true
+    },
+    {
+      "id": "mutant-4-lesson-prompt-byte",
+      "why": "в учебном запросе T1 подменён один номер знака: 57 («9») на 56 («8»)",
+      "expected_gate": "REACHABLE_ROWS_FROM_PROMPT_BYTES",
+      "exit_code": 2,
+      "rejected_as_expected": true,
+      "expected_gate_named": true
+    }
+  ],
+  "all_negative_controls_behaved_as_expected": true
+}

@@ -1,0 +1,42 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The isolated owner of the ninety-sixth experiment (passport P96-PRIMARY-01,     -->
+  <!-- the subcase "sequential against parallel alternatives", P96.1 in the  -->
+  <!-- card; the subject of the training is orchestration, the check profile                    -->
+  <!-- "the sequence of actions of a unit and a flow").                          -->
+  <!--                                                                           -->
+  <!-- There is NO copy of the trainable memory being measured here, and this is deliberate:     -->
+  <!-- the passport requires "Native KnnLogicalUnit", that is, the real product    -->
+  <!-- nearest-neighbour memory with its real vocabulary of word pieces and          -->
+  <!-- its real neighbour index. Therefore the product project is connected        -->
+  <!-- by a reference, while only the sequence of the product's calls -->
+  <!-- is carried into the execution point by a copy; for every copy the inventory of fingerprints names the file and the lines -->
+  <!-- of the source. This experiment does not change the product code.                       -->
+  <!--                                                                           -->
+  <!-- The only new logic of the experiment is the file src/AsyncAlternativesFlowLogic.cs: -->
+  <!-- an experimental flow of two alternatives, three ways of launching them and     -->
+  <!-- one deterministic resolving choice. This file touches neither the vocabulary of word pieces, nor    -->
+  <!-- the neighbour index, nor the choice of a neighbour.                  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>P9601Experiment</AssemblyName>
+    <RootNamespace>P9601Experiment</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <DebugType>portable</DebugType>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)Program.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)src/AsyncAlternativesFlowLogic.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="C:/Projects/llm_mvp_core/21.AgentInfrastructure/AgentInfrastructure.csproj" />
+  </ItemGroup>
+
+</Project>

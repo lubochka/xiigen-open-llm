@@ -1,0 +1,33 @@
+{
+  "file": "21.AgentInfrastructure/Logical/KnnLogicalUnit.cs",
+  "total_lines": 323,
+  "established_by": "чтение исходника; продуктовая сборка в этом прогоне не исполнялась",
+  "not_established_by": "исполнение продуктового KnnLogicalUnit",
+  "pinned_lines": [
+    {
+      "line": 41,
+      "text": "private const int MinimumVectorDimensions = 16;",
+      "why": "нижняя граница размера вектора: назначенные карточкой 10 координат недостижимы"
+    },
+    {
+      "line": 126,
+      "text": "var dimensions = Math.Max(MinimumVectorDimensions, vectorDimensions);",
+      "why": "любой меньший запрошенный размер поднимается к нижней границе"
+    },
+    {
+      "line": 139,
+      "text": "tokenizer.Train(trainingText, vocabSize: 320);",
+      "why": "подсловный токенизатор BPE обучается внутри Train; карточка требует его отсутствия"
+    },
+    {
+      "line": 142,
+      "text": "var index = new HnswIndex(m: 8, efConstruction: 64, efSearch: 32);",
+      "why": "индекс приблизительный (HNSW); карточка требует одинаковый точный индекс"
+    },
+    {
+      "line": 266,
+      "text": "private static float[] Vectorize(BpeTokenizer tokenizer, string text, HashSet<string> predicates, int dimensions)",
+      "why": "построение вектора закрыто (private static): точки подмены представления нет"
+    }
+  ]
+}

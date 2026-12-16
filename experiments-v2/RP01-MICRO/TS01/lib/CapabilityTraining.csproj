@@ -1,0 +1,24 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- A copy of 18.CapabilityTraining. The second half of the factor is here: the variant copy
+       of the preparation of training pairs, which decides whether to reuse a closed snapshot. -->
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>CapabilityTraining</AssemblyName>
+    <RootNamespace>CapabilityTraining</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <OutputPath>$(Ts01HostRoot)/libbin/$(Variant)/$(MSBuildProjectName)/Release/net9.0/</OutputPath>
+    <_FindDependencies>false</_FindDependencies>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="$(MSBuildThisFileDirectory)DPO.csproj" />
+  </ItemGroup>
+
+  <Import Project="$(Ts01HostRoot)/Sources.CapabilityTraining.props" />
+  <Import Project="$(Ts01HostRoot)/References.props" />
+
+</Project>

@@ -1,0 +1,132 @@
+{
+  "familyId": "h64-rms-coordinate",
+  "stage": "SHARED_LEARNED_START_PRODUCER",
+  "producerCard": "C:/Projects/llm_mvp_core/docs/plans/replanning-possible-diffs/experimets/cards/RMS-COORD-ALLOC-01.md",
+  "learning_qualified": true,
+  "completed_updates": 400,
+  "failure_reason": null,
+  "acquired_ids": [
+    "T1"
+  ],
+  "exact_by_id_W0": [
+    {
+      "id": "T1",
+      "exact": false
+    },
+    {
+      "id": "T2",
+      "exact": false
+    }
+  ],
+  "exact_by_id_S0": [
+    {
+      "id": "T1",
+      "exact": true
+    },
+    {
+      "id": "T2",
+      "exact": false
+    }
+  ],
+  "panel": {
+    "W0": [
+      {
+        "id": "T1",
+        "score": {
+          "PromptLength": 21,
+          "GoldId": 43,
+          "ArgmaxId": 61,
+          "Exact": false,
+          "Nll": 8.4152775,
+          "StrictGreaterRank": 229,
+          "OrderRankWithTies": 229
+        }
+      },
+      {
+        "id": "T2",
+        "score": {
+          "PromptLength": 21,
+          "GoldId": 45,
+          "ArgmaxId": 61,
+          "Exact": false,
+          "Nll": 7.5064945,
+          "StrictGreaterRank": 184,
+          "OrderRankWithTies": 184
+        }
+      }
+    ],
+    "S0": [
+      {
+        "id": "T1",
+        "score": {
+          "PromptLength": 21,
+          "GoldId": 43,
+          "ArgmaxId": 43,
+          "Exact": true,
+          "Nll": 1.3478643,
+          "StrictGreaterRank": 1,
+          "OrderRankWithTies": 1
+        }
+      },
+      {
+        "id": "T2",
+        "score": {
+          "PromptLength": 21,
+          "GoldId": 45,
+          "ArgmaxId": 43,
+          "Exact": false,
+          "Nll": 2.428025,
+          "StrictGreaterRank": 2,
+          "OrderRankWithTies": 2
+        }
+      }
+    ]
+  },
+  "supervisedLoss": {
+    "first": 6.620899,
+    "last": 1.2142531,
+    "min": 1.150903,
+    "max": 6.627405
+  },
+  "costs": {
+    "wallMs": 1916.9228,
+    "peakWorkingSetBytes": 53063680,
+    "updates": 400,
+    "commonReadoutForwards": 4
+  },
+  "origin": {
+    "coreCommit": "ab583032562d6656de9dd5ca6fa0a325fd4b1f30",
+    "dataSourceSha256": "b4b8e72cc4107c4aaec37adbde297c2b52e413cb714a5555c9b57785874ac9d1",
+    "baseSeed": 62001,
+    "loraRootSeed": 62002,
+    "dropoutStream": "rms-coordinate-probe-v1"
+  },
+  "rng": {
+    "topologySha256": "67ae4bbc81e1db3d99c0d3480bd3ee1aba6a4c33db9d809b6ef67796708b2674",
+    "loraConfigurationSha256": "901123df2486c06a87fd7585f481b481af96ca9d4ca755f14f513e2387a34a6e",
+    "randomStateStep": 400
+  },
+  "optimizerStep": 400,
+  "order": {
+    "pattern": "alternating T1,T2",
+    "perRow": 200
+  },
+  "writeOutcomes": [
+    {
+      "artifact": "S0.weights.bin",
+      "written": true,
+      "error": null
+    },
+    {
+      "artifact": "S0.optimizer.bin",
+      "written": true,
+      "error": null
+    },
+    {
+      "artifact": "S0.rng.json",
+      "written": true,
+      "error": null
+    }
+  ],
+  "limitation": "Narrow single-byte answer memorisation of two pinned rows; not a general sign rule and not a held-out result."
+}

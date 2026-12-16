@@ -1,0 +1,55 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The NEW resolver of the effective result for the owner of the experiment
+       P31-PRIMARY-01 (P31.1).
+
+       Why it is needed. The result of this experiment reads ambiguously. In
+       the acceptance document results/attempt-0001/metrics.json the field
+       budget_actual.total equals 27, while budget_matches_plan equals false:
+       the experiment owner added six lessons to twenty-one calls and
+       compared the sum of different units with the number of calls of the plan. Next to it lies
+       a correction with the right separation of the units. A reader cannot understand
+       which numbers are in force.
+
+       What this resolver does. It gives ONE answer to the question "which
+       numbers to read":
+         1) it reads the immutable raw data and takes their SHA256 fingerprints;
+         2) it accepts a correction only when the correction is bound to the fingerprint
+            of EXACTLY these bytes and does not contradict their components;
+         3) it gives separate typed counters (lessons separately,
+            calls separately) and the provenance of the applied version of the correction;
+         4) it shows the historical fields of the writer alongside, with a mark, but
+            never rewrites them.
+
+       What is NOT here. There is no training at all: not a single call to the mechanism
+       of the experiment, not a single new measurement. Therefore this owner of the resolver has no references
+       to the product projects either: it reads only files already
+       saved on disk. The modification time of a file is not read under
+       any outcome: the choice between corrections is made by an explicit rule or is not
+       made at all.
+
+       What is NOT touched. Program.cs of the experiment, Run-Experiment.ps1, src/*.cs and
+       the former receipts results/attempt-0001/*.json stay as they are. This
+       project is built separately and is not part of the P3101Experiment build:
+       the neighbouring Experiment.csproj gives the list of files by name
+       (EnableDefaultCompileItems=false), so the new folder effective/ does not
+       change its build. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>P3101EffectiveResults</AssemblyName>
+    <RootNamespace>P3101Effective</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <DebugType>portable</DebugType>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)EffectiveResultsResolver.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Program.cs" />
+  </ItemGroup>
+
+</Project>

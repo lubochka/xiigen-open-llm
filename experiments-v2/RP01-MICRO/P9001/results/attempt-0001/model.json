@@ -1,0 +1,103 @@
+{
+  "learner": "AgentInfrastructure.Logical.KnnLogicalUnit<string,string>.Train",
+  "learner_assembly": "C:\\Projects\\llm_mvp_core\\experiments-v2\\RP01-MICRO\\P9001\\bin\\Release\\net9.0\\AgentInfrastructure.dll",
+  "learner_assembly_version": "1.0.0.0",
+  "config": {
+    "vector_dimensions": 64,
+    "k": 1,
+    "confidence_floor": 0,
+    "bpe_vocab_size": 320,
+    "hnsw": "m8/efConstruction64/efSearch32"
+  },
+  "lessons_total": 6,
+  "units": [
+    {
+      "unit": "explain",
+      "lesson_ids": [
+        "r1",
+        "r2"
+      ],
+      "lessons": 2,
+      "manifest": {
+        "unit_id": "P9001-unit-explain",
+        "unit_role": "intent-specialist",
+        "domain_tag": "orchestration-csharp-intent",
+        "training_example_count": 2,
+        "vector_dimensions": 64,
+        "k": 1,
+        "confidence_floor": 0,
+        "training_time_ms": 205.7552,
+        "managed_allocation_bytes": 136024,
+        "tokenizer_kind": "01.Tokenizer:BpeTokenizer",
+        "vector_index_kind": "06.VectorSearch:HnswIndex",
+        "ingredient_ids": [
+          "01.Tokenizer:BpeTokenizer",
+          "06.VectorSearch:HnswIndex",
+          "logical-predicate-vector-tier",
+          "knn-nearest-neighbour-selection",
+          "knn-answer-snapshot:known-immutable"
+        ]
+      }
+    },
+    {
+      "unit": "implement",
+      "lesson_ids": [
+        "r3",
+        "r4"
+      ],
+      "lessons": 2,
+      "manifest": {
+        "unit_id": "P9001-unit-implement",
+        "unit_role": "intent-specialist",
+        "domain_tag": "orchestration-csharp-intent",
+        "training_example_count": 2,
+        "vector_dimensions": 64,
+        "k": 1,
+        "confidence_floor": 0,
+        "training_time_ms": 1.4914,
+        "managed_allocation_bytes": 84576,
+        "tokenizer_kind": "01.Tokenizer:BpeTokenizer",
+        "vector_index_kind": "06.VectorSearch:HnswIndex",
+        "ingredient_ids": [
+          "01.Tokenizer:BpeTokenizer",
+          "06.VectorSearch:HnswIndex",
+          "logical-predicate-vector-tier",
+          "knn-nearest-neighbour-selection",
+          "knn-answer-snapshot:known-immutable"
+        ]
+      }
+    },
+    {
+      "unit": "test",
+      "lesson_ids": [
+        "r5",
+        "r6"
+      ],
+      "lessons": 2,
+      "manifest": {
+        "unit_id": "P9001-unit-test",
+        "unit_role": "intent-specialist",
+        "domain_tag": "orchestration-csharp-intent",
+        "training_example_count": 2,
+        "vector_dimensions": 64,
+        "k": 1,
+        "confidence_floor": 0,
+        "training_time_ms": 0.6392,
+        "managed_allocation_bytes": 73112,
+        "tokenizer_kind": "01.Tokenizer:BpeTokenizer",
+        "vector_index_kind": "06.VectorSearch:HnswIndex",
+        "ingredient_ids": [
+          "01.Tokenizer:BpeTokenizer",
+          "06.VectorSearch:HnswIndex",
+          "logical-predicate-vector-tier",
+          "knn-nearest-neighbour-selection",
+          "knn-answer-snapshot:known-immutable"
+        ]
+      }
+    }
+  ],
+  "train_wall_ms": 214.5401,
+  "train_allocated_bytes": 298856,
+  "neural_updates": 0,
+  "neural_updates_note": "обучается дискретная память единицы: словарь кусочков слов и указатель соседей; нейронных обновлений веса в этой единице нет по её устройству"
+}

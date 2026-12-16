@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The thin shell of experiment KNN-DOMAIN-PRINCIPLES-01: only its own entry
+       is compiled. The product files are not edited; the needed assemblies are taken
+       ready through the shared References.props, including the real project 18. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>Kdp01Probe</AssemblyName>
+    <RootNamespace>Kdp01Probe</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <_FindDependencies>false</_FindDependencies>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)Principles.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)DomainKnnLearningModel.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Program.cs" />
+  </ItemGroup>
+
+  <Import Project="C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/N63C/References.props" />
+
+</Project>

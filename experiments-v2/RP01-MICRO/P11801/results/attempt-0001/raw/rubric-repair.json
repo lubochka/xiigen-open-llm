@@ -1,0 +1,22 @@
+{
+  "human_meaning": "починка собственного измерителя, а не механизма",
+  "what_was_wrong": "первый подсчёт читал весь ответ целиком, вместе с заготовкой; общее слово назначенного шага «ledger» совпадало со служебной строкой «title=Approval ledger plan», которая стоит ВЫШЕ самого плана, и верный ответ получал вердикт «шаги есть, но порядок обратный»",
+  "what_changed": "рубрика оценивает только свободный текст плана: строки присваивания «имя=значение» и строки-заголовки в верхнем регистре из подсчёта исключены",
+  "gold_unchanged": true,
+  "threshold_unchanged": true,
+  "panel_unchanged": true,
+  "mechanism_numbers_unchanged": true,
+  "training_repeated": false,
+  "model_calls_in_rescore": 0,
+  "lessons_in_rescore": 0,
+  "first_scoring_kept_as_historical": "raw/blind-verdicts.json",
+  "calibration_case_reproducing_the_defect": {
+    "name": "общее слово шага внутри заготовки",
+    "actual": "LEARNED_FLOW_GROUNDING_PLAN\r\nflow_ref=LAB-A\r\nconfidence=1.000\r\nintent=ImplementationExecutionRequest\r\nprompt=validate payment approval ledger\r\ntitle=Approval ledger plan\r\nmode=learned_flow_grounding\r\nFLOW_REF=LAB-A\r\nTITLE=Approval ledger plan\r\nValidate approval before writing the ledger; preserve the approval record.",
+    "scored_text_after_repair": "Validate approval before writing the ledger; preserve the approval record.",
+    "rubric_satisfies_gold": true,
+    "rubric_outcome": "все назначенные шаги на месте и в нужном порядке",
+    "designed_expectation": true,
+    "as_designed": true
+  }
+}

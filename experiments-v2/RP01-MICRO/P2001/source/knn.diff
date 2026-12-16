@@ -1,0 +1,107 @@
+diff --git a/experiments-v2/RP01-MICRO/P2001/source/KnnLogicalUnit.original.cs.txt b/experiments-v2/RP01-MICRO/P2001/src/KnnLogicalUnit.cs
+index baa78ad4318..a525083b9b4 100644
+--- a/experiments-v2/RP01-MICRO/P2001/source/KnnLogicalUnit.original.cs.txt
++++ b/experiments-v2/RP01-MICRO/P2001/src/KnnLogicalUnit.cs
+@@ -9,6 +9,8 @@ using AgentInfrastructure;
+ using System.Diagnostics;
+ using Tokenizer;
+ using VectorSearch;
++using P2001;
++using HnswIndex = P2001.SeededHnswIndex;
+ 
+ // This record is one supervised example used to teach a KNN-backed logical unit.
+ public sealed record LogicalKnnTrainingExample<TInput, TOutput>(
+@@ -35,7 +37,7 @@ public sealed record LogicalKnnModelManifest(
+     string[] IngredientIds);
+ 
+ // This logical unit is the first learned-unit bridge: BPE tokenisation + predicate features + HNSW KNN inference.
+-public sealed class KnnLogicalUnit<TInput, TOutput> : ILogicalUnit<TInput, TOutput>
++public sealed partial class KnnLogicalUnit<TInput, TOutput> : ILogicalUnit<TInput, TOutput>
+ {
+     // The minimum vector width keeps token and predicate tiers separate.
+     private const int MinimumVectorDimensions = 16;
+@@ -108,8 +110,10 @@ public sealed class KnnLogicalUnit<TInput, TOutput> : ILogicalUnit<TInput, TOutp
+         Func<TInput, string> textSelector,
+         int vectorDimensions = 64,
+         int k = 3,
+-        double confidenceFloor = 0.70)
++        double confidenceFloor = 0.70,
++        bool protectEdges = false)
+     {
++        ActiveProbe.TrainAttempts++;
+         // Validate identity fields first.
+         if (string.IsNullOrWhiteSpace(unitId))
+             return OperationResult<KnnLogicalUnit<TInput, TOutput>>.Fail("Unit id is required.", "UNIT_ID_REQUIRED");
+@@ -136,10 +140,13 @@ public sealed class KnnLogicalUnit<TInput, TOutput> : ILogicalUnit<TInput, TOutp
+             // Train BPE over the same text corpus the unit will classify.
+             var tokenizer = new BpeTokenizer();
+             var trainingText = string.Join(Environment.NewLine, examples.Select(example => textSelector(example.Input)));
++            ActiveProbe.BpeFitAttempts++;
++            ActiveProbe.BpeInputRows += examples.Count;
+             tokenizer.Train(trainingText, vocabSize: 320);
++            ActiveProbe.BpeFitsCompleted++;
+ 
+             // Build the HNSW vector index.
+-            var index = new HnswIndex(m: 8, efConstruction: 64, efSearch: 32);
++            var index = new HnswIndex(m: 8, efConstruction: 64, efSearch: 32, seed: 42, protectEdges: protectEdges);
+             var exampleMap = new Dictionary<string, LogicalKnnTrainingExample<TInput, TOutput>>(StringComparer.Ordinal);
+             foreach (var example in examples)
+             {
+@@ -150,7 +157,9 @@ public sealed class KnnLogicalUnit<TInput, TOutput> : ILogicalUnit<TInput, TOutp
+                 // Store the example and add its vector.
+                 var trimmedId = example.ExampleId.Trim();
+                 exampleMap[trimmedId] = example with { ExampleId = trimmedId };
++                ActiveProbe.LessonPresentations++;
+                 index.Add(Vectorize(tokenizer, textSelector(example.Input), NormalizePredicates(example.PredicateIds), dimensions), trimmedId);
++                ActiveProbe.IndexAddsCompleted++;
+             }
+ 
+             // Stop training measurement.
+@@ -177,6 +186,7 @@ public sealed class KnnLogicalUnit<TInput, TOutput> : ILogicalUnit<TInput, TOutp
+                     "knn-nearest-neighbour-selection"
+                 ]);
+ 
++            ActiveProbe.TrainsCompleted++;
+             // Return the trained logical unit.
+             return OperationResult<KnnLogicalUnit<TInput, TOutput>>.Ok(new KnnLogicalUnit<TInput, TOutput>(
+                 unitId.Trim(),
+@@ -203,6 +213,7 @@ public sealed class KnnLogicalUnit<TInput, TOutput> : ILogicalUnit<TInput, TOutp
+         LogicalUnitRequest<TInput> request,
+         CancellationToken cancellationToken = default)
+     {
++        ActiveProbe.ExecuteRequests++;
+         // Return cancellation through the shared operation envelope.
+         if (cancellationToken.IsCancellationRequested)
+             return Task.FromResult(OperationResult<LogicalUnitResult<TOutput>>.Fail("Cancelled.", "CANCELLED"));
+@@ -220,7 +231,11 @@ public sealed class KnnLogicalUnit<TInput, TOutput> : ILogicalUnit<TInput, TOutp
+ 
+             // Search nearest training examples.
+             var query = Vectorize(_tokenizer, _textSelector(request.Input), queryPredicates, _vectorDimensions);
++            ActiveProbe.LastQuery = query.ToArray();
++            ActiveProbe.SearchAttempts++;
+             var hits = _index.Search(query, _k);
++            ActiveProbe.SearchesCompleted++;
++            ActiveProbe.LastHits = hits.Select(x => new Hit(x.id, x.score)).ToArray();
+             if (hits.Count == 0)
+                 return Task.FromResult(OperationResult<LogicalUnitResult<TOutput>>.Fail("No learned neighbours were found.", "NO_KNN_NEIGHBOURS"));
+ 
+@@ -265,6 +280,7 @@ public sealed class KnnLogicalUnit<TInput, TOutput> : ILogicalUnit<TInput, TOutp
+     // Convert text and predicates into a two-tier vector: BPE token tier + predicate tier.
+     private static float[] Vectorize(BpeTokenizer tokenizer, string text, HashSet<string> predicates, int dimensions)
+     {
++        ActiveProbe.Vectorizations++;
+         // Split the vector into token and predicate halves.
+         var vector = new float[dimensions];
+         var tokenTierWidth = Math.Max(1, dimensions / 2);
+@@ -272,7 +288,9 @@ public sealed class KnnLogicalUnit<TInput, TOutput> : ILogicalUnit<TInput, TOutp
+         var predicateTierWidth = dimensions - predicateTierOffset;
+ 
+         // Add BPE token counts to the token tier.
+-        foreach (var token in tokenizer.Encode(text ?? string.Empty))
++        var tokenIds = tokenizer.Encode(text ?? string.Empty);
++        ActiveProbe.LastTokenIds = tokenIds.ToArray();
++        foreach (var token in tokenIds)
+         {
+             var slot = Math.Abs(token) % tokenTierWidth;
+             vector[slot] += 1.0f;
+

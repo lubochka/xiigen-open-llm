@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The isolated owner of experiment P51-PRIMARY-01, subcase P51.1.
+       The question of the experiment: is the topic of a query (the subject area, TopicDomain)
+       part of the address of a learned exact answer of the translator.
+
+       Arm A is the product code without changes: the key of the exact memory equals
+       the normalised source, so a second lesson for the same word overwrites
+       the first one. Arm B is a narrow copy of the same executor inside this owner,
+       where the key of the exact memory equals the pair (topic, normalised source),
+       while on an unfamiliar topic the exact path gives an explicit refusal "no match by topic"
+       and gives way to the other paths without changes.
+
+       This project does not change the product sources, the product tests and the past
+       results: it only references them. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>P5101Experiment</AssemblyName>
+    <RootNamespace>P5101Experiment</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <InvariantGlobalization>false</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)Program.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="C:/Projects/llm_mvp_core/27.TranslationDomain/27.TranslationDomain.csproj" />
+  </ItemGroup>
+
+</Project>

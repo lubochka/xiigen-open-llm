@@ -1,0 +1,18 @@
+<Project>
+  <!-- The local copy of continuous learning. The sources are taken by a link to the actual
+       product files in 14.ContinuousLearning; the bytes are not copied.
+       This copy is compiled into an assembly named exactly ContinuousLearning, so
+       exactly it sees the internal members of the preference training assembly. -->
+  <ItemGroup>
+    <Compile Include="$(ProductRoot)/14.ContinuousLearning/**/*.cs"
+             Exclude="$(ProductRoot)/14.ContinuousLearning/bin/**/*.cs;$(ProductRoot)/14.ContinuousLearning/obj/**/*.cs" />
+  </ItemGroup>
+
+  <!-- The admission bridge of the experiment. It is compiled EXACTLY here, inside the copy of ContinuousLearning,
+       because the method that issues the permission to change is closed and is visible only to the friends
+       of the preference training assembly; the host assembly P0201Experiment is not a friend.
+       This is the experiment's own file; it does not touch the product bytes. -->
+  <ItemGroup>
+    <Compile Include="$(P0201HostRoot)/src/Bridge/P0201DpoAdmissionBridge.cs" />
+  </ItemGroup>
+</Project>

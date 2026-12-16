@@ -1,0 +1,117 @@
+{
+  "budget": {
+    "assigned": {
+      "lessons": 8,
+      "queries": 48,
+      "skill_invocations": 8
+    },
+    "actual": {
+      "lessons": 8,
+      "memory_fits": 1,
+      "cold_observations": 12,
+      "s0_queries": 12,
+      "arm_a_queries": 12,
+      "arm_b_queries": 12,
+      "queries_total": 48,
+      "skill_invocations_arm_a": 4,
+      "skill_invocations_arm_b": 4,
+      "skill_invocations_total": 8,
+      "score_for_knn_calls_arm_a": 24,
+      "score_for_knn_calls_arm_b": 24
+    }
+  },
+  "exact_return_vs_generalisation": {
+    "note": "контрольные входы обучения — это точный возврат выученного, экзамен — перенос; выигрыш на выученных строках переносом не объявляется",
+    "s0": {
+      "train_controls_correct": 8,
+      "train_controls_total": 8,
+      "exam_correct": 4,
+      "exam_total": 4
+    },
+    "arm_a": {
+      "train_controls_correct": 4,
+      "train_controls_total": 8,
+      "exam_correct": 2,
+      "exam_total": 4
+    },
+    "arm_b": {
+      "train_controls_correct": 8,
+      "train_controls_total": 8,
+      "exam_correct": 4,
+      "exam_total": 4
+    }
+  },
+  "constant_answer_ceiling": {
+    "exam": 2,
+    "exam_total": 4,
+    "panel": 6,
+    "panel_total": 12
+  },
+  "selection": {
+    "arm_a_selected_counts": {
+      "review_skill": 12,
+      "build_skill": 0
+    },
+    "arm_b_selected_counts": {
+      "review_skill": 6,
+      "build_skill": 6
+    },
+    "differing_rows": 6,
+    "identical_rows": 6,
+    "steps_identical_on_all_rows": false,
+    "gained_rows": [
+      "t-u5",
+      "t-u6",
+      "t-u7",
+      "t-u8",
+      "e3",
+      "e4"
+    ],
+    "lost_rows": []
+  },
+  "refusals": {
+    "s0": 0,
+    "arm_a": 0,
+    "arm_b": 0,
+    "definition": "отказ — это неуспешный конверт результата обученной единицы (OperationResult.IsSuccess=false)"
+  },
+  "resources": {
+    "measurement_note": "порядок запуска закреплён A затем B; вывод о причине разницы во времени не делается",
+    "training": {
+      "time_ms": 1073.5874,
+      "allocated_bytes": 443232
+    },
+    "s0_readout": {
+      "time_ms": 20.2823,
+      "allocated_bytes": 102488
+    },
+    "arm_a": {
+      "time_ms": 12.4387,
+      "allocated_bytes": 295552,
+      "managed_heap_delta_bytes": 295040
+    },
+    "arm_b": {
+      "time_ms": 11.3449,
+      "allocated_bytes": 300920,
+      "managed_heap_delta_bytes": 303008
+    },
+    "difference_b_minus_a": {
+      "time_ms": -1.0937999999999999,
+      "allocated_bytes": 5368
+    },
+    "process_peak_working_set_bytes": 42143744,
+    "process_peak_note": "пик процесса общий для всего прогона и обоим плечам по отдельности не приписывается"
+  },
+  "model_layers": {
+    "neural_layers_total": null,
+    "neural_layers_trainable": null,
+    "reason": "единица не нейронная: обучаются словарь BPE и указатель HNSW, слоёв модели у неё нет"
+  },
+  "unit_flow_levels": {
+    "levels_used": "уровень 2 — ILogicalUnit; уровни ILogicalFlow, ILogicalOrchestrator и ILearningMachine в этом опыте не исполнялись",
+    "executed_depth_before": 1,
+    "executed_depth_after": 1,
+    "changed": false
+  },
+  "hypothesis_status": "SUPPORTED_FOR_NAMED_METRIC"
+}

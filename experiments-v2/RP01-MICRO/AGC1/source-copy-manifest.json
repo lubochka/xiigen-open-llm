@@ -1,0 +1,70 @@
+{
+  "experimentId": "GRAD-ACCUM-COPY-01",
+  "host": "C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/AGC1",
+  "sourcePin": "883496bca18113bf37e0afe683c75b05a0075048",
+  "pinSubject": "4th experiment results and plan conflicts resolution",
+  "hostTemplate": {
+    "from": "C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/NH01",
+    "why": "already proven host wiring for a tensor-core factor with a shared learned start",
+    "whatChanged": [
+      "the only per-arm file is TensorOps.cs; the model and the preference trainer come from the common copy",
+      "the bridge is written for this card: producer of h512-postfix-one plus one preference update per arm",
+      "a first-gradient counter is added to the common tensor-core copy and called identically in both arms"
+    ]
+  },
+  "pinnedBlobs": {
+    "00.TensorCore/Core/TensorOps.cs": "e1a20dca84d76ee85d0c559bd496c1fa3c96ac8b",
+    "03.TransformerModel/LlmModel.cs": "bef968513391f3941e40f20393a4e5af30567ff8",
+    "11.DPO/DpoTrainer.cs": "0a7fd4d088fd37824aa213ddf0c6189675fe7dc2",
+    "04.TrainingLoop/Trainer.cs": "b63d550ba43e24a2b51be2c836519aab537d1312"
+  },
+  "armSources": {
+    "A/TensorOps.cs": {
+      "sha256": "982fc6f67c48beb2d945a1e7d731d09b1ff143d365c579bb6d079dc6afc8264f",
+      "semantics": "pinned original plus the shared counter call"
+    },
+    "B/TensorOps.cs": {
+      "sha256": "f0f15c63796a33c7a18f9396f0ceb49b378032150becfd8f6fa029d6861dc8a8",
+      "semantics": "same file with the outer ToArray copy of the first gradient removed"
+    },
+    "pinned-TensorOps.reference.cs": {
+      "sha256": "91eca0cadd00203fbb587b870a969e5292628ac80b9bc9085ba90e7b454f8877",
+      "semantics": "untouched pinned file kept for comparison"
+    }
+  },
+  "a_b_diff": [
+    "--- A/TensorOps.cs",
+    "+++ B/TensorOps.cs",
+    "@@ -990,7 +990,9 @@",
+    "             // Счёт первых поступлений градиента одинаков в обоих плечах: он только",
+    "             // записывает, сколько раз и на какую длину сработала эта ветвь.",
+    "             GradientFirstCopyDiagnostics.CountFirstGradient(gradToAdd.Data.Length);",
+    "-            target.Grad = new Tensor(gradToAdd.Data.ToArray(), gradToAdd.Shape);",
+    "+            // ФАКТОР ОПЫТА (только плечо B): внешняя копия массива снята, защитная",
+    "+            // копия конструктора тензора сохраняется.",
+    "+            target.Grad = new Tensor(gradToAdd.Data, gradToAdd.Shape);",
+    "         }",
+    "         else",
+    "         {"
+  ],
+  "commonCopy": {
+    "files": 126,
+    "verifiedIdenticalToPin": true,
+    "verification": "every .cs file under Common was compared byte for byte (line endings normalised) with the same path at the pin"
+  },
+  "fixture": {
+    "path": "experiments-v2/RP01-MICRO/AGC1/in/train.jsonl",
+    "sha256": "5b265faaa2046a49449de0f5a44423a28df65bcf79b2c5fabc55e7d6796ba1f6",
+    "origin": "C:/Users/usr01/Documents/xiigen/llm mvp/design to code session/replanning/possibleDifs/2026-10-20-learning-signal-and-cost-audit/fixtures/csharp-one-pair.jsonl",
+    "rows": 1,
+    "id": "simulation-csharp-doc-f06-008"
+  },
+  "toolchain": {
+    "dotnetSdks": [
+      "9.0.316 [C:\\Program Files\\dotnet\\sdk]",
+      "10.0.302 [C:\\Program Files\\dotnet\\sdk]"
+    ],
+    "powershell": "7.6.7|Core",
+    "powershellPath": "C:/Users/usr01/.dotnet/tools/pwsh.exe"
+  }
+}

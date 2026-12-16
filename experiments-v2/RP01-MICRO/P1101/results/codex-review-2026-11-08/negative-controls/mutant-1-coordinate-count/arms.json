@@ -1,0 +1,322 @@
+{
+  "single_factor": "связь «выход слоя вложений → родительская таблица вложений» в обратном проходе",
+  "ablation": {
+    "arm_a": {
+      "Arm": "A",
+      "OutputLinkedToTable": false,
+      "TableIsOptimizerRecipient": true,
+      "LayerViewSharesStorage": true,
+      "Mechanism": "слою вложений подсунут необучаемый вид той же таблицы (то же хранилище чисел), поэтому продуктовый Embedding.Forward создаёт выход без связи с родительской таблицей; зарегистрированная таблица остаётся обучаемым получателем оптимизатора"
+    },
+    "arm_b": {
+      "Arm": "B",
+      "OutputLinkedToTable": true,
+      "TableIsOptimizerRecipient": true,
+      "LayerViewSharesStorage": true,
+      "Mechanism": "нынешний продуктовый обратный проход слоя вложений: выход связан с таблицей, вклады повторяющихся знаков складываются в одну строку таблицы"
+    }
+  },
+  "factor_proof": {
+    "method": "прямой продуктовый вызов Embedding.Forward на входах урока T1; связанный выход требует градиента",
+    "arm_a_output_linked_to_table": false,
+    "arm_b_output_linked_to_table": true
+  },
+  "native_members_reached": [
+    "TransformerModel.LlmModel._tokenEmbedding",
+    "TensorCore.Core.Tensor.<Storage>k__BackingField",
+    "TensorCore.Layers.Embedding.<Weight>k__BackingField"
+  ],
+  "steps": [
+    {
+      "Arm": "A",
+      "Index": 1,
+      "RowId": "T1",
+      "TokenCount": 22,
+      "InputCount": 21,
+      "Loss": 1.1465623,
+      "TableDeltaL2": 0,
+      "TableMaxAbsoluteDelta": 0,
+      "ChangedCoordinates": 0,
+      "ChangedRows": 0,
+      "LearningRate": 0.0010000000474974513
+    },
+    {
+      "Arm": "A",
+      "Index": 2,
+      "RowId": "T2",
+      "TokenCount": 22,
+      "InputCount": 21,
+      "Loss": 1.2087754,
+      "TableDeltaL2": 0,
+      "TableMaxAbsoluteDelta": 0,
+      "ChangedCoordinates": 0,
+      "ChangedRows": 0,
+      "LearningRate": 0.0010000000474974513
+    },
+    {
+      "Arm": "A",
+      "Index": 3,
+      "RowId": "T1",
+      "TokenCount": 22,
+      "InputCount": 21,
+      "Loss": 1.1465623,
+      "TableDeltaL2": 0,
+      "TableMaxAbsoluteDelta": 0,
+      "ChangedCoordinates": 0,
+      "ChangedRows": 0,
+      "LearningRate": 0.0010000000474974513
+    },
+    {
+      "Arm": "A",
+      "Index": 4,
+      "RowId": "T2",
+      "TokenCount": 22,
+      "InputCount": 21,
+      "Loss": 1.2087754,
+      "TableDeltaL2": 0,
+      "TableMaxAbsoluteDelta": 0,
+      "ChangedCoordinates": 0,
+      "ChangedRows": 0,
+      "LearningRate": 0.0010000000474974513
+    },
+    {
+      "Arm": "B",
+      "Index": 1,
+      "RowId": "T1",
+      "TokenCount": 22,
+      "InputCount": 21,
+      "Loss": 1.1465623,
+      "TableDeltaL2": 0.03298471536089481,
+      "TableMaxAbsoluteDelta": 0.0010000020265579224,
+      "ChangedCoordinates": 1088,
+      "ChangedRows": 17,
+      "LearningRate": 0.0010000000474974513
+    },
+    {
+      "Arm": "B",
+      "Index": 2,
+      "RowId": "T2",
+      "TokenCount": 22,
+      "InputCount": 21,
+      "Loss": 1.9326441,
+      "TableDeltaL2": 0.01960031651652574,
+      "TableMaxAbsoluteDelta": 0.00100034661591053,
+      "ChangedCoordinates": 1088,
+      "ChangedRows": 17,
+      "LearningRate": 0.0010000000474974513
+    },
+    {
+      "Arm": "B",
+      "Index": 3,
+      "RowId": "T1",
+      "TokenCount": 22,
+      "InputCount": 21,
+      "Loss": 1.3124774,
+      "TableDeltaL2": 0.015898791779905795,
+      "TableMaxAbsoluteDelta": 0.0009984001517295837,
+      "ChangedCoordinates": 1088,
+      "ChangedRows": 17,
+      "LearningRate": 0.0010000000474974513
+    },
+    {
+      "Arm": "B",
+      "Index": 4,
+      "RowId": "T2",
+      "TokenCount": 22,
+      "InputCount": 21,
+      "Loss": 1.6663141,
+      "TableDeltaL2": 0.015211088383275452,
+      "TableMaxAbsoluteDelta": 0.0009852293878793716,
+      "ChangedCoordinates": 1088,
+      "ChangedRows": 17,
+      "LearningRate": 0.0010000000474974513
+    }
+  ],
+  "totals": {
+    "arm_a": {
+      "TotalCoordinates": 16384,
+      "ChangedCoordinates": 0,
+      "ChangedRowCount": 0,
+      "DeltaL2": 0,
+      "MaxAbsoluteDelta": 0,
+      "ChangedRows": []
+    },
+    "arm_b": {
+      "TotalCoordinates": 16384,
+      "ChangedCoordinates": 1080,
+      "ChangedRowCount": 17,
+      "DeltaL2": 0.06068508505283887,
+      "MaxAbsoluteDelta": 0.0039625950157642365,
+      "ChangedRows": [
+        32,
+        35,
+        45,
+        52,
+        57,
+        58,
+        61,
+        67,
+        101,
+        103,
+        105,
+        108,
+        110,
+        114,
+        115,
+        116,
+        117
+      ]
+    }
+  },
+  "optimizer_after": {
+    "arm_a": {
+      "step": 4,
+      "moment_entries": 0
+    },
+    "arm_b": {
+      "step": 4,
+      "moment_entries": 1,
+      "first_moment_l2": 0.14661902914849445,
+      "second_moment_l2": 0.014309448215731624
+    }
+  },
+  "oracle": {
+    "independence": "верхний градиент и ожидаемый результат оракул вычислил сам по закреплённому правилу; ни одно число не взято у проверяемого кода",
+    "tolerance": {
+      "absolute": 1E-05,
+      "relative": 0.0001,
+      "near_zero": 1E-06
+    },
+    "result": {
+      "ComparedCoordinates": 16384,
+      "MismatchedCoordinates": 0,
+      "MaxAbsoluteDifference": 0,
+      "MaxRelativeDifference": 0,
+      "ExpectedNonZeroRows": 17,
+      "ActualNonZeroRows": 17,
+      "RepeatedIdRows": 2,
+      "AbsentRowsAreExactlyZero": true,
+      "Agrees": true
+    }
+  },
+  "finite_difference": {
+    "method": "центральная конечная разность той же средней перекрёстной энтропии урока T1 на отдельной копии старта",
+    "epsilon": 0.01,
+    "own_tolerance": {
+      "relative": 0.15,
+      "absolute": 0.0002
+    },
+    "agreed": 9,
+    "total": 9,
+    "coordinates": [
+      {
+        "Row": 32,
+        "Column": 0,
+        "Why": "самый частый знак урока, столбец 0",
+        "Analytic": 2.2310478687286377,
+        "Numeric": 2.1346569061279297,
+        "AbsoluteDifference": 0.09639096260070801,
+        "RelativeDifference": 0.04320434534452028,
+        "Agrees": true
+      },
+      {
+        "Row": 32,
+        "Column": 31,
+        "Why": "самый частый знак урока, столбец 31",
+        "Analytic": -1.3697683811187744,
+        "Numeric": -1.4345645904541016,
+        "AbsoluteDifference": 0.06479620933532715,
+        "RelativeDifference": 0.047304500694054626,
+        "Agrees": true
+      },
+      {
+        "Row": 67,
+        "Column": 0,
+        "Why": "первый знак запроса, столбец 0",
+        "Analytic": -0.413181334733963,
+        "Numeric": -0.3935098648071289,
+        "AbsoluteDifference": 0.019671469926834106,
+        "RelativeDifference": 0.04760977390108889,
+        "Agrees": true
+      },
+      {
+        "Row": 67,
+        "Column": 31,
+        "Why": "первый знак запроса, столбец 31",
+        "Analytic": 0.47272512316703796,
+        "Numeric": 0.48316121101379395,
+        "AbsoluteDifference": 0.010436087846755981,
+        "RelativeDifference": 0.022076440060640436,
+        "Agrees": true
+      },
+      {
+        "Row": 45,
+        "Column": 0,
+        "Why": "знак «-» внутри запроса, столбец 0",
+        "Analytic": 0.1377221792936325,
+        "Numeric": 0.14173388481140137,
+        "AbsoluteDifference": 0.00401170551776886,
+        "RelativeDifference": 0.029128972096902756,
+        "Agrees": true
+      },
+      {
+        "Row": 45,
+        "Column": 31,
+        "Why": "знак «-» внутри запроса, столбец 31",
+        "Analytic": 0.25442782044410706,
+        "Numeric": 0.2571523189544678,
+        "AbsoluteDifference": 0.0027244985103607178,
+        "RelativeDifference": 0.010708335690668851,
+        "Agrees": true
+      },
+      {
+        "Row": 57,
+        "Column": 0,
+        "Why": "цифра «9» внутри запроса, столбец 0",
+        "Analytic": 0.10885541141033173,
+        "Numeric": 0.10753870010375977,
+        "AbsoluteDifference": 0.0013167113065719604,
+        "RelativeDifference": 0.01209596555203491,
+        "Agrees": true
+      },
+      {
+        "Row": 57,
+        "Column": 31,
+        "Why": "цифра «9» внутри запроса, столбец 31",
+        "Analytic": 0.18960127234458923,
+        "Numeric": 0.20426511764526367,
+        "AbsoluteDifference": 0.014663845300674438,
+        "RelativeDifference": 0.0773404372203988,
+        "Agrees": true
+      },
+      {
+        "Row": 43,
+        "Column": 0,
+        "Why": "знак «+» во входах отсутствует: ожидается ровно ноль",
+        "Analytic": 0,
+        "Numeric": 0,
+        "AbsoluteDifference": 0,
+        "RelativeDifference": 0,
+        "Agrees": true
+      }
+    ]
+  },
+  "guards": {
+    "arm_a_table_exactly_unchanged": true,
+    "arm_b_table_changed": true,
+    "arm_b_changed_rows_confined_to_reachable": true,
+    "arm_b_rows_outside_reachable": [],
+    "repeated_ids_sum_into_one_row": true,
+    "absent_byte_rows_exactly_zero": true,
+    "independent_scatter_add_oracle_agrees": true,
+    "finite_difference_agreed": 9,
+    "finite_difference_total": 9,
+    "frozen_base_intact": true,
+    "reference_intact": true,
+    "optimizer_arm_a_never_created_table_moments": true,
+    "optimizer_arm_b_created_table_moments": true,
+    "arm_a_panel_unchanged": true,
+    "budget_held_exactly": true,
+    "deadline_held": true
+  }
+}

@@ -1,0 +1,20 @@
+<Project>
+
+  <!-- The properties of the PD01 host. Only this file is imported, so the product Directory.Build.props
+       does not get into the build. It is executed before the SDK properties, where the paths by variant are set. -->
+  <PropertyGroup>
+    <Variant Condition="'$(Variant)' == ''">A</Variant>
+    <PD01HostRoot>C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/PD01</PD01HostRoot>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <AppendRuntimeIdentifierToOutputPath>false</AppendRuntimeIdentifierToOutputPath>
+    <BaseIntermediateOutputPath>$(PD01HostRoot)/obj/$(Variant)/$(MSBuildProjectName)/</BaseIntermediateOutputPath>
+    <MSBuildProjectExtensionsPath>$(BaseIntermediateOutputPath)</MSBuildProjectExtensionsPath>
+  </PropertyGroup>
+
+  <!-- The variant selects which copy of DpoTrainer is compiled, so a typo must stop the build. -->
+  <Target Name="PD01RequireVariant" BeforeTargets="BeforeBuild">
+    <Error Condition="'$(Variant)' != 'A' And '$(Variant)' != 'B'"
+           Text="PD01: Variant must be exactly A or B; got '$(Variant)'." />
+  </Target>
+
+</Project>

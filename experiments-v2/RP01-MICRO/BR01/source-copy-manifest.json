@@ -1,0 +1,86 @@
+{
+  "experiment": "BPE-REALIZED-MERGE-COUNT-01",
+  "host": "C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/BR01",
+  "source_repository": "C:/Projects/llm_mvp_core",
+  "source_branch": "codex/dpo-implementation",
+  "source_commit": "883496bca18113bf37e0afe683c75b05a0075048",
+  "extraction": "git show <commit>:<path> from the existing checkout; no HEAD substitution",
+  "files": [
+    {
+      "role": "arm A tokenizer, unmodified pinned source",
+      "source_path": "01.Tokenizer/BpeTokenizer.cs",
+      "git_blob_id": "d7c5e69308a32bf832ec4b087097a35b26f51d64",
+      "original_sha256": "8f82a85cd62711d5704a3b3c2b35550e5d31ff2d6e412ac3e6e06b1a80cf13c6",
+      "copy_path": "A/BpeTokenizer.cs",
+      "copy_sha256": "8f82a85cd62711d5704a3b3c2b35550e5d31ff2d6e412ac3e6e06b1a80cf13c6",
+      "modified": false
+    },
+    {
+      "role": "arm B tokenizer, single CountPairs replacement from card section 4",
+      "source_path": "01.Tokenizer/BpeTokenizer.cs",
+      "git_blob_id": "d7c5e69308a32bf832ec4b087097a35b26f51d64",
+      "original_sha256": "8f82a85cd62711d5704a3b3c2b35550e5d31ff2d6e412ac3e6e06b1a80cf13c6",
+      "copy_path": "B/BpeTokenizer.cs",
+      "copy_sha256": "ae30b2c4567e8628da39ffe16e89921acb280c730682555257628f302077c630",
+      "modified": true,
+      "modified_member": "BpeTokenizer.CountPairs"
+    },
+    {
+      "role": "shared pre-tokenizer, unmodified pinned source",
+      "source_path": "01.Tokenizer/RegexSplitter.cs",
+      "git_blob_id": "ad3eed613fb90777af20ed07b6f8340b8c16bfd9",
+      "original_sha256": "c6f7001c2b18ac1d91a29ca4e3eda8a7850a0b80db3f6253958c8df5ffeb0f5b",
+      "copy_path": "common/RegexSplitter.cs",
+      "copy_sha256": "c6f7001c2b18ac1d91a29ca4e3eda8a7850a0b80db3f6253958c8df5ffeb0f5b",
+      "modified": false
+    }
+  ],
+  "fixture": {
+    "path": "in/fixture.json",
+    "sha256": "979c0820a3681360e1f75027a0ab40bbe859cfd116010da914bd76559ea6435e"
+  },
+  "host_files": {
+    "Program.cs": "3bdb16b63e3bc15b60557b043b23f05c6d4e665b7e692ba5b67c9ae977b625eb",
+    "Runner.csproj": "23b1c757d1ca29495671ae93b035de1c0d07ce7e06419e52a4762456d6933b3b",
+    "Run-Assigned.ps1": "0f7612d69d73d20f903f972a4968dc0f7fd085b74ae4c577dc78398b9fc3c369"
+  },
+  "a_b_diff": [
+    "diff --git a/C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/BR01/A/BpeTokenizer.cs b/C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/BR01/B/BpeTokenizer.cs",
+    "index d7c5e69308..3bba76866f 100644",
+    "--- a/C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/BR01/A/BpeTokenizer.cs",
+    "+++ b/C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/BR01/B/BpeTokenizer.cs",
+    "@@ -525,15 +525,25 @@ public class BpeTokenizer",
+    " ",
+    "     private static Dictionary<(int, int), int> CountPairs(List<List<int>> chunks)",
+    "     {",
+    "         var counts = new Dictionary<(int, int), int>();",
+    "         foreach (var chunk in chunks)",
+    "         {",
+    "+            int selfEdges = 0;",
+    "             for (int i = 0; i < chunk.Count - 1; i++)",
+    "             {",
+    "                 var pair = (chunk[i], chunk[i + 1]);",
+    "+                if (pair.Item1 == pair.Item2)",
+    "+                {",
+    "+                    selfEdges++;",
+    "+                    if ((selfEdges & 1) == 0) continue;",
+    "+                }",
+    "+                else",
+    "+                {",
+    "+                    selfEdges = 0;",
+    "+                }",
+    "                 counts[pair] = counts.GetValueOrDefault(pair) + 1;",
+    "             }",
+    "         }",
+    "         return counts;",
+    "     }",
+    " ",
+    ""
+  ],
+  "dotnet": {
+    "sdk": "9.0.316",
+    "runtime_microsoft_netcore_app": "9.0.18",
+    "target_framework": "net9.0"
+  },
+  "encoding": "UTF-8 without BOM, LF line endings"
+}

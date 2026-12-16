@@ -1,0 +1,127 @@
+{
+  "meaning": "после обучения специалисты отвечают из обученной памяти; перекрёстные проверки показывают, что различение классов даёт маршрутизатор, а не специалист",
+  "direct_learned_controls": [
+    {
+      "id": "q1",
+      "text": "explain the C# null guard",
+      "expected": "explain",
+      "unit": "explain",
+      "answered": true,
+      "output": "explain",
+      "correct": true,
+      "confidence": 0.3086,
+      "retrieved_training_rows": [
+        "r2"
+      ],
+      "error_code": null
+    },
+    {
+      "id": "q2",
+      "text": "describe this C# method",
+      "expected": "explain",
+      "unit": "explain",
+      "answered": true,
+      "output": "explain",
+      "correct": true,
+      "confidence": 0.8,
+      "retrieved_training_rows": [
+        "r1"
+      ],
+      "error_code": null
+    },
+    {
+      "id": "q3",
+      "text": "implement a C# null guard",
+      "expected": "implement",
+      "unit": "implement",
+      "answered": true,
+      "output": "implement",
+      "correct": true,
+      "confidence": 0.8333,
+      "retrieved_training_rows": [
+        "r4"
+      ],
+      "error_code": null
+    },
+    {
+      "id": "q4",
+      "text": "write this C# method",
+      "expected": "implement",
+      "unit": "implement",
+      "answered": true,
+      "output": "implement",
+      "correct": true,
+      "confidence": 0.8,
+      "retrieved_training_rows": [
+        "r3"
+      ],
+      "error_code": null
+    },
+    {
+      "id": "q5",
+      "text": "test the C# null guard",
+      "expected": "test",
+      "unit": "test",
+      "answered": true,
+      "output": "test",
+      "correct": true,
+      "confidence": 0.5443,
+      "retrieved_training_rows": [
+        "r6"
+      ],
+      "error_code": null
+    },
+    {
+      "id": "q6",
+      "text": "add tests for this C# method",
+      "expected": "test",
+      "unit": "test",
+      "answered": true,
+      "output": "test",
+      "correct": true,
+      "confidence": 0.6455,
+      "retrieved_training_rows": [
+        "r6"
+      ],
+      "error_code": null
+    }
+  ],
+  "direct_controls_correct": 6,
+  "direct_controls_total": 6,
+  "direct_control_degeneracy_note": "каждый специалист обучен одному классу, поэтому постоянная стратегия на его собственном классе даёт 100 процентов; доказательством обучения здесь служит не доля верных ответов, а переход от отсутствия обученной единицы к извлечению конкретной обучающей строки",
+  "cross_checks": [
+    {
+      "unit": "explain",
+      "query": "implement a C# null guard",
+      "query_gold": "implement",
+      "output": "explain",
+      "confidence": 0.1564,
+      "retrieved_training_rows": [
+        "r2"
+      ],
+      "returns_own_label_regardless_of_query": true
+    },
+    {
+      "unit": "implement",
+      "query": "test the C# null guard",
+      "query_gold": "test",
+      "output": "implement",
+      "confidence": 0.6547,
+      "retrieved_training_rows": [
+        "r4"
+      ],
+      "returns_own_label_regardless_of_query": true
+    },
+    {
+      "unit": "test",
+      "query": "describe this C# method",
+      "query_gold": "explain",
+      "output": "test",
+      "confidence": 0.7379,
+      "retrieved_training_rows": [
+        "r5"
+      ],
+      "returns_own_label_regardless_of_query": true
+    }
+  ]
+}

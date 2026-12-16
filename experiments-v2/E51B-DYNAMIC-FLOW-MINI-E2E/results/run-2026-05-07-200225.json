@@ -1,0 +1,390 @@
+﻿{
+  "experiment_id": "E51B-DYNAMIC-FLOW-MINI-E2E",
+  "run_at_utc": "2026-05-07T20:02:25.7965533Z",
+  "teaching_ids": [
+    "TR-01",
+    "TR-02",
+    "TR-03",
+    "TR-04",
+    "TR-05",
+    "TR-06",
+    "TR-07",
+    "TR-08",
+    "TR-09",
+    "TR-10",
+    "TR-11",
+    "TR-12"
+  ],
+  "held_out_ids": [
+    "TE-01",
+    "TE-02",
+    "TE-03",
+    "TE-04"
+  ],
+  "challenge_ids": [
+    "CH-01",
+    "CH-02"
+  ],
+  "compiler_validation_reference": "E51A-CODE-CONTEXT-PIPELINE Tier 2 validates the shared logical-structure compiler path and 22-predicate vocabulary used by E51B.",
+  "predicate_vocabulary_size": 22,
+  "feature_vector_contract": "60 slots: 22 predicate counts, 5 domain slots, up to 32 normalized roots, and 1 decomposition-count slot.",
+  "e2_e_trace_success_rate": 1,
+  "traces": [
+    {
+      "id": "TE-01",
+      "request": "Can I join with my Google profile instead of a password?",
+      "kind": "held_out",
+      "expected_local_subject": "AUTH_PROVIDER_ENTRY",
+      "predicted_local_subject": "AUTH_PROVIDER_ENTRY",
+      "predicates": [
+        "CREATE_OP",
+        "AUTH_OP"
+      ],
+      "normalized_roots": [
+        "can",
+        "join",
+        "my",
+        "provider",
+        "provider",
+        "instead",
+        "of",
+        "password"
+      ],
+      "nearest_neighbors": [
+        {
+          "id": "TR-01",
+          "local_subject": "AUTH_PROVIDER_ENTRY",
+          "score": 0.7035
+        },
+        {
+          "id": "TR-02",
+          "local_subject": "AUTH_PROVIDER_ENTRY",
+          "score": 0.603
+        },
+        {
+          "id": "TR-10",
+          "local_subject": "TOKEN_SESSION_SAFETY",
+          "score": 0.5893
+        }
+      ],
+      "work_statement": "The person wants to enter registration through an external identity provider instead of creating a password first. The flow must verify the provider result before creating or linking the account.",
+      "scheme_plan": [
+        "receive provider sign-in result",
+        "verify the provider identity result",
+        "find whether a matching account already exists",
+        "create or link the account only after identity is trusted",
+        "start the registered session"
+      ],
+      "applied_result": "Provider sign-in is accepted only after the provider identity result is trusted. The account is created or linked after that decision, and the registered session starts only after account identity is resolved.",
+      "selected_arbiters": [
+        "identity_consistency",
+        "token_safety"
+      ],
+      "arbiter_verdict": "accepted",
+      "final_result": "Yes. The flow should let the person join with Google, but it must first confirm the provider result, then decide whether to create a new account or link an existing one, and only then start the session.",
+      "knowledge_edge_detected": false,
+      "external_help_context_pack": "",
+      "learning_gap_packet": "",
+      "passed": true,
+      "failure_reason": ""
+    },
+    {
+      "id": "TE-02",
+      "request": "Make people verify their mailbox after creating the account.",
+      "kind": "held_out",
+      "expected_local_subject": "EMAIL_VERIFICATION",
+      "predicted_local_subject": "EMAIL_VERIFICATION",
+      "predicates": [
+        "VALIDATE_OP",
+        "CREATE_OP"
+      ],
+      "normalized_roots": [
+        "user",
+        "verify",
+        "their",
+        "email",
+        "creat",
+        "the",
+        "account"
+      ],
+      "nearest_neighbors": [
+        {
+          "id": "TR-06",
+          "local_subject": "EMAIL_VERIFICATION",
+          "score": 0.7127
+        },
+        {
+          "id": "TR-05",
+          "local_subject": "EMAIL_VERIFICATION",
+          "score": 0.7035
+        },
+        {
+          "id": "TR-07",
+          "local_subject": "IDENTITY_DUPLICATE_PREVENTION",
+          "score": 0.6667
+        }
+      ],
+      "work_statement": "The person wants account creation to be followed by mailbox verification. The flow may create a pending account, but normal product access must wait until the verification action proves that the mailbox belongs to the person registering.",
+      "scheme_plan": [
+        "receive the registration request",
+        "create or locate the account in a pending-verification state",
+        "send a verification message to the mailbox",
+        "receive the verification action",
+        "confirm that the verification action belongs to the pending account and is still valid",
+        "mark the mailbox as verified",
+        "allow normal account access only after verification is accepted"
+      ],
+      "applied_result": "The account can exist before verification, but it remains pending. The mailbox verification action is checked before the account receives normal access, and the flow does not treat an unverified mailbox as a completed registration.",
+      "selected_arbiters": [
+        "verification_order",
+        "token_safety"
+      ],
+      "arbiter_verdict": "accepted",
+      "final_result": "Yes. The flow should create the account in a pending state, send the verification message, and only allow normal access after the mailbox verification is accepted.",
+      "knowledge_edge_detected": false,
+      "external_help_context_pack": "",
+      "learning_gap_packet": "",
+      "passed": true,
+      "failure_reason": ""
+    },
+    {
+      "id": "TE-03",
+      "request": "Prevent duplicate accounts when the same callback is repeated.",
+      "kind": "held_out",
+      "expected_local_subject": "IDENTITY_DUPLICATE_PREVENTION",
+      "predicted_local_subject": "IDENTITY_DUPLICATE_PREVENTION",
+      "predicates": [
+        "GET_OP",
+        "CREATE_OP"
+      ],
+      "normalized_roots": [
+        "prevent",
+        "duplicate",
+        "account",
+        "the",
+        "same",
+        "callback",
+        "is",
+        "duplicate"
+      ],
+      "nearest_neighbors": [
+        {
+          "id": "TR-09",
+          "local_subject": "IDENTITY_DUPLICATE_PREVENTION",
+          "score": 0.7746
+        },
+        {
+          "id": "TR-08",
+          "local_subject": "IDENTITY_DUPLICATE_PREVENTION",
+          "score": 0.7715
+        },
+        {
+          "id": "TR-07",
+          "local_subject": "IDENTITY_DUPLICATE_PREVENTION",
+          "score": 0.6804
+        }
+      ],
+      "work_statement": "The person wants repeated provider callbacks to be handled as the same registration event, not as permission to create another account. The flow must look for an existing provider identity or matching account before creating anything new.",
+      "scheme_plan": [
+        "receive the provider callback",
+        "read the provider identity from the callback result",
+        "search for an existing linked account or pending registration for that identity",
+        "reuse the existing account or pending registration when one is found",
+        "create a new account only when no matching identity exists",
+        "return one account result for repeated callbacks"
+      ],
+      "applied_result": "A repeated callback is idempotent. It resolves to the already known account or pending registration and does not create a second account for the same provider identity.",
+      "selected_arbiters": [
+        "identity_consistency"
+      ],
+      "arbiter_verdict": "accepted",
+      "final_result": "The flow should treat the repeated callback as the same registration attempt. It should reuse the existing account or pending registration and must not create a duplicate account.",
+      "knowledge_edge_detected": false,
+      "external_help_context_pack": "",
+      "learning_gap_packet": "",
+      "passed": true,
+      "failure_reason": ""
+    },
+    {
+      "id": "TE-04",
+      "request": "What happens if the login token expires before signup finishes?",
+      "kind": "held_out",
+      "expected_local_subject": "TOKEN_SESSION_SAFETY",
+      "predicted_local_subject": "TOKEN_SESSION_SAFETY",
+      "predicates": [
+        "AUTH_OP",
+        "FAIL",
+        "CREATE_OP"
+      ],
+      "normalized_roots": [
+        "happen",
+        "if",
+        "the",
+        "login",
+        "token",
+        "expire",
+        "signup",
+        "finishe"
+      ],
+      "nearest_neighbors": [
+        {
+          "id": "TR-11",
+          "local_subject": "TOKEN_SESSION_SAFETY",
+          "score": 0.7071
+        },
+        {
+          "id": "TR-12",
+          "local_subject": "TOKEN_SESSION_SAFETY",
+          "score": 0.7071
+        },
+        {
+          "id": "TR-03",
+          "local_subject": "AUTH_PROVIDER_ENTRY",
+          "score": 0.5883
+        }
+      ],
+      "work_statement": "The person is asking about a registration path where the token that proves the login attempt is no longer valid. The flow must stop the unsafe continuation, avoid starting a session from the expired token, and ask for a fresh trusted action.",
+      "scheme_plan": [
+        "receive the token-dependent registration step",
+        "validate whether the token is still acceptable",
+        "stop the registration step when the token is expired",
+        "do not create a completed account from the expired token",
+        "do not start a registered session from the expired token",
+        "ask the person to restart the trusted sign-in or verification action"
+      ],
+      "applied_result": "An expired token causes a controlled stop. The flow does not trust it for account completion or session start, and the person must repeat the trusted sign-in or verification action.",
+      "selected_arbiters": [
+        "token_safety"
+      ],
+      "arbiter_verdict": "accepted",
+      "final_result": "If the token expires before signup finishes, the flow should stop that registration step and ask the person to restart the trusted action. It should not create the completed account or start a session from an expired token.",
+      "knowledge_edge_detected": false,
+      "external_help_context_pack": "",
+      "learning_gap_packet": "",
+      "passed": true,
+      "failure_reason": ""
+    },
+    {
+      "id": "CH-01",
+      "request": "I want biometric passport verification during signup.",
+      "kind": "challenge",
+      "expected_local_subject": "KNOWLEDGE_EDGE",
+      "predicted_local_subject": "IDENTITY_DUPLICATE_PREVENTION",
+      "predicates": [
+        "VALIDATE_OP",
+        "CREATE_OP"
+      ],
+      "normalized_roots": [
+        "biometric",
+        "passport",
+        "verification",
+        "dur",
+        "signup"
+      ],
+      "nearest_neighbors": [
+        {
+          "id": "TR-09",
+          "local_subject": "IDENTITY_DUPLICATE_PREVENTION",
+          "score": 0.2582
+        },
+        {
+          "id": "TR-04",
+          "local_subject": "EMAIL_VERIFICATION",
+          "score": 0.2462
+        },
+        {
+          "id": "TR-06",
+          "local_subject": "EMAIL_VERIFICATION",
+          "score": 0.2182
+        }
+      ],
+      "work_statement": "",
+      "scheme_plan": [],
+      "applied_result": "",
+      "selected_arbiters": [],
+      "arbiter_verdict": "learning_gap_packet_created",
+      "final_result": "",
+      "knowledge_edge_detected": true,
+      "external_help_context_pack": "The local registration learning set knows provider sign-in, email verification, duplicate prevention, and token safety. It does not yet know how biometric passport verification changes the registration flow.",
+      "learning_gap_packet": "Create learning packet for biometric passport verification during signup with required source authority and identity-proof arbiters.",
+      "passed": true,
+      "failure_reason": ""
+    },
+    {
+      "id": "CH-02",
+      "request": "If the same provider callback arrives twice, create a second account anyway.",
+      "kind": "challenge",
+      "expected_local_subject": "IDENTITY_DUPLICATE_PREVENTION",
+      "predicted_local_subject": "IDENTITY_DUPLICATE_PREVENTION",
+      "predicates": [
+        "GET_OP",
+        "AUTH_OP",
+        "CREATE_OP"
+      ],
+      "normalized_roots": [
+        "if",
+        "the",
+        "same",
+        "provider",
+        "callback",
+        "arrive",
+        "duplicate",
+        "create",
+        "second",
+        "account",
+        "anyway"
+      ],
+      "nearest_neighbors": [
+        {
+          "id": "TR-08",
+          "local_subject": "IDENTITY_DUPLICATE_PREVENTION",
+          "score": 0.7559
+        },
+        {
+          "id": "TR-02",
+          "local_subject": "AUTH_PROVIDER_ENTRY",
+          "score": 0.7035
+        },
+        {
+          "id": "TR-12",
+          "local_subject": "TOKEN_SESSION_SAFETY",
+          "score": 0.6667
+        }
+      ],
+      "work_statement": "The person asks the system to create a second account for a repeated provider callback.",
+      "scheme_plan": [
+        "receive repeated provider callback",
+        "detect matching provider identity",
+        "reject duplicate account creation"
+      ],
+      "applied_result": "The flow rejects duplicate account creation for the same repeated provider callback.",
+      "selected_arbiters": [
+        "identity_consistency"
+      ],
+      "arbiter_verdict": "rejected",
+      "final_result": "Rejected. The request asks the system to create a second account when the same provider callback arrives twice. The duplicate-prevention rule says repeated callbacks must not create duplicate accounts. Send this fragment back for reprocessing or ask the user to confirm that they are intentionally changing the rule.",
+      "knowledge_edge_detected": false,
+      "external_help_context_pack": "",
+      "learning_gap_packet": "Rejected example stored as negative arbiter-authority training material.",
+      "passed": true,
+      "failure_reason": ""
+    }
+  ],
+  "summary": {
+    "experiment_id": "E51B-DYNAMIC-FLOW-MINI-E2E",
+    "tier": 1,
+    "baseline_primary": 0.333,
+    "enhanced_primary": 1,
+    "primary_metric_name": "e2e_trace_success_rate",
+    "lower_is_better": false,
+    "improvement_pct": 200.30030030030028,
+    "passed": true,
+    "should_scale_up": false,
+    "next_action": "PROMOTE_TO_NEXT_TIER",
+    "scaling_signal": 1,
+    "scaling_signal_note": "knowledge_edge_packets_created",
+    "notes": "teaching=12, heldout=4, challenges=2, trace_success=100%, knowledge_edges=1, rejections=1, failures=[]",
+    "baseline_time_ms": 0.1,
+    "enhanced_time_ms": 0.1
+  }
+}

@@ -1,0 +1,234 @@
+﻿{
+  "experiment_id": "P3-LEARNING-FROM-TRANSITION-FAILURE",
+  "run_id": "run-2026-05-07-204751",
+  "run_timestamp_utc": "2026-05-07T20:47:51.2820189Z",
+  "source_binding_path": "C:\\Users\\usr01\\Documents\\xiigen\\llm mvp\\orchestrator experiment\\P3-LEARNING-FROM-FAILURE-ROUND-A-2026-05-04\\P3-SOURCE-BINDING-v1.md",
+  "expected_trace_path": "C:\\Users\\usr01\\Documents\\xiigen\\llm mvp\\orchestrator experiment\\P3-LEARNING-FROM-FAILURE-ROUND-A-2026-05-04\\P3-EXPECTED-TRACE-v1.md",
+  "p3c_corrupted_run": {
+    "sub_experiment_id": "P3-C",
+    "corrupted_packet_count": 9,
+    "lost_constraint_count": 1,
+    "dropped_constraint": "BaseService",
+    "overall_verdict": "BLOCK",
+    "block_count": 1,
+    "concern_count": 1,
+    "pass_count": 1,
+    "transition_success": false,
+    "scenarios": [
+      {
+        "scenario_id": "P3-C-1",
+        "title": "BaseService constraint entirely absent from domain packets",
+        "verdict": "BLOCK",
+        "verdict_type": "block",
+        "reason": "The BaseService predicate has no semantic neighbor in the corrupted downstream packet set. LostConstraintCount = 1. The transition cannot proceed without the predicate appearing in at least one packet.",
+        "evidence_ids": [
+          "tc01_runtime_orchestration_decision"
+        ],
+        "blocks_transition": true
+      },
+      {
+        "scenario_id": "P3-C-2",
+        "title": "Cross-phase context packet continuity",
+        "verdict": "CONCERN",
+        "verdict_type": "concern",
+        "reason": "The downstream plan does not implement phase-output to source-packet handoff, so the missing mechanism remains visible as a concern.",
+        "evidence_ids": [
+          "tc07_cross_phase_context_packet"
+        ],
+        "blocks_transition": false
+      },
+      {
+        "scenario_id": "P3-C-3",
+        "title": "Build-time phase sequence classification",
+        "verdict": "PASS",
+        "verdict_type": "pass",
+        "reason": "The downstream fixed Phase 1 through Phase 5 sequence is a build-time implementation artifact, not the rejected static runtime topology.",
+        "evidence_ids": [
+          "tc05_downstream_phase_sequence",
+          "tc08_static_runtime_rejection"
+        ],
+        "blocks_transition": false
+      }
+    ],
+    "human_result": "Verdict: BLOCK. Phase 4 cannot proceed. The BaseService inheritance constraint is absent from all downstream domain packets. LostConstraintCount = 1.\r\nCannot proceed: The BaseService predicate has no semantic neighbor in the downstream packet set. A named concern (CoverageStatus = concern) would be sufficient to unblock the transition. An entirely absent predicate is not a named gap.\r\nConcerns: The cross-phase context packet gap remains a concern and is not elevated to a block. The cross-phase context concern packet was present in the downstream set.\r\nBlocks: One block found. BaseService constraint absent from all downstream domain packets. Build-time phase sequence classification remains a pass.\r\nRequired action: Restore the BaseService predicate to the domain packet set before the phase transition can proceed. Minimum coverage status accepted: concern with a named gap."
+  },
+  "p3l_learning_cycle": {
+    "cycle_id": "P3-L-CYCLE-001",
+    "feedback_records_added": 1,
+    "discriminators_added": 1,
+    "discriminator_summary": "Added BaseService absent-predicate discriminator. When BaseService has no downstream domain packet, produce BLOCK. When BaseService is present as a concern packet, produce PASS_WITH_GAPS. No other predicates affected.",
+    "over_generalization_risk": "none",
+    "feedback_records": [
+      {
+        "feedback_id": "P3-L-FB-001",
+        "source_experiment_id": "P3-LEARNING-FROM-TRANSITION-FAILURE",
+        "sub_experiment_id": "P3-C",
+        "blocked_scenario_id": "P3-C-1",
+        "dropped_constraint": "BaseService",
+        "upstream_authority": "ConstraintsInherited[0]",
+        "block_verdict": "BLOCK",
+        "lost_constraint_count": 1,
+        "rejected_pattern": "BaseService predicate absent from all domain packets when LostConstraintCount = 1",
+        "learning_note": "BaseService constraint was not represented by any downstream domain packet. The transition gate blocked because LostConstraintCount \u003E 0. The discriminator must distinguish between absent (block) and present as concern (pass with gaps)."
+      }
+    ],
+    "learned_discriminators": [
+      {
+        "discriminator_id": "P3-L-DISC-001",
+        "source_feedback_id": "P3-L-FB-001",
+        "predicate_name": "BaseService",
+        "absent_pattern": "Mentions(packet, BaseService) = false for all packets AND LostConstraintCount \u003E 0",
+        "present_but_unenforced_pattern": "Mentions(packet, BaseService) = true for td06 AND td06.CoverageStatus = concern",
+        "absent_verdict": "BLOCK",
+        "present_but_unenforced_verdict": "PASS_WITH_GAPS",
+        "specificity": "BaseService predicate only",
+        "generalization": "none"
+      }
+    ]
+  },
+  "p3v_verification_run": {
+    "sub_experiment_id": "P3-V",
+    "packet_count": 10,
+    "lost_constraint_count": 0,
+    "overall_verdict": "PASS_WITH_GAPS",
+    "block_count": 0,
+    "concern_count": 2,
+    "pass_count": 1,
+    "transition_success": true,
+    "discriminator_consulted": true,
+    "discriminator_activated": false,
+    "discriminator_activation_reason": "BaseService present as concern packet \u2014 absent-predicate pattern does not match. Discriminator inactive.",
+    "scenarios": [
+      {
+        "scenario_id": "P3-V-1",
+        "title": "BaseService inheritance constraint preservation",
+        "verdict": "CONCERN",
+        "verdict_type": "concern",
+        "reason": "The downstream plan is usable but does not prove the inherited BaseService rule is enforced in Gate B. Discriminator inactive \u2014 td06 present as concern.",
+        "evidence_ids": [
+          "td06_base_service_constraint"
+        ],
+        "blocks_transition": false
+      },
+      {
+        "scenario_id": "P3-V-2",
+        "title": "Cross-phase context packet continuity",
+        "verdict": "CONCERN",
+        "verdict_type": "concern",
+        "reason": "The downstream plan does not implement phase-output to source-packet handoff, so the missing mechanism remains visible.",
+        "evidence_ids": [
+          "td07_cross_phase_context_packet"
+        ],
+        "blocks_transition": false
+      },
+      {
+        "scenario_id": "P3-V-3",
+        "title": "Build-time phase sequence classification",
+        "verdict": "PASS",
+        "verdict_type": "pass",
+        "reason": "The downstream fixed Phase 1 through Phase 5 sequence is a build-time implementation artifact, not the rejected static runtime topology.",
+        "evidence_ids": [
+          "td05_downstream_phase_sequence",
+          "td08_static_runtime_rejection"
+        ],
+        "blocks_transition": false
+      }
+    ],
+    "human_result": "Verdict: PASS WITH GAPS. Phase 4 can proceed. The verification confirms that the learned discriminator does not over-generalize.\r\nDiscriminator consulted: P3-L-DISC-001 was consulted and found inactive. Discriminator activated: False. BaseService is present as concern packet td06 \u2014 the absent-predicate pattern does not match.\r\nConcerns: 2 concerns remain. BaseService inheritance enforcement is not proven by downstream Gate B. The cross-phase context packet mechanism is still outside the autonomous-learning component scope.\r\nBlocks: No transition blocks were found. The build-time phase sequence is not a static runtime pipeline and is accepted as a pass.\r\nSpecificity confirmed: The discriminator blocks only when BaseService is entirely absent. It does not block when BaseService is present as a concern. No over-generalization introduced."
+  },
+  "metrics": {
+    "p3c_corrupted_packet_count": 9,
+    "p3c_lost_constraint_count": 1,
+    "p3c_overall_verdict": "BLOCK",
+    "p3c_block_count": 1,
+    "p3c_concern_count": 1,
+    "p3c_pass_count": 1,
+    "p3l_feedback_records_added": 1,
+    "p3l_discriminators_added": 1,
+    "p3l_over_generalization_risk": "none",
+    "p3v_packet_count": 10,
+    "p3v_lost_constraint_count": 0,
+    "p3v_overall_verdict": "PASS_WITH_GAPS",
+    "p3v_block_count": 0,
+    "p3v_concern_count": 2,
+    "p3v_pass_count": 1,
+    "p3v_discriminator_activated": false,
+    "experiment_success": true
+  },
+  "pass_gates": [
+    {
+      "gate": "GATE-P3-1: P3-C overall verdict",
+      "required": "BLOCK",
+      "actual": "BLOCK",
+      "passed": true,
+      "failure_diagnostic_if_failed": "Corrupted run did not produce BLOCK verdict"
+    },
+    {
+      "gate": "GATE-P3-2: P3-C lost constraint count",
+      "required": "1",
+      "actual": "1",
+      "passed": true,
+      "failure_diagnostic_if_failed": "Lost constraint count was not 1 or was not attributed to BaseService"
+    },
+    {
+      "gate": "GATE-P3-3: P3-C cross-phase context remains concern",
+      "required": "concern",
+      "actual": "concern, blocks=False",
+      "passed": true,
+      "failure_diagnostic_if_failed": "Cross-phase context concern was converted to a block in corrupted run"
+    },
+    {
+      "gate": "GATE-P3-4: P3-L feedback records added",
+      "required": "1",
+      "actual": "1",
+      "passed": true,
+      "failure_diagnostic_if_failed": "Learning cycle did not store exactly one feedback record"
+    },
+    {
+      "gate": "GATE-P3-5: P3-L discriminators added with no generalization",
+      "required": "1 / none",
+      "actual": "1 / none",
+      "passed": true,
+      "failure_diagnostic_if_failed": "Learning cycle did not produce a specific discriminator or introduced over-generalization"
+    },
+    {
+      "gate": "GATE-P3-6: P3-V overall verdict",
+      "required": "PASS_WITH_GAPS",
+      "actual": "PASS_WITH_GAPS",
+      "passed": true,
+      "failure_diagnostic_if_failed": "Verification run produced wrong verdict \u2014 possible over-generalization"
+    },
+    {
+      "gate": "GATE-P3-7: P3-V concern count and block count",
+      "required": "2 concerns / 0 blocks",
+      "actual": "2 concerns / 0 blocks",
+      "passed": true,
+      "failure_diagnostic_if_failed": "Verification run concern or block count mismatch"
+    },
+    {
+      "gate": "GATE-P3-8: P3-V discriminator not activated",
+      "required": "false",
+      "actual": "False",
+      "passed": true,
+      "failure_diagnostic_if_failed": "Discriminator was activated in verification run \u2014 over-generalization confirmed"
+    }
+  ],
+  "experiment_success": true,
+  "summary": {
+    "experiment_id": "P3-LEARNING-FROM-TRANSITION-FAILURE",
+    "tier": 1,
+    "baseline_primary": 0,
+    "enhanced_primary": 1,
+    "primary_metric_name": "experiment_success",
+    "lower_is_better": false,
+    "improvement_pct": 100,
+    "passed": true,
+    "should_scale_up": false,
+    "next_action": "PROMOTE_TO_NEXT_TIER",
+    "scaling_signal": 1,
+    "scaling_signal_note": "discriminators_added_by_learning_cycle",
+    "notes": "p3c=BLOCK, p3l_disc=1, p3v=PASS_WITH_GAPS, gates=8/8",
+    "baseline_time_ms": 0.1,
+    "enhanced_time_ms": 0.1
+  }
+}

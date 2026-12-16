@@ -1,0 +1,24 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The console host of the experiment: one copy of the splitter, one copy of the vocabulary by the selected arm
+       and the entry point. There are no references to product projects and no packages. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>BpeWeightedRunner</AssemblyName>
+    <RootNamespace>BpeWeightedRunner</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <RuntimeIdentifier></RuntimeIdentifier>
+    <OutputPath>$(Bw01HostRoot)/bin/$(Variant)/Release/net9.0/</OutputPath>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(Bw01HostRoot)/common/RegexSplitter.cs" />
+    <Compile Include="$(Bw01HostRoot)/$(Variant)/BpeTokenizer.cs" />
+    <Compile Include="$(Bw01HostRoot)/Program.cs" />
+  </ItemGroup>
+
+</Project>

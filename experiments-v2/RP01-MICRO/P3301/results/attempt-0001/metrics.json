@@ -1,0 +1,177 @@
+{
+  "experiment": "P33-PRIMARY-01",
+  "subcase": "P33.1",
+  "verification_profile": "D07",
+  "verification_profile_assigned_by": "архитектор родительской сессии; действующий блок паспорта D-секцию не называл",
+  "fixture_pack": "R-NATIVE",
+  "unit_under_test": "SemanticCompiler29.RouteClassifier (29.SemanticCompiler/Routing/RouteClassifier.cs)",
+  "neighbour_count_k": 1,
+  "budget": {
+    "planned_lessons": 12,
+    "actual_lessons": 12,
+    "lessons_match": true,
+    "planned_calls": 24,
+    "actual_calls": 24,
+    "calls_match": true,
+    "note": "уроки и обращения считаются раздельно и НЕ складываются",
+    "operations_beyond_budget": [],
+    "non_call_operations": [
+      "4 чтения закрытого поля обученной памяти для снимков состояния (чтение поля, не обращение к классификатору)",
+      "2 чтения закрытого поля числа соседей",
+      "2 статических разбора тела метода на обращение к полю памяти (разбор уже собранного кода, не обращение)"
+    ]
+  },
+  "panel_size": 6,
+  "distinct_gold_labels": 3,
+  "constant_answer_ceiling": 2,
+  "constant_answer_ceiling_meaning": "агент, всегда отвечающий одной меткой, закрыл бы не более 2 строк из 6",
+  "arms": {
+    "COLD": {
+      "meaning": "обычная перегрузка до обучения",
+      "called_method": "SemanticCompiler29.RouteClassifier.Classify(String[]) -> Domain",
+      "calls": 6,
+      "correct": 6,
+      "of": 6,
+      "distinct_answers": 3,
+      "answers": [
+        "CODE_Q",
+        "CODE_Q",
+        "PLAN",
+        "PLAN",
+        "BUG",
+        "BUG"
+      ],
+      "above_constant_ceiling": true,
+      "elapsed_ms": 26.2223,
+      "allocated_bytes": 23424
+    },
+    "A": {
+      "meaning": "обычная перегрузка на обученном экземпляре",
+      "called_method": "SemanticCompiler29.RouteClassifier.Classify(String[]) -> Domain",
+      "calls": 6,
+      "correct": 6,
+      "of": 6,
+      "distinct_answers": 3,
+      "answers": [
+        "CODE_Q",
+        "CODE_Q",
+        "PLAN",
+        "PLAN",
+        "BUG",
+        "BUG"
+      ],
+      "above_constant_ceiling": true,
+      "elapsed_ms": 0.2304,
+      "allocated_bytes": 26224
+    },
+    "B": {
+      "meaning": "обученная перегрузка на том же экземпляре",
+      "called_method": "SemanticCompiler29.RouteClassifier.Classify(Int32[]) -> OperationResult<Domain>",
+      "calls": 6,
+      "correct": 6,
+      "of": 6,
+      "distinct_answers": 3,
+      "answers": [
+        "CODE_Q",
+        "CODE_Q",
+        "PLAN",
+        "PLAN",
+        "BUG",
+        "BUG"
+      ],
+      "above_constant_ceiling": true,
+      "elapsed_ms": 15.4354,
+      "allocated_bytes": 37872
+    },
+    "C": {
+      "meaning": "обученная перегрузка на экземпляре со сдвинутыми метками",
+      "called_method": "SemanticCompiler29.RouteClassifier.Classify(Int32[]) -> OperationResult<Domain>",
+      "calls": 6,
+      "correct": 0,
+      "of": 6,
+      "distinct_answers": 3,
+      "answers": [
+        "PLAN",
+        "PLAN",
+        "BUG",
+        "BUG",
+        "CODE_Q",
+        "CODE_Q"
+      ],
+      "above_constant_ceiling": false,
+      "elapsed_ms": 0.149,
+      "allocated_bytes": 35056
+    }
+  },
+  "mandatory_controls": {
+    "control_1_constant_answer": {
+      "ceiling": 2,
+      "panel": 6,
+      "best_arm_correct": 6,
+      "any_arm_at_or_below_ceiling": true
+    },
+    "control_2_label_shift_changes_trained_path": {
+      "arm_b_equals_arm_c_rows": 0,
+      "rows_changed_by_label_shift": 6,
+      "trained_state_is_read_by_int_overload": true,
+      "meaning": "ответы изменились: обученное состояние этой перегрузкой читается"
+    },
+    "control_3_keyword_success_is_not_learning": {
+      "cold_correct": 6,
+      "arm_a_correct": 6,
+      "arm_a_equals_cold_rows": 6,
+      "arm_a_identical_to_cold": true,
+      "ordinary_overload_reads_trained_memory": false,
+      "meaning": "обычная перегрузка дала тот же ответ до и после обучения: обученную память она не читает"
+    },
+    "control_4_called_method_trace": {
+      "cold_and_arm_a_method": "SemanticCompiler29.RouteClassifier.Classify(String[]) -> Domain",
+      "arm_b_and_arm_c_method": "SemanticCompiler29.RouteClassifier.Classify(Int32[]) -> OperationResult<Domain>",
+      "trace_captured_per_call": true,
+      "static_scan_ordinary_overload_touches_memory_field": {
+        "checked": true,
+        "touches_field": false
+      },
+      "static_scan_trained_overload_touches_memory_field": {
+        "checked": true,
+        "touches_field": true
+      },
+      "static_scan_note": "наивный разбор тела метода по меткам полей; вспомогательное свидетельство, основное — совпадение плеч A и COLD"
+    },
+    "control_5_values_compared_not_only_counts": {
+      "per_row_answers_recorded": true,
+      "where": "arms.json, поле calls"
+    },
+    "control_6_zero_to_zero_honesty": {
+      "cold_to_trained_ordinary_overload": "6 -> 6",
+      "is_zero_to_zero": false,
+      "note": "у обычной перегрузки изменение числа верных ответов после обучения не является учебным результатом, если ответы совпали построчно"
+    }
+  },
+  "exact_memory_boundary": {
+    "exam_features_identical_to_train_features": true,
+    "meaning": "наборы признаков экзамена совпадают с обучающими буквально, поэтому плечи B и C измеряют ТОЧНЫЙ возврат выученного, а не обобщение на новые признаки",
+    "generalization_measured": false
+  },
+  "cost": {
+    "training_instance_one_ms": 3.3058,
+    "training_instance_one_allocated_bytes": 392,
+    "training_instance_two_ms": 0.1408,
+    "training_instance_two_allocated_bytes": 392,
+    "process_peak_working_set_bytes": 36319232,
+    "fixed_arm_order": "COLD -> A -> B -> C",
+    "causality_note": "порядок плеч фиксирован, поэтому разницу времени нельзя приписать перегрузке без отдельного контроля"
+  },
+  "model_layers": {
+    "total": null,
+    "trainable": null,
+    "note": "нейронной модели нет; обучается память размеченных наборов признаков, слоёв у неё не существует",
+    "neural_updates": 0
+  },
+  "unit_flow_levels": {
+    "executed_level": "обычный класс проекта 29, не ILogicalUnit и не ILogicalFlow",
+    "note": "RouteClassifier наследует BaseService и реализует IRouteClassifier29; разрешённым уровнем иерархии обучения он не является"
+  },
+  "started_utc": "2026-10-29T15:09:15.5016983Z",
+  "finished_utc": "2026-10-29T15:09:15.8588468Z"
+}

@@ -1,0 +1,125 @@
+{
+  "опыт": "P71-PRIMARY-01 / P71.1 / D08",
+  "отпечатки_сняты_utc": "2026-10-31T05:32:39.8077459Z",
+  "первый_вызов_модели_utc": "2026-10-31T05:32:40.3217280Z",
+  "отпечатки_раньше_первого_вызова": true,
+  "отпечатки": {
+    "снимок_паспорта": "6e58d068db4de36b82afff49fd8a8f98eba8eb9c",
+    "карточка_паспорта": {
+      "путь": "C:\\Projects\\llm_mvp_core\\docs\\plans\\replanning-possible-diffs\\experimets\\cards\\P71-perplexity-alphabet.md",
+      "sha256": "8e78c35e6932a5e7e4641c4e3c9109d7518c0d45407a412b7c3466ca87b14dc8"
+    },
+    "копии_механизма": [
+      {
+        "файл": "C:\\Projects\\llm_mvp_core\\experiments-v2\\RP01-MICRO\\P7101\\src\\SemanticTokenizerPipeline.cs",
+        "sha256": "6b257394b4886a40603531a32cb37de71ef247b4ff25663b38bb4b68f5692935",
+        "строк": 327,
+        "источник": "35.ExperimentsV2/Infrastructure/SemanticTokenizerPipeline.cs",
+        "отличия": "дословная копия; отличий два: строка пространства имён и выключенное падение уровня 3 на уровень 2"
+      },
+      {
+        "файл": "C:\\Projects\\llm_mvp_core\\experiments-v2\\RP01-MICRO\\P7101\\src\\ProbeAdapter.cs",
+        "sha256": "4005444338835b45e21115d7e6154dc81f89f800b671d01998388352c5e106c8",
+        "строк": 130,
+        "источник": "новый переходник, назначенный паспортом как SHALL_IMPLEMENT",
+        "отличия": "не копия: обрезание пробника, выделение эталона по виду узла, диагностика обрезания по списку событий"
+      },
+      {
+        "файл": "C:\\Projects\\llm_mvp_core\\experiments-v2\\RP01-MICRO\\P7101\\Program.cs",
+        "sha256": "c3bda4d49326f55b233c4c875e1e029da31b24f204b286b6b56210076ee65fa4",
+        "строк": 1268,
+        "источник": "программа опыта",
+        "отличия": "не копия: порядок шагов, показания и бюджет"
+      }
+    ],
+    "родной_механизм_по_ссылке": [
+      {
+        "файл": "C:\\Projects\\llm_mvp_core\\12.SemanticCompiler\\Prediction\\NgramPredictor.cs",
+        "sha256": "0cef08e62054f8b0d5856bee62644d2b5d7ed50e9ab3e069a2e8bfc636996415",
+        "роль": "учитель BigramModelV2 и утилита NgramUtils — вызываются из продуктового проекта без копирования"
+      },
+      {
+        "файл": "C:\\Projects\\llm_mvp_core\\12.SemanticCompiler\\Core\\Core.cs",
+        "sha256": "7b77018cc66d46e3a480fd639c247c966f548ef87a5daa4577615455bf7de82d",
+        "роль": "конверт результата SemanticCompiler.OperationResult<T>"
+      },
+      {
+        "файл": "C:\\Projects\\llm_mvp_core\\35.ExperimentsV2\\Infrastructure\\SemanticTokenizerPipeline.cs",
+        "sha256": "32cfe314f6f2b688a375cb103c33f9905516a68f02c7e14f6e729264c3dec200",
+        "роль": "оригинал скопированного разметчика — для сверки копии с источником"
+      },
+      {
+        "файл": "C:\\Projects\\llm_mvp_core\\35.ExperimentsV2\\Experiments\\E17LogicalPredicates.cs",
+        "sha256": "e71ef4af73450cbdac6d7133a8985b70d3f95e52a18b13c46351c44296521e80",
+        "роль": "оригинал опыта E17, откуда механически выделен путь обучения и чтения"
+      }
+    ],
+    "данные": {
+      "учебные_исходники": [
+        {
+          "порядок": 1,
+          "текст": "class R_1{int M(int x){if(x<1)return 1;return x;}}",
+          "sha256": "9bdb1ccbfe37cf347b1cf0ea2fdb6b8f1495fc6d88a480431508693ba5f45c5a"
+        },
+        {
+          "порядок": 2,
+          "текст": "class T_1{int M(int x){if(x<1)throw new System.Exception();return x;}}",
+          "sha256": "ade77f94632189247928962607198144bf3f697ebb265541638429c78c87e715"
+        },
+        {
+          "порядок": 3,
+          "текст": "class R_2{int M(int x){if(x<2)return 2;return x;}}",
+          "sha256": "8bdd9dbe3957708d849ab9c7d38f13d7273a4cffce8995190d98740dbf53b256"
+        },
+        {
+          "порядок": 4,
+          "текст": "class T_2{int M(int x){if(x<2)throw new System.Exception();return x;}}",
+          "sha256": "6d64b67c22a3789796c3dad32867d0090cb93335e1ed4558d7a2f394c8c63554"
+        }
+      ],
+      "учебный_поток_склеенный_sha256": "0a97aff90779de408c4321613b44edbedf052ef15c81e2501aea0d03f1a735b7",
+      "экзамен_R_3": {
+        "текст": "class R_3{int M(int x){if(x<3)return 3;return x;}}",
+        "sha256": "c6cff3caeddf7292832bef3e3723b426b92dd5d504e7cf8898c9fbe8d56539d6"
+      },
+      "экзамен_T_3": {
+        "текст": "class T_3{int M(int x){if(x<3)throw new System.Exception();return x;}}",
+        "sha256": "6adf04f0be02ac46c642264a50501b4ea136e51e4696cbcf5397152d0d4e772f"
+      },
+      "отрицательный_контроль_C_0": {
+        "текст": "class C_0{int M(int x){return x;}}",
+        "sha256": "b1ddf6969c9e6a01ddb2a05369ad54fb0ad0cb6afee4607a5a83426bfa5a0875"
+      }
+    },
+    "различие_плеч": {
+      "фактор": "алфавит событий",
+      "плечо_A": "SemanticTokenizerPipeline.Level2Tokens — слова идентификаторов, собранные в операции-синонимы",
+      "плечо_B": "SemanticTokenizerPipeline.Level3Tokens — двенадцать логических предикатов дерева разбора",
+      "иных_различий": "нет: исходники, порядок, учитель, панель, читатель и правило пробника совпадают",
+      "названное_изменение_копии": "в Level3Tokens выключено молчаливое падение уровня 3 на уровень 2 (оригинал: return result.Count >= 4 ? result : Level2Tokens(csharpSource))",
+      "зачем_изменение": "у экзаменационного пробника событие ровно одно, поэтому оригинал молча отдал бы уровень 2 и плечо B стало бы вторым плечом A без следа в показаниях"
+    }
+  },
+  "состояние_до_обучения": [
+    {
+      "плечо": "A",
+      "экземпляр_обучен": false,
+      "измерение_удалось": false,
+      "код_отказа": "MODEL_NOT_TRAINED",
+      "текст_отказа": "Not trained",
+      "смысл": "модель не обучена: измерение затруднения не определено, ноль точности здесь записывать нельзя",
+      "непустых_пар_до_обучения": 0,
+      "размер_словаря_модели_до_обучения": 0
+    },
+    {
+      "плечо": "B",
+      "экземпляр_обучен": false,
+      "измерение_удалось": false,
+      "код_отказа": "MODEL_NOT_TRAINED",
+      "текст_отказа": "Not trained",
+      "смысл": "модель не обучена: измерение затруднения не определено, ноль точности здесь записывать нельзя",
+      "непустых_пар_до_обучения": 0,
+      "размер_словаря_модели_до_обучения": 0
+    }
+  ]
+}

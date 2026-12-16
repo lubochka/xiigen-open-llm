@@ -1,0 +1,231 @@
+{
+  "self_contained_for_next_session": true,
+  "what_to_know_in_one_paragraph": "Опыт P80-PRIMARY-01, подслучай P80.1, домен — определение технологического стека исходника (C# / TypeScript / Python). Обученный определитель стека прогоняет текст через нормализатор, и сохранность маркеров языка считают дробью. Сравнивались два способа счёта на одних и тех же сохранённых выходах: исходное плечо A делит на шесть слотов на каждый пример (теоретический максимум), исправленное плечо B делит на число маркеров, фактически присутствовавших в сыром тексте. Числитель у обоих плеч одинаков — 75. Итог: A = 75/270 = 27,78 %, B = 75/75 = 100 %. Это исправление измерителя, а не улучшение модели: сохранность не изменилась, изменилось её измерение. Точность определения стека не изменилась (12 из 12 у обоих плеч), потому что предсказания у плеч общие. Результат можно принимать и публиковать по этим показаниям, не читая наряд.",
+  "experiment_id": "P80-PRIMARY-01",
+  "subcase": "P80.1",
+  "domain": "C# / TypeScript / Python — определение стека исходника",
+  "domain_profile": "D07 — выбор намерения и маршрута (тема обучения: оркестрация)",
+  "executor_model": "Claude Opus 5 (claude-opus-5); режим рассуждения платформой не раскрыт; модель сессии по умолчанию, без подмены",
+  "independent_reviewer": "не выполнялась — независимого проверяющего в наряде не было; всё остальное самопроверка исполнителя",
+
+  "execution_status": "COMPLETED",
+  "learning_validity": "NOT_EVALUATED",
+  "learning_validity_reason": "паспорт объявил подслучай вне учебного объёма (OUT_OF_LEARNING_SCOPE): пересчёт знаменателя по сохранённым выходам в обучении не участвует. Учебная цель остаётся OPEN и этим опытом не закрывается.",
+  "hypothesis_status": "SUPPORTED_FOR_NAMED_METRIC",
+  "hypothesis_metric": "корректность знаменателя показателя сохранности маркеров",
+
+  "arm_a": {
+    "rule": "знаменатель = 6 слотов x число примеров (теоретический максимум)",
+    "numerator": 75,
+    "denominator": 270,
+    "ratio": 0.2777777777777778,
+    "ratio_percent": "27,78 %",
+    "counted_rows": 45,
+    "unmeasured_rows": 0
+  },
+  "arm_b": {
+    "rule": "знаменатель = число маркеров, фактически присутствовавших в сыром тексте",
+    "numerator": 75,
+    "denominator": 75,
+    "ratio": 1.0,
+    "ratio_percent": "100,00 %",
+    "counted_rows": 45,
+    "unmeasured_rows": 0
+  },
+  "numerator_identical_in_both_arms": true,
+  "denominator_inflation_in_arm_a": 195,
+  "denominator_inflation_meaning": "195 из 270 слотов плеча A — маркеры, которых в сыром тексте и не было",
+
+  "decision_1_measurer_not_model": {
+    "statement": "это исправление измерителя, а не модели",
+    "forbidden_claim": "выигрыш плеча B нельзя записывать как улучшение сохранности маркеров, физическое ускорение или успех обучения",
+    "what_actually_changed": "только измерение; сохранность не изменилась",
+    "recorded_in_report": true
+  },
+
+  "decision_2_zero_denominator": {
+    "rule_named": "строка без маркеров в сыром тексте ИСКЛЮЧАЕТСЯ из плеча B и отдельно учитывается как UNMEASURED; писать ей 1 или 0 запрещено",
+    "zero_denominator_rows_in_measured_set_of_45": 0,
+    "zero_denominator_rows_in_full_corpus_of_60": 15,
+    "zero_denominator_rows_in_exam_panel_of_12": 4,
+    "which_rows": "это ровно строки общего стека (Generic); паспорт их из измерения и так исключает",
+    "arm_a_slots_charged_for_rows_with_no_raw_marker": 0,
+    "arm_a_slots_charged_for_markers_never_present_in_raw": 195,
+    "arm_a_punishes_absence_of_impossible_markers": true
+  },
+
+  "decision_3_stack_accuracy_unchanged": {
+    "baseline_accuracy_before_factor": 1.0,
+    "baseline_accuracy_after_factor": 1.0,
+    "enhanced_accuracy_before_factor": 1.0,
+    "enhanced_accuracy_after_factor": 1.0,
+    "correct_of_total": "12 из 12 у обоих способов и у обоих плеч",
+    "unchanged": true,
+    "setup_violated": false,
+    "proof_1_structural": "одна подгонка и один набор предсказаний посчитаны ДО обоих отчётов; оба отчёта только читают сохранённый корпус",
+    "proof_2_machine": "single-factor-check.json: в телах обоих плеч нет Predict / Train / detector / вызова генератора (arms_touch_classifier: false)",
+    "proof_3_stability": "расхождений основного и повторного предсказания одной строки 0",
+    "accuracy_panel_caveat": "100 % получено на синтетической панели из 12 строк с четырьмя шаблонами текста; это не утверждение о качестве на настоящем коде"
+  },
+
+  "decision_4_raw_and_normalized_recorded": {
+    "marker_vector_order": ["task", "promise", "def", "injectable", "ienumerable", "yield"],
+    "per_stack": [
+      { "stack": "CSharp", "rows": 15, "raw_present_total": 30, "survived_total": 30, "raw_vector": "100010", "normalized_vector": "100010", "zero_denominator_rows": 0 },
+      { "stack": "TypeScript", "rows": 15, "raw_present_total": 30, "survived_total": 30, "raw_vector": "010100", "normalized_vector": "010100", "zero_denominator_rows": 0 },
+      { "stack": "Python", "rows": 15, "raw_present_total": 15, "survived_total": 15, "raw_vector": "001000", "normalized_vector": "001000", "zero_denominator_rows": 0 },
+      { "stack": "Generic (из измерения исключён)", "rows": 15, "raw_present_total": 0, "survived_total": 0, "raw_vector": "000000", "normalized_vector": "000000", "zero_denominator_rows": 15 }
+    ],
+    "markers_lost_to_normalization_in_this_corpus": 0,
+    "validation_outputs_count": 12,
+    "validation_outputs_file": "validation.json",
+    "per_row_both_denominators_file": ["arm-a-per-row.json", "arm-b-per-row.json"]
+  },
+
+  "decision_5_generator_not_rerun": {
+    "seed": 42,
+    "per_stack": 15,
+    "rows": 60,
+    "split_train": 48,
+    "split_exam": 12,
+    "generator_runs_with_new_seed": 0,
+    "additional_fits": 0
+  },
+
+  "controls": [
+    { "control": "только измеритель", "raw_text": "task x", "normalized_text": "task", "expected_by_passport": "A = 1/6, B = 1/1", "arm_a_actual": "1/6", "arm_b_actual": "1/1", "matches": true, "trains_classifier": false },
+    { "control": "сырой x", "raw_text": "x", "normalized_text": "", "expected_by_passport": "A = 0/6, B знаменатель 0 -> UNMEASURED", "arm_a_actual": "0/6", "arm_b_actual": "UNMEASURED (знаменатель 0)", "matches": true, "trains_classifier": false }
+  ],
+  "controls_match_passport": true,
+  "negative_control_oracle": {
+    "question": "уменьшает ли реально удалённый маркер показатель B",
+    "kind": "арифметическая проверка по сохранённым выходам, вызовов механизма 0",
+    "removed_marker": "promise",
+    "row_index": 1,
+    "arm_a": "75/270 -> 74/270",
+    "arm_b": "75/75 -> 74/75",
+    "arm_b_decreased": true,
+    "conclusion": "B не завышен тождественно и реагирует на настоящую потерю маркера"
+  },
+
+  "single_factor_check": {
+    "method": "сравнение тел обоих плеч по коду со снятыми комментариями",
+    "arm_a_statements": 29,
+    "arm_b_statements": 29,
+    "differing_lines": 3,
+    "differing_lines_are": ["выражение числителя", "выражение знаменателя", "подпись правила в возвращаемом значении"],
+    "unexpected_differences": 0,
+    "single_factor_proven": true,
+    "arms_touch_classifier": false,
+    "file": "single-factor-check.json"
+  },
+
+  "budget": {
+    "assigned": { "fits": 1, "fit_rows": 48, "enhanced_predictions": 12, "per_stack_repeat_predictions": 12, "baseline_marker_calls": 12, "marker_reports": 2, "marker_report_rows": 45, "additional_fits": 0, "generator_runs_with_new_seed": 0 },
+    "actual": { "fits": 1, "fit_rows": 48, "enhanced_predictions": 12, "per_stack_repeat_predictions": 12, "baseline_marker_calls": 12, "marker_reports": 2, "marker_report_rows": 45, "additional_fits": 0, "generator_runs_with_new_seed": 0 },
+    "matches_assigned": true,
+    "side_calls_named_separately": { "normalizer_calls": 62, "why": "60 строк корпуса + 2 назначенных паспортом контрольных текста; классификатор контроли не обучают" },
+    "extra_operations_beyond_assigned": "одна предварительная проверка компиляции host до официального входа; вызовов механизма в ней 0, данные/фактор/бюджет не затронуты",
+    "neural_network": "не применяется",
+    "byte_pair_vocabulary": "не применяется",
+    "optimizer": "не применяется",
+    "random_number_generator_restore": "не применяется",
+    "model_layers_total": "не применяется (метод K ближайших соседей, не нейронная сеть)",
+    "model_layers_trainable": "не применяется",
+    "unit_flow_levels": "не применяется (изолированный экспериментальный host)",
+    "cpu_ram_allocated_bytes_peak": "не измерено"
+  },
+
+  "deadlines": {
+    "build_seconds": 9.659,
+    "build_deadline_seconds": 600,
+    "runtime_seconds": 1.026,
+    "runtime_deadline_seconds": 1200,
+    "total_seconds": 10.718,
+    "total_deadline_seconds": 1800,
+    "within_all_deadlines": true,
+    "program_internal_wall_ms": 451.9481,
+    "exit_code": 0,
+    "runs": 1,
+    "ran_straight_through": true,
+    "errors": 0
+  },
+
+  "identity": {
+    "repository": "C:/Projects/llm_mvp_core",
+    "branch": "codex/dpo-implementation",
+    "head_sha": "0b799cdc19b268c6dbd5193d80ca7131aa9d4b78",
+    "passport_design_snapshot": "6e58d068db4de36b82afff49fd8a8f98eba8eb9c",
+    "mechanism_identical_to_design_snapshot": true,
+    "mechanism_touched_by_parallel_session": false,
+    "raw_corpus_sha256": "1f24e649b3fb321e3ab28ac41a0f5d8bc9d05a06806d9837c0e336500ba9b87d",
+    "normalized_corpus_sha256": "64944c020f2d2a71d6f36bd32f79c14d9b573d548e30b4dd16b6c888bae43b0b",
+    "corpus_unchanged_after_run": true,
+    "state_mutations_between_arms": 0,
+    "original_mechanism": [
+      "35.ExperimentsV2/Experiments/E20StackDetector.cs::Run — место показателя (плечо A)",
+      "35.ExperimentsV2/Infrastructure/StackDetector.cs::Train/Predict — обучаемая память",
+      "12.SemanticCompiler/Compression/SemanticNormalizer.cs::Normalize — нормализатор",
+      "12.SemanticCompiler/Compression/SemanticTokenizerPipeline.cs — стоп-слова и усекатель окончаний"
+    ],
+    "copies_verified_identical_to_originals": true,
+    "copy_only_differences": "пространство имён, имя класса копии нормализатора и перенос двух его членов в тот же файл; логика не менялась",
+    "prior_paid_attempt_found": false
+  },
+
+  "what_this_does_not_prove": [
+    "не доказывает улучшения модели, обучения, сохранности или скорости — учебная цель остаётся OPEN",
+    "не доказывает правильности порядка запуска определителя стека относительно нормализации (это опыт P103)",
+    "не меняет реальных ошибок классификации: они те же, 12 из 12 у обоих плеч",
+    "не измеряет плотность маркеров отдельно от сохранности (подслучай P80.2), смешанный стек, регистровые псевдонимы",
+    "настоящее удаление маркера нормализатором на живом корпусе не наблюдалось: в этом корпусе теряется 0 маркеров, поэтому удаление проверено только арифметически",
+    "не измеряет CPU, память, выделенные байты и пик процесса; разница времени ничему не приписывается",
+    "не является разрешением на перенос в основной код, публикацию или продуктовый цикл"
+  ],
+
+  "architectural_consequence": {
+    "finding": "показатель сохранности участвует в признаке масштабирования исходного опыта: ShouldScaleUp = survivalRate < 0.3 || val.Count < 20, а комментарий файла задаёт правило «если сохранность ниже 30 %, запускать определение стека ДО нормализации»",
+    "with_arm_a": "условие по сохранности срабатывает (0,2778 меньше 0,3) и толкает к переносу определителя стека перед нормализацией",
+    "with_arm_b": "условие по сохранности не срабатывает (1,0 не меньше 0,3)",
+    "precise_caveat": "сам признак ShouldScaleUp при первом уровне всё равно остаётся истинным из-за отдельного условия «экзаменационная панель меньше 20 строк» (12 меньше 20); переворачивается именно та его часть, которая опирается на сохранность",
+    "archive_number_explained": "старое архивное 0.2778 воспроизведено точно и объяснено как артефакт знаменателя; оно не доказывает потерю 72 % маркеров"
+  },
+
+  "transfer_candidate": {
+    "target_file": "35.ExperimentsV2/Experiments/E20StackDetector.cs",
+    "target_method": "Run — участок подсчёта сохранности маркеров",
+    "proposed_change": "сохранять сырой текст рядом с нормализованным; знаменатель считать по фактически присутствовавшим маркерам; при нулевом знаменателе возвращать «не измерено» (null), а не 1 и не 0; признак масштабирования и порог 30 % пересчитывать от исправленной дроби",
+    "main_code_changed_by_this_experiment": false,
+    "required_changes_entry_written": false,
+    "required_changes_entry_owner": "родитель-архитектор: файл docs/plans/replanning-possible-diffs/required-changes.md лежит вне разрешённой этому наряду области записи (разрешён только каталог P8001)"
+  },
+
+  "files_created": [
+    "experiments-v2/RP01-MICRO/P8001/Experiment.csproj",
+    "experiments-v2/RP01-MICRO/P8001/Program.cs",
+    "experiments-v2/RP01-MICRO/P8001/Run-Experiment.ps1",
+    "experiments-v2/RP01-MICRO/P8001/src/NativeStackDetector.cs",
+    "experiments-v2/RP01-MICRO/P8001/src/NativeSemanticNormalizer.cs",
+    "experiments-v2/RP01-MICRO/P8001/results/attempt-0001/source-identity.json",
+    "experiments-v2/RP01-MICRO/P8001/results/attempt-0001/before.json",
+    "experiments-v2/RP01-MICRO/P8001/results/attempt-0001/arms.json",
+    "experiments-v2/RP01-MICRO/P8001/results/attempt-0001/metrics.json",
+    "experiments-v2/RP01-MICRO/P8001/results/attempt-0001/validation.json",
+    "experiments-v2/RP01-MICRO/P8001/results/attempt-0001/arm-a-per-row.json",
+    "experiments-v2/RP01-MICRO/P8001/results/attempt-0001/arm-b-per-row.json",
+    "experiments-v2/RP01-MICRO/P8001/results/attempt-0001/after.json",
+    "experiments-v2/RP01-MICRO/P8001/results/attempt-0001/single-factor-check.json",
+    "experiments-v2/RP01-MICRO/P8001/results/attempt-0001/status.json",
+    "experiments-v2/RP01-MICRO/P8001/results/attempt-0001/build-stage.json",
+    "experiments-v2/RP01-MICRO/P8001/results/attempt-0001/entry-exit.json",
+    "experiments-v2/RP01-MICRO/P8001/results/attempt-0001/execution.claim",
+    "experiments-v2/RP01-MICRO/P8001/results/attempt-0001/build.log",
+    "experiments-v2/RP01-MICRO/P8001/results/attempt-0001/run.log",
+    "experiments-v2/RP01-MICRO/P8001/results/attempt-0001/report.md",
+    "experiments-v2/RP01-MICRO/P8001/results/attempt-0001/experiment-state.json",
+    "experiments-v2/RP01-MICRO/P8001/bin и obj — каталоги сборки host"
+  ],
+  "files_outside_p8001_changed": "нет: продуктовый код, продуктовые тесты, карточка и другие опыты не изменялись; команд записи в систему контроля версий не выполнялось",
+  "entry_command": "pwsh -NoProfile -File \"C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/P8001/Run-Experiment.ps1\"",
+  "publication_owner": "родитель-архитектор"
+}

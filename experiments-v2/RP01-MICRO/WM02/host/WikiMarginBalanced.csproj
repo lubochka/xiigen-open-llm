@@ -1,0 +1,34 @@
+<Project>
+
+  <!-- The parent Directory.Build.* are switched off before Sdk.props: the shell of the experiment does not
+       pick up the settings of the product. -->
+  <PropertyGroup>
+    <ImportDirectoryBuildProps>false</ImportDirectoryBuildProps>
+    <ImportDirectoryBuildTargets>false</ImportDirectoryBuildTargets>
+  </PropertyGroup>
+
+  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" />
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <AssemblyName>WikiMarginBalanced</AssemblyName>
+    <RestoreIgnoreFailedSources>true</RestoreIgnoreFailedSources>
+  </PropertyGroup>
+
+  <!-- Both models are taken as a byte-for-byte copy of the original experiment; only the set of lessons changes. -->
+  <ItemGroup>
+    <Compile Include="../src/NativeRoutingContracts.cs" />
+    <Compile Include="../src/BaselineModel.cs" />
+    <Compile Include="../src/CandidateModel.cs" />
+    <Compile Include="../src/Program.cs" />
+    <None Include="../src/fixture.json" Link="fixture.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../src/source-provenance.json" Link="source-provenance.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
+
+</Project>

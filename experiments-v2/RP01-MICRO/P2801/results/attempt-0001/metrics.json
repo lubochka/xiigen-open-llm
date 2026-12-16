@@ -1,0 +1,50 @@
+{
+  "experiment": "P28-PRIMARY-01",
+  "subcase": "P28.1 — второй контраст: признак принадлежности к семье вместо одного числа размера семьи",
+  "domain": "естественный язык: грамматика и морфология",
+  "budget": {
+    "planned_memory_fits": 2,
+    "actual_memory_fits": 2,
+    "planned_lessons": 8,
+    "actual_lessons": 8,
+    "planned_cold_queries": 6,
+    "actual_cold_observations": 6,
+    "planned_arm_queries_each": 6,
+    "actual_real_memory_queries_both_arms": 12,
+    "planned_unknown_queries_total": 4,
+    "actual_unknown_form_queries": 4,
+    "planned_total_queries": 22,
+    "actual_total_queries": 22,
+    "over_budget_operations": [
+      {
+        "name": "отказ обучения на пустом наборе уроков",
+        "count": 1,
+        "reason": "договор исполнения 34 требует до первого обращения к модели установить действительное поведение скопированного обучаемого на пустом наборе; это наблюдение устройства, а не запрос к обученной памяти",
+        "included_in_main_total": false
+      }
+    ],
+    "repeats": 0
+  },
+  "learning": {
+    "recipient": "обучаемая память ближайших соседей (узкая экспериментальная копия продуктового KnnLogicalUnit)",
+    "neural_updates": 0,
+    "neural_updates_note": "у обучаемого нет слоёв и оптимизатора; обучается память единицы, и это настоящее обучение этого обучаемого",
+    "model_layers_total": null,
+    "model_layers_trainable": null,
+    "model_layers_note": "не применимо: вместо весов список векторов",
+    "unit_flow_levels_executed": "только уровень логической единицы (ILogicalUnit); уровни потока и оркестратора в этом пути не задействованы",
+    "vectors_in_memory_before_each_arm": 0,
+    "vectors_in_memory_after_arm_A": 4,
+    "vectors_in_memory_after_arm_B": 4
+  },
+  "cost": {
+    "arm_A_training_time_ms": 36.9511,
+    "arm_B_training_time_ms": 0.0501,
+    "arm_A_training_allocated_bytes": 1800,
+    "arm_B_training_allocated_bytes": 1688,
+    "order_note": "порядок всегда A, затем B; первая рука несёт разовую подготовку среды исполнения, поэтому разница во времени причиной фактора не объявляется",
+    "process_total_ms": 1267.0999,
+    "process_cpu_ms": 578.125,
+    "process_peak_working_set_bytes": 38998016
+  }
+}

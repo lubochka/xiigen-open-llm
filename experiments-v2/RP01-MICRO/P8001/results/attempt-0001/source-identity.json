@@ -1,0 +1,108 @@
+{
+  "fixed_before_first_mechanism_call": true,
+  "experiment_id": "P80-PRIMARY-01",
+  "subcase": "P80.1",
+  "domain": "C# / TypeScript / Python — определение стека исходника",
+  "repository": {
+    "root": "C:/Projects/llm_mvp_core",
+    "branch": "codex/dpo-implementation",
+    "head_sha": "0b799cdc19b268c6dbd5193d80ca7131aa9d4b78",
+    "passport_design_snapshot": "6e58d068db4de36b82afff49fd8a8f98eba8eb9c",
+    "mechanism_changed_between_snapshot_and_head": false,
+    "mechanism_changed_check": "git diff --stat 6e58d068..HEAD по четырём файлам механизма дал пустой вывод",
+    "mechanism_files_uncommitted_in_worktree": false,
+    "parallel_session_note": "в дереве есть незакоммиченные правки параллельной сессии, но ни один файл механизма этого опыта ими не затронут; правки не читались и не менялись"
+  },
+  "original_mechanism_files": [
+    {
+      "path": "35.ExperimentsV2/Experiments/E20StackDetector.cs",
+      "role": "исходный опыт E20: место, где считается показатель сохранности маркеров (плечо A)",
+      "sha256": "3946869f0ff572101e2decf02f43b765ac614832272bb7668013b9fcc10af7fc"
+    },
+    {
+      "path": "35.ExperimentsV2/Infrastructure/StackDetector.cs",
+      "role": "обучаемая память определителя стека: Train / Predict / PredictByMarkers / генератор примеров",
+      "sha256": "45e524cdfba936bece17b353c126086bda30b6b0b5b2d610cecabdbeb1298d82"
+    },
+    {
+      "path": "12.SemanticCompiler/Compression/SemanticNormalizer.cs",
+      "role": "нормализатор, который вызывает E20 (псевдоним из 35.ExperimentsV2/GlobalUsings.cs строка 10)",
+      "sha256": "f6f683ad424c769fb885974374a0e0923db8ad3390b350e71fc5c0ba06cc75b3"
+    },
+    {
+      "path": "12.SemanticCompiler/Compression/SemanticTokenizerPipeline.cs",
+      "role": "список стоп-слов и усекатель окончаний, которыми пользуется нормализатор",
+      "sha256": "858cde2b70e5699e19227a7c94600cabee702fd92efc8cbaccf42c781e172484"
+    }
+  ],
+  "experimental_host_files": [
+    { "path": "experiments-v2/RP01-MICRO/P8001/Program.cs", "sha256": "9d95749cd511f3d4637fab05717317357b9e8167086d72b75e47c35d4527a78b" },
+    { "path": "experiments-v2/RP01-MICRO/P8001/Experiment.csproj", "sha256": "3eae80aafad696785387437261c6fcf69bdc2e8820f35713f6974ad432059bb4" },
+    { "path": "experiments-v2/RP01-MICRO/P8001/Run-Experiment.ps1", "sha256": "5dc8d7e09aed97b137bf7a48a1ec86882e80e89900cdafa1cd68594be98164c9" },
+    { "path": "experiments-v2/RP01-MICRO/P8001/src/NativeStackDetector.cs", "sha256": "f4c0be632b1fb96a7b158af6c56c404519cbb2b77784703af5e8318047066366" },
+    { "path": "experiments-v2/RP01-MICRO/P8001/src/NativeSemanticNormalizer.cs", "sha256": "7597a3922233aada33db1fd465b89fa9d263cc12f9dc2215550dc914027ca043" }
+  ],
+  "copy_diff_versus_original": {
+    "NativeStackDetector.cs": {
+      "verified_command": "diff 35.ExperimentsV2/Infrastructure/StackDetector.cs <(sed '6,13d' src/NativeStackDetector.cs | sed 's/namespace P8001Experiment;/namespace ExperimentsV2;/')",
+      "result": "пустой вывод — копия совпадает с оригиналом",
+      "only_differences": [
+        "строка объявления пространства имён: ExperimentsV2 -> P8001Experiment",
+        "добавлен комментарий о происхождении и отпечатке оригинала"
+      ],
+      "logic_changed": false
+    },
+    "NativeSemanticNormalizer.cs": {
+      "verified_command": "diff <(sed -n '114,136p' 12.SemanticCompiler/Compression/SemanticTokenizerPipeline.cs) <(sed -n '45,67p' src/NativeSemanticNormalizer.cs)",
+      "result": "пустой вывод — набор стоп-слов и усекатель окончаний скопированы дословно",
+      "only_differences": [
+        "пространство имён и имя класса (SemanticNormalizer -> NativeSemanticNormalizer)",
+        "вызовы SemanticTokenizerPipeline.IsStopword / .Stem заменены на те же два члена, перенесённые в этот файл дословно",
+        "причина переноса: не тянуть в изолированный host разбор синтаксического дерева и цепочку продуктовых проектов, часть которых сейчас правит параллельная сессия"
+      ],
+      "logic_changed": false
+    }
+  },
+  "ab_patch": {
+    "single_factor": "выражение показателя сохранности маркеров (числитель и знаменатель)",
+    "arm_a": "числитель = сколько из шести маркеров найдено в нормализованном тексте; знаменатель = 6 слотов x число примеров (теоретический максимум)",
+    "arm_b": "числитель = маркеры, присутствовавшие в сыром тексте и уцелевшие после нормализации; знаменатель = число фактически присутствовавших в сыром тексте",
+    "arm_a_code": ["int rowNumerator = survivedAll.Length;", "int rowDenominator = known.Length;"],
+    "arm_b_code": ["int rowNumerator = survivedRawPresent.Length;", "int rowDenominator = rawPresent.Length;"],
+    "everything_else_shared": [
+      "начальное число генератора 42, по 15 на стек, 60 строк",
+      "нормализатор и его вызовы",
+      "разделение 48 обучающих / 12 экзаменационных",
+      "одна обучающая подгонка определителя стека (k = 3)",
+      "все предсказания классификатора: 12 основных, 12 повторных по стекам, 12 базовых по маркерам",
+      "те же сохранённые 45 строк не общего стека на входе обоих отчётов"
+    ],
+    "arms_call_the_classifier": false,
+    "machine_check": "Run-Experiment.ps1 сравнивает тела обоих плеч по коду со снятыми комментариями и записывает single-factor-check.json"
+  },
+  "start_state_s0": {
+    "neural_network": "не применяется",
+    "byte_pair_vocabulary": "не применяется",
+    "optimizer": "не применяется",
+    "random_number_generator_restore": "не применяется: единственный источник случайности — Random(42) внутри генератора примеров, он задан начальным числом",
+    "trained_state": "48 признаковых векторов по 3 числа, строится одной подгонкой внутри прогона",
+    "saved_identities": "отпечатки корпуса и векторы маркеров начального состояния сохраняет сам прогон в before.json"
+  },
+  "budget_assigned": {
+    "fits": 1,
+    "fit_rows": 48,
+    "enhanced_predictions": 12,
+    "per_stack_repeat_predictions": 12,
+    "baseline_marker_calls": 12,
+    "marker_reports": 2,
+    "marker_report_rows": 45,
+    "additional_fits": 0,
+    "generator_runs_with_new_seed": 0,
+    "deadlines_seconds": { "build": 600, "runtime": 1200, "total": 1800 }
+  },
+  "prior_attempt_check": {
+    "host_directory_existed_before": false,
+    "paid_attempt_receipt_found": false,
+    "checked": "experiments-v2/RP01-MICRO/P8001 отсутствовал; поиск по experiments-v2 на имена с P80 дал ноль совпадений"
+  }
+}

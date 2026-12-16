@@ -1,0 +1,54 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The isolated owner of the experiment "a history with the Jaccard measure 0.70 throws away a new
+       law" (card P65, subcase P65.1, the check profile D05
+       Russian->English, passport P65-PRIMARY-01).
+
+       The question of the experiment in simple words: before taking a new lesson into training,
+       the product selection compares its source line with all source lines already learned
+       by the Jaccard measure over words. If the similarity is 0.70 or higher,
+       the line is considered almost a duplicate and is thrown away. A new lesson that
+       differs from an old one by the single word "не" ("not") has a similarity of 0.83: it is thrown away,
+       although it carries the opposite meaning.
+
+       Arm A is the exact product policy:
+           TranslationStructuredBatchBuilder.FilterByTrainingHistoryUniqueness
+           with the threshold 0.70; only sufficiently new lines pass.
+       Arm B is the only change:
+           the same product protection is kept, but a line that has
+           a valid independent passport of opposition
+           (a reference to a concrete old lesson, exactly one changed law
+           polarity/order/quantity, both sides checked) gets an exception
+           and is admitted.
+       The threshold, the tokenization of the similarity measure, the set of lessons, the panel, the batch assembler and
+       the trainer are the same in both arms.
+
+       The training is the product one in both arms:
+       TranslationMachine.TrainStructuredBatchAsync -> ExecutorUnit.TrainOnExample;
+       both arms start from the same empty memory, the consumer is an ordinary
+       pass through the orchestrator (GetOrchestratorAsync -> RunAsync).
+
+       This project does not change the product sources, the product tests and the past
+       results: it only references them. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>P6501Experiment</AssemblyName>
+    <RootNamespace>P6501Experiment</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <InvariantGlobalization>false</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)Program.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="C:/Projects/llm_mvp_core/27.TranslationDomain/27.TranslationDomain.csproj" />
+  </ItemGroup>
+
+</Project>

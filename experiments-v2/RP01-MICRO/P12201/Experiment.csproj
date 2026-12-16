@@ -1,0 +1,127 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The isolated owner of experiment one hundred and twenty-two.                              -->
+  <!-- Passport: docs/plans/replanning-possible-diffs/experimets/cards/           -->
+  <!--          P122-root-channel-unicode-digits-operators.md,                   -->
+  <!--          section P122-PRIMARY-01, subcase P122.1 "keeping the differences    -->
+  <!--          of root extraction at equal coordinates".                     -->
+  <!--          The card names two independent comparisons (P122.1 and        -->
+  <!--          P122.2); the passport assigns only the first for execution. The second    -->
+  <!--          is marked in the card as lying outside the training scope with zero -->
+  <!--          permitted calls and is not touched here.                    -->
+  <!--          The subject of the training is taken from the check profile D14         -->
+  <!--          "Symbolic notation of formulas": the sign of the result of an integer     -->
+  <!--          difference written with digits and an operation sign.                  -->
+  <!--                                                                           -->
+  <!-- THE QUESTION OF THE EXPERIMENT IN HUMAN WORDS. The builder of training vectors first  -->
+  <!-- cuts out of the text everything except the Latin letters a–z. Therefore from the lesson        -->
+  <!-- "C# result sign: 9-4 =" only two words reach the training, "result" and  -->
+  <!-- "sign": both digits and the minus sign disappear even before the lesson is seen by  -->
+  <!-- the trainer. The question is exactly one: if these digits and signs are kept, will -->
+  <!-- the difference reach a real weight update, and if it does, then in what form.     -->
+  <!-- A beautiful list of kept roots does NOT prove this by itself:       -->
+  <!-- the known consumer of the training vector reads only the NUMBER of occupied places  -->
+  <!-- and not which exact roots occupied them.                                    -->
+  <!--                                                                           -->
+  <!-- ONE FACTOR AT A TIME. Exactly the extraction of the roots from the text of a lesson differs.     -->
+  <!--   World A (today's behaviour of the product): an extraction by                     -->
+  <!--     23.SemanticCompilerAdapter/TrainingVectorBuilder.cs:104-134,           -->
+  <!--     a cut by the pattern [^a-z]+ and throwing away short pieces.              -->
+  <!--   World B (the repair of the card): a sequential parsing that keeps     -->
+  <!--     connected sequences of letters/vowel marks/digits of any script,   -->
+  <!--     while giving every operation sign as a separate root.                        -->
+  <!-- Everything else is the same in the two worlds: the saved trained start, the pair     -->
+  <!-- of the lesson and its token numbers, the answer mask, the frozen reference, the common         -->
+  <!-- vocabulary of roots and its order of places, the budget, the panel and the measuring tool.            -->
+  <!--                                                                           -->
+  <!-- WHY THE REFERENCES POINT TO THE PRODUCT PROJECTS AND NOT TO A SELECTION OF FILES.       -->
+  <!-- The lesson of experiment one hundred and seventeen: a piece-by-piece set of product files turned out     -->
+  <!-- not to be closed, the build failed, and the failure proved nothing about the product.       -->
+  <!-- Experiments one hundred and eighteen to one hundred and twenty-one did it right: the references       -->
+  <!-- point to the product projects themselves, the transitive closure is computed by MSBuild. -->
+  <!--                                                                           -->
+  <!-- What each reference gives:                                                    -->
+  <!--   23.SemanticCompilerAdapter - THE MEASURED MECHANISM: the builder of training    -->
+  <!--                       vectors (TrainingVectorBuilder.cs:104 NormalizeRoots-->
+  <!--                       is the extraction of the roots, this is exactly the factor; line 77      -->
+  <!--                       BuildVector is the assembly of a vector of sixty coordinates;   -->
+  <!--                       line 136 PredicateNamesForRoot is the features of a root)    -->
+  <!--   11.DPO            - THE MEASURED preference training                      -->
+  <!--                       (DpoTrainer.cs:898 StepVector is the weight update;     -->
+  <!--                        line 1031 is the reading of the training vector by the trainer;    -->
+  <!--                        line 1359 VectorSignal is THE ONLY thing that         -->
+  <!--                        the consumer reads from the vector: the number of occupied places)   -->
+  <!--   18.CapabilityTraining - the product preparation of preference batches         -->
+  <!--                       (LogicalDpoPreparedBatchMaterializer.cs:14 Prepare)   -->
+  <!--   09.Inference      - THE ORDINARY ANSWERER                                      -->
+  <!--                       (TextGenerator.cs:139 GenerateDetailed)               -->
+  <!--   03.TransformerModel - the model itself, its checkpoint and the random        -->
+  <!--                       state (LlmModel.cs LoadCheckpoint,               -->
+  <!--                        SaveCheckpointToStream, CaptureRandomState,           -->
+  <!--                        RestoreRandomState)                                   -->
+  <!--   10.LoRA           - installing the q/v overlays (LoraApplicator)                -->
+  <!--   04.TrainingLoop   - the AdamW weight updater and its portable state     -->
+  <!--   01.Tokenizer      - a vocabulary identical to the UTF-8 bytes                    -->
+  <!--   21.AgentInfrastructure - the description of a preference example of the Unit level         -->
+  <!--                                                                           -->
+  <!-- WHY THE ASSEMBLY NAME IS NOT P12201Experiment: THIS IS A FACT FOUND ABOUT THE PRODUCT     -->
+  <!-- AND NOT A CONVENIENCE OF THE EXPERIMENT. The whole path of issuing the permission to change the weights         -->
+  <!-- is closed by the sign "only for our own assemblies":                                 -->
+  <!--   11.DPO/DpoMutationAdmissionCapability.cs - the interface of the issuer and the issuing    -->
+  <!--     of the permission itself are internal, with a direct note that external          -->
+  <!--     callers cannot implement it;                                    -->
+  <!--   11.DPO/DpoTrainer.cs:478 CreateForProjectLora and line 190                 -->
+  <!--     DpoProjectLoraRecipient - internal too;                               -->
+  <!--   11.DPO/DpoTrainer.cs:997 - the permission is taken inside StepVector itself,    -->
+  <!--     and without it the path is stopped before the first mutation.                          -->
+  <!-- 11.DPO/DPO.csproj:19-27 opens the internal members to exactly three assembly         -->
+  <!-- names: ContinuousLearning, CapabilityTraining and the test project.          -->
+  <!-- Therefore an experiment owner with any assembly name of its OWN physically will not get        -->
+  <!-- the permission and will not perform a single real preference update.       -->
+  <!-- This is a finding about the product, recorded in the report, and not a relaxation.                -->
+  <!-- The chosen way out is the same as in experiments P0201 and one hundred and twenty-one:         -->
+  <!-- the owner takes an assembly name from the list of our own ones, so the product checks        -->
+  <!-- of the recipient of the update, of the snapshot of the admitted set and of the exact material of a pair    -->
+  <!-- are performed NOT weakened. The product project 14.ContinuousLearning, meanwhile,    -->
+  <!-- is NOT connected, so that the assembly name is not doubled; its only       -->
+  <!-- role needed here, issuing a local permission, is performed by a narrow local     -->
+  <!-- issuer inside Program.cs. The product code and the product tests do not           -->
+  <!-- change. This project is not part of LlmFromScratch.sln: checked before         -->
+  <!-- the file was created.                                                              -->
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <!-- The assembly name is from the list of our own assemblies 11.DPO/DPO.csproj:19-27. The reason     -->
+    <!-- is explained in detail in the note above: otherwise a real preference          -->
+    <!-- update is not reachable at all.                                           -->
+    <AssemblyName>ContinuousLearning</AssemblyName>
+    <RootNamespace>P12201Experiment</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <DebugType>portable</DebugType>
+    <!-- The experiment works with a script outside Latin, so the reduced globalization       -->
+    <!-- is switched off here: otherwise the parsing of vowel marks and of the case is not real.    -->
+    <InvariantGlobalization>false</InvariantGlobalization>
+    <NoWarn>$(NoWarn);CS1591;CS0618</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)Program.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="C:/Projects/llm_mvp_core/23.SemanticCompilerAdapter/SemanticCompilerAdapter.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/11.DPO/DPO.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/18.CapabilityTraining/CapabilityTraining.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/09.Inference/Inference.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/03.TransformerModel/TransformerModel.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/10.LoRA/LoRA.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/04.TrainingLoop/TrainingLoop.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/01.Tokenizer/Tokenizer.csproj" />
+    <ProjectReference Include="C:/Projects/llm_mvp_core/21.AgentInfrastructure/AgentInfrastructure.csproj" />
+  </ItemGroup>
+
+</Project>

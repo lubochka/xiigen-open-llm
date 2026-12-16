@@ -1,0 +1,139 @@
+{
+  "established_by": "чтение исходников назначенных файлов до первого урока",
+  "note": "перечисленные файлы исполняются из продукта через ссылки на проекты; копий в каталоге опыта нет",
+  "files": [
+    {
+      "file": "22.AgentAlgorithms/Context/PredicateDatasetRouter.cs",
+      "total_lines": 92,
+      "pinned_lines": [
+        {
+          "line": 12,
+          "text": "public static readonly string[] DatasetNames =",
+          "why": "порядок шести наборов данных; исследуемый — четвёртый по счёту, «ошибка/починка»"
+        },
+        {
+          "line": 15,
+          "text": "private readonly List<(int[] Predicates, bool[] Datasets)> _train = [];",
+          "why": "обучаемая память единицы — закрытый список пар «признаки, метки»"
+        },
+        {
+          "line": 19,
+          "text": "public PredicateDatasetRouter(int k = 3, int datasetCount = 6)",
+          "why": "конструктор: число соседей по умолчанию 3, паспорт назначает 1, значение передаётся явно"
+        },
+        {
+          "line": 25,
+          "text": "public void Train(IReadOnlyList<(int[] Predicates, bool[] Datasets)> examples)",
+          "why": "писатель памяти Train"
+        },
+        {
+          "line": 27,
+          "text": "_train.Clear();",
+          "why": "память очищается целиком: четыре строки — это ОДНА подгонка, а не четыре добавления"
+        },
+        {
+          "line": 33,
+          "text": "if (_train.Count == 0)",
+          "why": "пустая память отвечает «все шесть наборов истинны» — умолчание «брать всё», не предсказание"
+        },
+        {
+          "line": 36,
+          "text": "var neighbours = _train",
+          "why": "отбор ближайших соседей по мере Жаккара"
+        },
+        {
+          "line": 45,
+          "text": "result[index] = votes > _k / 2;",
+          "why": "правило голосования: при одном соседе ответ равен метке этого соседа"
+        },
+        {
+          "line": 51,
+          "text": "public static bool[] AutoLabel(string source)",
+          "why": "производитель меток AutoLabel — именно он является фактором опыта"
+        },
+        {
+          "line": 62,
+          "text": "label[3] = lower.Contains(\"throw \", StringComparison.Ordinal) ||",
+          "why": "бит «ошибка/починка», первое условие — подстрока throw с пробелом"
+        },
+        {
+          "line": 63,
+          "text": "lower.Contains(\"catch (\", StringComparison.Ordinal) ||",
+          "why": "второе условие — подстрока catch с пробелом и скобкой"
+        },
+        {
+          "line": 64,
+          "text": "NeedsNullCheck(source);",
+          "why": "третье условие — признак отсутствующей проверки на null"
+        },
+        {
+          "line": 76,
+          "text": "private static bool NeedsNullCheck(string source)",
+          "why": "сам признак отсутствующей проверки на null"
+        },
+        {
+          "line": 84,
+          "text": "private static double JaccardDistance(int[] left, int[] right)",
+          "why": "мера Жаккара между наборами признаков"
+        }
+      ]
+    },
+    {
+      "file": "12.SemanticCompiler/Compression/LogicExtractor.cs",
+      "total_lines": 89,
+      "pinned_lines": [
+        {
+          "line": 59,
+          "text": "public static OperationResult<IReadOnlyList<int>> Extract(string csharpSource)",
+          "why": "подпись извлекателя признаков: он одинаков у обоих плеч"
+        },
+        {
+          "line": 64,
+          "text": "var level3   = SemanticTokenizerPipeline.Level3Tokens(csharpSource);",
+          "why": "предикаты третьего уровня — разбор настоящего дерева"
+        },
+        {
+          "line": 74,
+          "text": "if (!result.Contains(FAIL) &&",
+          "why": "текстовое дополнение: подстрока добавляет признак FAIL"
+        },
+        {
+          "line": 75,
+          "text": "(csharpSource.Contains(\".Fail(\") || csharpSource.Contains(\"throw new \")))",
+          "why": "условие текстового дополнения — .Fail( или throw new"
+        },
+        {
+          "line": 84,
+          "text": "if (result.Count == 0)",
+          "why": "пустой результат превращается в отказ «признаков не извлечено»"
+        }
+      ]
+    },
+    {
+      "file": "12.SemanticCompiler/Compression/SemanticTokenizerPipeline.cs",
+      "total_lines": 218,
+      "pinned_lines": [
+        {
+          "line": 56,
+          "text": "return result.Count >= 4 ? result : Level2Tokens(csharpSource);",
+          "why": "откат на второй уровень, когда предикатов дерева меньше четырёх — ключ к поведению коротких строк набора"
+        },
+        {
+          "line": 203,
+          "text": "TryStatementSyntax      => \"HANDLE_ERROR\",",
+          "why": "узел try даёт предикат HANDLE_ERROR"
+        },
+        {
+          "line": 204,
+          "text": "CatchClauseSyntax       => \"HANDLE_ERROR\",",
+          "why": "узел catch даёт предикат HANDLE_ERROR"
+        },
+        {
+          "line": 206,
+          "text": "ThrowStatementSyntax    => \"THROW\",",
+          "why": "узел throw даёт предикат THROW"
+        }
+      ]
+    }
+  ]
+}

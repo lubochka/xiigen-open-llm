@@ -1,0 +1,195 @@
+{
+  "design_commit_named_by_card": "6e58d068db4de36b82afff49fd8a8f98eba8eb9c",
+  "actual_head": "2004e81030c96aff71762b24585242048ed2ef9d",
+  "branch": "codex/dpo-implementation",
+  "before_first_build": true,
+  "before_first_model_call": true,
+  "copy_origin": "измеряются байты рабочего дерева, а не опубликованной вершины; состояние каждого файла относительно вершины указано в поле git_state",
+  "copied_logic": [
+    {
+      "copy": "Program.cs: отображение строки набора в публичный учебный пример памяти",
+      "origin": "21.AgentInfrastructure/Logical/KnnLogicalUnit.cs",
+      "lines": "14-20",
+      "note": "дословно по полям записи LogicalKnnTrainingExample: ExampleId, Input, Output, PredicateIds, DomainTags, EvidenceIds. В плечах паспорта три массива признаков переданы пустыми намеренно, чтобы правильный ответ не попал в вектор урока; в плече с исправлением признаками переданы постоянные подписи мотивов, одинаковые у обоих классов задач"
+    },
+    {
+      "copy": "Program.cs: вызов настоящего обучения памяти через перегрузку с явной политикой владения ответом",
+      "origin": "21.AgentInfrastructure/Logical/KnnLogicalUnit.cs",
+      "lines": "160-169",
+      "note": "дословно по порядку аргументов: имя, роль, тема обучения, уроки, выбор учебного текста, политика владения ответом, ширина вектора 64, число соседей 1, порог уверенности 0,70. Политика передана явно, потому что ответ — запись с массивом внутри, а разрешитель по умолчанию признаёт заведомо неизменяемыми только строку, перечисление, простые типы и закрытый перечень семи типов значений (IKnnAnswerSnapshot.cs строки 195-204 и 267-296); сам этот отказ отдельно измерен в опыте"
+    },
+    {
+      "copy": "Program.cs: способ обучения словаря кусочков слов для словаря-двойника",
+      "origin": "21.AgentInfrastructure/Logical/KnnLogicalUnit.cs",
+      "lines": "250-252",
+      "note": "дословно: единый учебный текст из учебных текстов уроков через перевод строки среды, объём словаря 320. Двойник нужен только чтобы доказать, что разбор текста в токены обучением не является; измеряемый словарь внутри памяти остаётся настоящим и закрытым"
+    },
+    {
+      "copy": "src/MotifGraphOrderLogic.cs: конверт запроса к единице и значения флагов исполнения по умолчанию",
+      "origin": "00.Core/LogicalContracts.cs",
+      "lines": "70-77 и 48-66",
+      "note": "дословно по полям LogicalUnitRequest и LogicalFlowRequest; порог уверенности включён значением по умолчанию UseConfidenceFloor = true (строка 51)"
+    },
+    {
+      "copy": "src/MotifGraphOrderLogic.cs: паспорт узла графа и проекция кандидата",
+      "origin": "00.Core/DynamicGraphContracts.cs",
+      "lines": "31-41 и 44-67",
+      "note": "дословно по полям DynamicGraphNodeDescriptor и GraphNodeCandidate; роль объявлена диагностической, потому что признак обученности в продукте требует опубликованной контрольной точки (DynamicGraphValidation.cs строки 115-125), а у обычной памяти соседей точки сохранения нет (IKnnAnswerSnapshot.cs строки 50-56)"
+    }
+  ],
+  "measured_product_classes_are_not_copied": "KnnLogicalUnit, LogicalUnitDynamicGraphNode, DynamicGraphValidation, BpeTokenizer и HnswIndex исполняются как настоящий продуктовый код через ссылку на проект 21.AgentInfrastructure, потому что паспорт требует «Native KnnLogicalUnit.Train/ExecuteAsync», «typed LogicalUnitDynamicGraphNode» и «ILogicalFlow». Копией перенесена только последовательность вызовов, у каждой копии указаны файл и строки источника. Закрытый расчёт вектора продукта вызывается через отражение, а не копируется.",
+  "experimental_change": {
+    "name": "src/MotifGraphOrderLogic.cs: экспериментальный поток обучаемой композиции графа высших порядков",
+    "is_product_code": false,
+    "rule_source": "карточка P97-learned-graph-order.md, раздел P97-PRIMARY-01, строки 6-26; подслучай P97.1, строки 198-200; профиль проверки D08, строки 226-238",
+    "rule": "плечо A исполняет граф в порядке мотивов из начального обученного состояния (оба класса задач — «сначала сохранить»); плечо B исполняет тот же граф в порядке из состояния после одной обратной связи (класс «нормализовать до сохранения» — «сначала преобразовать»); плечо «B после исправления» хранит то же отношение, что B, но постоянные канонические подписи мотивов перенесены из текста запроса в признаковый уровень вектора",
+    "single_differing_line": "между плечами A и B различается ровно содержимое карты уроков обученной памяти: ответ одной строки набора. Уроки, учебный текст, ширина вектора, число соседей, порог уверенности, реализации единиц, топология графа, панель и жёсткая проверка законности совпадают",
+    "third_arm_authority": "третье плечо выполнено сверх бюджета карточки по прямому приказу владельца «сделай исправление того, что опыт нашёл, и измерь снова»; оно посчитано отдельной названной группой и в бюджет двух плеч паспорта не включено"
+  },
+  "ab_difference": "вектор урока строится из учебного текста и признаков урока и ответа вовсе не видит (KnnLogicalUnit.cs строки 454-488), поэтому выбор учебного текста у начального состояния и у состояния после обратной связи одинаков, и единственным различающимся носителем обученного состояния обязана оказаться карта уроков; это доказывается тремя отдельными отпечатками состояния, а не обещанием",
+  "learner_is_native": "обучаются родной словарь кусочков слов (таблица слияний на учебном тексте, KnnLogicalUnit.cs строка 252) и родная память соседей (указатель соседей и карта уроков, строки 255-282). Три настоящих приёма обучения по две строки каждый: начальное состояние, состояние после обратной связи и состояние плеча с исправлением. Нейронных обновлений ноль по устройству единицы: весов модели, низкоранговых надстроек и оптимизатора в ней нет",
+  "parse_is_not_free_reading": "предупреждение о скрытом обучении внутри разбора исходного кода проверено и к этой цепочке не относится: разбора исходного кода и установки грамматического фильтра в пути нет. Обучение словаря кусочков слов происходит ВНУТРИ вызова обучения памяти (строка 252) и посчитано обучением, а не подготовкой входов. Разбор текста в токены (BpeTokenizer.cs строки 125-136, вызывается из KnnLogicalUnit.cs строка 463) только читает таблицу слияний, и это доказывается совпадением отпечатка состояния словаря-двойника до и после десяти разборов",
+  "state_fingerprint_method": "отпечаток обученного состояния снимается только чтением: открытый расчёт отпечатка словаря кусочков слов, открытое сохранение указателя соседей в файл с отпечатком его байтов и упорядоченный отпечаток карты уроков. У продуктовой памяти нет открытого доступа к этим трём носителям, поэтому три закрытых поля читаются через отражение внутри хозяина опыта; обращений к поиску соседа при этом не происходит, и опись отпечатков в бюджет обращений не входит",
+  "degeneracy_and_trivial_rule_checked": "рядом с каждым числом правильности считается порог вырождения двух видов — лучший постоянный порядок мотивов и лучший постоянный конечный ответ на той же панели — и отдельно записывается полем в сырые данные результат тривиального детерминированного правила, вообще без обучения",
+  "known_nondeterminism": "построение указателя соседей опирается на общий для всего процесса источник случайности (HnswIndex.cs строка 41), поэтому отпечаток графа между прогонами воспроизводиться не обязан; внутри одного прогона это сравнению до/после не мешает",
+  "deadlines": {
+    "build_seconds": 600,
+    "runtime_seconds": 1200,
+    "total_seconds": 1800
+  },
+  "source": [
+    {
+      "path": "21.AgentInfrastructure/Logical/KnnLogicalUnit.cs",
+      "sha256": "f8a2e5783dafcb9979511ab357b2f9cbb3b549ef80f7a2c31d3ad67bb55867f5",
+      "bytes": 27821,
+      "carriage_returns": 0,
+      "git_state": "M 21.AgentInfrastructure/Logical/KnnLogicalUnit.cs"
+    },
+    {
+      "path": "21.AgentInfrastructure/Logical/IKnnAnswerSnapshot.cs",
+      "sha256": "a36324e2549990c7d9037b1d0ae77338675254c9ef3f49e9b434fe8e0d519932",
+      "bytes": 21209,
+      "carriage_returns": 0,
+      "git_state": "M 21.AgentInfrastructure/Logical/IKnnAnswerSnapshot.cs"
+    },
+    {
+      "path": "21.AgentInfrastructure/Logical/LogicalUnitDynamicGraphNode.cs",
+      "sha256": "44bfdeb8119c83a67c003a6d114119283e684a04396682973e8aa6719e950646",
+      "bytes": 28238,
+      "carriage_returns": 0,
+      "git_state": "совпадает с опубликованной вершиной"
+    },
+    {
+      "path": "00.Core/DynamicGraphContracts.cs",
+      "sha256": "ecaf498a78b9cd41877057c581bf3ec96e737bc26d67cb09a2d0aaf9866cb37c",
+      "bytes": 27687,
+      "carriage_returns": 0,
+      "git_state": "совпадает с опубликованной вершиной"
+    },
+    {
+      "path": "00.Core/DynamicGraphValidation.cs",
+      "sha256": "4d2716718061dc2b39dad9716df8f649cf8c75757e15fafa3af73e6ec7981893",
+      "bytes": 26917,
+      "carriage_returns": 0,
+      "git_state": "совпадает с опубликованной вершиной"
+    },
+    {
+      "path": "00.Core/LogicalContracts.cs",
+      "sha256": "6c8b7ffa76b32fecaa79c6cbff6c78536447b9696d02a9e32b01859ced948eba",
+      "bytes": 27531,
+      "carriage_returns": 0,
+      "git_state": "совпадает с опубликованной вершиной"
+    },
+    {
+      "path": "00.Core/OperationResult.cs",
+      "sha256": "e2e4c2a4f612a7a3d741b5c04dbdc84d6eaf69d6ecab8bbe3b091bffe2f085f7",
+      "bytes": 931,
+      "carriage_returns": 0,
+      "git_state": "совпадает с опубликованной вершиной"
+    },
+    {
+      "path": "06.VectorSearch/HnswIndex.cs",
+      "sha256": "695f60654f03bbcf62d7deca21bca97ecd71d6d4042c79e7174cd4ee2469e24b",
+      "bytes": 33964,
+      "carriage_returns": 0,
+      "git_state": "M 06.VectorSearch/HnswIndex.cs"
+    },
+    {
+      "path": "01.Tokenizer/BpeTokenizer.cs",
+      "sha256": "1d5dd808bf8dbaa930b78cea538dbc707f072cbe2f6409907dfdd3f3618b122b",
+      "bytes": 28435,
+      "carriage_returns": 0,
+      "git_state": "совпадает с опубликованной вершиной"
+    },
+    {
+      "path": "01.Tokenizer/RegexSplitter.cs",
+      "sha256": "c6f7001c2b18ac1d91a29ca4e3eda8a7850a0b80db3f6253958c8df5ffeb0f5b",
+      "bytes": 796,
+      "carriage_returns": 0,
+      "git_state": "совпадает с опубликованной вершиной"
+    },
+    {
+      "path": "docs/plans/replanning-possible-diffs/experimets/cards/P97-learned-graph-order.md",
+      "sha256": "c845dd07f44982235372b797dc4799cd18f4350db93c0aa19f8a8e4e9cbe86b3",
+      "bytes": 85262,
+      "carriage_returns": 0,
+      "git_state": "совпадает с опубликованной вершиной"
+    },
+    {
+      "path": "docs/plans/replanning-possible-diffs/experimets/34-P-experiment-execution-contract.md",
+      "sha256": "ee23da28908ab8fd39512dd38ae0277300c510bd62f2b2308bf9a609e80e6d00",
+      "bytes": 23517,
+      "carriage_returns": 0,
+      "git_state": "совпадает с опубликованной вершиной"
+    },
+    {
+      "path": "docs/plans/replanning-possible-diffs/experimets/35-P-fixture-packs.md",
+      "sha256": "55d93a9e94438430427dcb931e0500d174c3df07e5520d3bb2afec5dcc35e8fa",
+      "bytes": 19984,
+      "carriage_returns": 0,
+      "git_state": "совпадает с опубликованной вершиной"
+    },
+    {
+      "path": "docs/plans/replanning-possible-diffs/experimets/cards/00-execution-index.md",
+      "sha256": "8ec2af168ef268144d4024caa366cd371cd595571c03bbd9a5c4fb0aaa2d59d4",
+      "bytes": 443846,
+      "carriage_returns": 0,
+      "git_state": "M docs/plans/replanning-possible-diffs/experimets/cards/00-execution-index.md"
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P9701/Experiment.csproj",
+      "sha256": "1f0c2169e8e2868f75f2c3a35424a8ac4d9ca5d3316efb3c1819d4beaad57cd0",
+      "bytes": 3147,
+      "carriage_returns": 0,
+      "git_state": "?? experiments-v2/RP01-MICRO/P9701/Experiment.csproj"
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P9701/Program.cs",
+      "sha256": "f3054c46a5c5e3a2df951073d682033646a260b899aaf5434e2e81aaa596c004",
+      "bytes": 62193,
+      "carriage_returns": 0,
+      "git_state": "?? experiments-v2/RP01-MICRO/P9701/Program.cs"
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P9701/src/MotifGraphOrderLogic.cs",
+      "sha256": "f5128f8833461aae377c29cdbcb3676eca94f105e0aa07513da2bd0fdb26f97b",
+      "bytes": 33741,
+      "carriage_returns": 0,
+      "git_state": "?? experiments-v2/RP01-MICRO/P9701/src/MotifGraphOrderLogic.cs"
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P9701/Run-Experiment.ps1",
+      "sha256": "d7a8166eaf74069e8ee8fa76dc6d59095f128a4add43b4980f1d0d40b88b32a3",
+      "bytes": 23610,
+      "carriage_returns": 0,
+      "git_state": "?? experiments-v2/RP01-MICRO/P9701/Run-Experiment.ps1"
+    },
+    {
+      "path": "experiments-v2/RP01-MICRO/P9701/results/attempt-0001/prediction.md",
+      "sha256": "eb06d99cbc654aaaa3b23eb110b9b4dad789af58c2064418f45bb22b2631e790",
+      "bytes": 22730,
+      "carriage_returns": 0,
+      "git_state": "?? experiments-v2/RP01-MICRO/P9701/results/attempt-0001/prediction.md"
+    }
+  ]
+}

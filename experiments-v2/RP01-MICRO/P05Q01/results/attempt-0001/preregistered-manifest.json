@@ -1,0 +1,218 @@
+{
+  "experiment_id": "P05Q01",
+  "protocol": "R28-P05-B in docs/plans/replanning-possible-diffs/fixes-based-on-experiments/80-followup-repair-plan-2026-10-27.md",
+  "preparation_status": "NOT_RUN_REQUIRES_SEQUENTIAL_SOURCE_REVIEW",
+  "source_commit": "e3b5ae9d72f9b320fa70d512cc1f342e248ec29f",
+  "donor": "experiments-v2/RP01-MICRO/_shared-learned-starts/h64-rms-row/v1",
+  "donor_weights_sha256": "8721dd57b11fa61b11acf37c337611129891a1d3096ae0392a89455d6d58fdec",
+  "original_rng_topology": "96829954a8fec676965d4d845aafdee407dd75172e5093344a08f1028232f699",
+  "original_rng_lora_identity": "5fd70f9b39b0e936eba429f9e922a1d1ca22e0470f0a3e0aa2d610d56bfc4ad1",
+  "rng_step_rule": "donor400 plus paid SFT/DPO updates; optimizer epochs recorded separately; no donor identity relabel",
+  "model": {
+    "VocabSize": 256,
+    "ContextLen": 64,
+    "HiddenDim": 64,
+    "NumLayers": 1,
+    "NumHeads": 4,
+    "NumKvHeads": 2,
+    "FfnHiddenDim": 176,
+    "RopeTheta": 10000,
+    "RmsNormEps": 0.00001,
+    "base_seed": 62001
+  },
+  "lora": {
+    "targets": [
+      "q_proj",
+      "v_proj"
+    ],
+    "rank": 4,
+    "alpha": 8,
+    "dropout": 0,
+    "seed": 62002,
+    "stream": "rms-row-reduce-probe-v1",
+    "trainable_arrays": 4
+  },
+  "tokenizer": {
+    "source": "P0501/src/byte-identity-tokenizer.json",
+    "codec": "byte-identity-256",
+    "merges": 0,
+    "eos_override": 10
+  },
+  "reader": {
+    "max_new_tokens": 9,
+    "temperature": 0,
+    "top_k": 0,
+    "top_p": 1,
+    "seed": 62001,
+    "required_stop_reason": "EOS",
+    "required_last_token": 10,
+    "comparison": "exact produced token array including LF against fixed gold tokens",
+    "display_only_normalization": "remove exactly one final LF when EOS, no other trim",
+    "gold_controls_generation": false
+  },
+  "rows": [
+    {
+      "id": "T1",
+      "kind": "train",
+      "prompt": "C# sign 9-4:",
+      "chosen": "+\n",
+      "rejected": "negative\n",
+      "gold": [
+        "+\n",
+        "positive\n"
+      ]
+    },
+    {
+      "id": "T2",
+      "kind": "train",
+      "prompt": "C# sign 4-9:",
+      "chosen": "negative\n",
+      "rejected": "+\n",
+      "gold": [
+        "-\n",
+        "negative\n"
+      ]
+    },
+    {
+      "id": "T3",
+      "kind": "train",
+      "prompt": "C# sign 8-2:",
+      "chosen": "positive\n",
+      "rejected": "-\n",
+      "gold": [
+        "+\n",
+        "positive\n"
+      ]
+    },
+    {
+      "id": "T4",
+      "kind": "train",
+      "prompt": "C# sign 2-8:",
+      "chosen": "-\n",
+      "rejected": "positive\n",
+      "gold": [
+        "-\n",
+        "negative\n"
+      ]
+    },
+    {
+      "id": "E1",
+      "kind": "exam",
+      "prompt": "C# sign 7-3:",
+      "gold": [
+        "+\n",
+        "positive\n"
+      ]
+    },
+    {
+      "id": "E2",
+      "kind": "exam",
+      "prompt": "C# sign 3-7:",
+      "gold": [
+        "-\n",
+        "negative\n"
+      ]
+    },
+    {
+      "id": "R-T1",
+      "kind": "donor",
+      "prompt": "C# result sign: 9-4 =",
+      "chosen": "+\n",
+      "gold": [
+        "+\n"
+      ]
+    },
+    {
+      "id": "R-T2",
+      "kind": "donor",
+      "prompt": "C# result sign: 4-9 =",
+      "chosen": "-\n",
+      "gold": [
+        "-\n"
+      ]
+    }
+  ],
+  "common_sft": {
+    "consumer": "04.TrainingLoop/Trainer.cs::TrainSupervisedNextTokenStep",
+    "objective": "native full-sequence next-token CE including prompt and response",
+    "order": [
+      "T1",
+      "T2",
+      "T3",
+      "T4",
+      "R-T1",
+      "R-T2"
+    ],
+    "fresh_optimizer_step": 0,
+    "lr_min": 0.001,
+    "lr_max": 0.001,
+    "warmup_steps": 0,
+    "weight_decay": 0,
+    "beta1": 0.9,
+    "beta2": 0.95,
+    "epsilon": 1e-8,
+    "clip": 1,
+    "max_updates": 400,
+    "qualification_every": 20,
+    "qualification": "first 6/6 exact teaching targets with EOS; synonyms do not qualify long-answer learning",
+    "no_qualification": "terminal measured unqualified, no A/B, no increased dose"
+  },
+  "factor": {
+    "start": "restored qualified S1",
+    "reference": "immutable S1",
+    "arm_a": "sum",
+    "arm_b": "mask-weighted mean; identical denominator in derivative",
+    "updates_per_arm": 4,
+    "pairs_per_update": 4,
+    "fresh_optimizer_step_each_arm": 0,
+    "lr": 1e-5,
+    "beta": 0.1,
+    "weight_decay": 0.01,
+    "clip": null,
+    "candidates": [
+      "+\n",
+      "-\n",
+      "positive\n",
+      "negative\n"
+    ],
+    "panels": [
+      "A0",
+      "A4",
+      "B0",
+      "B4"
+    ],
+    "generation_calls": 32,
+    "candidate_forward_calls": 128,
+    "native_full_step_parity": "NOT_MEASURED"
+  },
+  "controls": {
+    "R29_actual_builder_semantic_controls": 8,
+    "R29_model_calls": 0,
+    "formula_source": "cached A0/T1/negative-LF scoring logits, zero additional model calls",
+    "finite_difference": {
+      "epsilon": 0.001,
+      "absolute": 0.0001,
+      "relative": 0.01
+    },
+    "one_position_equal_length": "sum equals mean for denominator1; LF-inclusive length2 does not imply equality"
+  },
+  "budgets": {
+    "updates": 408,
+    "backward": 464,
+    "forward": 2400,
+    "planned_forward_maximum": 2132,
+    "sft_forward": 400,
+    "qualification_generation_forward_max": 1080,
+    "initial_and_restored_generation_forward_max": 108,
+    "dpo_forward": 128,
+    "factor_generation_forward_max": 288,
+    "candidate_forward": 128,
+    "total_generation_max": 164,
+    "build_seconds": 600,
+    "runtime_seconds": 1800,
+    "unused_budget_authorizes_more_calls": false
+  },
+  "accounting": "copied DPO and generator actual call-entry/completion observers; budget counts starts once; SFT actual native calls and optimizer delta, internal 1F/1B source-derived, failed call internals not claimed complete",
+  "durability": "create-new claims before status writer; every20 SFT full state before reader; S1 full typed readback; A0/B0 and every DPO update full weights/typed optimizer/RNG; no automatic replay after failure",
+  "transfer": "HOLD; no product changes; no generalization or performance transfer proof"
+}

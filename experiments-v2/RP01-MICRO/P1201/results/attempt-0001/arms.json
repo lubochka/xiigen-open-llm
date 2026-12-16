@@ -1,0 +1,493 @@
+{
+  "single_factor": "\u0437\u043D\u0430\u0447\u0435\u043D\u0438\u0435 \u0440\u0430\u0441\u043F\u0438\u0441\u0430\u043D\u0438\u044F \u0441\u043A\u043E\u0440\u043E\u0441\u0442\u0438 \u043E\u0431\u0443\u0447\u0435\u043D\u0438\u044F \u043D\u0430 \u043D\u0443\u043B\u0435\u0432\u043E\u043C \u0448\u0430\u0433\u0435 \u043E\u0431\u0443\u0447\u0435\u043D\u0438\u044F \u0441 \u0443\u0447\u0438\u0442\u0435\u043B\u0435\u043C",
+  "native_members_reached": [
+    "TrainingLoop.Trainer._supervisedStep",
+    "TrainingLoop.Trainer._scheduler"
+  ],
+  "arm_a": {
+    "attempt_count": 1,
+    "lesson": "T1",
+    "rate_from_schedule_before_call": 0,
+    "refusal": {
+      "happened": true,
+      "message": "Training learning rate must be finite and positive.",
+      "type": "System.InvalidOperationException",
+      "method": "TrainingLoop.Trainer.TrainSupervisedNextTokenStep",
+      "assembly": "TrainingLoop",
+      "file": "C:\\Projects\\llm_mvp_core\\04.TrainingLoop\\Trainer.cs",
+      "line": 132,
+      "from_product_code": true,
+      "loss_if_completed": null
+    },
+    "what_happened_before_refusal": {
+      "note": "\u043F\u0440\u043E\u0434\u0443\u043A\u0442\u043E\u0432\u044B\u0439 \u043F\u043E\u0440\u044F\u0434\u043E\u043A \u0432 Trainer.TrainSupervisedNextTokenStep: \u043F\u0440\u043E\u0432\u0435\u0440\u043A\u0430 \u0432\u0445\u043E\u0434\u043E\u0432, \u0441\u0431\u043E\u0440 \u043E\u0431\u0443\u0447\u0430\u0435\u043C\u044B\u0445 \u043C\u0430\u0441\u0441\u0438\u0432\u043E\u0432, \u043F\u0440\u044F\u043C\u043E\u0439 \u043F\u0440\u043E\u0445\u043E\u0434 \u043C\u043E\u0434\u0435\u043B\u0438, \u0440\u0430\u0441\u0447\u0451\u0442 \u043F\u043E\u0442\u0435\u0440\u044C, \u043E\u0431\u0440\u0430\u0442\u043D\u044B\u0439 \u043F\u0440\u043E\u0445\u043E\u0434, \u043E\u0431\u0440\u0435\u0437\u043A\u0430 \u043D\u043E\u0440\u043C\u044B \u0433\u0440\u0430\u0434\u0438\u0435\u043D\u0442\u0430, \u0438 \u043B\u0438\u0448\u044C \u0437\u0430\u0442\u0435\u043C \u0437\u0430\u043F\u0440\u043E\u0441 \u0441\u043A\u043E\u0440\u043E\u0441\u0442\u0438 \u0438 \u043E\u0442\u043A\u0430\u0437; \u043F\u043E\u044D\u0442\u043E\u043C\u0443 \u043D\u0430\u0437\u044B\u0432\u0430\u0442\u044C \u044D\u0442\u043E \u00AB\u043E\u0431\u0440\u0430\u0442\u043D\u043E\u0433\u043E \u043F\u0440\u043E\u0445\u043E\u0434\u0430 \u043D\u0435 \u0431\u044B\u043B\u043E\u00BB \u043D\u0435\u043B\u044C\u0437\u044F",
+      "training_forward_executed": true,
+      "training_backward_executed": true,
+      "gradients_after_refusal": [
+        {
+          "key": "lora.block_0000.q_proj.lora_a",
+          "grad_allocated": true,
+          "grad_all_zero": true
+        },
+        {
+          "key": "lora.block_0000.q_proj.lora_b",
+          "grad_allocated": true,
+          "grad_all_zero": true
+        },
+        {
+          "key": "lora.block_0000.v_proj.lora_a",
+          "grad_allocated": true,
+          "grad_all_zero": true
+        },
+        {
+          "key": "lora.block_0000.v_proj.lora_b",
+          "grad_allocated": true,
+          "grad_all_zero": true
+        }
+      ],
+      "optimizer_step_called": false
+    },
+    "state_before": {
+      "weights": "3118df368c09102285d981a7f826d6fed09343f70f74773af4d59501418de389",
+      "moments": "32800dd373544a3959983978f3eb170812345f554e8f7f2cd9dfa48b5aec8eda",
+      "rng": "66c64017a9128f8ea3c23f8b307c89d1cd07e858e7ed28c22fa9c4a2a073f659",
+      "optimizer_step": 400,
+      "supervised_step": 0
+    },
+    "state_after": {
+      "weights": "3118df368c09102285d981a7f826d6fed09343f70f74773af4d59501418de389",
+      "moments": "32800dd373544a3959983978f3eb170812345f554e8f7f2cd9dfa48b5aec8eda",
+      "rng": "66c64017a9128f8ea3c23f8b307c89d1cd07e858e7ed28c22fa9c4a2a073f659",
+      "optimizer_step": 400,
+      "supervised_step": 0
+    },
+    "state_comparison": {
+      "ChangedCoordinates": 0,
+      "MaxWeightDelta": 0,
+      "ChangedMomentNumbers": 0,
+      "OptimizerStepUnchanged": true,
+      "SupervisedStepUnchanged": true,
+      "RandomStateUnchanged": true,
+      "Identical": true
+    },
+    "silently_restored_before_comparison": false
+  },
+  "arm_b": {
+    "steps": [
+      {
+        "Arm": "B",
+        "Index": 0,
+        "RowId": "T1",
+        "TokenCount": 22,
+        "InputCount": 21,
+        "Loss": 1.1465623,
+        "AppliedRate": 0.0002500000118743628,
+        "PlannedRate": 0.0002500000118743628,
+        "OptimizerStepBefore": 400,
+        "OptimizerStepAfter": 401,
+        "ChangedCoordinates": 896,
+        "TotalCoordinates": 896,
+        "DeltaL2": 0.0025098572821374595,
+        "MaxAbsoluteDelta": 0.0002744421362876892,
+        "ScheduleRestored": true
+      },
+      {
+        "Arm": "B",
+        "Index": 1,
+        "RowId": "T2",
+        "TokenCount": 22,
+        "InputCount": 21,
+        "Loss": 1.2088256,
+        "AppliedRate": 0.0002500000118743628,
+        "PlannedRate": 0.0002500000118743628,
+        "OptimizerStepBefore": 401,
+        "OptimizerStepAfter": 402,
+        "ChangedCoordinates": 896,
+        "TotalCoordinates": 896,
+        "DeltaL2": 0.0025272445084428795,
+        "MaxAbsoluteDelta": 0.00027348846197128296,
+        "ScheduleRestored": true
+      },
+      {
+        "Arm": "B",
+        "Index": 2,
+        "RowId": "T1",
+        "TokenCount": 22,
+        "InputCount": 21,
+        "Loss": 1.1454793,
+        "AppliedRate": 0.0005000000237487257,
+        "PlannedRate": 0.0005000000237487257,
+        "OptimizerStepBefore": 402,
+        "OptimizerStepAfter": 403,
+        "ChangedCoordinates": 896,
+        "TotalCoordinates": 896,
+        "DeltaL2": 0.005023273573841591,
+        "MaxAbsoluteDelta": 0.0005455315113067627,
+        "ScheduleRestored": true
+      },
+      {
+        "Arm": "B",
+        "Index": 3,
+        "RowId": "T2",
+        "TokenCount": 22,
+        "InputCount": 21,
+        "Loss": 1.2075834,
+        "AppliedRate": 0.000750000006519258,
+        "PlannedRate": 0.000750000006519258,
+        "OptimizerStepBefore": 403,
+        "OptimizerStepAfter": 404,
+        "ChangedCoordinates": 896,
+        "TotalCoordinates": 896,
+        "DeltaL2": 0.00758846771198871,
+        "MaxAbsoluteDelta": 0.0008143186569213867,
+        "ScheduleRestored": true
+      }
+    ],
+    "total_change": {
+      "TotalCoordinates": 896,
+      "ChangedCoordinates": 896,
+      "ChangedKeyCount": 4,
+      "DeltaL2": 0.01747221544127677,
+      "MaxAbsoluteDelta": 0.0019077807664871216,
+      "ChangedKeys": [
+        "lora.block_0000.q_proj.lora_a",
+        "lora.block_0000.q_proj.lora_b",
+        "lora.block_0000.v_proj.lora_a",
+        "lora.block_0000.v_proj.lora_b"
+      ]
+    },
+    "planned_rates": [
+      0.0002500000118743628,
+      0.0002500000118743628,
+      0.0005000000237487257,
+      0.000750000006519258
+    ],
+    "first_step_override": {
+      "installed_only_for_step_zero": true,
+      "product_schedule_restored_after_step_zero": true,
+      "product_nonpositive_rate_guard_disabled": false
+    }
+  },
+  "dose_oracle": {
+    "method": "\u043F\u0440\u0430\u0432\u0438\u043B\u043E AdamW \u0437\u0430\u043A\u0440\u0435\u043F\u043B\u0435\u043D\u043E \u0437\u0430\u0440\u0430\u043D\u0435\u0435; \u0433\u0440\u0430\u0434\u0438\u0435\u043D\u0442 \u0432\u043E\u0441\u0441\u0442\u0430\u043D\u043E\u0432\u043B\u0435\u043D \u0438\u0437 \u044D\u043A\u0441\u043F\u043E\u0440\u0442\u0438\u0440\u043E\u0432\u0430\u043D\u043D\u044B\u0445 \u043C\u043E\u043C\u0435\u043D\u0442\u043E\u0432 g=(m\u0027-b1*m)/(1-b1), \u0432\u0442\u043E\u0440\u043E\u0439 \u043C\u043E\u043C\u0435\u043D\u0442 \u0441\u043B\u0443\u0436\u0438\u0442 \u043D\u0435\u0437\u0430\u0432\u0438\u0441\u0438\u043C\u043E\u0439 \u0441\u0432\u0435\u0440\u043A\u043E\u0439, \u0437\u0430\u0442\u0435\u043C \u043E\u0436\u0438\u0434\u0430\u0435\u043C\u044B\u0439 \u0432\u0435\u0441 \u0438 \u043E\u0431\u0440\u0430\u0442\u043D\u0430\u044F \u0437\u0430\u0434\u0430\u0447\u0430 \u043F\u043E \u0441\u043A\u043E\u0440\u043E\u0441\u0442\u0438 \u0441\u0447\u0438\u0442\u0430\u044E\u0442\u0441\u044F \u0441\u043E\u0431\u0441\u0442\u0432\u0435\u043D\u043D\u043E\u0439 \u0430\u0440\u0438\u0444\u043C\u0435\u0442\u0438\u043A\u043E\u0439 \u043E\u0440\u0430\u043A\u0443\u043B\u0430",
+    "no_extra_model_calls": true,
+    "tolerance": {
+      "absolute": 1E-05,
+      "relative": 0.0001,
+      "near_zero": 1E-06,
+      "unit_floor": 0.001
+    },
+    "zero_step_summary": {
+      "weight_mismatches": 0,
+      "moment_mismatches": 0,
+      "implied_rate_min": 0.00024705837090984107,
+      "implied_rate_max": 0.0002526244844283589,
+      "claimed_rate": 0.00025
+    },
+    "per_step": [
+      {
+        "step": 0,
+        "claimed_rate": 0.0002500000118743628,
+        "keys": [
+          {
+            "Key": "lora.block_0000.q_proj.lora_a",
+            "Coordinates": 256,
+            "MomentConsistencyMismatches": 0,
+            "MaxSecondMomentDeviation": 1.0238452186756009E-10,
+            "WeightMismatches": 0,
+            "MaxAbsoluteWeightDeviation": 1.9442726650886755E-08,
+            "MaxRelativeWeightDeviation": 5.541322278104488E-08,
+            "ImpliedRateCoordinates": 253,
+            "ImpliedRateMin": 0.00024705837090984107,
+            "ImpliedRateMax": 0.0002505161355225171,
+            "ImpliedRateMedian": 0.0002500006650398478,
+            "MaxImpliedRateDeviationFromClaim": 2.9416409645217586E-06
+          },
+          {
+            "Key": "lora.block_0000.q_proj.lora_b",
+            "Coordinates": 256,
+            "MomentConsistencyMismatches": 0,
+            "MaxSecondMomentDeviation": 2.3464289261587723E-09,
+            "WeightMismatches": 0,
+            "MaxAbsoluteWeightDeviation": 7.289911313490549E-09,
+            "MaxRelativeWeightDeviation": 5.167064744516099E-08,
+            "ImpliedRateCoordinates": 255,
+            "ImpliedRateMin": 0.0002497782133896026,
+            "ImpliedRateMax": 0.00025030730668671515,
+            "ImpliedRateMedian": 0.0002499996145775672,
+            "MaxImpliedRateDeviationFromClaim": 3.0729481235232826E-07
+          },
+          {
+            "Key": "lora.block_0000.v_proj.lora_a",
+            "Coordinates": 256,
+            "MomentConsistencyMismatches": 0,
+            "MaxSecondMomentDeviation": 2.7167762180549393E-11,
+            "WeightMismatches": 0,
+            "MaxAbsoluteWeightDeviation": 2.886578776006843E-08,
+            "MaxRelativeWeightDeviation": 5.625691761087041E-08,
+            "ImpliedRateCoordinates": 255,
+            "ImpliedRateMin": 0.0002492810267270785,
+            "ImpliedRateMax": 0.0002526244844283589,
+            "ImpliedRateMedian": 0.00025000067717454295,
+            "MaxImpliedRateDeviationFromClaim": 2.6244725539960496E-06
+          },
+          {
+            "Key": "lora.block_0000.v_proj.lora_b",
+            "Coordinates": 128,
+            "MomentConsistencyMismatches": 0,
+            "MaxSecondMomentDeviation": 8.705442894330062E-10,
+            "WeightMismatches": 0,
+            "MaxAbsoluteWeightDeviation": 7.441852079015376E-09,
+            "MaxRelativeWeightDeviation": 5.924338122714054E-08,
+            "ImpliedRateCoordinates": 128,
+            "ImpliedRateMin": 0.00024923760744506617,
+            "ImpliedRateMax": 0.00025015892106426755,
+            "ImpliedRateMedian": 0.0002499997676519016,
+            "MaxImpliedRateDeviationFromClaim": 7.624044292966559E-07
+          }
+        ],
+        "weight_mismatches": 0,
+        "moment_mismatches": 0,
+        "implied_rate_min": 0.00024705837090984107,
+        "implied_rate_max": 0.0002526244844283589,
+        "max_deviation_from_claim": 2.9416409645217586E-06
+      },
+      {
+        "step": 1,
+        "claimed_rate": 0.0002500000118743628,
+        "keys": [
+          {
+            "Key": "lora.block_0000.q_proj.lora_a",
+            "Coordinates": 256,
+            "MomentConsistencyMismatches": 0,
+            "MaxSecondMomentDeviation": 6.845035215724549E-11,
+            "WeightMismatches": 0,
+            "MaxAbsoluteWeightDeviation": 2.3629253331769462E-08,
+            "MaxRelativeWeightDeviation": 5.7331082743694476E-08,
+            "ImpliedRateCoordinates": 256,
+            "ImpliedRateMin": 0.00024812615952104073,
+            "ImpliedRateMax": 0.00025247731327714877,
+            "ImpliedRateMedian": 0.00025000003944554064,
+            "MaxImpliedRateDeviationFromClaim": 2.4773014027859456E-06
+          },
+          {
+            "Key": "lora.block_0000.q_proj.lora_b",
+            "Coordinates": 256,
+            "MomentConsistencyMismatches": 0,
+            "MaxSecondMomentDeviation": 2.1488765419852562E-09,
+            "WeightMismatches": 0,
+            "MaxAbsoluteWeightDeviation": 7.374025390305405E-09,
+            "MaxRelativeWeightDeviation": 5.5043875581026515E-08,
+            "ImpliedRateCoordinates": 255,
+            "ImpliedRateMin": 0.0002494223454577111,
+            "ImpliedRateMax": 0.0002506017312499697,
+            "ImpliedRateMedian": 0.0002499996800065663,
+            "MaxImpliedRateDeviationFromClaim": 6.017193756068569E-07
+          },
+          {
+            "Key": "lora.block_0000.v_proj.lora_a",
+            "Coordinates": 256,
+            "MomentConsistencyMismatches": 0,
+            "MaxSecondMomentDeviation": 4.105615294350967E-11,
+            "WeightMismatches": 0,
+            "MaxAbsoluteWeightDeviation": 2.8169285570811553E-08,
+            "MaxRelativeWeightDeviation": 5.8719565814526406E-08,
+            "ImpliedRateCoordinates": 256,
+            "ImpliedRateMin": 0.0002461346559932522,
+            "ImpliedRateMax": 0.00025289369938894023,
+            "ImpliedRateMedian": 0.00024999960325699524,
+            "MaxImpliedRateDeviationFromClaim": 3.865355881110637E-06
+          },
+          {
+            "Key": "lora.block_0000.v_proj.lora_b",
+            "Coordinates": 128,
+            "MomentConsistencyMismatches": 0,
+            "MaxSecondMomentDeviation": 1.0289782116645885E-09,
+            "WeightMismatches": 0,
+            "MaxAbsoluteWeightDeviation": 6.951213160633074E-09,
+            "MaxRelativeWeightDeviation": 5.235516796839937E-08,
+            "ImpliedRateCoordinates": 124,
+            "ImpliedRateMin": 0.00024981630183771854,
+            "ImpliedRateMax": 0.00025102609270770816,
+            "ImpliedRateMedian": 0.00025000014421359864,
+            "MaxImpliedRateDeviationFromClaim": 1.0260808333453341E-06
+          }
+        ],
+        "weight_mismatches": 0,
+        "moment_mismatches": 0,
+        "implied_rate_min": 0.0002461346559932522,
+        "implied_rate_max": 0.00025289369938894023,
+        "max_deviation_from_claim": 3.865355881110637E-06
+      },
+      {
+        "step": 2,
+        "claimed_rate": 0.0005000000237487257,
+        "keys": [
+          {
+            "Key": "lora.block_0000.q_proj.lora_a",
+            "Coordinates": 256,
+            "MomentConsistencyMismatches": 0,
+            "MaxSecondMomentDeviation": 3.908306696939062E-11,
+            "WeightMismatches": 0,
+            "MaxAbsoluteWeightDeviation": 2.4634137951728974E-08,
+            "MaxRelativeWeightDeviation": 5.817545165436399E-08,
+            "ImpliedRateCoordinates": 254,
+            "ImpliedRateMin": 0.0004993641898157643,
+            "ImpliedRateMax": 0.0005016494905420901,
+            "ImpliedRateMedian": 0.0004999987213883403,
+            "MaxImpliedRateDeviationFromClaim": 1.6494667933644302E-06
+          },
+          {
+            "Key": "lora.block_0000.q_proj.lora_b",
+            "Coordinates": 256,
+            "MomentConsistencyMismatches": 0,
+            "MaxSecondMomentDeviation": 1.907284004343257E-09,
+            "WeightMismatches": 0,
+            "MaxAbsoluteWeightDeviation": 7.24049581402042E-09,
+            "MaxRelativeWeightDeviation": 5.217230820278809E-08,
+            "ImpliedRateCoordinates": 254,
+            "ImpliedRateMin": 0.0004980343447597395,
+            "ImpliedRateMax": 0.0005003463729584507,
+            "ImpliedRateMedian": 0.0005000004430420439,
+            "MaxImpliedRateDeviationFromClaim": 1.9656789889861692E-06
+          },
+          {
+            "Key": "lora.block_0000.v_proj.lora_a",
+            "Coordinates": 256,
+            "MomentConsistencyMismatches": 0,
+            "MaxSecondMomentDeviation": 1.83404519869812E-11,
+            "WeightMismatches": 0,
+            "MaxAbsoluteWeightDeviation": 2.9119471389726925E-08,
+            "MaxRelativeWeightDeviation": 5.7188443758965265E-08,
+            "ImpliedRateCoordinates": 255,
+            "ImpliedRateMin": 0.0004977142629932061,
+            "ImpliedRateMax": 0.0005006151878228191,
+            "ImpliedRateMedian": 0.000499999315740178,
+            "MaxImpliedRateDeviationFromClaim": 2.285760755519543E-06
+          },
+          {
+            "Key": "lora.block_0000.v_proj.lora_b",
+            "Coordinates": 128,
+            "MomentConsistencyMismatches": 0,
+            "MaxSecondMomentDeviation": 1.1041243336284978E-09,
+            "WeightMismatches": 0,
+            "MaxAbsoluteWeightDeviation": 7.1773162690913495E-09,
+            "MaxRelativeWeightDeviation": 4.9481063757546797E-08,
+            "ImpliedRateCoordinates": 128,
+            "ImpliedRateMin": 0.0004995259218072355,
+            "ImpliedRateMax": 0.0005010834019595456,
+            "ImpliedRateMedian": 0.0005000010828829176,
+            "MaxImpliedRateDeviationFromClaim": 1.0833782108198974E-06
+          }
+        ],
+        "weight_mismatches": 0,
+        "moment_mismatches": 0,
+        "implied_rate_min": 0.0004977142629932061,
+        "implied_rate_max": 0.0005016494905420901,
+        "max_deviation_from_claim": 2.285760755519543E-06
+      },
+      {
+        "step": 3,
+        "claimed_rate": 0.000750000006519258,
+        "keys": [
+          {
+            "Key": "lora.block_0000.q_proj.lora_a",
+            "Coordinates": 256,
+            "MomentConsistencyMismatches": 0,
+            "MaxSecondMomentDeviation": 4.0925964223462175E-11,
+            "WeightMismatches": 0,
+            "MaxAbsoluteWeightDeviation": 2.2362109608486946E-08,
+            "MaxRelativeWeightDeviation": 5.835917281867935E-08,
+            "ImpliedRateCoordinates": 255,
+            "ImpliedRateMin": 0.0007460222533994682,
+            "ImpliedRateMax": 0.0007511932697741367,
+            "ImpliedRateMedian": 0.0007500011094901613,
+            "MaxImpliedRateDeviationFromClaim": 3.977753119789791E-06
+          },
+          {
+            "Key": "lora.block_0000.q_proj.lora_b",
+            "Coordinates": 256,
+            "MomentConsistencyMismatches": 0,
+            "MaxSecondMomentDeviation": 2.116179932676321E-09,
+            "WeightMismatches": 0,
+            "MaxAbsoluteWeightDeviation": 7.407263691305843E-09,
+            "MaxRelativeWeightDeviation": 5.901671114078056E-08,
+            "ImpliedRateCoordinates": 255,
+            "ImpliedRateMin": 0.0007496455838604028,
+            "ImpliedRateMax": 0.0007508353824523514,
+            "ImpliedRateMedian": 0.0007499994154458803,
+            "MaxImpliedRateDeviationFromClaim": 8.353759330933857E-07
+          },
+          {
+            "Key": "lora.block_0000.v_proj.lora_a",
+            "Coordinates": 256,
+            "MomentConsistencyMismatches": 0,
+            "MaxSecondMomentDeviation": 2.2686025258865372E-11,
+            "WeightMismatches": 0,
+            "MaxAbsoluteWeightDeviation": 2.9805316659192727E-08,
+            "MaxRelativeWeightDeviation": 5.4672514529912236E-08,
+            "ImpliedRateCoordinates": 256,
+            "ImpliedRateMin": 0.0007496073537358489,
+            "ImpliedRateMax": 0.0007508963900289316,
+            "ImpliedRateMedian": 0.000750000739902634,
+            "MaxImpliedRateDeviationFromClaim": 8.963835096735756E-07
+          },
+          {
+            "Key": "lora.block_0000.v_proj.lora_b",
+            "Coordinates": 128,
+            "MomentConsistencyMismatches": 0,
+            "MaxSecondMomentDeviation": 8.139335663792657E-10,
+            "WeightMismatches": 0,
+            "MaxAbsoluteWeightDeviation": 7.408163582578453E-09,
+            "MaxRelativeWeightDeviation": 5.082166961285899E-08,
+            "ImpliedRateCoordinates": 128,
+            "ImpliedRateMin": 0.0007481521833616697,
+            "ImpliedRateMax": 0.000750614051636156,
+            "ImpliedRateMedian": 0.0007500006473613526,
+            "MaxImpliedRateDeviationFromClaim": 1.847823157588341E-06
+          }
+        ],
+        "weight_mismatches": 0,
+        "moment_mismatches": 0,
+        "implied_rate_min": 0.0007460222533994682,
+        "implied_rate_max": 0.0007511932697741367,
+        "max_deviation_from_claim": 3.977753119789791E-06
+      }
+    ],
+    "zero_step_candidate_rates": [
+      {
+        "candidate_rate": 0,
+        "weight_mismatches": 704,
+        "fits": false
+      },
+      {
+        "candidate_rate": 0.00025,
+        "weight_mismatches": 0,
+        "fits": true
+      },
+      {
+        "candidate_rate": 0.0005,
+        "weight_mismatches": 704,
+        "fits": false
+      },
+      {
+        "candidate_rate": 0.001,
+        "weight_mismatches": 832,
+        "fits": false
+      }
+    ]
+  },
+  "guards": {
+    "arm_a_refused_by_product_code": true,
+    "arm_a_backward_actually_ran_before_refusal": true,
+    "arm_a_zero_optimizer_updates": true,
+    "arm_a_state_fully_preserved": true,
+    "arm_a_panel_unchanged": true,
+    "arm_b_allowed_weights_changed": true,
+    "arm_b_changed_only_allowed_keys": true,
+    "arm_b_applied_rate_independently_verified": true,
+    "reference_intact": true,
+    "budget_held_exactly": true,
+    "deadline_held": true
+  }
+}
