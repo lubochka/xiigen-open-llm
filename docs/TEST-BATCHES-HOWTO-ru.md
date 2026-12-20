@@ -948,19 +948,19 @@ journal and a number read from `result.trx` are different evidence, and after th
 added up they could not be told apart. In `summary.md` lines appeared, which the script prints in Russian:
 
 - `Происхождение чисел: TRX | JOURNAL_ONLY | MIXED | NONE` (origin of the numbers) — `TRX` means
-  - `Origin of the numbers: TRX | JOURNAL_ONLY | MIXED | NONE`: `TRX` means
   "read from the results files", `JOURNAL_ONLY` "claimed by the journal about itself",
   `MIXED` both together, `NONE` that there is not a single number in the result. The last
   value occurs not only on an empty run: for a spoiled confirmed
   empty group the claimed total count is intentionally not imported into the result, therefore
+  there are no numbers in the result, while the claim about executed checks is named by a line below;
 - `Из них заявлено журналом без сырого файла результатов: N` (of them claimed by the journal without a raw results file);
 - `Заявлено ИСПОЛНЕННЫМИ без сырого подтверждения (NOT_PROVEN_RAW): N` (claimed EXECUTED without a raw confirmation):
   it is this count that tells a lie from an honest absence of a file. It intentionally does not have the
   prefix "of them": a claim about executed checks also occurs where not a single
-  prefix "of them": a claim about executed checks also occurs where not a single
   journal number got into the result, for example for a confirmed empty
+  group whose claimed total count is intentionally not imported into the result;
 - the line `Подтверждённой полнотой этот итог НЕ является...` (this result is NOT a confirmed completeness) is printed only
-  - the line `This result is NOT a confirmed completeness...` is printed only
+  when the last count is greater than zero.
 
 The table of batches received the columns `Происхождение` (origin) and `Не доказано сырым` (not proven by raw data).
 The counter of batches was renamed to

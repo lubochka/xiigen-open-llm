@@ -1,0 +1,7 @@
+# Correction of the check before the training
+
+The first attempt: build exit 0; native run exit 2. `Single` did not find the PDB document `TranslationKnnStore.cs`: the class is actually declared in `TranslationUnitContracts.cs:183`, which is already checked by the checksum. The original harness and all receipts are kept in `attempt-01-provenance-guard/`. There was not a single Flow call or training call in this attempt (`failure.json`: both counters 0).
+
+Before the repeated launch only the non-existent name of a document was removed from the guard. The check of the source of the class is kept through `TranslationUnitContracts.cs`. The panel, the lessons, the rubric and the limits remain without changes. This is a correction of the harness, not a change of the product and not a repeated training of an already trained state.
+
+When the first attempt was being saved, the preparatory PowerShell guard first ended with `Path outside run` (exit1): the check compared a normalised backslash path with the original slash string. The files were not moved. The prematurely called launcher then refused: `Existing receipt; use a new attempt folder, never overwrite.` (exit1); build/native/training did not start. After the normalisation of both absolute boundaries the saving was performed successfully. The original Program.cs was restored from the only known edit and compared with the initial freeze: SHA256 `685fc32cb7f8bc177235969e23011d6d309c92b0651e9701473bde5b16f5775b`. These two errors of the preparation are not hidden and are not counted as separate experiments.

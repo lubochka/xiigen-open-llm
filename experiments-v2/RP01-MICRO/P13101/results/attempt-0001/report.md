@@ -1,0 +1,2 @@
+The measurement is not accepted. Stage: PREPARATION. Cause: Process 'git-head' failed: expected=0 actual= timeout=False terminal=False. See C:\Projects\llm_mvp_core\experiments-v2\RP01-MICRO\P13101\results\attempt-0001\process\git-head
+Neither a success nor the absence of a scientific gain is established by this refusal. All partial data and the original processes are kept. No repeat was launched.

@@ -1,0 +1,51 @@
+# DD150AA: the neural SC01 — primary sources and the document adaptation
+
+20 October 2026. Worker /root/rp01_primary_evidence. READ_ONLY_RESEARCH + the allowed Markdown/document JSON.0build/test/Train/Forward/Encode/Generate/model-load/binary-hash/Gitmutation; nested agents 0. The documents below describe a future execution, not a performed experiment.
+
+## The incoming slice read in full
+
+The root: C:/Users/usr01/Documents/xiigen/llm mvp/design to code session/replanning/possibleDifs/2026-10-20-learning-evidence-dd150aa. All five neural Markdown files and one knn review are read semantically in full; these are not 6 independent reviews, but 6 sources of one worker.
+
+| File relative to the root | Substantive conclusion |
+|---|---|
+| neural/01-DPO-SHIFTED-CONTEXT-01.md, 73 lines | To separate the full target carrier from the input T−1. The primary discrepancy is confirmed; the cause of all RP01 regressions is not proven. The PAD/HEAD overlap is limited |
+| neural/02-DPO-SHIFTED-CONTEXT-01-CARD.md, 132 lines | Warm1000SFT weights + freshDPO0 are correctly separated. A budget of a zero-update gradients/readouts is missing; external source-root/the old routing/readiness positive gate require a correction |
+| neural/03-SC01-EXECUTOR-PROMPT.md, 145 lines | The default executor is right; the protected prohibition/current LFS claim/three separately waiting phases are transferred with an explicit internal conflict resolution |
+| neural/04-SC01-FIXTURE.md, 78 lines | Two pairs differ only by the last semantic target; both JSONL are parsed and bytes/hash/differing-index are checked without a native Encode |
+| neural/05-NEURAL-DEDUP-AND-COVERAGE.md, 44 lines | The framing alignment remains P07; do not count PAD/HEAD/N63 as a new generic discovery. The full original corpus search of another author is not ascribed to this worker |
+| knn/03-independent-review-SC01.md, 33 lines | This is a review of another author, not a new independent pass of ours. It does not declare a native run. Its NEXT09/N63R-unprepared is outdated; positive>0/2 does not yet exclude a constant baseline |
+
+## Primary reading and the current pin
+
+A read-only git rev-parse showed core fb9175cc752d41e1cb525e0609b7c96140940217. Five current files are compared by full text bytes with the git blob dd150aa5216e42b8a8bba14955337398ec5f8397 and coincided: DpoExactPairMaterial.cs, DpoTrainer.cs, Trainer.cs, RESTORE-MINIMAL-SET/Program.cs, N62-R1/N62ExperimentBridge.cs. This is not a check of all 114 source bodies and not a binary custody.
+
+- [DpoExactPairMaterial.cs:1](C:/Projects/llm_mvp_core/11.DPO/Models/DpoExactPairMaterial.cs:1), the full file of 203 lines: segmented creation 64–90, detached snapshot 94–117, capacity 129–130 and the immutable digest/mask binding 121–137/183–198. CreateBatch calls Validate(int.MaxValue), therefore the B design uses T−1≤context, without an int.MaxValue+1 overflow.
+- [DpoTrainer.cs:120](C:/Projects/llm_mvp_core/11.DPO/DpoTrainer.cs:120), addressed 120–220, 533–560, 832–930, 991–1123, 1151–1162: the native profile does not encode the input extent; the SFT optimizer requires a continuation proof; StepVector4forward/2Backward/1Apply; full-T scorer/backward lose the last target at a naive crop. PolicyLogProbGraph1153–1158 allows a copied-only shifted flag to be added explicitly, without replacing the full IDs.
+- [Trainer.cs:70](C:/Projects/llm_mvp_core/04.TrainingLoop/Trainer.cs:70), 70–120: native SFT admits L≤Context+1, inputsL−1. [CodeDocumentationServerOwnedDpoTrainingExecutor.cs:379](C:/Projects/llm_mvp_core/14.ContinuousLearning/Training/CodeDocumentationServerOwnedDpoTrainingExecutor.cs:379), 379–400, and [DpoTrainingExecution.cs:416](C:/Projects/llm_mvp_core/14.ContinuousLearning/Training/DpoTrainingExecution.cs:416), 416–440: the real exact producer/callchain and the limitation of code-documentation.
+- [N62ExperimentBridge.cs:1](C:/Projects/llm_mvp_core/35.ExperimentsV2/Experiments/Rp01Micro/N62-R1/Common/ContinuousLearning/N62ExperimentBridge.cs:1), 1–215 and 313–426: a donor only of the source of the composition; the original Inspect/B0 loader/rows.Count loop/late guards must not be started unchanged. The new bridge explicitly assigns the reader, private H16 load, a loop of 200 alternating and early claims. Salt32/nativeowner/callbacks139–171 are kept.
+- [RESTORE Program.cs:1](C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/RESTORE-MINIMAL-SET/Program.cs:1), 1–145 and 174–292: the configuration, a save before the continuation, native load, typed stable bindings, Score and StateHash. The full [restore-minimal-set.json](C:/Projects/llm_mvp_core/experiments-v2/RP01-MICRO/RESTORE-MINIMAL-SET/results/restore-minimal-set.json) JSON parse; restoreVerification and three measurement panels with all 15 rows are compared semantically. 3/40→4/40, whole 0/2; the optimizer import is not a separate bit-for-bit m/v equality. The old header "all parent null means always 0" is not accepted as a proof.
+- [BpeTokenizer.cs:1](C:/Projects/llm_mvp_core/01.Tokenizer/BpeTokenizer.cs:1), 1–95: Train(empty,256) creates a byte vocab with 0 merges, no learner updates; the native Encode was not started in this work. [LoraApplicator.cs:79](C:/Projects/llm_mvp_core/10.LoRA/LoraApplicator.cs:79), 1–100; [LoraAdapterRandomSeeds.cs:16](C:/Projects/llm_mvp_core/10.LoRA/LoraAdapterRandomSeeds.cs:16), 1–141; [LlmModel.cs:286](C:/Projects/llm_mvp_core/03.TransformerModel/LlmModel.cs:286), 286–322; simulation context 19–25: the exact seed descriptors, model context and capture signature.
+- LF-03 Runner.csproj, Directory.Build.props, References.props, four Libs csproj are read in full; dependency-manifest.json full JSON parse 26 assemblies. Sources.*props are checked mechanically for real newlines, they are not declared a full semantic review. 114 compile entries are listed by git ls-tree dd150aa with blob IDs. The search for the erroneous supposed RMS-ROW-REDUCE source folder returned path-not-found; this path is not used in the design, no correction/search of the runtime was performed.
+- The neighbouring live cards are read by address: [PAD:93–97](experimets/cards/E-DPO-VALID-LENGTH.md:93), [HEAD:44–56](experimets/cards/N-HEAD-01.md:44), P07.2/P07.5 headings and related framing paragraphs. This is a scoped dedup, not a repetition of another's search over the whole planning.
+
+Donor binary **only existence/length**: trained-weights43500, optimizer1112. The LFS SHA data in the new card are inherited expected identities, not a new binary digest. It is forbidden to load the model to confirm a document.
+
+## The checked literal data
+
+Boundary JSONL364bytes, SHA692be1ce627f76b459910738a9bdd98d6ffc55ecf0e9ac0f5046350cd26e60cb; control 358 bytes, SHA649df762a811b645b3fb67f35d705031f848ff205d6dec8f5e0f471714dfe048. Every line JSON.parse. Decoded prompt16, response49/48, T65/64; only differingtarget64/63. This is an analysis of text bytes, not a native tokenization. The full byte/piece mapping is still a future check.
+
+## The applied documentary delta
+
+[The live SC01 card](experimets/cards/DPO-SHIFTED-CONTEXT-01.md), [the standalone prompt](experimets/prompts/DPO-SHIFTED-CONTEXT-01-executor.md) and [the source contract114/26](reconciliation/sc01-source-contract.json) are recorded. The source root is moved inside SC01/src; the literal data are inline; the exact native authority/continuation/callback/sourceassembly composition; the future commands and the early owner lifecycle are assigned. The additional 114 source records are a finite manifest, not 114 reviews.
+
+The author's expense is now closed: Prepare30Forward/8Backward/0updates, Calibrate814/400/200, Compare828/400/200; total1672/808/400, Generate0. Three phases of one full ID are owned in sequence by one external Run-SC01; a separate direct order of a phase is not widened. A positive calibration is not a permission/gate Compare; technical integrity failures are kept. The constant-digit baseline1/2 excludes a false conclusion about rule learning from any positive terminal. The experimental identity is separate from the native profile; cross-arm/phase optimizer continuation and production adoption are not declared.
+
+A late direct correction of the user added the missing parent-adoption and a corrected ingress; therefore the SC01 route is given by ID after JSON and before IDENTITY-TRAIN-INDEX, and the old A1/41/NEXT09 are not considered current. The parent owns the numerical queue/the common policy. The presence of the saved08 is not declared a completion of its training goal. This new priority task is continued separately, it is not a fulfilled SC01.
+
+Only the future source-copy build/ABI/native admission runtime acceptance, donor payload+restore compatibility, gradient parity and the measured200DPO effect are open. Not one of them is replaced by the statement READY/PASS. The host/fixtures/scripts/training themselves are not materialised now.
+
+## Final documentary readback after the parent repair steering
+
+The SC01 card keeps the separate factor fullT vs inputT−1, finite400updates/1672Forward/808Backward; the parent repair does not replace it by the donor/DPO protocol. The predecessor is corrected to JSON-OPTIONS-REUSE-01; NEXT=IDENTITY-TRAIN-INDEX-01, the numerical position belongs to the current parent index. Its own 6 Markdown files (SC01/PA01 card+prompt+evidence) and 2 JSON files are read in full by a static analyser: inline local links existed, the JSON is parsed structurally, the fences are balanced. This is a static readback of eight documents, not eight independent reviews and not a runtime proof. The SC01 source closure 114 compile entries/26dependency metadata; PA01 separately 81CL/29 dependency metadata. The future hosts SC01/PA01/N63IL/IDX01 were absent at the metadata readback; nothing was created there by this worker.
+
+One apply_patch for adding this section first rejected an absent placeholder anchor; the file did not change. The addition was then performed by an exact append of only the evidence Markdown. Build/test/Train/inference/Encode/model load 0. The parent/the corrected 08 are considered in a separate 2026-10-20-parent-adoption-repair-evidence.md, they are not declared new started experiments.
