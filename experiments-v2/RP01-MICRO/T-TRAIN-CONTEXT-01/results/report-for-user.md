@@ -1,0 +1,29 @@
+# The experiment "a record of the context of a word at the training of a dictionary of translations" (the card T-TRAIN-CONTEXT-01, number 18) is performed: without a context the dictionary is trained but does not distinguish the meaning
+
+**What this was.** The domain is a translation from English into Russian, the word `book` in two meanings: «книга» ("a book") and «бронировать» ("to reserve"). What learns is the real dictionary with a context (`SemanticCompiler.ContextualDictionary`): a lesson is recorded by the call `AddEntry`, and the same `TranslateWithContext`, which reads what was recorded, answers. One factor was checked: **what is saved in the memory at the moment of the training**. The control records the same two lessons with empty arrays of parts of speech; the change records the parts of speech of the surroundings literally. The mechanism itself was not edited at all: the copy is one and the same for both arms, only the data of the lesson differ.
+
+**The result (4 questions; the reader gets a word and two arrays of parts of speech, without phrases).**
+
+| Question | Reference | The control before | The control after | The change before | The change after |
+|---|---|---|---|---|---|
+| Q1 "determiner → verb" | «книга» ("a book") | `book` | **«книга»** | `book` | **«книга»** |
+| Q2 "pronoun+auxiliary → noun" | «бронировать» ("to reserve") | `book` | «книга»: wrong | `book` | **«бронировать»** |
+| Q3 "determiner+adjective → verb" | «книга» ("a book") | `book` | **«книга»** | `book` | **«книга»** |
+| Q4 "pronoun+auxiliary → adjective+noun" | «бронировать» ("to reserve") | `book` | «книга»: wrong | `book` | **«бронировать»** |
+| **Right of 4** | — | 0 | **2** | 0 | **4** |
+| Right of 3 different sets of the input | — | 0 | **1** | 0 | **3** |
+
+**How exactly the control errs.** It answers «книга» ("a book") to **all** four questions. With empty contexts both records are equal both in the distance and in the priority, therefore the reader takes the first one saved. Its "2 of 4" is obtained by the order of the storage and not by a distinction of the meaning: by different sets this is 1 of 3. Note that Q1 and Q3 match at the level of the input of the reader, that is, the four observations give three different sets and not four independent pieces of evidence.
+
+**The gain:** the saving of the parts of speech at the training gives a distinction of two meanings of one word: 4 of 4 against 2 of 4. Both arms really trained: the records are issued and completed, the answers before and after differ in both.
+**The deteriorations and the price:** 4 additional part-of-speech values are saved in the memory (+4 bytes to the volume of the lessons), the reading after the training allocates 1 024 bytes more, the managed heap is higher by 7 968 bytes; this is a structural price of the distinction, the reader really compares the arrays. **I do not declare a gain in time:** the panel of the reading *before* the lessons does identical work in both arms and diverged by 5.46 ms all the same, and all the time differences of the experiment lie within 0.7–0.9 ms, that is, inside the noise; "15.6 against 0 ms" of processor time is exactly one tick of the system timer.
+
+**The three statuses separately:** the execution is COMPLETED for both arms, the budget matched exactly (2 records and 8 questions per arm, in all 4 and 16; generations, optimisers, flows, repetitions and warm-ups 0); the validity of the training is VALID_FOR_NAMED_UNIT (a lesson writes the memory, the same reader reads it, the binding to the real type is recorded in the raw data, the source matched the one pinned in the card byte for byte); the hypothesis is SUPPORTED_FOR_NAMED_METRIC on the distinction of the meanings.
+
+**An important limitation of the conclusion, directly from the card.** The experiment proves **the value of information** in a trainable memory but does **not** prove that the present product code loses the parts of speech at the training: that calling code is not established yet. Therefore an edit of `AddEntry` must not be proposed: it already saves what was passed to it. The next exact step: to find the writer that forms the record of the dictionary at the training and to look on the spot whether it passes the parts of speech or empty arrays. If empty ones, the edit is its own; if not, there is no defect in this link, and the result remains an assertion about the price of a loss of the context in any part before the record.
+
+**A deviation worth knowing.** In the assigned text of the launching scenario the directory of the results pointed to an old address inside `docs/plans/...`, and the program assigned by the card accepts **only** the address from its upper block and otherwise refuses to work. The upper block of the card itself replaces all the former addresses of the results with this R, therefore at the materialisation I changed exactly one line, the directory of the results. The other files and the whole other text of the scenarios are preserved literally from the card.
+
+**What is written to the disk** (`experiments-v2/RP01-MICRO/T-TRAIN-CONTEXT-01/results`): [the technical report](experiments-v2/RP01-MICRO/T-TRAIN-CONTEXT-01/results/report.md), [the candidate](experiments-v2/RP01-MICRO/T-TRAIN-CONTEXT-01/results/candidate.md), this report, the raw data of both arms with the full answers and the costs, the journal of the stages, the journal of the build and the consoles of the arms; next to it in the test bench are the snapshot of the card and the passport of the inputs. I did not touch the card, other experiments and the product code.
+
+**The next one.** By the index this card is followed by the experiment "the mask of the answer and the real gradient on the answer" (E-SFT-RESPONSE-MASK, number 19). Say "go on", and I will proceed.
