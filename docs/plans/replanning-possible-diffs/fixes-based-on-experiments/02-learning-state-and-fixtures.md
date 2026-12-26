@@ -386,7 +386,7 @@ An addition by `7a9fa58d55127ae88e93cd5d71c24a579f730ca3`. These are new permane
 
 ### FIX-GB: reuse of the segmented S0 passport, not a new producer
 
-The full identities are already pinned in [28 §3](28-dpo-tokenizer-snapshot.md#3-готовое-состояние-и-точные-данные). The new fixture refers to the same family and keeps its own KGB dataset metadata/digests from 29. The reconciled hashes at 7a9fa58 match the published TS passport.
+The full identities are already pinned in [28 §3](28-dpo-tokenizer-snapshot.md#3-the-ready-state-and-the-exact-data). The new fixture refers to the same family and keeps its own KGB dataset metadata/digests from 29. The reconciled hashes at 7a9fa58 match the published TS passport.
 
 | Input | Bytes | SHA256 |
 |---|---:|---|
@@ -546,7 +546,7 @@ OPT01 uses the already qualified H512 segmented donor: S0 is restored in policy 
 
 ### An addition on restoration after the reconciliation 82860557
 
-For the PA donor `ResetAtAdoptionDropoutZero` means a saved RNG snapshot of the acceptance, not a proven continuity of the RNG of the former thousandth step. Checkpoint ordinal2 and AdamW step1000 are different identifiers. The hash of a Git LFS pointer does not replace the hash of the model payload; metadata without available bytes do not confirm a native restore. These checks are part of the assigned loader, with 0 new fits. For LFT the full portable AdamW and typed JSON RNG, the checks cursor/state and the only producer are assigned in [55§7](55-frozen-linear-transpose-cache.md#7-недостающие-условия-защищённого-native-переноса); the other donors do not get the right to a hidden bootstrap.
+For the PA donor `ResetAtAdoptionDropoutZero` means a saved RNG snapshot of the acceptance, not a proven continuity of the RNG of the former thousandth step. Checkpoint ordinal2 and AdamW step1000 are different identifiers. The hash of a Git LFS pointer does not replace the hash of the model payload; metadata without available bytes do not confirm a native restore. These checks are part of the assigned loader, with 0 new fits. For LFT the full portable AdamW and typed JSON RNG, the checks cursor/state and the only producer are assigned in [55§7](55-frozen-linear-transpose-cache.md#7-the-missing-conditions-of-a-protected-native-transfer); the other donors do not get the right to a hidden bootstrap.
 
 <a id="sep133-fixtures"></a>
 
@@ -560,7 +560,7 @@ The only new owner is [62 / FIX-SEP](62-supervised-framing-and-learning-readout.
 | Sign | `experiments-v2/RP01-MICRO/SEP01/results-01/producer-sign.bin` | A without LF: 20/21; B in the SFT format: 21/21 |
 | New manifest | The planned `Tests/Fixtures/ExperimentFixes/v1/SupervisedFraming01/manifest.json` | Links to these payloads, the config/tokenizer identity, two rows, profile/digest and the historical raw; do not copy the weights |
 
-The exact SHA256, the size of each payload 47 899 519 bytes, config and the full texts are pinned in [62§5](62-supervised-framing-and-learning-readout.md#5-сохранённые-данные-и-восстановление-без-нового-обучения). In this session the pointers and raw were checked, and no loading of the large weights was performed. An LFS pointer is not a model. Before a future readout the real payloads with the named OIDs are needed; the absence of a file does not permit a hidden acquisition.
+The exact SHA256, the size of each payload 47 899 519 bytes, config and the full texts are pinned in [62§5](62-supervised-framing-and-learning-readout.md#5-the-saved-data-and-the-restoration-without-new-training). In this session the pointers and raw were checked, and no loading of the large weights was performed. An LFS pointer is not a model. Before a future readout the real payloads with the named OIDs are needed; the absence of a file does not permit a hidden acquisition.
 
 The restoration repeats the native topology preparation from SEP01, then `LlmModel.LoadCheckpoint`; do not initialise the adapters anew after the loading. These files contain no confirmed continuation of AdamW/scheduler/RNG after 60 updates. Therefore a read-only reading of the learned state is permitted, but not a declaration of a full continuation of the training and not the creation of «restored» moments from zeros.
 
